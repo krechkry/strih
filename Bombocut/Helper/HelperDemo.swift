@@ -1,0 +1,211 @@
+import SwiftUI
+import UIKit
+
+/// The screenshot robot for Bombo (`-demo bombo:<guide id>`, `-demo bombo:panel`): walks through every step of
+/// a guide, sets the screen up the way the step expects it (a clip selected, a panel open...), holds the guide
+/// there and asks for a screenshot. Only in Xcode and simulator screenshot builds (`Demo.mode`).
+///
+/// The screenshot itself comes from outside (`.github/workflows/bombo-shots.yml`): the robot writes the shot's
+/// name into `Documents/bombo-shots/want` and waits until the workflow took it and removed the file. Next to the
+/// shots, `report.txt` lists each step's control, the bubble and whether the bubble covers the control.
+@MainActor
+enum HelperDemo {
+    private static var folder: URL { Paths.docs.appendingPathComponent("bombo-shots", isDirectory: true) }
+    private static var lines: [String] = []
+
+    static func run(_ mode: String) async {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let what = mode.split(separator: ":").dropFirst().first.map(String.init) ?? "panel"
+        try? await Task.sleep(for: .seconds(3))
+        let helper = Helper.shared
+        if what == "panel" {
+            helper.open(from: HelperAnchor.homeHelp)
+            try? await Task.sleep(for: .seconds(1.6))
+            await shot("panel")
+            helper.query = loc("Captions")
+            try? await Task.sleep(for: .seconds(1))
+            await shot("panel-search")
+            helper.close()
+            finish()
+            return
+        }
+        guard let g = HelperGuides.all.first(where: { $0.id == what }) else { finish(); return }
+        helper.open(from: HelperAnchor.homeHelp)
+        try? await Task.sleep(for: .seconds(1.2))
+        helper.start(g)
+        if g.practice {
+            try? await Task.sleep(for: .seconds(0.45))
+            await shot("curtain-in")
+            for _ in 0..<60 where HelperSandbox.shared.phase != .on || helper.guide == nil {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            try? await Task.sleep(for: .seconds(1.2))
+        } else {
+            try? await Task.sleep(for: .seconds(1.2))
+        }
+        for (i, s) in g.steps.enumerated() {
+            await prepare(g, i)
+            if let w = s.when, HelperAnchors.shared.rect(w) == nil { note(i, s, "skipped (when)"); continue }
+            if s.optional, let a = s.anchor, HelperAnchors.shared.rect(a) == nil { note(i, s, "skipped (optional, not here)"); continue }
+            if let u = s.until, i > 0, HelperFlow.present(u, sees: { HelperAnchors.shared.rect($0) != nil }, has: { HelperAnchors.shared.rect($0) != nil }),
+               s.anchor == HelperAnchor.homeProjects || s.anchor == nil {
+                note(i, s, "skipped (already done)"); continue
+            }
+            helper.demoJump(i)
+            try? await Task.sleep(for: .seconds(1.7))
+            report(i, s)
+            await shot(String(format: "%02d", i + 1))
+        }
+        helper.close(finished: true)
+        if g.practice {
+            try? await Task.sleep(for: .seconds(0.5))
+            await shot("curtain-out")
+        }
+        try? await Task.sleep(for: .seconds(2))
+        finish()
+    }
+
+    // MARK: Setting the screen up for a step
+
+    private static func has(_ id: String) -> Bool { HelperAnchors.shared.rect(id) != nil }
+
+    private static func prepare(_ g: HelperGuide, _ i: Int) async {
+        let s = g.steps[i]
+        guard let a = s.anchor else { return }
+        let router = HelperRouter.shared
+        if a.hasPrefix("settings.") || a.hasPrefix("storage.") {
+            let settings = a.hasPrefix("settings.")
+            if !has(settings ? HelperAnchor.settingsDone : HelperAnchor.storageDone) {
+                dismissTop()
+                try? await Task.sleep(for: .seconds(0.8))
+                router.go(settings ? .settings : .storage)
+                try? await Task.sleep(for: .seconds(1.2))
+            }
+            router.reveal(a)
+            try? await Task.sleep(for: .seconds(0.6))
+            return
+        }
+        if a.hasPrefix("home.") {
+            if dismissTop() { try? await Task.sleep(for: .seconds(1)) }
+            return
+        }
+        if a.hasPrefix("export.") {
+            if !has(HelperAnchor.exportStart) {
+                router.go(.export)
+                try? await Task.sleep(for: .seconds(1.4))
+            }
+            return
+        }
+        guard let m = HelperSandbox.shared.model else { return }
+        // an editor step: the export screen goes, and an open panel closes unless the step is about it
+        if has(HelperAnchor.exportStart) { dismissTop(); try? await Task.sleep(for: .seconds(0.8)) }
+        let clips = m.project.clips
+        if a == HelperAnchor.editorPanel {
+            // the panel the step before opened
+            let tool = g.steps[..<i].last(where: { $0.anchor?.hasPrefix("tool.") == true || $0.anchor == HelperAnchor.editorCut })?.anchor ?? ""
+            switch tool {
+            case HelperAnchor.editorCut: m.openTransition(cut: 0)
+            case "tool.Text": m.addText()
+            default:
+                let sheets = ["tool.Speed": "speed", "tool.Captions": "captions", "tool.Filters": "filters", "tool.Effects": "fx"]
+                if let sheet = sheets[tool] {
+                    select(m, for: tool, clips: clips)
+                    try? await Task.sleep(for: .seconds(0.5))
+                    router.go(.panel(sheet, tool: String(tool.dropFirst(5))))
+                }
+            }
+            try? await Task.sleep(for: .seconds(1.2))
+            return
+        }
+        if has(HelperAnchor.editorPanel) {
+            router.go(.closePanel)
+            try? await Task.sleep(for: .seconds(0.8))
+        }
+        switch a {
+        case HelperAnchor.editorClips where s.until == HelperAnchor.tool("Filters"):
+            deselect(m)
+        case HelperAnchor.editorTimeline where s.until == HelperAnchor.tool("Text"):
+            if clips.count > 1 { m.selectedClipID = clips[1].id }
+        case HelperAnchor.editorTrim:
+            if !clips.isEmpty {
+                m.selectedClipID = clips[0].id
+                m.pxPerSec = 50
+                m.scrub(to: max(0, m.project.clipStarts.count > 1 ? m.project.clipStarts[1] - 0.6 : 1))
+            }
+        case HelperAnchor.editorDelete:
+            if clips.count > 1 { m.selectedClipID = clips[1].id }
+        case HelperAnchor.editorCut, HelperAnchor.editorSounds:
+            deselect(m)
+            if a == HelperAnchor.editorCut, m.project.clipStarts.count > 1 { m.scrub(to: m.project.clipStarts[1]) }
+        case HelperAnchor.editorFadeIn:
+            deselect(m)
+            m.scrub(to: 0.3)
+        default:
+            if a.hasPrefix("tool.") { select(m, for: a, clips: clips) }
+        }
+        if a.hasPrefix("tool.") { router.reveal(a) }
+        try? await Task.sleep(for: .seconds(0.9))
+    }
+
+    /// Selects what the tool needs (from the knowledge: a clip, a sound, nothing).
+    private static func select(_ m: EditorModel, for tool: String, clips: [Clip]) {
+        let context = HelperKnowledge.entries.first { $0.kind == "tool" && $0.anchor == tool }?.context
+        switch context {
+        case "clip": if clips.count > 1 { m.selectedClipID = clips[1].id }
+        case "sound": m.selectedAudioID = m.project.audio.first?.id
+        case "none": deselect(m)
+        default: break
+        }
+    }
+
+    private static func deselect(_ m: EditorModel) {
+        m.selectedClipID = nil
+        m.selectedAudioID = nil
+        m.selectOverlay(nil)
+    }
+
+    /// Closes the screen open over home or the editor (Settings, Storage, Export). true when there was one.
+    @discardableResult
+    private static func dismissTop() -> Bool {
+        let w = HelperSandbox.shared.appWindow ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first { !($0 is HelperWindow) && $0.windowLevel == .normal && !$0.isHidden }
+        guard let root = w?.rootViewController, let top = HelperScreen.top(w), top !== root else { return false }
+        top.dismiss(animated: true)
+        return true
+    }
+
+    // MARK: Shots and the report
+
+    private static func note(_ i: Int, _ s: HelperStep, _ text: String) {
+        lines.append(String(format: "%02d", i + 1) + " | " + (s.anchor ?? "-") + " | " + text)
+    }
+
+    private static func report(_ i: Int, _ s: HelperStep) {
+        let h = Helper.shared
+        let t = h.demoTarget
+        let card = h.cardRect
+        func f(_ r: CGRect?) -> String { r.map { String(format: "%.0f,%.0f %.0fx%.0f", $0.minX, $0.minY, $0.width, $0.height) } ?? "-" }
+        var covers = "-"
+        if let t, card.width > 0 {
+            let cut = card.intersection(HelperBubbleLayout.keepClear(t))
+            covers = cut.isNull ? "0" : String(format: "%.0f", cut.width * cut.height)
+        }
+        lines.append(String(format: "%02d", i + 1) + " | " + (s.anchor ?? "-") + " | target " + f(t) + " | bubble " + f(card)
+                     + " | covers " + covers + " | " + String(describing: h.target).prefix(12))
+    }
+
+    private static func shot(_ name: String) async {
+        let want = folder.appendingPathComponent("want")
+        try? name.write(to: want, atomically: true, encoding: .utf8)
+        // the workflow takes it and removes the file (alone, nobody does: go on after a while)
+        for _ in 0..<75 {
+            try? await Task.sleep(for: .milliseconds(200))
+            if !FileManager.default.fileExists(atPath: want.path) { break }
+        }
+    }
+
+    private static func finish() {
+        try? lines.joined(separator: "\n").write(to: folder.appendingPathComponent("report.txt"), atomically: true, encoding: .utf8)
+        try? "done".write(to: folder.appendingPathComponent("done"), atomically: true, encoding: .utf8)
+    }
+}

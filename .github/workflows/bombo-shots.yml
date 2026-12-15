@@ -1,0 +1,103 @@
+name: Bombo shots
+
+# Every step of every Bombo guide on a simulator, for checking by eye: does the bubble stay off what Bombo
+# talks about, does the practice project look right. The app's robot (Bombocut/Helper/HelperDemo.swift) sets
+# each step up and asks for a shot; this takes them. Run by hand, results as the artifact "bombo-shots-<phone>".
+
+on:
+  # while Bombo's practice project is being worked on, every push of its branch shoots too
+  push:
+    branches: ['claude/ios-15-21-bombo-simulace']
+    paths: ['Bombocut/**', '.github/workflows/bombo-shots.yml']
+  workflow_dispatch:
+    inputs:
+      guides:
+        description: "panel and guide ids (space separated)"
+        default: "panel welcome tour cutting transitions speed captions sound look export settings storage newProject"
+
+jobs:
+  shots:
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - phone: pro
+            pattern: "iPhone 16 Pro$"
+            lang: en
+          - phone: se
+            pattern: "iPhone SE"
+            lang: cs
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Pick newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+
+      - name: Tools
+        run: brew install xcodegen ffmpeg
+
+      - name: Build for simulator
+        run: |
+          xcodegen generate
+          xcodebuild -project Bombocut.xcodeproj -target Bombocut -configuration Debug -sdk iphonesimulator \
+            ARCHS=arm64 SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || {
+            echo "::error title=Simulator build::$(grep -E ': error:' build.log | sed "s#$PWD/##" | sort -u | head -40 | awk '{printf "%s%%0A", $0}')"
+            exit 1; }
+
+      - name: Demo clips
+        run: |
+          mkdir -p demo
+          ffmpeg -loglevel error -f lavfi -i "testsrc2=size=1080x1920:rate=30:duration=6" -f lavfi -i "sine=frequency=330:duration=6" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest demo/demo1.mp4
+          ffmpeg -loglevel error -f lavfi -i "testsrc2=size=1080x1920:rate=30:duration=4,hue=h=120" -f lavfi -i "sine=frequency=440:duration=4" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest demo/demo2.mp4
+
+      - name: Take the shots
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          d=json.load(sys.stdin)['devices']
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if re.search(r'${{ matrix.pattern }}', x['name'])]
+          if not c: c=[x for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']]
+          print(sorted(c,key=lambda x:x['name'])[-1]['udid'])")
+          echo "::notice::Simulator: $(xcrun simctl list devices | grep $UDID | head -1)"
+          xcrun simctl boot $UDID || true
+          xcrun simctl bootstatus $UDID -b
+          xcrun simctl status_bar $UDID override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcrun simctl install $UDID build/Debug-iphonesimulator/Bombocut.app
+          DATA=$(xcrun simctl get_app_container $UDID cz.krechler.bombocut data)
+          mkdir -p "$DATA/Documents/Media"
+          cp demo/* "$DATA/Documents/Media/"
+          LANGARGS=""
+          [ "${{ matrix.lang }}" = "cs" ] && LANGARGS="-AppleLanguages (cs) -AppleLocale cs_CZ"
+          mkdir -p shots
+          GUIDES="${{ github.event.inputs.guides }}"
+          [ -z "$GUIDES" ] && GUIDES="panel welcome tour cutting transitions speed captions sound look export settings storage newProject"
+          for g in $GUIDES; do
+            OUT="$DATA/Documents/bombo-shots"
+            rm -rf "$OUT" "$DATA/Documents/Projects"
+            xcrun simctl launch $UDID cz.krechler.bombocut -demo "bombo:$g" $LANGARGS
+            for i in $(seq 1 900); do
+              if [ -f "$OUT/want" ]; then
+                N=$(cat "$OUT/want")
+                xcrun simctl io $UDID screenshot "shots/$g-$N.png" >/dev/null 2>&1
+                rm -f "$OUT/want"
+              elif [ -f "$OUT/done" ]; then
+                break
+              fi
+              sleep 0.2
+            done
+            [ -f "$OUT/report.txt" ] && { echo "== $g"; cat "$OUT/report.txt"; echo; } >> shots/report.txt
+            xcrun simctl terminate $UDID cz.krechler.bombocut || true
+            sleep 1
+          done
+          for f in shots/*.png; do sips -s format jpeg -s formatOptions 80 -Z 1200 "$f" --out "${f%.png}.jpg" >/dev/null; rm "$f"; done
+          ls shots | head -200
+          cat shots/report.txt || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bombo-shots-${{ matrix.phone }}
+          path: shots

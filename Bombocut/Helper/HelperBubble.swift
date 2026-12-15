@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Where the step's card goes: a comic speech bubble coming out of the ball. The ball rests right next to the
 /// control it shows, the bubble hangs off the ball with its tail pointing at it, on the side where it fits
-/// (small iPhones too) and, where it can, without covering the control. The rules without the screen, so tests
-/// can run them.
+/// (small iPhones too) and never over the control (Krystof 2026-12-15: the bubble must never cover what Bombo
+/// talks about). The rules without the screen, so tests can run them.
 struct HelperBubbleLayout: Equatable {
     /// Where the ball rests (its centre).
     var ball: CGPoint
@@ -13,6 +13,8 @@ struct HelperBubbleLayout: Equatable {
     var ballAbove: Bool
     /// The tail's x inside the bubble.
     var tailX: CGFloat
+    /// Short on room: the ball sits on the bubble's corner, no tail (saves the tail and half the ball).
+    var tight = false
 
     /// How far the tail sticks out of the bubble (it ends at the ball's edge).
     static let tail: CGFloat = 12
@@ -22,11 +24,17 @@ struct HelperBubbleLayout: Equatable {
     static let margin: CGFloat = 12
     /// From the control's outline to the ball.
     static let gap: CGFloat = HelperBall.pad + 6
+    /// From the control's outline to the bubble, when the ball sits on the bubble's corner.
+    static let tightGap: CGFloat = HelperBall.pad + 4
+
+    /// The bubble keeps clear of this (the control and its outline).
+    static func keepClear(_ t: CGRect) -> CGRect { t.insetBy(dx: -HelperBall.pad, dy: -HelperBall.pad) }
 
     /// `card`: the bubble's size. `target`: the control the step shows (nil: nothing to show here).
-    /// `keyboardTop`: the keyboard is up, the bubble stays above it.
+    /// `keyboardTop`: the keyboard is up, the bubble stays above it. `pointing`: the ball points at the target
+    /// (false: it's only an area to keep clear, the ball waits by the bubble).
     static func make(screen: CGSize, safeTop: CGFloat, safeBottom: CGFloat, card: CGSize, target: CGRect?,
-                     keyboardTop: CGFloat? = nil) -> HelperBubbleLayout {
+                     keyboardTop: CGFloat? = nil, pointing: Bool = true) -> HelperBubbleLayout {
         let r = radius
         let w = min(card.width, screen.width - margin * 2), h = card.height
         let top = safeTop + 8
@@ -51,6 +59,19 @@ struct HelperBubbleLayout: Equatable {
                                       ballAbove: above, tailX: tailX)
         }
 
+        /// The bubble right at `edgeY` (its top when `below`, else its bottom), the ball sitting on its corner
+        /// nearest the control, half over the bubble.
+        func tightBuild(_ t: CGRect, below: Bool) -> HelperBubbleLayout {
+            let cx = min(max(t.midX, margin + r), screen.width - margin - r)
+            let minX = min(max(cx - w / 2, margin), screen.width - margin - w)
+            let bubbleY = below ? max(t.maxY + tightGap + r, top + r) : min(t.minY - tightGap - r - h, bottom - h)
+            // the ball on the corner on the control's side, a little in from the edge
+            let bx = min(max(cx, minX + r + 6), minX + w - r - 6)
+            let by = below ? bubbleY : bubbleY + h
+            return HelperBubbleLayout(ball: CGPoint(x: bx, y: by), bubble: CGRect(x: minX, y: bubbleY, width: w, height: h),
+                                      ballAbove: below, tailX: bx - minX, tight: true)
+        }
+
         if let k = keyboardTop {
             // typing: the bubble sits right on the keyboard, the ball on top of it
             let x = target?.midX ?? screen.width / 2
@@ -71,11 +92,23 @@ struct HelperBubbleLayout: Equatable {
         if fitsAbove {
             return build(x, t.minY - gap - r, above: false)
         }
-        // a big control (a list, the video): the pair goes over it, on the side with more room
+        // short on room: the ball sits on the bubble's corner, no tail
+        let tightBelow = bottom - (t.maxY + tightGap) >= h + r
+        let tightAbove = (t.minY - tightGap) - top >= h + r
+        if tightBelow && (!tightAbove || t.midY < screen.height * 0.5) { return tightBuild(t, below: true) }
+        if tightAbove { return tightBuild(t, below: false) }
+        // a control as big as the screen (a long list): the pair goes over its far end, on the side with more
+        // room, so the part near the ball stays clear
         if roomBelow >= roomAbove {
             return build(x, bottom - h - tail - r, above: true)
         }
         return build(x, top + h + tail + r, above: false)
+    }
+
+    /// How much of the control the bubble covers (0: none, what the rules aim for).
+    func covers(_ target: CGRect) -> CGFloat {
+        let i = bubble.intersection(Self.keepClear(target))
+        return i.isNull ? 0 : i.width * i.height
     }
 }
 

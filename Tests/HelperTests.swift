@@ -308,14 +308,14 @@ final class HelperTests: XCTestCase {
                     XCTAssertGreaterThanOrEqual(l.bubble.minY, top, "\(size) \(String(describing: t))")
                     XCTAssertLessThanOrEqual(l.bubble.maxY, size.height - bottom, "\(size) \(String(describing: t))")
                     XCTAssertGreaterThanOrEqual(l.bubble.minX, 0); XCTAssertLessThanOrEqual(l.bubble.maxX, size.width)
-                    // right next to the ball, the tail between them
+                    // right next to the ball, the tail between them (or the ball on its corner, short on room)
                     let edge = l.ballAbove ? l.bubble.minY : l.bubble.maxY
-                    XCTAssertEqual(abs(l.ball.y - edge), L.radius + L.tail, accuracy: 0.5)
+                    XCTAssertEqual(abs(l.ball.y - edge), l.tight ? 0 : L.radius + L.tail, accuracy: 0.5)
                     XCTAssertEqual(l.ball.x, l.bubble.minX + l.tailX, accuracy: 0.5)
                     // small controls stay uncovered
                     if let t, t.height < 100 {
                         XCTAssertFalse(l.bubble.intersects(t), "\(size) \(t)")
-                        XCTAssertLessThan(abs(l.ball.y - (l.ballAbove ? t.maxY : t.minY)), L.radius + L.gap + 1)
+                        if !l.tight { XCTAssertLessThan(abs(l.ball.y - (l.ballAbove ? t.maxY : t.minY)), L.radius + L.gap + 1) }
                     }
                 }
             }
@@ -324,6 +324,76 @@ final class HelperTests: XCTestCase {
         let k = L.make(screen: CGSize(width: 390, height: 844), safeTop: 47, safeBottom: 34, card: CGSize(width: 340, height: 120),
                        target: nil, keyboardTop: 500)
         XCTAssertLessThanOrEqual(k.bubble.maxY, 500)
+    }
+
+    /// Krystof 2026-12-15: the bubble must never cover what Bombo talks about. Every place a control can be
+    /// (a band moved down the screen, thin to half the screen tall), short and tall bubbles, SE to Pro Max:
+    /// the bubble stays off it, whenever the control leaves room for it anywhere above or below.
+    func testBubbleNeverCoversTheControl() {
+        let L = HelperBubbleLayout.self
+        let screens: [(CGSize, CGFloat, CGFloat)] = [(CGSize(width: 375, height: 667), 20, 0), (CGSize(width: 393, height: 852), 59, 34),
+                                                     (CGSize(width: 440, height: 956), 62, 34)]
+        for (size, top, bottom) in screens {
+            for h in stride(from: 90, through: 240, by: 30) {
+                let card = CGSize(width: 340, height: CGFloat(h))
+                for th in stride(from: 24, through: Int(size.height * 0.5), by: 22) {
+                    for y in stride(from: Int(top), through: Int(size.height - bottom) - th, by: 17) {
+                        for (x, w) in [(CGFloat(16), size.width - 32), (size.width - 80, CGFloat(40)), (CGFloat(10), CGFloat(70))] {
+                            let t = CGRect(x: x, y: CGFloat(y), width: w, height: CGFloat(th))
+                            let l = L.make(screen: size, safeTop: top, safeBottom: bottom, card: card, target: t)
+                            let clear = L.keepClear(t)
+                            let roomAbove = clear.minY - (top + 8), roomBelow = size.height - bottom - 8 - clear.maxY
+                            let room = max(roomAbove, roomBelow) - L.tightGap + HelperBall.pad - L.radius
+                            if room >= card.height + 1 {
+                                XCTAssertEqual(l.covers(t), 0, "\(size) card \(h) target \(t)")
+                            }
+                            XCTAssertGreaterThanOrEqual(l.bubble.minY, top - 0.5)
+                            XCTAssertLessThanOrEqual(l.bubble.maxY, size.height - bottom + 0.5)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Hands-on guides run in Bombo's practice project, the ones about home, Settings and Storage stay in the
+    /// user's own app; "Show me" guides from the help are never practice.
+    func testPracticeGuides() {
+        let practice = Set(HelperGuides.all.filter(\.practice).map(\.id))
+        XCTAssertEqual(practice, ["tour", "cutting", "transitions", "speed", "captions", "sound", "look", "export"])
+        for e in HelperKnowledge.entries { XCTAssertFalse(e.guide?.practice ?? false, e.id) }
+        // the practice clips never get cleaned up as unused media, the user's own do
+        XCTAssertTrue(HelperPractice.clipName(0).hasPrefix(HelperPractice.prefix))
+        XCTAssertTrue(HelperPractice.songName.hasPrefix(HelperPractice.prefix))
+    }
+
+    /// The practice store keeps its project in memory only: no file, no cleanup of the user's media.
+    @MainActor
+    func testPracticeStoreWritesNothing() {
+        let store = ProjectStore(persist: false)
+        XCTAssertTrue(store.projects.isEmpty)
+        let p = Project(name: "practice-test-\(UUID().uuidString)")
+        store.save(p)
+        XCTAssertEqual(store.projects.count, 1)
+        let file = Paths.projects.appendingPathComponent(p.id.uuidString + ".json")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        // a user media file nobody in the practice store uses stays
+        let media = Paths.mediaURL("practice-test-keep-\(UUID().uuidString).mov")
+        FileManager.default.createFile(atPath: media.path, contents: Data([1, 2, 3]))
+        try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: media.path)
+        store.cleanupMedia(keepRecent: false)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: media.path))
+        try? FileManager.default.removeItem(at: media)
+    }
+
+    /// The practice clips and beat are made on the phone and open as a project with three clips and a sound.
+    @MainActor
+    func testPracticeProject() async {
+        let p = await HelperPractice.project()
+        XCTAssertEqual(p.clips.count, 3)
+        XCTAssertEqual(p.audio.count, 1)
+        XCTAssertGreaterThan(p.duration, 10)
+        for c in p.clips { XCTAssertTrue(c.mediaFile.hasPrefix(HelperPractice.prefix)) }
     }
 
     func testNewProjectWithPhotosOrFiles() {
@@ -515,7 +585,7 @@ final class HelperTests: XCTestCase {
                 case .export: XCTAssertEqual(s.anchor, HelperAnchor.editorExport)
                 case .settings: XCTAssertEqual(s.anchor, HelperAnchor.homeSettings)
                 case .storage: XCTAssertEqual(s.anchor, HelperAnchor.homeStorage)
-                case .home, .closeSheet: XCTFail("going home or closing is only a button")
+                case .home, .closeSheet, .closePanel: XCTFail("going home or closing is only a button")
                 }
                 // what it opens shows up: the step is done then
                 XCTAssertNotNil(s.until, s.text)

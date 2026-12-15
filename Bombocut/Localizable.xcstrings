@@ -2,6 +2,96 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Practice time!" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jdeme cvičit!"
+          }
+        }
+      }
+    },
+    "This is my practice project, try anything. Your own project stays just as it is." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tohle je můj cvičný projekt, zkoušej, co chceš. Tvůj vlastní projekt zůstane, jak je."
+          }
+        }
+      }
+    },
+    "Nice work! Back to your project." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Super práce! Zpátky k tvému projektu."
+          }
+        }
+      }
+    },
+    "Back to your project." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zpátky k tvému projektu."
+          }
+        }
+      }
+    },
+    "Bombo's practice" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bombovo cvičení"
+          }
+        }
+      }
+    },
+    "Bombo beat" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bombo beat"
+          }
+        }
+      }
+    },
+    "Try it in my practice project" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyzkoušíš si to v mém cvičném projektu"
+          }
+        }
+      }
+    },
+    "Practice" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cvičení"
+          }
+        }
+      }
+    },
+    "Bombo's practice project" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bombův cvičný projekt"
+          }
+        }
+      }
+    },
     "Low Quality" : {
       "localizations" : {
         "cs" : {

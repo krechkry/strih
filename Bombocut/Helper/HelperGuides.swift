@@ -104,6 +104,9 @@ struct HelperGuide: Identifiable {
     let steps: [HelperStep]
     /// The card has Skip (the tour that opens by itself the first time).
     var skippable = false
+    /// Runs in Bombo's practice project (`HelperSandbox`), not in the user's own: a hands-on walk that needs
+    /// clips (two at least for a cut), a song, a selection. Questions and "Show me" stay in the user's project.
+    var practice = false
 }
 
 /// A screen the Helper may open by itself when a guide needs it. Never an edit: only what tapping the same
@@ -119,6 +122,8 @@ enum HelperGo: Equatable {
     case panel(String, tool: String)
     /// Closes the screen that's open over home or the editor (Settings, Storage, Export), like its Done does.
     case closeSheet
+    /// Closes the editor's open panel, like its check does (only the screenshot robot asks, `HelperDemo`).
+    case closePanel
 
     /// Opened from the home screen (else from the editor).
     var fromHome: Bool { self == .settings || self == .storage }
@@ -321,7 +326,8 @@ enum HelperGuides {
                         HelperStep(anchor: HelperAnchor.editorUndo, text: "Made a mistake? Undo and Redo.", icon: "arrow.uturn.backward"),
                         HelperStep(anchor: HelperAnchor.editorExport, text: "When you're happy, Export saves the video to Photos.", icon: "square.and.arrow.up", taps: []),
                         HelperStep(anchor: HelperAnchor.editorHelp, text: "Need me again? I'm right here, with a tour for every part of the editor.", icon: "face.smiling"),
-                    ]),
+                    ],
+                    practice: true),
         HelperGuide(id: "newProject", title: "Start a new project", icon: "plus.rectangle.on.rectangle",
                     keywords: "new project import clips photos files novy projekt import klipy fotky soubory",
                     steps: [
@@ -352,7 +358,8 @@ enum HelperGuides {
                         look("Copy as overlay", "Copy as overlay puts a muted copy on a layer above. Dragging a selected clip up does the same.", icon: "square.on.square.dashed"),
                         look("Disable", "Disable turns the clip off: it keeps its place but shows and plays nothing.", icon: "eye.slash"),
                         HelperStep(anchor: HelperAnchor.editorUndo, text: "Cut something you wanted? Undo brings it back, as many steps as you need.", icon: "arrow.uturn.backward"),
-                    ]),
+                    ],
+                    practice: true),
         HelperGuide(id: "transitions", title: "Transitions", icon: "circle.lefthalf.filled",
                     keywords: "transition crossfade fade dissolve cut black prolnuti prechod prechody stmivani z cerne do cerne strih",
                     steps: [
@@ -366,7 +373,8 @@ enum HelperGuides {
                         .selectNothing,
                         HelperStep(anchor: HelperAnchor.editorFadeIn, text: "The half button at the very start opens the way in from black, the one at the end the way out to black. White means a transition is on.",
                                    icon: "circle.righthalf.filled", taps: [], optional: true),
-                    ]),
+                    ],
+                    practice: true),
         HelperGuide(id: "speed", title: "Speed and time", icon: "speedometer",
                     keywords: "speed slow motion fast ramp curve freeze reverse rychlost cas zpomalit zrychlit zpomalenka krivka zmrazit pozpatku",
                     steps: [
@@ -376,7 +384,8 @@ enum HelperGuides {
                         panel("Pick a speed, or draw your own ramp in Curve. Smooth slow motion makes slowed down clips fluid. Tap the check when you're done.", icon: "speedometer"),
                         look("Freeze", "Freeze holds the frame under the white line, like a photo in your video.", icon: "snowflake"),
                         look("Reverse", "Reverse plays the clip backwards.", icon: "backward"),
-                    ]),
+                    ],
+                    practice: true),
         HelperGuide(id: "captions", title: "Captions and text", icon: "captions.bubble",
                     keywords: "captions subtitles transcribe speech text title font write titulky podtitulky prepis titulkovani text napis titulek pismo",
                     steps: [
@@ -388,7 +397,8 @@ enum HelperGuides {
                         HelperStep(anchor: HelperAnchor.tool("Text"), text: "Now a text of your own: tap Text.", icon: "textformat"),
                         panel("Type your text. Font, color and animation are right here. Tap the check when you're done.", icon: "textformat"),
                         HelperStep(anchor: HelperAnchor.editorPreview, text: "On the video, drag a text to move it and pinch it to make it bigger.", icon: "hand.draw"),
-                    ]),
+                    ],
+                    practice: true),
         HelperGuide(id: "sound", title: "Sound and music", icon: "music.note",
                     keywords: "music song audio sound voiceover volume fades beats silence hudba pisnicka zvuk audio komentar hlasitost slabnuti beaty ticho",
                     steps: [
@@ -405,7 +415,8 @@ enum HelperGuides {
                         look("Fades", "Fades: the sound comes in and goes out softly.", icon: "waveform.path"),
                         look("Beats", "Beats finds the beat of the song, so your cuts can land on it.", icon: "metronome"),
                         look("Autotune", "Autotune snaps a voice onto the notes of a key. It's lime while it's on.", icon: "music.mic"),
-                    ]),
+                    ],
+                    practice: true),
         HelperGuide(id: "look", title: "Look: adjust, filters, effects", icon: "camera.filters",
                     keywords: "filter look color grade lut adjust effect shake vhs blur filtr barvy barevne korekce vzhled upravy efekt tres vhs rozmazani",
                     steps: [
@@ -417,7 +428,8 @@ enum HelperGuides {
                         look("Crop", "Crop cuts away the edges, as a rectangle, an ellipse or your own shape. It snaps to the center and the edges.", icon: "crop"),
                         HelperStep(anchor: HelperAnchor.tool("Effects"), text: "Now tap Effects.", icon: "wand.and.rays"),
                         panel("Tap effects to put them on, they stack. Tap one again to take it off. With two or more, Order at the top changes their order. Adjust on a tile opens its settings, Apply to puts them on other clips. Tap the check when you're happy.", icon: "wand.and.rays"),
-                    ]),
+                    ],
+                    practice: true),
         HelperGuide(id: "export", title: "Export and sharing", icon: "square.and.arrow.up",
                     keywords: "export save share render quality 4k ulozit export sdilet vyrenderovat kvalita",
                     steps: [
@@ -426,7 +438,8 @@ enum HelperGuides {
                                    until: HelperAnchor.exportStart, go: .export),
                         HelperStep(anchor: HelperAnchor.exportPresets, text: "Pick the quality: the same as your first clip, or Full HD or 4K at 30 or 60 fps.", icon: "dial.medium"),
                         HelperStep(anchor: HelperAnchor.exportStart, text: "Export saves the video to Photos, from there you share it anywhere. Tap it when you're ready.", icon: "square.and.arrow.up"),
-                    ]),
+                    ],
+                    practice: true),
         HelperGuide(id: "settings", title: "Settings", icon: "gearshape",
                     keywords: "settings language basic advanced mode icloud defaults nastaveni jazyk zakladni pokrocily rezim icloud vychozi",
                     steps: settingsWalk),

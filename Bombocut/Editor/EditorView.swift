@@ -310,10 +310,22 @@ struct EditorView: View {
         self.onClose = onClose
     }
 
+    /// Bombo's practice project (`HelperSandbox`): the model is made outside, on the practice store.
+    init(model: EditorModel, onClose: @escaping () -> Void) {
+        _model = StateObject(wrappedValue: model)
+        self.onClose = onClose
+    }
+
+    /// This is Bombo's practice editor, over the user's own (`HelperSandbox`).
+    @Environment(\.helperPractice) private var practice
+
     var body: some View {
         keyHandlers(audioHandlers(importDialogs(touchLayers(editor))))
-            // a guide needs Export, a panel or the home screen: the Helper opens it like its button does, never edits
-            .onReceive(HelperRouter.shared.requests, perform: helperGo)
+            // a guide needs Export, a panel or the home screen: the Helper opens it like its button does, never edits.
+            // Only the editor in front takes it (the user's own waits under Bombo's practice project)
+            .onReceive(HelperRouter.shared.requests) { r in
+                if practice == HelperAnchors.shared.practice { helperGo(r) }
+            }
     }
 
     /// On top of everything: the touch lock while a clip edge is held, and the popups for typing a length
@@ -497,6 +509,8 @@ struct EditorView: View {
             model.pause()
             if s == .fx || s == .crop { model.playheadIntoSelected() }
             sheet = s
+        case .closePanel:
+            if sheet != .export { sheet = nil }
         default:
             break
         }
