@@ -337,11 +337,15 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                          .clickable { preview.player?.pause(); sheet = "guides" }.padding(horizontal = 9.dp, vertical = 5.dp).size(18.dp))
             }
             Spacer(Modifier.weight(1f))
-            if (!exportOnly) IconButton({ model.undo() }, enabled = model.canUndo) {
-                Icon(Icons.AutoMirrored.Filled.Undo, loc("Undo"), tint = if (model.canUndo) Color.White else Theme.muted)
-            }
-            if (!exportOnly) IconButton({ model.redo() }, enabled = model.canRedo) {
-                Icon(Icons.AutoMirrored.Filled.Redo, loc("Redo"), tint = if (model.canRedo) Color.White else Theme.muted)
+            // undo and redo in one outlined group, the same corner as In / Out (iOS 1.5 20, 22)
+            if (!exportOnly) Row(Modifier.padding(end = 8.dp).height(30.dp)
+                    .background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.08f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.AutoMirrored.Filled.Undo, loc("Undo"), tint = if (model.canUndo) Color.White else Theme.muted,
+                     modifier = Modifier.clickable(enabled = model.canUndo) { model.undo() }.padding(horizontal = 8.dp, vertical = 5.dp).size(18.dp))
+                Icon(Icons.AutoMirrored.Filled.Redo, loc("Redo"), tint = if (model.canRedo) Color.White else Theme.muted,
+                     modifier = Modifier.clickable(enabled = model.canRedo) { model.redo() }.padding(horizontal = 8.dp, vertical = 5.dp).size(18.dp))
             }
             // picking a captions track: Export steps back (gray, asleep), so it isn't taken for the card's check (iOS 1.4.1)
             val asleep = model.captionTrackPick != null
