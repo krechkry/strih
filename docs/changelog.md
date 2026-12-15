@@ -4,6 +4,27 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Android: captions like the iPhone, round sliders (Android 1.5 02, `v1.5`)
+
+EN
+- Captions on Android write the same words as the iPhone more often: Czech diacritics and names come out right more often (řeřicha, čepici, Prague), and a comma is followed by a space again ("videa, řeřicha" instead of "videa,řeřicha").
+- Captions switch languages on their own: an English sentence in the middle of a Czech video is written in English instead of being left out.
+- Numbers stand on their own ("necelých 10"), and a caption never mixes alphabets (no Cyrillic letters in Czech).
+- New caption animation Word rise: each word rises into place from under the line when it is said.
+- A new captions track on a vertical video starts with one short line, like on the iPhone, and remembers your "Commas and full stops" and "Natural line breaks".
+- The captions page looks like the iPhone's: your languages and More with all 25, the names field right under them.
+- Sliders have a round handle like on the iPhone (they showed a line before) and only move when you drag sideways, so panels still scroll.
+- Export says so when the phone could only write a smaller video than you picked.
+
+CS
+- Titulky na Androidu píšou častěji stejná slova jako iPhone: diakritika a jména sedí líp (řeřicha, čepici, Prague) a za čárkou je zase mezera ("videa, řeřicha" místo "videa,řeřicha").
+- Titulky samy přepínají jazyky: anglická věta uprostřed českého videa se napíše anglicky, místo aby chyběla.
+- Čísla stojí samostatně ("necelých 10") a titulky nemíchají písma (žádná azbuka v češtině).
+- Nová animace titulků Slova nahoru: každé slovo vyjede zespodu na své místo, když zazní.
+- Nová stopa titulků na videu na výšku začne jedním krátkým řádkem jako na iPhonu a pamatuje si "Čárky a tečky" a "Přirozené zalomení".
+- Stránka titulků vypadá jako na iPhonu: tvoje jazyky a Další se všemi 25, pole na jména hned pod nimi.
+- Posuvníky mají kulatý jezdec jako na iPhonu (dřív čárku) a hýbou se jen tahem do strany, takže panel jde dál posouvat.
+- Export řekne, když telefon zvládl uložit jen menší video, než sis vybral.
 ## Android: effects of 1.5 (Android 1.5 parity, `v1.5`)
 
 EN

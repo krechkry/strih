@@ -461,6 +461,16 @@
           }
         }
       }
+    },
+    "This phone could only write %lldx%lld in this codec, smaller than asked. H.264 may go bigger.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle telefon v tomhle kodeku zvládl jen %lldx%lld, míň, než sis vybral. H.264 může jít výš."
+          }
+        }
+      }
     }
   }
 }

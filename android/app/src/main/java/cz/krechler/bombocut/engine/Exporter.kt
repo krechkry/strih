@@ -137,7 +137,11 @@ object ExportMath {
 object Exporter {
     sealed class Result {
         /** `sdrFallback`: HDR was asked for, the footage is HDR, but this phone could only write SDR. */
-        data class Saved(val file: File, val durationMs: Long, val sdrFallback: Boolean = false) : Result()
+        data class Saved(val file: File, val durationMs: Long, val sdrFallback: Boolean = false,
+                         /** The size the encoder wrote (width, height). */
+                         val written: Pair<Int, Int>? = null,
+                         /** The phone's encoder couldn't write the size asked for and Media3 made it smaller (width, height). */
+                         val smaller: Pair<Int, Int>? = null) : Result()
         data class Failed(val message: String) : Result()
     }
 
@@ -169,7 +173,11 @@ object Exporter {
             .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((settings.mbps * 1_000_000).toInt()).build())
             .build()
         val part = settings.range?.clamped(project0.duration)
-        val first = transform(context, comp, out, hevc, encoders, if (part == null) progress else { p -> progress(p * 0.8) })
+        var first = transform(context, comp, out, hevc, encoders, if (part == null) progress else { p -> progress(p * 0.8) })
+        // Media3 falls back to a size the encoder can do without saying so (the emulator's HEVC encoder: 270x480 for a
+        // 1080x1920 export); iOS always writes the size asked for, so it is said
+        val smaller = (first as? Result.Saved)?.written?.takeIf { (gw, gh) -> maxOf(gw, gh) in 1 until maxOf(w, h) - 2 }
+        if (first is Result.Saved) first = first.copy(smaller = smaller)
         if (first !is Result.Saved || part == null) return first.withHdr(sourceHdr, out)
         // export part (iOS 1.5 08 ExportPlan): the part, then the end card straight after it, read from the whole render
         val cut = File(context.cacheDir, "export-part-${System.currentTimeMillis()}.mp4")
@@ -192,7 +200,7 @@ object Exporter {
             .setHdrMode(HdrExport.mode(settings.hdr && mask == MaskOut.none)).build()
         val second = transform(context, partComp, cut, hevc, encoders) { p -> progress(0.8 + p * 0.2) }
         first.file.delete()
-        return second.withHdr(sourceHdr, cut)
+        return (if (second is Result.Saved) second.copy(smaller = smaller) else second).withHdr(sourceHdr, cut)
     }
 
     private fun Result.withHdr(sourceHdr: Boolean, out: File): Result =
@@ -210,7 +218,7 @@ object Exporter {
                 .setEncoderFactory(encoders)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                        if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs))
+                        if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs, written = exportResult.width to exportResult.height))
                     }
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                         if (cont.isActive) cont.resume(Result.Failed(exportException.message ?: "Export failed"))
