@@ -41,7 +41,13 @@ fun Captions.remapped(old: Project, new: Project): Captions {
         var ne = ns.first + (e - s)
         val b = old.locate(e - 1e-4)
         val t = if (b != null && b.id == a.id) new.timeline(a.id, a.media, b.src, a.index) else null
-        if (t != null && t.second == ns.second) {
+        // the same clip, or its next piece after a split (the same footage carrying on): the end follows it. Before,
+        // a line over a new split ended where the first piece did (0.04 s left of "ale cesta trvala")
+        val next = t?.second == ns.second + 1 && new.clips.getOrNull(ns.second)?.let { c0 ->
+            val c1 = new.clips[t!!.second]
+            c0.mediaFile == c1.mediaFile && abs(c0.outPoint - c1.inPoint) < 0.02
+        } == true
+        if (t != null && (t.second == ns.second || next)) {
             ne = t.first
         } else {
             val c = new.clips[ns.second]

@@ -272,6 +272,8 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 
 - [x] Android noční test a titulky podle iOS (Android 1.5 02, 2026-12-16, Krystof 2026-12-15, poznámky `docs/android-test-2026-12-16.md`): posuvníky s kuličkou, titulky (mezera za čárkou, čísla, beam search, vynechaná řeč v jiném jazyce poslechnutá znovu, kontrola písma), Slova nahoru, nová stopa jako iOS (1 řádek na výšku, pamatované přepínače), stránka titulků jako iOS, upozornění na menší export. Sloučeno do `v1.5`
   - [ ] Na Android telefonu: titulky na skutečné řeči (čeština s angličtinou), rychlost beam search, export videa z iPhonu (v emulátoru 16 fps kvůli jeho dekodéru, se softwarovým 30, viz decisions.md)
+  - [ ] iOS: rozdělení klipu zkrátí řádek titulků přes místo střihu na 0,04 s (`Captions.remapped`, konec řádku se
+    nepřenese do druhého kousku). Android opraveno 2026-12-16 (`model/Remap.kt`, `SplitKeepsCaptionsTest`)
   - [ ] iOS: stejná chyba s vynechanou větou v jiném jazyce (česko-anglický klip: anglická věta chybí). Oprava jako na Androidu (`Transcriber.missed`). Krystof rozhodne
   - [ ] Android: pilulka s průběhem titulků nahoře, zastavení přehrávání při generování (dvojité ťuknutí na posuvník hotovo)
 
