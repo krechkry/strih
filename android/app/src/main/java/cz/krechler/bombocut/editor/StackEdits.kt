@@ -28,10 +28,8 @@ fun EditorModel.stackClips(ids: Set<UUID>): Boolean {
     if (b == a) return false
     val members = project.clips.subList(a, b + 1).map { it.id }
     val st = ClipStack(clipIDs = members)
-    mutate { p ->
-        p.copy(stacks = p.stacks.map { it.copy(clipIDs = it.clipIDs.filter { id -> id !in members }) }.filter { it.clipIDs.isNotEmpty() } + st)
-            .syncStackSpeeds()
-    }
+    // clips that were in another Stack move over cleanly (iOS 1.5 24 putStack)
+    mutate { p -> p.putStack(st).syncStackSpeeds() }
     selectedClipID = null
     selectedStackID = st.id
     return true
@@ -309,4 +307,38 @@ fun StackSpeedSheet(model: EditorModel) {
     }
     androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Goes on top of each clip's own speed (their speed curves keep their shape). Keyframes stay on the same moments."),
         color = cz.krechler.bombocut.app.Theme.muted, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+}
+
+
+// MARK: Join stack (iOS 1.5 24)
+
+/** The Stack the picked clip joins with Join stack: the nearest one it isn't in. */
+val EditorModel.addToStackTarget: ClipStack?
+    get() {
+        val i = selectedIndex ?: return null
+        val id = project.clips[i].id
+        return project.stacks.mapNotNull { s ->
+            if (id in s.clipIDs) return@mapNotNull null
+            val r = project.stackRange(s) ?: return@mapNotNull null
+            s to (if (i < r.first) r.first - i else i - r.last)
+        }.minByOrNull { it.second }?.first
+    }
+
+/** The picked clip joins the nearest Stack (the clips between too). It leaves the Stack it was in. The Stack keeps
+ *  its keyframes on their moments. One undo step. */
+fun EditorModel.addSelectedToStack() {
+    val i = selectedIndex ?: return
+    var st = addToStackTarget ?: return
+    val r = project.stackRange(st) ?: return
+    val old = project.stackTime(st) ?: return
+    val a = minOf(i, r.first); val b = maxOf(i, r.last)
+    st = st.copy(clipIDs = project.clips.subList(a, b + 1).map { it.id })
+    // a clip in front: the Stack starts earlier, its own keyframes stay on the same moments of the video
+    if (a < r.first) st = st.shiftTime(old.first - project.clipStarts[a])
+    val between = (b - a + 1) - (r.last - r.first + 1) - 1
+    val n = st
+    mutate { p -> p.putStack(n).syncStackSpeeds() }
+    selectedClipID = null
+    selectedStackID = n.id
+    if (between > 0) note = cz.krechler.bombocut.app.loc("The clips between joined the Stack too.")
 }

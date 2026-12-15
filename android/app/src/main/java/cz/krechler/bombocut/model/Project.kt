@@ -190,6 +190,35 @@ data class Project(
         return st[r.first] to st[r.last] + clips[r.last].duration
     }
 
+    /**
+     * Puts `st` in (iOS 1.5 24 putStack): its clips move over from any Stack that held them, no clip in two Stacks.
+     * What stays of an old Stack keeps its settings; when the moved clips came out of its middle, it splits in two like
+     * Split; a Stack left with no clips goes. Its layers leave other Stacks.
+     */
+    fun putStack(st: ClipStack): Project {
+        val members = st.clipIDs.toSet(); val layers = st.layerIDs.toSet()
+        val index = HashMap<UUID, Int>(); clips.forEachIndexed { k, c -> index[c.id] = k }
+        val starts = clipStarts
+        val out = ArrayList<ClipStack>()
+        for (s0 in stacks) {
+            if (s0.id == st.id) continue
+            val s = s0.copy(layerIDs = s0.layerIDs.filter { it !in layers })
+            if (s.clipIDs.none { it in members }) { out.add(s); continue }
+            val rest = s.clipIDs.filter { it !in members }.mapNotNull { id -> index[id]?.let { id to it } }.sortedBy { it.second }
+            val runs = ArrayList<ArrayList<UUID>>()
+            var last: Int? = null
+            for ((id, k) in rest) { if (last != null && k == last + 1) runs.last().add(id) else runs.add(arrayListOf(id)); last = k }
+            val first = runs.firstOrNull() ?: continue
+            if (runs.size == 1) { out.add(s.copy(clipIDs = first)); continue }
+            val t = stackTime(s); val k0 = index[runs[1][0]]
+            if (t == null || k0 == null) { out.add(s.copy(clipIDs = first)); continue }
+            val (a, b) = s.halves(starts[k0] - t.first, t.second - t.first, first, runs[1])
+            out.add(a.copy(layerIDs = s.layerIDs)); out.add(b.copy(layerIDs = emptyList()))
+        }
+        out.add(st)
+        return copy(stacks = out).cleanStacks()
+    }
+
     fun cleanStacks(): Project {
         if (stacks.isEmpty()) return syncStackSpeeds()
         val index = HashMap<UUID, Int>()
