@@ -130,7 +130,7 @@ private fun PercentSlider(model: EditorModel, title: String, v: Double, def: Dou
             Text("${Math.round(v * 100)} %", color = Color.White, fontWeight = FontWeight.Bold,
                  modifier = Modifier.combinedClickable(onDoubleClick = { set(def); model.liveEnded() }) {})
         }
-        FilterSlider(model, v, 0.0..1.0, set)
+        SliderReset({ set(def); model.liveEnded() }) { FilterSlider(model, v, 0.0..1.0, set) }
     }
 }
 
@@ -144,7 +144,7 @@ private fun OwnSlider(model: EditorModel, f: LookFilter, p: LookParam, own: MyFi
             Text(p.display(v), color = Color.White, fontWeight = FontWeight.Bold,
                  modifier = Modifier.combinedClickable(onDoubleClick = { model.editFilterTweak(p, def); model.liveEnded() }) {})
         }
-        FilterSlider(model, v, p.range) { model.editFilterTweak(p, it) }
+        SliderReset({ model.editFilterTweak(p, def); model.liveEnded() }) { FilterSlider(model, v, p.range) { model.editFilterTweak(p, it) } }
     }
 }
 

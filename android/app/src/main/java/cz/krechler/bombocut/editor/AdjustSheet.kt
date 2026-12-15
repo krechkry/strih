@@ -171,10 +171,12 @@ private fun LookSlider(model: EditorModel, p: LookParam, look: Look) {
             Text(p.display(v), color = if (neutral) Theme.muted else if (sub) Color.White else Theme.accent, fontWeight = FontWeight.Bold,
                  modifier = Modifier.combinedClickable(onDoubleClick = { model.resetParam(p) }) {})
         }
+        SliderReset({ model.resetParam(p) }) {
         LiveSlider(model, v, p.range) { nv ->
             // a little stop at neutral, like iOS
             val x = if (abs(nv - p.neutral) < 0.03 * (p.range.endInclusive - p.range.start) / 2) p.neutral else nv
             model.editLook { p.set(it, x) }
+        }
         }
     }
 }

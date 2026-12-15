@@ -599,7 +599,7 @@ fun TransformSheet(model: EditorModel) {
             Text(text, color = Color.White, fontWeight = FontWeight.Bold,
                  modifier = Modifier.clickable { model.setTransform(zero) })
         }
-        BSlider(value, range, { v -> t = set(t, v) }, { model.setTransform { t } })
+        SliderReset({ model.setTransform(zero) }) { BSlider(value, range, { v -> t = set(t, v) }, { model.setTransform { t } }) }
     }
     Text(loc("Position"), color = Color.White, fontWeight = FontWeight.Black)
     row("X", "${Math.round(t.x * 100)} %", t.x * 100, -100.0..100.0, { tr, v -> tr.copy(x = v / 100) }, { it.copy(x = 0.0) })
@@ -917,7 +917,7 @@ private fun CutMotionSlider(label: String, value: Double, range: ClosedFloatingP
         Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text(text(v), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { v = reset; done(reset) })
     }
-    BSlider(v.coerceIn(range), range, { v = it }, { done(v) })
+    SliderReset({ v = reset; done(reset) }) { BSlider(v.coerceIn(range), range, { v = it }, { done(v) }) }
 }
 
 /** Snappiness or motion blur of the move at cut k (iOS cutMotionChanged). */

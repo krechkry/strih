@@ -2,6 +2,7 @@ package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +26,14 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import cz.krechler.bombocut.app.Theme
 
+/** Double tap on a slider: back to its default (iOS doubleTapReset); the panel around it provides it. */
+val LocalSliderReset = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
+
+/** The sliders in `content` go back to their default on a double tap (iOS `.doubleTapReset`). */
+@Composable
+fun SliderReset(reset: () -> Unit, content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalSliderReset provides reset, content = content)
+
 /**
  * The app's slider, a copy of iOS `BSlider.swift`: a round white handle (28) with a soft shadow on a thin
  * track (4, white 16 %) filled with the accent up to the handle. Material's slider draws a line handle instead.
@@ -46,6 +55,7 @@ fun RoundSlider(
     val current by rememberUpdatedState(value)
     val range by rememberUpdatedState(valueRange)
     var editing by remember { mutableStateOf(false) }
+    val reset by rememberUpdatedState(LocalSliderReset.current)
     val span = maxOf(valueRange.endInclusive - valueRange.start, 1e-9f)
     val f = ((value.coerceIn(valueRange.start, valueRange.endInclusive) - valueRange.start) / span).coerceIn(0f, 1f)
 
@@ -57,6 +67,11 @@ fun RoundSlider(
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange)
                 if (enabled) setProgress { v -> change(v.coerceIn(range.start, range.endInclusive)); finished(); true }
+            }
+            // a double tap resets it (when the panel says to what)
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                detectTapGestures(onDoubleTap = { reset?.invoke() })
             }
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput

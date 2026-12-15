@@ -60,7 +60,8 @@ Pozn.: hlas Zuzana z macOS mluví nepřirozeně (ř a ď), takže "kuň" a "dž�
 - OPRAVENO: Všechny posuvníky na Androidu kreslil Material 3 se svislou čárkou místo kuličky. Teď jeden vlastní
   posuvník jako iOS BSlider: bílá kulička 28 se stínem, tenká dráha, tah jen do strany (panel jde dál posouvat
   nahoru a dolů), hodnota neskočí na místo dotyku. Ověřeno v Rychlosti, stylu titulků a Upravit.
-- JINAK: dvojité ťuknutí pro vrácení na výchozí hodnotu (iOS) Android zatím nemá.
+- OPRAVENO: Dvojité ťuknutí na posuvník vrátí výchozí hodnotu jako iOS (Upravit, Filtry, Chroma key, Transformace,
+  přechody). Ověřeno v Transformaci: X tahem na 53 %, dvojité ťuknutí zpět na 0 %.
 
 ### Krystofova skutečná videa (IMG_1816 až 1821, screen recording)
 
@@ -84,7 +85,7 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
   a ať zkusíš H.264. Na telefonech HEVC zvládá 4K, tam by se to stávat nemělo.
 - JEN EMULÁTOR: Videa s B-snímky (i Krystofova 4K z iPhonu) mají v exportu jen 16 fps. Příčina je emulátorový
   dekodér (`c2.goldfish.h264.decoder`). Se softwarovým dekodérem stejný projekt plných 30 fps. Na telefonu ověřit.
-- JINAK: Po výběru presetu Full HD se vypne "Automatický" datový tok (nastaví 16 Mb/s). Ověřit proti iOS.
+- OK: Po výběru presetu se "Automatický" datový tok ukáže vypnutý, stejně jako na iOS (`Sheets.swift` isOn: autoBitrate && preset == nil).
 
 ## Ostatní funkce
 
