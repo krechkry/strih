@@ -50,6 +50,8 @@ sealed class OverlayKind {
     data class Video(val file: String, val sourceDuration: Double, val inPoint: Double) : OverlayKind()
     /** Shows nothing itself: its Adjust and filter change everything drawn under it. */
     data object Adjustment : OverlayKind()
+    /** A kind from a newer iPhone app (a Bombo sticker, iOS 1.5): kept as it was saved and written back, not drawn. */
+    data class Unknown(val raw: JsonObject) : OverlayKind()
 
     val isVideo: Boolean get() = this is Video
     val isAdjustment: Boolean get() = this is Adjustment
@@ -69,7 +71,8 @@ object OverlayKindSerializer : KSerializer<OverlayKind> {
                                      v["inPoint"]!!.jsonPrimitive.double)
         }
         if (o.containsKey("adjustment")) return OverlayKind.Adjustment
-        throw kotlinx.serialization.SerializationException("Unknown overlay kind ${o.keys}")
+        // a newer kind (a sticker): the project still opens, the layer stays as it is
+        return OverlayKind.Unknown(o)
     }
 
     override fun serialize(encoder: Encoder, value: OverlayKind) {
@@ -80,6 +83,7 @@ object OverlayKindSerializer : KSerializer<OverlayKind> {
                 "file" to JsonPrimitive(value.file), "sourceDuration" to JsonPrimitive(value.sourceDuration),
                 "inPoint" to JsonPrimitive(value.inPoint)))))
             OverlayKind.Adjustment -> JsonObject(mapOf("adjustment" to JsonObject(emptyMap())))
+            is OverlayKind.Unknown -> value.raw
         }
         (encoder as JsonEncoder).encodeJsonElement(e)
     }
@@ -134,8 +138,8 @@ data class Overlay(
     val end: Double get() = start + duration
     val isText: Boolean get() = kind is OverlayKind.Text
     val isAdjustment: Boolean get() = kind.isAdjustment
-    val isMedia: Boolean get() = !isText && !isAdjustment
-    val takesFilter: Boolean get() = !isText
+    val isMedia: Boolean get() = kind is OverlayKind.Image || kind is OverlayKind.Video
+    val takesFilter: Boolean get() = !isText && kind !is OverlayKind.Unknown
 
     val title: String
         get() = when (val k = kind) {
@@ -143,6 +147,7 @@ data class Overlay(
             is OverlayKind.Image -> "Picture"
             is OverlayKind.Video -> "Video"
             OverlayKind.Adjustment -> "Adjustment"
+            is OverlayKind.Unknown -> if (k.raw.containsKey("sticker")) "Sticker" else "Layer"
         }
 
     val isCurved: Boolean
