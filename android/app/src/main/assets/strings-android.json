@@ -481,6 +481,16 @@
           }
         }
       }
+    },
+    "Drag the captions in the preview to place them, pinch to size them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titulky v náhledu přesuneš prstem, dvěma prsty změníš velikost."
+          }
+        }
+      }
     }
   }
 }

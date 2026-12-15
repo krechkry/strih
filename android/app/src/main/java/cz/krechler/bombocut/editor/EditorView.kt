@@ -402,6 +402,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              "mask" -> if (model.maskPaint) { { MaskOutline(model); PaintTools(model) } }
                                        else if (model.editedMask != null) { { MaskOutline(model) } } else null
                              "cliptrack" -> if (model.editedTracking != null) { { TrackedBox(model) } } else null
+                             // Captions > Style > Layout: drag and pinch the captions on the picture (iOS)
+                             "captions" -> if (model.captionLayoutOpen) { { CaptionDrag(model) } } else null
                              "crop" -> if (!model.cropDraw) { { CropEditor(model) } } else null
                              // Censor: the area drawn on the picture while its settings are open (iOS 1.5 09)
                              "fx" -> if (CensorView.editing == cz.krechler.bombocut.model.FXKind.censor) { { CensorBoxEditor(model) } } else null

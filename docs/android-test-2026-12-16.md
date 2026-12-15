@@ -60,7 +60,12 @@ Pozn.: hlas Zuzana z macOS mluví nepřirozeně (ř a ď), takže "kuň" a "dž�
 - OPRAVENO: Ruční změna stylu zruší zvýraznění presetu (iOS), řádky a délka se uloží do tvého presetu.
 - OPRAVENO: Pilulka s průběhem titulků nahoře vlevo, když panel zavřeš (iOS statusPill), "Titulky jsou hotové" a
   ťuk otevře titulky. Na stránce průběhu věta "Klidně to zavři a stříhej dál". Na úzkém displeji se text zkrátí.
-- JINAK (nechávám): Počet znaků na řádek je +/- místo kolečka, a Android má navíc posuvník Pozice.
+- OPRAVENO: Titulky se umisťují tahem prstem v náhledu a štípnutím se mění velikost, když je otevřené Rozložení
+  (iOS). Dřív Android neuměl tah a měl místo toho posuvník Pozice, ten je pryč. Chytí se kterákoli stopa pod prstem.
+- OPRAVENO: Přepínač "VHS vzhled" je v sekci Animace jako na iOS (byl v Box).
+- JINAK (nechávám): Počet znaků na řádek je +/- místo kolečka.
+- JINAK: Na Androidu je při otevřeném panelu vidět jen horní část náhledu, titulky dole jsou pod panelem (iOS
+  náhled zmenší nad panel). Pro tah je potřeba je mít nahoře nebo panel stáhnout.
 - OPRAVENO: Přehrávání se při generování titulků zastaví jako na iOS.
 
 ## Posuvníky

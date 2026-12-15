@@ -615,6 +615,11 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
     val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
     // the open section is remembered while the app runs (iOS @State styleSection)
     var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(CaptionStyleSection.layout) }
+    // Layout open: the captions move with a finger in the preview (iOS: "where they sit: drag them in the preview")
+    androidx.compose.runtime.DisposableEffect(section) {
+        model.captionLayoutOpen = section == CaptionStyleSection.layout
+        onDispose { model.captionLayoutOpen = false }
+    }
     // the sections as small chips, white when open (iOS)
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
@@ -677,8 +682,8 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
             // Stacked emphasis (iOS 27): key words big on rows of their own
             OnOffRow("Stacked words", "Key words big on their own rows, the rest small. Tap words in Text to change them.",
                      isOn = st.stacked == true) { on -> model.setCaptionStyle(k) { it.copy(stacked = if (on) true else null) } }
-            // iOS drags them in the preview; here also a slider for the height
-            number("Position", st.y, 0.05..0.95, unit = " %") { v -> { it.copy(y = v) } }
+            Text(loc("Drag the captions in the preview to place them, pinch to size them."), color = Theme.muted,
+                 fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
         // the font and how the letters sit: size, spacing, capitals
         CaptionStyleSection.font -> {
@@ -759,8 +764,6 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
             OnOffRow("Lines above and below", isOn = st.rules != null) { on ->
                 model.setCaptionStyle(k) { it.copy(rules = if (on) cz.krechler.bombocut.model.RGBA.vhsRed else null) } }
             st.rules?.let { rc -> colorRow("Line color", rc) { c -> { it.copy(rules = c) } } }
-            OnOffRow("VHS look", "Color fringes, scanlines, noise and a little jitter", isOn = st.vhs == true) { on ->
-                model.setCaptionStyle(k) { it.copy(vhs = if (on) true else null) } }
         }
         CaptionStyleSection.animation -> {
             // live tiles, three a row (iOS CaptionAnimTile); a tap picks it and plays the first caption once
@@ -774,6 +777,9 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
                 }
             }
             if (st.anim == highlightAnim) colorRow("Highlight", st.highlight) { c -> { it.copy(highlight = c) } }
+            // the tape look sits with the animations, like iOS
+            OnOffRow("VHS look", "Color fringes, scanlines, noise and a little jitter", isOn = st.vhs == true) { on ->
+                model.setCaptionStyle(k) { it.copy(vhs = if (on) true else null) } }
             Text(loc("Tap one to see it on your video."), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
     }
