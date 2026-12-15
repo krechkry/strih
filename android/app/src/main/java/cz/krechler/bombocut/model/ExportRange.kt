@@ -6,6 +6,25 @@ package cz.krechler.bombocut.model
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
+/**
+ * The project with everything after timeline time `t` left out (the clip under it ends there, the ones after go), so an
+ * export of a part renders no more than it needs. Times before `t` stay as they are: layers, captions, keyframes and
+ * effects land where they did. Nothing changes when `t` is at or past the end.
+ */
+fun Project.cutAfter(t: Double): Project {
+    if (t >= duration - 1e-6 || clips.isEmpty()) return this
+    val starts = clipStarts
+    val k = clips.indices.lastOrNull { starts[it] < t - 1e-6 } ?: return this
+    val c = clips[k]
+    val local = (t - starts[k]).coerceIn(0.05, c.duration)
+    val out = c.retime.source(local).coerceIn(c.inPoint + 0.01, c.outPoint)
+    // its way out (fade, slide) belongs to its real end, past the cut: not at the cut
+    val kept = clips.subList(0, k) + c.copy(outPoint = out, fadeOut = 0.0, anim = c.anim.copy(outAnim = MotionAnim.none))
+    // the same for the Stack the cut runs through
+    val stacks2 = stacks.map { st -> if (c.id in st.clipIDs) st.copy(fadeOut = 0.0, anim = st.anim.copy(outAnim = MotionAnim.none)) else st }
+    return copy(clips = kept, stacks = stacks2).cleanStacks()
+}
+
 @Serializable
 data class ExportRange(val start: Double, val end: Double) {
     val length: Double get() = end - start

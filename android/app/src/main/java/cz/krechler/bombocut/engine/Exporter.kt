@@ -18,6 +18,7 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import cz.krechler.bombocut.model.Project
+import cz.krechler.bombocut.model.cutAfter
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import kotlin.coroutines.resume
@@ -153,8 +154,10 @@ object Exporter {
     }
 
     /** The same with every setting picked by hand (iOS export with ExportSettings). */
-    suspend fun render(context: Context, project0: Project, settings: ExportSettings,
+    suspend fun render(context: Context, whole: Project, settings: ExportSettings,
                        mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
+        // export part: nothing after the part is rendered (a frame to spare); the end card goes right after it
+        val project0 = settings.range?.clamped(whole.duration)?.let { whole.cutAfter(it.end + 1.0 / settings.fps.coerceIn(1.0, 240.0)) } ?: whole
         // the end card: one more clip after the last one (iOS EndCard), when its file is there
         val project = if (settings.endCard && mask == MaskOut.none &&
                           kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.prepare(context) })
