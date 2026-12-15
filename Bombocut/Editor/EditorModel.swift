@@ -243,10 +243,13 @@ final class EditorModel: ObservableObject {
         project.migratePins()         // older pins named a clip: now its footage
         self.project = project
         self.store = store
-        // iCloud sync never swaps or removes the project while it's open here
-        CloudBackup.shared.editing = project.id
+        // iCloud sync never swaps or removes the project while it's open here (Bombo's practice project is not
+        // the user's: the user's own editor under it keeps these)
+        if store.persist {
+            CloudBackup.shared.editing = project.id
+        }
         attachPlayer()
-        SpeechCleanup.shared.wanted = { [weak self] in self?.speechKeys ?? [] }
+        if store.persist { SpeechCleanup.shared.wanted = { [weak self] in self?.speechKeys ?? [] } }
         // media services reset: every player and decoder is gone, take a new player
         NotificationCenter.default.publisher(for: AVAudioSession.mediaServicesWereResetNotification)
             .receive(on: DispatchQueue.main)
@@ -279,6 +282,19 @@ final class EditorModel: ObservableObject {
         if let id = selectedStackID, !project.stacks.contains(where: { $0.id == id }) { selectedStackID = nil }
         rebuild()
         Task { await fillMissingAspects() }
+    }
+
+    /// Bombo's practice project closed over this editor: the shared stores the preview draws from (looks, cuts,
+    /// captions, layers) were the practice project's, they're this project's again.
+    func retakeShared() {
+        CloudBackup.shared.editing = project.id
+        SpeechCleanup.shared.wanted = { [weak self] in self?.speechKeys ?? [] }
+        LookStore.shared.update(project.clips)
+        CutLive.shared.update(project.clips)
+        StackStore.shared.update(project)
+        CaptionStore.shared.update(project.captionTracks)
+        OverlayStore.shared.update(project)
+        rebuild()
     }
 
     /// The observers on the current player (time, play / pause, its item failing).
@@ -379,7 +395,7 @@ final class EditorModel: ObservableObject {
 
     func tearDown() {
         closeVoiceover()
-        SpeechCleanup.shared.wanted = nil
+        if store.persist { SpeechCleanup.shared.wanted = nil }
         if CloudBackup.shared.editing == project.id { CloudBackup.shared.editing = nil }
         LookStore.shared.clear()
         CaptionStore.shared.update([])

@@ -14,6 +14,8 @@ import UIKit
 @MainActor
 final class HelperSandbox: ObservableObject {
     static let shared = HelperSandbox()
+    /// Posted once the practice editor is gone: the user's own editor (if open) takes the shared stores back.
+    static let ended = Notification.Name("HelperSandbox.ended")
 
     enum Phase: Equatable {
         case off
@@ -122,6 +124,16 @@ final class HelperSandbox: ObservableObject {
     }
 
     private func close() {
+        let had = window != nil
+        defer {
+            if had {
+                Task {
+                    // after the practice editor's own goodbye (its onDisappear clears the shared stores)
+                    try? await Task.sleep(for: .milliseconds(300))
+                    NotificationCenter.default.post(name: Self.ended, object: nil)
+                }
+            }
+        }
         model?.pause()
         HelperAnchors.shared.practice = false
         window?.isHidden = true

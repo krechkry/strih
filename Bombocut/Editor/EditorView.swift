@@ -326,6 +326,10 @@ struct EditorView: View {
             .onReceive(HelperRouter.shared.requests) { r in
                 if practice == HelperAnchors.shared.practice { helperGo(r) }
             }
+            // back from Bombo's practice project, which drew with the same shared stores
+            .onReceive(NotificationCenter.default.publisher(for: HelperSandbox.ended)) { _ in
+                if !practice { model.retakeShared() }
+            }
     }
 
     /// On top of everything: the touch lock while a clip edge is held, and the popups for typing a length
