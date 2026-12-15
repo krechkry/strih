@@ -507,7 +507,12 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             val target = o.inPoint + delta * rt.speed(0.0)
             c.copy(inPoint = target.coerceIn(0.0, o.outPoint - 0.1))
         } else {
-            val target = o.outPoint + delta * rt.speed(rt.outDuration)
+            var target = o.outPoint + delta * rt.speed(rt.outDuration)
+            // a GIF clip's end catches on whole loops (iOS 1.5 05 GifLoop), unless something else caught it already
+            o.loop?.takeIf { it > 0.05 && !o.hasCurve && reach > 0 }?.let { loop ->
+                val whole = o.inPoint + maxOf(1L, Math.round((target - o.inPoint) / loop)) * loop
+                if (kotlin.math.abs(whole - target) <= reach * rt.speed(rt.outDuration) && whole <= o.sourceDuration + 1e-6) target = whole
+            }
             c.copy(outPoint = target.coerceIn(o.inPoint + 0.1, o.sourceDuration))
         }
         if (o.hasCurve && o.sticksCurve) c = c.copy(speedCurve = c.stuckCurve(o))
