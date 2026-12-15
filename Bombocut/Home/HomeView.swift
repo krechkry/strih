@@ -161,7 +161,7 @@ struct HomeView: View {
             .task { if !exportOnly && onboarded { await Helper.shared.welcomeIfDue() } }
             // a guide needs Settings or Storage: the Helper opens them like the buttons do (only on home)
             .onReceive(HelperRouter.shared.requests) { r in
-                guard openProject == nil else { return }
+                guard openProject == nil, !HelperAnchors.shared.practice else { return }
                 switch r {
                 case .settings: showSettings = true
                 case .storage: showStorage = true
@@ -478,7 +478,8 @@ struct HomeView: View {
             store.save(np)
             p = np
         }
-        if mode != "home", mode != "settings", mode != "storage", let p { openProject = p }
+        if mode != "home", mode != "settings", mode != "storage", !mode.hasPrefix("bombo"), let p { openProject = p }
+        if mode.hasPrefix("bombo") { await HelperDemo.run(mode) }
     }
 
     /// The import's card goes once it's over (a cancelled one may finish after a new one started: that one stays).

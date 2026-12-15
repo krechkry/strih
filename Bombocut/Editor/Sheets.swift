@@ -696,6 +696,8 @@ struct ExportSheet: View {
 
     /// `light`: motion blur and smooth slow motion by simple blending (after an export ran short of memory).
     private func start(light: Bool = false) {
+        // Bombo's practice project: nothing is rendered or saved to Photos, the practice just ends here
+        if HelperAnchors.shared.practice { dismiss(); return }
         let settings = ExportSettings(width: outSize.w, height: outSize.h, fps: fps, bitrateMbps: mbps, hevc: effectiveHEVC)
         let withCard = withEndCard
         let keepRobo = MusicFeature.robo && withRobo

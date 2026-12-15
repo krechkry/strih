@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: Bombova simulace, Bombo v hlavičce, bublina nezakrývá (iOS 1.5 21)
+- Krystof: průvodce se zasekává, protože každý projekt je jiný (trimování bez dvou klipů neprojde). Interaktivní průvodci proto běží v Bombově cvičném projektu, otázky a "Ukaž mi" zůstávají v projektu uživatele. Do cvičení jdou: Prohlídka editoru, Střih a trimování, Přechody, Rychlost a čas, Titulky a text, Zvuk a hudba, Vzhled, Export (`HelperGuide.practice`). Úvodní prohlídka, Nový projekt, Nastavení a Úložiště ne (nepotřebují projekt).
+- Cvičný projekt je skutečný editor (ne kopie obrazovky) ve vlastním okně nad appkou, na úložišti jen v paměti (`ProjectStore(persist: false)`). Proto se uživatelův projekt nemůže změnit: cvičný se nikam neukládá, nesynchronizuje, neuklízí cizí média, Export ve cvičení nic nevyrenderuje (ukončí ho). Na sdílené věci editoru (iCloud "edituje se", úklid řeči, sdílené úložiště náhledu) cvičný editor nesahá, editor uživatele si je po cvičení vezme zpátky.
+- Klipy a beat se vyrobí v iPhonu při prvním cvičení (`HelperPractice`, 720p, 4 s, bílý míček místo Bombova obličeje, aby nebyli dva Bombové), žádné skutečné záběry v repu. Soubory `bombo-practice-v2-*` v Media úklid nechává a Úložiště je nepočítá jako nepoužitá videa.
+- Kotvy se značí zvlášť pro cvičný projekt (`\.helperPractice`): oba editory používají stejná id, Helper musí vidět jen ten nahoře.
+- Opona: dovnitř kruh z Bomba přes celou obrazovku, Bombo dopadne a poskočí, "Jdeme cvičit!", rozplynutí 0,6 s. Ven celá obrazovka limetková ("Super práce! Jdeme zpátky." nebo "Jdeme zpátky." po křížku). Štítek "Cvičení" na rámečku po 2. kole kontroly zrušený (překážel nástrojům, panelům a na SE hodinám), zůstala jen měkká linka.
+- Bombo v panelu: v hlavičce sedí sama kulička (kreslená nad panelem), ikona tam už není.
+- Bublina: hlavní chyba byla, že se místo bubliny počítalo jen při překreslení obrazovky a někdy zůstalo podle předchozího kroku (obrys byl správně, bublina ležela přes něj). Teď se počítá každý snímek. K tomu kulička na rohu bubliny, když není místo, horní část vysokých sekcí, bublina nad klipy u nástrojů a nad panelem při psaní.
+- Simulátor na Macu nešel (CoreSimulator starší než Xcode, Xcode nemá dokončené první nastavení). Testováno v CI: workflow "Bombo shots" s robotem (`-demo bombo:<id>`) vyfotí každý krok každého průvodce na iPhonu 16 Pro (EN) a SE (CS), 3 kola s kritikem (subagent nad snímky).
+
 ## 2026-12-16: Android titulky a posuvníky podle iOS (Android 1.5 02, noční test)
 - Krystofův úkol 2026-12-15: titulky na Androidu stejné jako iOS (žádná vymyšlená slova, diakritika, samo přepínat jazyky, stejné UI), posuvníky s kuličkou. Poznámky z testu: `docs/android-test-2026-12-16.md`.
 - Srovnání přímo na stejném zvuku: iOS knihovna FluidAudio s modelem Parakeet Ultra na Macu, a stejný int8 model jako Android přes sherpa-onnx na Macu. Rozdíl dělal hlavně zmenšený (int8) model, ne zvuk.
@@ -11,6 +21,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Kontrola písma podle jazyka (FluidAudio TokenLanguageFilter): iOS vyměňuje kousek slova v jiném písmu za nejlepší ve správném písmu při každém kroku. sherpa-onnx na to nemá háček, Android takové kousky po dekódování vynechá. Přesná cesta by byla vlastní dekódovací smyčka přes ONNX Runtime, zatím ne.
 - Posuvníky: jeden vlastní `RoundSlider` (kopie iOS `BSlider`: kulička 28, dráha 4, relativní tah jen do strany) místo Material 3 Slider, který od Compose 2025 kreslí svislou čárku. Všechny posuvníky appky jdou přes `BSlider`, `LiveSlider` nebo `FilterSlider`, takže stačila jedna komponenta. Dvojité ťuknutí pro výchozí hodnotu zatím ne.
 - Export: Media3 při exportu potichu zmenší video, když kodér telefonu velikost neumí (emulátor HEVC: 270x480 místo 1080x1920). Android to teď po exportu řekne. Snímková frekvence: videa s B-snímky (i Krystofova 4K z iPhonu) vyšla v emulátoru na 15 až 16 fps, bez B-snímků plných 30. Příčina je emulátorový dekodér `c2.goldfish.h264.decoder`: se softwarovým dekodérem `c2.android.avc.decoder` (pokus, nesloučeno) má stejný projekt plných 30 fps. Telefony mají hardwarový dekodér, v appce se nic nemění; na telefonu jen ověřit.
+
 ## 2026-12-15: Android parita s iOS 1.5, efekty (noc, Krystof: "pracuj na všem, co jde")
 - Model jako iOS: `fx` + `moreFX` u klipu, vrstvy i Stacku, Cenzura dál pod klíčem `mosaic`, Cenzura jen s pruhem se čte jako Cenzura 2, neznámý efekt se v seznamu vynechá a ostatní zůstanou. `exportRange` v projektu. Projekty jdou tam i zpátky beze ztrát.
 - Kreslení na Androidu: Nízká kvalita, Rozmazání objektivu, Helios, Cenzura a Stín na zemi jako vlastní GL průchody (kernel bokeh přepsaný z Core Image do GLSL, stejné vzorce). Obrázky a texty ve vrstvách na CPU se stejnými čísly. Android-obdoba: Dadcam, Nízká kvalita a obě rozmazání objektivu jdou na vlastní obraz klipu před umístěním (iOS na hotový snímek), stejně jako dřív Dadcam. Pořadí mezi nimi drží Pořadí.
@@ -540,6 +551,7 @@ Verze 1.4.1 s buildem 2612102158 (hotfix části 1 až 4 a efekty na overlayích
   - Popping: Nunito Black (OFL), kulaté a tučné.
   - Všechna písma už byla přibalená v `Bombocut/Fonts/` (licence `OFL.txt` a `LICENSE-Apache.txt`), nic nového se nestahuje. Všechna mají česká písmena (ověřeno).
 - **Pohyblivé náhledy místo ikonek** (Krystof: "ikonky jsou k hovnu"). Animace In / Out (texty, obrázky, klipy, Stacky), přechody mezi klipy (i Flash, Shake, Light Leak, Glitch) a efekty klipu ukazují malou smyčku. Pohyb počítá stejný kód jako video (`AnimPair.pose`, `CutTransition.poses`), takže náhled jede jako výsledek. Flash, Shake, Light Leak, Glitch a efekty jsou zjednodušené kresby. Výkon: jedno malé Canvas na dlaždici, 30 snímků za sekundu, jen dokud je dlaždice na obrazovce (líné řady, onAppear / onDisappear), stojí při Omezení pohybu a v pozadí. Kód `Editor/MotionPreview.swift`.
+
 ## 2026-12-03
 - **Každý TestFlight build má vyplněné "Co testovat"** (Krystof: "jde o to tam mít všechno co se má vyzkoušet"). Úplný seznam bez limitu bodů v `docs/co-testovat.md`, `upload.sh` ho přes App Store Connect API vyplní po zpracování buildu (`tf-what-to-test.py`, podpis tokenu systémovým openssl). Session, která nahrává, soubor předtím přepíše.
 - **1.3.3 build 2612030839** s opravou titulků (ztlumený klip se zvukem přes Zvuk z videa, "Operace zastavena"). Starý 2612021637 se ke kontrole neposílá. Port opravy na main potřeboval vyhodit filtr robo písniček (`isRobo`), robo písničky jsou až v 1.4.
