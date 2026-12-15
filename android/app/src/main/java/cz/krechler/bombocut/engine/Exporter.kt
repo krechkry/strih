@@ -135,7 +135,9 @@ object ExportMath {
 object Exporter {
     sealed class Result {
         /** `sdrFallback`: HDR was asked for, the footage is HDR, but this phone could only write SDR. */
-        data class Saved(val file: File, val durationMs: Long, val sdrFallback: Boolean = false) : Result()
+        data class Saved(val file: File, val durationMs: Long, val sdrFallback: Boolean = false,
+                         /** The phone's encoder couldn't write the size asked for and Media3 made it smaller (width, height). */
+                         val smaller: Pair<Int, Int>? = null) : Result()
         data class Failed(val message: String) : Result()
     }
 
@@ -176,7 +178,11 @@ object Exporter {
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         val fellBack = sourceHdr && HdrExport.fellBack(true, true, HdrExport.transfer(out.path))
-                        if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs, sdrFallback = fellBack))
+                        // Media3 falls back to a size the encoder can do without saying so (the emulator's HEVC encoder:
+                        // 480x270 for a 1080x1920 export); iOS always writes the size asked for, so it is said here
+                        val got = maxOf(exportResult.width, exportResult.height)
+                        val smaller = if (got > 0 && got < maxOf(w, h) - 2) exportResult.width to exportResult.height else null
+                        if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs, sdrFallback = fellBack, smaller = smaller))
                     }
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                         if (cont.isActive) cont.resume(Result.Failed(exportException.message ?: "Export failed"))

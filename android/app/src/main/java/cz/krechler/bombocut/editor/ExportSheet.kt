@@ -85,7 +85,9 @@ fun ExportSheet(project: Project, close: () -> Unit) {
                                 val ok = Exporter.saveToGallery(context, r.file, project.name.replace("/", "-"))
                                 done = if (!ok) loc("Couldn't save the video.")
                                        else loc("Saved to the gallery (Movies / BOMBOCUT)") +
-                                            (if (r.sdrFallback) "\n" + loc("This phone can't record HDR video, so it was saved in standard color (SDR).") else "")
+                                            (if (r.sdrFallback) "\n" + loc("This phone can't record HDR video, so it was saved in standard color (SDR).") else "") +
+                                            (r.smaller?.let { (sw, sh) -> "\n" + cz.krechler.bombocut.app.locf("This phone could only write %lldx%lld in this codec, smaller than asked. H.264 may go bigger.", if (project.canvas.ratioH > project.canvas.ratioW) minOf(sw, sh) else maxOf(sw, sh),
+                                                                                 if (project.canvas.ratioH > project.canvas.ratioW) maxOf(sw, sh) else minOf(sw, sh)) } ?: "")
                             }
                             is Exporter.Result.Failed -> done = r.message
                         }
