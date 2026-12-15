@@ -725,6 +725,29 @@
    "pro": false
   },
   {
+   "id": "tool.Add to stack",
+   "kind": "tool",
+   "title": {
+    "en": "Add to stack",
+    "cs": "Přidat do skupiny"
+   },
+   "text": {
+    "en": "Puts the selected clip into the nearest Stack (the clips between them join too). A clip that was in another Stack moves over.",
+    "cs": "Dá vybraný klip do nejbližší skupiny (klipy mezi nimi se přidají taky). Klip z jiné skupiny se přesune."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Add to stack",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.AutoZoom",
    "kind": "tool",
    "title": {

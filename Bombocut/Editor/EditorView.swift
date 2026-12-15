@@ -1106,6 +1106,10 @@ struct EditorView: View {
                     if clip.stack != nil {
                         ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
                     }
+                    // into the nearest Stack (iOS 1.5 24)
+                    if model.addToStackTarget != nil {
+                        ToolButton(icon: "square.stack.3d.down.right", label: "Add to stack") { model.addSelectedToStack() }
+                    }
                     ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
                     if model.canSlip {
                         ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") { sheet = nil; model.startSlip() }

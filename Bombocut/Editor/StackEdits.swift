@@ -255,6 +255,38 @@ extension EditorModel {
         editClip { c in if var v = c.tracking { change(&v); c.tracking = v } }
     }
 
+    // MARK: Add to stack (iOS 1.5 24)
+
+    /// The Stack the selected clip joins with Add to stack: the nearest one it isn't in (Krystof 2026-12-15:
+    /// "Nemám možnost přidat klip do existujícího stacku").
+    var addToStackTarget: ClipStack? {
+        guard let i = selectedIndex else { return nil }
+        let id = project.clips[i].id
+        func gap(_ s: ClipStack) -> Int? {
+            guard !s.clipIDs.contains(id), let r = project.stackRange(s) else { return nil }
+            return i < r.lowerBound ? r.lowerBound - i : i - r.upperBound
+        }
+        return project.stacks.compactMap { s in gap(s).map { (s, $0) } }.min { $0.1 < $1.1 }?.0
+    }
+
+    /// The selected clip joins the nearest Stack (the clips between them too: a Stack holds neighbours). It leaves
+    /// the Stack it was in (`Project.putStack`). The Stack keeps its keyframes on their moments. One undo step.
+    func addSelectedToStack() {
+        guard let i = selectedIndex, var st = addToStackTarget, let r = project.stackRange(st),
+              let old = project.stackTime(st) else { return }
+        let a = min(i, r.lowerBound), b = max(i, r.upperBound)
+        st.clipIDs = project.clips[a...b].map(\.id)
+        // a clip in front: the Stack starts earlier, its own keyframes stay on the same moments of the video
+        if a < r.lowerBound { st.shiftTime(old.start - project.clipStarts[a]) }
+        let between = (b - a + 1) - r.count - 1
+        let change: (inout Project) -> Void = { $0.putStack(st) }
+        // the Stack's speed goes onto the new clip too: the video is built again
+        if abs(st.speed - 1) > 1e-6 { mutate(change) } else { mutateLook(change) }
+        selectStack(st.id)
+        if between > 0 { showNote(loc("The clips between joined the Stack too.")) }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
     // MARK: Clip tools on a whole Stack
 
     /// Cuts the selected Stack at the playhead into two Stacks (the clip there is split, each keeps its part of

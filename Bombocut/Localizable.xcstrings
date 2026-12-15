@@ -2,6 +2,26 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Add to stack" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přidat do skupiny"
+          }
+        }
+      }
+    },
+    "The clips between joined the Stack too." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klipy mezi nimi se přidaly do skupiny taky."
+          }
+        }
+      }
+    },
     "Picked" : {
       "localizations" : {
         "cs" : {

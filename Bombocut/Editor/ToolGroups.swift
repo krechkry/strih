@@ -34,7 +34,7 @@ enum ToolGroup: Int, Comparable {
     static func of(_ label: String) -> ToolGroup {
         switch label {
         case "Split", "Merge", "Slip", "Speed", "Duplicate",
-             "Stack", "Open stack", "Close stack", "Unstack", "Layers", "BPM":
+             "Stack", "Add to stack", "Open stack", "Close stack", "Unstack", "Layers", "BPM":
             return .cut
         case "Freeze", "Reverse", "Forward", "Copy as overlay":
             return .rare
