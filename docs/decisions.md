@@ -2,6 +2,11 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: Pomalé HSL zatím bez opravy (iOS 1.5 15)
+- Hlášení uživatele (3 fps náhled, 18 min export 3 s Full HD jen s HSL) se nepodařilo zopakovat. HSL je jedna barevná tabulka (3D LUT 25^3) na GPU, postavená jednou na nastavení a držená v paměti. Měřeno: na Macu 1 ms na snímek s HSL i bez (SDR i HLG s RGBAh), stavba tabulky 2 ms. Nový test `HSLSpeedTests` vede Full HD klip (SDR a HEVC 10 bit HLG jako iPhone) přes skutečnou kompozici a `FrameCompositor` (export, HDR export, náhled) a hlídá, že HSL nestojí víc než trojnásobek změny expozice. Prošel.
+- Proto se naslepo nic neměnilo. Příčina je nejspíš jinde než v HSL (formát souboru, verze appky, Režim nízké spotřeby, teplota). Rozhodne až odpověď uživatele nebo jeho soubor.
+- `tests.yml` dělá navíc dva Full HD klipy (SDR a HLG) a vypisuje časy HSL testu do výsledků.
+
 ## 2026-12-14: Efekty jdou na sebe (iOS 1.5 13)
 - Krystof: "Chci aby effects šly stackovat (vím že jsem to zase změnil hehe)". Ruší rozhodnutí z 2026-11-27 (jeden efekt na klip). Klip i vrstva mají seznam efektů `fxs`, od každého druhu nejvýš jeden. Ťuknutí efekt zapne (přidá navrch), další ťuknutí ho vypne, jako Filtry; dlaždice Žádná je pryč. Každá změna je jeden krok Zpět.
 - Uložení: první efekt dál pod klíčem `fx` (přesně jako dřív), další v `moreFX`. Projekt s jedním efektem se uloží bit po bitu stejně, starší appka a Android vidí aspoň první efekt. Neznámý efekt z novější appky se při čtení vynechá, zbytek se otevře.

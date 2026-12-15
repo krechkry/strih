@@ -65,6 +65,16 @@ final class HSLSpeedTests: XCTestCase {
         let line = String(format: "%@ hdr=%d preview=%d: plain %.1f ms, exposure %.1f ms, HSL %.1f ms per frame (%d frames)",
                           name, hdr ? 1 : 0, preview ? 1 : 0, plain.ms, exp.ms, hsl.ms, hsl.frames)
         print("::notice title=HSL speed::\(line)")
+        // the test log is not shown by CI: the numbers go next to the test media, the workflow prints them
+        if let dir = ProcessInfo.processInfo.environment["BOMBOCUT_TEST_MEDIA"],
+           let h = FileHandle(forWritingAtPath: dir + "/hsl-speed.txt") ?? {
+               FileManager.default.createFile(atPath: dir + "/hsl-speed.txt", contents: nil)
+               return FileHandle(forWritingAtPath: dir + "/hsl-speed.txt")
+           }() {
+            h.seekToEndOfFile()
+            h.write(Data((line + "\n").utf8))
+            try? h.close()
+        }
         XCTAssertGreaterThan(hsl.frames, 20)
         // HSL is one lookup table on the GPU: it must not cost much more than a plain exposure change
         XCTAssertLessThan(hsl.ms, max(exp.ms * 3, exp.ms + 20), line)

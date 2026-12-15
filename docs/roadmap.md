@@ -265,6 +265,8 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 
 ## 1.5 (větev `v1.5`)
 
+- [ ] Pomalé HSL u uživatele (iOS 1.5 15, 2026-12-15): iPhone 15 Pro Max, jeden klip Full HD 3 s, jen HSL (izolace žluté), náhled 3 fps a export 18 minut. Nepodařilo se zopakovat: HSL je jedna 3D LUT na GPU (kostka se staví 2 ms a drží se v paměti), na Macu 1 ms na snímek s HSL i bez, a test `HSLSpeedTests` (skutečný compositor, Full HD SDR i HEVC 10 bit HLG, export, HDR export i náhled) ukazuje, že HSL není dražší než změna expozice. Kód HSL je stejný na `main`, `v1.4` i `v1.5`. Čeká se na odpovědi uživatele: verze appky, jestli je pomalý i bez HSL (nebo s jinou úpravou, třeba Expozice), formát záznamu (4K / 1080p, 30 / 60 / 120 / 240 fps, Zpomalené video, Filmový režim, Akční režim, HDR / Dolby Vision, ProRes), Režim nízké spotřeby a jestli byl telefon horký. Ideálně ten soubor.
+
 - [x] Efekty jdou na sebe (iOS 1.5 13, 2026-12-14, větev `ios-15-13-stack-efektu`, sloučeno do `v1.5`): víc efektů na klipu i vrstvě, ťuk zapne / vypne (bez Žádná), čísla na dlaždicích, Pořadí s přetahováním, oranžová upozornění, Použít na s celým stackem
 - [ ] Android: víc efektů na klipu (`moreFX`), teď čte a hraje jen první. Nestavět, dokud o to Krystof nepožádá
 - [ ] Mac: víc efektů na klipu (parita). Nestavět, dokud o to Krystof nepožádá

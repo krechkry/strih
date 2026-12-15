@@ -81,7 +81,7 @@ jobs:
           RES=$(grep -E "Test Case .*(passed|failed|skipped)|error: |Executed [0-9]+ test" test.log | sed "s#$PWD/##" | sort -u | head -60 | awk '{printf "%s%%0A", $0}')
           [ -n "$RES" ] && echo "::notice title=Test results::$RES"
           grep -h "::notice title=Restore voice" test.log | head -3 || true
-          grep -h "::notice title=HSL speed" test.log | head -6 || true
+          [ -f testmedia/hsl-speed.txt ] && echo "::notice title=HSL speed::$(awk '{printf "%s%%0A", $0}' testmedia/hsl-speed.txt)" || true
           grep -E "HSLSpeedTests.*(passed|failed)" test.log | head -6 || true
           if [ "$FAILED" = 1 ]; then
             echo "::error title=Tests failed::$(grep -E ': error|failed|Testing failed' test.log | sed "s#$PWD/##" | sort -u | head -40 | awk '{printf "%s%%0A", $0}')"
