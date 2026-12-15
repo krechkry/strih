@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: Bombova simulace, Bombo v hlavičce, bublina nezakrývá (iOS 1.5 21)
+- Krystof: průvodce se zasekává, protože každý projekt je jiný (trimování bez dvou klipů neprojde). Interaktivní průvodci proto běží v Bombově cvičném projektu, otázky a "Ukaž mi" zůstávají v projektu uživatele. Do cvičení jdou: Prohlídka editoru, Střih a trimování, Přechody, Rychlost a čas, Titulky a text, Zvuk a hudba, Vzhled, Export (`HelperGuide.practice`). Úvodní prohlídka, Nový projekt, Nastavení a Úložiště ne (nepotřebují projekt).
+- Cvičný projekt je skutečný editor (ne kopie obrazovky) ve vlastním okně nad appkou, na úložišti jen v paměti (`ProjectStore(persist: false)`). Proto se uživatelův projekt nemůže změnit: cvičný se nikam neukládá, nesynchronizuje, neuklízí cizí média, Export ve cvičení nic nevyrenderuje (ukončí ho). Na sdílené věci editoru (iCloud "edituje se", úklid řeči, sdílené úložiště náhledu) cvičný editor nesahá, editor uživatele si je po cvičení vezme zpátky.
+- Klipy a beat se vyrobí v iPhonu při prvním cvičení (`HelperPractice`, 720p, 4 s, bílý míček místo Bombova obličeje, aby nebyli dva Bombové), žádné skutečné záběry v repu. Soubory `bombo-practice-v2-*` v Media úklid nechává a Úložiště je nepočítá jako nepoužitá videa.
+- Kotvy se značí zvlášť pro cvičný projekt (`\.helperPractice`): oba editory používají stejná id, Helper musí vidět jen ten nahoře.
+- Opona: dovnitř kruh z Bomba přes celou obrazovku, Bombo dopadne a poskočí, "Jdeme cvičit!", rozplynutí 0,6 s. Ven celá obrazovka limetková ("Super práce! Jdeme zpátky." nebo "Jdeme zpátky." po křížku). Štítek "Cvičení" na rámečku po 2. kole kontroly zrušený (překážel nástrojům, panelům a na SE hodinám), zůstala jen měkká linka.
+- Bombo v panelu: v hlavičce sedí sama kulička (kreslená nad panelem), ikona tam už není.
+- Bublina: hlavní chyba byla, že se místo bubliny počítalo jen při překreslení obrazovky a někdy zůstalo podle předchozího kroku (obrys byl správně, bublina ležela přes něj). Teď se počítá každý snímek. K tomu kulička na rohu bubliny, když není místo, horní část vysokých sekcí, bublina nad klipy u nástrojů a nad panelem při psaní.
+- Simulátor na Macu nešel (CoreSimulator starší než Xcode, Xcode nemá dokončené první nastavení). Testováno v CI: workflow "Bombo shots" s robotem (`-demo bombo:<id>`) vyfotí každý krok každého průvodce na iPhonu 16 Pro (EN) a SE (CS), 3 kola s kritikem (subagent nad snímky).
+
 ## 2026-12-15: In / Out menší a klidnější (iOS 1.5 20, TF 2612151118)
 - Krystof vybral ikonu B (Hrana a šipka): "Varianta B prosím". `RangeMarkStyle.current = .barArrow`, platí pro tlačítka i značky na pravítku.
 - Krystof: ikony In / Out moc velké a aktivní menu překrývá čas, čas taky moc velký, × moc daleko a moc výrazné, ikony se při aktivní části nemají barvit (stačí obrys a podklad), stejná tlačítka mají různé zaoblení, undo / redo do stejného ohraničeného kontejneru.
