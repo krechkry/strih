@@ -416,7 +416,7 @@ struct MaskSheet: View {
             Label(loc(title), systemImage: icon)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                .padding(.horizontal, 12).frame(height: 38)
+                .padding(.horizontal, 14).frame(height: 38)
                 .background(Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)

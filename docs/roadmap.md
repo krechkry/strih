@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-15 (`v1.5`: Bombova simulace a bublina, která nezakrývá, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-15 (`v1.5`: Bombova simulace a bublina, která nezakrývá, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -93,11 +93,11 @@ Sloučeno do `v1.4`.
 - [x] Titulky: "Načítám zvuk" se zasekne při prvním generování, nejde zrušit
 - [x] Anamorphic: export bez desqueeze (hlášení uživatele)
 - [x] Autotune: "Pracuju na hlasu" visí, i když je hlas hotový (i po vyprázdnění Caches)
-- [ ] Na později (1.5): oddělit čas playheadu od `EditorModel`, ať se při přehrávání nepřepočítává celá střižna (víc v decisions.md, 2026-12-10)
+- [x] Oddělit čas playheadu od `EditorModel` (iOS 1.5 25, 2026-12-15, `PlayheadClock`): při přehrávání se celá střižna překreslí 10x méně. Ověřit plynulost na iPhonu v TestFlightu.
 
 ### 1.4.1 efekty na overlayích a textech (větev `claude/ios-141-efekty-overlay-9f0629`, 2026-12-10)
 - [x] Efekty (panel s kategoriemi, Oblíbené, Použít na) na textech, obrázcích a videích v horních stopách, náhled i export. Text bez VHS a Dadcam. Čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
-- [ ] Na později (1.5): efekty na adjustment vrstvách a Stacku
+- [x] Na později (1.5): efekty na adjustment vrstvách a Stacku (iOS 1.5 24, 2026-12-15, sloučeno do `v1.5`)
 
 
 Velké novinky: Presets bundle (SUBS titulky, TEXT, TRANS přechody, EFF efekty), audio (Autotune, Bombo Library), texty a Stacky.
@@ -151,8 +151,10 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] Hudba (robo písničky) z 1.4 vypnutá (2026-12-03, Krystof "Robo music zatím vzdáme"): přepínač `MusicFeature.robo = false`, kód zůstává, viz Robo Proxy Music níže
 - [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
   - [x] Základ (2026-11-29): nástroj Efekty u klipu, jeden efekt na klip, pamatuje si poslední nastavení, Reset
-  - [ ] Efekty na adjustment vrstvách a na Stacku **Přesunuto do 1.5 (Krystof 2026-12-05).**
-  - [ ] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti), až přijdou těžké efekty (Tracker HUD, VHS) **Přesunuto do 1.5 (Krystof 2026-12-05).**
+  - [x] Efekty na adjustment vrstvách a na Stacku (iOS 1.5 24, 2026-12-15, větev `ios-15-24-fx-adjustment-stack`, sloučeno do `v1.5`). Vrstva úprav: Otřesy kamery, VHS, Dadcam, Nízká kvalita, Rozmazání objektivu, Helios na všechno pod ní. Stack: totéž plus Stín a Stín na zemi. Bez Cenzury, Stop motion a Dlouhé závěrky (ty zůstávají na klipech). Na iPhonu otestovat.
+  - [ ] Android: efekty na vrstvě úprav a na Stacku (parita: `ClipStack.fx` / `moreFX`, druhy podle `FXKind.onWholeFrame` / `fitsStack`). Nestavět, dokud o to Krystof nepožádá
+  - [ ] Mac: efekty na vrstvě úprav a na Stacku (parita). Nestavět, dokud o to Krystof nepožádá
+  - [x] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti): iOS 1.5 25, 2026-12-15, `HeavyFX` (Rozmazání objektivu a Helios při přehrávání lehčí, v pauze a exportu beze změny). Ověřit na iPhonu v TestFlightu. Další těžké efekty (Tracker HUD) mají jít přes `HeavyFX` taky. Mac a Android: zatím ne.
   - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
   - [x] EFF-02 Camera Shake (2026-11-29). Oprava 2026-11-29: s motion blurem byl obraz moc tmavý (v buildu 2611291712), opraveno.
   - [x] EFF-03 VHS Overlay plus filtr VHS ve Filtrech (2026-11-29)
@@ -266,6 +268,9 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 ## 1.5 (větev `v1.5`)
 
 - [x] Bombova simulace (iOS 1.5 21, 2026-12-15, Krystof): interaktivní průvodci běží v Bombově cvičném projektu (opona dovnitř a ven, měkká limetková linka), projekt uživatele se nemění. Bombo sedí v hlavičce panelu. Bublina nezakrývá, o čem Bombo mluví (každý krok každého průvodce vyfocený v CI na 16 Pro a SE, 3 kola s kritikem). Krystof otestuje v dalším buildu. Android a Mac Bomba nemají
+- [x] Čistý layout a lupa (iOS 1.5 22, 2026-12-15, Krystof, inbox `2026-12-15-ikony-krive-lupa.jpg`): tlačítko nápovědy je lupa (domov i střižna), ikony vpravo nahoře ve stejném rámečku a velikosti, v celé střižně sjednocené velikosti a rohy stejných tlačítek (seznam v decisions.md). Sloučeno do `v1.5`
+  - [ ] Na iPhonu projít (TestFlight): domov vpravo nahoře, panely Rychlost, Filtry, Efekty (Pořadí), Titulky, Sledování, Ticho, Slip a Voiceover
+  - [ ] Zbývá na kontrolu na iPhonu: horní odsazení panelů se liší (Překrytí 8, Filtry 18, Beaty 4, Překlad 12, ostatní 20), velká / malá písmena malých tlačítek v hlavičkách
 - [x] Rozmazání objektivu a Helios (iOS 1.5 16, 2026-12-15, větev `claude/ios-15-16-lensblur-helios`, sloučeno do `v1.5`): dva nové efekty v Efektech (kategorie Kamera, Helios i Retro). Skutečné bokeh (světla se rozevřou do tvaru clony), lamely Kulatá / 5 až 9, Nedokonalosti, Světla, Použít subjekt (Lidé / Hlavní objekt zůstane ostrý). Helios: ostrý střed, ovály kolem středu, Vír, Ostrá oblast, subjekt ostrý (zapnuto). Klipy i obrázky / videa ve vrstvách, ne texty. Helios předělaný po testu na TF 2612151118 (2026-12-15): kulatý bokeh, jen kroužky se ke krajům mění v kočičí oči podél kruhů, silnější, obraz se nerozmazává do boku. Krystof otestuje v dalším buildu
   - [ ] Na iPhonu otestovat (TestFlight): plynulost náhledu na iPhonu 13 až 15 s Použít subjekt, vzhled na skutečných záběrech se světly
   - [ ] Android: Rozmazání objektivu a Helios (parita, model `BokehFX.swift`, kernel v `BokehRenderer.swift` jde přepsat do AGSL / GLSL). Nestavět, dokud o to Krystof nepožádá. Dnes Android efekt s neznámým druhem při čtení vynechá
@@ -287,7 +292,9 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 - [ ] Android: víc efektů na klipu (`moreFX`), teď čte a hraje jen první. Nestavět, dokud o to Krystof nepožádá
 - [ ] Mac: víc efektů na klipu (parita). Nestavět, dokud o to Krystof nepožádá
 
-- [ ] TestFlight build 1.5 (2612151118, 2026-12-15, z `v1.5` 9d709d20): všechno z 2612141643 plus Lens Blur, Helios, Nízká kvalita, posuvník rozlišení u Dadcam (144p až 720p), animace titulků Slova nahoru (Word rise), test rychlosti HSL. Krystof testuje na iPhonu.
+- [ ] TestFlight build 1.5 (2612151953, 2026-12-15, z `v1.5` 334e30a1): všechno z 2612151828 plus čistý layout a lupa místo Bomba (iOS 1.5 22). Krystof testuje na iPhonu.
+- [x] TestFlight build 1.5 (2612151828, 2026-12-15, z `v1.5` f854bf59): všechno z 2612151118 plus předělaný Helios, Cenzura 2 se otevře hned po ťuknutí, In / Out ikony B a klidnější vzhled. Nahráno z lokálního archivu, CI bylo ve frontě. Nahrazený buildem 2612151953.
+- [x] TestFlight build 1.5 (2612151118, 2026-12-15, z `v1.5` 9d709d20): všechno z 2612141643 plus Lens Blur, Helios, Nízká kvalita, posuvník rozlišení u Dadcam (144p až 720p), animace titulků Slova nahoru (Word rise), test rychlosti HSL. Krystof testoval na iPhonu. Nahrazený buildem 2612151828.
 - [x] TestFlight build 1.5 (2612141643, 2026-12-14, z `v1.5` da2f5dcf): stackování efektů, Cenzura 1 a 2 se sledováním vybraného cíle, export části (nové ikony a popup), přechod jen čistým ťuknutím, Chroma Key v liště, Magická maska schovaná. Krystof testuje na iPhonu. Nahrazený buildem 2612151118.
 - [x] TestFlight build 1.5 (2612140646, 2026-12-14, z `v1.5` 212ed4b7): všechno z 2612132158 plus Cenzura (dřív Mozaika: oblast, sledování, obličeje, lidi, pruh přes oči). Krystof testuje na iPhonu (What to Test vyplněné, seznam v `docs/co-testovat.md`). Nahrazený buildem 2612141643.
 - [x] TestFlight build 1.5 (2612132158, 2026-12-13, z `v1.5` 482282d3): Bombo zná 1.4.1, Magická maska, Knihovna zvuků v2, GIFy, náhledy a trim vrstev, samolepky Bombo a tančící samolepky, export části timeline, Stín na zemi, oko před / po. Krystof testuje na iPhonu (What to Test vyplněné, seznam v `docs/co-testovat.md`). Nahrazený buildem 2612140646.

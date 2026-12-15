@@ -475,7 +475,7 @@ struct EditorView: View {
     /// The Stack's panels close with it (a clip selected instead keeps its own).
     private func stackDeselected(_ id: UUID?) {
         guard id == nil, model.selectedIndex == nil, model.selectedOverlayIndex == nil, let s = sheet else { return }
-        if [EditorSheet.adjust, .filters, .crop, .autoZoom, .volume].contains(s) { sheet = nil }
+        if [EditorSheet.adjust, .filters, .crop, .autoZoom, .volume, .fx].contains(s) { sheet = nil }
     }
 
     /// A panel opened, closed or changed: what the model needs to know about it.
@@ -558,7 +558,7 @@ struct EditorView: View {
             .ignoresSafeArea(.keyboard)
 
             if let vo = model.voiceover, vo.busy {
-                VoiceoverStatusView(state: vo, now: model.currentTime)
+                PlayheadReader(clock: model.clock) { now in VoiceoverStatusView(state: vo, now: now) }
                     .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.top, 70)
                     .transition(.opacity)
@@ -711,7 +711,7 @@ struct EditorView: View {
         }
         .font(.footnote.weight(.bold))
         .foregroundStyle(on ? .black : .white.opacity(0.85))
-        .padding(.horizontal, 10).frame(height: 28)
+        .padding(.horizontal, 11).frame(height: 28)
         .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         .contentShape(Capsule())
         // tap: the layout panel; hold: switch the layout on / off right here
@@ -861,7 +861,7 @@ struct EditorView: View {
                         Image(systemName: "point.bottomleft.forward.to.point.topright.scurvepath")
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(sheet == .easing ? Theme.accent : .white.opacity(model.canEase ? 1 : 0.4))
-                            .frame(width: 38, height: 40)
+                            .frame(width: 40, height: 40)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(loc("Easing"))
@@ -897,7 +897,7 @@ struct EditorView: View {
         .overlay {
             // the time sits here, under the video (nothing is drawn over the picture)
             HStack(spacing: 4) {
-                Text(Fmt.time(model.currentTime)).foregroundStyle(.white)
+                PlayheadReader(clock: model.clock) { now in Text(Fmt.time(now)).foregroundStyle(.white) }
                 Text(verbatim: "/ " + Fmt.time(model.duration)).foregroundStyle(Theme.muted)
             }
             .lineLimit(1)
@@ -910,8 +910,13 @@ struct EditorView: View {
     }
 
     /// Tap: add / remove a keyframe at the playhead (easing has its own button next to it).
-    @ViewBuilder
     private var keyframeButton: some View {
+        // lights up as the playhead passes a keyframe while playing (the time is on `model.clock`)
+        PlayheadReader(clock: model.clock) { _ in keyframeButtonNow }
+    }
+
+    @ViewBuilder
+    private var keyframeButtonNow: some View {
         if model.selectedOverlayIndex != nil {
             KeyframeButton(here: model.overlayKeyAtPlayhead != nil) { model.toggleOverlayKey() }
         } else if let k = model.selectedStackIndex {
@@ -1254,6 +1259,12 @@ struct EditorView: View {
         ToolButton(icon: "scissors", label: "Split") { model.splitOverlay() }
         ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+        // Effects on everything under it (iOS 1.5 24), right after Filters like on a clip
+        if let o = model.selectedOverlayIndex.map({ model.project.overlays[$0] }) {
+            ToolButton(icon: "wand.and.rays", label: "Effects", tint: o.fxs.isEmpty ? .white : Theme.accent) {
+                model.pause(); model.playheadIntoSelected(); sheet = .fx
+            }
+        }
         ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
         ToolButton(icon: "circle.lefthalf.filled", label: "Opacity") { openOverlay(.blend) }
         ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
@@ -1306,6 +1317,10 @@ struct EditorView: View {
                    tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+        // Effects on the whole Stack (iOS 1.5 24), right after Filters like on a clip
+        ToolButton(icon: "wand.and.rays", label: "Effects", tint: st.fxs.isEmpty ? .white : Theme.accent) {
+            model.pause(); model.playheadIntoSelected(); sheet = .fx
+        }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
         ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
         ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
@@ -1438,9 +1453,9 @@ struct EditorView: View {
 
     /// The mark beside a captions lane (lime while that track is selected).
     private func captionTile(on: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 5)
+        RoundedRectangle(cornerRadius: OutlinedGroup.radius)
             .fill(on ? Theme.accent : Theme.panel2)
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(on ? 0 : 0.08), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: OutlinedGroup.radius).strokeBorder(.white.opacity(on ? 0 : 0.08), lineWidth: 1))
             .overlay {
                 Image(systemName: on ? "captions.bubble.fill" : "captions.bubble")
                     .font(.system(size: 11, weight: .bold))
@@ -1521,7 +1536,7 @@ struct EditorView: View {
         HStack(spacing: 10) {
             Button { model.finishSlip(apply: false) } label: {
                 Image(systemName: "xmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(.white)
-                    .frame(width: 46, height: 46).background(Theme.panel2, in: Circle())
+                    .frame(width: 44, height: 44).background(Theme.panel2, in: Circle())
             }
             .accessibilityLabel(loc("Cancel"))
             Text(slipHint)
@@ -1531,7 +1546,7 @@ struct EditorView: View {
                 .frame(maxWidth: .infinity)
             Button { model.finishSlip(apply: true) } label: {
                 Image(systemName: "checkmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(.black)
-                    .frame(width: 46, height: 46).background(Theme.accent, in: Circle())
+                    .frame(width: 44, height: 44).background(Theme.accent, in: Circle())
             }
             .accessibilityLabel(loc("Done"))
         }
@@ -1679,6 +1694,34 @@ struct EditorView: View {
             }
             model.selectedClipID = id
             model.scrub(to: model.project.clipStarts[1] + 1.0)
+        case "stackfx", "stackfxplay":
+            // a Stack of the first two clips, zoomed out, with VHS and Drop Shadow (iOS 1.5 24)
+            guard clips.count > 1 else { break }
+            var st = ClipStack(clipIDs: [clips[0].id, clips[1].id])
+            st.transform.scale = 0.72
+            var shadow = ClipFX.factory(.dropShadow)
+            shadow.shadow?.opacity = 0.9
+            st.fxs = [ClipFX.factory(.vhs), shadow]
+            model.mutate { $0.stacks = [st] }
+            model.scrub(to: 1.2)
+            guard mode == "stackfx" else { break }
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectedStackID = st.id
+            try? await Task.sleep(for: .seconds(0.4))
+            sheet = .fx
+        case "adjfx", "adjfxplay":
+            // an adjustment layer over everything with Low Quality and Camera Shake (iOS 1.5 24)
+            var adj = Overlay(kind: .adjustment, start: 0, duration: max(model.duration, 1))
+            var lq = ClipFX.factory(.lowQuality)
+            lq.lowQuality?.pixelation = 0.8
+            adj.fxs = [ClipFX.factory(.cameraShake), lq]
+            model.mutate { p in p.overlays.append(adj); p.normalizeOverlays() }
+            model.scrub(to: 1.2)
+            guard mode == "adjfx" else { break }
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectedOverlayID = adj.id
+            try? await Task.sleep(for: .seconds(0.4))
+            sheet = .fx
         case "transition", "crossfade":
             guard clips.count > 1 else { break }
             model.mutate { p in p.clips[1].cut = CutTransition(kind: .fade, duration: 1.2) }
@@ -2246,6 +2289,11 @@ private struct PanelKeyBar: View {
     var added: () -> Void = {}
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         let here = model.keyHere
         HStack(spacing: 8) {
             Button {

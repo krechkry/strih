@@ -275,9 +275,12 @@ final class OverlayRenderer: @unchecked Sendable {
         let k = min(max(o.pose(at: t).opacity * a.opacity, 0), 1)
         guard k > 0.001 else { return under }
         let fx = FilterRenderer.effects(o.effects, o.filter)
-        guard fx.hasColor || fx.hasCanvasFX || o.filter != nil else { return under }
+        // its effects (iOS 1.5 24): the ones that work on a whole frame, on everything under it
+        let fxs = Self.effects(o, preview: preview)
+        guard fx.hasColor || fx.hasCanvasFX || o.filter != nil || !fxs.isEmpty else { return under }
         var img = FilterRenderer.apply(EffectsRenderer.color(under, o.effects), o.filter)
         img = EffectsRenderer.canvas(img, fx, size: size, frame: Int((t * 30).rounded())).cropped(to: frame)
+        if !fxs.isEmpty { img = FXRenderer.wholeFrame(img, fxs, at: t - o.start, size: size, preview: preview) }
         guard k < 0.999 else { return img }
         return under.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: img, kCIInputTimeKey: k])
             .cropped(to: frame)

@@ -35,7 +35,7 @@ fun Project.overlayCopy(c: Clip, start: Double): Overlay? {
         speedCurve = if (c.hasCurve) c.speedCurve else null,
         curveIn = if (c.hasCurve) c.inPoint else null,
         curveSpan = if (c.hasCurve) c.outPoint - c.inPoint else null,
-        transform = placed(first.transform), opacity = first.opacity, effects = first.effects, fx = c.fx,
+        transform = placed(first.transform), opacity = first.opacity, effects = first.effects, fx = c.fx, moreFX = c.moreFX,
         keys = c.keyframes.map { kf ->
             OverlayKey(t = rt.local(kf.t).coerceIn(0.0, len), transform = placed(kf.look.transform), opacity = kf.look.opacity,
                        ease = kf.ease, easeDir = kf.easeDir, crop = kf.crop)

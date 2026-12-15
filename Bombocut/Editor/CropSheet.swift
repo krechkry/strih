@@ -12,6 +12,11 @@ struct CropSheet: View {
     @ObservedObject var model: EditorModel
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         VStack(alignment: .leading, spacing: 18) {
             if model.editsTransform {
                 let c = model.editedCrop ?? CropRect()
@@ -63,7 +68,7 @@ struct CropSheet: View {
             Text(loc(title)).font(.subheadline.weight(on ? .heavy : .bold))
                 .foregroundStyle(on ? .black : .white)
                 .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.horizontal, 13).frame(height: 36)
+                .padding(.horizontal, 14).frame(height: 36)
                 .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)

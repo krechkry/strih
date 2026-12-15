@@ -26,7 +26,7 @@ struct SoundLibrarySheet: View {
             HStack(spacing: 10) {
                 Text(loc("Sound library")).font(.title3.weight(.heavy)).foregroundStyle(.white)
                 Spacer()
-                DoneCheck(size: 36, fill: Theme.check, ink: Theme.bg, label: "Close") { stop(); dismiss() }
+                DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, label: "Close") { stop(); dismiss() }
             }
             kindSwitch
             searchField
@@ -118,7 +118,7 @@ struct SoundLibrarySheet: View {
                 Text(verbatim: c.map(library.categoryName) ?? loc("All"))
             }
             .font(.footnote.weight(.bold))
-            .padding(.horizontal, 12).frame(height: 30)
+            .padding(.horizontal, 11).frame(height: 30)
             .foregroundStyle(on ? .black : .white)
             .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         }

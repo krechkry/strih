@@ -93,7 +93,7 @@ struct VolumeSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             if let v = model.editedVolume {
                 HStack {
-                    Text("Volume").font(.headline)
+                    Text("Volume").font(.title3.weight(.heavy))
                     Spacer()
                     Text(Gain.label(v)).monospacedDigit().foregroundStyle(Theme.muted)
                         .doubleTapNumberReset { model.setVolume(1, live: false) }
@@ -296,7 +296,7 @@ struct ExportSheet: View {
                         Image(systemName: "xmark")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(.white.opacity(0.8))
-                            .frame(width: 34, height: 34)
+                            .frame(width: 36, height: 36)
                             .background(Theme.panel2, in: Circle())
                     }
                     .buttonStyle(.plain)
@@ -304,7 +304,7 @@ struct ExportSheet: View {
                 Spacer()
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .frame(height: 60)
     }
 
@@ -1059,7 +1059,7 @@ struct StabilizeSheet: View {
                     Button { model.analyzeStabilization(); dismiss() } label: {
                         Label("Analyze & stabilize", systemImage: "gyroscope")
                             .font(.headline.weight(.bold)).foregroundStyle(.black)
-                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .frame(maxWidth: .infinity, minHeight: 54)
                             .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                     }
                     .buttonStyle(.plain)
@@ -1106,6 +1106,11 @@ struct TrackSheet: View {
     }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         PanelStack(spacing: 18, span: 1) {
             HStack(spacing: 10) {
                 Text("Track subject").font(.title3.weight(.heavy))
@@ -1134,7 +1139,7 @@ struct TrackSheet: View {
                             Text(loc(m.title)).font(.subheadline.weight(.bold))
                                 .lineLimit(1).minimumScaleFactor(0.7)
                                 .foregroundStyle(tr.mode == m ? .black : .white)
-                                .padding(.horizontal, 12).frame(height: 38)
+                                .padding(.horizontal, 12).frame(height: 36)
                                 .background(tr.mode == m ? Theme.accent : Theme.panel2, in: Capsule())
                         }
                         .buttonStyle(.plain)
@@ -1225,7 +1230,7 @@ struct OverlayTrackSheet: View {
                 Button { model.startPinPick() } label: {
                     Label("Select point", systemImage: "viewfinder")
                         .font(.headline.weight(.bold)).foregroundStyle(.black)
-                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .frame(maxWidth: .infinity, minHeight: 54)
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                 }
                 .buttonStyle(.plain)

@@ -11,14 +11,13 @@ import androidx.media3.common.util.Size
 import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
-import cz.krechler.bombocut.model.MosaicFX
 
-class MosaicEffect(private val m: MosaicFX) : GlEffect {
+class MosaicEffect(private val m: Double) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, m)
 
     companion object {
         /** Block width in pixels on a picture `width` wide (iOS: 0.006 + 0.074 x blockSize of the width). */
-        fun block(width: Int, m: MosaicFX): Float = maxOf(2f, (width * (0.006 + 0.074 * m.blockSize.coerceIn(0.0, 1.0))).toFloat())
+        fun block(width: Int, blockSize: Double): Float = maxOf(2f, (width * (0.006 + 0.074 * blockSize.coerceIn(0.0, 1.0))).toFloat())
 
         private const val VERTEX = """
             attribute vec4 aFramePosition;
@@ -40,7 +39,7 @@ class MosaicEffect(private val m: MosaicFX) : GlEffect {
             }"""
     }
 
-    private class Program(useHdr: Boolean, private val m: MosaicFX) : BaseGlShaderProgram(useHdr, 1) {
+    private class Program(useHdr: Boolean, private val m: Double) : BaseGlShaderProgram(useHdr, 1) {
         private val gl = GlProgram(VERTEX, FRAGMENT).apply {
             setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
         }

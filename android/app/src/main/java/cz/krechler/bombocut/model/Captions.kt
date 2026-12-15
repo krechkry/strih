@@ -41,11 +41,13 @@ data class CaptionCue(
 
 @Serializable(with = CaptionAnimSerializer::class)
 enum class CaptionAnim {
-    none, fade, pop, slide, highlight, words, typewriter, bounce, popWords, popRows;
+    none, fade, pop, slide, highlight, words, typewriter, bounce, popWords, popRows,
+    /** Each word rises into place on its own time from under a soft invisible edge, with a little motion blur (iOS 1.5). */
+    wordRise;
     val title: String
         get() = when (this) {
             none -> "None"; fade -> "Fade"; pop -> "Pop"; slide -> "Slide up"; highlight -> "Highlight"
-            words -> "Word by word"; typewriter -> "Typewriter"; bounce -> "Bounce"; popWords -> "Pop words"; popRows -> "Pop rows"
+            words -> "Word by word"; typewriter -> "Typewriter"; bounce -> "Bounce"; popWords -> "Pop words"; popRows -> "Pop rows"; wordRise -> "Word rise"
         }
 }
 
@@ -205,6 +207,32 @@ data class CaptionStyle(
             }
             return best
         }
+    }
+}
+
+/**
+ * Caption text settings remembered for the next captions you make (iOS CaptionPrefs, same keys): commas and full
+ * stops, natural line breaks.
+ */
+object CaptionPrefs {
+    const val punctuationKey = "captionPunctuation"
+    const val naturalKey = "captionNaturalBreaks"
+    /** Characters per line of a new captions track on a tall canvas (short, one line). */
+    const val shortChars = 18
+
+    fun punctuation(s: SettingsStore): Boolean = s.bool(punctuationKey) ?: false
+    fun naturalBreaks(s: SettingsStore): Boolean = s.bool(naturalKey) ?: true
+
+    fun remember(s: SettingsStore, punctuation: Boolean? = null, natural: Boolean? = null) {
+        punctuation?.let { s.set(punctuationKey, it) }
+        natural?.let { s.set(naturalKey, it) }
+    }
+
+    /** A brand new captions track: your remembered text settings, and short one-line captions on a tall canvas (Reels, TikTok, Shorts). */
+    fun forNewTrack(style: CaptionStyle, canvas: Canvas, s: SettingsStore): CaptionStyle {
+        var st = style.copy(punctuation = punctuation(s), naturalBreaks = naturalBreaks(s))
+        if (canvas.ratioH > canvas.ratioW) st = st.copy(lines = 1, maxChars = shortChars)
+        return st
     }
 }
 

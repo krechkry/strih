@@ -573,7 +573,8 @@ fun EditorModel.setCaptionStyle(track: Int, change: (cz.krechler.bombocut.model.
     val caps = tracks.getOrNull(track) ?: return@mutate p
     val n = change(caps.style)
     if (n == caps.style) return@mutate p
-    tracks[track] = caps.copy(style = n)
+    // a look changed by hand is no longer the preset's: its card isn't picked any more (iOS setStyle)
+    tracks[track] = caps.copy(style = n, templateID = null)
     p.copy(captionTracks = tracks)
 }
 
@@ -592,6 +593,14 @@ fun EditorModel.recutCaptions(track: Int, lines: Int, maxChars: Int) = mutate { 
     val caps = tracks.getOrNull(track) ?: return@mutate p
     if (caps.style.lines == lines && caps.style.maxChars == maxChars) return@mutate p
     tracks[track] = caps.restyled { it.copy(lines = lines, maxChars = maxChars) }
+    // your own preset picked: it keeps the lines and length too (iOS remember)
+    caps.templateID?.let { tid ->
+        val list = cz.krechler.bombocut.model.TemplateStore.load()
+        val i = list.indexOfFirst { it.id == tid }
+        if (i >= 0) cz.krechler.bombocut.model.TemplateStore.save(list.toMutableList().also {
+            it[i] = it[i].copy(style = it[i].style.copy(lines = lines, maxChars = maxChars))
+        })
+    }
     p.copy(captionTracks = tracks)
 }
 
@@ -654,8 +663,16 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
                      modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.CircleShape)
                          .clickable { model.recutCaptions(k, st.lines, minOf(48, st.maxChars + 2)) }.padding(horizontal = 14.dp, vertical = 6.dp))
             }
-            OnOffRow("Commas and full stops", isOn = st.punctuation) { on -> model.recutStyle(k) { it.copy(punctuation = on) } }
-            OnOffRow("Natural line breaks", "Lines end where sentences and phrases do", isOn = st.naturalBreaks) { on -> model.recutStyle(k) { it.copy(naturalBreaks = on) } }
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            // remembered for the next captions you make (iOS CaptionPrefs.remember)
+            OnOffRow("Commas and full stops", isOn = st.punctuation) { on ->
+                cz.krechler.bombocut.model.CaptionPrefs.remember(cz.krechler.bombocut.app.PrefsSettings(ctx), punctuation = on)
+                model.recutStyle(k) { it.copy(punctuation = on) }
+            }
+            OnOffRow("Natural line breaks", "Lines end where sentences and phrases do", isOn = st.naturalBreaks) { on ->
+                cz.krechler.bombocut.model.CaptionPrefs.remember(cz.krechler.bombocut.app.PrefsSettings(ctx), natural = on)
+                model.recutStyle(k) { it.copy(naturalBreaks = on) }
+            }
             OnOffRow("Behind subject", "Needs a subject mask on the clip (Mask tool)", st.behindSubject) { on -> model.setCaptionStyle(k) { it.copy(behindSubject = on) } }
             // Stacked emphasis (iOS 27): key words big on rows of their own
             OnOffRow("Stacked words", "Key words big on their own rows, the rest small. Tap words in Text to change them.",
@@ -1102,7 +1119,7 @@ fun CaptionExportSheet(model: EditorModel) {
     Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
         Text(loc("Share file (SRT)"), color = Color.Black, fontWeight = FontWeight.Bold,
              modifier = Modifier.background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50)).clickable {
-                 val text = cz.krechler.bombocut.model.CaptionExport.srt(caps, model.project.duration)
+                 val text = cz.krechler.bombocut.model.CaptionExport.srt(caps, model.project.duration, model.project.exportPart)
                  if (text.isEmpty()) { android.widget.Toast.makeText(context, loc("No caption lines to export."), android.widget.Toast.LENGTH_SHORT).show(); return@clickable }
                  val several = model.project.captionTracks.size > 1
                  val name = cz.krechler.bombocut.model.CaptionExport.fileName(model.project.name, if (several) caps.language else null)

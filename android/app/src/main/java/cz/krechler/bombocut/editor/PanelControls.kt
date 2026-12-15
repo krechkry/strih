@@ -18,8 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -57,12 +55,11 @@ fun Panel(height: Dp, close: () -> Unit, content: @Composable ColumnScope.() -> 
 /** BSlider: lime on dark, `done` when the finger lifts (one undo step). */
 @Composable
 fun BSlider(value: Double, range: ClosedFloatingPointRange<Double>, change: (Double) -> Unit, done: () -> Unit = {}) {
-    Slider(
+    RoundSlider(
         value = value.toFloat(),
         onValueChange = { change(it.toDouble()) },
         onValueChangeFinished = done,
         valueRange = range.start.toFloat()..range.endInclusive.toFloat(),
-        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Theme.accent, inactiveTrackColor = Theme.panel2),
     )
 }
 

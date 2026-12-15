@@ -13,6 +13,11 @@ struct AdjustSheet: View {
     @Environment(\.panelHeight) private var panelHeight
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 6) {
                 tabButton("Basic", 0)
@@ -76,11 +81,11 @@ struct AdjustSheet: View {
         let any = !MyFilter.changed(e).isEmpty || e.hasCurves || e.hasHSL
         return Button { savingFilter = true } label: {
             HStack(spacing: 5) {
-                Image(systemName: "camera.filters").font(.system(size: 11, weight: .heavy))
+                Image(systemName: "camera.filters").font(.system(size: 12, weight: .heavy))
                 Text("Save as filter").font(.footnote.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(.white.opacity(0.9))
-            .padding(.horizontal, 11).frame(height: 28)
+            .padding(.horizontal, 12).frame(height: 30)
             .background(Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -99,8 +104,8 @@ struct AdjustSheet: View {
         Button { tab = i } label: {
             Text(loc(title)).font(.subheadline.weight(.bold))
                 .foregroundStyle(tab == i ? .black : .white)
-                .lineLimit(1)
-                .padding(.horizontal, 13).frame(height: 36)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 14).frame(height: 36)
                 .background(tab == i ? Theme.accent : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -226,6 +231,11 @@ private struct AdvancedAdjust: View {
     private var effects: Effects { model.adjustLook().effects }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
                 pill("Curves", mode == 0) { mode = 0 }
@@ -586,7 +596,7 @@ struct SaveFilterMenu: View {
             Button { close() } label: {
                 Image(systemName: "xmark").font(.subheadline.weight(.bold))
                     .foregroundStyle(.white.opacity(0.8))
-                    .frame(width: 36, height: 36)
+                    .frame(width: 32, height: 32)
                     .background(Theme.panel2, in: Circle())
             }
             .buttonStyle(.plain)

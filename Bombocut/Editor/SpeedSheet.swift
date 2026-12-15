@@ -25,6 +25,11 @@ struct SpeedSheet: View {
     private var clip: Clip? { model.selectedIndex.map { model.project.clips[$0] } }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         PanelStack(spacing: 18, span: 1) {
             HStack(spacing: 8) {
                 if UIMode.isPro || tab == 1 {
@@ -34,21 +39,26 @@ struct SpeedSheet: View {
                     Text("Speed").font(.title3.weight(.heavy))
                 }
                 Spacer()
-                Button { undoSpeed() } label: {
-                    Image(systemName: "arrow.uturn.backward").font(.system(size: 16, weight: .bold)).frame(width: 36, height: 40)
+                // undo / redo: the same outlined group as under the player
+                HStack(spacing: 0) {
+                    Button { undoSpeed() } label: {
+                        Image(systemName: "arrow.uturn.backward").font(.body.weight(.semibold))
+                            .frame(width: 32, height: OutlinedGroup.height).contentShape(Rectangle())
+                    }
+                    .disabled(past.isEmpty)
+                    Button { redoSpeed() } label: {
+                        Image(systemName: "arrow.uturn.forward").font(.body.weight(.semibold))
+                            .frame(width: 32, height: OutlinedGroup.height).contentShape(Rectangle())
+                    }
+                    .disabled(future.isEmpty)
                 }
                 .tint(.white)
-                .disabled(past.isEmpty)
-                Button { redoSpeed() } label: {
-                    Image(systemName: "arrow.uturn.forward").font(.system(size: 16, weight: .bold)).frame(width: 36, height: 40)
-                }
-                .tint(.white)
-                .disabled(future.isEmpty)
+                .outlinedGroup()
                 Button { model.previewSelected() } label: {
                     Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.black)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 36, height: 36)
                         .background(Theme.accent, in: Circle())
                 }
                 .buttonStyle(.plain)
@@ -167,7 +177,7 @@ struct SpeedSheet: View {
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(tab == i ? .black : .white)
-                .padding(.horizontal, 16).frame(height: 36)
+                .padding(.horizontal, 14).frame(height: 36)
                 .background(tab == i ? Theme.accent : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -342,7 +352,7 @@ struct SpeedSheet: View {
         Button(action: action) {
             Label(loc(title), systemImage: icon)
                 .font(.subheadline.weight(.bold))
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.horizontal, 12).frame(height: 36)
                 .background(Theme.panel2, in: Capsule())
         }

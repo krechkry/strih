@@ -20,6 +20,46 @@ CS
 - Když otevřeš Bomba, zelenej chlapík sedí přímo v hlavičce panelu a pruží, místo aby visel nad ním.
 - Bublina průvodce nikdy nepřekryje to, o čem Bombo mluví, ani na malých iPhonech.
 
+## Smoother playback (iOS 1.5 25, `v1.5`)
+
+EN
+- Playback is lighter on the phone: while a video plays, the editor around the player no longer redraws itself on every frame, only the time, the timeline and what moves with them.
+- Lens Blur and Helios play smoother: while playing they draw a little lighter (and lighter still if the phone can't keep up). Paused and in the export they look exactly as before.
+- When iOS runs short of memory, heavy effects in the preview step down for a moment instead of the app getting closed.
+
+CS
+- Přehrávání míň zatěžuje telefon: když video hraje, střižna kolem přehrávače se už nepřekresluje na každém snímku, jen čas, timeline a to, co se s nimi hýbe.
+- Rozmazání objektivu a Helios se přehrávají plynuleji: při přehrávání se kreslí o něco lehčeji (a ještě lehčeji, když telefon nestíhá). V pauze a v exportu vypadají přesně jako dřív.
+- Když iOS dochází paměť, těžké efekty v náhledu na chvíli uberou, místo aby se appka zavřela.
+
+## Effects on adjustment layers and Stacks (iOS 1.5 24, `v1.5`)
+
+EN
+- Adjustment layers take effects now: Camera Shake, VHS Overlay, Dadcam, Low Quality, Lens Blur and Helios go on everything under the layer for as long as it runs (clips, pictures, texts and videos below it). Several at once, in your order, like on a clip.
+- Stacks take effects too, in their tools right after Filters: the same ones plus Drop Shadow and Contact Shadow, on the whole Stack's picture. Censor, Stop Motion and Slow Shutter stay on the clips inside (Open stack).
+- Same Effects panel as on a clip: favorites, Order, Adjust, Reset, each effect starts with the settings you used last. Apply to works between adjustment layers.
+
+CS
+- Vrstva úprav teď bere efekty: Otřesy kamery, VHS, Dadcam, Nízká kvalita, Rozmazání objektivu a Helios jdou na všechno pod vrstvou po celou její délku (klipy, obrázky, texty a videa pod ní). Víc najednou, ve tvém pořadí, jako na klipu.
+- Efekty bere i skupina (Stack), v jejích nástrojích hned za Filtry: stejné plus Stín a Stín na zemi, na celý obraz skupiny. Cenzura, Stop motion a Dlouhá závěrka zůstávají na klipech uvnitř (Otevřít skupinu).
+- Stejný panel Efekty jako u klipu: oblíbené, Pořadí, Upravit, Reset, každý efekt začne s nastavením, které jsi použil naposledy. Použít na funguje mezi vrstvami úprav.
+
+## Cleaner layout and a magnifying glass for help (iOS 1.5 22, `v1.5`)
+
+EN
+- The help button at the top right is now a magnifying glass. The icons next to it (storage, settings) and the info button share one size and spacing, so the group sits straight.
+- Buttons of the same kind now have the same size and corners all over the editor: panel tabs, small header buttons, the round buttons in panel headers, the check marks, the big lime buttons, the round buttons of Slip and Voiceover.
+- The Speed panel's undo and redo sit in the same outlined box as under the player.
+- The captions lane mark has the same corners as the + tiles under it, the Social layout choices are round like the Guides chips, the New project card has the same corners as the cards under it.
+- Button labels that could get cut off on small iPhones shrink a little instead.
+
+CS
+- Tlačítko nápovědy vpravo nahoře je teď lupa. Ikony vedle (úložiště, nastavení) i tlačítko info mají stejnou velikost a rozestupy, takže skupina sedí rovně.
+- Tlačítka stejného druhu mají v celé střižně stejnou velikost a rohy: záložky panelů, malá tlačítka v hlavičkách, kulatá tlačítka v hlavičkách, fajfky, velká limetková tlačítka, kulatá tlačítka u Slipu a Voiceoveru.
+- Zpět a Znovu v panelu Rychlost sedí ve stejném orámovaném boxu jako pod přehrávačem.
+- Značka stopy titulků má stejné rohy jako dlaždice + pod ní, volby Rozložení pro sítě jsou kulaté jako u Vodítek, karta Nový projekt má stejné rohy jako karty pod ní.
+- Popisky tlačítek, které by se na malém iPhonu usekly, se radši trochu zmenší.
+
 ## Censor 2 opens right away (iOS 1.5, `v1.5`)
 
 EN
@@ -538,6 +578,7 @@ CS
 - Panel přechodu: Použít na Všechny střihy nebo Vybrat střihy (ťuk na klipy, přechod dostane střih před každým).
 - Presety titulků Yellow Box, Stacked emphasis (ťuk na slovo ho zvětší nebo zmenší), Box karaoke a VHS retro. Mixed font má druhé písmo napevno na nejdelším slově.
 - Video vrstva se stabilizací nebo trackingem drží ořez na svém obraze.
+
 ## Mask transitions: Main subject, no black frame, pick cuts (větev `ios-14-25b-maska-hlavni-objekt`, půjde do 1.4)
 
 EN
@@ -755,6 +796,7 @@ CS
 - Tlačítko Zvuk je teď dvě: Přidat zvuk (ze Souborů nebo zvuk z videa) a Knihovna zvuků. Plus u řádku zvuku má obojí.
 
 Interní (ne do update logu): Hudba (robo písničky) je v 1.4 vypnutá, starý projekt s robo písničkou se otevře bez ní.
+
 ## Android 1.4 (větev `claude/android-15-parita`, interní, bez vydání)
 
 - Mask > Custom: paint over what to keep (or remove) right on the picture. Each thing you touch is picked whole, then followed through the clip, all on the phone. Custom shows for a mask that is Custom already, like on the iPhone, and masks painted on the iPhone work here too.
@@ -891,6 +933,7 @@ EN
 
 CS
 - Rychlé přechody: když není nic vybrané, je na každém střihu mezi dvěma klipy kulaté tlačítko. Ťukni na šedé a přidá se prolínačka, kterou hned doladíš, ťukni na bílé a upravíš přechod, který tam je.
+
 ## 1.5 (rozpracováno, větev `v1.5`)
 
 Obsahuje i všechno z 1.4 (větev založená z `v1.4` 2026-11-30).

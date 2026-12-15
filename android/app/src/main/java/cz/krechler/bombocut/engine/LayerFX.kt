@@ -4,6 +4,9 @@
 // it. Video layers get the same effects as GL passes (CompositionBuilder.layerItem). The numbers are the shaders' own.
 package cz.krechler.bombocut.engine
 
+import cz.krechler.bombocut.model.steps
+import cz.krechler.bombocut.model.shake
+import cz.krechler.bombocut.model.first
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
@@ -15,7 +18,6 @@ import cz.krechler.bombocut.model.DadcamFX
 import cz.krechler.bombocut.model.DadcamLook
 import cz.krechler.bombocut.model.DropShadowFX
 import cz.krechler.bombocut.model.FXKind
-import cz.krechler.bombocut.model.MosaicFX
 import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.ShakeMotion
 import cz.krechler.bombocut.model.VHSFX
@@ -29,19 +31,19 @@ import kotlin.math.sin
 object LayerFX {
     /** The moment the layer's moves are read at: `t`, or the start of its held frame (Stop Motion, Slow Shutter: the
      *  middle of the open shutter), counted from the layer's own start. */
-    fun held(o: Overlay, t: Double): Double = o.shownFX?.steps?.let { o.start + it.held(t - o.start) } ?: t
+    fun held(o: Overlay, t: Double): Double = o.shownFXs.steps?.let { o.start + it.held(t - o.start) } ?: t
 
     /** Camera Shake: the layer shakes where it is (no zoom: its edges show anyway). */
     fun shake(o: Overlay, t: Double): ShakeMotion.Offset? =
-        o.shownFX?.takeIf { it.kind == FXKind.cameraShake }?.let { ShakeMotion.offset(it.shakeSettings, t - o.start) }
+        o.shownFXs.shake?.let { ShakeMotion.offset(it, t - o.start) }
 
     /** How much of the canvas-size frame a video layer fills, so its shadow has room inside the frame. */
-    fun pad(o: Overlay): Double = if (o.kind.isVideo && o.shownFX?.kind == FXKind.dropShadow) 0.7 else 1.0
+    fun pad(o: Overlay): Double = if (o.kind.isVideo && o.shownFXs.first(FXKind.dropShadow) != null) 0.7 else 1.0
 
     // MARK: On the layer's own picture (straight ARGB, row 0 at the top)
 
     /** EFF-04: big squares around the middle, each the color of the picture at its middle (a see-through spot stays so). */
-    fun mosaic(px: IntArray, w: Int, h: Int, m: MosaicFX, average: Boolean = false): IntArray {
+    fun mosaic(px: IntArray, w: Int, h: Int, m: Double, average: Boolean = false): IntArray {
         val b = MosaicEffect.block(w, m).toDouble()
         fun cell(v: Int, n: Int) = floor((v + 0.5 - n / 2.0) / b)
         val out = IntArray(px.size)
@@ -234,10 +236,14 @@ object LayerFX {
     private val shadows = HashMap<Triple<Bitmap, Int, Int>, Bitmap>()
 
     /** Which of its frames an effect is on at `t` (0: it stands still): part of TextLayer's key, so it redraws in time. */
-    fun frame(o: Overlay, t: Double): Int = when (o.shownFX?.kind) {
-        FXKind.vhs -> (max(0.0, t - o.start) * 30).toInt()
-        FXKind.dadcam -> PictureFX.grainPattern(t)
-        else -> 0
+    fun frame(o: Overlay, t: Double): Int {
+        val kinds = o.shownFXs.map { it.kind }
+        return when {
+            FXKind.vhs in kinds || FXKind.lowQuality in kinds && o.shownFXs.first(FXKind.lowQuality)!!.lowQualitySettings.noise > 0.01 ->
+                (max(0.0, t - o.start) * 30).toInt()
+            FXKind.dadcam in kinds -> PictureFX.grainPattern(t)
+            else -> 0
+        }
     }
 
     private inline fun mapped(src: Bitmap, f: (IntArray, Int, Int) -> IntArray): Bitmap {
@@ -256,11 +262,29 @@ object LayerFX {
     /** The layer's own picture with the squares, the tape or the camcorder look (other effects: `src` as it is). The
      *  result may have fewer pixels: it is drawn at the same size. */
     @Synchronized
-    fun picture(src: Bitmap, fx: ClipFX, frame: Int, text: Boolean): Bitmap = when (fx.kind) {
-        FXKind.mosaic -> kept.getOrPut(Triple(src, fx, 0)) {
+    fun pictures(src: Bitmap, fxs: List<ClipFX>, frame: Int, text: Boolean, canvasShort: Double, keep: (cz.krechler.bombocut.model.SubjectMask.Kind) -> Triple<FloatArray, Int, Int>?): Bitmap =
+        fxs.fold(src) { b, fx -> picture(b, fx, frame, text, canvasShort * b.width / maxOf(1, src.width), keep) }
+
+    @Synchronized
+    fun picture(src: Bitmap, fx: ClipFX, frame: Int, text: Boolean, canvasShort: Double = minOf(src.width, src.height).toDouble(),
+                keep: (cz.krechler.bombocut.model.SubjectMask.Kind) -> Triple<FloatArray, Int, Int>? = { null }): Bitmap = when (fx.kind) {
+        FXKind.censor, FXKind.censorBar -> fx.censorRendered?.takeIf { it.coversWhole || it.area.drawn }?.let { c ->
+            kept.getOrPut(Triple(src, fx, 0)) {
+                if (kept.size > 12) kept.clear()
+                CpuFX.censor(if (text) src else small(src, 720), c, text)
+            }
+        } ?: src
+        FXKind.lowQuality -> kept.getOrPut(Triple(src, fx, if (fx.lowQualitySettings.noise > 0.01) frame + 1 else 0)) {
             if (kept.size > 12) kept.clear()
-            mapped(if (text) src else small(src, 720)) { px, w, h -> mosaic(px, w, h, fx.mosaicSettings, average = text) }
+            CpuFX.lowQuality(src, fx.lowQualitySettings, canvasShort, frame)
         }
+        FXKind.lensBlur, FXKind.helios -> fx.bokeh?.let { b ->
+            val m = b.subject?.let { keep(it.maskKind) }
+            kept.getOrPut(Triple(src, fx, if (m != null) -2 else 0)) {
+                if (kept.size > 12) kept.clear()
+                CpuFX.bokeh(src, b, m?.first, m?.second ?: 1, m?.third ?: 1)
+            }
+        } ?: src
         FXKind.vhs -> {
             // a new picture every frame: fewer lines than the canvas (a tape has 240)
             val b = mapped(small(src, 400)) { px, w, h -> vhs(px, w, h, fx.vhsSettings, frame / 30.0) }.copy(Bitmap.Config.ARGB_8888, true)
@@ -307,7 +331,7 @@ object LayerFX {
 
     /** Where the layer is across the long exposure of Slow Shutter (timeline times), one when nothing is smeared. */
     fun shutter(o: Overlay, t: Double, live: Boolean, pose: (Double) -> ClipTransform): List<Double> {
-        val steps = o.shownFX?.steps?.takeIf { it.open > 0.0001 } ?: return listOf(held(o, t))
+        val steps = o.shownFXs.steps?.takeIf { it.open > 0.0001 } ?: return listOf(held(o, t))
         val times = steps.shutterTimes(t - o.start, if (live) 8 else 16).map { o.start + it }
         val first = pose(times[0])
         return if (times.all { pose(it) == first }) listOf(held(o, t)) else times

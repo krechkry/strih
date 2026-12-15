@@ -32,6 +32,11 @@ struct CaptionsSheet: View {
     }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         Group {
             // the generate page: no captions yet, while listening, or "Regenerate" (to change language and words first)
             if let caps = model.project.captions, phase == nil, !model.captionsGenerator {
@@ -80,12 +85,12 @@ struct CaptionsSheet: View {
             HStack {
                 Text(newTrack ? "New captions track" : model.captionScope != nil ? "Captions for this clip"
                      : model.captionsGenerator && model.captionsGenerateReplaces ? "Generate again" : "Captions")
-                    .font(.title2.weight(.heavy))
+                    .font(.title3.weight(.heavy))
                 Spacer()
                 if model.project.captions != nil && model.captionsGenerator && phase == nil {
                     Button { model.captionsGenerator = false; model.captionsNewTrack = false } label: {
                         Text("Cancel").font(.subheadline.weight(.bold)).foregroundStyle(.white.opacity(0.85))
-                            .padding(.horizontal, 14).frame(height: 34)
+                            .padding(.horizontal, 14).frame(height: 36)
                             .background(Theme.panel2, in: Capsule())
                     }
                     .buttonStyle(.plain)
@@ -405,7 +410,7 @@ struct CaptionsSheet: View {
             Text(loc(title))
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(tab == i ? .black : .white)
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.horizontal, 14).frame(height: 36)
                 .background(tab == i ? Theme.accent : Theme.panel2, in: Capsule())
         }

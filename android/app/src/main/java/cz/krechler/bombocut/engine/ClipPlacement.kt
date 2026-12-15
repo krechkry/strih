@@ -4,6 +4,9 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
+import cz.krechler.bombocut.model.steps
+import cz.krechler.bombocut.model.shake
+import cz.krechler.bombocut.model.first
 import androidx.media3.effect.MatrixTransformation
 import cz.krechler.bombocut.model.ClipTransform
 import kotlin.math.cos
@@ -39,8 +42,8 @@ object ClipPlacement {
         val c = if (framing != null && c0.id == framing) c0.copy(autoZoom = null) else c0
         val stack = if (framing != null && stack0?.id == framing) stack0.copy(autoZoom = null) else stack0
         val moves = c.keyframes.size >= 2 && c.keyframes.map { it.look.transform }.distinct().size > 1 || c.autoZoom != null
-        val shake = c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.cameraShake }?.shakeSettings
-        val held = c.fx?.steps
+        val shake = c.fxs.shake
+        val held = c.fxs.steps
         val stackMoves = stack != null && stack.keyframes.size >= 2 && stack.keyframes.map { it.look.transform }.distinct().size > 1
         // the Stack's own AutoZoom, Stabilize and Track work on its whole picture (the canvas), like iOS StackStore
         val stackStab = stack?.stabilization?.curve(w.toDouble() / maxOf(h, 1))

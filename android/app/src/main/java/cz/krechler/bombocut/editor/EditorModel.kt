@@ -124,9 +124,16 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         val ranges = only?.let { CaptionScope.ranges(it, snapshot) }
         val adding = newTrack || snapshot.captionTracks.isEmpty()
         val used = snapshot.captionTracks.mapNotNull { it.templateID }.toSet()
-        val fresh = if (adding) CaptionTemplate.builtIns.firstOrNull { it.id !in used } ?: CaptionTemplate.builtIns[0] else null
+        // iOS newTrackTemplate: a look no other track uses, else the second preset
+        val fresh = if (adding) CaptionTemplate.builtIns.firstOrNull { it.id !in used } ?: CaptionTemplate.builtIns[minOf(1, CaptionTemplate.builtIns.size - 1)] else null
         val old = if (adding) null else snapshot.captions
-        val style = old?.style ?: fresh!!.style
+        // a brand new track: your remembered text settings, one short line on a tall canvas (iOS CaptionPrefs.forNewTrack)
+        var style = old?.style ?: cz.krechler.bombocut.model.CaptionPrefs.forNewTrack(fresh!!.style, snapshot.canvas, cz.krechler.bombocut.app.PrefsSettings(context))
+        val other = snapshot.captions
+        if (adding && only == null && other != null && kotlin.math.abs(other.style.y - style.y) < 0.12) {
+            // the whole video: it would sit right on the other captions, so it goes a line above them (iOS)
+            style = style.copy(y = maxOf(0.08, other.style.y - maxOf(0.08, other.style.size * other.style.lines * 1.35)))
+        }
         val tid = old?.templateID ?: fresh?.id
         // some clips only: just the stretch of the timeline they cover is read and heard, so a short clip is ready in a moment
         val span = ranges?.takeIf { it.isNotEmpty() }?.let { r -> r.minOf { it.start }..r.maxOf { it.endInclusive } }

@@ -58,6 +58,11 @@ struct OverlaySheet: View {
     }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         if let i = model.selectedOverlayIndex {
             let o = model.project.overlays[i]
             let shown = tabs(o).contains(tab) ? tab : tabs(o)[0]
@@ -79,7 +84,7 @@ struct OverlaySheet: View {
                                         Text(loc(t.title)).font(.subheadline.weight(.bold))
                                             .lineLimit(1).minimumScaleFactor(0.7)
                                             .foregroundStyle(shown == t ? .black : .white)
-                                            .padding(.horizontal, 14).frame(height: 34)
+                                            .padding(.horizontal, 14).frame(height: 36)
                                             .background(shown == t ? Theme.accent : Theme.panel2, in: Capsule())
                                     }
                                     .buttonStyle(.plain)

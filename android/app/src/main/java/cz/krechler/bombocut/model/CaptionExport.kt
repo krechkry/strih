@@ -3,11 +3,14 @@ package cz.krechler.bombocut.model
 
 object CaptionExport {
     /** SubRip: numbered blocks, "00:00:01,500 --> 00:00:03,000", the lines as they show (CAPS too), CRLF. */
-    fun srt(caps: Captions, duration: Double): String {
+    fun srt(caps: Captions, duration: Double, part: ExportRange? = null): String {
         val blocks = mutableListOf<String>()
+        // only part of the timeline exported (In / Out, iOS 1.5 08): lines cut to it, moved so it starts at 0
+        val from = part?.start ?: 0.0
+        val until = part?.let { if (duration > 0) minOf(it.end, duration) else it.end } ?: duration
         for (cue in caps.cues.sortedBy { it.start }) {
-            val start = maxOf(0.0, cue.start)
-            val end = if (duration > 0) minOf(cue.end, duration) else cue.end
+            val start = maxOf(0.0, cue.start, from) - from
+            val end = (if (until > 0) minOf(cue.end, until) else cue.end) - from
             if (end - start < 0.001) continue
             val shown = if (caps.style.caps) cue.text.uppercase() else cue.text
             val lines = shown.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
