@@ -36,6 +36,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -1008,22 +1010,75 @@ fun BackgroundSheet(model: EditorModel) {
     Text(loc("Shows wherever no clip covers the frame: borders, moved or smaller clips, and behind transitions."), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 }
 
+/** What the filter tiles show (iOS filterSourceFrame): a file and its time (null: a picture), for a clip, a picture
+ *  or video layer, or a Stack (the clip under the playhead). */
+fun EditorModel.filterSource(): Pair<String, Double?>? {
+    val now = currentTime
+    selectedOverlay?.let { o ->
+        return when (val k = o.kind) {
+            is cz.krechler.bombocut.model.OverlayKind.Image -> k.file to null
+            is cz.krechler.bombocut.model.OverlayKind.Video -> k.file to o.sourceTime(now)
+            else -> null
+        }
+    }
+    val i = selectedIndex ?: (if (selectedStackID != null) project.clipStarts.indexOfLast { it <= now }.takeIf { it >= 0 } else null) ?: return null
+    val c = project.clips.getOrNull(i) ?: return null
+    if (c.stack != null && c.stack.isNotEmpty() && c.mediaFile.isEmpty()) return null
+    if (c.still) return c.mediaFile to 0.0   // a picture clip is a short video of it (StillVideo)
+    val local = (now - project.clipStarts[i]).coerceIn(0.0, maxOf(0.0, c.duration - 0.01))
+    return c.mediaFile to c.retime.source(local)
+}
+
+/** A small frame (about 240 px) of a video at `time`, or of a picture (time null). */
+fun filterFrame(file: String, time: Double?): android.graphics.Bitmap? = runCatching {
+    val path = cz.krechler.bombocut.model.Paths.mediaFile(file).path
+    if (time == null) {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(path, o)
+        var sample = 1
+        while (maxOf(o.outWidth, o.outHeight) / (sample * 2) >= 240) sample *= 2
+        android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+            ?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+    } else {
+        val r = android.media.MediaMetadataRetriever()
+        try {
+            r.setDataSource(path)
+            r.getScaledFrameAtTime((time * 1_000_000).toLong(), android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 240, 240)
+                ?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        } finally { r.release() }
+    }
+}.getOrNull()
+
 // MARK: Filters (iOS FiltersSheet, compact): the built-in looks, after Adjust, with their strength
 
 @Composable
 fun FiltersSheet(model: EditorModel) {
     if (!model.hasFilterTarget) return
     val cur = model.editedFilter
+    // the picked thing's picture at the playhead, small, for the tiles (iOS filterSourceFrame)
+    val source = model.filterSource()
+    val frame by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, source) {
+        value = source?.let { (file, time) -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { filterFrame(file, time) } }
+    }
     Text(loc("Filters"), color = Color.White, fontWeight = FontWeight.Black)
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
         @Composable
         fun card(name: String, id: String?, lit: Boolean) {
-            // a small swatch of the look: a warm-to-cool strip through the filter
+            // the picture through the look (iOS), else a small warm-to-cool strip through it
+            val tile by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, frame, id) {
+                value = frame?.let { f -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    if (id == null) f else runCatching { cz.krechler.bombocut.engine.LookLut.picture(f, cz.krechler.bombocut.model.Effects(), cz.krechler.bombocut.model.LookFilter(id)) ?: f }.getOrNull()
+                } }
+            }
             Column(Modifier.width(76.dp).clickable {
                     model.setFilter(id?.let { cz.krechler.bombocut.model.LookFilter(it, strength = cur?.strength ?: 1.0) })
                 }, horizontalAlignment = Alignment.CenterHorizontally) {
-                androidx.compose.foundation.Canvas(Modifier.size(76.dp, 44.dp)
+                val pic = tile
+                if (pic != null) androidx.compose.foundation.Image(pic.asImageBitmap(), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.size(76.dp, 76.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                        .border(if (lit) 2.dp else 0.dp, if (lit) Theme.accent else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)))
+                else androidx.compose.foundation.Canvas(Modifier.size(76.dp, 44.dp)
                         .border(if (lit) 2.dp else 0.dp, if (lit) Theme.accent else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))) {
                     val steps = 12
                     for (k in 0 until steps) {
