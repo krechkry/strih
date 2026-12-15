@@ -1310,11 +1310,13 @@ fun CropControls(model: EditorModel) {
 // is on takes it off; with two or more each tile shows its number and Order changes the order. Settings behind Fine-tune.
 
 /** What the Effects panel works on: the picked text, picture or video layer (iOS 1.4.1), else the picked clip. */
-val EditorModel.fxLayer: cz.krechler.bombocut.model.Overlay? get() = selectedOverlay?.takeIf { !it.isAdjustment }
-val EditorModel.canFX: Boolean get() = if (selectedOverlay != null) fxLayer != null else selectedIndex != null
+val EditorModel.fxLayer: cz.krechler.bombocut.model.Overlay? get() = selectedOverlay
+/** iOS 1.5 24: a Stack takes the whole frame effects and the shadows on its picture. */
+val EditorModel.fxStack: cz.krechler.bombocut.model.ClipStack? get() = if (selectedOverlay == null) selectedStack else null
+val EditorModel.canFX: Boolean get() = selectedOverlay != null || selectedStack != null || selectedIndex != null
 /** Every effect on the picked clip or layer, in order. */
 val EditorModel.editedFXs: List<cz.krechler.bombocut.model.ClipFX>
-    get() = if (selectedOverlay != null) fxLayer?.fxs ?: emptyList() else selectedIndex?.let { project.clips[it].fxs } ?: emptyList()
+    get() = if (selectedOverlay != null) fxLayer?.fxs ?: emptyList() else fxStack?.fxs ?: selectedIndex?.let { project.clips[it].fxs } ?: emptyList()
 val EditorModel.editedFX: cz.krechler.bombocut.model.ClipFX? get() = editedFXs.firstOrNull()
 
 /** The whole stack, one undo step. */
@@ -1322,6 +1324,11 @@ fun EditorModel.setFXs(all: List<cz.krechler.bombocut.model.ClipFX>) {
     selectedOverlay?.let { o ->
         val fit = all.filter { it.kind.fits(o) }
         if (fit != o.fxs) changeOverlay(o.id) { it.withFXs(fit) }
+        return
+    }
+    fxStack?.let { st ->
+        val fit = all.filter { it.kind.fitsStack }
+        if (fit != st.fxs) changeStack { it.withFXs(fit) }
         return
     }
     val i = selectedIndex ?: return
@@ -1344,6 +1351,7 @@ fun EditorModel.toggleFX(kind: cz.krechler.bombocut.model.FXKind) {
     val j = all.indexOfFirst { it.kind == kind }
     if (j >= 0) { all.removeAt(j); setFXs(all); return }
     fxLayer?.let { if (!kind.fits(it)) return }
+    fxStack?.let { if (!kind.fitsStack) return }
     val before = cz.krechler.bombocut.model.FXStack.warning(all)
     all.add(cz.krechler.bombocut.model.ClipFX.remembered(kind))
     cz.krechler.bombocut.model.FXStack.warning(all)?.let { if (it != before) toast(loc(it)) }
@@ -1367,7 +1375,8 @@ fun FXSheet(model: EditorModel) {
                 modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                     .clickable { ordering = true }.padding(horizontal = 12.dp, vertical = 6.dp))
         }
-        val offered = cz.krechler.bombocut.model.FXKind.offered.filter { layer == null || it.fits(layer) }
+        val stack = model.fxStack
+        val offered = cz.krechler.bombocut.model.FXKind.offered.filter { if (layer != null) it.fits(layer) else if (stack != null) it.fitsStack else true }
         LibraryGrid(offered) { k, mod ->
             val n = on.indexOfFirst { it.kind == k }.takeIf { it >= 0 }
             LibraryTile(k.title, n != null, mod, pick = { model.toggleFX(k) },
@@ -1567,7 +1576,7 @@ private fun BokehSubjectRow(use: Boolean, subject: cz.krechler.bombocut.model.Bo
 /** Apply to (iOS ApplyRow .fx / .overlayFX): the effects with their settings on other clips, or the layers that take them. */
 @Composable
 private fun FXApplyRow(model: EditorModel) {
-    if (model.editedFXs.isEmpty()) return
+    if (model.editedFXs.isEmpty() || model.fxStack != null || model.fxLayer?.isAdjustment == true) return
     if (model.fxLayer != null) LayerApplyRow(model, LayerApply.fx) else ApplyAllRow(model, ApplyKind.fx)
 }
 

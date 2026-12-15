@@ -29,8 +29,15 @@ import kotlin.math.sin
      * move or hold them, the squares and the shadow; VHS and Dadcam are whole picture looks that would only make a box
      * around the letters. Adjustment layers have no picture of their own: none.
      */
-    fun fits(o: Overlay): Boolean = !o.isAdjustment &&
+    fun fits(o: Overlay): Boolean = if (o.isAdjustment) onWholeFrame else
         (!o.isText || this != vhs && this != dadcam && this != censorBar && this != lensBlur && this != helios)
+
+    /** Works on a finished frame, whatever made it (iOS 1.5 24, an adjustment layer's effects): the picture shaken as a
+     *  whole and the looks of the whole picture. Not the ones that need the footage itself or a cut-out shape. */
+    val onWholeFrame: Boolean get() = this == cameraShake || this == vhs || this == dadcam || this == lowQuality || this == lensBlur || this == helios
+
+    /** Works on a Stack (iOS 1.5 24): the whole frame ones and the two shadows. */
+    val fitsStack: Boolean get() = onWholeFrame || this == dropShadow || this == contactShadow
 }
 @Serializable enum class ShakeStyle(val title: String) { handheld("Handheld"), impact("Impact"), earthquake("Earthquake") }
 @Serializable enum class VHSText(val title: String) { off("Off"), play("PLAY"), rec("REC") }

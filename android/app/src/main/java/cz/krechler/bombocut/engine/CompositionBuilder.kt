@@ -193,10 +193,16 @@ object CompositionBuilder {
                                   // then the Stack's own
                                   CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(start0.effects, c.filter)),
                                   stack?.let { CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(it.look(0.0).effects, it.filter)) },
+                                  // a Stack's effects (iOS 1.5 24) on its clips' placed picture: the shadows, the whole frame ones
+                                  stack?.shownFXs?.first(cz.krechler.bombocut.model.FXKind.dropShadow)?.let { DropShadowEffect(it.shadowSettings, stack.transform.scale) },
+                                  stack?.shownFXs?.first(cz.krechler.bombocut.model.FXKind.contactShadow)?.let { ContactShadowEffect(it.contactSettings) },
+                                  *(stack?.let { st -> WholeFrame.effects(st.shownFXs, stackStart, live, width, height, withText = true).toTypedArray() } ?: emptyArray()),
                                   // Drop Shadow: from the placed picture's shape, before the clip's opacity (iOS 24)
                                   c.fxs.first(cz.krechler.bombocut.model.FXKind.dropShadow)?.let {
                                       DropShadowEffect(it.shadowSettings, c.look(c.inPoint).transform.scale)
                                   },
+                                  // Contact Shadow (iOS 1.5 07): the picture standing on a floor, its shadow under it
+                                  c.fxs.first(cz.krechler.bombocut.model.FXKind.contactShadow)?.let { ContactShadowEffect(it.contactSettings) },
                                   // its opacity and way in / out (and its Stack's): see-through over the background
                                   ClipAlpha.effect(c, start, stack, stackStart, stackLength),
                                   // the project's background color in the space the clip leaves free
@@ -704,7 +710,7 @@ object CompositionBuilder {
         val whole = listOfNotNull(
             // the 1.4 transition looks over the clips, under the texts
             CutStyles.effect(project),
-        ) + AdjustmentLayer.effects(project) + BlendLayer.effects(project, width, height, livePreview) + listOfNotNull(
+        ) + AdjustmentLayer.effects(project) + WholeFrame.adjustment(project, livePreview, width, height) + BlendLayer.effects(project, width, height, livePreview) + listOfNotNull(
             TextLayer.effect(project, width, height, livePreview),
             fps?.let { androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(it.toFloat()) },
         )

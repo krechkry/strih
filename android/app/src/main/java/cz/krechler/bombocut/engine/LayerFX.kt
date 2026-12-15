@@ -329,6 +329,66 @@ object LayerFX {
         c.restore()
     }
 
+    private val floors = HashMap<Bitmap, Pair<Int, Int>?>()
+
+    /** The lowest and highest rows of `b` that show (iOS ContactFloor threshold), row 0 at the top. */
+    private fun span(b: Bitmap): Pair<Int, Int>? = floors.getOrPut(b) {
+        if (floors.size > 16) floors.clear()
+        val w = b.width; val h = b.height
+        val row = IntArray(w)
+        var lo = -1; var hi = -1
+        for (y in 0 until h) {
+            b.getPixels(row, 0, w, 0, y, w, 1)
+            if (row.any { (it ushr 24) >= 102 }) { if (hi < 0) hi = y; lo = y }
+        }
+        if (lo < 0) null else hi to lo
+    }
+
+    /**
+     * iOS 1.5 07 Contact Shadow under a text or picture: its shape flipped down at its lowest row (or laid back),
+     * squashed and leaned, black, fading and softer toward the far end. Drawn in the layer's own frame (it turns with
+     * the layer; iOS works on the turned shape), `k` its size on the canvas, centered at (x, y).
+     */
+    @Synchronized
+    fun contact(c: Canvas, b: Bitmap, s: cz.krechler.bombocut.model.ContactShadowFX, x: Float, y: Float, k: Float, turn: Float,
+                flipX: Boolean, flipY: Boolean, w: Int, h: Int, alpha: Float) {
+        val (top, bottom) = span(b) ?: return
+        val floorY = bottom + 1f - b.height / 2f
+        val height = (bottom + 1 - top).toFloat()
+        if (height < 1 || s.opacity <= 0.001) return
+        val stretch = s.stretch.toFloat()
+        val ky = if (s.behind) stretch else -stretch
+        val kx = (-s.lean * stretch).toFloat()
+        val far = floorY + (if (s.behind) -1 else 1) * height * stretch
+        val radius = (s.radius(height * k.toDouble(), minOf(w, h).toDouble()) / maxOf(k, 1e-3f)).toFloat()
+        val m = android.graphics.Matrix().apply { setValues(floatArrayOf(1f, kx, -kx * floorY, 0f, ky, floorY - ky * floorY, 0f, 0f, 1f)) }
+        c.save()
+        c.translate(x, y); c.rotate(turn)
+        c.scale(k * (if (flipX) -1 else 1), k * (if (flipY) -1 else 1))
+        val layer = c.saveLayer(null, null)
+        val off = IntArray(2)
+        val shape = b.extractAlpha(if (radius * 0.6f > 0.3f) Paint().apply { maskFilter = BlurMaskFilter(minOf(radius * 0.6f, 120f), BlurMaskFilter.Blur.NORMAL) } else null, off)
+        c.save()
+        c.concat(m)
+        // only what is above the floor casts (a soft edge below it would flip up into the object)
+        c.clipRect(-b.width.toFloat(), -b.height / 2f + top - radius, b.width.toFloat(), floorY)
+        c.drawBitmap(shape, -b.width / 2f + off[0], -b.height / 2f + off[1], Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.BLACK
+            this.alpha = (s.opacity.coerceIn(0.0, 1.0) * alpha * 255).toInt()
+        })
+        c.restore()
+        // fading toward the far end
+        val keep = (1 - s.fade.coerceIn(0.0, 1.0)).toFloat()
+        c.drawRect(-b.width * 2f, -b.height * 2f, b.width * 2f, b.height * 3f, Paint().apply {
+            xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+            shader = android.graphics.LinearGradient(0f, floorY, 0f, far, android.graphics.Color.WHITE,
+                android.graphics.Color.argb((keep * 255).toInt(), 255, 255, 255), android.graphics.Shader.TileMode.CLAMP)
+        })
+        c.restoreToCount(layer)
+        c.restore()
+        shape.recycle()
+    }
+
     /** Where the layer is across the long exposure of Slow Shutter (timeline times), one when nothing is smeared. */
     fun shutter(o: Overlay, t: Double, live: Boolean, pose: (Double) -> ClipTransform): List<Double> {
         val steps = o.shownFXs.steps?.takeIf { it.open > 0.0001 } ?: return listOf(held(o, t))

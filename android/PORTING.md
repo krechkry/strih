@@ -103,6 +103,12 @@ leaves out on purpose stay out. A .bbc opened or shared on Android keeps them to
 iOS reads many nested values with `try?` (a broken value becomes nil, the project still opens). kotlinx.serialization
 fails the whole project on a broken nested value. Fine for files iOS wrote; revisit if a real project fails to open.
 
+## Android 1.5 efekty (2026-12-15 noc, branch android-15-parita, merged into v1.5)
+- model: `ClipFX.kt` (FXKind with censor = "mosaic", censorBar, contactShadow, lowQuality, lensBlur, helios; FXStack, FXMemory, MoreFXSerializer), `CensorFX.kt`, `BokehFX.kt`, `LowQualityFX.kt`, `ExportRange.kt`; Clip / Overlay / ClipStack `fx` + `moreFX`
+- engine: `GlPasses.kt` (offscreen passes, shrink, blur, mask texture), `LowQualityEffect.kt`, `BokehEffect.kt` (iOS BokehRenderer kernel in GLSL), `CensorEffect.kt`, `ContactShadowEffect.kt`, `CensorAnalysis.kt` (Analyzer.pin, android.media.FaceDetector), `FXChain.kt` (order, masks, TimedFX, ShakeFrame, WholeFrame), `CpuFX.kt` (pictures and texts)
+- editor: Effects panel stack + Order (`SpeedSheet.kt`), `CensorEdits.kt`, `ExportRangeEdits.kt`, Chroma Key tool (`EditorView.kt`), export part (`ExportSheet.kt`, `Exporter.kt` second pass)
+- tests: `Ios15FXTest`, `ExportRangeTest`
+
 ## Android 1.4.1 / 01 (2026-12-12, branch claude/android-141-01-parita-af5add, from origin/v1.4 3e2b3f2c)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|
