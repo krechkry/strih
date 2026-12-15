@@ -725,11 +725,11 @@
    "pro": false
   },
   {
-   "id": "tool.Add to stack",
+   "id": "tool.Join stack",
    "kind": "tool",
    "title": {
-    "en": "Add to stack",
-    "cs": "Přidat do skupiny"
+    "en": "Join stack",
+    "cs": "Do skupiny"
    },
    "text": {
     "en": "Puts the selected clip into the nearest Stack (the clips between them join too). A clip that was in another Stack moves over.",
@@ -739,7 +739,7 @@
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
     "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
    },
-   "anchor": "tool.Add to stack",
+   "anchor": "tool.Join stack",
    "context": "clip",
    "until": "tool.Filters",
    "contexts": [

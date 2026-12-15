@@ -243,7 +243,7 @@ final class OverlayRenderer: @unchecked Sendable {
     /// (nil: every layer except the ones a playing Stack draws under its layer). `alsoUnder`: draws that Stack's
     /// layers as well as the usual ones (a clip's own subject cut-out inside the Stack).
     func draw(on base: CIImage, at t: Double, size: CGSize, behindOnly: Bool? = nil, preview: Bool = false,
-              under: UUID? = nil, alsoUnder: UUID? = nil,
+              under: UUID? = nil, alsoUnder: UUID? = nil, skipAdjustments: Bool = false,
               video: (UUID) -> (CIImage, CGAffineTransform)?) -> CIImage {
         let (list, A) = OverlayStore.shared.current
         guard !list.isEmpty else { return base }
@@ -261,14 +261,19 @@ final class OverlayRenderer: @unchecked Sendable {
                 // a Stack of layers only (iOS 1.5 24): all its layers on a see-through canvas, its layer on them,
                 // at the place of its lowest layer
                 if drawnGroups.insert(owner).inserted {
+                    // its texts, pictures and videos (an adjustment layer in it still changes everything under it,
+                    // below: on a see-through canvas it would have nothing to change)
                     let clear = CIImage(color: .clear).cropped(to: frame)
                     let mine = draw(on: clear, at: t, size: size, behindOnly: behindOnly, preview: preview, under: owner,
-                                    video: video)
+                                    skipAdjustments: true, video: video)
                     var masked = false
                     let placed = Self.groupCompositor.stackLayer(mine, g, t: t, size: size, preview: preview,
                                                                  hasOverlays: false, video: { _ in nil }, masked: &masked,
                                                                  transparent: true)
                     out = placed.composited(over: out).cropped(to: frame)
+                    for a in list where a.isAdjustment && !a.isOff && t >= a.start && t < a.end && g.stack.layerIDs.contains(a.id) {
+                        out = adjusted(out, a, at: t, size: size, preview: preview)
+                    }
                 }
                 continue
             } else if let owner, owner != alsoUnder {
@@ -276,6 +281,7 @@ final class OverlayRenderer: @unchecked Sendable {
             }
             if o.id == hide { continue }
             if o.isAdjustment {
+                if skipAdjustments { continue }
                 // no picture of its own: it changes everything drawn so far (the clips and the rows under it)
                 out = adjusted(out, o, at: t, size: size, preview: preview)
                 continue

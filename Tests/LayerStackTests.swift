@@ -133,6 +133,28 @@ final class LayerStackTests: XCTestCase {
         return stride(from: 0, to: px.count, by: 4).filter { px[$0 + 2] > 200 && px[$0] < 60 }.count
     }
 
+    /// An adjustment layer in the group still changes everything under it (the video), not only the group.
+    func testAdjustmentLayerInTheGroupStillWorksOnWhatIsUnder() throws {
+        let file = try redPicture()
+        var pic = Overlay(kind: .image(file: file), start: 0, duration: 3)
+        pic.aspect = 1
+        pic.transform.scale = 0.2
+        var adj = Overlay(kind: .adjustment, start: 0, duration: 3)
+        adj.effects.saturation = -1
+        var p = Project(name: "group adj")
+        p.overlays = [pic, adj]
+        var st = ClipStack(clipIDs: [])
+        st.layerIDs = [pic.id, adj.id]
+        st.transform.rotation = 0.2
+        p.stacks = [st]
+        OverlayStore.shared.update(p)
+        OverlayStore.shared.update(p.overlays, canvasAspect: 1)
+        let blue = CIImage(color: CIColor(red: 0, green: 0, blue: 1)).cropped(to: CGRect(origin: .zero, size: size))
+        let out = OverlayRenderer.shared.draw(on: blue, at: 1, size: size) { _ in nil }
+        let px = pixel(out, 3, 3)   // the corner: the blue under it, made grey
+        XCTAssertLessThan(abs(Int(px[0]) - Int(px[2])), 12, "\(px)")
+    }
+
     // MARK: Helpers
 
     private func pixel(_ img: CIImage, _ x: Int, _ y: Int) -> [UInt8] {

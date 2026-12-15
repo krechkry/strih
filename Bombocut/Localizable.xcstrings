@@ -2,12 +2,22 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
-    "Add to stack" : {
+    "Join stack" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přidat do skupiny"
+            "value" : "Do skupiny"
+          }
+        }
+      }
+    },
+    "Tap where to apply it" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni, kam to dát"
           }
         }
       }
@@ -88,16 +98,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tohle to vzít nemůže."
-          }
-        }
-      }
-    },
-    "Tap clips, layers or Stacks to apply it to" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ťukni na klipy, vrstvy nebo skupiny, na které to chceš dát"
           }
         }
       }
