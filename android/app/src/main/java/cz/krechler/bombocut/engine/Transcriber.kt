@@ -36,6 +36,7 @@ import java.io.IOException
 import java.nio.ByteOrder
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -93,12 +94,12 @@ object Transcriber {
                 coroutineContext.ensureActive()   // Cancel stops between the pieces
                 val f = (k + 0.1) / pieces.size
                 main.post { phase(Phase.Listening(f)) }
-                out += listen(recognizer, samples, a, b)
+                out += listenAll(recognizer, samples, a, b)
             }
             out
         }
         phase(Phase.Listening(1.0))
-        var words = words(tokens, duration = hi.toDouble() / RATE)
+        var words = words(inScript(tokens, language), duration = hi.toDouble() / RATE)
         if (range != null) {
             val shift = range.start - pad
             // nothing is heard outside the stretch: a word stamped a little early or late is pulled inside it
@@ -296,6 +297,65 @@ object Transcriber {
         return out
     }
 
+    /**
+     * A piece through the model, then once more for any stretch of speech it left out. Parakeet hears a whole piece
+     * at once and sometimes drops a sentence in another language next to a longer one (an English sentence between
+     * Czech ones came out as nothing, on iOS too). Such a stretch, loud but without a single word, is listened to
+     * on its own, where it comes out in its own language. Silence and steady noise are never loud enough to count.
+     */
+    private fun listenAll(r: OfflineRecognizer, x: FloatArray, a: Int, b: Int): List<TokenTiming> {
+        val toks = ArrayList(listen(r, x, a, b))
+        val heard = toks.filter { it.token.trim('▁', ' ').isNotEmpty() }.map { it.startTime }
+        for ((s, e) in missed(x, a, b, heard)) {
+            val pad = (0.15 * RATE).toInt()
+            val more = listen(r, x, max(a, s - pad), min(b, e + pad))
+                .filter { m -> heard.none { abs(it - m.startTime) < 0.1 } }
+            toks += more
+        }
+        toks.sortBy { it.startTime }
+        return toks
+    }
+
+    /**
+     * Stretches of [lo, hi) with speech in them: 10 ms steps louder than both 8 % of the loud end (95th percentile)
+     * and three times the quiet end (10th percentile), pauses under 0.25 s bridged, at least 0.8 s long. Pure.
+     */
+    fun speechRegions(x: FloatArray, lo: Int, hi: Int): List<Pair<Int, Int>> {
+        val hop = RATE / 100
+        val n = (hi - lo) / hop
+        if (n <= 0) return emptyList()
+        val e = DoubleArray(n) { i ->
+            var sum = 0.0; val o = lo + i * hop
+            for (j in o until o + hop) sum += x[j].toDouble() * x[j]
+            kotlin.math.sqrt(sum / hop + 1e-12)
+        }
+        val sorted = e.sortedArray()
+        fun pct(p: Double) = sorted[((sorted.size - 1) * p).toInt()]
+        val thr = maxOf(pct(0.95) * 0.08, pct(0.10) * 3, 1e-3)
+        val out = ArrayList<Pair<Int, Int>>()
+        var i = 0
+        while (i < n) {
+            if (e[i] < thr) { i++; continue }
+            var j = i; var last = i
+            while (j < n && (e[j] >= thr || (j - last) * 0.01 < 0.25)) { if (e[j] >= thr) last = j; j++ }
+            if ((last + 1 - i) * 0.01 >= 0.8) out.add((lo + i * hop) to (lo + (last + 1) * hop))
+            i = j
+        }
+        return out
+    }
+
+    /** Speech stretches of [lo, hi) with no word starting in them (`heard`: word piece starts, seconds); neighbours under 0.6 s apart join. */
+    fun missed(x: FloatArray, lo: Int, hi: Int, heard: List<Double>): List<Pair<Int, Int>> {
+        val out = ArrayList<Pair<Int, Int>>()
+        for ((a, b) in speechRegions(x, lo, hi)) {
+            val sa = a.toDouble() / RATE - 0.1; val sb = b.toDouble() / RATE + 0.1
+            if (heard.any { it in sa..sb }) continue
+            if (out.isNotEmpty() && a - out.last().second < (0.6 * RATE).toInt()) out[out.size - 1] = out.last().first to b
+            else out.add(a to b)
+        }
+        return out
+    }
+
     /** One piece through the model: its word pieces, timeline seconds. */
     private fun listen(r: OfflineRecognizer, x: FloatArray, a: Int, b: Int): List<TokenTiming> {
         val s = r.createStream()
@@ -315,6 +375,50 @@ object Transcriber {
         } finally { s.release() }
     }
 
+    /** The alphabet a caption language is written in (FluidAudio Language.script, which iOS passes the language to). */
+    enum class Script { LATIN, CYRILLIC, GREEK }
+
+    fun script(language: String): Script? = when (language) {
+        "ru", "uk", "be", "bg", "sr" -> Script.CYRILLIC
+        "el" -> Script.GREEK
+        "" -> null
+        else -> if (cz.krechler.bombocut.model.CaptionLanguage.item(language) != null || language == "bs") Script.LATIN else null
+    }
+
+    /** Every letter of a word piece fits the alphabet (FluidAudio TokenLanguageFilter.matches, 1:1). */
+    fun matches(token: String, script: Script): Boolean {
+        val t = token.replace("▁", "")
+        if (t.isEmpty()) return true
+        fun asciiLetter(v: Int) = (v in 0x41..0x5A) || (v in 0x61..0x7A)
+        return t.codePoints().allMatch { v ->
+            when (script) {
+                Script.LATIN -> v in 0x20..0x7F || v in 0xA0..0xFF || v in 0x100..0x17F || v in 0x180..0x24F ||
+                    v in 0x300..0x36F || v in 0x1E00..0x1EFF
+                Script.CYRILLIC -> v in 0x400..0x4FF || (v in 0x20..0x7F && !asciiLetter(v))
+                Script.GREEK -> v in 0x370..0x3FF || v in 0x1F00..0x1FFF || v in 0x300..0x36F || (v in 0x20..0x7F && !asciiLetter(v))
+            }
+        }
+    }
+
+    /**
+     * Word pieces in another alphabet than the caption language are left out (no Cyrillic in Czech, no Latin in
+     * Ukrainian). iOS gives FluidAudio the language and its decoder swaps such a piece for the best one in the right
+     * alphabet at every step; sherpa-onnx has no such hook, so here they are dropped after decoding. A word that
+     * loses its first piece hands the space on to the next piece, so words don't glue together.
+     */
+    fun inScript(tokens: List<TokenTiming>, language: String): List<TokenTiming> {
+        val sc = script(language) ?: return tokens
+        val out = ArrayList<TokenTiming>(tokens.size)
+        var carrySpace = false
+        for (t in tokens) {
+            if (matches(t.token, sc)) {
+                out += if (carrySpace && !t.token.startsWith("▁") && !t.token.startsWith(" ")) t.copy(token = "▁" + t.token) else t
+                carrySpace = false
+            } else if (t.token.startsWith("▁") || t.token.startsWith(" ")) carrySpace = true
+        }
+        return out
+    }
+
     /**
      * Word pieces -> words (Swift Transcriber.words, 1:1). A piece starting with a space (or SentencePiece's "▁")
      * begins a new word; punctuation pieces stick to the word before. Times come straight from the model.
@@ -323,11 +427,20 @@ object Transcriber {
         val out = ArrayList<CaptionWord>()
         val conf = ArrayList<Double>()
         val limit = if (duration > 0) duration else Double.MAX_VALUE
+        // a space can come as a piece of its own (the model does it before numbers and after commas): the next
+        // piece starts a word (iOS 5f83783d; without it "videa, řeřicha" came out as "videa,řeřicha")
+        var spaced = false
         for (t in tokens) {
             var piece = t.token.replace("▁", " ")
-            val startsWord = piece.startsWith(" ") || out.isEmpty()
+            var startsWord = piece.startsWith(" ") || out.isEmpty() || spaced
             piece = piece.trim(' ')
-            if (piece.isEmpty()) continue
+            if (piece.isEmpty()) { spaced = spaced || t.token.isNotEmpty(); continue }
+            spaced = false
+            // a number right after a word is its own word ("necelých 10", never "necelých10"); "MP3" stays whole
+            if (!startsWord && piece.first().isDigit()) {
+                val prev = out.lastOrNull()?.text
+                if (prev != null && prev.length >= 3 && prev.last().isLowerCase()) startsWord = true
+            }
             val s = min(max(t.startTime, 0.0), limit); val e = min(max(t.endTime, t.startTime), limit)
             val punct = piece.all { ".,!?…;:\"'«»„“”()-–".contains(it) }
             if (startsWord && !(punct && out.isNotEmpty())) {
@@ -362,7 +475,10 @@ object Transcriber {
                     modelType = "nemo_transducer",
                     numThreads = max(1, min(4, Runtime.getRuntime().availableProcessors() - 1)),
                 ),
-                decodingMethod = "greedy_search",
+                // beam search: the int8 model on Android makes more mistakes than iOS's Core ML one with greedy
+                // decoding; four paths win most of them back (řeřicha, čepici, Prague) at little cost
+                decodingMethod = "modified_beam_search",
+                maxActivePaths = 4,
             )
             cfg.featConfig.featureDim = 128
             return OfflineRecognizer(null, cfg).also { loaded = it }
