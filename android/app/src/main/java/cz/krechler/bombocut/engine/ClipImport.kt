@@ -14,6 +14,18 @@ import kotlinx.coroutines.withContext
 object ClipImport {
     suspend fun clip(context: Context, uri: Uri): Pair<Clip, Probe>? {
         val type = context.contentResolver.getType(uri) ?: ""
+        // an animated GIF: a movie that repeats it (iOS 1.5 05 GifVideo), its loop remembered
+        if (type == "image/gif") {
+            val gif = Media.copyIn(context, uri)
+            val made = gif?.let { GifVideo.make(context, it) }
+            gif?.delete()
+            if (made != null) {
+                val len = GifVideo.startLength(made.loop, cz.krechler.bombocut.model.Defaults.stillLength, made.length)
+                val c = cz.krechler.bombocut.model.Clip(mediaFile = made.file.name, sourceDuration = made.length, outPoint = len,
+                                                        aspect = made.w.toDouble() / made.h, loop = made.loop).copy(fill = Defaults.fillNewClips)
+                return c to Probe(made.length, made.w, made.h)
+            }
+        }
         if (type.startsWith("image/")) {
             // decoded the right way up (ImageDecoder applies the photo's rotation flag)
             val bmp = withContext(Dispatchers.IO) {
