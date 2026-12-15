@@ -60,7 +60,12 @@ Pozn.: hlas Zuzana z macOS mluví nepřirozeně (ř a ď), takže "kuň" a "dž�
 - OPRAVENO: Ruční změna stylu zruší zvýraznění presetu (iOS), řádky a délka se uloží do tvého presetu.
 - OPRAVENO: Pilulka s průběhem titulků nahoře vlevo, když panel zavřeš (iOS statusPill), "Titulky jsou hotové" a
   ťuk otevře titulky. Na stránce průběhu věta "Klidně to zavři a stříhej dál". Na úzkém displeji se text zkrátí.
-- JINAK (nechávám): Počet znaků na řádek je +/- místo kolečka, a Android má navíc posuvník Pozice.
+- OPRAVENO: Titulky se umisťují tahem prstem v náhledu a štípnutím se mění velikost, když je otevřené Rozložení
+  (iOS). Dřív Android neuměl tah a měl místo toho posuvník Pozice, ten je pryč. Chytí se kterákoli stopa pod prstem.
+- OPRAVENO: Přepínač "VHS vzhled" je v sekci Animace jako na iOS (byl v Box).
+- OPRAVENO: Počet znaků na řádek je kolečko 8 až 48 po dvou vedle "1 řádek / 2 řádky" jako iOS (dřív +/-).
+- JINAK: Na Androidu je při otevřeném panelu vidět jen horní část náhledu, titulky dole jsou pod panelem (iOS
+  náhled zmenší nad panel). Pro tah je potřeba je mít nahoře nebo panel stáhnout.
 - OPRAVENO: Přehrávání se při generování titulků zastaví jako na iOS.
 
 ## Posuvníky
@@ -106,8 +111,10 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
 - OK: Speech (odšumění): zapnout, "Ready" za pár sekund.
 - OPRAVENO: Filtry ukazovaly jen barevný přechod, iOS ukazuje vybraný záběr přes každý filtr. Teď náhled záběru
   pod playheadem (klip, obrázkový klip, vrstva, vrstva úprav, Stack), načte se jen při změně výběru.
-- JINAK (zbývá): dlaždice filtrů jsou 4 vedle sebe po 76 dp s mezerou vpravo, iOS má 3 sloupce přes celou šířku,
-  vybraná dlaždice je limetková karta s tlačítkem Upravit, Apple Log vzhledy jako obrázky. Dlouhé názvy se uříznou.
+- OPRAVENO: Dlaždice filtrů jako iOS: 3 sloupce přes celou šířku, každá na šedé kartě, vybraná limetková s černým
+  názvem, Apple Log vzhledy taky jako obrázky.
+- JINAK (zbývá, větší port): iOS má u filtrů kategorie, oblíbené (srdíčko), přetahování do kategorií a kulaté
+  tlačítko Upravit přímo na vybrané dlaždici; Android má nastavení filtru pod galerií.
 - JINAK (lišty, parita, nechávám session Android 1.5 01): chybí Stickers, Chroma Key jako vlastní nástroj u fotky
   a Stacku, Efekty na vrstvě úprav a Stacku, Unstack u klipu ve Stacku, Track a Mask u fotky, Transform a Adjust
   u textu, u vrstvy úprav "Composite" místo "Opacity", police oblíbených u přechodů, většina efektů 1.5.
@@ -123,6 +130,6 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
 - OPRAVENO: Slova nahoru s Mixed font počítá s větším písmem, průhledné slovo nevyjíždí.
 - OPRAVENO: Limetkový střed jezdce a limetková hodnota, když je hodnota pod playheadem klíčovaná (iOS keyed),
   v Transformaci a Upravit; hodnota v Transformaci v políčku jako iOS. Barevnou dráhu iOS nikde nepoužívá.
-- ZBÝVÁ: vzhled pole na jména a
-  tlačítka Generovat (iOS plné pole, ikona), Import SRT se ptá na 3 možnosti (iOS rovnou podle situace).
+- OPRAVENO: Pole na jména plné jako iOS, tlačítko Generovat s ikonou titulků a výškou 54, "asi 650 MB",
+  bez klipů šedé, Import SRT rovnou podle situace (nová stopa, nebo místo řádků aktivní stopy) jako iOS.
 
