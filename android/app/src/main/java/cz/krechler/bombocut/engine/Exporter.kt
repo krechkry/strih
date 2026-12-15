@@ -161,6 +161,14 @@ object Exporter {
             EndCard.appended(project0, kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.fileLength() })
         else project0
         val w = settings.width; val h = settings.height
+        // not enough free space for the video (it, its copy in the gallery, room to spare): stop before starting, a
+        // full disk made the writer fail (iOS e939244f NoSpace)
+        run {
+            val need = (settings.mbps * 1_000_000 / 8 * project.duration * 1.15).toLong() * 2 + 150L * 1024 * 1024
+            if (context.cacheDir.usableSpace in 1 until need)
+                return Result.Failed(cz.krechler.bombocut.app.locf("There isn't enough free space for this video (it needs about %@). Free up some space or pick a lower bitrate, then try again.",
+                                                                    android.text.format.Formatter.formatShortFileSize(context, need)))
+        }
         val hevc = HdrExport.hevc(settings.hevc, settings.hdr)
         // Speech: every cleaned sound the project needs, before the composition reads them
         SpeechCleanup.prepare(project)
