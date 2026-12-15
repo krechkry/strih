@@ -84,7 +84,7 @@ final class MacApplyTests: XCTestCase {
         var p = Project(name: "Locked")
         p.clips = try await clips(3)
         var a = Overlay(kind: .image(file: "a.png"), start: 0, duration: 2)
-        a.fx = ClipFX.factory(.mosaic)
+        a.fx = ClipFX.factory(.censor)
         a.track = 0
         var b = Overlay(kind: .image(file: "b.png"), start: 0, duration: 2)
         b.track = 1
