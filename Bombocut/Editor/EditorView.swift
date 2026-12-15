@@ -1038,7 +1038,7 @@ struct EditorView: View {
                     if o.isMedia {
                         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
                     }
-                    // Effects on texts, pictures and videos too (iOS 1.4.1), adjustment layers (iOS 1.5 24)
+                    // Effects on texts, pictures and videos too (iOS 1.4.1)
                     ToolButton(icon: "wand.and.rays", label: "Effects", tint: o.fx == nil ? .white : Theme.accent) {
                         model.pause(); sheet = .fx
                     }
@@ -1236,6 +1236,12 @@ struct EditorView: View {
         ToolButton(icon: "scissors", label: "Split") { model.splitOverlay() }
         ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+        // Effects on everything under it (iOS 1.5 24), right after Filters like on a clip
+        if let o = model.selectedOverlayIndex.map({ model.project.overlays[$0] }) {
+            ToolButton(icon: "wand.and.rays", label: "Effects", tint: o.fxs.isEmpty ? .white : Theme.accent) {
+                model.pause(); model.playheadIntoSelected(); sheet = .fx
+            }
+        }
         ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
         ToolButton(icon: "circle.lefthalf.filled", label: "Opacity") { openOverlay(.blend) }
         ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
@@ -1665,6 +1671,34 @@ struct EditorView: View {
             }
             model.selectedClipID = id
             model.scrub(to: model.project.clipStarts[1] + 1.0)
+        case "stackfx", "stackfxplay":
+            // a Stack of the first two clips, zoomed out, with VHS and Drop Shadow (iOS 1.5 24)
+            guard clips.count > 1 else { break }
+            var st = ClipStack(clipIDs: [clips[0].id, clips[1].id])
+            st.transform.scale = 0.72
+            var shadow = ClipFX.factory(.dropShadow)
+            shadow.shadow?.opacity = 0.9
+            st.fxs = [ClipFX.factory(.vhs), shadow]
+            model.mutate { $0.stacks = [st] }
+            model.scrub(to: 1.2)
+            guard mode == "stackfx" else { break }
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectedStackID = st.id
+            try? await Task.sleep(for: .seconds(0.4))
+            sheet = .fx
+        case "adjfx", "adjfxplay":
+            // an adjustment layer over everything with Low Quality and Camera Shake (iOS 1.5 24)
+            var adj = Overlay(kind: .adjustment, start: 0, duration: max(model.duration, 1))
+            var lq = ClipFX.factory(.lowQuality)
+            lq.lowQuality?.pixelation = 0.8
+            adj.fxs = [ClipFX.factory(.cameraShake), lq]
+            model.mutate { p in p.overlays.append(adj); p.normalizeOverlays() }
+            model.scrub(to: 1.2)
+            guard mode == "adjfx" else { break }
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectedOverlayID = adj.id
+            try? await Task.sleep(for: .seconds(0.4))
+            sheet = .fx
         case "transition", "crossfade":
             guard clips.count > 1 else { break }
             model.mutate { p in p.clips[1].cut = CutTransition(kind: .fade, duration: 1.2) }
