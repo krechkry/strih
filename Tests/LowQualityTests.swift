@@ -46,7 +46,8 @@ final class LowQualityTests: XCTestCase {
     func testTextsAndLayersTakeIt() {
         XCTAssertTrue(FXKind.lowQuality.fits(Overlay(kind: .text("Hi"), start: 0, duration: 1)))
         XCTAssertTrue(FXKind.lowQuality.fits(Overlay(kind: .image(file: "x.png"), start: 0, duration: 1)))
-        XCTAssertFalse(FXKind.lowQuality.fits(Overlay(kind: .adjustment, start: 0, duration: 1)))
+        // an adjustment layer takes it too since iOS 1.5 24: on everything under it
+        XCTAssertTrue(FXKind.lowQuality.fits(Overlay(kind: .adjustment, start: 0, duration: 1)))
         var t = Overlay(kind: .text("Hi"), start: 0, duration: 1)
         t.fx = ClipFX.factory(.lowQuality)
         XCTAssertEqual(t.shownFXs.map(\.kind), [.lowQuality])
