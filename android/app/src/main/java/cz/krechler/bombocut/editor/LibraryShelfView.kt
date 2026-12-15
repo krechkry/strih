@@ -1,0 +1,60 @@
+// Ported from Bombocut/Editor/LibraryShelfView.swift (iOS 1.4 31): the top of the Effects and Transitions libraries,
+// a row of chips (Favorites, All, the categories) and the tiles of the chosen one under it. Favorites and the last chip
+// used are kept on the phone (the same keys as iOS), for every project. A heart on a tile (or holding it) keeps it.
+package cz.krechler.bombocut.editor
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import cz.krechler.bombocut.app.Theme
+import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.model.LibraryCategory
+import cz.krechler.bombocut.model.LibraryShelf
+
+@Composable
+fun LibraryShelfView(library: LibraryShelf.Library, categories: List<LibraryCategory>, emptyHint: String,
+                     content: @Composable (shelf: String, favorites: List<String>, toggle: (String) -> Unit) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { cz.krechler.bombocut.app.PrefsSettings(context) }
+    var favRaw by remember { mutableStateOf(prefs.string(library.favoritesKey) ?: "") }
+    val favorites = LibraryShelf.decode(favRaw)
+    var shelf by remember { mutableStateOf(LibraryShelf.opening(prefs.string(library.shelfKey) ?: "", favorites, categories.map { it.id })) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            @Composable fun chip(id: String, label: String) {
+                val on = shelf == id
+                Text(label, color = if (on) Color.Black else Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
+                     modifier = Modifier.height(26.dp).background(if (on) Color.White else Theme.panel2, RoundedCornerShape(50))
+                         .clickable { shelf = id; prefs.set(library.shelfKey, id) }.padding(horizontal = 11.dp, vertical = 4.dp))
+            }
+            chip(LibraryShelf.FAVORITES, "\u2665\uFE0E")
+            chip(LibraryShelf.ALL, loc("All"))
+            for (c in categories) chip(c.id, loc(c.title))
+        }
+        content(shelf, favorites) { id ->
+            favRaw = LibraryShelf.encode(LibraryShelf.toggling(id, LibraryShelf.decode(favRaw)))
+            prefs.set(library.favoritesKey, favRaw)
+        }
+        if (shelf == LibraryShelf.FAVORITES && favorites.isEmpty())
+            Text("♡  " + loc(emptyHint), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+    }
+}

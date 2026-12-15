@@ -17,6 +17,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -768,14 +769,19 @@ fun TransitionSheet(model: EditorModel) {
  * button under it that picks it and opens them. iOS plays a little picture of it; Android shows the name.
  */
 @Composable
-fun LibraryTile(title: String, selected: Boolean, modifier: Modifier = Modifier, pick: () -> Unit, adjust: (() -> Unit)? = null, badge: Int? = null) {
+fun LibraryTile(title: String, selected: Boolean, modifier: Modifier = Modifier, pick: () -> Unit, adjust: (() -> Unit)? = null, badge: Int? = null,
+                /** iOS 1.4 31: the heart (favorites), held or tapped; null: no heart (None). */
+                liked: Boolean? = null, toggleLike: (() -> Unit)? = null) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
     Column(modifier.background(Theme.panel2, shape).border(2.5.dp, if (selected) Theme.accent else Color.Transparent, shape).padding(6.dp),
            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.fillMaxWidth().height(52.dp).background(Color.White.copy(alpha = 0.05f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                .clickable(onClick = pick), contentAlignment = Alignment.Center) {
+                .then(if (toggleLike != null) Modifier.androidx_combinedClickable(pick, toggleLike) else Modifier.clickable(onClick = pick)), contentAlignment = Alignment.Center) {
             Text(loc(title), color = if (selected) Theme.accent else Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2,
                  textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
+            if (liked != null && toggleLike != null)
+                Text(if (liked) "\u2665\uFE0E" else "\u2661\uFE0E", color = if (liked) Theme.accent else Color.White.copy(alpha = 0.45f), fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.TopStart).clickable(onClick = toggleLike).padding(horizontal = 5.dp, vertical = 2.dp))
             // iOS 1.5 13: with two or more effects on, each shows its number in the order
             if (badge != null) Text("$badge", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 11.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -847,18 +853,29 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
         BSlider(len.coerceIn(range), range, { len = it }, { model.setCutDuration(k, len) })
     }
     // the plain kinds (the moving ones with Fine-tune for snappiness and motion blur), then the 1.4 looks
-    LibraryGrid(transitionTiles) { t, mod ->
+    // Favorites, All and the categories on top (iOS 1.4 31); None always first
+    val items = transitionTiles.filter { it != cz.krechler.bombocut.model.MotionAnim.none }
+    LibraryShelfView(cz.krechler.bombocut.model.LibraryShelf.Library.transitions,
+                     cz.krechler.bombocut.model.LibraryShelf.used(cz.krechler.bombocut.model.LibraryShelf.transitionCategories, items.map { cz.krechler.bombocut.model.LibraryShelf.transitionCategories(it) }),
+                     "No favorites yet. Tap the heart on a transition (or hold it) to keep it here, in every project.") { shelf, favorites, toggle ->
+    val shown = listOf<Any>(cz.krechler.bombocut.model.MotionAnim.none) + cz.krechler.bombocut.model.LibraryShelf.filter(items, shelf, favorites,
+        { cz.krechler.bombocut.model.LibraryShelf.transitionID(it) }, { cz.krechler.bombocut.model.LibraryShelf.transitionCategories(it) })
+    LibraryGrid(shown) { t, mod ->
+        val fid = cz.krechler.bombocut.model.LibraryShelf.transitionID(t)
+        val like = if (t == cz.krechler.bombocut.model.MotionAnim.none) null else fid in favorites
+        val heart: (() -> Unit)? = if (like == null) null else { { toggle(fid) } }
         when (t) {
             is cz.krechler.bombocut.model.MotionAnim ->
                 LibraryTile(if (t == cz.krechler.bombocut.model.MotionAnim.fade) "Crossfade" else t.title, model.transitionTileOn(k, t),
                             mod, pick = { model.setCutTransition(k, t) },
                             adjust = if (cz.krechler.bombocut.model.CutTransition(kind = t).moves) {
                                 { if (!model.transitionTileOn(k, t)) model.setCutTransition(k, t); setAdjusting(true) }
-                            } else null)
+                            } else null, liked = like, toggleLike = heart)
             is cz.krechler.bombocut.model.CutStyleKind ->
                 LibraryTile(t.title, model.transitionTileOn(k, t), mod, pick = { model.setCutStyle(k, t) },
-                            adjust = { model.setCutStyle(k, t); setAdjusting(true) })
+                            adjust = { model.setCutStyle(k, t); setAdjusting(true) }, liked = like, toggleLike = heart)
         }
+    }
     }
     // iOS 25b: the same transition on every cut, or on the cuts picked in the timeline
     if (cut != null && model.project.clips.size > 2) {
@@ -1376,11 +1393,20 @@ fun FXSheet(model: EditorModel) {
                     .clickable { ordering = true }.padding(horizontal = 12.dp, vertical = 6.dp))
         }
         val stack = model.fxStack
-        val offered = cz.krechler.bombocut.model.FXKind.offered.filter { if (layer != null) it.fits(layer) else if (stack != null) it.fitsStack else true }
-        LibraryGrid(offered) { k, mod ->
-            val n = on.indexOfFirst { it.kind == k }.takeIf { it >= 0 }
-            LibraryTile(k.title, n != null, mod, pick = { model.toggleFX(k) },
-                        adjust = { if (n == null) model.toggleFX(k); focus = k }, badge = if (on.size > 1) n?.plus(1) else null)
+        val offered = cz.krechler.bombocut.model.LibraryShelf.fxLibrary.filter { if (layer != null) it.fits(layer) else if (stack != null) it.fitsStack else true }
+        // Favorites, All and the categories on top (iOS 1.4 31)
+        LibraryShelfView(cz.krechler.bombocut.model.LibraryShelf.Library.effects,
+                         cz.krechler.bombocut.model.LibraryShelf.used(cz.krechler.bombocut.model.LibraryShelf.fxCategories, offered.map { cz.krechler.bombocut.model.LibraryShelf.categories(it) }),
+                         "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle ->
+            val kinds = cz.krechler.bombocut.model.LibraryShelf.filter(offered, shelf, favorites, { cz.krechler.bombocut.model.LibraryShelf.favoriteID(it) },
+                                                                      { cz.krechler.bombocut.model.LibraryShelf.categories(it) })
+            LibraryGrid(kinds) { k, mod ->
+                val n = on.indexOfFirst { it.kind == k }.takeIf { it >= 0 }
+                val fid = cz.krechler.bombocut.model.LibraryShelf.favoriteID(k)
+                LibraryTile(k.title, n != null, mod, pick = { model.toggleFX(k) },
+                            adjust = { if (n == null) model.toggleFX(k); focus = k }, badge = if (on.size > 1) n?.plus(1) else null,
+                            liked = fid in favorites, toggleLike = { toggle(fid) })
+            }
         }
         cz.krechler.bombocut.model.FXStack.warning(on)?.let { WarningNote(it) }
         FXApplyRow(model)
@@ -1740,3 +1766,8 @@ fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.
     }
     Row(horizontalArrangement = gap) { pill("Reset", false) { set(cz.krechler.bombocut.model.CutStyle.factory(st.kind)) } }
 }
+
+/** Tap picks, holding it keeps it in Favorites (iOS 1.4 31). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun Modifier.androidx_combinedClickable(tap: () -> Unit, hold: () -> Unit): Modifier =
+    this.then(Modifier.combinedClickable(onClick = tap, onLongClick = hold))
