@@ -561,10 +561,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         image = EffectsRenderer.canvas(image, FilterRenderer.effects(look.effects, filter), size: size, frame: Int((t * 30).rounded()))
         // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame
-        // Dadcam: on the finished picture too (the whole frame goes through the camcorder). Both in their order.
+        // Dadcam: on the finished picture too (the whole frame goes through the camcorder), Low Quality too (the toy
+        // camera). All in their order.
         for f in fxs where !showMatte {
             if f.kind == .vhs { image = FXRenderer.vhs(image, f.vhsSettings, at: local, size: size) }
             if f.kind == .dadcam { image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size) }
+            if f.kind == .lowQuality { image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size) }
         }
         // the clip is in a Stack: the Stack's own layer on top (unless the caller puts it on after a transition)
         if withStack, let st = StackStore.shared.layer(info.clipID) {

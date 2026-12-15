@@ -13,7 +13,8 @@ import CoreGraphics
 enum FXKind: String, Codable, CaseIterable, Identifiable {
     // Censor Blur keeps the raw value "mosaic" it had as Mosaic Blur: old projects and favorites open unchanged
     // Censor Bar (iOS 1.5 11, Krystof 2026-12-14: "cenzura 1 + cenzura 2"): the bar over the eyes, its own effect
-    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar
+    // Low Quality (iOS 1.5 17): the toy camera's digital damage
+    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality
 
     var id: String { rawValue }
 
@@ -28,6 +29,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .slowShutter: return "Slow Shutter"
         case .dadcam: return "Dadcam"
         case .contactShadow: return "Contact Shadow"
+        case .lowQuality: return "Low Quality"
         }
     }
 
@@ -42,6 +44,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .slowShutter: return "camera.aperture"
         case .dadcam: return "video"
         case .contactShadow: return "square.bottomhalf.filled"
+        case .lowQuality: return "square.grid.3x3.fill"
         }
     }
 }
@@ -49,7 +52,8 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
 extension FXKind {
     /// Whether the effect works on this layer (iOS 1.4.1, Krystof 2026-12-10: "Efekty musí jít přidat i na overlays a
     /// texts"). Pictures and videos take all of them. Texts take the ones that move or hold them (Camera Shake, Stop
-    /// Motion, Slow Shutter), the squares and the shadow; VHS and Dadcam are whole picture looks (tape noise, screen
+    /// Motion, Slow Shutter), the squares, the shadow and Low Quality (a text over toy camera footage gets the same
+    /// digital damage, Krystof 2026-12-15); VHS and Dadcam are whole picture looks (tape noise, screen
     /// text, a camcorder) that would only make a box around the letters or vanish, so a text doesn't offer them.
     /// Adjustment layers have no picture of their own: none.
     func fits(_ o: Overlay) -> Bool {
@@ -304,9 +308,10 @@ struct ClipFX: Codable, Hashable {
     var slowShutter: SlowShutterFX?
     var dadcam: DadcamFX?
     var contact: ContactShadowFX?
+    var lowQuality: LowQualityFX?
 
     enum CodingKeys: String, CodingKey {
-        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact
+        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality
     }
 
     init(from d: Decoder) throws {
@@ -320,6 +325,7 @@ struct ClipFX: Codable, Hashable {
         slowShutter = try c.decodeIfPresent(SlowShutterFX.self, forKey: .slowShutter)
         dadcam = try c.decodeIfPresent(DadcamFX.self, forKey: .dadcam)
         contact = try c.decodeIfPresent(ContactShadowFX.self, forKey: .contact)
+        lowQuality = try? c.decodeIfPresent(LowQualityFX.self, forKey: .lowQuality)
         // a Censor Blur from build 1.5 (2612140646) that was only the bar over the eyes is the Censor Bar now
         // (one with the bar and something else keeps both: the bar still draws, see CensorFX.eyes)
         if kind == .censor, censor?.onlyBar == true { kind = .censorBar }
@@ -327,9 +333,10 @@ struct ClipFX: Codable, Hashable {
 
     init(kind: FXKind, shake: CameraShakeFX? = nil, censor: CensorFX? = nil, vhs: VHSFX? = nil, shadow: DropShadowFX? = nil,
          stopMotion: StopMotionFX? = nil, slowShutter: SlowShutterFX? = nil, dadcam: DadcamFX? = nil,
-         contact: ContactShadowFX? = nil) {
+         contact: ContactShadowFX? = nil, lowQuality: LowQualityFX? = nil) {
         self.kind = kind; self.shake = shake; self.censor = censor; self.vhs = vhs; self.shadow = shadow
         self.stopMotion = stopMotion; self.slowShutter = slowShutter; self.dadcam = dadcam; self.contact = contact
+        self.lowQuality = lowQuality
     }
 
     /// A new effect with the settings last used for it (or the factory ones).
@@ -345,6 +352,7 @@ struct ClipFX: Codable, Hashable {
         case .slowShutter: fx.slowShutter = FXMemory.load(SlowShutterFX.self, kind) ?? SlowShutterFX()
         case .dadcam: fx.dadcam = FXMemory.load(DadcamFX.self, kind) ?? DadcamFX()
         case .contactShadow: fx.contact = FXMemory.load(ContactShadowFX.self, kind) ?? ContactShadowFX()
+        case .lowQuality: fx.lowQuality = FXMemory.load(LowQualityFX.self, kind) ?? LowQualityFX()
         }
         return fx
     }
@@ -361,6 +369,7 @@ struct ClipFX: Codable, Hashable {
         case .slowShutter: return ClipFX(kind: kind, slowShutter: SlowShutterFX())
         case .dadcam: return ClipFX(kind: kind, dadcam: DadcamFX())
         case .contactShadow: return ClipFX(kind: kind, contact: ContactShadowFX())
+        case .lowQuality: return ClipFX(kind: kind, lowQuality: LowQualityFX())
         }
     }
 
@@ -396,6 +405,7 @@ struct ClipFX: Codable, Hashable {
     }
     var dadcamSettings: DadcamFX { dadcam ?? DadcamFX() }
     var contactSettings: ContactShadowFX { contact ?? ContactShadowFX() }
+    var lowQualitySettings: LowQualityFX { lowQuality ?? LowQualityFX() }
 
     /// Remembered as the settings to start with next time.
     func remember() {
@@ -408,6 +418,7 @@ struct ClipFX: Codable, Hashable {
         case .slowShutter: FXMemory.save(slowShutterSettings, kind)
         case .dadcam: FXMemory.save(dadcamSettings, kind)
         case .contactShadow: FXMemory.save(contactSettings, kind)
+        case .lowQuality: FXMemory.save(lowQualitySettings, kind)
         }
     }
 }
@@ -449,7 +460,7 @@ enum FXStack {
     static func weight(_ f: ClipFX) -> Int {
         switch f.kind {
         case .slowShutter, .dadcam: return 3
-        case .censor, .censorBar: return 2
+        case .censor, .censorBar, .lowQuality: return 2
         case .cameraShake: return f.shakeSettings.shutter > 1 ? 2 : 1
         case .vhs, .dropShadow, .contactShadow, .stopMotion: return 1
         }

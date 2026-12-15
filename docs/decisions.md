@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: Efekt Nízká kvalita (iOS 1.5 17)
+- Krystof: "low quality (když chci něco znekvalitnit, mám footage z kamery Charmera a chci tam přidat text a matchnout ten digital damage)". Vlastní efekt `FXKind.lowQuality` (v souboru "lowQuality"), ne úprava Dadcamu: Dadcam je videokamera 2000s (záře, hvězdice, špína, měkké zvětšení), tohle je levný digitál s ostrými kostkami.
+- Ovládání: přesně čtyři, co chtěl (Pixelace, Ztráta barev, Ztráta ostrosti, Doostření) a navíc Šum (senzor levného foťáku). Každý posuvník na 0 = vypnuto, žádná celková Síla (bylo by to páté kolečko navíc). Výchozí nastavení je mírný "levný foťák".
+- Pixelace se měří na kratší straně plátna (0 = 1080 řádků, 1 = 48 řádků, exponenciálně), ne na velikosti obrázku. Díky tomu má text nebo nálepka se stejnou Pixelací stejně velké kostky jako záběr pod ní (vrstva dostane kratší stranu plátna přepočtenou na svoje pixely podle umístění a aktuálního zoomu). A náhled (malé plátno) vypadá stejně jako export.
+- Pořadí uvnitř: zmenšení (Lanczos) > rozmazání > barvy (rozlití barev, vybledlé, zvednuté černé, posterizace 64 až 5 úrovní) > doostření > šum > zvětšení nejbližším sousedem (ostré kostky). Všechno v malém rozlišení, takže silná pixelace je levná. Nic neořezává hodnoty na 0 až 1, HDR si nechá světla.
+- Krok v obraze: na hotovém snímku klipu, stejně jako VHS a Dadcam (pořadí mezi nimi rozhoduje stack). Na vrstvě na jejím vlastním obrázku před umístěním. Na rozdíl od VHS a Dadcamu se průhlednost vrstvy znovu neořezává původním tvarem: okraje písmen jsou taky kostičkové a měkké, jinak by text nevypadal jako ze stejného foťáku.
+- Texty ho berou (Krystofův hlavní případ), adjustment vrstvy ne (nemají vlastní obraz). Váha pro upozornění "hodně náročných efektů" 2.
+- Android a Mac: chybí, zapsáno v roadmap.
+
 ## 2026-12-14: Efekty jdou na sebe (iOS 1.5 13)
 - Krystof: "Chci aby effects šly stackovat (vím že jsem to zase změnil hehe)". Ruší rozhodnutí z 2026-11-27 (jeden efekt na klip). Klip i vrstva mají seznam efektů `fxs`, od každého druhu nejvýš jeden. Ťuknutí efekt zapne (přidá navrch), další ťuknutí ho vypne, jako Filtry; dlaždice Žádná je pryč. Každá změna je jeden krok Zpět.
 - Uložení: první efekt dál pod klíčem `fx` (přesně jako dřív), další v `moreFX`. Projekt s jedním efektem se uloží bit po bitu stejně, starší appka a Android vidí aspoň první efekt. Neznámý efekt z novější appky se při čtení vynechá, zbytek se otevře.

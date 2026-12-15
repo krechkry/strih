@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-14 (`v1.5`: sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-15 (`v1.5`: efekt Nízká kvalita, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -265,6 +265,10 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 
 ## 1.5 (větev `v1.5`)
 
+- [x] Efekt Nízká kvalita (iOS 1.5 17, 2026-12-15, Krystof: "low quality, chci něco znekvalitnit"): Pixelace, Ztráta barev, Ztráta ostrosti, Doostření, Šum. Na klipy i vrstvy včetně textů, kostičky měřené na plátně (text sedí k záběru). Sloučeno do `v1.5`
+  - [ ] Na iPhonu otestovat (TestFlight): záběr + text se stejným nastavením, export, HDR záběr
+  - [ ] Android: chybí (parita: `FXKind` "lowQuality", nastavení `lowQuality` {pixelation, colorLoss, blur, sharpen, noise}, kostičky podle kratší strany plátna 1080 až 48 řádků). Nestavět, dokud o to Krystof nepožádá
+  - [ ] Mac: chybí (parita). Nestavět, dokud o to Krystof nepožádá
 - [x] Efekty jdou na sebe (iOS 1.5 13, 2026-12-14, větev `ios-15-13-stack-efektu`, sloučeno do `v1.5`): víc efektů na klipu i vrstvě, ťuk zapne / vypne (bez Žádná), čísla na dlaždicích, Pořadí s přetahováním, oranžová upozornění, Použít na s celým stackem
 - [ ] Android: víc efektů na klipu (`moreFX`), teď čte a hraje jen první. Nestavět, dokud o to Krystof nepožádá
 - [ ] Mac: víc efektů na klipu (parita). Nestavět, dokud o to Krystof nepožádá

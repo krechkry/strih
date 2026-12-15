@@ -17,7 +17,7 @@ final class LibraryShelfTests: XCTestCase {
         XCTAssertEqual(FXKind.library.count, FXKind.allCases.count)
         XCTAssertLessThan(FXKind.library.firstIndex(of: .dadcam)!, 6)
         let retro = LibraryShelf.filter(FXKind.library, shelf: "retro", favorites: [], id: \.favoriteID, categories: \.categories)
-        XCTAssertEqual(retro, [.dadcam, .vhs])
+        XCTAssertEqual(retro, [.dadcam, .lowQuality, .vhs])
     }
 
     func testEveryTransitionHasAKnownCategory() {

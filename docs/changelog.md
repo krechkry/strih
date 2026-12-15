@@ -4,6 +4,18 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Low Quality effect (iOS 1.5 17, `v1.5`)
+
+EN
+- New effect Low Quality: make anything look like it came out of a cheap toy digital camera. Pixelation (big blocky pixels), Color loss (fewer colors, washed out, colors bleeding), Sharpness loss, Sharpening (the hard halos of a cheap camera) and a little Noise.
+- Works on clips and on layers, texts and stickers too. The blocks are measured on the canvas, so a text with the same settings gets the same size blocks as the footage under it and matches.
+- Stacks with the other effects, Apply to and Reset work like everywhere. HDR footage keeps its highlights.
+
+CS
+- Nový efekt Nízká kvalita: cokoli vypadá jako z levného dětského foťáku. Pixelace (velký kostičkový pixely), Ztráta barev (míň barev, vybledlý, barvy se rozlejvaj), Ztráta ostrosti, Doostření (tvrdý obrysy jako u levný kamery) a trochu Šumu.
+- Jde na klipy i na vrstvy, texty a nálepky. Kostičky se měří na plátně, takže text se stejným nastavením má stejně velký kostičky jako záběr pod ním a sedí k němu.
+- Jde na sebe s dalšími efekty, Použít na a Reset fungujou jako všude. HDR záběry si nechaj světla.
+
 ## Effects stack (iOS 1.5 13, `v1.5`)
 
 EN

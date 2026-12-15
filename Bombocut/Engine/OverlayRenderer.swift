@@ -376,11 +376,30 @@ final class OverlayRenderer: @unchecked Sendable {
         // is placed (only where the layer is: its see-through parts stay see-through)
         let fxs = Self.effects(o, preview: preview)
         let local = t - o.start
-        for fx in fxs where fx.kind == .vhs || fx.kind == .dadcam {
+        for fx in fxs where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality {
             let r = img.extent
             if r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 {
                 let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
                 let box = CGSize(width: r.width, height: r.height)
+                if fx.kind == .lowQuality {
+                    // Low Quality (iOS 1.5 17): its blocks measured on the canvas, so a text over a clip with the
+                    // same Pixelation gets blocks of the same size. The canvas's short side in the layer's own
+                    // pixels: how big the layer is placed (and zoomed right now). The edges go blocky and soft
+                    // too, so the layer's own shape is not cut back in.
+                    let placed: CGFloat
+                    if natural {
+                        placed = 1
+                    } else {
+                        let base = o.baseFraction(canvasAspect: A)
+                        placed = min(base.width * size.width / w, base.height * size.height / h)
+                    }
+                    let zoom = CGFloat(max(abs(o.pose(at: t).transform.scale), 0.01))
+                    let perCanvas = max(placed * zoom, 0.0001)
+                    let short = min(size.width, size.height) / perCanvas
+                    img = LowQualityRenderer.render(own, fx.lowQualitySettings, at: local, size: box, short: short, layer: true)
+                        .transformed(by: CGAffineTransform(translationX: r.minX, y: r.minY))
+                    continue
+                }
                 let looked = fx.kind == .vhs ? FXRenderer.vhs(own, fx.vhsSettings, at: local, size: box)
                     : DadcamRenderer.render(own, fx.dadcamSettings, at: local, size: box)
                 img = looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
