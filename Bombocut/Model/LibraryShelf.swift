@@ -78,7 +78,7 @@ enum LibraryShelf {
 extension FXKind {
     /// The library's order (All and every category): Dadcam second, among the first ones you see (Krystof 2026-12-07:
     /// "posuň dadcam efekt někam mezi prvních 6 efektů"). The enum's own order stays as it was.
-    static let library: [FXKind] = [.cameraShake, .dadcam, .censor, .censorBar, .vhs, .dropShadow, .contactShadow, .stopMotion, .slowShutter]
+    static let library: [FXKind] = [.cameraShake, .dadcam, .lensBlur, .helios, .censor, .censorBar, .vhs, .dropShadow, .contactShadow, .stopMotion, .slowShutter]
 
     static let categories: [LibraryCategory] = [
         LibraryCategory(id: "retro", title: "Retro"),
@@ -93,6 +93,8 @@ extension FXKind {
         case .vhs: return ["retro"]
         case .dadcam: return ["retro", "camera"]
         case .cameraShake: return ["camera"]
+        case .lensBlur: return ["camera"]
+        case .helios: return ["camera", "retro"]
         case .slowShutter: return ["camera", "time"]
         case .stopMotion: return ["time"]
         case .censor, .censorBar: return ["stylize"]

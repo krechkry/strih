@@ -17618,6 +17618,106 @@
         }
       }
     },
+    "Lens Blur": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozmazání objektivu"
+          }
+        }
+      }
+    },
+    "Helios": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helios"
+          }
+        }
+      }
+    },
+    "Blades": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lamely"
+          }
+        }
+      }
+    },
+    "Imperfections": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nedokonalosti"
+          }
+        }
+      }
+    },
+    "Use subject": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít subjekt"
+          }
+        }
+      }
+    },
+    "The subject stays sharp, only the background blurs, like a shallow focus": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subjekt zůstane ostrý, rozmaže se jen pozadí, jako malá hloubka ostrosti"
+          }
+        }
+      }
+    },
+    "Swirl": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vír"
+          }
+        }
+      }
+    },
+    "Sharp area": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostrá oblast"
+          }
+        }
+      }
+    },
+    "Keep the subject sharp": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nechat subjekt ostrý"
+          }
+        }
+      }
+    },
+    "The subject stays sharp anywhere in the frame, not only in the middle": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subjekt zůstane ostrý kdekoli v záběru, nejen uprostřed"
+          }
+        }
+      }
+    },
     "Lens dirt": {
       "localizations": {
         "cs": {

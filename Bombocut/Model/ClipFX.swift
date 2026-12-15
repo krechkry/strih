@@ -13,7 +13,8 @@ import CoreGraphics
 enum FXKind: String, Codable, CaseIterable, Identifiable {
     // Censor Blur keeps the raw value "mosaic" it had as Mosaic Blur: old projects and favorites open unchanged
     // Censor Bar (iOS 1.5 11, Krystof 2026-12-14: "cenzura 1 + cenzura 2"): the bar over the eyes, its own effect
-    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar
+    // Lens Blur and Helios (iOS 1.5 16, Krystof 2026-12-15): bokeh blurs, see BokehFX.swift
+    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lensBlur, helios
 
     var id: String { rawValue }
 
@@ -28,6 +29,8 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .slowShutter: return "Slow Shutter"
         case .dadcam: return "Dadcam"
         case .contactShadow: return "Contact Shadow"
+        case .lensBlur: return "Lens Blur"
+        case .helios: return "Helios"
         }
     }
 
@@ -42,6 +45,8 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .slowShutter: return "camera.aperture"
         case .dadcam: return "video"
         case .contactShadow: return "square.bottomhalf.filled"
+        case .lensBlur: return "circle.hexagongrid"
+        case .helios: return "hurricane"
         }
     }
 }
@@ -54,7 +59,7 @@ extension FXKind {
     /// Adjustment layers have no picture of their own: none.
     func fits(_ o: Overlay) -> Bool {
         if o.isAdjustment { return false }
-        if o.isText { return self != .vhs && self != .dadcam && self != .censorBar }
+        if o.isText { return self != .vhs && self != .dadcam && self != .censorBar && self != .lensBlur && self != .helios }
         return true
     }
 }
@@ -304,9 +309,11 @@ struct ClipFX: Codable, Hashable {
     var slowShutter: SlowShutterFX?
     var dadcam: DadcamFX?
     var contact: ContactShadowFX?
+    var lens: LensBlurFX?
+    var helios: HeliosFX?
 
     enum CodingKeys: String, CodingKey {
-        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact
+        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lens, helios
     }
 
     init(from d: Decoder) throws {
@@ -320,6 +327,8 @@ struct ClipFX: Codable, Hashable {
         slowShutter = try c.decodeIfPresent(SlowShutterFX.self, forKey: .slowShutter)
         dadcam = try c.decodeIfPresent(DadcamFX.self, forKey: .dadcam)
         contact = try c.decodeIfPresent(ContactShadowFX.self, forKey: .contact)
+        lens = try c.decodeIfPresent(LensBlurFX.self, forKey: .lens)
+        helios = try c.decodeIfPresent(HeliosFX.self, forKey: .helios)
         // a Censor Blur from build 1.5 (2612140646) that was only the bar over the eyes is the Censor Bar now
         // (one with the bar and something else keeps both: the bar still draws, see CensorFX.eyes)
         if kind == .censor, censor?.onlyBar == true { kind = .censorBar }
@@ -327,9 +336,10 @@ struct ClipFX: Codable, Hashable {
 
     init(kind: FXKind, shake: CameraShakeFX? = nil, censor: CensorFX? = nil, vhs: VHSFX? = nil, shadow: DropShadowFX? = nil,
          stopMotion: StopMotionFX? = nil, slowShutter: SlowShutterFX? = nil, dadcam: DadcamFX? = nil,
-         contact: ContactShadowFX? = nil) {
+         contact: ContactShadowFX? = nil, lens: LensBlurFX? = nil, helios: HeliosFX? = nil) {
         self.kind = kind; self.shake = shake; self.censor = censor; self.vhs = vhs; self.shadow = shadow
         self.stopMotion = stopMotion; self.slowShutter = slowShutter; self.dadcam = dadcam; self.contact = contact
+        self.lens = lens; self.helios = helios
     }
 
     /// A new effect with the settings last used for it (or the factory ones).
@@ -345,6 +355,8 @@ struct ClipFX: Codable, Hashable {
         case .slowShutter: fx.slowShutter = FXMemory.load(SlowShutterFX.self, kind) ?? SlowShutterFX()
         case .dadcam: fx.dadcam = FXMemory.load(DadcamFX.self, kind) ?? DadcamFX()
         case .contactShadow: fx.contact = FXMemory.load(ContactShadowFX.self, kind) ?? ContactShadowFX()
+        case .lensBlur: fx.lens = FXMemory.load(LensBlurFX.self, kind) ?? LensBlurFX()
+        case .helios: fx.helios = FXMemory.load(HeliosFX.self, kind) ?? HeliosFX()
         }
         return fx
     }
@@ -361,6 +373,8 @@ struct ClipFX: Codable, Hashable {
         case .slowShutter: return ClipFX(kind: kind, slowShutter: SlowShutterFX())
         case .dadcam: return ClipFX(kind: kind, dadcam: DadcamFX())
         case .contactShadow: return ClipFX(kind: kind, contact: ContactShadowFX())
+        case .lensBlur: return ClipFX(kind: kind, lens: LensBlurFX())
+        case .helios: return ClipFX(kind: kind, helios: HeliosFX())
         }
     }
 
@@ -396,6 +410,17 @@ struct ClipFX: Codable, Hashable {
     }
     var dadcamSettings: DadcamFX { dadcam ?? DadcamFX() }
     var contactSettings: ContactShadowFX { contact ?? ContactShadowFX() }
+    var lensSettings: LensBlurFX { lens ?? LensBlurFX() }
+    var heliosSettings: HeliosFX { helios ?? HeliosFX() }
+
+    /// Lens Blur and Helios: what the bokeh renderer draws; nil for the other effects.
+    var bokeh: BokehParams? {
+        switch kind {
+        case .lensBlur: return lensSettings.params
+        case .helios: return heliosSettings.params
+        default: return nil
+        }
+    }
 
     /// Remembered as the settings to start with next time.
     func remember() {
@@ -408,6 +433,8 @@ struct ClipFX: Codable, Hashable {
         case .slowShutter: FXMemory.save(slowShutterSettings, kind)
         case .dadcam: FXMemory.save(dadcamSettings, kind)
         case .contactShadow: FXMemory.save(contactSettings, kind)
+        case .lensBlur: FXMemory.save(lensSettings, kind)
+        case .helios: FXMemory.save(heliosSettings, kind)
         }
     }
 }
@@ -451,6 +478,7 @@ enum FXStack {
         case .slowShutter, .dadcam: return 3
         case .censor, .censorBar: return 2
         case .cameraShake: return f.shakeSettings.shutter > 1 ? 2 : 1
+        case .lensBlur, .helios: return f.bokeh?.subject == nil ? 2 : 3
         case .vhs, .dropShadow, .contactShadow, .stopMotion: return 1
         }
     }

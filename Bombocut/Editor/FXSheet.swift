@@ -151,6 +151,8 @@ struct FXSheet: View {
                         case .slowShutter: slowShutterControls(fx.slowShutterSettings)
                         case .dadcam: DadcamControls(model: model, d: fx.dadcamSettings)
                         case .contactShadow: contactControls(fx.contactSettings)
+                        case .lensBlur: LensBlurControls(model: model, l: fx.lensSettings)
+                        case .helios: HeliosControls(model: model, h: fx.heliosSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.subheadline.weight(.semibold))

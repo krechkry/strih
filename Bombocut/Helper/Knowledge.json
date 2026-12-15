@@ -2236,6 +2236,42 @@
    "pro": false
   },
   {
+   "id": "switch.use-subject",
+   "kind": "switch",
+   "title": {
+    "en": "Use subject",
+    "cs": "Použít subjekt"
+   },
+   "text": {
+    "en": "The subject stays sharp, only the background blurs, like a shallow focus",
+    "cs": "Subjekt zůstane ostrý, rozmaže se jen pozadí, jako malá hloubka ostrosti"
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.keep-the-subject-sharp",
+   "kind": "switch",
+   "title": {
+    "en": "Keep the subject sharp",
+    "cs": "Nechat subjekt ostrý"
+   },
+   "text": {
+    "en": "The subject stays sharp anywhere in the frame, not only in the middle",
+    "cs": "Subjekt zůstane ostrý kdekoli v záběru, nejen uprostřed"
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
    "id": "switch.natural-line-breaks",
    "kind": "switch",
    "title": {

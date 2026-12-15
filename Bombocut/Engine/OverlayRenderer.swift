@@ -376,13 +376,18 @@ final class OverlayRenderer: @unchecked Sendable {
         // is placed (only where the layer is: its see-through parts stay see-through)
         let fxs = Self.effects(o, preview: preview)
         let local = t - o.start
-        for fx in fxs where fx.kind == .vhs || fx.kind == .dadcam {
+        for fx in fxs where fx.kind == .vhs || fx.kind == .dadcam || fx.bokeh != nil {
             let r = img.extent
             if r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 {
                 let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
                 let box = CGSize(width: r.width, height: r.height)
-                let looked = fx.kind == .vhs ? FXRenderer.vhs(own, fx.vhsSettings, at: local, size: box)
-                    : DadcamRenderer.render(own, fx.dadcamSettings, at: local, size: box)
+                let looked: CIImage
+                switch fx.kind {
+                case .vhs: looked = FXRenderer.vhs(own, fx.vhsSettings, at: local, size: box)
+                case .dadcam: looked = DadcamRenderer.render(own, fx.dadcamSettings, at: local, size: box)
+                default:
+                    looked = fx.bokeh.map { BokehRenderer.render(own, $0, size: box, preview: preview, saving: PowerSaver.on) } ?? own
+                }
                 img = looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
                     kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: CGRect(origin: .zero, size: box)),
                     kCIInputMaskImageKey: own])
