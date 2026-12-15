@@ -42,6 +42,7 @@ EN
 - Censor: the area is drawn on the video, drag it or its corners.
 - Censor: Pick what to follow, a second box on the thing to follow while the area keeps its own place.
 - Camera Shake has its Motion blur on Android too.
+- A GIF picked as a clip loops, and its end catches on whole loops. Contact Shadow works on video layers too.
 
 CS
 - Efekty jdou na sebe i na Androidu: ťuk dá efekt navrch, další ťuk ho vypne. Se dvěma a víc má každá dlaždice číslo a Pořadí ho mění. Každý efekt začne s nastavením, které jsi použil naposledy.
@@ -58,6 +59,7 @@ CS
 - Cenzura: oblast se kreslí přímo ve videu, táhneš ji nebo její rohy.
 - Cenzura: Vybrat, co sledovat, druhý rámeček na tom, co se má sledovat, oblast si drží svoje místo.
 - Otřesy kamery mají i na Androidu Motion blur.
+- GIF vybraný jako klip se opakuje a jeho konec se přichytí na celé smyčky. Stín na zemi funguje i u video vrstev.
 
 ## Smoother playback (iOS 1.5 25, `v1.5`)
 
