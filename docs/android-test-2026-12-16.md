@@ -133,3 +133,19 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
 - OPRAVENO: Pole na jména plné jako iOS, tlačítko Generovat s ikonou titulků a výškou 54, "asi 650 MB",
   bez klipů šedé, Import SRT rovnou podle situace (nová stopa, nebo místo řádků aktivní stopy) jako iOS.
 
+## Kritik 2 (UI titulků proti iOS) a co z toho je opravené
+
+- OPRAVENO: Posuvníky stylu titulků mění titulky ve videu už během tahu (dřív až po puštění), jeden krok Zpět,
+  dvojité ťuknutí vrátí výchozí hodnotu, bez čísla vedle názvu (jako iOS).
+- OPRAVENO: "1 řádek / 2 řádky" a v Překladu "Přidat jako novou stopu / Nahradit" jsou dvoustranný přepínač
+  jako iOS (šedý pruh, světlejší dílek se přesune, ikony).
+- OPRAVENO: Otevřená sekce stylu se pamatuje, přepnutí sekce posune playhead na celý titulek.
+- OPRAVENO: Záložka Text: ikony místo znaků ↻ a ✕, řádky 8 od sebe, psát se začne jen ťuknutím do slov,
+  Import SRT už není pod seznamem, ale v liště řádku titulků jako menu (Nahradit / Přidat) jako iOS.
+- OPRAVENO: Lišta řádku titulků: Rozdělit šedé u jednoho slova, Sloučit šedé bez souseda, Sloučit nejdřív
+  vybere řádek (limetková ikona) a ťuk na souseda je spojí (iOS mergePick). Ověřeno v emulátoru.
+- OPRAVENO: Značka stopy titulků vlevo na timeline svítí i při vybraném řádku.
+- ZBÝVÁ (větší): barvy titulků jsou jen 8 pevných koleček, iOS má bublinu s vlastní barvou, kapátko a oblíbené
+  barvy (ColorControl); sekce Písmo (iOS jeden řádek: bublina, posuvník tloušťky, kurzíva; prohlížeč písem
+  v panelu); Překlad jako kolečko a ikony na tlačítkách; Export titulků jako menu; přepínače (Material vs iOS).
+

@@ -318,7 +318,7 @@ private fun IslandColumn(model: EditorModel, island: AddIsland, capTracks: Int, 
     // captions at the top, one mark per track
     for (k in 0 until capTracks) {
         val y = LaneLayout.top + (LaneLayout.caption + LaneLayout.rowGap.dp) * k
-        CaptionMark(y, lit = island.captionsOpen && model.project.activeCaption == k, dim = dim, label = locf("Captions track %lld", k + 1),
+        CaptionMark(y, lit = (island.captionsOpen && model.project.activeCaption == k) || model.selectedCue?.first == k, dim = dim, label = locf("Captions track %lld", k + 1),
                     open = { if (on) pick(model.openCaptionTrackFromLane(k)) }, new = { if (on) pick(model.newCaptionTrackFromLane()) })
     }
     // the layers: + Text and + Overlay, at the bottom of the lane

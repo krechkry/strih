@@ -2,6 +2,7 @@
 // the timeline and the clip toolbar (Split, Delete, Duplicate). Panels come next.
 package cz.krechler.bombocut.editor
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -55,6 +56,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.LayersClear
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Close
@@ -656,6 +658,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     reverse: () -> Unit = {}, reversing: Double? = null,
                     reverseAudio: () -> Unit = {}, reversingAudio: Double? = null, open: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val srtPick = rememberSrtPicker(model)
     // what the pinned button on the right deletes (iOS pinnedDelete): a clip, a text or picture, a sound, a caption line
     val delete: (() -> Unit)? = when {
         model.stackPick != null || model.captionPick != null || model.applyPick != null -> null
@@ -830,8 +833,10 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
             }
             // a caption line (iOS caption tools)
             cue != null -> {
-                ToolButton(Icons.Filled.ContentCut, "Split") { model.splitCaption() }
-                ToolButton(Icons.Filled.CallMerge, "Merge") { model.mergeCaption() }
+                // grey when they can't (one word, no neighbour); Merge lime while it waits for the neighbour (iOS)
+                ToolButton(Icons.Filled.ContentCut, "Split", enabled = model.canSplitCaption) { model.splitCaption() }
+                ToolButton(Icons.Filled.CallMerge, "Merge", tint = if (model.mergePick != null) Theme.accent else Color.White,
+                           enabled = model.canMergeCaption) { model.mergeCaption() }
                 // the captions panel on this line's track, at the tab the tool names (iOS captionTab)
                 fun tab(i: Int) { model.setActiveCaption(cue.first); model.captionsGenerator = false; model.captionTab = i; open("captions") }
                 ToolButton(Icons.Filled.TextFields, "Edit text") { model.captionFocus = cue.second; tab(0) }
@@ -840,6 +845,11 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.GridView, "Presets") { tab(4) }
                 // the generate page for the whole track (one line again: the arrow beside it in Text)
                 ToolButton(Icons.Filled.Refresh, "Regenerate") { model.setActiveCaption(cue.first); model.captionsGenerator = true; open("captions") }
+                // subtitles made elsewhere into this track (iOS CaptionImportButton, a menu)
+                val k = cue.first
+                ToolButton(Icons.Filled.NoteAdd, "Import SRT", tapMenu = true, menu = listOf(
+                    "Replace the captions in this track" to { model.setActiveCaption(k); srtPick(cz.krechler.bombocut.model.CaptionImport.Mode.Replace(k)) },
+                    "Add to this track" to { model.setActiveCaption(k); srtPick(cz.krechler.bombocut.model.CaptionImport.Mode.Add(k)) })) {}
                 ToolButton(Icons.Filled.IosShare, "Export") { open("capexport") }
                 // captions moved off the middle or turned: back (iOS resetCaptionPlacement)
                 if (model.captionsMoved(cue.first)) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetCaptionPlacement(cue.first) }
@@ -945,7 +955,9 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
 @Composable
 fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White,
                /** Hold: a small menu (iOS contextMenu), e.g. Fill all clips / Fit all clips. */
-               menu: List<Pair<String, () -> Unit>>? = null, action: () -> Unit) {
+               menu: List<Pair<String, () -> Unit>>? = null,
+               /** The menu opens on a tap (iOS Menu button), not a hold. */
+               tapMenu: Boolean = false, enabled: Boolean = true, action: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     // the whole 66 wide box for the label (a TextButton's own side padding cut "Duplicate" to "Duplicat");
     // like iOS ToolLabel: icon in a fixed box at the top, the label hangs below it on up to two lines
@@ -956,8 +968,9 @@ fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White,
         }
     }
     Column(
-        Modifier.then(group).width(66.dp).height(72.dp)
-            .then(if (menu == null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action)
+        Modifier.then(group).width(66.dp).height(72.dp).alpha(if (enabled) 1f else 0.35f)
+            .then(if (!enabled) Modifier else if (menu == null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action)
+                  else if (tapMenu) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { open = true }
                   else Modifier.combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onLongClick = { open = true }, onClick = action))
             .padding(top = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),

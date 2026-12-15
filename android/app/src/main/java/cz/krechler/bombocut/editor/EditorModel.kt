@@ -49,6 +49,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var selectedAudioID by mutableStateOf<UUID?>(null)
     /** A caption line picked in its lane (track, line). */
     var selectedCue by mutableStateOf<Pair<Int, UUID>?>(null)
+    /** Merging caption lines (iOS mergePick): the picked line, waiting for a tap on its neighbour. */
+    var mergePick by mutableStateOf<UUID?>(null)
     /** A Stack picked (a tap on one of its clips picks the whole Stack, like iOS). */
     var selectedStackID by mutableStateOf<UUID?>(null)
     /** Stack: the clips picked so far while choosing what to stack (null = not choosing). */

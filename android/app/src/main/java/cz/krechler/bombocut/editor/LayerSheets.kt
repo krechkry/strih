@@ -80,6 +80,11 @@ fun EditorModel.selectAudio(id: UUID?) {
     applyPick?.let { a -> if (id != null && a.target == PickTarget.sounds) applyPick = a.tapped(id); return }
     selectedAudioID = id; if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedCue = null } }
 fun EditorModel.selectCue(track: Int, id: UUID?) {
+    // merging (iOS mergePick): a tap on one of the two neighbours joins it with the picked line; anything else lets go
+    mergePick?.let { pick ->
+        mergePick = null
+        if (id != null && selectedCue?.first == track && id in mergeNeighbours(track, pick)) { finishMerge(track, pick, id); return }
+    }
     selectedCue = id?.let { track to it }
     if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedAudioID = null }
 }
@@ -1094,14 +1099,37 @@ fun EditorModel.splitCaption(): Boolean {
     return true
 }
 
-/** The picked caption line joined with the next one (the last line: with the one before). iOS picks the
- *  neighbour with a tap; on Android one tap merges with the line that follows. */
-fun EditorModel.mergeCaption(): Boolean {
-    val (k, id) = selectedCue ?: return false
-    val caps = project.captionTracks.getOrNull(k) ?: return false
-    val sorted = caps.cues.sortedBy { it.start }
+/** The line has at least two words (iOS canSplitCaption). */
+val EditorModel.canSplitCaption: Boolean
+    get() = selectedCue?.let { (k, id) -> project.captionTracks.getOrNull(k)?.cues?.firstOrNull { it.id == id }?.words?.size ?: 0 } ?: 0 >= 2
+
+/** The lines before and after `id` on track k (iOS mergeNeighbours). */
+fun EditorModel.mergeNeighbours(k: Int, id: UUID): List<UUID> {
+    val sorted = project.captionTracks.getOrNull(k)?.cues?.sortedBy { it.start } ?: return emptyList()
     val i = sorted.indexOfFirst { it.id == id }
-    val first = if (i + 1 < sorted.size) id else sorted.getOrNull(i - 1)?.id ?: return false
+    if (i < 0) return emptyList()
+    return listOfNotNull(sorted.getOrNull(i - 1)?.id, sorted.getOrNull(i + 1)?.id)
+}
+
+/** There is a line to join it with (iOS canMergeCaption). */
+val EditorModel.canMergeCaption: Boolean
+    get() = selectedCue?.let { (k, id) -> mergeNeighbours(k, id).isNotEmpty() } == true
+
+/** Merge (iOS): the picked line waits for a tap on the line before or after it, which joins the two (the icon is
+ *  lime meanwhile); a second tap on Merge lets go. */
+fun EditorModel.mergeCaption(): Boolean {
+    val (_, id) = selectedCue ?: return false
+    if (mergePick != null) { mergePick = null; return false }
+    if (!canMergeCaption) return false
+    mergePick = id
+    return true
+}
+
+/** The neighbour was tapped: the two lines become one (one undo step). */
+fun EditorModel.finishMerge(k: Int, pick: UUID, other: UUID): Boolean {
+    val caps = project.captionTracks.getOrNull(k) ?: return false
+    val order = caps.cues.sortedBy { it.start }.map { it.id }
+    val first = if (order.indexOf(other) < order.indexOf(pick)) other else pick
     val out = caps.mergeCue(first) ?: return false
     mutate { p -> p.copy(captionTracks = p.captionTracks.toMutableList().also { it[k] = out }) }
     selectedCue = k to first
