@@ -60,6 +60,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val ghost: Boolean = false,
                              /** A Bombo sticker: its id, color and frame (30 a second since the layer starts). */
                              val sticker: Triple<String, cz.krechler.bombocut.model.RGBA, Int>? = null,
+                             /** An animated GIF picture: the moment of it shown (ms since the layer starts). */
+                             val gifMs: Int? = null,
                              /** The layer's effects in order, which of their frames, and where it is across a long exposure (LayerFX). */
                              val effects: List<cz.krechler.bombocut.model.ClipFX> = emptyList(), val effectFrame: Int = 0, val smear: List<Piece> = emptyList(),
                              /** A picture's own Adjust and filter (iOS OverlayLook). */
@@ -215,6 +217,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           behind = o.behindSubject,
                           base = if (pic != null || sticker != null) o.baseFraction(w.toDouble() / h) else null, outer = st,
                           sticker = sticker?.let { (id, c) -> Triple(id, c, (maxOf(0.0, t - o.start) * 30).toInt()) },
+                          // an animated GIF (iOS 1.5 05): its frame at the layer's own time, 30 steps a second
+                          gifMs = pic?.file?.takeIf { Gifs.animated(it) }?.let { (Math.floor(maxOf(0.0, t - o.start) * 30) * 1000 / 30).toInt() },
                           cut = project.stackCut(o, t)).let { pc ->
                 val (fx, fy) = project.stackFlip(o, t)
                 // its grain moves (iOS draws a new grain every frame)
@@ -304,6 +308,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             return stickers.getOrPut(Triple(id, c, frame)) { Stickers.bitmap(id, c, frame / 30.0, minOf(1080, (maxOf(w, h) * 0.75).toInt())) ?: return null }
         }
         p.file?.let { f ->
+            // an animated GIF: its frame as it is (its look and crop are for still pictures)
+            p.gifMs?.let { ms -> Gifs.frame(f, ms)?.let { return it } }
             val src = picture(f) ?: return null
             val raw = p.chroma?.let { k -> keyed(src, f, k, p.matte) } ?: src
             val l = p.look
@@ -355,7 +361,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // Behind subject: the subject on the canvas now (a quarter of its size, plenty for the soft edge)
         val subject = if (ps.any { it.behind }) SubjectMasks.onCanvas(project, t, maxOf(1, w / 4), maxOf(1, h / 4)) else null
         // rounded, so a still layer doesn't redraw every frame
-        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}${it.ghost}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}|${it.grain}|${it.effects.hashCode()}${it.effectFrame}|${it.smear.hashCode()}|${it.sticker}" }
+        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}${it.ghost}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}|${it.grain}|${it.effects.hashCode()}${it.effectFrame}|${it.smear.hashCode()}|${it.sticker}|${it.gifMs}" }
         if (sig == drawn) return frame
         drawn = sig
         version++
