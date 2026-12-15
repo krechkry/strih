@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: Android parita s iOS 1.5, efekty (noc, Krystof: "pracuj na všem, co jde")
+- Model jako iOS: `fx` + `moreFX` u klipu, vrstvy i Stacku, Cenzura dál pod klíčem `mosaic`, Cenzura jen s pruhem se čte jako Cenzura 2, neznámý efekt se v seznamu vynechá a ostatní zůstanou. `exportRange` v projektu. Projekty jdou tam i zpátky beze ztrát.
+- Kreslení na Androidu: Nízká kvalita, Rozmazání objektivu, Helios, Cenzura a Stín na zemi jako vlastní GL průchody (kernel bokeh přepsaný z Core Image do GLSL, stejné vzorce). Obrázky a texty ve vrstvách na CPU se stejnými čísly. Android-obdoba: Dadcam, Nízká kvalita a obě rozmazání objektivu jdou na vlastní obraz klipu před umístěním (iOS na hotový snímek), stejně jako dřív Dadcam. Pořadí mezi nimi drží Pořadí.
+- Analýzy Cenzury na Androidu: oblast sleduje stejný bodový tracker jako Track (Analyzer.pin), obličeje a oči hledá vestavěný `android.media.FaceDetector` (offline, bez Googlu), 8 snímků za sekundu, spojení do cest stejně jako iOS. Výsledek se ukládá do projektu stejně jako na iPhonu, takže analýza z jednoho telefonu platí na druhém. Oblast se na Androidu nastavuje posuvníky (iOS kreslí v náhledu). Kočky a psi: Android oči zvířat nenajde.
+- Export části na Androidu: celý export a pak druhý průchod, který vezme část a za ni závěrečnou kartu (Media3 umí ořez jen na souboru). Delší čas exportu, výsledek stejný. Bez 8 ms prolnutí zvuku na okrajích.
+- Vrstva úprav: její efekty hrají jen pod vrstvou a míchají se podle její průhlednosti (obal `TimedFX`). VHS na vrstvě úprav bez textu na obrazovce. Stack: efekty jdou na každý jeho klip po umístění Stacku (Android nemá složený obraz Stacku), vrstvy ve Stacku je nedostanou.
+- Word rise: dvě Android sessions ho udělaly současně, platí ta z titulkové session (7ace675e), moje jsem vrátil.
+- Bombo (Helper) a lupa: Android Helper nemá, nic k přenesení.
+
 ## 2026-12-15: Plynulejší přehrávání: čas playheadu zvlášť a rozpočet pro těžké efekty (iOS 1.5 25)
 - Úkol z roadmapy (2026-12-10 a pojistky z backlogu 1.4). Výstup exportu se nemění, náhled v pauze taky ne.
 - Čas playheadu má vlastní malý objekt `PlayheadClock` (`Editor/PlayheadClock.swift`). `EditorModel.currentTime` zůstává (čte a zapisuje hodiny), takže zbytek kódu se nemění. V pauze se při každé změně času překreslí celá střižna jako dřív (scrub, úpravy, krok po snímku). Při přehrávání jen 4x za sekundu (`playingRefreshStep` 0,25 s, skok zpátky hned); 60x za sekundu se překreslí jen to, co hodiny sleduje: čas pod videem, posun timeline (`onPlayheadChange`), řádky titulků, živý řádek voiceoveru, rámečky a nástroje nad obrazem (ne samotný obraz), tlačítko klíčového snímku a panely, které čas ukazují (Adjust, Transformace, 3D, Ořez, Rychlost, Sledování, Overlay, Titulky, Beats). Panel ukazující čas se tedy překresluje stejně jako dřív.
