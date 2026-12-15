@@ -141,6 +141,7 @@ private fun ClipMask(model: EditorModel, m: SubjectMask?, sources: List<cz.krech
         MaskSlider("Black & white", m.desaturate, 0.0..1.0) { v -> model.setMask { it.copy(desaturate = v) } }
     }
     if (!stack) ApplyAllRow(model, ApplyKind.mask)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.mask)
 }
 
 /** Pictures and videos above the clips: a cut-out, only the subject stays and the rest is see-through (iOS overlayMask). */

@@ -77,4 +77,5 @@ fun MotionBlurSheet(model: EditorModel) {
              else "Smears whatever moves, like a slow camera shutter."),
          color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     if (!stack) ApplyAllRow(model, ApplyKind.motionBlur)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.motionBlur)
 }

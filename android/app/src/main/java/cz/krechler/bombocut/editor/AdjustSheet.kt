@@ -153,6 +153,8 @@ fun AdjustSheet(model: EditorModel) {
             }
         }
     }
+    // onto any other kind that takes it (iOS 1.5 24)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.adjust)
 }
 
 /** Remembers the open tab and the Curves / HSL choice while the app runs (iOS @AppStorage adjustTab / adjustAdvanced). */

@@ -6,6 +6,7 @@ package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -389,3 +390,40 @@ fun fxCopy(all: List<cz.krechler.bombocut.model.ClipFX>, from: String?, to: Stri
     if (from != null && from == to) all else all.map { f ->
         f.censor?.let { c -> f.copy(censor = c.copy(areaTrack = null, faceTrack = null, eyeTrack = null)) } ?: f
     }
+
+/** The picked item for copying anywhere: a layer, a Stack or a clip. */
+val EditorModel.crossSource: java.util.UUID? get() = selectedOverlayID ?: selectedStackID ?: selectedClipID
+
+/**
+ * Copy to other kinds (iOS 1.5 24 CopyAnywhere): the picked item's setting on every clip, layer, adjustment layer or
+ * Stack of another kind that takes it, one button per kind (its own kind keeps the panel's richer Apply to). Effects a
+ * target can't take are left out (a note says so). One undo step.
+ */
+@Composable
+fun CrossCopyRow(model: EditorModel, prop: cz.krechler.bombocut.model.CopyProp) {
+    val src = model.crossSource ?: return
+    val p = model.project
+    val me = cz.krechler.bombocut.model.CrossCopy.ref(src, p) ?: return
+    val takers = cz.krechler.bombocut.model.CrossCopy.takers(prop, src, p, model.currentTime)
+    val meAdj = p.overlays.firstOrNull { it.id == src }?.isAdjustment
+    fun group(r: cz.krechler.bombocut.model.ItemRef): String = when (r) {
+        is cz.krechler.bombocut.model.ItemRef.OfClip -> "All clips"
+        is cz.krechler.bombocut.model.ItemRef.OfStack -> "All stacks"
+        is cz.krechler.bombocut.model.ItemRef.OfOverlay -> if (p.overlays.firstOrNull { it.id == r.id }?.isAdjustment == true) "All adjustment layers" else "All overlays"
+    }
+    val mine = group(me)
+    // Stacks copy among themselves here too (their own panels have no Apply to)
+    val groups = takers.groupBy { group(it) }.filterKeys { it != mine || me is cz.krechler.bombocut.model.ItemRef.OfStack }
+    if (groups.isEmpty()) return
+    Text(loc("Copy to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp))
+    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((title, refs) in groups) {
+            Text(loc(title), color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                 modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable {
+                     val (n, skipped) = cz.krechler.bombocut.model.CrossCopy.copy(prop, src, refs.map { it.id }.toSet(), model.project, model.currentTime)
+                     if (n != model.project) model.mutate { n.cleanStacks() }
+                     model.toast(if (skipped > 0) loc("Done. Effects that don't fit there were left out.") else loc("Done"))
+                 }.padding(horizontal = 14.dp, vertical = 10.dp))
+        }
+    }
+}

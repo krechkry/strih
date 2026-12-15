@@ -297,6 +297,7 @@ fun PictureSheet(model: EditorModel) {
     }
     // its placement (and its keyframed moves) on the other layers (iOS ApplyRow .overlayTransform)
     LayerApplyRow(model, LayerApply.transform)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.transform)
     // its own crop (iOS CropSheet on a layer): shapes, soft edge, mirror
 }
 
