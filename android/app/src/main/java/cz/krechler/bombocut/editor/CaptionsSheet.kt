@@ -151,6 +151,8 @@ fun CaptionGenerator(model: EditorModel) {
             if (f != null) LinearProgressIndicator(progress = { f.toFloat() }, color = Theme.accent, trackColor = Theme.panel2,
                                                    modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(color = Theme.accent, trackColor = Theme.panel2, modifier = Modifier.fillMaxWidth())
+            Text(loc("You can close this and keep editing. The pill at the top shows when they're ready."),
+                 color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
         askCellular == true -> Text(loc("Download on mobile data?") + " " + loc("The speech model is about 650 MB. Wi-Fi is better."),
                                     color = Color.White, fontWeight = FontWeight.SemiBold)

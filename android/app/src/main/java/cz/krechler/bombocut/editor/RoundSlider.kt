@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.unit.dp
 import cz.krechler.bombocut.app.Theme
 
@@ -56,6 +57,8 @@ fun RoundSlider(
     val range by rememberUpdatedState(valueRange)
     var editing by remember { mutableStateOf(false) }
     val reset by rememberUpdatedState(LocalSliderReset.current)
+    // turned off while a finger is on it: the edit ends like a lift (one undo step, the live preview stops)
+    androidx.compose.runtime.LaunchedEffect(enabled) { if (!enabled && editing) { editing = false; finished() } }
     val span = maxOf(valueRange.endInclusive - valueRange.start, 1e-9f)
     val f = ((value.coerceIn(valueRange.start, valueRange.endInclusive) - valueRange.start) / span).coerceIn(0f, 1f)
 
@@ -67,6 +70,7 @@ fun RoundSlider(
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange)
                 if (enabled) setProgress { v -> change(v.coerceIn(range.start, range.endInclusive)); finished(); true }
+                else disabled()
             }
             // a double tap resets it (when the panel says to what)
             .pointerInput(enabled) {
@@ -78,7 +82,8 @@ fun RoundSlider(
                 var start = 0f
                 var moved = 0f
                 detectHorizontalDragGestures(
-                    onDragStart = { start = current; moved = 0f; editing = true },
+                    // a value outside the range (an old project, a typed-in number) starts from the nearest end
+                    onDragStart = { start = current.coerceIn(range.start, range.endInclusive); moved = 0f; editing = true },
                     onDragEnd = { editing = false; finished() },
                     onDragCancel = { editing = false; finished() },
                 ) { ch, dx ->

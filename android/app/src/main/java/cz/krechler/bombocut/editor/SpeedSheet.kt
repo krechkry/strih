@@ -1035,14 +1035,17 @@ fun BackgroundSheet(model: EditorModel) {
  *  or video layer, or a Stack (the clip under the playhead). */
 fun EditorModel.filterSource(): Pair<String, Double?>? {
     val now = currentTime
+    val under = project.clipStarts.indexOfLast { it <= now }.takeIf { it >= 0 }
     selectedOverlay?.let { o ->
-        return when (val k = o.kind) {
-            is cz.krechler.bombocut.model.OverlayKind.Image -> k.file to null
-            is cz.krechler.bombocut.model.OverlayKind.Video -> k.file to o.sourceTime(now)
-            else -> null
+        when (val k = o.kind) {
+            is cz.krechler.bombocut.model.OverlayKind.Image -> return k.file to null
+            is cz.krechler.bombocut.model.OverlayKind.Video -> return k.file to o.sourceTime(now)
+            // what it changes: the clip under the playhead (iOS)
+            cz.krechler.bombocut.model.OverlayKind.Adjustment -> {}
+            else -> return null
         }
     }
-    val i = selectedIndex ?: (if (selectedStackID != null) project.clipStarts.indexOfLast { it <= now }.takeIf { it >= 0 } else null) ?: return null
+    val i = selectedIndex ?: (if (selectedStackID != null || selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Adjustment) under else null) ?: return null
     val c = project.clips.getOrNull(i) ?: return null
     if (c.stack != null && c.stack.isNotEmpty() && c.mediaFile.isEmpty()) return null
     if (c.still) return c.mediaFile to 0.0   // a picture clip is a short video of it (StillVideo)
@@ -1077,7 +1080,8 @@ fun FiltersSheet(model: EditorModel) {
     if (!model.hasFilterTarget) return
     val cur = model.editedFilter
     // the picked thing's picture at the playhead, small, for the tiles (iOS filterSourceFrame)
-    val source = model.filterSource()
+    // read when the selection changes, not on every playhead tick (iOS .task(id: the selection))
+    val source = remember(model.selectedClipID, model.selectedStackID, model.selectedOverlayID) { model.filterSource() }
     val frame by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, source) {
         value = source?.let { (file, time) -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { filterFrame(file, time) } }
     }

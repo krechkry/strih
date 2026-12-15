@@ -71,6 +71,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionFocus by mutableStateOf<UUID?>(null)
     /** Plays the first caption once to show its animation (iOS previewCaption); the editor's player does it. */
     var captionPreviewAsk by mutableStateOf(0)
+    /** Stops playback (iOS pause()), e.g. when captions start: the player and the speech model shouldn't fight for memory. */
+    var pauseAsk by mutableStateOf(0)
     /** The picked clips that still exist (null when listening to all of them). */
     val captionClipsLive: Set<UUID>?
         get() { val ids = captionClips ?: return null; val live = ids.intersect(project.clips.map { it.id }.toSet()); return live.ifEmpty { null } }
@@ -109,6 +111,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
      */
     fun startCaptions(context: android.content.Context, language: String, newTrack: Boolean, names: String = "") {
         if (locked || captionJob?.error == null && captionJob != null) return
+        // playback stops (iOS: the player and the speech model shouldn't fight for memory)
+        pauseAsk += 1
         captionTask?.cancel()
         captionsReady = false
         cueNote = null

@@ -176,7 +176,7 @@ object Exporter {
         var first = transform(context, comp, out, hevc, encoders, if (part == null) progress else { p -> progress(p * 0.8) })
         // Media3 falls back to a size the encoder can do without saying so (the emulator's HEVC encoder: 270x480 for a
         // 1080x1920 export); iOS always writes the size asked for, so it is said
-        val smaller = (first as? Result.Saved)?.written?.takeIf { (gw, gh) -> maxOf(gw, gh) in 1 until maxOf(w, h) - 2 }
+        val smaller = (first as? Result.Saved)?.written?.takeIf { (gw, gh) -> maxOf(gw, gh) in 1 until maxOf(w, h) - 16 }   // encoders may round a side to 16 px
         if (first is Result.Saved) first = first.copy(smaller = smaller)
         if (first !is Result.Saved || part == null) return first.withHdr(sourceHdr, out)
         // export part (iOS 1.5 08 ExportPlan): the part, then the end card straight after it, read from the whole render
