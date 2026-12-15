@@ -157,7 +157,7 @@ final class CopyAsOverlayTests: XCTestCase {
         XCTAssertTrue(QuickAction.copyAsOverlay.pro)
         XCTAssertTrue(QuickAction.copyAsOverlay.forStills)
         XCTAssertFalse(QuickAction.standard.contains(.copyAsOverlay))
-        XCTAssertEqual(ToolGroup.of(QuickAction.copyAsOverlay.title), .cut)
+        XCTAssertEqual(ToolGroup.of(QuickAction.copyAsOverlay.title), .rare)   // at the end of the bar since 1.5 24
         // a choice saved before the button went away comes back as it was
         let d = UserDefaults.standard
         let old = d.string(forKey: "quickActions")
