@@ -63,7 +63,7 @@ struct CropSheet: View {
             Text(loc(title)).font(.subheadline.weight(on ? .heavy : .bold))
                 .foregroundStyle(on ? .black : .white)
                 .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.horizontal, 13).frame(height: 36)
+                .padding(.horizontal, 14).frame(height: 36)
                 .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)

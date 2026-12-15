@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-15 (`v1.5`: animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-15 (`v1.5`: animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -265,6 +265,9 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 
 ## 1.5 (větev `v1.5`)
 
+- [x] Čistý layout a lupa (iOS 1.5 22, 2026-12-15, Krystof, inbox `2026-12-15-ikony-krive-lupa.jpg`): tlačítko nápovědy je lupa (domov i střižna), ikony vpravo nahoře ve stejném rámečku a velikosti, v celé střižně sjednocené velikosti a rohy stejných tlačítek (seznam v decisions.md). Sloučeno do `v1.5`
+  - [ ] Na iPhonu projít (TestFlight): domov vpravo nahoře, panely Rychlost, Filtry, Efekty (Pořadí), Titulky, Sledování, Ticho, Slip a Voiceover
+  - [ ] Zbývá na kontrolu na iPhonu: horní odsazení panelů se liší (Překrytí 8, Filtry 18, Beaty 4, Překlad 12, ostatní 20), velká / malá písmena malých tlačítek v hlavičkách
 - [x] Rozmazání objektivu a Helios (iOS 1.5 16, 2026-12-15, větev `claude/ios-15-16-lensblur-helios`, sloučeno do `v1.5`): dva nové efekty v Efektech (kategorie Kamera, Helios i Retro). Skutečné bokeh (světla se rozevřou do tvaru clony), lamely Kulatá / 5 až 9, Nedokonalosti, Světla, Použít subjekt (Lidé / Hlavní objekt zůstane ostrý). Helios: ostrý střed, ovály kolem středu, Vír, Ostrá oblast, subjekt ostrý (zapnuto). Klipy i obrázky / videa ve vrstvách, ne texty. Helios předělaný po testu na TF 2612151118 (2026-12-15): kulatý bokeh, jen kroužky se ke krajům mění v kočičí oči podél kruhů, silnější, obraz se nerozmazává do boku. Krystof otestuje v dalším buildu
   - [ ] Na iPhonu otestovat (TestFlight): plynulost náhledu na iPhonu 13 až 15 s Použít subjekt, vzhled na skutečných záběrech se světly
   - [ ] Android: Rozmazání objektivu a Helios (parita, model `BokehFX.swift`, kernel v `BokehRenderer.swift` jde přepsat do AGSL / GLSL). Nestavět, dokud o to Krystof nepožádá. Dnes Android efekt s neznámým druhem při čtení vynechá

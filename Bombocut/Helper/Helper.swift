@@ -730,12 +730,17 @@ struct HelperButton: View {
             before()
             Helper.shared.open(from: anchor)
         } label: {
+            // a magnifying glass, not Bombo's face (Krystof 2026-12-15)
             if compact {
-                BomboIcon(size: 26)
-                    .frame(width: 32, height: 32)
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: HomeBarIcon.glyph, weight: HomeBarIcon.weight))
+                    .offset(x: 0.5, y: 0.5)   // the lens sits top left in the symbol: nudged to the optical centre
+                    .frame(width: HomeBarIcon.box, height: HomeBarIcon.box)
                     .contentShape(Rectangle())
             } else {
-                BomboIcon(size: 22)
+                Image(systemName: "magnifyingglass")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.white.opacity(0.85))
                     .frame(width: 34, height: 28)
                     .background(Theme.panel2, in: Capsule())
                     .contentShape(Capsule())

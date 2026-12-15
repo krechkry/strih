@@ -693,7 +693,7 @@ struct EditorView: View {
         }
         .font(.footnote.weight(.bold))
         .foregroundStyle(on ? .black : .white.opacity(0.85))
-        .padding(.horizontal, 10).frame(height: 28)
+        .padding(.horizontal, 11).frame(height: 28)
         .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         .contentShape(Capsule())
         // tap: the layout panel; hold: switch the layout on / off right here
@@ -843,7 +843,7 @@ struct EditorView: View {
                         Image(systemName: "point.bottomleft.forward.to.point.topright.scurvepath")
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(sheet == .easing ? Theme.accent : .white.opacity(model.canEase ? 1 : 0.4))
-                            .frame(width: 38, height: 40)
+                            .frame(width: 40, height: 40)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(loc("Easing"))
@@ -1420,9 +1420,9 @@ struct EditorView: View {
 
     /// The mark beside a captions lane (lime while that track is selected).
     private func captionTile(on: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 5)
+        RoundedRectangle(cornerRadius: OutlinedGroup.radius)
             .fill(on ? Theme.accent : Theme.panel2)
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(on ? 0 : 0.08), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: OutlinedGroup.radius).strokeBorder(.white.opacity(on ? 0 : 0.08), lineWidth: 1))
             .overlay {
                 Image(systemName: on ? "captions.bubble.fill" : "captions.bubble")
                     .font(.system(size: 11, weight: .bold))
@@ -1503,7 +1503,7 @@ struct EditorView: View {
         HStack(spacing: 10) {
             Button { model.finishSlip(apply: false) } label: {
                 Image(systemName: "xmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(.white)
-                    .frame(width: 46, height: 46).background(Theme.panel2, in: Circle())
+                    .frame(width: 44, height: 44).background(Theme.panel2, in: Circle())
             }
             .accessibilityLabel(loc("Cancel"))
             Text(slipHint)
@@ -1513,7 +1513,7 @@ struct EditorView: View {
                 .frame(maxWidth: .infinity)
             Button { model.finishSlip(apply: true) } label: {
                 Image(systemName: "checkmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(.black)
-                    .frame(width: 46, height: 46).background(Theme.accent, in: Circle())
+                    .frame(width: 44, height: 44).background(Theme.accent, in: Circle())
             }
             .accessibilityLabel(loc("Done"))
         }
