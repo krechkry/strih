@@ -10,6 +10,13 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Rychlost: pohyb je rozdělený na 36 kroků (obrázek titulku se kešuje po krocích), slova, která už dojela, se kreslí normálně. Náhled i export jdou stejnou cestou. Stohované zvýraznění (Stacked emphasis) slova jen ukazuje bez pohybu. Texty ve vrstvách animace titulků nemají (jen stopa titulků).
 - Android a Mac: zatím ne (parita do roadmapy).
 
+## 2026-12-15: Helios předělaný podle skutečného objektivu
+- Krystof po testu na TF 2612151118: Rozmazání objektivu OK, Helios slabý a špatně: "Není to totiž rozmazání blurry parts do boku, je to cirkulární bokeh jehož tvary se samy o sobě stretchují, nikoliv obraz samotný."
+- Jak to dělá skutečný Helios 44-2 (podle referencí v `inbox/2026-12-15-helios-ref-1.jpg` a `-ref-2.jpg`): pozadí je obyčejně rozostřené, mění se jen tvar každého kroužku. Mimo střed obrazu světlo prochází objektivem šikmo a tubus ho ořízne ze dvou stran (optická vinětace), takže z kroužku zbyde kočičí oko: úzké směrem ke středu, dlouhé podél kruhu kolem středu. Ke krajům víc. Zakřivení pole navíc dělá kroužky ke krajům trochu větší. Řady takových oválů vedle sebe pak vypadají jako vír.
+- Nový výpočet: každý kroužek je průnik dvou kruhů posunutých podél směru ke středu (kočičí oko), ke krajům víc posunutých a trochu protažených podél kruhu. Stará verze stlačovala a natahovala celé vzorkování, takže se rozmazával obraz do boku. To je pryč.
+- Silnější: rozmazání 1,5x Rozmazání objektivu (dřív 1,15x), světla se rozsvítí víc, ve středu má kroužek 60 % plné velikosti místo nuly. Ostrý střed je teď menší a jde vypnout (Ostrá oblast 0), ostrý subjekt dělá maska subjektu (zapnutá od začátku).
+- Rychlost stejná (na Macu kolem 40 až 50 ms na 1080p snímek v náhledu). Uložená nastavení zůstávají (stejná pole), jen vypadají jinak.
+
 ## 2026-12-15: Rozmazání objektivu a Helios (iOS 1.5 16)
 - Krystof: "Lens blur (možnost vybrat počet lamel a nedokonalosti + check button na 'použít subjekt')" a "Helios (rozmazání pozadí a efekt squirly lens jako staré objektivy helios)". Dva nové druhy efektu `lensBlur` a `helios`, nastavení v `lens` / `helios` u efektu, chybějící nebo rozbité hodnoty spadnou na tovární.
 - Jak: jeden "gather" kernel v Core Image (každý pixel průměruje kotouč ve tvaru clony, světla se předtím zesílí, aby z nich byly disky). Psaný v Core Image Kernel Language (Apple ho označil za zastaralý, ale funguje): Metal kernel by potřeboval Metal toolchain, který Xcode 26+ nemá v základu (na Mac Studiu chybí, na CI nejistý). Kdyby se kernel nezkompiloval, zaskočí vestavěný kulatý `CIBokehBlur`.

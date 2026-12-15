@@ -6,7 +6,10 @@ import Foundation
 //   jakože hloubku". The number of blades, imperfections, and Use subject (the subject stays sharp, only the
 //   background blurs, like shallow depth of field).
 // - Helios: "rozmazání pozadí a efekt squirly lens jako staré objektivy helios". The old Soviet Helios 44: a sharp
-//   middle, and bokeh squashed into ovals that run along circles around the frame's center (the swirl).
+//   Reworked the same day after the first test ("není to rozmazání blurry parts do boku, je to cirkulární bokeh
+//   jehož tvary se samy o sobě stretchují, nikoliv obraz samotný"): a plain round bokeh in the background, and only
+//   each disc's shape changes toward the edges, clipped into a cat's eye that runs along the circles around the
+//   center. No smear of the picture itself.
 
 /// The aperture's shape: round, or a polygon with this many blades.
 enum BokehBlades: Int, Codable, CaseIterable {
@@ -65,7 +68,7 @@ struct LensBlurFX: Codable, Hashable {
 /// Helios's settings.
 struct HeliosFX: Codable, Hashable {
     var amount = 0.6          // 0...1 how blurred the outside gets
-    var swirl = 0.6           // 0...1 how much the bokeh turns into ovals along circles around the center
+    var swirl = 0.6           // 0...1 how much the discs turn into cat's eyes along circles around the center
     var sharpArea = 0.35      // 0...1 how big the sharp middle is
     var highlights = 0.7      // 0...1 how much the bright points light up (soap bubble rims)
     var useSubject = true     // the subject stays sharp too
@@ -87,15 +90,17 @@ struct HeliosFX: Codable, Hashable {
     var params: BokehParams {
         let k = BokehParams.unit(swirl)
         var p = BokehParams()
-        p.radius = BokehParams.radius(amount) * 1.15
+        p.radius = BokehParams.radius(amount) * 1.5
         p.blades = 0
-        p.highlight = BokehParams.highlight(highlights)
-        p.rim = 0.35 + 0.45 * BokehParams.unit(highlights)
-        p.catEye = 0.15 + 0.25 * k
-        p.squash = 0.82 * k
-        p.stretch = 0.7 * k
-        p.sharp = 0.04 + 0.5 * BokehParams.unit(sharpArea)
-        p.falloff = 0.55
+        p.highlight = min(BokehParams.highlight(highlights) + 0.08, 0.97)
+        p.rim = 0.3 + 0.4 * BokehParams.unit(highlights)   // soap bubble rims
+        p.helios = true
+        p.vesica = 0.25 + 0.95 * k
+        p.stretch = 0.35 * k
+        p.center = 0.6
+        let s = BokehParams.unit(sharpArea)
+        p.sharp = s < 0.001 ? 0 : 0.02 + 0.3 * s
+        p.falloff = 0.18
         p.subject = useSubject ? subject : nil
         return p
     }
@@ -113,10 +118,13 @@ struct BokehParams: Hashable {
     var fringe = 0.0          // red and blue edges (fraction of the disc)
     var catEye = 0.0          // discs cut into cat eyes toward the edges
     var uneven = 0.0          // one side of each disc brighter
-    var squash = 0.0          // Helios: discs squashed toward the center (across), at the frame's corner
-    var stretch = 0.0         // Helios: discs stretched along the circles, at the corner
-    var sharp = 0.0           // Helios: radius of the sharp middle (0: the whole frame blurs)
-    var falloff = 0.0         // Helios: how far the blur takes to reach its full size past `sharp` (0: no middle)
+    var helios = false        // Helios: the discs change shape across the frame (the swirl)
+    var vesica = 0.0          // Helios: how hard the disc is clipped into a cat's eye at the corner: the two
+                              // clipping circles sit this far apart (in disc radii, 0 round, 2 nothing left)
+    var stretch = 0.0         // Helios: cat's eyes a little longer still along the circles, at the corner
+    var center = 1.0          // Helios: the discs' size in the middle as a part of their size at the edges
+    var sharp = 0.0           // Helios: radius of the sharp middle (0: none)
+    var falloff = 0.0         // Helios: how far past `sharp` the picture takes to fade into the bokeh
     var subject: BokehSubject?
 
     static func unit(_ v: Double) -> Double { v.isFinite ? min(max(v, 0), 1) : 0 }
@@ -129,11 +137,19 @@ struct BokehParams: Hashable {
 
     static func highlight(_ h: Double) -> Double { 0.45 + 0.52 * unit(h) }
 
-    /// How big the blur is at `d` (0 center, 1 corner), as a part of the full radius.
-    func grow(at d: Double) -> Double {
-        guard falloff > 0 else { return 1 }
-        let x = Self.unit((d - sharp) / falloff)
-        return x * x * (3 - 2 * x)
+    /// How big the discs are at `d` (0 center, 1 corner), as a part of the full radius (the kernel's math).
+    func size(at d: Double) -> Double {
+        guard helios else { return 1 }
+        let x = Self.unit(d)
+        return center + (1 - center) * x * x * (3 - 2 * x)
+    }
+
+    /// A disc's cat's eye at `d`: width across and length along the circle, in disc radii (1 and 1: round).
+    func catsEye(at d: Double) -> (width: Double, length: Double) {
+        guard helios else { return (1, 1) }
+        let cv = vesica * pow(Self.unit((d - 0.08) / 0.92), 1.15)
+        let x = Self.unit(d)
+        return (1 - cv / 2, (1 - cv * cv / 4).squareRoot() * (1 + stretch * x * x))
     }
 
     /// Nothing to do (no blur at all).

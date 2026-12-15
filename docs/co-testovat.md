@@ -7,7 +7,7 @@ NOVÉ: ROZMAZÁNÍ OBJEKTIVU A HELIOS
 - Rozmazání objektivu, Upravit: Síla mění velikost rozmazání. Lamely Kulatá, 5 až 9: světla jsou kolečka, pětiúhelníky... šestiúhelníky.
 - Nedokonalosti na 100: ke krajům se disky ořezávají do kočičího oka, mají kroužky uvnitř a barevný okraj. Na 0 čisté disky. Světla: jak moc světla září.
 - Použít subjekt zapnout: člověk zůstane ostrý, rozmaže se jen pozadí, kolem postavy žádná svatozář. Přepni Lidé / Hlavní objekt (pes, auto, hrnek).
-- Helios: ostrý střed, ke krajům ovály točené kolem středu. Vír na 100: víc protažené. Ostrá oblast: velikost ostrého středu. Subjekt ostrý je zapnutý: člověk mimo střed zůstane ostrý.
+- Helios (předělaný po prvním testu): pozadí je skutečný kulatý bokeh, ke krajům se kroužky (hlavně světla) mění v kočičí oči protažené podél kruhů kolem středu, v rozích nejvíc. Obraz sám se do boku nerozmazává. Vír na 100: víc protažené. Ostrá oblast: velikost ostrého středu, na 0 žádný. Subjekt ostrý je zapnutý: člověk mimo střed zůstane ostrý.
 - Přehrávání na iPhonu 13 až 15: plyne náhled? Se Šetřičem baterie i bez. Telefon se moc nehřeje?
 - Export = náhled (stejný tvar disků, jen jemnější).
 - Obrázek nebo video ve vrstvě: oba efekty jdou taky. Text je nenabízí.

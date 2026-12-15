@@ -111,18 +111,40 @@ final class BokehFXTests: XCTestCase {
         XCTAssertEqual(p.catEye, 0); XCTAssertEqual(p.onion, 0); XCTAssertEqual(p.fringe, 0); XCTAssertEqual(p.uneven, 0)
         l.imperfections = 1
         XCTAssertGreaterThan(l.params.catEye, 0)
-        XCTAssertEqual(l.params.squash, 0)   // only Helios swirls
+        XCTAssertFalse(l.params.helios)   // only Helios swirls
+    }
+
+    /// Helios (reworked after Krystof's first test): the discs keep their size and shape in the middle and turn
+    /// into cat's eyes toward the edges, narrow across and long along the circle; Swirl 0 keeps them nearly round.
+    func testHeliosCatsEyes() {
+        let p = HeliosFX().params
+        XCTAssertTrue(p.helios)
+        XCTAssertEqual(p.catsEye(at: 0).width, 1, accuracy: 1e-9)
+        XCTAssertEqual(p.catsEye(at: 0).length, 1, accuracy: 1e-9)
+        let edge = p.catsEye(at: 1)
+        XCTAssertLessThan(edge.width, 0.7)
+        XCTAssertGreaterThan(edge.length / edge.width, 1.6)   // an oval along the circle
+        XCTAssertLessThan(p.catsEye(at: 0.5).length / p.catsEye(at: 0.5).width, edge.length / edge.width)
+        var calm = HeliosFX()
+        calm.swirl = 0
+        let c = calm.params.catsEye(at: 1)
+        XCTAssertLessThan(c.length / c.width, edge.length / edge.width)
+        // the discs grow a bit toward the edges (field curvature), never vanish in the middle
+        XCTAssertEqual(p.size(at: 0), p.center, accuracy: 1e-9)
+        XCTAssertGreaterThan(p.size(at: 0), 0.4)
+        XCTAssertEqual(p.size(at: 1), 1, accuracy: 1e-9)
+        XCTAssertEqual(LensBlurFX().params.size(at: 0), 1)   // Lens Blur: the same disc everywhere
+        XCTAssertEqual(LensBlurFX().params.catsEye(at: 1).width, 1)
     }
 
     func testHeliosSharpMiddle() {
         let p = HeliosFX().params
-        XCTAssertEqual(p.grow(at: 0), 0)
-        XCTAssertEqual(p.grow(at: 1), 1, accuracy: 1e-9)
-        XCTAssertLessThan(p.grow(at: p.sharp + p.falloff * 0.3), p.grow(at: p.sharp + p.falloff * 0.7))
+        XCTAssertGreaterThan(p.sharp, 0)
         var big = HeliosFX()
         big.sharpArea = 1
         XCTAssertGreaterThan(big.params.sharp, p.sharp)
-        XCTAssertEqual(LensBlurFX().params.grow(at: 0), 1)   // Lens Blur blurs the whole frame
+        big.sharpArea = 0
+        XCTAssertEqual(big.params.sharp, 0)   // the whole frame blurs
     }
 
     func testWorkScale() {
@@ -155,6 +177,24 @@ final class BokehFXTests: XCTestCase {
         XCTAssertGreaterThan(px[off], before[off] + 0.03)
         // far away it stays dark
         XCTAssertLessThan(px[5 * w + 5], 0.12)
+    }
+
+    /// Helios: a light near the right edge opens into an oval along the circle around the center (up and down
+    /// here), not across it (left and right), and the picture isn't smeared sideways.
+    func testHeliosLightTurnsIntoAnOvalAlongTheCircle() {
+        let size = CGSize(width: 200, height: 120), rect = CGRect(origin: .zero, size: size)
+        let img = light(at: CGPoint(x: 180, y: 60), rect)
+        var h = HeliosFX()
+        h.amount = 1
+        h.swirl = 1
+        h.sharpArea = 0
+        let px = gray(BokehRenderer.render(img, h.params, size: size, rings: 10, mask: nil), rect)
+        let w = Int(size.width)
+        func at(_ x: Int, _ y: Int) -> Double { px[y * w + x] }
+        for k in [6, 7] {
+            XCTAssertGreaterThan(at(180, 60 + k), at(180 - k, 60) + 0.02, "\(k)")
+            XCTAssertGreaterThan(at(180, 60 - k), at(180 + k, 60) + 0.02, "\(k)")
+        }
     }
 
     func testFlatStaysFlatAndOffIsUntouched() {

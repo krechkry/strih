@@ -19,13 +19,13 @@ CS
 EN
 - Lens Blur: a real lens blur. Bright points open up into bokeh shaped like the lens's aperture: round, or 5 to 9 blades. Imperfections adds what real lenses do (cat eye toward the edges, onion rings, color fringes), Highlights sets how much the lights glow.
 - Use subject: the person or main subject stays sharp and only the background blurs, like a shallow depth of field.
-- Helios: the swirly look of the old Soviet Helios 44 lens. A sharp middle, and the background bokeh turns into ovals running in circles around it. Swirl, Sharp area, and the subject stays sharp anywhere in the frame.
+- Helios: the swirly look of the old Soviet Helios 44 lens. The background gets a real round bokeh, and toward the edges every bokeh disc is clipped into a cat's eye that runs along the circles around the middle, longer the closer it gets to the corners. The picture itself never smears sideways. Swirl, Sharp area (0 for none), and the subject stays sharp anywhere in the frame.
 - Both work on clips and on picture and video layers, stack with the other effects, and export exactly like the preview.
 
 CS
 - Rozmazání objektivu: skutečné rozmazání jako z objektivu. Světla se rozevřou do bokehu ve tvaru clony: kulatá, nebo 5 až 9 lamel. Nedokonalosti přidají to, co dělají skutečný sklíčka (kočičí oko ke krajům, cibulový kroužky, barevný okraje), Světla nastaví, jak moc světla září.
 - Použít subjekt: člověk nebo hlavní objekt zůstane ostrej a rozmaže se jen pozadí, jako malá hloubka ostrosti.
-- Helios: vířivej vzhled starýho sovětskýho objektivu Helios 44. Ostrej střed a bokeh v pozadí se stočí do oválů, který běží v kruzích kolem něj. Vír, Ostrá oblast a subjekt zůstane ostrej kdekoli v záběru.
+- Helios: vířivej vzhled starýho sovětskýho objektivu Helios 44. Pozadí dostane skutečný kulatý bokeh a ke krajům se každej kroužek ořízne do kočičího oka, který běží po kruzích kolem středu, čím blíž k rohům, tím protaženější. Samotnej obraz se do boku nerozmazává. Vír, Ostrá oblast (0 = žádná) a subjekt zůstane ostrej kdekoli v záběru.
 - Oba jdou na klipy i na obrázky a videa ve vrstvách, dají se kombinovat s ostatníma efektama a export vypadá stejně jako náhled.
 
 ## Low Quality effect (iOS 1.5 17, `v1.5`)

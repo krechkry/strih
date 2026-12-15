@@ -4,8 +4,14 @@ import CoreGraphics
 /// Lens Blur and Helios (iOS 1.5 16): a gather bokeh in one Core Image kernel. Each pixel averages the picture over
 /// a disc shaped like the lens's aperture (round or 5 to 9 blades), with the bright parts lifted first so a light
 /// opens up into a bright disc instead of fading into a smear. On the disc: a brighter rim, onion rings, red and
-/// blue edges, a cat eye cut toward the frame's edges, and for Helios the disc squashed toward the center and
-/// stretched along the circles around it (the swirl).
+/// blue edges, and a cat eye cut toward the frame's edges.
+///
+/// Helios (reworked 2026-12-15 after Krystof's test, see docs/decisions.md): the picture is not smeared around the
+/// center. The background gets a plain round bokeh, and only the shape of each disc changes across the frame, like
+/// the real Helios 44: toward the edges the lens barrel clips every disc from both sides (optical vignetting), so it
+/// turns into a cat's eye whose long side runs along the circles around the center, and it gets a little longer
+/// still toward the corners. The discs also grow a bit toward the edges (field curvature). Bright points show it
+/// best: rows of tangential ovals with bright rims, which together read as the swirl.
 ///
 /// Speed: the blur is worked out on a smaller copy of the picture (a disc only needs so many samples across), so
 /// a big blur costs about the same as a small one and a 4K clip about the same as 1080p. The editor uses fewer
@@ -69,12 +75,15 @@ enum BokehRenderer {
         if let k = kernel {
             let hd = Double(hypot(low.width, low.height)) / 2
             let reach = CGFloat(rWork * (1 + p.fringe) * (1 + max(p.stretch, 0)) * 1.25 + 2)
+            let helios = p.helios
+                ? CIVector(x: CGFloat(p.vesica), y: CGFloat(p.stretch), z: CGFloat(p.center), w: 1)
+                : CIVector(x: 0, y: 0, z: 1, w: 0)
             let args: [Any] = [
                 work, lowMask ?? CIImage(color: .black),
                 CIVector(x: low.width / 2, y: low.height / 2, z: CGFloat(hd), w: CGFloat(rWork)),
                 CIVector(x: CGFloat(p.blades), y: CGFloat(p.rotation), z: CGFloat(rings), w: lowMask == nil ? 0 : 1),
                 CIVector(x: CGFloat(min(max(p.highlight, 0), 0.97)), y: CGFloat(p.rim), z: CGFloat(p.onion), w: CGFloat(p.fringe)),
-                CIVector(x: CGFloat(p.squash), y: CGFloat(p.stretch), z: CGFloat(p.sharp), w: CGFloat(p.falloff)),
+                helios,
                 CIVector(x: CGFloat(p.catEye), y: CGFloat(p.uneven), z: 0, w: 0),
             ]
             blurred = k.apply(extent: lowRect, roiCallback: { _, r in r.insetBy(dx: -reach, dy: -reach) }, arguments: args)
@@ -88,14 +97,14 @@ enum BokehRenderer {
         }
         blurred = blurred.cropped(to: rect)
 
-        // what stays sharp: Helios's middle (the same smooth step the kernel grows the disc with) and the subject
+        // what stays sharp: Helios's middle (Sharp area, 0: none) and the subject
         var keep: CIImage?
-        if p.falloff > 0 {
+        if p.sharp > 0 {
             let hdFull = Double(hypot(size.width, size.height)) / 2
             keep = CIFilter(name: "CIRadialGradient", parameters: [
                 "inputCenter": CIVector(x: size.width / 2, y: size.height / 2),
                 "inputRadius0": max(0, p.sharp * hdFull),
-                "inputRadius1": (p.sharp + p.falloff * 0.6) * hdFull,
+                "inputRadius1": (p.sharp + max(p.falloff, 0.01)) * hdFull,
                 "inputColor0": CIColor.white, "inputColor1": CIColor.black,
             ])?.outputImage?.cropped(to: rect)
         }
@@ -117,7 +126,8 @@ enum BokehRenderer {
     // geo: center x, y, half diagonal, radius (work px)
     // shape: blades (0 round), rotation, rings, use the mask (subject pixels give nothing to the background)
     // look: highlight lift, rim, onion rings, fringe
-    // helios: squash, stretch (at the corner), sharp radius, falloff (both of the half diagonal; falloff 0: none)
+    // helios: cat's eye at the corner (how far apart the two clipping circles sit, in disc radii), extra stretch
+    //         along the circle at the corner, disc size in the middle (part of the full size), on (1) or off (0)
     // extra: cat eye, uneven
     static let source = """
     kernel vec4 bombobokeh(sampler src, sampler msk, vec4 geo, vec4 shape, vec4 look, vec4 helios, vec4 extra)
@@ -127,8 +137,15 @@ enum BokehRenderer {
         float d = length(rel);
         vec2 u = d > 0.0001 ? rel / d : vec2(1.0, 0.0);
         vec2 tg = vec2(-u.y, u.x);
-        float grow = helios.w > 0.0 ? smoothstep(helios.z, helios.z + helios.w, d) : 1.0;
-        float R = geo.w * grow;
+        bool hel = helios.w > 0.5;
+        float dd = min(d, 1.0);
+        float R = geo.w * (hel ? mix(helios.z, 1.0, smoothstep(0.0, 1.0, dd)) : 1.0);
+        // Helios: the two circles that clip the disc sit cv apart along the radius; what is left is a cat's eye
+        // hw wide (across) and hl long (along the circle), stretched a little more by st
+        float cv = hel ? helios.x * pow(clamp((d - 0.08) / 0.92, 0.0, 1.0), 1.15) : 0.0;
+        float hw = 1.0 - cv * 0.5;
+        float hl = sqrt(max(1.0 - cv * cv * 0.25, 0.0));
+        float st = 1.0 + helios.y * dd * dd;
         vec4 orig = sample(src, samplerTransform(src, dc));
         if (R < 0.6) { return orig; }
         float useMask = shape.w;
@@ -139,8 +156,6 @@ enum BokehRenderer {
         float fr = look.w;
         float outer = 1.0 + fr;
         float rings = shape.z;
-        float squash = 1.0 - helios.x * min(d, 1.0);
-        float stretch = 1.0 + helios.y * min(d, 1.0);
         vec2 cat = rel * extra.x * 1.1;
         float spin = fract(sin(dot(dc, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
         float top = 1.0 / (1.0001 - a);
@@ -160,20 +175,29 @@ enum BokehRenderer {
                 }
                 vec2 dir = vec2(cos(ang), sin(ang));
                 vec2 o = dir * rho * pr;
-                if (length(o + cat) > outer) { continue; }
-                vec2 oo = u * dot(o, u) * squash + tg * dot(o, tg) * stretch;
+                float rr = rho;
+                vec2 oo = o;
+                if (hel) {
+                    // the disc's samples squeezed into the oval around the cat's eye, then cut to the cat's eye;
+                    // rr: where the sample sits between the eye's middle and its edge (for the rim)
+                    float ra = dot(o, u) * hw;
+                    float ta = dot(o, tg) * hl;
+                    rr = length(vec2(abs(ra) + cv * 0.5, ta));
+                    if (rr > outer) { continue; }
+                    oo = u * ra + tg * ta * st;
+                } else if (length(o + cat) > outer) { continue; }
                 vec2 p = dc + oo * R;
                 vec4 c = sample(src, samplerTransform(src, p));
                 float mw = useMask > 0.5 ? 1.0 - sample(msk, samplerTransform(msk, p)).r : 1.0;
                 vec3 cc = clamp(c.rgb, 0.0, 1.0);
                 vec3 hdr = cc / (vec3(1.0001) - cc * a) + (c.rgb - cc);
-                float edge = rho / outer;
+                float edge = rr / outer;
                 float w = mw * max(0.05, 1.0 + look.y * 2.5 * smoothstep(0.62, 0.98, edge)
                           + look.z * 0.6 * sin(edge * 28.0)
                           + extra.y * 0.8 * dot(dir, vec2(0.6, 0.8)) * edge) + 0.00001;
-                vec3 inside = vec3(smoothstep(outer + 0.06, outer - 0.06, rho),
-                                   smoothstep(1.06, 0.94, rho),
-                                   smoothstep(1.0 - fr + 0.06, 1.0 - fr - 0.06, rho));
+                vec3 inside = vec3(smoothstep(outer + 0.06, outer - 0.06, rr),
+                                   smoothstep(1.06, 0.94, rr),
+                                   smoothstep(1.0 - fr + 0.06, 1.0 - fr - 0.06, rr));
                 vec3 ww = w * inside;
                 acc += hdr * ww;
                 wsum += ww;
