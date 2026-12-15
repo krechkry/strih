@@ -303,6 +303,11 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
 
     LaunchedEffect(model.pauseAsk) { if (model.pauseAsk > 0) preview.player?.pause() }
+    // the color controls' eyedropper: the next tap (or drag) on the picture picks its color (iOS startEyedropper)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        Eyedropper.start = { done -> preview.player?.pause(); model.colorPick = done }
+        onDispose { Eyedropper.start = null }
+    }
 
     // Captions > Style > Animation: the first caption plays once to show it, then the playhead goes back to its
     // start (iOS previewCaption)
@@ -380,13 +385,14 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         else Box(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { previewBottom = it.positionInRoot().y + it.size.height }) {
           PreviewView(model.shown, preview, Modifier.fillMaxSize().padding(bottom = lift), safeZone, guides, guideFrame,
                          // Track on a layer: the next tap on the picture picks the spot it sticks to
-                         dragPicks = model.keyPick,
+                         dragPicks = model.keyPick || model.colorPick != null,
                          // Track: a box dragged over the subject instead of a tap
                          onBox = if (model.pinPick != null) { a, b, c, d -> model.runPinTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)) }
                                  else if (model.trackPick != null) { a, b, c, d -> model.runClipTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
                                  else if (model.stackTrackPick != null) { a, b, c, d -> model.runStackTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
                                  else null,
-                         onTap = if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
+                         onTap = if (model.colorPick != null) { fx, fy -> val done = model.colorPick; preview.colorAt(fx, fy) { c -> c?.let { done?.invoke(it) }; model.colorPick = null } }
+                                 else if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
                                  else if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) }
                                  // Track on a clip: the next tap picks the subject
                                  else if (model.trackPick != null) { fx, fy -> model.runClipTracking(fx, fy); sheet = "cliptrack" }

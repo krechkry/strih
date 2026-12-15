@@ -551,28 +551,9 @@ fun EditorModel.dragAudio(id: UUID, mode: LaneDrag, dt0: Double, reach: Double =
     p.copy(audio = p.audio.toMutableList().also { it[i] = n })
 }
 
-/** The quick colors (iOS ColorControl's swatch row); the full color menu comes later. */
-private val swatches = listOf(
-    cz.krechler.bombocut.model.RGBA.white, cz.krechler.bombocut.model.RGBA.black, cz.krechler.bombocut.model.RGBA.lime,
-    cz.krechler.bombocut.model.RGBA(1.0, 0.84, 0.0), cz.krechler.bombocut.model.RGBA(1.0, 0.27, 0.23),
-    cz.krechler.bombocut.model.RGBA(0.04, 0.52, 1.0), cz.krechler.bombocut.model.RGBA(1.0, 0.18, 0.57),
-    cz.krechler.bombocut.model.RGBA(1.0, 0.58, 0.0),
-)
-
+/** Every color control in the app (iOS ColorControl): see ColorControl.kt. */
 @Composable
-fun Swatches(current: cz.krechler.bombocut.model.RGBA, pick: (cz.krechler.bombocut.model.RGBA) -> Unit) {
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-        for (c in swatches) {
-            val on = c.near(current)
-            androidx.compose.foundation.layout.Box(
-                Modifier.size(32.dp)
-                    .background(Color(c.r.toFloat(), c.g.toFloat(), c.b.toFloat()), androidx.compose.foundation.shape.CircleShape)
-                    .border(if (on) 3.dp else 1.dp, if (on) Theme.accent else Color.White.copy(alpha = 0.2f), androidx.compose.foundation.shape.CircleShape)
-                    .clickable { pick(c) },
-            )
-        }
-    }
-}
+fun Swatches(current: cz.krechler.bombocut.model.RGBA, pick: (cz.krechler.bombocut.model.RGBA) -> Unit) = ColorControl(current, pick)
 
 /** The look of a whole captions track (iOS: Captions > Style). Lines and characters per line come later (they cut
  *  the lines again, which needs the cutter on Android). */
