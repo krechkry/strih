@@ -137,8 +137,8 @@ struct HomeView: View {
                         // Bombo first, before Storage (Krystof 2026-12-05)
                         HelperButton(anchor: HelperAnchor.homeHelp, compact: true)
                         SyncActivity { showSettings = true }
-                        // every icon in the same 32 pt box, glyph sizes tuned by eye so they weigh the same (2026-12-15): the wide drive smaller, the glass a touch bigger
-                        Button { showStorage = true } label: { HomeBarIcon(name: "internaldrive", size: HomeBarIcon.glyph - 2) }
+                        // every icon in the same 32 pt box, glyph sizes tuned by eye so they weigh the same (2026-12-15): the wide drive a point smaller
+                        Button { showStorage = true } label: { HomeBarIcon(name: "internaldrive", size: HomeBarIcon.glyph - 1) }
                             .helperAnchor(HelperAnchor.homeStorage)
                         Button { showSettings = true } label: { HomeBarIcon(name: "gearshape") }
                             .helperAnchor(HelperAnchor.homeSettings)

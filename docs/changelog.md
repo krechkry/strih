@@ -4,6 +4,22 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Cleaner layout and a magnifying glass for help (iOS 1.5 22, `v1.5`)
+
+EN
+- The help button at the top right is now a magnifying glass. The icons next to it (storage, settings) and the info button share one size and spacing, so the group sits straight.
+- Buttons of the same kind now have the same size and corners all over the editor: panel tabs, small header buttons, the round buttons in panel headers, the check marks, the big lime buttons, the round buttons of Slip and Voiceover.
+- The Speed panel's undo and redo sit in the same outlined box as under the player.
+- The captions lane mark has the same corners as the + tiles under it, the Social layout choices are round like the Guides chips, the New project card has the same corners as the cards under it.
+- Button labels that could get cut off on small iPhones shrink a little instead.
+
+CS
+- Tlačítko nápovědy vpravo nahoře je teď lupa. Ikony vedle (úložiště, nastavení) i tlačítko info mají stejnou velikost a rozestupy, takže skupina sedí rovně.
+- Tlačítka stejného druhu mají v celé střižně stejnou velikost a rohy: záložky panelů, malá tlačítka v hlavičkách, kulatá tlačítka v hlavičkách, fajfky, velká limetková tlačítka, kulatá tlačítka u Slipu a Voiceoveru.
+- Zpět a Znovu v panelu Rychlost sedí ve stejném orámovaném boxu jako pod přehrávačem.
+- Značka stopy titulků má stejné rohy jako dlaždice + pod ní, volby Rozložení pro sítě jsou kulaté jako u Vodítek, karta Nový projekt má stejné rohy jako karty pod ní.
+- Popisky tlačítek, které by se na malém iPhonu usekly, se radši trochu zmenší.
+
 ## Censor 2 opens right away (iOS 1.5, `v1.5`)
 
 EN

@@ -708,3 +708,11 @@ Verze 1.4.1 s buildem 2612102158 (hotfix části 1 až 4 a efekty na overlayích
 ## 2026-12-15 Cenzura 2 se otevře hned po ťuknutí
 - Krystof po testu buildu 2612151118: po ťuknutí na Cenzuru 2 se nic nestalo (pruh potřebuje najít oči a to se spouštělo až v Upravit).
 - Ťuknutí, které Cenzuru 2 zapíná, teď rovnou otevře její nastavení a spustí hledání očí. Vypnutí ťuknutím a ostatní efekty fungují jako dřív.
+
+## 2026-12-15 Čistý layout a lupa (iOS 1.5 22)
+- Krystof: ikonu Bombo helpera vpravo nahoře změnit na lupu, ikony ve skupině sedí křivě, projít celou appku.
+- Lupa platí pro obě tlačítka nápovědy (domov i střižna), protože obě jsou stejné tlačítko (`HelperButton`). Akce zůstává stejná, otevře Bomba.
+- Domov: každá ikona horní lišty ve stejném rámečku 32 pt, velikosti laděné okem (lupa, ozubené kolo a info 18, širší disk 17, lupa posunutá o půl bodu k optickému středu), rozestup 6 (`HomeBarIcon`).
+- Vzor pro malá orámovaná tlačítka je `outlinedGroup` (rádius 8, výška 30) od In / Out. Sjednocené hodnoty: záložky panelů 14 x 36, malá tlačítka v hlavičce 12 x 30 s ikonou 12, kulatá tlačítka v hlavičce 36, vedle fajfky 32, fajfka v menu 32, velká limetková tlačítka výška 54 a rádius 16, kulatá tlačítka v liště režimů 44, karty na domově rádius 14.
+- Záměrně nechané: Export (58, má dva řádky), Začít sledovat (48, sedí v liště nad náhledem), horní odsazení panelů (různé, potřebuje kontrolu na iPhonu), velká / malá písmena u malých tlačítek v hlavičkách, panel Bombo a jeho průvodci (dělá iOS 1.5 21).
+- Simulátor nejde spustit (CoreSimulator je starší než Xcode), ověřeno buildem a vykreslením náhledů na Macu plus kontrolou kritika.
