@@ -753,6 +753,17 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 }
                 ToolButton(Icons.Filled.Close, "Cancel") { model.stackPick = null }
             }
+            // a Stack of layers only (iOS 1.5 24 layerStackTools): no tools that need clips
+            stack != null && stack.isLayersOnly -> {
+                ToolButton(Icons.Filled.UnfoldMore, "Open stack") { model.toggleStackOpen(stack.id) }
+                ToolButton(Icons.Filled.Layers, "Layers", tint = Theme.accent) { model.startStackLayersPick() }
+                ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
+                ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
+                ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
+                ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
+                if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
+                ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
+            }
             // a Stack (iOS stackTools)
             stack != null -> {
                 ToolButton(Icons.Filled.UnfoldMore, "Open stack") { model.toggleStackOpen(stack.id) }

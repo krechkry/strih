@@ -264,7 +264,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             row.forEach { o -> if (model.selectedOverlayID == o.id || model.clipLift?.overlay?.id == o.id || shown(o.start, o.end)) androidx.compose.runtime.key(o.id) {
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
-                          selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true ||
+                          selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true || model.stackPick?.contains(o.id) == true ||
                               model.stackLayersPick == null && model.selectedStack?.layerIDs?.contains(o.id) == true ||
                               model.applyPick?.let { it.target != PickTarget.sounds && it.target != PickTarget.clips && (it.source == o.id || o.id in it.picked) } == true,
                           px = px, off = o.isOff, keys = o.keys.map { it.t }, dashed = model.clipLift?.overlay?.id == o.id,

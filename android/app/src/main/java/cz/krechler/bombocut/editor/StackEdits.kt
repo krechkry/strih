@@ -23,7 +23,16 @@ val EditorModel.selectedStack: ClipStack? get() = selectedStackID?.let { id -> p
  *  makes no Stack on Android (iOS: only with a layer over it). */
 fun EditorModel.stackClips(ids: Set<UUID>): Boolean {
     val idx = project.clips.indices.filter { project.clips[it].id in ids }
-    val a = idx.minOrNull() ?: return false
+    val a = idx.minOrNull() ?: run {
+        // no clips: a Stack of layers only (iOS 1.5 24), two layers or more, in their drawing order
+        val layers = project.overlays.filter { it.id in ids }.map { it.id }
+        if (layers.size < 2) return false
+        val st = ClipStack(clipIDs = emptyList(), layerIDs = layers)
+        mutate { p -> p.putStack(st).syncStackSpeeds() }
+        selectedOverlayID = null; selectedClipID = null
+        selectedStackID = st.id
+        return true
+    }
     val b = idx.max()
     if (b == a) return false
     val members = project.clips.subList(a, b + 1).map { it.id }
@@ -73,7 +82,7 @@ fun EditorModel.startStackLayersPick() {
 /** The Stack's layers become exactly `ids` (the ones over its clips, taken out of any other Stack). One undo step. */
 fun EditorModel.setStackLayers(stackID: UUID, ids: Set<UUID>) {
     val st = project.stacks.firstOrNull { it.id == stackID } ?: return
-    val list = project.overlays.filter { it.id in ids && project.layerFits(it, st) }.map { it.id }
+    val list = project.overlays.filter { it.id in ids && (st.isLayersOnly || project.layerFits(it, st)) }.map { it.id }
     if (list != st.layerIDs) {
         val set = list.toSet()
         mutate { p -> p.copy(stacks = p.stacks.map { if (it.id == stackID) it.copy(layerIDs = list) else it.copy(layerIDs = it.layerIDs.filter { id -> id !in set }) }) }
