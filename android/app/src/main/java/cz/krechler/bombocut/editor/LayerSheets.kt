@@ -4,6 +4,8 @@
 package cz.krechler.bombocut.editor
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FormatItalic
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.DragHandle
 import cz.krechler.bombocut.model.stack
@@ -29,6 +31,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.unit.dp
@@ -554,28 +559,9 @@ fun EditorModel.dragAudio(id: UUID, mode: LaneDrag, dt0: Double, reach: Double =
     p.copy(audio = p.audio.toMutableList().also { it[i] = n })
 }
 
-/** The quick colors (iOS ColorControl's swatch row); the full color menu comes later. */
-private val swatches = listOf(
-    cz.krechler.bombocut.model.RGBA.white, cz.krechler.bombocut.model.RGBA.black, cz.krechler.bombocut.model.RGBA.lime,
-    cz.krechler.bombocut.model.RGBA(1.0, 0.84, 0.0), cz.krechler.bombocut.model.RGBA(1.0, 0.27, 0.23),
-    cz.krechler.bombocut.model.RGBA(0.04, 0.52, 1.0), cz.krechler.bombocut.model.RGBA(1.0, 0.18, 0.57),
-    cz.krechler.bombocut.model.RGBA(1.0, 0.58, 0.0),
-)
-
+/** Every color control in the app (iOS ColorControl): see ColorControl.kt. */
 @Composable
-fun Swatches(current: cz.krechler.bombocut.model.RGBA, pick: (cz.krechler.bombocut.model.RGBA) -> Unit) {
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-        for (c in swatches) {
-            val on = c.near(current)
-            androidx.compose.foundation.layout.Box(
-                Modifier.size(32.dp)
-                    .background(Color(c.r.toFloat(), c.g.toFloat(), c.b.toFloat()), androidx.compose.foundation.shape.CircleShape)
-                    .border(if (on) 3.dp else 1.dp, if (on) Theme.accent else Color.White.copy(alpha = 0.2f), androidx.compose.foundation.shape.CircleShape)
-                    .clickable { pick(c) },
-            )
-        }
-    }
-}
+fun Swatches(current: cz.krechler.bombocut.model.RGBA, pick: (cz.krechler.bombocut.model.RGBA) -> Unit) = ColorControl(current, pick)
 
 /** The look of a whole captions track (iOS: Captions > Style). Lines and characters per line come later (they cut
  *  the lines again, which needs the cutter on Android). */
@@ -837,37 +823,52 @@ private fun Pill(label: String, on: Boolean, face: android.graphics.Typeface? = 
 fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, sample: String = "Aa", pick: (FontChoice) -> Unit) {
     var browsing by remember { mutableStateOf(false) }
     val current = cz.krechler.bombocut.model.FontCatalog.lookup(style.fontName, style.fontWeight)
-    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-    Text(loc("Font"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    // the bubble: the font's name in the font itself (tap it for all the fonts)
+    // one row like iOS FontMenu: the font bubble (its name in the font, tap for all the fonts), its thickness on the
+    // app's slider snapping to the weights the font has (named: Light, Bold...), a round italic button
     val bubbleFace: android.graphics.Typeface = current?.let { (fam, w, it2) -> val (face, axis) = fam.resolve(w, it2); cz.krechler.bombocut.engine.Fonts.typeface(face.ps, axis ?: face.weight) }
         ?: cz.krechler.bombocut.engine.TextRenderer.typeface(style.font) ?: android.graphics.Typeface.DEFAULT
     val bubbleName = current?.first?.title ?: builtInFonts.firstOrNull { it.first == style.font }?.second?.let { loc(it) } ?: loc("Font")
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
-        Box(Modifier.background(Theme.panel2, RoundedCornerShape(16.dp)).clickable { browsing = true }
-                .padding(horizontal = 18.dp, vertical = 12.dp)) {
-            Text(bubbleName, color = Color.White, fontSize = 20.sp, maxLines = 1,
-                 fontFamily = androidx.compose.ui.text.font.FontFamily(bubbleFace))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.width(158.dp).heightIn(min = 50.dp).background(Theme.panel2, RoundedCornerShape(50)).clickable { browsing = true }
+                .padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(bubbleName, color = Color.White, fontSize = 20.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                 fontFamily = androidx.compose.ui.text.font.FontFamily(bubbleFace), modifier = Modifier.weight(1f))
+            Icon(Icons.Filled.ChevronRight, null, tint = Theme.muted, modifier = Modifier.size(16.dp))
         }
-        Text("›", color = Theme.muted, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { browsing = true })
+        val ws = current?.let { (fam, _, it2) -> fam.weights(it2) } ?: emptyList()
+        val usable = ws.size > 1
+        fun nearest(w: Double) = ws.minByOrNull { kotlin.math.abs(it - w) } ?: w
+        Column(Modifier.weight(1f)) {
+            Text(if (usable) loc(weightName(nearest(current!!.second))) else loc("Thickness"), color = Theme.muted,
+                 fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+            RoundSlider(current?.let { nearest(it.second).toFloat() } ?: 0.5f, { w ->
+                    val (fam, weight, it2) = current ?: return@RoundSlider
+                    val snapped = nearest(w.toDouble())
+                    if (kotlin.math.abs(snapped - nearest(weight)) > 0.5) {
+                        val (face, axis) = fam.resolve(snapped, it2)
+                        pick(FontChoice(style.font, face.ps, axis))
+                    }
+                }, valueRange = (ws.firstOrNull() ?: 0.0).toFloat()..maxOf(ws.lastOrNull() ?: 1.0, (ws.firstOrNull() ?: 0.0) + 1).toFloat(),
+                enabled = usable)
+        }
+        current?.let { (fam, weight, it2) ->
+            if (fam.hasItalic) Box(Modifier.size(42.dp).background(if (it2) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.CircleShape)
+                    .clickable { val (face, axis) = fam.resolve(weight, !it2); pick(FontChoice(style.font, face.ps, axis)) },
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.FormatItalic, loc("Italic"), tint = if (it2) Color.Black else Color.White, modifier = Modifier.size(20.dp))
+            }
+        }
     }
     if (browsing) androidx.compose.ui.window.Dialog({ browsing = false },
         androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         FontBrowser(style, sample, pick) { browsing = false }
     }
-    val (fam, weight, italic) = current ?: return
-    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
-        for (w in fam.weights(italic)) {
-            val (face, axis) = fam.resolve(w, italic)
-            Pill(w.toInt().toString(), kotlin.math.abs(w - weight) < 1, cz.krechler.bombocut.engine.Fonts.typeface(face.ps, axis ?: face.weight)) {
-                pick(FontChoice(style.font, face.ps, axis))
-            }
-        }
-        if (fam.hasItalic) Pill(loc("Italic"), italic) {
-            val (face, axis) = fam.resolve(weight, !italic)
-            pick(FontChoice(style.font, face.ps, axis))
-        }
-    }
+}
+
+/** A weight's name (iOS FontPicking.weightName). */
+fun weightName(w: Double): String = when (Math.round(w / 100.0).toInt() * 100) {
+    100 -> "Thin"; 200 -> "Extra Light"; 300 -> "Light"; 400 -> "Regular"; 500 -> "Medium"
+    600 -> "Semi Bold"; 700 -> "Bold"; 800 -> "Extra Bold"; 900 -> "Black"; else -> "${Math.round(w)}"
 }
 
 object FontSample {
@@ -1157,6 +1158,41 @@ fun EditorModel.soundFromVideo(): Boolean {
 }
 
 /** Export the captions (iOS 1.4 CaptionExportActions): share the track as an .srt file, or copy just the words. */
+/** Share a captions track as an .srt (iOS shareCaptionsSRT). */
+fun EditorModel.shareCaptionsSRT(context: android.content.Context, k: Int) {
+    val caps = project.captionTracks.getOrNull(k) ?: return
+    val text = cz.krechler.bombocut.model.CaptionExport.srt(caps, project.duration, project.exportPart)
+    if (text.isEmpty()) { android.widget.Toast.makeText(context, loc("No caption lines to export."), android.widget.Toast.LENGTH_SHORT).show(); return }
+    val several = project.captionTracks.size > 1
+    val name = cz.krechler.bombocut.model.CaptionExport.fileName(project.name, if (several) caps.language else null)
+    val dir = File(context.cacheDir, "share").apply { mkdirs() }
+    val f = File(dir, name)
+    runCatching { f.writeText(text) }.onSuccess { cz.krechler.bombocut.model.ProjectFile.share(context, f) }
+        .onFailure { android.widget.Toast.makeText(context, loc("Could not make the file."), android.widget.Toast.LENGTH_SHORT).show() }
+}
+
+/** Copy a captions track as plain text (iOS copyCaptionsText). */
+fun EditorModel.copyCaptionsText(context: android.content.Context, k: Int) {
+    val caps = project.captionTracks.getOrNull(k) ?: return
+    val text = cz.krechler.bombocut.model.CaptionExport.plainText(caps)
+    if (text.isEmpty()) { android.widget.Toast.makeText(context, loc("No caption lines to export."), android.widget.Toast.LENGTH_SHORT).show(); return }
+    context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("captions", text))
+    android.widget.Toast.makeText(context, loc("Copied"), android.widget.Toast.LENGTH_SHORT).show()
+}
+
+/** The Export button's menu (iOS CaptionExportButton): one track exports it, several ask which (by language). */
+fun EditorModel.captionExportItems(context: android.content.Context): List<Pair<String, () -> Unit>> {
+    val tracks = project.captionTracks
+    if (tracks.size <= 1) return listOf(loc("Share file (SRT)") to { shareCaptionsSRT(context, 0) }, loc("Copy as text") to { copyCaptionsText(context, 0) })
+    fun name(i: Int): String {
+        val lang = cz.krechler.bombocut.model.CaptionLanguage.name(tracks[i].language)
+        val same = tracks.indices.filter { tracks[it].language == tracks[i].language }
+        return if (same.size > 1) "$lang ${same.indexOf(i) + 1}" else lang
+    }
+    return tracks.indices.map { i -> loc("Share file (SRT)") + ": " + name(i) to { shareCaptionsSRT(context, i) } } +
+           tracks.indices.map { i -> loc("Copy as text") + ": " + name(i) to { copyCaptionsText(context, i) } }
+}
+
 @Composable
 fun CaptionExportSheet(model: EditorModel) {
     val context = androidx.compose.ui.platform.LocalContext.current

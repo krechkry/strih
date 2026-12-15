@@ -53,6 +53,8 @@ fun RoundSlider(
     onValueChangeFinished: () -> Unit = {},
     color: Color = Theme.accent,
     enabled: Boolean = true,
+    /** A track that shows what each position gives (a color slider's hues), 8 high, instead of the fill (iOS track). */
+    trackColors: List<Color>? = null,
 ) {
     val change by rememberUpdatedState(onValueChange)
     val finished by rememberUpdatedState(onValueChangeFinished)
@@ -107,8 +109,12 @@ fun RoundSlider(
             val cy = size.height / 2
             val x = base / 2 + f * w
             val th = 4.dp.toPx()
-            drawRoundRect(Color.White.copy(alpha = 0.16f), Offset(base / 2, cy - th / 2), Size(w, th), CornerRadius(th / 2))
-            if (x > base / 2) drawRoundRect(color, Offset(base / 2, cy - th / 2), Size(x - base / 2, th), CornerRadius(th / 2))
+            if (trackColors != null && trackColors.size >= 2) {
+                val tt = 8.dp.toPx()
+                drawRoundRect(androidx.compose.ui.graphics.Brush.horizontalGradient(trackColors, startX = base / 2, endX = base / 2 + w),
+                              Offset(base / 2, cy - tt / 2), Size(w, tt), CornerRadius(tt / 2))
+            } else drawRoundRect(Color.White.copy(alpha = 0.16f), Offset(base / 2, cy - th / 2), Size(w, th), CornerRadius(th / 2))
+            if (trackColors == null && x > base / 2) drawRoundRect(color, Offset(base / 2, cy - th / 2), Size(x - base / 2, th), CornerRadius(th / 2))
             // soft shadow under the handle, like iOS (black 25 %, radius 3, y 1)
             for (i in 3 downTo 1) {
                 drawCircle(Color.Black.copy(alpha = 0.07f), radius = thumb / 2 + i.dp.toPx(), center = Offset(x, cy + 1.dp.toPx()))
