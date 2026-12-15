@@ -89,7 +89,8 @@ class ContactShadowEffect(private val s: ContactShadowFX) : GlEffect {
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             val out = gl.bound()
-            val strip = gl.target("cs.rows", 1, ROWS)
+            // 8 bits a channel, so the rows can be read back whatever the video is (HDR works in half floats)
+            val strip = gl.target("cs.rows", 1, ROWS, hdr = false)
             gl.pass(ROWMAX, inputTexId, strip)
             buf.position(0)
             GLES20.glReadPixels(0, 0, 1, ROWS, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buf)
