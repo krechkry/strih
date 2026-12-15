@@ -3,6 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-15: In / Out menší a klidnější (iOS 1.5 20, TF 2612151118)
+- Krystof vybral ikonu B (Hrana a šipka): "Varianta B prosím". `RangeMarkStyle.current = .barArrow`, platí pro tlačítka i značky na pravítku.
 - Krystof: ikony In / Out moc velké a aktivní menu překrývá čas, čas taky moc velký, × moc daleko a moc výrazné, ikony se při aktivní části nemají barvit (stačí obrys a podklad), stejná tlačítka mají různé zaoblení, undo / redo do stejného ohraničeného kontejneru.
 - Značky ve skupince mají výšku 16 bodů (jako šipky zpět / znovu), tlačítka 28 x 30. Na pravítku zůstávají značky v původní velikosti.
 - × bez kolečka, malé (9 bodů) a šedé (bílá 45 %), hned za značkou konce.
