@@ -15,8 +15,11 @@ import cz.krechler.bombocut.model.ContactShadowFX
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-class ContactShadowEffect(private val s: ContactShadowFX) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, s)
+/** `subject`: a clip with a Mask (iOS: the shadow from the subject's shape, under it on the background): its mask on
+ *  the canvas at an output time, `mw` x `mh`, row 0 at the top. */
+class ContactShadowEffect(private val s: ContactShadowFX, private val subject: ((Long) -> FloatArray?)? = null,
+                          private val mw: Int = 0, private val mh: Int = 0) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, s, this)
 
     companion object {
         const val ROWS = 512
@@ -49,12 +52,15 @@ class ContactShadowEffect(private val s: ContactShadowFX) : GlEffect {
             uniform vec2 uSize;
             uniform vec4 uSpan;      // floor, top, tip, opacity
             uniform vec4 uShape;     // kx, ky, keep at the far end, blur radius (px)
+            uniform sampler2D uSubj;
+            uniform float uUseSubj;
             varying vec2 vUv;
+            float subj(vec2 p) { vec2 q = p / uSize; return texture2D(uSubj, vec2(q.x, 1.0 - q.y)).r; }
             float shape(vec2 p) {
               float y = uSpan.x + (p.y - uSpan.x) / uShape.y;
               float x = p.x - uShape.x * (y - uSpan.x);
               if (y < uSpan.x || y > uSpan.y || x < 0.0 || x > uSize.x) return 0.0;
-              return texture2D(uTex, vec2(x, y) / uSize).a;
+              return uUseSubj > 0.5 ? subj(vec2(x, y)) : texture2D(uTex, vec2(x, y) / uSize).a;
             }
             void main() {
               vec2 p = vUv * uSize;
@@ -76,12 +82,16 @@ class ContactShadowEffect(private val s: ContactShadowFX) : GlEffect {
                 a /= ws;
               }
               a *= uSpan.w * mix(1.0, uShape.z, t);
+              // a masked subject: the shadow lies on the background, under the subject
+              if (uUseSubj > 0.5) { gl_FragColor = vec4(c.rgb * (1.0 - a * (1.0 - subj(p))), c.a); return; }
               gl_FragColor = vec4(c.rgb, c.a + a * (1.0 - c.a));
             }"""
     }
 
-    private class Program(useHdr: Boolean, val s: ContactShadowFX) : BaseGlShaderProgram(useHdr, 1) {
+    private class Program(useHdr: Boolean, val s: ContactShadowFX, val e: ContactShadowEffect) : BaseGlShaderProgram(useHdr, 1) {
         private val gl = GlPasses(useHdr)
+        private var subjTex = -1
+        private var subjBuf: java.nio.ByteBuffer? = null
         private var w = 0; private var h = 0
         private val buf = ByteBuffer.allocateDirect(ROWS * 4).order(ByteOrder.nativeOrder())
 
@@ -89,13 +99,22 @@ class ContactShadowEffect(private val s: ContactShadowFX) : GlEffect {
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             val out = gl.bound()
-            val strip = gl.target("cs.rows", 1, ROWS)
-            gl.pass(ROWMAX, inputTexId, strip)
-            buf.position(0)
-            GLES20.glReadPixels(0, 0, 1, ROWS, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buf)
-            val rows = IntArray(ROWS) { buf.get(it * 4 + 3).toInt() and 0xFF }
-            gl.focus(out, w, h)
-            val span = span(rows, h)
+            val mask = e.subject?.invoke(presentationTimeUs)
+            val span = if (mask != null) {
+                // the subject's rows (y up), from its mask on the canvas
+                val rows = IntArray(e.mh) { r -> val y = e.mh - 1 - r; var m = 0f; for (x in 0 until e.mw) m = maxOf(m, mask[y * e.mw + x]); (m * 255).toInt() }
+                uploadSubject(mask)
+                span(rows, h)
+            } else {
+                // 8 bits a channel, so the rows can be read back whatever the video is (HDR works in half floats)
+                val strip = gl.target("cs.rows", 1, ROWS, hdr = false)
+                gl.pass(ROWMAX, inputTexId, strip)
+                buf.position(0)
+                GLES20.glReadPixels(0, 0, 1, ROWS, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buf)
+                val rows = IntArray(ROWS) { buf.get(it * 4 + 3).toInt() and 0xFF }
+                gl.focus(out, w, h)
+                span(rows, h)
+            }
             val stretch = s.stretch
             val ky = if (s.behind) stretch else -stretch
             val kx = s.lean * stretch
@@ -108,9 +127,29 @@ class ContactShadowEffect(private val s: ContactShadowFX) : GlEffect {
                 g.setFloatsUniform("uSpan", floatArrayOf(floor.toFloat(), top.toFloat(), tip.toFloat(), if (on) s.opacity.coerceIn(0.0, 1.0).toFloat() else 0f))
                 g.setFloatsUniform("uShape", floatArrayOf(kx.toFloat(), ky.toFloat(), (1 - s.fade.coerceIn(0.0, 1.0)).toFloat(),
                                                           minOf(150.0, s.radius(height, minOf(w, h).toDouble())).toFloat()))
+                g.setSamplerTexIdUniform("uSubj", if (mask != null) subjTex else inputTexId, 1)
+                g.setFloatUniform("uUseSubj", if (mask != null) 1f else 0f)
             }
+            GlTidy.secondTexture()
         }
 
-        override fun release() { super.release(); gl.release() }
+        private fun uploadSubject(mask: FloatArray) {
+            if (subjTex < 0) {
+                val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); subjTex = ids[0]
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, subjTex)
+                for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            }
+            val b = subjBuf?.takeIf { it.capacity() == e.mw * e.mh } ?: java.nio.ByteBuffer.allocateDirect(e.mw * e.mh).also { subjBuf = it }
+            b.position(0)
+            for (v in mask) b.put((v.coerceIn(0f, 1f) * 255 + 0.5f).toInt().toByte())
+            b.position(0)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, subjTex)
+            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, e.mw, e.mh, 0, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, b)
+        }
+
+        override fun release() { super.release(); gl.release(); if (subjTex >= 0) GLES20.glDeleteTextures(1, intArrayOf(subjTex), 0) }
     }
 }

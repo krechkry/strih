@@ -204,7 +204,18 @@ object CompositionBuilder {
                                       DropShadowEffect(it.shadowSettings, c.look(c.inPoint).transform.scale)
                                   },
                                   // Contact Shadow (iOS 1.5 07): the picture standing on a floor, its shadow under it
-                                  c.fxs.first(cz.krechler.bombocut.model.FXKind.contactShadow)?.let { ContactShadowEffect(it.contactSettings) },
+                                  c.fxs.first(cz.krechler.bombocut.model.FXKind.contactShadow)?.let { cs ->
+                                      // with a Mask: the subject's shape on the background (iOS FrameCompositor)
+                                      val track = c.mask?.let { SubjectMasks.track(c) }
+                                      if (track == null) ContactShadowEffect(cs.contactSettings) else {
+                                          val k = 256.0 / maxOf(width, height)
+                                          val mw = maxOf(8, (width * k).roundToInt()); val mh = maxOf(8, (height * k).roundToInt())
+                                          val src = FXChain.clipSource(c, start)
+                                          ContactShadowEffect(cs.contactSettings, { us -> val sTime = src(us)
+                                              SubjectMasks.placed(c, sTime, width.toDouble() / height,
+                                                  cz.krechler.bombocut.model.MaskMath.refine(track.at(sTime), track.w, track.h, c.mask!!), track.w, track.h, mw, mh) }, mw, mh)
+                                      }
+                                  },
                                   // its opacity and way in / out (and its Stack's): see-through over the background
                                   ClipAlpha.effect(c, start, stack, stackStart, stackLength),
                                   // the project's background color in the space the clip leaves free
