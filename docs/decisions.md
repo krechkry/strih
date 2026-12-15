@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: In / Out menší a klidnější (iOS 1.5 20, TF 2612151118)
+- Krystof: ikony In / Out moc velké a aktivní menu překrývá čas, čas taky moc velký, × moc daleko a moc výrazné, ikony se při aktivní části nemají barvit (stačí obrys a podklad), stejná tlačítka mají různé zaoblení, undo / redo do stejného ohraničeného kontejneru.
+- Značky ve skupince mají výšku 16 bodů (jako šipky zpět / znovu), tlačítka 28 x 30. Na pravítku zůstávají značky v původní velikosti.
+- × bez kolečka, malé (9 bodů) a šedé (bílá 45 %), hned za značkou konce.
+- Aktivní část: limetkový obrys a podklad skupinky, značky zůstávají bílé.
+- Čas pod videem: z `footnote` (13) na `caption2` (11). Skupinky jsou nižší (30 místo 34) a užší, takže se s časem nepřekrývají.
+- Jeden vzhled pro orámovaná tlačítka (`OutlinedGroup` / `.outlinedGroup()` v `ExportRangeEdits.swift`): zaoblení 8, výplň `Theme.panel2`, obrys bílá 8 %. Používají ho In / Out, zpět / znovu a dlaždice + vedle stop (dřív velké + mělo 12 a malé 7, to byla ta chyba).
+- "Undo / redo do stejného kontejneru" je udělané jako stejně vypadající samostatná skupinka vpravo, ne jedna společná s In / Out: čas je uprostřed a jedna dlouhá skupinka vlevo by se s ním překrývala. Když Krystof chce opravdu jednu společnou, dá se přesunout.
+
 ## 2026-12-15: Animace titulků Slova nahoru / Word rise (iOS 1.5 19)
 - Krystof: "Word by Word slide up, each word slides up on its timing, subtle motion blur, dynamic ease in, each word is masked with a rectangle with a soft edge". Nová hodnota `CaptionAnim.wordRise`, název "Word rise" / "Slova nahoru", aby se nepletla se "Slide up" (Nahoru, celý titulek) a "Word by word" (Po slovech). Starší appka neznámou animaci přečte jako výchozí.
 - Křivka podle jeho grafu z DaVinci (0 až 1 za asi 20 snímků při 30 fps, 0,9 hned na začátku, pak dlouhé usazení): `riseEase(u) = (1 - 1/(1+30u)) / (1 - 1/31)`. Délka 0,6 s (graf ukazoval asi 0,67 s, zadání "nejvýš 0,6 s"). Po prvním snímku je slovo asi ze 65 % nahoře, po čtvrtině z 92 %.

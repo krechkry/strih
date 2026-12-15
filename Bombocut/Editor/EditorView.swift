@@ -851,16 +851,21 @@ struct EditorView: View {
             }
             Spacer(minLength: 0)
             HStack(spacing: 0) {
+                // undo / redo in the same outlined group as In / Out
                 HStack(spacing: 0) {
                     Button { model.undo() } label: {
-                        Image(systemName: "arrow.uturn.backward").font(.body.weight(.semibold)).frame(width: 36, height: 40)
+                        Image(systemName: "arrow.uturn.backward").font(.body.weight(.semibold))
+                            .frame(width: 32, height: OutlinedGroup.height).contentShape(Rectangle())
                     }
                     .disabled(!model.canUndo)
                     Button { model.redo() } label: {
-                        Image(systemName: "arrow.uturn.forward").font(.body.weight(.semibold)).frame(width: 36, height: 40)
+                        Image(systemName: "arrow.uturn.forward").font(.body.weight(.semibold))
+                            .frame(width: 32, height: OutlinedGroup.height).contentShape(Rectangle())
                     }
                     .disabled(!model.canRedo)
                 }
+                .outlinedGroup()
+                .padding(.trailing, 2)
                 .helperAnchor(HelperAnchor.editorUndo)
                 Button { withAnimation(.easeOut(duration: 0.2)) { model.fullscreen = true } } label: {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
@@ -881,7 +886,7 @@ struct EditorView: View {
             .fixedSize()
             .allowsHitTesting(false)
         }
-        .font(.footnote.monospacedDigit().weight(.semibold))
+        .font(.caption2.monospacedDigit().weight(.semibold))
         .padding(.horizontal, 12)
         .frame(height: 44)
     }
@@ -1430,9 +1435,9 @@ struct EditorView: View {
     /// Big + for clips; a small + with the lane's icon for the others.
     private func islandTile(height: CGFloat, icon: String?) -> some View {
         let big = icon == nil
-        return RoundedRectangle(cornerRadius: big ? 12 : 7)
+        return RoundedRectangle(cornerRadius: OutlinedGroup.radius)
             .fill(Theme.panel2)
-            .overlay(RoundedRectangle(cornerRadius: big ? 12 : 7).strokeBorder(.white.opacity(0.08), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: OutlinedGroup.radius).strokeBorder(.white.opacity(0.08), lineWidth: 1))
             .overlay {
                 if let icon {
                     HStack(spacing: 1) {
