@@ -13368,6 +13368,16 @@
         }
       }
     },
+    "Word rise": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slova nahoru"
+          }
+        }
+      }
+    },
     "Word by word": {
       "localizations": {
         "cs": {

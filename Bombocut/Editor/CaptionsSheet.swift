@@ -349,6 +349,7 @@ struct CaptionsSheet: View {
         switch anim {
         case .none: lo = c.start + 0.01; hi = c.end - 0.01
         case .words, .typewriter, .popWords, .popRows: lo = max(c.start + (c.end - c.start) * 0.8, (c.words.last?.start ?? mid) + 0.05)
+        case .wordRise: lo = max(c.start + (c.end - c.start) * 0.8, (c.words.last?.start ?? mid) + CaptionRenderer.riseTime)
         default: lo = c.start + 0.25
         }
         if lo > hi { lo = mid; hi = mid }
@@ -358,7 +359,7 @@ struct CaptionsSheet: View {
     private static func bestFrame(_ c: CaptionCue, _ anim: CaptionAnim) -> Double {
         let w = fullyShown(c, anim)
         switch anim {
-        case .words, .typewriter, .popWords, .popRows: return w.upperBound
+        case .words, .typewriter, .popWords, .popRows, .wordRise: return w.upperBound
         default: return min(max((c.start + c.end) / 2, w.lowerBound), w.upperBound)
         }
     }

@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Word rise caption animation (iOS 1.5 19, `v1.5`)
+
+EN
+- New caption animation Word rise: every word rises into place right when it is said, coming up from under an invisible soft edge just below its line. A fast start with a long soft settle and a touch of motion blur while it moves.
+- Works with the caption styles (outline, box, shadow, word colors, caps, rotation, VHS, behind subject) and exports exactly like the preview.
+
+CS
+- Nová animace titulků Slova nahoru: každý slovo vyjede na svý místo přesně ve chvíli, kdy zazní, zpod neviditelný měkký hrany pod řádkem. Prudkej start, dlouhý měkký dosednutí a trocha motion bluru, dokud se hejbe.
+- Funguje se styly titulků (obrys, box, stín, barvy slov, velká písmena, otočení, VHS, za subjektem) a export vypadá stejně jako náhled.
+
 ## Lens Blur and Helios (iOS 1.5 16, `v1.5`)
 
 EN

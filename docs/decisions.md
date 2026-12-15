@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: Animace titulků Slova nahoru / Word rise (iOS 1.5 19)
+- Krystof: "Word by Word slide up, each word slides up on its timing, subtle motion blur, dynamic ease in, each word is masked with a rectangle with a soft edge". Nová hodnota `CaptionAnim.wordRise`, název "Word rise" / "Slova nahoru", aby se nepletla se "Slide up" (Nahoru, celý titulek) a "Word by word" (Po slovech). Starší appka neznámou animaci přečte jako výchozí.
+- Křivka podle jeho grafu z DaVinci (0 až 1 za asi 20 snímků při 30 fps, 0,9 hned na začátku, pak dlouhé usazení): `riseEase(u) = (1 - 1/(1+30u)) / (1 - 1/31)`. Délka 0,6 s (graf ukazoval asi 0,67 s, zadání "nejvýš 0,6 s"). Po prvním snímku je slovo asi ze 65 % nahoře, po čtvrtině z 92 %.
+- Maska: hrana pod řádkem (pod nejnižším místem písmen včetně obrysu a stínu), nad ní je slovo celé, pod ní během 0,22 velikosti písma zmizí. Slovo začíná celé pod hranou, takže se odkrývá, nemizí průhledností. Hrana je až pod stínem, aby po dojetí slovo neposkočilo (pod hranou by se stín ořízl).
+- Motion blur: kolik slovo urazí za 1/60 s, krát 0,6, nejvýš 0,4 velikosti písma, vykreslený jako až 7 kopií pod sebou (průměr). Je vidět jen v prudké části, při usazení zmizí.
+- Rychlost: pohyb je rozdělený na 36 kroků (obrázek titulku se kešuje po krocích), slova, která už dojela, se kreslí normálně. Náhled i export jdou stejnou cestou. Stohované zvýraznění (Stacked emphasis) slova jen ukazuje bez pohybu. Texty ve vrstvách animace titulků nemají (jen stopa titulků).
+- Android a Mac: zatím ne (parita do roadmapy).
+
 ## 2026-12-15: Rozmazání objektivu a Helios (iOS 1.5 16)
 - Krystof: "Lens blur (možnost vybrat počet lamel a nedokonalosti + check button na 'použít subjekt')" a "Helios (rozmazání pozadí a efekt squirly lens jako staré objektivy helios)". Dva nové druhy efektu `lensBlur` a `helios`, nastavení v `lens` / `helios` u efektu, chybějící nebo rozbité hodnoty spadnou na tovární.
 - Jak: jeden "gather" kernel v Core Image (každý pixel průměruje kotouč ve tvaru clony, světla se předtím zesílí, aby z nich byly disky). Psaný v Core Image Kernel Language (Apple ho označil za zastaralý, ale funguje): Metal kernel by potřeboval Metal toolchain, který Xcode 26+ nemá v základu (na Mac Studiu chybí, na CI nejistý). Kdyby se kernel nezkompiloval, zaskočí vestavěný kulatý `CIBokehBlur`.

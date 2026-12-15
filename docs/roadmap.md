@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-15 (`v1.5`: Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-15 (`v1.5`: animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -269,6 +269,10 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
   - [ ] Na iPhonu otestovat (TestFlight): plynulost náhledu na iPhonu 13 až 15 s Použít subjekt, vzhled na skutečných záběrech se světly
   - [ ] Android: Rozmazání objektivu a Helios (parita, model `BokehFX.swift`, kernel v `BokehRenderer.swift` jde přepsat do AGSL / GLSL). Nestavět, dokud o to Krystof nepožádá. Dnes Android efekt s neznámým druhem při čtení vynechá
   - [ ] Mac: Rozmazání objektivu a Helios (parita, Core Image kernel jde použít beze změny). Nestavět, dokud o to Krystof nepožádá
+- [x] Animace titulků Slova nahoru / Word rise (iOS 1.5 19, 2026-12-15, Krystof: "Word by Word slide up ... subtle motion blur, dynamic ease in, each word masked with a rectangle with a soft edge"). Každé slovo vyjede ve svůj čas zpod neviditelné měkké hrany pod řádkem, křivka podle DaVinci (prudký začátek, dlouhé usazení, 0,6 s), jemný svislý motion blur jen v rychlé části. Sloučeno do `v1.5`
+  - [ ] Na iPhonu otestovat (TestFlight): vzhled a rychlost na skutečných titulcích, s obrysem, boxem, stínem, rotací, VHS a Za subjektem
+  - [ ] Android: chybí (parita: `CaptionAnim.wordRise`, křivka `riseEase`, 0,6 s, maska a blur v `TextRenderer.kt`). Dnes Android neznámou animaci přečte jako výchozí. Nestavět, dokud o to Krystof nepožádá
+  - [ ] Mac: chybí (parita). Nestavět, dokud o to Krystof nepožádá
 - [x] Efekt Nízká kvalita (iOS 1.5 17, 2026-12-15, Krystof: "low quality, chci něco znekvalitnit"): Pixelace, Ztráta barev, Ztráta ostrosti, Doostření, Šum. Na klipy i vrstvy včetně textů, kostičky měřené na plátně (text sedí k záběru). Sloučeno do `v1.5`
   - [ ] Na iPhonu otestovat (TestFlight): záběr + text se stejným nastavením, export, HDR záběr
   - [ ] Android: chybí (parita: `FXKind` "lowQuality", nastavení `lowQuality` {pixelation, colorLoss, blur, sharpen, noise}, kostičky podle kratší strany plátna 1080 až 48 řádků). Nestavět, dokud o to Krystof nepožádá

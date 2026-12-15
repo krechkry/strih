@@ -71,6 +71,8 @@ enum CaptionFont: String, Codable, CaseIterable {
 
 enum CaptionAnim: String, Codable, CaseIterable {
     case none, fade, pop, slide, highlight, words, typewriter, bounce, popWords, popRows
+    /// Each word rises into place on its own time from under a soft invisible edge, with a little motion blur.
+    case wordRise
 
     var title: String {
         switch self {
@@ -84,6 +86,7 @@ enum CaptionAnim: String, Codable, CaseIterable {
         case .bounce: return "Bounce"
         case .popWords: return "Pop words"
         case .popRows: return "Pop rows"
+        case .wordRise: return "Word rise"
         }
     }
 }
