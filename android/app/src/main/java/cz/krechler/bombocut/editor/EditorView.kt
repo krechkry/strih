@@ -778,7 +778,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     ToolButton(Icons.Filled.Tune, "Adjust", tint = if (overlay.effects.hasColor) Theme.accent else Color.White) { open("adjust") }
                     ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (overlay.filter != null) Theme.accent else Color.White) { open("filters") }
                 }
-                if (!overlay.isAdjustment) ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (overlay.shownFX != null) Theme.accent else Color.White) { open("fx") }
+                if (!overlay.isAdjustment) ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (overlay.shownFXs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.Crop, "Crop", tint = if (overlay.crop != null || overlay.cropMoves) Theme.accent else Color.White) { open("crop") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (overlay.mask != null) Theme.accent else Color.White) { open("mask") }
@@ -811,7 +811,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 if (!clip.still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(clip.id)?.let(open) }
                 ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (clip.filter != null) Theme.accent else Color.White) { open("filters") }
-                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fx != null) Theme.accent else Color.White) { open("fx") }
+                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fxs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
                 ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (clip.crop != null || clip.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }

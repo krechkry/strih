@@ -7,7 +7,7 @@ import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipFX
 import cz.krechler.bombocut.model.ClipTransform
 import cz.krechler.bombocut.model.FXKind
-import cz.krechler.bombocut.model.MosaicFX
+import cz.krechler.bombocut.model.CensorFX
 import cz.krechler.bombocut.model.ShakeMotion
 import cz.krechler.bombocut.model.ShakeStyle
 import org.junit.Assert.assertEquals
@@ -42,12 +42,12 @@ class ClipFXTest {
     }
 
     @Test fun mosaicBlockAndStorage() {
-        assertEquals(1080 * (0.006 + 0.074 * 0.3), MosaicEffect.block(1080, MosaicFX()).toDouble(), 1e-3)
+        assertEquals(1080 * (0.006 + 0.074 * 0.3), MosaicEffect.block(1080, 0.3).toDouble(), 1e-3)
         val c = Clip(mediaFile = "a.mp4", sourceDuration = 2.0, fx = ClipFX.factory(FXKind.cameraShake))
         val json = BomboJson.encodeToString(Clip.serializer(), c)
         assertTrue(json.contains("\"fx\":{\"kind\":\"cameraShake\""))
         assertEquals(c.fx, BomboJson.decodeFromString(Clip.serializer(), json).fx)
         // what iOS writes with only the kind
-        assertEquals(MosaicFX(), BomboJson.decodeFromString(ClipFX.serializer(), """{"kind":"mosaic"}""").mosaicSettings)
+        assertEquals(CensorFX(), BomboJson.decodeFromString(ClipFX.serializer(), """{"kind":"mosaic"}""").censorSettings)
     }
 }

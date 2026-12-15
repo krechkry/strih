@@ -5,6 +5,9 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
+import cz.krechler.bombocut.model.steps
+import cz.krechler.bombocut.model.shake
+import cz.krechler.bombocut.model.first
 import android.content.Context
 import android.opengl.GLES20
 import androidx.media3.common.util.GlProgram
@@ -33,7 +36,7 @@ class CropMask(private val ghost: Float = 0f, private val at: (Long) -> CropRect
         /** A clip's crop, its keyframes followed; `start`: where the clip starts on the timeline. */
         fun clip(c: cz.krechler.bombocut.model.Clip, start: Double, ghost: Float = 0f): CropMask? {
             if (!c.cropMoves) return c.crop?.takeIf { !it.isEmpty }?.let { r -> CropMask(ghost) { r } }
-            val rt = c.retime; val length = c.duration; val held = c.fx?.steps
+            val rt = c.retime; val length = c.duration; val held = c.fxs.steps
             return CropMask(ghost) { us ->
                 val local = (us / 1_000_000.0 - start).coerceIn(0.0, length).let { held?.held(it) ?: it }
                 c.cropAt(rt.source(local)) ?: CropRect()

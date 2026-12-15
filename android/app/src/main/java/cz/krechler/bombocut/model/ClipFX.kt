@@ -1,6 +1,6 @@
-// Ported from Bombocut/Model/ClipFX.swift (iOS 1.4, EFF): one video effect per clip, made from the clip's own
-// picture. Not stackable: adding one replaces the one before. Camera Shake and Mosaic Blur are drawn on Android,
-// VHS Overlay is kept in the project but not drawn yet.
+// Ported from Bombocut/Model/ClipFX.swift (iOS 1.5): video effects made from the clip's own picture. Since iOS 1.5 13
+// they stack: a clip or layer has any number, at most one of each kind, in the order of the Effects panel's Order list
+// (saved as `fx`, the first, and `moreFX`, the rest, see FXStack).
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
@@ -11,8 +11,13 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 @Serializable enum class FXKind(val title: String) {
-    cameraShake("Camera Shake"), mosaic("Mosaic Blur"), vhs("VHS Overlay"), dropShadow("Drop Shadow"), stopMotion("Stop Motion"),
-    slowShutter("Slow Shutter"), dadcam("Dadcam");
+    // Censor Blur keeps the raw value "mosaic" it had as Mosaic Blur (iOS 1.5 09): old projects open unchanged
+    cameraShake("Camera Shake"), @kotlinx.serialization.SerialName("mosaic") censor("Censor Blur"), vhs("VHS Overlay"),
+    dropShadow("Drop Shadow"), stopMotion("Stop Motion"), slowShutter("Slow Shutter"), dadcam("Dadcam"),
+    contactShadow("Contact Shadow"), censorBar("Censor Bar"), lowQuality("Low Quality"), lensBlur("Lens Blur"), helios("Helios");
+
+    /** The name iOS saves (Censor Blur is still "mosaic"). */
+    val raw: String get() = if (this == censor) "mosaic" else name
 
     companion object {
         /** The effects the Android library offers (all of them, like iOS). */
@@ -24,7 +29,8 @@ import kotlin.math.sin
      * move or hold them, the squares and the shadow; VHS and Dadcam are whole picture looks that would only make a box
      * around the letters. Adjustment layers have no picture of their own: none.
      */
-    fun fits(o: Overlay): Boolean = !o.isAdjustment && (!o.isText || this != vhs && this != dadcam)
+    fun fits(o: Overlay): Boolean = !o.isAdjustment &&
+        (!o.isText || this != vhs && this != dadcam && this != censorBar && this != lensBlur && this != helios)
 }
 @Serializable enum class ShakeStyle(val title: String) { handheld("Handheld"), impact("Impact"), earthquake("Earthquake") }
 @Serializable enum class VHSText(val title: String) { off("Off"), play("PLAY"), rec("REC") }
@@ -41,8 +47,6 @@ data class CameraShakeFX(
     val autoZoom: Boolean = true,
 )
 
-/** EFF-04: the picture in big squares (a censor blur). */
-@Serializable data class MosaicFX(val blockSize: Double = 0.3)
 
 /** EFF-03: the picture as if played from an old VHS tape. */
 @Serializable
@@ -70,6 +74,26 @@ data class DropShadowFX(
     }
 }
 
+/** iOS 1.5 07 Contact Shadow: the picture's bottom edge stands on a floor; its shape flipped down (or laid back),
+ *  squashed to `length`, leaned by `angle`, black, faded and blurred more the farther from the contact. */
+@Serializable
+data class ContactShadowFX(
+    val opacity: Double = 0.5,
+    val blur: Double = 0.4,
+    val length: Double = 0.2,
+    val angle: Double = 20.0,
+    val behind: Boolean = false,
+    val fade: Double = 0.6,
+) {
+    private fun unit(v: Double) = v.coerceIn(0.0, 1.0)
+    /** The shadow's height for each unit of the object's height (0.05...1.5). */
+    val stretch: Double get() = 0.05 + 1.45 * unit(length)
+    /** Sideways move for each unit of the shadow's own height (the lean). */
+    val lean: Double get() = kotlin.math.tan(angle.coerceIn(-75.0, 75.0) * PI / 180)
+    /** The blur at the far end, in canvas pixels (the contact gets a sixth of it). */
+    fun radius(height: Double, side: Double): Double = unit(blur) * (0.01 * side + 0.12 * height * stretch)
+}
+
 /** EFF-07 Stop Motion: the clip held at a low frame rate (its keyframes too). */
 @Serializable data class StopMotionFX(val fps: Double = 12.0) {
     companion object { val rates = listOf(4.0, 6.0, 8.0, 12.0, 15.0) }
@@ -78,9 +102,21 @@ data class DropShadowFX(
 /** EFF-08 Slow Shutter: a long exposure per held frame, then held like stop motion. */
 @Serializable data class SlowShutterFX(val fps: Double = 8.0, val shutter: Double = 0.75)
 
-/** How many lines the camcorder has (iOS stores the number: 240, 360, 480). */
+/** How many lines the camcorder has (iOS stores the number: 144 to 720, a slider since iOS 1.5 18). */
 @Serializable(with = DadcamResolutionSerializer::class)
-enum class DadcamResolution(val lines: Int) { r240(240), r360(360), r480(480); val title: String get() = "${lines}p" }
+enum class DadcamResolution(val lines: Int) {
+    r144(144), r240(240), r360(360), r480(480), r576(576), r720(720);
+    val title: String get() = "${lines}p"
+    /** The slider position (0 = 144p ... 5 = 720p). */
+    val step: Int get() = entries.indexOf(this)
+    companion object {
+        /** The quality the slider snaps to at this position (rounded, clamped to the ends). */
+        fun snapped(position: Double): DadcamResolution {
+            if (!position.isFinite()) return r360
+            return entries[Math.round(position).toInt().coerceIn(0, entries.size - 1)]
+        }
+    }
+}
 
 object DadcamResolutionSerializer : kotlinx.serialization.KSerializer<DadcamResolution> {
     override val descriptor = kotlinx.serialization.descriptors.PrimitiveSerialDescriptor("DadcamResolution", kotlinx.serialization.descriptors.PrimitiveKind.INT)
@@ -136,20 +172,40 @@ data class FrameSteps(private val rawFps: Double, private val rawOpen: Double = 
     companion object { fun samples(preview: Boolean, saving: Boolean = false) = if (preview) (if (saving) 4 else 8) else 32 }
 }
 
-/** The effect on a clip. Only `kind` plays. */
+/** One effect on a clip or layer. Only `kind` plays; the settings of the other kinds are not kept. */
 @Serializable
 data class ClipFX(
-    val kind: FXKind, val shake: CameraShakeFX? = null, val mosaic: MosaicFX? = null, val vhs: VHSFX? = null,
+    val kind: FXKind, val shake: CameraShakeFX? = null,
+    @kotlinx.serialization.SerialName("mosaic") val censor: CensorFX? = null, val vhs: VHSFX? = null,
     val shadow: DropShadowFX? = null, val stopMotion: StopMotionFX? = null, val slowShutter: SlowShutterFX? = null,
-    val dadcam: DadcamFX? = null,
+    val dadcam: DadcamFX? = null, val contact: ContactShadowFX? = null, val lowQuality: LowQualityFX? = null,
+    val lens: LensBlurFX? = null, val helios: HeliosFX? = null,
 ) {
     val shakeSettings: CameraShakeFX get() = shake ?: CameraShakeFX()
-    val mosaicSettings: MosaicFX get() = mosaic ?: MosaicFX()
+    val censorSettings: CensorFX get() = censor ?: if (kind == FXKind.censorBar) CensorFX().asBar else CensorFX()
+    /** What the renderers cover: Censor Blur as set, Censor Bar as the bar alone; null for the other effects. */
+    val censorRendered: CensorFX? get() = when (kind) {
+        FXKind.censor -> censorSettings
+        FXKind.censorBar -> censorSettings.asBar
+        else -> null
+    }
+    val isCensor: Boolean get() = kind == FXKind.censor || kind == FXKind.censorBar
     val vhsSettings: VHSFX get() = vhs ?: VHSFX()
     val shadowSettings: DropShadowFX get() = shadow ?: DropShadowFX()
     val stopMotionSettings: StopMotionFX get() = stopMotion ?: StopMotionFX()
     val slowShutterSettings: SlowShutterFX get() = slowShutter ?: SlowShutterFX()
     val dadcamSettings: DadcamFX get() = dadcam ?: DadcamFX()
+    val contactSettings: ContactShadowFX get() = contact ?: ContactShadowFX()
+    val lowQualitySettings: LowQualityFX get() = lowQuality ?: LowQualityFX()
+    val lensSettings: LensBlurFX get() = lens ?: LensBlurFX()
+    val heliosSettings: HeliosFX get() = helios ?: HeliosFX()
+
+    /** Lens Blur and Helios: what the bokeh renderer draws; null for the other effects. */
+    val bokeh: BokehParams? get() = when (kind) {
+        FXKind.lensBlur -> lensSettings.params
+        FXKind.helios -> heliosSettings.params
+        else -> null
+    }
 
     /** How the picture is held (Stop Motion, Slow Shutter), null for the other effects. */
     val steps: FrameSteps?
@@ -163,17 +219,108 @@ data class ClipFX(
             else -> null
         }
 
+    /** Remembered as the settings to start with next time (iOS FXMemory). */
+    fun remember() = FXMemory.save(this)
+
     companion object {
         /** The same effect with its factory settings. */
         fun factory(kind: FXKind) = when (kind) {
             FXKind.cameraShake -> ClipFX(kind, shake = CameraShakeFX())
-            FXKind.mosaic -> ClipFX(kind, mosaic = MosaicFX())
+            FXKind.censor -> ClipFX(kind, censor = CensorFX())
+            FXKind.censorBar -> ClipFX(kind, censor = CensorFX().asBar)
             FXKind.vhs -> ClipFX(kind, vhs = VHSFX())
             FXKind.dropShadow -> ClipFX(kind, shadow = DropShadowFX())
             FXKind.stopMotion -> ClipFX(kind, stopMotion = StopMotionFX())
             FXKind.slowShutter -> ClipFX(kind, slowShutter = SlowShutterFX())
             FXKind.dadcam -> ClipFX(kind, dadcam = DadcamFX())
+            FXKind.contactShadow -> ClipFX(kind, contact = ContactShadowFX())
+            FXKind.lowQuality -> ClipFX(kind, lowQuality = LowQualityFX())
+            FXKind.lensBlur -> ClipFX(kind, lens = LensBlurFX())
+            FXKind.helios -> ClipFX(kind, helios = HeliosFX())
         }
+
+        /** A new effect with the settings last used for it (or the factory ones). */
+        fun remembered(kind: FXKind): ClipFX = FXMemory.load(kind) ?: factory(kind)
+
+        /** iOS ClipFX.init(from:): a Censor Blur from build 1.5 2612140646 that was only the bar is the Censor Bar now. */
+        fun fixed(f: ClipFX): ClipFX = if (f.kind == FXKind.censor && f.censor?.onlyBar == true) f.copy(kind = FXKind.censorBar) else f
+    }
+}
+
+/** The settings each effect was last used with (app-wide, kept across restarts; iOS FXMemory). Set up by the app. */
+object FXMemory {
+    var read: ((String) -> String?)? = null
+    var write: ((String, String) -> Unit)? = null
+
+    fun load(kind: FXKind): ClipFX? = runCatching {
+        read?.invoke("fxLast." + kind.raw)?.let { ClipFX.fixed(BomboJson.decodeFromString(ClipFX.serializer(), it)) }
+    }.getOrNull()?.takeIf { it.kind == kind }
+
+    fun save(f: ClipFX) {
+        val keep = if (f.isCensor) f.copy(censor = f.censorSettings.remembered) else f
+        runCatching { write?.invoke("fxLast." + f.kind.raw, BomboJson.encodeToString(ClipFX.serializer(), keep)) }
+    }
+}
+
+// MARK: Stack (iOS 1.5 13)
+
+/** Several effects on one clip or layer: saved as `fx` (the first, all an older app reads) and `moreFX` (the rest). */
+object FXStack {
+    fun joined(first: ClipFX?, more: List<ClipFX>?): List<ClipFX> {
+        val all = ArrayList<ClipFX>()
+        for (f in listOfNotNull(first) + (more ?: emptyList())) if (all.none { it.kind == f.kind }) all.add(f)
+        return all
+    }
+
+    fun split(all: List<ClipFX>): Pair<ClipFX?, List<ClipFX>?> {
+        val one = joined(null, all)
+        return one.firstOrNull() to (if (one.size > 1) one.drop(1) else null)
+    }
+
+    /** Time effects (they hold the picture): only the first one in the order plays. */
+    val timeKinds = setOf(FXKind.stopMotion, FXKind.slowShutter)
+
+    /** How much work each effect is for the preview (roughly), for the "lots at once" note. */
+    fun weight(f: ClipFX): Int = when (f.kind) {
+        FXKind.slowShutter, FXKind.dadcam -> 3
+        FXKind.censor, FXKind.censorBar, FXKind.lowQuality -> 2
+        FXKind.cameraShake -> if (f.shakeSettings.shutter > 1) 2 else 1
+        FXKind.lensBlur, FXKind.helios -> if (f.bokeh?.subject == null) 2 else 3
+        FXKind.vhs, FXKind.dropShadow, FXKind.contactShadow, FXKind.stopMotion -> 1
+    }
+
+    /** A short, non blocking note for effects that don't go well together (null: all fine). */
+    fun warning(all: List<ClipFX>): String? {
+        val kinds = all.map { it.kind }
+        if (kinds.count { it in timeKinds } > 1) return "Stop Motion and Slow Shutter both hold the picture: only the first one in the order plays."
+        if (FXKind.cameraShake in kinds && FXKind.slowShutter in kinds) return "With Camera Shake on, Slow Shutter only holds the frames, the shake makes the smear."
+        if (all.sumOf { weight(it) } >= 6) return "Lots of heavy effects at once: the preview may stutter. The export comes out fine."
+        return null
+    }
+}
+
+fun List<ClipFX>.first(kind: FXKind): ClipFX? = firstOrNull { it.kind == kind }
+/** How the picture is held: the first time effect in the order (Stop Motion or Slow Shutter). */
+val List<ClipFX>.steps: FrameSteps? get() = firstNotNullOfOrNull { it.steps }
+/** Camera Shake's settings when it is on. */
+val List<ClipFX>.shake: CameraShakeFX? get() = first(FXKind.cameraShake)?.shakeSettings
+
+/** A list of effects as read from a project: one this app doesn't know is left out, the rest still open (iOS decodeMore). */
+object MoreFXSerializer : kotlinx.serialization.KSerializer<List<ClipFX>?> {
+    private val list = kotlinx.serialization.builtins.ListSerializer(ClipFX.serializer())
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    override val descriptor = kotlinx.serialization.descriptors.SerialDescriptor("MoreFX", list.descriptor)
+    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): List<ClipFX>? {
+        val json = decoder as kotlinx.serialization.json.JsonDecoder
+        val e = json.decodeJsonElement() as? kotlinx.serialization.json.JsonArray ?: return null
+        val out = e.mapNotNull { item ->
+            if (item !is kotlinx.serialization.json.JsonObject || !SafeKinds.known<FXKind>(item, "mosaic")) null
+            else runCatching { ClipFX.fixed(json.json.decodeFromJsonElement(ClipFX.serializer(), item)) }.getOrNull()
+        }
+        return out.ifEmpty { null }
+    }
+    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: List<ClipFX>?) {
+        if (value != null) encoder.encodeSerializableValue(list, value) else @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) encoder.encodeNull()
     }
 }
 
@@ -184,8 +331,8 @@ object LayerFXSerializer : kotlinx.serialization.KSerializer<ClipFX?> {
     override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): ClipFX? {
         val json = decoder as kotlinx.serialization.json.JsonDecoder
         val e = json.decodeJsonElement()
-        if (e !is kotlinx.serialization.json.JsonObject || !SafeKinds.known<FXKind>(e)) return null
-        return runCatching { json.json.decodeFromJsonElement(ClipFX.serializer(), e) }.getOrNull()
+        if (e !is kotlinx.serialization.json.JsonObject || !SafeKinds.known<FXKind>(e, "mosaic")) return null
+        return runCatching { ClipFX.fixed(json.json.decodeFromJsonElement(ClipFX.serializer(), e)) }.getOrNull()
     }
     override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: ClipFX?) {
         if (value != null) encoder.encodeSerializableValue(ClipFX.serializer(), value) else @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) encoder.encodeNull()

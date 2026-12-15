@@ -86,7 +86,7 @@ object ApplyCopy {
         ApplyKind.animation -> c.copy(anim = s.anim)
         ApplyKind.crop -> cropCopy(s, c)
         ApplyKind.filter -> c.copy(filter = s.filter)
-        ApplyKind.fx -> c.copy(fx = s.fx)
+        ApplyKind.fx -> c.withFXs(fxCopy(s.fxs, s.mediaFile, c.mediaFile))
         // a picture has no subject to follow and no sound to clean
         ApplyKind.mask -> if (c.still) c else c.copy(mask = s.mask)
         ApplyKind.motionBlur -> c.copy(motionBlurOn = s.motionBlurOn, motionBlur = s.motionBlur, blurDirection = s.blurDirection)
@@ -107,7 +107,7 @@ object ApplyCopy {
         }
         LayerApply.speed -> if (o.kind.isVideo) o.withSpeed(s.speed, timeline) else o
         // a text skips the effects it doesn't take (VHS, Dadcam); no effect takes it off
-        LayerApply.fx -> if (!o.isAdjustment && s.fx?.kind?.fits(o) != false) o.copy(fx = s.fx) else o
+        LayerApply.fx -> if (!o.isAdjustment) o.withFXs(fxCopy(s.fxs.filter { it.kind.fits(o) }, s.kind.mediaFile, o.kind.mediaFile)) else o
         LayerApply.crop -> if (o.isMedia && s.isMedia) cropCopy(s, o) else o
         LayerApply.font -> if (!o.isText || !s.isText) o else o.copy(style = o.style.copy(
             font = s.style.font, fontName = s.style.fontName, fontWeight = s.style.fontWeight,
@@ -148,7 +148,7 @@ fun ApplyKind.takes(s: Clip, c: Clip): Boolean = when (this) {
 }
 
 /** Whether `o` can take layer setting `kind` from `s` (who takes it at all, and a painted cut-out only its own footage). */
-fun LayerApply.takes(s: Overlay, o: Overlay): Boolean = takes(o) && !(this == LayerApply.fx && s.fx?.kind?.fits(o) == false) &&
+fun LayerApply.takes(s: Overlay, o: Overlay): Boolean = takes(o) && !(this == LayerApply.fx && s.fxs.none { it.kind.fits(o) }) &&
     !(this == LayerApply.mask && s.mask?.kind == cz.krechler.bombocut.model.SubjectMask.Kind.custom && s.mask.picks != null && s.kind.mediaFile != o.kind.mediaFile)
 
 /** Who takes a layer setting: texts for the font and text style, pictures and videos for the mask, videos for the
@@ -383,3 +383,9 @@ fun ApplyAllButton(title: String, action: () -> Unit) {
     Text(loc(title), color = Color.White, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
          modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(50)).clickable(onClick = action).padding(vertical = 10.dp))
 }
+
+/** The whole effects stack for another clip or layer (iOS 1.5 13): a Censor's analyses only go with the same footage. */
+fun fxCopy(all: List<cz.krechler.bombocut.model.ClipFX>, from: String?, to: String?): List<cz.krechler.bombocut.model.ClipFX> =
+    if (from != null && from == to) all else all.map { f ->
+        f.censor?.let { c -> f.copy(censor = c.copy(areaTrack = null, faceTrack = null, eyeTrack = null)) } ?: f
+    }

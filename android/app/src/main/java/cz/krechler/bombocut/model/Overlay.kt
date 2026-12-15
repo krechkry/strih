@@ -120,10 +120,17 @@ data class Overlay(
     val disabled: Boolean? = null,
     /** The layer's video effect (Effects panel, one at most, like on a clip; iOS 1.4.1). */
     @Serializable(with = LayerFXSerializer::class) val fx: ClipFX? = null,
+    /** The rest of its effects, in order (iOS 1.5 13: effects stack). */
+    @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
 ) {
     val isOff: Boolean get() = disabled == true
+    /** Every effect on the layer, in order (one of each kind). */
+    val fxs: List<ClipFX> get() = FXStack.joined(fx, moreFX)
+    fun withFXs(all: List<ClipFX>): Overlay { val (a, b) = FXStack.split(all); return copy(fx = a, moreFX = b) }
+    /** The effects as they play: the ones that fit this layer. */
+    val shownFXs: List<ClipFX> get() = fxs.filter { it.kind.fits(this) }
     /** The effect as it plays: none when the kind doesn't fit this layer. */
-    val shownFX: ClipFX? get() = fx?.takeIf { it.kind.fits(this) }
+    val shownFX: ClipFX? get() = shownFXs.firstOrNull()
     val end: Double get() = start + duration
     val isText: Boolean get() = kind is OverlayKind.Text
     val isAdjustment: Boolean get() = kind.isAdjustment
