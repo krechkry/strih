@@ -100,7 +100,7 @@ extension LookState {
         let s = l.stack
         self.init(fill: false, look: s.look, keyframes: s.keyframes, stab: l.stab, track: l.track, mask: s.mask,
                   anim: s.anim, autoZoom: s.autoZoom, crop: s.crop, key: s.key,
-                  spin: s.spinTrigger.map { SpinPlan(trigger: $0) })
+                  spin: s.spinTrigger.map { SpinPlan(trigger: $0) }, fxs: s.shownFXs)
     }
 
     /// The same look without its color (Adjust and filter): what the subject is searched in.

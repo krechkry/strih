@@ -4273,8 +4273,9 @@ final class EditorModel: ObservableObject {
         case .overlayFX:
             // the whole stack; a text skips the effects it doesn't take (VHS, Dadcam), and a layer that takes none
             // of them stays as it was; no effect takes them off
+            // (adjustment layers give theirs only to other adjustment layers, iOS 1.5 24)
             let fit = s.fxs.filter { $0.kind.fits(o) }
-            guard !o.isAdjustment, s.fxs.isEmpty || !fit.isEmpty else { return }
+            guard o.isAdjustment == s.isAdjustment, s.fxs.isEmpty || !fit.isEmpty else { return }
             o.fxs = fit
             return
         case .overlayCrop:
@@ -4371,7 +4372,8 @@ final class EditorModel: ObservableObject {
             let src = project.overlays.first { $0.id == source }
             return project.overlays.filter { o in
                 switch kind {
-                case .overlayFX: return !o.isAdjustment && (src.map { s in s.fxs.isEmpty || s.fxs.contains { $0.kind.fits(o) } } ?? true)
+                case .overlayFX: return o.isAdjustment == (src?.isAdjustment ?? false)
+                    && (src.map { s in s.fxs.isEmpty || s.fxs.contains { $0.kind.fits(o) } } ?? true)
                 case .overlayCrop: return o.isMedia
                 case .overlayFilter: return o.takesFilter
                 case .overlayMask:
@@ -6690,7 +6692,7 @@ extension EditorModel {
         return project.clips.contains { on($0.staticLook.effects) || $0.keyframes.contains { on($0.look.effects) } || $0.filter != nil
                                         || !$0.fxs.isEmpty }
             || project.overlays.contains { on($0.effects) || $0.filter != nil || !$0.shownFXs.isEmpty }
-            || project.stacks.contains { on($0.effects) || $0.filter != nil }
+            || project.stacks.contains { on($0.effects) || $0.filter != nil || !$0.shownFXs.isEmpty }
     }
 
     /// Holding the eye: everything without its effects, until the finger lifts.

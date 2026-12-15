@@ -269,6 +269,44 @@ enum FXRenderer {
 
     // MARK: EFF-03 VHS Overlay
 
+    /// The looks of a whole finished picture, in their order (VHS, Dadcam, Low Quality, Lens Blur, Helios): a clip's,
+    /// a Stack's or what an adjustment layer covers (iOS 1.5 24). Other kinds are left to their own step.
+    static func frameLooks(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool) -> CIImage {
+        var image = img
+        for f in fxs {
+            switch f.kind {
+            case .vhs: image = vhs(image, f.vhsSettings, at: local, size: size)
+            case .dadcam: image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size)
+            case .lowQuality: image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size)
+            default:
+                if let b = f.bokeh { image = BokehRenderer.render(image, b, size: size, preview: preview, saving: PowerSaver.on) }
+            }
+        }
+        return image
+    }
+
+    /// An adjustment layer's effects on everything under it (iOS 1.5 24): the whole frame shaken like a camera
+    /// (with its motion blur; the edges show the project's background unless Hide edges zooms in), then the looks.
+    static func wholeFrame(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool) -> CIImage {
+        let frame = CGRect(origin: .zero, size: size)
+        var image = img
+        if let sh = fxs.shake, sh.intensity > 0.001 {
+            let still = ClipTransform()
+            func shook(_ u: Double) -> CIImage {
+                FrameCompositor.place(img, prefTransform: .identity, fill: false,
+                                      transform: shaken(still, sh, at: u, size: size), in: size)
+            }
+            let times = shutterTimes(local, shutter: sh.shutter, preview: preview) { a, b in
+                let p = shaken(still, sh, at: a, size: size), q = shaken(still, sh, at: b, size: size)
+                return pixels(dx: q.x - p.x, dy: q.y - p.y, turn: q.rotation - p.rotation, zoom: q.scale - p.scale, size: size)
+            }
+            let moved = sh.shutter > 1 ? average(times.map(shook)) : shook(local)
+            image = moved.composited(over: CIImage(color: StackStore.shared.background).cropped(to: frame)).cropped(to: frame)
+        }
+        return frameLooks(image, fxs, at: local, size: size, preview: preview).cropped(to: frame)
+    }
+
+
     /// The finished clip picture (the whole frame) as if played from a VHS tape. All of it in Core Image, a handful
     /// of passes: soft sideways detail, colors bleeding to the right, a wobble and a few torn lines, the tracking
     /// band, tape static, scanlines and the VCR's screen text. `t`: seconds into the clip (the tape look changes
