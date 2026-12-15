@@ -217,8 +217,8 @@ struct FXSheet: View {
             Spacer()
             if on.count > 1 {
                 Button { ordering = true } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "square.3.layers.3d").font(.system(size: 13, weight: .heavy))
+                    HStack(spacing: 5) {
+                        Image(systemName: "square.3.layers.3d").font(.system(size: 12, weight: .heavy))
                         Text("Order").font(.footnote.weight(.heavy)).textCase(.uppercase)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
@@ -567,12 +567,7 @@ struct FXOrderList: View {
             HStack {
                 Text("Order").font(.title3.weight(.heavy))
                 Spacer()
-                Button { if let closeMenu { closeMenu() } else { dismiss() } } label: {
-                    Image(systemName: "checkmark").font(.headline.weight(.bold)).foregroundStyle(.black)
-                        .frame(width: 36, height: 36).background(Theme.check, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(loc("Done"))
+                DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { if let closeMenu { closeMenu() } else { dismiss() } }
             }
             Text(loc("Drag to change the order. The top one goes on last, on top of the others."))
                 .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)

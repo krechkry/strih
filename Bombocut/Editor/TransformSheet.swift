@@ -227,11 +227,11 @@ struct TransformTabView: View {
                 UISelectionFeedbackGenerator().selectionChanged()
             } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: linked ? "link" : "link.badge.plus").font(.system(size: 12, weight: .bold))
+                    Image(systemName: linked ? "link" : "link.badge.plus").font(.system(size: 12, weight: .heavy))
                     Text(loc("Link X and Y")).font(.footnote.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .foregroundStyle(linked ? .black : .white.opacity(0.9))
-                .padding(.horizontal, 11).frame(height: 28)
+                .padding(.horizontal, 12).frame(height: 30)
                 .background(linked ? Theme.accent : Theme.panel2, in: Capsule())
             }
             .buttonStyle(.plain)

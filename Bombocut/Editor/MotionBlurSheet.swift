@@ -93,7 +93,7 @@ struct ApplyRow: View {
             Label(loc(title), systemImage: icon)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.white)
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 38)
                 .background(Theme.panel2, in: Capsule())
         }

@@ -459,8 +459,9 @@ struct HomeView: View {
                 .font(.footnote).foregroundStyle(Theme.muted)
         }
         .padding(16)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.line))
+        // the same corners as every other card in the column (2026-12-15)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
     }
 
     private func runDemoIfRequested() async {
