@@ -2,6 +2,7 @@ package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,8 +23,20 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.unit.dp
 import cz.krechler.bombocut.app.Theme
+
+/** Double tap on a slider: back to its default (iOS doubleTapReset); the panel around it provides it. */
+val LocalSliderReset = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
+
+/** The value is keyframed at the playhead: the handle is lime inside (iOS BSlider.keyed). */
+val LocalSliderKeyed = androidx.compose.runtime.compositionLocalOf { false }
+
+/** The sliders in `content` go back to their default on a double tap (iOS `.doubleTapReset`). */
+@Composable
+fun SliderReset(reset: () -> Unit, content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalSliderReset provides reset, content = content)
 
 /**
  * The app's slider, a copy of iOS `BSlider.swift`: a round white handle (28) with a soft shadow on a thin
@@ -46,6 +59,10 @@ fun RoundSlider(
     val current by rememberUpdatedState(value)
     val range by rememberUpdatedState(valueRange)
     var editing by remember { mutableStateOf(false) }
+    val reset by rememberUpdatedState(LocalSliderReset.current)
+    val keyed = LocalSliderKeyed.current
+    // turned off while a finger is on it: the edit ends like a lift (one undo step, the live preview stops)
+    androidx.compose.runtime.LaunchedEffect(enabled) { if (!enabled && editing) { editing = false; finished() } }
     val span = maxOf(valueRange.endInclusive - valueRange.start, 1e-9f)
     val f = ((value.coerceIn(valueRange.start, valueRange.endInclusive) - valueRange.start) / span).coerceIn(0f, 1f)
 
@@ -57,13 +74,20 @@ fun RoundSlider(
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange)
                 if (enabled) setProgress { v -> change(v.coerceIn(range.start, range.endInclusive)); finished(); true }
+                else disabled()
+            }
+            // a double tap resets it (when the panel says to what)
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                detectTapGestures(onDoubleTap = { reset?.invoke() })
             }
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 var start = 0f
                 var moved = 0f
                 detectHorizontalDragGestures(
-                    onDragStart = { start = current; moved = 0f; editing = true },
+                    // a value outside the range (an old project, a typed-in number) starts from the nearest end
+                    onDragStart = { start = current.coerceIn(range.start, range.endInclusive); moved = 0f; editing = true },
                     onDragEnd = { editing = false; finished() },
                     onDragCancel = { editing = false; finished() },
                 ) { ch, dx ->
@@ -90,6 +114,7 @@ fun RoundSlider(
                 drawCircle(Color.Black.copy(alpha = 0.07f), radius = thumb / 2 + i.dp.toPx(), center = Offset(x, cy + 1.dp.toPx()))
             }
             drawCircle(Color.White, radius = thumb / 2, center = Offset(x, cy))
+            if (keyed) drawCircle(Theme.accent, radius = thumb / 2 - 4.dp.toPx(), center = Offset(x, cy))
         }
     }
 }

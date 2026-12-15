@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
@@ -299,6 +300,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         preview.seek(t)
     }
 
+    LaunchedEffect(model.pauseAsk) { if (model.pauseAsk > 0) preview.player?.pause() }
+
     // Captions > Style > Animation: the first caption plays once to show it, then the playhead goes back to its
     // start (iOS previewCaption)
     LaunchedEffect(model.captionPreviewAsk) {
@@ -316,6 +319,21 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(close) { Text(loc("Projects"), color = Theme.accent) }
+            // top-left status while captions are made in the background, you can keep editing (iOS statusPill);
+            // it takes the free room of the bar (the spacer steps aside)
+            val pillOn = sheet != "captions" && (model.captionJob != null || model.captionsReady)
+            if (sheet != "captions") model.captionJob?.let { job ->
+                val err = job.error
+                val (text, f) = when (val ph = job.phase) {
+                    is cz.krechler.bombocut.engine.Transcriber.Phase.Downloading -> loc("Downloading voice model") to ph.fraction
+                    cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio -> loc("Reading audio") to null
+                    cz.krechler.bombocut.engine.Transcriber.Phase.LoadingModel -> loc("Setting up voice model") to null
+                    is cz.krechler.bombocut.engine.Transcriber.Phase.Listening -> cz.krechler.bombocut.app.locf("Captions %lld %%", (ph.fraction * 100).toInt()) to ph.fraction
+                }
+                StatusPill(err ?: text, if (err != null) null else f, if (err != null) Color(0xFFFF453A) else Theme.accent, Modifier.weight(1f)) { sheet = "captions" }
+            } ?: run {
+                if (model.captionsReady) StatusPill(loc("Captions ready"), null, Theme.accent, Modifier.weight(1f), done = true) { model.captionsReady = false; sheet = "captions" }
+            }
             // the social layout on the preview (iOS safeZoneMenu): tap goes through Reels, TikTok, Shorts, Stories, off
             if (cz.krechler.bombocut.model.SafeZone.fits(model.project.canvas.aspect)) {
                 val on = safeZone != cz.krechler.bombocut.model.SafeZone.off
@@ -336,7 +354,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                          .background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
                          .clickable { preview.player?.pause(); sheet = "guides" }.padding(horizontal = 9.dp, vertical = 5.dp).size(18.dp))
             }
-            Spacer(Modifier.weight(1f))
+            if (!pillOn) Spacer(Modifier.weight(1f))
             // undo and redo in one outlined group, the same corner as In / Out (iOS 1.5 20, 22)
             if (!exportOnly) Row(Modifier.padding(end = 8.dp).height(30.dp)
                     .background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
@@ -384,6 +402,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              "mask" -> if (model.maskPaint) { { MaskOutline(model); PaintTools(model) } }
                                        else if (model.editedMask != null) { { MaskOutline(model) } } else null
                              "cliptrack" -> if (model.editedTracking != null) { { TrackedBox(model) } } else null
+                             // Captions > Style > Layout: drag and pinch the captions on the picture (iOS)
+                             "captions" -> if (model.captionLayoutOpen) { { CaptionDrag(model) } } else null
                              "crop" -> if (!model.cropDraw) { { CropEditor(model) } } else null
                              // Censor: the area drawn on the picture while its settings are open (iOS 1.5 09)
                              "fx" -> if (CensorView.editing == cz.krechler.bombocut.model.FXKind.censor) { { CensorBoxEditor(model) } } else null
@@ -958,4 +978,21 @@ object SoundBar {
     /** The + beside the timeline's sound row (iOS addIsland): Add sound's items, then Sound library. */
     fun laneItems(files: () -> Unit, video: () -> Unit, library: () -> Unit): List<Pair<String, () -> Unit>> =
         addSoundItems(files, video) + (if (SoundLibraryFeature.on) listOf("Sound library" to library) else emptyList())
+}
+
+/** A small status in the top bar (iOS pillView): a spinner or a check, the text, a bar when the progress is known. */
+@Composable
+private fun StatusPill(text: String, progress: Double?, tint: Color, modifier: Modifier = Modifier, done: Boolean = false, tap: () -> Unit) {
+    // takes only the room the top bar has left: Export and the other buttons keep their size
+    Column(modifier.padding(start = 2.dp).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            .clickable(onClick = tap).padding(horizontal = 10.dp, vertical = 6.dp).widthIn(max = 170.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (done) Text("✓", color = tint, fontWeight = FontWeight.Black, fontSize = 12.sp)
+            else if (progress == null && tint == Theme.accent) androidx.compose.material3.CircularProgressIndicator(color = tint, strokeWidth = 2.dp, modifier = Modifier.size(11.dp))
+            Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1,
+                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
+        }
+        if (progress != null) androidx.compose.material3.LinearProgressIndicator(progress = { progress.toFloat() }, color = tint,
+            trackColor = Color.White.copy(alpha = 0.16f), modifier = Modifier.padding(top = 4.dp).widthIn(max = 120.dp))
+    }
 }

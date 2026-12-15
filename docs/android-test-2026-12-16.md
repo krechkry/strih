@@ -31,11 +31,18 @@ Pozn.: hlas Zuzana z macOS mluví nepřirozeně (ř a ď), takže "kuň" a "dž�
   řeší, Android ne. Teď stejně, i "necelých 10" místo "necelých10".
 - OPRAVENO: Android měl horší přepis než iPhone (int8 model, menší přesnost). Přepnuto na beam search se 4 cestami:
   vrací většinu slov, která iPhone má (řeřicha, čepici, Prague). Zbylé rozdíly dělá zmenšený model, viz Otevřené.
-- OPRAVENO: Automatické přepínání jazyků. Model (na iPhonu stejně) občas celou větu v jiném jazyce vynechá, když je
-  vedle delší řeči v jiném jazyce. Android teď najde místa, kde je slyšet řeč, ale není napsané nic, a poslechne je
-  znovu samostatně: anglická věta uprostřed češtiny se přepíše anglicky. Ticho a šum se tím nespouští.
-  **iOS má tu samou chybu** (ověřeno přes FluidAudio na Macu), oprava pro iPhone je v Otevřených.
-- OPRAVENO: Kontrola písma podle jazyka (žádná azbuka v češtině, žádná latinka v ukrajinštině), iOS ji má v knihovně.
+- OPRAVENO (částečně): Automatické přepínání jazyků. Model (na iPhonu stejně) občas celou větu v jiném jazyce
+  vynechá, když je vedle delší řeči v jiném jazyce. Android teď najde místa, kde je slyšet řeč, ale není napsané
+  ani slovo, a poslechne je znovu samostatně: anglická věta uprostřed češtiny se přepíše anglicky. Ověřeno na
+  syntetických klipech s pauzou aspoň 0,4 s. Nepomůže, když je pauza před větou kratší než 0,25 s nebo když model
+  z vynechané věty napsal aspoň jedno slovo. Ticho a rovnoměrný šum nespouští nic, hudbu jsem nezkoušel.
+  Krystofova skutečná videa (jedna řeč) to nijak nezměnilo. **iOS má tu samou chybu**: ověřeno přes FluidAudio
+  na Macu (`bench/parakeet` upravený na model Ultra s jazykem jako appka, klipy cs-en-prepinani a mixBC v
+  `assets/test-media/gen/`). Oprava pro iPhone je v roadmapě.
+- OPRAVENO (jinak než iOS): Kontrola písma podle jazyka (žádná azbuka v češtině, žádná latinka v ukrajinštině).
+  iOS kousek v cizím písmu při dekódování nahradí nejlepším ve správném písmu, Android ho po dekódování vynechá
+  (sherpa-onnx na výměnu nemá háček). Uprostřed slova tak může kousek chybět. Znovu poslechnutá věta v jiném jazyce
+  smí mít své písmo (anglická věta v ukrajinských titulcích).
 - OK: vymyšlená slova. iOS žádný zvláštní filtr nemá (model Parakeet nehalucinuje jako Whisper). Na tichu a šumu
   Android i iOS nenapíšou nic.
 - OK: diakritika, česká pravidla pravopisu (polské a slovenské tvary na české) a jména z pole "Jména a slang".
@@ -51,16 +58,23 @@ Pozn.: hlas Zuzana z macOS mluví nepřirozeně (ř a ď), takže "kuň" a "dž�
 - OPRAVENO: Pořadí na stránce generování (jazyky, jména, Poslouchat), texty průběhu jako iOS ("Načítám zvuk…",
   "Připravuju model…"), pryč navíc tlačítko Nová stopa, řádek "Titulky hotové" a patička (iOS je nemá).
 - OPRAVENO: Ruční změna stylu zruší zvýraznění presetu (iOS), řádky a délka se uloží do tvého presetu.
-- JINAK (nechávám): Android nemá nahoře "pilulku" s průběhem, když panel zavřeš. Proto ani větu "Klidně to zavři".
-- JINAK (nechávám): Počet znaků na řádek je +/- místo kolečka, a Android má navíc posuvník Pozice.
-- JINAK (nechávám): Přehrávání se při generování nezastaví (iOS ho zastaví kvůli paměti).
+- OPRAVENO: Pilulka s průběhem titulků nahoře vlevo, když panel zavřeš (iOS statusPill), "Titulky jsou hotové" a
+  ťuk otevře titulky. Na stránce průběhu věta "Klidně to zavři a stříhej dál". Na úzkém displeji se text zkrátí.
+- OPRAVENO: Titulky se umisťují tahem prstem v náhledu a štípnutím se mění velikost, když je otevřené Rozložení
+  (iOS). Dřív Android neuměl tah a měl místo toho posuvník Pozice, ten je pryč. Chytí se kterákoli stopa pod prstem.
+- OPRAVENO: Přepínač "VHS vzhled" je v sekci Animace jako na iOS (byl v Box).
+- OPRAVENO: Počet znaků na řádek je kolečko 8 až 48 po dvou vedle "1 řádek / 2 řádky" jako iOS (dřív +/-).
+- JINAK: Na Androidu je při otevřeném panelu vidět jen horní část náhledu, titulky dole jsou pod panelem (iOS
+  náhled zmenší nad panel). Pro tah je potřeba je mít nahoře nebo panel stáhnout.
+- OPRAVENO: Přehrávání se při generování titulků zastaví jako na iOS.
 
 ## Posuvníky
 
 - OPRAVENO: Všechny posuvníky na Androidu kreslil Material 3 se svislou čárkou místo kuličky. Teď jeden vlastní
   posuvník jako iOS BSlider: bílá kulička 28 se stínem, tenká dráha, tah jen do strany (panel jde dál posouvat
   nahoru a dolů), hodnota neskočí na místo dotyku. Ověřeno v Rychlosti, stylu titulků a Upravit.
-- JINAK: dvojité ťuknutí pro vrácení na výchozí hodnotu (iOS) Android zatím nemá.
+- OPRAVENO: Dvojité ťuknutí na posuvník vrátí výchozí hodnotu jako iOS (Upravit, Filtry, Chroma key, Transformace,
+  přechody). Ověřeno v Transformaci: X tahem na 53 %, dvojité ťuknutí zpět na 0 %.
 
 ### Krystofova skutečná videa (IMG_1816 až 1821, screen recording)
 
@@ -71,9 +85,11 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
 - IMG_1818, 1820, 1821: skoro shodné, Android má navíc tečky na konci.
 - Screen recording (anglická písnička, nastavená čeština): oba napíšou anglicky. Přepínání jazyků tedy funguje.
 - Celkově: Android je na skutečné řeči zhruba na úrovni iPhonu, každý udělá pár jiných chyb v anglických názvech.
-- OPRAVENO: Appka dávala modelu zvuk zakódovaný AAC při 16 kHz s výchozím datovým tokem. Na IMG_1821 z toho
-  bylo "aby se mohla" místo "aby si mohl" (na Macu se stejným modelem správně). Teď AAC 192 kb/s v původní
-  frekvenci a převzorkování až po dekódování: v appce vyjde "aby si mohl" jako na Macu.
+- OPRAVENO: Appka dávala modelu zvuk zakódovaný AAC při 16 kHz s výchozím datovým tokem. Nízký datový tok
+  prokazatelně kazí slova (na Macu AAC 24 kb/s: "aby si mohla", "Máš ptám"). Teď AAC 192 kb/s v původní
+  frekvenci a převzorkování na 16 kHz průběžně při dekódování, s dolní propustí (paměť stejná jako dřív, test
+  `downsamplerKeepsSpeechAndDropsWhatWouldFold`). Na IMG_1821 je "mohl / mohla" hraniční místo: i na Macu se
+  stejným modelem se přepne jen změnou 44,1 a 48 kHz, v appce teď vychází "mohla".
 - OK: Překlad titulků cs > en (stažení češtiny 36 MB, nová anglická stopa nad původní).
 
 ## Export
@@ -84,7 +100,7 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
   a ať zkusíš H.264. Na telefonech HEVC zvládá 4K, tam by se to stávat nemělo.
 - JEN EMULÁTOR: Videa s B-snímky (i Krystofova 4K z iPhonu) mají v exportu jen 16 fps. Příčina je emulátorový
   dekodér (`c2.goldfish.h264.decoder`). Se softwarovým dekodérem stejný projekt plných 30 fps. Na telefonu ověřit.
-- JINAK: Po výběru presetu Full HD se vypne "Automatický" datový tok (nastaví 16 Mb/s). Ověřit proti iOS.
+- OK: Po výběru presetu se "Automatický" datový tok ukáže vypnutý, stejně jako na iOS (`Sheets.swift` isOn: autoBitrate && preset == nil).
 
 ## Ostatní funkce
 
@@ -94,7 +110,26 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
 - OK: Odstranit ticho (najde pauzy i v šumu, 9,8 s > 8,8 s, Zpět vrátí).
 - OK: Speech (odšumění): zapnout, "Ready" za pár sekund.
 - OPRAVENO: Filtry ukazovaly jen barevný přechod, iOS ukazuje vybraný záběr přes každý filtr. Teď náhled záběru
-  pod playheadem (klip, obrázkový klip, vrstva, Stack).
+  pod playheadem (klip, obrázkový klip, vrstva, vrstva úprav, Stack), načte se jen při změně výběru.
+- OPRAVENO: Dlaždice filtrů jako iOS: 3 sloupce přes celou šířku, každá na šedé kartě, vybraná limetková s černým
+  názvem, Apple Log vzhledy taky jako obrázky.
+- JINAK (zbývá, větší port): iOS má u filtrů kategorie, oblíbené (srdíčko), přetahování do kategorií a kulaté
+  tlačítko Upravit přímo na vybrané dlaždici; Android má nastavení filtru pod galerií.
 - JINAK (lišty, parita, nechávám session Android 1.5 01): chybí Stickers, Chroma Key jako vlastní nástroj u fotky
   a Stacku, Efekty na vrstvě úprav a Stacku, Unstack u klipu ve Stacku, Track a Mask u fotky, Transform a Adjust
   u textu, u vrstvy úprav "Composite" místo "Opacity", police oblíbených u přechodů, většina efektů 1.5.
+
+## Kritik (subagent, 16. 12. noc) a co z toho je opravené
+
+- OPRAVENO: Paměť při čtení zvuku pro titulky (bez převzorkování v Media3 by 10 minut při 48 kHz zabralo 3x víc).
+- OPRAVENO: Náhledy filtrů se při přehrávání přepočítávaly každý snímek.
+- OPRAVENO: Znovu poslechnutá věta v jiném písmu se zase mazala; Zrušit teď funguje i mezi nimi.
+- OPRAVENO: Hláška o menším exportu radí H.264 jen u HEVC, tolerance 16 px na zarovnání kodéru.
+- OPRAVENO: Posuvník: hodnota mimo rozsah při tahu neskočí na kraj, vypnutí během tahu ukončí úpravu,
+  vypnutý posuvník to řekne čtečce.
+- OPRAVENO: Slova nahoru s Mixed font počítá s větším písmem, průhledné slovo nevyjíždí.
+- OPRAVENO: Limetkový střed jezdce a limetková hodnota, když je hodnota pod playheadem klíčovaná (iOS keyed),
+  v Transformaci a Upravit; hodnota v Transformaci v políčku jako iOS. Barevnou dráhu iOS nikde nepoužívá.
+- OPRAVENO: Pole na jména plné jako iOS, tlačítko Generovat s ikonou titulků a výškou 54, "asi 650 MB",
+  bez klipů šedé, Import SRT rovnou podle situace (nová stopa, nebo místo řádků aktivní stopy) jako iOS.
+

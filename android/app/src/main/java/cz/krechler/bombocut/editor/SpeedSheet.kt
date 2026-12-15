@@ -12,6 +12,7 @@ import cz.krechler.bombocut.model.edgeOwner
 import cz.krechler.bombocut.model.withDefaultEdgeTransition
 import cz.krechler.bombocut.model.cutButtonTime
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -596,10 +598,16 @@ fun TransformSheet(model: EditorModel) {
             zero: (cz.krechler.bombocut.model.ClipTransform) -> cz.krechler.bombocut.model.ClipTransform) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(text, color = Color.White, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.clickable { model.setTransform(zero) })
+            // the value in its own box, lime when keyframed here (iOS TransformSheet)
+            val keyed = model.keyframeHere != null
+            Text(text, color = if (keyed) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                 modifier = Modifier.background(if (keyed) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                     .clickable { model.setTransform(zero) }.widthIn(min = 58.dp).padding(horizontal = 6.dp, vertical = 5.dp))
         }
-        BSlider(value, range, { v -> t = set(t, v) }, { model.setTransform { t } })
+        androidx.compose.runtime.CompositionLocalProvider(LocalSliderKeyed provides (model.keyframeHere != null)) {
+            SliderReset({ model.setTransform(zero) }) { BSlider(value, range, { v -> t = set(t, v) }, { model.setTransform { t } }) }
+        }
     }
     Text(loc("Position"), color = Color.White, fontWeight = FontWeight.Black)
     row("X", "${Math.round(t.x * 100)} %", t.x * 100, -100.0..100.0, { tr, v -> tr.copy(x = v / 100) }, { it.copy(x = 0.0) })
@@ -917,7 +925,7 @@ private fun CutMotionSlider(label: String, value: Double, range: ClosedFloatingP
         Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text(text(v), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { v = reset; done(reset) })
     }
-    BSlider(v.coerceIn(range), range, { v = it }, { done(v) })
+    SliderReset({ v = reset; done(reset) }) { BSlider(v.coerceIn(range), range, { v = it }, { done(v) }) }
 }
 
 /** Snappiness or motion blur of the move at cut k (iOS cutMotionChanged). */
@@ -1035,14 +1043,17 @@ fun BackgroundSheet(model: EditorModel) {
  *  or video layer, or a Stack (the clip under the playhead). */
 fun EditorModel.filterSource(): Pair<String, Double?>? {
     val now = currentTime
+    val under = project.clipStarts.indexOfLast { it <= now }.takeIf { it >= 0 }
     selectedOverlay?.let { o ->
-        return when (val k = o.kind) {
-            is cz.krechler.bombocut.model.OverlayKind.Image -> k.file to null
-            is cz.krechler.bombocut.model.OverlayKind.Video -> k.file to o.sourceTime(now)
-            else -> null
+        when (val k = o.kind) {
+            is cz.krechler.bombocut.model.OverlayKind.Image -> return k.file to null
+            is cz.krechler.bombocut.model.OverlayKind.Video -> return k.file to o.sourceTime(now)
+            // what it changes: the clip under the playhead (iOS)
+            cz.krechler.bombocut.model.OverlayKind.Adjustment -> {}
+            else -> return null
         }
     }
-    val i = selectedIndex ?: (if (selectedStackID != null) project.clipStarts.indexOfLast { it <= now }.takeIf { it >= 0 } else null) ?: return null
+    val i = selectedIndex ?: (if (selectedStackID != null || selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Adjustment) under else null) ?: return null
     val c = project.clips.getOrNull(i) ?: return null
     if (c.stack != null && c.stack.isNotEmpty() && c.mediaFile.isEmpty()) return null
     if (c.still) return c.mediaFile to 0.0   // a picture clip is a short video of it (StillVideo)
@@ -1077,13 +1088,15 @@ fun FiltersSheet(model: EditorModel) {
     if (!model.hasFilterTarget) return
     val cur = model.editedFilter
     // the picked thing's picture at the playhead, small, for the tiles (iOS filterSourceFrame)
-    val source = model.filterSource()
+    // read when the selection changes, not on every playhead tick (iOS .task(id: the selection))
+    val source = remember(model.selectedClipID, model.selectedStackID, model.selectedOverlayID) { model.filterSource() }
     val frame by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, source) {
         value = source?.let { (file, time) -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { filterFrame(file, time) } }
     }
     Text(loc("Filters"), color = Color.White, fontWeight = FontWeight.Black)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+    // iOS grid: 3 across the whole width, each look on a panel card, the picked one a lime card
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tileW = (maxWidth - 18.dp) / 3   // a hair under a third, so rounding never wraps the third tile
         @Composable
         fun card(name: String, id: String?, lit: Boolean) {
             // the picture through the look (iOS), else a small warm-to-cool strip through it
@@ -1092,15 +1105,13 @@ fun FiltersSheet(model: EditorModel) {
                     if (id == null) f else runCatching { cz.krechler.bombocut.engine.LookLut.picture(f, cz.krechler.bombocut.model.Effects(), cz.krechler.bombocut.model.LookFilter(id)) ?: f }.getOrNull()
                 } }
             }
-            Column(Modifier.width(76.dp).clickable {
-                    model.setFilter(id?.let { cz.krechler.bombocut.model.LookFilter(it, strength = cur?.strength ?: 1.0) })
-                }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(tileW).background(if (lit) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                    .clickable { model.setFilter(id?.let { cz.krechler.bombocut.model.LookFilter(it, strength = cur?.strength ?: 1.0) }) }
+                    .padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val pic = tile
-                if (pic != null) androidx.compose.foundation.Image(pic.asImageBitmap(), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    modifier = Modifier.size(76.dp, 76.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                        .border(if (lit) 2.dp else 0.dp, if (lit) Theme.accent else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)))
-                else androidx.compose.foundation.Canvas(Modifier.size(76.dp, 44.dp)
-                        .border(if (lit) 2.dp else 0.dp, if (lit) Theme.accent else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))) {
+                val sq = Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
+                if (pic != null) androidx.compose.foundation.Image(pic.asImageBitmap(), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = sq)
+                else androidx.compose.foundation.Canvas(sq) {
                     val steps = 12
                     for (k in 0 until steps) {
                         val u = k / (steps - 1.0)
@@ -1111,22 +1122,22 @@ fun FiltersSheet(model: EditorModel) {
                                  androidx.compose.ui.geometry.Size(size.width / steps + 1, size.height))
                     }
                 }
-                Text(loc(name), color = if (lit) Theme.accent else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(loc(name), color = if (lit) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
             }
         }
-        card("None", null, cur == null)
-        for (f in cz.krechler.bombocut.model.FilterLibrary.builtIn) card(f.name, f.id, cur?.id == f.id)
-    }
-    // the Apple Log looks (for log footage) and your own .cube files (iOS gallery tabs Log and My LUTs)
-    Text(loc("Apple Log"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        for (f in cz.krechler.bombocut.model.LUTLibrary.appleLog) {
-            val on = cur?.id == f.id
-            Text(f.name, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                     .clickable { model.setFilter(cz.krechler.bombocut.model.LookFilter(f.id, strength = cur?.strength ?: 1.0)) }
-                     .padding(horizontal = 12.dp, vertical = 7.dp))
+        Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                card("None", null, cur == null)
+                for (f in cz.krechler.bombocut.model.FilterLibrary.builtIn) card(f.name, f.id, cur?.id == f.id)
+            }
+            // the Apple Log looks (for log footage), pictures too (iOS gallery tab Log)
+            Text(loc("Apple Log"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                for (f in cz.krechler.bombocut.model.LUTLibrary.appleLog) card(f.name, f.id, cur?.id == f.id)
+            }
         }
     }
     // your own looks, saved from Adjust (iOS Mine): a copy of the look travels with the clip
