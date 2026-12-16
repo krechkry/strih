@@ -157,7 +157,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] Inbox 2026-12-15 (iOS 1.5 24, sloučeno do `v1.5`): kopírování vlastností mezi všemi typy (klip, vrstva, vrstva úprav, Stack), Použít na v Transformaci, Stack jen z vrstev, klip ze Stacku do jiného Stacku (přesun), Do skupiny, Zmrazit / Pozpátku / Kopírovat jako overlay na konec lišty. Na iPhonu otestovat.
   - [ ] Stack z vrstev: táhnout celou skupinu v časové ose najednou (teď se vrstvy posouvají po jedné v otevřeném Stacku); výběrový rámeček v náhledu kolem jeho vrstev, ne kolem celého plátna
   - [ ] Android a Mac: kopírování mezi typy, Stack z vrstev, Do skupiny, nové pořadí lišty (parita). Nestavět, dokud o to Krystof nepožádá
-  - [x] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti): iOS 1.5 25, 2026-12-15, `HeavyFX` (Rozmazání objektivu a Helios při přehrávání lehčí, v pauze a exportu beze změny). Ověřit na iPhonu v TestFlightu. Další těžké efekty (Tracker HUD) mají jít přes `HeavyFX` taky. Mac a Android: zatím ne.
+  - [x] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti): iOS 1.5 25, 2026-12-15, `HeavyFX` (Rozmazání objektivu a Helios při přehrávání lehčí, v pauze a exportu beze změny). Maska postavy se při přehrávání bere znovu pro 1 až 2 snímky (2026-12-16). Ověřit na iPhonu v TestFlightu. Další těžké efekty (Tracker HUD) mají jít přes `HeavyFX` taky. Mac a Android: zatím ne.
   - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
   - [x] EFF-02 Camera Shake (2026-11-29). Oprava 2026-11-29: s motion blurem byl obraz moc tmavý (v buildu 2611291712), opraveno.
   - [x] EFF-03 VHS Overlay plus filtr VHS ve Filtrech (2026-11-29)

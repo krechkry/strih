@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreImage
 import Foundation
 import os
 
@@ -26,18 +27,21 @@ final class HeavyFX: @unchecked Sendable {
         var fastMask: Bool
         /// The small copy the blur works on made by halving instead of Lanczos (`BokehRenderer.halved`).
         var fastShrink: Bool = true
+        /// While playing: how many following frames may use the subject mask Vision found (1.5 25), 0 = find it on
+        /// every frame (paused, export).
+        var maskReuse: Int = 0
     }
 
     /// Paused, the editor as before 1.5 (`full` rings: 6, Battery saver 5).
     static func paused(_ full: Int) -> Quality { Quality(rings: full, maskDetail: 512, fastMask: false, fastShrink: false) }
     /// The steps while playing, lightest last.
-    static let playSteps = [Quality(rings: 4, maskDetail: 384, fastMask: false),
-                            Quality(rings: 3, maskDetail: 320, fastMask: true),
-                            Quality(rings: 2, maskDetail: 256, fastMask: true)]
+    static let playSteps = [Quality(rings: 4, maskDetail: 384, fastMask: false, maskReuse: 1),
+                            Quality(rings: 3, maskDetail: 320, fastMask: true, maskReuse: 2),
+                            Quality(rings: 2, maskDetail: 256, fastMask: true, maskReuse: 2)]
     /// Battery saver starts one step lighter.
-    static let savingPlaySteps = [Quality(rings: 3, maskDetail: 320, fastMask: true),
-                                  Quality(rings: 2, maskDetail: 256, fastMask: true),
-                                  Quality(rings: 2, maskDetail: 256, fastMask: true)]
+    static let savingPlaySteps = [Quality(rings: 3, maskDetail: 320, fastMask: true, maskReuse: 2),
+                                  Quality(rings: 2, maskDetail: 256, fastMask: true, maskReuse: 2),
+                                  Quality(rings: 2, maskDetail: 256, fastMask: true, maskReuse: 2)]
     /// Drawing a frame may take this long (of the 33 ms at 30 fps; the rest is decoding, layers, the screen).
     static let budgetMs = 24.0
     /// Well under the budget: try one step better.
@@ -48,6 +52,9 @@ final class HeavyFX: @unchecked Sendable {
     static let memoryFloor = 350 * 1024 * 1024
     /// After a memory warning: the lightest step for this long.
     static let memoryHold = 20.0
+    /// A kept subject mask serves the next frames only while they follow on (a frame is 1/30 or 1/24 s); a seek,
+    /// a jump back or dropped frames find it again.
+    static let maskFrameGap = 0.045
 
     private let lock = NSLock()
     private var playing = false
@@ -56,6 +63,8 @@ final class HeavyFX: @unchecked Sendable {
     private var samples = 0
     private var lastHeavy: CFAbsoluteTime = 0
     private var tightUntil: CFAbsoluteTime = 0
+    /// The last subject mask found per effect (its layer and place in the effects, at a picture size), playing only.
+    private var masks: [String: (mask: CIImage?, t: Double, reused: Int)] = [:]
 
     /// Playback started or stopped. True when it stopped right after drawing heavy effects at a lighter step:
     /// the frame on screen should be drawn again at full quality.
@@ -64,6 +73,7 @@ final class HeavyFX: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         guard on != playing else { return false }
         playing = on
+        masks.removeAll()
         avgMs = 0
         samples = 0
         return !on && CFAbsoluteTimeGetCurrent() - lastHeavy < 1
@@ -97,6 +107,26 @@ final class HeavyFX: @unchecked Sendable {
     func memoryWarning() {
         lock.lock(); defer { lock.unlock() }
         tightUntil = CFAbsoluteTimeGetCurrent() + Self.memoryHold
+        masks.removeAll()
+    }
+
+    /// The subject mask of the effect `key` at time `t`: while playing (`reuse` > 0) the one found a frame or two
+    /// ago when the frames follow on, otherwise `find` (Vision) runs. Paused and export always find it (reuse 0).
+    func subjectMask(_ key: String?, at t: Double, reuse: Int, find: () -> CIImage?) -> CIImage? {
+        guard let key, reuse > 0 else { return find() }
+        lock.lock()
+        if let m = masks[key], Self.reuses(from: m.t, reused: m.reused, at: t, reuse: reuse) {
+            masks[key] = (m.mask, m.t, m.reused + 1)
+            lock.unlock()
+            return m.mask
+        }
+        lock.unlock()
+        let found = find()
+        lock.lock()
+        if masks.count > 32 { masks.removeAll() }
+        masks[key] = (found, t, 0)
+        lock.unlock()
+        return found
     }
 
     // MARK: The rules (no state, tested)
@@ -106,7 +136,13 @@ final class HeavyFX: @unchecked Sendable {
         let list = saving ? savingPlaySteps : playSteps
         var q = list[memoryTight ? list.count - 1 : min(max(step, 0), list.count - 1)]
         q.rings = min(q.rings, full)
+        if !playing { q.maskReuse = 0 }   // (paused but short of memory: light, but the mask of this very frame)
         return q
+    }
+
+    /// A mask found at `t0` and used `reused` more times may serve the frame at `t`.
+    static func reuses(from t0: Double, reused: Int, at t: Double, reuse: Int) -> Bool {
+        reused < reuse && t > t0 && t - t0 <= Double(reused + 1) * maskFrameGap
     }
 
     static func nextStep(_ step: Int, avgMs: Double, steps: Int) -> Int {

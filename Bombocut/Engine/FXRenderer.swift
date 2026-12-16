@@ -271,15 +271,20 @@ enum FXRenderer {
 
     /// The looks of a whole finished picture, in their order (VHS, Dadcam, Low Quality, Lens Blur, Helios): a clip's,
     /// a Stack's or what an adjustment layer covers (iOS 1.5 24). Other kinds are left to their own step.
-    static func frameLooks(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool) -> CIImage {
+    /// `memo`/`t`: the layer's name and the frame's time, for `BokehRenderer` (nil: no subject mask kept).
+    static func frameLooks(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool,
+                           memo: String? = nil, t: Double = 0) -> CIImage {
         var image = img
-        for f in fxs {
+        for (i, f) in fxs.enumerated() {
             switch f.kind {
             case .vhs: image = vhs(image, f.vhsSettings, at: local, size: size)
             case .dadcam: image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size)
             case .lowQuality: image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size)
             default:
-                if let b = f.bokeh { image = BokehRenderer.render(image, b, size: size, preview: preview, saving: PowerSaver.on) }
+                if let b = f.bokeh {
+                    image = BokehRenderer.render(image, b, size: size, preview: preview, saving: PowerSaver.on,
+                                                 memo: memo.map { "\($0) \(i)" }, at: t)
+                }
             }
         }
         return image
@@ -287,7 +292,8 @@ enum FXRenderer {
 
     /// An adjustment layer's effects on everything under it (iOS 1.5 24): the whole frame shaken like a camera
     /// (with its motion blur; the edges show the project's background unless Hide edges zooms in), then the looks.
-    static func wholeFrame(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool) -> CIImage {
+    static func wholeFrame(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool,
+                           memo: String? = nil, t: Double = 0) -> CIImage {
         let frame = CGRect(origin: .zero, size: size)
         var image = img
         if let sh = fxs.shake, sh.intensity > 0.001 {
@@ -303,7 +309,7 @@ enum FXRenderer {
             let moved = sh.shutter > 1 ? average(times.map(shook)) : shook(local)
             image = moved.composited(over: CIImage(color: StackStore.shared.background).cropped(to: frame)).cropped(to: frame)
         }
-        return frameLooks(image, fxs, at: local, size: size, preview: preview).cropped(to: frame)
+        return frameLooks(image, fxs, at: local, size: size, preview: preview, memo: memo, t: t).cropped(to: frame)
     }
 
 
