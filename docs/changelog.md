@@ -42,6 +42,8 @@ EN
 - Caption colors and the font thickness change on the video while you drag the slider, one undo step when you let go.
 - The color menu opens over the panel instead of making it taller; Back closes the menu first.
 - Exported .srt files and the Export menu name each captions track by its language ("Czech", "Czech 2"), so two tracks in one language no longer get the same file name.
+- A new text opens the keyboard right away, and the word "Text" goes away as you start typing (an empty text gets it back), like on the iPhone.
+- Text sliders (size, spacing, outline, shadow, box) and colors change the text on the video while you drag, a double tap puts a slider back, and there is no number next to them anymore, like on the iPhone. The text panel shows the text's length next to its tabs.
 
 CS
 - Titulky na Androidu píšou častěji stejná slova jako iPhone: diakritika a jména sedí líp (řeřicha, čepici, Prague) a za čárkou je zase mezera ("videa, řeřicha" místo "videa,řeřicha").
@@ -61,6 +63,8 @@ CS
 - Barvy titulků a tloušťka písma se mění na videu už během tažení posuvníku, po puštění je to jeden krok Zpět.
 - Nabídka barvy se otevře přes panel, místo aby ho zvětšila; tlačítko Zpět ji zavře jako první.
 - Exportované .srt a nabídka Export pojmenují každou stopu titulků jazykem ("Čeština", "Čeština 2"), takže dvě stopy v jednom jazyce už nedostanou stejný název souboru.
+- Nový text hned otevře klávesnici a slovo "Text" při psaní zmizí (prázdný text ho dostane zpět), jako na iPhonu.
+- Posuvníky textu (velikost, mezery, obrys, stín, box) a barvy mění text na videu už během tažení, dvojí ťuk vrátí posuvník na výchozí hodnotu a vedle posuvníků už není číslo, jako na iPhonu. Panel textu ukazuje vedle záložek délku textu.
 
 ## Android: effects of 1.5 (Android 1.5 parity, `v1.5`)
 

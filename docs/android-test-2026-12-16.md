@@ -292,4 +292,10 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - EMULÁTOR (už známé z noci 1): export videí s B-snímky má v emulátoru 9 až 16 snímků/s, video bez B-snímků plných
   30 (i s textovou vrstvou). Bez FrameDropEffect 9, takže to není naše nastavení. **Na telefonu ověřit** plynulost
   exportu z videa z iPhonu.
+- OPRAVENO: nový text neotevřel klávesnici, takže psaní hned po přidání šlo nikam a slovo "Text" zůstávalo. Teď jako
+  iOS focusNewText: klávesnice za 0,35 s, "Text" při psaní zmizí, prázdný text ho po schování klávesnice dostane
+  zpět. Ověřeno: přidat text, napsat "Ahoj" > vrstva "Ahoj"; smazat vše a schovat klávesnici > "Text".
+- OPRAVENO: posuvníky textové vrstvy ukazovaly číslo, měnily text až po puštění a dvojí ťuk nic nedělal (iOS bez
+  čísla, živě, dvojí ťuk vrátí výchozí). Ověřeno: Velikost během tažení 0,273, Zpět 0,075, dvojí ťuk 0,075.
+  Barvy textu, obrysu a boxu a tloušťka písma také živě. Vedle záložek je délka textu (3.0s) jako na iOS.
 
