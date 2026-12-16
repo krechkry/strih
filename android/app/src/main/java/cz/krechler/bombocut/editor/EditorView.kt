@@ -667,7 +667,9 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
     val srtPick = rememberSrtPicker(model)
     // what the pinned button on the right deletes (iOS pinnedDelete): a clip, a text or picture, a sound, a caption line
     val delete: (() -> Unit)? = when {
-        model.stackPick != null || model.captionPick != null || model.applyPick != null -> null
+        // picking something (clips, layers, a subject, a color): no delete button over the pick bar's ✓
+        model.stackPick != null || model.captionPick != null || model.applyPick != null || model.stackLayersPick != null ||
+            model.keyPick || model.pinPick != null || model.trackPick != null || model.stackTrackPick != null || model.colorPick != null -> null
         model.selectedStackID != null -> { { model.deleteSelectedStack() } }
         model.selectedAudioID != null -> { { model.deleteAudio(model.selectedAudioID!!) } }
         model.selectedOverlayID != null -> { { model.deleteOverlay(model.selectedOverlayID!!) } }
