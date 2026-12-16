@@ -1069,6 +1069,12 @@ struct EditorView: View {
                     if !o.isAdjustment {
                         ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
                     }
+                    // AutoZoom on layers too, like on a clip (iOS 1.5 26)
+                    if pro && !o.isAdjustment {
+                        ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom", tint: o.autoZoom == nil ? .white : Theme.accent) {
+                            model.pause(); sheet = .autoZoom
+                        }
+                    }
                     if pro && o.isMedia {
                         ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
                         ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
@@ -1077,6 +1083,10 @@ struct EditorView: View {
                     }
                     if pro {
                         ToolButton(icon: "scope", label: "Track") { model.pause(); sheet = .overlayTrack }
+                    }
+                    // a picture, video or GIF over the whole frame, like Fill on a clip (iOS 1.5 26)
+                    if o.isMedia && !o.kind.isSticker {
+                        ToolButton(icon: "arrow.up.left.and.arrow.down.right", label: "Fill") { model.fillOverlay() }
                     }
                     ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
                     disableButton
@@ -1770,6 +1780,23 @@ struct EditorView: View {
             try? await Task.sleep(for: .seconds(0.4))
             model.togglePick(adj.id)
             model.togglePick(st.id)
+        case "layerzoom", "layerbar":
+            // a video layer with AutoZoom: its framings on the preview, or its tool bar (iOS 1.5 26)
+            guard clips.count > 1 else { break }
+            let c = clips[1]
+            var o = Overlay(kind: .video(file: c.mediaFile, sourceDuration: c.sourceDuration, inPoint: 0), start: 0.5,
+                            duration: min(4, c.sourceDuration))
+            o.aspect = c.aspect
+            var z = AutoZoom()
+            z.end = AutoZoom.Framing(zoom: 1.6, x: 0.08, y: -0.05)
+            o.autoZoom = z
+            model.mutate { p in p.overlays.append(o); p.normalizeOverlays() }
+            model.scrub(to: 1)
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectedOverlayID = o.id
+            guard mode == "layerzoom" else { break }
+            try? await Task.sleep(for: .seconds(0.4))
+            sheet = .autoZoom
         case "adjfx", "adjfxplay":
             // an adjustment layer over everything with Low Quality and Camera Shake (iOS 1.5 24)
             var adj = Overlay(kind: .adjustment, start: 0, duration: max(model.duration, 1))

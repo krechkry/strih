@@ -469,10 +469,12 @@ final class OverlayRenderer: @unchecked Sendable {
         }
         let flip = o.crop.flipScale   // only pictures and videos have a crop
         let bw: CGFloat = w * s * d, bh: CGFloat = h * s
+        // the AutoZoom panel shows the layer as placed while paused, with the two framings drawn over it
+        let framing = preview && LookStore.shared.framingClip == o.id
         /// Where the layer sits at timeline time `u`: its keyframes (or pin), AutoZoom, in / out animation, spin.
         func pose(_ u: Double) -> ClipTransform {
             var tr = OverlayStore.shared.shown(o, at: u)
-            if let z = o.autoZoom, o.duration > 0.01 { tr = z.apply(tr, at: (u - o.start) / o.duration) }
+            if let z = o.autoZoom, o.duration > 0.01, !framing { tr = z.apply(tr, at: (u - o.start) / o.duration) }
             let a = o.anim.pose(local: u - o.start, length: o.duration)
             tr.x += a.dx
             tr.y += a.dy

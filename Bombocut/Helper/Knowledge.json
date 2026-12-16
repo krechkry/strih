@@ -332,6 +332,31 @@
    "pro": false
   },
   {
+   "id": "tool.AutoZoom",
+   "kind": "tool",
+   "title": {
+    "en": "AutoZoom",
+    "cs": "AutoZoom"
+   },
+   "text": {
+    "en": "A slow move from one framing on the first frame to another on the last. On clips, Stacks and layers (not adjustment layers).",
+    "cs": "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním. U klipů, Stacků i vrstev (ne u vrstvy úprav)."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.AutoZoom",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "stack",
+    "adjustment"
+   ],
+   "pro": true
+  },
+  {
    "id": "tool.Mask",
    "kind": "tool",
    "title": {
@@ -405,6 +430,31 @@
     "stack"
    ],
    "pro": true
+  },
+  {
+   "id": "tool.Fill",
+   "kind": "tool",
+   "title": {
+    "en": "Fill",
+    "cs": "Vyplnit"
+   },
+   "text": {
+    "en": "Fills the frame with the clip. Hold it to fill or fit all clips at once. On a picture, video or GIF layer it fills the frame with that layer.",
+    "cs": "Klip vyplní celý obraz. Podrž ho a vyplníš nebo vložíš všechny klipy naráz. U vrstvy s obrázkem, videem nebo GIFem vyplní obraz tou vrstvou."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Fill",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "stack"
+   ],
+   "pro": false
   },
   {
    "id": "tool.Duplicate",
@@ -748,30 +798,6 @@
    "pro": false
   },
   {
-   "id": "tool.AutoZoom",
-   "kind": "tool",
-   "title": {
-    "en": "AutoZoom",
-    "cs": "AutoZoom"
-   },
-   "text": {
-    "en": "A slow move from one framing on the first frame to another on the last.",
-    "cs": "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním."
-   },
-   "where": {
-    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
-    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
-   },
-   "anchor": "tool.AutoZoom",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip",
-    "stack"
-   ],
-   "pro": true
-  },
-  {
    "id": "tool.Stabilize",
    "kind": "tool",
    "title": {
@@ -888,30 +914,6 @@
    "contexts": [
     "clip",
     "sound"
-   ],
-   "pro": false
-  },
-  {
-   "id": "tool.Fill",
-   "kind": "tool",
-   "title": {
-    "en": "Fill",
-    "cs": "Vyplnit"
-   },
-   "text": {
-    "en": "Fills the frame with the clip. Hold it to fill or fit all clips at once.",
-    "cs": "Klip vyplní celý obraz. Podrž ho a vyplníš nebo vložíš všechny klipy naráz."
-   },
-   "where": {
-    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
-    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
-   },
-   "anchor": "tool.Fill",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip",
-    "stack"
    ],
    "pro": false
   },

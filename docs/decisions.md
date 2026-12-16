@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-16: AutoZoom a Vyplnit u vrstev, co z lišty klipu na video vrstvu nejde (iOS 1.5 26)
+- Krystof: "vrstvy se mají v 1.5 chovat skoro jako hlavní klipy". AutoZoom má teď lišta vrstvy (obrázek, video, GIF, text; ne vrstva úprav) hned za Transformací, stejný panel jako u klipu: rámečky Začátek a Konec v náhledu, Přehrát, Reset, Použít na, každá změna jeden krok zpět. Rámečky se počítají stejně jako u klipu (výřez obrazu, který se zvětší na celý obraz), jen kolem vrstvy tak, jak je umístěná. Při nastavování se vrstva ukazuje bez zoomu.
+- Použít na z vrstvy: AutoZoom jde na ostatní vrstvy (kromě vrstev úprav), na klipy a na Stacky. Vlastnosti, které má vrstva z panelu klipu (AutoZoom, In / Out animace), teď jdou na ostatní vrstvy stejnou cestou jako mezi typy; dřív je panel z vrstvy na jiné vrstvy nenabízel.
+- Vyplnit u vrstvy s obrázkem, videem nebo GIFem (ne u nálepky a textu): vrstva doprostřed, rovně, tak velká, aby pokryla celý obraz. U vrstvy s keyframy se zapíše do keyframu na playheadu. Jeden krok zpět.
+- Z lišty klipu na video vrstvu zatím ne (zapsané v roadmap):
+  - Stabilizovat: analýza pohybu běží jen na klipu v hlavní stopě; vrstva umí jen stabilizaci, kterou si přinesla jako klip (Kopírovat jako overlay). Potřebuje analýzu na vlastním videu vrstvy.
+  - Rozmazání pohybem: kreslení vrstev ho neumí (kopírování mezi typy ho na vrstvy taky nepouští), je to nová práce v renderu vrstev.
+  - Zmrazit: u vrstvy by to znamenalo rozdělit vrstvu a vložit novou vrstvu s fotkou snímku; dnešní Zmrazit pracuje jen s klipy v hlavní stopě.
+  - Titulky: titulky se dělají ze zvuku hlavní stopy a hudby; zvuk vrstvy do nich nejde a přidávat ho by změnilo titulky celého projektu.
+  - Řeč: čištění řeči běží na zvuku klipu v mixu, video vrstva má jen Hlasitost; potřebuje vlastní cestu zvuku vrstvy.
+  - Zvuk z videa: vytažení zvuku umí jen klip (rychlost a křivka klipu); u vrstvy s vlastní rychlostí a křivkou je to nová práce.
+
 ## 2026-12-15: Bombova simulace, Bombo v hlavičce, bublina nezakrývá (iOS 1.5 21)
 - Krystof: průvodce se zasekává, protože každý projekt je jiný (trimování bez dvou klipů neprojde). Interaktivní průvodci proto běží v Bombově cvičném projektu, otázky a "Ukaž mi" zůstávají v projektu uživatele. Do cvičení jdou: Prohlídka editoru, Střih a trimování, Přechody, Rychlost a čas, Titulky a text, Zvuk a hudba, Vzhled, Export (`HelperGuide.practice`). Úvodní prohlídka, Nový projekt, Nastavení a Úložiště ne (nepotřebují projekt).
 - Cvičný projekt je skutečný editor (ne kopie obrazovky) ve vlastním okně nad appkou, na úložišti jen v paměti (`ProjectStore(persist: false)`). Proto se uživatelův projekt nemůže změnit: cvičný se nikam neukládá, nesynchronizuje, neuklízí cizí média, Export ve cvičení nic nevyrenderuje (ukončí ho). Na sdílené věci editoru (iCloud "edituje se", úklid řeči, sdílené úložiště náhledu) cvičný editor nesahá, editor uživatele si je po cvičení vezme zpátky.

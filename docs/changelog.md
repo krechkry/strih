@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## AutoZoom and Fill on layers (iOS 1.5 26, `v1.5`)
+
+EN
+- AutoZoom works on layers now: pictures, videos, GIFs and texts get the same slow push in or pull out as a clip, with the Start and End frames on the preview, Play, Reset and Apply to.
+- Fill on a picture, video or GIF layer: it covers the whole frame in one tap.
+
+CS
+- AutoZoom funguje i na vrstvách: obrázky, videa, GIFy a texty mají stejný pomalý nájezd nebo odjezd jako klip, s rámečky Začátek a Konec v náhledu, Přehrát, Reset a Použít na.
+- Vyplnit u vrstvy s obrázkem, videem nebo GIFem: jedním ťuknutím pokryje celý obraz.
+
 ## Bombo's practice project (iOS 1.5 21, `v1.5`)
 
 EN

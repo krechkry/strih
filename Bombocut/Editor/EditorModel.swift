@@ -4387,13 +4387,16 @@ final class EditorModel: ObservableObject {
     private func pickable(_ kind: ApplyKind, source: UUID? = nil) -> [UUID] {
         // a property that goes between item types (iOS 1.5 24): clips, layers and Stacks that can take it
         if let prop = kind.copyProp, let source, let src = CrossCopy.ref(source, in: project) {
-            let same: [UUID]
+            // a layer with a clip panel's property (AutoZoom, iOS 1.5 26): the other layers take it the cross way too
+            let crossSame: Bool
             switch src {
-            case .stack: same = []
-            default: same = sameTypePickable(kind, source: source)
+            case .stack: crossSame = true
+            case .overlay: crossSame = !kind.forOverlays
+            case .clip: crossSame = false
             }
+            let same: [UUID] = crossSame ? [] : sameTypePickable(kind, source: source)
             let cross = CrossCopy.takers(prop, from: source, in: project, at: currentTime)
-                .filter { !$0.sameType(src) || { if case .stack = src { return true }; return false }() }
+                .filter { !$0.sameType(src) || crossSame }
                 .map(\.id)
             return same + cross
         }
@@ -4449,7 +4452,7 @@ final class EditorModel: ObservableObject {
             let mine: Set<UUID>
             switch src {
             case .clip: mine = Set(project.clips.map(\.id))
-            case .overlay: mine = Set(project.overlays.map(\.id))
+            case .overlay: mine = kind.forOverlays ? Set(project.overlays.map(\.id)) : []
             case .stack: mine = []
             }
             let same = all.intersection(mine), other = all.subtracting(mine)
@@ -5996,6 +5999,11 @@ extension EditorModel {
     // MARK: AutoZoom
 
     func setAutoZoom(_ z: AutoZoom?) {
+        if let oi = autoZoomLayerIndex {
+            guard project.overlays[oi].autoZoom != z else { return }
+            mutateLook { $0.overlays[oi].autoZoom = z }
+            return
+        }
         if let k = selectedStackIndex {
             guard project.stacks[k].autoZoom != z else { return }
             mutateLook { $0.stacks[k].autoZoom = z }
@@ -6009,7 +6017,7 @@ extension EditorModel {
     /// sits on that frame, so the preview shows the picture that framing is for.
     func selectAutoZoomFraming(end: Bool) {
         autoZoomEditsEnd = end
-        guard let (a, b) = selectedSpan else { return }
+        guard let (a, b) = autoZoomSpan else { return }
         pause()
         scrub(to: end ? max(a, b - 1.0 / 30) : a + 0.001)
     }
@@ -6022,6 +6030,13 @@ extension EditorModel {
 
     /// Live change while a slider moves; pair with liveEditBegan / liveEditEnded.
     func editAutoZoom(_ change: (inout AutoZoom) -> Void) {
+        if let oi = autoZoomLayerIndex {
+            guard var z = project.overlays[oi].autoZoom else { return }
+            change(&z)
+            project.overlays[oi].autoZoom = z
+            publishLook()
+            return
+        }
         if let k = selectedStackIndex, var z = project.stacks[k].autoZoom {
             change(&z)
             project.stacks[k].autoZoom = z
@@ -6040,7 +6055,9 @@ extension EditorModel {
 extension EditorModel {
     func updateFraming() {
         let target = selectedStackID ?? selectedClipID
-        let id = autoZoomPanelOpen && !isPlaying ? target : nil
+        // a layer's AutoZoom (iOS 1.5 26): its framings show on the layer as placed
+        let zoomTarget = autoZoomLayerIndex.map { project.overlays[$0].id } ?? target
+        let id = autoZoomPanelOpen && !isPlaying ? zoomTarget : nil
         let crop = cropPanelOpen ? (target ?? selectedOverlayID) : nil
         guard LookStore.shared.framingClip != id || LookStore.shared.cropEditClip != crop else { return }
         LookStore.shared.framingClip = id
@@ -6632,6 +6649,7 @@ extension EditorModel {
     var loopSpan: (Double, Double)? {
         // (set only while the Transition panel is open on a cut; closing the panel ends the loop, `previewScrubs`)
         if let k = transitionCut, k + 1 < project.clips.count { return cutSpan(k) }
+        if autoZoomPanelOpen, autoZoomLayerIndex != nil { return autoZoomSpan }
         return selectedSpan
     }
 
@@ -6760,7 +6778,23 @@ extension EditorModel {
         return selectedIndex.flatMap { project.clips[$0].crop(atSource: sourceTime($0)) }
     }
 
+    /// The selected layer, when AutoZoom works on it: a picture, video, GIF or text, not an adjustment layer.
+    var autoZoomLayerIndex: Int? {
+        guard let oi = selectedOverlayIndex, !project.overlays[oi].isAdjustment else { return nil }
+        return oi
+    }
+
+    /// The time AutoZoom runs over: the selected layer's, Stack's or clip's.
+    var autoZoomSpan: (Double, Double)? {
+        if let oi = autoZoomLayerIndex { return (project.overlays[oi].start, project.overlays[oi].end) }
+        return selectedSpan
+    }
+
+    /// What the AutoZoom panel works on: a Stack, a clip or a layer (iOS 1.5 26).
+    var editsAutoZoom: Bool { editsStackOrClip || autoZoomLayerIndex != nil }
+
     var editedAutoZoom: AutoZoom? {
+        if let oi = autoZoomLayerIndex { return project.overlays[oi].autoZoom }
         if let st = selectedStack { return st.autoZoom }
         return selectedIndex.flatMap { project.clips[$0].autoZoom }
     }
