@@ -31,6 +31,7 @@ EN
 - The captions page looks like the iPhone's: your languages and More with all 25, the names field right under them.
 - Sliders have a round handle like on the iPhone (they showed a line before) and only move when you drag sideways, so panels still scroll.
 - Export says so when the phone could only write a smaller video than you picked.
+- Captions start faster: the sound is read straight from your clips instead of being exported first (about twice as fast).
 
 CS
 - Titulky na Androidu píšou častěji stejná slova jako iPhone: diakritika a jména sedí líp (řeřicha, čepici, Prague) a za čárkou je zase mezera ("videa, řeřicha" místo "videa,řeřicha").
@@ -41,6 +42,7 @@ CS
 - Stránka titulků vypadá jako na iPhonu: tvoje jazyky a Další se všemi 25, pole na jména hned pod nimi.
 - Posuvníky mají kulatý jezdec jako na iPhonu (dřív čárku) a hýbou se jen tahem do strany, takže panel jde dál posouvat.
 - Export řekne, když telefon zvládl uložit jen menší video, než sis vybral.
+- Titulky začnou rychleji: zvuk se čte přímo z klipů, místo aby se nejdřív exportoval (zhruba dvakrát rychleji).
 
 ## Android: effects of 1.5 (Android 1.5 parity, `v1.5`)
 
