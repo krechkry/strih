@@ -322,7 +322,9 @@ fun Project.withStackFXOnLayers(): Project {
     for (st in stacks) if (st.isLayersOnly) st.shownFXs.takeIf { it.isNotEmpty() }?.let { f -> st.layerIDs.forEach { byLayer[it] = f } }
     if (byLayer.isEmpty()) return this
     return copy(overlays = overlays.map { o ->
-        val f = byLayer[o.id] ?: return@map o
+        // an adjustment layer in it still changes everything under it, without the Stack's effects (iOS a2e4d2c6):
+        // they are for the Stack's own picture, not the whole frame
+        val f = byLayer[o.id]?.takeIf { !o.isAdjustment } ?: return@map o
         val own = o.fxs
         val add = f.filter { x -> x.kind.fits(o) && own.none { it.kind == x.kind } }
         if (add.isEmpty()) o else o.withFXs(own + add)

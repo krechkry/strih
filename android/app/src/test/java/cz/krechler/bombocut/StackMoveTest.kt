@@ -97,6 +97,10 @@ class LayerStackTest {
                             listOf(cz.krechler.bombocut.model.FXKind.lowQuality, cz.krechler.bombocut.model.FXKind.lensBlur),
                             emptyList()), kinds)
         // nothing to add: the same project
+        // an adjustment layer in the Stack doesn't take them (they would go over the whole frame)
+        val adj = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Adjustment, start = 1.0, duration = 2.0)
+        val p2 = p.copy(overlays = p.overlays + adj, stacks = listOf(st.copy(layerIDs = st.layerIDs + adj.id)))
+        assertEquals(emptyList<cz.krechler.bombocut.model.FXKind>(), p2.withStackFXOnLayers().overlays.first { it.id == adj.id }.fxs.map { it.kind })
         val none = p.copy(stacks = emptyList())
         org.junit.Assert.assertSame(none, none.withStackFXOnLayers())
     }
