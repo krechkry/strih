@@ -32,6 +32,9 @@ EN
 - Sliders have a round handle like on the iPhone (they showed a line before) and only move when you drag sideways, so panels still scroll.
 - Export says so when the phone could only write a smaller video than you picked.
 - Captions start faster: the sound is read straight from your clips instead of being exported first (about twice as fast).
+- Picking a clip, layer, sound, caption or Stack on the timeline puts the playhead on it, on the nearer edge, like on the iPhone.
+- Long clips, layers and music are drawn on the timeline as long as they really are (they ended early on screen).
+- Picking an In or Out animation plays it once right away, like on the iPhone.
 
 CS
 - Titulky na Androidu píšou častěji stejná slova jako iPhone: diakritika a jména sedí líp (řeřicha, čepici, Prague) a za čárkou je zase mezera ("videa, řeřicha" místo "videa,řeřicha").
@@ -43,6 +46,9 @@ CS
 - Posuvníky mají kulatý jezdec jako na iPhonu (dřív čárku) a hýbou se jen tahem do strany, takže panel jde dál posouvat.
 - Export řekne, když telefon zvládl uložit jen menší video, než sis vybral.
 - Titulky začnou rychleji: zvuk se čte přímo z klipů, místo aby se nejdřív exportoval (zhruba dvakrát rychleji).
+- Výběr klipu, vrstvy, zvuku, titulku nebo Stacku na timeline posune playhead na jeho bližší okraj jako na iPhonu.
+- Dlouhé klipy, vrstvy a hudba jsou na timeline tak dlouhé, jak opravdu jsou (dřív na obrazovce končily dřív).
+- Výběr animace In nebo Out ji hned jednou přehraje jako na iPhonu.
 
 ## Android: effects of 1.5 (Android 1.5 parity, `v1.5`)
 

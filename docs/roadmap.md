@@ -276,7 +276,10 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
   - [ ] iOS: rozdělení klipu zkrátí řádek titulků přes místo střihu na 0,04 s (`Captions.remapped`, konec řádku se
     nepřenese do druhého kousku). Android opraveno 2026-12-16 (`model/Remap.kt`, `SplitKeepsCaptionsTest`)
   - [ ] iOS: stejná chyba s vynechanou větou v jiném jazyce (česko-anglický klip: anglická věta chybí). Oprava jako na Androidu (`Transcriber.missed`). Krystof rozhodne
-  - [ ] Android: pilulka s průběhem titulků nahoře, zastavení přehrávání při generování (dvojité ťuknutí na posuvník hotovo)
+  - [x] Android: pilulka s průběhem titulků nahoře, zastavení přehrávání při generování, barvy, Písmo, Překlad kolečkem, export titulků menu, tah titulků v náhledu (2026-12-16 noc)
+  - [x] Android noc 2: titulky čtou zvuk přímo z klipů (2x rychlejší), playhead na bližší okraj při výběru (iOS nearestEdge), dlouhé bloky na timeline v plné délce, ukázka animace In / Out (iOS playOnce), 59 případů z historie chyb iOS a 10 postupů (výsledky v poznámkách)
+  - [ ] Na Android telefonu ověřit: zamrzání náhledu s přechody nebo videovrstvou (v emulátoru dekodér goldfish), zpoždění zvuku ~45 ms u zrychlených klipů, export se Stackem
+  - [ ] iOS: titulky na useknutém kousku slova vymyslí slovo ("Tinha" na 0,8 s z "Přijel"), Android nenapíše nic. Krystof rozhodne
 
 - [x] Čistý layout a lupa (iOS 1.5 22, 2026-12-15, Krystof, inbox `2026-12-15-ikony-krive-lupa.jpg`): tlačítko nápovědy je lupa (domov i střižna), ikony vpravo nahoře ve stejném rámečku a velikosti, v celé střižně sjednocené velikosti a rohy stejných tlačítek (seznam v decisions.md). Sloučeno do `v1.5`
   - [ ] Na iPhonu projít (TestFlight): domov vpravo nahoře, panely Rychlost, Filtry, Efekty (Pořadí), Titulky, Sledování, Ticho, Slip a Voiceover
