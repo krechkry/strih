@@ -115,6 +115,8 @@ private fun CaptionEditor(model: EditorModel, k: Int, caps: Captions, seek: (Dou
         kotlinx.coroutines.delay(450)
         glow.animateTo(0f, androidx.compose.animation.core.tween(2400, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
     }
+    // the tabs stay at the top while the lines scroll (iOS)
+    PanelHeader(0) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((i, title) in CaptionTabs.shown) {
@@ -134,6 +136,7 @@ private fun CaptionEditor(model: EditorModel, k: Int, caps: Captions, seek: (Dou
             }, contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Refresh, loc("Regenerate"), tint = Color.White, modifier = Modifier.size(18.dp))
         }
+    }
     }
     when (tab) {
         0 -> CaptionTextList(model, k, caps, seek)

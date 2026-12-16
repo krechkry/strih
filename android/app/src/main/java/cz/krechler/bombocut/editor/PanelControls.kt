@@ -53,6 +53,23 @@ class PanelMenuHost {
 
 val LocalPanelMenu = androidx.compose.runtime.staticCompositionLocalOf<PanelMenuHost?> { null }
 
+/** Rows that stay at the top of the panel while the rest scrolls (iOS: tabs and section chips sit above the
+ *  panel's ScrollView). `order` puts them in place: 0 the tabs, 1 a tab's own chips. */
+class PanelHeaderHost {
+    val rows = androidx.compose.runtime.mutableStateMapOf<Int, @Composable () -> Unit>()
+}
+
+val LocalPanelHeader = androidx.compose.runtime.staticCompositionLocalOf<PanelHeaderHost?> { null }
+
+/** `row` pinned at the top of the panel while this is in the composition (inline where there is no panel). */
+@Composable
+fun PanelHeader(order: Int, row: @Composable () -> Unit) {
+    val host = LocalPanelHeader.current
+    if (host == null) { row(); return }
+    androidx.compose.runtime.SideEffect { host.rows[order] = row }
+    androidx.compose.runtime.DisposableEffect(host, order) { onDispose { host.rows.remove(order) } }
+}
+
 /** Shows `menu` over the panel while this is in the composition (a control's menu is open); inline without a panel. */
 @Composable
 fun PanelMenu(close: () -> Unit, menu: @Composable () -> Unit) {
@@ -69,6 +86,7 @@ fun PanelMenu(close: () -> Unit, menu: @Composable () -> Unit) {
 @Composable
 fun Panel(height: Dp, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val host = androidx.compose.runtime.remember { PanelMenuHost() }
+    val header = androidx.compose.runtime.remember { PanelHeaderHost() }
     // Back closes the panel, not the project (an open menu first)
     androidx.activity.compose.BackHandler(onBack = { host.close?.invoke() ?: close() })
     // half and half (iOS maxPanel): a panel takes its own height, never more than about half the screen, so the
@@ -88,12 +106,17 @@ fun Panel(height: Dp, close: () -> Unit, content: @Composable ColumnScope.() -> 
             Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp), horizontalArrangement = Arrangement.End) {
                 IconButton(close) { Icon(Icons.Filled.Check, loc("Done"), tint = Theme.accent) }
             }
+            // pinned rows (tabs, section chips), then what scrolls
+            if (header.rows.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                                                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (k in header.rows.keys.sorted()) header.rows[k]?.invoke()
+            }
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 val scope = this
-                androidx.compose.runtime.CompositionLocalProvider(LocalPanelMenu provides host) { scope.content() }
+                androidx.compose.runtime.CompositionLocalProvider(LocalPanelMenu provides host, LocalPanelHeader provides header) { scope.content() }
             }
         }
         host.content?.let { menu ->
