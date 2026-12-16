@@ -362,14 +362,26 @@ fun TextSheet(model: EditorModel) {
     }
     fun style(change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
         model.changeOverlay(o.id) { ov -> ov.copy(style = change(ov.style)) }
+    // the look under the finger (model.shown): sliders and colors change the text on the video while they move,
+    // one undo step when the finger lifts (iOS editOverlay between liveEditBegan and liveEditEnded)
+    val ls = model.shown.overlays.firstOrNull { it.id == o.id }?.style ?: o.style
+    fun live(change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
+        model.editLive { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(style = change(it.style)) else it }) }
+    val base = cz.krechler.bombocut.model.Overlay.defaultTextStyle
+    /** iOS slider: no number beside the title, live on the video, a double tap goes back to the new text's value. */
     @Composable
-    fun number(label: String, value: Double, range: ClosedFloatingPointRange<Double>, scale: Double = 100.0, unit: String = "", set: (Double) -> Unit) {
-        var v by remember(o.id, label, value) { mutableStateOf(value) }
-        Row {
-            Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${Math.round(v * scale)}$unit", color = Color.White, fontWeight = FontWeight.Bold)
+    fun number(label: String, value: Double, range: ClosedFloatingPointRange<Double>, def: Double,
+               set: (cz.krechler.bombocut.model.CaptionStyle, Double) -> cz.krechler.bombocut.model.CaptionStyle) {
+        Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold)
+        SliderReset({ live { set(it, def) }; model.liveEnded() }) {
+            BSlider(value, range, { v -> live { set(it, v) } }, { model.liveEnded() })
         }
-        BSlider(v, range, { v = it }, { set(v) })
+    }
+    @Composable
+    fun colors(label: String, value: cz.krechler.bombocut.model.RGBA,
+               set: (cz.krechler.bombocut.model.CaptionStyle, cz.krechler.bombocut.model.RGBA) -> cz.krechler.bombocut.model.CaptionStyle) {
+        Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold)
+        Swatches(value, live = { c -> live { set(it, c) } }, ended = { model.liveEnded() }) { c -> style { set(it, c) } }
     }
     when (tab) {
         TextTab.text -> {
@@ -413,35 +425,33 @@ fun TextSheet(model: EditorModel) {
         }
         // the font, then size and spacing (iOS fontTab + textLook)
         TextTab.font -> {
-            FontPicker(o.style, k.text.ifEmpty { "Aa" }) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
-            number("Size", o.style.size, 0.03..0.4, scale = 1000.0) { v -> style { it.copy(size = v) } }
-            number("Letter spacing", o.style.tracking, -0.2..1.0) { v -> style { it.copy(tracking = v) } }
-            number("Line spacing", o.style.lineSpacing, 0.2..4.0) { v -> style { it.copy(lineSpacing = v) } }
+            FontPicker(ls, k.text.ifEmpty { "Aa" }, live = { c -> live { c.apply(it) } }, ended = { model.liveEnded() }) { c ->
+                model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
+            number("Size", ls.size, 0.03..0.4, base.size) { st, v -> st.copy(size = v) }
+            number("Letter spacing", ls.tracking, -0.2..1.0, base.tracking) { st, v -> st.copy(tracking = v) }
+            number("Line spacing", ls.lineSpacing, 0.2..4.0, base.lineSpacing) { st, v -> st.copy(lineSpacing = v) }
             LayerApplyRow(model, LayerApply.font)
         }
         // colors, outline, shadow, box, capitals (iOS styleTab)
         TextTab.style -> {
-            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
-            Swatches(o.style.text) { c -> style { it.copy(text = c) } }
-            Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold)
-            Swatches(o.style.stroke) { c -> style { it.copy(stroke = c) } }
-            number("Outline width", o.style.strokeWidth, 0.0..2.0) { v -> style { it.copy(strokeWidth = v) } }
-            if (o.style.strokeWidth > 0.001)
-                OnOffRow("Outline outside only", isOn = o.style.strokeOutside) { on -> style { it.copy(strokeOutside = on) } }
-            OnOffRow("Shadow", isOn = o.style.shadow) { on -> style { it.copy(shadow = on) } }
-            if (o.style.shadow) {
-                number("Shadow opacity", o.style.shadowOpacity, 0.05..1.0) { v -> style { it.copy(shadowOpacity = v) } }
-                number("Shadow blur", o.style.shadowBlur, 0.0..1.2) { v -> style { it.copy(shadowBlur = v) } }
-                number("Shadow distance", o.style.shadowDistance, 0.0..0.6) { v -> style { it.copy(shadowDistance = v) } }
-                number("Shadow angle", o.style.shadowAngle, 0.0..360.0, scale = 1.0, unit = "°") { v -> style { it.copy(shadowAngle = v) } }
+            colors("Color", ls.text) { st, c -> st.copy(text = c) }
+            colors("Outline", ls.stroke) { st, c -> st.copy(stroke = c) }
+            number("Outline width", ls.strokeWidth, 0.0..2.0, base.strokeWidth) { st, v -> st.copy(strokeWidth = v) }
+            if (ls.strokeWidth > 0.001)
+                OnOffRow("Outline outside only", isOn = ls.strokeOutside) { on -> style { it.copy(strokeOutside = on) } }
+            OnOffRow("Shadow", isOn = ls.shadow) { on -> style { it.copy(shadow = on) } }
+            if (ls.shadow) {
+                number("Shadow opacity", ls.shadowOpacity, 0.05..1.0, base.shadowOpacity) { st, v -> st.copy(shadowOpacity = v) }
+                number("Shadow blur", ls.shadowBlur, 0.0..1.2, base.shadowBlur) { st, v -> st.copy(shadowBlur = v) }
+                number("Shadow distance", ls.shadowDistance, 0.0..0.6, base.shadowDistance) { st, v -> st.copy(shadowDistance = v) }
+                number("Shadow angle", ls.shadowAngle, 0.0..360.0, base.shadowAngle) { st, v -> st.copy(shadowAngle = v) }
             }
-            OnOffRow("Box", isOn = o.style.box) { on -> style { it.copy(box = on) } }
-            if (o.style.box) {
-                Text(loc("Box color"), color = Theme.muted, fontWeight = FontWeight.Bold)
-                Swatches(o.style.boxColor) { c -> style { it.copy(boxColor = c) } }
-                number("Box opacity", o.style.boxOpacity, 0.1..1.0) { v -> style { it.copy(boxOpacity = v) } }
+            OnOffRow("Box", isOn = ls.box) { on -> style { it.copy(box = on) } }
+            if (ls.box) {
+                colors("Box color", ls.boxColor) { st, c -> st.copy(boxColor = c) }
+                number("Box opacity", ls.boxOpacity, 0.1..1.0, base.boxOpacity) { st, v -> st.copy(boxOpacity = v) }
             }
-            OnOffRow("Capital letters", isOn = o.style.caps) { on -> style { it.copy(caps = on) } }
+            OnOffRow("Capital letters", isOn = ls.caps) { on -> style { it.copy(caps = on) } }
             LayerApplyRow(model, LayerApply.textStyle)
         }
         // your saved looks (iOS Presets tab)
