@@ -236,14 +236,19 @@ fun CaptionDrag(model: EditorModel) {
                 val c = tracks.getOrNull(i) ?: return@firstOrNull false
                 !c.isOff && c.cue(now) != null && kotlin.math.abs(down.position.y - (c.style.y * h).toFloat()) <= band(c.style)
             } ?: return@awaitEachGesture
-            if (k != model.project.activeCaption) model.mutate { it.copy(activeCaption = k) }
             val st0 = tracks[k].style
             down.consume()
             var dx = 0f; var dy = 0f; var zoom = 1f
+            var moved = false
             do {
                 val ev = awaitPointerEvent()
                 val pan = ev.calculatePan(); dx += pan.x; dy += pan.y
                 zoom *= ev.calculateZoom()
+                // a tap changes nothing (no snap, no undo step); it counts once the finger really moves
+                if (!moved && kotlin.math.hypot(dx, dy) < viewConfiguration.touchSlop && kotlin.math.abs(zoom - 1f) < 0.03f) {
+                    ev.changes.forEach { it.consume() }; continue
+                }
+                moved = true
                 var x = st0.x + dx / w
                 if (kotlin.math.abs(x) < 0.015) x = 0.0   // snaps to the middle
                 val y = (st0.y + dy / h).coerceIn(0.02, 0.98)
@@ -251,11 +256,12 @@ fun CaptionDrag(model: EditorModel) {
                 model.editLive { p ->
                     val tr = p.captionTracks.toMutableList()
                     tr.getOrNull(k)?.let { tr[k] = it.copy(style = it.style.copy(x = x, y = y, size = size)) }
-                    p.copy(captionTracks = tr)
+                    // the grabbed track becomes the active one in the same undo step
+                    p.copy(captionTracks = tr, activeCaption = k)
                 }
                 ev.changes.forEach { it.consume() }
             } while (ev.changes.any { it.pressed })
-            model.liveEnded()
+            if (moved) model.liveEnded()
         }
     })
 }

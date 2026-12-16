@@ -621,8 +621,11 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
     var section by remember {
         mutableStateOf(CaptionStyleSection.entries.firstOrNull { it.name == sprefs.string("captionStyleSection") } ?: CaptionStyleSection.layout)
     }
+    val firstSection = remember { arrayOf(true) }
     androidx.compose.runtime.LaunchedEffect(section) {
         sprefs.set("captionStyleSection", section.name)
+        // opening the tab isn't a switch (the tab's own effect shows a caption already)
+        if (firstSection[0]) { firstSection[0] = false; return@LaunchedEffect }
         // another section: a caption fully on screen to judge it (iOS showCaptionForStyling on section change)
         model.captionStyleSectionChanged++
     }
@@ -841,12 +844,16 @@ fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, sample: String = 
         val ws = current?.let { (fam, _, it2) -> fam.weights(it2) } ?: emptyList()
         val usable = ws.size > 1
         fun nearest(w: Double) = ws.minByOrNull { kotlin.math.abs(it - w) } ?: w
+        // the weight under the finger shows in the label; the font changes once, when the finger lifts (one undo step)
+        var liveW by remember(current?.first?.title) { mutableStateOf<Double?>(null) }
         Column(Modifier.weight(1f)) {
-            Text(if (usable) loc(weightName(nearest(current!!.second))) else loc("Thickness"), color = Theme.muted,
+            Text(if (usable) loc(weightName(nearest(liveW ?: current!!.second))) else loc("Thickness"), color = Theme.muted,
                  fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
-            RoundSlider(current?.let { nearest(it.second).toFloat() } ?: 0.5f, { w ->
+            RoundSlider((liveW ?: current?.let { nearest(it.second) } ?: 0.5).toFloat(), { w -> liveW = nearest(w.toDouble()) },
+                onValueChangeFinished = {
                     val (fam, weight, it2) = current ?: return@RoundSlider
-                    val snapped = nearest(w.toDouble())
+                    val snapped = liveW ?: return@RoundSlider
+                    liveW = null
                     if (kotlin.math.abs(snapped - nearest(weight)) > 0.5) {
                         val (face, axis) = fam.resolve(snapped, it2)
                         pick(FontChoice(style.font, face.ps, axis))

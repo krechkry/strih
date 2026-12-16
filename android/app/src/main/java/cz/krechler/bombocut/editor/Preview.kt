@@ -125,14 +125,20 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 android.util.Log.i("Bombocut", "preview state $playbackState, player duration ${p.duration} ms, project ${state.length} s, at ${p.currentPosition} ms")
                 if (playbackState == Player.STATE_ENDED) state.time = state.length
                 // playing again after an error it came back from: the message goes, the next error may retry again
-                if (playbackState == Player.STATE_READY) { state.error = null; state.retries = 0 }
+                if (playbackState == Player.STATE_READY) {
+                    state.error = null
+                    // tries count again only once it has played a while without an error (an error that always comes
+                    // back at the same spot doesn't make a new player every second forever)
+                    val gen = state.rebuild
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (state.rebuild == gen) state.retries = 0 }, 4000)
+                }
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 // a player being let go (another took over) can still report a slow release: not the preview's error
                 if (state.player !== p) return
                 state.error = error.message
                 // the media services restarted, a decoder was taken by another app: get the picture back on its own
-                // (iOS 20653a34: playback stayed dead until the project was opened again), twice at most
+                // (iOS 20653a34: playback stayed dead until the project was opened again), three times at most
                 if (state.retries < 3) {
                     state.retries++
                     state.resume = state.playing
@@ -145,7 +151,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         state.surface = surface
         onDispose {
             // the released player says nothing any more: it isn't playing, and the next one takes over
-            state.resume = p.isPlaying
+            state.resume = state.resume || p.isPlaying
             state.playing = false
             state.player = null; p.release()
         }

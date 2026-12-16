@@ -193,3 +193,19 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - OK zátěž s Lens Blur: rychlé tahání po timeline 60x, přehrávání s taháním, Zpět/Znovu 30x: bez pádu a ANR.
 - NEPRŮKAZNÉ iOS 24 (čárky po změně presetu): syntetický zvuk nemá čárky, přepínač nemá co změnit.
 
+## Kritik 3 a titulky ze skutečných videí v appce
+
+- Titulky v appce na Krystofových videích: IMG_1816 (24 s) "Číslo 5 aby toho nebylo málo přibylo 12 nových prisetů
+  ..." (iOS "presetů"), IMG_1819 (49 s, hotovo za 21 s v emulátoru) skoro shodné s iOS, jen "který už je tří hodně
+  času" místo "ušetří". IMG_1821 "aby si mohla" místo "mohl".
+- Zjištění: zvuk, který appka dává modelu, je o 3 dB tišší a má proti přímému převodu z videa odstup jen 17 dB
+  (Media3 mix a AAC). Na Macu stejný model na zvuku z appky napíše stejnou chybu, na přímém převodu správně.
+  Normalizace hlasitosti to spolehlivě neřeší (hraniční slova se přelévají). **Další krok:** číst zvuk klipů pro
+  titulky přímo z videí (bez AAC), Media3 jen pro složité případy (rychlost, Stack, odšumění).
+- OPRAVENO (kritik): kapátko se zruší, když se zavře panel nebo změní výběr, a barva jde do ovládání v jeho
+  aktuálním stavu (dřív mohl pozdní ťuk přepsat starou kopii efektu); v liště je Zrušit.
+- OPRAVENO (kritik): po chybě přehrávače se po obnovení zase přehrává, a pokusy se počítají znovu až po 4 s
+  bez chyby (žádná nekonečná smyčka nových přehrávačů).
+- OPRAVENO (kritik): tloušťka písma je jeden krok Zpět na tah, otevření Stylu neposouvá playhead dvakrát,
+  tah titulků je jeden krok Zpět a pouhé ťuknutí nic nemění.
+

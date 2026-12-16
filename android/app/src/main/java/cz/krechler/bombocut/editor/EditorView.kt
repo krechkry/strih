@@ -303,6 +303,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
 
     LaunchedEffect(model.pauseAsk) { if (model.pauseAsk > 0) preview.player?.pause() }
+    // the eyedropper waits only while its panel and selection stay (a late tap mustn't color something else)
+    LaunchedEffect(sheet, model.selectedClipID, model.selectedOverlayID, model.selectedStackID, model.selectedCue) { model.colorPick = null }
     // the color controls' eyedropper: the next tap (or drag) on the picture picks its color (iOS startEyedropper)
     androidx.compose.runtime.DisposableEffect(Unit) {
         Eyedropper.start = { done -> preview.player?.pause(); model.colorPick = done }
@@ -726,6 +728,12 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 Text(loc("Drag on the video to pick a color"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
                      modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
                 ToolButton(Icons.Filled.Close, "Cancel") { model.pickedKeyColor(null) }
+            }
+            // a color control's eyedropper is waiting: say so, and Cancel (iOS eyedropper hint)
+            model.colorPick != null -> {
+                Text(loc("Drag on the video to pick a color"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+                ToolButton(Icons.Filled.Close, "Cancel") { model.colorPick = null }
             }
             // Layers of a Stack: tap the layers over its clips, ✓ sets them (iOS pick session .stackLayers)
             model.stackLayersPick != null -> {

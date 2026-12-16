@@ -100,13 +100,15 @@ fun ColorControl(current: RGBA, set: (RGBA) -> Unit) {
     var raw by remember { mutableStateOf(prefs.string(FavoriteColors.key) ?: FavoriteColors.start) }
     var menu by remember { mutableStateOf(false) }
     val eyedropper = Eyedropper.start
+    // the eyedropper's color goes to the control as it is when the tap comes (not a copy from when it started)
+    val latestSet by androidx.compose.runtime.rememberUpdatedState(set)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // the color you have, as a bubble: tap for the color menu
             Box(Modifier.size(46.dp).border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape).padding(3.dp)
                     .background(current.ui(), CircleShape).border(2.5.dp, Color.White.copy(alpha = 0.9f), CircleShape)
                     .clickable { menu = !menu })
-            if (eyedropper != null) EyedropperButton(40) { eyedropper { c -> set(c) } }
+            if (eyedropper != null) EyedropperButton(40) { eyedropper { c -> latestSet(c) } }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (c in FavoriteColors.decode(raw)) {
                     val on = c.near(current)
@@ -117,7 +119,7 @@ fun ColorControl(current: RGBA, set: (RGBA) -> Unit) {
             }
         }
         if (menu) ColorMenu(current, set, raw, { raw = it; prefs.set(FavoriteColors.key, it) },
-                            eyedropper?.let { e -> { menu = false; e { c -> set(c) } } }) { menu = false }
+                            eyedropper?.let { e -> { menu = false; e { c -> latestSet(c) } } }) { menu = false }
     }
 }
 
