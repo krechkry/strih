@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -206,7 +207,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         // Stacks: a lime bar over their clips (brighter when the Stack is picked), iOS shows them as one block
         for (st in model.project.stacks) {
             val (a, b) = model.project.stackTime(st) ?: continue
-            Box(Modifier.offset(x = x0 + (a * px).dp, y = stripY - 7.dp).size(((b - a) * px).dp, 4.dp)
+            Box(Modifier.unclamped().offset(x = x0 + (a * px).dp, y = stripY - 7.dp).size(((b - a) * px).dp, 4.dp)
                 .background(Theme.accent.copy(alpha = if (model.selectedStackID == st.id || model.applyPick?.picked?.contains(st.id) == true) 1f else 0.55f), RoundedCornerShape(2.dp)))
         }
         // nothing picked: a round button on each cut (on the transition's middle when there is one), grey = plain
@@ -456,6 +457,7 @@ private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, lab
     val w = maxOf(4f, widthDp - 1).dp
     Box(
         Modifier
+            .unclamped()
             .offset(x = x, y = y)
             .size(w, height)
             // disabled: faded (iOS)
@@ -546,6 +548,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
     val scale by rememberUpdatedState(px)
     Box(
         Modifier
+            .unclamped()
             .offset(x = x, y = stripY)
             .onGloballyPositioned { at[0] = it }
             .zIndex(if (held) 2f else 0f)
@@ -770,3 +773,7 @@ object LayerThumb {
         else -> null
     }
 }
+
+/** Lets a block be as wide as its time, not the screen: Compose would cut a size wider than the timeline's box down to
+ *  it, so a long clip, layer or sound ended early on the screen while its end handle sat at the real end. */
+private fun Modifier.unclamped(): Modifier = wrapContentSize(Alignment.TopStart, unbounded = true)

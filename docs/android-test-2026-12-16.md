@@ -227,5 +227,13 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - OPRAVENO iOS 6 (CL:321): ťuk na titulek skočil vždy na jeho začátek a ťuk na vrstvu, zvuk nebo klip playhead
   nehnul. Teď jako iOS `nearestEdge`: když playhead na vybraném není, jde na bližší okraj (začátek, když byl před
   ním, poslední snímek, když byl za ním), přehrávání se zastaví. Ověřeno: playhead 6,3 s, ťuk na titulek "40" >
-  5,5 s (jeho konec); ťuk na klip vpravo > 2,0 s (jeho začátek).
+  5,5 s (jeho konec); ťuk na klip vpravo > 2,0 s (jeho začátek).- OPRAVENO (nález při testu): dlouhý klip (delší než šířka obrazovky) končil na timeline dřív, než opravdu končí,
+  a za ním byla prázdná mezera až k úchytu konce. Compose zmenšil blok na šířku obrazovky. Totéž by potkalo dlouhé
+  vrstvy a zvuky (hudba). Teď má každý blok šířku podle svého času. Ověřeno: klip 1,7 až 9,8 s končí přesně u úchytu.
+- OK iOS 19: titulky jen pro kousek 0,8 s s useknutým slovem "Přijel": Android napíše "Řeč nenalezena", iOS
+  (FluidAudio na stejném kousku) vymyslí "Tinha". Celé slovo (kousek 1,2 s a víc) obě appky slyší.
+- OK iOS 27: Upravit > Pokročilé, Křivky i HSL (červená odstín +75) mění obraz hned, Zpět vrátí.
+- OK iOS 16: efekt VHS na klipu, tah nahoru (Kopírovat jako překryv): vrstva má VHS vybrané.
+- OK iOS 8: začátek vrstvy jde chytit u horního i dolního okraje bloku.
+- OK iOS 13: ořez Elipsa, náhled dál hraje.
 
