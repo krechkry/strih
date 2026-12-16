@@ -236,4 +236,22 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - OK iOS 16: efekt VHS na klipu, tah nahoru (Kopírovat jako překryv): vrstva má VHS vybrané.
 - OK iOS 8: začátek vrstvy jde chytit u horního i dolního okraje bloku.
 - OK iOS 13: ořez Elipsa, náhled dál hraje.
+- OK iOS 25: Mixed font drží druhé písmo na nejdelším slově titulku, neskáče na řečené slovo (stejně jako iOS).
+- OK iOS 5: po desítkách scrubů a zoomů na projektech se střihy zůstala tlačítka "Přidat přechod", nic se samo nepřidalo.
+- OK iOS 47 (měřeno): export projektu s klipy 1,58x, 1x, 1,19x. Zvuk klipu 1x sedí na 8 ms. Zrychlené klipy mají
+  stálé zpoždění zvuku kolem 30 až 47 ms (stejné na začátku i na konci klipu, takže nic neujíždí jako na iOS).
+  Na hranici postřehnutelnosti, **ověřit na telefonu** (rty a zvuk u zrychleného klipu).
+- OK iOS 11: Zoom in na střihu 1, Použít na > Vybrat střihy > střih 2: oba střihy mají přechod a v exportu se oba
+  přehrají. Na střihu 1 přijde přechod asi o 0,27 s po střihu, protože klip za ním začíná na začátku videa (není
+  záznam před ním na půlku přechodu); stejné pravidlo jako iOS.
+- EMULÁTOR: projekt se dvěma přechody po scrubu v náhledu zamrzne (Play nereaguje, starý snímek). Log:
+  `c2.goldfish.h264.decoder` "config failed => CORRUPTED" při dvou souběžných stopách. Stejná třída jako zamrzání
+  s videovrstvou. **Ověřit na telefonu.**
+- OPRAVENO (kritik 4): přímé čtení zvuku pro titulky bere hlasitost Stacku (ztlumený Stack se nečte), u přechodu
+  střih v půlce jako export (dva hlasy se nepřekrývají), umí 32bit (float) zvuk ze zvukové stopy, při chybě
+  dekodéru zkusí export, ztlumený projekt hlásí "Není co poslouchat" místo "Řeč nenalezena" a zvuk, který začíná
+  později než video, si drží čas.
+- OPRAVENO (kritik 4): ťuk na vrstvu při vybírání vrstev Stacku (nebo v Použít na) už nehýbe playheadem, Stack
+  jen z vrstev dostane playhead na svůj okraj, ťuk na titulek vždy zastaví přehrávání (iOS tapCaption) a
+  přerušovaný rámeček při výběru stopy titulků má plnou délku i na dlouhém videu.
 

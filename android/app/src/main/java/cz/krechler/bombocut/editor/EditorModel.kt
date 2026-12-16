@@ -692,7 +692,7 @@ fun EditorModel.bringPlayhead(start: Double, end: Double, lead: Double = 0.0) {
     currentTime = t.coerceIn(0.0, duration)
 }
 
-/** After a tap on a clip: the picked clip, or the picked Stack (its clips' span), gets the playhead. */
+/** After a tap on a clip: the picked clip, or the picked Stack (its span), gets the playhead. */
 fun EditorModel.bringPlayheadToPick() {
     val starts = project.clipStarts
     selectedClipID?.let { id ->
@@ -700,9 +700,8 @@ fun EditorModel.bringPlayheadToPick() {
         bringPlayhead(starts[i], starts[i] + project.clips[i].duration); return
     }
     selectedStackID?.let { sid ->
+        // the Stack's own span, layers-only Stacks too (iOS selectStack: stackTime)
         val st = project.stacks.firstOrNull { it.id == sid } ?: return
-        val ix = project.clips.indices.filter { project.clips[it].id in st.clipIDs }
-        if (ix.isEmpty()) return
-        bringPlayhead(starts[ix.first()], ix.maxOf { starts[it] + project.clips[it].duration })
+        project.stackTime(st)?.let { (a, b) -> bringPlayhead(a, b, 0.01) }
     }
 }

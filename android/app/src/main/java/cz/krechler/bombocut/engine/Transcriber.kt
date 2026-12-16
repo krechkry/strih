@@ -209,7 +209,7 @@ object Transcriber {
      *  its own speed, forwards, not in a Stack, without cleaned speech. */
     fun direct(project: Project): Boolean {
         val clipsOk = project.clips.all { c ->
-            c.isOff || c.volume <= 0.001 || c.still ||
+            c.isOff || heardVolume(project, c) <= 0.001 || c.still ||
                 (c.stack == null && c.reversed == null && !c.hasCurve && kotlin.math.abs(c.speed - 1.0) < 1e-6 &&
                  kotlin.math.abs(c.outerSpeed - 1.0) < 1e-6 && SpeechCleanup.ready(c) == null &&
                  c.retime.segs.all { kotlin.math.abs(it.srcLen - it.outLen) < 1e-6 })
@@ -222,8 +222,20 @@ object Transcriber {
 
     /** The timeline's sound mixed straight from the files, mono at 16 kHz (null when it isn't [direct]). `range`: only that
      *  stretch. A file without sound adds nothing. */
-    suspend fun directPcm(project: Project, range: ClosedFloatingPointRange<Double>?): FloatArray? {
+    suspend fun directPcm(project: Project, range: ClosedFloatingPointRange<Double>?): FloatArray? = try {
+        directMix(project, range)
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e
+    } catch (e: Exception) { null }   // a file the decoder can't read: the export path tries instead
+
+    /** A clip's level as the export plays it: its own volume times its Stack's (a muted Stack is muted). */
+    private fun heardVolume(project: Project, c: cz.krechler.bombocut.model.Clip): Double =
+        c.volume * (project.stack(c.id)?.volume ?: 1.0)
+
+    private suspend fun directMix(project: Project, range: ClosedFloatingPointRange<Double>?): FloatArray? {
         if (!direct(project)) return null
+        // nothing to hear: the same message as the export path, not "No speech found"
+        if (!audible(project, CompositionBuilder::hasAudio))
+            throw IOException(cz.krechler.bombocut.app.loc("There is no sound to listen to: the clips here are muted."))
         val from = range?.start ?: 0.0
         val to = range?.endInclusive ?: project.duration
         val out = FloatArray(maxOf(1, ((to - from) * RATE).toInt()))
@@ -239,8 +251,12 @@ object Transcriber {
         val starts = project.clipStarts
         project.clips.forEachIndexed { i, c ->
             coroutineContext.ensureActive()
-            if (c.isOff || c.volume <= 0.001 || c.still) return@forEachIndexed
-            add(cz.krechler.bombocut.model.Paths.mediaFile(c.mediaFile), c.inPoint, starts[i], c.duration, c.volume)
+            val v = heardVolume(project, c)
+            if (c.isOff || v <= 0.001 || c.still) return@forEachIndexed
+            // a transition is a cut in its middle, like the export's sound-only mix (two voices never overlap)
+            val (h, t) = CompositionBuilder.audioTrims(project, i) ?: return@forEachIndexed
+            if (c.duration - h - t < 0.02) return@forEachIndexed
+            add(cz.krechler.bombocut.model.Paths.mediaFile(c.mediaFile), c.inPoint + h, starts[i] + h, c.duration - h - t, v)
         }
         for (a in project.audio) {
             coroutineContext.ensureActive()
@@ -269,7 +285,9 @@ object Transcriber {
                 codec.start()
                 var sr = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                 var ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                var enc = android.media.AudioFormat.ENCODING_PCM_16BIT
                 var down: Downsampler? = null
+                var started = false
                 val mono = FloatArray(8192)
                 val info = MediaCodec.BufferInfo()
                 val aUs = (a * 1_000_000).toLong(); val bUs = (b * 1_000_000).toLong()
@@ -286,22 +304,39 @@ object Transcriber {
                     }
                     val o = codec.dequeueOutputBuffer(info, 10_000)
                     if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                        codec.outputFormat.let { sr = it.getInteger(MediaFormat.KEY_SAMPLE_RATE); ch = it.getInteger(MediaFormat.KEY_CHANNEL_COUNT) }
+                        codec.outputFormat.let {
+                            sr = it.getInteger(MediaFormat.KEY_SAMPLE_RATE); ch = it.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                            if (it.containsKey(MediaFormat.KEY_PCM_ENCODING)) enc = it.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                        }
+                        // 16-bit or float only; anything else goes through the export path
+                        if (enc != android.media.AudioFormat.ENCODING_PCM_16BIT && enc != android.media.AudioFormat.ENCODING_PCM_FLOAT)
+                            throw IOException("PCM encoding $enc")
                     } else if (o >= 0) {
-                        val buf = codec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder()).asShortBuffer()
-                        val frames = info.size / 2 / ch
+                        val raw = codec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder())
+                        val isFloat = enc == android.media.AudioFormat.ENCODING_PCM_FLOAT
+                        val shorts = if (isFloat) null else raw.asShortBuffer()
+                        val floats = if (isFloat) raw.asFloatBuffer() else null
+                        fun sample(i: Int): Float = floats?.get(i) ?: (shorts!!.get(i) / 32768f)
+                        val frames = info.size / (if (isFloat) 4 else 2) / ch
                         // the samples inside [a, b] only (a decoder starts at the sync point before a)
                         val t0 = info.presentationTimeUs
                         val first = if (t0 >= aUs) 0 else minOf(frames, ((aUs - t0) * sr / 1_000_000).toInt())
                         val last = if (t0 >= bUs) 0 else minOf(frames, ((bUs - t0) * sr / 1_000_000).toInt().coerceAtLeast(0))
                         if (last > first) {
                             val d = down?.takeIf { it.from == sr } ?: Downsampler(sr, RATE).also { nd -> down?.let { nd.takeOver(it) }; down = nd }
+                            // a sound that starts after `a` (a late audio track): silence up to it, so its words keep their time
+                            if (!started && t0 > aUs) {
+                                var gap = ((t0 - aUs) * sr / 1_000_000).toInt()
+                                java.util.Arrays.fill(mono, 0f)
+                                while (gap > 0) { val k = minOf(gap, mono.size); d.push(mono, k); gap -= k }
+                            }
+                            started = true
                             var f = first
                             while (f < last) {
                                 val k0 = minOf(mono.size, last - f)
                                 for (j in 0 until k0) {
                                     var m = 0f
-                                    for (k in 0 until ch) m += buf.get((f + j) * ch + k) / 32768f
+                                    for (k in 0 until ch) m += sample((f + j) * ch + k)
                                     mono[j] = m / ch
                                 }
                                 d.push(mono, k0); f += k0
