@@ -80,29 +80,97 @@ struct Workspace: View {
 
     // MARK: Effects
 
+    /// Mac 1.5: Favorites, All and the categories on top (the same chips and favorites as the Effects panel on the
+    /// right, `LibraryShelfView`), every effect playing on a little picture (`FXPreview`). Click puts it on or takes
+    /// it off, drag it onto a clip or layer, the heart keeps it in Favorites, right click has the rest. With two or
+    /// more on, each shows its number in the order.
     private var effects: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 hint("Click an effect to put it on the selected clip, text, picture or video, or drag it onto one.")
-                LazyVGrid(columns: grid, spacing: 8) {
-                    // 1.5: several effects stack on one clip or layer, a click adds or takes off just that one
-                    ForEach(FXKind.library) { k in
-                        let on = model.hasFX(k)
-                        tile(k.title, k.icon, on: on) { model.putEffect(k) }
-                            .contextMenu {
-                                Button { model.putEffect(k) } label: {
-                                    Label(loc(model.fxOnLayer ? (on ? "Take off the selected layer" : "Put on the selected layer")
-                                              : (on ? "Take off the selected clip" : "Put on the selected clip")),
-                                          systemImage: "sparkles")
+                LibraryShelfView(library: .effects,
+                                 categories: LibraryShelf.used(FXKind.categories, itemCategories: FXKind.library.map(\.categories)),
+                                 emptyHint: "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
+                    let kinds = LibraryShelf.filter(FXKind.library, shelf: shelf, favorites: favorites,
+                                                    id: \.favoriteID, categories: \.categories)
+                    let on = model.selectedFXs
+                    LazyVGrid(columns: grid, spacing: 8) {
+                        // 1.5: several effects stack on one clip or layer, a click adds or takes off just that one
+                        ForEach(kinds) { k in
+                            let n = on.firstIndex { $0.kind == k }
+                            let liked = favorites.contains(k.favoriteID)
+                            fxTile(k, on: n != nil, badge: on.count > 1 ? n.map { $0 + 1 } : nil,
+                                   liked: liked) { toggle(k.favoriteID) }
+                                .contextMenu {
+                                    Button { model.putEffect(k) } label: {
+                                        Label(loc(model.fxOnLayer ? (n != nil ? "Take off the selected layer" : "Put on the selected layer")
+                                                  : (n != nil ? "Take off the selected clip" : "Put on the selected clip")),
+                                              systemImage: "sparkles")
+                                    }
+                                    .disabled(model.fxTarget == nil || !model.fxFits(k))
+                                    Button { model.putEffectEverywhere(k) } label: { Label(loc("Put on every clip"), systemImage: "square.stack") }
+                                    Divider()
+                                    Button { toggle(k.favoriteID) } label: {
+                                        Label(loc(liked ? "Remove from Favorites" : "Add to Favorites"),
+                                              systemImage: liked ? "heart.slash" : "heart")
+                                    }
                                 }
-                                .disabled(model.fxTarget == nil || !model.fxFits(k))
-                                Button { model.putEffectEverywhere(k) } label: { Label(loc("Put on every clip"), systemImage: "square.stack") }
-                            }
-                            .draggable(DragItem.effect(k.rawValue).text)
+                                .draggable(DragItem.effect(k.rawValue).text)
+                        }
                     }
+                }
+                if let w = FXStack.warning(model.selectedFXs) {
+                    Label(loc(w), systemImage: "exclamationmark.triangle.fill")
+                        .font(.pCaption.weight(.semibold)).foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(10)
+        }
+    }
+
+    /// An effect: its moving picture, the name, lime when it is on, its number in the order, the heart.
+    private func fxTile(_ k: FXKind, on: Bool, badge: Int?, liked: Bool, like: @escaping () -> Void) -> some View {
+        Button { model.putEffect(k) } label: {
+            VStack(spacing: 5) {
+                FXPreview(kind: k)
+                    .frame(height: 56)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(on ? Theme.accent : .clear, lineWidth: 2))
+                Text(loc(k.title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    .foregroundStyle(on ? Theme.accent : .white)
+            }
+            .padding(5)
+            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(loc(k.title))
+        .overlay(alignment: .topLeading) {
+            if let badge {
+                Text(verbatim: "\(badge)")
+                    .font(.pCaption2.weight(.heavy).monospacedDigit()).foregroundStyle(.black)
+                    .frame(width: 20, height: 20)
+                    .background(Theme.accent, in: Circle())
+                    .padding(9)
+                    .allowsHitTesting(false)
+                    .accessibilityLabel(String(format: loc("Number %lld in the order"), badge))
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            Button(action: like) {
+                Image(systemName: liked ? "heart.fill" : "heart")
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(liked ? Theme.accent : .white.opacity(0.85))
+                    .frame(width: 20, height: 20)
+                    .background(Color.black.opacity(0.45), in: Circle())
+                    .padding(8)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(loc(liked ? "Remove from Favorites" : "Add to Favorites"))
+            .accessibilityLabel(loc(liked ? "Remove from Favorites" : "Add to Favorites"))
         }
     }
 
