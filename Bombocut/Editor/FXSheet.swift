@@ -208,6 +208,8 @@ struct FXSheet: View {
         }
         .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
         .onChange(of: model.selectedOverlayID) { _, _ in adjusting = false }
+        // Mac: Adjust in the Inspector's Effects section opens the panel on that effect's settings
+        .onAppear { if Device.mac, model.fxFocus != nil, model.selectedFX != nil { adjusting = true } }
     }
 
     /// "Effects", and with two or more on: Order (top right), which opens the list to change their order.

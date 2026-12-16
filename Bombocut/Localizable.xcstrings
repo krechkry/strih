@@ -942,6 +942,16 @@
         }
       }
     },
+    "Add effect" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přidat efekt"
+          }
+        }
+      }
+    },
     "Add font" : {
       "localizations" : {
         "cs" : {
@@ -10770,12 +10780,32 @@
         }
       }
     },
+    "Move down" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posunout dolů"
+          }
+        }
+      }
+    },
     "Move to folder" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Přesunout do složky"
+          }
+        }
+      }
+    },
+    "Move up" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posunout nahoru"
           }
         }
       }
@@ -11256,6 +11286,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bez barvy"
+          }
+        }
+      }
+    },
+    "No effects yet. Add one here, drag one from the Effects tab or use the Effects panel." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatím žádné efekty. Přidej ho tady, přetáhni ze záložky Efekty nebo použij panel Efekty."
           }
         }
       }

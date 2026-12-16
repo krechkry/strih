@@ -157,6 +157,7 @@ struct MacInspector: View {
             transformSection
             speedSection(clip: i)
             if !model.project.clips[i].still { volumeSection }
+            effectsSection
             compositeSection(layer: nil)
             cropSection
         case .stack:
@@ -171,6 +172,7 @@ struct MacInspector: View {
                 layerSpeedSection(ov)
                 volumeSection
             }
+            if !ov.isAdjustment { effectsSection }
             compositeSection(layer: o)
             if ov.isMedia { cropSection }
         }
@@ -517,6 +519,116 @@ struct MacInspector: View {
         }
         .buttonStyle(.plain)
         .help(loc(muted ? "Unmute" : "Mute"))
+    }
+
+    // MARK: Effects (Mac 1.5)
+
+    /// The effects on the clip or layer, in the order they go on (the first one first), like the Effects panel's
+    /// stack: Adjust opens the panel on that effect, the arrows change the order, the cross takes it off. "Add
+    /// effect" lists the ones that fit and aren't on yet. Each change is one undo step (same calls as the panel).
+    @ViewBuilder
+    private var effectsSection: some View {
+        let on = model.selectedFXs
+        section("Effects", reset: { model.clearFX() }, canReset: !on.isEmpty, panel: ("Effects", .fx, nil))
+        if isOpen("Effects") {
+            if on.isEmpty {
+                note("No effects yet. Add one here, drag one from the Effects tab or use the Effects panel.")
+            }
+            ForEach(Array(on.enumerated()), id: \.element.kind) { i, fx in
+                effectRow(fx.kind, index: i, all: on)
+            }
+            addEffectMenu(on)
+        }
+    }
+
+    private func effectRow(_ k: FXKind, index i: Int, all: [ClipFX]) -> some View {
+        HStack(spacing: mac.pt(6)) {
+            if all.count > 1 {
+                Text(verbatim: "\(i + 1)")
+                    .font(.system(size: mac.textLabel, weight: .heavy).monospacedDigit())
+                    .foregroundStyle(.black)
+                    .frame(width: mac.pt(18), height: mac.pt(18))
+                    .background(Theme.accent, in: Circle())
+            }
+            Image(systemName: k.icon)
+                .font(.system(size: mac.pt(12), weight: .semibold))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: mac.pt(18))
+            Button { adjust(k) } label: {
+                Text(loc(k.title))
+                    .font(.system(size: mac.textBody, weight: .semibold))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(loc("Adjust"))
+            if all.count > 1 {
+                effectIcon("chevron.up", "Move up", enabled: i > 0) { move(i, by: -1, all) }
+                effectIcon("chevron.down", "Move down", enabled: i < all.count - 1) { move(i, by: 1, all) }
+            }
+            effectIcon("slider.horizontal.3", "Adjust", enabled: true) { adjust(k) }
+            effectIcon("xmark", "Remove", enabled: true) { model.toggleFX(k) }
+        }
+        .frame(minHeight: mac.sliderRow)
+    }
+
+    private func effectIcon(_ icon: String, _ label: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: mac.pt(11), weight: .bold))
+                .foregroundStyle(.white.opacity(enabled ? 0.8 : 0.25))
+                .frame(width: mac.pt(24), height: mac.pt(24))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .hoverEffect(.highlight)
+        .help(loc(label))
+        .accessibilityLabel(loc(label))
+    }
+
+    /// The effects that fit what is selected and aren't on yet, in the library's order.
+    private func addEffectMenu(_ on: [ClipFX]) -> some View {
+        let offered = FXKind.library.filter { k in model.fxFits(k) && !on.contains { $0.kind == k } }
+        return Menu {
+            ForEach(offered, id: \.self) { k in
+                Button {
+                    // Censor Bar shows nothing until the eyes are found: its settings open right away (like the panel)
+                    if k == .censorBar { adjust(k) } else { model.toggleFX(k) }
+                } label: { Label(loc(k.title), systemImage: k.icon) }
+            }
+        } label: {
+            HStack(spacing: mac.pt(4)) {
+                Image(systemName: "plus")
+                Text(loc("Add effect"))
+            }
+            .font(.system(size: mac.textLabel, weight: .semibold))
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, mac.pt(6))
+            .frame(minHeight: mac.pt(24))
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(offered.isEmpty)
+        .padding(.bottom, mac.pt(6))
+    }
+
+    /// Puts it on if it isn't, then opens the Effects panel on its settings.
+    private func adjust(_ k: FXKind) {
+        model.focusFX(k)
+        open(.fx)
+    }
+
+    private func move(_ i: Int, by d: Int, _ all: [ClipFX]) {
+        let j = i + d
+        guard all.indices.contains(i), all.indices.contains(j) else { return }
+        var a = all
+        a.swapAt(i, j)
+        model.setFXOrder(a)
     }
 
     // MARK: Pieces
