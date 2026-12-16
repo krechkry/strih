@@ -29,7 +29,10 @@ final class HelperSandbox: ObservableObject {
 
     @Published private(set) var phase: Phase = .off
     /// The lime curtain: 0 gone, 1 the whole screen.
-    @Published private(set) var curtain: CGFloat = 0
+    @Published private(set) var curtain: CGFloat = 0 {
+        // dark clock and battery while the lime is up (white ones get lost on it)
+        didSet { if (curtain > 0.5) != (oldValue > 0.5) { Helper.shared.statusBarDark(curtain > 0.5) } }
+    }
     /// Where the curtain grows from (Bombo).
     private(set) var origin = CGPoint(x: 200, y: 120)
     /// The curtain says goodbye instead of hello.
