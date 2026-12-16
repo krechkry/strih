@@ -168,4 +168,14 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
   titulcích). Při nedostatku paměti ho appka uvolní (a náhledy): 1012 MB > 270 MB, model se příště načte znovu.
 - OPRAVENO (iOS e939244f): export zkontroluje volné místo a skončí hláškou místo pádu.
 - OPRAVENO (iOS 4e76acc1): ťuk do prázdné timeline odznačí i Stack.
+- OK postup 5 (část): obrázek z greenscreenu jako vrstva nad videem z iPhonu, Chroma key Green, Lens Blur na klip,
+  náhled správně. Celý export s klíčem a rozmazáním projde. Export části: 3,2 s od 0:02.7, klíč i titulky
+  správně. CHYBA (paritní session): v exportu části chybí závěrečná karta, s Lens Blur export části spadl na
+  "Codec exception" emulátorového dekodéru, a část se počítá z renderu celé timeline (10+ minut). Nahlášeno.
+- OK postup 6: rozdělení a hned násilné ukončení appky, po spuštění je úprava uložená.
+- OK iOS 44 / 46: ztlumení klipu (-∞ dB) vydrží po znovuotevření, v exportu je ten klip tichý (změřeno), zbytek
+  má zvuk.
+- OK iOS 53: Zrušit export 4K projektu na 12 % vrátí na nastavení za ~5 s, bez pádu.
+- OK iOS 55: Duplikovat projekt, v kopii smazat klip: originál beze změny.
+- OK iOS 58 (kód): čas pod náhledem je samostatný kus UI, editor se při přehrávání nepřekresluje celý.
 
