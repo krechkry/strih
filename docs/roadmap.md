@@ -270,7 +270,7 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 
 ## 1.5 (větev `v1.5`)
 
-- [x] Bombova simulace (iOS 1.5 21, 2026-12-15, Krystof): interaktivní průvodci běží v Bombově cvičném projektu (opona dovnitř a ven, měkká limetková linka), projekt uživatele se nemění. Bombo sedí v hlavičce panelu. Bublina nezakrývá, o čem Bombo mluví (každý krok každého průvodce vyfocený v CI na 16 Pro a SE, 3 kola s kritikem). Krystof otestuje v dalším buildu. Android a Mac Bomba nemají
+- [x] Bombova simulace (iOS 1.5 21, 2026-12-15, Krystof): interaktivní průvodci běží v Bombově cvičném projektu (opona dovnitř a ven, měkká limetková linka), projekt uživatele se nemění. Bombo sedí v hlavičce panelu. Bublina nezakrývá, o čem Bombo mluví (každý krok každého průvodce vyfocený v CI na 16 Pro a SE, 3 kola s kritikem v CI a 4. kolo 2026-12-16 v simulátoru iPhone 17). Krystof otestuje v dalším buildu. Android a Mac Bomba nemají
 - [x] Android noční test a titulky podle iOS (Android 1.5 02, 2026-12-16, Krystof 2026-12-15, poznámky `docs/android-test-2026-12-16.md`): posuvníky s kuličkou, titulky (mezera za čárkou, čísla, beam search, vynechaná řeč v jiném jazyce poslechnutá znovu, kontrola písma), Slova nahoru, nová stopa jako iOS (1 řádek na výšku, pamatované přepínače), stránka titulků jako iOS, upozornění na menší export. Sloučeno do `v1.5`
   - [ ] Na Android telefonu: titulky na skutečné řeči (čeština s angličtinou), rychlost beam search, export videa z iPhonu (v emulátoru 16 fps kvůli jeho dekodéru, se softwarovým 30, viz decisions.md)
   - [ ] iOS: rozdělení klipu zkrátí řádek titulků přes místo střihu na 0,04 s (`Captions.remapped`, konec řádku se
