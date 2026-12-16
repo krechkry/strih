@@ -18,6 +18,7 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import cz.krechler.bombocut.model.Project
+import cz.krechler.bombocut.model.cutAfter
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import kotlin.coroutines.resume
@@ -153,8 +154,13 @@ object Exporter {
     }
 
     /** The same with every setting picked by hand (iOS export with ExportSettings). */
-    suspend fun render(context: Context, project0: Project, settings: ExportSettings,
+    suspend fun render(context: Context, whole: Project, settings: ExportSettings,
                        mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
+        // export part: nothing after the part is rendered (the timeline ends on the part's last frame), so the end card
+        // comes right after it and the second run takes one piece from the part's start to the end of the file
+        val fd = 1.0 / settings.fps.coerceIn(1.0, 240.0)
+        val part = settings.range?.clamped(whole.duration)?.frames(fd)
+        val project0 = part?.let { (_, b) -> whole.cutAfter(b * fd) } ?: whole
         // the end card: one more clip after the last one (iOS EndCard), when its file is there
         val project = if (settings.endCard && mask == MaskOut.none &&
                           kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.prepare(context) })
@@ -180,33 +186,24 @@ object Exporter {
         val encoders = DefaultEncoderFactory.Builder(context)
             .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((settings.mbps * 1_000_000).toInt()).build())
             .build()
-        val part = settings.range?.clamped(project0.duration)
-        var first = transform(context, comp, out, hevc, encoders, if (part == null) progress else { p -> progress(p * 0.8) })
+        var first = transform(context, comp, out, hevc, encoders, progress = if (part == null) progress else { p -> progress(p * 0.8) })
         // Media3 falls back to a size the encoder can do without saying so (the emulator's HEVC encoder: 270x480 for a
         // 1080x1920 export); iOS always writes the size asked for, so it is said
         val smaller = (first as? Result.Saved)?.written?.takeIf { (gw, gh) -> maxOf(gw, gh) in 1 until maxOf(w, h) - 16 }   // encoders may round a side to 16 px
         if (first is Result.Saved) first = first.copy(smaller = smaller)
         if (first !is Result.Saved || part == null) return first.withHdr(sourceHdr, out)
-        // export part (iOS 1.5 08 ExportPlan): the part, then the end card straight after it, read from the whole render
+        // export part (iOS 1.5 08 ExportPlan): the part and the end card straight after it, read from the first render.
+        // One clipped piece, so Media3 re-encodes only up to the first key frame and copies the rest (no slow second
+        // render, no second decode of a big file)
         val cut = File(context.cacheDir, "export-part-${System.currentTimeMillis()}.mp4")
-        val fd = 1.0 / settings.fps.coerceIn(1.0, 240.0)
-        val (a, b) = part.frames(fd)
-        val cardStart = if (project.clips.size > project0.clips.size) project0.duration else null
-        val total = project.duration
-        val pieces = ArrayList<Pair<Double, Double>>()
-        val partEnd = minOf(b * fd, cardStart ?: total)
-        if (cardStart != null && cardStart <= partEnd + 1e-6) pieces.add(a * fd to total)
-        else { pieces.add(a * fd to partEnd); if (cardStart != null) pieces.add(cardStart to total) }
-        val items = pieces.map { (from, to) ->
-            androidx.media3.transformer.EditedMediaItem.Builder(androidx.media3.common.MediaItem.Builder()
-                .setUri(android.net.Uri.fromFile(first.file))
-                .setClippingConfiguration(androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionUs((from * 1e6).toLong()).setEndPositionUs((to * 1e6).toLong()).build())
-                .build()).build()
-        }
-        val partComp = Composition.Builder(androidx.media3.transformer.EditedMediaItemSequence.Builder(items).build())
+        val item = androidx.media3.transformer.EditedMediaItem.Builder(androidx.media3.common.MediaItem.Builder()
+            .setUri(android.net.Uri.fromFile(first.file))
+            .setClippingConfiguration(androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
+                .setStartPositionUs((part.first * fd * 1e6).toLong()).build())
+            .build()).build()
+        val partComp = Composition.Builder(androidx.media3.transformer.EditedMediaItemSequence.Builder(listOf(item)).build())
             .setHdrMode(HdrExport.mode(settings.hdr && mask == MaskOut.none)).build()
-        val second = transform(context, partComp, cut, hevc, encoders) { p -> progress(0.8 + p * 0.2) }
+        val second = transform(context, partComp, cut, hevc, encoders, trim = true) { p -> progress(0.8 + p * 0.2) }
         first.file.delete()
         return (if (second is Result.Saved) second.copy(smaller = smaller) else second).withHdr(sourceHdr, cut)
     }
@@ -216,7 +213,7 @@ object Exporter {
 
     /** One Transformer run of `comp` into `out`. */
     private suspend fun transform(context: Context, comp: Composition, out: File, hevc: Boolean, encoders: DefaultEncoderFactory,
-                                  progress: (Double) -> Unit): Result {
+                                  trim: Boolean = false, progress: (Double) -> Unit): Result {
         val holder = ProgressHolder()
         return suspendCancellableCoroutine { cont ->
             lateinit var transformer: Transformer
@@ -224,6 +221,7 @@ object Exporter {
                 .setVideoMimeType(if (hevc) MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .setEncoderFactory(encoders)
+                .experimentalSetTrimOptimizationEnabled(trim)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs, written = exportResult.width to exportResult.height))

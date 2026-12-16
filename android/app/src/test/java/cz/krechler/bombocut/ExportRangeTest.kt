@@ -6,6 +6,7 @@ import cz.krechler.bombocut.model.Captions
 import cz.krechler.bombocut.model.CaptionExport
 import cz.krechler.bombocut.model.ExportRange
 import cz.krechler.bombocut.model.Project
+import cz.krechler.bombocut.model.cutAfter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -42,5 +43,18 @@ class ExportRangeTest {
                             style = cz.krechler.bombocut.model.CaptionStyle())
         val srt = CaptionExport.srt(caps, 10.0, ExportRange(1.0, 2.5))
         assertEquals("1\r\n00:00:00,000 --> 00:00:00,500\r\na\r\n\r\n2\r\n00:00:01,000 --> 00:00:01,500\r\nb\r\n", srt)
+    }
+}
+
+class CutAfterTest {
+    @Test fun nothingAfterThePartIsRendered() {
+        val clips = (0 until 3).map { cz.krechler.bombocut.model.Clip(mediaFile = "c$it.mp4", sourceDuration = 4.0, fadeOut = 0.5) }
+        val p = Project(name = "p", clips = clips)
+        val n = p.cutAfter(5.0)
+        assertEquals(2, n.clips.size)
+        assertEquals(5.0, n.duration, 1e-9)
+        assertEquals(0.5, n.clips[0].fadeOut, 0.0)      // a whole clip keeps its way out
+        assertEquals(0.0, n.clips[1].fadeOut, 0.0)      // the cut one doesn't fade at the cut
+        assertEquals(p, p.cutAfter(20.0))
     }
 }
