@@ -75,8 +75,12 @@ fun Panel(height: Dp, close: () -> Unit, content: @Composable ColumnScope.() -> 
     // video above it stays big; taller content scrolls
     val cap = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.47f).dp
     // typing: a small panel over the keyboard, the line you type in kept in view (iOS compactPanel)
-    val typing = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(if (typing) minOf(height, 190.dp) else minOf(height, cap))) {
+    val imeInsets = androidx.compose.foundation.layout.WindowInsets.ime
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val typing by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { imeInsets.getBottom(density) > 0 } }
+    // a menu over a short panel (a sticker's or the background's color) gets the room it needs, like iOS's menu sheet
+    val shown = if (typing) minOf(height, 190.dp) else if (host.content != null) cap else minOf(height, cap)
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(shown)) {
         Column(
             Modifier.fillMaxWidth().fillMaxHeight()
                 .background(Theme.panel, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),

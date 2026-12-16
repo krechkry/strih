@@ -71,6 +71,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionTab by mutableStateOf<Int?>(null)
     /** The line the Text tab scrolls to and types in (iOS captionFocus), taken once. */
     var captionFocus by mutableStateOf<UUID?>(null)
+    /** A text just added: its panel opens typing (iOS focusNewText), read once when the panel opens. */
+    var focusNewText by mutableStateOf(false)
     /** Plays the first caption once to show its animation (iOS previewCaption); the editor's player does it. */
     var captionPreviewAsk by mutableStateOf(0)
     /** Captions > Style > Layout is open: the captions can be dragged and pinched in the preview (iOS captionLayoutOpen). */

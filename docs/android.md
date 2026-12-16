@@ -10,7 +10,7 @@ Kód je ve složce `android/` (Kotlin, Media3), sdílené testovací fixtures v 
 Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.md`) jsou v claude.ai Projektu. Až budou v `project-docs/`, shrnout sem.
 
 ## Noční test 2026-12-16 (Android 1.5 02, `v1.5`)
-Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Titulky srovnané se stejným iOS modelem na Macu.
+Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Ráno 16. 12.: panely jako iOS (video celé nad panelem, malý panel při psaní), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků. Titulky srovnané se stejným iOS modelem na Macu.
 - Posuvníky: jeden `editor/RoundSlider.kt` (kopie iOS BSlider), nové posuvníky jen přes `BSlider` nebo `RoundSlider`.
 - Titulky (`engine/Transcriber.kt`): beam search (4 cesty), samostatná mezera začíná slovo, čísla zvlášť, kontrola písma podle jazyka, řeč bez slov poslechnutá znovu (přepínání jazyků). Slova nahoru, nová stopa podle iOS CaptionPrefs, stránka generování jako iOS.
 - Export: upozornění, když kodér telefonu zapsal menší video.

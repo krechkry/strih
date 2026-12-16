@@ -269,3 +269,43 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - OK zátěž nové logiky playheadu: 60 rychlých ťuknutí na titulky, vrstvy, klipy a prázdno za přehrávání s
   Play/Pauza mezi tím: bez pádu, bez ANR.
 
+## Ráno 16. 12. (07:50 až): barvy, Písmo, Překlad, Export titulků, zátěž
+
+- OPRAVENO: při úpravě stylu titulků zakrýval panel spodek videa, takže titulky dole (stopa na výšce 0,72) nebyly
+  vidět. iOS má panel nejvýš na 47 % obrazovky a video se nad něj zmenší. Android teď stejně u všech panelů.
+- OPRAVENO: nabídka barvy panel natáhla přes video. Teď ho překryje v jeho výšce (iOS panelMenu), Zpět ji zavře
+  jako první.
+- OPRAVENO: barva titulků se na videu změnila až po puštění posuvníku (iOS hned). Teď živě, jeden krok Zpět.
+  Ověřeno: zelená během tažení, Zpět vrátí původní červenou.
+- OPRAVENO: tloušťka písma (Montserrat Black > Extra Light) se mění živě během tažení jako iOS.
+- OPRAVENO: při psaní titulku se celý editor zmenšil o klávesnici a video bylo malý čtvereček. Teď jako iOS:
+  malý panel nad klávesnicí, video nad ním, řádek s kurzorem vidět.
+- OPRAVENO: export titulků se dvěma stopami ve stejném jazyce dal oběma soubor "(cs)". Teď "Project (Czech 2).srt",
+  v nabídce "Czech", "Czech 2" jako iOS. Ověřeno: sdílení stopy 2 vytvořilo `Project 16. 12. 01-52 (Czech 2).srt`.
+- OK Písmo: bublina s názvem písma, prohlížeč písem na celou obrazovku, výběr Montserrat, tloušťka, kurzíva.
+- OK Překlad: kolečko jazyků (abecedně, bez jazyka titulků), rychlé točení se zastaví na jazyku, nestažený jazyk
+  ukáže "Italian isn't downloaded yet" a Stáhnout (37 MB), Přidat jako novou stopu / Nahradit jako iOS.
+- OK zátěž nového rozložení: 15x rychle otevřít a zavřít panely, 12x za přehrávání, 10x psaní a schování
+  klávesnice: bez pádu a ANR, přehrávání pak dál běží, paměť 250 MB.
+- OK postup: titulky, živá změna barvy na červenou, export Full HD: export proběhl, bez pádu. (Moje ťuknutí na
+  In / Out část nenastavilo, export měl celých 24 s; export části ověřila paritní session.)
+- EMULÁTOR (už známé z noci 1): export videí s B-snímky má v emulátoru 9 až 16 snímků/s, video bez B-snímků plných
+  30 (i s textovou vrstvou). Bez FrameDropEffect 9, takže to není naše nastavení. **Na telefonu ověřit** plynulost
+  exportu z videa z iPhonu.
+- OPRAVENO: nový text neotevřel klávesnici, takže psaní hned po přidání šlo nikam a slovo "Text" zůstávalo. Teď jako
+  iOS focusNewText: klávesnice za 0,35 s, "Text" při psaní zmizí, prázdný text ho po schování klávesnice dostane
+  zpět. Ověřeno: přidat text, napsat "Ahoj" > vrstva "Ahoj"; smazat vše a schovat klávesnici > "Text".
+- OPRAVENO: posuvníky textové vrstvy ukazovaly číslo, měnily text až po puštění a dvojí ťuk nic nedělal (iOS bez
+  čísla, živě, dvojí ťuk vrátí výchozí). Ověřeno: Velikost během tažení 0,273, Zpět 0,075, dvojí ťuk 0,075.
+  Barvy textu, obrysu a boxu a tloušťka písma také živě. Vedle záložek je délka textu (3.0s) jako na iOS.
+- KRITIK 5 (subagent, ranní změny): žádný pád ani smyčka. OPRAVENO: pořadí kroků Zpět při psaní a změně na jiné
+  záložce (ověřeno: Zpět vrátí stín, pak text, pak přidání), přepnutí na jiný text během psaní, přidání textu při
+  otevřené záložce Písmo, prázdný krok u tloušťky písma, smazání slova "Text" není samostatný krok, nabídka barvy
+  nad krátkým panelem (Pozadí) má půl obrazovky, klávesnice při vyjíždění nepřekresluje panel každým snímkem.
+- OK iOS 3 (podržet klip a přesunout na konec): přesun proběhl, editor reaguje, Zpět vrátí pořadí.
+- OK iOS 7: timeline se zastaví na konci posledního klipu (9,8 / 9,8).
+- OK iOS 10: zmrazený snímek odpovídá zdroji přesně v čase 3,39 s (rozdíl 2,3 proti 6,4 u 3,0 s).
+- OK iOS 14: klíčové snímky ořezu (0 s 26 %, 2,24 s 54 %) drží i po zavření a otevření projektu.
+- OK Překlad do angličtiny jako nová stopa (o řádek výš), Zpět ji odstraní. Presety titulků (Cinematic) i
+  dlaždice animací v novém panelu v pořádku.
+

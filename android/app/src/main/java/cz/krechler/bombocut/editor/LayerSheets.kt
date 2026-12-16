@@ -48,6 +48,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import cz.krechler.bombocut.app.Fmt
@@ -132,6 +135,8 @@ fun EditorModel.addText(text: String = loc("Text")) {
                     transform = cz.krechler.bombocut.model.ClipTransform(y = -0.15))
     mutate { p -> p.copy(overlays = p.overlays + o) }
     selectOverlay(o.id)
+    // the placeholder word: the panel opens typing (iOS focusNewText = text == nil)
+    focusNewText = text == loc("Text")
 }
 
 /** iOS addAdjustment: an adjustment layer at the playhead, picked (its Adjust panel opens). */
@@ -347,68 +352,119 @@ fun TextSheet(model: EditorModel) {
     var text by remember(o.id) { mutableStateOf(k.text) }
     var tab by remember { mutableStateOf(TextTab.text) }
     TypingStep(model, text)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (t in TextTab.entries) {
-            val on = t == tab
-            Text(loc(t.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).clickable { tab = t }
-                     .padding(horizontal = 14.dp, vertical = 8.dp))
+    // a text just added opens on the Text tab (its field takes the flag), whatever tab was open before
+    androidx.compose.runtime.LaunchedEffect(o.id) { if (model.focusNewText) tab = TextTab.text }
+    // another tab: the typing step ends first, so an edit there is its own later undo step
+    androidx.compose.runtime.LaunchedEffect(tab) { model.laneDragEnded() }
+    // the tabs, and the text's length on the right (iOS OverlaySheet header)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (t in TextTab.entries) {
+                val on = t == tab
+                Text(loc(t.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                     modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).clickable { tab = t }
+                         .padding(horizontal = 14.dp, vertical = 8.dp))
+            }
         }
+        Text(cz.krechler.bombocut.app.Fmt.duration(o.duration), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
     fun style(change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
         model.changeOverlay(o.id) { ov -> ov.copy(style = change(ov.style)) }
+    // the look under the finger (model.shown): sliders and colors change the text on the video while they move,
+    // one undo step when the finger lifts (iOS editOverlay between liveEditBegan and liveEditEnded)
+    val ls = model.shown.overlays.firstOrNull { it.id == o.id }?.style ?: o.style
+    fun live(change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
+        model.editLive { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(style = change(it.style)) else it }) }
+    val base = cz.krechler.bombocut.model.Overlay.defaultTextStyle
+    /** iOS slider: no number beside the title, live on the video, a double tap goes back to the new text's value. */
     @Composable
-    fun number(label: String, value: Double, range: ClosedFloatingPointRange<Double>, scale: Double = 100.0, unit: String = "", set: (Double) -> Unit) {
-        var v by remember(o.id, label, value) { mutableStateOf(value) }
-        Row {
-            Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${Math.round(v * scale)}$unit", color = Color.White, fontWeight = FontWeight.Bold)
+    fun number(label: String, value: Double, range: ClosedFloatingPointRange<Double>, def: Double,
+               set: (cz.krechler.bombocut.model.CaptionStyle, Double) -> cz.krechler.bombocut.model.CaptionStyle) {
+        Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold)
+        SliderReset({ live { set(it, def) }; model.liveEnded() }) {
+            BSlider(value, range, { v -> live { set(it, v) } }, { model.liveEnded() })
         }
-        BSlider(v, range, { v = it }, { set(v) })
+    }
+    @Composable
+    fun colors(label: String, value: cz.krechler.bombocut.model.RGBA,
+               set: (cz.krechler.bombocut.model.CaptionStyle, cz.krechler.bombocut.model.RGBA) -> cz.krechler.bombocut.model.CaptionStyle) {
+        Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold)
+        Swatches(value, live = { c -> live { set(it, c) } }, ended = { model.liveEnded() }) { c -> style { set(it, c) } }
     }
     when (tab) {
-        TextTab.text -> OutlinedTextField(
-            text, { t ->
-                text = t
-                // typing is one undo step (it ends a moment after the last key, or when the panel closes)
-                model.laneDragBegan()
-                model.laneDragChanged { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(kind = OverlayKind.Text(t)) else it }) }
+        TextTab.text -> androidx.compose.runtime.key(o.id) {
+          fun type(t: String) {
+              text = t
+              // typing is one undo step (it ends a moment after the last key, or when the panel closes)
+              model.laneDragBegan()
+              model.laneDragChanged { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(kind = OverlayKind.Text(t)) else it }) }
+          }
+          val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+          var typing by remember(o.id) { mutableStateOf(false) }
+          // a text just added: typing right away, a moment after the panel is up (iOS focusNewText, 0.35 s)
+          androidx.compose.runtime.LaunchedEffect(o.id) {
+              if (!model.focusNewText) return@LaunchedEffect
+              model.focusNewText = false
+              kotlinx.coroutines.delay(350)
+              runCatching { focus.requestFocus() }
+          }
+          // the keyboard put away: typing ends, like iOS (Android keeps the field focused otherwise)
+          val imeInsets = androidx.compose.foundation.layout.WindowInsets.ime
+          val density = androidx.compose.ui.platform.LocalDensity.current
+          val imeUp by remember { androidx.compose.runtime.derivedStateOf { imeInsets.getBottom(density) > 0 } }
+          val fm = androidx.compose.ui.platform.LocalFocusManager.current
+          val imeSeen = remember(o.id) { booleanArrayOf(false) }
+          androidx.compose.runtime.LaunchedEffect(imeUp) {
+              if (imeUp) imeSeen[0] = true else if (imeSeen[0] && typing) { imeSeen[0] = false; fm.clearFocus() }
+          }
+          // the panel closed (or another tab) with the text left empty: the placeholder word comes back
+          androidx.compose.runtime.DisposableEffect(o.id) {
+              onDispose { if (text.isBlank()) { type(loc("Text")); model.laneDragEnded() } }
+          }
+          OutlinedTextField(
+            text, { t -> type(t) },
+            Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f ->
+                if (f.isFocused == typing) return@onFocusChanged
+                typing = f.isFocused
+                val placeholder = loc("Text")
+                // the placeholder word goes away as you start typing; an empty text gets it back (iOS)
+                // only the field empties: the text changes (one undo step) with the first key
+                if (f.isFocused && text == placeholder) text = ""
+                if (!f.isFocused && text.isBlank()) type(placeholder)
             },
-            Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                                                       focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
-        )
+          )
+        }
         // the font, then size and spacing (iOS fontTab + textLook)
         TextTab.font -> {
-            FontPicker(o.style, k.text.ifEmpty { "Aa" }) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
-            number("Size", o.style.size, 0.03..0.4, scale = 1000.0) { v -> style { it.copy(size = v) } }
-            number("Letter spacing", o.style.tracking, -0.2..1.0) { v -> style { it.copy(tracking = v) } }
-            number("Line spacing", o.style.lineSpacing, 0.2..4.0) { v -> style { it.copy(lineSpacing = v) } }
+            FontPicker(ls, k.text.ifEmpty { "Aa" }, live = { c -> live { c.apply(it) } }, ended = { model.liveEnded() }) { c ->
+                model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
+            number("Size", ls.size, 0.03..0.4, base.size) { st, v -> st.copy(size = v) }
+            number("Letter spacing", ls.tracking, -0.2..1.0, base.tracking) { st, v -> st.copy(tracking = v) }
+            number("Line spacing", ls.lineSpacing, 0.2..4.0, base.lineSpacing) { st, v -> st.copy(lineSpacing = v) }
             LayerApplyRow(model, LayerApply.font)
         }
         // colors, outline, shadow, box, capitals (iOS styleTab)
         TextTab.style -> {
-            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
-            Swatches(o.style.text) { c -> style { it.copy(text = c) } }
-            Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold)
-            Swatches(o.style.stroke) { c -> style { it.copy(stroke = c) } }
-            number("Outline width", o.style.strokeWidth, 0.0..2.0) { v -> style { it.copy(strokeWidth = v) } }
-            if (o.style.strokeWidth > 0.001)
-                OnOffRow("Outline outside only", isOn = o.style.strokeOutside) { on -> style { it.copy(strokeOutside = on) } }
-            OnOffRow("Shadow", isOn = o.style.shadow) { on -> style { it.copy(shadow = on) } }
-            if (o.style.shadow) {
-                number("Shadow opacity", o.style.shadowOpacity, 0.05..1.0) { v -> style { it.copy(shadowOpacity = v) } }
-                number("Shadow blur", o.style.shadowBlur, 0.0..1.2) { v -> style { it.copy(shadowBlur = v) } }
-                number("Shadow distance", o.style.shadowDistance, 0.0..0.6) { v -> style { it.copy(shadowDistance = v) } }
-                number("Shadow angle", o.style.shadowAngle, 0.0..360.0, scale = 1.0, unit = "°") { v -> style { it.copy(shadowAngle = v) } }
+            colors("Color", ls.text) { st, c -> st.copy(text = c) }
+            colors("Outline", ls.stroke) { st, c -> st.copy(stroke = c) }
+            number("Outline width", ls.strokeWidth, 0.0..2.0, base.strokeWidth) { st, v -> st.copy(strokeWidth = v) }
+            if (ls.strokeWidth > 0.001)
+                OnOffRow("Outline outside only", isOn = ls.strokeOutside) { on -> style { it.copy(strokeOutside = on) } }
+            OnOffRow("Shadow", isOn = ls.shadow) { on -> style { it.copy(shadow = on) } }
+            if (ls.shadow) {
+                number("Shadow opacity", ls.shadowOpacity, 0.05..1.0, base.shadowOpacity) { st, v -> st.copy(shadowOpacity = v) }
+                number("Shadow blur", ls.shadowBlur, 0.0..1.2, base.shadowBlur) { st, v -> st.copy(shadowBlur = v) }
+                number("Shadow distance", ls.shadowDistance, 0.0..0.6, base.shadowDistance) { st, v -> st.copy(shadowDistance = v) }
+                number("Shadow angle", ls.shadowAngle, 0.0..360.0, base.shadowAngle) { st, v -> st.copy(shadowAngle = v) }
             }
-            OnOffRow("Box", isOn = o.style.box) { on -> style { it.copy(box = on) } }
-            if (o.style.box) {
-                Text(loc("Box color"), color = Theme.muted, fontWeight = FontWeight.Bold)
-                Swatches(o.style.boxColor) { c -> style { it.copy(boxColor = c) } }
-                number("Box opacity", o.style.boxOpacity, 0.1..1.0) { v -> style { it.copy(boxOpacity = v) } }
+            OnOffRow("Box", isOn = ls.box) { on -> style { it.copy(box = on) } }
+            if (ls.box) {
+                colors("Box color", ls.boxColor) { st, c -> st.copy(boxColor = c) }
+                number("Box opacity", ls.boxOpacity, 0.1..1.0, base.boxOpacity) { st, v -> st.copy(boxOpacity = v) }
             }
-            OnOffRow("Capital letters", isOn = o.style.caps) { on -> style { it.copy(caps = on) } }
+            OnOffRow("Capital letters", isOn = ls.caps) { on -> style { it.copy(caps = on) } }
             LayerApplyRow(model, LayerApply.textStyle)
         }
         // your saved looks (iOS Presets tab)
@@ -869,7 +925,8 @@ fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, sample: String = 
                     val snapped = nearest(w.toDouble())
                     liveW = snapped
                     val cur = current
-                    if (live != null && cur != null && sent[0] != snapped) {
+                    // the weight it already has sends nothing (no empty undo step)
+                    if (live != null && cur != null && sent[0] != snapped && (sent[0] != null || kotlin.math.abs(snapped - nearest(cur.second)) > 0.5)) {
                         sent[0] = snapped
                         val (face, axis) = cur.first.resolve(snapped, cur.third)
                         live(FontChoice(style.font, face.ps, axis))

@@ -25,6 +25,32 @@ fun Project.cutAfter(t: Double): Project {
     return copy(clips = kept, stacks = stacks2).cleanStacks()
 }
 
+/**
+ * The project with the clips well before timeline time `t` played from `blank` instead (a tiny silent still video
+ * `blankLength` s long), so an export of a part doesn't decode and work out footage that is cut away afterwards. Each
+ * such clip keeps its id, length and way in, so every time stays where it was; a clip in a Stack, longer than the
+ * blank, or within `margin` s of `t` (a transition into the part needs the clip before it) stays as it is. Nothing
+ * changes when the clips' starts would move.
+ */
+fun Project.blankBefore(t: Double, blank: String, blankLength: Double, margin: Double = 3.0): Project {
+    if (t <= margin || clips.isEmpty()) return this
+    val starts = clipStarts
+    var changed = false
+    val out = clips.mapIndexed { k, c ->
+        val d = c.duration
+        if (starts[k] + d > t - margin || d > blankLength - 2.0 || stack(c.id) != null || c.mediaFile == blank) c
+        else {
+            changed = true
+            // footage on both sides, so a transition takes the same room as before
+            Clip(mediaFile = blank, sourceDuration = blankLength, inPoint = 1.0, outPoint = 1.0 + d, still = true).copy(id = c.id, cut = c.cut)
+        }
+    }
+    if (!changed) return this
+    val p = copy(clips = out)
+    val s2 = p.clipStarts
+    return if (s2.indices.all { abs(s2[it] - starts[it]) < 1e-6 } && abs(p.duration - duration) < 1e-6) p else this
+}
+
 @Serializable
 data class ExportRange(val start: Double, val end: Double) {
     val length: Double get() = end - start

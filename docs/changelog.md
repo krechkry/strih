@@ -39,6 +39,13 @@ EN
 - Picking a clip, layer, sound, caption or Stack on the timeline puts the playhead on it, on the nearer edge, like on the iPhone.
 - Long clips, layers and music are drawn on the timeline as long as they really are (they ended early on screen).
 - Picking an In or Out animation plays it once right away, like on the iPhone.
+- The video stays in full view above every panel, like on the iPhone: a panel takes at most about half the screen and the picture gets smaller above it, so captions near the bottom no longer hide behind the panel while you style them.
+- While you type, the panel shrinks to a small strip above the keyboard and the video stays big above it.
+- Caption colors and the font thickness change on the video while you drag the slider, one undo step when you let go.
+- The color menu opens over the panel instead of making it taller; Back closes the menu first.
+- Exported .srt files and the Export menu name each captions track by its language ("Czech", "Czech 2"), so two tracks in one language no longer get the same file name.
+- A new text opens the keyboard right away, and the word "Text" goes away as you start typing (an empty text gets it back), like on the iPhone.
+- Text sliders (size, spacing, outline, shadow, box) and colors change the text on the video while you drag, a double tap puts a slider back, and there is no number next to them anymore, like on the iPhone. The text panel shows the text's length next to its tabs.
 
 CS
 - Titulky na Androidu píšou častěji stejná slova jako iPhone: diakritika a jména sedí líp (řeřicha, čepici, Prague) a za čárkou je zase mezera ("videa, řeřicha" místo "videa,řeřicha").
@@ -53,6 +60,13 @@ CS
 - Výběr klipu, vrstvy, zvuku, titulku nebo Stacku na timeline posune playhead na jeho bližší okraj jako na iPhonu.
 - Dlouhé klipy, vrstvy a hudba jsou na timeline tak dlouhé, jak opravdu jsou (dřív na obrazovce končily dřív).
 - Výběr animace In nebo Out ji hned jednou přehraje jako na iPhonu.
+- Video zůstane celé vidět nad každým panelem jako na iPhonu: panel zabere nejvýš zhruba polovinu obrazovky a obraz se nad ním zmenší, takže titulky u spodního okraje se při úpravě stylu už neschovávají za panel.
+- Při psaní se panel zmenší na úzký pruh nad klávesnicí a video zůstane velké nad ním.
+- Barvy titulků a tloušťka písma se mění na videu už během tažení posuvníku, po puštění je to jeden krok Zpět.
+- Nabídka barvy se otevře přes panel, místo aby ho zvětšila; tlačítko Zpět ji zavře jako první.
+- Exportované .srt a nabídka Export pojmenují každou stopu titulků jazykem ("Čeština", "Čeština 2"), takže dvě stopy v jednom jazyce už nedostanou stejný název souboru.
+- Nový text hned otevře klávesnici a slovo "Text" při psaní zmizí (prázdný text ho dostane zpět), jako na iPhonu.
+- Posuvníky textu (velikost, mezery, obrys, stín, box) a barvy mění text na videu už během tažení, dvojí ťuk vrátí posuvník na výchozí hodnotu a vedle posuvníků už není číslo, jako na iPhonu. Panel textu ukazuje vedle záložek délku textu.
 
 ## Android: effects of 1.5 (Android 1.5 parity, `v1.5`)
 
@@ -73,8 +87,8 @@ EN
 - Camera Shake has its Motion blur on Android too.
 - A GIF picked as a clip loops, and its end catches on whole loops. Contact Shadow works on video layers too.
 - Android catches up with iOS 1.5 24: Freeze, Reverse and Copy as overlay sit at the end of the bar, Join stack, a Stack made of layers only, and Copy to: effects, Adjust, filter, crop, placement and more onto clips, layers, adjustment layers and Stacks that take them.
-- Export part on Android: the end card comes right after the part again, and the export is much quicker.
-- Track and Mask work on photo clips too, Adjust works on texts, and a Stack made of layers only takes Effects.
+- Export part on Android: the end card comes right after the part again, and the export is much quicker, also for a part late in a long video.
+- Track and Mask work on photo clips too, Adjust works on texts, and a Stack made of layers only takes Effects and AutoZoom.
 
 CS
 - Efekty jdou na sebe i na Androidu: ťuk dá efekt navrch, další ťuk ho vypne. Se dvěma a víc má každá dlaždice číslo a Pořadí ho mění. Každý efekt začne s nastavením, které jsi použil naposledy.
@@ -93,8 +107,8 @@ CS
 - Otřesy kamery mají i na Androidu Motion blur.
 - GIF vybraný jako klip se opakuje a jeho konec se přichytí na celé smyčky. Stín na zemi funguje i u video vrstev.
 - Android dohání iOS 1.5 24: Zmrazit, Pozpátku a Kopírovat jako překrytí jsou na konci lišty, Přidat do skupiny, skupina jen z vrstev a Kopírovat na: efekty, Úpravy, filtr, ořez, umístění a další na klipy, vrstvy, vrstvy úprav a skupiny, které to umí.
-- Export části na Androidu: koncová karta je zase hned za částí a export je mnohem rychlejší.
-- Track a Maska fungují i u fotek v hlavní stopě, Upravit funguje i u textu a skupina jen z vrstev má Efekty.
+- Export části na Androidu: koncová karta je zase hned za částí a export je mnohem rychlejší, i u části pozdě v dlouhém videu.
+- Track a Maska fungují i u fotek v hlavní stopě, Upravit funguje i u textu a skupina jen z vrstev má Efekty a AutoZoom.
 
 ## Smoother playback (iOS 1.5 25, `v1.5`)
 
