@@ -64,7 +64,9 @@ struct SpeedSheet: View {
                 .buttonStyle(.plain)
             }
 
-            if tab == 0 { constantView } else { curveView }
+            // Bombo's speed guide: the speeds, the curve, and which tab is open
+            if tab == 0 { constantView.helperAnchor(HelperAnchor.panelSpeedConstant) }
+            else { curveView.helperAnchor(HelperAnchor.panelSpeedCurve) }
             PanelBreak()
 
             VStack(spacing: 0) {
@@ -181,6 +183,7 @@ struct SpeedSheet: View {
                 .background(tab == i ? Theme.accent : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
+        .helperAnchor(HelperAnchor.panelSpeedTab(i))
     }
 
     /// Old length → new length. Tap the new one to type it (the speed follows).

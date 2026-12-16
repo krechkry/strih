@@ -2288,6 +2288,9 @@ private struct KeyframeButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(loc(here ? "Delete keyframe" : "Add keyframe"))
+        // Bombo's keyframes guide: the diamond, and whether a keyframe is under the playhead
+        .helperAnchor(HelperAnchor.editorKey)
+        .helperAnchor(HelperAnchor.editorKeyHere, if: here)
     }
 }
 
@@ -2309,7 +2312,7 @@ private struct TrackPickPanel: View {
                 .font(.subheadline.weight(.bold)).foregroundStyle(.white)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-            if choosing && trackMethodsShown { methodSection }
+            if choosing && trackMethodsShown { methodSection.helperAnchor(HelperAnchor.panelTrackMethod) }
             Spacer(minLength: 0)
             HStack(spacing: 10) {
                 iconButton("xmark", "Cancel", action: cancel)
@@ -2333,6 +2336,9 @@ private struct TrackPickPanel: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!model.pickReady)
+                // Bombo's tracking guide: Start, and once a subject is picked
+                .helperAnchor(HelperAnchor.panelTrackStart)
+                .helperAnchor(HelperAnchor.panelTrackReady, if: model.pickReady)
             }
         }
         .padding(.horizontal, 20)
@@ -2412,9 +2418,11 @@ private struct PanelKeyBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(loc(here ? "Delete keyframe" : "Add keyframe"))
+            .helperAnchor(HelperAnchor.panelKeyHere, if: here)
             step("chevron.left", dir: -1, label: "Previous keyframe")
             step("chevron.right", dir: 1, label: "Next keyframe")
         }
+        .helperAnchor(HelperAnchor.panelKeys)
     }
 
     private func step(_ icon: String, dir: Int, label: String) -> some View {

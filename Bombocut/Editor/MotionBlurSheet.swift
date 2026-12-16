@@ -297,7 +297,7 @@ struct ClipAnimSheet: View {
             }
         } else {
             if title { Text("Transition").font(.title3.weight(.heavy)) }
-            if current != .none { lengthSlider(k, current) }
+            if current != .none { lengthSlider(k, current).helperAnchor(HelperAnchor.panelTransitionLength) }
             // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
             LibraryShelfView(library: .transitions,
                              categories: LibraryShelf.used(TransitionItem.categories, itemCategories: TransitionItem.library.map(\.categories)),
@@ -346,6 +346,9 @@ struct ClipAnimSheet: View {
                     }
                 }
             }
+            // Bombo points at the tiles, and knows once a transition is on this cut
+            .helperAnchor(HelperAnchor.panelTransitions)
+            .helperAnchor(HelperAnchor.panelTransitionOn, if: current != .none || style != nil)
             if current != .none, model.project.clips.count > 2 {
                 // the same transition on every cut, or on the cuts picked in the timeline (Krystof 2026-12-05)
                 VStack(alignment: .leading, spacing: 8) {

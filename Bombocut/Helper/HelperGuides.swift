@@ -44,6 +44,9 @@ struct HelperStep {
     var seek: String? = nil
     /// The screen the step belongs to, when its anchor doesn't say (`HelperPlace.of`).
     var on: HelperPlace? = nil
+    /// A step to try out: the control takes touches (move a slider, tap a few tiles), Next moves on when the
+    /// user is done (Krystof 2026-12-16: guides should go inside the features, not only show them).
+    var tryIt = false
 
     /// What tapping does this step.
     var tapTargets: [String] {
@@ -83,7 +86,7 @@ enum HelperPlace: Equatable {
     /// Where a control lives, from its id.
     static func of(_ anchor: String) -> HelperPlace {
         if anchor.hasPrefix("home.") { return .home }
-        if anchor.hasPrefix("editor.") || anchor.hasPrefix("tool.") { return .editor }
+        if anchor.hasPrefix("editor.") || anchor.hasPrefix("tool.") || anchor.hasPrefix("panel.") { return .editor }
         if anchor.hasPrefix("settings.") { return .settings }
         if anchor.hasPrefix("storage.") { return .storage }
         if anchor.hasPrefix("export.") { return .export }
@@ -195,6 +198,33 @@ enum HelperAnchor {
     static let storageDone = "storage.done"
     static let exportPresets = "export.presets"
     static let exportStart = "export.start"
+    /// The keyframe diamond next to Play, and the same only while a keyframe is under the playhead.
+    static let editorKey = "editor.key"
+    static let editorKeyHere = "editor.keyHere"
+    /// Inside an open editor panel ("panel."): never covered by it. Some only show in a state (`if:`), so a
+    /// step knows the user did it (a transition is on, a subject is picked, the captions are made).
+    static let panelKeys = "panel.keys"
+    static let panelKeyHere = "panel.keyHere"
+    static let panelTransitions = "panel.transitions"
+    static let panelTransitionOn = "panel.transitionOn"
+    static let panelTransitionLength = "panel.transitionLength"
+    static let panelAdjustParams = "panel.adjustParams"
+    static let panelAdjustSlider = "panel.adjustSlider"
+    static let panelAdjustAdvanced = "panel.adjustAdvanced"
+    static func panelAdjustTab(_ i: Int) -> String { "panel.adjustTab\(i)" }
+    static func panelAdjustIn(_ i: Int) -> String { "panel.adjustIn\(i)" }
+    static let panelSpeedConstant = "panel.speedConstant"
+    static let panelSpeedCurve = "panel.speedCurve"
+    static func panelSpeedTab(_ i: Int) -> String { "panel.speedTab\(i)" }
+    static let panelCaptionsLanguage = "panel.captionsLanguage"
+    static let panelCaptionsGenerate = "panel.captionsGenerate"
+    static let panelCaptionsTabs = "panel.captionsTabs"
+    static let panelTrackMethod = "panel.trackMethod"
+    static let panelTrackStart = "panel.trackStart"
+    static let panelTrackReady = "panel.trackReady"
+    static let panelTrackFollow = "panel.trackFollow"
+    static let panelPinSelect = "panel.pinSelect"
+    static let panelPinFollow = "panel.pinFollow"
 
     static func tool(_ label: String) -> String { "tool." + label }
 
@@ -293,6 +323,29 @@ enum HelperGuides {
         HelperStep(anchor: HelperAnchor.editorPanel, text: text, icon: icon, optional: true, untilGone: HelperAnchor.editorPanel)
     }
 
+    /// Something inside the open panel. `tryIt`: the user plays with it, then Next. `until` / `untilGone`: done
+    /// once the user did it. `taps`: tapping it is the step. `go`: "Take me there" opens the panel again.
+    private static func inside(_ anchor: String, _ text: String, icon: String, tryIt: Bool = false, until: String? = nil,
+                               untilGone: String? = nil, taps: [String]? = nil, go: HelperGo? = nil,
+                               optional: Bool = false) -> HelperStep {
+        HelperStep(anchor: anchor, text: text, icon: icon, until: until, missing: "Open the panel again, I'll carry on.",
+                   taps: taps ?? [], go: go, optional: optional, untilGone: untilGone, tryIt: tryIt)
+    }
+
+    /// The panel's check closes it.
+    private static func closePanel(_ text: String = "Tap the check to close the panel.") -> HelperStep {
+        HelperStep(anchor: HelperAnchor.editorPanelDone, text: text, icon: "checkmark", optional: true,
+                   untilGone: HelperAnchor.editorPanel)
+    }
+
+    /// A text of the user's own, then selected: the start of the text parts of Keyframes and Tracking.
+    private static let addText: [HelperStep] = [
+        .selectNothing,
+        HelperStep(anchor: HelperAnchor.tool("Text"), text: "Now the same on a text: tap Text.", icon: "textformat"),
+        panel("Type a word if you like, then tap the check.", icon: "textformat"),
+        HelperStep.select("layer", until: HelperAnchor.tool("Composite"))!,
+    ]
+
     /// A tool to look at (Next): it's there, this is what it does. Skipped when the tool isn't in this bar.
     private static func look(_ tool: String, _ text: String, icon: String) -> HelperStep {
         HelperStep(anchor: HelperAnchor.tool(tool), text: text, icon: icon, taps: [], optional: true)
@@ -369,7 +422,13 @@ enum HelperGuides {
                                    icon: "circle.lefthalf.filled", until: HelperAnchor.editorPanel,
                                    missing: "Transitions need Advanced mode (Settings) and two clips. Then, with nothing selected, a round button sits on every cut.",
                                    seek: HelperAnchor.editorTimeline),
-                        panel("Pick a transition and its length. The heart keeps one in Favorites. Lower down, Apply to puts it on all cuts or the ones you pick. Tap the check when you're done.", icon: "circle.lefthalf.filled"),
+                        inside(HelperAnchor.panelTransitions, "Tap a transition to put it on this cut. The video plays the cut right away.",
+                               icon: "hand.tap", until: HelperAnchor.panelTransitionOn),
+                        inside(HelperAnchor.panelTransitions, "Try a few more. The heart keeps one in Favorites, Fine-tune on a tile changes how it moves.",
+                               icon: "heart", tryIt: true),
+                        inside(HelperAnchor.panelTransitionLength, "Length: drag it to make the transition shorter or longer. Lower down, Apply to puts it on all cuts or the ones you pick.",
+                               icon: "timer", tryIt: true, optional: true),
+                        closePanel(),
                         .selectNothing,
                         HelperStep(anchor: HelperAnchor.editorFadeIn, text: "The half button at the very start opens the way in from black, the one at the end the way out to black. White means a transition is on.",
                                    icon: "circle.righthalf.filled", taps: [], optional: true),
@@ -381,7 +440,15 @@ enum HelperGuides {
                         .openProject,
                         .selectClip,
                         HelperStep(anchor: HelperAnchor.tool("Speed"), text: "Tap Speed.", icon: "speedometer"),
-                        panel("Pick a speed, or draw your own ramp in Curve. Smooth slow motion makes slowed down clips fluid. Tap the check when you're done.", icon: "speedometer"),
+                        inside(HelperAnchor.panelSpeedTab(0), "Constant: one speed for the whole clip. Tap it.", icon: "hand.tap",
+                               until: HelperAnchor.panelSpeedConstant, taps: [HelperAnchor.panelSpeedTab(0)], optional: true),
+                        inside(HelperAnchor.panelSpeedConstant, "Pick a speed: under 1x is slow motion, over 1x is fast. Try a few, the clip plays.",
+                               icon: "speedometer", tryIt: true),
+                        inside(HelperAnchor.panelSpeedTab(1), "Curve: a speed that changes inside the clip. Tap it.", icon: "hand.tap",
+                               until: HelperAnchor.panelSpeedCurve, taps: [HelperAnchor.panelSpeedTab(1)], optional: true),
+                        inside(HelperAnchor.panelSpeedCurve, "Drag a point up to speed up, down to slow down. Tap the line to add a point. That's a speed ramp.",
+                               icon: "point.topleft.down.to.point.bottomright.curvepath", tryIt: true, optional: true),
+                        closePanel("Smooth slow motion lower down makes slowed down clips fluid. Tap the check when you're done."),
                         look("Freeze", "Freeze holds the frame under the white line, like a photo in your video.", icon: "snowflake"),
                         look("Reverse", "Reverse plays the clip backwards.", icon: "backward"),
                     ],
@@ -391,8 +458,14 @@ enum HelperGuides {
                     steps: [
                         .openProject,
                         .selectNothing,
-                        HelperStep(anchor: HelperAnchor.tool("Captions"), text: "Tap Captions. BOMBOCUT listens to your video and writes the captions, right on your phone.", icon: "captions.bubble"),
-                        panel("Pick the language people speak and make the captions. Style, presets and translation are lower down. Tap the check when you're done.", icon: "captions.bubble"),
+                        HelperStep(anchor: HelperAnchor.tool("Captions"), text: "Tap Captions. I talk in the first clip, so BOMBOCUT has something to write.", icon: "captions.bubble"),
+                        inside(HelperAnchor.panelCaptionsLanguage, "Pick the language people speak. In my clip I speak the app's language.",
+                               icon: "globe", tryIt: true, optional: true),
+                        inside(HelperAnchor.panelCaptionsGenerate, "Tap Generate captions. BOMBOCUT listens right on your phone, it takes a moment.",
+                               icon: "captions.bubble.fill", until: HelperAnchor.panelCaptionsTabs),
+                        inside(HelperAnchor.panelCaptionsTabs, "Your captions! Text fixes words, Style changes the look, Translate makes another language, Presets are ready-made looks. Try them.",
+                               icon: "captions.bubble", tryIt: true),
+                        closePanel(),
                         .selectNothing,
                         HelperStep(anchor: HelperAnchor.tool("Text"), text: "Now a text of your own: tap Text.", icon: "textformat"),
                         panel("Type your text. Font, color and animation are right here. Tap the check when you're done.", icon: "textformat"),
@@ -424,10 +497,89 @@ enum HelperGuides {
                         .selectClip,
                         HelperStep(anchor: HelperAnchor.tool("Filters"), text: "Tap Filters.", icon: "camera.filters"),
                         panel("Pick a look. Your own .cube LUTs go in here too. Tap the check when you're done.", icon: "camera.filters"),
-                        look("Adjust", "Adjust: light, color and sharpness by hand, with keyframes if you want them to change over time.", icon: "slider.horizontal.3"),
+                        HelperStep(anchor: HelperAnchor.tool("Adjust"), text: "Now Adjust: light, color and effects by hand. Tap Adjust.", icon: "slider.horizontal.3",
+                                   optional: true),
+                        inside(HelperAnchor.panelAdjustTab(0), "Adjust has three tabs. Start with Basic: tap it.", icon: "hand.tap",
+                               until: HelperAnchor.panelAdjustIn(0), taps: [HelperAnchor.panelAdjustTab(0)], optional: true),
+                        inside(HelperAnchor.panelAdjustParams, "Basic: light and color. Tap what to change, like Exposure, Contrast or Temp. Swipe the row for more.",
+                               icon: "sun.max", tryIt: true, optional: true),
+                        inside(HelperAnchor.panelAdjustSlider, "Drag the slider to change it. Double tap it to go back to zero.",
+                               icon: "slider.horizontal.3", tryIt: true, optional: true),
+                        inside(HelperAnchor.panelAdjustTab(1), "Now Advanced: tap it.", icon: "hand.tap",
+                               until: HelperAnchor.panelAdjustIn(1), taps: [HelperAnchor.panelAdjustTab(1)], optional: true),
+                        inside(HelperAnchor.panelAdjustAdvanced, "Curves bend the light of shadows, midtones and highlights. HSL changes one color at a time. Try both.",
+                               icon: "chart.line.uptrend.xyaxis", tryIt: true, optional: true),
+                        inside(HelperAnchor.panelAdjustTab(2), "And Effects: tap it.", icon: "hand.tap",
+                               until: HelperAnchor.panelAdjustIn(2), taps: [HelperAnchor.panelAdjustTab(2)], optional: true),
+                        inside(HelperAnchor.panelAdjustParams, "Effects: clarity, texture, bloom, halation, vignette and grain. Pick one and drag its slider.",
+                               icon: "sparkles", tryIt: true, optional: true),
+                        inside(HelperAnchor.panelKeys, "The diamond on the left: with it, any of these values can change over time. The Keyframes guide shows how.",
+                               icon: "diamond", optional: true),
+                        closePanel(),
                         look("Crop", "Crop cuts away the edges, as a rectangle, an ellipse or your own shape. It snaps to the center and the edges.", icon: "crop"),
                         HelperStep(anchor: HelperAnchor.tool("Effects"), text: "Now tap Effects.", icon: "wand.and.rays"),
                         panel("Tap effects to put them on, they stack. Tap one again to take it off. Fine-tune on a tile opens its settings. With two or more, Order changes their order, and Apply to puts them on other clips. Tap the check when you're happy.", icon: "wand.and.rays"),
+                    ],
+                    practice: true),
+        HelperGuide(id: "keyframes", title: "Keyframes", icon: "diamond",
+                    keywords: "keyframe keyframes animate animation move over time diamond zoom in out klicovy snimek klicove snimky keyframy animace pohyb v case kosoctverec diamant priblizeni",
+                    steps: [
+                        .openProject,
+                        .selectClip,
+                        HelperStep(anchor: HelperAnchor.editorKey, text: "Keyframes make things change over time. The diamond next to Play saves how the clip looks at the white line. Tap it.",
+                                   icon: "diamond", until: HelperAnchor.editorKeyHere, missing: "The diamond shows in Advanced mode (Settings), with a clip selected.", taps: []),
+                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline a little, so the white line moves on inside the same clip.",
+                                   icon: "arrow.left.and.right", gesture: .swipe, untilGone: HelperAnchor.editorKeyHere),
+                        HelperStep(anchor: HelperAnchor.editorPreview, text: "Now pinch the video to make it bigger. A second keyframe comes by itself.",
+                                   icon: "arrow.up.left.and.arrow.down.right", until: HelperAnchor.editorKeyHere, gesture: .pinch),
+                        HelperStep(anchor: HelperAnchor.editorClips, text: "The diamonds on the clip are its keyframes. In between, the clip blends smoothly from one to the other. Tap a diamond to jump to it.",
+                                   icon: "diamond", taps: [], tryIt: true),
+                        HelperStep(anchor: HelperAnchor.editorPlay, text: "Tap Play and watch the clip grow.", icon: "play.fill"),
+                        HelperStep(anchor: HelperAnchor.tool("Adjust"), text: "Every panel with the diamond on its left can change over time too: Adjust, Transform, Crop, and the panel of a text or picture. Tap Adjust.",
+                                   icon: "slider.horizontal.3"),
+                        inside(HelperAnchor.panelKeys, "Here it is. The arrows jump to the previous and next keyframe. Try them.", icon: "diamond", tryIt: true),
+                        inside(HelperAnchor.panelAdjustSlider, "Move the slider. On a keyframe it changes that keyframe, anywhere else it adds a new one.",
+                               icon: "slider.horizontal.3", tryIt: true, optional: true),
+                        inside(HelperAnchor.panelKeyHere, "A lime diamond means you're on a keyframe. Tap it to delete that keyframe.", icon: "trash",
+                               untilGone: HelperAnchor.panelKeyHere, taps: [HelperAnchor.panelKeyHere], optional: true),
+                        closePanel(),
+                    ] + addText + [
+                        HelperStep(anchor: HelperAnchor.editorKey, text: "Tap the diamond: the text's first keyframe.", icon: "diamond",
+                                   until: HelperAnchor.editorKeyHere, taps: []),
+                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline a little again.",
+                                   icon: "arrow.left.and.right", gesture: .swipe, untilGone: HelperAnchor.editorKeyHere),
+                        HelperStep(anchor: HelperAnchor.editorPreview, text: "Drag the text to another spot on the video. That's its second keyframe.",
+                                   icon: "hand.draw", until: HelperAnchor.editorKeyHere, gesture: .swipe),
+                        HelperStep(anchor: HelperAnchor.editorPlay, text: "Play it: the text glides from one spot to the other.", icon: "play.fill"),
+                    ],
+                    practice: true),
+        HelperGuide(id: "tracking", title: "Tracking", icon: "scope",
+                    keywords: "track tracking follow subject pin stick motion tracking sledovani sledovat objekt pripnout prilepit pohyb",
+                    steps: [
+                        .openProject,
+                        .selectClip,
+                        HelperStep(anchor: HelperAnchor.tool("Track"), text: "Tracking follows something that moves, like the white ball. Tap Track.", icon: "scope"),
+                        HelperStep(anchor: HelperAnchor.editorPreview, text: "Draw a box around the white ball with your finger, or just tap it.",
+                                   icon: "hand.draw", until: HelperAnchor.panelTrackReady),
+                        inside(HelperAnchor.panelTrackMethod, "Fast is quick and good with people. Precise follows flat, textured things.",
+                               icon: "hare", optional: true),
+                        inside(HelperAnchor.panelTrackStart, "Tap Start tracking. I'll follow the ball through the whole clip.", icon: "scope",
+                               until: HelperAnchor.panelTrackFollow),
+                        inside(HelperAnchor.panelTrackFollow, "Done! Follow picks what the picture does with the ball. Try the options.",
+                               icon: "scope", tryIt: true),
+                        closePanel(),
+                        HelperStep(anchor: HelperAnchor.editorPlay, text: "Play it: the picture follows the ball.", icon: "play.fill"),
+                    ] + addText + [
+                        HelperStep(anchor: HelperAnchor.tool("Track"), text: "A text can stick to the ball too. Tap Track.", icon: "scope"),
+                        inside(HelperAnchor.panelPinSelect, "Tap Select point.", icon: "viewfinder", until: HelperAnchor.panelTrackStart,
+                               taps: [HelperAnchor.panelPinSelect]),
+                        HelperStep(anchor: HelperAnchor.editorPreview, text: "Tap the white ball on the video: that's the spot the text sticks to.",
+                                   icon: "hand.tap", until: HelperAnchor.panelTrackReady),
+                        inside(HelperAnchor.panelTrackStart, "Tap Start tracking.", icon: "scope", until: HelperAnchor.panelPinFollow),
+                        inside(HelperAnchor.panelPinFollow, "The text sticks to the ball now. Follow picks if it moves, turns and grows with it.",
+                               icon: "scope", tryIt: true),
+                        closePanel(),
+                        HelperStep(anchor: HelperAnchor.editorPlay, text: "Play it and watch the text ride the ball.", icon: "play.fill"),
                     ],
                     practice: true),
         HelperGuide(id: "export", title: "Export and sharing", icon: "square.and.arrow.up",

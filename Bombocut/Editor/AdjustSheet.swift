@@ -39,7 +39,7 @@ struct AdjustSheet: View {
 
             if model.hasAdjustTarget {
                 switch tab {
-                case 1: AdvancedAdjust(model: model)
+                case 1: AdvancedAdjust(model: model).helperAnchor(HelperAnchor.panelAdjustAdvanced)
                 default: sliders(tab == 2 ? LookParam.effects : LookParam.basic)
                 }
                 ApplyRow(model: model, kind: model.adjustsOverlay ? .overlayAdjust : .adjust)
@@ -109,6 +109,9 @@ struct AdjustSheet: View {
                 .background(tab == i ? Theme.accent : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
+        // Bombo walks through the tabs: each tab, and which one is open
+        .helperAnchor(HelperAnchor.panelAdjustTab(i))
+        .helperAnchor(HelperAnchor.panelAdjustIn(i), if: tab == i)
     }
 
     @ViewBuilder
@@ -119,6 +122,7 @@ struct AdjustSheet: View {
             }
             .padding(.vertical, 2)
         }
+        .helperAnchor(HelperAnchor.panelAdjustParams)
         let value = param.get(model.adjustLook())
         let keyed = model.isKeyed(param)
         HStack(alignment: .firstTextBaseline) {
@@ -145,6 +149,7 @@ struct AdjustSheet: View {
         })
         .keyed(keyed)
         .doubleTapReset { model.resetParam(param) }
+        .helperAnchor(HelperAnchor.panelAdjustSlider)
         // the effect's own extra controls (Bloom: size, threshold; Halation: radius, threshold; Grain: size)
         ForEach(param.subParams) { sub in subSlider(sub) }
     }

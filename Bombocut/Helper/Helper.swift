@@ -420,7 +420,7 @@ final class Helper: ObservableObject {
         let raw = HelperAnchors.shared.rect(a)
         let sheet = HelperAnchor.onSheet(a)
         if !sheet, let panel, let raw, a != HelperAnchor.editorPanelDone, a != HelperAnchor.editorPanel,
-           a.hasPrefix("tool.") || raw.maxY > panel.minY + 4 {
+           !a.hasPrefix("panel."), a.hasPrefix("tool.") || raw.maxY > panel.minY + 4 {
             // an open panel covers the tools and the timeline: first close it (its check)
             if let d = visibleRect(HelperAnchor.editorPanelDone) { return .covered(d) }
             return .hidden

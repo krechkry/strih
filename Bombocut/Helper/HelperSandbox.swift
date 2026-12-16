@@ -285,7 +285,7 @@ private struct BomboJump: View {
 enum HelperPractice {
     static let prefix = "bombo-practice-"
     /// Bumped when the clips change, so old ones are made again.
-    static let version = 2
+    static let version = 3
 
     private static let clipColors: [(UIColor, UIColor)] = [
         (UIColor(red: 0.13, green: 0.36, blue: 0.62, alpha: 1), UIColor(red: 0.05, green: 0.16, blue: 0.32, alpha: 1)),
@@ -297,13 +297,22 @@ enum HelperPractice {
 
     static func clipName(_ n: Int) -> String { prefix + "v\(version)-clip\(n + 1).mp4" }
     static var songName: String { prefix + "v\(version)-beat.m4a" }
+    /// The first clip with Bombo speaking over it (in the app's language), for the captions guide.
+    static func talkName(_ lang: String) -> String { prefix + "v\(version)-clip1-talk-\(lang).mp4" }
+
+    /// What Bombo says in the first clip, so making captions has something to write (Krystof 2026-12-16:
+    /// "Tutorial na titulky potřebuje nějaký speech"). Spoken by the iPhone's own voice, nothing recorded.
+    static func line(_ lang: String) -> String {
+        lang == "cs" ? "Ahoj, já jsem Bombo. Pojďme spolu udělat titulky!" : "Hi, I'm Bombo. Let's make some captions together!"
+    }
 
     /// The practice project: three clips and a beat under them, 9:16. Made fresh every time (only in memory).
     static func project() async -> Project {
         let urls = await Task.detached(priority: .userInitiated) { () -> (clips: [URL], song: URL?) in
             Paths.ensure()
             // clips of an older version go (made again in the new look)
-            let current = Set((0..<clipColors.count).map(clipName) + [songName])
+            let lang = AppLanguage.current
+            let current = Set((0..<clipColors.count).map(clipName) + [songName, talkName(lang)])
             for f in (try? FileManager.default.contentsOfDirectory(atPath: Paths.media.path)) ?? []
             where f.hasPrefix(prefix) && !current.contains(f) {
                 try? FileManager.default.removeItem(at: Paths.mediaURL(f))
@@ -316,6 +325,14 @@ enum HelperPractice {
                     guard (try? await makeClip(n, to: url)) != nil else { continue }
                 }
                 clips.append(url)
+            }
+            // Bombo speaks over the first clip; without a voice on this iPhone the clip stays silent
+            if let first = clips.first {
+                let talk = Paths.mediaURL(talkName(lang))
+                if !FileManager.default.fileExists(atPath: talk.path) {
+                    await makeTalk(over: first, lang: lang, to: talk)
+                }
+                if FileManager.default.fileExists(atPath: talk.path) { clips[0] = talk }
             }
             let song = Paths.mediaURL(songName)
             if !FileManager.default.fileExists(atPath: song.path) {
@@ -336,6 +353,77 @@ enum HelperPractice {
                                  start: 0, duration: len)]
         }
         return p
+    }
+
+    /// The first clip again, with Bombo's line spoken over it by the iPhone's built-in voice
+    /// (`AVSpeechSynthesizer`, offline). Nothing is written when there's no voice or it fails.
+    private static func makeTalk(over clip: URL, lang: String, to url: URL) async {
+        let speech = Paths.mediaURL(prefix + "speech-tmp.m4a")
+        try? FileManager.default.removeItem(at: speech)
+        try? FileManager.default.removeItem(at: url)
+        defer { try? FileManager.default.removeItem(at: speech) }
+        guard await speak(line(lang), lang: lang, to: speech) else { return }
+        do {
+            let comp = AVMutableComposition()
+            let video = AVURLAsset(url: clip), voice = AVURLAsset(url: speech)
+            guard let vt = try await video.loadTracks(withMediaType: .video).first,
+                  let at = try await voice.loadTracks(withMediaType: .audio).first,
+                  let cv = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+                  let ca = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+            else { return }
+            let length = try await video.load(.duration)
+            try cv.insertTimeRange(CMTimeRange(start: .zero, duration: length), of: vt, at: .zero)
+            // a short breath before he speaks, and never longer than the clip
+            let start = CMTime(seconds: 0.3, preferredTimescale: 600)
+            let said = CMTimeMinimum(try await voice.load(.duration), length - start)
+            try ca.insertTimeRange(CMTimeRange(start: .zero, duration: said), of: at, at: start)
+            guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetPassthrough) else { return }
+            try await ex.export(to: url, as: .mp4)
+        } catch {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    /// Speaks `text` into an AAC file with the iPhone's own voice for `lang`. false when there's no voice or nothing came out.
+    private static func speak(_ text: String, lang: String, to url: URL) async -> Bool {
+        let voiceID = lang == "cs" ? "cs-CZ" : "en-US"
+        guard let voice = AVSpeechSynthesisVoice(language: voiceID) else { return false }
+        let u = AVSpeechUtterance(string: text)
+        u.voice = voice
+        u.rate = AVSpeechUtteranceDefaultSpeechRate
+        let synth = AVSpeechSynthesizer()
+        final class Out: @unchecked Sendable {
+            let lock = NSLock()
+            var file: AVAudioFile?
+            var frames: AVAudioFramePosition = 0
+            var done: CheckedContinuation<Void, Never>?
+            var closed = false
+            func finish() {
+                lock.lock(); let k = done; done = nil; closed = true; lock.unlock()
+                k?.resume()
+            }
+        }
+        let out = Out()
+        await withCheckedContinuation { (k: CheckedContinuation<Void, Never>) in
+            out.done = k
+            synth.write(u) { buffer in
+                guard let pcm = buffer as? AVAudioPCMBuffer, !out.closed else { return }
+                // an empty buffer: he's finished
+                if pcm.frameLength == 0 { out.finish(); return }
+                if out.file == nil {
+                    out.file = try? AVAudioFile(forWriting: url, settings: [
+                        AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: pcm.format.sampleRate,
+                        AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 64_000,
+                    ], commonFormat: pcm.format.commonFormat, interleaved: pcm.format.isInterleaved)
+                }
+                if (try? out.file?.write(from: pcm)) != nil { out.frames += AVAudioFramePosition(pcm.frameLength) }
+            }
+            // some iOS versions never send the last empty buffer: stop waiting after a while
+            DispatchQueue.global().asyncAfter(deadline: .now() + 8) { out.finish() }
+        }
+        _ = synth
+        out.file = nil   // closes the file
+        return out.frames > 0 && FileManager.default.fileExists(atPath: url.path)
     }
 
     /// One practice clip: a colored background, the clip's number and Bombo bouncing across, 4 s at 24 fps.

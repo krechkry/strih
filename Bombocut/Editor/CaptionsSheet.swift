@@ -125,6 +125,7 @@ struct CaptionsSheet: View {
             }
             .scrollIndicators(.hidden)
             .disabled(phase != nil)
+            .helperAnchor(HelperAnchor.panelCaptionsLanguage)
             }
 
             TextField("Names & slang, comma separated", text: $names)
@@ -171,6 +172,7 @@ struct CaptionsSheet: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(model.project.clips.isEmpty)
+                .helperAnchor(HelperAnchor.panelCaptionsGenerate)
                 if model.captionScope == nil {
                     // subtitles made elsewhere: the lines of an .srt, in the same style as generated ones
                     Button { model.pickSRT(model.srtModeForGenerator) } label: {
@@ -306,6 +308,8 @@ struct CaptionsSheet: View {
             }
             .onAppear { glowTranslate() }
             .onChange(of: model.hintTranslate) { glowTranslate() }
+            // Bombo's captions guide: the captions are made, these are their tabs
+            .helperAnchor(HelperAnchor.panelCaptionsTabs)
             .onChange(of: tab) { showCaptionForStyling() }
             .onChange(of: styleSection) { showCaptionForStyling() }
             .onChange(of: caps.style.anim) { showCaptionForStyling() }

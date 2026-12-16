@@ -98,28 +98,37 @@ enum HelperDemo {
         // an editor step: the export screen goes, and an open panel closes unless the step is about it
         if has(HelperAnchor.exportStart) { dismissTop(); try? await Task.sleep(for: .seconds(0.8)) }
         let clips = m.project.clips
-        if a == HelperAnchor.editorPanel {
-            // the panel the step before opened
-            let tool = g.steps[..<i].last(where: { $0.anchor?.hasPrefix("tool.") == true || $0.anchor == HelperAnchor.editorCut })?.anchor ?? ""
-            switch tool {
-            case HelperAnchor.editorCut: m.openTransition(cut: 0)
-            case "tool.Text": m.addText()
-            default:
-                let sheets = ["tool.Speed": "speed", "tool.Captions": "captions", "tool.Filters": "filters", "tool.Effects": "fx"]
-                if let sheet = sheets[tool] {
-                    select(m, for: tool, clips: clips)
-                    try? await Task.sleep(for: .seconds(0.5))
-                    router.go(.panel(sheet, tool: String(tool.dropFirst(5))))
-                }
-            }
-            try? await Task.sleep(for: .seconds(1.2))
+        // inside an open panel: the panel the steps before opened, then the state the step wants
+        let inPanel = a.hasPrefix("panel.") || a == HelperAnchor.editorPanelDone
+        if a == HelperAnchor.editorPanel || (inPanel && !has(a)) {
+            await openPanel(g, i, m)
+            if a == HelperAnchor.editorPanel { return }
+        }
+        if inPanel {
+            stage(s, m)
+            await track(s, m)
+            try? await Task.sleep(for: .seconds(1.0))
             return
         }
         if has(HelperAnchor.editorPanel) {
             router.go(.closePanel)
             try? await Task.sleep(for: .seconds(0.8))
         }
+        if needsLayer(g, i) { selectLayer(m) }
         switch a {
+        case HelperAnchor.editorPreview where s.until == HelperAnchor.panelTrackReady:
+            // the subject pick on the video (a text's own point when a text is selected)
+            if m.selectedOverlayIndex != nil { m.startPinPick() } else { if !clips.isEmpty { m.selectedClipID = clips[0].id }; m.startTrackPick() }
+        case HelperAnchor.editorKey:
+            if !needsLayer(g, i), !clips.isEmpty, m.selectedIndex == nil { m.selectedClipID = clips[0].id }
+            m.scrub(to: 0.5)
+        case HelperAnchor.editorTimeline where s.untilGone == HelperAnchor.editorKeyHere:
+            if !needsLayer(g, i), !clips.isEmpty, m.selectedIndex == nil { m.selectedClipID = clips[0].id }
+            if !m.keyHere { m.toggleAnyKeyframe() }
+        case HelperAnchor.editorPreview where s.until == HelperAnchor.editorKeyHere:
+            if !needsLayer(g, i), !clips.isEmpty, m.selectedIndex == nil { m.selectedClipID = clips[0].id }
+            if !m.keyHere { m.toggleAnyKeyframe() }
+            m.scrub(to: m.currentTime + 1.2)
         case HelperAnchor.editorClips where s.until == HelperAnchor.tool("Filters"):
             deselect(m)
         case HelperAnchor.editorTimeline where s.until == HelperAnchor.tool("Text"):
@@ -141,8 +150,10 @@ enum HelperDemo {
         default:
             if a.hasPrefix("tool.") {
                 // what the guide had the user select last (a clip, a sound, nothing), else what the tool needs
-                let last = g.steps[..<i].last { [HelperAnchor.tool("Filters"), HelperAnchor.tool("Text"), HelperAnchor.tool("Fades")].contains($0.until ?? "") }
+                let last = g.steps[..<i].last { [HelperAnchor.tool("Filters"), HelperAnchor.tool("Text"), HelperAnchor.tool("Fades"),
+                                                 HelperAnchor.tool("Composite")].contains($0.until ?? "") }
                 switch last?.until {
+                case HelperAnchor.tool("Composite")?: selectLayer(m)
                 case HelperAnchor.tool("Filters")?: if !clips.isEmpty { m.selectedClipID = clips[0].id }
                 case HelperAnchor.tool("Text")?: deselect(m)
                 case HelperAnchor.tool("Fades")?: m.selectedAudioID = m.project.audio.first?.id
@@ -152,6 +163,89 @@ enum HelperDemo {
         }
         if a.hasPrefix("tool.") { router.reveal(a) }
         try? await Task.sleep(for: .seconds(0.9))
+    }
+
+    /// The panel the steps before this one opened: its tool (or the round button on a cut) does it.
+    private static func openPanel(_ g: HelperGuide, _ i: Int, _ m: EditorModel) async {
+        let router = HelperRouter.shared
+        let clips = m.project.clips
+        let tool = g.steps[..<i].last(where: { $0.anchor?.hasPrefix("tool.") == true || $0.anchor == HelperAnchor.editorCut })?.anchor ?? ""
+        if has(HelperAnchor.editorPanel) {
+            router.go(.closePanel)
+            try? await Task.sleep(for: .seconds(0.8))
+        }
+        switch tool {
+        case HelperAnchor.editorCut: m.openTransition(cut: 0)
+        case "tool.Text": m.addText()
+        case "tool.Track":
+            if needsLayer(g, i) {
+                selectLayer(m)
+                try? await Task.sleep(for: .seconds(0.5))
+                router.go(.panel("overlayTrack", tool: "Track"))
+            } else {
+                if !clips.isEmpty { m.selectedClipID = clips[0].id }
+                m.startTrackPick()
+            }
+        default:
+            let sheets = ["tool.Speed": "speed", "tool.Captions": "captions", "tool.Filters": "filters", "tool.Effects": "fx",
+                          "tool.Adjust": "adjust"]
+            if let sheet = sheets[tool] {
+                if tool == "tool.Captions" { deselect(m) } else if m.selectedIndex == nil { select(m, for: tool, clips: clips) }
+                try? await Task.sleep(for: .seconds(0.5))
+                router.go(.panel(sheet, tool: String(tool.dropFirst(5))))
+            }
+        }
+        try? await Task.sleep(for: .seconds(1.2))
+    }
+
+    /// What a step inside a panel shows needs to be there: a transition on the cut, the right Adjust tab,
+    /// a keyframe under the playhead.
+    private static func stage(_ s: HelperStep, _ m: EditorModel) {
+        switch s.anchor {
+        case HelperAnchor.panelTransitionLength?:
+            if m.project.clips.count > 1, m.project.clips[1].cut == nil { m.setCutTransition(.fade) }
+        case HelperAnchor.panelTransitions? where s.tryIt:
+            if m.project.clips.count > 1, m.project.clips[1].cut == nil { m.setCutTransition(.fade) }
+        case HelperAnchor.panelAdjustAdvanced?:
+            UserDefaults.standard.set(1, forKey: "adjustTab")
+        case HelperAnchor.panelAdjustParams?, HelperAnchor.panelAdjustSlider?:
+            UserDefaults.standard.set(s.text.hasPrefix("Effects") ? 2 : 0, forKey: "adjustTab")
+        case HelperAnchor.panelKeyHere?:
+            if !m.keyHere { m.toggleAnyKeyframe() }
+        default: break
+        }
+    }
+
+    /// A tracked clip or a stuck text: the robot really tracks, like the user would (a box round the bottom
+    /// half, where the ball bounces), and waits for it to finish. Tells how long it took in the report.
+    private static func track(_ s: HelperStep, _ m: EditorModel) async {
+        guard let a = s.anchor, a == HelperAnchor.panelTrackFollow || a == HelperAnchor.panelPinFollow, !has(a) else { return }
+        if !has(HelperAnchor.panelTrackStart) {
+            if a == HelperAnchor.panelPinFollow { m.startPinPick() } else { m.startTrackPick() }
+            try? await Task.sleep(for: .seconds(1.2))
+        }
+        let c = m.pickCanvas
+        guard c.width > 0 else { lines.append("track: no canvas"); return }
+        m.pickPhase = .adjust
+        m.pickRect = CGRect(x: c.width * 0.1, y: c.height * 0.45, width: c.width * 0.8, height: c.height * 0.32)
+        let start = Date()
+        m.trackPicked()
+        for _ in 0..<300 where !has(a) { try? await Task.sleep(for: .milliseconds(200)) }
+        lines.append(String(format: "track: %@ after %.1f s", has(a) ? "done" : "NOT DONE", Date().timeIntervalSince(start)))
+    }
+
+    /// The step comes after the guide had the user select their text (Keyframes and Tracking, second part).
+    private static func needsLayer(_ g: HelperGuide, _ i: Int) -> Bool {
+        g.steps[..<i].contains { $0.until == HelperAnchor.tool("Composite") }
+    }
+
+    /// Selects the practice project's text (makes one when there's none yet).
+    private static func selectLayer(_ m: EditorModel) {
+        if let o = m.project.overlays.first {
+            if m.selectedOverlayIndex == nil { m.selectOverlay(o.id) }
+        } else {
+            m.addText(loc("Bombo"))
+        }
     }
 
     /// Selects what the tool needs (from the knowledge: a clip, a sound, nothing).

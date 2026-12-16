@@ -280,8 +280,9 @@ final class HelperTests: XCTestCase {
     }
 
     func testPanelStepsGoOnWhenThePanelCloses() {
+        // the speed guide ends its panel with the check (iOS 1.5, steps inside the panel before it)
         let steps = guide("speed").steps
-        let i = steps.firstIndex { $0.anchor == HelperAnchor.editorPanel }!
+        let i = steps.firstIndex { $0.untilGone == HelperAnchor.editorPanel }!
         XCTAssertTrue(steps[i].waits)
         let open: Set<String> = [HelperAnchor.editorTimeline, HelperAnchor.editorPanel, "tool.Speed"]
         XCTAssertEqual(F.check(steps, at: i, sees: open.contains, tapped: false, pointable: true), .stay)
@@ -360,7 +361,7 @@ final class HelperTests: XCTestCase {
     /// user's own app; "Show me" guides from the help are never practice.
     func testPracticeGuides() {
         let practice = Set(HelperGuides.all.filter(\.practice).map(\.id))
-        XCTAssertEqual(practice, ["tour", "cutting", "transitions", "speed", "captions", "sound", "look", "export"])
+        XCTAssertEqual(practice, ["tour", "cutting", "transitions", "speed", "captions", "sound", "look", "keyframes", "tracking", "export"])
         for e in HelperKnowledge.entries { XCTAssertFalse(e.guide?.practice ?? false, e.id) }
         // the practice clips never get cleaned up as unused media, the user's own do
         XCTAssertTrue(HelperPractice.clipName(0).hasPrefix(HelperPractice.prefix))
@@ -762,11 +763,73 @@ final class HelperTests: XCTestCase {
         XCTAssertEqual(HelperFlow.check(steps, at: cut, sees: here.contains, tapped: true, pointable: true), .done)
         // Basic mode or one clip: the card says why there is no button, never a guess
         XCTAssertTrue(HelperFlow.missingNote(for: steps[cut], on: .init(editor: true, pro: false)).contains("Advanced"))
+        // inside the panel: the user puts a transition on (done once one is on), tries more, then closes it
+        XCTAssertEqual(steps[cut + 1].until, HelperAnchor.panelTransitionOn)
+        XCTAssertTrue(steps[cut + 2].tryIt)
+        XCTAssertFalse(steps[cut + 2].waits)
         // the panel leaves a clip selected: nothing selected again before the half buttons show
-        XCTAssertEqual(steps[cut + 2].until, "tool.Text")
+        let again = steps[(cut + 1)...].firstIndex { $0.until == "tool.Text" }
+        XCTAssertNotNil(again)
+        XCTAssertEqual(steps[again! - 1].untilGone, HelperAnchor.editorPanel)
         XCTAssertEqual(steps.last?.anchor, HelperAnchor.editorFadeIn)
         XCTAssertTrue(steps.last?.optional == true)
         XCTAssertEqual(HelperGuides.search("prechody").first?.id, "transitions")
+    }
+
+    /// Krystof 2026-12-16: guides go inside the features. Steps to try out let their control be touched and keep
+    /// Next; steps inside a panel belong to the editor.
+    func testTryItStepsLetTheControlThroughAndKeepNext() {
+        let s = HelperStep(anchor: HelperAnchor.panelAdjustSlider, text: "x", taps: [], tryIt: true)
+        XCTAssertFalse(s.waits)
+        XCTAssertTrue(HelperFlow.showsNext(s, target: .rect(.zero)))
+        let r = CGRect(x: 10, y: 500, width: 300, height: 40)
+        XCTAssertEqual(HelperFlow.lock(for: s, target: .rect(r), paused: false, canLeadBack: false).open, r)
+        XCTAssertEqual(s.place, .editor)
+        XCTAssertEqual(s.hint, .tap)
+    }
+
+    /// Keyframes: two on a clip and two on a text, made by the user; the panels with the diamond.
+    func testKeyframesGuide() {
+        let steps = guide("keyframes").steps
+        XCTAssertTrue(guide("keyframes").practice)
+        // the diamond is tapped twice (clip and text), each done once a keyframe is under the playhead
+        let diamonds = steps.filter { $0.anchor == HelperAnchor.editorKey }
+        XCTAssertEqual(diamonds.count, 2)
+        XCTAssertTrue(diamonds.allSatisfy { $0.until == HelperAnchor.editorKeyHere && $0.waits })
+        // moving on is done once the playhead left the keyframe, the second keyframe once it's there again
+        XCTAssertEqual(steps.filter { $0.untilGone == HelperAnchor.editorKeyHere }.count, 2)
+        XCTAssertEqual(steps.filter { $0.anchor == HelperAnchor.editorPreview && $0.until == HelperAnchor.editorKeyHere }.count, 2)
+        // the panel's diamond and its arrows, and deleting a keyframe
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelKeys && $0.tryIt })
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelKeyHere && $0.untilGone == HelperAnchor.panelKeyHere })
+        // the text is selected before its keyframes
+        XCTAssertTrue(steps.contains { $0.until == HelperAnchor.tool("Composite") })
+        XCTAssertEqual(HelperGuides.search("keyframy").first?.id, "keyframes")
+    }
+
+    /// Tracking on a clip (pick the ball, start, follow), then a text stuck to the ball.
+    func testTrackingGuide() {
+        let steps = guide("tracking").steps
+        XCTAssertEqual(steps.filter { $0.anchor == HelperAnchor.editorPreview && $0.until == HelperAnchor.panelTrackReady }.count, 2)
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelTrackStart && $0.until == HelperAnchor.panelTrackFollow })
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelTrackStart && $0.until == HelperAnchor.panelPinFollow })
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelPinSelect && $0.tapTargets == [HelperAnchor.panelPinSelect] })
+        XCTAssertEqual(HelperGuides.search("sledovani").first?.id, "tracking")
+    }
+
+    /// Adjust is walked through: all three tabs, with values to change.
+    func testLookWalksThroughAdjust() {
+        let steps = guide("look").steps
+        for i in 0..<3 { XCTAssertTrue(steps.contains { $0.until == HelperAnchor.panelAdjustIn(i) }, "tab \(i)") }
+        XCTAssertGreaterThanOrEqual(steps.filter { $0.anchor?.hasPrefix("panel.adjust") == true && $0.tryIt }.count, 4)
+    }
+
+    /// Captions are really made in the practice project (Bombo talks in the first clip).
+    func testCaptionsAreMade() {
+        let steps = guide("captions").steps
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelCaptionsGenerate && $0.until == HelperAnchor.panelCaptionsTabs })
+        XCTAssertFalse(HelperPractice.line("en").isEmpty)
+        XCTAssertTrue(HelperPractice.talkName("cs").hasPrefix(HelperPractice.prefix))
     }
 
     func testNoNextWhileSomethingCoversTheStep() {

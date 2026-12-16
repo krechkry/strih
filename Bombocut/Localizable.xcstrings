@@ -19147,6 +19147,526 @@
           }
         }
       }
+    },
+    "Keyframes" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyframy"
+          }
+        }
+      }
+    },
+    "A lime diamond means you're on a keyframe. Tap it to delete that keyframe." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limetkový kosočtverec znamená, že stojíš na keyframu. Ťukni na něj a keyframe smažeš."
+          }
+        }
+      }
+    },
+    "A text can stick to the ball too. Tap Track." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text se může k míčku přilepit taky. Ťukni na Tracking."
+          }
+        }
+      }
+    },
+    "Adjust has three tabs. Start with Basic: tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úpravy mají tři záložky. Začni Základní: ťukni na ni."
+          }
+        }
+      }
+    },
+    "And Effects: tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Efekty: ťukni na ně."
+          }
+        }
+      }
+    },
+    "Basic: light and color. Tap what to change, like Exposure, Contrast or Temp. Swipe the row for more." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Základní: světlo a barvy. Ťukni, co chceš měnit, třeba Expozice, Kontrast nebo Teplota. Další najdeš, když řadou posuneš."
+          }
+        }
+      }
+    },
+    "Constant: one speed for the whole clip. Tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stálá: jedna rychlost pro celý klip. Ťukni na ni."
+          }
+        }
+      }
+    },
+    "Curve: a speed that changes inside the clip. Tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Křivka: rychlost, která se v klipu mění. Ťukni na ni."
+          }
+        }
+      }
+    },
+    "Curves bend the light of shadows, midtones and highlights. HSL changes one color at a time. Try both." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Křivky ohýbají světlo ve stínech, středech a světlech. HSL mění jednu barvu po druhé. Zkus obojí."
+          }
+        }
+      }
+    },
+    "Done! Follow picks what the picture does with the ball. Try the options." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hotovo! Sledovat určuje, co obraz s míčkem dělá. Vyzkoušej možnosti."
+          }
+        }
+      }
+    },
+    "Drag a point up to speed up, down to slow down. Tap the line to add a point. That's a speed ramp." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bod nahoru zrychlí, dolů zpomalí. Ťuknutím na čáru přidáš bod. Tohle je rychlostní rampa."
+          }
+        }
+      }
+    },
+    "Drag the slider to change it. Double tap it to go back to zero." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Táhni posuvníkem. Dvojí ťuknutí ho vrátí na nulu."
+          }
+        }
+      }
+    },
+    "Drag the text to another spot on the video. That's its second keyframe." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přetáhni text na videu jinam. To je jeho druhý keyframe."
+          }
+        }
+      }
+    },
+    "Draw a box around the white ball with your finger, or just tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prstem nakresli rámeček kolem bílého míčku, nebo na něj jen ťukni."
+          }
+        }
+      }
+    },
+    "Effects: clarity, texture, bloom, halation, vignette and grain. Pick one and drag its slider." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efekty: zřetelnost, textura, záře, halace, vinětace a zrno. Vyber jeden a táhni posuvníkem."
+          }
+        }
+      }
+    },
+    "Every panel with the diamond on its left can change over time too: Adjust, Transform, Crop, and the panel of a text or picture. Tap Adjust." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Měnit v čase jde i všechno v panelu, který má vlevo kosočtverec: Úpravy, Transformace, Oříznout a panel textu nebo obrázku. Ťukni na Úpravy."
+          }
+        }
+      }
+    },
+    "Fast is quick and good with people. Precise follows flat, textured things." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rychlé je svižné a hodí se na lidi. Přesné sleduje ploché věci s texturou."
+          }
+        }
+      }
+    },
+    "Here it is. The arrows jump to the previous and next keyframe. Try them." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tady je. Šipky skočí na předchozí a další keyframe. Zkus je."
+          }
+        }
+      }
+    },
+    "Keyframes make things change over time. The diamond next to Play saves how the clip looks at the white line. Tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyframy mění věci v čase. Kosočtverec vedle Přehrát si uloží, jak klip vypadá na bílé čáře. Ťukni na něj."
+          }
+        }
+      }
+    },
+    "Length: drag it to make the transition shorter or longer. Lower down, Apply to puts it on all cuts or the ones you pick." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délka: tažením přechod zkrátíš nebo prodloužíš. Níž je Použít na, kterým ho dáš na všechny střihy nebo na ty, které vybereš."
+          }
+        }
+      }
+    },
+    "Move the slider. On a keyframe it changes that keyframe, anywhere else it adds a new one." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pohni posuvníkem. Na keyframu změní ten keyframe, jinde přidá nový."
+          }
+        }
+      }
+    },
+    "Now Adjust: light, color and effects by hand. Tap Adjust." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď Úpravy: světlo, barvy a efekty ručně. Ťukni na Úpravy."
+          }
+        }
+      }
+    },
+    "Now Advanced: tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď Pokročilý: ťukni na něj."
+          }
+        }
+      }
+    },
+    "Now pinch the video to make it bigger. A second keyframe comes by itself." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď video roztáhni dvěma prsty, ať je větší. Druhý keyframe přibude sám."
+          }
+        }
+      }
+    },
+    "Now the same on a text: tap Text." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď to samé na textu: ťukni na Text."
+          }
+        }
+      }
+    },
+    "Open the panel again, I'll carry on." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevři panel znovu, pak budu pokračovat."
+          }
+        }
+      }
+    },
+    "Pick a speed: under 1x is slow motion, over 1x is fast. Try a few, the clip plays." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyber rychlost: pod 1x je zpomalení, nad 1x zrychlení. Zkus jich pár, klip se přehraje."
+          }
+        }
+      }
+    },
+    "Pick the language people speak. In my clip I speak the app's language." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyber jazyk, kterým se mluví. V mém klipu mluvím jazykem appky."
+          }
+        }
+      }
+    },
+    "Play it and watch the text ride the ball." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehraj to a koukej, jak se text veze na míčku."
+          }
+        }
+      }
+    },
+    "Play it: the picture follows the ball." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehraj to: obraz sleduje míček."
+          }
+        }
+      }
+    },
+    "Play it: the text glides from one spot to the other." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehraj to: text pluje z jednoho místa na druhé."
+          }
+        }
+      }
+    },
+    "Smooth slow motion lower down makes slowed down clips fluid. Tap the check when you're done." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plynulé zpomalení níž udělá zpomalené klipy plynulé. Až budeš hotový, ťukni na fajfku."
+          }
+        }
+      }
+    },
+    "Swipe the timeline a little again." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zase kousek posuň časovou osu."
+          }
+        }
+      }
+    },
+    "Swipe the timeline a little, so the white line moves on inside the same clip." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kousek posuň časovou osu, ať se bílá čára posune dál ve stejném klipu."
+          }
+        }
+      }
+    },
+    "Tap Captions. I talk in the first clip, so BOMBOCUT has something to write." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Titulky. V prvním klipu mluvím, takže BOMBOCUT má co psát."
+          }
+        }
+      }
+    },
+    "Tap Generate captions. BOMBOCUT listens right on your phone, it takes a moment." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Vytvořit titulky. BOMBOCUT poslouchá přímo v telefonu, chvilku to trvá."
+          }
+        }
+      }
+    },
+    "Tap Play and watch the clip grow." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Přehrát a koukej, jak klip roste."
+          }
+        }
+      }
+    },
+    "Tap Select point." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Vybrat bod."
+          }
+        }
+      }
+    },
+    "Tap Start tracking." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Sledovat."
+          }
+        }
+      }
+    },
+    "Tap Start tracking. I'll follow the ball through the whole clip." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Sledovat. Budu míček sledovat celým klipem."
+          }
+        }
+      }
+    },
+    "Tap a transition to put it on this cut. The video plays the cut right away." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na přechod a dáš ho na tenhle střih. Video ho hned přehraje."
+          }
+        }
+      }
+    },
+    "Tap the check to close the panel." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na fajfku a panel zavřeš."
+          }
+        }
+      }
+    },
+    "Tap the diamond: the text's first keyframe." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na kosočtverec: první keyframe textu."
+          }
+        }
+      }
+    },
+    "Tap the white ball on the video: that's the spot the text sticks to." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na bílý míček ve videu: k tomu místu se text přilepí."
+          }
+        }
+      }
+    },
+    "The diamond on the left: with it, any of these values can change over time. The Keyframes guide shows how." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosočtverec vlevo: s ním se každá z těchhle hodnot může měnit v čase. Jak, ukáže návod Keyframy."
+          }
+        }
+      }
+    },
+    "The diamond shows in Advanced mode (Settings), with a clip selected." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosočtverec je vidět v režimu Pokročilý (Nastavení), když je vybraný klip."
+          }
+        }
+      }
+    },
+    "The diamonds on the clip are its keyframes. In between, the clip blends smoothly from one to the other. Tap a diamond to jump to it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosočtverce na klipu jsou jeho keyframy. Mezi nimi klip plynule přechází z jednoho do druhého. Ťukni na kosočtverec a skočíš na něj."
+          }
+        }
+      }
+    },
+    "The text sticks to the ball now. Follow picks if it moves, turns and grows with it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text je teď k míčku přilepený. Sledovat určuje, jestli se s ním hýbe, točí a zvětšuje."
+          }
+        }
+      }
+    },
+    "Tracking follows something that moves, like the white ball. Tap Track." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tracking sleduje něco, co se hýbe, třeba bílý míček. Ťukni na Tracking."
+          }
+        }
+      }
+    },
+    "Try a few more. The heart keeps one in Favorites, Fine-tune on a tile changes how it moves." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkus jich víc. Srdíčko si přechod uloží do Oblíbených, Upravit na dlaždici změní, jak se hýbe."
+          }
+        }
+      }
+    },
+    "Type a word if you like, then tap the check." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napiš slovo, jestli chceš, pak ťukni na fajfku."
+          }
+        }
+      }
+    },
+    "Your captions! Text fixes words, Style changes the look, Translate makes another language, Presets are ready-made looks. Try them." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tvoje titulky! Text opraví slova, Styl změní vzhled, Přeložit udělá jiný jazyk, Presety jsou hotové vzhledy. Vyzkoušej je."
+          }
+        }
+      }
     }
   }
 }

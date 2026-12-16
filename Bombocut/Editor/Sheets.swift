@@ -1145,6 +1145,8 @@ struct TrackSheet: View {
                         .buttonStyle(.plain)
                     }
                 }
+                // Bombo's tracking guide: the clip is tracked, and how it follows
+                .helperAnchor(HelperAnchor.panelTrackFollow)
                 if tr.mode != .off {
                     Text("Edges").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
                     HStack(spacing: 8) {
@@ -1204,6 +1206,8 @@ struct OverlayTrackSheet: View {
                     chip("Rotation", on: pin.rotation) { model.setPinFollows(rotation: !pin.rotation) }
                     chip("Scale", on: pin.scale) { model.setPinFollows(scale: !pin.scale) }
                 }
+                // Bombo's tracking guide: the overlay sticks to its point
+                .helperAnchor(HelperAnchor.panelPinFollow)
                 PanelBreak()
                 Text("Move, turn or scale the overlay on the preview any time: it keeps sticking to the point.")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
@@ -1234,6 +1238,7 @@ struct OverlayTrackSheet: View {
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                 }
                 .buttonStyle(.plain)
+                .helperAnchor(HelperAnchor.panelPinSelect)
             }
         }
         .padding(20)
