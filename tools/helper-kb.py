@@ -100,6 +100,12 @@ TOOLS = {
                  "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním."),
     "Stabilize": ("Makes shaky footage smooth.", "Uklidní roztřesený záběr."),
     "Motion blur": ("Blurs fast moves like a real camera would.", "Rozmaže rychlé pohyby jako opravdová kamera."),
+    "In / Out": ("How the text comes in and goes out: a fade, a slide, a pop, typing.",
+                 "Jak text přijde a odejde: prolnutí, vjezd, vyskočení, psaní."),
+    "To layer": ("Moves the clip up into a layer above the main track, so it plays over the other clips.",
+                 "Přesune klip nahoru do vrstvy nad hlavní stopou, takže hraje přes ostatní klipy."),
+    "To main track": ("Moves the picture or video down into the main track, between the clips.",
+                      "Přesune obrázek nebo video dolů do hlavní stopy, mezi klipy."),
     "Freeze": ("Holds the frame under the white line as a still picture.", "Zastaví snímek pod bílou čárou jako fotku."),
     "Reverse": ("Plays it backwards.", "Přehraje to pozpátku."),
     "Forward": ("Plays it forwards again.", "Přehraje to zase dopředu."),
@@ -173,7 +179,9 @@ def load_strings():
     d = json.loads((APP / "Localizable.xcstrings").read_text(encoding="utf-8"))
     cs = {}
     for k, v in d["strings"].items():
-        u = v.get("localizations", {}).get("cs", {}).get("stringUnit", {})
+        c = v.get("localizations", {}).get("cs", {})
+        # a text with a Mac wording (device variations): the Helper speaks the iPhone and iPad one
+        u = c.get("stringUnit") or c.get("variations", {}).get("device", {}).get("other", {}).get("stringUnit", {})
         if u.get("value"):
             cs[k] = u["value"]
     return cs
@@ -225,8 +233,12 @@ def tool_occurrences():
         src = expanded
     sections = []  # (start line, end marker, fixed context or None)
     for i, l in enumerate(src):
-        if "private var toolScroller" in l:
+        # the Mac branch keeps the bars in `toolContent` (the Mac groups them, `ToolRow`) and a picture or video
+        # layer's tools in `layerMediaTools`; the iPhone branch writes them in `toolScroller`
+        if "private var toolScroller" in l or "private var toolContent" in l:
             sections.append((i, None))
+        elif "private func layerMediaTools" in l:
+            sections.append((i, "layer"))
         elif "private func soundTools" in l:
             sections.append((i, "sound"))
         elif "private var adjustmentTools" in l:

@@ -78,6 +78,29 @@
    "pro": false
   },
   {
+   "id": "tool.In / Out",
+   "kind": "tool",
+   "title": {
+    "en": "In / Out",
+    "cs": "Nástup / Odchod"
+   },
+   "text": {
+    "en": "How the text comes in and goes out: a fade, a slide, a pop, typing.",
+    "cs": "Jak text přijde a odejde: prolnutí, vjezd, vyskočení, psaní."
+   },
+   "where": {
+    "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
+    "cs": "Vyber text, obrázek nebo video ve vrstvách nad klipy a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.In / Out",
+   "context": "layer",
+   "until": "tool.Composite",
+   "contexts": [
+    "layer"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Transition",
    "kind": "tool",
    "title": {
@@ -280,31 +303,6 @@
    "pro": false
   },
   {
-   "id": "tool.Crop",
-   "kind": "tool",
-   "title": {
-    "en": "Crop",
-    "cs": "Oříznout"
-   },
-   "text": {
-    "en": "Cuts away the edges: a rectangle, an ellipse or your own shape. It snaps to the center and the edges, keyframes make it move, and Mirror flips the picture. Flip a clip left to right or upside down with Mirror, at the top of the Crop panel. Crop isn't just a rectangle. Try Ellipse or draw your own Curve, with a soft edge.",
-    "cs": "Ořízne okraje: obdélník, elipsa nebo vlastní tvar. Přichytí se ke středu a okrajům, s keyframy se hýbe a Zrcadlit obraz otočí. Klip otočíš zleva doprava nebo vzhůru nohama pomocí Zrcadlit, nahoře v panelu Ořez. Ořez není jen obdélník. Zkus Elipsu nebo si nakresli vlastní Křivku s měkkým okrajem."
-   },
-   "where": {
-    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
-    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
-   },
-   "anchor": "tool.Crop",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip",
-    "layer",
-    "stack"
-   ],
-   "pro": false
-  },
-  {
    "id": "tool.Transform",
    "kind": "tool",
    "title": {
@@ -324,6 +322,7 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
+    "layer",
     "stack",
     "adjustment"
    ],
@@ -645,6 +644,7 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
+    "layer",
     "captions",
     "stack"
    ],
@@ -723,6 +723,31 @@
    "pro": false
   },
   {
+   "id": "tool.Crop",
+   "kind": "tool",
+   "title": {
+    "en": "Crop",
+    "cs": "Oříznout"
+   },
+   "text": {
+    "en": "Cuts away the edges: a rectangle, an ellipse or your own shape. It snaps to the center and the edges, keyframes make it move, and Mirror flips the picture. Flip a clip left to right or upside down with Mirror, at the top of the Crop panel. Crop isn't just a rectangle. Try Ellipse or draw your own Curve, with a soft edge.",
+    "cs": "Ořízne okraje: obdélník, elipsa nebo vlastní tvar. Přichytí se ke středu a okrajům, s keyframy se hýbe a Zrcadlit obraz otočí. Klip otočíš zleva doprava nebo vzhůru nohama pomocí Zrcadlit, nahoře v panelu Ořez. Ořez není jen obdélník. Zkus Elipsu nebo si nakresli vlastní Křivku s měkkým okrajem."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Crop",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.AutoZoom",
    "kind": "tool",
    "title": {
@@ -742,6 +767,7 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
+    "layer",
     "stack"
    ],
    "pro": true
@@ -766,6 +792,7 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
+    "layer",
     "stack"
    ],
    "pro": true
@@ -814,6 +841,7 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
+    "layer",
     "stack"
    ],
    "pro": false
@@ -838,6 +866,7 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
+    "layer",
     "sound"
    ],
    "pro": false
@@ -862,6 +891,7 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
+    "layer",
     "sound"
    ],
    "pro": false
@@ -886,6 +916,7 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
+    "layer",
     "stack"
    ],
    "pro": false
@@ -914,6 +945,29 @@
    "pro": true
   },
   {
+   "id": "tool.To layer",
+   "kind": "tool",
+   "title": {
+    "en": "To layer",
+    "cs": "Do vrstvy"
+   },
+   "text": {
+    "en": "Moves the clip up into a layer above the main track, so it plays over the other clips.",
+    "cs": "Přesune klip nahoru do vrstvy nad hlavní stopou, takže hraje přes ostatní klipy."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.To layer",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": true
+  },
+  {
    "id": "tool.Sound from video",
    "kind": "tool",
    "title": {
@@ -933,6 +987,7 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
+    "layer",
     "stack"
    ],
    "pro": true
@@ -957,6 +1012,7 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
+    "layer",
     "sound",
     "stack"
    ],
@@ -1007,7 +1063,8 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
-    "none"
+    "none",
+    "layer"
    ],
    "pro": false
   },
@@ -1330,6 +1387,29 @@
    "until": "tool.Fades",
    "contexts": [
     "sound"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.To main track",
+   "kind": "tool",
+   "title": {
+    "en": "To main track",
+    "cs": "Do hlavní stopy"
+   },
+   "text": {
+    "en": "Moves the picture or video down into the main track, between the clips.",
+    "cs": "Přesune obrázek nebo video dolů do hlavní stopy, mezi klipy."
+   },
+   "where": {
+    "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
+    "cs": "Vyber text, obrázek nebo video ve vrstvách nad klipy a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.To main track",
+   "context": "layer",
+   "until": "tool.Composite",
+   "contexts": [
+    "layer"
    ],
    "pro": false
   },
@@ -3020,6 +3100,24 @@
     "en": "Settings > Sound",
     "cs": "Nastavení > Zvuk"
    },
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.let-claude-edit-with-you",
+   "kind": "switch",
+   "title": {
+    "en": "Let Claude edit with you",
+    "cs": "Ať s tebou stříhá Claude"
+   },
+   "text": {
+    "en": "Claude on this Mac (Claude Desktop or Claude Code) can read the open project, its timeline and captions, look at frames and make edits. Each edit is one undo step. What Claude reads goes to Claude, so to Anthropic. BOMBOCUT itself sends nothing, and only apps on this Mac can connect.",
+    "cs": "Claude na tomhle Macu (Claude Desktop nebo Claude Code) uvidí otevřený projekt, jeho timeline a titulky, podívá se na snímky z videa a může stříhat. Každá úprava jde vrátit zpět. Co Claude uvidí, jde do Clauda, tedy k Anthropicu. BOMBOCUT sám nic neposílá a připojit se můžou jen appky na tomhle Macu."
+   },
+   "where": null,
    "anchor": null,
    "context": null,
    "until": null,
