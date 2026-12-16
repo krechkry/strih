@@ -75,8 +75,12 @@ object Transcriber {
         val pad = if (range == null) 0.0 else RANGE_PAD
         val heard = try {
             kotlinx.coroutines.withTimeout(readLimitMs(range?.let { it.endInclusive - it.start } ?: project.duration)) {
-                val file = exportAudio(context, project, range)
-                try { withContext(Dispatchers.IO) { readPcm(file) } } finally { file.delete() }
+                // a plain timeline: the clips' own sound straight from their files (no Media3 mix, no AAC on the way,
+                // which cost words: "ušetří" heard as "už je tří"); anything else through Media3 like the export
+                withContext(Dispatchers.IO) { directPcm(project, range) } ?: run {
+                    val file = exportAudio(context, project, range)
+                    try { withContext(Dispatchers.IO) { readPcm(file) } } finally { file.delete() }
+                }
             }
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
             throw IOException(cz.krechler.bombocut.app.loc("Reading the audio took too long. Try again."))
@@ -199,6 +203,118 @@ object Transcriber {
                 }
             }
         }
+    }
+
+    /** The timeline is plain enough to be read straight from the files: every clip and sound that is heard plays at
+     *  its own speed, forwards, not in a Stack, without cleaned speech. */
+    fun direct(project: Project): Boolean {
+        val clipsOk = project.clips.all { c ->
+            c.isOff || c.volume <= 0.001 || c.still ||
+                (c.stack == null && c.reversed == null && !c.hasCurve && kotlin.math.abs(c.speed - 1.0) < 1e-6 &&
+                 kotlin.math.abs(c.outerSpeed - 1.0) < 1e-6 && SpeechCleanup.ready(c) == null &&
+                 c.retime.segs.all { kotlin.math.abs(it.srcLen - it.outLen) < 1e-6 })
+        }
+        val audioOk = project.audio.all { a ->
+            a.isOff || a.volume <= 0.001 || (kotlin.math.abs(a.speed - 1.0) < 1e-6 && a.reverse == null && a.speech == null && SpeechCleanup.ready(a) == null)
+        }
+        return clipsOk && audioOk
+    }
+
+    /** The timeline's sound mixed straight from the files, mono at 16 kHz (null when it isn't [direct]). `range`: only that
+     *  stretch. A file without sound adds nothing. */
+    suspend fun directPcm(project: Project, range: ClosedFloatingPointRange<Double>?): FloatArray? {
+        if (!direct(project)) return null
+        val from = range?.start ?: 0.0
+        val to = range?.endInclusive ?: project.duration
+        val out = FloatArray(maxOf(1, ((to - from) * RATE).toInt()))
+        suspend fun add(file: java.io.File, srcFrom: Double, at: Double, length: Double, gain: Double) {
+            // only the part inside [from, to)
+            val a = maxOf(at, from); val b = minOf(at + length, to)
+            if (b - a < 0.02) return
+            val pcm = decodeSegment(file, srcFrom + (a - at), srcFrom + (b - at)) ?: return
+            val o = ((a - from) * RATE).toInt()
+            val g = minOf(gain, 1.0).toFloat()   // louder than the file adds nothing for listening
+            for (i in pcm.indices) { val k = o + i; if (k in out.indices) out[k] += pcm[i] * g }
+        }
+        val starts = project.clipStarts
+        project.clips.forEachIndexed { i, c ->
+            coroutineContext.ensureActive()
+            if (c.isOff || c.volume <= 0.001 || c.still) return@forEachIndexed
+            add(cz.krechler.bombocut.model.Paths.mediaFile(c.mediaFile), c.inPoint, starts[i], c.duration, c.volume)
+        }
+        for (a in project.audio) {
+            coroutineContext.ensureActive()
+            if (a.isOff || a.volume <= 0.001) continue
+            add(cz.krechler.bombocut.model.Paths.mediaFile(a.file), a.inPoint, a.start, a.duration, a.volume)
+        }
+        for (i in out.indices) out[i] = out[i].coerceIn(-1f, 1f)
+        return out
+    }
+
+    /** One file's sound from source second `a` to `b`, mono at 16 kHz (null: no sound track). */
+    private suspend fun decodeSegment(file: java.io.File, a: Double, b: Double): FloatArray? {
+        if (!file.exists()) return null
+        val ex = MediaExtractor()
+        try {
+            ex.setDataSource(file.path)
+            val track = (0 until ex.trackCount).firstOrNull {
+                ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+            } ?: return null
+            ex.selectTrack(track)
+            val fmt = ex.getTrackFormat(track)
+            ex.seekTo((a * 1_000_000).toLong(), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            val codec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME)!!)
+            try {
+                codec.configure(fmt, null, null, 0)
+                codec.start()
+                var sr = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                var ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                var down: Downsampler? = null
+                val mono = FloatArray(8192)
+                val info = MediaCodec.BufferInfo()
+                val aUs = (a * 1_000_000).toLong(); val bUs = (b * 1_000_000).toLong()
+                var inputDone = false; var outputDone = false
+                while (!outputDone) {
+                    coroutineContext.ensureActive()
+                    if (!inputDone) {
+                        val i = codec.dequeueInputBuffer(10_000)
+                        if (i >= 0) {
+                            val got = ex.readSampleData(codec.getInputBuffer(i)!!, 0)
+                            if (got < 0 || ex.sampleTime > bUs + 100_000) { codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inputDone = true }
+                            else { codec.queueInputBuffer(i, 0, got, ex.sampleTime, 0); ex.advance() }
+                        }
+                    }
+                    val o = codec.dequeueOutputBuffer(info, 10_000)
+                    if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                        codec.outputFormat.let { sr = it.getInteger(MediaFormat.KEY_SAMPLE_RATE); ch = it.getInteger(MediaFormat.KEY_CHANNEL_COUNT) }
+                    } else if (o >= 0) {
+                        val buf = codec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder()).asShortBuffer()
+                        val frames = info.size / 2 / ch
+                        // the samples inside [a, b] only (a decoder starts at the sync point before a)
+                        val t0 = info.presentationTimeUs
+                        val first = if (t0 >= aUs) 0 else minOf(frames, ((aUs - t0) * sr / 1_000_000).toInt())
+                        val last = if (t0 >= bUs) 0 else minOf(frames, ((bUs - t0) * sr / 1_000_000).toInt().coerceAtLeast(0))
+                        if (last > first) {
+                            val d = down?.takeIf { it.from == sr } ?: Downsampler(sr, RATE).also { nd -> down?.let { nd.takeOver(it) }; down = nd }
+                            var f = first
+                            while (f < last) {
+                                val k0 = minOf(mono.size, last - f)
+                                for (j in 0 until k0) {
+                                    var m = 0f
+                                    for (k in 0 until ch) m += buf.get((f + j) * ch + k) / 32768f
+                                    mono[j] = m / ch
+                                }
+                                d.push(mono, k0); f += k0
+                            }
+                        }
+                        codec.releaseOutputBuffer(o, false)
+                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0 || t0 > bUs) outputDone = true
+                    }
+                }
+                codec.stop()
+                return down?.finish()
+            } finally { codec.release() }
+        } finally { ex.release() }
     }
 
     /** Decodes the exported sound to floats, mono at 16 kHz (mixed down and resampled again if a codec changed it). */
@@ -333,12 +449,13 @@ object Transcriber {
     }
 
     /**
-     * Cuts [lo, hi) into pieces of about 20 s (at most 28 s) at the quietest 0.3 s between 14 and 28 s, so no word
-     * is cut in half and each piece fits the recognizer comfortably. Pure: unit tested.
+     * Cuts [lo, hi) into pieces of about 55 s (at most 90 s) at the quietest 0.3 s between 40 and 90 s, so no word is
+     * cut in half. Long pieces on purpose: the model writes better with more around a word (Krystof's clip, 49 s: in
+     * 20 s pieces "ušetří" came out "už je tří", whole it was right); 90 s still fits a phone's memory. Pure: tested.
      */
-    fun pieces(x: FloatArray, lo: Int, hi: Int, target: Double = 20.0): List<Pair<Int, Int>> {
+    fun pieces(x: FloatArray, lo: Int, hi: Int, target: Double = 55.0, minS: Double = 40.0, maxS: Double = 90.0): List<Pair<Int, Int>> {
         val out = ArrayList<Pair<Int, Int>>()
-        val minLen = (14.0 * RATE).toInt(); val maxLen = (28.0 * RATE).toInt()
+        val minLen = (minS * RATE).toInt(); val maxLen = (maxS * RATE).toInt()
         val hop = RATE / 100                           // 10 ms
         val win = 30                                    // 0.3 s of hops
         var a = lo

@@ -104,7 +104,7 @@ class TranscriberTest {
             val pause = (s % 5.0) > 4.85 || s in 36.6..37.4
             if (pause) 0f else (0.3 * sin(2 * PI * 220 * s)).toFloat()
         }
-        val p = Transcriber.pieces(x, 0, x.size)
+        val p = Transcriber.pieces(x, 0, x.size, target = 20.0, minS = 14.0, maxS = 28.0)
         assertEquals(0, p.first().first); assertEquals(x.size, p.last().second)
         for (i in 1 until p.size) assertEquals(p[i - 1].second, p[i].first)
         for ((a, b) in p) assertTrue("piece ${a.toDouble() / rate}..${b.toDouble() / rate}", b - a <= 28 * rate)
@@ -114,6 +114,12 @@ class TranscriberTest {
             assertTrue("cut at $s", (s % 5.0) > 4.8 || s in 36.5..37.5)
         }
         assertTrue(Transcriber.pieces(FloatArray(10 * rate), 0, 10 * rate).size == 1)
+        // the app's own sizes: a 70 s clip is one piece, a 4 minute one is cut into pieces of at most 90 s
+        assertEquals(1, Transcriber.pieces(x, 0, x.size).size)
+        val long = FloatArray(240 * rate) { i -> (0.3 * sin(2 * PI * 220 * i / rate.toDouble())).toFloat() }
+        val q = Transcriber.pieces(long, 0, long.size)
+        assertTrue(q.size in 3..6)
+        for ((a, b) in q) assertTrue(b - a <= 90 * rate)
     }
 
     @Test fun resampling() {
