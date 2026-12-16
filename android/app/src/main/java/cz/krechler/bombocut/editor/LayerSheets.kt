@@ -48,6 +48,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import cz.krechler.bombocut.app.Fmt
@@ -132,6 +135,8 @@ fun EditorModel.addText(text: String = loc("Text")) {
                     transform = cz.krechler.bombocut.model.ClipTransform(y = -0.15))
     mutate { p -> p.copy(overlays = p.overlays + o) }
     selectOverlay(o.id)
+    // the placeholder word: the panel opens typing (iOS focusNewText = text == nil)
+    focusNewText = text == loc("Text")
 }
 
 /** iOS addAdjustment: an adjustment layer at the playhead, picked (its Adjust panel opens). */
@@ -367,17 +372,45 @@ fun TextSheet(model: EditorModel) {
         BSlider(v, range, { v = it }, { set(v) })
     }
     when (tab) {
-        TextTab.text -> OutlinedTextField(
-            text, { t ->
-                text = t
-                // typing is one undo step (it ends a moment after the last key, or when the panel closes)
-                model.laneDragBegan()
-                model.laneDragChanged { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(kind = OverlayKind.Text(t)) else it }) }
+        TextTab.text -> {
+          fun type(t: String) {
+              text = t
+              // typing is one undo step (it ends a moment after the last key, or when the panel closes)
+              model.laneDragBegan()
+              model.laneDragChanged { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(kind = OverlayKind.Text(t)) else it }) }
+          }
+          val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+          var typing by remember(o.id) { mutableStateOf(false) }
+          // a text just added: typing right away, a moment after the panel is up (iOS focusNewText, 0.35 s)
+          androidx.compose.runtime.LaunchedEffect(o.id) {
+              if (!model.focusNewText) return@LaunchedEffect
+              model.focusNewText = false
+              kotlinx.coroutines.delay(350)
+              runCatching { focus.requestFocus() }
+          }
+          // the keyboard put away: typing ends, like iOS (Android keeps the field focused otherwise)
+          val imeUp = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+          val fm = androidx.compose.ui.platform.LocalFocusManager.current
+          val imeSeen = remember(o.id) { booleanArrayOf(false) }
+          androidx.compose.runtime.LaunchedEffect(imeUp) {
+              if (imeUp) imeSeen[0] = true else if (imeSeen[0] && typing) { imeSeen[0] = false; fm.clearFocus() }
+          }
+          // the panel closed (or another tab) with the text left empty: the placeholder word comes back
+          androidx.compose.runtime.DisposableEffect(o.id) { onDispose { if (text.isBlank()) type(loc("Text")) } }
+          OutlinedTextField(
+            text, { t -> type(t) },
+            Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f ->
+                if (f.isFocused == typing) return@onFocusChanged
+                typing = f.isFocused
+                val placeholder = loc("Text")
+                // the placeholder word goes away as you start typing; an empty text gets it back (iOS)
+                if (f.isFocused && text == placeholder) type("")
+                if (!f.isFocused && text.isBlank()) type(placeholder)
             },
-            Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                                                       focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
-        )
+          )
+        }
         // the font, then size and spacing (iOS fontTab + textLook)
         TextTab.font -> {
             FontPicker(o.style, k.text.ifEmpty { "Aa" }) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
