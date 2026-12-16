@@ -6,7 +6,10 @@ import SwiftUI
 @MainActor
 final class HelperAnchors {
     static let shared = HelperAnchors()
-    private var frames: [String: (rect: CGRect, token: UUID)] = [:]
+    /// Every copy of a control that marks the same id, newest last. Two copies live at once while the tool bar
+    /// swaps (the clip tools fade out, the general tools fade in, both with a Captions button): the old one
+    /// reports its place once more while it leaves and then takes only its own place away, so the new one stays.
+    private var frames: [String: [(rect: CGRect, token: UUID)]] = [:]
     /// Bombo's practice project is on top (`HelperSandbox`): the Helper only sees the practice editor's
     /// controls, never the user's own editor under it (both mark the same ids).
     var practice = false
@@ -14,23 +17,28 @@ final class HelperAnchors {
     private static func key(_ id: String, practice: Bool) -> String { practice ? "practice|" + id : id }
 
     func set(_ id: String, _ rect: CGRect, token: UUID, practice: Bool = false) {
-        frames[Self.key(id, practice: practice)] = (rect, token)
+        let k = Self.key(id, practice: practice)
+        var list = frames[k] ?? []
+        if let i = list.firstIndex(where: { $0.token == token }) { list[i].rect = rect } else { list.append((rect, token)) }
+        frames[k] = list
     }
 
     /// Only the view that put it there takes it away (a new copy of the same control may already be in).
     func remove(_ id: String, token: UUID, practice: Bool = false) {
         let k = Self.key(id, practice: practice)
-        if frames[k]?.token == token { frames[k] = nil }
+        frames[k]?.removeAll { $0.token == token }
+        if frames[k]?.isEmpty == true { frames[k] = nil }
     }
 
-    func rect(_ id: String) -> CGRect? { frames[Self.key(id, practice: practice)]?.rect }
+    func rect(_ id: String) -> CGRect? { frames[Self.key(id, practice: practice)]?.last?.rect }
 
     /// Every control on screen now, by id (the screenshot robot writes them next to each shot).
     var all: [String: CGRect] {
         var out: [String: CGRect] = [:]
         for (k, v) in frames {
-            if practice { if k.hasPrefix("practice|") { out[String(k.dropFirst(9))] = v.rect } }
-            else if !k.hasPrefix("practice|") { out[k] = v.rect }
+            guard let r = v.last?.rect else { continue }
+            if practice { if k.hasPrefix("practice|") { out[String(k.dropFirst(9))] = r } }
+            else if !k.hasPrefix("practice|") { out[k] = r }
         }
         return out
     }

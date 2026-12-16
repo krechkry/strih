@@ -12,6 +12,7 @@ EN
 - Questions and "Show me" still show you around your own project.
 - When you open Bombo, the green guy himself sits in the panel's header, bouncing, instead of floating above it.
 - The guide's speech bubble never covers what Bombo is talking about, on small iPhones too.
+- In Captions and text, Bombo finds the Captions button again (he used to say "select a clip first" while it was right there). The outline around an open panel sits exactly on the panel, and the guide texts only name what you can see.
 
 CS
 - Průvodci, ve kterých se něco dělá (prohlídka editoru, střih, přechody, rychlost, titulky, zvuk, vzhled, export), teď běží v Bombově cvičném projektu: skutečný editor se třemi krátkými klipy a beatem, takže se průvodce nikdy nezasekne na tom, co tvůj projekt nemá. Tvůj vlastní projekt zůstane přesně, jak byl, nic se v něm nezmění a nic se neexportuje.
@@ -19,6 +20,7 @@ CS
 - Otázky a "Ukaž mi" dál ukazují věci v tvém vlastním projektu.
 - Když otevřeš Bomba, zelenej chlapík sedí přímo v hlavičce panelu a pruží, místo aby visel nad ním.
 - Bublina průvodce nikdy nepřekryje to, o čem Bombo mluví, ani na malých iPhonech.
+- V průvodci Titulky a text Bombo zase najde tlačítko Titulky (psal "nejdřív vyber klip", i když tam bylo). Obrys kolem otevřeného panelu sedí přesně na panelu a texty průvodců jmenují jen to, co je vidět.
 
 ## Android: captions like the iPhone, round sliders (Android 1.5 02, `v1.5`)
 
@@ -35,6 +37,11 @@ EN
 - Picking a clip, layer, sound, caption or Stack on the timeline puts the playhead on it, on the nearer edge, like on the iPhone.
 - Long clips, layers and music are drawn on the timeline as long as they really are (they ended early on screen).
 - Picking an In or Out animation plays it once right away, like on the iPhone.
+- The video stays in full view above every panel, like on the iPhone: a panel takes at most about half the screen and the picture gets smaller above it, so captions near the bottom no longer hide behind the panel while you style them.
+- While you type, the panel shrinks to a small strip above the keyboard and the video stays big above it.
+- Caption colors and the font thickness change on the video while you drag the slider, one undo step when you let go.
+- The color menu opens over the panel instead of making it taller; Back closes the menu first.
+- Exported .srt files and the Export menu name each captions track by its language ("Czech", "Czech 2"), so two tracks in one language no longer get the same file name.
 
 CS
 - Titulky na Androidu píšou častěji stejná slova jako iPhone: diakritika a jména sedí líp (řeřicha, čepici, Prague) a za čárkou je zase mezera ("videa, řeřicha" místo "videa,řeřicha").
@@ -49,6 +56,11 @@ CS
 - Výběr klipu, vrstvy, zvuku, titulku nebo Stacku na timeline posune playhead na jeho bližší okraj jako na iPhonu.
 - Dlouhé klipy, vrstvy a hudba jsou na timeline tak dlouhé, jak opravdu jsou (dřív na obrazovce končily dřív).
 - Výběr animace In nebo Out ji hned jednou přehraje jako na iPhonu.
+- Video zůstane celé vidět nad každým panelem jako na iPhonu: panel zabere nejvýš zhruba polovinu obrazovky a obraz se nad ním zmenší, takže titulky u spodního okraje se při úpravě stylu už neschovávají za panel.
+- Při psaní se panel zmenší na úzký pruh nad klávesnicí a video zůstane velké nad ním.
+- Barvy titulků a tloušťka písma se mění na videu už během tažení posuvníku, po puštění je to jeden krok Zpět.
+- Nabídka barvy se otevře přes panel, místo aby ho zvětšila; tlačítko Zpět ji zavře jako první.
+- Exportované .srt a nabídka Export pojmenují každou stopu titulků jazykem ("Čeština", "Čeština 2"), takže dvě stopy v jednom jazyce už nedostanou stejný název souboru.
 
 ## Android: effects of 1.5 (Android 1.5 parity, `v1.5`)
 
@@ -113,7 +125,7 @@ EN
 - Apply to in the Transform panel, for clips and Stacks too.
 - Group layers and texts only, without a clip: they move and look as one (placement, Adjust, filter, effects). An adjustment layer in the group keeps changing everything under it.
 - Join stack: puts the selected clip into the nearest Stack.
-- A clip that is already in a Stack can go into a new Stack: it moves over, the old Stack keeps the rest (and splits in two when the clip came out of its middle).
+- A clip that is already in a Stack can go into a new Stack: it moves over, the old Stack keeps the rest (and splits in two when the clip came out of its middle). An old Stack left with just one thing and no look of its own dissolves; one with a look keeps working. One Undo brings it all back.
 - Freeze, Reverse and Copy as overlay moved to the end of the clip tools. Disable stays last.
 
 CS
@@ -121,7 +133,7 @@ CS
 - Použít na v panelu Transformace, i pro klipy a skupiny.
 - Seskupit jde jen z vrstev a textů, bez klipu: hýbou se a vypadají jako jedno (umístění, Adjust, filtr, efekty). Vrstva úprav ve skupině dál mění všechno pod sebou.
 - Do skupiny: dá vybraný klip do nejbližší skupiny.
-- Klip, který už ve skupině je, jde dát do nové skupiny: přesune se, stará skupina si nechá zbytek (a rozdělí se na dvě, když klip byl uprostřed).
+- Klip, který už ve skupině je, jde dát do nové skupiny: přesune se, stará skupina si nechá zbytek (a rozdělí se na dvě, když klip byl uprostřed). Stará skupina, ve které zbude jen jedna věc a nemá vlastní vzhled, se rozpustí; když vzhled má, funguje dál. Jedno Zpět vrátí všechno.
 - Zmrazit, Pozpátku a Kopírovat jako overlay jsou na konci nástrojů klipu. Vypnout zůstává poslední.
 
 ## Effects on adjustment layers and Stacks (iOS 1.5 24, `v1.5`)

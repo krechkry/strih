@@ -154,7 +154,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] Efekty na adjustment vrstvách a na Stacku (iOS 1.5 24, 2026-12-15, větev `ios-15-24-fx-adjustment-stack`, sloučeno do `v1.5`). Vrstva úprav: Otřesy kamery, VHS, Dadcam, Nízká kvalita, Rozmazání objektivu, Helios na všechno pod ní. Stack: totéž plus Stín a Stín na zemi. Bez Cenzury, Stop motion a Dlouhé závěrky (ty zůstávají na klipech). Na iPhonu otestovat.
   - [x] Android: efekty na vrstvě úprav a na Stacku (2026-12-15 noc, Android 1.5 parita, ve `v1.5`; Stack: na každý jeho klip, bez jeho vrstev)
   - [ ] Mac: efekty na vrstvě úprav a na Stacku (parita). Nestavět, dokud o to Krystof nepožádá
-  - [x] Inbox 2026-12-15 (iOS 1.5 24, sloučeno do `v1.5`): kopírování vlastností mezi všemi typy (klip, vrstva, vrstva úprav, Stack), Použít na v Transformaci, Stack jen z vrstev, klip ze Stacku do jiného Stacku (přesun), Do skupiny, Zmrazit / Pozpátku / Kopírovat jako overlay na konec lišty. Na iPhonu otestovat.
+  - [x] Inbox 2026-12-15 (iOS 1.5 24, sloučeno do `v1.5`): kopírování vlastností mezi všemi typy (klip, vrstva, vrstva úprav, Stack), Použít na v Transformaci, Stack jen z vrstev, klip ze Stacku do jiného Stacku (přesun; 2026-12-16: starý Stack s jedinou věcí a bez vzhledu se rozpustí), Do skupiny, Zmrazit / Pozpátku / Kopírovat jako overlay na konec lišty. Na iPhonu otestovat.
   - [ ] Stack z vrstev: táhnout celou skupinu v časové ose najednou (teď se vrstvy posouvají po jedné v otevřeném Stacku); výběrový rámeček v náhledu kolem jeho vrstev, ne kolem celého plátna
   - [ ] Android a Mac: kopírování mezi typy, Stack z vrstev, Do skupiny, nové pořadí lišty (parita). Nestavět, dokud o to Krystof nepožádá
   - [x] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti): iOS 1.5 25, 2026-12-15, `HeavyFX` (Rozmazání objektivu a Helios při přehrávání lehčí, v pauze a exportu beze změny). Maska postavy se při přehrávání bere znovu pro 1 až 2 snímky (2026-12-16). Ověřit na iPhonu v TestFlightu. Další těžké efekty (Tracker HUD) mají jít přes `HeavyFX` taky. Mac a Android: zatím ne.
@@ -270,7 +270,7 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 
 ## 1.5 (větev `v1.5`)
 
-- [x] Bombova simulace (iOS 1.5 21, 2026-12-15, Krystof): interaktivní průvodci běží v Bombově cvičném projektu (opona dovnitř a ven, měkká limetková linka), projekt uživatele se nemění. Bombo sedí v hlavičce panelu. Bublina nezakrývá, o čem Bombo mluví (každý krok každého průvodce vyfocený v CI na 16 Pro a SE, 3 kola s kritikem). Krystof otestuje v dalším buildu. Android a Mac Bomba nemají
+- [x] Bombova simulace (iOS 1.5 21, 2026-12-15, Krystof): interaktivní průvodci běží v Bombově cvičném projektu (opona dovnitř a ven, měkká limetková linka), projekt uživatele se nemění. Bombo sedí v hlavičce panelu. Bublina nezakrývá, o čem Bombo mluví (každý krok každého průvodce vyfocený v CI na 16 Pro a SE, 3 kola s kritikem v CI a 4. kolo 2026-12-16 v simulátoru iPhone 17). Krystof otestuje v dalším buildu. Android a Mac Bomba nemají
 - [x] Android noční test a titulky podle iOS (Android 1.5 02, 2026-12-16, Krystof 2026-12-15, poznámky `docs/android-test-2026-12-16.md`): posuvníky s kuličkou, titulky (mezera za čárkou, čísla, beam search, vynechaná řeč v jiném jazyce poslechnutá znovu, kontrola písma), Slova nahoru, nová stopa jako iOS (1 řádek na výšku, pamatované přepínače), stránka titulků jako iOS, upozornění na menší export. Sloučeno do `v1.5`
   - [ ] Na Android telefonu: titulky na skutečné řeči (čeština s angličtinou), rychlost beam search, export videa z iPhonu (v emulátoru 16 fps kvůli jeho dekodéru, se softwarovým 30, viz decisions.md)
   - [ ] iOS: rozdělení klipu zkrátí řádek titulků přes místo střihu na 0,04 s (`Captions.remapped`, konec řádku se
@@ -279,6 +279,8 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
   - [x] Android: pilulka s průběhem titulků nahoře, zastavení přehrávání při generování, barvy, Písmo, Překlad kolečkem, export titulků menu, tah titulků v náhledu (2026-12-16 noc)
   - [x] Android noc 2: titulky čtou zvuk přímo z klipů (2x rychlejší), playhead na bližší okraj při výběru (iOS nearestEdge), dlouhé bloky na timeline v plné délce, ukázka animace In / Out (iOS playOnce), 59 případů z historie chyb iOS a 10 postupů (výsledky v poznámkách)
   - [ ] Na Android telefonu ověřit: zamrzání náhledu s přechody nebo videovrstvou (v emulátoru dekodér goldfish), zpoždění zvuku ~45 ms u zrychlených klipů, export se Stackem
+  - [x] Android ráno 16. 12.: panely jako iOS (nejvýš půl obrazovky, video nad nimi, při psaní malý panel nad klávesnicí), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků
+  - [ ] Na Android telefonu projít: otevřít různé panely (Rychlost, Ořez, Titulky, Text) a psaní do titulku, video musí zůstat celé nad panelem a nic nesmí být useknuté
   - [ ] Android: Stack nemá úchyty na zkrácení začátku a konce (iOS má). Nestavět, dokud o to Krystof nepožádá
   - [ ] iOS: titulky na useknutém kousku slova vymyslí slovo ("Tinha" na 0,8 s z "Přijel"), Android nenapíše nic. Krystof rozhodne
 
@@ -390,7 +392,7 @@ Průběžně:
 - [x] `v1.4` (1.4.1, včetně opravy exportu se závěrečnou kartou) sloučená do `v1.5` (2026-12-13, iOS 1.5 01). Knihovna zvuků je ve `v1.5` zapnutá, verze appky 1.5
 - [ ] Do `v1.5` dál slučovat `v1.4` (a opravy z `main`)
 
-- [x] Android parita s iOS 1.5 24 (2026-12-16 noc, ve `v1.5`): pořadí lišty, Přidat do skupiny, čisté přesunutí klipu do jiné skupiny, skupina jen z vrstev, Kopírovat na mezi druhy. Vybrat napříč druhy hotové. Export části má zase kartu za částí a druhý krok trvá zlomek sekundy. Zbývá: export části renderuje i začátek před částí (konec už ne), pád dekodéru koncové karty v emulátoru ověřit na telefonu. Hotové 2026-12-16 ráno: Track a Maska u fotky v hlavní stopě, Upravit u textu, Rozpustit u klipu se starou vnořenou skupinou, Efekty a AutoZoom u skupiny jen z vrstev (a už neukazuje Zapnout, jako by byla vypnutá)
+- [x] Android parita s iOS 1.5 24 (2026-12-16 noc, ve `v1.5`): pořadí lišty, Přidat do skupiny, čisté přesunutí klipu do jiné skupiny, skupina jen z vrstev, Kopírovat na mezi druhy. Vybrat napříč druhy hotové. Nově z iOS (2026-12-16): starý Stack s jedinou věcí a bez vzhledu se po přesunu rozpustí (`Project.putStack`), na Androidu doplnit. Export části má zase kartu za částí a druhý krok trvá zlomek sekundy. Zbývá: export části renderuje i začátek před částí (konec už ne), pád dekodéru koncové karty v emulátoru ověřit na telefonu. Hotové 2026-12-16 ráno: Track a Maska u fotky v hlavní stopě, Upravit u textu, Rozpustit u klipu se starou vnořenou skupinou, Efekty a AutoZoom u skupiny jen z vrstev (a už neukazuje Zapnout, jako by byla vypnutá)
 
 ## 1.6
 

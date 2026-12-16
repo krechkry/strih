@@ -380,7 +380,12 @@ final class Helper: ObservableObject {
 
     /// The anchor's rect when it's on screen (at least mostly; tools scrolled out of the bar don't count).
     func visibleRect(_ id: String) -> CGRect? {
-        guard let r = HelperAnchors.shared.rect(id), r.width > 1, r.height > 1 else { return nil }
+        guard var r = HelperAnchors.shared.rect(id), r.width > 1, r.height > 1 else { return nil }
+        // clips and sounds scrolled under the add column on the left: outline only the part you see
+        if id == HelperAnchor.editorClips || id == HelperAnchor.editorSounds,
+           let add = HelperAnchors.shared.rect(HelperAnchor.editorAdd), r.minX < add.maxX, r.maxX > add.maxX + 40 {
+            r = CGRect(x: add.maxX, y: r.minY, width: r.maxX - add.maxX, height: r.height)
+        }
         let tool = id.hasPrefix("tool.")
         // a tool under the red bin at the bar's right end isn't really in view (the bar scrolls it out)
         if tool, let bin = HelperAnchors.shared.rect(HelperAnchor.editorDelete) {
@@ -666,10 +671,15 @@ final class Helper: ObservableObject {
         let w = HelperWindow(windowScene: scene)
         w.windowLevel = .normal + 1
         w.backgroundColor = .clear
-        let host = UIHostingController(rootView: HelperOverlay(helper: self).preferredColorScheme(.dark).tint(Theme.accent))
+        let host = HelperHost(rootView: AnyView(HelperOverlay(helper: self).preferredColorScheme(.dark).tint(Theme.accent)))
         host.view.backgroundColor = .clear
         w.rootViewController = host
         window = w
+    }
+
+    /// The lime curtain of the practice project is up: dark status bar on it.
+    func statusBarDark(_ dark: Bool) {
+        (window?.rootViewController as? HelperHost)?.dark = dark
     }
 
     private func endEditing() {
@@ -718,6 +728,12 @@ enum HelperTarget: Equatable {
 }
 
 /// A see-through window: touches go through to the app except where the Helper's cards are.
+/// Bombo's window: it takes over the status bar only while the lime curtain is up (dark on lime).
+final class HelperHost: UIHostingController<AnyView> {
+    var dark = false { didSet { setNeedsStatusBarAppearanceUpdate() } }
+    override var preferredStatusBarStyle: UIStatusBarStyle { dark ? .darkContent : .lightContent }
+}
+
 final class HelperWindow: UIWindow {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let touch = event?.type == .touches
