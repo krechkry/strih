@@ -257,4 +257,11 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - OPRAVENO iOS 39 (dcb24087 a iOS playOnce): Android po výběru animace In / Out nic nepřehrál. Teď jako iOS: výběr
   animace (nebo puštění posuvníku délky) přehraje jednou začátek nebo konec (klip, Stack, vrstva, náběh z černé)
   a playhead se vrátí. Scrub nebo Pauza ukázku přeruší. Ověřeno: Slide up na začátku videa se přehraje a vrátí.
+- OPRAVENO (iOS stackClips): při vytváření Stacku z klipů Android vybrané vrstvy (text, obrázek, video) zahodil a
+  jeden klip s vrstvou Stack neudělal ("Vyber aspoň dva klipy"). Teď jako iOS: vrstvy nad klipy Stacku do něj
+  patří, jeden klip s vrstvou nad ním Stack udělá, vrstva mimo dostane hlášku "Jen vrstva nad klipy Stacku se k
+  němu může přidat". Ověřeno: klip 3 + text > Stack (1 klip, 1 vrstva).
+- ROZDÍL iOS 41: Stack na Androidu nemá úchyty na zkrácení (iOS má), takže případ "zkrácení Stacku posune vrstvy"
+  na Androidu nejde. Zapsáno do roadmap.
+- OK iOS 18 a paměť: 49 s titulků na emulátoru, špička paměti 1,19 GB (20s kousky).
 
