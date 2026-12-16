@@ -39,13 +39,16 @@ struct HelperOverlay: View {
                             ball.shake()
                         }
                         let acting = reduceMotion ? nil : mime(tl.date)
-                        ball.step(tl.date, goal: acting.map { .mime($0.rect, $0.gesture, $0.pose) } ?? goal(canvasSize, lay))
+                        // Bombo stays by his bubble; fingertips act the swipe or pinch out on the control (the ball
+                        // flying onto it and splitting in two read as a broken ball, Krystof 2026-12-16)
+                        ball.step(tl.date, goal: goal(canvasSize, lay))
                         ball.happy = helper.cheering || tl.date.timeIntervalSince(helper.cheerStart) < HelperFlow.happyFor
                         ball.light(tl.date, around: lit, press: press(tl.date))
                         let d = dimmer.step(tl.date, to: dims ? 1 : 0)
                         // with the list open Bombo sits in its header, so he's drawn over it (below)
                         ball.draw(&ctx, in: canvasSize, dim: d, now: tl.date, ball: !helper.panelOpen)
                         if reduceMotion, let b = still { badge(&ctx, b.gesture, on: b.rect) }
+                        if let acting { fingers(&ctx, acting.rect, acting.gesture, acting.pose) }
                     }
                     .allowsHitTesting(false)
 
@@ -167,6 +170,42 @@ struct HelperOverlay: View {
         guard !reduceMotion, let b = still, b.gesture == .tap || b.gesture == .hold else { return 0 }
         let t = now.timeIntervalSince(helper.stepStart) - HelperMime.lead
         return HelperMime.pose(b.gesture, at: t).press
+    }
+
+    /// A swipe or pinch acted out by fingertips over the control: white dots with a lime ring. A swipe slides
+    /// one from right to left with a fading trail; a pinch moves two apart and back along a diagonal.
+    private func fingers(_ ctx: inout GraphicsContext, _ r: CGRect, _ g: HelperGesture, _ p: HelperMimePose) {
+        let c = CGPoint(x: r.midX, y: r.midY)
+        func tip(_ at: CGPoint, _ alpha: Double) {
+            let d: CGFloat = 26
+            let o = CGRect(x: at.x - d / 2, y: at.y - d / 2, width: d, height: d)
+            ctx.fill(Path(ellipseIn: o.insetBy(dx: -7, dy: -7)), with: .color(Theme.accent.opacity(0.22 * alpha)))
+            ctx.fill(Path(ellipseIn: o), with: .color(.white.opacity(0.92 * alpha)))
+            ctx.stroke(Path(ellipseIn: o), with: .color(Theme.accent.opacity(alpha)), lineWidth: 3)
+        }
+        switch g {
+        case .swipe:
+            guard p.lift < 0.5 else { return }   // the finger is up, on its way back
+            let span = min(max(r.width - 40, 40), 200)
+            let x0 = c.x + span / 2
+            let x = x0 - span * p.along
+            if p.along > 0.02 {
+                var trail = Path()
+                trail.move(to: CGPoint(x: x0, y: c.y))
+                trail.addLine(to: CGPoint(x: x, y: c.y))
+                ctx.stroke(trail, with: .linearGradient(Gradient(colors: [Theme.accent.opacity(0), Theme.accent.opacity(0.7)]),
+                                                        startPoint: CGPoint(x: x0, y: c.y), endPoint: CGPoint(x: x, y: c.y)),
+                           style: StrokeStyle(lineWidth: 8, lineCap: .round))
+            }
+            tip(CGPoint(x: x, y: c.y), 1)
+        case .pinch:
+            let reach = min(max(min(r.width, r.height * 2) * 0.3, 30), 90)
+            let gap = 16 + reach * p.split
+            let k: CGFloat = 0.7071
+            tip(CGPoint(x: c.x - gap * k, y: c.y + gap * k * 0.6), 1)
+            tip(CGPoint(x: c.x + gap * k, y: c.y - gap * k * 0.6), 1)
+        default: break
+        }
     }
 
     /// Reduce Motion: no acting, a still sign at the control's corner says which gesture it wants.

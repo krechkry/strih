@@ -13,6 +13,7 @@ EN
 - When you open Bombo, the green guy himself sits in the panel's header, bouncing, instead of floating above it.
 - The guide's speech bubble never covers what Bombo is talking about, on small iPhones too.
 - In Captions and text, Bombo finds the Captions button again (he used to say "select a clip first" while it was right there). The outline around an open panel sits exactly on the panel, and the guide texts only name what you can see.
+- Swipes and pinches are shown by fingertips sliding over the timeline, Bombo stays by his bubble (he no longer splits into two halves). The Duplicate step in Cutting and trimming shows again.
 
 CS
 - Průvodci, ve kterých se něco dělá (prohlídka editoru, střih, přechody, rychlost, titulky, zvuk, vzhled, export), teď běží v Bombově cvičném projektu: skutečný editor se třemi krátkými klipy a beatem, takže se průvodce nikdy nezasekne na tom, co tvůj projekt nemá. Tvůj vlastní projekt zůstane přesně, jak byl, nic se v něm nezmění a nic se neexportuje.
@@ -21,6 +22,7 @@ CS
 - Když otevřeš Bomba, zelenej chlapík sedí přímo v hlavičce panelu a pruží, místo aby visel nad ním.
 - Bublina průvodce nikdy nepřekryje to, o čem Bombo mluví, ani na malých iPhonech.
 - V průvodci Titulky a text Bombo zase najde tlačítko Titulky (psal "nejdřív vyber klip", i když tam bylo). Obrys kolem otevřeného panelu sedí přesně na panelu a texty průvodců jmenují jen to, co je vidět.
+- Posun a roztažení prsty ukazují konečky prstů na timeline, Bombo zůstává u své bubliny (už se nerozpůlí na dvě půlky). V průvodci Střih a trimování se zase ukáže krok Duplikovat.
 
 ## Android: captions like the iPhone, round sliders (Android 1.5 02, `v1.5`)
 
