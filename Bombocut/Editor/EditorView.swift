@@ -2575,6 +2575,15 @@ struct EditorView: View {
             try? await Task.sleep(for: .seconds(1))
             model.selectedClipID = id
             model.scrub(to: model.project.clipStarts[1] + 1.0)
+        case "clipfx":
+            // Mac 1.5: two effects on the clip, the Inspector's Effects section in view (KRITIK)
+            guard clips.count > 1 else { break }
+            UserDefaults.standard.set("Composite,Crop,Speed,Sound,Transform", forKey: "macInspectorFolded")
+            try? await Task.sleep(for: .seconds(1))
+            model.selectedClipID = clips[1].id
+            model.scrub(to: model.project.clipStarts[1] + 1.0)
+            model.toggleFX(.dadcam)
+            model.toggleFX(.lensBlur)
         case "trim":
             guard clips.count > 1 else { break }
             model.scrub(to: model.project.clipStarts[1])
