@@ -314,9 +314,9 @@ object StackLayers {
     }
 }
 
-/** For drawing: a Stack of layers only has no picture of its own to put its effects on (iOS draws its layers on one
- *  and runs its effects there), so each of its layers takes the Stack's effects after its own, the ones a layer can
- *  take and doesn't have already. Close to iOS for looks; lens effects work layer by layer. */
+/** For drawing: a Stack of layers only runs its effects on its layers drawn together (iOS draws them on one picture);
+ *  its texts, pictures and stickers are drawn that way (TextLayer), but its video layers play as their own inputs,
+ *  so each of them takes the Stack's effects after its own, the ones it can take and doesn't have already. */
 fun Project.withStackFXOnLayers(): Project {
     val byLayer = HashMap<java.util.UUID, List<ClipFX>>()
     for (st in stacks) if (st.isLayersOnly) st.shownFXs.takeIf { it.isNotEmpty() }?.let { f -> st.layerIDs.forEach { byLayer[it] = f } }
@@ -324,7 +324,7 @@ fun Project.withStackFXOnLayers(): Project {
     return copy(overlays = overlays.map { o ->
         // an adjustment layer in it still changes everything under it, without the Stack's effects (iOS a2e4d2c6):
         // they are for the Stack's own picture, not the whole frame
-        val f = byLayer[o.id]?.takeIf { !o.isAdjustment } ?: return@map o
+        val f = byLayer[o.id]?.takeIf { !o.isAdjustment && o.kind.isVideo } ?: return@map o
         val own = o.fxs
         val add = f.filter { x -> x.kind.fits(o) && own.none { it.kind == x.kind } }
         if (add.isEmpty()) o else o.withFXs(own + add)

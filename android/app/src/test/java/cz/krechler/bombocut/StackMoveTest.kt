@@ -84,19 +84,18 @@ class LayerStackTest {
     @Test fun effectsOfALayersOnlyStackGoOnItsLayers() {
         val clip = Clip(mediaFile = "a.mp4", sourceDuration = 6.0)
         val a = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Text("A"), start = 1.0, duration = 2.0)
-        val pic = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Image("p.jpg"), start = 1.0, duration = 2.0)
-        val other = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Text("C"), start = 1.0, duration = 2.0)
+        val vid = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Video("v.mp4", 5.0, 0.0), start = 1.0, duration = 2.0)
+        val other = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Video("w.mp4", 5.0, 0.0), start = 1.0, duration = 2.0)
         val lq = cz.krechler.bombocut.model.ClipFX(cz.krechler.bombocut.model.FXKind.lowQuality)
         val blur = cz.krechler.bombocut.model.ClipFX(cz.krechler.bombocut.model.FXKind.lensBlur)
-        val st = cz.krechler.bombocut.model.ClipStack(layerIDs = listOf(a.id, pic.id)).withFXs(listOf(lq, blur))
-        val p = Project(name = "p", clips = listOf(clip), overlays = listOf(a, pic, other), stacks = listOf(st))
+        val st = cz.krechler.bombocut.model.ClipStack(layerIDs = listOf(a.id, vid.id)).withFXs(listOf(lq, blur))
+        val p = Project(name = "p", clips = listOf(clip), overlays = listOf(a, vid, other), stacks = listOf(st))
         val q = p.withStackFXOnLayers()
         val kinds = q.overlays.map { o -> o.fxs.map { it.kind } }
-        // the text can't take Lens Blur, the picture takes both, the layer outside the Stack nothing
-        assertEquals(listOf(listOf(cz.krechler.bombocut.model.FXKind.lowQuality),
+        // the text is drawn with the group (TextLayer), the video layer in the Stack takes them, the one outside not
+        assertEquals(listOf(emptyList(),
                             listOf(cz.krechler.bombocut.model.FXKind.lowQuality, cz.krechler.bombocut.model.FXKind.lensBlur),
-                            emptyList()), kinds)
-        // nothing to add: the same project
+                            emptyList<cz.krechler.bombocut.model.FXKind>()), kinds)
         // an adjustment layer in the Stack doesn't take them (they would go over the whole frame)
         val adj = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Adjustment, start = 1.0, duration = 2.0)
         val p2 = p.copy(overlays = p.overlays + adj, stacks = listOf(st.copy(layerIDs = st.layerIDs + adj.id)))

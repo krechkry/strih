@@ -242,11 +242,14 @@ object LayerFX {
     private val shadows = HashMap<Triple<Bitmap, Int, Int>, Bitmap>()
 
     /** Which of its frames an effect is on at `t` (0: it stands still): part of TextLayer's key, so it redraws in time. */
-    fun frame(o: Overlay, t: Double): Int {
-        val kinds = o.shownFXs.map { it.kind }
+    fun frame(o: Overlay, t: Double): Int = frame(o.shownFXs, o.start, t)
+
+    /** The same for effects `fxs` that start at `start` (a Stack of layers' effects on its group, iOS 1.5 24). */
+    fun frame(fxs: List<ClipFX>, start: Double, t: Double): Int {
+        val kinds = fxs.map { it.kind }
         return when {
-            FXKind.vhs in kinds || FXKind.lowQuality in kinds && o.shownFXs.first(FXKind.lowQuality)!!.lowQualitySettings.noise > 0.01 ->
-                (max(0.0, t - o.start) * 30).toInt()
+            FXKind.vhs in kinds || FXKind.lowQuality in kinds && fxs.first(FXKind.lowQuality)!!.lowQualitySettings.noise > 0.01 ->
+                (max(0.0, t - start) * 30).toInt()
             FXKind.dadcam in kinds -> PictureFX.grainPattern(t)
             else -> 0
         }

@@ -7,8 +7,8 @@
 package cz.krechler.bombocut.engine
 
 import cz.krechler.bombocut.model.steps
-import cz.krechler.bombocut.model.withStackFXOnLayers
 import cz.krechler.bombocut.model.shake
+import cz.krechler.bombocut.model.ShakeMotion
 import cz.krechler.bombocut.model.first
 import cz.krechler.bombocut.model.shownPose
 import cz.krechler.bombocut.model.drawnPose
@@ -43,14 +43,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
     /** Goes up each time the frame is drawn again (BlendLayer uploads it only then). */
     var version = 0
         private set
-    private val project: Project get() {
-        val p = if (live) LiveLayers.project ?: fixed else fixed
-        // a layers-only Stack's effects on its layers (iOS 1.5 24), worked out once per project state
-        if (p !== shownFrom) { shownFrom = p; shown = p.withStackFXOnLayers() }
-        return shown!!
-    }
-    private var shownFrom: Project? = null
-    private var shown: Project? = null
+    private val project: Project get() = if (live) LiveLayers.project ?: fixed else fixed
     private val frame: Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     private var drawn: String? = null
     /** Text blocks by text + style (they don't change while the project is the same). */
@@ -97,6 +90,10 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val flipX: Boolean = false, val flipY: Boolean = false,
                              /** A picture with grain: which of the grain patterns shows now (-1: no grain). */
                              val grain: Int = -1,
+                             /** A layer of a Stack of layers only with effects (iOS 1.5 24): drawn with the Stack's
+                              *  other layers on one sheet, the Stack's effects on that (its id, and the effects'
+                              *  frame and shake for the signature). */
+                             val group: java.util.UUID? = null, val groupKey: String = "",
                              /** Word rise: the words still on their way up, each with its own phase (in steps). */
                              val rise: Map<Int, Double> = emptyMap()) {
         val state: String get() = "$active|$visibleWords|$typed|${fx?.first}|${fx?.second}|$wordOffset|${marks.hashCode()}|${slide?.first}|${slide?.second}|$vhsFrame|${rise.toSortedMap()}"
@@ -228,7 +225,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           // an animated GIF (iOS 1.5 05): its frame at the layer's own time, 30 steps a second
                           gifMs = pic?.file?.takeIf { Gifs.animated(it) }?.let { (Math.floor(maxOf(0.0, t - o.start) * o.speed * 30) * 1000 / 30).toInt() },
                           gifLoop = o.loop,
-                          cut = project.stackCut(o, t)).let { pc ->
+                          cut = project.stackCut(o, t),
+                          group = groupOf(o), groupKey = groupOf(o)?.let { groupKey(it, t) } ?: "").let { pc ->
                 val (fx, fy) = project.stackFlip(o, t)
                 // its grain moves (iOS draws a new grain every frame)
                 val grainy = pic != null && (cz.krechler.bombocut.model.FilterEffects.effects(o.effects, o.filter).grain > 0 ||
@@ -372,7 +370,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // Behind subject: the subject on the canvas now (a quarter of its size, plenty for the soft edge)
         val subject = if (ps.any { it.behind }) SubjectMasks.onCanvas(project, t, maxOf(1, w / 4), maxOf(1, h / 4)) else null
         // rounded, so a still layer doesn't redraw every frame
-        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}${it.ghost}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}|${it.grain}|${it.effects.hashCode()}${it.effectFrame}|${it.smear.hashCode()}|${it.sticker}|${it.gifMs}" }
+        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}${it.ghost}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}|${it.grain}|${it.effects.hashCode()}${it.effectFrame}|${it.smear.hashCode()}|${it.sticker}|${it.gifMs}|${it.groupKey}" }
         if (sig == drawn) return frame
         drawn = sig
         version++
@@ -393,11 +391,63 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             paint.alpha = 255
             c.drawBitmap(sheet, 0f, 0f, paint)
         }
+        val groupsDone = HashSet<java.util.UUID>()
         for (p in ps) {
+            val g = p.group
+            if (g != null) {
+                // a Stack of layers: all its layers at once, where the first of them is
+                if (groupsDone.add(g)) drawGroup(c, g, ps.filter { it.group == g }, t, paint)
+                continue
+            }
             if (subject != null && p.behind) continue
             drawCut(c, p, paint)
         }
         return frame
+    }
+
+    /** The Stack of layers only that `o` belongs to, when it has effects (iOS 1.5 24). */
+    private fun groupOf(o: cz.krechler.bombocut.model.Overlay): java.util.UUID? =
+        project.stack(ofLayer = o.id)?.takeIf { it.isLayersOnly && it.shownFXs.isNotEmpty() }?.id
+
+    /** The group's effects and where it is in time: (effects, start). */
+    private fun groupFX(id: java.util.UUID): Pair<List<cz.krechler.bombocut.model.ClipFX>, Double>? {
+        val st = project.stacks.firstOrNull { it.id == id } ?: return null
+        val (a, _) = project.stackTime(st) ?: return null
+        return st.shownFXs to a
+    }
+
+    /** What changes the group's picture over time: its effects, their frame and its shake (rounded like the rest). */
+    private fun groupKey(id: java.util.UUID, t: Double): String {
+        val (fxs, a) = groupFX(id) ?: return ""
+        val sh = fxs.shake?.let { ShakeMotion.offset(it, t - a) }
+        return "g${fxs.hashCode()}|${LayerFX.frame(fxs, a, t)}|${sh?.let { "${(it.x * 2000).toInt()},${(it.y * 2000).toInt()},${(it.rotation * 2000).toInt()}" } ?: ""}"
+    }
+
+    /** A Stack of layers only (iOS 1.5 24 OverlayRenderer): its layers drawn together on a see-through sheet, the
+     *  Stack's effects on that sheet as one picture (looks, lens, shadows), shaken as a whole, then onto the canvas. */
+    private fun drawGroup(c: Canvas, id: java.util.UUID, pieces: List<Piece>, t: Double, paint: Paint) {
+        val (fxs, a) = groupFX(id) ?: return pieces.forEach { drawCut(c, it, paint) }
+        // a new sheet each time: the effects keep what they made by the picture they got
+        val sheet = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val sc = Canvas(sheet)
+        for (p in pieces) drawCut(sc, p, Paint(paint))
+        val looks = fxs.filter { it.kind != cz.krechler.bombocut.model.FXKind.cameraShake &&
+                                 it.kind != cz.krechler.bombocut.model.FXKind.dropShadow && it.kind != cz.krechler.bombocut.model.FXKind.contactShadow }
+        val done = if (looks.isEmpty()) sheet else LayerFX.pictures(sheet, looks, LayerFX.frame(fxs, a, t), text = false, canvasShort = minOf(w, h).toDouble()) { null }
+        val sh = fxs.shake?.let { ShakeMotion.offset(it, t - a) }
+        val cx = (w / 2 + (sh?.x ?: 0.0) * w).toFloat(); val cy = (h / 2 + (sh?.y ?: 0.0) * h).toFloat()
+        val turn = Math.toDegrees(sh?.rotation ?: 0.0).toFloat()
+        // an effect may hand back fewer pixels: the same size on the canvas
+        val k = w.toFloat() / done.width
+        fxs.first(cz.krechler.bombocut.model.FXKind.contactShadow)?.let { cs ->
+            LayerFX.contact(c, done, cs.contactSettings, cx, cy, k, turn, false, false, w, h, 1f) }
+        fxs.first(cz.krechler.bombocut.model.FXKind.dropShadow)?.let { s ->
+            LayerFX.shadow(c, done, s.shadowSettings, cx, cy, k, turn, false, false, w, h, 1f) }
+        val p0 = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        c.save()
+        c.translate(cx, cy); c.rotate(turn); c.scale(k, k)
+        c.drawBitmap(done, -done.width / 2f, -done.height / 2f, p0)
+        c.restore()
     }
 
     private var under: Bitmap? = null
