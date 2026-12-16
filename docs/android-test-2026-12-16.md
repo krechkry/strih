@@ -185,4 +185,11 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
   (pokus, nesloučeno) export projde s 30 fps, ale ve 4,0 s je napůl černý a zelený snímek a náhled zčerná, což
   vypadá jako rozpad dekódování v emulátoru. **Na telefonu ověřit**: projekt se Stackem, video vrstvou a efektem
   na Stacku, export a snímek kolem 4 s.
+- OPRAVENO (iOS 20653a34): po restartu služeb médií (zabité kodeky za přehrávání) náhled zůstal mrtvý s chybou až
+  do znovuotevření projektu. Teď si postaví nový přehrávač a hraje dál (ověřeno: zabití mediaserveru a kodeků,
+  za 1 s náhled zpátky, Play pokračuje).
+- OK iOS 17: Zvuk z videa a pak titulky pro klip: slova jsou ("Škodou favorit, řidič byl příjemný...").
+- OK iOS 48: Autotune zapnout, vypnout, zapnout rychle za sebou: za pár sekund "Hotovo".
+- OK zátěž s Lens Blur: rychlé tahání po timeline 60x, přehrávání s taháním, Zpět/Znovu 30x: bez pádu a ANR.
+- NEPRŮKAZNÉ iOS 24 (čárky po změně presetu): syntetický zvuk nemá čárky, přepínač nemá co změnit.
 
