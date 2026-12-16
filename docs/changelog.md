@@ -35,6 +35,11 @@ EN
 - Picking a clip, layer, sound, caption or Stack on the timeline puts the playhead on it, on the nearer edge, like on the iPhone.
 - Long clips, layers and music are drawn on the timeline as long as they really are (they ended early on screen).
 - Picking an In or Out animation plays it once right away, like on the iPhone.
+- The video stays in full view above every panel, like on the iPhone: a panel takes at most about half the screen and the picture gets smaller above it, so captions near the bottom no longer hide behind the panel while you style them.
+- While you type, the panel shrinks to a small strip above the keyboard and the video stays big above it.
+- Caption colors and the font thickness change on the video while you drag the slider, one undo step when you let go.
+- The color menu opens over the panel instead of making it taller; Back closes the menu first.
+- Exported .srt files and the Export menu name each captions track by its language ("Czech", "Czech 2"), so two tracks in one language no longer get the same file name.
 
 CS
 - Titulky na Androidu píšou častěji stejná slova jako iPhone: diakritika a jména sedí líp (řeřicha, čepici, Prague) a za čárkou je zase mezera ("videa, řeřicha" místo "videa,řeřicha").
@@ -49,6 +54,11 @@ CS
 - Výběr klipu, vrstvy, zvuku, titulku nebo Stacku na timeline posune playhead na jeho bližší okraj jako na iPhonu.
 - Dlouhé klipy, vrstvy a hudba jsou na timeline tak dlouhé, jak opravdu jsou (dřív na obrazovce končily dřív).
 - Výběr animace In nebo Out ji hned jednou přehraje jako na iPhonu.
+- Video zůstane celé vidět nad každým panelem jako na iPhonu: panel zabere nejvýš zhruba polovinu obrazovky a obraz se nad ním zmenší, takže titulky u spodního okraje se při úpravě stylu už neschovávají za panel.
+- Při psaní se panel zmenší na úzký pruh nad klávesnicí a video zůstane velké nad ním.
+- Barvy titulků a tloušťka písma se mění na videu už během tažení posuvníku, po puštění je to jeden krok Zpět.
+- Nabídka barvy se otevře přes panel, místo aby ho zvětšila; tlačítko Zpět ji zavře jako první.
+- Exportované .srt a nabídka Export pojmenují každou stopu titulků jazykem ("Čeština", "Čeština 2"), takže dvě stopy v jednom jazyce už nedostanou stejný název souboru.
 
 ## Android: effects of 1.5 (Android 1.5 parity, `v1.5`)
 
