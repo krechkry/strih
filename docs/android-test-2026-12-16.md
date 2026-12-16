@@ -264,4 +264,8 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - ROZDÍL iOS 41: Stack na Androidu nemá úchyty na zkrácení (iOS má), takže případ "zkrácení Stacku posune vrstvy"
   na Androidu nejde. Zapsáno do roadmap.
 - OK iOS 18 a paměť: 49 s titulků na emulátoru, špička paměti 1,19 GB (20s kousky).
+- OK iOS 56: import videa přes Soubory přidá jeden klip (nový projekt 8,9 s, jeden klip).
+- OK iOS 57: 9x otevřít a zavřít projekt (tři projekty, scroll timeline): paměť 243 > 230 > 203 > 204 MB, nestoupá.
+- OK zátěž nové logiky playheadu: 60 rychlých ťuknutí na titulky, vrstvy, klipy a prázdno za přehrávání s
+  Play/Pauza mezi tím: bez pádu, bez ANR.
 
