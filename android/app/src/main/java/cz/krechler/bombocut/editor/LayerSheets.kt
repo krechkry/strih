@@ -564,7 +564,8 @@ fun EditorModel.dragAudio(id: UUID, mode: LaneDrag, dt0: Double, reach: Double =
 
 /** Every color control in the app (iOS ColorControl): see ColorControl.kt. */
 @Composable
-fun Swatches(current: cz.krechler.bombocut.model.RGBA, pick: (cz.krechler.bombocut.model.RGBA) -> Unit) = ColorControl(current, pick)
+fun Swatches(current: cz.krechler.bombocut.model.RGBA, live: ((cz.krechler.bombocut.model.RGBA) -> Unit)? = null,
+             ended: (() -> Unit)? = null, pick: (cz.krechler.bombocut.model.RGBA) -> Unit) = ColorControl(current, pick, live, ended)
 
 /** The look of a whole captions track (iOS: Captions > Style). Lines and characters per line come later (they cut
  *  the lines again, which needs the cutter on Android). */
@@ -603,6 +604,15 @@ fun EditorModel.recutCaptions(track: Int, lines: Int, maxChars: Int) = mutate { 
     }
     p.copy(captionTracks = tracks)
 }
+
+/** A captions track's style changed while a finger is still on a slider (iOS editCaptions between liveEditBegan
+ *  and liveEditEnded): shown on the video, one undo step at [EditorModel.liveEnded]. No longer a preset's look. */
+internal fun captionLive(model: EditorModel, k: Int, change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
+    model.editLive { p ->
+        val tr = p.captionTracks.toMutableList()
+        tr.getOrNull(k)?.let { tr[k] = it.copy(style = change(it.style), templateID = null) }
+        p.copy(captionTracks = tr)
+    }
 
 /** The style of a captions track in sections, like iOS CaptionsSheet styleSections. */
 enum class CaptionStyleSection(val title: String) {
@@ -667,7 +677,8 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
     fun colorRow(label: String, value: cz.krechler.bombocut.model.RGBA,
                  set: (cz.krechler.bombocut.model.RGBA) -> (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) {
         Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold)
-        Swatches(value) { c -> model.setCaptionStyle(k, set(c)) }
+        // the captions take the color on the video while a slider in the color menu moves (iOS live), one undo step
+        Swatches(value, live = { c -> captionLive(model, k, set(c)) }, ended = { model.liveEnded() }) { c -> model.setCaptionStyle(k, set(c)) }
     }
     val highlightAnim = cz.krechler.bombocut.model.CaptionAnim.highlight
     when (section) {
@@ -698,13 +709,15 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
         // the font and how the letters sit: size, spacing, capitals
         CaptionStyleSection.font -> {
             if (st.mixFontName != null) Text(loc("Font 1"), color = Theme.muted, fontWeight = FontWeight.Bold)
-            FontPicker(st) { c -> model.setCaptionStyle(k) { c.apply(it) } }
+            FontPicker(st, live = { c -> captionLive(model, k) { c.apply(it) } }, ended = { model.liveEnded() }) { c -> model.setCaptionStyle(k) { c.apply(it) } }
             // the spoken word in a second font (Mixed font); only the app's fonts can be the second one
             OnOffRow("Two fonts", "The longest word of each caption in a second font", isOn = st.mixFontName != null) { on ->
                 model.setCaptionStyle(k) { it.copy(mixFontName = if (on) CaptionMix.name else null, mixFontWeight = if (on) CaptionMix.weight else null) } }
             st.mixFontName?.let { mix ->
                 Text(loc("Font 2"), color = Theme.muted, fontWeight = FontWeight.Bold)
-                FontPicker(st.copy(fontName = mix, fontWeight = st.mixFontWeight)) { c ->
+                FontPicker(st.copy(fontName = mix, fontWeight = st.mixFontWeight),
+                           live = { c -> if (c.name != null) captionLive(model, k) { it.copy(mixFontName = c.name, mixFontWeight = c.weight) } },
+                           ended = { model.liveEnded() }) { c ->
                     if (c.name != null) model.setCaptionStyle(k) { it.copy(mixFontName = c.name, mixFontWeight = c.weight) } }
             }
             number("Size", st.size, 0.03..0.28, scale = 1000.0, def = base.size) { v -> { it.copy(size = v) } }
@@ -826,7 +839,8 @@ private fun Pill(label: String, on: Boolean, face: android.graphics.Typeface? = 
  * the font you have (a double tap) likes it or unlikes it. Imported: add .ttf / .otf files, remove one.
  */
 @Composable
-fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, sample: String = "Aa", pick: (FontChoice) -> Unit) {
+fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, sample: String = "Aa",
+               live: ((FontChoice) -> Unit)? = null, ended: (() -> Unit)? = null, pick: (FontChoice) -> Unit) {
     var browsing by remember { mutableStateOf(false) }
     val current = cz.krechler.bombocut.model.FontCatalog.lookup(style.fontName, style.fontWeight)
     // one row like iOS FontMenu: the font bubble (its name in the font, tap for all the fonts), its thickness on the
@@ -844,13 +858,25 @@ fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, sample: String = 
         val ws = current?.let { (fam, _, it2) -> fam.weights(it2) } ?: emptyList()
         val usable = ws.size > 1
         fun nearest(w: Double) = ws.minByOrNull { kotlin.math.abs(it - w) } ?: w
-        // the weight under the finger shows in the label; the font changes once, when the finger lifts (one undo step)
+        // the weight under the finger shows in the label; with `live` the text on the video follows it too (iOS
+        // FontMenu live), else the font changes once, when the finger lifts. One undo step either way
         var liveW by remember(current?.first?.title) { mutableStateOf<Double?>(null) }
+        val sent = remember(current?.first?.title) { arrayOf<Double?>(null) }
         Column(Modifier.weight(1f)) {
             Text(if (usable) loc(weightName(nearest(liveW ?: current!!.second))) else loc("Thickness"), color = Theme.muted,
                  fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
-            RoundSlider((liveW ?: current?.let { nearest(it.second) } ?: 0.5).toFloat(), { w -> liveW = nearest(w.toDouble()) },
+            RoundSlider((liveW ?: current?.let { nearest(it.second) } ?: 0.5).toFloat(), { w ->
+                    val snapped = nearest(w.toDouble())
+                    liveW = snapped
+                    val cur = current
+                    if (live != null && cur != null && sent[0] != snapped) {
+                        sent[0] = snapped
+                        val (face, axis) = cur.first.resolve(snapped, cur.third)
+                        live(FontChoice(style.font, face.ps, axis))
+                    }
+                },
                 onValueChangeFinished = {
+                    if (live != null) { liveW = null; sent[0] = null; ended?.invoke(); return@RoundSlider }
                     val (fam, weight, it2) = current ?: return@RoundSlider
                     val snapped = liveW ?: return@RoundSlider
                     liveW = null
@@ -1168,13 +1194,24 @@ fun EditorModel.soundFromVideo(): Boolean {
 }
 
 /** Export the captions (iOS 1.4 CaptionExportActions): share the track as an .srt file, or copy just the words. */
-/** Share a captions track as an .srt (iOS shareCaptionsSRT). */
+
+/** A captions track's name in the Export menu and its file (iOS captionExportTracks): the language in the app's
+ *  language; a second track in the same language gets a number ("Čeština", "Čeština 2"). */
+fun EditorModel.captionExportName(k: Int): String {
+    val tracks = project.captionTracks
+    val code = tracks[k].language
+    val name = cz.krechler.bombocut.model.TranslateLanguage.localName(code, cz.krechler.bombocut.app.AppLanguage.current)
+    val n = tracks.indices.filter { tracks[it].language == code }.indexOf(k)
+    return if (n > 0) "$name ${n + 1}" else name
+}
+
+/** Share a captions track as an .srt (iOS shareCaptionsSRT): "Project.srt", with several tracks "Project (Čeština 2).srt". */
 fun EditorModel.shareCaptionsSRT(context: android.content.Context, k: Int) {
     val caps = project.captionTracks.getOrNull(k) ?: return
     val text = cz.krechler.bombocut.model.CaptionExport.srt(caps, project.duration, project.exportPart)
     if (text.isEmpty()) { android.widget.Toast.makeText(context, loc("No caption lines to export."), android.widget.Toast.LENGTH_SHORT).show(); return }
     val several = project.captionTracks.size > 1
-    val name = cz.krechler.bombocut.model.CaptionExport.fileName(project.name, if (several) caps.language else null)
+    val name = cz.krechler.bombocut.model.CaptionExport.fileName(project.name, if (several) captionExportName(k) else null)
     val dir = File(context.cacheDir, "share").apply { mkdirs() }
     val f = File(dir, name)
     runCatching { f.writeText(text) }.onSuccess { cz.krechler.bombocut.model.ProjectFile.share(context, f) }
@@ -1194,13 +1231,8 @@ fun EditorModel.copyCaptionsText(context: android.content.Context, k: Int) {
 fun EditorModel.captionExportItems(context: android.content.Context): List<Pair<String, () -> Unit>> {
     val tracks = project.captionTracks
     if (tracks.size <= 1) return listOf(loc("Share file (SRT)") to { shareCaptionsSRT(context, 0) }, loc("Copy as text") to { copyCaptionsText(context, 0) })
-    fun name(i: Int): String {
-        val lang = cz.krechler.bombocut.model.CaptionLanguage.name(tracks[i].language)
-        val same = tracks.indices.filter { tracks[it].language == tracks[i].language }
-        return if (same.size > 1) "$lang ${same.indexOf(i) + 1}" else lang
-    }
-    return tracks.indices.map { i -> loc("Share file (SRT)") + ": " + name(i) to { shareCaptionsSRT(context, i) } } +
-           tracks.indices.map { i -> loc("Copy as text") + ": " + name(i) to { copyCaptionsText(context, i) } }
+    return tracks.indices.map { i -> loc("Share file (SRT)") + ": " + captionExportName(i) to { shareCaptionsSRT(context, i) } } +
+           tracks.indices.map { i -> loc("Copy as text") + ": " + captionExportName(i) to { copyCaptionsText(context, i) } }
 }
 
 @Composable

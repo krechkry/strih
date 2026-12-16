@@ -45,12 +45,12 @@ internal fun maskSourceOf(file: String, m: SubjectMask, t0: Double, t1: Double, 
     return MaskSource(file, m.kind, a, a, picks = p)
 }
 
-/** A clip's mask source: its picture between its in and out points (none for a still or a disabled clip). */
-val Clip.maskSource: MaskSource? get() = mask?.let { if (still) null else maskSourceOf(mediaFile, it, inPoint, outPoint, true) }
+/** A clip's mask source: its picture between its in and out points; a photo clip (iOS 1.5: Mask on a photo) once. */
+val Clip.maskSource: MaskSource? get() = mask?.let { maskSourceOf(mediaFile, it, inPoint, outPoint, !still) }
 
 /** The clip's picture found with its Stack's mask `m` (worked out shot by shot). A Stack has no custom mask (iOS). */
 fun Clip.maskSource(m: SubjectMask): MaskSource? =
-    if (still || m.kind == SubjectMask.Kind.custom) null else MaskSource(mediaFile, m.kind, inPoint, outPoint)
+    if (m.kind == SubjectMask.Kind.custom) null else if (still) maskSourceOf(mediaFile, m, 0.0, 0.0, false) else MaskSource(mediaFile, m.kind, inPoint, outPoint)
 
 /** A video layer's mask source: its footage over the time it shows (Cut-out). */
 val cz.krechler.bombocut.model.Overlay.maskSource: MaskSource?
@@ -261,10 +261,11 @@ object SubjectMasks {
         }
     }
 
-    /** A picture file, small, as the models read it. */
-    private fun still(f: File): RgbImage? {
+    /** A picture file, small, as the models read it. A photo clip is a still video (StillVideo): its first frame. */
+    private suspend fun still(f: File): RgbImage? {
         val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
         android.graphics.BitmapFactory.decodeFile(f.path, o)
+        if (o.outWidth <= 0 || o.outHeight <= 0) return FrameReader.firstRgb(f, 0.0, Matter.SIDE)
         var sample = 1
         while (maxOf(o.outWidth, o.outHeight) / sample > Matter.SIDE * 2) sample *= 2
         val b = android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null

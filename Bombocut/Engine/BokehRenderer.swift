@@ -21,9 +21,13 @@ import CoreGraphics
 /// The kernel is Core Image Kernel Language, compiled when first used: no Metal toolchain needed to build the
 /// app. If it ever fails to compile, Core Image's own round bokeh (CIBokehBlur) stands in.
 enum BokehRenderer {
-    static func render(_ img: CIImage, _ p: BokehParams, size: CGSize, preview: Bool, saving: Bool = false) -> CIImage {
+    /// `memo`: which effect this is (its layer and place in the effects), so while playing the subject mask of a
+    /// frame can serve the next one or two (`HeavyFX.subjectMask`); `t` the frame's time. nil: found every frame.
+    static func render(_ img: CIImage, _ p: BokehParams, size: CGSize, preview: Bool, saving: Bool = false,
+                       memo: String? = nil, at t: Double = 0) -> CIImage {
         guard !p.isOff, size.width > 8, size.height > 8 else { return img }
-        return render(img, p, size: size, quality: quality(preview: preview, saving: saving), accurate: !preview)
+        return render(img, p, size: size, quality: quality(preview: preview, saving: saving), accurate: !preview,
+                      memo: preview ? memo : nil, at: t)
     }
 
     /// Rings and subject mask: the export's (10 rings, Vision's accurate mask), the paused editor's (6, 5 on
@@ -37,11 +41,15 @@ enum BokehRenderer {
     static func rings(preview: Bool, saving: Bool) -> Int { quality(preview: preview, saving: saving).rings }
 
     /// The bokeh at a given quality, finding the subject (Use subject, Helios's people) itself.
-    static func render(_ img: CIImage, _ p: BokehParams, size: CGSize, quality q: HeavyFX.Quality, accurate: Bool) -> CIImage {
+    static func render(_ img: CIImage, _ p: BokehParams, size: CGSize, quality q: HeavyFX.Quality, accurate: Bool,
+                       memo: String? = nil, at t: Double = 0) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
-        let mask: CIImage? = p.subject.flatMap {
-            SubjectMasker.shared.mask(for: img.cropped(to: rect), frame: rect, kind: $0.maskKind, detail: q.maskDetail,
-                                      accurate: accurate, fast: q.fastMask)
+        let mask: CIImage? = p.subject.flatMap { subject in
+            HeavyFX.shared.subjectMask(memo.map { "\($0) \(subject.maskKind) \(Int(size.width))x\(Int(size.height))" },
+                                       at: t, reuse: q.maskReuse) {
+                SubjectMasker.shared.mask(for: img.cropped(to: rect), frame: rect, kind: subject.maskKind,
+                                          detail: q.maskDetail, accurate: accurate, fast: q.fastMask)
+            }
         }
         return render(img, p, size: size, rings: q.rings, mask: mask, fastShrink: q.fastShrink)
     }
