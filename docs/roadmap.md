@@ -279,7 +279,7 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
   - [x] Android: pilulka s průběhem titulků nahoře, zastavení přehrávání při generování, barvy, Písmo, Překlad kolečkem, export titulků menu, tah titulků v náhledu (2026-12-16 noc)
   - [x] Android noc 2: titulky čtou zvuk přímo z klipů (2x rychlejší), playhead na bližší okraj při výběru (iOS nearestEdge), dlouhé bloky na timeline v plné délce, ukázka animace In / Out (iOS playOnce), 59 případů z historie chyb iOS a 10 postupů (výsledky v poznámkách)
   - [ ] Na Android telefonu ověřit: zamrzání náhledu s přechody nebo videovrstvou (v emulátoru dekodér goldfish), zpoždění zvuku ~45 ms u zrychlených klipů, export se Stackem
-  - [x] Android ráno 16. 12.: panely jako iOS (nejvýš půl obrazovky, video nad nimi, při psaní malý panel nad klávesnicí), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků
+  - [x] Android ráno 16. 12.: panely jako iOS (nejvýš půl obrazovky, video nad nimi, při psaní malý panel nad klávesnicí), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků, nový text rovnou s klávesnicí, posuvníky a barvy textu živě bez čísla
   - [ ] Na Android telefonu projít: otevřít různé panely (Rychlost, Ořez, Titulky, Text) a psaní do titulku, video musí zůstat celé nad panelem a nic nesmí být useknuté
   - [ ] Android: Stack nemá úchyty na zkrácení začátku a konce (iOS má). Nestavět, dokud o to Krystof nepožádá
   - [ ] iOS: titulky na useknutém kousku slova vymyslí slovo ("Tinha" na 0,8 s z "Přijel"), Android nenapíše nic. Krystof rozhodne
