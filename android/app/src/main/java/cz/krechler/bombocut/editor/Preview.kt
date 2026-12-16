@@ -120,7 +120,11 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         if (blends) b.setVideoGraphFactory(androidx.media3.effect.MultipleInputVideoGraph.Factory())
         val p = b.build()
         p.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) { state.playing = isPlaying }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                state.playing = isPlaying
+                // paused right after a heavy effect played lighter: the frame again at full quality (iOS HeavyFX)
+                if (cz.krechler.bombocut.engine.HeavyFX.setPlaying(isPlaying)) p.seekTo(p.currentPosition)
+            }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 android.util.Log.i("Bombocut", "preview state $playbackState, player duration ${p.duration} ms, project ${state.length} s, at ${p.currentPosition} ms")
                 if (playbackState == Player.STATE_ENDED) state.time = state.length

@@ -142,7 +142,8 @@ class BokehEffect(private val p: BokehParams, private val preview: Boolean,
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             val p = e.p
             val out = gl.bound()
-            val rings = rings(e.preview)
+            // the editor's preview: lighter while playing (HeavyFX, iOS 1.5 25); the export always full
+            val rings = if (e.preview) HeavyFX.previewRings(rings(true)) else rings(false)
             val R = p.radius * minOf(w, h)
             val s = workScale(R, rings)
             val lw = maxOf(8, (w * s).roundToInt()); val lh = maxOf(8, (h * s).roundToInt())

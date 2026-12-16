@@ -25,6 +25,8 @@ class MainActivity : ComponentActivity() {
         if (level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND) {
             val freed = cz.krechler.bombocut.engine.Transcriber.Engine.unloadIfIdle()
             cz.krechler.bombocut.engine.ThumbnailCache.clear()
+            // heavy effects in the preview: the lightest step for a while (iOS HeavyFX)
+            cz.krechler.bombocut.engine.HeavyFX.memoryWarning()
             android.util.Log.i("Bombocut", "memory low ($level): speech model freed $freed, thumbnails cleared")
         }
     }

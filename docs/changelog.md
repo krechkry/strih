@@ -88,7 +88,8 @@ EN
 - A GIF picked as a clip loops, and its end catches on whole loops. Contact Shadow works on video layers too.
 - Android catches up with iOS 1.5 24: Freeze, Reverse and Copy as overlay sit at the end of the bar, Join stack, a Stack made of layers only, and Copy to: effects, Adjust, filter, crop, placement and more onto clips, layers, adjustment layers and Stacks that take them.
 - Export part on Android: the end card comes right after the part again, and the export is much quicker, also for a part late in a long video.
-- Track and Mask work on photo clips too, Adjust works on texts, and a Stack made of layers only takes Effects and AutoZoom.
+- Track and Mask work on photo clips too, Adjust works on texts, and a Stack made of layers only takes Effects and AutoZoom. Its effects go over all its layers as one picture: VHS, Dadcam, Lens Blur, Camera Shake and shadows too.
+- Lens Blur and Helios play lighter in the editor on Android, like on the iPhone; paused and in the export they stay full.
 
 CS
 - Efekty jdou na sebe i na Androidu: ťuk dá efekt navrch, další ťuk ho vypne. Se dvěma a víc má každá dlaždice číslo a Pořadí ho mění. Každý efekt začne s nastavením, které jsi použil naposledy.
@@ -108,7 +109,8 @@ CS
 - GIF vybraný jako klip se opakuje a jeho konec se přichytí na celé smyčky. Stín na zemi funguje i u video vrstev.
 - Android dohání iOS 1.5 24: Zmrazit, Pozpátku a Kopírovat jako překrytí jsou na konci lišty, Přidat do skupiny, skupina jen z vrstev a Kopírovat na: efekty, Úpravy, filtr, ořez, umístění a další na klipy, vrstvy, vrstvy úprav a skupiny, které to umí.
 - Export části na Androidu: koncová karta je zase hned za částí a export je mnohem rychlejší, i u části pozdě v dlouhém videu.
-- Track a Maska fungují i u fotek v hlavní stopě, Upravit funguje i u textu a skupina jen z vrstev má Efekty a AutoZoom.
+- Track a Maska fungují i u fotek v hlavní stopě, Upravit funguje i u textu a skupina jen z vrstev má Efekty a AutoZoom. Její efekty jdou přes všechny její vrstvy jako jeden obraz: i VHS, Dadcam, Rozmazání objektivu, Otřesy kamery a stíny.
+- Rozmazání objektivu a Helios se ve střižně na Androidu přehrávají lehčí, jako na iPhonu; v pauze a v exportu zůstávají plné.
 
 ## Smoother playback (iOS 1.5 25, `v1.5`)
 
