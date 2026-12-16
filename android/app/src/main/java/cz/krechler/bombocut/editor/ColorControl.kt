@@ -93,8 +93,10 @@ object HSB {
 
 private fun RGBA.ui() = Color(r.toFloat().coerceIn(0f, 1f), g.toFloat().coerceIn(0f, 1f), b.toFloat().coerceIn(0f, 1f))
 
+/** `live` / `ended` (optional, iOS began / live / ended): the color changes on the video while a slider in the menu
+ *  moves, one undo step when the finger lifts. Without them the color is set when the slider is let go. */
 @Composable
-fun ColorControl(current: RGBA, set: (RGBA) -> Unit) {
+fun ColorControl(current: RGBA, set: (RGBA) -> Unit, live: ((RGBA) -> Unit)? = null, ended: (() -> Unit)? = null) {
     val context = LocalContext.current
     val prefs = remember { PrefsSettings(context) }
     var raw by remember { mutableStateOf(prefs.string(FavoriteColors.key) ?: FavoriteColors.start) }
@@ -118,8 +120,11 @@ fun ColorControl(current: RGBA, set: (RGBA) -> Unit) {
                 }
             }
         }
-        if (menu) ColorMenu(current, set, raw, { raw = it; prefs.set(FavoriteColors.key, it) },
-                            eyedropper?.let { e -> { menu = false; e { c -> latestSet(c) } } }) { menu = false }
+        // over the panel at its height, like iOS panelMenu (inline where there is no panel)
+        if (menu) PanelMenu({ menu = false }) {
+            ColorMenu(current, set, live, ended, raw, { raw = it; prefs.set(FavoriteColors.key, it) },
+                      eyedropper?.let { e -> { menu = false; e { c -> latestSet(c) } } }) { menu = false }
+        }
     }
 }
 
@@ -134,7 +139,7 @@ private fun EyedropperButton(size: Int, tap: () -> Unit) {
  *  have, hold one to remove it), hue / saturation / brightness on the app's sliders, each track showing its colors. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun ColorMenu(current: RGBA, set: (RGBA) -> Unit, raw: String, save: (String) -> Unit, eyedropper: (() -> Unit)?, close: () -> Unit) {
+private fun ColorMenu(current: RGBA, set: (RGBA) -> Unit, live: ((RGBA) -> Unit)?, ended: (() -> Unit)?, raw: String, save: (String) -> Unit, eyedropper: (() -> Unit)?, close: () -> Unit) {
     val start = remember { HSB.of(current) }
     var h by remember { mutableStateOf(start.first) }
     var s by remember { mutableStateOf(start.second) }
@@ -184,8 +189,13 @@ private fun ColorMenu(current: RGBA, set: (RGBA) -> Unit, raw: String, save: (St
         @Composable
         fun slider(title: String, v: Double, track: List<Color>, change: (Double) -> Unit) {
             Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            RoundSlider(v.toFloat(), { change(it.toDouble()); hex = FavoriteColors.hex(HSB.color(h, s, b)) },
-                        onValueChangeFinished = { set(HSB.color(h, s, b)) }, trackColors = track)
+            RoundSlider(v.toFloat(), {
+                    change(it.toDouble())
+                    val c = HSB.color(h, s, b)
+                    hex = FavoriteColors.hex(c)
+                    live?.invoke(c)
+                },
+                onValueChangeFinished = { if (live != null) ended?.invoke() else set(HSB.color(h, s, b)) }, trackColors = track)
         }
         slider("Hue", h, (0..12).map { Color.hsv((minOf(it / 12f, 0.999f)) * 360f, 1f, 1f) }) { h = it }
         slider("Saturation", s, listOf(HSB.color(h, 0.0, b).ui(), HSB.color(h, 1.0, b).ui())) { s = it }

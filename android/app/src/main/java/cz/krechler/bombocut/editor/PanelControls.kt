@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.padding
@@ -40,23 +43,64 @@ import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 
+/** A menu opened from a control in the panel (iOS panelMenu): it covers the panel at the panel's own height, so the
+ *  video stays in view and shows the change. Back closes the menu first. */
+class PanelMenuHost {
+    var content by androidx.compose.runtime.mutableStateOf<(@Composable () -> Unit)?>(null)
+    var close: (() -> Unit)? = null
+    var owner: Any? = null
+}
+
+val LocalPanelMenu = androidx.compose.runtime.staticCompositionLocalOf<PanelMenuHost?> { null }
+
+/** Shows `menu` over the panel while this is in the composition (a control's menu is open); inline without a panel. */
+@Composable
+fun PanelMenu(close: () -> Unit, menu: @Composable () -> Unit) {
+    val host = LocalPanelMenu.current
+    if (host == null) { menu(); return }
+    val token = androidx.compose.runtime.remember { Any() }
+    androidx.compose.runtime.SideEffect { host.content = menu; host.close = close; host.owner = token }
+    androidx.compose.runtime.DisposableEffect(host) {
+        onDispose { if (host.owner === token) { host.content = null; host.close = null; host.owner = null } }
+    }
+}
+
 /** The bottom panel: rounded top, the lime check closes it. */
 @Composable
 fun Panel(height: Dp, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    // Back closes the panel, not the project
-    androidx.activity.compose.BackHandler(onBack = close)
-    Column(
-        Modifier.fillMaxWidth().heightIn(max = height)
-            .background(Theme.panel, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp), horizontalArrangement = Arrangement.End) {
-            IconButton(close) { Icon(Icons.Filled.Check, loc("Done"), tint = Theme.accent) }
-        }
+    val host = androidx.compose.runtime.remember { PanelMenuHost() }
+    // Back closes the panel, not the project (an open menu first)
+    androidx.activity.compose.BackHandler(onBack = { host.close?.invoke() ?: close() })
+    // half and half (iOS maxPanel): a panel takes its own height, never more than about half the screen, so the
+    // video above it stays big; taller content scrolls
+    val cap = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.47f).dp
+    // typing: a small panel over the keyboard, the line you type in kept in view (iOS compactPanel)
+    val typing = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(if (typing) minOf(height, 190.dp) else minOf(height, cap))) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
-        )
+            Modifier.fillMaxWidth().fillMaxHeight()
+                .background(Theme.panel, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp), horizontalArrangement = Arrangement.End) {
+                IconButton(close) { Icon(Icons.Filled.Check, loc("Done"), tint = Theme.accent) }
+            }
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                val scope = this
+                androidx.compose.runtime.CompositionLocalProvider(LocalPanelMenu provides host) { scope.content() }
+            }
+        }
+        host.content?.let { menu ->
+            Column(Modifier.matchParentSize()
+                    .background(Theme.panel, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                    // taps on the menu's empty space don't reach the panel under it
+                    .clickable(interactionSource = null, indication = null) {}
+                    .verticalScroll(rememberScrollState()).padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 20.dp)) {
+                menu()
+            }
+        }
     }
 }
 
