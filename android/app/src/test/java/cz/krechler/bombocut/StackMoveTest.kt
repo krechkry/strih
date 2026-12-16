@@ -26,6 +26,28 @@ class StackMoveTest {
         assertEquals(listOf(clips.subList(0, 2).map { it.id }, listOf(clips[2].id), clips.subList(3, 5).map { it.id }), sets)
     }
 
+    // iOS fb2231f8 (Krystof 2026-12-16): an old Stack left with one thing and no look dissolves
+    @Test fun anOldStackLeftWithOneClipDissolves() {
+        val p = Project(name = "p", clips = clips, stacks = listOf(ClipStack(clipIDs = listOf(clips[0].id, clips[1].id))))
+        val n = p.putStack(ClipStack(clipIDs = listOf(clips[1].id, clips[2].id)))
+        assertEquals(listOf(listOf(clips[1].id, clips[2].id)), n.stacks.map { it.clipIDs })
+    }
+
+    @Test fun anOldStackWithALookKeepsItsLastClip() {
+        val a = ClipStack(clipIDs = listOf(clips[0].id, clips[1].id)).withFXs(listOf(cz.krechler.bombocut.model.ClipFX(cz.krechler.bombocut.model.FXKind.vhs)))
+        val n = Project(name = "p", clips = clips, stacks = listOf(a)).putStack(ClipStack(clipIDs = listOf(clips[1].id, clips[2].id)))
+        assertEquals(2, n.stacks.size)
+        assertEquals(listOf(clips[0].id), n.stacks.first { it.id == a.id }.clipIDs)
+    }
+
+    @Test fun aLayerStackLeftWithOneLayerDissolves() {
+        val l = (0 until 3).map { cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Text("x"), start = 0.0, duration = 2.0) }
+        val old = ClipStack(layerIDs = listOf(l[0].id, l[1].id))
+        val n = Project(name = "p", clips = clips.take(1), overlays = l, stacks = listOf(old))
+            .putStack(ClipStack(layerIDs = listOf(l[1].id, l[2].id)))
+        assertEquals(listOf(listOf(l[1].id, l[2].id)), n.stacks.map { it.layerIDs })
+    }
+
     @Test fun joinStackTakesTheClipsBetween() {
         val st = ClipStack(clipIDs = listOf(clips[0].id, clips[1].id))
         val m = EditorModel(Project(name = "p", clips = clips, stacks = listOf(st)), null)

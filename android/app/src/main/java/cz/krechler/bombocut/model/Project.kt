@@ -206,10 +206,13 @@ data class Project(
         val index = HashMap<UUID, Int>(); clips.forEachIndexed { k, c -> index[c.id] = k }
         val starts = clipStarts
         val out = ArrayList<ClipStack>()
+        val touched = HashSet<UUID>()
         for (s0 in stacks) {
             if (s0.id == st.id) continue
             val s = s0.copy(layerIDs = s0.layerIDs.filter { it !in layers })
+            if (s.layerIDs.size != s0.layerIDs.size) touched.add(s.id)
             if (s.clipIDs.none { it in members }) { out.add(s); continue }
+            touched.add(s.id)
             val rest = s.clipIDs.filter { it !in members }.mapNotNull { id -> index[id]?.let { id to it } }.sortedBy { it.second }
             val runs = ArrayList<ArrayList<UUID>>()
             var last: Int? = null
@@ -219,8 +222,11 @@ data class Project(
             val t = stackTime(s); val k0 = index[runs[1][0]]
             if (t == null || k0 == null) { out.add(s.copy(clipIDs = first)); continue }
             val (a, b) = s.halves(starts[k0] - t.first, t.second - t.first, first, runs[1])
-            out.add(a.copy(layerIDs = s.layerIDs)); out.add(b.copy(layerIDs = emptyList()))
+            out.add(a.copy(layerIDs = s.layerIDs)); out.add(b.copy(layerIDs = emptyList())); touched.add(b.id)
         }
+        // an old Stack left holding one thing and no look of its own dissolves (iOS, Krystof 2026-12-16); one with a
+        // look stays, so nothing it did to the picture is lost
+        out.removeAll { s -> s.id in touched && s.clipIDs.size + s.layerIDs.size <= 1 && !s.hasLayer }
         out.add(st)
         return copy(stacks = out).cleanStacks()
     }

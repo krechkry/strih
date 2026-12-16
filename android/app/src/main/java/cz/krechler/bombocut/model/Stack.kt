@@ -66,7 +66,8 @@ data class ClipStack(
     val hasLayer: Boolean
         get() = !transform.isIdentity || opacity < 0.999 || effects.hasColor || effects.hasCanvasFX ||
             !(crop?.isEmpty ?: true) || autoZoom != null || filter != null || keyframes.isNotEmpty() || !anim.isNone ||
-            mask != null || key != null || blurAmount > 0.001 || stabilization != null || (tracking?.let { it.mode != FollowMode.off } ?: false)
+            mask != null || key != null || blurAmount > 0.001 || stabilization != null || (tracking?.let { it.mode != FollowMode.off } ?: false) ||
+            shownFXs.isNotEmpty()
 
     /** Speed as Swift reads it: clamped to 0.05...15. */
     fun normalized() = copy(speed = speed.coerceIn(0.05, 15.0))
