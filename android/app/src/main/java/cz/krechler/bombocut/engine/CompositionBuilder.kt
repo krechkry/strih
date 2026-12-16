@@ -16,6 +16,7 @@ import cz.krechler.bombocut.model.drawnPose
 import cz.krechler.bombocut.model.stackFlip
 import cz.krechler.bombocut.model.layerAnim
 import cz.krechler.bombocut.model.stack
+import cz.krechler.bombocut.model.withStackFXOnLayers
 
 import android.net.Uri
 import androidx.media3.common.C
@@ -689,9 +690,11 @@ object CompositionBuilder {
     @Volatile private var maskOut = MaskOut.none
 
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). */
-    fun build(project: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false,
+    fun build(whole: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false,
               mask: MaskOut = MaskOut.none, hdrMode: Int = Composition.HDR_MODE_KEEP_HDR): Composition? {
-        if (project.clips.isEmpty()) return null
+        if (whole.clips.isEmpty()) return null
+        // a layers-only Stack's effects go on its layers (iOS 1.5 24)
+        val project = whole.withStackFXOnLayers()
         live = livePreview
         maskOut = mask
         val n = project.clips.size

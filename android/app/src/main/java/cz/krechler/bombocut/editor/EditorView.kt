@@ -792,6 +792,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Layers, "Layers", tint = Theme.accent) { model.startStackLayersPick() }
                 ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
+                // iOS 1.5 24: effects on the Stack's layers
+                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (stack.shownFXs.isNotEmpty()) Theme.accent else Color.White) { model.playheadIntoSelected(); open("fx") }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }

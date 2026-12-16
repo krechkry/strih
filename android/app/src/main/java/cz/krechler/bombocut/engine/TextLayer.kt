@@ -7,6 +7,7 @@
 package cz.krechler.bombocut.engine
 
 import cz.krechler.bombocut.model.steps
+import cz.krechler.bombocut.model.withStackFXOnLayers
 import cz.krechler.bombocut.model.shake
 import cz.krechler.bombocut.model.first
 import cz.krechler.bombocut.model.shownPose
@@ -42,7 +43,14 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
     /** Goes up each time the frame is drawn again (BlendLayer uploads it only then). */
     var version = 0
         private set
-    private val project: Project get() = if (live) LiveLayers.project ?: fixed else fixed
+    private val project: Project get() {
+        val p = if (live) LiveLayers.project ?: fixed else fixed
+        // a layers-only Stack's effects on its layers (iOS 1.5 24), worked out once per project state
+        if (p !== shownFrom) { shownFrom = p; shown = p.withStackFXOnLayers() }
+        return shown!!
+    }
+    private var shownFrom: Project? = null
+    private var shown: Project? = null
     private val frame: Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     private var drawn: String? = null
     /** Text blocks by text + style (they don't change while the project is the same). */

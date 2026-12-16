@@ -8,6 +8,7 @@ import cz.krechler.bombocut.editor.selectOverlay
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipStack
 import cz.krechler.bombocut.model.Project
+import cz.krechler.bombocut.model.withStackFXOnLayers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -54,6 +55,25 @@ class LayerStackTest {
         // a layer of the closed Stack picks the Stack
         m.selectOverlay(a.id)
         assertEquals(st.id, m.selectedStackID)
+    }
+    @Test fun effectsOfALayersOnlyStackGoOnItsLayers() {
+        val clip = Clip(mediaFile = "a.mp4", sourceDuration = 6.0)
+        val a = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Text("A"), start = 1.0, duration = 2.0)
+        val pic = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Image("p.jpg"), start = 1.0, duration = 2.0)
+        val other = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Text("C"), start = 1.0, duration = 2.0)
+        val lq = cz.krechler.bombocut.model.ClipFX(cz.krechler.bombocut.model.FXKind.lowQuality)
+        val blur = cz.krechler.bombocut.model.ClipFX(cz.krechler.bombocut.model.FXKind.lensBlur)
+        val st = cz.krechler.bombocut.model.ClipStack(layerIDs = listOf(a.id, pic.id)).withFXs(listOf(lq, blur))
+        val p = Project(name = "p", clips = listOf(clip), overlays = listOf(a, pic, other), stacks = listOf(st))
+        val q = p.withStackFXOnLayers()
+        val kinds = q.overlays.map { o -> o.fxs.map { it.kind } }
+        // the text can't take Lens Blur, the picture takes both, the layer outside the Stack nothing
+        assertEquals(listOf(listOf(cz.krechler.bombocut.model.FXKind.lowQuality),
+                            listOf(cz.krechler.bombocut.model.FXKind.lowQuality, cz.krechler.bombocut.model.FXKind.lensBlur),
+                            emptyList()), kinds)
+        // nothing to add: the same project
+        val none = p.copy(stacks = emptyList())
+        org.junit.Assert.assertSame(none, none.withStackFXOnLayers())
     }
 }
 
