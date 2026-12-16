@@ -113,7 +113,7 @@ struct AutoZoomSheet: View {
 
     var body: some View {
         PanelStack(spacing: 18, span: 1) {
-            if model.editsStackOrClip {
+            if model.editsAutoZoom {
                 let z = model.editedAutoZoom
                 HStack(spacing: 10) {
                     Text("AutoZoom").font(.title3.weight(.heavy))

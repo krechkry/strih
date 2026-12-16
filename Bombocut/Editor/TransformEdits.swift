@@ -71,6 +71,18 @@ extension EditorModel {
         publishLook()
     }
 
+    /// Fill on a picture, video or GIF layer (iOS 1.5 26): centered, upright, just big enough to cover the whole
+    /// frame, at the playhead (a layer with keyframes gets it on the keyframe there). One undo step.
+    func fillOverlay() {
+        guard let oi = selectedOverlayIndex, project.overlays[oi].isMedia else { return }
+        let o = project.overlays[oi]
+        pause()
+        if currentTime < o.start || currentTime >= o.end { scrub(to: onFrame(o.start) + 0.01) }
+        let base = o.baseFraction(canvasAspect: project.canvas.aspect)
+        let fill = Double(max(1 / max(base.width, 1e-6), 1 / max(base.height, 1e-6)))
+        setTransform { $0 = ClipTransform(x: 0, y: 0, scale: fill, rotation: 0) }
+    }
+
     /// One change from the panel as one undo step (a typed value, a reset, a chip).
     func setTransform(_ change: (inout ClipTransform) -> Void) {
         lookEditBegan()

@@ -368,6 +368,12 @@ struct PreviewArea: View {
             layer(canvas) { zoomFrames(canvas, transform: model.stackTransformNow(st), zoom: z) }
         } else if let i = model.selectedIndex, let z = model.project.clips[i].autoZoom, model.playheadInSelected {
             layer(canvas) { zoomFrames(canvas, transform: model.lookAtPlayhead(i).transform, zoom: z) }
+        } else if let oi = model.autoZoomLayerIndex, let z = model.project.overlays[oi].autoZoom {
+            // a layer (iOS 1.5 26): the framings around the layer as placed now
+            let o = model.project.overlays[oi]
+            if model.currentTime >= o.start - 0.001 && model.currentTime <= o.end + 0.001 {
+                layer(canvas) { zoomFrames(canvas, transform: OverlayStore.shared.shown(o, at: model.currentTime), zoom: z) }
+            }
         }
     }
 
