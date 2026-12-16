@@ -352,6 +352,10 @@ fun TextSheet(model: EditorModel) {
     var text by remember(o.id) { mutableStateOf(k.text) }
     var tab by remember { mutableStateOf(TextTab.text) }
     TypingStep(model, text)
+    // a text just added opens on the Text tab (its field takes the flag), whatever tab was open before
+    androidx.compose.runtime.LaunchedEffect(o.id) { if (model.focusNewText) tab = TextTab.text }
+    // another tab: the typing step ends first, so an edit there is its own later undo step
+    androidx.compose.runtime.LaunchedEffect(tab) { model.laneDragEnded() }
     // the tabs, and the text's length on the right (iOS OverlaySheet header)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -388,7 +392,7 @@ fun TextSheet(model: EditorModel) {
         Swatches(value, live = { c -> live { set(it, c) } }, ended = { model.liveEnded() }) { c -> style { set(it, c) } }
     }
     when (tab) {
-        TextTab.text -> {
+        TextTab.text -> androidx.compose.runtime.key(o.id) {
           fun type(t: String) {
               text = t
               // typing is one undo step (it ends a moment after the last key, or when the panel closes)
@@ -405,14 +409,18 @@ fun TextSheet(model: EditorModel) {
               runCatching { focus.requestFocus() }
           }
           // the keyboard put away: typing ends, like iOS (Android keeps the field focused otherwise)
-          val imeUp = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+          val imeInsets = androidx.compose.foundation.layout.WindowInsets.ime
+          val density = androidx.compose.ui.platform.LocalDensity.current
+          val imeUp by remember { androidx.compose.runtime.derivedStateOf { imeInsets.getBottom(density) > 0 } }
           val fm = androidx.compose.ui.platform.LocalFocusManager.current
           val imeSeen = remember(o.id) { booleanArrayOf(false) }
           androidx.compose.runtime.LaunchedEffect(imeUp) {
               if (imeUp) imeSeen[0] = true else if (imeSeen[0] && typing) { imeSeen[0] = false; fm.clearFocus() }
           }
           // the panel closed (or another tab) with the text left empty: the placeholder word comes back
-          androidx.compose.runtime.DisposableEffect(o.id) { onDispose { if (text.isBlank()) type(loc("Text")) } }
+          androidx.compose.runtime.DisposableEffect(o.id) {
+              onDispose { if (text.isBlank()) { type(loc("Text")); model.laneDragEnded() } }
+          }
           OutlinedTextField(
             text, { t -> type(t) },
             Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f ->
@@ -420,7 +428,8 @@ fun TextSheet(model: EditorModel) {
                 typing = f.isFocused
                 val placeholder = loc("Text")
                 // the placeholder word goes away as you start typing; an empty text gets it back (iOS)
-                if (f.isFocused && text == placeholder) type("")
+                // only the field empties: the text changes (one undo step) with the first key
+                if (f.isFocused && text == placeholder) text = ""
                 if (!f.isFocused && text.isBlank()) type(placeholder)
             },
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
@@ -916,7 +925,8 @@ fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, sample: String = 
                     val snapped = nearest(w.toDouble())
                     liveW = snapped
                     val cur = current
-                    if (live != null && cur != null && sent[0] != snapped) {
+                    // the weight it already has sends nothing (no empty undo step)
+                    if (live != null && cur != null && sent[0] != snapped && (sent[0] != null || kotlin.math.abs(snapped - nearest(cur.second)) > 0.5)) {
                         sent[0] = snapped
                         val (face, axis) = cur.first.resolve(snapped, cur.third)
                         live(FontChoice(style.font, face.ps, axis))
