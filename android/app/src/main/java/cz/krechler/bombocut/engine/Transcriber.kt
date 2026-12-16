@@ -484,11 +484,11 @@ object Transcriber {
     }
 
     /**
-     * Cuts [lo, hi) into pieces of about 55 s (at most 90 s) at the quietest 0.3 s between 40 and 90 s, so no word is
-     * cut in half. Long pieces on purpose: the model writes better with more around a word (Krystof's clip, 49 s: in
-     * 20 s pieces "ušetří" came out "už je tří", whole it was right); 90 s still fits a phone's memory. Pure: tested.
+     * Cuts [lo, hi) into pieces of about 20 s (at most 28 s) at the quietest 0.3 s between 14 and 28 s, so no word is
+     * cut in half. Longer pieces were tried (55 s, 2026-12-16): the model's memory went from 1.2 to 1.8 GB on a 49 s
+     * clip, too much for 4 GB phones (iOS 47c14e78), and the words in the app were the same. Pure: tested.
      */
-    fun pieces(x: FloatArray, lo: Int, hi: Int, target: Double = 55.0, minS: Double = 40.0, maxS: Double = 90.0): List<Pair<Int, Int>> {
+    fun pieces(x: FloatArray, lo: Int, hi: Int, target: Double = 20.0, minS: Double = 14.0, maxS: Double = 28.0): List<Pair<Int, Int>> {
         val out = ArrayList<Pair<Int, Int>>()
         val minLen = (minS * RATE).toInt(); val maxLen = (maxS * RATE).toInt()
         val hop = RATE / 100                           // 10 ms

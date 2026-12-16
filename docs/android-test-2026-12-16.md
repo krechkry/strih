@@ -203,8 +203,8 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
   Normalizace hlasitosti to spolehlivě neřeší (hraniční slova se přelévají). **Další krok:** číst zvuk klipů pro
   titulky přímo z videí (bez AAC), Media3 jen pro složité případy (rychlost, Stack, odšumění).
 - OPRAVENO: titulky čtou zvuk klipů přímo z videí (49 s řeči za 11 s místo 21 s, bez ztráty kvality); rychlost,
-  křivky, pozpátku, Stack a odšumění dál přes export. Kusy pro model jsou delší (kolem 55 s místo 20 s), krátké
-  kusy měnily slova na řezech.
+  křivky, pozpátku, Stack a odšumění dál přes export. Delší kusy pro model (55 s) jsem zkusil a vrátil: paměť
+  1,79 GB místo 1,19 GB (měřeno na 49 s videu), slova stejná.
 - VYSVĚTLENO "už je tří" (IMG_1819): zvuk z appky je teď stejný jako převod na Macu (odstup 61 dB), jen začíná
   o 2048 vzorků (43 ms) později, jak Android dekodér zahodí začátek AAC. Ten samý model na Macu dá "ušetří" při
   posunu 0 ms, "už letří" při 10 ms a "už je tří" při 21 a 43 ms. Je to hraniční slovo, ne chyba appky; iOS má
