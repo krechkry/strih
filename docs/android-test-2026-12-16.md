@@ -178,4 +178,11 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - OK iOS 53: Zrušit export 4K projektu na 12 % vrátí na nastavení za ~5 s, bez pádu.
 - OK iOS 55: Duplikovat projekt, v kopii smazat klip: originál beze změny.
 - OK iOS 58 (kód): čas pod náhledem je samostatný kus UI, editor se při přehrávání nepřekresluje celý.
+- Postup 4: Stack ze dvou klipů, Vrstvy (text a video vrstva do Stacku), Dadcam na Stack, export.
+  OPRAVENO: při výběru vrstev Stacku zakrýval červený koš tlačítko Hotovo (bylo vidět jen "Do").
+  JEN EMULÁTOR: export projektu s video vrstvou a Stackem padá na "Codec exception" dekodéru goldfish (při exportu
+  vzniká přes 70 dekodérů za sebou a emulátor je odmítne, i s větším filler videem). Se softwarovým dekodérem
+  (pokus, nesloučeno) export projde s 30 fps, ale ve 4,0 s je napůl černý a zelený snímek a náhled zčerná, což
+  vypadá jako rozpad dekódování v emulátoru. **Na telefonu ověřit**: projekt se Stackem, video vrstvou a efektem
+  na Stacku, export a snímek kolem 4 s.
 
