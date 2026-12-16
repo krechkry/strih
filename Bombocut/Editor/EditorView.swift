@@ -1780,6 +1780,18 @@ struct EditorView: View {
             try? await Task.sleep(for: .seconds(0.4))
             model.togglePick(adj.id)
             model.togglePick(st.id)
+        case "layerwave":
+            // video layers with sound: their thin waveform, loud and muted (iOS 1.5 26); needs Media/demo-sound.mp4
+            let file = "demo-sound.mp4"
+            let asset = AVURLAsset(url: Paths.mediaURL(file))
+            guard let d = try? await asset.load(.duration).seconds, d > 0.1 else { break }
+            var a = Overlay(kind: .video(file: file, sourceDuration: d, inPoint: 0), start: 0.3, duration: d)
+            a.aspect = 16.0 / 9
+            var b = Overlay(kind: .video(file: file, sourceDuration: d, inPoint: 0), start: 0.3 + d, duration: d)
+            b.aspect = 16.0 / 9
+            b.volume = 0
+            model.mutate { p in p.overlays += [a, b]; p.normalizeOverlays() }
+            model.pxPerSec = 60
         case "layerzoom", "layerbar":
             // a video layer with AutoZoom: its framings on the preview, or its tool bar (iOS 1.5 26)
             guard clips.count > 1 else { break }
