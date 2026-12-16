@@ -316,9 +316,13 @@ extension Project {
         for (k, c) in clips.enumerated() { index[c.id] = k }
         let starts = clipStarts
         var out: [ClipStack] = []
+        var touched = Set<UUID>()
         for var s in stacks where s.id != st.id {
+            let hadLayers = s.layerIDs.count
             s.layerIDs.removeAll { layers.contains($0) }
+            if s.layerIDs.count != hadLayers { touched.insert(s.id) }
             guard s.clipIDs.contains(where: { members.contains($0) }) else { out.append(s); continue }
+            touched.insert(s.id)
             // what stays, in runs of neighbours
             let rest = s.clipIDs.filter { !members.contains($0) }.compactMap { id in index[id].map { (id, $0) } }
                 .sorted { $0.1 < $1.1 }
@@ -340,8 +344,14 @@ extension Project {
             var (a, b) = s.halves(at: local, length: t.end - t.start, firstIDs: first, secondIDs: runs[1])
             b.layerIDs = []
             a.layerIDs = s.layerIDs
+            touched.insert(b.id)
             out.append(a)
             out.append(b)
+        }
+        // an old Stack left holding one thing and no look of its own dissolves (Krystof 2026-12-16);
+        // one with a look stays, so nothing it did to the picture is lost
+        out.removeAll { s in
+            touched.contains(s.id) && s.clipIDs.count + s.layerIDs.count <= 1 && !s.hasLayer
         }
         out.append(st)
         stacks = out
