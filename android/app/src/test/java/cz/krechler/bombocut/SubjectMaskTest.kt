@@ -70,7 +70,9 @@ class SubjectMaskTest {
         assertNotNull(s)
         assertEquals(SubjectMask.Kind.subject, s!!.kind)
         assertEquals(2.0, s.t0, 1e-9); assertEquals(5.0, s.t1, 1e-9)
-        assertNull(c.copy(mask = SubjectMask(), still = true).maskSource)
+        // a photo clip (iOS 1.5): its one frame
+        val p = c.copy(mask = SubjectMask(), still = true).maskSource!!
+        assertEquals(true, p.still); assertEquals(0.0, p.t0, 1e-9); assertEquals(0.0, p.t1, 1e-9)
     }
 
     @Test fun resizeStretches() {

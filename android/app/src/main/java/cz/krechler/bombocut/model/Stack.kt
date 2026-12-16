@@ -312,3 +312,18 @@ object StackLayers {
         return out
     }
 }
+
+/** For drawing: a Stack of layers only has no picture of its own to put its effects on (iOS draws its layers on one
+ *  and runs its effects there), so each of its layers takes the Stack's effects after its own, the ones a layer can
+ *  take and doesn't have already. Close to iOS for looks; lens effects work layer by layer. */
+fun Project.withStackFXOnLayers(): Project {
+    val byLayer = HashMap<java.util.UUID, List<ClipFX>>()
+    for (st in stacks) if (st.isLayersOnly) st.shownFXs.takeIf { it.isNotEmpty() }?.let { f -> st.layerIDs.forEach { byLayer[it] = f } }
+    if (byLayer.isEmpty()) return this
+    return copy(overlays = overlays.map { o ->
+        val f = byLayer[o.id] ?: return@map o
+        val own = o.fxs
+        val add = f.filter { x -> x.kind.fits(o) && own.none { it.kind == x.kind } }
+        if (add.isEmpty()) o else o.withFXs(own + add)
+    })
+}

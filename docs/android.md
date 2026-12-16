@@ -39,6 +39,10 @@ Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Titulky sro
 21. Klip vedle skupiny: Přidat do skupiny, klipy mezi se přidají taky. Klip ze středu skupiny do nové skupiny: stará se rozdělí na dvě.
 22. Nic nevybrané, Skupina, ťukni dva texty, ✓: skupina jen z vrstev, Transformace je posune / zmenší spolu, ťuk na text vybere skupinu.
 23. Efekty na klipu, Kopírovat na > Všechny vrstvy úprav / Všechny skupiny: co jde, se zkopíruje, zbytek hláška.
+24. Export části: nastav Začátek a Konec uprostřed klipu, export s koncovou kartou. Za částí hned karta, celé video jen část a karta.
+25. Fotka v hlavní stopě: Maska (Osoba nebo Hlavní objekt), pozadí ztmavit. Pak Track, ťukni na objekt.
+26. Text: Upravit, posuň Teplotu nebo Expozici, text změní barvu.
+27. Dvě vrstvy do skupiny (Stack jen z vrstev), Efekty, Nízká kvalita: obě vrstvy dostanou efekt.
 
 Ověřeno v emulátoru i body 13 a 14 (i v exportu), 15, 17, 18 (analýza doběhla), 19, Použít subjekt u Rozmazání objektivu (postava ostrá). Neověřeno: hledání obličejů a očí na skutečném záběru s obličejem (testovací záběry žádný nemají), GIF vrstva z iPhonu (video s průhledností).
 

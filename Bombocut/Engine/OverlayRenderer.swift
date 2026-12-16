@@ -317,7 +317,8 @@ final class OverlayRenderer: @unchecked Sendable {
         guard fx.hasColor || fx.hasCanvasFX || o.filter != nil || !fxs.isEmpty else { return under }
         var img = FilterRenderer.apply(EffectsRenderer.color(under, o.effects), o.filter)
         img = EffectsRenderer.canvas(img, fx, size: size, frame: Int((t * 30).rounded())).cropped(to: frame)
-        if !fxs.isEmpty { img = FXRenderer.wholeFrame(img, fxs, at: t - o.start, size: size, preview: preview) }
+        if !fxs.isEmpty { img = FXRenderer.wholeFrame(img, fxs, at: t - o.start, size: size, preview: preview,
+                                                              memo: "adjust \(o.id)", t: t) }
         guard k < 0.999 else { return img }
         return under.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: img, kCIInputTimeKey: k])
             .cropped(to: frame)
@@ -416,7 +417,7 @@ final class OverlayRenderer: @unchecked Sendable {
         // is placed (only where the layer is: its see-through parts stay see-through)
         let fxs = Self.effects(o, preview: preview)
         let local = t - o.start
-        for fx in fxs where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.bokeh != nil {
+        for (i, fx) in fxs.enumerated() where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.bokeh != nil {
             let r = img.extent
             if r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 {
                 let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
@@ -445,7 +446,10 @@ final class OverlayRenderer: @unchecked Sendable {
                 case .vhs: looked = FXRenderer.vhs(own, fx.vhsSettings, at: local, size: box)
                 case .dadcam: looked = DadcamRenderer.render(own, fx.dadcamSettings, at: local, size: box)
                 default:
-                    looked = fx.bokeh.map { BokehRenderer.render(own, $0, size: box, preview: preview, saving: PowerSaver.on) } ?? own
+                    looked = fx.bokeh.map {
+                        BokehRenderer.render(own, $0, size: box, preview: preview, saving: PowerSaver.on,
+                                             memo: "layer \(o.id) \(i)", at: t)
+                    } ?? own
                 }
                 img = looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
                     kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: CGRect(origin: .zero, size: box)),

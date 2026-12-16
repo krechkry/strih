@@ -86,7 +86,8 @@ class LayerPickTest {
         m.selectOverlay(src.id)
         m.applyLayerAll(LayerApply.adjust)
         assertEquals(0.4, m.project.overlays.first { it.id == adj.id }.effects.grain, 1e-9)
-        assertEquals(txt.effects, m.project.overlays.first { it.id == txt.id }.effects)
+        // texts take Adjust too since iOS 1.5, but no filter
+        assertEquals(0.4, m.project.overlays.first { it.id == txt.id }.effects.grain, 1e-9)
     }
 
     @Test fun pickSoundsForFades() {

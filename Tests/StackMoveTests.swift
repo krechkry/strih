@@ -51,12 +51,44 @@ final class StackMoveTests: XCTestCase {
         let model = EditorModel(project: p, store: ProjectStore())
         defer { model.tearDown() }
         model.stackClips([p.clips[1].id, p.clips[2].id])
-        XCTAssertEqual(model.project.stacks.count, 2)
-        XCTAssertEqual(model.project.stack(of: p.clips[0].id)?.clipIDs, [p.clips[0].id])
+        // the old Stack holds one clip and has no look: it dissolves
+        XCTAssertEqual(model.project.stacks.count, 1)
+        XCTAssertNil(model.project.stack(of: p.clips[0].id))
         XCTAssertEqual(model.project.stack(of: p.clips[1].id)?.clipIDs, [p.clips[1].id, p.clips[2].id])
         model.undo()
         XCTAssertEqual(model.project.stacks.count, 1)
         XCTAssertEqual(model.project.stacks[0].clipIDs, [p.clips[0].id, p.clips[1].id])
+        model.redo()
+        XCTAssertEqual(model.project.stacks.count, 1)
+    }
+
+    /// An old Stack with a look keeps working with the one clip that is left, nothing it did is lost.
+    func testAnOldStackWithALookKeepsItsLastClip() {
+        var p = Project(name: "look")
+        p.clips = clips(3)
+        var a = ClipStack(clipIDs: [p.clips[0].id, p.clips[1].id])
+        a.fxs = [ClipFX.factory(.vhs)]
+        p.stacks = [a]
+        p.putStack(ClipStack(clipIDs: [p.clips[1].id, p.clips[2].id]))
+        XCTAssertEqual(p.stacks.count, 2)
+        XCTAssertEqual(p.stack(of: p.clips[0].id)?.id, a.id)
+        XCTAssertEqual(p.stack(of: p.clips[0].id)?.fxs.map(\.kind), [.vhs])
+    }
+
+    /// A Stack of layers that gives one of its two layers to another Stack and has no look dissolves.
+    func testALayerStackLeftWithOneLayerDissolves() {
+        var p = Project(name: "layers")
+        p.clips = clips(1)
+        let l = (0..<3).map { _ in Overlay(kind: .text("x"), start: 0, duration: 2) }
+        p.overlays = l
+        var old = ClipStack(clipIDs: [])
+        old.layerIDs = [l[0].id, l[1].id]
+        p.stacks = [old]
+        var new = ClipStack(clipIDs: [])
+        new.layerIDs = [l[1].id, l[2].id]
+        p.putStack(new)
+        XCTAssertEqual(p.stacks.count, 1)
+        XCTAssertEqual(p.stacks[0].layerIDs, [l[1].id, l[2].id])
     }
 
     /// Add to stack: the nearest Stack takes the clip (and the clips between), keyframes stay on their moments.
