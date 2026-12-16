@@ -323,4 +323,9 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - OK kombinace: rozdělit klip, Dadcam na klip 2, Stack z obou klipů, Nízká kvalita na Stack, barva a 2 řádky
   titulků, Zpět a Znovu po krocích ve správném pořadí, vynucené zavření appky a znovuotevření: vše uložené (2 klipy,
   Stack s efektem, Dadcam, 2 řádky). Titulky nad Stackem zůstávají ostré (efekt Stacku na ně nedopadá).
+- **NA TELEFONU OVĚŘIT**: v tomto projektu (Stack s Nízkou kvalitou, Dadcam jen na klipu 2) ukazoval náhled vzhled
+  Dadcamu i na klipu 1 (0 s i 1,8 s). Zároveň se náhled po přetočení na 18 s neobnovil (titulek z 12 s), takže jde
+  nejspíš o zamrzání náhledu emulátoru s těžkými efekty. Kód skládá efekty po klipech správně. Export pro kontrolu
+  běžel v emulátoru přes 10 minut (59 %), zrušen. Na telefonu: dva klipy, Dadcam jen na druhém, Stack z obou, Play
+  a export, Dadcam smí být jen na druhém klipu.
 

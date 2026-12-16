@@ -283,6 +283,7 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
   - [ ] Na Android telefonu ověřit: zamrzání náhledu s přechody nebo videovrstvou (v emulátoru dekodér goldfish), zpoždění zvuku ~45 ms u zrychlených klipů, export se Stackem
   - [x] Android ráno 16. 12.: panely jako iOS (nejvýš půl obrazovky, video nad nimi, při psaní malý panel nad klávesnicí), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků, nový text rovnou s klávesnicí, posuvníky a barvy textu živě bez čísla
   - [ ] Na Android telefonu projít: otevřít různé panely (Rychlost, Ořez, Titulky, Text) a psaní do titulku, video musí zůstat celé nad panelem a nic nesmí být useknuté
+  - [ ] Na Android telefonu: pinch zoom timeline za přehrávání (v emulátoru nejde nasimulovat); Stack ze dvou klipů s Dadcamem jen na druhém, Dadcam smí být jen na druhém (emulátor ho v náhledu ukazoval i na prvním)
   - [ ] Android: Stack nemá úchyty na zkrácení začátku a konce (iOS má). Nestavět, dokud o to Krystof nepožádá
   - [ ] iOS: titulky na useknutém kousku slova vymyslí slovo ("Tinha" na 0,8 s z "Přijel"), Android nenapíše nic. Krystof rozhodne
 
