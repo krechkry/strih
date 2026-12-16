@@ -792,6 +792,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Layers, "Layers", tint = Theme.accent) { model.startStackLayersPick() }
                 ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
+                // iOS 1.5 24: effects on the Stack's layers
+                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (stack.shownFXs.isNotEmpty()) Theme.accent else Color.White) { model.playheadIntoSelected(); open("fx") }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
@@ -864,10 +866,9 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 }
                 // a Bombo sticker: its color (iOS 1.5 05)
                 if (overlay.sticker != null) ToolButton(Icons.Filled.Palette, "Color") { open("stickercolor") }
-                if (overlay.takesFilter) {
-                    ToolButton(Icons.Filled.Tune, "Adjust", tint = if (overlay.effects.hasColor) Theme.accent else Color.White) { open("adjust") }
-                    ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (overlay.filter != null) Theme.accent else Color.White) { open("filters") }
-                }
+                // Adjust on texts too (iOS 1.5), Filters only on pictures and videos
+                if (overlay.takesFilter || overlay.isText) ToolButton(Icons.Filled.Tune, "Adjust", tint = if (overlay.effects.hasColor) Theme.accent else Color.White) { open("adjust") }
+                if (overlay.takesFilter) ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (overlay.filter != null) Theme.accent else Color.White) { open("filters") }
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (overlay.shownFXs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.Crop, "Crop", tint = if (overlay.crop != null || overlay.cropMoves) Theme.accent else Color.White) { open("crop") }
                 // Transform for texts and stickers too (iOS: every layer but an adjustment layer)
@@ -912,6 +913,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (clip.filter != null) Theme.accent else Color.White) { open("filters") }
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fxs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
+                // a clip holding an old-style Stack inside it: its clips back on the timeline (iOS)
+                if (!clip.stack.isNullOrEmpty()) ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
                 // into the nearest Stack (iOS 1.5 24)
                 if (model.addToStackTarget != null) ToolButton(Icons.Filled.Layers, "Join stack") { model.addSelectedToStack() }
                 ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
@@ -919,8 +922,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (clip.crop != null || clip.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (clip.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
-                if (!clip.still) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (clip.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
-                if (!clip.still) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (clip.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
+                ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (clip.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
+                ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (clip.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
                 ToolButton(Icons.Filled.Contrast, "Chroma Key", tint = if (model.editedKey != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("key") }
                 if (!clip.still) ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (clip.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
                 if (!clip.still) ToolButton(Icons.Filled.Air, "Motion blur", tint = if (clip.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }

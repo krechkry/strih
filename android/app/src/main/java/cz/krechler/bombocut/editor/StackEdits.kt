@@ -57,10 +57,32 @@ fun EditorModel.stackClips(ids: Set<UUID>): Boolean {
 
 /** The Stack's clips come back exactly as they were. */
 fun EditorModel.unstackSelected() {
-    val st = selectedStack ?: return
+    val st = selectedStack ?: return unstackSelectedClip()
     mutate { p -> p.copy(stacks = p.stacks.filter { it.id != st.id }).syncStackSpeeds() }
     selectedStackID = null
     selectedClipID = st.clipIDs.firstOrNull()
+}
+
+/** A clip that holds an old-style Stack of clips inside it (`Clip.stack`, projects from an older iPhone build): its
+ *  clips back in its place on the timeline, the first one keeping the way in (iOS unstackSelected). */
+fun EditorModel.unstackSelectedClip() {
+    val id = selectedClipID ?: return
+    val parts = unstackedClip(project, id) ?: return
+    mutate { p -> unstackClip(p, id) ?: p }
+    selectedClipID = parts.first().id
+}
+
+/** The clips a clip with an inner Stack turns into, or null when it has none. */
+fun unstackedClip(p: cz.krechler.bombocut.model.Project, id: UUID): List<cz.krechler.bombocut.model.Clip>? {
+    val c = p.clips.firstOrNull { it.id == id } ?: return null
+    val inner = c.stack?.takeIf { it.isNotEmpty() } ?: return null
+    return listOf(inner[0].copy(cut = c.cut)) + inner.drop(1)
+}
+
+/** The project with that clip's inner Stack laid out on the timeline in its place. */
+fun unstackClip(p: cz.krechler.bombocut.model.Project, id: UUID): cz.krechler.bombocut.model.Project? {
+    val parts = unstackedClip(p, id) ?: return null
+    return p.copy(clips = p.clips.flatMap { if (it.id == id) parts else listOf(it) })
 }
 
 /** The Stack and its clips gone (iOS deleteSelectedStack). */

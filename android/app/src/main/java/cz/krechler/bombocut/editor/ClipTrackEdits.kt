@@ -56,7 +56,7 @@ private fun EditorModel.changeTracking(change: (Tracking) -> Tracking?) {
 fun EditorModel.startTrackPick(): Boolean {
     if (selectedStack != null) return startStackTrackPick()
     val i = selectedIndex ?: return false
-    if (project.clips[i].still) return false
+    // a photo clip too (iOS): its subject stays in the frame where it was picked
     playheadIntoSelected()
     trackPick = project.clips[i].id
     return true
