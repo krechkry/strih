@@ -20,6 +20,11 @@ struct MacInspector: View {
     @AppStorage("macInspectorFolded") private var foldedRaw = "Composite,Crop"
     /// The speed slider while it is dragged (speed changes the clip's length: one undo step when it is let go).
     @State private var speedDraft: Double?
+    /// Autotune is looking for the key before it turns on (a second or so).
+    @State private var autotuneFinding = false
+    /// Vocoder / Robo while dragged (the voice is made again only when the slider is let go).
+    @State private var vocoderDraft: Double?
+    @State private var roboDraft: Double?
     /// Tap tempo's taps (block 31).
     @State private var tapper = TapTempo()
 
@@ -47,7 +52,12 @@ struct MacInspector: View {
                 .shadow(color: .black.opacity(0.35), radius: 12)
         )
         // a new selection: the half dragged speed of the last one is gone
-        .onChange(of: subjectKey) { speedDraft = nil }
+        .onChange(of: subjectKey) {
+            speedDraft = nil
+            vocoderDraft = nil
+            roboDraft = nil
+            autotuneFinding = false
+        }
     }
 
     // MARK: What is selected
@@ -152,17 +162,22 @@ struct MacInspector: View {
             moreButton("Captions", .captions)
         case .sound(let a):
             soundSection(model.project.audio[a])
+            autotuneSection
         // the everyday values first (block 29 critic K-3): placement, speed, sound; then opacity and crop (folded)
         case .clip(let i):
             transformSection
             speedSection(clip: i)
-            if !model.project.clips[i].still { volumeSection }
+            if !model.project.clips[i].still {
+                volumeSection
+                autotuneSection
+            }
             effectsSection
             compositeSection(layer: nil)
             cropSection
         case .stack:
             transformSection
             volumeSection
+            autotuneSection
             compositeSection(layer: nil)
             cropSection
         case .layer(let o):
@@ -519,6 +534,113 @@ struct MacInspector: View {
         }
         .buttonStyle(.plain)
         .help(loc(muted ? "Unmute" : "Mute"))
+    }
+
+    // MARK: Autotune (Mac 1.5)
+
+    /// Autotune on the selected voice (a clip, a Stack, a sound), like its panel: the switch (it finds the key
+    /// first), Vocoder and Robo (the voice is made again when a slider is let go) and the song key.
+    @ViewBuilder
+    private var autotuneSection: some View {
+        if model.canAutotune {
+            let at = model.editedAutotune
+            section("Autotune", panel: ("Autotune", .autotune, nil))
+            if isOpen("Autotune") {
+                Toggle(isOn: Binding(get: { at != nil || autotuneFinding }, set: { turnAutotune($0) })) {
+                    HStack(spacing: mac.pt(6)) {
+                        Text(loc("Autotune")).font(.system(size: mac.textLabel, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+                        if autotuneFinding && at == nil {
+                            ProgressView().controlSize(.mini).tint(Theme.accent)
+                            Text(loc("Finding the key…")).font(.system(size: mac.textHelp, weight: .medium)).foregroundStyle(Theme.muted)
+                        }
+                    }
+                }
+                .tint(Theme.accent)
+                .frame(minHeight: mac.pt(24))
+                if let at {
+                    autotuneSlider("Vocoder", at.vocoder, draft: $vocoderDraft) { v in var a = at; a.vocoder = v; model.setAutotune(a) }
+                    autotuneSlider("Robo", at.robo, draft: $roboDraft) { v in var a = at; a.robo = v; model.setAutotune(a) }
+                    keyRow(at)
+                }
+            }
+        }
+    }
+
+    private func autotuneSlider(_ title: String, _ value: Double, draft: Binding<Double?>,
+                                set: @escaping (Double) -> Void) -> some View {
+        MacSliderRow(title: title,
+                     value: Binding(get: { draft.wrappedValue ?? value }, set: { draft.wrappedValue = $0 }),
+                     range: 0...1,
+                     display: { "\(Int(($0 * 100).rounded())) %" },
+                     onEditingChanged: { e in
+                         if e { model.pause() } else if let v = draft.wrappedValue {
+                             draft.wrappedValue = nil
+                             set(v < 0.02 ? 0 : min(v, 1))
+                         }
+                     },
+                     reset: { draft.wrappedValue = nil; set(0) },
+                     typed: { n in min(max(n / 100, 0), 1) },
+                     changed: (draft.wrappedValue ?? value) > 0.005)
+    }
+
+    /// The song key: Auto (found in the music or the voice) or one picked by hand.
+    private func keyRow(_ at: AutotuneFX) -> some View {
+        let czech = AppLanguage.current == "cs"
+        let auto = at.found.map { String(format: loc("Auto · %@"), $0.title(czech: czech)) } ?? loc("Auto")
+        return HStack(spacing: mac.pt(6)) {
+            Text(loc("Song key")).font(.system(size: mac.textLabel, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+            Spacer(minLength: 0)
+            Menu {
+                Button { var a = at; a.key = nil; model.setAutotune(a) } label: {
+                    if at.key == nil { Label(auto, systemImage: "checkmark") } else { Text(auto) }
+                }
+                Divider()
+                ForEach(MusicKey.all, id: \.self) { k in
+                    Button { var a = at; a.key = k; model.setAutotune(a) } label: {
+                        if at.key == k { Label(k.title(czech: czech), systemImage: "checkmark") } else { Text(k.title(czech: czech)) }
+                    }
+                }
+            } label: {
+                HStack(spacing: mac.pt(4)) {
+                    Text(at.key.map { $0.title(czech: czech) } ?? auto).lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: mac.pt(9), weight: .bold))
+                }
+                .font(.system(size: mac.textLabel, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, mac.pt(10))
+                .frame(minHeight: mac.pt(24))
+                .background(Theme.panel2, in: Capsule())
+                .contentShape(Capsule())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+        }
+        .frame(minHeight: mac.sliderRow)
+    }
+
+    /// The panel's switch (`AutotuneSheet.turn`): on finds the key first, then the voice is made once with it.
+    private func turnAutotune(_ on: Bool) {
+        guard on else { model.setAutotune(nil); return }
+        guard model.editedAutotune == nil, !autotuneFinding else { return }
+        model.pause()
+        let src = model.autotuneKeySource()
+        let selection = [model.selectedClipID, model.selectedStackID, model.selectedAudioID]
+        autotuneFinding = true
+        Task {
+            var found: MusicKey?
+            if let s = src {
+                found = s.music ? await KeyDetect.key(ofMusicFile: s.url, from: s.from, seconds: s.seconds)
+                                : await KeyDetect.key(ofVoiceFile: s.url, from: s.from, seconds: s.seconds)
+            }
+            autotuneFinding = false
+            // the selection moved on meanwhile: nothing to turn on
+            guard selection == [model.selectedClipID, model.selectedStackID, model.selectedAudioID] else { return }
+            var at = AutotuneSheet.lastUsed
+            at.found = found
+            model.setAutotune(at)
+        }
     }
 
     // MARK: Effects (Mac 1.5)
