@@ -298,4 +298,14 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - OPRAVENO: posuvníky textové vrstvy ukazovaly číslo, měnily text až po puštění a dvojí ťuk nic nedělal (iOS bez
   čísla, živě, dvojí ťuk vrátí výchozí). Ověřeno: Velikost během tažení 0,273, Zpět 0,075, dvojí ťuk 0,075.
   Barvy textu, obrysu a boxu a tloušťka písma také živě. Vedle záložek je délka textu (3.0s) jako na iOS.
+- KRITIK 5 (subagent, ranní změny): žádný pád ani smyčka. OPRAVENO: pořadí kroků Zpět při psaní a změně na jiné
+  záložce (ověřeno: Zpět vrátí stín, pak text, pak přidání), přepnutí na jiný text během psaní, přidání textu při
+  otevřené záložce Písmo, prázdný krok u tloušťky písma, smazání slova "Text" není samostatný krok, nabídka barvy
+  nad krátkým panelem (Pozadí) má půl obrazovky, klávesnice při vyjíždění nepřekresluje panel každým snímkem.
+- OK iOS 3 (podržet klip a přesunout na konec): přesun proběhl, editor reaguje, Zpět vrátí pořadí.
+- OK iOS 7: timeline se zastaví na konci posledního klipu (9,8 / 9,8).
+- OK iOS 10: zmrazený snímek odpovídá zdroji přesně v čase 3,39 s (rozdíl 2,3 proti 6,4 u 3,0 s).
+- OK iOS 14: klíčové snímky ořezu (0 s 26 %, 2,24 s 54 %) drží i po zavření a otevření projektu.
+- OK Překlad do angličtiny jako nová stopa (o řádek výš), Zpět ji odstraní. Presety titulků (Cinematic) i
+  dlaždice animací v novém panelu v pořádku.
 
