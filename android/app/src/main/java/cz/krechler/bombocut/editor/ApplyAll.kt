@@ -115,7 +115,7 @@ object ApplyCopy {
             // the Font tab also holds size and spacing
             size = s.style.size, tracking = s.style.tracking, lineSpacing = s.style.lineSpacing))
         LayerApply.textStyle -> if (!o.isText || !s.isText) o else o.copy(style = s.style.copy(x = o.style.x, y = o.style.y, rotation = o.style.rotation))
-        LayerApply.adjust -> if (o.isText) o else o.copy(effects = s.effects, filter = if (o.takesFilter) s.filter else o.filter)
+        LayerApply.adjust -> o.copy(effects = s.effects, filter = if (o.takesFilter && s.takesFilter) s.filter else o.filter)
         LayerApply.filter -> if (o.takesFilter) o.copy(filter = s.filter) else o
         // the look of the layer (iOS .overlayStyle): a text's look, blend, opacity (keyframes too), behind subject, way in / out
         LayerApply.style -> {
@@ -153,13 +153,14 @@ fun LayerApply.takes(s: Overlay, o: Overlay): Boolean = takes(o) && !(this == La
     !(this == LayerApply.mask && s.mask?.kind == cz.krechler.bombocut.model.SubjectMask.Kind.custom && s.mask.picks != null && s.kind.mediaFile != o.kind.mediaFile)
 
 /** Who takes a layer setting: texts for the font and text style, pictures and videos for the mask, videos for the
- *  speed, everything but texts for Adjust and filters. */
+ *  speed, everything but texts for filters, texts too for Adjust (iOS 1.5). */
 fun LayerApply.takes(o: Overlay): Boolean = when (this) {
     LayerApply.mask, LayerApply.crop -> o.isMedia
     LayerApply.speed -> o.kind.isVideo
     LayerApply.font, LayerApply.textStyle -> o.isText
     LayerApply.transform, LayerApply.fx -> !o.isAdjustment
-    LayerApply.adjust, LayerApply.filter -> o.takesFilter
+    LayerApply.adjust -> o.takesFilter || o.isText
+    LayerApply.filter -> o.takesFilter
     LayerApply.style -> true
 }
 

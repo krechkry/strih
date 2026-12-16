@@ -210,7 +210,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             out.add(Piece("o${o.id}", text ?: "", o.style, true, (w / 2 + (tr.x + a.dx + (shake?.x ?: 0.0)) * w).toFloat(), (h / 2 + (tr.y + a.dy + (shake?.y ?: 0.0)) * h).toFloat(),
                           (tr.scale * a.scale).toFloat(), Math.toDegrees(tr.rotation + (shake?.rotation ?: 0.0)).toFloat(), alpha.toFloat(),
                           effects = o.shownFXs, effectFrame = LayerFX.frame(o, t),
-                          file = pic?.file, look = if (pic != null) o.effects to o.filter else null,
+                          file = pic?.file, look = if (pic != null) o.effects to o.filter else if (o.isText && o.effects.hasColor) o.effects to null else null,
                           chroma = if (pic != null) KeyView.key(o.key, live) else null, matte = pic != null && KeyView.showMatte(o.id, live),
                           crop = if (pic != null) o.cropAt(t)?.takeIf { !it.isEmpty } else null, ghost = pic != null && KeyView.ghost(o.id, live) > 0,
                           mask = if (pic != null) o.mask?.takeIf { SubjectMasks.track(o.maskSource) != null } else null,
@@ -348,11 +348,13 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         val text = blocks.getOrPut(Triple(p.text, p.style, p.state)) {
             TextRenderer.render(p.text, p.style, w, h, p.wrap, p.active, p.visibleWords, p.typed, p.fx, p.wordOffset, p.marks, p.slide, p.vhsFrame, p.rise)
         } ?: return null
-        // a Stack's text: the Stack's colors and filter on it too
-        val ou = p.outer ?: return text
+        // a text's own Adjust (iOS 1.5: Adjust on a text), and a Stack's text: the Stack's colors and filter on it too
+        val own = p.look?.first
+        val ou = p.outer
+        if (own == null && ou == null) return text
         if (stackTexts.size > 24) stackTexts.clear()
-        return stackTexts.getOrPut(Triple(p.text, p.style, p.state + "|" + ou.hashCode())) {
-            LookLut.picture(text, cz.krechler.bombocut.model.Effects(), null, ou.first, ou.second) ?: text
+        return stackTexts.getOrPut(Triple(p.text, p.style, p.state + "|" + own.hashCode() + "|" + ou.hashCode())) {
+            LookLut.picture(text, own ?: cz.krechler.bombocut.model.Effects(), null, ou?.first, ou?.second) ?: text
         }
     }
 

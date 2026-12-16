@@ -56,3 +56,18 @@ class LayerStackTest {
         assertEquals(st.id, m.selectedStackID)
     }
 }
+
+class UnstackClipTest {
+    @org.junit.Test fun innerStackBackOnTheTimeline() {
+        val a = cz.krechler.bombocut.model.Clip(mediaFile = "a.mov", sourceDuration = 3.0)
+        val b = cz.krechler.bombocut.model.Clip(mediaFile = "b.mov", sourceDuration = 3.0)
+        val cut = cz.krechler.bombocut.model.CutTransition(duration = 0.7)
+        val holder = cz.krechler.bombocut.model.Clip(mediaFile = "a.mov", sourceDuration = 3.0, stack = listOf(a, b), cut = cut)
+        val other = cz.krechler.bombocut.model.Clip(mediaFile = "c.mov", sourceDuration = 3.0)
+        val p = cz.krechler.bombocut.model.Project(name = "t", clips = listOf(other, holder))
+        val q = cz.krechler.bombocut.editor.unstackClip(p, holder.id)!!
+        org.junit.Assert.assertEquals(listOf(other.id, a.id, b.id), q.clips.map { it.id })
+        org.junit.Assert.assertEquals(cut, q.clips[1].cut)
+        org.junit.Assert.assertNull(cz.krechler.bombocut.editor.unstackClip(p, other.id))
+    }
+}
