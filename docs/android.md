@@ -25,6 +25,11 @@ Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.
 13. Za přehrávání smaž vybraný klip: hraje dál od střihu. Zastav, smaž klip, hned Play: od střihu, ne od začátku.
 14. Autotune: zapni, hned vypni a zapni. Za chvíli je Hotovo.
 15. Anamorfní video (s roztažením v souboru): náhled, crop i export mají stejný tvar.
+16. Kopírovat jako překrytí: ťukni na klip a táhni ho nahoru. Nad ním se objeví čárkovaná kopie, do stran se posouvá, klip zůstává na místě. Pusť: kopie zůstane a jedno Zpět ji zruší. Zkus i tah zpátky dolů, nic se nestane.
+17. To samé tlačítkem Kopírovat jako překrytí v liště klipu. Kopie je ztlumená, zvuk jí zapneš v Hlasitosti. Zkus i projekt s jediným klipem a klip v otevřeném Stacku.
+18. Podržení klipu a přesunutí, posouvání timeline prstem po vybraném klipu a zoom dvěma prsty musí fungovat jako dřív.
+
+Ověřeno v emulátoru 2026-12-12, body 16 až 18: tah nahoru, do strany, puštění a Zpět, tah dolů, tlačítko, jediný klip, podržení a přesun, posun timeline po vybraném klipu. Klip v otevřeném Stacku jen testem, zoom dvěma prsty neověřen.
 
 Ověřeno v emulátoru 2026-12-12 (build z této větve): body 1, 6, 7, 10, 11, 14, 15, smazání klipu za přehrávání, rámečky střihů a vybraný přechod na timeline, všech 7 efektů na obrázcích, textech a videích v exportu, klíčové snímky cropu na klipu, obrázku a videu v exportu, Vjezd nahoru v exportu. Přepsaný kus zvuku: 6s klip měl titulky za 2 vteřiny.
 Neověřeno: skutečný telefon (zahřívání, plynulost VHS na obrázku v náhledu), zvuk po Použít na sluchem, Zrušit uprostřed generování, náhled s přechodem nebo videem v horní stopě (emulátor u nich stojí na prvním snímku, dělal to i před touto větví) a víc než asi čtyři videa najednou (emulátor má 5 dekodérů).

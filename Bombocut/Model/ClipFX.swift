@@ -1,37 +1,55 @@
 import Foundation
 import CoreGraphics
 
-// Effects (1.4, EFF in docs/1.4-backlog.md): one video effect per clip, made from the clip's own picture.
-// Not stackable (Krystof 2026-11-27: "it's gonna be unstable"): adding one replaces the one before. Each effect
-// remembers the settings last used (app-wide) and starts with them next time; Reset goes back to the factory ones.
+// Effects (1.4, EFF in docs/1.4-backlog.md): video effects made from the clip's own picture. Since iOS 1.5 13 they
+// stack (Krystof 2026-12-14: "Chci aby effects šly stackovat"): a clip or layer has any number, at most one of each
+// kind, in an order the Effects panel's Order list changes (1 goes on first). Each effect still works at its own
+// step of the picture (Censor on the footage, Camera Shake and the time effects on the movement, the shadows under
+// the placed picture, VHS and Dadcam on the finished frame), the order decides between effects of the same step.
+// Each effect remembers the settings last used (app-wide) and starts with them next time; Reset goes back to the
+// factory ones.
 // Not the Adjust "effects" (`Effects` in Look.swift: color and film), those stay where they are.
 
 enum FXKind: String, Codable, CaseIterable, Identifiable {
-    case cameraShake, mosaic, vhs, dropShadow, stopMotion, slowShutter, dadcam
+    // Censor Blur keeps the raw value "mosaic" it had as Mosaic Blur: old projects and favorites open unchanged
+    // Censor Bar (iOS 1.5 11, Krystof 2026-12-14: "cenzura 1 + cenzura 2"): the bar over the eyes, its own effect
+    // Low Quality (iOS 1.5 17): the toy camera's digital damage
+    // Lens Blur and Helios (iOS 1.5 16, Krystof 2026-12-15): bokeh blurs, see BokehFX.swift
+    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality, lensBlur, helios
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .cameraShake: return "Camera Shake"
-        case .mosaic: return "Mosaic Blur"
+        case .censor: return "Censor Blur"
+        case .censorBar: return "Censor Bar"
         case .vhs: return "VHS Overlay"
         case .dropShadow: return "Drop Shadow"
         case .stopMotion: return "Stop Motion"
         case .slowShutter: return "Slow Shutter"
         case .dadcam: return "Dadcam"
+        case .contactShadow: return "Contact Shadow"
+        case .lowQuality: return "Low Quality"
+        case .lensBlur: return "Lens Blur"
+        case .helios: return "Helios"
         }
     }
 
     var icon: String {
         switch self {
         case .cameraShake: return "iphone.gen3.radiowaves.left.and.right"
-        case .mosaic: return "square.grid.3x3.fill"
+        case .censor: return "eye.slash"
+        case .censorBar: return "minus.rectangle.fill"
         case .vhs: return "tv"
         case .dropShadow: return "shadow"
         case .stopMotion: return "film.stack"
         case .slowShutter: return "camera.aperture"
         case .dadcam: return "video"
+        case .contactShadow: return "square.bottomhalf.filled"
+        case .lowQuality: return "square.grid.3x3.fill"
+        case .lensBlur: return "circle.hexagongrid"
+        case .helios: return "hurricane"
         }
     }
 }
@@ -39,12 +57,13 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
 extension FXKind {
     /// Whether the effect works on this layer (iOS 1.4.1, Krystof 2026-12-10: "Efekty musí jít přidat i na overlays a
     /// texts"). Pictures and videos take all of them. Texts take the ones that move or hold them (Camera Shake, Stop
-    /// Motion, Slow Shutter), the squares and the shadow; VHS and Dadcam are whole picture looks (tape noise, screen
+    /// Motion, Slow Shutter), the squares, the shadow and Low Quality (a text over toy camera footage gets the same
+    /// digital damage, Krystof 2026-12-15); VHS and Dadcam are whole picture looks (tape noise, screen
     /// text, a camcorder) that would only make a box around the letters or vanish, so a text doesn't offer them.
     /// Adjustment layers have no picture of their own: none.
     func fits(_ o: Overlay) -> Bool {
         if o.isAdjustment { return false }
-        if o.isText { return self != .vhs && self != .dadcam }
+        if o.isText { return self != .vhs && self != .dadcam && self != .censorBar && self != .lensBlur && self != .helios }
         return true
     }
 }
@@ -83,18 +102,6 @@ struct CameraShakeFX: Codable, Hashable {
         shutter = (try? c.decodeIfPresent(Double.self, forKey: .shutter)) ?? base.shutter
         seed = (try? c.decodeIfPresent(Int.self, forKey: .seed)) ?? base.seed
         autoZoom = (try? c.decodeIfPresent(Bool.self, forKey: .autoZoom)) ?? base.autoZoom
-    }
-}
-
-/// EFF-04: the picture in big squares (a censor blur).
-struct MosaicFX: Codable, Hashable {
-    var blockSize = 0.3      // 0...1 small to big squares
-
-    init() {}
-
-    init(from d: Decoder) throws {
-        let c = try d.container(keyedBy: CodingKeys.self)
-        blockSize = (try? c.decodeIfPresent(Double.self, forKey: .blockSize)) ?? MosaicFX().blockSize
     }
 }
 
@@ -173,6 +180,59 @@ struct DropShadowFX: Codable, Hashable {
     }
 }
 
+/// iOS 1.5 07 Contact Shadow (Krystof 2026-12-13): the picture's bottom edge stands on a floor. Its shape (the
+/// alpha: a cut-out person, a sticker, a GIF, a crop; else the rectangle) is flipped down at its lowest point (or laid
+/// back behind it), squashed to `length`, leaned by `angle`, filled black, faded and blurred more the farther it gets
+/// from the contact, and drawn under the picture.
+struct ContactShadowFX: Codable, Hashable {
+    var opacity = 0.5        // 0...1
+    var blur = 0.4           // 0...1 how soft (sharper at the contact, softer away from it)
+    var length = 0.2         // 0...1 how long, 5 % to 150 % of the object's height (a plain mirror at about 0.66)
+    var angle = 20.0         // -75...75 degrees, the lean: 0 = straight, + = to the right
+    var behind = false       // false: falls toward the viewer (flipped, under the object); true: lies back behind it
+    var fade = 0.6           // 0...1 how much it fades toward its far end
+
+    static let angles: ClosedRange<Double> = -75...75
+
+    init() {}
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        let base = ContactShadowFX()
+        opacity = (try? c.decodeIfPresent(Double.self, forKey: .opacity)) ?? base.opacity
+        blur = (try? c.decodeIfPresent(Double.self, forKey: .blur)) ?? base.blur
+        length = (try? c.decodeIfPresent(Double.self, forKey: .length)) ?? base.length
+        angle = (try? c.decodeIfPresent(Double.self, forKey: .angle)) ?? base.angle
+        behind = (try? c.decodeIfPresent(Bool.self, forKey: .behind)) ?? base.behind
+        fade = (try? c.decodeIfPresent(Double.self, forKey: .fade)) ?? base.fade
+    }
+
+    private static func unit(_ v: Double) -> Double { min(max(v, 0), 1) }
+
+    /// The shadow's height for each unit of the object's height (0.05...1.5).
+    var stretch: Double { 0.05 + 1.45 * Self.unit(length) }
+
+    /// Sideways move for each unit of the shadow's own height (the lean).
+    var lean: Double { tan(min(max(angle, Self.angles.lowerBound), Self.angles.upperBound) * .pi / 180) }
+
+    /// Where a point of the picture lands on the floor at `floor` (Core Image's y-up space): its height above the
+    /// floor is squashed by `stretch` and flipped down (in front) or kept up (behind), and leaned sideways the
+    /// same way either side (+ angle: the far end goes right).
+    func transform(floor y0: Double) -> CGAffineTransform {
+        let ky = behind ? stretch : -stretch
+        let kx = lean * stretch
+        return CGAffineTransform(a: 1, b: 0, c: kx, d: ky, tx: -kx * y0, ty: y0 - ky * y0)
+    }
+
+    /// The far end's y for an object `height` tall standing at `floor`.
+    func tip(floor: Double, height: Double) -> Double { floor + (behind ? 1 : -1) * height * stretch }
+
+    /// The blur at the far end, in canvas pixels (the contact gets a sixth of it).
+    func radius(height: Double, side: Double) -> Double {
+        Self.unit(blur) * (0.01 * side + 0.12 * height * stretch)
+    }
+}
+
 /// EFF-07 Stop Motion: the clip plays at a low frame rate (each picture held for 1 / fps), its keyframes too
 /// (position, scale, rotation, crop, color), like animation shot frame by frame. Only a hold: nothing slows
 /// down, the clip's own frames and keyframes stay as they are (off again = smooth again).
@@ -246,24 +306,65 @@ struct FrameSteps: Hashable {
 struct ClipFX: Codable, Hashable {
     var kind: FXKind
     var shake: CameraShakeFX?
-    var mosaic: MosaicFX?
+    var censor: CensorFX?        // saved as "mosaic" (it was Mosaic Blur, its block size carries over)
     var vhs: VHSFX?
     var shadow: DropShadowFX?
     var stopMotion: StopMotionFX?
     var slowShutter: SlowShutterFX?
     var dadcam: DadcamFX?
+    var contact: ContactShadowFX?
+    var lowQuality: LowQualityFX?
+    var lens: LensBlurFX?
+    var helios: HeliosFX?
+
+    enum CodingKeys: String, CodingKey {
+        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios
+    }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(FXKind.self, forKey: .kind)
+        shake = try c.decodeIfPresent(CameraShakeFX.self, forKey: .shake)
+        censor = try c.decodeIfPresent(CensorFX.self, forKey: .censor)
+        vhs = try c.decodeIfPresent(VHSFX.self, forKey: .vhs)
+        shadow = try c.decodeIfPresent(DropShadowFX.self, forKey: .shadow)
+        stopMotion = try c.decodeIfPresent(StopMotionFX.self, forKey: .stopMotion)
+        slowShutter = try c.decodeIfPresent(SlowShutterFX.self, forKey: .slowShutter)
+        dadcam = try c.decodeIfPresent(DadcamFX.self, forKey: .dadcam)
+        contact = try c.decodeIfPresent(ContactShadowFX.self, forKey: .contact)
+        lowQuality = try? c.decodeIfPresent(LowQualityFX.self, forKey: .lowQuality)
+        lens = try c.decodeIfPresent(LensBlurFX.self, forKey: .lens)
+        helios = try c.decodeIfPresent(HeliosFX.self, forKey: .helios)
+        // a Censor Blur from build 1.5 (2612140646) that was only the bar over the eyes is the Censor Bar now
+        // (one with the bar and something else keeps both: the bar still draws, see CensorFX.eyes)
+        if kind == .censor, censor?.onlyBar == true { kind = .censorBar }
+    }
+
+    init(kind: FXKind, shake: CameraShakeFX? = nil, censor: CensorFX? = nil, vhs: VHSFX? = nil, shadow: DropShadowFX? = nil,
+         stopMotion: StopMotionFX? = nil, slowShutter: SlowShutterFX? = nil, dadcam: DadcamFX? = nil,
+         contact: ContactShadowFX? = nil, lowQuality: LowQualityFX? = nil, lens: LensBlurFX? = nil,
+         helios: HeliosFX? = nil) {
+        self.kind = kind; self.shake = shake; self.censor = censor; self.vhs = vhs; self.shadow = shadow
+        self.stopMotion = stopMotion; self.slowShutter = slowShutter; self.dadcam = dadcam; self.contact = contact
+        self.lowQuality = lowQuality; self.lens = lens; self.helios = helios
+    }
 
     /// A new effect with the settings last used for it (or the factory ones).
     static func remembered(_ kind: FXKind) -> ClipFX {
         var fx = ClipFX(kind: kind)
         switch kind {
         case .cameraShake: fx.shake = FXMemory.load(CameraShakeFX.self, kind) ?? CameraShakeFX()
-        case .mosaic: fx.mosaic = FXMemory.load(MosaicFX.self, kind) ?? MosaicFX()
+        case .censor: fx.censor = FXMemory.load(CensorFX.self, kind) ?? CensorFX()
+        case .censorBar: fx.censor = (FXMemory.load(CensorFX.self, kind) ?? CensorFX()).asBar
         case .vhs: fx.vhs = FXMemory.load(VHSFX.self, kind) ?? VHSFX()
         case .dropShadow: fx.shadow = FXMemory.load(DropShadowFX.self, kind) ?? DropShadowFX()
         case .stopMotion: fx.stopMotion = FXMemory.load(StopMotionFX.self, kind) ?? StopMotionFX()
         case .slowShutter: fx.slowShutter = FXMemory.load(SlowShutterFX.self, kind) ?? SlowShutterFX()
         case .dadcam: fx.dadcam = FXMemory.load(DadcamFX.self, kind) ?? DadcamFX()
+        case .contactShadow: fx.contact = FXMemory.load(ContactShadowFX.self, kind) ?? ContactShadowFX()
+        case .lowQuality: fx.lowQuality = FXMemory.load(LowQualityFX.self, kind) ?? LowQualityFX()
+        case .lensBlur: fx.lens = FXMemory.load(LensBlurFX.self, kind) ?? LensBlurFX()
+        case .helios: fx.helios = FXMemory.load(HeliosFX.self, kind) ?? HeliosFX()
         }
         return fx
     }
@@ -272,18 +373,34 @@ struct ClipFX: Codable, Hashable {
     static func factory(_ kind: FXKind) -> ClipFX {
         switch kind {
         case .cameraShake: return ClipFX(kind: kind, shake: CameraShakeFX())
-        case .mosaic: return ClipFX(kind: kind, mosaic: MosaicFX())
+        case .censor: return ClipFX(kind: kind, censor: CensorFX())
+        case .censorBar: return ClipFX(kind: kind, censor: CensorFX().asBar)
         case .vhs: return ClipFX(kind: kind, vhs: VHSFX())
         case .dropShadow: return ClipFX(kind: kind, shadow: DropShadowFX())
         case .stopMotion: return ClipFX(kind: kind, stopMotion: StopMotionFX())
         case .slowShutter: return ClipFX(kind: kind, slowShutter: SlowShutterFX())
         case .dadcam: return ClipFX(kind: kind, dadcam: DadcamFX())
+        case .contactShadow: return ClipFX(kind: kind, contact: ContactShadowFX())
+        case .lowQuality: return ClipFX(kind: kind, lowQuality: LowQualityFX())
+        case .lensBlur: return ClipFX(kind: kind, lens: LensBlurFX())
+        case .helios: return ClipFX(kind: kind, helios: HeliosFX())
         }
     }
 
     /// Settings that are always there (an old or broken save falls back to the factory ones).
     var shakeSettings: CameraShakeFX { shake ?? CameraShakeFX() }
-    var mosaicSettings: MosaicFX { mosaic ?? MosaicFX() }
+    var censorSettings: CensorFX { censor ?? (kind == .censorBar ? CensorFX().asBar : CensorFX()) }
+
+    /// What the renderers cover: Censor Blur as set, Censor Bar as the bar alone; nil for the other effects.
+    var censorRendered: CensorFX? {
+        switch kind {
+        case .censor: return censorSettings
+        case .censorBar: return censorSettings.asBar
+        default: return nil
+        }
+    }
+
+    var isCensor: Bool { kind == .censor || kind == .censorBar }
     var vhsSettings: VHSFX { vhs ?? VHSFX() }
     var shadowSettings: DropShadowFX { shadow ?? DropShadowFX() }
     var stopMotionSettings: StopMotionFX { stopMotion ?? StopMotionFX() }
@@ -301,19 +418,106 @@ struct ClipFX: Codable, Hashable {
         }
     }
     var dadcamSettings: DadcamFX { dadcam ?? DadcamFX() }
+    var contactSettings: ContactShadowFX { contact ?? ContactShadowFX() }
+    var lowQualitySettings: LowQualityFX { lowQuality ?? LowQualityFX() }
+    var lensSettings: LensBlurFX { lens ?? LensBlurFX() }
+    var heliosSettings: HeliosFX { helios ?? HeliosFX() }
+
+    /// Lens Blur and Helios: what the bokeh renderer draws; nil for the other effects.
+    var bokeh: BokehParams? {
+        switch kind {
+        case .lensBlur: return lensSettings.params
+        case .helios: return heliosSettings.params
+        default: return nil
+        }
+    }
 
     /// Remembered as the settings to start with next time.
     func remember() {
         switch kind {
         case .cameraShake: FXMemory.save(shakeSettings, kind)
-        case .mosaic: FXMemory.save(mosaicSettings, kind)
+        case .censor, .censorBar: FXMemory.save(censorSettings.remembered, kind)
         case .vhs: FXMemory.save(vhsSettings, kind)
         case .dropShadow: FXMemory.save(shadowSettings, kind)
         case .stopMotion: FXMemory.save(stopMotionSettings, kind)
         case .slowShutter: FXMemory.save(slowShutterSettings, kind)
         case .dadcam: FXMemory.save(dadcamSettings, kind)
+        case .contactShadow: FXMemory.save(contactSettings, kind)
+        case .lowQuality: FXMemory.save(lowQualitySettings, kind)
+        case .lensBlur: FXMemory.save(lensSettings, kind)
+        case .helios: FXMemory.save(heliosSettings, kind)
         }
     }
+}
+
+// MARK: Stack (iOS 1.5 13)
+
+/// Several effects on one clip or layer: saved as `fx` (the first, all an older app or Android reads) and `moreFX`
+/// (the rest, in order), so a project with one effect is saved exactly as before.
+enum FXStack {
+    static func joined(_ first: ClipFX?, _ more: [ClipFX]?) -> [ClipFX] {
+        var all: [ClipFX] = []
+        for f in (first.map { [$0] } ?? []) + (more ?? []) where !all.contains(where: { $0.kind == f.kind }) {
+            all.append(f)   // one of each kind (a broken save with two keeps the first)
+        }
+        return all
+    }
+
+    static func split(_ all: [ClipFX]) -> (ClipFX?, [ClipFX]?) {
+        let one = joined(nil, all)
+        return (one.first, one.count > 1 ? Array(one.dropFirst()) : nil)
+    }
+
+    /// The effects on top, read one by one (one this app doesn't know is left out, the rest still open).
+    static func decodeMore<K: CodingKey>(_ c: KeyedDecodingContainer<K>, forKey key: K) -> [ClipFX]? {
+        guard var list = try? c.nestedUnkeyedContainer(forKey: key) else { return nil }
+        var out: [ClipFX] = []
+        while !list.isAtEnd {
+            if let f = try? list.decode(ClipFX.self) { out.append(f) } else { _ = try? list.decode(Skip.self) }
+        }
+        return out.isEmpty ? nil : out
+    }
+
+    private struct Skip: Decodable {}
+
+    /// Time effects (they hold the picture): only the first one in the order plays.
+    static let timeKinds: Set<FXKind> = [.stopMotion, .slowShutter]
+
+    /// How much work each effect is for the preview (roughly), for the "lots at once" note.
+    static func weight(_ f: ClipFX) -> Int {
+        switch f.kind {
+        case .slowShutter, .dadcam: return 3
+        case .censor, .censorBar, .lowQuality: return 2
+        case .cameraShake: return f.shakeSettings.shutter > 1 ? 2 : 1
+        case .lensBlur, .helios: return f.bokeh?.subject == nil ? 2 : 3
+        case .vhs, .dropShadow, .contactShadow, .stopMotion: return 1
+        }
+    }
+
+    /// A short, non blocking note for effects that don't go well together (nil: all fine). English key, translated.
+    static func warning(_ all: [ClipFX]) -> String? {
+        let kinds = all.map(\.kind)
+        if kinds.filter({ timeKinds.contains($0) }).count > 1 {
+            return "Stop Motion and Slow Shutter both hold the picture: only the first one in the order plays."
+        }
+        if kinds.contains(.cameraShake), kinds.contains(.slowShutter) {
+            return "With Camera Shake on, Slow Shutter only holds the frames, the shake makes the smear."
+        }
+        if all.map(weight).reduce(0, +) >= 6 {
+            return "Lots of heavy effects at once: the preview may stutter. The export comes out fine."
+        }
+        return nil
+    }
+}
+
+extension Array where Element == ClipFX {
+    func first(_ kind: FXKind) -> ClipFX? { first { $0.kind == kind } }
+
+    /// How the picture is held: the first time effect in the order (Stop Motion or Slow Shutter).
+    var steps: FrameSteps? { lazy.compactMap(\.steps).first }
+
+    /// Camera Shake's settings when it is on.
+    var shake: CameraShakeFX? { first(.cameraShake)?.shakeSettings }
 }
 
 /// The settings each effect was last used with (app-wide, kept across restarts).

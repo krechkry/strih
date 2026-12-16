@@ -52,6 +52,7 @@ final class CaptionRenderer: @unchecked Sendable {
         case .words: visibleWords = max(1, spoken + 1)
         case .typewriter: visibleFraction = min(1, local / max(min(dur * 0.7, 1.6), 0.2))
         case .popWords: visibleWords = max(1, spoken + 1)
+        case .wordRise: visibleWords = cue.words.isEmpty ? nil : max(1, spoken + 1)
         case .popRows:
             // the row of the spoken word and the ones before it (Stacked emphasis: its rows, else the lines)
             let starts = Self.rowStarts(cue, style)
@@ -97,7 +98,30 @@ final class CaptionRenderer: @unchecked Sendable {
             }
         }
 
-        let key = "\(cue.id)|\(style.hashValue)|\(Int(size.width))x\(Int(size.height))|\(active ?? -1)|\(visibleWords ?? -1)|\(typeStep ?? -1)|\(fxWord ?? -1)|\(fxStep)|\(slideStep)"
+        // Word rise: the words still on their way up, each with its own step along the rise
+        var rise: [Int: Int] = [:]
+        if style.anim == .wordRise, style.stacked != true {
+            if cue.words.isEmpty {
+                // no word timings: the whole line rises at once, word by word drawn the same
+                let n = cue.text.split(whereSeparator: { $0 == " " || $0 == "\n" }).count
+                let since = t - cue.start
+                if since >= 0, since < Self.riseTime {
+                    let st = min(Self.riseSteps - 1, Int(since / Self.riseTime * Double(Self.riseSteps)))
+                    for i in 0..<n { rise[i] = st }
+                }
+            } else {
+                for i in 0...max(0, spoken) where i < cue.words.count {
+                    // the first word shows from the caption's start (like Word by word), the rest when said
+                    let since = t - (i == 0 ? min(cue.start, cue.words[0].start) : cue.words[i].start)
+                    if since >= 0, since < Self.riseTime {
+                        rise[i] = min(Self.riseSteps - 1, Int(since / Self.riseTime * Double(Self.riseSteps)))
+                    }
+                }
+            }
+        }
+        let riseKey = rise.keys.sorted().map { "\($0)@\(rise[$0]!)" }.joined(separator: ",")
+
+        let key = "\(cue.id)|\(style.hashValue)|\(Int(size.width))x\(Int(size.height))|\(active ?? -1)|\(visibleWords ?? -1)|\(typeStep ?? -1)|\(fxWord ?? -1)|\(fxStep)|\(slideStep)|\(riseKey)"
         lock.lock()
         var img = cache[key]
         lock.unlock()
@@ -110,7 +134,8 @@ final class CaptionRenderer: @unchecked Sendable {
             img = render(cue, style: style, canvas: size, active: active, visibleWords: visibleWords,
                          visibleFraction: typeStep.map { Double($0) / 40 },
                          fx: fxWord.map { ($0, (Double(fxStep) + 0.5) / Double(Self.fxSteps)) }, wordOffset: offset,
-                         slide: slideStep >= 0 ? (spoken - 1, Double(slideStep + 1) / Double(Self.fxSteps)) : nil)
+                         slide: slideStep >= 0 ? (spoken - 1, Double(slideStep + 1) / Double(Self.fxSteps)) : nil,
+                         rise: rise.mapValues { (Double($0) + 0.5) / Double(Self.riseSteps) })
             if let img {
                 lock.lock()
                 if cache.count > 300 { cache.removeAll() }
@@ -142,7 +167,7 @@ final class CaptionRenderer: @unchecked Sendable {
             let p = 1 - pow(1 - inT, 3)
             dy = Double(size.height) * 0.035 * (1 - p)
             alpha = min(p, outT)
-        case .words, .popWords, .popRows, .none:
+        case .words, .popWords, .popRows, .wordRise, .none:
             break
         }
         if abs(scale - 1) > 0.001 || dy != 0 {
@@ -160,6 +185,17 @@ final class CaptionRenderer: @unchecked Sendable {
             out = out.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: max(0, alpha))])
         }
         return out
+    }
+
+    /// Word rise: how long a word takes to rise into place, and in how many steps (the pictures are cached per step).
+    static let riseTime = 0.6
+    private static let riseSteps = 36
+    /// Word rise's curve (0...1 over the rise, 0...1 out): a very fast start that settles softly into place, like a
+    /// strong ease out in DaVinci (about 0.65 after the first frame, 0.9 after a quarter, then a long soft settle).
+    static func riseEase(_ u: Double) -> Double {
+        let x = min(max(u, 0), 1)
+        let k = 30.0
+        return (1 - 1 / (1 + k * x)) / (1 - 1 / (1 + k))
     }
 
     private static let bounceTime = 0.3
@@ -410,17 +446,19 @@ final class CaptionRenderer: @unchecked Sendable {
     /// (captions, cut into lines already) a line too wide shrinks the whole text.
     private func render(_ cue: CaptionCue, style: CaptionStyle, canvas: CGSize, active: Int?, visibleWords: Int?,
                         visibleFraction: Double?, fx: (word: Int, phase: Double)?, wordOffset: Int,
-                        wrap: Bool = false, slide: (from: Int, phase: Double)? = nil) -> CIImage? {
+                        wrap: Bool = false, slide: (from: Int, phase: Double)? = nil,
+                        rise: [Int: Double] = [:]) -> CIImage? {
         guard let cgImage = image(cue, style: style, canvas: canvas, active: active, visibleWords: visibleWords,
                                   visibleFraction: visibleFraction, fx: fx, wordOffset: wordOffset, wrap: wrap,
-                                  slide: slide)?.cgImage
+                                  slide: slide, rise: rise)?.cgImage
         else { return nil }
         return CIImage(cgImage: cgImage)
     }
 
     private func image(_ cue: CaptionCue, style: CaptionStyle, canvas: CGSize, active: Int?, visibleWords: Int?,
                        visibleFraction: Double?, fx: (word: Int, phase: Double)?, wordOffset: Int,
-                       wrap: Bool = false, slide: (from: Int, phase: Double)? = nil) -> UIImage? {
+                       wrap: Bool = false, slide: (from: Int, phase: Double)? = nil,
+                       rise: [Int: Double] = [:]) -> UIImage? {
         if style.stacked == true, !wrap {
             return stackedImage(cue, style: style, canvas: canvas, visibleWords: visibleWords,
                                 rowFx: style.anim == .popRows ? fx : nil)
@@ -502,6 +540,8 @@ final class CaptionRenderer: @unchecked Sendable {
         var activeSpot: (line: Int, range: NSRange)? = nil
         var fxSpot: (line: Int, range: NSRange)? = nil
         var fromSpot: (line: Int, range: NSRange)? = nil
+        // Word rise: the words still rising (drawn on their own, over a gap the line keeps for them)
+        var riseSpots: [(line: Int, range: NSRange, phase: Double)] = []
         let wordBox = style.wordBox == true && style.anim == .highlight
         let spaceExtra = spaceRoom * fontSize
         let palette = style.wordColors ?? []
@@ -546,6 +586,7 @@ final class CaptionRenderer: @unchecked Sendable {
                     if wordBox, active == wordIndex { activeSpot = (li, r) }
                     if wordBox, slide?.from == wordIndex { fromSpot = (li, r) }
                     if fx?.word == wordIndex { fxSpot = (li, r) }
+                    if let p = rise[wordIndex], c != .clear { riseSpots.append((li, r, p)) }
                     wordIndex += 1
                 }
             }
@@ -563,6 +604,15 @@ final class CaptionRenderer: @unchecked Sendable {
             attributed[spot.line] = m
         }
         let motion = fx.map { Self.wordFx(style.anim, $0.phase) } ?? (lift: 0, scale: 1)
+        var riseLines: [CTLine] = []
+        for spot in riseSpots {
+            let whole = attributed[spot.line]
+            riseLines.append(CTLineCreateWithAttributedString(whole.attributedSubstring(from: spot.range) as CFAttributedString))
+            let m = NSMutableAttributedString(attributedString: whole)
+            m.addAttribute(.foregroundColor, value: UIColor.clear, range: spot.range)
+            m.addAttribute(NSAttributedString.Key(kCTForegroundColorAttributeName as String), value: UIColor.clear.cgColor, range: spot.range)
+            attributed[spot.line] = m
+        }
 
         let ctLines = attributed.map { CTLineCreateWithAttributedString($0 as CFAttributedString) }
         let widths = ctLines.map { line -> CGFloat in
@@ -697,6 +747,43 @@ final class CaptionRenderer: @unchecked Sendable {
                     cg.scaleBy(x: CGFloat(motion.scale), y: CGFloat(motion.scale))
                     cg.translateBy(x: -cx, y: -cy)
                     drawLetters(word, x: x0, baseline: baseline)
+                    cg.restoreGState()
+                }
+                for (n, spot) in riseSpots.enumerated() where spot.line == i {
+                    // Word rise: the word comes up from under an invisible edge just below its line (soft, so it is
+                    // revealed, not faded), on a fast-start curve, smeared a little upwards while it moves fast
+                    let x0 = x + Self.glyphX(line, spot.range.location)
+                    let reach = outlineReach + shadowReach
+                    let ascent = max(font.ascender, mixFont?.ascender ?? 0)
+                    let descent = max(-font.descender, -(mixFont?.descender ?? 0))
+                    let top = baseline - ascent - reach
+                    let edge = baseline + descent + padY + reach
+                    let soft = fontSize * 0.22
+                    let travel = edge + soft - top
+                    let e = CGFloat(Self.riseEase(spot.phase))
+                    let before = CGFloat(Self.riseEase(spot.phase - (1.0 / 60) / Self.riseTime))
+                    let dy = (1 - e) * travel
+                    let smear = min(fontSize * 0.4, (e - before) * travel * 0.6)
+                    let samples = smear > 1.5 ? min(7, Int(smear / 1.5) + 1) : 1
+                    cg.saveGState()
+                    cg.beginTransparencyLayer(auxiliaryInfo: nil)
+                    for k in 0..<samples {
+                        // a running average: each copy weighs as much as the ones before it together
+                        cg.saveGState()
+                        cg.setAlpha(1 / CGFloat(k + 1))
+                        cg.translateBy(x: 0, y: dy + (samples > 1 ? smear * CGFloat(k) / CGFloat(samples - 1) : 0))
+                        drawLetters(riseLines[n], x: x0, baseline: baseline)
+                        cg.restoreGState()
+                    }
+                    // the mask: everything above the edge stays, below it fades out over `soft`
+                    cg.setBlendMode(.destinationIn)
+                    let clear = UIColor.clear.cgColor, solid = UIColor.white.cgColor
+                    if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [solid, clear] as CFArray,
+                                          locations: [0, 1]) {
+                        cg.drawLinearGradient(g, start: CGPoint(x: 0, y: edge), end: CGPoint(x: 0, y: edge + soft),
+                                              options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+                    }
+                    cg.endTransparencyLayer()
                     cg.restoreGState()
                 }
             }

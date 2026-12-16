@@ -184,7 +184,7 @@ extension EditorModel {
         if let oi = selectedOverlayIndex {
             switch project.overlays[oi].kind {
             case .text: return .text
-            case .image: return .picture
+            case .image, .sticker: return .picture
             case .video: return .video
             case .adjustment: return .adjustment
             }
@@ -235,8 +235,14 @@ extension EditorModel {
         pause()
         let idx = finderClipIndices
         guard idx.count > 1 else { putEffect(k); return }
-        let all = idx.allSatisfy { project.clips[$0].fx?.kind == k }
-        mutateLook { p in for i in idx { p.clips[i].fx = all ? nil : ClipFX.remembered(k) } }
+        // 1.5: effects stack, so this one goes on (or off) and the others stay
+        let all = idx.allSatisfy { project.clips[$0].fxs.contains { $0.kind == k } }
+        mutateLook { p in
+            for i in idx {
+                if all { p.clips[i].fxs.removeAll { $0.kind == k } }
+                else if !p.clips[i].fxs.contains(where: { $0.kind == k }) { p.clips[i].fxs.append(ClipFX.remembered(k)) }
+            }
+        }
     }
 
     fileprivate func finderFilter(_ id: String) {
@@ -345,11 +351,11 @@ enum FeatureCatalog {
         do {
             let layer = m.fxOnLayer && m.selectedIndex == nil
             let idx = m.finderClipIDs.compactMap { id in m.project.clips.first { $0.id == id } }
-            for k in FXKind.allCases {
+            for k in FXKind.library {
                 out.append(Feature(id: "fx:\(k.rawValue)", name: loc(k.title), english: k.title, group: .effects,
                                    preview: .symbol(k.icon), detail: k == .vhs ? loc("Effect: noise, lines and wobble") : nil,
-                                   on: layer ? m.selectedFX?.kind == k
-                                       : sel.isClips && !idx.isEmpty && idx.allSatisfy { $0.fx?.kind == k },
+                                   on: layer ? m.hasFX(k)
+                                       : sel.isClips && !idx.isEmpty && idx.allSatisfy { $0.fxs.contains { $0.kind == k } },
                                    unavailable: layer ? (m.fxFits(k) ? nil : loc("This effect doesn't go on texts"))
                                        : sel.isClips ? nil : loc("Select a clip or a layer")) { m.finderEffect(k) })
             }

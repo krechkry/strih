@@ -102,7 +102,7 @@ extension EditorModel {
             case .effect(let raw):
                 guard let k = FXKind(rawValue: raw) else { continue }
                 selectForDrop(id)
-                if project.clips[i].fx?.kind != k { setFX(k) }
+                if !hasFX(k) { toggleFX(k) }
                 done = true
             case .filter(let fid):
                 selectForDrop(id)
@@ -139,7 +139,7 @@ extension EditorModel {
                     showToast(loc(o.isAdjustment ? "Drop it on a clip" : "This effect doesn't go on texts"))
                     continue
                 }
-                if o.fx?.kind != k { setFX(k) }
+                if !hasFX(k) { toggleFX(k) }
                 done = true
             case .filter(let fid):
                 guard o.takesFilter else { showToast(loc("Drop it on a clip")); continue }

@@ -1,5 +1,209 @@
 # Co testovat
 
+1.5 (beta). Nové v tomhle buildu: Rozmazání objektivu a Helios, efekty jdou na sebe, Cenzura 1 a Cenzura 2 a lepší sledování, tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Chroma Key v liště a Bombo zná 1.4.1. Magická maska v 1.5 není (přijde v 1.6). Pod nimi zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: ROZMAZÁNÍ OBJEKTIVU A HELIOS
+- Klip se světly v pozadí (lampy, slunce v listí, noční město), Efekty: dlaždice Rozmazání objektivu a Helios jsou hned za Dadcam (i v kategorii Kamera).
+- Rozmazání objektivu, Upravit: Síla mění velikost rozmazání. Lamely Kulatá, 5 až 9: světla jsou kolečka, pětiúhelníky... šestiúhelníky.
+- Nedokonalosti na 100: ke krajům se disky ořezávají do kočičího oka, mají kroužky uvnitř a barevný okraj. Na 0 čisté disky. Světla: jak moc světla září.
+- Použít subjekt zapnout: člověk zůstane ostrý, rozmaže se jen pozadí, kolem postavy žádná svatozář. Přepni Lidé / Hlavní objekt (pes, auto, hrnek).
+- Helios (předělaný po prvním testu): pozadí je skutečný kulatý bokeh, ke krajům se kroužky (hlavně světla) mění v kočičí oči protažené podél kruhů kolem středu, v rozích nejvíc. Obraz sám se do boku nerozmazává. Vír na 100: víc protažené. Ostrá oblast: velikost ostrého středu, na 0 žádný. Subjekt ostrý je zapnutý: člověk mimo střed zůstane ostrý.
+- Přehrávání na iPhonu 13 až 15: plyne náhled? Se Šetřičem baterie i bez. Telefon se moc nehřeje?
+- Export = náhled (stejný tvar disků, jen jemnější).
+- Obrázek nebo video ve vrstvě: oba efekty jdou taky. Text je nenabízí.
+- Kombinace s Dadcam / VHS a Pořadí: mění se, co jde první.
+- Projekt s efektem uložit, zavřít, otevřít: nastavení zůstane.
+
+NOVÉ: EFEKTY JDOU NA SEBE
+- Klip, Efekty: dlaždice Žádná není. Ťukni na VHS: zapne se. Ťukni na ni znovu: vypne se.
+- Zapni VHS a Dadcam: obě dlaždice mají v levém horním rohu číslo (1, 2) a vpravo nahoře u nadpisu je Pořadí.
+- Pořadí: horní řádek jde navrch. Přetáhni Dadcam nahoru a dolů: náhled se změní (VHS čáry pod Dadcam zrněním nebo naopak). Mínus efekt odebere.
+- Zapni Stop motion a Dlouhou závěrku: oranžová poznámka (hraje jen první v pořadí). Totéž Třesení kamery s Dlouhou závěrkou. Dadcam + VHS + Cenzura: poznámka, že náhled může drhnout.
+- Upravit na jedné dlaždici mění jen ten efekt. Reset vrátí jen ten.
+- Použít na: Všechny klipy dají celý stack ve stejném pořadí. Text dostane jen efekty, které bere.
+- Zpět: každé zapnutí, vypnutí a přesun je jeden krok.
+- Oko před / po vypne všechny efekty najednou. Export = náhled.
+- Starý projekt s jedním efektem: otevře se stejně.
+- Vrstva (obrázek, video, text): totéž jako u klipu.
+
+NOVÉ: CHROMA KEY V LIŠTĚ, MAGICKÁ MASKA PRYČ
+- Režim Pokročilý. Vyber klip natočený na zelené plátno: v liště dole je vedle Masky nová ikona Chroma Key. Ťukni, Zelená: pozadí zmizí. Ikona v liště teď svítí limetkově.
+- Posuvníky Síla, Měkkost, Odstranění přebarvení, okraj a Ukázat masku fungují jako dřív. Kapátko (Vybrat) vezme barvu z náhledu. Zavři panel: černobílý pohled masky se vypne.
+- Totéž u video nebo obrázkové vrstvy a u Stacku.
+- Otevři Masku: dole už žádné Klíčování barvy není, jen maska objektu. Mezi maskami (Lidé, Hlavní objekt...) není Magická maska.
+- Starý projekt, kde byl chroma key nastavený přes Masku: otevře se stejně a v liště svítí Chroma Key.
+- Úložiště: řádek Magická maska tam není (jen když je model z minulého buildu stažený, jde smazat). V O aplikaci není EdgeTAM.
+
+NOVÉ: CENZURA 1 A CENZURA 2, SLEDOVÁNÍ
+- V Efektech jsou dvě dlaždice: Cenzura 1 (čtverce a rozmazání) a Cenzura 2 (černý pruh přes oči).
+- Cenzura 2 na klipu s člověkem: Upravit, hned se hledají oči (Hledám oči). Pruh je přes oči, Výška, Délka a Barva fungují. Zkus i kočku nebo psa.
+- Projekt z minulého buildu, kde byl jen pruh přes oči: otevře se s Cenzurou 2 a pruh je pořád na místě. Projekt, kde byl pruh spolu s obličeji nebo oblastí: zůstane Cenzura 1, pruh tam je a jde vypnout.
+- Cenzura 1 > Rozmazání jen pro oči: najde oči a rozmaže (nebo zakryje čtverci) jen oči, ne celý obličej. Funguje i s Měkkým okrajem.
+- Cenzura 1 > Obdélník na obličej > Sledovat oblast: přehraj. Oblast drží svou velikost a jede plynule, nepřeskakuje a nemění velikost.
+- Zapni Zvětšovat a zmenšovat s ním: oblast roste a zmenšuje se s obličejem (stejně v obou směrech).
+- Zapni Vybrat, co sledovat: objeví se druhý bílý přerušovaný rámeček "Sledovat". Dej ho na něco výrazného (obličej, tričko), oblast "Oblast" dej jinam (třeba na ruku vedle). Ťukni Sledovat znovu. Přehraj: oblast jede s tím, co je v bílém rámečku, a drží si odstup.
+- Posuň pak jen oblast (ne bílý rámeček): sledování zůstane platné, nic se nemusí počítat znovu. Posuň bílý rámeček: objeví se Sledovat znovu.
+- Export: všechno sedí stejně jako v náhledu.
+
+CENZURA (dřív Mozaika)
+- Starý projekt s Mozaikou: otevři ho, efekt se jmenuje Cenzura, vypadá stejně (čtverce přes celý obraz, stejná velikost).
+- Klip s člověkem > Efekty > Cenzura > Upravit. Vzhled Čtverce a Rozmazání, posuvník Síla mění velikost čtverců / sílu rozmazání.
+- Oblast Obdélník: v náhledu je limetkový rámeček. Táhni uvnitř (posun) a za rohy (velikost), cenzura je jen uvnitř. Elipsa: totéž, oválná. Měkký okraj změkčí hranu.
+- Postav obdélník na obličej, zapni Sledovat oblast: běží analýza s průběhem (zkus i Zrušit). Pak přehraj: oblast jede s obličejem, obraz se nehýbe (žádné rozjíždění jako u vrstvy).
+- Posuň oblast jinam: objeví se "Sledovat znovu". Trimni klip delší, než byl: taky.
+- Zapni Cenzurovat obličeje (Oblast se odznačí, když byl Celý obraz): najde všechny obličeje, každý má svou elipsu, i když jich je víc a hýbou se. Při zastaveném přehrávání jsou v náhledu vidět tečkované obrysy.
+- Zapni Cenzurovat lidi: celé postavy jsou zakryté, i bez analýzy.
+- Pruh přes oči: zapni, proběhne analýza (Hledám oči). Každý člověk má černý pruh přes oči, natáčí se s hlavou, nepřeskakuje. Zkus video s kočkou nebo psem: pruh je i přes jejich oči. Výška pruhu, Délka pruhu, Barva pruhu. Pruh jde kombinovat s obdélníkem, obličeji i lidmi (je navrchu, plný).
+- Celý obraz vypne obličeje, lidi i pruh.
+- Export: cenzura sedí na stejných místech jako v náhledu (zkontroluj hlavně obličeje a sledovanou oblast). Klip natočený na výšku i na šířku.
+- Klip posuň, zvětši nebo dej keyframy pohybu: cenzura zůstává na obličeji.
+- Oko před / po: podrž, cenzura zmizí.
+- Video vrstva (zkopírovaný klip jako vrstva) > Efekty > Cenzura: oblast, obličeje a lidi fungují taky.
+- Použít na: na jiný klip se přenese vzhled a oblast, obličeje se tam musí najít znovu (tlačítko Analyzovat).
+
+NOVÉ: TLAČÍTKO PŘECHODU JEN ČISTÝM ŤUKNUTÍM
+- Nic nevybrané, projekt se třemi a víc klipy. Ťukni krátce na šedé kulaté tlačítko na střihu: otevře se panel Přechod a v mřížce je zvolené Žádný. Žádná prolínačka se sama nepřidá, ve videu je pořád obyčejný střih.
+- Zavři panel bez výběru a zruš výběr klipu: tlačítko je pořád šedé. Pak ťukni znovu, vyber Prolnutí, zavři: tlačítko je bílé.
+- Polož prst na tlačítko a táhni do strany (scrub): timeline jede, panel se neotevře.
+- Roztoč timeline švihem a během dojíždění ťukni na tlačítko, aby se zastavila: timeline se zastaví, panel se neotevře. Hned po zastavení ťukni znovu: nic. Po chvilce (asi třetina vteřiny) ťukni: panel se otevře.
+- Zoomuj dvěma prsty a jeden z nich začni na tlačítku: zoom funguje, panel se neotevře.
+- Podrž prst na tlačítku déle (půl vteřiny a víc) a pusť: nic.
+- Totéž platí pro půlky tlačítka na začátku a konci videa: jen čisté ťuknutí, panel se otevře se zvoleným Žádný.
+- Bombo > Přechody: bublina u kulatého tlačítka říká, že se otevřou přechody a můžeš nechat Žádná. Ťuknutí na tlačítko krok dokončí jako dřív.
+
+NOVÉ: EXPORT ČÁSTI TIMELINE (upravené podle tvého feedbacku)
+- V projektu se třemi a víc klipy ťukni do prázdného místa v timeline (nic vybrané). Vedle Play je samostatná kapsle se dvěma ikonami (začátek a konec, bez nápisů). Když něco vybereš, zmizí a jsou tam zase keyframy.
+- Nově menší: značky začátku a konce jsou velké jako šipky zpět / znovu, skupinka nepřekrývá čas ani pravítko. Čas pod videem je menší. Zpět / znovu vpravo jsou ve stejně orámované skupince. Dlaždice + vlevo u stop (velké + i malé +Aa) mají stejné zaoblení jako tyhle skupinky.
+- Ikony: v inboxu je `2026-12-14-inout-ikony-navrhy.png` se 6 návrhy (A až F). Vybral jsi B (hrana a šipka), ta je teď v appce na tlačítkách i na pravítku.
+- Postav čáru na 0:02 a ťukni ikonu začátku, pak na 0:08 a ikonu konce. Skupinka dostane limetkový obrys a podklad, ikony zůstanou bílé, hned za nimi je malé šedé ×. Nahoře na pravítku (nad sekundami) je nenápadná čárkovaná čára od 2 do 8 s, zbytek timeline je ztmavený.
+- Značky na koncích čáry musí sedět přesně na čáře (i po přiblížení a oddálení timeline).
+- Chyť značku a táhni ji přes střih mezi klipy: zvětší se, rozsvítí a táhne za sebou tenkou čáru dolů. Na střihu se přichytí (cvakne). S BPM nebo beaty u písničky se chytá i na beaty, a na bílou čáru.
+- Při tažení značky se timeline ani bílá čára nehne. U kraje obrazovky timeline jede sama dál.
+- Chytit jde JEN značka: ťukni a táhni kdekoli jinde na čáře nebo pravítku, posouvá se timeline jako normálně (celá část se už neposouvá).
+- Začátek nejde přetáhnout přes konec (zastaví se těsně před ním) a naopak.
+- Undo a Redo: vrátí posun značky, nastavení i × (zrušení). Zavři a otevři projekt: část tam zůstala.
+- Export: nahoře je jen oranžové upozornění "Exportuješ jen část: 0:02.0 až 0:08.0 (6,0 s)", žádný přepínač. Odhad velikosti počítá s 6 s.
+- Ťukni Export: nové okno "Exportuješ jen část", pod tím na jednom řádku "0:02.0 až 0:08.0 · 6,0 s z ...". Tlačítka: zelená Exportovat část, šedá Exportovat celé, červená Zrušit. Exportovat část: video ve Fotkách má 6 s. Exportovat celé: celé video. Zrušit (nebo ťuk vedle okna): nic se nestane.
+- Porovnej první a poslední snímek exportu s timeline: první je ten na začátku, poslední ten těsně před koncem. Nejlíp na střizích: v exportu nesmí probliknout snímek ze sousedního klipu.
+- Poslechni začátek a konec kousku: nesmí cvaknout. V trialu (se závěrečnou kartou): karta je hned po kousku.
+- Titulky > sdílet SRT s nastavenou částí: v souboru jsou jen řádky z kousku a začínají od 0:00.
+- × v kapsli: čára zmizí, export je zase celý a bez otázky.
+
+NOVÉ: STÍN NA ZEMI (efekt)
+- Klip s člověkem > Maska > Maska osoby. Pak Efekty > Stín na zemi: pod nohama je měkký černý stín, překlopený dopředu a mírně nakloněný doprava. Přehraj: stín jde s nohama.
+- Upravit: Směr Dozadu (stín leží za člověkem, nahoru), Úhel doleva a doprava, Délka (krátký až dlouhý večerní stín, kolem 66 % je to přesné zrcadlo), Krytí, Rozmazání (u paty ostrý, na konci měkký), Mizení. Reset vrátí výchozí.
+- Samolepka Bombo (Nástroje > Samolepky) nebo průhledný GIF jako vrstva > Efekty > Stín na zemi: stín začíná u spodní hrany kresby, ne u spodku obrázku. Posuň a otoč vrstvu: stín jde s ní.
+- Text > Efekty > Stín na zemi: písmena stojí na zemi.
+- Tančící samolepka (Deadpan dřep) > Efekty > Stín na zemi: stín jde s nohama a s dřepem.
+- Zmenšený nebo oříznutý klip (Elipsa): stín od spodku elipsy.
+- Exportuj: stín stejný jako v náhledu. Zkus i na 4K videu, jestli se náhled nezpomalí.
+- Dlaždice v knihovně efektů: pohyblivý náhled (obrázek na zemi, stín se kývá).
+- Oko před / po: projekt jen s efektem z knihovny (třeba VHS nebo Stín na zemi, bez Upravit a filtru): vpravo na náhledu je oko. Podrž ho: video bez efektu. Pusť: efekt zpátky. Export má efekt vždy.
+
+NOVÉ: TANČÍCÍ SAMOLEPKY
+- Ťukni do prázdného místa v timeline (nic vybrané), nástroj Samolepky. Nahoře je sekce Tančící: Deadpan mává, Dřep, Kývání a Mexická vlna, všechny tančí přímo na dlaždici. Ťukni na jeden: přidá se jako vrstva na playhead, průhledný, tančí v náhledu.
+- Bez BPM projektu: tančí na 132 BPM. Pusť si k tomu písničku na 132 BPM (nebo metronom) a koukni, jestli sedí na doby i po minutě.
+- Nastav BPM projektu (nástroj BPM, třeba 120): přidej Deadpana znovu. Začne na nejbližší době a tančí v tempu projektu. Značky smyček na vrstvě mají sedět na čárách mřížky BPM.
+- Roztáhni vrstvu: přichytí se na konec celé smyčky (4 doby, u Mexické vlny 8).
+- Přibliž si náhled: ramena musí být hladká, bez malých hranek, kde ruce vychází z těla.
+- Exportuj: tančí stejně jako v náhledu, okolo průhledný, na doby.
+- Bombo (Helper) má o nástroji Samolepky větu: zeptej se ho "samolepky".
+
+NOVÉ: ANIMOVANÉ GIFY
+- Stáhni si pár GIFů (jeden normální, jeden průhlednou samolepku) do Fotek nebo do Souborů.
+- Nový projekt z GIFu (Fotky i Soubory): klip se v náhledu hýbe. Na timeline jsou tenké světlé čárky na konci každé smyčky.
+- Roztahuj konec klipu: u každé čárky se přichytí (cvakne), mezi čárkami jde nechat kdekoli. Totéž levý okraj.
+- V editoru přidej GIF jako vrstvu (Fotky, Soubory a zkopíruj GIF z prohlížeče a Vložit): samolepka je průhledná, vidíš pod ní video.
+- Roztáhni vrstvu GIFu přes víc smyček a pak přesně na konec timeline (poslední smyčka se usekne).
+- Exportuj: GIF se v exportu hýbe stejně jako v náhledu, průhlednost zůstala.
+- Zrychli nebo zpomal GIF (Rychlost): čárky smyček se posunou a přichytávání jde dál.
+- Starý projekt, kde byl GIF jako obrázek: otevře se stejně jako dřív (stojící obrázek).
+
+NOVÉ: SAMOLEPKY BOMBO
+- Bez výběru v liště nástrojů Samolepky (hned za Text). Mřížka: 12 memů, Bombo dvakrát, Absolute Cinema, všechno se hýbe.
+- Ťukni na zelenýho týpka: je na videu na playheadu, 3 s, hýbe se. Taky přes podržení dlaždice obrázku vlevo od timeline > Samolepky.
+- Vybraná samolepka > Barva: zkus růžovou a bílou, náhled se hned přebarví.
+- Posuň, zvětši a otoč ji prsty, dej keyframy, Přechod (nástup a odchod) a Prolnutí: chová se jako obrázek.
+- Exportuj: samolepka se v exportu hýbe stejně jako v náhledu, pozadí je průhledné.
+- Nastavení iPhonu > Přístupnost > Pohyb > Omezit pohyb zapnout: v mřížce samolepky stojí, ale v exportu se pořád hýbou.
+- Zavři a otevři projekt: samolepka i barva zůstanou. Starý projekt se otevře jako dřív.
+
+NOVÉ: NÁHLEDY VRSTEV
+- Projekt s obrázkovou vrstvou, video vrstvou, GIFem a samolepkou: každý blok vrstvy má vlevo malý náhled. Rychle scrolluj a zoomuj timeline: musí to jet plynule.
+
+NOVÉ: TRIM VRSTEV
+- Vyber video vrstvu (nebo GIF) a táhni její levý a pravý okraj: v náhledu nahoře je snímek vrstvy na tom okraji, jako u trimu klipu, s délkou změny.
+- Totéž u textu a obrázku: náhled ukazuje video v místě okraje. Po puštění je playhead na okraji.
+- Při držení okraje ťukni jinam: otevře se přesný trim, snímek nahoře zůstane.
+- Playhead dej za text (vpravo od něj) a ťukni na text: playhead skočí na jeho konec, ne na začátek. Playhead před textem: skočí na začátek. Playhead uvnitř: nehne se. Totéž u obrázku, videa, GIFu, samolepky, zvuku, řádku titulků a Stacku.
+
+
+NOVÉ: BOMBO ZNÁ 1.4.1
+- Nastavení > Rozhraní > Pokročilý. Otevři projekt se dvěma a víc klipy, ťukni na Bomba (usměvavá bublina) a spusť Přechody. Bombo chce, ať není nic vybrané, pak ukáže kulaté tlačítko na střihu. Ťukni na něj: otevře se panel přechodů a Bombo poskočí.
+- V panelu přechodů bublina mluví o Oblíbených a Použít na. Ťukni na fajfku, odznač klip a Bombo ukáže půlku tlačítka na úplném začátku videa (nástup z černé).
+- Přepni na Základní a spusť Přechody znovu: bublina řekne, že přechody potřebují Pokročilý a dva klipy. Nic se nezasekne, křížek prohlídku zavře.
+- V Bombovi napiš "autotune", "vypnout", "kopírovat" a "přechod": karty z nápovědy říkají, co nástroj dělá. "Ukaž mi" u Autotune vybere cestu přes klip a ukáže ikonu Autotune.
+- Prohlídka Zvuk a hudba: Knihovna zvuků je jen krátce popsaná, na konci (s vybraným zvukem) Autotune.
+- Prohlídka Střih a trimování (Pokročilý): po Duplikovat přijde Kopírovat jako překrytí a Vypnout.
+- Prohlídka Vzhled: po Úpravách Oříznout, u Efektů text o Oblíbených, Úpravách a Použít na.
+- Úvodní prohlídka (Bombo > Prohlídka úvodní obrazovky), krok Projekty: zmiňuje i zduplikování.
+- Spusť prohlídku a během kroku "jen na koukání" otevři přes něj jinou obrazovku: bublina říká, co zavřít, a tlačítko Další v ní není.
+
+
+1.5: KNIHOVNA ZVUKŮ, MALÁ A SEŘAZENÁ PRO STŘIH
+- Otevři Knihovnu zvuků (lišta, nota ve složce). Otevře se velká přes celý editor, nahoře "Knihovna zvuků" a šedá fajfka, která ji zavře.
+- Nahoře přepínač Hudba / Zvukové efekty: přepni tam a zpátky, při dalším otevření je zapnutá ta poslední.
+- Zvukové efekty bez hledání a s čipem Vše: dlaždice kategorií s limetkovou ikonou, názvem, počtem zvuků a skupinami (Swooshe a whooshe, Přechody, Kliky a UI, Mechanické, Filmové, Komické a meme, Glitch a digitální, Lidé, Atmosféry). Ťukni na dlaždici: otevře se ta kategorie.
+- V kategorii jsou zvuky ve skupinách s ikonou a nadpisem (třeba Riser, Downer, Impact, Hit), nejlepší první. U každého zvuku je ikonka jeho skupiny a malé limetkové "play".
+- Čipy nahoře mají ikony. Hudba: žánry s ikonami (Korporát, Pop, Hip-hop beat...), jen instrumentální skladby.
+- Srdíčko vlevo v čipech: ukáže jen oblíbené zvuky z té knihovny (Hudba nebo Efekty). Funguje i s kategorií a hledáním. Bez srdíček: "Ťukni na srdíčko u zvuku a uloží se sem."
+- Ťukni na zvuk: hraje (u nestaženého chvilku kolečko), stáhne se jen ten jeden. Znovu ťuk zastaví. V režimu letadlo pak hraje i přidá.
+- Swooshe a whooshe jsou jen skutečné nahrávky. Hodiny a tikání jsou jedna skupina v Mechanických.
+- Názvy jsou česky. Přepni appku do angličtiny: kategorie, skupiny i názvy jsou anglicky.
+- Hledání: "riser", "závěrka", "boom" najde zvuky i podle české skupiny.
+- Plus, ikona "i" (licence, autor, zdroj) fungují jako dřív.
+- Režim letadlo na čisté instalaci: startovní sada (první zvuk z každé skupiny a 3 skladby) jde přehrát i přidat.
+- Srdíčka z dřívějšího buildu u zvuků, které v nové knihovně nejsou: se zapnutým srdíčkem (bez kategorie) jsou šedé s textem "Už není v knihovně", srdíčkem je odebereš. Nic nespadne.
+- Starý projekt se zvukem z knihovny se otevře a zvuk hraje i exportuje.
+
+NOVÉ: OŘEZ A MASKA NA VRSTVĚ SE SLEDOVÁNÍM
+- Klipu v hlavní stopě zapni sledování subjektu a pak ho přetáhni nahoru do vrstev. Objekt je dál sledovaný (obraz uvnitř vrstvy se přerámuje), vrstva zůstane tam, kam ji dáš.
+- Na té vrstvě otevři Oříznout a zkus Obdélník, Elipsu i Křivku. Limetkový rámeček sedí přesně na výřezu, nic se nezdvojuje, výřez jde po už sledovaném obraze.
+- Zkus Masku osoby nebo Custom masku a vrstvu připni na něco. Export vypadá stejně jako náhled.
+- Hlavní stopa se nemění.
+
+1.4.1: EXPORT SE ZÁVĚREČNOU KARTOU
+- Projekt, ve kterém se export se závěrečnou kartou zasekl na 97 %: exportuj ho s kartou znovu. Doběhne do konce a karta má obraz i zvuk.
+- Klip zkopírovaný jako overlay, který končí až za posledním klipem: export s kartou doběhne a vrstva na kartě není vidět.
+- Delší projekt s hudbou a s Auto mixem: zvuk v exportu sedí s obrazem od začátku do konce.
+- Export uprostřed zruš a pusť znovu: zruší se hned a druhý doběhne.
+
+1.4.1: MASKA V PŘECHODECH
+- Dva klipy, na střih dej přechod Maska osoby, druhý klip ať má v obraze člověka. Přehraj: bílá silueta stojí přes první klip, a jakmile se ukáže druhé video, jede přesně s postavou, dokud nedohasne. Postava ji už nepředbíhá.
+- Nejlíp to ukáže rychlý pohyb (jezdec na kole). Krokuj po snímcích přes střih: v prvním snímku druhého videa silueta sedí na postavě, nikde neposkočí a v dalších se hýbe s ní.
+- Posuvník délky masky v panelu přechodu: táhni a chvilku počkej, silueta před střihem se přepočítá na nový okamžik střihu. Po puštění zase přesně navazuje.
+- Zastav přehrávání uprostřed dohasínání a jeď hlavou tam a zpátky: silueta vždy patří k právě zobrazenému snímku.
+- Postava, kterou na chvilku něco zakryje nebo vyjede z obrazu: silueta buď chvilku vydrží, nebo zmizí, ale neskočí na staré místo.
+- Plynulost: přehraj přechod několikrát dokola. Když telefon nestíhá, silueta se může opozdit nejvýš o 3 snímky, ale obraz se nesmí zaseknout. Export ji má přesně v každém snímku.
+- Posuň začátek druhého klipu (trim), ať je na začátku jiná póza nebo víc postavy. Silueta se hned změní podle nového začátku. Dřív zůstala stará.
+- Slip na druhém klipu: posuň záběr uvnitř klipu. Silueta se změní taky.
+- Změň druhému klipu velikost a pozici, otočení, zrcadlení, Crop, rychlost, AutoZoom: silueta před střihem sedí tam, kde se postava objeví, po střihu jede s ní.
+- V okamžiku střihu na druhém klipu nikdo není (přechod jen blikne, celý). Posuň začátek tam, kde někdo je: silueta se objeví. A obráceně zmizí.
+- Jeď hlavou po první části přechodu (ještě je vidět první klip): silueta je pořád stejná. Export má stejné siluety jako náhled.
+- Vjezd postavy (nahoru, dolů, doleva, doprava): po posunutí začátku vjíždí postava z nového místa a během vjezdu se hýbe, a když na začátku dřív nikdo nebyl a teď je, vyřízne se.
+- Barvy v Upravit a filtr na druhém klipu: posuvník se při přechodu nesmí sekat a silueta se nemění.
+- Dva maskové přechody za sebou v jednom projektu: každý má svoji siluetu, přehrávání je plynulé a export doběhne do konce.
+- Stop Motion na druhém klipu s přechodem Maska osoby: silueta se mění po krocích spolu s postavou.
+
+1.4.1: PŘECHOD NEGATIV S ČERVENÝM SNÍMKEM
+- Na střih dej přechod Negativ a přehraj: první klip, na jeden snímek zčervená, hned po něm negativ druhého klipu a pak druhý klip.
+- Krokuj přes střih po snímcích: červený je přesně jeden snímek, pořád je na něm první klip a je to poslední snímek, kde je vidět. Barvy jsou jen odstíny červené až do černé, jako vrstva s červenou v režimu Multiply.
+- Měkkost na 0 i na maximum: červená je vždy ostrá a plná. Měkkost teď změkčuje jen konec negativu, kde se mění v druhý klip.
+- Délka negativu na minimum i na maximum, délka přechodu co nejkratší i dlouhá: červený snímek je tam vždy a negativ je po něm vidět.
+- Export ve 24, 30 a 60 fps: pokaždé právě jeden červený snímek. V 60 fps trvá poloviční dobu než ve 30, tak se podívej, jestli je tam dost vidět.
+- Starý projekt s Negativem: po otevření má červený snímek taky.
+- Panel přechodů: miniatura Negativu krátce zčervená před negativem (schválně déle než jeden snímek, ať jde vidět).
+
 1.4.1: KOPÍROVAT JAKO OVERLAY
 - Vyber klip uprostřed projektu a táhni ho rovně nahoru. Nad stopou se objeví jeho kopie (čárkovaný limetkový rámeček) a jede s prstem. Původní klip zůstane na místě, nic se nezavře ani neposune.
 - Táhni do stran: kopie se přichytává ke střihům a okrajům a zařadí se do volného řádku. Pusť: kopie zůstane a je vybraná. Jedno Zpět ji odebere.
@@ -252,12 +456,12 @@ NOVÉ: OŘEZ A MASKA NA VRSTVĚ SE SLEDOVÁNÍM
 MINULÝ BUILD: PŮLKA TLAČÍTKA PŘECHODU NA ZAČÁTKU A KONCI VIDEA
 - Projekt se třemi klipy, nic nevybrané. Na začátku prvního klipu (úplně vlevo) je půlka kulatého tlačítka, plochou stranou na kraji videa. Na konci posledního klipu (úplně vpravo) taky.
 - Půlky jsou šedé, když video nemá příchod z černé / odchod do černé.
-- Ťukni na šedou půlku na začátku: první klip dostane prolnutí z černé ve výchozí délce, klip se vybere, playhead skočí na začátek a otevře se panel. Nahoře "Příchod" a pod ním "Z černé", pod tím Délka, pod ní mřížka: Žádný, Prolnutí, posuny nahoru / dolů / doleva / doprava, Pop, Přiblížení, Oddálení. Plynulý střih, Záblesk, Maska osoby a další vzhledy tam nejsou.
-- Zavři panel a zruš výběr: půlka na začátku je teď bílá. Ťuk na ni otevře panel znovu (nic nového nepřidá).
-- To samé na konci: šedá půlka přidá odchod do černé, panel ukáže "Odchod" a "Do černé", playhead na konci posledního klipu.
+- Ťukni na šedou půlku na začátku: klip se vybere, playhead skočí na začátek a otevře se panel se zvoleným Žádný (nic se samo nepřidá). Nahoře "Příchod" a pod ním "Z černé", pod tím Délka, pod ní mřížka: Žádný, Prolnutí, posuny nahoru / dolů / doleva / doprava, Pop, Přiblížení, Oddálení. Plynulý střih, Záblesk, Maska osoby a další vzhledy tam nejsou.
+- Vyber Prolnutí, zavři panel a zruš výběr: půlka na začátku je teď bílá. Ťuk na ni otevře panel znovu.
+- To samé na konci: šedá půlka otevře odchod do černé (zvolený Žádný), panel ukáže "Odchod" a "Do černé", playhead na konci posledního klipu.
 - Ťuk na dlaždici v panelu: přehraje začátek (nebo konec) videa s tím příchodem / odchodem. Posuvník Délka: po puštění se přehraje znovu, dvojklik vrátí výchozí délku.
 - Žádný v mřížce: příchod / odchod zmizí, půlka bude zase šedá.
-- Krok zpět vrátí přidání příchodu / odchodu.
+- Krok zpět vrátí vybraný příchod / odchod.
 - Export: video začíná z černé a končí do černé, stejně jako v náhledu.
 - Projekt s jedním klipem: na něm jsou obě půlky, každá otevře svůj kraj.
 - Zavřený Stack jako první nebo poslední: půlka mění příchod / odchod celého Stacku (vybere se Stack). Otevřený Stack: mění se klip.
@@ -350,13 +554,30 @@ OŘÍZNOUT ZASE SAMOSTATNĚ
 - Z Oříznout na Transformaci a zpět (bez zavírání panelu) se přepne správně.
 - Rychlá akce Transformace (podržení klipu, pokud ji máš v rychlých akcích) otevře Transformaci.
 
-HELPER (větev z 1.5, jen pokud je Helper v buildu)
+HELPER, TRIMOVÁNÍ (minulý build)
 - Otazník vpravo nahoře, prohlídka Střih a trimování. Projdi ji celou až do konce.
 - Na kroku "Duplikovat" (lišta odrolovaná doprava, Filtry nejsou vidět) se prohlídka nesmí vrátit na "Ťukni na klip v timeline". Dřív cyklila mezi krokem 8 a 4.
 - Nový krok po trimování: Slide. Podrž limetkový okraj vybraného klipu chvilku na místě (asi půl vteřiny), pak táhni: posune se střih, klip se prodlouží a další zkrátí, video zůstane stejně dlouhé. Kulička to předvádí podržením. Po podržení jde prohlídka dál.
 - Slide jde jen tam, kde je za klipem další klip. Vyber klip, který není poslední.
 - Projdi i další prohlídky (Prohlídka editoru, Rychlost, Titulky, Zvuk, Vzhled): když roluješ lištou nástrojů nebo timeline, nesmí se vracet o krok zpět.
 - Když opravdu zrušíš výběr klipu (ťukneš do prázdna), prohlídka se po chvilce (asi 1,5 s) vrátí na "Ťukni na klip". To je správně.
+
+HELPER CELKOVĚ (appka v angličtině i češtině)
+
+PRŮVODCE PŘI PRVNÍM SPUŠTĚNÍ
+- Smaž appku a nainstaluj znovu (nebo v Nastavení appky Helper, Začít znovu): Helper se sám ukáže a vede tě.
+- Během kroku zkus ťukat jinam: nic jiného nejde, Helper se nerozbije.
+- Krok, kde máš ťuknout na tlačítko: jde ťuknout jen na to tlačítko a není tam "Další".
+- Ťukni na projekt: průvodce pokračuje v editoru, nezůstane viset na úvodní obrazovce.
+
+BUBLINA
+- Tip vždy vychází z postavičky jako komiksová bublina se šipkou a limetkovým okrajem, nesplývá s pozadím.
+- Na obrazovce Úložiště a v Nastavení víš, kam koukat.
+
+PROHLÍDKY
+- Seznam prohlídek: širší témata (třeba všechno o střihu a gestech místo jedné operace). Projeď několik z nich celé.
+- Prohlídka menu: Úložiště, Nastavení a další, v každém ukáže, co kde je.
+- Pauza a "Vezmi mě zpátky" vrátí na poslední krok, ne na začátek.
 
 Z MINULÉHO BUILDU: KNIHOVNA ZVUKŮ
 - Lišta bez výběru: místo "Zvuk" jsou dvě tlačítka, "Přidat zvuk" (nota s plusem) a "Knihovna zvuků" (nota ve složce).
@@ -380,9 +601,9 @@ Z DŘÍVĚJŠÍCH BUILDŮ (pořád platí)
 
 TLAČÍTKO PŘECHODU
 - Bez výběru je na každém střihu mezi klipy kulaté tlačítko (kolečko s šikmou čárou). Bez přechodu šedé, s přechodem bílé.
-- Ťukni na šedé: přidá se prolínačka (délka podle Nastavení), otevře se panel Přechod, tlačítko zbělá.
+- Ťukni na šedé: otevře se panel Přechod se zvoleným Žádný. Až vybereš přechod, tlačítko zbělá.
 - Ťukni na bílé: otevře přechod k úpravě.
-- Krok zpět nově přidaný přechod odebere.
+- Krok zpět vybraný přechod odebere.
 - Při výběru, tažení a zkracování klipu je tlačítko skryté. Při odzoomování zmizí u úzkých klipů. Uvnitř zavřeného Stacku není.
 - Trim a tažení klipů u střihu fungují jako dřív, tlačítko nepřekáží.
 

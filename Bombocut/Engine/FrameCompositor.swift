@@ -62,6 +62,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let srcT: Double
         /// Stop Motion / Slow Shutter: the composition time whose keyframes and moves are shown (the held moment)
         var heldT: Double? = nil
+        /// Only for finding the subject in: no captions behind it
+        var forMask = false
     }
 
     func startRequest(_ request: AVAsynchronousVideoCompositionRequest) {
@@ -198,7 +200,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                     withStack: shared == nil && !bare)
                 // the look as the Transition panel's sliders have it right now (preview only)
                 let cut = CutInfo(cut: CutLive.shared.live(cut.cut, into: clips[1].layer.info.clipID, preview: preview),
-                                  start: cut.start, length: cut.length)
+                                  start: cut.start, length: cut.length, stillTrackID: cut.stillTrackID,
+                                  stillAt: cut.stillAt, frame: cut.frame)
                 let p = min(max((t - cut.start) / max(cut.length, 1e-6), 0), 1)
                 if cut.cut.kind == .smooth {
                     // smooth cut: the frame engine morphs the shot going out into the one coming in
@@ -218,9 +221,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 let bg = CIImage(color: StackStore.shared.background).cropped(to: frame)
                 if let style = cut.cut.style {
                     // a transition look (Flash, Shake, Light Leak, Glitch) on the two finished pictures
+                    let source = style.kind.needsMask
+                        ? maskSource(clips[1], t: t, cut: cut, size: size, withStack: shared == nil && !bare,
+                                     still: cut.stillTrackID.flatMap { request.sourceFrame(byTrackID: $0) }) : nil
                     image = CutStyleRenderer.draw(style, out: image, into: top, local: t - cut.start, length: cut.length,
                                                   size: size, preview: preview, background: bg,
-                                                  key: "\(clips[1].layer.info.clipID)@\(Int((cut.start * 1000).rounded()))")
+                                                  mask: source, frame: cut.frame)
                 } else {
                     // both clips move together; the one coming in is drawn over the one going out
                     let out = image
@@ -256,6 +262,47 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             complete(request, image, t: t, masked: masked, hasOverlays: hasOverlays, preview: preview, bare: bare,
                      video: videoFrame)
         }
+    }
+
+    /// The clip coming in, for the transitions that cut out its subject: what its mask depends on, its picture in the
+    /// frame the still mask comes from (`still`, held by the composition) and in this one. Both are drawn like the
+    /// clip itself but as in the export (no editor helpers) and without color, texts and layers.
+    private func maskSource(_ p: Prepared, t: Double, cut: CutInfo, size: CGSize, withStack: Bool,
+                            still: CVPixelBuffer?) -> CutMaskSource {
+        let live = p.layer.info
+        let stack = withStack ? StackStore.shared.layer(live.clipID) : nil
+        let key = CutMaskKey(live, state: p.state, length: cut.length, still: cut.stillAt, stack: stack)
+        func plain(_ source: CIImage, srcT: Double, heldT: Double?, at t: Double) -> CIImage {
+            var info = live
+            info.preview = false
+            let state = p.state.uncolored
+            let layer = ClipLayer(trackID: p.layer.trackID, info: info, prevTrackID: nil, nextTrackID: nil)
+            let bare = Prepared(layer: layer, source: source, look: state.look(atSource: srcT), state: state,
+                                srcT: srcT, heldT: heldT, forMask: true)
+            var masked = false
+            let none: (UUID) -> (CIImage, CGAffineTransform)? = { _ in nil }
+            let img = self.clipImage(bare, t: t, size: size, hasOverlays: false, video: none, masked: &masked, withStack: false)
+            guard var l = stack else { return img }
+            l.stack.effects = Effects()
+            for i in l.stack.keyframes.indices { l.stack.keyframes[i].look.effects = Effects() }
+            l.stack.filter = nil
+            l.stack.motionBlurOn = false
+            return self.stackLayer(img, l, t: t, size: size, preview: false, hasOverlays: false, video: none, masked: &masked)
+        }
+        var source = CutMaskSource(slot: "\(live.clipID)|\(live.preview ? "preview" : "export")", key: key)
+        source.now = { plain(p.source, srcT: p.srcT, heldT: p.heldT, at: t) }
+        source.stillAt = cut.stillAt
+        source.frame = cut.frame
+        source.preview = live.preview
+        guard let still else { return source }
+        // (found in another frame while this one was missing: looked for again now)
+        source.key = [AnyHashable(key), AnyHashable(true)]
+        source.still = {
+            let held = live.steps?.held(cut.stillAt) ?? cut.stillAt
+            return plain(CIImage(video: still), srcT: live.retime.source(atLocal: held),
+                         heldT: live.steps == nil ? nil : live.start + held, at: live.start + cut.stillAt)
+        }
+        return source
     }
 
     /// Overlays and captions on top, then the frame goes out.
@@ -391,9 +438,10 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         // Spin-That-Shit: a second of whole turns where the phrase was heard
         if let sp = state.spin { look.transform = sp.apply(look.transform, at: local) }
-        // Effects (one per clip): Camera Shake moves the picture like a shaken camera; off while comparing
-        let fx: ClipFX? = (info.preview && LookStore.shared.bypassEffects) ? nil : state.fx
-        let shake: CameraShakeFX? = fx?.kind == .cameraShake ? fx?.shakeSettings : nil
+        // Effects (they stack, iOS 1.5 13; each at its own step, in their order): Camera Shake moves the picture
+        // like a shaken camera; off while comparing
+        let fxs: [ClipFX] = (info.preview && LookStore.shared.bypassEffects) ? [] : state.fxs
+        let shake: CameraShakeFX? = fxs.shake
         let unshaken = look.transform
         if let sh = shake { look.transform = FXRenderer.shaken(unshaken, sh, at: local, size: size) }
         // where the picture goes: placement, then the clip's own in / out animation (a custom mask goes the same way)
@@ -436,7 +484,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let showMatte = info.preview && key != nil && LookStore.shared.keyMatte == info.clipID
         let source = KeyRenderer.apply(p.source, key, showMatte: showMatte)
         var colored = showMatte ? source : FilterRenderer.apply(EffectsRenderer.color(source, look.effects), filter)
-        if fx?.kind == .mosaic, !showMatte { colored = FXRenderer.mosaic(colored, fx!.mosaicSettings) }
+        // Censor Blur: on the upright source (its areas live there), before the picture is placed
+        for c in fxs.compactMap(\.censorRendered) where !showMatte {
+            colored = Self.censorSource(colored, c, prefTransform: info.transform, at: srcT,
+                                        file: info.media, preview: info.preview)
+        }
         var image: CIImage
         if let sh = shake, sh.shutter > 1, sh.intensity > 0.001 {
             // the shake's own motion blur: the picture drawn at moments across the shutter and averaged
@@ -463,8 +515,15 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             image = geometry(colored, upright: false)
         }
         // Drop Shadow: under the placed picture, so it follows the crop's (and the moving picture's) outline
-        if fx?.kind == .dropShadow, !showMatte {
-            image = FXRenderer.dropShadow(image, fx!.shadowSettings, scale: look.transform.scale, size: size)
+        // Contact Shadow: the placed picture standing on its bottom edge (with a subject mask: the subject's own
+        // bottom edge, cast on the background under it, below). Both shadows in their order.
+        let contact: ContactShadowFX? = showMatte ? nil : fxs.first(.contactShadow)?.contactSettings
+        for f in fxs where !showMatte {
+            if f.kind == .dropShadow {
+                image = FXRenderer.dropShadow(image, f.shadowSettings, scale: look.transform.scale, size: size)
+            } else if f.kind == .contactShadow, state.mask == nil {
+                image = FXRenderer.contactShadow(image, f.contactSettings, size: size)
+            }
         }
         var opacity = look.opacity
         if let a = anim { opacity *= a.opacity }
@@ -478,13 +537,17 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         if let m = state.mask, let raw = subjectMask(m, p, canvasImage: image, frame: frame, geometry: geometry) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = SubjectMasker.background(image, m, frame: frame)
+            if let c = contact, !m.invert, !p.forMask,
+               let shadow = FXRenderer.contactShadowOnly(of: mask.applyingFilter("CIMaskToAlpha"), c, size: size) {
+                back = shadow.composited(over: back).cropped(to: frame)
+            }
             if hasOverlays {
                 // (a clip inside a Stack: the Stack's own layers behind the subject go here too, under the Stack's layer)
                 back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: info.preview,
                                                    alsoUnder: StackStore.shared.layer(info.clipID)?.id, video: video)
             }
             // captions set to go behind the subject: on the background, so the subject covers them
-            for caps in CaptionStore.shared.all where caps.style.behindSubject && !caps.isOff {
+            for caps in CaptionStore.shared.all where !p.forMask && caps.style.behindSubject && !caps.isOff {
                 if let text = CaptionRenderer.shared.overlay(caps, at: t, canvas: size) {
                     back = text.composited(over: back).cropped(to: frame)
                 }
@@ -498,9 +561,15 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         image = EffectsRenderer.canvas(image, FilterRenderer.effects(look.effects, filter), size: size, frame: Int((t * 30).rounded()))
         // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame
-        if fx?.kind == .vhs, !showMatte { image = FXRenderer.vhs(image, fx!.vhsSettings, at: local, size: size) }
-        // Dadcam: on the finished picture too (the whole frame goes through the camcorder)
-        if fx?.kind == .dadcam, !showMatte { image = DadcamRenderer.render(image, fx!.dadcamSettings, at: local, size: size) }
+        // Dadcam: on the finished picture too (the whole frame goes through the camcorder), Low Quality too (the toy
+        // camera). Lens Blur and Helios: the finished picture through the lens (with Use subject: the subject stays
+        // sharp). All in their order.
+        for f in fxs where !showMatte {
+            if f.kind == .vhs { image = FXRenderer.vhs(image, f.vhsSettings, at: local, size: size) }
+            if f.kind == .dadcam { image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size) }
+            if f.kind == .lowQuality { image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size) }
+            if let b = f.bokeh { image = BokehRenderer.render(image, b, size: size, preview: info.preview, saving: PowerSaver.on) }
+        }
         // the clip is in a Stack: the Stack's own layer on top (unless the caller puts it on after a transition)
         if withStack, let st = StackStore.shared.layer(info.clipID) {
             image = stackLayer(image, st, t: t, size: size, preview: info.preview, hasOverlays: hasOverlays, video: video,
@@ -572,7 +641,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                                                amount: s.blurAmount), size: size)
         }
         // subject cut-out of the Stack's picture: what goes behind the subject goes under it
-        if let m = s.mask, m.kind != .custom,
+        if let m = s.mask, !m.kind.painted,
            let raw = SubjectMasker.shared.mask(for: image, frame: frame, kind: m.kind) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = SubjectMasker.background(image, m, frame: frame)
@@ -619,10 +688,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     }
 
     /// The clip's subject mask on the canvas. People and main subject are found on the finished canvas picture;
-    /// custom picks were painted on the upright source, so they are found there and the mask is placed like the picture.
+    /// custom picks and Magic Mask were painted on the upright source, so they are found there and the mask is placed
+    /// like the picture.
     private func subjectMask(_ m: SubjectMask, _ p: Prepared, canvasImage: CIImage, frame: CGRect,
                              geometry: (CIImage, Bool) -> CIImage) -> CIImage? {
-        guard m.kind == .custom else { return SubjectMasker.shared.mask(for: canvasImage, frame: frame, kind: m.kind) }
+        guard m.kind.painted else { return SubjectMasker.shared.mask(for: canvasImage, frame: frame, kind: m.kind) }
         var src = p.source.oriented(Self.orientation(for: p.layer.info.transform))
         let e = src.extent
         src = src.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))
@@ -630,6 +700,36 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         else { return nil }
         let black = CIImage(color: .black).cropped(to: frame)
         return geometry(found, true).composited(over: black).cropped(to: frame)
+    }
+
+    /// Censor Blur on a clip's raw source frame: turned upright (where its areas are), censored, turned back the
+    /// same way, so the placement that follows sees the same picture it always does.
+    static func censorSource(_ raw: CIImage, _ c: CensorFX, prefTransform: CGAffineTransform, at s: Double,
+                             file: String?, preview: Bool) -> CIImage {
+        if c.coversWhole && !c.eyes { return FXRenderer.censored(raw, c) }
+        let o = orientation(for: prefTransform)
+        let turn = raw.orientationTransform(for: o)
+        let turned = raw.extent.applying(turn)
+        let toUpright = turn.concatenating(CGAffineTransform(translationX: -turned.minX, y: -turned.minY))
+        let upright = raw.transformed(by: toUpright)
+        let out = censorUpright(upright, c, at: s, file: file, preview: preview)
+        return out.transformed(by: toUpright.inverted()).cropped(to: raw.extent)
+    }
+
+    /// Censor Blur on an upright picture whose extent starts at 0, 0 (a clip's turned source, a layer's picture).
+    static func censorUpright(_ img: CIImage, _ c: CensorFX, at s: Double, file: String?, preview: Bool) -> CIImage {
+        let size = img.extent.size
+        guard size.width.isFinite, size.height.isFinite, size.width > 4, size.height > 4 else { return img }
+        let bars = c.eyeBars(at: s, file: file, size: size)
+        if c.coversWhole { return FXRenderer.eyeBars(FXRenderer.censored(img, c), bars, color: c.barColor) }
+        let frame = CGRect(origin: .zero, size: size)
+        let regions = c.regions(at: s, file: file, size: size)
+        // the bar alone (Censor Bar) or nothing in sight: no squares or blur to make
+        if regions.isEmpty && !c.people { return FXRenderer.eyeBars(img, bars, color: c.barColor) }
+        let people = c.people ? SubjectMasker.shared.mask(for: img, frame: frame, kind: .person, accurate: !preview) : nil
+        let covered = FXRenderer.censor(img, c, regions: regions, people: people, size: size)
+        // Censor stripe: the bars on top (solid, over squares or blur alike)
+        return FXRenderer.eyeBars(covered, bars, color: c.barColor)
     }
 
     /// Rotates the source upright, removes camera shake, fits or fills it into the frame, applies the clip's

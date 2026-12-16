@@ -5,10 +5,11 @@ import CoreGraphics
 /// whole frame each). Core Image only, a few passes per frame; the same frame always looks the same, so the
 /// preview matches the export.
 enum CutStyleRenderer {
-    /// `local`: seconds into the transition, `length`: how long it is. `key` names this transition (the clip
-    /// coming in and where the cut is): Flash Mask keeps its frozen silhouette under it.
+    /// `local`: seconds into the transition, `length`: how long it is. `mask`: the clip coming in, for the
+    /// looks that cut its subject out (Flash Mask, Subject Slide In).
+    /// `frame`: how far apart the video's frames are, in seconds (Inverted Frame's red lasts one).
     static func draw(_ s: CutStyle, out: CIImage, into: CIImage, local: Double, length: Double, size: CGSize,
-                     preview: Bool, background: CIImage, key: String = "") -> CIImage {
+                     preview: Bool, background: CIImage, mask: CutMaskSource? = nil, frame: Double = 1.0 / 30) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
         guard size.width > 4, size.height > 4 else { return into }
         let len = max(length, 1e-3)
@@ -20,10 +21,12 @@ enum CutStyleRenderer {
                                  preview: preview, background: background)
         case .lightLeak: img = leak(s.leakSettings, out: out, into: into, p: p, size: size)
         case .glitch: img = glitch(s.glitchSettings, out: out, into: into, p: p, local: local, size: size)
-        case .flashMask: img = flashMask(s.flashMaskSettings, out: out, into: into, p: p, size: size, key: key)
-        case .invertFrame: img = invertFrame(s.invertSettings, out: out, into: into, local: local, length: len, size: size)
+        case .flashMask: img = flashMask(s.flashMaskSettings, out: out, into: into, local: local, length: len, size: size,
+                                            source: mask)
+        case .invertFrame: img = invertFrame(s.invertSettings, out: out, into: into, local: local, length: len,
+                                                frame: frame, size: size)
         case .subjectSlideUp, .subjectSlideDown, .subjectSlideLeft, .subjectSlideRight: img = subjectSlide(s.slideInSettings, out: out, into: into, local: local, length: len,
-                                               size: size, preview: preview, background: background, key: key)
+                                               size: size, preview: preview, background: background, source: mask)
         }
         return img.composited(over: background).cropped(to: rect)
     }
@@ -208,43 +211,57 @@ enum CutStyleRenderer {
 
     // MARK: TRANS-05 Flash Mask
 
-    /// The frozen silhouettes: one per transition, found once in the first frame of the clip coming in that the
-    /// transition draws (so it does not move, a freeze frame of the person).
-    private final class Frozen: @unchecked Sendable {
-        let lock = NSLock()
-        var masks: [String: CIImage] = [:]
-        var order: [String] = []
+    /// The frozen silhouettes of Flash Mask.
+    private static let frozen = CutMasks()
 
-        func mask(_ key: String, make: () -> CIImage?) -> CIImage? {
-            lock.lock()
-            if let m = masks[key] { lock.unlock(); return m }
-            lock.unlock()
-            guard let m = make() else { return nil }
-            lock.lock()
-            defer { lock.unlock() }
-            if let had = masks[key] { return had }
-            masks[key] = m
-            order.append(key)
-            if order.count > 24 { masks[order.removeFirst()] = nil }
-            return m
-        }
+    /// Finds people or the main subject in a picture (Vision; tests put their own in, the simulator has none).
+    nonisolated(unsafe) static var finder: (CIImage, CGRect, SubjectMask.Kind) -> CIImage? = {
+        SubjectMasker.shared.mask(for: $0, frame: $1, kind: $2)
     }
 
-    private static let frozen = Frozen()
+    private static func find(_ image: CIImage, _ rect: CGRect, _ subject: SubjectMask.Kind) -> CIImage? {
+        finder(image, rect, subject.painted ? .subject : subject)?.cropped(to: rect)
+    }
 
-    /// The silhouette mask (white = the person) of `into` for this transition, frozen. Nil when nobody is in the
-    /// picture (that answer is kept too, so the search runs once): the transition is then only the flash.
-    static func flashMaskShape(_ f: FlashMaskCut, into: CIImage, size: CGSize, key: String) -> CIImage? {
+    private static func slot(_ s: CutMaskSource, _ size: CGSize) -> String {
+        "\(s.slot)|\(Int(size.width))x\(Int(size.height))"
+    }
+
+    private struct SubjectKey: Hashable {
+        let picture: AnyHashable
+        let subject: SubjectMask.Kind
+    }
+
+    /// The silhouette mask (white = the person) of the clip coming in, frozen: the first frame it shows after the cut,
+    /// the same one wherever the playhead is and in the export. It stands over the clip going out; then
+    /// `flashMaskLive` takes over from that very frame. Nil when nobody is in the picture, decided once: the whole
+    /// transition is then only the flash.
+    static func flashMaskShape(_ f: FlashMaskCut, into: CIImage, size: CGSize, source: CutMaskSource?) -> CIImage? {
         let rect = CGRect(origin: .zero, size: size)
-        let id = "\(key)|\(f.subject.rawValue)|\(Int(size.width))x\(Int(size.height))"
-        let found = frozen.mask(id) {
-            // rendered once, so every later frame reuses the same still picture (nobody found: an empty one, kept)
-            guard let m = SubjectMasker.shared.mask(for: into, frame: rect, kind: f.subject == .custom ? .subject : f.subject)?
-                .cropped(to: rect), covers(m, rect) else { return CIImage.empty() }
+        func search() -> CIImage? {
+            guard let m = find(source?.still?() ?? into, rect, f.subject), covers(m, rect) else { return nil }
             return m
         }
-        guard let found, !found.extent.isEmpty else { return nil }
-        return found
+        guard let source else { return search() }
+        return frozen.mask(slot(source, size), SubjectKey(picture: source.key, subject: f.subject), make: search)
+    }
+
+    /// The masks following the clip coming in, for both looks. Also told when the editor plays (`EditorModel`).
+    static let live = LiveCutMasks()
+
+    /// The silhouette once the clip coming in shows, `local` seconds into the transition: in this frame of it, so it
+    /// moves with the person (Krystof 2026-12-12: the video ran ahead of the still one). `still`: the frozen one.
+    static func flashMaskLive(_ f: FlashMaskCut, into: CIImage, size: CGSize, local: Double, still: CIImage,
+                              source: CutMaskSource?) -> CIImage? {
+        let rect = CGRect(origin: .zero, size: size)
+        func search() -> CIImage? {
+            guard let m = find(source?.now?() ?? into, rect, f.subject), covers(m, rect) else { return nil }
+            return m
+        }
+        guard let source else { return search() }
+        return live.mask("flash|" + slot(source, size), SubjectKey(picture: source.key, subject: f.subject), at: local,
+                         start: source.still == nil ? nil : (still, source.stillAt), frame: source.preview ? source.frame : nil,
+                         make: search)
     }
 
     private static let probe = CIContext(options: [.workingColorSpace: NSNull(), .cacheIntermediates: false])
@@ -276,21 +293,23 @@ enum CutStyleRenderer {
             "inputBVector": CIVector(x: 0, y: 0, z: k, w: 0)]).cropped(to: rect)
     }
 
-    private static func flashMask(_ f: FlashMaskCut, out: CIImage, into: CIImage, p: Double, size: CGSize, key: String) -> CIImage {
+    private static func flashMask(_ f: FlashMaskCut, out: CIImage, into: CIImage, local: Double, length: Double, size: CGSize,
+                                  source: CutMaskSource?) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
         let short = Double(min(size.width, size.height))
-        let cut = min(max(f.hold, 0.2), 0.85)
+        let cut = f.cutPart, p = min(max(local / length, 0), 1)
+        let shown = f.showsInto(local, length: length)
         let color = CIImage(color: CIColor(red: f.color.r, green: f.color.g, blue: f.color.b)).cropped(to: rect)
-        guard let mask = flashMaskShape(f, into: into, size: size, key: key) else {
+        guard let still = flashMaskShape(f, into: into, size: size, source: source) else {
             // nobody in the clip coming in: no silhouette, only the flash. It builds up over the clip going out,
             // then the hard cut under its brightest moment and it fades off the clip coming in.
             let k: Double
-            if p < cut {
+            if !shown {
                 k = 0.6 * pow(min(1, p / cut), 3)
             } else {
-                k = pow(1 - min(1, (p - cut) / max((1 - cut) * min(max(f.flashLength, 0.1), 1), 1e-3)), 2)
+                k = pow(1 - min(1, max(0, p - cut) / max((1 - cut) * min(max(f.flashLength, 0.1), 1), 1e-3)), 2)
             }
-            let base = p < cut ? out : into
+            let base = shown ? into : out
             let amount = max(unit(f.flash), 0.35) * k
             guard amount > 0.001 else { return base }
             let bright = base.applyingFilter("CIExposureAdjust", parameters: ["inputEV": amount * 2]).cropped(to: rect)
@@ -300,7 +319,7 @@ enum CutStyleRenderer {
         }
         let clear = CIImage(color: .clear).cropped(to: rect)
         /// The glowing silhouette over `base`, `a` of the way in, at `scale` (from the middle).
-        func lit(_ base: CIImage, _ a: Double, scale: Double) -> CIImage {
+        func lit(_ base: CIImage, _ a: Double, scale: Double, mask: CIImage) -> CIImage {
             guard a > 0.001 else { return base }
             var m = mask
             if abs(scale - 1) > 0.001 {
@@ -323,17 +342,22 @@ enum CutStyleRenderer {
             return base.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: img,
                                                                            kCIInputTimeKey: min(1, a)]).cropped(to: rect)
         }
-        if p < cut {
+        if !shown {
             // the silhouette lights up gradually over the clip going out (ease-in: slow at first, then faster),
             // which dims a little so the silhouette stands out
             let fade = cut * min(max(f.fadeIn, 0), 1)
             let a = fade < 0.005 ? 1 : pow(min(1, p / fade), 2)
             let scale = f.pop ? 0.86 + 0.14 * a + 0.04 * sin(.pi * a) : 1
-            return lit(dimmed(out, a, rect: rect), a, scale: scale)
+            return lit(dimmed(out, a, rect: rect), a, scale: scale, mask: still)
         }
         // the hard cut: the clip coming in, the silhouette fading off it and a flash on top
-        let q = min(1, (p - cut) / max((1 - cut) * min(max(f.flashLength, 0.1), 1), 1e-3))
-        var img = lit(into, pow(1 - q, 2), scale: 1)
+        let q = min(1, max(0, p - cut) / max((1 - cut) * min(max(f.flashLength, 0.1), 1), 1e-3))
+        // (the mask is looked for only as long as it shows)
+        let a = pow(1 - q, 2)
+        var img = into
+        if a > 0.001, let mask = flashMaskLive(f, into: into, size: size, local: local, still: still, source: source) {
+            img = lit(into, a, scale: 1, mask: mask)
+        }
         let k = unit(f.flash) * pow(1 - q, 2)
         guard k > 0.001 else { return img }
         img = img.applyingFilter("CIExposureAdjust", parameters: ["inputEV": k * 2])
@@ -357,71 +381,57 @@ enum CutStyleRenderer {
         return neg
     }
 
+    /// The picture with pure red over it in Multiply: what a red layer on Multiply gives (only the red channel
+    /// stays), on the picture as the compositor holds it, like the layers' own blend modes.
+    static func red(_ i: CIImage, rect: CGRect) -> CIImage {
+        let none = CIVector(x: 0, y: 0, z: 0, w: 0)
+        return i.applyingFilter("CIColorMatrix", parameters: ["inputGVector": none, "inputBVector": none]).cropped(to: rect)
+    }
+
     private static func invertFrame(_ t: InvertCut, out: CIImage, into: CIImage, local: Double, length: Double,
-                                    size: CGSize) -> CIImage {
+                                    frame: Double, size: CGSize) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
-        let ph = t.phase(local, length: length)
-        let base = ph.into ? into : out
-        guard ph.negative > 0.001 else { return base }
+        let amount: Double
+        switch t.shown(local, length: length, frame: frame) {
+        case .out: return out
+        case .red: return red(out, rect: rect)
+        case .into(let negative): amount = negative
+        }
+        guard amount > 0.001 else { return into }
         let neg = negative(into, t, rect: rect)
-        guard ph.negative < 0.999 else { return neg }
-        return base.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: neg,
-                                                                       kCIInputTimeKey: ph.negative]).cropped(to: rect)
+        guard amount < 0.999 else { return neg }
+        return into.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: neg,
+                                                                       kCIInputTimeKey: amount]).cropped(to: rect)
     }
 
     // MARK: TRANS-09 Subject Slide In
 
-    /// Whether the clip coming in has anybody in it, decided once per transition (at the first frame drawn) so
-    /// the transition doesn't switch between the subject and the whole picture halfway; and the last mask found,
-    /// for frames where Vision loses the subject for a moment.
-    private final class SlideMasks: @unchecked Sendable {
-        let lock = NSLock()
-        var last: [String: CIImage] = [:]
-        var order: [String] = []
+    /// Whether the clip coming in has anybody in it, decided once per transition (in its first moment) so the
+    /// transition doesn't switch between the subject and the whole picture halfway.
+    private static let slideMasks = CutMasks()
 
-        func get(_ key: String) -> CIImage? {
-            lock.lock()
-            defer { lock.unlock() }
-            return last[key]
-        }
-
-        func set(_ key: String, _ m: CIImage) {
-            lock.lock()
-            defer { lock.unlock() }
-            if last[key] == nil { order.append(key) }
-            last[key] = m
-            if order.count > 24 { last[order.removeFirst()] = nil }
-        }
-    }
-
-    private static let slideMasks = SlideMasks()
-
-    /// The mask (white = the subject) of this frame of `into`, nil when nobody is in the clip: then the whole
-    /// picture slides in.
-    static func slideInShape(_ s: SlideInCut, into: CIImage, size: CGSize, key: String) -> CIImage? {
+    /// The mask (white = the subject) of this frame of `into` (every frame its own, the subject plays as it slides),
+    /// nil when nobody is in the clip: then the whole picture slides in.
+    static func slideInShape(_ s: SlideInCut, into: CIImage, size: CGSize, local: Double = 0, source: CutMaskSource?) -> CIImage? {
         let rect = CGRect(origin: .zero, size: size)
-        let id = "\(key)|\(s.subject.rawValue)|\(Int(size.width))x\(Int(size.height))"
-        let kind: SubjectMask.Kind = s.subject == .custom ? .subject : s.subject
-        let now = SubjectMasker.shared.mask(for: into, frame: rect, kind: kind)?.cropped(to: rect)
-        if let had = slideMasks.get(id) {
-            // nobody, decided at the first frame
-            guard !had.extent.isEmpty else { return nil }
-            if let now {
-                slideMasks.set(id, now)
-                return now
-            }
-            return had
+        guard let source else {
+            guard let m = find(into, rect, s.subject), covers(m, rect) else { return nil }
+            return m
         }
-        guard let now, covers(now, rect) else {
-            slideMasks.set(id, CIImage.empty())
-            return nil
+        let id = slot(source, size), key = SubjectKey(picture: source.key, subject: s.subject)
+        let first = slideMasks.mask(id, key) {
+            guard let m = find(source.still?() ?? into, rect, s.subject), covers(m, rect) else { return nil }
+            return m
         }
-        slideMasks.set(id, now)
-        return now
+        // nobody in its first moment
+        guard let first else { return nil }
+        // (lost for longer: nothing of the subject, not its shape from another place)
+        return live.mask("slide|" + id, key, at: local, start: source.still == nil ? nil : (first, source.stillAt), frame: nil,
+                         make: { find(into, rect, s.subject) }) ?? CIImage(color: .black).cropped(to: rect)
     }
 
     private static func subjectSlide(_ s: SlideInCut, out: CIImage, into: CIImage, local: Double, length: Double,
-                                     size: CGSize, preview: Bool, background: CIImage, key: String) -> CIImage {
+                                     size: CGSize, preview: Bool, background: CIImage, source: CutMaskSource?) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
         let p = min(max(local / length, 0), 1)
         let pose = s.pose(p)
@@ -431,7 +441,7 @@ enum CutStyleRenderer {
             behind = pose.fill >= 0.999 ? into : out.applyingFilter("CIDissolveTransition", parameters: [
                 kCIInputTargetImageKey: into, kCIInputTimeKey: pose.fill]).cropped(to: rect)
         }
-        let mask = slideInShape(s, into: into, size: size, key: key)
+        let mask = slideInShape(s, into: into, size: size, local: local, source: source)
         let layer: CIImage
         if let mask {
             layer = into.applyingFilter("CIBlendWithMask", parameters: [

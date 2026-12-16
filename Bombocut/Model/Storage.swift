@@ -157,6 +157,19 @@ enum Media {
                 break
             }
             let row = rows.map { n < $0.count ? $0[n] : n } ?? n
+            // animated GIFs: a movie repeating the GIF, first as long as a photo would be (whole loops)
+            if GifVideo.isAnimated(url) {
+                defer { try? FileManager.default.removeItem(at: url) }
+                await work?.working(row, loc("Turning the GIF into a clip…"))
+                guard let gif = try? await GifVideo.make(from: url), let info = try? await probe(gif.url) else {
+                    await work?.failed(row, loc("Couldn't open it"))
+                    continue
+                }
+                if first == nil { first = info.size }
+                clips.append(gifClip(gif, duration: info.duration))
+                await work?.done(row, WorkText.clipInfo(info.size))
+                continue
+            }
             // photos: held as long as Settings > Defaults says
             if StillVideo.isImage(url) {
                 defer { try? FileManager.default.removeItem(at: url) }
@@ -185,6 +198,17 @@ enum Media {
             await work?.done(row, WorkText.clipInfo(size))
         }
         return (clips, first)
+    }
+
+    /// A clip for a GIF's looping movie: whole loops, about as long as a photo starts.
+    static func gifClip(_ gif: GifVideo.Made, duration: Double) -> Clip {
+        var c = Clip(mediaFile: gif.url.lastPathComponent, sourceDuration: duration)
+        c.loop = gif.loop
+        c.outPoint = GifLoop.startLength(loop: gif.loop, atLeast: Defaults.stillLength, most: duration)
+        if gif.size.height > 0 { c.aspect = gif.size.width / gif.size.height }
+        c.fill = Defaults.fillNewClips
+        c.volume = 0
+        return c
     }
 
     /// A video already in the Media folder as a clip (nothing removed when it can't be read).

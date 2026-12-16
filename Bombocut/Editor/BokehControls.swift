@@ -1,0 +1,169 @@
+import SwiftUI
+
+/// iOS 1.5 16 Lens Blur: its Adjust page.
+struct LensBlurControls: View {
+    @ObservedObject var model: EditorModel
+    let l: LensBlurFX
+
+    private func set(_ change: (inout LensBlurFX) -> Void) -> ClipFX.Change {
+        var n = l
+        change(&n)
+        return { $0.lens = n }
+    }
+
+    var body: some View {
+        FXSliderRow(model: model, title: "Amount", value: l.amount) { x in model.editFX(set { $0.amount = x }) }
+        FXChoiceRow(title: "Blades", all: BokehBlades.allCases, current: l.blades, label: { loc($0.title) }) { b in
+            model.changeFX(set { $0.blades = b })
+        }
+        FXSliderRow(model: model, title: "Imperfections", value: l.imperfections) { x in model.editFX(set { $0.imperfections = x }) }
+        FXSliderRow(model: model, title: "Highlights", value: l.highlights) { x in model.editFX(set { $0.highlights = x }) }
+        OnOffRow(title: "Use subject", subtitle: "The subject stays sharp, only the background blurs, like a shallow focus",
+                 isOn: l.useSubject) { on in model.changeFX(set { $0.useSubject = on }) }
+        if l.useSubject {
+            FXChoiceRow(title: "Subject", all: BokehSubject.allCases, current: l.subject, label: { loc($0.title) }) { s in
+                model.changeFX(set { $0.subject = s })
+            }
+        }
+    }
+}
+
+/// iOS 1.5 16 Helios: its Adjust page.
+struct HeliosControls: View {
+    @ObservedObject var model: EditorModel
+    let h: HeliosFX
+
+    private func set(_ change: (inout HeliosFX) -> Void) -> ClipFX.Change {
+        var n = h
+        change(&n)
+        return { $0.helios = n }
+    }
+
+    var body: some View {
+        FXSliderRow(model: model, title: "Amount", value: h.amount) { x in model.editFX(set { $0.amount = x }) }
+        FXSliderRow(model: model, title: "Swirl", value: h.swirl) { x in model.editFX(set { $0.swirl = x }) }
+        FXSliderRow(model: model, title: "Sharp area", value: h.sharpArea) { x in model.editFX(set { $0.sharpArea = x }) }
+        FXSliderRow(model: model, title: "Highlights", value: h.highlights) { x in model.editFX(set { $0.highlights = x }) }
+        OnOffRow(title: "Keep the subject sharp", subtitle: "The subject stays sharp anywhere in the frame, not only in the middle",
+                 isOn: h.useSubject) { on in model.changeFX(set { $0.useSubject = on }) }
+        if h.useSubject {
+            FXChoiceRow(title: "Subject", all: BokehSubject.allCases, current: h.subject, label: { loc($0.title) }) { s in
+                model.changeFX(set { $0.subject = s })
+            }
+        }
+    }
+}
+
+extension ClipFX {
+    typealias Change = (inout ClipFX) -> Void
+}
+
+/// A 0...100 slider for an effect setting (live while dragging, one undo step).
+struct FXSliderRow: View {
+    @ObservedObject var model: EditorModel
+    let title: String
+    let value: Double
+    let set: (Double) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Spacer()
+                Text(verbatim: "\(Int((value * 100).rounded()))").font(.subheadline.weight(.bold).monospacedDigit())
+            }
+            BSlider(value: Binding(get: { value }, set: set), in: 0...1,
+                    onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
+        }
+    }
+}
+
+/// A row of capsules to pick one of a few settings.
+struct FXChoiceRow<T: Hashable>: View {
+    let title: String
+    let all: [T]
+    let current: T
+    let label: (T) -> String
+    let set: (T) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            HStack(spacing: 6) {
+                ForEach(all, id: \.self) { v in
+                    Button { set(v) } label: {
+                        Text(verbatim: label(v)).font(.subheadline.weight(.bold))
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                            .foregroundStyle(current == v ? .black : .white)
+                            .frame(maxWidth: .infinity).frame(height: 36)
+                            .background(current == v ? Theme.accent : Theme.panel2, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
+
+/// The library tiles: the little scene thrown out of focus, its lights opened up into bokeh discs (hexagons for
+/// Lens Blur; for Helios ovals running around a sharp middle, turning slowly).
+enum BokehPreview {
+    private static let lights: [(Double, Double, Double)] = [
+        (0.12, 0.2, 0.9), (0.3, 0.12, 0.7), (0.52, 0.22, 1), (0.78, 0.15, 0.8), (0.9, 0.35, 0.9), (0.2, 0.45, 0.6),
+        (0.85, 0.62, 0.7), (0.1, 0.75, 0.8), (0.35, 0.85, 0.6), (0.65, 0.88, 0.9), (0.92, 0.88, 0.6), (0.6, 0.5, 0.5),
+    ]
+
+    static func lens(_ ctx: GraphicsContext, _ r: CGRect, t: Double) {
+        var blurred = ctx
+        blurred.addFilter(.blur(radius: 3 + 1.5 * sin(t * .pi * 2)))
+        MiniScene.draw(blurred, r, MiniScene.b)
+        var glow = ctx
+        glow.blendMode = .screen
+        let size: Double = Double(r.height) * (0.15 + 0.03 * Foundation.sin(t * .pi * 2))
+        for l in lights {
+            let c = CGPoint(x: r.minX + r.width * l.0, y: r.minY + r.height * l.1)
+            glow.fill(polygon(c, size * (0.7 + 0.3 * l.2), sides: 6, turn: 0.3),
+                      with: .color(Color(red: 1, green: 0.92, blue: 0.75).opacity(0.45 * l.2)))
+            glow.stroke(polygon(c, size * (0.7 + 0.3 * l.2), sides: 6, turn: 0.3),
+                        with: .color(Color(red: 1, green: 0.95, blue: 0.85).opacity(0.5 * l.2)), lineWidth: 0.8)
+        }
+    }
+
+    static func helios(_ ctx: GraphicsContext, _ r: CGRect, t: Double) {
+        var blurred = ctx
+        blurred.addFilter(.blur(radius: 3))
+        MiniScene.draw(blurred, r, MiniScene.a)
+        // the sharp middle
+        var middle = ctx
+        middle.clip(to: Path(ellipseIn: r.insetBy(dx: r.width * 0.3, dy: r.height * 0.28)))
+        MiniScene.draw(middle, r, MiniScene.a)
+        var glow = ctx
+        glow.blendMode = .screen
+        let center = CGPoint(x: r.midX, y: r.midY)
+        let spin = t * .pi * 2 * 0.08
+        for (i, l) in lights.enumerated() {
+            let dx: Double = (l.0 - 0.5) * Double(r.width), dy: Double = (l.1 - 0.5) * Double(r.height)
+            let a: Double = atan2(dy, dx) + spin * (i % 2 == 0 ? 1 : 0.8)
+            let d: Double = hypot(dx, dy)
+            guard d > Double(r.height) * 0.22 else { continue }
+            let p = CGPoint(x: Double(center.x) + Foundation.cos(a) * d, y: Double(center.y) + Foundation.sin(a) * d)
+            let long: Double = Double(r.height) * 0.11
+            let thin: Double = long * (0.85 - 0.5 * min(1, d / (Double(r.width) * 0.5)))
+            let oval = Path(ellipseIn: CGRect(x: -thin, y: -long, width: thin * 2, height: long * 2))
+                .applying(CGAffineTransform(rotationAngle: a).concatenating(CGAffineTransform(translationX: p.x, y: p.y)))
+            glow.fill(oval, with: .color(Color(red: 1, green: 0.95, blue: 0.8).opacity(0.25 * l.2)))
+            glow.stroke(oval, with: .color(.white.opacity(0.6 * l.2)), lineWidth: 1)
+        }
+    }
+
+    private static func polygon(_ c: CGPoint, _ rad: Double, sides: Int, turn: Double) -> Path {
+        var p = Path()
+        for k in 0..<sides {
+            let a = turn + Double(k) / Double(sides) * .pi * 2
+            let pt = CGPoint(x: Double(c.x) + Foundation.cos(a) * rad, y: Double(c.y) + Foundation.sin(a) * rad)
+            if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        p.closeSubpath()
+        return p
+    }
+}

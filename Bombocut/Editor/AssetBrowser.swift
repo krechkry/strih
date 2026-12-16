@@ -258,8 +258,8 @@ struct AssetBrowser: View {
 
     private var effects: some View {
         LazyVGrid(columns: grid, spacing: 8) {
-            ForEach(FXKind.allCases) { k in
-                iconTile(k.title, k.icon, on: model.pickedClip?.fx?.kind == k) { model.putEffect(k) }
+            ForEach(FXKind.library) { k in
+                iconTile(k.title, k.icon, on: model.pickedClip?.fxs.contains { $0.kind == k } == true) { model.putEffect(k) }
                     .contextMenu {
                         Button { model.putEffect(k) } label: { Label(loc("Put on the selected clip"), systemImage: "sparkles") }
                             .disabled(model.selectedIndex == nil)

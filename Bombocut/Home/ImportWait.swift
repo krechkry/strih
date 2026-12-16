@@ -159,7 +159,7 @@ struct ImportTip: Equatable {
         ImportTip(text: "Tip: Captions > Translate works offline. Download a language once and translate as often as you like.", icon: "character.bubble"),
         ImportTip(text: "Tip: one caption style for most clips and another for a few? Give those clips their own caption track.", icon: "captions.bubble"),
         ImportTip(text: "Tip: Natural line breaks (Captions > Layout) end caption lines where sentences end.", icon: "text.alignleft"),
-        ImportTip(text: "Tip: shot on a green screen? Mask > Chroma key takes the background out.", icon: "person.crop.rectangle"),
+        ImportTip(text: "Tip: shot on a green screen? Chroma Key in the tools takes the background out.", icon: "person.and.background.dotted"),
         ImportTip(text: "Tip: Track has two trackers: Fast for people and things that turn, Precise for flat, textured things like signs and screens.", icon: "scope"),
         ImportTip(text: "Tip: when tracking loses the subject it stops there. Select it again, frame by frame if needed, and Continue.", icon: "scope"),
         ImportTip(text: "Tip: bring your own look: import a .cube LUT in Filters.", icon: "camera.filters"),

@@ -377,6 +377,11 @@ struct Clip: Identifiable, Codable, Hashable {
     var cut: CutTransition?        // how this clip comes in over the one before it (the two overlap)
     var speech: SpeechFX?          // noise removal, voice enhancer, Apple Audio Mix
     var still = false              // a photo or a freeze frame (a held picture, see StillVideo)
+    /// An animated GIF (1.5): seconds of footage per loop. The footage repeats the GIF (see GifVideo); the clip's
+    /// edges snap to the loop ends. nil for everything else.
+    var loop: Double?
+    /// The GIF loop its edges snap to (not for a reversed copy, a Stack or a speed curve).
+    var gifLoop: Double? { reversed == nil && stack == nil && !hasCurve ? loop.flatMap { $0 > 0.02 ? $0 : nil } : nil }
     var reversed: ReverseOrigin?   // playing backwards: a reversed copy stands in for the original part
     var asset: String?             // the Photos item it came from (marks it as used in the gallery)
     var autoZoom: AutoZoom?        // a slow zoom from the first frame to the last
@@ -386,7 +391,13 @@ struct Clip: Identifiable, Codable, Hashable {
     var key: ChromaKey?            // chroma key: a green / blue screen made see-through
     var spinTrigger: SpinTrigger?  // Spin-That-Shit trigger: spins where the phrase is said (source seconds)
     var desqueeze: Double?         // anamorphic de-squeeze (1.33, 1.5, 2...): `aspect` already includes it
-    var fx: ClipFX?                // the clip's video effect (one at most, see ClipFX.swift)
+    var fx: ClipFX?                // the clip's first video effect (older apps and Android read only this one)
+    var moreFX: [ClipFX]?          // the effects on top of it, in order (iOS 1.5 13: effects stack)
+    /// Every effect on the clip, in order (the first goes on first). See ClipFX.swift.
+    var fxs: [ClipFX] {
+        get { FXStack.joined(fx, moreFX) }
+        set { (fx, moreFX) = FXStack.split(newValue) }
+    }
     var fadeIn = 0.0               // seconds its sound rises from silence at the start
     var fadeOut = 0.0              // seconds its sound sinks to silence at the end
     /// The sound fades as they play (each at most half the clip).
@@ -433,7 +444,7 @@ struct Clip: Identifiable, Codable, Hashable {
                   stab: stabilization?.curve(aspect: aspect ?? 16.0 / 9), track: tracking?.curve(), mask: mask,
                   motionBlur: blurAmount, blurDirection: blurDirection, anim: anim, autoZoom: autoZoom, crop: crop,
                   filter: filter, key: key,
-                  spin: spinPlan, desqueeze: CGFloat(desqueeze ?? 1), fx: fx)
+                  spin: spinPlan, desqueeze: CGFloat(desqueeze ?? 1), fxs: fxs)
     }
 
     /// The Spin-That-Shit spins in seconds from the clip's start (they are kept in source seconds).
@@ -492,7 +503,7 @@ struct Clip: Identifiable, Codable, Hashable {
         case curveSticks
         case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
-        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, soundDetached, color
+        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, soundDetached, color, moreFX, loop
     }
 
     var isOff: Bool { disabled == true }
@@ -539,6 +550,9 @@ struct Clip: Identifiable, Codable, Hashable {
         spinTrigger = try? c.decodeIfPresent(SpinTrigger.self, forKey: .spinTrigger)
         desqueeze = try? c.decodeIfPresent(Double.self, forKey: .desqueeze)
         fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
+        moreFX = FXStack.decodeMore(c, forKey: .moreFX)
+        if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
+        loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
         fadeIn = (try? c.decodeIfPresent(Double.self, forKey: .fadeIn)) ?? 0
         fadeOut = (try? c.decodeIfPresent(Double.self, forKey: .fadeOut)) ?? 0
         // older projects kept motion blur among the Adjust effects
@@ -555,7 +569,7 @@ struct Clip: Identifiable, Codable, Hashable {
     /// Needs the neighbouring source frames while rendering (motion blur or smooth slow motion).
     var needsNeighbours: Bool {
         // (Slow Shutter's long exposure is a motion blur from the frames at the shutter's opening and closing)
-        let blur = blurAmount > 0.001 || fx?.kind == .slowShutter
+        let blur = blurAmount > 0.001 || fxs.steps?.open ?? 0 > 0.0001
         let slow = smoothSlowMo && retime.segs.contains { $0.outLen > $0.srcLen * 1.05 }
         return blur || slow
     }
@@ -762,6 +776,8 @@ struct Project: Identifiable, Codable, Hashable {
     var trackStates: [String: TrackState]?
     /// The project's own tempo (typed-in BPM, first beat, beats in a bar); nil until someone sets one.
     var tempo: ProjectTempo?
+    /// Export part of the timeline: In and Out (iOS 1.5); nil exports the whole video.
+    var exportRange: ExportRange?
 
     /// The caption track being edited (setting nil removes it).
     var captions: Captions? {
@@ -835,7 +851,7 @@ struct Project: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
-        case layerRows, stacks, background, cloudPhotos, autoMix, mediaBin, trackStates, tempo
+        case layerRows, stacks, background, cloudPhotos, autoMix, mediaBin, trackStates, tempo, exportRange
     }
 
     func encode(to e: Encoder) throws {
@@ -858,6 +874,7 @@ struct Project: Identifiable, Codable, Hashable {
         if let mediaBin, !mediaBin.isEmpty { try c.encode(mediaBin, forKey: .mediaBin) }
         if let states = trackStates?.filter({ !$0.value.isDefault }), !states.isEmpty { try c.encode(states, forKey: .trackStates) }
         if let tempo { try c.encode(tempo, forKey: .tempo) }
+        if let exportRange { try c.encode(exportRange, forKey: .exportRange) }
     }
 
     init(from d: Decoder) throws {
@@ -888,6 +905,7 @@ struct Project: Identifiable, Codable, Hashable {
         if let states = (try? c.decodeIfPresent([String: TrackState].self, forKey: .trackStates))?.filter({ !$0.value.isDefault }),
            !states.isEmpty { trackStates = states }
         tempo = try? c.decodeIfPresent(ProjectTempo.self, forKey: .tempo)
+        exportRange = try? c.decodeIfPresent(ExportRange.self, forKey: .exportRange)
     }
 
     /// Earlier versions made a transition by fading the clip before out and the clip after in (through

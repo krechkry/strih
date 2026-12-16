@@ -271,6 +271,7 @@ struct TimelineView: View {
                         .clipped()
                         // Mac: the captions' own band, apart from the video rows
                         .padding(.bottom, model.trackPick ? 0 : LaneLayout.captionGap - LaneLayout.gap)
+                        .helperAnchor(HelperAnchor.editorCaptions)
                         .opacity(reorder == nil ? (model.trackPick ? 0 : 1) : 0)
                         .allowsHitTesting(reorder == nil && !model.trackPick)
                     }
@@ -278,6 +279,8 @@ struct TimelineView: View {
                     // the lowest sits right above the clips
                     lane(model.trackPick ? 0 : lanes.layers, empty: model.project.overlays.isEmpty, alignment: .bottom) {
                         OverlayLane(model: model)
+                            // the Helper points at the texts and pictures themselves (an empty row isn't marked)
+                            .helperAnchor(HelperAnchor.editorLayers)
                     }
                     .clipped()
                     .opacity(reorder == nil ? (model.mergePick == nil && !model.trackPick ? 1 : (model.trackPick ? 0 : 0.3)) : 0)
@@ -398,6 +401,8 @@ struct TimelineView: View {
                     }
                     .opacity(model.mergePick == nil ? 1 : 0.3)   // merging caption lines: the rest of the timeline steps back
                     .gesture(SwipeUp(changed: swipeUp))
+                    // the Helper outlines the clips themselves ("tap a clip"), not the whole timeline
+                    .helperAnchor(HelperAnchor.editorClips)
                     .overlay(alignment: .leading) {
                         // transitions: a diagonal across the overlap, tap it to change the transition
                         if reorder == nil && model.pick == nil && shown.count > 1 && shown.map(\.id) == model.project.clips.map(\.id) {
@@ -477,6 +482,7 @@ struct TimelineView: View {
                     }
                     lane(lanes.music, empty: model.project.audio.isEmpty && model.voiceover?.recording != true) {
                         AudioLane(model: model)
+                            .helperAnchor(HelperAnchor.editorSounds)
                     }
                     .opacity(reorder == nil ? (model.mergePick == nil && !model.trackPick ? 1 : 0.3) : 0)
                     .allowsHitTesting(reorder == nil && !model.trackPick)
@@ -543,8 +549,10 @@ struct TimelineView: View {
                 .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentSize.width - $0.containerSize.width }) { _, m in
                     maxOffsetX = max(0, m)
                 }
-                .onScrollPhaseChange { _, new in
+                .onScrollPhaseChange { old, new in
                     phase = new
+                    if old != .idle || new != .idle { model.timelineMovedAt = Date() }
+                    model.timelineMoving = new != .idle || zoomAnchor != nil
                     let user = new == .interacting || new == .decelerating
                     if Self.desk {
                         if user && model.quickMenuClipID != nil { model.quickMenuClipID = nil }
@@ -555,6 +563,12 @@ struct TimelineView: View {
                     if user && model.quickMenuClipID != nil { model.quickMenuClipID = nil }
                     if user && model.quickMenuStackID != nil { model.quickMenuStackID = nil }
                     model.isScrubbing = user && reorder == nil
+                }
+
+                // export part of the timeline: the lime band on the ruler, the rest dimmed (iOS 1.5)
+                if let r = model.exportPart, reorder == nil {
+                    ExportRangeLayer(model: model, range: r, offsetX: offsetX - shift, half: half,
+                                     active: !model.edgeEditing && model.pick == nil && model.slip == nil && !model.trackPick)
                 }
 
                 if let qid = model.quickMenuClipID, reorder == nil, !model.edgeEditing, model.pick == nil,
@@ -647,6 +661,8 @@ struct TimelineView: View {
                             zoomAnchor = model.currentTime
                             zoomBase = model.pxPerSec
                         }
+                        model.timelineMovedAt = Date()
+                        model.timelineMoving = true
                         if zoomAnchor == nil {
                             // freeze the strip where it is (stops a fling) and zoom around that spot
                             let t = min(max(0, Double(offsetX / model.pxPerSec)), model.duration)
@@ -660,6 +676,8 @@ struct TimelineView: View {
                         zoomBase = model.pxPerSec
                         if !Self.desk, let t = zoomAnchor { model.scrubFrame(to: t) }
                         zoomAnchor = nil
+                        model.timelineMovedAt = Date()
+                        model.timelineMoving = phase != .idle
                     }
             )
             // mouse wheel / trackpad (iPad, Mac): scrolling up and down moves along the timeline like sideways does,
@@ -719,6 +737,8 @@ struct TimelineView: View {
                 model.laneAuto = 0
                 if Self.desk { return }   // Mac: the playhead doesn't sit on the view
                 model.scrub(to: Double(max(0, offsetX) / model.pxPerSec))
+            } else if ended {
+                follow()   // a trimmed layer: the playhead went to its edge while the finger was down
             }
         }
         .task {
@@ -790,7 +810,7 @@ struct TimelineView: View {
     }
 
     /// A round button on each cut of the main track, centered on it (on the transition when there is one):
-    /// grey = plain cut, tap adds a crossfade; white = a transition, tap opens it. Half a button on the video's
+    /// grey = plain cut, white = a transition; a clean tap opens the transitions there (None until one is picked). Half a button on the video's
     /// start and end (from / to black).
     @ViewBuilder
     private func cutButtons(_ shown: [Clip], _ xs: [CGFloat], visible: ClosedRange<CGFloat>) -> some View {
@@ -799,22 +819,26 @@ struct TimelineView: View {
             ZStack(alignment: .leading) {
                 // only the cuts near the screen get a button: zoomed in every cut has one, and building a hundred
                 // of them on every playback tick made the timeline lag (1.4.1)
-                ForEach(model.project.cutButtons(pxPerSec: Double(px)).filter { visible.contains(xs[$0.cut + 1]) }, id: \.cut) { b in
+                let buttons = model.project.cutButtons(pxPerSec: Double(px)).filter { visible.contains(xs[$0.cut + 1]) }
+                ForEach(buttons, id: \.cut) { b in
                     let k = b.cut + 1
                     let sh = model.project.cutShape(k)
                     let span = CGFloat(sh.head + sh.shrink + sh.tail) * px
                     let x = b.hasTransition && span > 0.5
                         ? xs[k] - CGFloat(sh.head) * px + span / 2
                         : xs[k] - gap / 2
-                    CutTransitionButton(filled: b.hasTransition) { model.quickTransition(cut: b.cut) }
+                    CutTransitionButton(filled: b.hasTransition, model: model) { model.quickTransition(cut: b.cut) }
+                        // Bombo's Transitions tour points at the first one on screen
+                        .helperAnchor(HelperAnchor.editorCut, if: b.cut == buttons.first?.cut)
                         .offset(x: x - CGFloat(CutButtons.hitSize) / 2)
                 }
                 // the video's two ends: half a button, the way in from black / out to black
                 ForEach(model.project.edgeButtons(pxPerSec: Double(px)), id: \.start) { b in
                     let x = b.start ? xs[0] : xs[shown.count] - gap
-                    CutTransitionButton(filled: b.hasTransition, half: b.start ? .start : .end) {
+                    CutTransitionButton(filled: b.hasTransition, half: b.start ? .start : .end, model: model) {
                         model.quickEdgeTransition(start: b.start)
                     }
+                    .helperAnchor(HelperAnchor.editorFadeIn, if: b.start)
                     .offset(x: b.start ? x : x - CGFloat(CutButtons.hitSize) / 2)
                 }
             }
@@ -1092,7 +1116,8 @@ struct TimelineView: View {
 
     /// Keeps the strip under the playhead when time changes from playback, edits or undo.
     private func follow() {
-        guard !model.isScrubbing, !model.edgeEditing, reorder == nil else { return }
+        // a finger on a layer (moving or trimming it): the strip stays put, even when the preview shows the edge
+        guard !model.isScrubbing, !model.edgeEditing, reorder == nil, model.laneFinger == nil else { return }
         if Self.desk {
             // Mac: the view only moves when the playhead leaves it. Playing on past the right edge turns a page
             // (the playhead starts again at the left, like Final Cut), a jump elsewhere puts it a third in.
@@ -1837,6 +1862,13 @@ struct ClipTile: View, Equatable {
             }
         }
         .overlay { clipFades(w) }
+        .overlay(alignment: .leading) {
+            // a GIF: a faint line where each loop ends
+            if let l = clip.gifLoop {
+                LoopMarks(origin: -clip.inPoint / clip.rate, loop: l, rate: clip.rate, length: clip.duration,
+                          pxPerSec: pxPerSec, height: height)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 6))
         // tap and hold-to-move belong to the clip itself; the trim handles below sit outside it and keep
         // their own (bigger) touch area, which a touch shape on the whole tile would cut off
@@ -1873,7 +1905,7 @@ struct ClipTile: View, Equatable {
                         .overlay(alignment: .top) { Rectangle().fill(color).frame(height: 2.5) }
                         .overlay(alignment: .bottom) { Rectangle().fill(color).frame(height: 2.5) }
                         .allowsHitTesting(false)
-                    if trail && selected { handle(leading: false) } else { Color.clear.frame(width: handleW, height: height).allowsHitTesting(false) }
+                    if trail && selected { handle(leading: false).helperAnchor(HelperAnchor.editorTrim) } else { Color.clear.frame(width: handleW, height: height).allowsHitTesting(false) }
                 }
                 .offset(x: -handleW)
             }
@@ -2419,6 +2451,34 @@ struct LaneEdge: View {
     }
 }
 
+/// An animated GIF's loop ends: faint lines across the clip or layer (its edges snap to them).
+struct LoopMarks: View {
+    /// Where its footage's first frame would be, from the block's start (timeline seconds, usually <= 0).
+    let origin: Double
+    let loop: Double
+    let rate: Double
+    let length: Double
+    let pxPerSec: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        let step = CGFloat(loop / max(rate, 0.01)) * pxPerSec
+        // zoomed far out the lines would only blur into each other
+        let ends = step < 5 ? [] : GifLoop.ends(origin: origin, loop: loop, rate: rate, from: 0, to: length)
+        ZStack(alignment: .leading) {
+            ForEach(Array(ends.enumerated()), id: \.offset) { _, t in
+                Rectangle()
+                    .fill(.white.opacity(0.55))
+                    .frame(width: 1, height: height)
+                    .shadow(color: .black.opacity(0.5), radius: 0.5)
+                    .offset(x: CGFloat(t) * pxPerSec - 0.5)
+            }
+        }
+        .frame(height: height, alignment: .leading)
+        .allowsHitTesting(false)
+    }
+}
+
 /// What a finger does to a block in a lane.
 enum LaneDragMode { case move, head, tail }
 
@@ -2490,6 +2550,9 @@ struct OverlayLane: View {
     @ObservedObject var model: EditorModel
     /// Mac: redrawn when the timeline zooms (block 28, `EditorModel.pxPerSec`).
     @ObservedObject private var zoom = TimelineZoom.shared
+    /// Layer thumbnails: a video's frame from the filmstrip frames, a picture shrunk (1.5).
+    @ObservedObject private var thumbs = ThumbnailCache.shared
+    @ObservedObject private var pictures = LayerThumbs.shared
     @State private var dragStart: (start: Double, duration: Double)?
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
     /// Held block moving up / down: how far, and which row it would land in.
@@ -2626,7 +2689,15 @@ struct OverlayLane: View {
         let owner = model.layerStack(o.id)
         let locked = owner.map { !$0.open } ?? false
         let tint = Device.mac ? model.project.color(ofLayer: o, row: Project.layerKey(row: row, of: rows)) : nil
+        let thumb = w > 26 ? layerThumb(o) : nil
         return HStack(spacing: 4) {
+            if let thumb {
+                // what the layer shows, so you see what you are editing (1.5)
+                Image(uiImage: thumb).resizable().scaledToFill()
+                    .frame(width: min(34, max(14, (Self.rowHeight - 4) * CGFloat(o.aspect ?? 1))), height: Self.rowHeight - 4)
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
+                    .padding(.leading, -3)
+            }
             if owner != nil { Image(systemName: "square.stack.3d.up.fill").font(.system(size: TimelineRows.label(8), weight: .bold)) }
             Image(systemName: o.icon).font(.system(size: TimelineRows.label(9), weight: .bold))
             // a text shows its words; the others their kind, in the app's language
@@ -2663,6 +2734,12 @@ struct OverlayLane: View {
                 }
             }
             .allowsHitTesting(false)
+        }
+        .overlay(alignment: .leading) {
+            if let l = o.gifLoop {
+                LoopMarks(origin: o.footageOrigin - o.start, loop: l, rate: o.speed, length: o.duration,
+                          pxPerSec: px, height: Self.rowHeight)
+            }
         }
         .overlay(alignment: .leading) { trimGhost(o, px: px) }
         .overlay(alignment: .leading) {
@@ -2752,6 +2829,16 @@ struct OverlayLane: View {
         .zIndex(selected ? 1 : 0)
     }
 
+    /// A picture layer's picture, or a frame of a video or GIF layer's footage near its start (nil while not made).
+    private func layerThumb(_ o: Overlay) -> UIImage? {
+        switch o.kind {
+        case .image(let file): return pictures.picture(file)
+        case .video(let file, _, _): return thumbs.image(file: file, at: o.sourceTime(at: o.start + min(0.3, o.duration / 2)))
+        case .sticker: return pictures.sticker(o)
+        case .text, .adjustment: return nil
+        }
+    }
+
     /// Trimming: the part being cut away (red, like the clips), and for a video how far its footage reaches.
     @ViewBuilder
     private func trimGhost(_ o: Overlay, px: CGFloat) -> some View {
@@ -2835,13 +2922,14 @@ struct OverlayLane: View {
     }
 
     private func finish(_ id: UUID) {
+        // a trim: the playhead goes to the trimmed edge first (a video layer's rebuild then keeps it there)
+        model.laneTrimEnded()
         if let cur = model.project.overlays.first(where: { $0.id == id }) {
             model.overlayTiming(id, start: cur.start, duration: cur.duration, done: true)
         }
         dragStart = nil
         active = nil
         model.laneDragEnded()
-        model.laneTrimEnded()
     }
 }
 
@@ -3307,16 +3395,19 @@ struct TransitionMark: View {
 /// The round button on a cut: a circle half filled, half empty (a crossfade). Grey for a plain cut,
 /// white when the cut has a transition. On the video's start or end only half of it shows, its flat side on the
 /// edge of the video (the other half would be the black before / after it).
+/// Only a clean tap works (`CleanTap`): a touch that scrubs, pinches, stops a fling or comes right after one does
+/// nothing, so moving around the timeline never opens a transition by accident.
 struct CutTransitionButton: View {
     enum Half { case start, end }
     var filled: Bool
     var half: Half? = nil
+    let model: EditorModel
     var action: () -> Void
 
     var body: some View {
         let s = CGFloat(CutButtons.size)
         let hit = CGFloat(CutButtons.hitSize)
-        Button(action: action) {
+        Group {
             CutBallFace(filled: filled)
                 .frame(width: s, height: s)
                 .mask(alignment: half == .end ? .leading : .trailing) {
@@ -3329,10 +3420,75 @@ struct CutTransitionButton: View {
                 .clipped()
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .gesture(CleanTapGesture(settled: { model.timelineMovedAt }, busy: { model.timelineMoving }, action: action))
+        .accessibilityElement()
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
         .accessibilityLabel(half == .start ? (filled ? "Edit the way in" : "Add a fade from black")
                             : half == .end ? (filled ? "Edit the way out" : "Add a fade to black")
                             : filled ? "Edit transition" : "Add transition")
+    }
+}
+
+/// A tap that only counts when it is clean (`CleanTap.accepts`): one finger, short, barely moving, the timeline
+/// still before and during it. Works alongside the timeline's scrolling and zoom (never blocks them).
+struct CleanTapGesture: UIGestureRecognizerRepresentable {
+    let settled: () -> Date?
+    let busy: () -> Bool
+    let action: () -> Void
+
+    final class Recognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
+        var settled: () -> Date? = { nil }
+        var busy: () -> Bool = { false }
+        private var down: Date?
+        private var start: CGPoint = .zero
+        private var touches = 0
+        private var moved: CGFloat = 0
+
+        override func touchesBegan(_ t: Set<UITouch>, with event: UIEvent) {
+            touches += t.count
+            if touches > 1 || busy() { state = .failed; return }
+            down = Date()
+            start = t.first?.location(in: nil) ?? .zero
+        }
+
+        override func touchesMoved(_ t: Set<UITouch>, with event: UIEvent) {
+            guard let p = t.first?.location(in: nil) else { return }
+            moved = max(moved, hypot(p.x - start.x, p.y - start.y))
+            if moved > CleanTap.maxMovement { state = .failed }
+        }
+
+        override func touchesEnded(_ t: Set<UITouch>, with event: UIEvent) {
+            guard let down else { state = .failed; return }
+            let ok = CleanTap.accepts(down: down, up: Date(), moved: Double(moved), touches: touches,
+                                      settled: settled(), busy: busy())
+            state = ok ? .ended : .failed
+        }
+
+        override func touchesCancelled(_ t: Set<UITouch>, with event: UIEvent) { state = .failed }
+
+        override func reset() {
+            down = nil; touches = 0; moved = 0
+        }
+
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> Recognizer {
+        let g = Recognizer()
+        g.cancelsTouchesInView = false
+        g.delaysTouchesEnded = false
+        g.delegate = g
+        return g
+    }
+
+    func updateUIGestureRecognizer(_ g: Recognizer, context: Context) {
+        g.settled = settled
+        g.busy = busy
+    }
+
+    func handleUIGestureRecognizerAction(_ g: Recognizer, context: Context) {
+        if g.state == .ended { action() }
     }
 }
 

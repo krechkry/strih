@@ -20,8 +20,8 @@ final class SubjectMasker: @unchecked Sendable {
             r.outputPixelFormat = kCVPixelFormatType_OneComponent8
             guard (try? handler.perform([r])) != nil else { return nil }
             out = r.results?.first?.pixelBuffer
-        case .subject, .custom:
-            // (custom masks go through `mask(for:frame:subject:at:)`; without picks every object counts)
+        case .subject, .custom, .magic:
+            // (custom and magic masks go through `mask(for:frame:subject:at:)`; without picks every object counts)
             let r = VNGenerateForegroundInstanceMaskRequest()
             guard (try? handler.perform([r])) != nil, let obs = r.results?.first else { return nil }
             out = try? obs.generateScaledMaskForImage(forInstances: obs.allInstances, from: handler)
@@ -35,6 +35,7 @@ final class SubjectMasker: @unchecked Sendable {
     /// people or the main subject. nil when there is nothing to mask yet.
     func mask(for image: CIImage, frame: CGRect, subject m: SubjectMask, at s: Double, detail: CGFloat = 512,
               accurate: Bool = false) -> CIImage? {
+        if m.kind == .magic { return MagicMaskStore.shared.mask(m, at: s, frame: frame) }
         guard m.kind == .custom else { return mask(for: image, frame: frame, kind: m.kind, detail: detail, accurate: accurate) }
         guard let picks = m.picks, !picks.isEmpty else { return nil }
         guard let (buf, handler) = analysable(image, frame: frame, detail: detail) else { return nil }
@@ -70,7 +71,7 @@ final class SubjectMasker: @unchecked Sendable {
     }
 
     /// Vision's mask stretched over `frame`, with a hair of softening on the edge.
-    private static func fitted(_ m: CVPixelBuffer, frame: CGRect) -> CIImage {
+    static func fitted(_ m: CVPixelBuffer, frame: CGRect) -> CIImage {
         var mask = CIImage(cvPixelBuffer: m)
         let e = mask.extent
         mask = mask.transformed(by: CGAffineTransform(scaleX: frame.width / e.width, y: frame.height / e.height))

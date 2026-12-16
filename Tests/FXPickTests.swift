@@ -26,7 +26,7 @@ final class FXPickTests: XCTestCase {
         var fx = ClipFX.factory(.vhs)
         fx.vhs?.noise = 0.9
         p.clips[1].fx = fx
-        p.clips[3].fx = ClipFX.factory(.mosaic)
+        p.clips[3].fx = ClipFX.factory(.censor)
         let model = EditorModel(project: p, store: ProjectStore())
         defer { model.tearDown() }
         model.selectedClipID = p.clips[1].id
@@ -41,7 +41,7 @@ final class FXPickTests: XCTestCase {
         XCTAssertNil(model.pick)
         XCTAssertEqual(model.project.clips[2].fx, fx)
         XCTAssertNil(model.project.clips[0].fx)
-        XCTAssertEqual(model.project.clips[3].fx?.kind, .mosaic)
+        XCTAssertEqual(model.project.clips[3].fx?.kind, .censor)
 
         // one undo step takes it back off
         model.undo()

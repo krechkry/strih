@@ -80,46 +80,140 @@ struct Workspace: View {
 
     // MARK: Effects
 
+    /// Mac 1.5: Favorites, All and the categories on top (the same chips and favorites as the Effects panel on the
+    /// right, `LibraryShelfView`), every effect playing on a little picture (`FXPreview`). Click puts it on or takes
+    /// it off, drag it onto a clip or layer, the heart keeps it in Favorites, right click has the rest. With two or
+    /// more on, each shows its number in the order.
     private var effects: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 hint("Click an effect to put it on the selected clip, text, picture or video, or drag it onto one.")
-                LazyVGrid(columns: grid, spacing: 8) {
-                    ForEach(FXKind.allCases) { k in
-                        tile(k.title, k.icon, on: model.selectedFX?.kind == k) { model.putEffect(k) }
-                            .contextMenu {
-                                Button { model.putEffect(k) } label: {
-                                    Label(loc(model.fxOnLayer ? (model.selectedFX?.kind == k ? "Take off the selected layer" : "Put on the selected layer")
-                                              : (model.selectedFX?.kind == k ? "Take off the selected clip" : "Put on the selected clip")),
-                                          systemImage: "sparkles")
+                LibraryShelfView(library: .effects,
+                                 categories: LibraryShelf.used(FXKind.categories, itemCategories: FXKind.library.map(\.categories)),
+                                 emptyHint: "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
+                    let kinds = LibraryShelf.filter(FXKind.library, shelf: shelf, favorites: favorites,
+                                                    id: \.favoriteID, categories: \.categories)
+                    let on = model.selectedFXs
+                    LazyVGrid(columns: grid, spacing: 8) {
+                        // 1.5: several effects stack on one clip or layer, a click adds or takes off just that one
+                        ForEach(kinds) { k in
+                            let n = on.firstIndex { $0.kind == k }
+                            let liked = favorites.contains(k.favoriteID)
+                            fxTile(k, on: n != nil, badge: on.count > 1 ? n.map { $0 + 1 } : nil,
+                                   liked: liked) { toggle(k.favoriteID) }
+                                .contextMenu {
+                                    Button { model.putEffect(k) } label: {
+                                        Label(loc(model.fxOnLayer ? (n != nil ? "Take off the selected layer" : "Put on the selected layer")
+                                                  : (n != nil ? "Take off the selected clip" : "Put on the selected clip")),
+                                              systemImage: "sparkles")
+                                    }
+                                    .disabled(model.fxTarget == nil || !model.fxFits(k))
+                                    Button { model.putEffectEverywhere(k) } label: { Label(loc("Put on every clip"), systemImage: "square.stack") }
+                                    Divider()
+                                    Button { toggle(k.favoriteID) } label: {
+                                        Label(loc(liked ? "Remove from Favorites" : "Add to Favorites"),
+                                              systemImage: liked ? "heart.slash" : "heart")
+                                    }
                                 }
-                                .disabled(model.fxTarget == nil || !model.fxFits(k))
-                                Button { model.putEffectEverywhere(k) } label: { Label(loc("Put on every clip"), systemImage: "square.stack") }
-                            }
-                            .draggable(DragItem.effect(k.rawValue).text)
+                                .draggable(DragItem.effect(k.rawValue).text)
+                        }
                     }
+                }
+                if let w = FXStack.warning(model.selectedFXs) {
+                    Label(loc(w), systemImage: "exclamationmark.triangle.fill")
+                        .font(.pCaption.weight(.semibold)).foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(10)
         }
     }
 
+    /// An effect: its moving picture, the name, lime when it is on, its number in the order, the heart.
+    private func fxTile(_ k: FXKind, on: Bool, badge: Int?, liked: Bool, like: @escaping () -> Void) -> some View {
+        libraryTile(k.title, on: on, badge: badge, liked: liked, like: like, { model.putEffect(k) }) { FXPreview(kind: k) }
+    }
+
+    /// A tile of the Effects and Transitions tabs: the moving picture, the name, lime when it is on, a number in
+    /// the order (effects), the heart for Favorites.
+    private func libraryTile<P: View>(_ title: String, on: Bool, badge: Int? = nil, liked: Bool, like: @escaping () -> Void,
+                                      _ action: @escaping () -> Void, @ViewBuilder picture: () -> P) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                picture()
+                    .frame(height: 56)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(on ? Theme.accent : .clear, lineWidth: 2))
+                Text(loc(title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    .foregroundStyle(on ? Theme.accent : .white)
+            }
+            .padding(5)
+            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(loc(title))
+        .overlay(alignment: .topLeading) {
+            if let badge {
+                Text(verbatim: "\(badge)")
+                    .font(.pCaption2.weight(.heavy).monospacedDigit()).foregroundStyle(.black)
+                    .frame(width: 20, height: 20)
+                    .background(Theme.accent, in: Circle())
+                    .padding(9)
+                    .allowsHitTesting(false)
+                    .accessibilityLabel(String(format: loc("Number %lld in the order"), badge))
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            Button(action: like) {
+                Image(systemName: liked ? "heart.fill" : "heart")
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(liked ? Theme.accent : .white.opacity(0.85))
+                    .frame(width: 20, height: 20)
+                    .background(Color.black.opacity(0.45), in: Circle())
+                    .padding(8)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(loc(liked ? "Remove from Favorites" : "Add to Favorites"))
+            .accessibilityLabel(loc(liked ? "Remove from Favorites" : "Add to Favorites"))
+        }
+    }
+
     // MARK: Transitions
 
+    /// Mac 1.5: the same chips, favorites and moving previews as the Transition panel (`LibraryShelfView`). Click
+    /// puts it on the cut nearest the playhead, drag it onto a cut, right click has the rest.
     private var transitions: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 hint("Click a transition to put it on the cut nearest the playhead, or drag it onto a cut.")
-                LazyVGrid(columns: grid, spacing: 8) {
-                    ForEach(MotionAnim.allCases.filter { $0 != .none }, id: \.self) { k in
-                        tile(k.title, k.icon, on: false) { model.putTransition { model.setCutTransition(k) } }
-                            .contextMenu { transitionMenu { model.setCutTransition(k) } }
-                            .draggable(DragItem.transition(k.rawValue).text)
-                    }
-                    ForEach(CutStyleKind.allCases) { k in
-                        tile(k.title, k.icon, on: false) { model.putTransition { model.setCutStyle(k) } }
-                            .contextMenu { transitionMenu { model.setCutStyle(k) } }
-                            .draggable(DragItem.cutStyle(k.rawValue).text)
+                LibraryShelfView(library: .transitions,
+                                 categories: LibraryShelf.used(TransitionItem.categories, itemCategories: TransitionItem.library.map(\.categories)),
+                                 emptyHint: "No favorites yet. Tap the heart on a transition (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
+                    let items = LibraryShelf.filter(TransitionItem.library, shelf: shelf, favorites: favorites,
+                                                    id: \.id, categories: \.categories)
+                    LazyVGrid(columns: grid, spacing: 8) {
+                        ForEach(items) { item in
+                            let liked = favorites.contains(item.id)
+                            switch item {
+                            case .anim(let m):
+                                libraryTile(m == .fade ? "Crossfade" : m.title, on: false, liked: liked, like: { toggle(item.id) },
+                                            { model.putTransition { model.setCutTransition(m) } }) {
+                                    TransitionPreview(kind: m)
+                                }
+                                .contextMenu { transitionMenu(item, liked: liked, like: { toggle(item.id) }) { model.setCutTransition(m) } }
+                                .draggable(DragItem.transition(m.rawValue).text)
+                            case .style(let k):
+                                libraryTile(k.title, on: false, liked: liked, like: { toggle(item.id) },
+                                            { model.putTransition { model.setCutStyle(k) } }) {
+                                    TransitionPreview(kind: .fade, style: k)
+                                }
+                                .contextMenu { transitionMenu(item, liked: liked, like: { toggle(item.id) }) { model.setCutStyle(k) } }
+                                .draggable(DragItem.cutStyle(k.rawValue).text)
+                            }
+                        }
                     }
                 }
             }
@@ -131,9 +225,14 @@ struct Workspace: View {
 
     /// Right click on a transition tile.
     @ViewBuilder
-    private func transitionMenu(_ apply: @escaping () -> Void) -> some View {
+    private func transitionMenu(_ item: TransitionItem, liked: Bool, like: @escaping () -> Void,
+                                _ apply: @escaping () -> Void) -> some View {
         Button { model.putTransition(apply) } label: { Label(loc("On the cut at the playhead"), systemImage: "scissors") }
         Button { model.macTransitionEverywhere(apply) } label: { Label(loc("On every cut"), systemImage: "square.stack") }
+        Divider()
+        Button(action: like) {
+            Label(loc(liked ? "Remove from Favorites" : "Add to Favorites"), systemImage: liked ? "heart.slash" : "heart")
+        }
     }
 
     private var grid: [GridItem] { [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)] }
@@ -141,20 +240,6 @@ struct Workspace: View {
     private func hint(_ s: String) -> some View {
         Text(loc(s)).font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func tile(_ title: String, _ icon: String, on: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: icon).font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(on ? .black : Theme.accent)
-                Text(loc(title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
-                    .foregroundStyle(on ? .black : .white)
-            }
-            .frame(maxWidth: .infinity, minHeight: 74)
-            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
     }
 }
 
@@ -723,21 +808,22 @@ extension EditorModel {
     func putEffect(_ k: FXKind) {
         guard fxTarget != nil else { showToast(loc("Select a clip first")); return }
         guard fxFits(k) else { showToast(loc("This effect doesn't go on texts")); return }
-        setFX(selectedFX?.kind == k ? nil : k)
+        toggleFX(k)
     }
+
+    /// The selected clip or layer has effect `k` among its effects.
+    func hasFX(_ k: FXKind) -> Bool { selectedFXs.contains { $0.kind == k } }
 
     /// Right click on an effect: the same effect on every clip (photos too), one undo step.
     func putEffectEverywhere(_ k: FXKind) {
         guard !project.clips.isEmpty else { return }
         pause()
-        let keep = selectedClipID
-        asOneStep {
-            for c in project.clips where c.fx?.kind != k {
-                selectedClipID = c.id
-                setFX(k)
+        // added on top of what each clip has (1.5: effects stack)
+        mutateLook { p in
+            for i in p.clips.indices where !p.clips[i].fxs.contains(where: { $0.kind == k }) {
+                p.clips[i].fxs.append(ClipFX.remembered(k))
             }
         }
-        selectedClipID = keep
     }
 
     /// Workspace click: the transition goes on the cut nearest the playhead.

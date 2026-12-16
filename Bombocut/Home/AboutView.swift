@@ -48,6 +48,7 @@ struct AboutView: View {
                     credit("Firefox Translations", "Mozilla. Caption translation models, downloaded per language. License: MPL 2.0.")
                     credit("bergamot-translator", "Mozilla and the Bergamot project. The offline translation engine. License: MPL 2.0.")
                     credit("Google Fonts", "The fonts for texts and captions, by their designers. License: SIL Open Font License 1.1 (Luckiest Guy and Ultra: Apache 2.0).")
+                    if MagicMask.enabled { credit("EdgeTAM", "Meta Platforms, Inc. Magic Mask, follows what you paint through the clip. Converted to Core ML for BOMBOCUT, downloaded on its own. License: Apache 2.0.") }
                     credit("ZIPFoundation", "Thomas Zoechling. Packs projects into .bbc files. License: MIT.")
                     credit("Apple Vision, Video Toolbox, Core Image", "Subject tracking, masks, motion blur, smooth slow motion, effects.")
                     Text("Made in Czechia.").font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)

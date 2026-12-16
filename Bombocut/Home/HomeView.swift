@@ -50,6 +50,8 @@ struct HomeView: View {
     /// Mac: the search field above the projects (block 30), and Cmd+F into it.
     @State private var projectSearch = ""
     @FocusState private var searchFocused: Bool
+    /// A Helper guide is running (the project menu stays shut).
+    @ObservedObject private var helperLock = HelperLock.shared
 
     var body: some View {
         deleteDialogs(dialogs(stack))
@@ -122,14 +124,19 @@ struct HomeView: View {
                     }
                 } else {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { showAbout = true } label: { Image(systemName: "info.circle") }
+                    Button { showAbout = true } label: { HomeBarIcon(name: "info.circle") }
                         .tint(.white)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 6) {
+                        // Bombo first, before Storage (Krystof 2026-12-05)
+                        HelperButton(anchor: HelperAnchor.homeHelp, compact: true)
                         SyncActivity { showSettings = true }
-                        Button { showStorage = true } label: { Image(systemName: "internaldrive") }
-                        Button { showSettings = true } label: { Image(systemName: "gearshape") }
+                        // every icon in the same 32 pt box, glyph sizes tuned by eye so they weigh the same (2026-12-15): the wide drive a point smaller
+                        Button { showStorage = true } label: { HomeBarIcon(name: "internaldrive", size: HomeBarIcon.glyph - 1) }
+                            .helperAnchor(HelperAnchor.homeStorage)
+                        Button { showSettings = true } label: { HomeBarIcon(name: "gearshape") }
+                            .helperAnchor(HelperAnchor.homeSettings)
                     }
                     .tint(.white)
                 }
@@ -146,6 +153,17 @@ struct HomeView: View {
                     .toolbar(.hidden, for: .navigationBar)
             }
             .task { await runDemoIfRequested() }
+            // the first time (and once after the update that brought the Helper): the home screen tour
+            .task { if !exportOnly && onboarded { await Helper.shared.welcomeIfDue() } }
+            // a guide needs Settings or Storage: the Helper opens them like the buttons do (only on home)
+            .onReceive(HelperRouter.shared.requests) { r in
+                guard openProject == nil else { return }
+                switch r {
+                case .settings: showSettings = true
+                case .storage: showStorage = true
+                default: break
+                }
+            }
             .onChange(of: pickerItems) { _, items in
                 guard !items.isEmpty else { return }
                 pickerItems = []
@@ -177,10 +195,13 @@ struct HomeView: View {
                     self.work = nil
                     importing = false
                 }
+                // the Helper steps aside while clips come in
+                .helperAnchor(HelperAnchor.homeBusy)
             } else if importing {
                 ProgressView { if let convertStatus { Text(convertStatus) } else { Text("Checking the files…") } }
                     .padding(24)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .helperAnchor(HelperAnchor.homeBusy)
             }
         }
     }
@@ -197,6 +218,7 @@ struct HomeView: View {
                     if !exportOnly {
                         downloadBanner
                         newProjectCard
+                            .helperAnchor(HelperAnchor.homeNew)
                     }
                     IncomingRows()
                     if !store.projects.isEmpty {
@@ -217,7 +239,8 @@ struct HomeView: View {
                                         }
                                     }
                                     .contextMenu {
-                                        if !selecting {
+                                        // not while a guide runs: the menu would carry the user away from it
+                                        if !selecting && !helperLock.on {
                                             Button("Select", systemImage: "checkmark.circle") {
                                                 withAnimation(.snappy) { selecting = true; selected = [p.id] }
                                             }
@@ -232,6 +255,7 @@ struct HomeView: View {
                                     }
                             }
                         }
+                        .helperAnchor(HelperAnchor.homeProjects)
                     }
                 }
                 .padding(16)
@@ -253,7 +277,8 @@ struct HomeView: View {
 
     @ViewBuilder
     private func projectMenu(_ p: Project) -> some View {
-        if !selecting {
+        // not while a guide runs: the menu would carry the user away from it
+        if !selecting && !helperLock.on {
             Button("Select", systemImage: "checkmark.circle") {
                 withAnimation(.snappy) { selecting = true; selected = [p.id] }
             }
@@ -508,6 +533,7 @@ struct HomeView: View {
                         .foregroundStyle(.black)
                 }
                 .buttonStyle(.plain)
+                .helperAnchor(HelperAnchor.homePhotos)
                 Button { showFiles = true } label: {
                     Label("Files", systemImage: "folder")
                         .font(.pBody.weight(.semibold))
@@ -515,13 +541,15 @@ struct HomeView: View {
                         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
+                .helperAnchor(HelperAnchor.homeFiles)
             }
             Text("Pick clips in the order you want them. Original quality is kept.")
                 .font(.pFootnote).foregroundStyle(Theme.muted)
         }
         .padding(16)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.line))
+        // the same corners as every other card in the column (2026-12-15)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
     }
 
     private func runDemoIfRequested() async {
@@ -1134,5 +1162,22 @@ struct DottedCloud: Shape {
         let dy = rect.midY - box.midY * k
         let t = CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: dx, ty: dy)
         return Path(outline).applying(t)
+    }
+}
+
+/// One icon of the home screen's top bar: the same box, weight and size for all of them, so the group
+/// sits even (Krystof 2026-12-15: they looked crooked).
+struct HomeBarIcon: View {
+    static let box: CGFloat = 32
+    static let glyph: CGFloat = 18
+    static let weight: Font.Weight = .regular
+    let name: String
+    var size: CGFloat = HomeBarIcon.glyph
+
+    var body: some View {
+        Image(systemName: name)
+            .font(.system(size: size, weight: HomeBarIcon.weight))
+            .frame(width: HomeBarIcon.box, height: HomeBarIcon.box)
+            .contentShape(Rectangle())
     }
 }

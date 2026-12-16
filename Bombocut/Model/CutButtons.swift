@@ -1,7 +1,7 @@
 import Foundation
 
-/// The round buttons on the cuts of the main track (when nothing is selected): one tap puts a transition there,
-/// or opens the one that is there. Grey: a plain cut. White: a transition.
+/// The round buttons on the cuts of the main track (when nothing is selected): a clean tap opens the transitions
+/// on that cut (None until one is picked), or the one that is there. Grey: a plain cut. White: a transition.
 struct CutButton: Equatable {
     /// Between clip `cut` and clip `cut + 1`.
     var cut: Int
@@ -22,15 +22,6 @@ extension Project {
             out.append(CutButton(cut: k, hasTransition: b.cut != nil))
         }
         return out
-    }
-
-    /// Puts the default transition (a crossfade of `length` seconds) on cut k when it has none.
-    /// False when it already has one or there is no such cut.
-    @discardableResult
-    mutating func addDefaultTransition(cut k: Int, length: Double) -> Bool {
-        guard k >= 0, k + 1 < clips.count, clips[k + 1].cut == nil else { return false }
-        clips[k + 1].cut = CutTransition(kind: .fade, duration: length)
-        return true
     }
 }
 
@@ -72,20 +63,6 @@ extension Project {
         if last.duration * pxPerSec >= minWidth { out.append(EdgeButton(start: false, hasTransition: edgeAnim(start: false) != .none)) }
         return out
     }
-
-    /// Puts a fade of `length` seconds from black (start) or to black (end) when that edge has no way in / out.
-    @discardableResult
-    mutating func addDefaultEdgeTransition(start: Bool, length: Double) -> Bool {
-        guard edgeAnim(start: start) == .none, let owner = edgeOwner(start: start) else { return false }
-        func put(_ a: inout AnimPair) {
-            if start { a.inAnim = .fade; a.inDur = length } else { a.outAnim = .fade; a.outDur = length }
-        }
-        switch owner {
-        case .clip(let i): put(&clips[i].anim)
-        case .stack(let k): put(&stacks[k].anim)
-        }
-        return true
-    }
 }
 
 enum CutButtons {
@@ -94,4 +71,22 @@ enum CutButtons {
     /// The drawn circle and the area that takes the tap.
     static let size = 24.0
     static let hitSize = 38.0
+}
+
+/// Only a clean tap on a transition button counts (Krystof, 1.5): one finger, short, barely moving, with the timeline
+/// still. A touch that stops a fling, starts a scrub or a pinch, or comes right after one does nothing.
+enum CleanTap {
+    /// Longest press that is still a tap (seconds).
+    static let maxDuration = 0.35
+    /// How far the finger may move (points).
+    static let maxMovement = 8.0
+    /// The timeline has to be still this long before the finger comes down (seconds).
+    static let settle = 0.3
+
+    /// `settled`: when the timeline last moved (scroll, fling or zoom), nil if never. `busy`: it is moving now.
+    static func accepts(down: Date, up: Date, moved: Double, touches: Int, settled: Date?, busy: Bool) -> Bool {
+        guard touches == 1, !busy, moved <= maxMovement, up.timeIntervalSince(down) <= maxDuration else { return false }
+        guard let settled else { return true }
+        return down.timeIntervalSince(settled) >= settle
+    }
 }

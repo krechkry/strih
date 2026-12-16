@@ -57,13 +57,17 @@ enum OverlayKind: Codable, Hashable {
     /// Shows nothing itself: its Adjust and filter change everything drawn under it (the clips and the lower rows)
     /// while it runs. Builds from before it can't open a project that has one (the case doesn't decode there).
     case adjustment
+    /// A Bombo sticker (1.5): our own drawing (`Sticker` id), moving, in `color`. Builds from before can't open a
+    /// project that has one (the case doesn't decode there), like adjustment layers.
+    case sticker(String, color: RGBA)
 
     var isVideo: Bool { if case .video = self { return true }; return false }
+    var isSticker: Bool { if case .sticker = self { return true }; return false }
     var isAdjustment: Bool { if case .adjustment = self { return true }; return false }
 
     var mediaFile: String? {
         switch self {
-        case .text, .adjustment: return nil
+        case .text, .adjustment, .sticker: return nil
         case .image(let f): return f
         case .video(let f, _, _): return f
         }
@@ -115,11 +119,27 @@ struct Overlay: Codable, Hashable, Identifiable {
     var curveSpan: Double?
     /// Track: stuck to a point of the clip under it (texts, pictures and videos).
     var pin: OverlayPin?
+    /// An animated GIF (1.5): seconds of footage per loop (a video layer repeating the GIF, see GifVideo); its
+    /// edges snap to the loop ends. nil for everything else.
+    var loop: Double?
+    /// The GIF loop its edges snap to (a video at a constant speed).
+    var gifLoop: Double? { kind.isVideo && !isCurved ? loop.flatMap { $0 > 0.02 ? $0 : nil } : nil }
+    /// Timeline moment its footage's first frame would be at (where the loops count from).
+    var footageOrigin: Double {
+        guard case .video(_, _, let inPoint) = kind else { return start }
+        return start - inPoint / max(speed, 0.05)
+    }
     /// The layer's video effect (Effects panel, one at most, like on a clip; see ClipFX.swift and `FXKind.fits`).
+    /// (the first one; older apps and Android read only this one)
     var fx: ClipFX?
+    /// The effects on top of it, in order (iOS 1.5 13: effects stack).
+    var moreFX: [ClipFX]?
+    /// Every effect on the layer, in order (the first goes on first).
+    var fxs: [ClipFX] {
+        get { FXStack.joined(fx, moreFX) }
+        set { (fx, moreFX) = FXStack.split(newValue) }
+    }
 
-    /// The effect as it plays: nil when off or when the kind doesn't fit this layer.
-    var shownFX: ClipFX? { fx.flatMap { $0.kind.fits(self) ? $0 : nil } }
     /// Video playing backwards: `kind` holds a reversed copy, this the original it was made from (like a clip's).
     var reversed: ReverseOrigin?
     /// Video: its sound like a clip's: speech cleanup, fades (seconds), pitch kept when sped up (nil: kept).
@@ -127,6 +147,8 @@ struct Overlay: Codable, Hashable, Identifiable {
     var fadeIn: Double?
     var fadeOut: Double?
     var pitchCorrect: Bool?
+    /// The effects as they play: without the ones that don't fit this layer.
+    var shownFXs: [ClipFX] { fxs.filter { $0.kind.fits(self) } }
 
     var end: Double { start + duration }
 
@@ -170,8 +192,9 @@ struct Overlay: Codable, Hashable, Identifiable {
         switch kind {
         case .text(let t): return t.isEmpty ? "Text" : t
         case .image: return "Picture"
-        case .video: return "Video"
+        case .video: return loop != nil ? "GIF" : "Video"
         case .adjustment: return "Adjustment"
+        case .sticker(let id, _): return Sticker(id: id)?.name ?? "Sticker"
         }
     }
 
@@ -184,8 +207,9 @@ struct Overlay: Codable, Hashable, Identifiable {
         switch kind {
         case .text: return "textformat"
         case .image: return "photo"
-        case .video: return "film"
+        case .video: return loop != nil ? "repeat" : "film"
         case .adjustment: return "camera.aperture"
+        case .sticker: return "face.smiling"
         }
     }
 
@@ -193,7 +217,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         case id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
         case asset, key, spinTrigger, desqueeze, disabled, fx, reversed, speech, fadeIn, fadeOut, pitchCorrect
-        case soundDetached, color
+        case soundDetached, color, moreFX, loop
     }
 
     var isOff: Bool { disabled == true }
@@ -240,6 +264,9 @@ struct Overlay: Codable, Hashable, Identifiable {
         pin = try? c.decodeIfPresent(OverlayPin.self, forKey: .pin)
         asset = try? c.decodeIfPresent(String.self, forKey: .asset)
         fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
+        moreFX = FXStack.decodeMore(c, forKey: .moreFX)
+        if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
+        loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
         reversed = try? c.decodeIfPresent(ReverseOrigin.self, forKey: .reversed)
         speech = try? c.decodeIfPresent(SpeechFX.self, forKey: .speech)
         fadeIn = try? c.decodeIfPresent(Double.self, forKey: .fadeIn)

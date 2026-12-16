@@ -40,8 +40,8 @@ struct SilenceSheet: View {
                     row("Soft cuts", s.fade, 0...0.2, "%.2f s") { s.fade = $0 }
                     Button { remove() } label: {
                         Text("Remove silence").font(.pHeadline.weight(.heavy)).foregroundStyle(.black)
-                            .frame(maxWidth: .infinity, minHeight: 46)
-                            .background(Theme.accent, in: Capsule())
+                            .frame(maxWidth: .infinity, minHeight: Device.mac ? 46 : 54)
+                            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                     }
                     .buttonStyle(.plain)
                     .disabled(totals.pauses == 0)

@@ -121,7 +121,10 @@ struct MacSoundLibrary: View {
     private func chip(_ c: String?) -> some View {
         let on = category == c
         return Button { category = on ? nil : c } label: {
-            Text(loc(c ?? "All"))
+            HStack(spacing: mac.pt(4)) {
+                if let c { Image(systemName: library.icon(category: c)).font(.system(size: mac.pt(10), weight: .bold)) }
+                Text(verbatim: c.map(library.categoryName) ?? loc("All"))
+            }
                 .font(.pCaption.weight(.bold))
                 .padding(.horizontal, mac.pt(9)).frame(height: mac.pt(22))
                 .foregroundStyle(on ? .black : .white.opacity(0.9))
@@ -196,8 +199,42 @@ struct MacSoundLibrary: View {
 
     // MARK: Sounds
 
+    /// Library v2: grouped like the iPhone, by category in All and in a search, by subtype inside one category.
+    /// Liked stays one list, in the order the sounds were liked.
     @ViewBuilder
     private func sounds(_ items: [LibraryItem]) -> some View {
+        if tab == .liked {
+            group(items)
+        } else {
+            VStack(alignment: .leading, spacing: mac.pt(6)) {
+                ForEach(library.sections(items, category: category)) { section in
+                    if let t = section.title {
+                        HStack(spacing: mac.pt(5)) {
+                            if let i = sectionIcon(section) {
+                                Image(systemName: i).font(.system(size: mac.pt(10), weight: .bold)).foregroundStyle(Theme.accent)
+                            }
+                            Text(verbatim: t)
+                                .font(.pCaption.weight(.heavy)).foregroundStyle(Theme.muted)
+                                .textCase(.uppercase)
+                        }
+                        .padding(.top, mac.pt(6))
+                        .accessibilityAddTraits(.isHeader)
+                    }
+                    group(section.items)
+                }
+            }
+        }
+    }
+
+    /// The icon of a section: the subtype's inside a category, the category's otherwise.
+    private func sectionIcon(_ s: SoundLibrary.Section) -> String? {
+        guard let first = s.items.first else { return nil }
+        if category != nil, let sub = first.subtype { return library.icon(category: first.category, subtype: sub) }
+        return library.icon(category: first.category)
+    }
+
+    @ViewBuilder
+    private func group(_ items: [LibraryItem]) -> some View {
         switch view {
         case .tiles:
             LazyVGrid(columns: [GridItem(.adaptive(minimum: mac.pt(104)), spacing: mac.pt(6))], spacing: mac.pt(6)) {
@@ -227,7 +264,7 @@ struct MacSoundLibrary: View {
             .popover(item: Binding(get: { info?.id == item.id ? info : nil }, set: { info = $0 })) { i in
                 LibraryInfo(item: i).frame(width: 340, height: 300)
             }
-            .help(item.title)
+            .help(item.displayTitle)
     }
 
     @ViewBuilder
@@ -253,7 +290,7 @@ struct MacSoundLibrary: View {
             if busy {
                 ProgressView().controlSize(.small).tint(.white)
             } else {
-                Image(systemName: playing ? "stop.fill" : (item.isMusic ? "music.note" : "waveform"))
+                Image(systemName: playing ? "stop.fill" : library.icon(item))
                     .font(.system(size: size * 0.38, weight: .bold))
                     .foregroundStyle(playing ? .black : .white.opacity(0.85))
             }
@@ -285,7 +322,7 @@ struct MacSoundLibrary: View {
     }
 
     private func meta(_ item: LibraryItem) -> String {
-        var parts = [loc(item.category), SoundLibrarySheet.length(item.duration)]
+        var parts = [library.subtypeName(item) ?? library.categoryName(item.category), SoundLibrarySheet.length(item.duration)]
         if let bpm = item.bpm, bpm > 0 { parts.append("\(Int(bpm.rounded())) BPM") }
         return parts.joined(separator: " · ")
     }
@@ -298,7 +335,7 @@ struct MacSoundLibrary: View {
                 .background(Theme.panel2.opacity(0.5), in: RoundedRectangle(cornerRadius: mac.pt(8)))
                 .overlay(alignment: .topTrailing) { heart(item) }
                 .overlay(alignment: .bottomLeading) { cloud(item).padding(mac.pt(5)) }
-            Text(verbatim: item.title).font(.pCaption.weight(.semibold)).lineLimit(1)
+            Text(verbatim: item.displayTitle).font(.pCaption.weight(.semibold)).lineLimit(1)
             Text(verbatim: SoundLibrarySheet.length(item.duration))
                 .font(.pCaption2.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.muted)
         }
@@ -309,7 +346,7 @@ struct MacSoundLibrary: View {
         HStack(spacing: mac.pt(8)) {
             badge(item, size: mac.pt(34))
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: item.title).font(.pSubheadline.weight(.semibold)).lineLimit(1)
+                Text(verbatim: item.displayTitle).font(.pSubheadline.weight(.semibold)).lineLimit(1)
                 HStack(spacing: 5) {
                     Text(verbatim: meta(item)).lineLimit(1)
                     cloud(item)
@@ -334,7 +371,7 @@ struct MacSoundLibrary: View {
                 .font(.system(size: mac.pt(9), weight: .bold))
                 .foregroundStyle(preview.playingID == item.id ? Theme.accent : Theme.muted)
                 .frame(width: mac.pt(12))
-            Text(verbatim: item.title).font(.pSubheadline.weight(.semibold)).lineLimit(1)
+            Text(verbatim: item.displayTitle).font(.pSubheadline.weight(.semibold)).lineLimit(1)
             if preview.loadingID == item.id || adding == item.id || library.downloading.contains(item.id) {
                 ProgressView().controlSize(.mini).tint(.white)
             }

@@ -98,7 +98,7 @@ struct EasingSheet: View {
     private func stepButton(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon).font(.ms(15, weight: .bold)).foregroundStyle(.white)
-                .frame(width: 38, height: 38)
+                .frame(width: Device.mac ? 38 : 36, height: Device.mac ? 38 : 36)
                 .background(Theme.panel2, in: Circle())
         }
         .buttonStyle(.plain)
@@ -134,7 +134,7 @@ struct AutoZoomSheet: View {
                         Button { model.previewSelected() } label: {
                             Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
                                 .font(.ms(15, weight: .bold)).foregroundStyle(.black)
-                                .frame(width: 38, height: 38)
+                                .frame(width: Device.mac ? 38 : 36, height: Device.mac ? 38 : 36)
                                 .background(Theme.accent, in: Circle())
                         }
                         .buttonStyle(.plain)

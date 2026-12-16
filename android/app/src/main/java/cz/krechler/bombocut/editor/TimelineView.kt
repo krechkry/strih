@@ -49,6 +49,10 @@ import cz.krechler.bombocut.app.locf
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -257,13 +261,13 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         // layers: the higher row is drawn on top, the lowest sits right above the clips
         layerRows.forEachIndexed { r, row ->
             val y = LaneLayout.top + withGap(capH) + layRowsTop + (LaneLayout.layer + LaneLayout.rowGap.dp) * r
-            row.forEach { o -> if (model.selectedOverlayID == o.id || shown(o.start, o.end)) androidx.compose.runtime.key(o.id) {
+            row.forEach { o -> if (model.selectedOverlayID == o.id || model.clipLift?.overlay?.id == o.id || shown(o.start, o.end)) androidx.compose.runtime.key(o.id) {
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
                           selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true ||
                               model.stackLayersPick == null && model.selectedStack?.layerIDs?.contains(o.id) == true ||
                               model.applyPick?.let { it.target != PickTarget.sounds && it.target != PickTarget.clips && (it.source == o.id || o.id in it.picked) } == true,
-                          px = px, off = o.isOff, keys = o.keys.map { it.t },
+                          px = px, off = o.isOff, keys = o.keys.map { it.t }, dashed = model.clipLift?.overlay?.id == o.id,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
                     else model.selectOverlay(o.id)
@@ -439,6 +443,8 @@ private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, lab
                       selected: Boolean = false, px: Float = 60f, drag: LaneDragHandler? = null, off: Boolean = false,
                       /** The layer's keyframes (seconds from its start), small diamonds along the bottom. */
                       keys: List<Double> = emptyList(),
+                      /** A clip being swiped up: its copy, dashed until the finger lets go. */
+                      dashed: Boolean = false,
                       tap: (() -> Unit)? = null) {
     val w = maxOf(4f, widthDp - 1).dp
     Box(
@@ -450,6 +456,11 @@ private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, lab
             .clip(RoundedCornerShape(4.dp))
             .background(fill)
             .border(if (selected) 2.dp else 0.dp, if (selected) Theme.accent else Color.Transparent, RoundedCornerShape(4.dp))
+            .then(if (dashed) Modifier.drawBehind {
+                drawRoundRect(Theme.accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx(), pathEffect =
+                        androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
+            } else Modifier)
             .then(if (tap != null) Modifier.pointerInput(tap) { detectTapGestures { tap() } } else Modifier)
             // picked: slide it sideways to move it (iOS: select first, then hold and slide)
             .then(if (selected && drag != null) Modifier.laneDrag(drag, LaneDrag.move, px) else Modifier),
@@ -517,9 +528,14 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
     var lift by androidx.compose.runtime.remember(c.id) { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var held by androidx.compose.runtime.remember(c.id) { androidx.compose.runtime.mutableStateOf(false) }
     val density = LocalDensity.current.density
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    // where the clip is in the window: a new row of layers pushes the clips down under a finger that stands still
+    val at = remember(c.id) { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val scale by rememberUpdatedState(px)
     Box(
         Modifier
             .offset(x = x, y = stripY)
+            .onGloballyPositioned { at[0] = it }
             .zIndex(if (held) 2f else 0f)
             .graphicsLayer { translationX = lift; alpha = if (c.isOff) 0.35f else 1f; if (held) { scaleY = 1.08f; alpha = 0.9f } }
             .pointerInput(c.id) {
@@ -550,7 +566,41 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
             .clip(shape)
             .background(Theme.panel2)
             .border(if (selected) 2.5.dp else 0.dp, if (selected) Theme.accent else Color.Transparent, shape)
-            .pointerInput(c.id) { detectTapGestures { model.tapClip(c.id) } },
+            .pointerInput(c.id) { detectTapGestures { model.tapClip(c.id) } }
+            // a straight swipe up on the picked clip copies it as an overlay (iOS swipeUp): up a little and the copy is
+            // there, sideways moves it, back down takes it away, letting go keeps it
+            .pointerInput(c.id) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (model.selectedClipID != c.id || model.applyPick != null || model.captionPick != null || model.stackPick != null) return@awaitEachGesture
+                    fun root(p: Offset) = at[0]?.takeIf { it.isAttached }?.localToRoot(p) ?: p
+                    val from = root(down.position)
+                    var mine = false
+                    var done = false
+                    try {
+                        while (!done) {
+                            val ev = awaitPointerEvent()
+                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            // held for a reorder, or another finger is down (zoom): not a swipe
+                            if (!mine && (held || ch.isConsumed || ev.changes.size > 1)) break
+                            val d = (root(ch.position) - from) / density
+                            if (!mine) {
+                                if (d.getDistance() > 6 && (d.y > 0 || kotlin.math.abs(d.x) > -d.y)) break
+                                mine = d.y < -6
+                            }
+                            if (!mine) { if (!ch.pressed) break; continue }
+                            ch.consume()
+                            if (!ch.pressed) { model.liftEnd(keep = true); done = true; break }
+                            when (LiftStep.of(model.clipLift != null, d.y)) {
+                                LiftStep.begin -> if (model.liftBegin(c.id)) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                LiftStep.drop -> model.liftEnd(keep = false)
+                                LiftStep.none -> {}
+                            }
+                            if (model.clipLift != null) model.liftMove((d.x / scale).toDouble(), reach = 10.0 / scale)
+                        }
+                    } finally { if (mine && !done) model.liftEnd(keep = false) }
+                }
+            },
     ) {
         Box {
             val rt = remember(c) { c.retime }

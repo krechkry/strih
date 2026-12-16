@@ -269,7 +269,7 @@ struct FontBrowser: View {
             HStack(spacing: 10) {
                 Text("Fonts").font(.pTitle3.weight(.heavy))
                 Spacer()
-                DoneCheck(size: 36, fill: Theme.check, ink: Theme.bg) { if let closeMenu { closeMenu() } else { dismiss() } }
+                DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { if let closeMenu { closeMenu() } else { dismiss() } }
             }
             // Mac: the font groups wrap, all in view
             PillRow(spacing: 6) {

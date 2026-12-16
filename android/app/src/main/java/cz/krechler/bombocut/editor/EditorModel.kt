@@ -538,6 +538,43 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         if (s != project) { pushUndo(s); commit() }
     }
 
+    // MARK: A picked clip swiped up (iOS liftBegin / liftMove / liftEnd): the same as Copy as overlay, the copy under the finger
+
+    var clipLift by mutableStateOf<ClipLift?>(null)
+        private set
+
+    fun liftBegin(id: UUID): Boolean {
+        if (locked || clipLift != null) return false
+        val i = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return false
+        val o = project.overlayCopy(project.clips[i], project.clipStarts[i]) ?: return false
+        clipLift = ClipLift(o, project)
+        placeLift(o.start)
+        return true
+    }
+
+    /** The finger moved `dt` seconds sideways since the swipe began: the copy's start, snapped. */
+    fun liftMove(dt: Double, reach: Double = 0.0) {
+        val l = clipLift ?: return
+        val s = l.overlay.start + dt
+        placeLift(s + moveSnap(s, s + l.overlay.duration, reach, l.overlay.id))
+    }
+
+    /** Let go (`keep`: the copy stays, one undo step) or back down (nothing happened). */
+    fun liftEnd(keep: Boolean) {
+        val l = clipLift ?: return
+        clipLift = null
+        if (!keep) { project = l.base; return }
+        pushUndo(l.base)
+        commit()
+        selectOverlay(l.overlay.id)
+    }
+
+    /** Worked out from the project without the copy every time, so the other overlays' rows follow it live. */
+    private fun placeLift(start: Double) {
+        val l = clipLift ?: return
+        project = l.base.withNewOverlay(l.overlay.copy(start = start.coerceIn(0.0, maxOf(0.0, l.base.duration - 0.2)))).normalizeOverlays()
+    }
+
     companion object {
         /** A clip cut in two at source time `src` (nil when either piece would be too short). */
         fun clipHalves(c: Clip, src: Double): Pair<Clip, Clip>? {

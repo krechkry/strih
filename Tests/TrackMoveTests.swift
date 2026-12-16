@@ -23,7 +23,7 @@ final class TrackMoveTests: XCTestCase {
         mid.opacity = 0.8
         mid.effects.exposure = 0.4
         mid.volume = 0.5
-        mid.fx = ClipFX.factory(.mosaic)
+        mid.fx = ClipFX.factory(.censor)
         var sp = SpeechFX()
         sp.denoise = 0.7
         mid.speech = sp
@@ -65,7 +65,7 @@ final class TrackMoveTests: XCTestCase {
         XCTAssertEqual(back.opacity, 0.8, accuracy: 0.001)
         XCTAssertEqual(back.effects.exposure, 0.4, accuracy: 0.001)
         XCTAssertEqual(back.volume, 0.5, accuracy: 0.001)
-        XCTAssertEqual(back.fx?.kind, .mosaic)
+        XCTAssertEqual(back.fx?.kind, .censor)
         XCTAssertEqual(back.speech, sp)
         XCTAssertEqual(back.fadeIn, 0.5, accuracy: 1e-9)
         XCTAssertEqual(back.fadeOut, 0.3, accuracy: 1e-9)
@@ -134,10 +134,10 @@ final class TrackMoveTests: XCTestCase {
         let still = render(plain, at: 0.5)
         XCTAssertEqual(still, render(plain, at: 0.9), "no effect: the same picture at two moments")
         XCTAssertNotEqual(render(o, at: 0.5), render(o, at: 0.9), "Camera Shake moves it")
-        var mosaic = plain
-        mosaic.fx = ClipFX.factory(.mosaic)
-        mosaic.fx?.mosaic?.blockSize = 1
-        XCTAssertNotEqual(render(mosaic, at: 0.5), still, "Mosaic changes it")
+        // 1.5: Mosaic became Censor Blur (an area, found on people), so a whole-picture effect: Low Quality
+        var low = plain
+        low.fx = ClipFX.factory(.lowQuality)
+        XCTAssertNotEqual(render(low, at: 0.5), still, "Low Quality changes it")
     }
 
     /// Reverse on a layer: the reversed copy plays its part backwards, and Forward brings back the same part, also

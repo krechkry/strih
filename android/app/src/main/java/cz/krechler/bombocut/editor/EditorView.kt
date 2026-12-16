@@ -48,6 +48,7 @@ import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.LayersClear
@@ -273,6 +274,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
 
     // a finger on an Adjust slider: the preview stops so the change is seen on a still frame (iOS lookEditBegan)
     LaunchedEffect(model.draft != null) { if (model.draft != null) preview.player?.pause() }
+    // a clip being swiped up: the picture stands still under its copy (iOS)
+    LaunchedEffect(model.clipLift != null) { if (model.clipLift != null) preview.player?.pause() }
     // Mask > Custom: painting stops the player; leaving the Mask panel or picking something else ends it (iOS)
     LaunchedEffect(model.maskPaint) { if (model.maskPaint) preview.player?.pause() }
     LaunchedEffect(sheet) { if (sheet != "mask" && model.maskPaint) model.finishPaint() }
@@ -829,6 +832,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                                                                     "Fit all clips" to { model.fitAll(fill = false) })) { model.fitClip(fill = true) }
                 if (clip.fill || !clip.transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
+                ToolButton(Icons.Filled.FilterNone, "Copy as overlay") { model.copyClipAsOverlay() }
                 if (!clip.still && !clip.hasCurve) ToolButton(Icons.Filled.LibraryMusic, "Sound from video") { model.soundFromVideo() }
                 if (!clip.still) {
                     ToolButton(Icons.Filled.RecordVoiceOver, "Speech", tint = if (clip.speech != null) Theme.accent else Color.White) { open("speech") }

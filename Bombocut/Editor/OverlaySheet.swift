@@ -34,6 +34,7 @@ struct OverlaySheet: View {
         switch tab {
         case .text, .font, .style, .presets:
             if case .text = o.kind { return UIMode.isPro ? [.text, .font, .style, .presets] : [.text, .font, .presets] }
+            if o.kind.isSticker { return [.style] }   // a sticker's Style is its color
             return [.animation]
         case .speed: return o.kind.isVideo ? [.speed] : [.animation]
         case .animation, .blend: return [tab]
@@ -42,6 +43,7 @@ struct OverlaySheet: View {
 
     /// An adjustment layer's two parts have their own names (its only transition is a fade).
     private func title(_ t: Tab, _ o: Overlay) -> String {
+        if o.kind.isSticker, t == .style { return "Color" }
         guard o.isAdjustment else { return t.title }
         switch t {
         case .animation: return "Transition"
@@ -85,7 +87,7 @@ struct OverlaySheet: View {
                                         Text(loc(t.title)).font(.pSubheadline.weight(.bold))
                                             .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                                             .foregroundStyle(shown == t ? .black : .white)
-                                            .padding(.horizontal, 14).frame(height: 34)
+                                            .padding(.horizontal, 14).frame(height: 36)
                                             .background(shown == t ? Theme.accent : Theme.panel2, in: Capsule())
                                     }
                                     .buttonStyle(.plain)
@@ -108,7 +110,8 @@ struct OverlaySheet: View {
                             switch shown {
                             case .text: EmptyView()   // just the text field above (size and spacing are in Font)
                             case .font: fontTab(o)
-                            case .style: styleTab(o.style)
+                            case .style:
+                                if case .sticker(_, let color) = o.kind { stickerColor(color) } else { styleTab(o.style) }
                             case .presets:
                                 TextPresetsTab(model: model, style: o.style)
                                 ApplyRow(model: model, kind: .textStyle)
@@ -132,6 +135,16 @@ struct OverlaySheet: View {
             .onChange(of: model.overlayTab) { takeRequestedTab() }
             .onChange(of: model.editTextRequest) { editTapped() }
         }
+    }
+
+    // MARK: Sticker
+
+    /// A Bombo sticker's one color (lime unless picked otherwise).
+    private func stickerColor(_ current: RGBA) -> some View {
+        func paint(_ c: RGBA) -> (inout Overlay) -> Void {
+            { o in if case .sticker(let id, _) = o.kind { o.kind = .sticker(id, color: c) } }
+        }
+        return colors("Color", current, { c in model.setOverlay(paint(c)) }, live: { c in model.editOverlay(paint(c)) })
     }
 
     // MARK: Text

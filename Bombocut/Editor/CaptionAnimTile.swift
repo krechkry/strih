@@ -66,7 +66,7 @@ struct CaptionAnimTile: View {
         // the word being said: one after another (Highlight, Bounce), the newest one (Word by word, Pop words)
         let said = min(words.count - 1, Int(t / 0.82 * Double(words.count)))
         let newest = min(words.count - 1, Int(t / 0.2))
-        let spoken: Int? = anim == .words || anim == .popWords ? newest
+        let spoken: Int? = anim == .words || anim == .popWords || anim == .wordRise ? newest
             : anim == .highlight || anim == .bounce ? said : nil
         switch anim {
         case .none:
@@ -109,6 +109,30 @@ struct CaptionAnimTile: View {
                      let p = (t - Double(i) * 0.2) / 0.16
                      return p >= 1 ? 1 : 0.5 + 0.5 * backOut(max(0, p))
                  }).opacity(out)
+        case .wordRise:
+            // each word rises into place from under a soft edge when it is said
+            HStack(spacing: 5) {
+                ForEach(Array(words.enumerated()), id: \.offset) { i, w in
+                    let u = (t - Double(i) * 0.2) * Self.period / CaptionRenderer.riseTime
+                    let e = CaptionRenderer.riseEase(u)
+                    let speed = e - CaptionRenderer.riseEase(u - (1.0 / 60) / CaptionRenderer.riseTime)
+                    Text(verbatim: w)
+                        .font(font(i, spoken: spoken))
+                        .foregroundStyle(wordColor(i, spoken: spoken))
+                        .shadow(color: .black.opacity(0.6), radius: 2, y: 1)
+                        .blur(radius: min(2.5, speed * 8))
+                        .offset(y: (1 - e) * 24)
+                        .opacity(u > 0 ? 1 : 0)
+                        .padding(.vertical, 4)
+                        .mask(LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.82),
+                                                     .init(color: .clear, location: 1)],
+                                             startPoint: .top, endPoint: .bottom))
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, 8)
+            .opacity(out)
         case .popRows:
             // the whole row pops in at once (Stacked emphasis: one row after another)
             line(spoken: spoken, color: { i in wordColor(i, spoken: spoken) })

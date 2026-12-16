@@ -20,6 +20,11 @@ struct MacInspector: View {
     @AppStorage("macInspectorFolded") private var foldedRaw = "Composite,Crop"
     /// The speed slider while it is dragged (speed changes the clip's length: one undo step when it is let go).
     @State private var speedDraft: Double?
+    /// Autotune is looking for the key before it turns on (a second or so).
+    @State private var autotuneFinding = false
+    /// Vocoder / Robo while dragged (the voice is made again only when the slider is let go).
+    @State private var vocoderDraft: Double?
+    @State private var roboDraft: Double?
     /// Tap tempo's taps (block 31).
     @State private var tapper = TapTempo()
 
@@ -47,7 +52,12 @@ struct MacInspector: View {
                 .shadow(color: .black.opacity(0.35), radius: 12)
         )
         // a new selection: the half dragged speed of the last one is gone
-        .onChange(of: subjectKey) { speedDraft = nil }
+        .onChange(of: subjectKey) {
+            speedDraft = nil
+            vocoderDraft = nil
+            roboDraft = nil
+            autotuneFinding = false
+        }
     }
 
     // MARK: What is selected
@@ -152,16 +162,22 @@ struct MacInspector: View {
             moreButton("Captions", .captions)
         case .sound(let a):
             soundSection(model.project.audio[a])
+            autotuneSection
         // the everyday values first (block 29 critic K-3): placement, speed, sound; then opacity and crop (folded)
         case .clip(let i):
             transformSection
             speedSection(clip: i)
-            if !model.project.clips[i].still { volumeSection }
+            if !model.project.clips[i].still {
+                volumeSection
+                autotuneSection
+            }
+            effectsSection
             compositeSection(layer: nil)
             cropSection
         case .stack:
             transformSection
             volumeSection
+            autotuneSection
             compositeSection(layer: nil)
             cropSection
         case .layer(let o):
@@ -171,6 +187,7 @@ struct MacInspector: View {
                 layerSpeedSection(ov)
                 volumeSection
             }
+            if !ov.isAdjustment { effectsSection }
             compositeSection(layer: o)
             if ov.isMedia { cropSection }
         }
@@ -517,6 +534,223 @@ struct MacInspector: View {
         }
         .buttonStyle(.plain)
         .help(loc(muted ? "Unmute" : "Mute"))
+    }
+
+    // MARK: Autotune (Mac 1.5)
+
+    /// Autotune on the selected voice (a clip, a Stack, a sound), like its panel: the switch (it finds the key
+    /// first), Vocoder and Robo (the voice is made again when a slider is let go) and the song key.
+    @ViewBuilder
+    private var autotuneSection: some View {
+        if model.canAutotune {
+            let at = model.editedAutotune
+            section("Autotune", panel: ("Autotune", .autotune, nil))
+            if isOpen("Autotune") {
+                Toggle(isOn: Binding(get: { at != nil || autotuneFinding }, set: { turnAutotune($0) })) {
+                    HStack(spacing: mac.pt(6)) {
+                        Text(loc("Autotune")).font(.system(size: mac.textLabel, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+                        if autotuneFinding && at == nil {
+                            ProgressView().controlSize(.mini).tint(Theme.accent)
+                            Text(loc("Finding the key…")).font(.system(size: mac.textHelp, weight: .medium)).foregroundStyle(Theme.muted)
+                        }
+                    }
+                }
+                .tint(Theme.accent)
+                .frame(minHeight: mac.pt(24))
+                if let at {
+                    autotuneSlider("Vocoder", at.vocoder, draft: $vocoderDraft) { v in var a = at; a.vocoder = v; model.setAutotune(a) }
+                    autotuneSlider("Robo", at.robo, draft: $roboDraft) { v in var a = at; a.robo = v; model.setAutotune(a) }
+                    keyRow(at)
+                }
+            }
+        }
+    }
+
+    private func autotuneSlider(_ title: String, _ value: Double, draft: Binding<Double?>,
+                                set: @escaping (Double) -> Void) -> some View {
+        MacSliderRow(title: title,
+                     value: Binding(get: { draft.wrappedValue ?? value }, set: { draft.wrappedValue = $0 }),
+                     range: 0...1,
+                     display: { "\(Int(($0 * 100).rounded())) %" },
+                     onEditingChanged: { e in
+                         if e { model.pause() } else if let v = draft.wrappedValue {
+                             draft.wrappedValue = nil
+                             set(v < 0.02 ? 0 : min(v, 1))
+                         }
+                     },
+                     reset: { draft.wrappedValue = nil; set(0) },
+                     typed: { n in min(max(n / 100, 0), 1) },
+                     changed: (draft.wrappedValue ?? value) > 0.005)
+    }
+
+    /// The song key: Auto (found in the music or the voice) or one picked by hand.
+    private func keyRow(_ at: AutotuneFX) -> some View {
+        let czech = AppLanguage.current == "cs"
+        let auto = at.found.map { String(format: loc("Auto · %@"), $0.title(czech: czech)) } ?? loc("Auto")
+        return HStack(spacing: mac.pt(6)) {
+            Text(loc("Song key")).font(.system(size: mac.textLabel, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+            Spacer(minLength: 0)
+            Menu {
+                Button { var a = at; a.key = nil; model.setAutotune(a) } label: {
+                    if at.key == nil { Label(auto, systemImage: "checkmark") } else { Text(auto) }
+                }
+                Divider()
+                ForEach(MusicKey.all, id: \.self) { k in
+                    Button { var a = at; a.key = k; model.setAutotune(a) } label: {
+                        if at.key == k { Label(k.title(czech: czech), systemImage: "checkmark") } else { Text(k.title(czech: czech)) }
+                    }
+                }
+            } label: {
+                HStack(spacing: mac.pt(4)) {
+                    Text(at.key.map { $0.title(czech: czech) } ?? auto).lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: mac.pt(9), weight: .bold))
+                }
+                .font(.system(size: mac.textLabel, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, mac.pt(10))
+                .frame(minHeight: mac.pt(24))
+                .background(Theme.panel2, in: Capsule())
+                .contentShape(Capsule())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+        }
+        .frame(minHeight: mac.sliderRow)
+    }
+
+    /// The panel's switch (`AutotuneSheet.turn`): on finds the key first, then the voice is made once with it.
+    private func turnAutotune(_ on: Bool) {
+        guard on else { model.setAutotune(nil); return }
+        guard model.editedAutotune == nil, !autotuneFinding else { return }
+        model.pause()
+        let src = model.autotuneKeySource()
+        let selection = [model.selectedClipID, model.selectedStackID, model.selectedAudioID]
+        autotuneFinding = true
+        Task {
+            var found: MusicKey?
+            if let s = src {
+                found = s.music ? await KeyDetect.key(ofMusicFile: s.url, from: s.from, seconds: s.seconds)
+                                : await KeyDetect.key(ofVoiceFile: s.url, from: s.from, seconds: s.seconds)
+            }
+            autotuneFinding = false
+            // the selection moved on meanwhile: nothing to turn on
+            guard selection == [model.selectedClipID, model.selectedStackID, model.selectedAudioID] else { return }
+            var at = AutotuneSheet.lastUsed
+            at.found = found
+            model.setAutotune(at)
+        }
+    }
+
+    // MARK: Effects (Mac 1.5)
+
+    /// The effects on the clip or layer, in the order they go on (the first one first), like the Effects panel's
+    /// stack: Adjust opens the panel on that effect, the arrows change the order, the cross takes it off. "Add
+    /// effect" lists the ones that fit and aren't on yet. Each change is one undo step (same calls as the panel).
+    @ViewBuilder
+    private var effectsSection: some View {
+        let on = model.selectedFXs
+        section("Effects", reset: { model.clearFX() }, canReset: !on.isEmpty, panel: ("Effects", .fx, nil))
+        if isOpen("Effects") {
+            if on.isEmpty {
+                note("No effects yet. Add one here, drag one from the Effects tab or use the Effects panel.")
+            }
+            ForEach(Array(on.enumerated()), id: \.element.kind) { i, fx in
+                effectRow(fx.kind, index: i, all: on)
+            }
+            addEffectMenu(on)
+        }
+    }
+
+    private func effectRow(_ k: FXKind, index i: Int, all: [ClipFX]) -> some View {
+        HStack(spacing: mac.pt(6)) {
+            if all.count > 1 {
+                Text(verbatim: "\(i + 1)")
+                    .font(.system(size: mac.textLabel, weight: .heavy).monospacedDigit())
+                    .foregroundStyle(.black)
+                    .frame(width: mac.pt(18), height: mac.pt(18))
+                    .background(Theme.accent, in: Circle())
+            }
+            Image(systemName: k.icon)
+                .font(.system(size: mac.pt(12), weight: .semibold))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: mac.pt(18))
+            Button { adjust(k) } label: {
+                Text(loc(k.title))
+                    .font(.system(size: mac.textBody, weight: .semibold))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(loc("Adjust"))
+            if all.count > 1 {
+                effectIcon("chevron.up", "Move up", enabled: i > 0) { move(i, by: -1, all) }
+                effectIcon("chevron.down", "Move down", enabled: i < all.count - 1) { move(i, by: 1, all) }
+            }
+            effectIcon("slider.horizontal.3", "Adjust", enabled: true) { adjust(k) }
+            effectIcon("xmark", "Remove", enabled: true) { model.toggleFX(k) }
+        }
+        .frame(minHeight: mac.sliderRow)
+    }
+
+    private func effectIcon(_ icon: String, _ label: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: mac.pt(11), weight: .bold))
+                .foregroundStyle(.white.opacity(enabled ? 0.8 : 0.25))
+                .frame(width: mac.pt(24), height: mac.pt(24))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .hoverEffect(.highlight)
+        .help(loc(label))
+        .accessibilityLabel(loc(label))
+    }
+
+    /// The effects that fit what is selected and aren't on yet, in the library's order.
+    private func addEffectMenu(_ on: [ClipFX]) -> some View {
+        let offered = FXKind.library.filter { k in model.fxFits(k) && !on.contains { $0.kind == k } }
+        return Menu {
+            ForEach(offered, id: \.self) { k in
+                Button {
+                    // Censor Bar shows nothing until the eyes are found: its settings open right away (like the panel)
+                    if k == .censorBar { adjust(k) } else { model.toggleFX(k) }
+                } label: { Label(loc(k.title), systemImage: k.icon) }
+            }
+        } label: {
+            HStack(spacing: mac.pt(4)) {
+                Image(systemName: "plus")
+                Text(loc("Add effect"))
+            }
+            .font(.system(size: mac.textLabel, weight: .semibold))
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, mac.pt(6))
+            .frame(minHeight: mac.pt(24))
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(offered.isEmpty)
+        .padding(.bottom, mac.pt(6))
+    }
+
+    /// Puts it on if it isn't, then opens the Effects panel on its settings.
+    private func adjust(_ k: FXKind) {
+        model.focusFX(k)
+        open(.fx)
+    }
+
+    private func move(_ i: Int, by d: Int, _ all: [ClipFX]) {
+        let j = i + d
+        guard all.indices.contains(i), all.indices.contains(j) else { return }
+        var a = all
+        a.swapAt(i, j)
+        model.setFXOrder(a)
     }
 
     // MARK: Pieces
