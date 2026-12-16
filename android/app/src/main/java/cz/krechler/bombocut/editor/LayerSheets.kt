@@ -352,13 +352,17 @@ fun TextSheet(model: EditorModel) {
     var text by remember(o.id) { mutableStateOf(k.text) }
     var tab by remember { mutableStateOf(TextTab.text) }
     TypingStep(model, text)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (t in TextTab.entries) {
-            val on = t == tab
-            Text(loc(t.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).clickable { tab = t }
-                     .padding(horizontal = 14.dp, vertical = 8.dp))
+    // the tabs, and the text's length on the right (iOS OverlaySheet header)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (t in TextTab.entries) {
+                val on = t == tab
+                Text(loc(t.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                     modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).clickable { tab = t }
+                         .padding(horizontal = 14.dp, vertical = 8.dp))
+            }
         }
+        Text(cz.krechler.bombocut.app.Fmt.duration(o.duration), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
     fun style(change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
         model.changeOverlay(o.id) { ov -> ov.copy(style = change(ov.style)) }
