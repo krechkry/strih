@@ -309,3 +309,18 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - OK Překlad do angličtiny jako nová stopa (o řádek výš), Zpět ji odstraní. Presety titulků (Cinematic) i
   dlaždice animací v novém panelu v pořádku.
 
+## Dopoledne 16. 12. (9:20 až 10:15): In / Out, zátěž, kombinace
+
+- OK In / Out klepnutím: tlačítka vedle Play (jen když nic není vybrané, jako iOS) nastaví část 1,5 až 3,08 s,
+  export se zeptá "Export the part / Export all" a výstup začíná přesně na 1,5 s zdroje (snímky sedí), 1,6 s plus
+  závěrečná karta. Ranní neúspěch: byl vybraný titulek, takže tlačítka byla schovaná (stejně jako iOS), a můj skript
+  nečekal na dialog. Chyba appky to není.
+- OK rychlé scrubování za přehrávání: 60 rychlých tahů tam a zpět a 10x Play s tahem, bez pádu a ANR, paměť 363 MB.
+- NEOVĚŘENO pinch zoom: vícedotykové události přes adb (sendevent i jako root) se k appce v tomto emulátoru
+  nedostanou. **Na telefonu**: zoom dvěma prsty za přehrávání.
+- OPRAVENO: záložky titulků a textu (Text, Styl, Překlad, Presety) a čipy sekcí stylu odjely při posunu seznamu
+  pryč. Na iOS stojí nahoře nad posuvným obsahem. Teď stejně (`PanelHeader`).
+- OK kombinace: rozdělit klip, Dadcam na klip 2, Stack z obou klipů, Nízká kvalita na Stack, barva a 2 řádky
+  titulků, Zpět a Znovu po krocích ve správném pořadí, vynucené zavření appky a znovuotevření: vše uložené (2 klipy,
+  Stack s efektem, Dadcam, 2 řádky). Titulky nad Stackem zůstávají ostré (efekt Stacku na ně nedopadá).
+
