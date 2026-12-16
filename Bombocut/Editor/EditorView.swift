@@ -188,8 +188,6 @@ struct EditorView: View {
                     .scrollBounceBehavior(.basedOnSize)
                 }
             }
-            // the Helper knows a panel covers the tools: it shows the check first
-            .helperAnchor(HelperAnchor.editorPanel)
             // iPad: color and font menus open over the panel (the bottom half, the video stays in view)
             .panelMenuHost()
             .overlay(alignment: .topTrailing) {
@@ -2196,6 +2194,9 @@ private struct Panel<Content: View>: View {
                 .shadow(color: .black.opacity(0.45), radius: 16, y: -2)
         )
         .offset(y: drag)
+        // the Helper knows a panel covers the tools: it shows the check first. Marked inside the safe area
+        // stretch, so the outline sits on the panel as drawn (outside it, it read 34 pt too high on Face ID phones)
+        .helperAnchor(HelperAnchor.editorPanel)
         .ignoresSafeArea(.container, edges: .bottom)
     }
 
