@@ -5,6 +5,7 @@ import cz.krechler.bombocut.editor.addSelectedToStack
 import cz.krechler.bombocut.editor.addToStackTarget
 import cz.krechler.bombocut.editor.stackClips
 import cz.krechler.bombocut.editor.selectOverlay
+import cz.krechler.bombocut.editor.selectionOff
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipStack
 import cz.krechler.bombocut.model.Project
@@ -55,6 +56,8 @@ class LayerStackTest {
         // a layer of the closed Stack picks the Stack
         m.selectOverlay(a.id)
         assertEquals(st.id, m.selectedStackID)
+        // no Disable / Enable on it: it has no clips (it showed Enable as if it were off)
+        assertNull(m.selectionOff)
     }
     @Test fun effectsOfALayersOnlyStackGoOnItsLayers() {
         val clip = Clip(mediaFile = "a.mp4", sourceDuration = 6.0)
