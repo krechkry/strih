@@ -7,6 +7,7 @@ import cz.krechler.bombocut.model.CaptionExport
 import cz.krechler.bombocut.model.ExportRange
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.cutAfter
+import cz.krechler.bombocut.model.blankBefore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -56,5 +57,28 @@ class CutAfterTest {
         assertEquals(0.5, n.clips[0].fadeOut, 0.0)      // a whole clip keeps its way out
         assertEquals(0.0, n.clips[1].fadeOut, 0.0)      // the cut one doesn't fade at the cut
         assertEquals(p, p.cutAfter(20.0))
+    }
+}
+
+class BlankBeforeTest {
+    private fun clip(n: String) = cz.krechler.bombocut.model.Clip(mediaFile = n, sourceDuration = 4.0)
+
+    @org.junit.Test fun clipsWellBeforeThePartPlayTheBlankAtTheSameTimes() {
+        val c = listOf(clip("a.mp4"), clip("b.mp4"), clip("c.mp4"), clip("d.mp4"))
+        val p = cz.krechler.bombocut.model.Project(name = "p", clips = c)
+        val q = p.blankBefore(13.0, "blank.mp4", 30.0)
+        // a ends at 4, b at 8 (more than 3 s before 13), c ends at 12: kept for a transition into the part
+        org.junit.Assert.assertEquals(listOf("blank.mp4", "blank.mp4", "c.mp4", "d.mp4"), q.clips.map { it.mediaFile })
+        org.junit.Assert.assertEquals(c.map { it.id }, q.clips.map { it.id })
+        org.junit.Assert.assertEquals(p.clipStarts, q.clipStarts)
+        org.junit.Assert.assertEquals(p.duration, q.duration, 1e-9)
+        // a part near the start: nothing to do
+        org.junit.Assert.assertSame(p, p.blankBefore(2.0, "blank.mp4", 30.0))
+    }
+
+    @org.junit.Test fun aStackedClipStays() {
+        val c = listOf(clip("a.mp4"), clip("b.mp4"), clip("c.mp4"), clip("d.mp4"))
+        val p = cz.krechler.bombocut.model.Project(name = "p", clips = c, stacks = listOf(cz.krechler.bombocut.model.ClipStack(clipIDs = listOf(c[0].id))))
+        org.junit.Assert.assertEquals(listOf("a.mp4", "blank.mp4", "c.mp4", "d.mp4"), p.blankBefore(13.0, "blank.mp4", 30.0).clips.map { it.mediaFile })
     }
 }
