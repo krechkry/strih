@@ -93,11 +93,13 @@ CS
 EN
 - Playback is lighter on the phone: while a video plays, the editor around the player no longer redraws itself on every frame, only the time, the timeline and what moves with them.
 - Lens Blur and Helios play smoother: while playing they draw a little lighter (and lighter still if the phone can't keep up). Paused and in the export they look exactly as before.
+- With Use subject (and Helios's people), playback finds the person every other or third frame instead of on every one.
 - When iOS runs short of memory, heavy effects in the preview step down for a moment instead of the app getting closed.
 
 CS
 - Přehrávání míň zatěžuje telefon: když video hraje, střižna kolem přehrávače se už nepřekresluje na každém snímku, jen čas, timeline a to, co se s nimi hýbe.
 - Rozmazání objektivu a Helios se přehrávají plynuleji: při přehrávání se kreslí o něco lehčeji (a ještě lehčeji, když telefon nestíhá). V pauze a v exportu vypadají přesně jako dřív.
+- S Use subject (a u postav v Heliosu) hledá přehrávání postavu jen v každém druhém nebo třetím snímku, ne v každém.
 - Když iOS dochází paměť, těžké efekty v náhledu na chvíli uberou, místo aby se appka zavřela.
 
 ## Copy anything anywhere, Stacks of layers, Join stack (iOS 1.5 24, `v1.5`)
