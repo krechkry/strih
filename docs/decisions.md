@@ -2,6 +2,11 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-16: Průběh zvuku u video vrstev (iOS 1.5 26)
+- Krystof: "na overlays které mají zvuk přidej taky waveform náhled malý". Video vrstva má dole na timeline tenký pásek (7 bodů) s průběhem svého zvuku, jako klip, jen menší. Stejný kód a stejná cache jako u klipů a zvuků (`WaveformCache`, `WaveformShape`), soubor se čte jednou.
+- Jen když video opravdu má zvukovou stopu (soubor bez zvuku dá v cache prázdný průběh a pásek se nekreslí). Ztlumená vrstva má pásek slabší. Sleduje začátek ve videu i rychlost (i křivku). Smyčkující GIF pásek nemá.
+- Rychlost timeline: pásek je samostatný kus (`LayerWave`), který se překreslí jen když se změní něco, co ukazuje (soubor, začátek, rychlost, šířka, ztlumení, výběr); při rolování a přehrávání se znovu nepočítá.
+
 ## 2026-12-16: AutoZoom a Vyplnit u vrstev, co z lišty klipu na video vrstvu nejde (iOS 1.5 26)
 - Krystof: "vrstvy se mají v 1.5 chovat skoro jako hlavní klipy". AutoZoom má teď lišta vrstvy (obrázek, video, GIF, text; ne vrstva úprav) hned za Transformací, stejný panel jako u klipu: rámečky Začátek a Konec v náhledu, Přehrát, Reset, Použít na, každá změna jeden krok zpět. Rámečky se počítají stejně jako u klipu (výřez obrazu, který se zvětší na celý obraz), jen kolem vrstvy tak, jak je umístěná. Při nastavování se vrstva ukazuje bez zoomu.
 - Použít na z vrstvy: AutoZoom jde na ostatní vrstvy (kromě vrstev úprav), na klipy a na Stacky. Vlastnosti, které má vrstva z panelu klipu (AutoZoom, In / Out animace), teď jdou na ostatní vrstvy stejnou cestou jako mezi typy; dřív je panel z vrstvy na jiné vrstvy nenabízel.

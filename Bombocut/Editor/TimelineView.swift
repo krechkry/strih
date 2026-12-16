@@ -1890,6 +1890,8 @@ struct OverlayLane: View {
     /// Layer thumbnails: a video's frame from the filmstrip frames, a picture shrunk (1.5).
     @ObservedObject private var thumbs = ThumbnailCache.shared
     @ObservedObject private var pictures = LayerThumbs.shared
+    /// Video layers' own sound (iOS 1.5 26).
+    @ObservedObject private var waves = WaveformCache.shared
     @State private var dragStart: (start: Double, duration: Double)?
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
     /// Held block moving up / down: how far, and which row it would land in.
@@ -2016,6 +2018,7 @@ struct OverlayLane: View {
                     .allowsHitTesting(false)
             }
         }
+        .overlay(alignment: .bottomLeading) { layerWave(o, width: w, px: px, dark: selected || slipping) }
         .clipped()
         .overlay(alignment: .leading) {
             // keyframes
@@ -2130,6 +2133,23 @@ struct OverlayLane: View {
     }
 
     /// A picture layer's picture, or a frame of a video or GIF layer's footage near its start (nil while not made).
+    /// A video layer's own sound as a thin waveform along its bottom edge (iOS 1.5 26), like a clip's but smaller:
+    /// only when its file really has sound, dim when the layer is muted. It follows the in point and the speed
+    /// (curves too). A looping GIF shows none. Equatable, so scrolling and playing don't redraw it.
+    @ViewBuilder
+    private func layerWave(_ o: Overlay, width w: CGFloat, px: CGFloat, dark: Bool) -> some View {
+        if case .video(let file, _, let inPoint) = o.kind, o.gifLoop == nil, w > 18,
+           let peaks = waves.peaks(file), !peaks.isEmpty {
+            let rt = o.curveRetime
+            LayerWave(peaks: peaks, file: file, from: inPoint, length: o.duration * o.speed, retime: rt, curve: rt == nil ? nil : o.speedCurve,
+                      retimeFrom: rt.map { $0.local(atSource: inPoint) } ?? 0, retimeLength: o.duration,
+                      width: w, muted: o.volume < 0.01, dark: dark)
+                .equatable()
+                .frame(width: w, height: LayerWave.height)
+                .allowsHitTesting(false)
+        }
+    }
+
     private func layerThumb(_ o: Overlay) -> UIImage? {
         switch o.kind {
         case .image(let file): return pictures.picture(file)
@@ -2235,6 +2255,35 @@ struct OverlayLane: View {
 
 /// Sound below the clips: tap to select, hold and slide to move, drag the edges to trim. Edges snap to the
 /// playhead, the clips and the other sounds; at the screen edge the strip keeps scrolling.
+/// The thin waveform strip of a video layer (`OverlayLane.layerWave`).
+struct LayerWave: View, Equatable {
+    static let height: CGFloat = 7
+    let peaks: [Float]
+    let file: String
+    let from: Double
+    let length: Double
+    let retime: Retime?
+    let curve: [SpeedPoint]?
+    let retimeFrom: Double
+    let retimeLength: Double
+    let width: CGFloat
+    let muted: Bool
+    let dark: Bool
+
+    // the peaks belong to the file (read once): comparing their count is enough
+    static func == (a: LayerWave, b: LayerWave) -> Bool {
+        a.file == b.file && a.peaks.count == b.peaks.count && a.from == b.from && a.length == b.length
+            && a.curve == b.curve && (a.retime == nil) == (b.retime == nil) && a.retimeFrom == b.retimeFrom && a.retimeLength == b.retimeLength
+            && a.width == b.width && a.muted == b.muted && a.dark == b.dark
+    }
+
+    var body: some View {
+        WaveformShape(peaks: peaks, from: from, length: length, retime: retime, retimeFrom: retimeFrom,
+                      retimeLength: retime == nil ? nil : retimeLength)
+            .fill((dark ? Color.black : Color.white).opacity(muted ? 0.25 : 0.7))
+    }
+}
+
 struct AudioLane: View {
     @ObservedObject var model: EditorModel
     @ObservedObject private var waves = WaveformCache.shared

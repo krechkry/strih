@@ -155,6 +155,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] Android: efekty na vrstvě úprav a na Stacku (2026-12-15 noc, Android 1.5 parita, ve `v1.5`; Stack: na každý jeho klip, bez jeho vrstev)
   - [ ] Mac: efekty na vrstvě úprav a na Stacku (parita). Nestavět, dokud o to Krystof nepožádá
   - [x] AutoZoom a Vyplnit u vrstev (iOS 1.5 26, 2026-12-16, sloučeno do `v1.5`). Na iPhonu otestovat.
+  - [x] Průběh zvuku u video vrstev na timeline (iOS 1.5 26, 2026-12-16, sloučeno do `v1.5`). Na iPhonu otestovat i rolování s hodně vrstvami. Android doplnit.
   - [ ] Video vrstva jako klip, zbytek (1.5 26, proč ne hned je v decisions 2026-12-16): Stabilizovat (analýza na videu vrstvy), Rozmazání pohybem (render vrstev), Zmrazit, Řeč, Zvuk z videa. Titulky ze zvuku vrstvy spíš ne. Android: AutoZoom a Vyplnit u vrstev doplnit.
   - [x] Inbox 2026-12-15 (iOS 1.5 24, sloučeno do `v1.5`): kopírování vlastností mezi všemi typy (klip, vrstva, vrstva úprav, Stack), Použít na v Transformaci, Stack jen z vrstev, klip ze Stacku do jiného Stacku (přesun; 2026-12-16: starý Stack s jedinou věcí a bez vzhledu se rozpustí), Do skupiny, Zmrazit / Pozpátku / Kopírovat jako overlay na konec lišty. Na iPhonu otestovat.
   - [ ] Stack z vrstev: táhnout celou skupinu v časové ose najednou (teď se vrstvy posouvají po jedné v otevřeném Stacku); výběrový rámeček v náhledu kolem jeho vrstev, ne kolem celého plátna
