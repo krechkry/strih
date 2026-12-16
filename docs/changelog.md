@@ -15,6 +15,9 @@ EN
 - Word rise caption animation.
 - Stickers, GIF layers and exporting just part of the timeline came along from the iPhone.
 - From 1.4.1: the Inverted Frame transition shows one red frame before the negative, and Flash Mask follows the person after the cut.
+- The Inspector has an Effects section: the effects on the clip in order, change the order, open one's settings, take it off or add another.
+- The Effects and Transitions tabs have Favorites and categories, and every tile plays a little preview.
+- The Sounds tab shows the new sound library: categories with icons, sounds grouped by type.
 
 CS
 - Nové efekty i na Macu: Rozmazání objektivu, Helios, Nízká kvalita a Stín na zemi. Dadcam vybírá rozlišení posuvníkem, 144p až 720p.
@@ -25,6 +28,9 @@ CS
 - Animace titulků Word rise.
 - Samolepky, GIF vrstvy a export jen části timeline přišly z iPhonu.
 - Z 1.4.1: přechod Negativ ukáže před negativem jeden červený snímek a Maska osoby sleduje postavu i po střihu.
+- Vlastnosti mají sekci Efekty: efekty na klipu v pořadí, změna pořadí, nastavení efektu, sundání a přidání dalšího.
+- Záložky Efekty a Přechody mají Oblíbené a kategorie a každá dlaždice přehrává malý náhled.
+- Záložka Zvuky ukazuje novou knihovnu zvuků: kategorie s ikonami, zvuky ve skupinách podle druhu.
 
 ## Mac 1.4.1: Speed and long videos (větev `claude/mac-141-02-vykon`, sloučeno do `mac-tracks`)
 

@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-16: Mac 1.5 01 ráno, Efekty ve Vlastnostech, kategorie, knihovna v2 (větev `claude/mac-15-parita`)
+
+Krystof ráno: do 10:15 intenzivně pracovat na všem, co se nestihlo.
+
+- **Efekty ve Vlastnostech bez posuvníků:** každý efekt má jiná nastavení (styly, přepínače, oblast cenzury), takže sekce ukazuje jen seznam efektů v pořadí (šipky, křížek, Přidat efekt) a nastavení otevře panel Efekty rovnou na tom efektu. Panel Efekty na Macu při otevření skočí do nastavení, když ho otevřely Vlastnosti (`fxFocus`), na iPhonu beze změny.
+- **Záložky Efekty a Přechody sdílí čipy a oblíbené s panelem vpravo** (`LibraryShelfView`, stejné klíče v UserDefaults), takže srdíčko v záložce je srdíčko i v panelu. Dlaždice jsou vlastní Mac (klik dává efekt nebo přechod, tažení, pravé tlačítko), náhledy stejné jako v panelu.
+- **Knihovna zvuků v2 na Macu:** adresa `v2/` přišla se sloučenou `v1.5`, Mac záložka Zvuky teď ukazuje i její kategorie, ikony, podtypy a názvy.
+- **Bombo dál schovaný:** prohlídky stojí na dotyku a na liště v jedné řadě, na Macu by každý krok potřeboval vlastní cíl a ověření myší. Samostatný úkol.
+- **Do `mac-tracks` nesloučeno,** rozhodne Krystof.
+
 ## 2026-12-15: Mac 1.5 01, iOS 1.5 na Macu (větev `claude/mac-15-parita`)
 
 Krystof večer: přes noc dělat všechno, co jde, včetně parity Macu (ruší "nestavět, dokud o to Krystof nepožádá" u Mac položek).
