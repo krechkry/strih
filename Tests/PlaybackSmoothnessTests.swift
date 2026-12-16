@@ -78,12 +78,14 @@ final class PlaybackSmoothnessTests: XCTestCase {
         XCTAssertEqual(q(5, saving: true, playing: false, step: 2), HeavyFX.paused(5))
         XCTAssertFalse(HeavyFX.paused(6).fastShrink)
         // playing: lighter, lighter still as the budget is missed
-        XCTAssertEqual(q(6, playing: true), HeavyFX.Quality(rings: 4, maskDetail: 384, fastMask: false))
-        XCTAssertEqual(q(6, playing: true, step: 1), HeavyFX.Quality(rings: 3, maskDetail: 320, fastMask: true))
+        XCTAssertEqual(q(6, playing: true), HeavyFX.Quality(rings: 4, maskDetail: 384, fastMask: false, maskReuse: 1))
+        XCTAssertEqual(q(6, playing: true, step: 1), HeavyFX.Quality(rings: 3, maskDetail: 320, fastMask: true, maskReuse: 2))
         XCTAssertEqual(q(6, playing: true, step: 9).rings, 2)
         XCTAssertEqual(q(5, saving: true, playing: true).rings, 3)
-        // short of memory: the lightest, even paused
-        XCTAssertEqual(q(6, playing: false, tight: true), HeavyFX.playSteps.last)
+        // short of memory: the lightest, even paused (but paused, the subject mask of every frame)
+        var lightest = HeavyFX.playSteps.last!
+        lightest.maskReuse = 0
+        XCTAssertEqual(q(6, playing: false, tight: true), lightest)
         // the export never comes here
         HeavyFX.shared.setPlaying(true)
         XCTAssertEqual(BokehRenderer.quality(preview: false, saving: false),
@@ -91,6 +93,55 @@ final class PlaybackSmoothnessTests: XCTestCase {
         XCTAssertEqual(BokehRenderer.rings(preview: false, saving: true), 10)
         HeavyFX.shared.setPlaying(false)
         XCTAssertEqual(BokehRenderer.rings(preview: true, saving: false), HeavyFX.memoryLow() ? 2 : 6)
+    }
+
+    /// While playing, the subject mask (Vision) of a frame serves the next one or two that follow on; a jump,
+    /// a frame back, paused and export find it on every frame (iOS 1.5 25).
+    func testMaskReuseRules() {
+        let f = 1.0 / 30
+        XCTAssertTrue(HeavyFX.reuses(from: 1, reused: 0, at: 1 + f, reuse: 1))
+        XCTAssertFalse(HeavyFX.reuses(from: 1, reused: 1, at: 1 + 2 * f, reuse: 1))
+        XCTAssertTrue(HeavyFX.reuses(from: 1, reused: 1, at: 1 + 2 * f, reuse: 2))
+        XCTAssertFalse(HeavyFX.reuses(from: 1, reused: 2, at: 1 + 3 * f, reuse: 2))
+        XCTAssertFalse(HeavyFX.reuses(from: 1, reused: 0, at: 1, reuse: 2), "the same time again")
+        XCTAssertFalse(HeavyFX.reuses(from: 1, reused: 0, at: 1 - f, reuse: 2), "back")
+        XCTAssertFalse(HeavyFX.reuses(from: 1, reused: 0, at: 1.5, reuse: 2), "a seek")
+        XCTAssertTrue(HeavyFX.reuses(from: 1, reused: 0, at: 1 + 1.0 / 24, reuse: 1), "24 fps")
+        // paused and export: never
+        XCTAssertEqual(HeavyFX.paused(6).maskReuse, 0)
+        XCTAssertEqual(BokehRenderer.quality(preview: false, saving: false).maskReuse, 0)
+        XCTAssertEqual(HeavyFX.quality(full: 6, saving: false, playing: false, step: 2, memoryTight: true).maskReuse, 0)
+        XCTAssertEqual(HeavyFX.quality(full: 6, saving: false, playing: true, step: 0, memoryTight: false).maskReuse, 1)
+        XCTAssertEqual(HeavyFX.quality(full: 6, saving: false, playing: true, step: 2, memoryTight: false).maskReuse, 2)
+    }
+
+    func testMaskFoundEveryOtherFrameWhilePlaying() {
+        let fx = HeavyFX()
+        fx.setPlaying(true)
+        var found = 0
+        let mask = CIImage(color: .white)
+        func frame(_ k: Int, key: String? = "clip A 0", reuse: Int = 1) -> CIImage? {
+            fx.subjectMask(key, at: Double(k) / 30, reuse: reuse) { found += 1; return mask }
+        }
+        for k in 0..<10 { XCTAssertNotNil(frame(k)) }
+        XCTAssertEqual(found, 5, "one in two frames")
+        found = 0
+        for k in 10..<19 { _ = frame(k, key: "clip B 0", reuse: 2) }
+        XCTAssertEqual(found, 3, "one in three frames")
+        // another layer never takes this one's mask
+        found = 0
+        _ = frame(19, key: "clip A 0"); _ = frame(19, key: "layer X 0")
+        XCTAssertEqual(found, 2)
+        // no key (export, paused preview) or no reuse: every frame
+        found = 0
+        for k in 20..<26 { _ = frame(k, key: nil); _ = frame(k, key: "clip A 0", reuse: 0) }
+        XCTAssertEqual(found, 12)
+        // stopping forgets the kept masks
+        _ = frame(30)
+        fx.setPlaying(false); fx.setPlaying(true)
+        found = 0
+        _ = frame(31)
+        XCTAssertEqual(found, 1)
     }
 
     func testBudgetSteps() {

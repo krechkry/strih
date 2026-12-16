@@ -567,11 +567,14 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // Dadcam: on the finished picture too (the whole frame goes through the camcorder), Low Quality too (the toy
         // camera). Lens Blur and Helios: the finished picture through the lens (with Use subject: the subject stays
         // sharp). All in their order.
-        for f in fxs where !showMatte {
+        for (i, f) in fxs.enumerated() where !showMatte {
             if f.kind == .vhs { image = FXRenderer.vhs(image, f.vhsSettings, at: local, size: size) }
             if f.kind == .dadcam { image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size) }
             if f.kind == .lowQuality { image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size) }
-            if let b = f.bokeh { image = BokehRenderer.render(image, b, size: size, preview: info.preview, saving: PowerSaver.on) }
+            if let b = f.bokeh {
+                image = BokehRenderer.render(image, b, size: size, preview: info.preview, saving: PowerSaver.on,
+                                             memo: "clip \(info.clipID) \(i)", at: t)
+            }
         }
         // the clip is in a Stack: the Stack's own layer on top (unless the caller puts it on after a transition)
         if withStack, let st = StackStore.shared.layer(info.clipID) {
@@ -701,7 +704,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         image = EffectsRenderer.canvas(image, FilterRenderer.effects(look.effects, filter), size: size, frame: Int((t * 30).rounded()))
         // the looks of the whole picture (VHS, Dadcam, Low Quality, Lens Blur, Helios), in their order
         if showMatte { return image }
-        let looked = FXRenderer.frameLooks(image, fxs, at: local, size: size, preview: preview)
+        let looked = FXRenderer.frameLooks(image, fxs, at: local, size: size, preview: preview, memo: "stack \(l.id)", t: t)
         guard transparent, !fxs.isEmpty else { return looked }
         // layers only: the looks stay where the layers are, the rest stays see-through
         return looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
