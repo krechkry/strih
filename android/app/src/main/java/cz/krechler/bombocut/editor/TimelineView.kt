@@ -248,7 +248,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           selected = model.selectedCue == (k to cue.id), off = cue.disabled == true || caps.isOff) {
                     // tap a line: its words in the panel
                     // tap 1 picks the line, tap 2 edits it (iOS tapCaption)
-                    if (model.selectedCue == (k to cue.id)) { model.setActiveCaption(k); model.captionsGenerator = false; model.captionFocus = cue.id; pick("captions") } else { model.selectCue(k, cue.id); scrub(cue.start + 0.01) }
+                    if (model.selectedCue == (k to cue.id)) { model.setActiveCaption(k); model.captionsGenerator = false; model.captionFocus = cue.id; pick("captions") } else { model.selectCue(k, cue.id); model.bringPlayhead(cue.start, cue.end, 0.01) }
                 } }
             }
         }
@@ -272,7 +272,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           thumb = LayerThumb.of(o),
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
-                    else model.selectOverlay(o.id)
+                    else { model.selectOverlay(o.id); if (model.selectedOverlayID == o.id) model.bringPlayhead(o.start, o.end, 0.05)
+                           else model.selectedStackID?.let { model.bringPlayheadToPick() } }
                 }
             } }
         }
@@ -284,7 +285,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id ||
                               model.applyPick?.let { it.target == PickTarget.sounds && (it.source == a.id || a.id in it.picked) } == true, px = px, off = a.isOff,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragAudio(a.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
-                    if (model.selectedAudioID == a.id) model.selectAudio(null) else model.selectAudio(a.id)
+                    if (model.selectedAudioID == a.id) model.selectAudio(null) else { model.selectAudio(a.id); if (model.selectedAudioID == a.id) model.bringPlayhead(a.start, a.end, 0.05) }
                 }
                 // beat ticks on the sound (iOS BeatTicks)
                 for (b in a.timelineBeats) if (shown(b, b)) {
@@ -577,7 +578,11 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
             .clip(shape)
             .background(Theme.panel2)
             .border(if (selected) 2.5.dp else 0.dp, if (selected) Theme.accent else Color.Transparent, shape)
-            .pointerInput(c.id) { detectTapGestures { model.tapClip(c.id) } }
+            .pointerInput(c.id) { detectTapGestures {
+                val before = model.selectedClipID to model.selectedStackID
+                model.tapClip(c.id)
+                if ((model.selectedClipID to model.selectedStackID) != before) model.bringPlayheadToPick()
+            } }
             // a straight swipe up on the picked clip copies it as an overlay (iOS swipeUp): up a little and the copy is
             // there, sideways moves it, back down takes it away, letting go keeps it
             .pointerInput(c.id) {

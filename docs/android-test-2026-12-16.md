@@ -216,3 +216,16 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - OPRAVENO (kritik): tloušťka písma je jeden krok Zpět na tah, otevření Stylu neposouvá playhead dvakrát,
   tah titulků je jeden krok Zpět a pouhé ťuknutí nic nemění.
 
+## Kritik 4 a další iOS případy (02:30 až)
+
+- OK iOS 18: Zrušit hned při "Načítám zvuk" zastaví, žádná nová stopa, a další generování doběhne (49 s za 11 s).
+- OK iOS 1: Play po rozdělení hraje od playheadu, ne od 0:00.
+- OK iOS 15: rychlost klipu 1 a pak klipu 2, Zpět vrátí jen klip 2, druhé Zpět klip 1, Znovu obojí.
+- OK iOS 12: Hlasitost > Všechny klipy bez změny nepřidá krok Zpět.
+- OK iOS 49 (kód): Auto Mix ztlumené klipy a vypnuté zvuky vůbec nebere.
+- OK iOS 20 (kód): klip bez zvukové stopy přidá ticho, žádná chyba "nejde přečíst zvuk".
+- OPRAVENO iOS 6 (CL:321): ťuk na titulek skočil vždy na jeho začátek a ťuk na vrstvu, zvuk nebo klip playhead
+  nehnul. Teď jako iOS `nearestEdge`: když playhead na vybraném není, jde na bližší okraj (začátek, když byl před
+  ním, poslední snímek, když byl za ním), přehrávání se zastaví. Ověřeno: playhead 6,3 s, ťuk na titulek "40" >
+  5,5 s (jeho konec); ťuk na klip vpravo > 2,0 s (jeho začátek).
+

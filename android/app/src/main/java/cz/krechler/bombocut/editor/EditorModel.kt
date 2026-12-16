@@ -674,3 +674,35 @@ fun EditorModel.setClipFade(fadeIn: Double? = null, fadeOut: Double? = null) {
     if (n == c) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = n }) }
 }
+
+/** Selecting something away from the playhead puts the playhead on it, on the edge nearer to where it was: its start
+ *  when it was before, its last frame when it was after (iOS nearestEdge, Krystof 2026-12-13: clips, layers, sounds,
+ *  captions and Stacks alike). null: the playhead is already on it. `lead`: a little way in from the start. */
+fun nearestEdge(now: Double, start: Double, end: Double, lead: Double = 0.0): Double? {
+    if (now >= start && now < end) return null
+    val first = start + minOf(lead, maxOf(0.0, end - start) / 2)
+    val last = maxOf(first, end - 1.0 / 30)
+    return if (kotlin.math.abs(now - start) <= kotlin.math.abs(now - end)) first else last
+}
+
+/** [nearestEdge] for what was just picked: playback stops and the playhead goes onto it. */
+fun EditorModel.bringPlayhead(start: Double, end: Double, lead: Double = 0.0) {
+    val t = nearestEdge(currentTime, start, end, lead) ?: return
+    pauseAsk += 1
+    currentTime = t.coerceIn(0.0, duration)
+}
+
+/** After a tap on a clip: the picked clip, or the picked Stack (its clips' span), gets the playhead. */
+fun EditorModel.bringPlayheadToPick() {
+    val starts = project.clipStarts
+    selectedClipID?.let { id ->
+        val i = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        bringPlayhead(starts[i], starts[i] + project.clips[i].duration); return
+    }
+    selectedStackID?.let { sid ->
+        val st = project.stacks.firstOrNull { it.id == sid } ?: return
+        val ix = project.clips.indices.filter { project.clips[it].id in st.clipIDs }
+        if (ix.isEmpty()) return
+        bringPlayhead(starts[ix.first()], ix.maxOf { starts[it] + project.clips[it].duration })
+    }
+}
