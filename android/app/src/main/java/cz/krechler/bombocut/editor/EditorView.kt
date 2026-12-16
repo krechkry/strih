@@ -303,6 +303,23 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
 
     LaunchedEffect(model.pauseAsk) { if (model.pauseAsk > 0) preview.player?.pause() }
+    // an animation just picked plays once, then the playhead goes back (iOS playOnce); a tap on Pause or a scrub stops it
+    LaunchedEffect(model.playOnceAsk) {
+        val ask = model.playOnceAsk ?: return@LaunchedEffect
+        val p = preview.player ?: return@LaunchedEffect
+        p.pause()
+        model.currentTime = ask.from; preview.seek(ask.from)
+        p.play()
+        // wait for it to start (a player still building may take a moment), then for the end of the stretch
+        var waited = 0
+        while (!p.isPlaying && waited < 3000) { kotlinx.coroutines.delay(30); waited += 30 }
+        if (!p.isPlaying) return@LaunchedEffect
+        val moves = model.moves
+        while (p.isPlaying && model.moves == moves && model.currentTime < ask.to - 0.02) kotlinx.coroutines.delay(15)
+        if (model.moves != moves) return@LaunchedEffect   // scrubbed or something moved the playhead: leave it there
+        p.pause()
+        model.currentTime = ask.back; preview.seek(ask.back)
+    }
     // the eyedropper waits only while its panel and selection stay (a late tap mustn't color something else)
     LaunchedEffect(sheet, model.selectedClipID, model.selectedOverlayID, model.selectedStackID, model.selectedCue) { model.colorPick = null }
     // the color controls' eyedropper: the next tap (or drag) on the picture picks its color (iOS startEyedropper)

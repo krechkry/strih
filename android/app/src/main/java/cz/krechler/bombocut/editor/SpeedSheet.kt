@@ -757,7 +757,7 @@ fun TransitionSheet(model: EditorModel) {
             val length = stack?.let { model.project.stackTime(it)?.let { t -> t.second - t.first } } ?: model.project.clips[r.first].duration
             Text(loc(if (e) "In" else "Out"), color = Color.White, fontWeight = FontWeight.Black)
             Text(loc(if (e) "From black" else "To black"), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-            AnimEditor(anim, length, { model.setClipAnim(it) }, only = e)
+            AnimEditor(anim, length, { model.setClipAnim(it) }, only = e, preview = { model.previewEdge(it) })
             return
         }
     }
@@ -772,7 +772,7 @@ fun TransitionSheet(model: EditorModel) {
             if (k == null) Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
             Text(loc("The stack's own way in and out").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         } else Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
-        AnimEditor(anim, length, { model.setClipAnim(it) })
+        AnimEditor(anim, length, { model.setClipAnim(it) }, preview = { model.previewClipAnim() })
         if (stack == null) ApplyAllRow(model, ApplyKind.animation)
         CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.anim)
     }
@@ -1200,10 +1200,13 @@ fun FiltersSheet(model: EditorModel) {
 fun AnimEditor(anim: cz.krechler.bombocut.model.AnimPair, maxLength: Double, set: (cz.krechler.bombocut.model.AnimPair) -> Unit,
                choices: List<cz.krechler.bombocut.model.MotionAnim> = cz.krechler.bombocut.model.MotionAnim.animations,
                /** true: only the way in, false: only the way out (iOS AnimEditor `only`), null: both. */
-               only: Boolean? = null) {
+               only: Boolean? = null,
+               /** Plays the animation once after a pick or a length change (iOS AnimEditor preview); true: the way in. */
+               preview: ((Boolean) -> Unit)? = null) {
     @Composable
     fun row(title: String, current: cz.krechler.bombocut.model.MotionAnim, duration: Double,
             pick: (cz.krechler.bombocut.model.MotionAnim) -> Unit, dur: (Double) -> Unit) {
+        val isIn = title == "In"
         Row {
             Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             if (current != cz.krechler.bombocut.model.MotionAnim.none) Text(cz.krechler.bombocut.app.fmt("%.1fs", duration), color = Color.White, fontWeight = FontWeight.Bold)
@@ -1213,7 +1216,7 @@ fun AnimEditor(anim: cz.krechler.bombocut.model.AnimPair, maxLength: Double, set
             for (a in choices) {
                 val on = current == a
                 Box(Modifier.size(72.dp, 48.dp).background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                        .clickable { pick(a) }, contentAlignment = Alignment.Center) {
+                        .clickable { pick(a); preview?.invoke(isIn) }, contentAlignment = Alignment.Center) {
                     Text(loc(a.title), color = if (on) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                          maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
@@ -1221,7 +1224,7 @@ fun AnimEditor(anim: cz.krechler.bombocut.model.AnimPair, maxLength: Double, set
         }
         if (current != cz.krechler.bombocut.model.MotionAnim.none) {
             var d by remember(duration) { mutableStateOf(duration) }
-            BSlider(d, 0.1..maxOf(0.2, minOf(2.0, maxLength / 2)), { d = it }, { dur(d) })
+            BSlider(d, 0.1..maxOf(0.2, minOf(2.0, maxLength / 2)), { d = it }, { dur(d); preview?.invoke(isIn) })
         }
     }
     if (only != false) row("In", anim.inAnim, anim.inDur, { set(anim.copy(inAnim = it)) }, { set(anim.copy(inDur = it)) })
@@ -1232,7 +1235,7 @@ fun AnimEditor(anim: cz.krechler.bombocut.model.AnimPair, maxLength: Double, set
 fun LayerAnimSheet(model: EditorModel) {
     val o = model.selectedOverlay ?: return
     Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
-    AnimEditor(o.anim, o.duration, { a -> model.changeOverlay(o.id) { it.copy(anim = a) } })
+    AnimEditor(o.anim, o.duration, { a -> model.changeOverlay(o.id) { it.copy(anim = a) } }, preview = { model.previewOverlayAnim() })
 }
 
 

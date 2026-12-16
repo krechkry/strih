@@ -81,6 +81,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionStyleSectionChanged by mutableStateOf(0)
     /** Stops playback (iOS pause()), e.g. when captions start: the player and the speech model shouldn't fight for memory. */
     var pauseAsk by mutableStateOf(0)
+    /** Play a stretch once and go back (iOS playOnce): EditorView runs it on the player. */
+    var playOnceAsk by mutableStateOf<PlayOnce?>(null)
     /** The picked clips that still exist (null when listening to all of them). */
     val captionClipsLive: Set<UUID>?
         get() { val ids = captionClips ?: return null; val live = ids.intersect(project.clips.map { it.id }.toSet()); return live.ifEmpty { null } }
@@ -704,4 +706,28 @@ fun EditorModel.bringPlayheadToPick() {
         val st = project.stacks.firstOrNull { it.id == sid } ?: return
         project.stackTime(st)?.let { (a, b) -> bringPlayhead(a, b, 0.01) }
     }
+}
+
+/** A stretch to play once and the spot to go back to after it (iOS playOnce). `n`: a new ask each time. */
+data class PlayOnce(val from: Double, val to: Double, val back: Double, val n: Int)
+
+/** Plays a stretch once so a just picked In / Out animation shows, then goes back (iOS playOnce). */
+fun EditorModel.playOnce(from: Double, to: Double, back: Double) {
+    if (to - from < 0.05) return
+    playOnceAsk = PlayOnce(from, to, back.coerceIn(from, to), (playOnceAsk?.n ?: 0) + 1)
+}
+
+/** The selected layer once from its start (iOS previewOverlayAnim). */
+fun EditorModel.previewOverlayAnim() { selectedOverlay?.let { playOnce(it.start, it.end, currentTime) } }
+
+/** The selected clip or Stack once (iOS previewClipAnim). */
+fun EditorModel.previewClipAnim() { selectedSpan?.let { (a, b) -> playOnce(a, b, currentTime) } }
+
+/** The way in from black (start) or out to black of the selection (iOS previewEdge); nothing for None. */
+fun EditorModel.previewEdge(start: Boolean) {
+    val (a, b) = selectedSpan ?: return
+    val anim = selectedStack?.anim ?: selectedIndex?.let { project.clips[it].anim } ?: return
+    if ((if (start) anim.inAnim else anim.outAnim) == cz.krechler.bombocut.model.MotionAnim.none) return
+    val len = (if (start) anim.inDur else anim.outDur) + 0.8
+    if (start) playOnce(a, minOf(b, a + len), a) else playOnce(maxOf(a, b - len), b, maxOf(a, b - 1.0 / 30))
 }

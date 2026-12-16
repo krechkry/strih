@@ -254,4 +254,7 @@ Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-sessi
 - OPRAVENO (kritik 4): ťuk na vrstvu při vybírání vrstev Stacku (nebo v Použít na) už nehýbe playheadem, Stack
   jen z vrstev dostane playhead na svůj okraj, ťuk na titulek vždy zastaví přehrávání (iOS tapCaption) a
   přerušovaný rámeček při výběru stopy titulků má plnou délku i na dlouhém videu.
+- OPRAVENO iOS 39 (dcb24087 a iOS playOnce): Android po výběru animace In / Out nic nepřehrál. Teď jako iOS: výběr
+  animace (nebo puštění posuvníku délky) přehraje jednou začátek nebo konec (klip, Stack, vrstva, náběh z černé)
+  a playhead se vrátí. Scrub nebo Pauza ukázku přeruší. Ověřeno: Slide up na začátku videa se přehraje a vrátí.
 
