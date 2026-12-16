@@ -131,14 +131,21 @@ struct Workspace: View {
 
     /// An effect: its moving picture, the name, lime when it is on, its number in the order, the heart.
     private func fxTile(_ k: FXKind, on: Bool, badge: Int?, liked: Bool, like: @escaping () -> Void) -> some View {
-        Button { model.putEffect(k) } label: {
+        libraryTile(k.title, on: on, badge: badge, liked: liked, like: like, { model.putEffect(k) }) { FXPreview(kind: k) }
+    }
+
+    /// A tile of the Effects and Transitions tabs: the moving picture, the name, lime when it is on, a number in
+    /// the order (effects), the heart for Favorites.
+    private func libraryTile<P: View>(_ title: String, on: Bool, badge: Int? = nil, liked: Bool, like: @escaping () -> Void,
+                                      _ action: @escaping () -> Void, @ViewBuilder picture: () -> P) -> some View {
+        Button(action: action) {
             VStack(spacing: 5) {
-                FXPreview(kind: k)
+                picture()
                     .frame(height: 56)
                     .frame(maxWidth: .infinity)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(on ? Theme.accent : .clear, lineWidth: 2))
-                Text(loc(k.title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(loc(title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
                     .foregroundStyle(on ? Theme.accent : .white)
             }
             .padding(5)
@@ -146,7 +153,7 @@ struct Workspace: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(loc(k.title))
+        .help(loc(title))
         .overlay(alignment: .topLeading) {
             if let badge {
                 Text(verbatim: "\(badge)")
@@ -176,20 +183,37 @@ struct Workspace: View {
 
     // MARK: Transitions
 
+    /// Mac 1.5: the same chips, favorites and moving previews as the Transition panel (`LibraryShelfView`). Click
+    /// puts it on the cut nearest the playhead, drag it onto a cut, right click has the rest.
     private var transitions: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 hint("Click a transition to put it on the cut nearest the playhead, or drag it onto a cut.")
-                LazyVGrid(columns: grid, spacing: 8) {
-                    ForEach(MotionAnim.allCases.filter { $0 != .none }, id: \.self) { k in
-                        tile(k.title, k.icon, on: false) { model.putTransition { model.setCutTransition(k) } }
-                            .contextMenu { transitionMenu { model.setCutTransition(k) } }
-                            .draggable(DragItem.transition(k.rawValue).text)
-                    }
-                    ForEach(CutStyleKind.allCases) { k in
-                        tile(k.title, k.icon, on: false) { model.putTransition { model.setCutStyle(k) } }
-                            .contextMenu { transitionMenu { model.setCutStyle(k) } }
-                            .draggable(DragItem.cutStyle(k.rawValue).text)
+                LibraryShelfView(library: .transitions,
+                                 categories: LibraryShelf.used(TransitionItem.categories, itemCategories: TransitionItem.library.map(\.categories)),
+                                 emptyHint: "No favorites yet. Tap the heart on a transition (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
+                    let items = LibraryShelf.filter(TransitionItem.library, shelf: shelf, favorites: favorites,
+                                                    id: \.id, categories: \.categories)
+                    LazyVGrid(columns: grid, spacing: 8) {
+                        ForEach(items) { item in
+                            let liked = favorites.contains(item.id)
+                            switch item {
+                            case .anim(let m):
+                                libraryTile(m == .fade ? "Crossfade" : m.title, on: false, liked: liked, like: { toggle(item.id) },
+                                            { model.putTransition { model.setCutTransition(m) } }) {
+                                    TransitionPreview(kind: m)
+                                }
+                                .contextMenu { transitionMenu(item, liked: liked, like: { toggle(item.id) }) { model.setCutTransition(m) } }
+                                .draggable(DragItem.transition(m.rawValue).text)
+                            case .style(let k):
+                                libraryTile(k.title, on: false, liked: liked, like: { toggle(item.id) },
+                                            { model.putTransition { model.setCutStyle(k) } }) {
+                                    TransitionPreview(kind: .fade, style: k)
+                                }
+                                .contextMenu { transitionMenu(item, liked: liked, like: { toggle(item.id) }) { model.setCutStyle(k) } }
+                                .draggable(DragItem.cutStyle(k.rawValue).text)
+                            }
+                        }
                     }
                 }
             }
@@ -201,9 +225,14 @@ struct Workspace: View {
 
     /// Right click on a transition tile.
     @ViewBuilder
-    private func transitionMenu(_ apply: @escaping () -> Void) -> some View {
+    private func transitionMenu(_ item: TransitionItem, liked: Bool, like: @escaping () -> Void,
+                                _ apply: @escaping () -> Void) -> some View {
         Button { model.putTransition(apply) } label: { Label(loc("On the cut at the playhead"), systemImage: "scissors") }
         Button { model.macTransitionEverywhere(apply) } label: { Label(loc("On every cut"), systemImage: "square.stack") }
+        Divider()
+        Button(action: like) {
+            Label(loc(liked ? "Remove from Favorites" : "Add to Favorites"), systemImage: liked ? "heart.slash" : "heart")
+        }
     }
 
     private var grid: [GridItem] { [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)] }
@@ -211,20 +240,6 @@ struct Workspace: View {
     private func hint(_ s: String) -> some View {
         Text(loc(s)).font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func tile(_ title: String, _ icon: String, on: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: icon).font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(on ? .black : Theme.accent)
-                Text(loc(title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
-                    .foregroundStyle(on ? .black : .white)
-            }
-            .frame(maxWidth: .infinity, minHeight: 74)
-            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
     }
 }
 
