@@ -356,7 +356,8 @@ fun TextSheet(model: EditorModel) {
     androidx.compose.runtime.LaunchedEffect(o.id) { if (model.focusNewText) tab = TextTab.text }
     // another tab: the typing step ends first, so an edit there is its own later undo step
     androidx.compose.runtime.LaunchedEffect(tab) { model.laneDragEnded() }
-    // the tabs, and the text's length on the right (iOS OverlaySheet header)
+    // the tabs, and the text's length on the right (iOS OverlaySheet header), staying at the top
+    PanelHeader(0) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (t in TextTab.entries) {
@@ -367,6 +368,7 @@ fun TextSheet(model: EditorModel) {
             }
         }
         Text(cz.krechler.bombocut.app.Fmt.duration(o.duration), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    }
     }
     fun style(change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
         model.changeOverlay(o.id) { ov -> ov.copy(style = change(ov.style)) }
@@ -700,7 +702,8 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
         model.captionLayoutOpen = section == CaptionStyleSection.layout
         onDispose { model.captionLayoutOpen = false }
     }
-    // the sections as small chips, white when open (iOS)
+    // the sections as small chips, white when open (iOS), staying under the tabs while the section scrolls
+    PanelHeader(1) {
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
         for (sec in CaptionStyleSection.entries) {
@@ -710,6 +713,7 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
                  modifier = Modifier.background(if (on) Color.White else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
                      .clickable { section = sec }.padding(horizontal = 11.dp, vertical = 5.dp))
         }
+    }
     }
     // the style a double tap on a slider goes back to (iOS: the default preset's)
     val base = cz.krechler.bombocut.model.CaptionTemplate.builtIns[0].style
