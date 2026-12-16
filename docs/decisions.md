@@ -2,6 +2,10 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-16: Mac 1.5 sloučený do `mac-tracks`
+
+Krystof: "Ano, sloučit" (přes INBOX). Větev `claude/mac-15-parita` (blok 38: celá `v1.5`, Efekty a Autotune ve Vlastnostech, záložky Efekty a Přechody s kategoriemi, knihovna zvuků v2) je sloučená do `mac-tracks` merge commitem bez konfliktů (`mac-tracks` neměla nic navíc). Zůstává nový `tools/helper-kb.py`, který umí Mac lištu; při dalším slučování `v1.5` ho nepřepsat starší verzí. Bombo na Macu dál schovaný.
+
 ## 2026-12-16: Mac 1.5 01 ráno, Efekty ve Vlastnostech, kategorie, knihovna v2 (větev `claude/mac-15-parita`)
 
 Krystof ráno: do 10:15 intenzivně pracovat na všem, co se nestihlo.
