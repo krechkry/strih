@@ -9,6 +9,7 @@ Krystof ráno: do 10:15 intenzivně pracovat na všem, co se nestihlo.
 - **Efekty ve Vlastnostech bez posuvníků:** každý efekt má jiná nastavení (styly, přepínače, oblast cenzury), takže sekce ukazuje jen seznam efektů v pořadí (šipky, křížek, Přidat efekt) a nastavení otevře panel Efekty rovnou na tom efektu. Panel Efekty na Macu při otevření skočí do nastavení, když ho otevřely Vlastnosti (`fxFocus`), na iPhonu beze změny.
 - **Záložky Efekty a Přechody sdílí čipy a oblíbené s panelem vpravo** (`LibraryShelfView`, stejné klíče v UserDefaults), takže srdíčko v záložce je srdíčko i v panelu. Dlaždice jsou vlastní Mac (klik dává efekt nebo přechod, tažení, pravé tlačítko), náhledy stejné jako v panelu.
 - **Knihovna zvuků v2 na Macu:** adresa `v2/` přišla se sloučenou `v1.5`, Mac záložka Zvuky teď ukazuje i její kategorie, ikony, podtypy a názvy.
+- **Autotune ve Vlastnostech** (INBOX na Krystofovo přání): stejné ovládání jako panel, zapnutí s hledáním tóniny je ve Vlastnostech zkopírované z panelu (`AutotuneSheet.turn`), aby se sdílený iPhone kód neměnil. Posuvníky mění hlas až po puštění, protože každá změna hlas znovu vyrábí.
 - **Bombo dál schovaný:** prohlídky stojí na dotyku a na liště v jedné řadě, na Macu by každý krok potřeboval vlastní cíl a ověření myší. Samostatný úkol.
 - **Do `mac-tracks` nesloučeno,** rozhodne Krystof.
 

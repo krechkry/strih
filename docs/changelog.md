@@ -16,6 +16,7 @@ EN
 - Stickers, GIF layers and exporting just part of the timeline came along from the iPhone.
 - From 1.4.1: the Inverted Frame transition shows one red frame before the negative, and Flash Mask follows the person after the cut.
 - The Inspector has an Effects section: the effects on the clip in order, change the order, open one's settings, take it off or add another.
+- Autotune in the Inspector: turn it on, Vocoder, Robo and the song key right there.
 - The Effects and Transitions tabs have Favorites and categories, and every tile plays a little preview.
 - The Sounds tab shows the new sound library: categories with icons, sounds grouped by type.
 
@@ -29,6 +30,7 @@ CS
 - Samolepky, GIF vrstvy a export jen části timeline přišly z iPhonu.
 - Z 1.4.1: přechod Negativ ukáže před negativem jeden červený snímek a Maska osoby sleduje postavu i po střihu.
 - Vlastnosti mají sekci Efekty: efekty na klipu v pořadí, změna pořadí, nastavení efektu, sundání a přidání dalšího.
+- Autotune ve Vlastnostech: zapnutí, Vocoder, Robo a tónina přímo tam.
 - Záložky Efekty a Přechody mají Oblíbené a kategorie a každá dlaždice přehrává malý náhled.
 - Záložka Zvuky ukazuje novou knihovnu zvuků: kategorie s ikonami, zvuky ve skupinách podle druhu.
 

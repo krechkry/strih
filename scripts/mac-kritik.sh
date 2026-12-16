@@ -113,7 +113,7 @@ sada() {
   snap "$p-03-vybrany-klip"     $w $h $s "Editor, vybraný klip (transform v náhledu)" -- -demo selected -macWorkspaceTab media
   snap "$p-04-ws-efekty"        $w $h $s "Workspace Efekty, vybraný klip" -- -demo selected -macWorkspaceTab effects
   snap "$p-04b-panel-efekty"    $w $h $s "Panel Efekty na vrstvě (1.5: víc efektů, Pořadí)" -- -demo layerfx -macWorkspaceTab effects
-  snap "$p-04c-inspector-efekty" $w $h $s "Vlastnosti: sekce Efekty, dva efekty na klipu, záložka Efekty s kategoriemi" -- -demo clipfx -macWorkspaceTab effects
+  snap "$p-04c-inspector-efekty" $w $h $s "Vlastnosti: sekce Autotune (zapnutý) a Efekty, dva efekty na klipu, záložka Efekty s kategoriemi" -- -demo clipfx -macWorkspaceTab effects
   snap "$p-04d-ws-zvuky"        $w $h $s "Workspace Zvuky (knihovna v2: kategorie s ikonami, skupiny)" -- -demo editor -macWorkspaceTab sounds
   snap "$p-05-ws-prechody"      $w $h $s "Workspace Přechody" -- -demo selected -macWorkspaceTab transitions
   snap "$p-06-ws-assety"        $w $h $s "Workspace Assety (prohlížeč)" -- -demo selected -macWorkspaceTab assets
