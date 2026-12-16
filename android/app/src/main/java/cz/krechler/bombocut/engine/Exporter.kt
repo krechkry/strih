@@ -19,6 +19,7 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.cutAfter
+import cz.krechler.bombocut.model.blankBefore
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import kotlin.coroutines.resume
@@ -160,7 +161,12 @@ object Exporter {
         // comes right after it and the second run takes one piece from the part's start to the end of the file
         val fd = 1.0 / settings.fps.coerceIn(1.0, 240.0)
         val part = settings.range?.clamped(whole.duration)?.frames(fd)
-        val project0 = part?.let { (_, b) -> whole.cutAfter(b * fd) } ?: whole
+        val cutEnd = part?.let { (_, b) -> whole.cutAfter(b * fd) } ?: whole
+        // and the clips well before it play a tiny black video: same times, nothing heavy to decode or work out
+        val project0 = part?.let { (a, _) ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { Blank.prepare(context) }
+                ?.let { f -> cutEnd.blankBefore(a * fd, f, StillVideo.length) }
+        } ?: cutEnd
         // the end card: one more clip after the last one (iOS EndCard), when its file is there
         val project = if (settings.endCard && mask == MaskOut.none &&
                           kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.prepare(context) })
@@ -262,4 +268,18 @@ object Exporter {
         file.delete()
         true
     }.getOrDefault(false)
+}
+
+/** The tiny black still video an export of a part plays instead of the clips well before the part (made once). */
+object Blank {
+    const val file = "export-blank-v1.mp4"
+
+    /** Its name among the media files, or null when it can't be made. */
+    suspend fun prepare(context: Context): String? {
+        val out = cz.krechler.bombocut.model.Paths.mediaFile(file)
+        if (out.exists() && out.length() > 0) return file
+        val b = android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.BLACK) }
+        val made = StillVideo.make(context, b) ?: return null
+        return if (made.renameTo(out)) file else null
+    }
 }
