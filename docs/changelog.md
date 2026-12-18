@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Your own GIFs (iOS 1.5 26, GIFs, `v1.5`)
+
+EN
+- Stickers are called GIFs now.
+- GIFs > Mine: import your own GIF from Photos or Files. It goes on the video right away and stays in Mine for every project. Hold one to delete it (projects that use it keep it).
+- Create your own: pick a video, the part you want (up to 5 seconds) and what to cut out (People or Main subject). Bombocut cuts the subject out of every frame on your phone, offline, and makes a see-through GIF of it, like your own sticker.
+- Apply to always makes a copy: change one GIF, clip or layer afterwards and the others stay as they are.
+
+CS
+- Samolepky se teď jmenují GIFy.
+- GIFy > Moje: naimportuj vlastní GIF z Fotek nebo ze Souborů. Hned se dá na video a zůstane v Moje pro každý projekt. Podržením ho smažeš (projekty, které ho používají, ho mají dál).
+- Vytvořit vlastní: vyber video, úsek (až 5 sekund) a co vyříznout (Lidé nebo Hlavní objekt). Bombocut vyřízne postavu z každého snímku přímo v telefonu, offline, a udělá z ní průhledný GIF, jako vlastní nálepku.
+- Použít na vždycky udělá kopii: když potom změníš jeden GIF, klip nebo vrstvu, ostatní zůstanou, jak byly.
+
 ## AutoZoom and Fill on layers (iOS 1.5 26, `v1.5`)
 
 EN

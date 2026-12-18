@@ -2,6 +2,12 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-18: Vlastní GIFy, Vytvořit vlastní, Samolepky = GIFy, kopie vlastností (iOS 1.5 26, inbox 2026-12-17)
+- Samolepky se v celé appce jmenují GIFy (EN GIFs, CS GIFy): nástroj, panel, jméno vrstvy, texty u Nízké kvality a Stínu na zemi, Bombo. V kódu zůstává `Sticker` / `OverlayKind.sticker` (uložené projekty se nemění).
+- Moje (vlastní GIFy) leží mimo projekty v Application Support/MyGIFs (`MyGifs`), ne v Media projektu: přežijí smazání projektu a jsou v každém. Do projektu jde kopie, ze které se udělá vlastní smyčkové video projektu (`GifVideo`), takže smazání GIFu v Moje žádný projekt nerozbije. Import (Fotky, Soubory) GIF rovnou dá na video na playhead. Bere GIF, animované PNG a WebP, i statické PNG (dá se jako obrázek). Mazání podržením, s potvrzením.
+- Vytvořit vlastní (`GifMaker`, `GifMakerView`): stejné Vision masky jako panel Maska (Lidé = segmentace osob v kvalitě Přesná, Hlavní objekt = Vision foreground), nic nového, nic z cloudu. 15 snímků za sekundu, nejvýš 5 s a 480 px, ořez na oblast, kudy se postava pohybuje. Výsledek je animované PNG, ne GIF: GIF umí jen průhledné / neprůhledné pixely a 256 barev, okraje výstřižku by byly zubaté. Pro appku je to totéž (GifVideo bere animované PNG stejně). Video vybrané pro výrobu se po zavření smaže (byla to jen kopie).
+- Kopie vlastností jako link: v datech ani v kreslení jsem link nenašel, Použít na kopíruje hodnoty a každá vrstva se kreslí podle svých (nové testy `CopyIndependentTests`: GIF na GIF, stejný GIF dvakrát, Bombo GIFy, Adjust, Efekty, Transformace, Vzhled, Filtry, pak změna na jednom i druhém, a dva GIFy vedle sebe vykreslené). Jediné, co se sdílelo, byla id keyframů u zkopírované Transformace a u Duplikovat; teď má každá kopie vlastní. Pokud to Krystof uvidí znovu, potřebujeme přesné kroky (podezření: oba GIFy ve Stacku, nebo vrstva úprav přes oba).
+
 ## 2026-12-16: Průběh zvuku u video vrstev (iOS 1.5 26)
 - Krystof: "na overlays které mají zvuk přidej taky waveform náhled malý". Video vrstva má dole na timeline tenký pásek (7 bodů) s průběhem svého zvuku, jako klip, jen menší. Stejný kód a stejná cache jako u klipů a zvuků (`WaveformCache`, `WaveformShape`), soubor se čte jednou.
 - Jen když video opravdu má zvukovou stopu (soubor bez zvuku dá v cache prázdný průběh a pásek se nekreslí). Ztlumená vrstva má pásek slabší. Sleduje začátek ve videu i rychlost (i křivku). Smyčkující GIF pásek nemá.

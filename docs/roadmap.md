@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-16 (`v1.5`: Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-18 (`v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -156,6 +156,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] Mac: efekty na vrstvě úprav a na Stacku (parita). Nestavět, dokud o to Krystof nepožádá
   - [x] AutoZoom a Vyplnit u vrstev (iOS 1.5 26, 2026-12-16, sloučeno do `v1.5`). Na iPhonu otestovat.
   - [x] Průběh zvuku u video vrstev na timeline (iOS 1.5 26, 2026-12-16, sloučeno do `v1.5`). Na iPhonu otestovat i rolování s hodně vrstvami. Android doplnit.
+  - [x] Vlastní GIFy (iOS 1.5 26 GIFy, inbox 2026-12-17, 2026-12-18, sloučeno do `v1.5`): Samolepky přejmenované na GIFy, Moje (import z Fotek a Souborů, v každém projektu, mazání podržením), Vytvořit vlastní (úsek videa, Lidé / Hlavní objekt, průhledný GIF), kopie vlastností nikdy jako link (nová id keyframů, testy). Na iPhonu otestovat, hlavně Vytvořit vlastní (v simulátoru Vision masky nejdou). Mac a Android: GIFy v Moje a Vytvořit vlastní zatím ne. Kopie jako link se v kódu nenašla: když ji Krystof uvidí znovu, poslat přesné kroky.
   - [ ] Video vrstva jako klip, zbytek (1.5 26, proč ne hned je v decisions 2026-12-16): Stabilizovat (analýza na videu vrstvy), Rozmazání pohybem (render vrstev), Zmrazit, Řeč, Zvuk z videa. Titulky ze zvuku vrstvy spíš ne. Android: AutoZoom a Vyplnit u vrstev doplnit.
   - [x] Inbox 2026-12-15 (iOS 1.5 24, sloučeno do `v1.5`): kopírování vlastností mezi všemi typy (klip, vrstva, vrstva úprav, Stack), Použít na v Transformaci, Stack jen z vrstev, klip ze Stacku do jiného Stacku (přesun; 2026-12-16: starý Stack s jedinou věcí a bez vzhledu se rozpustí), Do skupiny, Zmrazit / Pozpátku / Kopírovat jako overlay na konec lišty. Na iPhonu otestovat.
   - [ ] Stack z vrstev: táhnout celou skupinu v časové ose najednou (teď se vrstvy posouvají po jedné v otevřeném Stacku); výběrový rámeček v náhledu kolem jeho vrstev, ne kolem celého plátna

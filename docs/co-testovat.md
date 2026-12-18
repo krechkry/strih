@@ -1,6 +1,17 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: Rozmazání objektivu a Helios, efekty jdou na sebe, Cenzura 1 a Cenzura 2 a lepší sledování, tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Chroma Key v liště a Bombo zná 1.4.1. Magická maska v 1.5 není (přijde v 1.6). Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: vlastní GIFy (Moje, Vytvořit vlastní, Samolepky jsou teď GIFy), Rozmazání objektivu a Helios, efekty jdou na sebe, Cenzura 1 a Cenzura 2 a lepší sledování, tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Chroma Key v liště a Bombo zná 1.4.1. Magická maska v 1.5 není (přijde v 1.6). Pod nimi zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: VLASTNÍ GIFY (A SAMOLEPKY JSOU TEĎ GIFY)
+- V liště (nic nevybrané) je místo Samolepky nástroj GIFy, panel se jmenuje GIFy. Vrstva s Bombo GIFem se na timeline jmenuje podle GIFu.
+- GIFy > Moje > Importovat GIF > Z Fotek: vyber GIF (třeba uložený z Messengeru). Hned je na videu na playheadu, hýbe se, průhledné pozadí zůstane průhledné. V Moje je první.
+- Totéž Ze Souborů (GIF, animované PNG, WebP, i obyčejné PNG s průhledností).
+- Zavři projekt, otevři jiný: GIF v Moje pořád je. Podrž ho: Smazat, potvrdit. Zmizí z Moje, ale projekt, kde už je, ho má dál (otevři ho a přehraj).
+- GIFy > Moje > Vytvořit vlastní > Video z Fotek: vyber video s člověkem. Nahoře je výstřižek začátku na šachovnici. Posuň Začátek (výstřižek se po puštění obnoví), nastav Délku (až 5 s). Lidé / Hlavní objekt (zkus psa nebo hrnek).
+- Vytvořit GIF: procenta, pak se GIF dá na video a je v Moje. Je průhledný kolem postavy, oříznutý na místo, kde se postava hýbe, hýbe se ve smyčce. Okraje hladké, ne zubaté.
+- Úsek, kde nikdo není: hláška, že se nic k vyříznutí nenašlo.
+- Vytvořit vlastní ze Souborů: totéž s videem ze Souborů.
+- Kopie vlastností: dva GIFy, na jeden Adjust (třeba Expozice), Použít na > Vybrat > druhý GIF. Pak změň Adjust jen na jednom: druhý se nesmí změnit. Totéž s Efekty, Transformací (i s keyframy), Filtry, u klipů i vrstev, i Použít na Všechny. Kdyby se to pořád chovalo jako link, napiš přesně, co jsi dělal (byly oba GIFy ve Stacku? Byla přes ně vrstva úprav?).
 
 NOVÉ: ROZMAZÁNÍ OBJEKTIVU A HELIOS
 - Klip se světly v pozadí (lampy, slunce v listí, noční město), Efekty: dlaždice Rozmazání objektivu a Helios jsou hned za Dadcam (i v kategorii Kamera).
