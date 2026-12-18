@@ -19,6 +19,7 @@ NEW IN 1.5
 - Bombo, the green guy, is your guide now. His guides run in his own practice project, so you learn by doing and your own project stays as it is. New guides for Keyframes and Tracking.
 - GIFs: animated GIFs play, as clips or as layers. Import your own from Photos or Files, or create your own from a video with the person cut out, right on your phone. They wait for you in Mine.
 - Dancing GIFs: the green guy dances on your project's beat, plus Bombo and the whole meme cast.
+- Sound library: hand-picked music and sound effects for editing (swooshes, risers, impacts, ambiences and more), sorted by what they do. Free to use, offline once downloaded.
 - Effects stack: put as many effects on a clip or a layer as you like, in the order you pick.
 - Effects on adjustment layers and on Stacks.
 - New effects: Lens Blur and Helios (real bokeh and the swirl of the old Helios 44 lens), Low Quality (a cheap toy camera look) and Contact Shadow.
@@ -45,6 +46,7 @@ NOVĚ V 1.5
 - Bombo, zelený chlapík, je teď tvůj průvodce. Jeho průvodci běží v jeho cvičném projektu, takže se učíš rovnou zkoušením a tvůj projekt zůstane, jak je. Noví průvodci Keyframy a Tracking.
 - GIFy: animované GIFy hrají, jako klip i jako vrstva. Naimportuj vlastní z Fotek nebo Souborů, nebo si vytvoř vlastní z videa s vyříznutou postavou, přímo v telefonu. Čekají na tebe v Moje.
 - Tančící GIFy: zelený chlapík tančí do rytmu tvého projektu, k tomu Bombo a celá meme parta.
+- Knihovna zvuků: vybraná hudba a zvukové efekty pro střih (švihy, risery, údery, atmosféry a další), seřazené podle toho, co dělají. Zdarma k použití, po stažení offline.
 - Efekty přes sebe: dej na klip nebo vrstvu kolik efektů chceš, v pořadí, jaké si vybereš.
 - Efekty na adjustment vrstvách a na Stacích.
 - Nové efekty: Lens Blur a Helios (opravdový bokeh a vír starého objektivu Helios 44), Low Quality (vzhled levného foťáku) a Contact Shadow.
@@ -64,7 +66,7 @@ OPRAVY
 - Čistší rozložení: tlačítka jednoho druhu mají jednu velikost a tvar, nápověda je lupa.
 - Výběr vrstvy za playheadem dá playhead na její konec.
 
-V textu není Knihovna zvuků (ještě není ve `v1.5`) ani Magic Mask (schovaná do 1.6).
+V textu není Magic Mask (schovaná do 1.6).
 
 ## Your own GIFs (iOS 1.5 26, GIFs, `v1.5`)
 
