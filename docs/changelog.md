@@ -4,6 +4,68 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## App Store 1.5 (build 2612180920, připraveno 2026-12-18)
+
+Promo text EN
+Bombo, the green guy, now teaches you hands-on. Make your own GIFs from a video, stack effects, censor faces and blur like a real lens. Pay once, no subscription.
+
+Promo text CS
+Bombo, zelený chlapík, tě teď učí na vlastní pěst. Vlastní GIFy z videa, efekty přes sebe, cenzura obličejů a rozmazání jako z objektivu. Platíš jednou, bez předplatného.
+
+What's New EN
+Thanks for all the feedback! 1.5 is a big one: GIFs, stacked effects, censoring and Bombo, your new guide.
+
+NEW IN 1.5
+- Bombo, the green guy, is your guide now. His guides run in his own practice project, so you learn by doing and your own project stays as it is. New guides for Keyframes and Tracking.
+- GIFs: animated GIFs play, as clips or as layers. Import your own from Photos or Files, or create your own from a video with the person cut out, right on your phone. They wait for you in Mine.
+- Dancing GIFs: the green guy dances on your project's beat, plus Bombo and the whole meme cast.
+- Effects stack: put as many effects on a clip or a layer as you like, in the order you pick.
+- Effects on adjustment layers and on Stacks.
+- New effects: Lens Blur and Helios (real bokeh and the swirl of the old Helios 44 lens), Low Quality (a cheap toy camera look) and Contact Shadow.
+- Censor Blur and Censor Bar: blur or pixelate faces, whole people, only the eyes or an area you draw, and it follows them as they move.
+- Export just a part of your video: mark the start and end next to Play.
+- Apply to works between anything: clips, layers, Stacks and adjustment layers. Now in Transform too.
+- Stacks made of layers only, Join stack, and moving a clip from one Stack to another.
+- AutoZoom and Fill on layers.
+- New caption animation: Word rise.
+- Chroma Key has its own button next to Mask.
+- Dadcam resolution is one slider, from 144p to 720p.
+- The eye on the preview shows before and after for every effect.
+
+FIXES
+- Smoother playback that works your phone less. Heavy effects play lighter in the editor and stay full in the export.
+- The transition button on a cut reacts only to a clean tap, not when you scrub the timeline.
+- Cleaner layout: buttons of one kind have one size and shape, and help is a magnifying glass.
+- Picking a layer behind the playhead puts the playhead on its end.
+
+What's New CS
+Díky za všechny ohlasy! 1.5 je velká: GIFy, efekty přes sebe, cenzura a Bombo, tvůj nový průvodce.
+
+NOVĚ V 1.5
+- Bombo, zelený chlapík, je teď tvůj průvodce. Jeho průvodci běží v jeho cvičném projektu, takže se učíš rovnou zkoušením a tvůj projekt zůstane, jak je. Noví průvodci Keyframy a Tracking.
+- GIFy: animované GIFy hrají, jako klip i jako vrstva. Naimportuj vlastní z Fotek nebo Souborů, nebo si vytvoř vlastní z videa s vyříznutou postavou, přímo v telefonu. Čekají na tebe v Moje.
+- Tančící GIFy: zelený chlapík tančí do rytmu tvého projektu, k tomu Bombo a celá meme parta.
+- Efekty přes sebe: dej na klip nebo vrstvu kolik efektů chceš, v pořadí, jaké si vybereš.
+- Efekty na adjustment vrstvách a na Stacích.
+- Nové efekty: Lens Blur a Helios (opravdový bokeh a vír starého objektivu Helios 44), Low Quality (vzhled levného foťáku) a Contact Shadow.
+- Censor Blur a Censor Bar: rozmaž nebo rozčtverečkuj obličeje, celé lidi, jen oči nebo oblast, kterou nakreslíš, a cenzura je sleduje, jak se hýbou.
+- Export jen části videa: označ začátek a konec vedle Play.
+- Použít na funguje mezi čímkoliv: klipy, vrstvami, Stacky a adjustment vrstvami. Nově i v Transformaci.
+- Stack jen z vrstev, Přidat do Stacku a přesun klipu z jednoho Stacku do druhého.
+- AutoZoom a Vyplnit u vrstev.
+- Nová animace titulků: Word rise.
+- Chroma Key má vlastní tlačítko vedle Masky.
+- Rozlišení Dadcamu je jeden posuvník, od 144p do 720p.
+- Oko na náhledu ukáže před a po u každého efektu.
+
+OPRAVY
+- Plynulejší přehrávání, které telefon méně zatěžuje. Náročné efekty hrají v editoru lehčeji a v exportu zůstanou celé.
+- Tlačítko přechodu na střihu reaguje jen na čisté ťuknutí, ne když posouváš timeline.
+- Čistší rozložení: tlačítka jednoho druhu mají jednu velikost a tvar, nápověda je lupa.
+- Výběr vrstvy za playheadem dá playhead na její konec.
+
+V textu není Knihovna zvuků (ještě není ve `v1.5`) ani Magic Mask (schovaná do 1.6).
+
 ## Your own GIFs (iOS 1.5 26, GIFs, `v1.5`)
 
 EN
