@@ -4,7 +4,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// GIFs (1.5, called Stickers until iOS 1.5 26): our own drawings, moving, in a grid. A tap puts one on the video at
-/// the playhead. On top, Mine: your own GIFs, imported from Photos or Files (MyGifs.swift), kept for every project;
+/// the playhead. On top, Mine: your own GIFs, imported from Photos or Files (MyGifs.swift) or made from a video
+/// with its subject cut out (Create your own, GifMakerSheet.swift), kept for every project;
 /// then Dancing: the green guy dancing on the beat (BomboDance.swift, iOS 1.5 06).
 struct StickerSheet: View {
     @ObservedObject var model: EditorModel
@@ -14,6 +15,11 @@ struct StickerSheet: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var filesOpen = false
     @State private var deleting: MyGifs.Item?
+    /// The Photos and Files pickers are shared (two of a kind on one view clash): true while they pick a video for
+    /// Create your own.
+    @State private var forMaker = false
+    /// The video Create your own works on (copied into Media, gone when it closes).
+    @State private var makerVideo: URL?
 
     var body: some View {
         NavigationStack {
@@ -44,6 +50,9 @@ struct StickerSheet: View {
                 .padding(16)
             }
             .background(Theme.bg.ignoresSafeArea())
+            .navigationDestination(item: $makerVideo) { url in
+                GifMakerView(video: url) { item in kept(item) }
+            }
             .navigationTitle(loc("GIFs"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -55,17 +64,30 @@ struct StickerSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationBackground(Theme.bg)
-        .photosPicker(isPresented: $photosOpen, selection: $photoItem, matching: .images, photoLibrary: .shared())
+        .photosPicker(isPresented: $photosOpen, selection: $photoItem, matching: forMaker ? .videos : .images,
+                      photoLibrary: .shared())
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
             photoItem = nil
-            Task { await importPhoto(item) }
+            if forMaker {
+                Task {
+                    if let m = try? await item.loadTransferable(type: ImportedMovie.self) { makerVideo = m.url }
+                    else { model.showNote(loc("This video can't be opened.")) }
+                }
+            } else {
+                Task { await importPhoto(item) }
+            }
         }
-        .fileImporter(isPresented: $filesOpen, allowedContentTypes: MyGifs.types) { result in
+        .fileImporter(isPresented: $filesOpen, allowedContentTypes: forMaker ? [.movie] : MyGifs.types) { result in
             guard case .success(let url) = result else { return }
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            kept(MyGifs.shared.add(fileAt: url))
+            if forMaker {
+                if let copy = try? Media.copyIn(url) { makerVideo = copy }
+                else { model.showNote(loc("This video can't be opened.")) }
+            } else {
+                kept(MyGifs.shared.add(fileAt: url))
+            }
         }
         .confirmationDialog(loc("Delete this GIF?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible) {
@@ -84,17 +106,25 @@ struct StickerSheet: View {
     private var mineSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(loc("Mine")).font(.headline).foregroundStyle(.white)
-            Text(loc("Your own GIFs, in every project. Hold one to delete it."))
+            Text(loc("Your own GIFs, in every project: import one, or make one from a video with its subject cut out. Hold one to delete it."))
                 .font(.footnote).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12)], spacing: 12) {
                 Menu {
-                    Button { photosOpen = true } label: { Label(loc("From Photos"), systemImage: "photo.on.rectangle") }
-                    Button { filesOpen = true } label: { Label(loc("From Files"), systemImage: "folder") }
+                    Button { forMaker = false; photosOpen = true } label: { Label(loc("From Photos"), systemImage: "photo.on.rectangle") }
+                    Button { forMaker = false; filesOpen = true } label: { Label(loc("From Files"), systemImage: "folder") }
                 } label: {
                     actionTile(loc("Import GIF"), icon: "square.and.arrow.down")
                 }
                 .accessibilityLabel(loc("Import GIF"))
+                // a GIF from a video, its subject cut out (iOS 1.5 26)
+                Menu {
+                    Button { forMaker = true; photosOpen = true } label: { Label(loc("Video from Photos"), systemImage: "video") }
+                    Button { forMaker = true; filesOpen = true } label: { Label(loc("Video from Files"), systemImage: "folder") }
+                } label: {
+                    actionTile(loc("Create your own"), icon: "person.crop.rectangle.badge.plus")
+                }
+                .accessibilityLabel(loc("Create your own"))
                 ForEach(mine.items) { item in
                     Button {
                         dismiss()

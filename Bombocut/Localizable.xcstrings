@@ -19658,12 +19658,12 @@
         }
       }
     },
-    "Your own GIFs, in every project. Hold one to delete it.": {
+    "Your own GIFs, in every project: import one, or make one from a video with its subject cut out. Hold one to delete it.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tvoje vlastní GIFy, v každém projektu. Podržením GIF smažeš."
+            "value": "Tvoje vlastní GIFy, v každém projektu: naimportuj ho, nebo si ho vytvoř z videa s vyříznutou postavou. Podržením GIF smažeš."
           }
         }
       }
@@ -19724,6 +19724,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importovaný GIF"
+          }
+        }
+      }
+    },
+    "Video from Photos": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video z Fotek"
+          }
+        }
+      }
+    },
+    "Video from Files": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video ze Souborů"
+          }
+        }
+      }
+    },
+    "Create your own": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytvořit vlastní"
+          }
+        }
+      }
+    },
+    "Create GIF": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytvořit GIF"
+          }
+        }
+      }
+    },
+    "Cut out": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyříznout"
+          }
+        }
+      }
+    },
+    "Bombocut cuts the subject out of every frame on your phone. Offline, nothing leaves it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bombocut vyřízne postavu z každého snímku přímo v telefonu. Offline, nic nikam neodchází."
+          }
+        }
+      }
+    },
+    "This video can't be opened.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tohle video nejde otevřít."
+          }
+        }
+      }
+    },
+    "Nothing to cut out was found in this part. Try another part or Main subject.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V tomhle úseku se nenašlo nic k vyříznutí. Zkus jiný úsek nebo Hlavní objekt."
+          }
+        }
+      }
+    },
+    "The GIF couldn't be saved.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF se nepodařilo uložit."
           }
         }
       }
