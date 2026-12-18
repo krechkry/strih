@@ -7,10 +7,10 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 ## App Store 1.5 (build 2612180920, připraveno 2026-12-18)
 
 Promo text EN
-Bombo, the green guy, now teaches you hands-on. Make your own GIFs from a video, stack effects, censor faces and blur like a real lens. Pay once, no subscription.
+NEW Sound Library: music and sound effects for editing, interactive tutorials, GIFs, stackable effects, automatic censor and lens blur effects. Pay once, no subscription.
 
 Promo text CS
-Bombo, zelený chlapík, tě teď učí na vlastní pěst. Vlastní GIFy z videa, efekty přes sebe, cenzura obličejů a rozmazání jako z objektivu. Platíš jednou, bez předplatného.
+NOVĚ Knihovna zvuků: hudba a zvuky pro střih, interaktivní návody, GIFy, efekty přes sebe, automatická cenzura a rozmazání objektivu. Platíš jednou, bez předplatného.
 
 What's New EN
 Thanks for all the feedback! 1.5 is a big one: GIFs, stacked effects, censoring and Bombo, your new guide.
