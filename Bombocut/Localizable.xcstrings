@@ -19657,6 +19657,76 @@
           }
         }
       }
+    },
+    "Your own GIFs, in every project. Hold one to delete it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoje vlastní GIFy, v každém projektu. Podržením GIF smažeš."
+          }
+        }
+      }
+    },
+    "From Photos": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z Fotek"
+          }
+        }
+      }
+    },
+    "Import GIF": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importovat GIF"
+          }
+        }
+      }
+    },
+    "Delete this GIF?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat tenhle GIF?"
+          }
+        }
+      }
+    },
+    "It goes from Mine. Projects that use it keep it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmizí z Moje. Projekty, které ho používají, ho mají dál."
+          }
+        }
+      }
+    },
+    "Your GIF": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvůj GIF"
+          }
+        }
+      }
+    },
+    "Imported GIF": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importovaný GIF"
+          }
+        }
+      }
     }
   }
 }
