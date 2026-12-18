@@ -34,7 +34,7 @@ struct StickerSheet: View {
                 .padding(16)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle(loc("Stickers"))
+            .navigationTitle(loc("GIFs"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

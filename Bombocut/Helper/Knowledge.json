@@ -62,8 +62,8 @@
     "cs": "Barva"
    },
    "text": {
-    "en": "The sticker's color: lime, or any color you pick.",
-    "cs": "Barva samolepky: limetková nebo jakákoli, kterou vybereš."
+    "en": "The GIF's color: lime, or any color you pick.",
+    "cs": "Barva GIFu: limetková nebo jakákoli, kterou vybereš."
    },
    "where": {
     "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
@@ -1131,21 +1131,21 @@
    "pro": true
   },
   {
-   "id": "tool.Stickers",
+   "id": "tool.GIFs",
    "kind": "tool",
    "title": {
-    "en": "Stickers",
-    "cs": "Samolepky"
+    "en": "GIFs",
+    "cs": "GIFy"
    },
    "text": {
-    "en": "Puts a Bombo sticker on the video: the green guy, the meme cast or Bombo himself, moving, in any color. On top: the green guy dancing on the beat (132 BPM, or your project's BPM).",
-    "cs": "Dá na video samolepku Bombo: zelenýho týpka, memy nebo samotnýho Bomba, hýbou se a jdou přebarvit. Nahoře tančící zelený týpek do rytmu (132 BPM, nebo BPM projektu)."
+    "en": "Puts a moving GIF on the video: the green guy, the meme cast or Bombo himself, in any color, the green guy dancing on the beat (132 BPM, or your project's BPM), and your own GIFs under Mine: import one, or make one from a video with its subject cut out.",
+    "cs": "Dá na video pohyblivý GIF: zelenýho týpka, memy nebo samotnýho Bomba v jakékoli barvě, tančícího zelenýho týpka do rytmu (132 BPM, nebo BPM projektu) a tvoje vlastní GIFy v sekci Moje: naimportuj ho, nebo si ho vytvoř z videa s vyříznutou postavou."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
     "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
    },
-   "anchor": "tool.Stickers",
+   "anchor": "tool.GIFs",
    "context": "none",
    "until": "tool.Text",
    "contexts": [

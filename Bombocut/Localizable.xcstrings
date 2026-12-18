@@ -272,12 +272,12 @@
         }
       }
     },
-    "Put the same Low Quality on a text or a sticker over the clip: it gets the same blocks, so it matches." : {
+    "Put the same Low Quality on a text or a GIF over the clip: it gets the same blocks, so it matches." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dej stejnou Nízkou kvalitu i na text nebo nálepku nad záběrem: dostane stejné kostičky, takže sedí."
+            "value" : "Dej stejnou Nízkou kvalitu i na text nebo GIF nad záběrem: dostane stejné kostičky, takže sedí."
           }
         }
       }
@@ -672,22 +672,12 @@
         }
       }
     },
-    "Sticker": {
+    "GIFs": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Samolepka"
-          }
-        }
-      }
-    },
-    "Stickers": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Samolepky"
+            "value": "GIFy"
           }
         }
       }
@@ -18578,12 +18568,12 @@
         }
       }
     },
-    "The picture stands on its bottom edge. Follows a cut-out, a sticker or a crop.": {
+    "The picture stands on its bottom edge. Follows a cut-out, a GIF or a crop.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obraz stojí na své spodní hraně. Jde po výřezu, nálepce i ořezu."
+            "value": "Obraz stojí na své spodní hraně. Jde po výřezu, GIFu i ořezu."
           }
         }
       }

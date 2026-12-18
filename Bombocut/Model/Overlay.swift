@@ -181,7 +181,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         case .image: return "Picture"
         case .video: return loop != nil ? "GIF" : "Video"
         case .adjustment: return "Adjustment"
-        case .sticker(let id, _): return Sticker(id: id)?.name ?? "Sticker"
+        case .sticker(let id, _): return Sticker(id: id)?.name ?? "GIF"
         }
     }
 

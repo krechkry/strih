@@ -1207,7 +1207,7 @@ struct EditorView: View {
                     if pro {
                         ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
                     }
-                    ToolButton(icon: "face.smiling", label: "Stickers") { model.pause(); showStickers = true }
+                    ToolButton(icon: "face.smiling", label: "GIFs") { model.pause(); showStickers = true }
                     // Krystof 2026-12-03: "Add sound" (a note with a plus) and "Sound library" (a note in a folder)
                     Menu { addSoundItems } label: {
                         ToolLabel(icon: ToolLabel.addSound, label: "Add sound")
@@ -1427,7 +1427,7 @@ struct EditorView: View {
                     // tap: a picture or video; hold: the same, or a Bombo sticker (1.5)
                     Menu {
                         Button("Photo or video", systemImage: "photo") { model.pause(); pickOverlay = true }
-                        Button("Stickers", systemImage: "face.smiling") { model.pause(); showStickers = true }
+                        Button("GIFs", systemImage: "face.smiling") { model.pause(); showStickers = true }
                     } label: {
                         islandTile(height: half, icon: "photo")
                     } primaryAction: {

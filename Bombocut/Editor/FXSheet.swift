@@ -498,7 +498,7 @@ struct FXSheet: View {
 
     @ViewBuilder
     private func contactControls(_ s: ContactShadowFX) -> some View {
-        Text(loc("The picture stands on its bottom edge. Follows a cut-out, a sticker or a crop.")).font(.footnote)
+        Text(loc("The picture stands on its bottom edge. Follows a cut-out, a GIF or a crop.")).font(.footnote)
             .foregroundStyle(Theme.muted)
         VStack(alignment: .leading, spacing: 6) {
             Text(loc("Shadow direction")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)

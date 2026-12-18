@@ -39,7 +39,7 @@ enum ToolGroup: Int, Comparable {
         case "Freeze", "Reverse", "Forward", "Copy as overlay":
             return .rare
         case "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Composite",
-             "Opacity", "Adjustment", "Overlay", "Stickers", "Color", "Background":
+             "Opacity", "Adjustment", "Overlay", "GIFs", "Color", "Background":
             return .look
         case "Transform", "Crop", "AutoZoom", "Track", "Fill", "Reset", "Aspect":
             return .frame
