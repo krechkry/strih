@@ -1161,6 +1161,8 @@ final class EditorModel: ObservableObject {
         guard let i = selectedIndex else { return }
         var copy = project.clips[i]
         copy.id = UUID()
+        // its own keyframes (inbox 2026-12-17: a copy is a copy, never a link)
+        for k in copy.keyframes.indices { copy.keyframes[k].id = UUID() }
         copy.cut = nil
         let from = project.clips[i].id
         mutate { $0.clips.insert(copy, at: i + 1); $0.joinStack(copy.id, with: from) }
@@ -4347,6 +4349,8 @@ final class EditorModel: ObservableObject {
                 let ownCrop = target.keys.contains { $0.crop != nil }
                 o.keys = s.keys.map { key in
                     var k = key
+                    // its own keyframes, not the source's (a copy never moves with the source, inbox 2026-12-17)
+                    k.id = UUID()
                     k.opacity = target.pose(at: target.start + key.t).opacity
                     // the layer keeps its own crop
                     k.crop = ownCrop ? target.crop(at: target.start + key.t) : nil
@@ -4957,6 +4961,7 @@ final class EditorModel: ObservableObject {
         guard let i = selectedOverlayIndex else { return }
         var o = project.overlays[i]
         o.id = UUID()
+        for k in o.keys.indices { o.keys[k].id = UUID() }
         // exactly where the original is (same place, same time); it lands in its own row
         let video = o.kind.isVideo
         if video { mutate { $0.overlays.insert(o, at: i + 1) } } else { mutateLook { $0.overlays.insert(o, at: i + 1) } }
