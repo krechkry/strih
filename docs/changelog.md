@@ -8,17 +8,21 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 
 EN
 NEW IN 1.5.1
-- Bombo lets you enjoy the result: when you tap Play in a guide, he steps aside and floats out of the way, so you can watch it as often as you like. Tap him when you're done and he carries on.
+- Bombo lets you enjoy the result: when you tap Play in a guide, he steps aside and floats out of the way, so you can watch it as often as you like and scrub the timeline freely. Tap him when you're done and he carries on.
 - While you pick and try things in a menu (Filters, Adjust...), Bombo's bubble steps aside too, so the video stays in view. Tap Bombo to bring it back.
 - The Keyframes guide no longer asks you to tap the diamond for the second keyframe: the change makes it by itself.
+- When you drag or pinch something in a guide, Bombo waits until you let go before he shows the next step.
+- When Bombo points at something on the timeline (like the round transition button), you can still scroll the timeline, so it never slides away out of reach.
 - The Adjust guide shows the real Effects tab, even when the menu was scrolled down.
 - The jump into Bombo's practice project is dark gray now, with a lime Bombo.
 
 CS
 NOVĚ V 1.5.1
-- Bombo tě nechá užít si výsledek: když v průvodci ťukneš na Play, uhne stranou a vznáší se mimo video, takže si ho pustíš, kolikrát chceš. Až to budeš mít, ťukni na něj a jede se dál.
+- Bombo tě nechá užít si výsledek: když v průvodci ťukneš na Play, uhne stranou a vznáší se mimo video, takže si ho pustíš, kolikrát chceš, a timeline můžeš volně posouvat. Až to budeš mít, ťukni na něj a jede se dál.
 - Když v menu vybíráš a zkoušíš (Filtry, Úpravy...), Bombova bublina taky uhne, ať vidíš video. Ťuknutím na Bomba se vrátí.
 - Průvodce Keyframy už nechce ťuknout na kosočtverec kvůli druhému keyframu: udělá ho sama změna.
+- Když v průvodci něco táhneš nebo roztahuješ, Bombo počká, až pustíš prsty, a teprve pak ukáže další krok.
+- Když Bombo ukazuje na něco na timeline (třeba kulaté tlačítko přechodu), timeline jde dál posouvat, takže ti to neujede z dosahu.
 - Průvodce Úpravami ukáže opravdovou záložku Efekty, i když bylo menu odscrollované dolů.
 - Skok do Bombova cvičného projektu je teď tmavě šedý s limetkovým Bombem.
 

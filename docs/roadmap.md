@@ -6,7 +6,7 @@ Poslední aktualizace: 2026-12-19 (1.5.1 připravená na `v1.5`: Bombo opravy, P
 
 **1.5 je venku v App Store** (vydaná 2026-12-19, build 2612180920). Další opravy 1.5 jdou na `v1.5`, novinky do 1.6. Magic Mask je schovaná, vrátit v 1.6.
 
-**1.5.1** (iOS 1.5.1 21, 2026-12-19): verze 1.5.1 na `v1.5`, Bombo opravy z inboxu 2026-12-18 (Play je odměna a Bombo uhne, bublina v menu nezakrývá video, průvodce Keyframy bez kroku s druhým kosočtvercem, záložka Efekty v průvodci Úpravami, šedá opona). Co zkusit je v [co-testovat.md](co-testovat.md).
+**1.5.1** (iOS 1.5.1 21, 2026-12-19): verze 1.5.1 na `v1.5`, Bombo opravy z inboxu 2026-12-18 (Play je odměna a Bombo uhne, bublina v menu nezakrývá video, průvodce Keyframy bez kroku s druhým kosočtvercem, záložka Efekty v průvodci Úpravami, šedá opona). Po testu TF 2612190940 ještě: po Play je timeline volná, tah nebo roztažení posune krok až po puštění prstů, timeline se nezamyká, když se objeví tlačítko přechodu. Co zkusit je v [co-testovat.md](co-testovat.md).
 - [ ] TestFlight 1.5.1 (nahraje INBOX) a test na iPhonu
 - [ ] Odeslání 1.5.1 ke kontrole (Krystof)
 

@@ -2,6 +2,12 @@
 
 1.5.1 (beta). Oproti 1.5 z App Store jsou nové jen opravy Bomba: Play je odměna, bublina v menu nezakrývá video, průvodce Keyframy bez zbytečného kroku, správná záložka Efekty v průvodci Úpravami a šedá opona do cvičného projektu. Všechno ostatní je stejné jako v 1.5.
 
+NOVÉ V TOMHLE BUILDU (PO TESTU 2612190940)
+- Po Play je editor volný: Keyframy až ke kroku "Ťukni na Play", ťukni na Play. Teď scrubuj timeline prstem, posouvej ji, pusť si video znovu, klidně ťukni i jinam. Nic se nezamyká a průvodce se nikam nevrací. Až ťukneš na Bomba, vrátí se bublina s Další.
+- Tah a roztažení až po puštění: Keyframy, krok "Teď jen roztáhni video dvěma prsty...". Roztahuj pomalu a nepouštěj: Bombo musí čekat. Další krok přijde, až zvedneš prsty. Totéž u kroku "Jen přetáhni text na videu jinam": táhni, chvíli drž, pusť.
+- Tlačítko přechodu neujede: Přechody, krok 2/8 "Mezi dvěma klipy je kulaté tlačítko". Švihni timeline, ať dojíždí. Jde ji zastavit prstem a posunout zpátky, i když tlačítko už svítí. Ťuk na tlačítko otevře přechody jako dřív. Ťuk jinam na timeline krok nedokončí.
+- Totéž u průvodce Stříhání, kroky s limetkovým okrajem klipu (trim a slide): timeline jde posouvat, krok splní jen tah za samotný okraj.
+
 OPONA DO CVIČNÉHO PROJEKTU
 - Lupa > libovolný cvičný průvodce (třeba Keyframy). Opona "Jdeme cvičit!" je tmavě šedá, Bombo na ní limetkový, bez černého obrysu a bez stínu, text bílý. Hodiny a baterie nahoře jsou dobře vidět.
 - Na konci průvodce (nebo křížkem) opona "Super práce! Jdeme zpátky." je taky šedá.

@@ -10,6 +10,12 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Průvodce Keyframy: krok s druhým keyframem čeká na dva keyframy na vybrané věci (`editor.keyTwo`), ne na kosočtverec pod playheadem, a text říká, že na kosočtverec se neťuká.
 - Opona do cvičného projektu je tmavě šedá (0.17/0.175/0.19), Bombo na ní limetkový bez obrysu a bez stínu, text bílý. Stavový řádek zůstává světlý.
 
+## 2026-12-19: 1.5.1, další Bombo opravy po testu TF 2612190940 (iOS 1.5.1 21)
+- Verze zůstává 1.5.1 (zatím neodeslaná ke kontrole), jen nový build.
+- Po Play, když je Bombo stažený (`Helper.roaming`), je celý editor volný: lock pustí všechno kromě Bomba samotného (ťuk na něj vrátí bublinu). Průvodce se mezitím nevrací o krok zpět ani na `redo` (uživatel může klidně odznačit klip). Kontroly kroku zase běží, až uživatel ťukne na Bomba.
+- Krok splněný tahem nebo roztažením (keyframy: video, text) se posune, až když jsou všechny prsty dole z obrazovky. Prsty počítá `HelperFingers` (gesture recognizer na oknech appky, nic nebere, nic nerozpozná). Puštění prstů hned zkontroluje obrazovku znovu (`Helper.released`).
+- Krok, který čeká na prvek na timeline a má `seek` (kulaté tlačítko přechodu, okraj klipu pro trim a slide): i když je prvek vidět, timeline zůstává volná (lock = prvek + timeline), takže dojíždějící scroll jde zastavit a vrátit. Krok dál splní jen ťuk nebo gesto na samotném prvku (`gestured` testuje obdélník prvku, ne celou otevřenou oblast).
+
 ## 2026-12-19: 1.5 vydaná
 - Krystof vydal 1.5 v App Store (build 2612180920). Opravy 1.5 jdou dál na `v1.5`, novinky do 1.6.
 - Prodejní čísla pro widget Bombocut Goals se tahají z App Store Connect novým klíčem s rolí Sales (mimo git).
