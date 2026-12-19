@@ -2,6 +2,10 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-19: 1.5 vydaná
+- Krystof vydal 1.5 v App Store (build 2612180920). Opravy 1.5 jdou dál na `v1.5`, novinky do 1.6.
+- Prodejní čísla pro widget Bombocut Goals se tahají z App Store Connect novým klíčem s rolí Sales (mimo git).
+
 ## 2026-12-18: Vlastní GIFy, Vytvořit vlastní, Samolepky = GIFy, kopie vlastností (iOS 1.5 26, inbox 2026-12-17)
 - Samolepky se v celé appce jmenují GIFy (EN GIFs, CS GIFy): nástroj, panel, jméno vrstvy, texty u Nízké kvality a Stínu na zemi, Bombo. V kódu zůstává `Sticker` / `OverlayKind.sticker` (uložené projekty se nemění).
 - Moje (vlastní GIFy) leží mimo projekty v Application Support/MyGIFs (`MyGifs`), ne v Media projektu: přežijí smazání projektu a jsou v každém. Do projektu jde kopie, ze které se udělá vlastní smyčkové video projektu (`GifVideo`), takže smazání GIFu v Moje žádný projekt nerozbije. Import (Fotky, Soubory) GIF rovnou dá na video na playhead. Bere GIF, animované PNG a WebP, i statické PNG (dá se jako obrázek). Mazání podržením, s potvrzením.

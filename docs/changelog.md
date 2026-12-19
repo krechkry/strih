@@ -4,7 +4,7 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
-## App Store 1.5 (build 2612180920, připraveno 2026-12-18)
+## App Store 1.5 (build 2612180920, vydaná 2026-12-19)
 
 Promo text EN
 NEW Sound Library: music and sound effects for editing, interactive tutorials, GIFs, stackable effects, automatic censor and lens blur effects. Pay once, no subscription.
