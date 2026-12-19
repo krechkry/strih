@@ -201,6 +201,8 @@ enum HelperAnchor {
     /// The keyframe diamond next to Play, and the same only while a keyframe is under the playhead.
     static let editorKey = "editor.key"
     static let editorKeyHere = "editor.keyHere"
+    /// The selected item has two keyframes or more.
+    static let editorKeyTwo = "editor.keyTwo"
     /// Inside an open editor panel ("panel."): never covered by it. Some only show in a state (`if:`), so a
     /// step knows the user did it (a transition is on, a subject is picked, the captions are made).
     static let panelKeys = "panel.keys"
@@ -530,8 +532,8 @@ enum HelperGuides {
                                    icon: "diamond", until: HelperAnchor.editorKeyHere, missing: "The diamond shows in Advanced mode (Settings), with a clip selected.", taps: []),
                         HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline a little, so the white line moves on inside the same clip.",
                                    icon: "arrow.left.and.right", gesture: .swipe, untilGone: HelperAnchor.editorKeyHere),
-                        HelperStep(anchor: HelperAnchor.editorPreview, text: "Now pinch the video to make it bigger. A second keyframe comes by itself.",
-                                   icon: "arrow.up.left.and.arrow.down.right", until: HelperAnchor.editorKeyHere, gesture: .pinch),
+                        HelperStep(anchor: HelperAnchor.editorPreview, text: "Now just pinch the video to make it bigger. No need to tap the diamond: the change makes the second keyframe by itself.",
+                                   icon: "arrow.up.left.and.arrow.down.right", until: HelperAnchor.editorKeyTwo, gesture: .pinch),
                         HelperStep(anchor: HelperAnchor.editorClips, text: "The diamonds on the clip are its keyframes. In between, the clip blends smoothly from one to the other. Tap a diamond to jump to it.",
                                    icon: "diamond", taps: [], tryIt: true),
                         HelperStep(anchor: HelperAnchor.editorPlay, text: "Tap Play and watch the clip grow.", icon: "play.fill"),
@@ -548,8 +550,8 @@ enum HelperGuides {
                                    until: HelperAnchor.editorKeyHere, taps: []),
                         HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline a little again.",
                                    icon: "arrow.left.and.right", gesture: .swipe, untilGone: HelperAnchor.editorKeyHere),
-                        HelperStep(anchor: HelperAnchor.editorPreview, text: "Drag the text to another spot on the video. That's its second keyframe.",
-                                   icon: "hand.draw", until: HelperAnchor.editorKeyHere, gesture: .swipe),
+                        HelperStep(anchor: HelperAnchor.editorPreview, text: "Just drag the text to another spot on the video. The second keyframe comes by itself.",
+                                   icon: "hand.draw", until: HelperAnchor.editorKeyTwo, gesture: .swipe),
                         HelperStep(anchor: HelperAnchor.editorPlay, text: "Play it: the text glides from one spot to the other.", icon: "play.fill"),
                     ],
                     practice: true),

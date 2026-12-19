@@ -125,7 +125,7 @@ enum HelperDemo {
         case HelperAnchor.editorTimeline where s.untilGone == HelperAnchor.editorKeyHere:
             if !needsLayer(g, i), !clips.isEmpty, m.selectedIndex == nil { m.selectedClipID = clips[0].id }
             if !m.keyHere { m.toggleAnyKeyframe() }
-        case HelperAnchor.editorPreview where s.until == HelperAnchor.editorKeyHere:
+        case HelperAnchor.editorPreview where s.until == HelperAnchor.editorKeyTwo:
             if !needsLayer(g, i), !clips.isEmpty, m.selectedIndex == nil { m.selectedClipID = clips[0].id }
             if !m.keyHere { m.toggleAnyKeyframe() }
             m.scrub(to: m.currentTime + 1.2)

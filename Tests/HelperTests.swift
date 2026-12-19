@@ -796,9 +796,9 @@ final class HelperTests: XCTestCase {
         let diamonds = steps.filter { $0.anchor == HelperAnchor.editorKey }
         XCTAssertEqual(diamonds.count, 2)
         XCTAssertTrue(diamonds.allSatisfy { $0.until == HelperAnchor.editorKeyHere && $0.waits })
-        // moving on is done once the playhead left the keyframe, the second keyframe once it's there again
+        // moving on is done once the playhead left the keyframe, the second keyframe (made by the change) once there are two
         XCTAssertEqual(steps.filter { $0.untilGone == HelperAnchor.editorKeyHere }.count, 2)
-        XCTAssertEqual(steps.filter { $0.anchor == HelperAnchor.editorPreview && $0.until == HelperAnchor.editorKeyHere }.count, 2)
+        XCTAssertEqual(steps.filter { $0.anchor == HelperAnchor.editorPreview && $0.until == HelperAnchor.editorKeyTwo }.count, 2)
         // the panel's diamond and its arrows, and deleting a keyframe
         XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelKeys && $0.tryIt })
         XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelKeyHere && $0.untilGone == HelperAnchor.panelKeyHere })

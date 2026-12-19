@@ -19258,12 +19258,12 @@
         }
       }
     },
-    "Drag the text to another spot on the video. That's its second keyframe." : {
+    "Just drag the text to another spot on the video. The second keyframe comes by itself." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přetáhni text na videu jinam. To je jeho druhý keyframe."
+            "value" : "Jen přetáhni text na videu jinam. Druhý keyframe přibude sám."
           }
         }
       }
@@ -19368,12 +19368,12 @@
         }
       }
     },
-    "Now pinch the video to make it bigger. A second keyframe comes by itself." : {
+    "Now just pinch the video to make it bigger. No need to tap the diamond: the change makes the second keyframe by itself." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Teď video roztáhni dvěma prsty, ať je větší. Druhý keyframe přibude sám."
+            "value" : "Teď jen roztáhni video dvěma prsty, ať je větší. Na kosočtverec neťukej: druhý keyframe udělá ta změna sama."
           }
         }
       }

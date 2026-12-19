@@ -915,12 +915,12 @@ struct EditorView: View {
 
     @ViewBuilder
     private var keyframeButtonNow: some View {
-        if model.selectedOverlayIndex != nil {
-            KeyframeButton(here: model.overlayKeyAtPlayhead != nil) { model.toggleOverlayKey() }
+        if let o = model.selectedOverlayIndex {
+            KeyframeButton(here: model.overlayKeyAtPlayhead != nil, count: model.project.overlays[o].keys.count) { model.toggleOverlayKey() }
         } else if let k = model.selectedStackIndex {
-            KeyframeButton(here: model.stackKeyAtPlayhead(k) != nil) { model.toggleStackKey(k) }
+            KeyframeButton(here: model.stackKeyAtPlayhead(k) != nil, count: model.project.stacks[k].keyframes.count) { model.toggleStackKey(k) }
         } else if let i = model.selectedIndex {
-            KeyframeButton(here: model.keyframeAtPlayhead(i) != nil) { model.toggleKeyframe() }
+            KeyframeButton(here: model.keyframeAtPlayhead(i) != nil, count: model.project.clips[i].keyframes.count) { model.toggleKeyframe() }
         }
     }
 
@@ -2276,6 +2276,8 @@ extension EnvironmentValues {
 /// The keyframe diamond: tap adds or removes the keyframe at the playhead.
 private struct KeyframeButton: View {
     let here: Bool
+    /// How many keyframes the selected item has (Bombo moves on once there are two, however they came).
+    var count = 0
     let toggle: () -> Void
 
     var body: some View {
@@ -2291,6 +2293,7 @@ private struct KeyframeButton: View {
         // Bombo's keyframes guide: the diamond, and whether a keyframe is under the playhead
         .helperAnchor(HelperAnchor.editorKey)
         .helperAnchor(HelperAnchor.editorKeyHere, if: here)
+        .helperAnchor(HelperAnchor.editorKeyTwo, if: count >= 2)
     }
 }
 
