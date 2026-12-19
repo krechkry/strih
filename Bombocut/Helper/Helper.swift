@@ -58,6 +58,9 @@ final class Helper: ObservableObject {
     @Published private(set) var played = false
     /// Where Bombo floats while tucked (window points): a tap there brings the bubble back.
     var tuckRect: CGRect = .zero
+    /// After Play, with Bombo aside: the whole editor is the user's (scrub the timeline, play again, look
+    /// around) until they tap him (Krystof 2026-12-19: the timeline was locked, only Play and Bombo worked).
+    var roaming: Bool { tucked && played }
 
     /// The guide waits on another screen (not while cheering, when the screen changes by the step itself).
     var paused: Bool { offScreen && !cheering }
@@ -516,7 +519,7 @@ final class Helper: ObservableObject {
         case .rect, .covered, .none: pointable = true
         default: pointable = false
         }
-        switch demoHold ? .stay : HelperFlow.check(g.steps, at: stepIndex, sees: sees, tapped: false, pointable: pointable,
+        switch demoHold || roaming ? .stay : HelperFlow.check(g.steps, at: stepIndex, sees: sees, tapped: false, pointable: pointable,
                                                    aheadAtStart: aheadAtStart, has: has) {
         case .done:
             complete()
@@ -537,7 +540,7 @@ final class Helper: ObservableObject {
             undoneSince = nil
         }
         // the user cancelled what the step before started (closed the picker): back to it after a moment
-        if !demoHold, let r = s.redo, stepIndex > 0, !up, keyboardTop == nil, visibleRect(r) != nil, HelperScreen.mainOnTop(appWindow) {
+        if !demoHold, !roaming, let r = s.redo, stepIndex > 0, !up, keyboardTop == nil, visibleRect(r) != nil, HelperScreen.mainOnTop(appWindow) {
             if let since = redoSince {
                 if Date().timeIntervalSince(since) > 1.2 {
                     stepIndex -= 1
@@ -586,7 +589,7 @@ final class Helper: ObservableObject {
         let lock = HelperFlow.lock(for: s, target: new, paused: false, canLeadBack: false,
                                    seek: s.seek.flatMap(visibleRect), tools: visibleRect(HelperAnchor.editorTools))
         allowedRect = lock.open
-        free = lock.free
+        free = lock.free || roaming
         if case .rect(let r) = new {
             tapRects = s.tapTargets.compactMap { $0 == s.anchor ? r : visibleRect($0) }
         } else {
