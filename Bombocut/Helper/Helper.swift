@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// The Helper: the help button opens it, it walks the user through a task step by step and points at the
 /// real controls with a little lime ball. It only shows, it never taps for the user.
@@ -253,6 +254,7 @@ final class Helper: ObservableObject {
 
     /// A step begins: remember what's already done after it.
     private func began() {
+        gestureDone = nil
         redoSince = nil
         undoneSince = nil
         stepStart = Date()
@@ -337,7 +339,24 @@ final class Helper: ObservableObject {
         if case .offscreen = target { off = true }
         guard HelperMime.gesture(for: s, offscreen: off, done: false) == g else { return }
         gestured = true
-        if !off, s.gestureAction, case .rect = target { complete() }
+        if !off, s.gestureAction, case .rect = target {
+            // done once the fingers come off the screen, not mid-gesture
+            if tapWatcher.touching { gestureDone = stepIndex } else { complete() }
+        }
+    }
+
+    /// The step whose gesture the user did, done once they let go.
+    private var gestureDone: Int?
+
+    /// The last finger came off the screen: a gesture step done meanwhile moves on now, and the screen is
+    /// checked again right away (what the drag made counts now).
+    func released() {
+        guard guide != nil, !cheering else { gestureDone = nil; return }
+        if let i = gestureDone {
+            gestureDone = nil
+            if i == stepIndex { complete(); return }
+        }
+        refresh()
     }
 
     /// `finished`: the guide got to its end (the practice says well done on the way out).
@@ -410,6 +429,7 @@ final class Helper: ObservableObject {
                 UIPanGestureRecognizer(target: tapWatcher, action: #selector(HelperTapWatcher.pan(_:))),
                 UIPinchGestureRecognizer(target: tapWatcher, action: #selector(HelperTapWatcher.pinch(_:))),
                 hold,
+                HelperFingers(),
             ]
             for g in all {
                 g.cancelsTouchesInView = false
@@ -522,6 +542,9 @@ final class Helper: ObservableObject {
         switch demoHold || roaming ? .stay : HelperFlow.check(g.steps, at: stepIndex, sees: sees, tapped: false, pointable: pointable,
                                                    aheadAtStart: aheadAtStart, has: has) {
         case .done:
+            // a drag or pinch on the video makes what the step waits for while the fingers are still down:
+            // the next step comes once the user lets go (Krystof 2026-12-19: Bombo jumped on mid-drag)
+            if tapWatcher.touching { break }
             complete()
             return
         case .back(let j):
@@ -812,6 +835,9 @@ final class HelperWindow: UIWindow {
 /// Sees taps, swipes, pinches and holds in the app's windows without taking them (`Helper.tapped`,
 /// `Helper.gestured`).
 final class HelperTapWatcher: NSObject, UIGestureRecognizerDelegate {
+    /// A finger is on the screen now (any of the app's windows).
+    var touching: Bool { HelperFingers.down > 0 }
+
     @objc func tap(_ g: UITapGestureRecognizer) {
         guard g.state == .ended, let w = g.view else { return }
         let p = g.location(in: w)
@@ -839,6 +865,42 @@ final class HelperTapWatcher: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+}
+
+/// Counts fingers on the app's windows without taking them: a gesture step moves on only once the user lets go.
+final class HelperFingers: UIGestureRecognizer {
+    /// Fingers down, all the app's windows together.
+    private(set) static var down = 0
+    /// Fingers down on this window.
+    private var mine = 0
+
+    init() {
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { count(touches.count) }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { lift(touches.count) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { lift(touches.count) }
+
+    private func count(_ n: Int) {
+        mine += n
+        Self.down += n
+    }
+
+    private func lift(_ n: Int) {
+        count(-min(n, mine))
+        guard mine == 0 else { return }
+        state = .failed   // never recognizes; failing resets it for the next touch
+        if Self.down == 0 { Helper.shared.released() }
+    }
+
+    override func reset() {
+        super.reset()
+        count(-mine)
+    }
 }
 
 /// What's on top in the app's window, from UIKit's side (SwiftUI can't tell whether a view is covered).
