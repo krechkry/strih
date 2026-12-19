@@ -800,6 +800,21 @@ final class HelperTests: XCTestCase {
         XCTAssertFalse(HelperStep(anchor: HelperAnchor.tool("Adjust"), text: "").reward)
     }
 
+    /// A control on the timeline (the round transition button): the timeline around it stays open while the
+    /// step waits, so a glide that carries the button away can be stopped and swiped back.
+    func testSeekStaysOpenOnceTheControlShows() {
+        let timeline = CGRect(x: 0, y: 600, width: 390, height: 160)
+        let button = CGRect(x: 120, y: 650, width: 40, height: 40)
+        let cut = guide("transitions").steps.first { $0.anchor == HelperAnchor.editorCut }!
+        let lock = HelperFlow.lock(for: cut, target: .rect(button), paused: false, canLeadBack: false, seek: timeline)
+        XCTAssertFalse(HelperFlow.catches(CGPoint(x: 350, y: 700), lock))   // the timeline far from the button
+        XCTAssertFalse(HelperFlow.catches(CGPoint(x: 140, y: 670), lock))   // the button
+        XCTAssertTrue(HelperFlow.catches(CGPoint(x: 200, y: 300), lock))    // the video still caught
+        // without a seek area only the control
+        let play = HelperStep(anchor: HelperAnchor.editorPlay, text: "")
+        XCTAssertEqual(HelperFlow.lock(for: play, target: .rect(button), paused: false, canLeadBack: false).open, button)
+    }
+
     /// After Play, Bombo's "tap me when you're done" comes after a few seconds, then now and then, never for good.
     func testMurmurComesNowAndThen() {
         XCTAssertEqual(HelperOverlay.murmur(0), 0)

@@ -325,8 +325,11 @@ final class Helper: ObservableObject {
     /// When that gesture is what the step asks for, the step is done.
     func gestured(_ g: HelperGesture, at p: CGPoint) {
         if guide != nil, !cheering { worked(at: p) }
-        guard guide != nil, !gestured, !cheering, let s = step, let allowed = allowedRect,
-              allowed.insetBy(dx: -8, dy: -8).contains(p) else { return }
+        // on the control itself (the lock may open more: the timeline around a clip's edge)
+        var on = allowedRect
+        if case .rect(let r) = target { on = r }
+        guard guide != nil, !gestured, !cheering, let s = step, let on,
+              on.insetBy(dx: -8, dy: -8).contains(p) else { return }
         var off = false
         if case .offscreen = target { off = true }
         guard HelperMime.gesture(for: s, offscreen: off, done: false) == g else { return }
