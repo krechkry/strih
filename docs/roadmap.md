@@ -1,10 +1,14 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-19 (1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-19 (1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.5 (větev `v1.5`)
 
 **1.5 je venku v App Store** (vydaná 2026-12-19, build 2612180920). Další opravy 1.5 jdou na `v1.5`, novinky do 1.6. Magic Mask je schovaná, vrátit v 1.6.
+
+**1.5.1** (iOS 1.5.1 21, 2026-12-19): verze 1.5.1 na `v1.5`, Bombo opravy z inboxu 2026-12-18 (Play je odměna a Bombo uhne, bublina v menu nezakrývá video, průvodce Keyframy bez kroku s druhým kosočtvercem, záložka Efekty v průvodci Úpravami, šedá opona). Co zkusit je v [co-testovat.md](co-testovat.md).
+- [ ] TestFlight 1.5.1 (nahraje INBOX) a test na iPhonu
+- [ ] Odeslání 1.5.1 ke kontrole (Krystof)
 
 ## 1.3.3 (větev `main`)
 

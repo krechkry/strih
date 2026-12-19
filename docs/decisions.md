@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-19: 1.5.1, Bombo opravy (iOS 1.5.1 21, inbox 2026-12-18)
+- Verze 1.5.1 (`MARKETING_VERSION`), opravy jdou dál na `v1.5`.
+- Play v průvodci je odměna: ťuk na Play krok neposune. Bombo se "stáhne" (`Helper.tucked`): bez bubliny, bez ztmavení a bez obrysu se vznáší mimo video (nad pravým koncem timeline, s otevřeným panelem na jeho horní hraně mezi úchytem a fajfkou) a má veselé oči. Play jde dál mačkat. Po 4 s a pak každých 18 s na 5 s řekne vedle sebe "Až to budeš mít, ťukni na mě a jedeme dál." Ťuk na Bomba vrátí bublinu s textem "Pusť si to klidně znovu..." a tlačítkem Další.
+- Kroky v panelu (`panel.*` a celý panel): při prvním dotyku v povolené oblasti panelu se Bombo stejně stáhne, aby bublina ani ztmavení nezakrývaly náhled. Krok se dokončí jako dřív, další krok ukáže bublinu znovu. Ťuk na Bomba ji vrátí i tady. Stažení místo menší bubliny: panel s náhledem nemá volné místo, kam by se bublina vešla.
+- Kotva uvnitř panelu, která je odscrollovaná pod náhled, se nepočítá jako viditelná (`visibleRect` ji ořízne panelem). Bombo pak panel posune k ní (`HelperRouter.reveal`, `ScrollPosition` panelu v editoru). Proto Efekty v průvodci Úpravami svítily nad náhledem. Lišta keyframů nad panelem se neořezává.
+- Průvodce Keyframy: krok s druhým keyframem čeká na dva keyframy na vybrané věci (`editor.keyTwo`), ne na kosočtverec pod playheadem, a text říká, že na kosočtverec se neťuká.
+- Opona do cvičného projektu je tmavě šedá (0.17/0.175/0.19), Bombo na ní limetkový bez obrysu a bez stínu, text bílý. Stavový řádek zůstává světlý.
+
 ## 2026-12-19: 1.5 vydaná
 - Krystof vydal 1.5 v App Store (build 2612180920). Opravy 1.5 jdou dál na `v1.5`, novinky do 1.6.
 - Prodejní čísla pro widget Bombocut Goals se tahají z App Store Connect novým klíčem s rolí Sales (mimo git).
