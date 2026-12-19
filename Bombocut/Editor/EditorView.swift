@@ -14,6 +14,9 @@ struct EditorView: View {
     /// which redrew the whole editor in an endless loop (the editor froze as it opened, 1.1).
     private let onClose: () -> Void
     @State private var sheet: EditorSheet?
+    /// The panel's scroll (Bombo scrolls it to what he points at, `HelperRouter.reveal`).
+    @State private var panelScroll = ScrollPosition(edge: .top)
+    @State private var panelOffset: CGFloat = 0
     @State private var addItems: [PhotosPickerItem] = []
     @State private var overlayItems: [PhotosPickerItem] = []
     @State private var showAudioFiles = false
@@ -186,6 +189,14 @@ struct EditorView: View {
                     }
                     .scrollIndicators(.hidden)
                     .scrollBounceBehavior(.basedOnSize)
+                    .scrollPosition($panelScroll)
+                    .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { _, y in panelOffset = y }
+                    // Bombo points at something scrolled out of the panel (the tabs, under the video): it scrolls back
+                    .onReceive(HelperRouter.shared.reveals) { id in
+                        guard id.hasPrefix("panel."), let r = HelperAnchors.shared.rect(id),
+                              let p = HelperAnchors.shared.rect(HelperAnchor.editorPanel) else { return }
+                        withAnimation(.snappy(duration: 0.35)) { panelScroll.scrollTo(y: max(0, panelOffset + r.minY - p.minY - 60)) }
+                    }
                 }
             }
             // iPad: color and font menus open over the panel (the bottom half, the video stays in view)
@@ -597,7 +608,7 @@ struct EditorView: View {
         .overlay(alignment: .bottom) { panelLayer }
         .logAsk(logAsk)
         .animation(.spring(duration: 0.32, bounce: 0.08), value: sheet)
-        .onChange(of: sheet) { _, s in sheetChanged(s) }
+        .onChange(of: sheet) { _, s in panelScroll = ScrollPosition(edge: .top); sheetChanged(s) }
         .onChange(of: model.cropPanelOpen) { _, open in if !open { cropKeys = false } }
         .onChange(of: model.openCaptions) { _, open in
             if open { model.openCaptions = false; sheet = .captions }
