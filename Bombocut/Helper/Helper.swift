@@ -47,6 +47,17 @@ final class Helper: ObservableObject {
     @Published private(set) var offScreen = false
     /// Which screen the user is on now.
     @Published private(set) var place: HelperPlace = .home
+    /// Bombo stepped aside: no bubble, no dimming, he floats out of the video's way. After Play the user watches
+    /// what they made, as often as they like; in a panel the user picks and tries things with the video in view
+    /// (Krystof 2026-12-18: Play is the reward, the bubble must not cover the player). A tap on him brings the
+    /// bubble back.
+    @Published private(set) var tucked = false
+    /// When he stepped aside (after Play his "tap me when you're done" line comes now and then).
+    private(set) var tuckedAt = Date.distantPast
+    /// The user played the video on a Play step: its bubble now has Next (playing doesn't move on by itself).
+    @Published private(set) var played = false
+    /// Where Bombo floats while tucked (window points): a tap there brings the bubble back.
+    var tuckRect: CGRect = .zero
 
     /// The guide waits on another screen (not while cheering, when the screen changes by the step itself).
     var paused: Bool { offScreen && !cheering }
@@ -243,6 +254,8 @@ final class Helper: ObservableObject {
         undoneSince = nil
         stepStart = Date()
         gestured = false
+        played = false
+        if tucked { withAnimation(.snappy(duration: 0.3)) { tucked = false } }
         guard let g = guide, stepIndex + 1 < g.steps.count, let u = g.steps[stepIndex + 1].until else {
             aheadAtStart = true
             return
@@ -275,13 +288,43 @@ final class Helper: ObservableObject {
 
     /// A tap somewhere in the app (seen, never taken): when it's on what the step asks for, the step is done.
     func tapped(at p: CGPoint) {
-        guard guide != nil, !cheering, !systemUp else { return }
-        if tapRects.contains(where: { $0.insetBy(dx: -6, dy: -6).contains(p) }) { complete() }
+        guard guide != nil, !cheering, !systemUp, let s = step else { return }
+        if tapRects.contains(where: { $0.insetBy(dx: -6, dy: -6).contains(p) }) {
+            // Play is the reward: Bombo steps aside and lets the user watch, the guide waits for a tap on him
+            if s.reward {
+                played = true
+                tuck()
+                return
+            }
+            complete()
+            return
+        }
+        worked(at: p)
+    }
+
+    /// The user works in the panel the step shows (picks a filter, drags a slider): Bombo steps aside so the
+    /// video stays in view. The step still moves on the usual way when it's done.
+    private func worked(at p: CGPoint) {
+        guard !tucked, let s = step, s.inPanel, let open = allowedRect, open.insetBy(dx: -8, dy: -8).contains(p),
+              visibleRect(HelperAnchor.editorPanel) != nil else { return }
+        tuck()
+    }
+
+    private func tuck() {
+        tuckedAt = Date()
+        withAnimation(.snappy(duration: 0.35)) { tucked = true }
+    }
+
+    /// A tap on Bombo while he's aside: the bubble comes back (after Play, with Next).
+    func untuck() {
+        guard tucked else { return }
+        withAnimation(.snappy(duration: 0.35)) { tucked = false }
     }
 
     /// A swipe, pinch or hold in the app (seen, never taken): on what the ball shows, it stops acting it out.
     /// When that gesture is what the step asks for, the step is done.
     func gestured(_ g: HelperGesture, at p: CGPoint) {
+        if guide != nil, !cheering { worked(at: p) }
         guard guide != nil, !gestured, !cheering, let s = step, let allowed = allowedRect,
               allowed.insetBy(dx: -8, dy: -8).contains(p) else { return }
         var off = false
@@ -337,7 +380,9 @@ final class Helper: ObservableObject {
         let practice = HelperSandbox.shared.phase
         if practice == .entering || practice == .leaving { return true }
         guard guide != nil, !systemUp else { return false }
-        if cardRect.insetBy(dx: -6, dy: -6).contains(p) { return true }
+        // tucked, there's no bubble (its old rect must not catch the panel under it), only Bombo to tap
+        if tucked { if tuckRect.insetBy(dx: -10, dy: -10).contains(p) { return true } }
+        else if cardRect.insetBy(dx: -6, dy: -6).contains(p) { return true }
         // cheering, or waiting for the screen the step just opened: nothing gets through, no head shake
         if cheering || (settling && allowedRect == nil && !free) { return true }
         guard HelperFlow.catches(p, HelperFlow.Lock(open: allowedRect, free: free)) else { return false }
@@ -385,6 +430,14 @@ final class Helper: ObservableObject {
         if id == HelperAnchor.editorClips || id == HelperAnchor.editorSounds,
            let add = HelperAnchors.shared.rect(HelperAnchor.editorAdd), r.minX < add.maxX, r.maxX > add.maxX + 40 {
             r = CGRect(x: add.maxX, y: r.minY, width: r.maxX - add.maxX, height: r.height)
+        }
+        // a control inside a panel that's scrolled out of the panel (under the video) isn't in view: the panel
+        // scrolls to it (the keyframe bar floats above the panel, it's no part of it)
+        if id.hasPrefix("panel."), id != HelperAnchor.panelKeys, id != HelperAnchor.panelKeyHere,
+           let panel = HelperAnchors.shared.rect(HelperAnchor.editorPanel) {
+            let inside = r.intersection(panel)
+            guard !inside.isNull, inside.height >= min(20, r.height * 0.6) else { return nil }
+            r = inside
         }
         let tool = id.hasPrefix("tool.")
         // a tool under the red bin at the bar's right end isn't really in view (the bar scrolls it out)
@@ -515,7 +568,7 @@ final class Helper: ObservableObject {
             return
         }
 
-        // a control further along the bar or down the list: the bar or list scrolls to it
+        // a control further along the bar or down the list (or scrolled out of a panel): it scrolls to it
         if let a = s.anchor, has(a) {
             switch new {
             case .missing, .offscreen:
@@ -537,6 +590,12 @@ final class Helper: ObservableObject {
             tapRects = []
         }
         if !new.same(as: target) { withAnimation(.snappy(duration: 0.35)) { target = new } }
+    }
+
+    /// The robot: Bombo aside as after Play (`played`) or after a touch in the panel.
+    func demoTuck(played p: Bool) {
+        played = p
+        tuck()
     }
 
     /// What the rules need to know about the screen now.

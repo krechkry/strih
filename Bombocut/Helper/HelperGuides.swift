@@ -55,6 +55,13 @@ struct HelperStep {
         return [anchor]
     }
 
+    /// A Play step: the reward. Playing doesn't move on, Bombo steps aside and the user watches as often as they
+    /// like, a tap on Bombo brings back the bubble with Next (Krystof 2026-12-18).
+    var reward: Bool { anchor == HelperAnchor.editorPlay }
+
+    /// A step inside an open panel: once the user works there, Bombo steps aside so the video stays in view.
+    var inPanel: Bool { anchor.map { $0.hasPrefix("panel.") || $0 == HelperAnchor.editorPanel } ?? false }
+
     /// The step's gesture is something to do, not just shown (a swipe, pinch or hold).
     var gestureAction: Bool {
         guard let gesture else { return false }

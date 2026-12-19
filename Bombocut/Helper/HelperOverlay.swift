@@ -43,6 +43,7 @@ struct HelperOverlay: View {
                         // flying onto it and splitting in two read as a broken ball, Krystof 2026-12-16)
                         ball.step(tl.date, goal: goal(canvasSize, lay))
                         ball.happy = helper.cheering || tl.date.timeIntervalSince(helper.cheerStart) < HelperFlow.happyFor
+                            || (helper.tucked && helper.played)
                         ball.light(tl.date, around: lit, press: press(tl.date))
                         let d = dimmer.step(tl.date, to: dims ? 1 : 0)
                         // with the list open Bombo sits in its header, so he's drawn over it (below)
@@ -56,8 +57,11 @@ struct HelperOverlay: View {
                         PracticeFrame(insets: insets, size: size)
                             .transition(.opacity)
                     }
+                    if helper.tucked, helper.guide != nil, !helper.systemUp, !helper.panelOpen {
+                        tucked(tl.date, size)
+                    }
                     if let g = helper.guide, let s = helper.step, !helper.systemUp, let lay {
-                        BubbleSlot(lay: lay, key: g.id + "\(helper.stepIndex)" + (helper.paused ? "p" : "") + (helper.note(for: s) ?? "")) {
+                        BubbleSlot(lay: lay, key: g.id + "\(helper.stepIndex)" + (helper.paused ? "p" : "") + (helper.played ? "w" : "") + (helper.note(for: s) ?? "")) {
                             bubble(g, s, lay)
                         }
                         .equatable()
@@ -93,7 +97,7 @@ struct HelperOverlay: View {
 
     /// The control the step shows, outlined (nothing while paused or between screens).
     private var lit: CGRect? {
-        guard helper.guide != nil, !helper.panelOpen, !helper.systemUp, !helper.offScreen else { return nil }
+        guard helper.guide != nil, !helper.panelOpen, !helper.systemUp, !helper.offScreen, !helper.tucked else { return nil }
         switch helper.target {
         case .rect(let r), .covered(let r): return Self.headOf(r)
         default: return nil
@@ -110,7 +114,7 @@ struct HelperOverlay: View {
 
     /// Where the bubble and the ball go now; nil when no bubble shows (another screen, a system screen).
     private func layout(_ size: CGSize) -> HelperBubbleLayout? {
-        guard helper.guide != nil, helper.step != nil, !helper.systemUp, !helper.panelOpen else { return nil }
+        guard helper.guide != nil, helper.step != nil, !helper.systemUp, !helper.panelOpen, !helper.tucked else { return nil }
         if helper.offScreen && helper.cheering { return nil }
         let card = CGSize(width: min(340, size.width - 32), height: max(60, cardSize.height))
         let l = HelperBubbleLayout.make(screen: size, safeTop: insets.top, safeBottom: insets.bottom, card: card,
@@ -134,7 +138,7 @@ struct HelperOverlay: View {
     /// The screen dims around what the ball shows (and behind the list, and while a step waits for Next).
     private var dims: Bool {
         if helper.panelOpen { return true }
-        guard helper.guide != nil, !helper.systemUp else { return false }
+        guard helper.guide != nil, !helper.systemUp, !helper.tucked else { return false }
         if helper.paused { return true }
         if lit != nil { return true }
         return helper.step.map { !$0.waits } ?? false
@@ -151,7 +155,7 @@ struct HelperOverlay: View {
     /// The gesture the step wants and the control it's on, without the timing.
     private var still: (rect: CGRect, gesture: HelperGesture)? {
         guard let s = helper.step, !helper.panelOpen, !helper.cheering, !helper.systemUp, !helper.offScreen,
-              helper.keyboardTop == nil else { return nil }
+              !helper.tucked, helper.keyboardTop == nil else { return nil }
         let rect: CGRect
         var off = false
         switch helper.target {
@@ -240,6 +244,7 @@ struct HelperOverlay: View {
             return .gone(CGPoint(x: size.width - 24, y: size.height * 0.5))
         }
         if helper.step != nil {
+            if helper.tucked { return .ball(tuckSpot(size)) }
             if let lay {
                 rest.point = lay.ball
                 return .ball(lay.ball)
@@ -247,6 +252,66 @@ struct HelperOverlay: View {
             return .ball(rest.point ?? CGPoint(x: size.width / 2, y: size.height * 0.45))
         }
         return .gone(helper.home ?? ball.pos)
+    }
+
+    // MARK: Bombo aside
+
+    /// Where Bombo floats while he's aside, never over the video: on an open panel's top edge, between its
+    /// grabber and its check, or else over the timeline's right end (not needed while watching).
+    private func tuckSpot(_ size: CGSize) -> CGPoint {
+        let r = HelperBubbleLayout.radius
+        if let p = helper.visibleRect(HelperAnchor.editorPanel) {
+            return CGPoint(x: p.maxX - 90, y: p.minY + 20)
+        }
+        if let t = helper.visibleRect(HelperAnchor.editorTimeline) {
+            return CGPoint(x: t.maxX - HelperBubbleLayout.margin - r, y: t.minY + r + 6)
+        }
+        return CGPoint(x: size.width - HelperBubbleLayout.margin - r, y: size.height - insets.bottom - 60)
+    }
+
+    /// The tap spot on Bombo while he's aside, and after Play his line now and then: "tap me when you're done".
+    @ViewBuilder
+    private func tucked(_ now: Date, _ size: CGSize) -> some View {
+        let spot = tuckSpot(size)
+        let hit = CGRect(x: spot.x - 28, y: spot.y - 28, width: 56, height: 56)
+        let _ = { helper.tuckRect = hit }()
+        Color.black.opacity(0.001)
+            .frame(width: hit.width, height: hit.height)
+            .contentShape(Circle())
+            .onTapGesture { helper.untuck() }
+            .accessibilityElement()
+            .accessibilityLabel(loc("Bombo"))
+            .accessibilityHint(loc("Tap me when you're done and we'll carry on."))
+            .accessibilityAddTraits(.isButton)
+            .position(x: spot.x, y: spot.y)
+        if helper.played {
+            let a = Self.murmur(now.timeIntervalSince(helper.tuckedAt))
+            if a > 0.01 {
+                let right = spot.x - HelperBubbleLayout.radius - 8
+                let width = max(120, right - HelperBubbleLayout.margin)
+                Text(loc("Tap me when you're done and we'll carry on."))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(2).minimumScaleFactor(0.8)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background {
+                        Capsule().fill(Theme.panel2).overlay(Capsule().stroke(Theme.accent, lineWidth: 1.5))
+                    }
+                    .frame(width: width, alignment: .trailing)
+                    .opacity(a)
+                    .position(x: right - width / 2, y: spot.y)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    /// The line after Play: first after a few seconds, then now and then, fading in and out (0...1).
+    static func murmur(_ t: TimeInterval) -> Double {
+        guard t > 4 else { return 0 }
+        let k = (t - 4).truncatingRemainder(dividingBy: 18)
+        let show = 5.0, fade = 0.4
+        guard k < show else { return 0 }
+        return min(1, k / fade, (show - k) / fade)
     }
 
     // MARK: The bubble
@@ -304,6 +369,7 @@ struct HelperStepCard: View {
                 Label {
                     Text(paused ? loc(way == nil ? "This step is on another screen. Go back there and we'll carry on."
                                                  : "This step is on another screen. Tap Take me back and we'll carry on.")
+                                : helper.played ? loc("Play it again as often as you like. Ready? Tap Next and we'll carry on.")
                                 : step.display)
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
@@ -360,7 +426,7 @@ struct HelperStepCard: View {
                         }
                         .tint(.white)
                     }
-                    if HelperFlow.showsNext(step, target: helper.target) {
+                    if HelperFlow.showsNext(step, target: helper.target) || helper.played {
                         Button { withAnimation(.snappy(duration: 0.3)) { helper.next() } } label: {
                             Text(loc(last ? "Done" : "Next"))
                                 .font(.footnote.weight(.bold))

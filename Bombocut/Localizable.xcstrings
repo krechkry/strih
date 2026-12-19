@@ -19817,6 +19817,26 @@
           }
         }
       }
+    },
+    "Tap me when you're done and we'll carry on." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Až to budeš mít, ťukni na mě a jedeme dál."
+          }
+        }
+      }
+    },
+    "Play it again as often as you like. Ready? Tap Next and we'll carry on." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pusť si to klidně znovu, kolikrát chceš. Hotovo? Ťukni na Další a jedeme dál."
+          }
+        }
+      }
     }
   }
 }

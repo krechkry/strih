@@ -788,6 +788,27 @@ final class HelperTests: XCTestCase {
         XCTAssertEqual(s.hint, .tap)
     }
 
+    /// Play is the reward (Krystof 2026-12-18): every Play step waits for the tap, then Bombo steps aside instead
+    /// of moving on; panel steps let him step aside once the user works there.
+    func testPlayIsTheRewardAndPanelsTuck() {
+        let plays = HelperGuides.all.flatMap(\.steps).filter { $0.anchor == HelperAnchor.editorPlay }
+        XCTAssertFalse(plays.isEmpty)
+        XCTAssertTrue(plays.allSatisfy { $0.reward && $0.waits && !$0.inPanel })
+        XCTAssertTrue(HelperStep(anchor: HelperAnchor.panelAdjustSlider, text: "").inPanel)
+        XCTAssertTrue(HelperStep(anchor: HelperAnchor.editorPanel, text: "").inPanel)
+        XCTAssertFalse(HelperStep(anchor: HelperAnchor.editorPreview, text: "").inPanel)
+        XCTAssertFalse(HelperStep(anchor: HelperAnchor.tool("Adjust"), text: "").reward)
+    }
+
+    /// After Play, Bombo's "tap me when you're done" comes after a few seconds, then now and then, never for good.
+    func testMurmurComesNowAndThen() {
+        XCTAssertEqual(HelperOverlay.murmur(0), 0)
+        XCTAssertEqual(HelperOverlay.murmur(3), 0)
+        XCTAssertEqual(HelperOverlay.murmur(6.5), 1)
+        XCTAssertEqual(HelperOverlay.murmur(12), 0)
+        XCTAssertEqual(HelperOverlay.murmur(24.5), 1)
+    }
+
     /// Keyframes: two on a clip and two on a text, made by the user; the panels with the diamond.
     func testKeyframesGuide() {
         let steps = guide("keyframes").steps

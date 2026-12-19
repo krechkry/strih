@@ -53,6 +53,19 @@ enum HelperDemo {
             try? await Task.sleep(for: .seconds(1.7))
             report(i, s)
             await shot(String(format: "%02d", i + 1))
+            if s.reward || s.inPanel {
+                // Bombo aside: after Play (his line comes after a few seconds), or after a touch in the panel
+                helper.demoTuck(played: s.reward)
+                try? await Task.sleep(for: .seconds(s.reward ? 6 : 1.4))
+                let spot = helper.tuckRect
+                let video = HelperAnchors.shared.rect(HelperAnchor.editorPreview) ?? .zero
+                let panel = HelperAnchors.shared.rect(HelperAnchor.editorPanel)
+                // the panel may sit over the preview's own frame: only the part of the video above it counts
+                let seen = panel.map { CGRect(x: video.minX, y: video.minY, width: video.width, height: max(0, $0.minY - video.minY)) } ?? video
+                let cut = spot.insetBy(dx: 12, dy: 12).intersection(seen)
+                note(i, s, "tucked at " + String(format: "%.0f,%.0f", spot.midX, spot.midY) + " | over video " + (cut.isNull ? "0" : String(format: "%.0f", cut.width * cut.height)))
+                await shot(String(format: "%02db", i + 1))
+            }
         }
         helper.close(finished: true)
         if g.practice {
