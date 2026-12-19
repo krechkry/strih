@@ -8,7 +8,7 @@ import UIKit
 /// project stays exactly as it was: the practice project lives only in memory (`ProjectStore(persist: false)`),
 /// its clips are Bombo's own files, and nothing is exported.
 ///
-/// In: a lime curtain grows out of Bombo, he bounces on it, then it fades gently into the practice editor.
+/// In: a dark gray curtain grows out of Bombo, he bounces on it, then it fades gently into the practice editor.
 /// A soft lime line around the screen shows you're practising. Out: the curtain once more, then the user's own
 /// screen, untouched.
 @MainActor
@@ -28,11 +28,9 @@ final class HelperSandbox: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .off
-    /// The lime curtain: 0 gone, 1 the whole screen.
-    @Published private(set) var curtain: CGFloat = 0 {
-        // dark clock and battery while the lime is up (white ones get lost on it)
-        didSet { if (curtain > 0.5) != (oldValue > 0.5) { Helper.shared.statusBarDark(curtain > 0.5) } }
-    }
+    /// The curtain: 0 gone, 1 the whole screen.
+    @Published private(set) var curtain: CGFloat = 0
+    // (the curtain is dark gray since 1.5.1, so the white clock and battery stay as they are)
     /// Where the curtain grows from (Bombo).
     private(set) var origin = CGPoint(x: 200, y: 120)
     /// The curtain says goodbye instead of hello.
@@ -162,8 +160,8 @@ private struct HelperSandboxRoot: View {
     }
 }
 
-/// The lime curtain in and out of the practice project, in Bombo's style: a lime circle shoots out of Bombo
-/// and fills the screen, Bombo drops onto it, squashes and hops, then it all fades gently.
+/// The curtain in and out of the practice project, in Bombo's style: a dark gray circle shoots out of Bombo
+/// and fills the screen, the lime Bombo drops onto it, squashes and hops, then it all fades gently.
 struct HelperCurtain: View {
     @ObservedObject var sandbox: HelperSandbox
     let size: CGSize
@@ -171,6 +169,7 @@ struct HelperCurtain: View {
     var body: some View {
         let k = sandbox.curtain
         let o = sandbox.origin
+        let curtain = HelperCurtain.gray
         // far enough to cover the furthest corner from where it grows
         let reach = [CGPoint.zero, CGPoint(x: size.width, y: 0), CGPoint(x: 0, y: size.height), CGPoint(x: size.width, y: size.height)]
             .map { hypot($0.x - o.x, $0.y - o.y) }.max() ?? 1000
@@ -178,11 +177,11 @@ struct HelperCurtain: View {
             if k <= 0.001 {
                 Color.clear
             } else if sandbox.phase == .leaving || sandbox.goodbye {
-                // out: the whole screen goes lime, softly (no circle: the editor is left, not entered)
-                Theme.accent.opacity(Double(k))
+                // out: the whole screen goes gray, softly (no circle: the editor is left, not entered)
+                curtain.opacity(Double(k))
             } else {
                 Circle()
-                    .fill(Theme.accent)
+                    .fill(curtain)
                     .frame(width: reach * 2 * k, height: reach * 2 * k)
                     .position(o)
                     .opacity(Double(min(1, k * 3)))
@@ -203,7 +202,7 @@ struct HelperCurtain: View {
                                 .opacity(0.75)
                         }
                     }
-                    .foregroundStyle(.black)
+                    .foregroundStyle(.white)
                     .padding(.horizontal, 36)
                 }
                 .opacity(Double(min(1, max(0, (k - 0.55) / 0.45))))
@@ -213,9 +212,12 @@ struct HelperCurtain: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+
+    /// Dark gray, so the lime Bombo stands out on his own (no outline, no shadow).
+    static let gray = Color(red: 0.17, green: 0.175, blue: 0.19)
 }
 
-/// Bombo, big, on the lime curtain: drops in, squashes on landing and hops twice.
+/// Bombo, big, on the curtain: drops in, squashes on landing and hops twice.
 private struct BomboJump: View {
     var goodbye = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -256,14 +258,10 @@ private struct BomboJump: View {
         }
     }
 
-    /// The ball with its eyes (happy ones), drawn like the Helper's own ball, with a dark outline to stand out on lime.
+    /// The ball with its eyes (happy ones), lime like the Helper's own ball, flat on the dark gray curtain.
     private var face: some View {
         ZStack {
-            // a flat comic shadow under the ball only (not under the eyes)
-            Circle().fill(.black.opacity(0.22)).offset(y: 8)
-            // a lighter lime than the curtain, so he reads as a ball on it, not a ring
-            Circle().fill(Color(red: 0.96, green: 1.0, blue: 0.72))
-            Circle().stroke(.black.opacity(0.85), lineWidth: 4)
+            Circle().fill(Theme.accent)
             HStack(spacing: 22) {
                 ForEach(0..<2, id: \.self) { _ in
                     Path { p in
