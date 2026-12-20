@@ -2,6 +2,9 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-20: 1.5.1 jako hotfix
+- Verze 1.5.1 v App Store Connect s buildem 2612191443 a automatickým vydáním hned po schválení. Všechny texty (popis, klíčová slova, promo text, What's New) i poznámky pro review zůstávají jako u 1.5, protože jde jen o hotfix. Ke kontrole posílá Krystof.
+
 ## 2026-12-19: 1.5.1, Bombo opravy (iOS 1.5.1 21, inbox 2026-12-18)
 - Verze 1.5.1 (`MARKETING_VERSION`), opravy jdou dál na `v1.5`.
 - Play v průvodci je odměna: ťuk na Play krok neposune. Bombo se "stáhne" (`Helper.tucked`): bez bubliny, bez ztmavení a bez obrysu se vznáší mimo video (nad pravým koncem timeline, s otevřeným panelem na jeho horní hraně mezi úchytem a fajfkou) a má veselé oči. Play jde dál mačkat. Po 4 s a pak každých 18 s na 5 s řekne vedle sebe "Až to budeš mít, ťukni na mě a jedeme dál." Ťuk na Bomba vrátí bublinu s textem "Pusť si to klidně znovu..." a tlačítkem Další.
