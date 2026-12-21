@@ -12,7 +12,9 @@ import CoreGraphics
 /// 5. box blur (soft, square edged) and the in camera over-sharpening (hard halos)
 /// 6. chroma shift, chromatic aberration and fine noise, then back up to the canvas size (bilinear, soft)
 enum DadcamRenderer {
-    static func render(_ img: CIImage, _ d: DadcamFX, at t: Double, size: CGSize) -> CIImage {
+    /// `shapeOnly` (iOS 1.5.2, a layer's see-through edge, `LayerAlpha`): only the shrink, the soft blur and the
+    /// fringes (no color, glow, stars, dirt, sharpening or noise): run on the layer's alpha as a gray picture.
+    static func render(_ img: CIImage, _ d: DadcamFX, at t: Double, size: CGSize, shapeOnly: Bool = false) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
         let k = CGFloat(unit(d.strength))
         guard k > 0.001, size.width > 8, size.height > 8 else { return img }
@@ -29,6 +31,15 @@ enum DadcamRenderer {
             out = out.clampedToExtent()
                 .applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: s, kCIInputAspectRatioKey: 1])
                 .cropped(to: lowRect)
+        }
+
+        if shapeOnly {
+            out = out.clampedToExtent()
+                .applyingFilter("CIBoxBlur", parameters: [kCIInputRadiusKey: max(1, 2 * px * k)])
+                .cropped(to: lowRect)
+            out = fringes(out, k: k, px: px, size: low)
+            if s < 0.999 { out = out.clampedToExtent().transformed(by: CGAffineTransform(scaleX: 1 / s, y: 1 / s)) }
+            return out.cropped(to: rect)
         }
 
         let source = out

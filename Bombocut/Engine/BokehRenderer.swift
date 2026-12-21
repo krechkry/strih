@@ -54,6 +54,33 @@ enum BokehRenderer {
         return render(img, p, size: size, rings: q.rings, mask: mask, fastShrink: q.fastShrink)
     }
 
+    /// A layer with see-through parts (iOS 1.5.2, `LayerAlpha`): the bokeh on its colors (`img`, opaque) and the
+    /// same discs on its alpha as a gray picture (`matte`), with one subject mask for both, so the edge blurs where
+    /// the picture blurs and stays sharp where the subject (or Helios's middle) stays sharp. The matte's discs are
+    /// plain (no lifted highlights, rims, rings, fringes or uneven sides: they change brightness, not the shape)
+    /// and take half the rings (an alpha is smooth).
+    static func renderWithShape(_ img: CIImage, matte: CIImage, _ p: BokehParams, size: CGSize, preview: Bool,
+                                saving: Bool = false, memo: String? = nil, at t: Double = 0) -> (CIImage, CIImage) {
+        guard !p.isOff, size.width > 8, size.height > 8 else { return (img, matte) }
+        let q = quality(preview: preview, saving: saving)
+        let rect = CGRect(origin: .zero, size: size)
+        let mask: CIImage? = p.subject.flatMap { subject in
+            HeavyFX.shared.subjectMask((preview ? memo : nil).map { "\($0) \(subject.maskKind) \(Int(size.width))x\(Int(size.height))" },
+                                       at: t, reuse: q.maskReuse) {
+                SubjectMasker.shared.mask(for: img.cropped(to: rect), frame: rect, kind: subject.maskKind,
+                                          detail: q.maskDetail, accurate: !preview, fast: q.fastMask)
+            }
+        }
+        var plain = p
+        plain.highlight = 0
+        plain.rim = 0
+        plain.onion = 0
+        plain.fringe = 0
+        plain.uneven = 0
+        return (render(img, p, size: size, rings: q.rings, mask: mask, fastShrink: q.fastShrink),
+                render(matte, plain, size: size, rings: max(3, q.rings / 2), mask: mask, fastShrink: q.fastShrink))
+    }
+
     /// How much the picture is shrunk to work on: the disc's radius ends up at most ~1.8 pixels per ring (no gaps
     /// between samples), never bigger than the picture.
     static func workScale(radiusPx: Double, rings: Int) -> Double {

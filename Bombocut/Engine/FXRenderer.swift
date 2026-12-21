@@ -320,7 +320,10 @@ enum FXRenderer {
     /// of passes: soft sideways detail, colors bleeding to the right, a wobble and a few torn lines, the tracking
     /// band, tape static, scanlines and the VCR's screen text. `t`: seconds into the clip (the tape look changes
     /// 30 times a second, like the real thing).
-    static func vhs(_ img: CIImage, _ v: VHSFX, at t: Double, size: CGSize) -> CIImage {
+    /// `shapeOnly` (iOS 1.5.2, a layer's see-through edge, `LayerAlpha`): only what blurs and moves the picture
+    /// (the soft detail, the bleeding colors, the wobble and tears, the tracking band's shifts), no static, lines or
+    /// screen text: run on the layer's alpha as a gray picture, it gives the shape the look moves the edge to.
+    static func vhs(_ img: CIImage, _ v: VHSFX, at t: Double, size: CGSize, shapeOnly: Bool = false) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
         let k = CGFloat(unit(v.intensity))
         guard k > 0.001, size.width > 8, size.height > 8 else { return img }
@@ -387,7 +390,7 @@ enum FXRenderer {
                         .cropped(to: CGRect(x: 0, y: ry, width: w, height: bandH / CGFloat(rows) + 1))
                     out = strip.composited(over: out)
                 }
-                if let streaks = streaks(frame: frame, size: size, density: 0.88 - 0.1 * Double(a), salt: 7) {
+                if !shapeOnly, let streaks = streaks(frame: frame, size: size, density: 0.88 - 0.1 * Double(a), salt: 7) {
                     let inBand = streaks.cropped(to: CGRect(x: 0, y: y0, width: w, height: bandH))
                         .applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0.9 * a)])
                     out = inBand.applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: out])
@@ -396,6 +399,7 @@ enum FXRenderer {
         }
 
         out = out.cropped(to: rect)
+        if shapeOnly { return out }
 
         // tape static: fine gray noise all over, plus a few bright streaks
         let nz = CGFloat(unit(v.noise)) * k

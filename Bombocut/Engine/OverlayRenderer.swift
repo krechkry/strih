@@ -413,50 +413,68 @@ final class OverlayRenderer: @unchecked Sendable {
         }
         img = finished(o, img, at: t, outline: preview && OverlayStore.shared.outlineOverlay == o.id, keyTag: keyTag,
                        matte: reframe == nil ? nil : .some(rawMatte))
-        // the layer's effect (iOS 1.4.1): the tape / camcorder looks on its own picture, before it
-        // is placed (only where the layer is: its see-through parts stay see-through)
+        // the layer's effect (iOS 1.4.1): the tape / camcorder looks and the blurs on its own picture, before it is
+        // placed. On its colors and its shape apart (iOS 1.5.2, `LayerAlpha`): the see-through parts stay
+        // see-through, the edge blurs and moves with the look and gets no dark rim.
         let fxs = Self.effects(o, preview: preview)
         let local = t - o.start
         for (i, fx) in fxs.enumerated() where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.bokeh != nil {
             let r = img.extent
-            if r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 {
-                let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
-                let box = CGSize(width: r.width, height: r.height)
-                if fx.kind == .lowQuality {
-                    // Low Quality (iOS 1.5 17): its blocks measured on the canvas, so a text over a clip with the
-                    // same Pixelation gets blocks of the same size. The canvas's short side in the layer's own
-                    // pixels: how big the layer is placed (and zoomed right now). The edges go blocky and soft
-                    // too, so the layer's own shape is not cut back in.
-                    let placed: CGFloat
-                    if natural {
-                        placed = 1
-                    } else {
-                        let base = o.baseFraction(canvasAspect: A)
-                        placed = min(base.width * size.width / w, base.height * size.height / h)
-                    }
-                    let zoom = CGFloat(max(abs(o.pose(at: t).transform.scale), 0.01))
-                    let perCanvas = max(placed * zoom, 0.0001)
-                    let short = min(size.width, size.height) / perCanvas
-                    img = LowQualityRenderer.render(own, fx.lowQualitySettings, at: local, size: box, short: short, layer: true)
-                        .transformed(by: CGAffineTransform(translationX: r.minX, y: r.minY))
-                    continue
+            guard r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 else { continue }
+            let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
+            let box = CGSize(width: r.width, height: r.height)
+            let short = min(box.width, box.height)
+            let looked: CIImage
+            if fx.kind == .lowQuality {
+                // Low Quality (iOS 1.5 17): its blocks measured on the canvas, so a text over a clip with the
+                // same Pixelation gets blocks of the same size. The canvas's short side in the layer's own
+                // pixels: how big the layer is placed (and zoomed right now). The edges go blocky and soft too.
+                let placed: CGFloat
+                if natural {
+                    placed = 1
+                } else {
+                    let base = o.baseFraction(canvasAspect: A)
+                    placed = min(base.width * size.width / w, base.height * size.height / h)
                 }
-                let looked: CIImage
-                switch fx.kind {
-                case .vhs: looked = FXRenderer.vhs(own, fx.vhsSettings, at: local, size: box)
-                case .dadcam: looked = DadcamRenderer.render(own, fx.dadcamSettings, at: local, size: box)
-                default:
-                    looked = fx.bokeh.map {
-                        BokehRenderer.render(own, $0, size: box, preview: preview, saving: PowerSaver.on,
-                                             memo: "layer \(o.id) \(i)", at: t)
-                    } ?? own
+                let zoom = CGFloat(max(abs(o.pose(at: t).transform.scale), 0.01))
+                let perCanvas = max(placed * zoom, 0.0001)
+                let canvasShort = min(size.width, size.height) / perCanvas
+                let q = fx.lowQualitySettings
+                var edge = q
+                edge.colorLoss = 0
+                edge.sharpen = 0
+                edge.noise = 0
+                // a block and the softening past the edge
+                let s = LowQualityLook.workScale(pixelation: q.pixelation, short: Double(canvasShort))
+                let pad = 2 / CGFloat(max(s, 0.001)) + 3 * CGFloat(LowQualityLook.blurRadius(q.blur, short: Double(canvasShort))) + 4
+                looked = LayerAlpha.apply(own, box: box, pad: min(pad, short * 0.25),
+                    color: { LowQualityRenderer.render($0, q, at: local, size: $1, short: canvasShort) },
+                    shape: { LowQualityRenderer.render($0, edge, at: local, size: $1, short: canvasShort) })
+            } else if fx.kind == .vhs {
+                let v = fx.vhsSettings
+                looked = LayerAlpha.apply(own, box: box, pad: box.width * 0.05 + 4,
+                    color: { FXRenderer.vhs($0, v, at: local, size: $1) },
+                    shape: { FXRenderer.vhs($0, v, at: local, size: $1, shapeOnly: true) })
+            } else if fx.kind == .dadcam {
+                let d = fx.dadcamSettings
+                looked = LayerAlpha.apply(own, box: box, pad: short * 0.03 + 4,
+                    color: { DadcamRenderer.render($0, d, at: local, size: $1) },
+                    shape: { DadcamRenderer.render($0, d, at: local, size: $1, shapeOnly: true) })
+            } else if let b = fx.bokeh {
+                // the discs reach their radius (plus the fringe and Helios's stretch) past the edge; the radius is a
+                // part of the short side, so it is given for the bigger room the same in pixels
+                let reach = b.radius * Double(short) * (1 + b.fringe) * (1 + max(b.stretch, 0)) * 1.25 + 4
+                let pad = CGFloat(min(reach, Double(short)))
+                var p = b
+                p.radius = b.radius * Double(short) / Double(short + 2 * pad.rounded(.up))
+                looked = LayerAlpha.apply(own, box: box, pad: pad) { colors, gray, room in
+                    BokehRenderer.renderWithShape(colors, matte: gray, p, size: room, preview: preview,
+                                                  saving: PowerSaver.on, memo: "layer \(o.id) \(i)", at: t)
                 }
-                img = looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
-                    kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: CGRect(origin: .zero, size: box)),
-                    kCIInputMaskImageKey: own])
-                    .cropped(to: CGRect(origin: .zero, size: box))
-                    .transformed(by: CGAffineTransform(translationX: r.minX, y: r.minY))
+            } else {
+                continue
             }
+            img = looked.transformed(by: CGAffineTransform(translationX: r.minX, y: r.minY))
         }
         // an anamorphic picture is drawn `desqueeze` times wider than its pixels (its aspect already says so)
         let d: CGFloat = natural ? 1 : CGFloat(max(o.desqueeze ?? 1, 0.01))
@@ -599,13 +617,16 @@ final class OverlayRenderer: @unchecked Sendable {
                 .composited(over: clear.cropped(to: room))
             if fx.hasCanvasFX { work = EffectsRenderer.canvas(work, fx, size: room.size, frame: frameNo) }
             if grain > 0 {
-                // grain only where the layer is, so the see-through parts don't turn grainy
+                // grain only where the layer is, so the see-through parts don't turn grainy: on its colors (opaque,
+                // bled past the edge), cut to its shape as it is (iOS 1.5.2: the grain made the picture opaque and
+                // the edge's alpha was taken twice, `LayerAlpha`)
                 var g = Effects()
                 g.grain = grain
                 g.grainSize = fx.grainSize
-                work = EffectsRenderer.canvas(work, g, size: room.size, frame: frameNo)
-                    .applyingFilter("CIBlendWithAlphaMask", parameters: [kCIInputBackgroundImageKey: clear.cropped(to: room),
-                                                                        kCIInputMaskImageKey: work])
+                let shape = LayerAlpha.matte(work, room: room)
+                work = EffectsRenderer.canvas(LayerAlpha.bled(work, room: room, reach: 4), g, size: room.size, frame: frameNo)
+                    .applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: clear.cropped(to: room),
+                                                                   kCIInputMaskImageKey: shape])
                     .cropped(to: room)
             }
             out = work.transformed(by: CGAffineTransform(translationX: -pad, y: -pad))
