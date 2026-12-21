@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-21: 1.5.2, efekty na vrstvě s alfou a efekt Rozmazání (iOS 1.5.2 27, inbox)
+- Krystof: všechno jde do 1.5.2 (oprava alfy i nový efekt Rozmazání), na `v1.5`.
+- Příčina lemů: Core Image drží barvy vynásobené alfou (premultiplied). Efekty vrstev (VHS, Dadcam, Nízká kvalita, Rozmazání objektivu, Helios) běžely na takovém obrázku a pak se znovu ořízly starou alfou vrstvy (`CIBlendWithAlphaMask`): měkká hrana dostala alfu dvakrát (tmavý lem, černé a modré pixely u Nízké kvality), bokeh kernel vracel původní alfu pod rozmazanými barvami (světlý lem) a hrana se nikdy nerozmazala ani neposunula.
+- Oprava je jedna společná (`LayerAlpha`): efekt jede na barvách vrstvy, neprůhledných a "rozlitých" kousek za okraj (rozmazání vrstvy dělené vlastní alfou, takže dovnitř nevtéká černá), a tvar (alfa jako šedý obrázek) projde jen pohybovou a rozmazávací částí stejného efektu (`shapeOnly` u VHS a Dadcamu, u Nízké kvality bez barev, šumu a doostření, u bokehu jednoduché disky bez světel se stejnou maskou subjektu). Barvy se pak jednou oříznou novým tvarem. Vrstva má kolem sebe místo podle dosahu efektu.
+- Zrno v Úpravách na vrstvě: stejně (na rozlitých barvách, oříznuté původní alfou, okraj se nemění).
+- Ověřeno testem `LayerAlphaEdgeTests`: každý efekt z knihovny (kromě stínů, třesení a časových efektů, které vrstvu jen posouvají nebo drží), všechny posuvníky Úprav a několik filtrů na vrstvě s měkkou hranou. Hrana nesmí být tmavší ani světlejší než stejné místo na plné vrstvě, rozmazání a posuny musí hranu změnit, barevné efekty ji nechat. Barvy z Úprav, filtry, Cenzura, Vinětace, Glow, Halace a Chromatická aberace byly už v pořádku (poslední tři barevně přetékají přes okraj schválně).
+- Nový efekt Rozmazání (Gaussian Blur, `FXKind.gaussianBlur`, uloženo jako `gaussian`): jeden posuvník Síla, sigma až 4 % kratší strany obrazu (u vrstvy její vlastní kratší strany, jako Rozmazání objektivu). Funguje na klipu, vrstvě, textu, Stacku i vrstvě úprav. V knihovně za Heliem, kategorie Kamera a Styl.
+
 ## 2026-12-21: 1.5.2, Vržený stín z celého tvaru (iOS 1.5.2 27, inbox)
 - Verze 1.5.2 (`MARKETING_VERSION`), protože 1.5.1 už je vydaná. Opravy jdou dál na `v1.5`.
 - Vržený stín (Contact Shadow) čte podlahu, vršek i tvar z celé vrstvy nebo klipu, i z části mimo obraz (`ContactFloor.area`): kraje obrázku, ořezané plátnem zvětšeným o dvě jeho velikosti na každou stranu. Dřív se četla jen část uvnitř obrazu, takže vrstva vysunutá nahoru měla stín kratší a nakonec žádný. Teď stín vypadá stejně, ať je vrstva celá v obraze, nebo z půlky venku. Vrstva celá nad obrazem může vrhat stín dovnitř (stejně jako by stála v obraze).

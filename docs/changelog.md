@@ -9,10 +9,14 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 EN
 NEW IN 1.5.2
 - Contact Shadow uses the whole layer, also the part outside the picture: when you move a GIF or a picture up and out of the frame, its shadow on the ground stays the same instead of shrinking and disappearing.
+- New effect: Gaussian Blur. One Amount slider, on clips, GIFs, pictures, texts and adjustment layers.
+- Effects on GIFs, cut-outs and texts work on the whole shape: Lens Blur, Helios and Gaussian Blur soften its outline too, VHS, Dadcam and Low Quality move and pixelate its edge with the picture, and no effect leaves a dark or colored rim around it anymore (Low Quality's black and blue pixels, Grain's dark edge).
 
 CS
 NOVĚ V 1.5.2
 - Vržený stín se počítá z celé vrstvy, i z části mimo obraz: když GIF nebo obrázek posuneš nahoru z obrazu, jeho stín na zemi zůstane stejný a nezmenšuje se ani nezmizí.
+- Nový efekt Rozmazání. Jeden posuvník Síla, funguje na klipu, GIFu, obrázku, textu i vrstvě úprav.
+- Efekty na GIFech, vyříznutých postavách a textech pracují s celým tvarem: Rozmazání objektivu, Helios a Rozmazání rozmažou i jejich obrys, VHS, Dadcam a Nízká kvalita posouvají a rozkostičkují i jejich hranu a žádný efekt už kolem nich nenechá tmavý ani barevný lem (černé a modré pixely u Nízké kvality, tmavý okraj u Zrna).
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 
