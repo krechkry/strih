@@ -105,7 +105,8 @@ enum FXRenderer {
         return img.composited(over: shadow)
     }
 
-    /// The contact shadow alone for `shape` (its alpha, placed on the canvas): flipped (or laid back) at its lowest
+    /// The contact shadow alone for `shape` (its alpha, placed on the canvas, all of it: a part outside the frame
+    /// casts too, iOS 1.5.2 27): flipped (or laid back) at its lowest
     /// point, squashed and leaned (`ContactShadowFX.transform`), black, fading and getting softer toward its far end.
     /// nil when there is nothing to cast (no shape on the canvas, no opacity).
     static func contactShadowOnly(of shape: CIImage, _ s: ContactShadowFX, size: CGSize) -> CIImage? {
@@ -114,9 +115,11 @@ enum FXRenderer {
         guard a > 0.001, size.width > 1, size.height > 1,
               let span = ContactFloor.span(shape, in: frame), span.top - span.floor > 1 else { return nil }
         let height = span.top - span.floor
-        // the shape in black (only what is above the floor: a soft edge below it would flip up into the object)
+        // the shape in black, all of it, also what is outside the frame (only what is above the floor: a soft edge
+        // below it would flip up into the object)
+        let area = ContactFloor.area(shape, in: frame)
         var shadow = shape
-            .cropped(to: CGRect(x: -size.width, y: span.floor, width: size.width * 3, height: height))
+            .cropped(to: CGRect(x: area.minX, y: span.floor, width: area.width, height: height))
             .applyingFilter("CIColorMatrix", parameters: [
                 "inputRVector": CIVector(x: 0, y: 0, z: 0, w: 0),
                 "inputGVector": CIVector(x: 0, y: 0, z: 0, w: 0),

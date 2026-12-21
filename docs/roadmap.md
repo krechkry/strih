@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-19 (1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-21 (1.5.2 rozpracovaná na `v1.5`: Vržený stín z celého tvaru. 1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.5 (větev `v1.5`)
 
@@ -9,7 +9,13 @@ Poslední aktualizace: 2026-12-19 (1.5.1 připravená na `v1.5`: Bombo opravy, P
 **1.5.1** (iOS 1.5.1 21, 2026-12-19): verze 1.5.1 na `v1.5`, Bombo opravy z inboxu 2026-12-18 (Play je odměna a Bombo uhne, bublina v menu nezakrývá video, průvodce Keyframy bez kroku s druhým kosočtvercem, záložka Efekty v průvodci Úpravami, šedá opona). Po testu TF 2612190940 ještě: po Play je timeline volná, tah nebo roztažení posune krok až po puštění prstů, timeline se nezamyká, když se objeví tlačítko přechodu. Co zkusit je v [co-testovat.md](co-testovat.md).
 - [x] TestFlight 1.5.1 build 2612191443 (2026-12-19, Co testovat vyplněno), test na iPhonu (Krystof)
 - [x] Verze 1.5.1 v App Store Connect připravená (2026-12-20): build 2612191443, automatické vydání po schválení, texty a poznámky pro review stejné jako u 1.5
-- [ ] Odeslání 1.5.1 ke kontrole: Add for Review a Submit (Krystof)
+- [x] Odeslání 1.5.1 ke kontrole (Krystof), 1.5.1 vydaná 2026-12-20
+
+**1.5.2** (rozpracovaná na `v1.5`, 2026-12-21, opravy z inboxu):
+- [x] Vržený stín z celého tvaru vrstvy i klipu, i z části mimo obraz (iOS 1.5.2 27, `ContactShadowTests.testShapeOutsideTheFrameStillCasts`). Na iPhonu otestovat: GIF s Vrženým stínem posouvat nahoru z obrazu
+- [ ] Android (parita, nestavět, dokud o to Krystof nepožádá): `ContactShadowEffect.kt` čte řádky alfy z hotového snímku (plátna), takže má stejnou chybu. Potřebuje tvar vrstvy před ořezem na plátno
+- [ ] Mac (parita): větev `claude/mac-15-parita` má stejný `ContactFloor` a `FXRenderer` jako iOS, při dalším sloučení s `v1.5` opravu převzít
+- [ ] TestFlight 1.5.2 (INBOX session), přepsat `co-testovat.md`
 
 ## 1.3.3 (větev `main`)
 

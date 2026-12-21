@@ -4,7 +4,17 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
-## 1.5.1 (připravená 2026-12-19, ještě nevydaná)
+## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
+
+EN
+NEW IN 1.5.2
+- Contact Shadow uses the whole layer, also the part outside the picture: when you move a GIF or a picture up and out of the frame, its shadow on the ground stays the same instead of shrinking and disappearing.
+
+CS
+NOVĚ V 1.5.2
+- Vržený stín se počítá z celé vrstvy, i z části mimo obraz: když GIF nebo obrázek posuneš nahoru z obrazu, jeho stín na zemi zůstane stejný a nezmenšuje se ani nezmizí.
+
+## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 
 EN
 NEW IN 1.5.1

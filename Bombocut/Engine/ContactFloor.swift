@@ -1,7 +1,7 @@
 import CoreImage
 
 /// Where a picture placed on the canvas touches its floor (iOS 1.5 07 Contact Shadow): its lowest and highest rows
-/// that are really there (alpha at least 40 %), read from a small copy of its alpha. Follows a cut-out, a sticker,
+/// that are really there (alpha at least 40 %), read from a small copy of its alpha, also where it is outside the frame. Follows a cut-out, a sticker,
 /// a crop or a turned picture, not its bounding box. Two small reads a frame: a coarse one over the whole picture,
 /// then a fine one around the bottom, so the floor lands within a pixel.
 enum ContactFloor {
@@ -9,12 +9,23 @@ enum ContactFloor {
                                                  .cacheIntermediates: false])
     static let threshold: UInt8 = 102
 
-    /// The floor (lowest y) and the top (highest y) of what `img` shows inside `frame`, in canvas pixels (y up).
+    /// Where the shape is read (iOS 1.5.2 27): all of it, also the part outside `frame`, so a layer pushed half out
+    /// of the picture keeps the shadow it has inside (the canvas grown by two of its sizes on every side, enough
+    /// for any real move, and no endless reads). A picture with no edges (an endless extent) only inside `frame`.
+    static func area(_ img: CIImage, in frame: CGRect) -> CGRect {
+        let e = img.extent
+        guard !e.isInfinite, e.width.isFinite, e.height.isFinite else { return e.intersection(frame) }
+        return e.intersection(frame.insetBy(dx: -2 * frame.width, dy: -2 * frame.height))
+    }
+
+    /// The floor (lowest y) and the top (highest y) of the shape `img` (in `area`), in canvas pixels (y up).
     static func span(_ img: CIImage, in frame: CGRect) -> (floor: Double, top: Double)? {
-        let r = img.extent.intersection(frame)
+        let r = area(img, in: frame)
         guard !r.isNull, r.width.isFinite, r.height.isFinite, r.width >= 1, r.height >= 1 else { return nil }
-        let cols = max(1, min(Int(r.width.rounded(.up)), 128))
-        let rows = max(1, min(Int(r.height.rounded(.up)), 160))
+        // as fine as before over a canvas-sized part, finer reads when the shape reaches past the canvas
+        let wide = max(1, Double(r.width / max(frame.width, 1))), tall = max(1, Double(r.height / max(frame.height, 1)))
+        let cols = max(1, min(Int(r.width.rounded(.up)), Int(128 * min(wide, 3))))
+        let rows = max(1, min(Int(r.height.rounded(.up)), Int(160 * min(tall, 3))))
         let coarse = rowAlpha(img, r, cols: cols, rows: rows)
         guard let lo = coarse.firstIndex(where: { $0 >= threshold }),
               let hi = coarse.lastIndex(where: { $0 >= threshold }) else { return nil }
