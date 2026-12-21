@@ -16,6 +16,9 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Obrázek bez okrajů (nekonečný) se dál čte jen v obraze. Stín z masky objektu (osoba, hlavní objekt) se nemění: maska je jen v obraze.
 - Čtení je dál malé: nad částí velkou jako obraz stejně jemné jako dřív, u větších tvarů nejvýš trojnásobek řádků a sloupců.
 
+## 2026-12-21: 1.5.1 vydaná
+- 1.5.1 (build 2612191443) je v App Store. Další opravy (vržený stín z celého tvaru, efekty na alfa hraně, Gaussian Blur) jdou do 1.5.2 na `v1.5`.
+
 ## 2026-12-20: 1.5.1 jako hotfix
 - Verze 1.5.1 v App Store Connect s buildem 2612191443 a automatickým vydáním hned po schválení. Všechny texty (popis, klíčová slova, promo text, What's New) i poznámky pro review zůstávají jako u 1.5, protože jde jen o hotfix. Ke kontrole posílá Krystof.
 
