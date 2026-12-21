@@ -19,7 +19,7 @@ Poslední aktualizace: 2026-12-21 (1.5.2 rozpracovaná na `v1.5`: Vržený stín
 - [x] Nový efekt Rozmazání (Gaussian Blur) s posuvníkem Síla, klip, vrstva, text, Stack, vrstva úprav (`GaussianBlurFXTests`)
 - [x] Nový efekt Převrátit barvy (Invert Color) bez posuvníku, jen přepínače kanálů R / G / B (výchozí všechny), jen barvy, alfa zůstává, klip, vrstva, text, Stack, vrstva úprav (`InvertColorFXTests`, `LayerAlphaEdgeTests`)
 - [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): efekty Rozmazání a Převrátit barvy chybí (Android projekt s `gaussianBlur` nebo `invertColor` jako prvním efektem nezná) (Android projekt s `gaussianBlur` jako prvním efektem nezná). Efekty na vrstvě s alfou podle `LayerAlpha` (Android `LayerFX.kt` prověřit)
-- [ ] TestFlight 1.5.2 (INBOX session), přepsat `co-testovat.md`
+- [x] TestFlight 1.5.2 build 2612212119 (INBOX session, 2026-12-21, z `v1.5` 9293ecde, `co-testovat.md` přepsané pro 1.5.2). Čeká na test na iPhonu.
 
 ## 1.3.3 (větev `main`)
 
