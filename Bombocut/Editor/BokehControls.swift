@@ -73,16 +73,36 @@ struct GaussianBlurControls: View {
     }
 }
 
-/// Invert Color (iOS 1.5.2): one slider, 100 the full negative.
+/// Invert Color (iOS 1.5.2): no slider, it just inverts. The one choice: which channels (R, G, B, each on or off).
 struct InvertColorControls: View {
     @ObservedObject var model: EditorModel
     let v: InvertColorFX
 
-    var body: some View {
-        FXSliderRow(model: model, title: "Amount", value: v.amount) { x in
-            model.editFX { $0.invert = InvertColorFX(amount: x) }
+    private func channel(_ name: String, _ on: Bool, _ flip: @escaping (inout InvertColorFX) -> Void) -> some View {
+        Button {
+            var n = v
+            flip(&n)
+            model.changeFX { $0.invert = n }
+        } label: {
+            Text(verbatim: name).font(.subheadline.weight(.bold))
+                .foregroundStyle(on ? .black : .white)
+                .frame(maxWidth: .infinity).frame(height: 36)
+                .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         }
-        Text(loc("Turns the colors to their negative. On a GIF, a cut-out or a text the see-through parts stay see-through."))
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Channels")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            HStack(spacing: 6) {
+                channel("R", v.red) { $0.red.toggle() }
+                channel("G", v.green) { $0.green.toggle() }
+                channel("B", v.blue) { $0.blue.toggle() }
+            }
+        }
+        Text(loc("Turns the colors to their negative. Switch R, G or B off to keep that channel as it is. On a GIF, a cut-out or a text the see-through parts stay see-through."))
             .font(.footnote).foregroundStyle(Theme.muted)
     }
 }

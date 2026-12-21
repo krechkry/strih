@@ -3,9 +3,9 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-21: 1.5.2, efekt Převrátit barvy (iOS 1.5.2 27, inbox)
-- Krystof: nový efekt "Invert color" (CS Převrátit barvy) ještě do 1.5.2, před TestFlightem.
-- `FXKind.invertColor`, uloženo jako `invert` (`InvertColorFX`): jeden posuvník Síla 0 až 100, výchozí 100 (plný negativ), menší hodnota míchá negativ s originálem (50 = všechno do střední šedé). Stejný styl jako Rozmazání, posuvník sdílí popisek "Amount" (Síla).
-- Jen barvy: `CIColorMatrix` (každá barva c * (1 - 2a) + a, alfa beze změny). Core Image ho počítá na barvách bez alfy a alfu pak vrátí, takže průhledná místa zůstanou průhledná a měkká hrana nemá tmavý lem. Na vrstvě proto není potřeba `LayerAlpha` (tvar se nemění). Ověřeno v `InvertColorFXTests` (napůl průhledný pixel) a `LayerAlphaEdgeTests` (Síla 100 a 50).
+- Krystof: nový efekt "Invert color" (CS Převrátit barvy) ještě do 1.5.2, před TestFlightem. "Skoro žádné nastavení, prostě to invertuje": žádný posuvník, výchozí stav je celý obraz převrácený.
+- `FXKind.invertColor`, uloženo jako `invert` (`InvertColorFX`): jediná volba jsou přepínače kanálů R, G, B (`red`, `green`, `blue`, výchozí všechny zapnuté), aby šlo převrátit jen některé. Všechny vypnuté = obraz beze změny.
+- Jen barvy: `CIColorMatrix` (zapnutý kanál 1 - c, alfa beze změny). Core Image ho počítá na barvách bez alfy a alfu pak vrátí, takže průhledná místa zůstanou průhledná a měkká hrana nemá tmavý lem. Na vrstvě proto není potřeba `LayerAlpha` (tvar se nemění). Ověřeno v `InvertColorFXTests` (kanály, napůl průhledný pixel) a `LayerAlphaEdgeTests` (všechny kanály a jen R).
 - Funguje na klipu, vrstvě, textu, Stacku i vrstvě úprav, v pořadí s ostatními efekty celého obrazu. V knihovně za Rozmazáním, kategorie Styl.
 
 ## 2026-12-21: 1.5.2, efekty na vrstvě s alfou a efekt Rozmazání (iOS 1.5.2 27, inbox)

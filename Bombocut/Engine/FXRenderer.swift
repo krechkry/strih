@@ -281,19 +281,19 @@ enum FXRenderer {
             .cropped(to: CGRect(origin: .zero, size: size))
     }
 
-    /// Invert Color (iOS 1.5.2): the colors turned to their negative, mixed with the original by Amount. Only the
-    /// colors: CIColorMatrix works on the colors without their alpha (it takes it out and puts it back), so a
-    /// see-through part stays see-through and a soft edge keeps its own color, no dark rim.
+    /// Invert Color (iOS 1.5.2): the chosen channels (R, G, B) turned to their negative, 1 - c. Only the colors:
+    /// CIColorMatrix works on the colors without their alpha (it takes it out and puts it back), so a see-through
+    /// part stays see-through and a soft edge keeps its own color, no dark rim.
     static func invert(_ img: CIImage, _ v: InvertColorFX) -> CIImage {
-        let a = CGFloat(v.mix)
-        guard a > 0.001 else { return img }
-        let k = 1 - 2 * a   // each color: c * (1 - 2a) + a, so a = 1 is 1 - c
+        guard v.any else { return img }
+        func k(_ on: Bool) -> CGFloat { on ? -1 : 1 }
+        func b(_ on: Bool) -> CGFloat { on ? 1 : 0 }
         return img.applyingFilter("CIColorMatrix", parameters: [
-            "inputRVector": CIVector(x: k, y: 0, z: 0, w: 0),
-            "inputGVector": CIVector(x: 0, y: k, z: 0, w: 0),
-            "inputBVector": CIVector(x: 0, y: 0, z: k, w: 0),
+            "inputRVector": CIVector(x: k(v.red), y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: k(v.green), z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: k(v.blue), w: 0),
             "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
-            "inputBiasVector": CIVector(x: a, y: a, z: a, w: 0)])
+            "inputBiasVector": CIVector(x: b(v.red), y: b(v.green), z: b(v.blue), w: 0)])
     }
 
     /// The looks of a whole finished picture, in their order (VHS, Dadcam, Low Quality, Lens Blur, Helios, Gaussian

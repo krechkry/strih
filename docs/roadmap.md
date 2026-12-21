@@ -17,7 +17,7 @@ Poslední aktualizace: 2026-12-21 (1.5.2 rozpracovaná na `v1.5`: Vržený stín
 - [ ] Mac (parita): větev `claude/mac-15-parita` má stejný `ContactFloor` a `FXRenderer` jako iOS, při dalším sloučení s `v1.5` opravu převzít
 - [x] Efekty na vrstvě s alfou (GIF, vyříznutá postava, text) pracují s celým tvarem: Rozmazání objektivu, Helios, VHS, Dadcam, Nízká kvalita a Zrno bez lemu, rozmazání a posuny mění i hranu (`LayerAlpha`, `LayerAlphaEdgeTests`). Na iPhonu otestovat na žluté postavičce: Rozmazání objektivu se Silou 74 a Nízká kvalita
 - [x] Nový efekt Rozmazání (Gaussian Blur) s posuvníkem Síla, klip, vrstva, text, Stack, vrstva úprav (`GaussianBlurFXTests`)
-- [x] Nový efekt Převrátit barvy (Invert Color) s posuvníkem Síla (výchozí 100), jen barvy, alfa zůstává, klip, vrstva, text, Stack, vrstva úprav (`InvertColorFXTests`, `LayerAlphaEdgeTests`)
+- [x] Nový efekt Převrátit barvy (Invert Color) bez posuvníku, jen přepínače kanálů R / G / B (výchozí všechny), jen barvy, alfa zůstává, klip, vrstva, text, Stack, vrstva úprav (`InvertColorFXTests`, `LayerAlphaEdgeTests`)
 - [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): efekty Rozmazání a Převrátit barvy chybí (Android projekt s `gaussianBlur` nebo `invertColor` jako prvním efektem nezná) (Android projekt s `gaussianBlur` jako prvním efektem nezná). Efekty na vrstvě s alfou podle `LayerAlpha` (Android `LayerFX.kt` prověřit)
 - [ ] TestFlight 1.5.2 (INBOX session), přepsat `co-testovat.md`
 

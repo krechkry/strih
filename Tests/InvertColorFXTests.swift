@@ -2,8 +2,8 @@ import CoreImage
 import XCTest
 @testable import Bombocut
 
-/// Invert Color (iOS 1.5.2, inbox 2026-12-21): the colors' negative, Amount mixes it with the original, the alpha
-/// stays (on a see-through layer: `LayerAlphaEdgeTests`).
+/// Invert Color (iOS 1.5.2, inbox 2026-12-21): the colors' negative, R, G and B each on or off, the alpha stays (on
+/// a see-through layer: `LayerAlphaEdgeTests`).
 final class InvertColorFXTests: XCTestCase {
     private let ctx = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
 
@@ -19,19 +19,24 @@ final class InvertColorFXTests: XCTestCase {
         CIImage(color: CIColor(red: r, green: g, blue: b, alpha: a)).cropped(to: CGRect(x: 0, y: 0, width: 4, height: 4))
     }
 
-    func testTurnsTheColorsAndMixes() {
+    func testTurnsTheChosenChannels() {
         let full = pixel(FXRenderer.invert(spot(1, 0.95, 0.2), InvertColorFX()))
         XCTAssertEqual(full[0], 0, accuracy: 0.002)
         XCTAssertEqual(full[1], 0.05, accuracy: 0.002)
         XCTAssertEqual(full[2], 0.8, accuracy: 0.002)
         XCTAssertEqual(full[3], 1, accuracy: 0.001)
-        // half way: every color goes to the middle gray
-        let half = pixel(FXRenderer.invert(spot(1, 0.95, 0.2), InvertColorFX(amount: 0.5)))
-        for c in 0..<3 { XCTAssertEqual(half[c], 0.5, accuracy: 0.002) }
+        // only some channels: the others stay as they were
+        let red = pixel(FXRenderer.invert(spot(1, 0.95, 0.2), InvertColorFX(red: true, green: false, blue: false)))
+        XCTAssertEqual(red[0], 0, accuracy: 0.002)
+        XCTAssertEqual(red[1], 0.95, accuracy: 0.002)
+        XCTAssertEqual(red[2], 0.2, accuracy: 0.002)
+        let gb = pixel(FXRenderer.invert(spot(1, 0.95, 0.2), InvertColorFX(red: false)))
+        XCTAssertEqual(gb[0], 1, accuracy: 0.002)
+        XCTAssertEqual(gb[1], 0.05, accuracy: 0.002)
+        XCTAssertEqual(gb[2], 0.8, accuracy: 0.002)
         // none: the picture as it was
         let pic = spot(0.3, 0.6, 0.9)
-        XCTAssertEqual(FXRenderer.invert(pic, InvertColorFX(amount: 0)), pic)
-        XCTAssertEqual(FXRenderer.invert(pic, InvertColorFX(amount: .nan)), pic)
+        XCTAssertEqual(FXRenderer.invert(pic, InvertColorFX(red: false, green: false, blue: false)), pic)
     }
 
     func testHalfSeeThroughKeepsItsAlphaAndNoDarkRim() {
@@ -51,12 +56,12 @@ final class InvertColorFXTests: XCTestCase {
 
     func testSavedOfferedAndFitsEverywhere() throws {
         var fx = ClipFX.factory(.invertColor)
-        XCTAssertEqual(fx.invertSettings.amount, 1)
-        fx.invert?.amount = 0.3
+        XCTAssertEqual(fx.invertSettings, InvertColorFX(red: true, green: true, blue: true))   // all at first
+        fx.invert?.green = false
         let back = try JSONDecoder().decode(ClipFX.self, from: JSONEncoder().encode(fx))
         XCTAssertEqual(back, fx)
         let bare = try JSONDecoder().decode(ClipFX.self, from: Data(#"{"kind":"invertColor","invert":{}}"#.utf8))
-        XCTAssertEqual(bare.invertSettings.amount, 1)
+        XCTAssertEqual(bare.invertSettings, InvertColorFX())
         XCTAssertEqual(FXKind.invertColor.title, "Invert Color")
         XCTAssertTrue(FXKind.library.contains(.invertColor))
         XCTAssertTrue(FXKind.invertColor.onWholeFrame)

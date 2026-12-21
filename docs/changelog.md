@@ -10,14 +10,14 @@ EN
 NEW IN 1.5.2
 - Contact Shadow uses the whole layer, also the part outside the picture: when you move a GIF or a picture up and out of the frame, its shadow on the ground stays the same instead of shrinking and disappearing.
 - New effect: Gaussian Blur. One Amount slider, on clips, GIFs, pictures, texts and adjustment layers.
-- New effect: Invert Color. Turns the colors to their negative, the Amount slider mixes it with the original. On GIFs, cut-outs and texts only the colors flip, the see-through parts stay see-through.
+- New effect: Invert Color. Turns the picture to its negative, no settings needed. R, G and B switches let you flip only some color channels. On GIFs, cut-outs and texts only the colors flip, the see-through parts stay see-through.
 - Effects on GIFs, cut-outs and texts work on the whole shape: Lens Blur, Helios and Gaussian Blur soften its outline too, VHS, Dadcam and Low Quality move and pixelate its edge with the picture, and no effect leaves a dark or colored rim around it anymore (Low Quality's black and blue pixels, Grain's dark edge).
 
 CS
 NOVĚ V 1.5.2
 - Vržený stín se počítá z celé vrstvy, i z části mimo obraz: když GIF nebo obrázek posuneš nahoru z obrazu, jeho stín na zemi zůstane stejný a nezmenšuje se ani nezmizí.
 - Nový efekt Rozmazání. Jeden posuvník Síla, funguje na klipu, GIFu, obrázku, textu i vrstvě úprav.
-- Nový efekt Převrátit barvy. Udělá z barev negativ, posuvník Síla ho míchá s originálem. Na GIFu, vyříznuté postavě nebo textu se převrátí jen barvy, průhledná místa zůstanou průhledná.
+- Nový efekt Převrátit barvy. Udělá z obrazu negativ, nic se nemusí nastavovat. Přepínači R, G a B jde převrátit jen některé barevné kanály. Na GIFu, vyříznuté postavě nebo textu se převrátí jen barvy, průhledná místa zůstanou průhledná.
 - Efekty na GIFech, vyříznutých postavách a textech pracují s celým tvarem: Rozmazání objektivu, Helios a Rozmazání rozmažou i jejich obrys, VHS, Dadcam a Nízká kvalita posouvají a rozkostičkují i jejich hranu a žádný efekt už kolem nich nenechá tmavý ani barevný lem (černé a modré pixely u Nízké kvality, tmavý okraj u Zrna).
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
