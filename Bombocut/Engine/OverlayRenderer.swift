@@ -419,7 +419,7 @@ final class OverlayRenderer: @unchecked Sendable {
         let fxs = Self.effects(o, preview: preview)
         let local = t - o.start
         for (i, fx) in fxs.enumerated() where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.kind == .gaussianBlur
-            || fx.bokeh != nil {
+            || fx.kind == .invertColor || fx.bokeh != nil {
             let r = img.extent
             guard r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 else { continue }
             let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
@@ -468,6 +468,9 @@ final class OverlayRenderer: @unchecked Sendable {
                 looked = LayerAlpha.apply(own, box: box, pad: CGFloat(sigma * 3) + 2,
                     color: { colors, _ in colors.clampedToExtent().applyingGaussianBlur(sigma: sigma) },
                     shape: { gray, _ in gray.clampedToExtent().applyingGaussianBlur(sigma: sigma) })
+            } else if fx.kind == .invertColor {
+                // only the colors: the shape stays as it is (see `FXRenderer.invert`)
+                looked = FXRenderer.invert(own, fx.invertSettings)
             } else if let b = fx.bokeh {
                 // the discs reach their radius (plus the fringe and Helios's stretch) past the edge; the radius is a
                 // part of the short side, so it is given for the bigger room the same in pixels

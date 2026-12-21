@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-21 (1.5.2 rozpracovaná na `v1.5`: Vržený stín z celého tvaru, efekty na vrstvě s alfou bez lemu, nový efekt Rozmazání. 1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-21 (1.5.2 rozpracovaná na `v1.5`: Vržený stín z celého tvaru, efekty na vrstvě s alfou bez lemu, nové efekty Rozmazání a Převrátit barvy. 1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.5 (větev `v1.5`)
 
@@ -17,7 +17,8 @@ Poslední aktualizace: 2026-12-21 (1.5.2 rozpracovaná na `v1.5`: Vržený stín
 - [ ] Mac (parita): větev `claude/mac-15-parita` má stejný `ContactFloor` a `FXRenderer` jako iOS, při dalším sloučení s `v1.5` opravu převzít
 - [x] Efekty na vrstvě s alfou (GIF, vyříznutá postava, text) pracují s celým tvarem: Rozmazání objektivu, Helios, VHS, Dadcam, Nízká kvalita a Zrno bez lemu, rozmazání a posuny mění i hranu (`LayerAlpha`, `LayerAlphaEdgeTests`). Na iPhonu otestovat na žluté postavičce: Rozmazání objektivu se Silou 74 a Nízká kvalita
 - [x] Nový efekt Rozmazání (Gaussian Blur) s posuvníkem Síla, klip, vrstva, text, Stack, vrstva úprav (`GaussianBlurFXTests`)
-- [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): efekt Rozmazání chybí (Android projekt s `gaussianBlur` jako prvním efektem nezná). Efekty na vrstvě s alfou podle `LayerAlpha` (Android `LayerFX.kt` prověřit)
+- [x] Nový efekt Převrátit barvy (Invert Color) s posuvníkem Síla (výchozí 100), jen barvy, alfa zůstává, klip, vrstva, text, Stack, vrstva úprav (`InvertColorFXTests`, `LayerAlphaEdgeTests`)
+- [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): efekty Rozmazání a Převrátit barvy chybí (Android projekt s `gaussianBlur` nebo `invertColor` jako prvním efektem nezná) (Android projekt s `gaussianBlur` jako prvním efektem nezná). Efekty na vrstvě s alfou podle `LayerAlpha` (Android `LayerFX.kt` prověřit)
 - [ ] TestFlight 1.5.2 (INBOX session), přepsat `co-testovat.md`
 
 ## 1.3.3 (větev `main`)

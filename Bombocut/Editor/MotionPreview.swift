@@ -359,6 +359,11 @@ struct FXPreview: View {
                     var soft = ctx
                     soft.addFilter(.blur(radius: 0.5 + 3.5 * (0.5 - 0.5 * cos(t * .pi * 2))))
                     MiniScene.draw(soft, r, MiniScene.a)
+                case .invertColor:
+                    // the little scene flipping to its negative and back
+                    var neg = ctx
+                    if sin(t * .pi * 2) > 0 { neg.addFilter(.colorInvert()) }
+                    MiniScene.draw(neg, r, MiniScene.a)
                 case .vhs:
                     // color fringes, scan lines, a tracking band rolling down, a little jitter
                     let jitter = sin(t * 97) > 0.85 ? 0.02 : 0

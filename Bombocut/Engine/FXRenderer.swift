@@ -281,8 +281,23 @@ enum FXRenderer {
             .cropped(to: CGRect(origin: .zero, size: size))
     }
 
+    /// Invert Color (iOS 1.5.2): the colors turned to their negative, mixed with the original by Amount. Only the
+    /// colors: CIColorMatrix works on the colors without their alpha (it takes it out and puts it back), so a
+    /// see-through part stays see-through and a soft edge keeps its own color, no dark rim.
+    static func invert(_ img: CIImage, _ v: InvertColorFX) -> CIImage {
+        let a = CGFloat(v.mix)
+        guard a > 0.001 else { return img }
+        let k = 1 - 2 * a   // each color: c * (1 - 2a) + a, so a = 1 is 1 - c
+        return img.applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: k, y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: k, z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: k, w: 0),
+            "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
+            "inputBiasVector": CIVector(x: a, y: a, z: a, w: 0)])
+    }
+
     /// The looks of a whole finished picture, in their order (VHS, Dadcam, Low Quality, Lens Blur, Helios, Gaussian
-    /// Blur): a clip's,
+    /// Blur, Invert Color): a clip's,
     /// a Stack's or what an adjustment layer covers (iOS 1.5 24). Other kinds are left to their own step.
     /// `memo`/`t`: the layer's name and the frame's time, for `BokehRenderer` (nil: no subject mask kept).
     static func frameLooks(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool,
@@ -294,6 +309,7 @@ enum FXRenderer {
             case .dadcam: image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size)
             case .lowQuality: image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size)
             case .gaussianBlur: image = gaussian(image, f.gaussianSettings, size: size)
+            case .invertColor: image = invert(image, f.invertSettings)
             default:
                 if let b = f.bokeh {
                     image = BokehRenderer.render(image, b, size: size, preview: preview, saving: PowerSaver.on,

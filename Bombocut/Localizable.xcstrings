@@ -19857,6 +19857,26 @@
           }
         }
       }
+    },
+    "Invert Color" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Převrátit barvy"
+          }
+        }
+      }
+    },
+    "Turns the colors to their negative. On a GIF, a cut-out or a text the see-through parts stay see-through." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Převrátí barvy na negativ. Na GIFu, vyříznuté postavě nebo textu zůstanou průhledná místa průhledná."
+          }
+        }
+      }
     }
   }
 }

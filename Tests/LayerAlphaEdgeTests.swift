@@ -96,6 +96,12 @@ final class LayerAlphaEdgeTests: XCTestCase {
         fx(.gaussianBlur)
         fx(.censor)                                   // the whole picture in squares
         fx(.censor) { $0.censor?.style = .blur }
+        // Invert Color only turns the colors, the edge stays where it is (full and half way)
+        for amount in [1.0, 0.5] {
+            var f = ClipFX.factory(.invertColor)
+            f.invert?.amount = amount
+            out.append(("invertColor \(amount)", layer { $0.fx = f }, false, false))
+        }
         func adjust(_ name: String, moves: Bool = false, colored: Bool = false, _ change: (inout Effects) -> Void) {
             out.append(("adjust " + name, layer { change(&$0.effects) }, moves, colored))
         }

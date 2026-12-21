@@ -73,6 +73,20 @@ struct GaussianBlurControls: View {
     }
 }
 
+/// Invert Color (iOS 1.5.2): one slider, 100 the full negative.
+struct InvertColorControls: View {
+    @ObservedObject var model: EditorModel
+    let v: InvertColorFX
+
+    var body: some View {
+        FXSliderRow(model: model, title: "Amount", value: v.amount) { x in
+            model.editFX { $0.invert = InvertColorFX(amount: x) }
+        }
+        Text(loc("Turns the colors to their negative. On a GIF, a cut-out or a text the see-through parts stay see-through."))
+            .font(.footnote).foregroundStyle(Theme.muted)
+    }
+}
+
 struct FXSliderRow: View {
     @ObservedObject var model: EditorModel
     let title: String
