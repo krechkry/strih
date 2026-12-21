@@ -59,6 +59,20 @@ extension ClipFX {
 }
 
 /// A 0...100 slider for an effect setting (live while dragging, one undo step).
+/// Gaussian Blur (iOS 1.5.2): one slider.
+struct GaussianBlurControls: View {
+    @ObservedObject var model: EditorModel
+    let g: GaussianBlurFX
+
+    var body: some View {
+        FXSliderRow(model: model, title: "Amount", value: g.amount) { x in
+            model.editFX { $0.gaussian = GaussianBlurFX(amount: x) }
+        }
+        Text(loc("Softens the whole picture. On a GIF, a cut-out or a text its edge blurs too."))
+            .font(.footnote).foregroundStyle(Theme.muted)
+    }
+}
+
 struct FXSliderRow: View {
     @ObservedObject var model: EditorModel
     let title: String

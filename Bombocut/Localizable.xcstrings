@@ -17908,6 +17908,26 @@
         }
       }
     },
+    "Gaussian Blur": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozmazání"
+          }
+        }
+      }
+    },
+    "Softens the whole picture. On a GIF, a cut-out or a text its edge blurs too.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozmaže celý obraz. Na GIFu, vyříznuté postavě nebo textu se rozmaže i jejich okraj."
+          }
+        }
+      }
+    },
     "Helios": {
       "localizations": {
         "cs": {

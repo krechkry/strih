@@ -354,6 +354,11 @@ struct FXPreview: View {
                     BokehPreview.lens(ctx, r, t: t)
                 case .helios:
                     BokehPreview.helios(ctx, r, t: t)
+                case .gaussianBlur:
+                    // the little scene going soft and sharp again
+                    var soft = ctx
+                    soft.addFilter(.blur(radius: 0.5 + 3.5 * (0.5 - 0.5 * cos(t * .pi * 2))))
+                    MiniScene.draw(soft, r, MiniScene.a)
                 case .vhs:
                     // color fringes, scan lines, a tracking band rolling down, a little jitter
                     let jitter = sin(t * 97) > 0.85 ? 0.02 : 0

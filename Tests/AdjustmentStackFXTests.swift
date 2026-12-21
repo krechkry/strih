@@ -26,7 +26,7 @@ final class AdjustmentStackFXTests: XCTestCase {
 
     func testAdjustmentLayersAndStacksTakeTheWholePictureEffects() {
         let adj = Overlay(kind: .adjustment, start: 0, duration: 1)
-        let whole: Set<FXKind> = [.cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios]
+        let whole: Set<FXKind> = [.cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur]
         for k in FXKind.allCases {
             XCTAssertEqual(k.fits(adj), whole.contains(k), "\(k)")
             XCTAssertEqual(k.fitsStack, whole.contains(k) || k == .dropShadow || k == .contactShadow, "\(k)")

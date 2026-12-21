@@ -93,6 +93,7 @@ final class LayerAlphaEdgeTests: XCTestCase {
         fx(.vhs) { $0.vhs?.intensity = 1 }
         fx(.dadcam)
         fx(.lowQuality)
+        fx(.gaussianBlur)
         fx(.censor)                                   // the whole picture in squares
         fx(.censor) { $0.censor?.style = .blur }
         func adjust(_ name: String, moves: Bool = false, colored: Bool = false, _ change: (inout Effects) -> Void) {

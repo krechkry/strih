@@ -566,11 +566,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame
         // Dadcam: on the finished picture too (the whole frame goes through the camcorder), Low Quality too (the toy
         // camera). Lens Blur and Helios: the finished picture through the lens (with Use subject: the subject stays
-        // sharp). All in their order.
+        // sharp). Gaussian Blur: the finished picture softened. All in their order.
         for (i, f) in fxs.enumerated() where !showMatte {
             if f.kind == .vhs { image = FXRenderer.vhs(image, f.vhsSettings, at: local, size: size) }
             if f.kind == .dadcam { image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size) }
             if f.kind == .lowQuality { image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size) }
+            if f.kind == .gaussianBlur { image = FXRenderer.gaussian(image, f.gaussianSettings, size: size) }
             if let b = f.bokeh {
                 image = BokehRenderer.render(image, b, size: size, preview: info.preview, saving: PowerSaver.on,
                                              memo: "clip \(info.clipID) \(i)", at: t)

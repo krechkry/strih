@@ -272,7 +272,17 @@ enum FXRenderer {
 
     // MARK: EFF-03 VHS Overlay
 
-    /// The looks of a whole finished picture, in their order (VHS, Dadcam, Low Quality, Lens Blur, Helios): a clip's,
+    /// Gaussian Blur (iOS 1.5.2): the whole finished picture softened, its edges held (the frame doesn't go dark
+    /// at its sides).
+    static func gaussian(_ img: CIImage, _ g: GaussianBlurFX, size: CGSize) -> CIImage {
+        let sigma = g.sigma(short: Double(min(size.width, size.height)))
+        guard sigma > 0.3 else { return img }
+        return img.clampedToExtent().applyingGaussianBlur(sigma: min(sigma, 300))
+            .cropped(to: CGRect(origin: .zero, size: size))
+    }
+
+    /// The looks of a whole finished picture, in their order (VHS, Dadcam, Low Quality, Lens Blur, Helios, Gaussian
+    /// Blur): a clip's,
     /// a Stack's or what an adjustment layer covers (iOS 1.5 24). Other kinds are left to their own step.
     /// `memo`/`t`: the layer's name and the frame's time, for `BokehRenderer` (nil: no subject mask kept).
     static func frameLooks(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool,
@@ -283,6 +293,7 @@ enum FXRenderer {
             case .vhs: image = vhs(image, f.vhsSettings, at: local, size: size)
             case .dadcam: image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size)
             case .lowQuality: image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size)
+            case .gaussianBlur: image = gaussian(image, f.gaussianSettings, size: size)
             default:
                 if let b = f.bokeh {
                     image = BokehRenderer.render(image, b, size: size, preview: preview, saving: PowerSaver.on,

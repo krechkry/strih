@@ -418,7 +418,8 @@ final class OverlayRenderer: @unchecked Sendable {
         // see-through, the edge blurs and moves with the look and gets no dark rim.
         let fxs = Self.effects(o, preview: preview)
         let local = t - o.start
-        for (i, fx) in fxs.enumerated() where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.bokeh != nil {
+        for (i, fx) in fxs.enumerated() where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.kind == .gaussianBlur
+            || fx.bokeh != nil {
             let r = img.extent
             guard r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 else { continue }
             let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
@@ -460,6 +461,13 @@ final class OverlayRenderer: @unchecked Sendable {
                 looked = LayerAlpha.apply(own, box: box, pad: short * 0.03 + 4,
                     color: { DadcamRenderer.render($0, d, at: local, size: $1) },
                     shape: { DadcamRenderer.render($0, d, at: local, size: $1, shapeOnly: true) })
+            } else if fx.kind == .gaussianBlur {
+                // a part of the layer's own short side, like the lens blurs; it reaches 3 sigma past the edge
+                let sigma = min(fx.gaussianSettings.sigma(short: Double(short)), 300)
+                guard sigma > 0.3 else { continue }
+                looked = LayerAlpha.apply(own, box: box, pad: CGFloat(sigma * 3) + 2,
+                    color: { colors, _ in colors.clampedToExtent().applyingGaussianBlur(sigma: sigma) },
+                    shape: { gray, _ in gray.clampedToExtent().applyingGaussianBlur(sigma: sigma) })
             } else if let b = fx.bokeh {
                 // the discs reach their radius (plus the fringe and Helios's stretch) past the edge; the radius is a
                 // part of the short side, so it is given for the bigger room the same in pixels

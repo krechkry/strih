@@ -168,6 +168,7 @@ struct FXSheet: View {
                         case .lowQuality: LowQualityControls(model: model, q: fx.lowQualitySettings)
                         case .lensBlur: LensBlurControls(model: model, l: fx.lensSettings)
                         case .helios: HeliosControls(model: model, h: fx.heliosSettings)
+                        case .gaussianBlur: GaussianBlurControls(model: model, g: fx.gaussianSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.subheadline.weight(.semibold))

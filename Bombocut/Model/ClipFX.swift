@@ -15,7 +15,8 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
     // Censor Bar (iOS 1.5 11, Krystof 2026-12-14: "cenzura 1 + cenzura 2"): the bar over the eyes, its own effect
     // Low Quality (iOS 1.5 17): the toy camera's digital damage
     // Lens Blur and Helios (iOS 1.5 16, Krystof 2026-12-15): bokeh blurs, see BokehFX.swift
-    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality, lensBlur, helios
+    // Gaussian Blur (iOS 1.5.2, Krystof 2026-12-21): a plain soft blur, see GaussianBlurFX.swift
+    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality, lensBlur, helios, gaussianBlur
 
     var id: String { rawValue }
 
@@ -33,6 +34,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .lowQuality: return "Low Quality"
         case .lensBlur: return "Lens Blur"
         case .helios: return "Helios"
+        case .gaussianBlur: return "Gaussian Blur"
         }
     }
 
@@ -50,6 +52,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .lowQuality: return "square.grid.3x3.fill"
         case .lensBlur: return "circle.hexagongrid"
         case .helios: return "hurricane"
+        case .gaussianBlur: return "drop.halffull"
         }
     }
 }
@@ -74,7 +77,7 @@ extension FXKind {
     /// Shutter hold the clip's frames) or a cut-out shape (the shadows: a whole frame has no edge to cast one).
     var onWholeFrame: Bool {
         switch self {
-        case .cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios: return true
+        case .cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur: return true
         case .censor, .censorBar, .dropShadow, .contactShadow, .stopMotion, .slowShutter: return false
         }
     }
@@ -333,9 +336,10 @@ struct ClipFX: Codable, Hashable {
     var lowQuality: LowQualityFX?
     var lens: LensBlurFX?
     var helios: HeliosFX?
+    var gaussian: GaussianBlurFX?
 
     enum CodingKeys: String, CodingKey {
-        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios
+        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios, gaussian
     }
 
     init(from d: Decoder) throws {
@@ -352,6 +356,7 @@ struct ClipFX: Codable, Hashable {
         lowQuality = try? c.decodeIfPresent(LowQualityFX.self, forKey: .lowQuality)
         lens = try c.decodeIfPresent(LensBlurFX.self, forKey: .lens)
         helios = try c.decodeIfPresent(HeliosFX.self, forKey: .helios)
+        gaussian = try? c.decodeIfPresent(GaussianBlurFX.self, forKey: .gaussian)
         // a Censor Blur from build 1.5 (2612140646) that was only the bar over the eyes is the Censor Bar now
         // (one with the bar and something else keeps both: the bar still draws, see CensorFX.eyes)
         if kind == .censor, censor?.onlyBar == true { kind = .censorBar }
@@ -360,10 +365,10 @@ struct ClipFX: Codable, Hashable {
     init(kind: FXKind, shake: CameraShakeFX? = nil, censor: CensorFX? = nil, vhs: VHSFX? = nil, shadow: DropShadowFX? = nil,
          stopMotion: StopMotionFX? = nil, slowShutter: SlowShutterFX? = nil, dadcam: DadcamFX? = nil,
          contact: ContactShadowFX? = nil, lowQuality: LowQualityFX? = nil, lens: LensBlurFX? = nil,
-         helios: HeliosFX? = nil) {
+         helios: HeliosFX? = nil, gaussian: GaussianBlurFX? = nil) {
         self.kind = kind; self.shake = shake; self.censor = censor; self.vhs = vhs; self.shadow = shadow
         self.stopMotion = stopMotion; self.slowShutter = slowShutter; self.dadcam = dadcam; self.contact = contact
-        self.lowQuality = lowQuality; self.lens = lens; self.helios = helios
+        self.lowQuality = lowQuality; self.lens = lens; self.helios = helios; self.gaussian = gaussian
     }
 
     /// A new effect with the settings last used for it (or the factory ones).
@@ -382,6 +387,7 @@ struct ClipFX: Codable, Hashable {
         case .lowQuality: fx.lowQuality = FXMemory.load(LowQualityFX.self, kind) ?? LowQualityFX()
         case .lensBlur: fx.lens = FXMemory.load(LensBlurFX.self, kind) ?? LensBlurFX()
         case .helios: fx.helios = FXMemory.load(HeliosFX.self, kind) ?? HeliosFX()
+        case .gaussianBlur: fx.gaussian = FXMemory.load(GaussianBlurFX.self, kind) ?? GaussianBlurFX()
         }
         return fx
     }
@@ -401,6 +407,7 @@ struct ClipFX: Codable, Hashable {
         case .lowQuality: return ClipFX(kind: kind, lowQuality: LowQualityFX())
         case .lensBlur: return ClipFX(kind: kind, lens: LensBlurFX())
         case .helios: return ClipFX(kind: kind, helios: HeliosFX())
+        case .gaussianBlur: return ClipFX(kind: kind, gaussian: GaussianBlurFX())
         }
     }
 
@@ -439,6 +446,7 @@ struct ClipFX: Codable, Hashable {
     var lowQualitySettings: LowQualityFX { lowQuality ?? LowQualityFX() }
     var lensSettings: LensBlurFX { lens ?? LensBlurFX() }
     var heliosSettings: HeliosFX { helios ?? HeliosFX() }
+    var gaussianSettings: GaussianBlurFX { gaussian ?? GaussianBlurFX() }
 
     /// Lens Blur and Helios: what the bokeh renderer draws; nil for the other effects.
     var bokeh: BokehParams? {
@@ -463,6 +471,7 @@ struct ClipFX: Codable, Hashable {
         case .lowQuality: FXMemory.save(lowQualitySettings, kind)
         case .lensBlur: FXMemory.save(lensSettings, kind)
         case .helios: FXMemory.save(heliosSettings, kind)
+        case .gaussianBlur: FXMemory.save(gaussianSettings, kind)
         }
     }
 }
@@ -507,7 +516,7 @@ enum FXStack {
         case .censor, .censorBar, .lowQuality: return 2
         case .cameraShake: return f.shakeSettings.shutter > 1 ? 2 : 1
         case .lensBlur, .helios: return f.bokeh?.subject == nil ? 2 : 3
-        case .vhs, .dropShadow, .contactShadow, .stopMotion: return 1
+        case .vhs, .dropShadow, .contactShadow, .stopMotion, .gaussianBlur: return 1
         }
     }
 
