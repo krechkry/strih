@@ -394,6 +394,11 @@ final class EditorModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.rebuild() }
             .store(in: &cancellables)
+        if Device.mac {
+            NotificationCenter.default.publisher(for: MacPreview.changed)
+                .sink { [weak self] _ in self?.rebuild() }
+                .store(in: &cancellables)
+        }
         // played to the end: show the true last frame (the player can stop on one rendered ahead of time)
         NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification)
             .receive(on: DispatchQueue.main)
@@ -586,8 +591,9 @@ final class EditorModel: ObservableObject {
     }
 
     /// The editor plays at 30 fps: the playhead rests on whole frames, so keyframes made at "the same
-    /// frame" really are the same, however far the timeline is zoomed.
-    static let fps = 30.0
+    /// frame" really are the same, however far the timeline is zoomed. On the Mac this is the preview's real rate
+    /// (24 and 25 fps footage steps by its own frames), known once the preview is built.
+    static private(set) var fps = 30.0
 
     /// Start of the last frame of the video (where the playhead stops at the end).
     var lastFrameTime: Double { max(0, (ceil(duration * Self.fps - 1e-6) - 1) / Self.fps) }
@@ -775,7 +781,9 @@ final class EditorModel: ObservableObject {
 
     /// Preview renders at 1080 on the short side, 720 when the phone is hot or in Low Power Mode (export picks its
     /// own size).
-    private var previewSize: CGSize { project.canvas.size(shortSide: PowerSaver.previewShortSide) }
+    private var previewSize: CGSize {
+        project.canvas.size(shortSide: Device.mac && MacPreview.sharp ? MacPreview.shortSide : PowerSaver.previewShortSide)
+    }
 
     /// Clips that were built with neighbouring-frame tracks (motion blur / smooth slow motion).
     /// (and how their frames are held: Stop Motion / Slow Shutter put held frames in the video itself)
@@ -871,6 +879,10 @@ final class EditorModel: ObservableObject {
             do {
                 let built = try await CompositionBuilder.build(project: p, renderSize: size, fps: 30, preview: true)
                 if Task.isCancelled { return }
+                if Device.mac {
+                    let frame = built.videoComposition.frameDuration.seconds
+                    Self.fps = frame > 0.001 ? 1 / frame : 30
+                }
                 let item = AVPlayerItem(asset: built.composition)
                 item.videoComposition = built.videoComposition
                 item.audioMix = built.audioMix

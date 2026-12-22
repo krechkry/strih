@@ -159,6 +159,7 @@ struct EditorCommands: Commands {
         // Mac: View > Control size (Normal, Larger, Largest), empty on iPhone and iPad
         CommandGroup(after: .toolbar) {
             MacSizeMenu()
+            MacPreviewMenu()
             // Mac (block 28): blocks snap to the playhead and to each other's edges, N switches it (like DaVinci)
             if Device.mac {
                 Toggle(loc("Snapping"), isOn: $snapping)

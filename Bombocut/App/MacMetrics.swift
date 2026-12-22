@@ -169,6 +169,31 @@ struct MacSizeMenu: View {
     }
 }
 
+/// Mac: how sharp the preview is (menu View > Preview quality). Full HD like on the iPhone, or 4K for a big viewer.
+/// iPhone and iPad always play Full HD.
+enum MacPreview {
+    static let key = "macPreview4K"
+    static let changed = Notification.Name("macPreviewChanged")
+    static let shortSide = 2160
+    static var sharp: Bool { UserDefaults.standard.bool(forKey: key) }
+}
+
+struct MacPreviewMenu: View {
+    @AppStorage(MacPreview.key) private var sharp = false
+
+    var body: some View {
+        if Device.mac {
+            Picker(loc("Preview quality"), selection: Binding(get: { sharp }, set: {
+                sharp = $0
+                NotificationCenter.default.post(name: MacPreview.changed, object: nil)
+            })) {
+                Text(verbatim: "Full HD").tag(false)
+                Text(verbatim: "4K").tag(true)
+            }
+        }
+    }
+}
+
 /// Mac timeline (block 19b): the heights of its rows and the sizes of the track headers, in code points. The table
 /// in docs/mac.md is in points on the screen at Normal (ruler 24, V1 72, layers 44, sound 44, captions 50); the
 /// editor sets `scale` from the Control size and the rows grow with `zoom` (Shift + wheel, the slider above the

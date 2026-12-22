@@ -82,8 +82,10 @@ final class MagicTracker: @unchecked Sendable {
         if let constants, models.count == MagicMask.parts.count { return (models, constants) }
         guard MagicMask.supported else { throw Failure.unsupported }
         guard MagicMask.available else { throw Failure.missing }
-        // the parts take about 300 MB while running: don't start without room for them
-        if os_proc_available_memory() < 450_000_000 { throw Failure.memory }
+        // the parts take about 300 MB while running: don't start without room for them (0: the Mac, where apps have
+        // no such limit)
+        let free = os_proc_available_memory()
+        if free > 0, free < 450_000_000 { throw Failure.memory }
         do {
             let c = try MagicConstants.load(MagicMask.constantsURL)
             var m: [String: MLModel] = [:]

@@ -38,6 +38,9 @@ final class HeavyFX: @unchecked Sendable {
     static let playSteps = [Quality(rings: 4, maskDetail: 384, fastMask: false, maskReuse: 1),
                             Quality(rings: 3, maskDetail: 320, fastMask: true, maskReuse: 2),
                             Quality(rings: 2, maskDetail: 256, fastMask: true, maskReuse: 2)]
+    /// The Mac starts at the paused quality and only steps down when frames really take too long.
+    static let macPlaySteps = [Quality(rings: 6, maskDetail: 512, fastMask: false, maskReuse: 1)] + playSteps
+    static func steps(mac: Bool = Device.mac) -> [Quality] { mac ? macPlaySteps : playSteps }
     /// Battery saver starts one step lighter.
     static let savingPlaySteps = [Quality(rings: 3, maskDetail: 320, fastMask: true, maskReuse: 2),
                                   Quality(rings: 2, maskDetail: 256, fastMask: true, maskReuse: 2),
@@ -58,6 +61,9 @@ final class HeavyFX: @unchecked Sendable {
 
     private let lock = NSLock()
     private var playing = false
+    /// How long the preview shows one frame (set with every build, see `CompositionBuilder.previewRate`).
+    private var frameMs = 1000.0 / 30
+    func setFrame(seconds: Double) { lock.lock(); frameMs = seconds * 1000; lock.unlock() }
     private var step = 0
     private var avgMs = 0.0
     private var samples = 0
@@ -95,7 +101,7 @@ final class HeavyFX: @unchecked Sendable {
         avgMs = samples == 0 ? ms : avgMs * 0.75 + ms * 0.25
         samples += 1
         guard samples >= Self.window else { return }
-        let next = Self.nextStep(step, avgMs: avgMs, steps: Self.playSteps.count)
+        let next = Self.nextStep(step, avgMs: avgMs, steps: Self.steps().count, budget: Self.budget(frameMs: frameMs))
         if next != step {
             step = next
             avgMs = 0
@@ -131,9 +137,9 @@ final class HeavyFX: @unchecked Sendable {
 
     // MARK: The rules (no state, tested)
 
-    static func quality(full: Int, saving: Bool, playing: Bool, step: Int, memoryTight: Bool) -> Quality {
+    static func quality(full: Int, saving: Bool, playing: Bool, step: Int, memoryTight: Bool, mac: Bool = Device.mac) -> Quality {
         guard playing || memoryTight else { return paused(full) }
-        let list = saving ? savingPlaySteps : playSteps
+        let list = saving ? savingPlaySteps : steps(mac: mac)
         var q = list[memoryTight ? list.count - 1 : min(max(step, 0), list.count - 1)]
         q.rings = min(q.rings, full)
         if !playing { q.maskReuse = 0 }   // (paused but short of memory: light, but the mask of this very frame)
@@ -145,11 +151,14 @@ final class HeavyFX: @unchecked Sendable {
         reused < reuse && t > t0 && t - t0 <= Double(reused + 1) * maskFrameGap
     }
 
-    static func nextStep(_ step: Int, avgMs: Double, steps: Int) -> Int {
-        if avgMs > budgetMs { return min(step + 1, steps - 1) }
-        if avgMs < relaxMs { return max(step - 1, 0) }
+    static func nextStep(_ step: Int, avgMs: Double, steps: Int, budget: Double = budgetMs) -> Int {
+        if avgMs > budget { return min(step + 1, steps - 1) }
+        if avgMs < budget * relaxMs / budgetMs { return max(step - 1, 0) }
         return step
     }
+
+    /// The budget when the preview shows a new frame every `frameMs` (a 60 fps preview on the Mac has half the time).
+    static func budget(frameMs: Double) -> Double { budgetMs * min(1, max(frameMs, 4) / (1000.0 / 30)) }
 
     static func memoryLow() -> Bool {
         let free = os_proc_available_memory()

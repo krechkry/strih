@@ -24061,6 +24061,16 @@
           }
         }
       }
+    },
+    "Preview quality" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kvalita náhledu"
+          }
+        }
+      }
     }
   }
 }

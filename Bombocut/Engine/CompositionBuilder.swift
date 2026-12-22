@@ -698,6 +698,7 @@ enum CompositionBuilder {
         vc.instructions = instructions
         vc.renderSize = renderSize
         vc.frameDuration = frameTime
+        if preview { HeavyFX.shared.setFrame(seconds: frameTime.seconds) }
         if hdr {
             // HDR export: every source arrives as HLG (BT.2100); SDR clips sit at SDR white inside it
             vc.colorPrimaries = AVVideoColorPrimaries_ITU_R_2020
@@ -715,12 +716,13 @@ enum CompositionBuilder {
     }
 
     /// The preview's frame rate: the rate most of the footage was shot at, at most 30 (24 fps footage plays
-    /// at 24, 25 at 25, 60 at 30, 50 at 25), so playback never repeats frames unevenly.
-    static func previewRate(_ rateTime: [Int: Double], fallback: Double) -> Double {
+    /// at 24, 25 at 25, 60 at 30, 50 at 25), so playback never repeats frames unevenly. On the Mac at most 60: 50 and
+    /// 60 fps footage plays as it was shot.
+    static func previewRate(_ rateTime: [Int: Double], fallback: Double, most: Double = Device.mac ? 60 : 30) -> Double {
         guard let top = rateTime.max(by: { $0.value < $1.value })?.key else { return min(fallback, 30) }
         let rate = Double(top) / 100
-        guard rate > 30.5 else { return max(rate, 15) }
-        return rate / (rate / 30.5).rounded(.up)
+        guard rate > most + 0.5 else { return max(rate, 15) }
+        return rate / (rate / (most + 0.5)).rounded(.up)
     }
 
     /// Breakpoints (time, volume) as volume ramps between neighbours; flat stretches need nothing.

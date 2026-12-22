@@ -289,6 +289,9 @@ final class Exporter: @unchecked Sendable {
         ]
         if !hevc { compression[AVVideoProfileLevelKey] = AVVideoProfileLevelH264HighAutoLevel }
         if hdr { compression[AVVideoProfileLevelKey] = kVTProfileLevel_HEVC_Main10_AutoLevel as String }
+        // Mac: the encoder chip is what an export waits for. HEVC in its fast mode is 1.4 to 1.9 times faster, the
+        // file is as big and the picture within 0.4 dB PSNR (measured, docs/mac.md "Audit 1.5.2"); H.264 has no such mode.
+        if Device.mac, hevc { compression[kVTCompressionPropertyKey_PrioritizeEncodingSpeedOverQuality as String] = true }
         let color: [String: Any] = hdr
             ? [AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_2020,
                AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_2100_HLG,

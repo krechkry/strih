@@ -1,5 +1,6 @@
 @preconcurrency import AVFoundation
 import Foundation
+import VideoToolbox
 
 /// Playback copies ("proxies") of heavy clips: 4K, 10-bit (HEVC Main 10, S-Log, HLG) and ProRes videos get a
 /// light 1080p H.264 copy, made once in the background (one at a time) and kept in Caches. Only the editor's
@@ -85,6 +86,10 @@ final class Proxies {
     nonisolated static func heavy(_ asset: AVAsset) async -> Bool {
         guard let track = try? await asset.loadTracks(withMediaType: .video).first,
               let (size, formats) = try? await track.load(.naturalSize, .formatDescriptions) else { return false }
+        // Mac: the media engine decodes up to 4K by itself (six 4K layers without a dropped frame, docs/mac.md
+        // "Audit 1.5.2"), so a copy would only cost time, room on the disk and sharpness
+        if Device.mac, max(abs(size.width), abs(size.height)) <= 4200, !formats.isEmpty,
+           formats.allSatisfy({ VTIsHardwareDecodeSupported(CMFormatDescriptionGetMediaSubType($0)) }) { return false }
         if max(abs(size.width), abs(size.height)) > 2000 { return true }
         let proRes: Set<FourCharCode> = [
             kCMVideoCodecType_AppleProRes422, kCMVideoCodecType_AppleProRes422HQ, kCMVideoCodecType_AppleProRes422LT,

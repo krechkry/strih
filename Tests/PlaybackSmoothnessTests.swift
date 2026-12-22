@@ -71,7 +71,7 @@ final class PlaybackSmoothnessTests: XCTestCase {
 
     func testQualityPausedPlayingAndExport() {
         func q(_ full: Int, saving: Bool = false, playing: Bool, step: Int = 0, tight: Bool = false) -> HeavyFX.Quality {
-            HeavyFX.quality(full: full, saving: saving, playing: playing, step: step, memoryTight: tight)
+            HeavyFX.quality(full: full, saving: saving, playing: playing, step: step, memoryTight: tight, mac: false)
         }
         // paused: the editor's quality as before 1.5
         XCTAssertEqual(q(6, playing: false), HeavyFX.paused(6))
@@ -82,6 +82,11 @@ final class PlaybackSmoothnessTests: XCTestCase {
         XCTAssertEqual(q(6, playing: true, step: 1), HeavyFX.Quality(rings: 3, maskDetail: 320, fastMask: true, maskReuse: 2))
         XCTAssertEqual(q(6, playing: true, step: 9).rings, 2)
         XCTAssertEqual(q(5, saving: true, playing: true).rings, 3)
+        // Mac: full quality first, the lighter steps only when frames take too long
+        XCTAssertEqual(HeavyFX.quality(full: 6, saving: false, playing: true, step: 0, memoryTight: false, mac: true).rings, 6)
+        XCTAssertEqual(HeavyFX.quality(full: 6, saving: false, playing: true, step: 1, memoryTight: false, mac: true).rings, 4)
+        XCTAssertEqual(HeavyFX.budget(frameMs: 1000 / 30.0), HeavyFX.budgetMs, accuracy: 0.001)
+        XCTAssertEqual(HeavyFX.budget(frameMs: 1000 / 60.0), HeavyFX.budgetMs / 2, accuracy: 0.001)
         // short of memory: the lightest, even paused (but paused, the subject mask of every frame)
         var lightest = HeavyFX.playSteps.last!
         lightest.maskReuse = 0
@@ -164,9 +169,10 @@ final class PlaybackSmoothnessTests: XCTestCase {
         XCTAssertTrue(h.setPlaying(false))
         let paused = h.previewQuality(full: 6, saving: false).rings
         if HeavyFX.memoryLow() { return }
-        XCTAssertEqual(first, 4)
-        XCTAssertEqual(slower, 3)
-        XCTAssertEqual(back, 4)
+        // (the Mac starts one step better)
+        XCTAssertEqual(first, HeavyFX.steps()[0].rings)
+        XCTAssertEqual(slower, HeavyFX.steps()[1].rings)
+        XCTAssertEqual(back, HeavyFX.steps()[0].rings)
         XCTAssertEqual(paused, 6)
     }
 

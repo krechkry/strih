@@ -4,9 +4,19 @@ import CoreMedia
 
 /// The preview plays at the footage's own frame rate, at most 30.
 final class PreviewRateTests: XCTestCase {
-    private func rate(_ fps: [Double: Double]) -> Double {
+    private func rate(_ fps: [Double: Double], most: Double = 30) -> Double {
         CompositionBuilder.previewRate(Dictionary(uniqueKeysWithValues: fps.map { (Int(($0.key * 100).rounded()), $0.value) }),
-                                       fallback: 30)
+                                       fallback: 30, most: most)
+    }
+
+    /// Mac: 50 and 60 fps footage plays as shot, faster footage at an even part of its rate.
+    func testUpTo60OnTheMac() {
+        XCTAssertEqual(rate([60: 10], most: 60), 60, accuracy: 0.001)
+        XCTAssertEqual(rate([59.94: 10], most: 60), 59.94, accuracy: 0.001)
+        XCTAssertEqual(rate([50: 10], most: 60), 50, accuracy: 0.001)
+        XCTAssertEqual(rate([24: 10], most: 60), 24, accuracy: 0.001)
+        XCTAssertEqual(rate([120: 10], most: 60), 60, accuracy: 0.001)
+        XCTAssertEqual(rate([100: 10], most: 60), 50, accuracy: 0.001)
     }
 
     func testFootageRatesUpTo30PlayAsShot() {
