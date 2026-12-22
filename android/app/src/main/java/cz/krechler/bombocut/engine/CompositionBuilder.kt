@@ -142,7 +142,7 @@ object CompositionBuilder {
             .build()
         // Speech: the cleaned sound plays in its own row (speechSequence), the clip's own sound is silent
         val volume = if (c.isOff || audioFile == null && SpeechCleanup.ready(c) != null) 0.0 else c.volume * (stack?.volume ?: 1.0)
-        val audio = gain(volume, fades ?: c.fades, length)
+        val audio = gain(volume, fades ?: stack?.fades(c) ?: c.fades, length)
         if (audioFile != null) {
             val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
                 .setDurationUs(us(c.sourceDuration))
@@ -375,8 +375,9 @@ object CompositionBuilder {
                 blended[j] -> maxOf(before.start, before.end - windows[j])
                 else -> before.end
             }
-            val fadeIn = if (blended[j]) windows[j] else c.fades.first
-            val fadeOut = if (j + 1 < n && blended[j + 1]) windows[j + 1] else c.fades.second
+            val own = project.stack(c.id)?.fades(c) ?: c.fades
+            val fadeIn = if (blended[j]) windows[j] else own.first
+            val fadeOut = if (j + 1 < n && blended[j + 1]) windows[j + 1] else own.second
             out.add(Placed(j, clip, start, roll[j], if (blended[j]) windows[j] else 0.0, fadeIn to fadeOut))
         }
         return out

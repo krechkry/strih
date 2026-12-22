@@ -47,6 +47,11 @@ data class ClipStack(
     /** A Stack of texts, pictures, videos and adjustment layers only, no clips (iOS 1.5 24): its time is the span of
      *  its layers, its placement and look go on them. */
     val isLayersOnly: Boolean get() = clipIDs.isEmpty() && layerIDs.isNotEmpty()
+
+    /** The sound fades of one of its clips: the Stack fades in on its first clip and out on its last. */
+    fun fades(c: Clip): Pair<Double, Double> =
+        Fade.fit(maxOf(c.fadeIn, if (clipIDs.firstOrNull() == c.id) fadeIn else 0.0),
+                 maxOf(c.fadeOut, if (clipIDs.lastOrNull() == c.id) fadeOut else 0.0), c.duration)
     val look: Look get() = Look(transform, opacity, effects)
     fun withLook(l: Look) = copy(transform = l.transform, opacity = l.opacity, effects = l.effects)
     fun look(local: Double): Look = lookAt(look, keyframes, local)

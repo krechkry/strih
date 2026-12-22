@@ -356,26 +356,9 @@ fun EditorModel.timeAtU(i: Int, u: Double): Double {
 fun VolumeSheet(model: EditorModel) {
     val i = model.selectedIndex ?: return
     val c = model.project.clips[i]
-    var vol by remember(c.id) { mutableStateOf(c.volume) }
-    var fin by remember(c.id) { mutableStateOf(c.fadeIn) }
-    var fout by remember(c.id) { mutableStateOf(c.fadeOut) }
-    val most = maxOf(0.1, minOf(cz.krechler.bombocut.model.Fade.most, c.duration / 2))
     Text(loc("Volume"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        // in dB: left end silent, middle 0 dB, right end +32 dB (see Gain)
-        Box(Modifier.weight(1f)) {
-            BSlider(Gain.position(vol), 0.0..1.0, { vol = Gain.fromPosition(it) }, { model.setVolume(vol) })
-        }
-        Text(Gain.label(vol), color = Color.White, fontWeight = FontWeight.Bold,
-             modifier = Modifier.padding(start = 12.dp).width(66.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-    }
-    for ((title, value, set) in listOf(
-        Triple("Fade in", fin, { v: Double -> fin = v }),
-        Triple("Fade out", fout, { v: Double -> fout = v }))) {
-        Row { Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-              Text(if (value < 0.05) loc("Off") else cz.krechler.bombocut.app.fmt("%.1f s", minOf(value, most)), color = Color.White) }
-        BSlider(minOf(value, most), 0.0..most, set, { model.setClipFade(fin, fout) })
-    }
+    VolumeRow(c.id, c.volume) { model.setVolume(it) }
+    FadeSliders(c.id, c.fadeIn, c.fadeOut, c.duration) { fin, fout -> model.setClipFade(fin, fout) }
     ApplyAllRow(model, ApplyKind.volume)
     CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.volume)
 }

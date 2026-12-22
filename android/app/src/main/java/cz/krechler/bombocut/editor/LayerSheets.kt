@@ -477,48 +477,6 @@ fun TextSheet(model: EditorModel) {
     }
 }
 
-@Composable
-fun SoundSheet(model: EditorModel) {
-    val a = model.selectedAudio ?: return
-    Text(a.name, color = Color.White, fontWeight = FontWeight.Bold)
-    var vol by remember(a.id, a.volume) { mutableStateOf(a.volume) }
-    Row {
-        Text(loc("Volume"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(cz.krechler.bombocut.model.Gain.label(vol), color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    // in dB: left end silent, middle 0 dB, right end +32 dB (see Gain)
-    BSlider(cz.krechler.bombocut.model.Gain.position(vol), 0.0..1.0, { vol = cz.krechler.bombocut.model.Gain.fromPosition(it) },
-            { model.changeAudio(a.id) { it.copy(volume = vol) } })
-    var fin by remember(a.id, a.fadeIn) { mutableStateOf(a.fadeIn ?: 0.0) }
-    Row {
-        Text(loc("Fade in"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(Fmt.cFixed(fin, 1) + " s", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(fin, 0.0..3.0, { fin = it }, { model.changeAudio(a.id) { it.copy(fadeIn = fin.takeIf { v -> v > 0.01 }) } })
-    var fout by remember(a.id, a.fadeOut) { mutableStateOf(a.fadeOut ?: 0.0) }
-    Row {
-        Text(loc("Fade out"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(Fmt.cFixed(fout, 1) + " s", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(fout, 0.0..3.0, { fout = it }, { model.changeAudio(a.id) { it.copy(fadeOut = fout.takeIf { v -> v > 0.01 }) } })
-    SoundApplyRow(model, SoundApply.fade)
-    // faster or slower, pitch kept (iOS speedRow)
-    Text(loc("Speed"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
-        for (v in soundSpeeds) {
-            val on = kotlin.math.abs(a.speed - v) < 0.001
-            Text(cz.krechler.bombocut.app.Fmt.speed(v), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
-                 modifier = Modifier.weight(1f).background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                     .clickable { model.setAudioSpeed(a.id, v) }.padding(vertical = 8.dp))
-        }
-    }
-    Row {
-        TextButton({ model.duplicateAudio(a.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
-        TextButton({ model.deleteAudio(a.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
-    }
-}
-
 // MARK: Moving and trimming in the lanes (iOS: hold and slide to move, drag the ends to trim)
 
 enum class LaneDrag { move, head, tail }

@@ -269,18 +269,15 @@ val EditorModel.stackTransformNow: ClipTransform?
 @androidx.compose.runtime.Composable
 fun StackVolumeSheet(model: EditorModel) {
     val st = model.selectedStack ?: return
-    var vol by androidx.compose.runtime.remember(st.id) { androidx.compose.runtime.mutableStateOf(st.volume) }
+    val t = model.project.stackTime(st)
     androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Volume"), color = cz.krechler.bombocut.app.Theme.muted,
         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
-            BSlider(cz.krechler.bombocut.model.Gain.position(vol), 0.0..1.0, { vol = cz.krechler.bombocut.model.Gain.fromPosition(it) }, { model.setStackVolume(vol) })
-        }
-        androidx.compose.material3.Text(cz.krechler.bombocut.model.Gain.label(vol), color = androidx.compose.ui.graphics.Color.White,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = androidx.compose.ui.Modifier.padding(start = 12.dp))
+    VolumeRow(st.id, st.volume) { model.setStackVolume(it) }
+    // the Stack's sound fades in on its first clip and out on its last
+    if (t != null) FadeSliders(st.id, st.fadeIn, st.fadeOut, t.second - t.first) { fin, fout ->
+        fun fit(v: Double) = if (v < 0.05) 0.0 else v
+        model.changeStack { it.copy(fadeIn = fin?.let(::fit) ?: it.fadeIn, fadeOut = fout?.let(::fit) ?: it.fadeOut) }
     }
-    androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Goes to every clip in the stack."), color = cz.krechler.bombocut.app.Theme.muted,
-        fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp))
 }
 
 

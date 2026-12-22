@@ -684,7 +684,9 @@ fun EditorModel.setVolume(v: Double) {
 fun EditorModel.setClipFade(fadeIn: Double? = null, fadeOut: Double? = null) {
     val i = selectedIndex ?: return
     val c = project.clips[i]
-    val n = c.copy(fadeIn = fadeIn ?: c.fadeIn, fadeOut = fadeOut ?: c.fadeOut)
+    // under 0.05 s is no fade (iOS)
+    fun fit(v: Double) = if (v < 0.05) 0.0 else v
+    val n = c.copy(fadeIn = fadeIn?.let(::fit) ?: c.fadeIn, fadeOut = fadeOut?.let(::fit) ?: c.fadeOut)
     if (n == c) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = n }) }
 }
