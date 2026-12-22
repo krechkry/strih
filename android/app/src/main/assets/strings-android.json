@@ -521,6 +521,16 @@
           }
         }
       }
+    },
+    "This phone couldn't make the video with these settings. Try a smaller resolution, a lower frame rate or the other codec.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefon video s tímhle nastavením nezvládl. Zkus menší rozlišení, míň snímků za sekundu nebo druhý kodek."
+          }
+        }
+      }
     }
   }
 }
