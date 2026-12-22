@@ -8,6 +8,10 @@ import Metal
 class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// HDR export (`HDRFrameCompositor`): half-float frames in HLG (BT.2100), so HDR footage keeps its highlights.
     class var hdr: Bool { false }
+    /// 10-bit footage in plain colors, Sony S-Log3 for one (`DeepFrameCompositor`): the source frames come in as
+    /// half floats in Rec. 709 instead of 8 bits, so a log conversion has all the steps to work with. The finished
+    /// frame is the usual 8-bit one.
+    class var deep: Bool { false }
 
     private static let pixelAttrs: [String: any Sendable] = [
         kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
@@ -20,7 +24,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         kCVPixelBufferIOSurfacePropertiesKey as String: [String: Int](),
     ]
 
-    var sourcePixelBufferAttributes: [String: any Sendable]? { Self.hdr ? Self.hdrPixelAttrs : Self.pixelAttrs }
+    var sourcePixelBufferAttributes: [String: any Sendable]? { Self.hdr || Self.deep ? Self.hdrPixelAttrs : Self.pixelAttrs }
     var requiredPixelBufferAttributesForRenderContext: [String: any Sendable] { Self.hdr ? Self.hdrPixelAttrs : Self.pixelAttrs }
     var supportsHDRSourceFrames: Bool { Self.hdr }
     var supportsWideColorSourceFrames: Bool { Self.hdr }
@@ -52,6 +56,21 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     static let videoSpace = CGColorSpace(name: CGColorSpace.itur_709)!
 
     func renderContextChanged(_ newRenderContext: AVVideoCompositionRenderContext) {}
+
+    private static let deepKey = "BombocutRec709" as CFString
+
+    /// A source frame, marked when it is a half-float one in Rec. 709 (those of an HDR export are in HLG).
+    private func sourceFrame(_ request: AVAsynchronousVideoCompositionRequest, _ id: CMPersistentTrackID) -> CVPixelBuffer? {
+        guard let pb = request.sourceFrame(byTrackID: id) else { return nil }
+        if Self.deep { CVBufferSetAttachment(pb, Self.deepKey, kCFBooleanTrue, .shouldNotPropagate) }
+        return pb
+    }
+
+    /// The color space a source frame is in.
+    static func space(of pb: CVPixelBuffer) -> CGColorSpace {
+        CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_64RGBAHalf
+            && CVBufferCopyAttachment(pb, deepKey, nil) == nil ? hlgSpace : videoSpace
+    }
 
     /// One clip's frame, ready to be drawn: the (maybe motion-blurred) source and how it should look.
     private struct Prepared {
@@ -93,15 +112,15 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// motion blur. nil when the frame is missing.
     private func prepare(_ layer: ClipLayer, _ request: AVAsynchronousVideoCompositionRequest, _ t: Double,
                          _ done: @escaping (Prepared?) -> Void) {
-        guard let src = request.sourceFrame(byTrackID: layer.trackID) else { done(nil); return }
+        guard let src = sourceFrame(request, layer.trackID) else { done(nil); return }
         let info = layer.info
         let state = LookStore.shared.state(info.clipID) ?? info.state
         // Stop Motion / Slow Shutter: keyframes and moves are read at the held moment (the track holds its frame)
         let heldT = info.steps.map { info.start + $0.held(t - info.start) }
         let srcT = info.retime.source(atLocal: (heldT ?? t) - info.start)
         let look = state.look(atSource: srcT)
-        let next = layer.nextTrackID.flatMap { request.sourceFrame(byTrackID: $0) }
-        let prev = layer.prevTrackID.flatMap { request.sourceFrame(byTrackID: $0) }
+        let next = layer.nextTrackID.flatMap { sourceFrame(request, $0) }
+        let prev = layer.prevTrackID.flatMap { sourceFrame(request, $0) }
         let speed = info.retime.speed(atLocal: t - info.start)
         let srcTime = CMTime(seconds: srcT, preferredTimescale: 600)
         // editor playback works at most at the output size (1080p): a 4K source is scaled down first, so its
@@ -177,7 +196,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let size = request.renderContext.size
             let frame = CGRect(origin: .zero, size: size)
             let videoFrame: (UUID) -> (CIImage, CGAffineTransform)? = { id in
-                guard let ot = instr.overlayTracks[id], let pb = request.sourceFrame(byTrackID: ot.trackID) else { return nil }
+                guard let ot = instr.overlayTracks[id], let pb = self.sourceFrame(request, ot.trackID) else { return nil }
                 // squeezed pixels of anamorphic footage stretched to the shape the file says (before turning upright)
                 let img = CIImage(video: pb)
                 return (abs(ot.pixelAspect - 1) > 0.001 ? img.transformed(by: CGAffineTransform(scaleX: ot.pixelAspect, y: 1)) : img,
@@ -223,7 +242,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     // a transition look (Flash, Shake, Light Leak, Glitch) on the two finished pictures
                     let source = style.kind.needsMask
                         ? maskSource(clips[1], t: t, cut: cut, size: size, withStack: shared == nil && !bare,
-                                     still: cut.stillTrackID.flatMap { request.sourceFrame(byTrackID: $0) }) : nil
+                                     still: cut.stillTrackID.flatMap { sourceFrame(request, $0) }) : nil
                     image = CutStyleRenderer.draw(style, out: image, into: top, local: t - cut.start, length: cut.length,
                                                   size: size, preview: preview, background: bg,
                                                   mask: source, frame: cut.frame)
@@ -1074,16 +1093,20 @@ enum CropShapeMask {
 
 extension CIImage {
     /// A video frame from the composition, read as Rec. 709 (see `FrameCompositor.videoSpace`), or as HLG when it
-    /// is a half-float frame of an HDR export (only `HDRFrameCompositor` asks for those).
+    /// is a half-float frame of an HDR export (`FrameCompositor.space(of:)`).
     convenience init(video pb: CVPixelBuffer) {
-        let hdr = CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_64RGBAHalf
-        self.init(cvPixelBuffer: pb, options: [.colorSpace: hdr ? FrameCompositor.hlgSpace : FrameCompositor.videoSpace])
+        self.init(cvPixelBuffer: pb, options: [.colorSpace: FrameCompositor.space(of: pb)])
     }
 }
 
 /// The compositor of an HDR export.
 final class HDRFrameCompositor: FrameCompositor, @unchecked Sendable {
     override class var hdr: Bool { true }
+}
+
+/// The compositor of a project with 10-bit log footage (`CameraVideo.deep`).
+final class DeepFrameCompositor: FrameCompositor, @unchecked Sendable {
+    override class var deep: Bool { true }
 }
 
 /// What the renderer did last (timeline time and step), so a stuck export can say where it stopped.

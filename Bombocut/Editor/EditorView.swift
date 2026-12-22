@@ -1649,8 +1649,10 @@ struct EditorView: View {
         adding = true
         work = Media.importSteps(assets)
         defer { adding = false; work = nil }
-        let (clips, _) = await Media.makeClips(from: assets, work: work)
+        let steps = work
+        let (clips, _) = await Media.makeClips(from: assets, work: steps)
         model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))
+        if let left = steps?.problems, !left.isEmpty { importProblems = left.joined(separator: "\n") }
     }
 
     private func addOverlay(_ a: PHAsset) async {
@@ -1726,12 +1728,15 @@ struct EditorView: View {
         adding = true
         work = Media.importSteps(picked)
         defer { adding = false; convertStatus = nil; work = nil }
-        let r = await Media.importFiles(picked, work: work)
-        let (clips, _) = await Media.makeClips(from: r.urls, work: work, rows: r.rows)
+        let steps = work
+        let r = await Media.importFiles(picked, work: steps)
+        let (clips, _) = await Media.makeClips(from: r.urls, work: steps, rows: r.rows)
         model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))
-        var problems = r.problems
-        if clips.count < r.urls.count {
-            problems.append(String(format: loc("%lld files couldn't be opened."), r.urls.count - clips.count))
+        let left = steps?.problems ?? []
+        var problems = r.problems + left
+        let unopened = r.urls.count - clips.count - left.count
+        if unopened > 0 {
+            problems.append(String(format: loc("%lld files couldn't be opened."), unopened))
         }
         if !problems.isEmpty { importProblems = problems.joined(separator: "\n") }
     }
@@ -1748,6 +1753,7 @@ struct EditorView: View {
         }
         let (clips, _) = await Media.makeClips(from: urls, work: w, rows: rows)
         model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))
+        if !w.problems.isEmpty { importProblems = w.problems.joined(separator: "\n") }
     }
 
     // MARK: Screenshot robot

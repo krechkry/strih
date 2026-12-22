@@ -128,6 +128,7 @@ struct FilterDef: Identifiable, Hashable {
         case builtIn(String)        // FilterLooks formula
         case lut(String)            // file in LUTLibrary.folder
         case bundled(String)        // .cube that ships in the app (Resources), name without extension
+        case sLog3(SLog3.Gamut, String)   // Sony S-Log3 brought to the look of that bundled Apple Log .cube
         case own                    // a look saved from Adjust (`LookFilter.own`)
     }
 
@@ -168,11 +169,25 @@ enum FilterLibrary {
                   fx: FilterFX(grain: 0.35, grainSize: 0.4, vignette: 0.15, halation: 0.4)),
     ]
 
+    /// The same looks for Sony S-Log3 footage (`SLog3`): Sony's own curve and gamut decoded, then the look of the Apple
+    /// Log filter of that name. The first three are for S-Gamut3.Cine (what most people shoot), the last one is Neutral
+    /// for S-Gamut3.
+    static let sonyLog: [FilterDef] = [
+        FilterDef(id: "sLog3Neutral", name: "S-Log3 Neutral", colors: .sLog3(.cine, "LogNeutral")),
+        FilterDef(id: "sLog3Cinematic", name: "S-Log3 Cinematic", colors: .sLog3(.cine, "LogCinematic")),
+        FilterDef(id: "sLog3Film", name: "S-Log3 Film", colors: .sLog3(.cine, "LogFilm"),
+                  fx: FilterFX(grain: 0.35, grainSize: 0.4, vignette: 0.15, halation: 0.4)),
+        FilterDef(id: "sGamut3Neutral", name: "S-Gamut3 Neutral", colors: .sLog3(.full, "LogNeutral")),
+    ]
+
+    /// Every filter that only suits log footage (the LOG tab).
+    static let log: [FilterDef] = appleLog + sonyLog
+
     static func lutID(_ file: String) -> String { "lut:" + file }
 
     /// Any filter by its key (an imported LUT whose file is gone: nil, the picture stays as it is).
     static func def(_ id: String) -> FilterDef? {
-        if let d = builtIn.first(where: { $0.id == id }) ?? appleLog.first(where: { $0.id == id }) { return d }
+        if let d = builtIn.first(where: { $0.id == id }) ?? log.first(where: { $0.id == id }) { return d }
         if id.hasPrefix("my:") { return MyFilterStore.filter(id).map(def) }
         guard id.hasPrefix("lut:") else { return nil }
         let file = String(id.dropFirst(4))
@@ -330,6 +345,16 @@ struct CubeLUT {
             }
         }
         return CubeLUT(size: n, data: d)
+    }
+
+    /// The LUT's color for an input (0...1, trilinear like the picture gets it).
+    func sample(_ r: Double, _ g: Double, _ b: Double) -> (Double, Double, Double) {
+        let n = size, top = Double(size - 1)
+        func grid(_ v: Double) -> Double { min(max(v, 0), 1) * top }
+        return Self.trilinear([grid(r), grid(g), grid(b)], n) { r, g, b in
+            let i = (r + n * (g + n * b)) * 4
+            return (Double(data[i]), Double(data[i + 1]), Double(data[i + 2]))
+        }
     }
 
     private static func trilinear(_ u: [Double], _ n: Int, _ at: (Int, Int, Int) -> (Double, Double, Double)) -> (Double, Double, Double) {

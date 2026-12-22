@@ -28,13 +28,13 @@ final class LogAskTests: XCTestCase {
         var cardUp = true
         let job = Task { @MainActor in
             await ask.treat([log, normal], beforeAsking: { cardUp = false },
-                            detect: { _ in [log.id] })
+                            detect: { _ in [log.id: .appleLog] })
         }
-        for _ in 0..<200 where ask.count == nil { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertEqual(ask.count, 1)
+        for _ in 0..<200 where ask.asking == nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(ask.asking, [.appleLog])
         XCTAssertFalse(cardUp, "the import card must be gone when the LOG question shows")
         ask.answer(convert, remember: remember)
-        XCTAssertNil(ask.count)
+        XCTAssertNil(ask.asking)
         return await job.value
     }
 
@@ -42,8 +42,7 @@ final class LogAskTests: XCTestCase {
         let out = try await run(convert: true)
         XCTAssertEqual(out.count, 2)
         XCTAssertEqual(out[0].filter?.id, "logNeutral")
-        XCTAssertEqual(out[0].filter?.id, LogFootage.convertFilter)
-        XCTAssertNotNil(FilterLibrary.def(LogFootage.convertFilter))
+        XCTAssertNotNil(FilterLibrary.def("logNeutral"))
         XCTAssertNil(out[1].filter)
         XCTAssertEqual(LogFootage.choice, .ask)
     }
@@ -60,7 +59,7 @@ final class LogAskTests: XCTestCase {
         // no question any more: converted straight away, the card isn't touched
         let (log, normal) = clips()
         var asked = false
-        let out = await LogAsk().treat([log, normal], beforeAsking: { asked = true }, detect: { _ in [log.id] })
+        let out = await LogAsk().treat([log, normal], beforeAsking: { asked = true }, detect: { _ in [log.id: .appleLog] })
         XCTAssertFalse(asked)
         XCTAssertEqual(out[0].filter?.id, "logNeutral")
         XCTAssertNil(out[1].filter)
@@ -69,8 +68,26 @@ final class LogAskTests: XCTestCase {
     func testNoLogClipsNoQuestion() async throws {
         let (log, normal) = clips()
         var asked = false
-        let out = await LogAsk().treat([log, normal], beforeAsking: { asked = true }, detect: { _ in [] })
+        let out = await LogAsk().treat([log, normal], beforeAsking: { asked = true }, detect: { _ in [:] })
         XCTAssertFalse(asked)
         XCTAssertNil(out[0].filter)
+    }
+
+    /// An iPhone, a Sony and an ordinary clip in one import: one question about both log clips, each gets the
+    /// conversion made for its own log (iOS 1.5.2 39).
+    func testMixedImportGetsItsOwnConversions() async throws {
+        let (iphone, normal) = clips()
+        let sony = Clip(mediaFile: "C0001.MP4", sourceDuration: 8), wide = Clip(mediaFile: "C0002.MP4", sourceDuration: 8)
+        let ask = LogAsk()
+        let job = Task { @MainActor in
+            await ask.treat([sony, normal, iphone, wide],
+                            detect: { _ in [iphone.id: .appleLog, sony.id: .sLog3(.cine), wide.id: .sLog3(.full)] })
+        }
+        for _ in 0..<200 where ask.asking == nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(ask.asking, [.sLog3(.cine), .appleLog, .sLog3(.full)])
+        ask.answer(true, remember: false)
+        let out = await job.value
+        XCTAssertEqual(out.map { $0.filter?.id }, ["sLog3Neutral", nil, "logNeutral", "sGamut3Neutral"])
+        for c in out { if let f = c.filter { XCTAssertNotNil(FilterLibrary.def(f.id)) } }
     }
 }
