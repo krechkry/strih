@@ -1,0 +1,298 @@
+diff -ru Bombocut/Engine/CaptionRenderer.swift package/Engine/CaptionRenderer.swift
+--- Bombocut/Engine/CaptionRenderer.swift	2026-12-22 23:38:42
++++ package/Engine/CaptionRenderer.swift	2026-12-22 23:42:41
+@@ -349,13 +349,13 @@
+         case .heavy: return .systemFont(ofSize: size, weight: .heavy)
+         case .rounded:
+             let base = UIFont.systemFont(ofSize: size, weight: .black)
+-            return base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? base
++            return base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) ?? base } ?? base
+         case .condensed: return named("HelveticaNeue-CondensedBlack", .black)
+         case .avenir: return named("AvenirNext-Heavy", .heavy)
+         case .futura: return named("Futura-Bold", .bold)
+         case .serif:
+             let base = UIFont.systemFont(ofSize: size, weight: .bold)
+-            return base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? base
++            return base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) ?? base } ?? base
+         case .typewriter: return named("AmericanTypewriter-Bold", .bold)
+         case .mono: return .monospacedSystemFont(ofSize: size, weight: .bold)
+         }
+diff -ru Bombocut/Engine/Exporter.swift package/Engine/Exporter.swift
+--- Bombocut/Engine/Exporter.swift	2026-12-22 23:38:42
++++ package/Engine/Exporter.swift	2026-12-22 23:42:41
+@@ -349,7 +349,7 @@
+             var tick = 0
+             while !Task.isCancelled {
+                 try? await Task.sleep(for: .milliseconds(250))
+-                let free = os_proc_available_memory()
++                let free = HostMemory.free()
+                 if free > 0 && free < Self.memoryFloor {
+                     self?.stopForMemory()
+                     return
+diff -ru Bombocut/Engine/MagicTracker.swift package/Engine/MagicTracker.swift
+--- Bombocut/Engine/MagicTracker.swift	2026-12-22 23:38:42
++++ package/Engine/MagicTracker.swift	2026-12-22 23:42:41
+@@ -83,7 +83,7 @@
+         guard MagicMask.supported else { throw Failure.unsupported }
+         guard MagicMask.available else { throw Failure.missing }
+         // the parts take about 300 MB while running: don't start without room for them
+-        if os_proc_available_memory() < 450_000_000 { throw Failure.memory }
++        if HostMemory.free() < 450_000_000 { throw Failure.memory }
+         do {
+             let c = try MagicConstants.load(MagicMask.constantsURL)
+             var m: [String: MLModel] = [:]
+diff -ru Bombocut/Engine/ModelDownload.swift package/Engine/ModelDownload.swift
+--- Bombocut/Engine/ModelDownload.swift	2026-12-22 23:38:42
++++ package/Engine/ModelDownload.swift	2026-12-22 23:42:41
+@@ -372,7 +372,7 @@
+         let file = files[i]
+         let dest = destination(file)
+         let parts = mine.map { partURL($0.key) }
+-        let bg = UIApplication.shared.beginBackgroundTask(withName: "model-assemble")
++        
+         Task.detached(priority: .utility) {
+             let ok = Self.assemble(parts, into: dest, size: file.size, sha256: file.sha256)
+             await MainActor.run {
+@@ -388,7 +388,7 @@
+                 self.updateFraction()
+                 Task {
+                     if ok { await self.checkComplete() } else { await self.launchMissing() }
+-                    UIApplication.shared.endBackgroundTask(bg)
++                    
+                 }
+             }
+         }
+@@ -567,25 +567,6 @@
+     }
+ }
+ 
+-/// iOS hands finished background downloads to the app through its delegate.
+-final class AppDelegate: NSObject, UIApplicationDelegate {
+-    /// iPhone: portrait, except full screen playback of a horizontal video (`Orientation`).
+-    func application(_ application: UIApplication,
+-                     supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+-        MainActor.assumeIsolated { Orientation.mask }
+-    }
+-
+-    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+-                     completionHandler: @escaping () -> Void) {
+-        MainActor.assumeIsolated {
+-            if let d = ModelDownload.forSession(identifier) {
+-                d.backgroundCompletion = completionHandler
+-            } else {
+-                completionHandler()
+-            }
+-        }
+-    }
+-}
+ 
+ /// What one model download fetches and where it puts it.
+ struct DownloadSpec: Sendable {
+Only in Bombocut/Engine: RoboShazam.swift
+Only in Bombocut/Engine: SongListen.swift
+diff -ru Bombocut/Engine/Speech.swift package/Engine/Speech.swift
+--- Bombocut/Engine/Speech.swift	2026-12-22 23:38:42
++++ package/Engine/Speech.swift	2026-12-22 23:42:59
+@@ -484,7 +484,7 @@
+         let key = "warmed.parakeet"
+         st.begin(first: !UserDefaults.standard.bool(forKey: key), model: "parakeet")
+         markLoading(true)
+-        let bg = UIApplication.shared.beginBackgroundTask(withName: "voice-model")
++        
+         Task.detached(priority: .userInitiated) {
+             var failed: String?
+             do {
+@@ -497,7 +497,7 @@
+                 markLoading(false)
+                 if result == nil { UserDefaults.standard.set(true, forKey: key) }
+                 st.end(error: result)
+-                UIApplication.shared.endBackgroundTask(bg)
++                
+             }
+         }
+     }
+@@ -542,7 +542,7 @@
+ 
+     nonisolated static func tooLow(free: Int) -> Bool { free > 0 && free < floor }
+ 
+-    nonisolated static var freeNow: Int { Int(os_proc_available_memory()) }
++    nonisolated static var freeNow: Int { Int(HostMemory.free()) }
+ 
+     struct LowMemory: LocalizedError {
+         var errorDescription: String? {
+@@ -676,119 +676,9 @@
+     }
+ }
+ 
+-/// Second look at uncertain words: when the model wrote something that is not a word in the chosen language,
+-/// swap in the closest real word from the iPhone's own dictionary (names you typed are left alone).
+-@MainActor
+-enum SpellCheck {
+-    static func fix(_ words: [CaptionWord], language: String, keep: Set<String>) -> [CaptionWord] {
+-        guard let lang = UITextChecker.availableLanguages.first(where: { $0.hasPrefix(language) }) else { return words }
+-        let checker = UITextChecker()
+-        return words.map { w in
+-            guard (w.confidence ?? 0.5) < 0.72 else { return w }
+-            let core = w.text.trimmingCharacters(in: .punctuationCharacters.union(.symbols))
+-            guard core.count >= 4, core.allSatisfy({ $0.isLetter }), !keep.contains(core.lowercased()) else { return w }
+-            let range = NSRange(location: 0, length: (core as NSString).length)
+-            let bad = checker.rangeOfMisspelledWord(in: core, range: range, startingAt: 0, wrap: false, language: lang)
+-            guard bad.location != NSNotFound,
+-                  let guesses = checker.guesses(forWordRange: range, in: core, language: lang), !guesses.isEmpty else { return w }
+-            let limit = core.count >= 7 ? 3 : 2
+-            let f = fold(core)
+-            var best: (String, Int)?
+-            for g in guesses where !g.contains(" ") && !g.contains("-") {
+-                let d = distance(f, fold(g))
+-                if d <= limit, d < (best?.1 ?? Int.max) { best = (g, d) }
+-            }
+-            guard let g = best?.0 else { return w }
+-            var out = w
+-            out.text = w.text.replacingOccurrences(of: core, with: sameCase(g, as: core))
+-            return out
+-        }
+-    }
+-
+-    /// Czech picked, but the model (it has no "only this language" switch) now and then writes a word the Polish
+-    /// or Slovak way ("najdesz", "môžeš"). A word the Czech dictionary doesn't know is spelled again the Czech way
+-    /// (sz -> š, cz -> č, rz -> ř, ł -> l, ô -> ů, ...) and swapped only when that gives a real Czech word.
+-    static func czech(_ words: [CaptionWord], keep: Set<String>) -> [CaptionWord] {
+-        guard let lang = UITextChecker.availableLanguages.first(where: { $0.hasPrefix("cs") }) else { return words }
+-        let checker = UITextChecker()
+-        func known(_ w: String) -> Bool {
+-            let r = NSRange(location: 0, length: (w as NSString).length)
+-            return checker.rangeOfMisspelledWord(in: w, range: r, startingAt: 0, wrap: false, language: lang).location == NSNotFound
+-        }
+-        return words.map { w in
+-            let core = w.text.trimmingCharacters(in: .punctuationCharacters.union(.symbols))
+-            guard core.count >= 2, core.allSatisfy({ $0.isLetter }), !keep.contains(core.lowercased()),
+-                  !known(core) else { return w }
+-            for c in czechSpellings(core.lowercased()) where c != core.lowercased() && known(c) {
+-                var out = w
+-                out.text = w.text.replacingOccurrences(of: core, with: sameCase(c, as: core))
+-                return out
+-            }
+-            return w
+-        }
+-    }
+-
+-    /// Polish and Slovak spellings of a sound, written the Czech way.
+-    static let czechRules: [(String, String)] = [
+-        ("sz", "š"), ("cz", "č"), ("rz", "ř"), ("ł", "l"), ("ś", "š"), ("ć", "č"), ("ź", "ž"), ("ż", "ž"),
+-        ("ń", "ň"), ("ó", "ů"), ("ę", "e"), ("ą", "a"), ("w", "v"),
+-        ("ä", "e"), ("ô", "ů"), ("ľ", "l"), ("ĺ", "l"), ("ŕ", "r"), ("ia", "ie"),
+-    ]
+-
+-    /// Every rule at once first, then each one on its own (a word can need just one of them).
+-    static func czechSpellings(_ w: String) -> [String] {
+-        let rules = czechRules.filter { w.contains($0.0) && $0.0 != $0.1 }
+-        guard !rules.isEmpty else { return [] }
+-        var all = w
+-        for (a, b) in rules { all = all.replacingOccurrences(of: a, with: b) }
+-        var out = [all]
+-        for (a, b) in rules where rules.count > 1 { out.append(w.replacingOccurrences(of: a, with: b)) }
+-        return out
+-    }
+-
+-    /// Names and slang you typed win over what Whisper heard when they sound alike ("Krištof" -> "Kryštof").
+-    static func applyNames(_ words: [CaptionWord], _ names: [String]) -> [CaptionWord] {
+-        let list = names.filter { $0.count >= 3 }.map { ($0, fold($0)) }
+-        guard !list.isEmpty else { return words }
+-        return words.map { w in
+-            let core = w.text.trimmingCharacters(in: .punctuationCharacters.union(.symbols))
+-            guard core.count >= 3 else { return w }
+-            let f = fold(core)
+-            var best: (String, Int)?
+-            for (name, nf) in list {
+-                let d = distance(f, nf)
+-                if d <= max(1, nf.count / 4), d < (best?.1 ?? Int.max) { best = (name, d) }
+-            }
+-            guard let name = best?.0, name != core else { return w }
+-            var out = w
+-            out.text = w.text.replacingOccurrences(of: core, with: name)
+-            return out
+-        }
+-    }
+-
+-    private static func fold(_ s: String) -> [Character] {
+-        Array(s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil))
+-    }
+-
+-    private static func sameCase(_ g: String, as w: String) -> String {
+-        guard let f = w.first, f.isUppercase else { return g }
+-        if w.count > 1 && w.allSatisfy({ !$0.isLetter || $0.isUppercase }) { return g.uppercased() }
+-        return g.prefix(1).uppercased() + g.dropFirst()
+-    }
+-
+-    /// Edit distance (insert, delete, substitute).
+-    private static func distance(_ a: [Character], _ b: [Character]) -> Int {
+-        if a.isEmpty { return b.count }
+-        if b.isEmpty { return a.count }
+-        var prev = Array(0...b.count)
+-        var cur = prev
+-        for i in 1...a.count {
+-            cur[0] = i
+-            for j in 1...b.count {
+-                cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1))
+-            }
+-            prev = cur
+-        }
+-        return prev[b.count]
+-    }
++@MainActor enum SpellCheck {
++    static func fix(_ w: [CaptionWord], language: String, keep: Set<String>) -> [CaptionWord] { w }
++    static func applyNames(_ w: [CaptionWord], _ n: Set<String>) -> [CaptionWord] { w }
++    static func applyNames(_ w: [CaptionWord], _ n: [String]) -> [CaptionWord] { w }
++    static func czech(_ w: [CaptionWord], keep: Set<String>) -> [CaptionWord] { w }
+ }
+diff -ru Bombocut/Engine/StillVideo.swift package/Engine/StillVideo.swift
+--- Bombocut/Engine/StillVideo.swift	2026-12-01 00:24:46
++++ package/Engine/StillVideo.swift	2026-12-22 23:42:41
+@@ -85,7 +85,7 @@
+ 
+     /// The image as pixels the right way up (photos carry their rotation as a flag).
+     static func upright(_ ui: UIImage) -> CGImage? {
+-        if ui.imageOrientation == .up, let cg = ui.cgImage { return cg }
++        if let cg = ui.cgImage { return cg }
+         let f = UIGraphicsImageRendererFormat()
+         f.scale = 1
+         return UIGraphicsImageRenderer(size: ui.size, format: f).image { _ in ui.draw(at: .zero) }.cgImage
+diff -ru Bombocut/Engine/Thumbnails.swift package/Engine/Thumbnails.swift
+--- Bombocut/Engine/Thumbnails.swift	2026-12-01 00:24:46
++++ package/Engine/Thumbnails.swift	2026-12-22 23:42:41
+@@ -168,7 +168,7 @@
+         for (t, j) in zip(s.times, s.jpegs) {
+             guard let img = UIImage(data: j) else { return nil }
+             // decoded here, in the background, not while the timeline draws
+-            out.append(Thumb(time: t, image: img.preparingForDisplay() ?? img))
++            out.append(Thumb(time: t, image: img))
+         }
+         return out
+     }
+@@ -262,10 +262,7 @@
+ enum GrabberReset {
+     static func observe(_ reset: @escaping @MainActor () -> Void) -> NSObjectProtocol {
+         let nc = NotificationCenter.default
+-        let a = nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+-            MainActor.assumeIsolated { reset() }
+-        }
+-        _ = nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { _ in
++        let a = nc.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+             MainActor.assumeIsolated { reset() }
+         }
+         return a
+Only in Bombocut/Engine: Voiceover.swift
+Only in Bombocut/Model: CloudBackup.swift
+Only in Bombocut/Model: CloudPrefs.swift
+diff -ru Bombocut/Model/ProjectFile.swift package/Model/ProjectFile.swift
+--- Bombocut/Model/ProjectFile.swift	2026-12-22 23:38:42
++++ package/Model/ProjectFile.swift	2026-12-22 23:42:41
+@@ -208,7 +208,7 @@
+             guard !progress.isCancelled, case .success(let localID)? = local[id],
+                   let asset = PHAsset.fetchAssets(withLocalIdentifiers: [localID], options: nil).firstObject,
+                   asset.mediaType == .video || asset.mediaType == .image,
+-                  await Media.load(asset, to: dest) != nil else {
++                  false else {
+                 back.missing.append(ref)
+                 continue
+             }

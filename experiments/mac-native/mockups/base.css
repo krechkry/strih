@@ -1,0 +1,55 @@
+@font-face{font-family:Rnd;src:url(file:///System/Library/Fonts/SFNSRounded.ttf);font-weight:100 900}
+:root{--lime:#E4FF5A;--bg:#0D0E10;--p:#16171A;--p2:#1F2024;--p3:#2A2C31;--line:#2B2D33;--t:#F1F2EE;--t2:#A4A7AE;--t3:#6E727B;--red:#FF6B5E;--teal:#5FD4C4;--vio:#B08CFF;--amb:#FFC46B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#08090A;color:var(--t);font-family:-apple-system,"SF Pro Text",system-ui;width:1080px;-webkit-font-smoothing:antialiased}
+.r{font-family:Rnd}
+.sheet{width:1080px;padding:56px 0 64px}
+.sheet>h1{font:800 54px/1.08 Rnd;padding:0 48px;letter-spacing:-.8px}
+.sheet>p{font-size:30px;line-height:1.35;color:var(--t2);padding:14px 48px 34px}
+.wbox{position:relative;width:1080px;height:675px;overflow:hidden}
+.wbox .win{transform:scale(.75);transform-origin:0 0}
+.call{margin:44px 48px 0}
+.call .crop{position:relative;overflow:hidden;border-radius:26px;border:1px solid #34363d;background:var(--bg)}
+.call .crop .win{position:absolute;transform-origin:0 0;border:0;border-radius:0}
+.call .cap{display:flex;gap:22px;align-items:flex-start;margin-top:20px}
+.call .n{flex:none;width:52px;height:52px;border-radius:26px;background:var(--lime);color:#000;font:800 29px/52px Rnd;text-align:center}
+.call .cap div:last-child{font-size:31px;line-height:1.34;color:#D9DBD6}.call b{color:#fff}
+.win{width:1440px;height:900px;background:var(--bg);display:flex;flex-direction:column;border-top:1px solid #3a3c43;border-bottom:1px solid #3a3c43}
+.bar{height:50px;display:flex;align-items:center;padding:0 16px;gap:12px;border-bottom:1px solid var(--line);flex:none}
+.bar i{width:13px;height:13px;border-radius:7px;background:#3a3c43}
+.bar .name{font:700 17px Rnd;margin-left:12px}.bar .s{color:var(--t3);font-size:15px}
+.sp{flex:1}.pill{display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:16px;background:var(--p2);font:600 15px Rnd;color:var(--t2)}
+.pill u{width:9px;height:9px;border-radius:5px;background:var(--lime)}.pill.l{background:var(--lime);color:#000}
+.mid{height:480px;display:flex;flex:none}
+.col{background:var(--p);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;gap:4px;padding:10px 12px;flex:none}.tabs span{font:600 15px Rnd;color:var(--t3);padding:7px 12px;border-radius:10px}.tabs .on{background:var(--p3);color:var(--t)}
+.view{flex:1;display:flex;flex-direction:column;background:#0A0B0C;min-width:0;border-right:1px solid var(--line)}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;gap:14px;min-height:0;position:relative}
+.trans{height:48px;display:flex;align-items:center;gap:16px;padding:0 18px;font:600 16px Rnd;color:var(--t2);flex:none}
+.trans .tc{color:var(--t);font-variant-numeric:tabular-nums;font-size:18px}
+kbd{font:700 14px Rnd;background:var(--p3);color:var(--t);border-radius:7px;padding:4px 9px;display:inline-block}
+.tl{flex:1;background:#101114;border-top:1px solid var(--line);position:relative;overflow:hidden}
+.ruler{height:30px;border-bottom:1px solid var(--line);position:relative;margin-left:110px}.ruler span{position:absolute;top:7px;font:600 13px Rnd;color:var(--t3)}
+.tr{position:relative;margin-left:110px;border-bottom:1px solid #1c1d21}.tr>label{position:absolute;left:-110px;width:110px;top:0;bottom:0;border-right:1px solid var(--line);display:flex;align-items:center;gap:8px;padding-left:12px;font:700 15px Rnd;color:var(--t2);background:var(--p)}
+.tr>label small{font:500 13px "SF Pro Text",system-ui;color:var(--t3)}
+.c{position:absolute;top:4px;bottom:4px;border-radius:8px;overflow:hidden;background:#2B3040;border:1px solid #434A5E}
+.c .w{position:absolute;left:8px;right:4px;bottom:5px;font-size:14px;line-height:1.2;color:#E6E8EF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .th{position:absolute;left:0;right:0;top:0;bottom:25px;background-size:auto 100%;background-repeat:repeat-x;opacity:.9}
+.c.a{background:#17302E;border-color:#2C5551}.c.m{background:#2A2140;border-color:#4B3C6E}.c.t{background:#332B1A;border-color:#5C4C2A;color:var(--amb);font:600 13px/1 Rnd;padding:7px 7px;white-space:nowrap}
+.c svg.wf{position:absolute;inset:0;width:100%;height:100%}
+.c.out{background:repeating-linear-gradient(-55deg,#23242a 0 7px,#15161a 7px 14px);border:1px dashed #5b5e68}.c.out .w{color:#9396a0;text-decoration:line-through;text-decoration-thickness:2px}.c.out .th{opacity:.16}
+.c.now{border:3px solid var(--lime);box-shadow:0 0 0 4px rgba(228,255,90,.18);z-index:3}
+.c.add{border:2px dashed var(--lime)}
+.c.lock{border-color:#8a8f9d}
+.tag{position:absolute;z-index:5;font:800 14px/22px Rnd;color:#000;background:var(--lime);border-radius:11px;min-width:22px;height:22px;text-align:center;padding:0 7px}
+.tag.g{background:#3a3c43;color:#cfd2d8}
+.ph{position:absolute;top:0;bottom:54px;width:2px;background:#fff;z-index:6}.ph:before{content:"";position:absolute;top:0;left:-7px;border:8px solid transparent;border-top:10px solid #fff}
+.card{margin:0 12px 8px;border-radius:14px;background:var(--p2);padding:11px 14px;display:flex;gap:12px}
+.card .k{flex:none;width:26px;height:26px;border-radius:13px;font:800 15px/26px Rnd;text-align:center;background:#3a3c43;color:#cfd2d8}
+.card h4{font:700 16px/1.25 Rnd}.card p{font-size:15px;line-height:1.3;color:var(--t2);margin-top:2px}
+.card.ok .k{background:#33402a;color:#bfe28e}.card.no{opacity:.55}.card.no h4{text-decoration:line-through}
+.card.now{background:#24261a;outline:2px solid var(--lime)}.card.now .k{background:var(--lime);color:#000}
+.btns{display:flex;gap:8px;margin-top:10px}.btns span{font:700 15px Rnd;border-radius:10px;padding:7px 11px;background:var(--p3)}.btns .y{background:var(--lime);color:#000}.btns kbd{background:rgba(0,0,0,.18);color:inherit;padding:1px 6px;font-size:13px;margin-left:4px}
+.take{margin:0 12px 8px;padding:10px 12px;border-radius:12px;background:var(--p2);font-size:15px;line-height:1.35;color:#d5d7dc}.take b{display:block;font:700 13px Rnd;color:var(--t3);margin-bottom:3px}.take.x{color:#7c808a;background:transparent;border:1px dashed #3a3c43}.take.sel{outline:2px solid #565a66}
+.shot{border-radius:10px;overflow:hidden;background-size:cover;background-position:center;position:relative}
+.shot em{position:absolute;left:0;right:0;bottom:0;font:600 13px "SF Pro Text",system-ui;padding:14px 8px 5px;background:linear-gradient(transparent,rgba(0,0,0,.8));white-space:nowrap;overflow:hidden}
