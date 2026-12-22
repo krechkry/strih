@@ -39,6 +39,11 @@ object Defaults {
         get() = GuideFrame.entries.firstOrNull { it.name == store.string("guideFrame") } ?: GuideFrame.off
         set(v) { store.set("guideFrame", v.name) }
 
+    /** When what was pasted last had been copied (ms): it doesn't offer itself again. */
+    var pastedAt: Long
+        get() = store.string("clipboard.pastedAt")?.toLongOrNull() ?: 0
+        set(v) = store.set("clipboard.pastedAt", v.toString())
+
     /** Crop > Curve: one finger draws the outline, or moves the shape (iOS curveDraws). */
     var curveDraws: Boolean
         get() = store.bool("curveDraws") ?: true

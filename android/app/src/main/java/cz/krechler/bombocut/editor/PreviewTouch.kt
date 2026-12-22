@@ -100,6 +100,9 @@ class PreviewTouch(
     /** Something is picked: true when it moves with the fingers. */
     val moves: () -> Boolean,
     val move: PreviewMove?,
+    /** Beside the picture while a panel is open: a swipe down there closes it (iOS panelDismissArea). */
+    val beside: (Offset) -> Boolean = { false },
+    val close: () -> Unit = {},
 )
 
 private const val holdMs = 350L
@@ -170,8 +173,10 @@ private suspend fun AwaitPointerEventScope.follow(down: PointerInputChange, h: P
     fingers.update(listOf(down.id.value to down.position.pt()))
     var active = false; var held = false; var moving = false
     var zoom0 = 1.0; var offset0 = Pt(0.0, 0.0); var pans = false
+    var aside: Offset? = null
     fun stop() {
         if (held) h.hold(false)
+        aside?.let { if (it.y > 40 * density && it.y > kotlin.math.abs(it.x)) h.close(); return }
         if (active) { if (h.panel) { if (!pans) h.scrub(((fingers.current.tx)).toFloat(), true) } else if (moving) h.move?.end() else stage.settle() }
     }
     while (true) {
@@ -190,6 +195,12 @@ private suspend fun AwaitPointerEventScope.follow(down: PointerInputChange, h: P
         for (c in on) if (c.id.value !in starts) starts[c.id.value] = c.position
         // holding (before / after): the finger can wander, nothing moves
         if (held) { on.forEach { it.consume() }; continue }
+        if (h.panel && h.beside(down.position)) {
+            on.forEach { it.consume() }
+            val d = on[0].position - down.position
+            if (d.getDistance() > 16 * density) { aside = d; active = true }
+            continue
+        }
         val slop = (if (h.panel) 4 else 6) * density
         if (!active) {
             val moved = on.any { c -> (c.position - (starts[c.id.value] ?: c.position)).getDistance() > slop }

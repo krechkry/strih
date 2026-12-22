@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -335,6 +336,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     // a subject followed to the clip's ends: its panel (iOS openTrackSheet)
     LaunchedEffect(TrackPick.done) { if (TrackPick.done > 0 && fits("cliptrack")) sheet = "cliptrack" }
     androidx.compose.runtime.DisposableEffect(Unit) { TrackPick.done = 0; onDispose { model.cancelTrackPick() } }
+    // the undo above a panel only takes back what was done in it (iOS panelOpened)
+    LaunchedEffect(sheet) { if (sheet != null && fits(sheet)) model.panelOpened() else model.panelClosed() }
+    val panelOpen = sheet?.let { fits(it) } == true
     // a closed panel lets the video play on past the loop (iOS previewScrubs)
     LaunchedEffect(sheet) { if (sheet == null) preview.loop = null }
 
@@ -406,7 +410,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     // the keyboard doesn't squeeze the editor: the panel rises above it and the preview steps up over the panel (lift)
     Column(Modifier.fillMaxSize().background(if (fullscreen) Color.Black else Theme.bg)
         .then(if (fullscreen) Modifier else Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.exclude(androidx.compose.foundation.layout.WindowInsets.ime)))) {
-        Row(Modifier.gone(fullscreen).fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.gone(fullscreen || panelOpen).fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(close) { Text(loc("Projects"), color = Theme.accent) }
             // top-left status while captions are made in the background, you can keep editing (iOS statusPill);
             // it takes the free room of the bar (the spacer steps aside)
@@ -483,7 +487,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              tap = { at -> tapPicture(at) }, doubleTap = { if (model.project.clips.isNotEmpty()) { stage.reset(); preview.loop = null; fullscreen = true } },
                              hold = { on -> if (model.project.hasAnyEffects || !on) preview.comparing = on },
                              scrub = { dx, ended -> preview.loop = null; scrubbing.drag(model, dx.toDouble(), stage.canvas.w, ended, ::scrub) },
-                             moves = { model.transformTarget.also { if (it) preview.player?.pause() } }, move = move),
+                             moves = { model.transformTarget.also { if (it) preview.player?.pause() } }, move = move,
+                             beside = { at -> stage.zoom < 1.01 && stage.local(Pt(at.x.toDouble(), at.y.toDouble())).let { it.x < 0 || it.y < 0 || it.x > stage.canvas.w || it.y > stage.canvas.h } },
+                             close = { sheet = null }),
                          guides = if (fullscreen) null else { {
                              if (lines.on) FrameGuidesLayer(lines.guides, lines.frame)
                              if (lines.zoneOn) PlatformMock(lines.zone, active = move.readout != null, danger = move.danger)
@@ -660,6 +666,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             } else Box(Modifier.onGloballyPositioned { panelTop = it.positionInRoot().y }) {
                 // gone (closed, or stepped aside while picking): the preview takes its full size back
                 androidx.compose.runtime.DisposableEffect(Unit) { onDispose { panelTop = Float.MAX_VALUE } }
+                // undo / redo for what was done in this panel (Speed has its own, for the curve)
+                if (open != "speed") PanelUndoBar(model, Modifier.align(Alignment.TopEnd).offset(y = (-52).dp).padding(end = 14.dp))
                 Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 440.dp; "layout" -> 270.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "stickers" -> 520.dp; "stickercolor" -> 200.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }) {
                 when (open) {
@@ -761,6 +769,9 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
         model.selectedIndex != null -> { { model.deleteSelected() } }
         else -> null
     }
+    // nothing picked and nothing being picked: something just copied can be pasted there
+    val nothingPicked = delete == null && model.stackPick == null && model.captionPick == null && model.applyPick == null && model.stackLayersPick == null &&
+        !model.keyPick && !model.isPickingTrack && model.colorPick == null && model.captionTrackPick == null
     Row(Modifier.fillMaxWidth().height(76.dp), verticalAlignment = Alignment.CenterVertically) {
     Row(
         Modifier.weight(1f).fillMaxHeight().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
@@ -1045,7 +1056,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
             contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Delete, loc("Delete"), tint = Color.White, modifier = Modifier.size(22.dp))
         }
-    }
+    } else if (nothingPicked) PasteButton(model)
     }
 }
 

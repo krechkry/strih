@@ -321,7 +321,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
 
     private fun pushUndo(p: Project) {
         undoStack.addLast(p)
-        if (undoStack.size > 200) undoStack.removeFirst()
+        if (undoStack.size > 200) { undoStack.removeFirst(); panelUndoBase = panelUndoBase?.let { maxOf(0, it - 1) } }
         redoStack.clear()
     }
 
@@ -346,11 +346,30 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         store?.save(project)
     }
 
+    // Panel undo (iOS): the buttons above an open panel only step through what was done in it
+    var panelCanUndo by mutableStateOf(false)
+        private set
+    var panelCanRedo by mutableStateOf(false)
+        private set
+    private var panelUndoBase: Int? = null
+    private var panelRedoBase = 0
+    fun panelOpened() { panelUndoBase = undoStack.size; panelRedoBase = redoStack.size; updatePanelUndo() }
+    fun panelClosed() { panelUndoBase = null; updatePanelUndo() }
+    fun panelUndo() { if (panelCanUndo) undo() }
+    fun panelRedo() { if (panelCanRedo) redo() }
+    private fun updatePanelUndo() {
+        val b = panelUndoBase
+        panelRedoBase = minOf(panelRedoBase, redoStack.size)
+        panelCanUndo = b != null && undoStack.size > b
+        panelCanRedo = b != null && redoStack.size > panelRedoBase
+    }
+
     private fun commit() {
         project = project.normalizeOverlays().cleanStacks().pruneStackLayers().copy(modified = AppleDate.now())
         store?.save(project)
         canUndo = undoStack.isNotEmpty()
         canRedo = redoStack.isNotEmpty()
+        updatePanelUndo()
         if (selectedClipID != null && project.clips.none { it.id == selectedClipID }) selectedClipID = null
         currentTime = minOf(currentTime, duration)
     }
