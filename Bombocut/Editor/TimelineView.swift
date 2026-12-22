@@ -16,6 +16,8 @@ struct TimelineView: View {
     @State private var swipeFrom: (id: UUID, start: CGPoint)?
     @State private var screenW: CGFloat = 390
     @State private var paintingPick = false
+    /// Picking clips: a held finger sliding across them, on screen (near an edge the strip slides on, iOS 1.5.2 33).
+    @State private var pickFinger: CGFloat?
     /// Trimming: where the finger is, how far it moved, and the extra the strip scrolled by itself
     /// (the finger at a screen edge keeps trimming and the strip follows).
     @State private var trimFinger: (id: UUID, leading: Bool, delta: Double, x: CGFloat)?
@@ -270,6 +272,7 @@ struct TimelineView: View {
                     .paintSelect(enabled: model.pick?.kind.picksClips == true, ids: shown.map(\.id),
                                  selection: Binding(get: { model.pick?.picked ?? [] }, set: { model.setPicked($0) }),
                                  painting: $paintingPick, axis: .horizontal,
+                                 scrollX: offsetX, finger: $pickFinger, onHoldEnd: { model.mutePickTaps() },
                                  canSelect: { id in model.pick.map { $0.kind.picksClips && $0.source != id } ?? false }) { pt in
                         // picking cuts: the cut nearest to x (as the clip after it, which carries the transition)
                         if model.pick?.kind == .cut, shown.count > 1 {
@@ -443,6 +446,7 @@ struct TimelineView: View {
             if closed { withAnimation(.easeOut(duration: 0.25)) { follow() } }
         }
         .task(id: model.laneFinger != nil) { await laneScroll() }
+        .task(id: pickFinger != nil) { await pickScroll() }
         .onChange(of: model.laneFinger == nil) { _, ended in
             // the strip scrolled along with a dragged block: the playhead stays where the view is now
             if ended && abs(model.laneAuto) > 1e-6 {
@@ -909,6 +913,24 @@ struct TimelineView: View {
                     scrollPos.scrollTo(x: next)
                     offsetX = next
                     model.laneAuto += Double(moved / model.pxPerSec)
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(16))
+        }
+    }
+
+    /// Picking clips with a held finger near the left or right edge: the strip slides that way and the clips that
+    /// come under the finger get picked (`PaintSelect` follows `offsetX`).
+    private func pickScroll() async {
+        while !Task.isCancelled, let x = pickFinger {
+            let zone: CGFloat = 50
+            let push: CGFloat = x < zone ? -(zone - x) / zone : (x > screenW - zone ? (x - (screenW - zone)) / zone : 0)
+            if push != 0 {
+                let maxX = max(0, CGFloat(model.duration) * model.pxPerSec)
+                let next = min(max(offsetX + push * 9, 0), maxX)
+                if abs(next - offsetX) > 0.01 {
+                    scrollPos.scrollTo(x: next)
+                    offsetX = next
                 }
             }
             try? await Task.sleep(for: .milliseconds(16))
