@@ -112,6 +112,8 @@ object LaneLayout {
 class AddIsland(
     val text: () -> Unit,
     val overlay: () -> Unit,
+    /** + Overlay held: a menu with GIFs in it (iOS 1.5). */
+    val gifs: () -> Unit,
     val clipItems: List<Pair<String, () -> Unit>>,
     val soundItems: List<Pair<String, () -> Unit>>,
     /** The Captions panel is open (the active track's mark is lime). */
@@ -332,7 +334,9 @@ private fun IslandColumn(model: EditorModel, island: AddIsland, capTracks: Int, 
     // the layers: + Text and + Overlay, at the bottom of the lane
     val half = (layH - LaneLayout.gap) / 2
     IslandTile(layersY, half, "Text", Icons.Filled.TextFields, dim) { if (on) island.text() }
-    IslandTile(layersY + half + LaneLayout.gap, half, "Overlay", Icons.Filled.Image, dim) { if (on) island.overlay() }
+    // tap: a picture or video; hold: the same, or a GIF
+    IslandMenuTile(layersY + half + LaneLayout.gap, half, "Overlay", Icons.Filled.Image, listOf("Photo or video" to island.overlay, "GIFs" to island.gifs),
+                   dim, dividerBeforeLast = false, tap = island.overlay)
     IslandMenuTile(stripY, LaneLayout.strip, "Add", null, island.clipItems, dim, dividerBeforeLast = false)
     IslandMenuTile(stripY + LaneLayout.strip + LaneLayout.gap, sndH, "Add sound", Icons.Filled.MusicNote, island.soundItems, dim,
                    dividerBeforeLast = true)
@@ -364,10 +368,15 @@ private fun IslandTile(y: Dp, height: Dp, label: String, icon: androidx.compose.
 
 @Composable
 private fun IslandMenuTile(y: Dp, height: Dp, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector?,
-                           items: List<Pair<String, () -> Unit>>, dim: Boolean, dividerBeforeLast: Boolean) {
+                           items: List<Pair<String, () -> Unit>>, dim: Boolean, dividerBeforeLast: Boolean,
+                           /** What a tap does when the menu waits for a hold. */
+                           tap: (() -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
+    val go by rememberUpdatedState(tap)
     Box(Modifier.offset(y = y)) {
-        IslandTileFace(0.dp, height, label, icon, dim, Modifier.pointerInput(dim) { detectTapGestures { if (!dim) open = true } })
+        IslandTileFace(0.dp, height, label, icon, dim, Modifier.pointerInput(dim) {
+            detectTapGestures(onLongPress = if (tap == null) null else ({ if (!dim) open = true })) { if (!dim) go?.invoke() ?: run { open = true } }
+        })
         androidx.compose.material3.DropdownMenu(open, { open = false }, offset = androidx.compose.ui.unit.DpOffset(8.dp, 0.dp)) {
             items.forEachIndexed { k, (t, a) ->
                 if (dividerBeforeLast && k == items.size - 1) androidx.compose.material3.HorizontalDivider()
@@ -774,7 +783,7 @@ object LayerThumb {
             }
         }
         is cz.krechler.bombocut.model.OverlayKind.Video -> "${k.file}@${o.sourceTime(o.start)}" to suspend { ThumbnailCache.image(k.file, o.sourceTime(o.start), 120) }
-        is cz.krechler.bombocut.model.OverlayKind.Unknown -> o.sticker?.let { (id, c) -> "$id$c" to suspend { cz.krechler.bombocut.engine.Stickers.bitmap(id, c, 0.0, 96) } }
+        is cz.krechler.bombocut.model.OverlayKind.Unknown -> o.sticker?.let { (id, c) -> "$id$c" to suspend { cz.krechler.bombocut.engine.Stickers.bitmap(id, c, cz.krechler.bombocut.engine.Stickers.stillMoment(id), 96) } }
         else -> null
     }
 }

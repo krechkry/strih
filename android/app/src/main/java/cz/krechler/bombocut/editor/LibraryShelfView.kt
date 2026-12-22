@@ -1,6 +1,7 @@
 // Ported from Bombocut/Editor/LibraryShelfView.swift (iOS 1.4 31): the top of the Effects and Transitions libraries,
 // a row of chips (Favorites, All, the categories) and the tiles of the chosen one under it. Favorites and the last chip
 // used are kept on the phone (the same keys as iOS), for every project. A heart on a tile (or holding it) keeps it.
+// GIFs (iOS 1.5.2 34) put a category before Favorites (Mine) and have no All.
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.background
@@ -32,12 +33,15 @@ import cz.krechler.bombocut.model.LibraryShelf
 
 @Composable
 fun LibraryShelfView(library: LibraryShelf.Library, categories: List<LibraryCategory>, emptyHint: String,
+                     /** Chips before Favorites (GIFs: Mine), whether there is an All chip, and the shelf when there is
+                      *  nothing to go back to and no favorites. */
+                     leading: List<LibraryCategory> = emptyList(), showsAll: Boolean = true, fallback: String = LibraryShelf.ALL,
                      content: @Composable (shelf: String, favorites: List<String>, toggle: (String) -> Unit) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { cz.krechler.bombocut.app.PrefsSettings(context) }
     var favRaw by remember { mutableStateOf(prefs.string(library.favoritesKey) ?: "") }
     val favorites = LibraryShelf.decode(favRaw)
-    var shelf by remember { mutableStateOf(LibraryShelf.opening(prefs.string(library.shelfKey) ?: "", favorites, categories.map { it.id })) }
+    var shelf by remember { mutableStateOf(LibraryShelf.opening(prefs.string(library.shelfKey) ?: "", favorites, (leading + categories).map { it.id }, fallback)) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             @Composable fun chip(id: String, label: String) {
@@ -46,8 +50,9 @@ fun LibraryShelfView(library: LibraryShelf.Library, categories: List<LibraryCate
                      modifier = Modifier.height(26.dp).background(if (on) Color.White else Theme.panel2, RoundedCornerShape(50))
                          .clickable { shelf = id; prefs.set(library.shelfKey, id) }.padding(horizontal = 11.dp, vertical = 4.dp))
             }
+            for (c in leading) chip(c.id, loc(c.title))
             chip(LibraryShelf.FAVORITES, "\u2665\uFE0E")
-            chip(LibraryShelf.ALL, loc("All"))
+            if (showsAll) chip(LibraryShelf.ALL, loc("All"))
             for (c in categories) chip(c.id, loc(c.title))
         }
         content(shelf, favorites) { id ->

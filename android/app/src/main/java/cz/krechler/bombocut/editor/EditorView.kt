@@ -479,6 +479,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         TimelineView(model, tl, ::scrub, islandHidden = cropFolded, pick = { preview.player?.pause(); sheet = it }, island = if (exportOnly) null else AddIsland(
             text = { preview.player?.pause(); model.addText(); sheet = "text" },
             overlay = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+            gifs = { preview.player?.pause(); sheet = "stickers" },
             clipItems = AddIsland.clipItems(
                 { preview.player?.pause(); clipPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                 { preview.player?.pause(); clipFilesPicker.launch(arrayOf("video/*", "image/*")) }),
@@ -968,8 +969,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     model.selectedClipID = null; model.stackPick = emptySet()
                 }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
-                // Bombo stickers (iOS 1.5 05)
-                ToolButton(Icons.Filled.EmojiEmotions, "Stickers") { open("stickers") }
+                // GIFs (iOS 1.5 05, 26): your own, the dances, our drawings
+                ToolButton(Icons.Filled.EmojiEmotions, "GIFs") { open("stickers") }
                 // Krystof 2026-12-03 (iOS b33f26f7): "Add sound" instead of one Audio menu; a tap opens its menu
                 // (Music, the robo songs, is off in 1.4 and Android never had it)
                 androidx.compose.foundation.layout.Box {

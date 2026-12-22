@@ -309,8 +309,7 @@ object BomboDance {
     var open: ((String) -> ByteArray?)? = null
     private val previews = HashMap<String, Apng?>()
 
-    /** The picker's moving preview (small). */
+    /** The picker's moving preview (small), read once. */
     @Synchronized
-    fun preview(d: Dance, t: Double): Bitmap? =
-        previews.getOrPut(d.id) { open?.invoke(d.asset)?.let { Apng.read(it, 160) } }?.let { it.at((t % d.loop) / d.loop * it.length) }
+    fun frames(d: Dance): Apng? = previews.getOrPut(d.id) { open?.invoke(d.asset)?.let { Apng.read(it, 160) } }
 }
