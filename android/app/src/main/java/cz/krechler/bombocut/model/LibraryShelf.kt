@@ -50,8 +50,8 @@ object LibraryShelf {
     // MARK: Effects
 
     /** The library's order (Dadcam among the first ones, Krystof 2026-12-07). */
-    val fxLibrary = listOf(FXKind.cameraShake, FXKind.dadcam, FXKind.lowQuality, FXKind.lensBlur, FXKind.helios, FXKind.censor,
-                           FXKind.censorBar, FXKind.vhs, FXKind.dropShadow, FXKind.contactShadow, FXKind.stopMotion, FXKind.slowShutter)
+    val fxLibrary = listOf(FXKind.cameraShake, FXKind.dadcam, FXKind.lowQuality, FXKind.lensBlur, FXKind.helios, FXKind.gaussianBlur,
+                           FXKind.invertColor, FXKind.wiggle, FXKind.censor, FXKind.censorBar, FXKind.vhs, FXKind.dropShadow, FXKind.contactShadow, FXKind.stopMotion, FXKind.slowShutter)
 
     val fxCategories = listOf(LibraryCategory("retro", "Retro"), LibraryCategory("camera", "Camera"),
                               LibraryCategory("time", "Time"), LibraryCategory("stylize", "Stylize"))
@@ -61,6 +61,8 @@ object LibraryShelf {
         FXKind.dadcam, FXKind.lowQuality -> listOf("retro", "camera")
         FXKind.cameraShake, FXKind.lensBlur -> listOf("camera")
         FXKind.helios -> listOf("camera", "retro")
+        FXKind.gaussianBlur -> listOf("camera", "stylize")
+        FXKind.invertColor, FXKind.wiggle -> listOf("stylize")
         FXKind.slowShutter -> listOf("camera", "time")
         FXKind.stopMotion -> listOf("time")
         FXKind.censor, FXKind.censorBar, FXKind.dropShadow, FXKind.contactShadow -> listOf("stylize")

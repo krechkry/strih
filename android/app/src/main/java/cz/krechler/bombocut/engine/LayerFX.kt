@@ -297,7 +297,7 @@ object LayerFX {
         FXKind.vhs -> {
             // a new picture every frame: fewer lines than the canvas (a tape has 240)
             val b = mapped(small(src, 400)) { px, w, h -> vhs(px, w, h, fx.vhsSettings, frame / 30.0) }.copy(Bitmap.Config.ARGB_8888, true)
-            Vhs.screenText(Canvas(b), b.width, b.height, fx.vhsSettings, frame / 30.0)
+            Canvas(b).let { c -> Vhs.osd(fx.vhsSettings, frame / 30.0, null, b.width, b.height, min(b.width, b.height) / 240f).forEach { VhsFont.draw(c, it) } }
             b
         }
         FXKind.dadcam -> kept.getOrPut(Triple(src, fx, frame + 1)) {

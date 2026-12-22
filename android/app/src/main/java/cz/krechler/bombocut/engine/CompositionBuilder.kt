@@ -177,7 +177,7 @@ object CompositionBuilder {
                                   // Dadcam, Low Quality, Lens Blur and Helios in their order: on the clip's own picture after its
                                   // look (iOS: on the finished picture; Android-obdoba, after the placement Dadcam went black under
                                   // a caption layer on the emulator)
-                                  *FXChain.pictures(c.fxs, start, live, FXChain.clipSource(c, start)) { FXChain.clipMask(c, it) },
+                                  *FXChain.pictures(c.fxs, start, live, FXChain.clipSource(c, start), { FXChain.clipMask(c, it) }, c.id),
                                   // Mask: the subject found by the bundled model, the background blurred / darkened / drained
                                   SubjectMaskEffect.effect(c, start, maskOut),
                                   stack?.let { SubjectMaskEffect.stack(c, it, start) },
@@ -222,7 +222,7 @@ object CompositionBuilder {
                                   // the project's background color in the space the clip leaves free
                                   background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) }) +
                     // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame (iOS)
-                    (c.fxs.first(cz.krechler.bombocut.model.FXKind.vhs)?.let { Vhs.effects(it.vhsSettings, start, width, height) } ?: emptyList())
+                    (c.fxs.first(cz.krechler.bombocut.model.FXKind.vhs)?.let { listOf(VhsEffect(it.vhsSettings, start, clock = RecordedDate.clock(c, FXChain.clipSource(c, start)))) } ?: emptyList())
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
         speedProvider(rt, from)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
@@ -523,7 +523,10 @@ object CompositionBuilder {
         out.addAll(FXChain.censors(fxs, (o.kind as? cz.krechler.bombocut.model.OverlayKind.Video)?.file, src, FXChain.layerPeople(o)).filterNotNull())
         val r = maxOf(o.aspect ?: 1.0, 0.0001) / (w.toDouble() / h)
         for (fx in fxs) when (fx.kind) {
-            cz.krechler.bombocut.model.FXKind.dadcam -> out.add(DadcamEffect(fx.dadcamSettings))
+            cz.krechler.bombocut.model.FXKind.dadcam -> out.add(DadcamEffect(fx.dadcamSettings, o.start))
+            cz.krechler.bombocut.model.FXKind.gaussianBlur -> out.add(GaussianBlurEffect(fx.gaussianSettings))
+            cz.krechler.bombocut.model.FXKind.invertColor -> out.add(InvertColorEffect(fx.invertSettings))
+            cz.krechler.bombocut.model.FXKind.wiggle -> out.add(WiggleEffect(fx.wiggleSettings, o.start, LayerLooks.wiggleKey(o), free = true))
             cz.krechler.bombocut.model.FXKind.lowQuality -> out.add(LowQualityEffect(fx.lowQualitySettings, o.start, layer = true))
             cz.krechler.bombocut.model.FXKind.lensBlur, cz.krechler.bombocut.model.FXKind.helios ->
                 fx.bokeh?.let { b -> out.add(BokehEffect(b, live, b.subject?.let { k -> FXChain.layerMask(o, k.maskKind)?.let { it to src } })) }
@@ -531,7 +534,7 @@ object CompositionBuilder {
                 // at the size it has on the canvas, so the screen text and the lines fit the picture
                 val pw = maxOf(2, (minOf(1.0, r) * w).roundToInt() / 2 * 2); val ph = maxOf(2, (minOf(1.0, 1 / r) * h).roundToInt() / 2 * 2)
                 out.add(Presentation.createForWidthAndHeight(pw, ph, Presentation.LAYOUT_STRETCH_TO_FIT))
-                out.addAll(Vhs.effects(fx.vhsSettings, o.start, pw, ph, keepAlpha = true))
+                out.add(VhsEffect(fx.vhsSettings, o.start, whole = false, clock = RecordedDate.clock(o)))
             }
             else -> {}
         }

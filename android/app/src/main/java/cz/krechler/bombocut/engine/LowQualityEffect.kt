@@ -16,26 +16,25 @@ import cz.krechler.bombocut.model.LowQualityFX
 import cz.krechler.bombocut.model.LowQualityLook
 import kotlin.math.roundToInt
 
-class LowQualityEffect(private val q: LowQualityFX, private val start: Double = 0.0, private val short: Double? = null,
+class LowQualityEffect(private val q: LowQualityFX, private val start: Double = 0.0, private val short: ((Long) -> Double)? = null,
                        private val layer: Boolean = false) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, this)
 
     private class Program(useHdr: Boolean, val e: LowQualityEffect) : BaseGlShaderProgram(useHdr, 1) {
         private val gl = GlPasses(useHdr)
-        private var w = 0; private var h = 0; private var lw = 1; private var lh = 1
-        private var canvasShort = 1.0
+        private var w = 0; private var h = 0
 
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
             w = inputWidth; h = inputHeight
-            canvasShort = e.short ?: minOf(w, h).toDouble()
-            val s = LowQualityLook.workScale(e.q.pixelation, canvasShort)
-            lw = maxOf(1, (w * s).roundToInt()); lh = maxOf(1, (h * s).roundToInt())
             return Size(w, h)
         }
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             val q = e.q
             val out = gl.bound()
+            val canvasShort = maxOf(1.0, e.short?.invoke(presentationTimeUs) ?: minOf(w, h).toDouble())
+            val s = LowQualityLook.workScale(q.pixelation, canvasShort)
+            val lw = maxOf(1, (w * s).roundToInt()); val lh = maxOf(1, (h * s).roundToInt())
             val sy = lh.toDouble() / h
             val lowShort = canvasShort * sy
             // 1. shrink

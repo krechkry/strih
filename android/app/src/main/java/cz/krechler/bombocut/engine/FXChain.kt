@@ -13,6 +13,7 @@ import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.SubjectMask
+import cz.krechler.bombocut.model.WiggleFX
 
 object FXChain {
     /** A clip's source time at an output time (microseconds). */
@@ -29,9 +30,12 @@ object FXChain {
 
     /** Dadcam, Low Quality, Lens Blur and Helios in their order. */
     fun pictures(fxs: List<ClipFX>, start: Double, preview: Boolean, source: (Long) -> Double,
-                 mask: (SubjectMask.Kind) -> MaskTrack?): Array<Effect?> = fxs.mapNotNull { f ->
+                 mask: (SubjectMask.Kind) -> MaskTrack?, owner: java.util.UUID = java.util.UUID(0, 0)): Array<Effect?> = fxs.mapNotNull { f ->
         when (f.kind) {
-            FXKind.dadcam -> DadcamEffect(f.dadcamSettings)
+            FXKind.dadcam -> DadcamEffect(f.dadcamSettings, start)
+            FXKind.gaussianBlur -> GaussianBlurEffect(f.gaussianSettings)
+            FXKind.invertColor -> InvertColorEffect(f.invertSettings)
+            FXKind.wiggle -> WiggleEffect(f.wiggleSettings, start, WiggleFX.key("clip", owner))
             FXKind.lowQuality -> f.lowQualitySettings.takeIf { !it.isOff }?.let { LowQualityEffect(it, start) }
             FXKind.lensBlur, FXKind.helios -> f.bokeh?.takeIf { !it.isOff }?.let { b ->
                 BokehEffect(b, preview, b.subject?.let { k -> mask(k.maskKind)?.let { it to source } })
@@ -162,8 +166,10 @@ object WholeFrame {
         fxs.filter { it.kind.onWholeFrame }.flatMap<ClipFX, androidx.media3.common.Effect> { f ->
             when (f.kind) {
                 FXKind.cameraShake -> listOf(ShakeFrame(f.shakeSettings, start))
-                FXKind.vhs -> if (withText) Vhs.effects(f.vhsSettings, start, w, h) else listOf(Vhs.picture(f.vhsSettings, start))
-                FXKind.dadcam -> listOf(DadcamEffect(f.dadcamSettings))
+                FXKind.vhs -> listOf(VhsEffect(f.vhsSettings, start))
+                FXKind.dadcam -> listOf(DadcamEffect(f.dadcamSettings, start))
+                FXKind.gaussianBlur -> listOf(GaussianBlurEffect(f.gaussianSettings))
+                FXKind.invertColor -> listOf(InvertColorEffect(f.invertSettings))
                 FXKind.lowQuality -> f.lowQualitySettings.takeIf { !it.isOff }?.let { listOf(LowQualityEffect(it, start)) } ?: emptyList()
                 FXKind.lensBlur, FXKind.helios -> f.bokeh?.takeIf { !it.isOff }?.let { listOf(BokehEffect(it, preview)) } ?: emptyList()
                 else -> emptyList()
