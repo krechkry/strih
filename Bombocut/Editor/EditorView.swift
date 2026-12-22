@@ -630,6 +630,8 @@ struct EditorView: View {
             // the overlay's Adjust / Mask panel closes with it (a clip selected instead keeps its own)
             if id == nil && model.selectedIndex == nil && (sheet == .adjust || sheet == .mask || sheet == .chromaKey || sheet == .crop || sheet == .fx) { sheet = nil }
             if id == nil && sheet == .overlayTrack && !model.trackPick { sheet = nil }
+            // an adjustment layer's Area panel (iOS 1.5.2 28): only while one is selected
+            if sheet == .adjustArea && model.selectedAdjustmentIndex == nil { sheet = nil }
         }
         .onChange(of: overlayItems) { _, items in
             guard let item = items.first else { return }
