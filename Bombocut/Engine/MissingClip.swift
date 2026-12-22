@@ -6,19 +6,47 @@ import UIKit
 /// project still plays and exports, and the clip plays again by itself once its video is back.
 enum MissingClip {
     /// The stand-in video (a held picture, made once per app language and kept in Caches).
-    static func url() async -> URL? {
+    static func url() async -> URL? { await Maker.shared.url() }
+
+    /// One at a time: the preview and an export asking together wait for the same file.
+    private actor Maker {
+        static let shared = Maker()
+        private var making: Task<URL?, Never>?
+
+        func url() async -> URL? {
+            if let making { return await making.value }
+            let t = Task { await MissingClip.make() }
+            making = t
+            let u = await t.value
+            making = nil
+            return u
+        }
+    }
+
+    private static func make() async -> URL? {
         let text = loc("Clip missing")
         let tag = text.unicodeScalars.map { String($0.value, radix: 16) }.joined().prefix(48)
         let out = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("missing-v1-\(tag).mov")
-        if FileManager.default.fileExists(atPath: out.path) { return out }
+        if usable(out) { return out }
         guard let image = await picture(text) else { return nil }
+        // written under another name and moved when it is whole: a file left half written (the app quit meanwhile)
+        // was taken for the finished one ever after, and no project that needed it opened again
+        let part = out.deletingLastPathComponent().appendingPathComponent("missing-\(UUID().uuidString).mov")
+        defer { try? FileManager.default.removeItem(at: part) }
         do {
-            return try await StillVideo.make(from: image, to: out)
-        } catch {
+            _ = try await StillVideo.make(from: image, to: part)
             try? FileManager.default.removeItem(at: out)
+            try FileManager.default.moveItem(at: part, to: out)
+            return out
+        } catch {
             return nil
         }
+    }
+
+    /// There and not an empty leftover.
+    private static func usable(_ u: URL) -> Bool {
+        ((try? FileManager.default.attributesOfItem(atPath: u.path))?[.size] as? Int ?? 0) > 1000
     }
 
     /// Whether this clip's video is missing on this device.
