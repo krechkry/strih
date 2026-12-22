@@ -12,7 +12,7 @@ enum Sticker: Hashable, Identifiable {
     case bombo          // the white bubble with Bombo's face in it (the Helper's button)
     case bomboFilled    // a filled bubble with a dark face
     case cinema         // "ABSOLUTE CINEMA", the green guy with his hands up (art/store/sticker.png)
-    case basic(BasicGif)    // circles and arrows drawn on, then wiggling (BasicGifs.swift, iOS 1.5.2 34)
+    case basic(BasicGif)    // circles, arrows, rays, underlines, marks drawn on, then wiggling (BasicGifs.swift, 1.5.2 34, 38)
 
     static let all: [Sticker] = [.bombo, .bomboFilled] + Meme.allCases.map { .meme($0) } + [.cinema]
         + BasicGif.allCases.map { .basic($0) }
