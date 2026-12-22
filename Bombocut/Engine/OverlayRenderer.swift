@@ -52,6 +52,9 @@ final class OverlayStore: @unchecked Sendable {
     /// Everything the overlays need from the project (call after `LookStore.update`: pins read the clips' looks).
     func update(_ project: Project) {
         update(project.overlays, canvasAspect: project.canvas.aspect)
+        // adjustment layers (iOS 1.5.2 28): held frames and faces found before may show what changed
+        FrameHold.shared.reset()
+        LiveCensor.shared.reset()
         var mem: [UUID: Member] = [:]
         var grp: [UUID: StackStore.Layer] = [:]
         for s in project.stacks where !s.layerIDs.isEmpty && s.hasLayer {
@@ -305,6 +308,8 @@ final class OverlayRenderer: @unchecked Sendable {
 
     /// An adjustment layer on what is under it: Adjust color, then its filter, then the canvas effects (vignette,
     /// grain, glow...) on the whole frame, mixed with the untouched frame by its opacity and its fades.
+    /// iOS 1.5.2 28: Stop Motion / Slow Shutter hold the frame under it first, Censor covers what is in it, and the
+    /// change shows only in its area (a drawn rectangle or ellipse, people, the main subject) when it has one.
     func adjusted(_ under: CIImage, _ o: Overlay, at t: Double, size: CGSize, preview: Bool = false) -> CIImage {
         if preview && LookStore.shared.bypassEffects { return under }
         let frame = CGRect(origin: .zero, size: size)
@@ -315,10 +320,28 @@ final class OverlayRenderer: @unchecked Sendable {
         // its effects (iOS 1.5 24): the ones that work on a whole frame, on everything under it
         let fxs = Self.effects(o, preview: preview)
         guard fx.hasColor || fx.hasCanvasFX || o.filter != nil || !fxs.isEmpty else { return under }
-        var img = FilterRenderer.apply(EffectsRenderer.color(under, o.effects), o.filter)
+        let local = t - o.start
+        let memo = "\(o.id)|\(preview)"
+        var base = under
+        // Stop Motion / Slow Shutter (iOS 1.5.2 28): the whole finished frame under it held
+        var seen = local
+        if let steps = fxs.steps {
+            base = FrameHold.shared.held(under, key: memo, local: local, steps: steps, size: size)
+            seen = steps.start(steps.index(local))
+        }
+        // Censor (iOS 1.5.2 28): on what is in that frame, found there
+        for c in fxs.compactMap(\.censorRendered) {
+            base = LiveCensor.shared.apply(base, c, key: memo, at: seen, size: size, preview: preview).cropped(to: frame)
+        }
+        var img = FilterRenderer.apply(EffectsRenderer.color(base, o.effects), o.filter)
         img = EffectsRenderer.canvas(img, fx, size: size, frame: Int((t * 30).rounded())).cropped(to: frame)
-        if !fxs.isEmpty { img = FXRenderer.wholeFrame(img, fxs, at: t - o.start, size: size, preview: preview,
+        if !fxs.isEmpty { img = FXRenderer.wholeFrame(img, fxs, at: local, size: size, preview: preview,
                                                               memo: "adjust \(o.id)", t: t) }
+        // its area (iOS 1.5.2 28): the change only there, the frame under it as it was everywhere else
+        if let mask = areaMask(o, under: under, at: t, size: size, preview: preview) {
+            img = img.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: under,
+                                                                    kCIInputMaskImageKey: mask]).cropped(to: frame)
+        }
         guard k < 0.999 else { return img }
         return under.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: img, kCIInputTimeKey: k])
             .cropped(to: frame)

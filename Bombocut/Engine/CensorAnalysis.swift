@@ -55,11 +55,35 @@ enum CensorAnalysis {
 
     /// The eye pairs in one upright frame (normalized, top-left origin).
     static func eyePairs(_ cg: CGImage, at t: Double) -> [EyeSample] {
-        let w = CGFloat(cg.width), h = CGFloat(cg.height)
         let handler = VNImageRequestHandler(cgImage: cg, options: [:])
+        return sight(handler, size: CGSize(width: cg.width, height: cg.height), faces: false, eyes: true, at: t).eyes
+    }
+
+    /// The faces and / or the eye pairs in one upright frame of `size` pixels (normalized, top-left origin). An
+    /// adjustment layer's Censor looks at each finished frame with it (iOS 1.5.2 28, `LiveCensor`).
+    static func sight(_ handler: VNImageRequestHandler, size: CGSize, faces wantFaces: Bool, eyes wantEyes: Bool,
+                      at t: Double) -> CensorSight {
+        var sight = CensorSight()
+        guard wantFaces || wantEyes else { return sight }
+        let w = size.width, h = size.height
+        if !wantEyes {
+            let req = VNDetectFaceRectanglesRequest()
+            try? handler.perform([req])
+            sight.faces = (req.results ?? []).filter { $0.confidence > 0.5 }.map { f in
+                let b = f.boundingBox   // Vision: y up
+                return TrackSample(t: t, x: Double(b.midX), y: Double(1 - b.midY), w: Double(b.width), h: Double(b.height))
+            }
+            return sight
+        }
         let faces = VNDetectFaceLandmarksRequest()
         let animals = VNDetectAnimalBodyPoseRequest()
         try? handler.perform([faces, animals])
+        if wantFaces {
+            sight.faces = (faces.results ?? []).filter { $0.confidence > 0.5 }.map { f in
+                let b = f.boundingBox
+                return TrackSample(t: t, x: Double(b.midX), y: Double(1 - b.midY), w: Double(b.width), h: Double(b.height))
+            }
+        }
         var out: [EyeSample] = []
         func middle(_ r: VNFaceLandmarkRegion2D?) -> CGPoint? {
             guard let r, r.pointCount > 0 else { return nil }
@@ -77,6 +101,7 @@ enum CensorAnalysis {
             out.append(EyeSample(t: t, lx: Double(a.location.x), ly: Double(1 - a.location.y),
                                  rx: Double(b.location.x), ry: Double(1 - b.location.y)))
         }
-        return out
+        sight.eyes = out
+        return sight
     }
 }

@@ -523,3 +523,57 @@ enum CensorPath {
         }
     }
 }
+
+// MARK: On an adjustment layer (iOS 1.5.2 28)
+
+/// What Censor finds in one finished frame under an adjustment layer (`LiveCensor`): the faces (TrackSample boxes,
+/// normalized, top-left origin) and the pairs of eyes. There is no clip file to analyse ahead there, so the frame
+/// itself is looked at as it plays (preview) or is written (export), and a face missed for a frame or two is kept
+/// from the frames just before (`merged`), so the cover never blinks off.
+struct CensorSight: Hashable {
+    var faces: [TrackSample] = []
+    var eyes: [EyeSample] = []
+
+    /// How long a face or a pair of eyes stays covered after the detector last saw it (seconds).
+    static let hold = 0.35
+
+    /// This frame's sightings plus the ones from `recent` frames (each with its time, before `t`, within `hold`)
+    /// that nothing in this frame stands for (a face no box of this frame touches, eyes no pair of this frame is
+    /// near). The newest of them wins.
+    static func merged(_ now: CensorSight, at t: Double, recent: [(t: Double, sight: CensorSight)]) -> CensorSight {
+        var out = now
+        for r in recent.sorted(by: { $0.t > $1.t }) where r.t < t - 1e-6 && r.t >= t - hold - 1e-6 {
+            for f in r.sight.faces {
+                let b = CensorFaces.cover(f)
+                if !out.faces.contains(where: { CensorFaces.cover($0).intersects(b) }) { out.faces.append(f) }
+            }
+            for e in r.sight.eyes {
+                if !out.eyes.contains(where: { hypot($0.x - e.x, $0.y - e.y) < 2 * max($0.size, e.size) }) { out.eyes.append(e) }
+            }
+        }
+        return out
+    }
+}
+
+extension CensorFX {
+    /// The shapes to cover in a finished frame of `size` pixels: the drawn area (on the frame, normalized, top-left
+    /// origin, it is not followed there: the adjustment layer's own Area and Track do that), the faces and the eyes
+    /// found in it.
+    func liveRegions(_ s: CensorSight, size: CGSize) -> [CensorRegion] {
+        var out: [CensorRegion] = []
+        if area.drawn { out.append(CensorRegion(rect: box.tidy.rect, ellipse: area == .ellipse)) }
+        if faces { out += s.faces.map { CensorRegion(rect: CensorFaces.cover($0), ellipse: true) } }
+        if eyeBlur { out += s.eyes.map { CensorRegion(rect: CensorEyes.area($0, size: size), ellipse: true) } }
+        return out
+    }
+
+    /// The bars over the eyes found in the frame (Core Image pixels, y up).
+    func liveBars(_ s: CensorSight, size: CGSize) -> [EyeBar] {
+        guard eyes else { return [] }
+        return s.eyes.map { CensorEyes.bar($0, size: size, thickness: barThickness, width: barWidth) }
+    }
+
+    /// What has to be looked for in the frame.
+    var looksForFaces: Bool { faces && !coversWhole }
+    var looksForEyes: Bool { eyes || (eyeBlur && !coversWhole) }
+}

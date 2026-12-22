@@ -67,9 +67,9 @@ extension FXKind {
     /// digital damage, Krystof 2026-12-15); VHS and Dadcam are whole picture looks (tape noise, screen
     /// text, a camcorder) that would only make a box around the letters or vanish, so a text doesn't offer them.
     /// Adjustment layers (iOS 1.5 24) have no picture of their own: they take the effects that work on the whole
-    /// finished frame under them (see `onWholeFrame`).
+    /// finished frame under them (see `onAdjustment`).
     func fits(_ o: Overlay) -> Bool {
-        if o.isAdjustment { return onWholeFrame }
+        if o.isAdjustment { return onAdjustment }
         if o.isText { return self != .vhs && self != .dadcam && self != .censorBar && self != .lensBlur && self != .helios }
         return true
     }
@@ -83,6 +83,14 @@ extension FXKind {
         case .cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor: return true
         case .censor, .censorBar, .dropShadow, .contactShadow, .stopMotion, .slowShutter: return false
         }
+    }
+
+    /// Works on an adjustment layer: the whole frame ones, and since iOS 1.5.2 28 (Krystof 2026-12-22: "Kromě režimu
+    /// prolnutí to všechno přidej do adjustment layer") also Censor Blur and Censor Bar, which find faces, people
+    /// and eyes in the finished frame under the layer as it plays (`LiveCensor`), and Stop Motion and Slow Shutter,
+    /// which hold the whole finished frame under it (`FrameHold`). The shadows still not: a whole frame has no edge.
+    var onAdjustment: Bool {
+        onWholeFrame || self == .censor || self == .censorBar || self == .stopMotion || self == .slowShutter
     }
 
     /// Works on a Stack (iOS 1.5 24): on its composed picture, like on one clip. The whole frame ones, and the two

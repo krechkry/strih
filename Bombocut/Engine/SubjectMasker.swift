@@ -62,7 +62,9 @@ final class SubjectMasker: @unchecked Sendable {
     }
 
     /// A small copy of `image` (fast, and plenty for a soft mask) ready for Vision.
-    private func analysable(_ image: CIImage, frame: CGRect, detail: CGFloat) -> (CVPixelBuffer, VNImageRequestHandler)? {
+    /// `image` over `frame`, scaled down to `detail` pixels on its long side, ready for a Vision request (keep the
+    /// buffer while the handler works). Also for Censor on an adjustment layer (`LiveCensor`).
+    func analysable(_ image: CIImage, frame: CGRect, detail: CGFloat) -> (CVPixelBuffer, VNImageRequestHandler)? {
         let k = min(1, detail / max(frame.width, frame.height))
         let w = Int((frame.width * k).rounded()), h = Int((frame.height * k).rounded())
         guard w > 8, h > 8, let buf = buffer(w, h) else { return nil }
