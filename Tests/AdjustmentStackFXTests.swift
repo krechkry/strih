@@ -27,8 +27,10 @@ final class AdjustmentStackFXTests: XCTestCase {
     func testAdjustmentLayersAndStacksTakeTheWholePictureEffects() {
         let adj = Overlay(kind: .adjustment, start: 0, duration: 1)
         let whole: Set<FXKind> = [.cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor]
+        // iOS 1.5.2 28: an adjustment layer also takes Censor and the time effects (on the finished frame under it)
+        let adjustment = whole.union([.censor, .censorBar, .stopMotion, .slowShutter])
         for k in FXKind.allCases {
-            XCTAssertEqual(k.fits(adj), whole.contains(k), "\(k)")
+            XCTAssertEqual(k.fits(adj), adjustment.contains(k), "\(k)")
             XCTAssertEqual(k.fitsStack, whole.contains(k) || k == .dropShadow || k == .contactShadow, "\(k)")
         }
         // the ones that need a clip's own footage never go on a Stack
