@@ -160,53 +160,12 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         }
     }
     // Voiceover mode (iOS AUD-02): the bar replaces the tools until ✕
-    var voiceover by remember { mutableStateOf<VoiceoverState?>(null) }
-    val recorder = remember { arrayOfNulls<VoiceRecorder>(1) }
-    var countdownJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val view = androidx.compose.ui.platform.LocalView.current
+    val voice = remember(model, preview) { VoiceoverControl(context, view, model, preview, scope) }
+    VoiceoverWatch(voice, preview)
     val micAsk = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) { model.selectedClipID = null; model.selectOverlay(null); model.selectAudio(null); model.selectedCue = null; voiceover = VoiceoverState() }
-        else android.widget.Toast.makeText(context, loc("BOMBOCUT can't use the microphone. Allow it in Settings."), android.widget.Toast.LENGTH_LONG).show()
-    }
-    fun stopTake() {
-        val vo = voiceover ?: return
-        val rec = recorder[0] ?: return
-        recorder[0] = null
-        val len = rec.stop()
-        preview.player?.pause(); preview.player?.volume = 1f
-        voiceover = vo.copy(phase = VoiceoverState.Phase.Ready)
-        if (len != null) model.addVoiceTake(rec.file.name, vo.from, len) else rec.file.delete()
-    }
-    fun startTake() {
-        val vo = voiceover ?: return
-        val rec = runCatching { VoiceRecorder(context).also { it.start() } }.getOrNull()
-        if (rec == null) {
-            android.widget.Toast.makeText(context, loc("Could not start the microphone."), android.widget.Toast.LENGTH_LONG).show()
-            voiceover = vo.copy(phase = VoiceoverState.Phase.Ready); return
-        }
-        recorder[0] = rec
-        preview.player?.volume = if (vo.muteSound) 0f else 1f
-        voiceover = vo.copy(phase = VoiceoverState.Phase.Recording, from = model.currentTime)
-        preview.player?.play()
-    }
-    fun toggleRecord() {
-        val vo = voiceover ?: return
-        when (vo.phase) {
-            VoiceoverState.Phase.Recording -> stopTake()
-            is VoiceoverState.Phase.Countdown -> { countdownJob?.cancel(); voiceover = vo.copy(phase = VoiceoverState.Phase.Ready) }
-            VoiceoverState.Phase.Ready -> {
-                preview.player?.pause()
-                if (!vo.countdownOn) startTake()
-                else countdownJob = scope.launch {
-                    for (n in 3 downTo 1) { voiceover = voiceover?.copy(phase = VoiceoverState.Phase.Countdown(n)); kotlinx.coroutines.delay(1000) }
-                    startTake()
-                }
-            }
-        }
-    }
-    // the video ended while recording: the take ends with it
-    LaunchedEffect(preview.playing) {
-        if (!preview.playing && voiceover?.phase == VoiceoverState.Phase.Recording) stopTake()
+        if (ok) voice.open() else model.toast(loc("BOMBOCUT can't use the microphone. Allow it in Settings."))
     }
     // remembered like iOS (@AppStorage safeZone / guides / guideFrame)
     var safeZone by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.safeZoneShown) }
@@ -493,7 +452,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
-        else if (voiceover != null) VoiceoverBar(voiceover!!, close = { voiceover = null }, record = ::toggleRecord, set = { voiceover = it })
+        else if (model.voiceover != null) VoiceoverBar(model.voiceover!!, voice)
         else ToolRow(model, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
                      soundLibrary = { preview.player?.pause(); showLibrary = true },
                      addSoundVideo = { preview.player?.pause(); soundVideoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) },
@@ -665,6 +624,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             CaptionTrackPicker(model) { model.confirmCaptionTrackPick()?.let { preview.player?.pause(); sheet = it } }
         }
     }
+    if (model.voiceover?.busy == true)
+        VoiceoverStatusView(model, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 70.dp))
     if (exporting) ExportSheet(model.project) { exporting = false }
     }
 }

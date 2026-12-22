@@ -162,7 +162,10 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
     val layH = LaneLayout.layersLane(layerRows.size, island != null)
     // the layer rows sit at the bottom of their lane, the lowest right above the clips
     val layRowsTop = layH - LaneLayout.stack(layerRows.size, LaneLayout.layer)
-    val sndH = if (island == null) LaneLayout.stack(soundRows.size, LaneLayout.sound) else LaneLayout.soundLane(soundRows.size)
+    // a voiceover is recording: its block gets a sound row of its own (iOS liveTake)
+    val liveTake = model.voiceover?.recording == true
+    val sndRows = soundRows.size + (if (liveTake) 1 else 0)
+    val sndH = if (island == null) LaneLayout.stack(sndRows, LaneLayout.sound) else LaneLayout.soundLane(sndRows)
     fun withGap(h: Dp) = if (h > 0.dp) h + LaneLayout.gap else 0.dp
     val stripY = LaneLayout.top + withGap(capH) + withGap(layH)
     BoxWithConstraints(
@@ -301,6 +304,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                 }
             } }
         }
+        if (liveTake) VoiceoverLiveRow(model, px, stripY + LaneLayout.strip + LaneLayout.gap + (LaneLayout.sound + LaneLayout.rowGap.dp) * soundRows.size, LaneLayout.sound)
         }
         // export part (iOS 1.5 08): the dashed line on the ruler, its marks, the timeline dimmed outside it
         if (island != null) model.project.exportPart?.let { r -> ExportRangeLayer(model, r, zero, px, active = model.applyPick == null) }
