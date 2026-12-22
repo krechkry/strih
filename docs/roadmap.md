@@ -32,9 +32,9 @@ Poslední aktualizace: 2026-12-22 (1.5.2: vrstva úprav s oblastí, sledováním
 
 **VHS jako opravdová kazeta** (iOS 1.5.2 29, 2026-12-22, Krystof: "VHS overlay vypadá jak hovno", reference v `inbox/vhs-ref-*`):
 - [x] Nový řetězec `VHSRenderer`: obraz ve velikosti kazety (640 x 480 pixelů), měkký jas, rozpitá a posunutá barva, jitter řádků a celého snímku, šum, výpadky, tracking pruh, roztržený spodek, tmavé okraje, slabé řádky (`ClipFXTests.testVHSTapeRenders`)
-- [x] OSD vlastním pixelovým písmem (`VHSFont`): kazeta a zelené TBC / REC, SP a čas, datum, timecode v černém boxu, vlastní datum a čas kazety. Nové posuvníky Měkkost a Výpadky, přepínače Roztržený spodek, Tmavé okraje, Čas, Timecode
-- [ ] Na iPhonu otestovat: VHS na klipu (výchozí nastavení), přehrávání plynulé, export vypadá stejně jako náhled, Datum a čas na kazetě, VHS na GIFu a na vrstvě úprav
-- [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): nový VHS look (`VHSRenderer` a `VHSFont`) a nová pole `softness`, `dropouts`, `bottomNoise`, `edges`, `time`, `timecode`, `stamp`. Staré verze projekt s novými poli otevřou (pole navíc ignorují), jen VHS bude vypadat po staru
+- [x] OSD vlastním pixelovým písmem (`VHSFont`): kazeta a zelené TBC / REC, SP a čas, datum, timecode v černém boxu. Datum a čas = kdy byl klip natočený (`RecordedDate`, Krystof: "datum pořízení"). Nové posuvníky Měkkost a Výpadky, přepínače Roztržený spodek, Tmavé okraje, Čas, Timecode
+- [ ] Na iPhonu otestovat: VHS na klipu (výchozí nastavení), přehrávání plynulé, export vypadá stejně jako náhled, datum a čas odpovídají natočení klipu (i u fotky a u klipu z Fotek), VHS na GIFu a na vrstvě úprav
+- [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): nový VHS look (`VHSRenderer` a `VHSFont`) a nová pole `softness`, `dropouts`, `bottomNoise`, `edges`, `time`, `timecode`, datum z natočení klipu. Staré verze projekt s novými poli otevřou (pole navíc ignorují), jen VHS bude vypadat po staru
 
 ## 1.3.3 (větev `main`)
 

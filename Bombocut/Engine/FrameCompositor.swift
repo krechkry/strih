@@ -568,7 +568,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // camera). Lens Blur and Helios: the finished picture through the lens (with Use subject: the subject stays
         // sharp). Gaussian Blur: the finished picture softened. Invert Color: its colors' negative. All in their order.
         for (i, f) in fxs.enumerated() where !showMatte {
-            if f.kind == .vhs { image = FXRenderer.vhs(image, f.vhsSettings, at: local, size: size) }
+            // the tape's clock: when the clip was shot plus where in the file this frame is (trim and speed)
+            if f.kind == .vhs {
+                image = FXRenderer.vhs(image, f.vhsSettings, at: local, size: size,
+                                       clock: RecordedDate.of(info.media)?.addingTimeInterval(srcT))
+            }
             if f.kind == .dadcam { image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size) }
             if f.kind == .lowQuality { image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size) }
             if f.kind == .gaussianBlur { image = FXRenderer.gaussian(image, f.gaussianSettings, size: size) }

@@ -476,8 +476,12 @@ final class OverlayRenderer: @unchecked Sendable {
                     shape: { LowQualityRenderer.render($0, edge, at: local, size: $1, short: canvasShort) })
             } else if fx.kind == .vhs {
                 let v = fx.vhsSettings
+                // the tape's clock: when the picture or video was shot, running with the layer
+                var into = local
+                if case .video(_, _, let inPoint) = o.kind { into += inPoint }
+                let clock = RecordedDate.of(o.kind.mediaFile)?.addingTimeInterval(into)
                 looked = LayerAlpha.apply(own, box: box, pad: box.width * 0.05 + 4,
-                    color: { FXRenderer.vhs($0, v, at: local, size: $1, whole: false) },
+                    color: { FXRenderer.vhs($0, v, at: local, size: $1, whole: false, clock: clock) },
                     shape: { FXRenderer.vhs($0, v, at: local, size: $1, shapeOnly: true, whole: false) })
             } else if fx.kind == .dadcam {
                 let d = fx.dadcamSettings

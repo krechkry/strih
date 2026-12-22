@@ -502,38 +502,14 @@ struct FXSheet: View {
                 }
             }
         }
-        OnOffRow(title: "Clock", subtitle: "The tape's time under SP, like 3:48 PM", isOn: v.time) { on in
+        OnOffRow(title: "Clock", subtitle: "When the clip was shot, under SP, like 3:48 PM", isOn: v.time) { on in
             flip { $0.time = on }
         }
-        OnOffRow(title: "Date stamp", subtitle: "The tape's date bottom right, like a camcorder", isOn: v.date) { on in
+        OnOffRow(title: "Date stamp", subtitle: "The day the clip was shot, bottom right, like a camcorder", isOn: v.date) { on in
             flip { $0.date = on }
         }
         OnOffRow(title: "Timecode", subtitle: "A running timecode in a black box", isOn: v.timecode) { on in
             flip { $0.timecode = on }
-        }
-        if v.time || v.date || v.timecode {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(loc("Tape date and time")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                HStack(spacing: 8) {
-                    DatePicker("", selection: Binding(
-                        get: { VHSRenderer.clock(v, at: 0) },
-                        set: { d in flip { $0.stamp = d.timeIntervalSince1970 } }),
-                               displayedComponents: [.date, .hourAndMinute])
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
-                        .colorScheme(.dark)
-                        .tint(Theme.accent)
-                    Spacer(minLength: 0)
-                    if v.stamp != nil {
-                        Button { flip { $0.stamp = nil } } label: {
-                            Text(loc("Now")).font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                                .padding(.horizontal, 14).frame(height: 36)
-                                .background(Theme.panel2, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
         }
     }
 

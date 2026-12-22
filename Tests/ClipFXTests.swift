@@ -1,4 +1,5 @@
 import XCTest
+import ImageIO
 @testable import Bombocut
 
 /// Effects (1.4 EFF): one per clip, saved with the clip, the shake stays inside the frame.
@@ -140,7 +141,6 @@ final class ClipFXTests: XCTestCase {
         XCTAssertTrue(v.edges)
         XCTAssertTrue(v.time)
         XCTAssertFalse(v.timecode)
-        XCTAssertNil(v.stamp)
 
         var n = VHSFX()
         n.softness = 0.2
@@ -149,7 +149,6 @@ final class ClipFXTests: XCTestCase {
         n.edges = false
         n.time = false
         n.timecode = true
-        n.stamp = 820_454_400
         let back = try JSONDecoder().decode(VHSFX.self, from: JSONEncoder().encode(n))
         XCTAssertEqual(back, n)
     }
@@ -170,21 +169,21 @@ final class ClipFXTests: XCTestCase {
         v.intensity = 1
         v.dropouts = 1
         v.timecode = true
-        v.stamp = 820_454_400
+        let shot = Date(timeIntervalSince1970: 820_454_400)
         for size in [CGSize(width: 1080, height: 1920), CGSize(width: 640, height: 360), CGSize(width: 40, height: 30)] {
             let rect = CGRect(origin: .zero, size: size)
             let gray = CIImage(color: CIColor(red: 0.5, green: 0.5, blue: 0.5)).cropped(to: rect)
             for t in [0.0, 1.5, 7.25] {
                 for text in VHSText.allCases {
                     v.text = text
-                    let a = VHSRenderer.render(gray, v, at: t, size: size)
+                    let a = VHSRenderer.render(gray, v, at: t, size: size, clock: shot.addingTimeInterval(t))
                     XCTAssertEqual(a.extent, rect)
                     let m = mean(a, rect)
                     if size.width > 100 {   // a tiny picture is mostly screen text
                         XCTAssertGreaterThan(m, 0.2)
                         XCTAssertLessThan(m, 0.85)
                     }
-                    XCTAssertEqual(mean(VHSRenderer.render(gray, v, at: t, size: size), rect), m, accuracy: 1e-6)
+                    XCTAssertEqual(mean(VHSRenderer.render(gray, v, at: t, size: size, clock: shot.addingTimeInterval(t)), rect), m, accuracy: 1e-6)
                 }
                 XCTAssertEqual(VHSRenderer.render(gray, v, at: t, size: size, whole: false).extent, rect)
                 XCTAssertEqual(VHSRenderer.render(gray, v, at: t, size: size, shapeOnly: true, whole: false).extent, rect)
@@ -215,15 +214,45 @@ final class ClipFXTests: XCTestCase {
         for c in "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC0123456789: .AMPMSPRECTBC\u{25B6}\u{25CF}\u{1}" {
             XCTAssertNotNil(VHSFont.glyphs[c], "\(c)")
         }
-        var v = VHSFX()
-        v.stamp = 820_454_400
-        let st = VHSRenderer.stamps(v, at: 1.5)
+        // a clip shot on 1 January 1996 at noon, 1.5 s into it
+        let st = VHSRenderer.stamps(at: 1.5, clock: Date(timeIntervalSince1970: 820_497_601.5))
         XCTAssertNotNil(st.date.range(of: #"^[A-Z]{3} \d\d\.\d\d$"#, options: .regularExpression), st.date)
         XCTAssertNotNil(st.time.range(of: #"^\d{1,2}:\d\d (AM|PM)$"#, options: .regularExpression), st.time)
         XCTAssertNotNil(st.code.range(of: #"^\d\d:\d\d:\d\d:15$"#, options: .regularExpression), st.code)
-        XCTAssertEqual(VHSRenderer.clock(v, at: 60).timeIntervalSince1970, 820_454_460)
+        XCTAssertTrue(st.date.hasSuffix(".96"), st.date)
+        // no date of its own: from when the app started, running with the clip
+        XCTAssertEqual(VHSRenderer.clock(nil, at: 60).timeIntervalSince(VHSRenderer.sessionStart), 60, accuracy: 1e-6)
         XCTAssertNotNil(VHSFont.image("SP \u{25B6}", dot: 3, ink: .white))
         XCTAssertNotNil(VHSFont.image("15:48:47:26", dot: 3, ink: .white, box: true))
+    }
+
+    /// The tape's date is the footage's own (Krystof 2026-12-22): a photo's EXIF date, else the file's date,
+    /// read once and kept; no file, no date (the renderer then uses today).
+    func testVHSRecordedDate() throws {
+        XCTAssertNil(RecordedDate.of(nil))
+        XCTAssertNil(RecordedDate.of("/no/such/file-\(UUID().uuidString).mov"))
+        let utc = RecordedDate.exifDate("1996:01:01 12:00:00", offset: "+00:00")
+        XCTAssertEqual(utc?.timeIntervalSince1970, 820_497_600)
+        XCTAssertNotNil(RecordedDate.exifDate("1996:01:01 12:00:00", offset: nil))
+        XCTAssertNil(RecordedDate.exifDate("yesterday", offset: nil))
+
+        // a JPEG with an EXIF date
+        let dir = FileManager.default.temporaryDirectory
+        let jpg = dir.appendingPathComponent("vhs-\(UUID().uuidString).jpg")
+        let cg = CIContext().createCGImage(CIImage(color: .red).cropped(to: CGRect(x: 0, y: 0, width: 8, height: 8)),
+                                           from: CGRect(x: 0, y: 0, width: 8, height: 8))!
+        let dest = CGImageDestinationCreateWithURL(jpg as CFURL, "public.jpeg" as CFString, 1, nil)!
+        let exif: [CFString: Any] = [kCGImagePropertyExifDateTimeOriginal: "1996:01:01 12:00:00",
+                                     kCGImagePropertyExifOffsetTimeOriginal: "+00:00"]
+        CGImageDestinationAddImage(dest, cg, [kCGImagePropertyExifDictionary: exif] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(dest))
+        XCTAssertEqual(RecordedDate.of(jpg.path)?.timeIntervalSince1970, 820_497_600)
+
+        // no date inside: the file's own
+        let txt = dir.appendingPathComponent("vhs-\(UUID().uuidString).txt")
+        try Data("x".utf8).write(to: txt)
+        let d = try XCTUnwrap(RecordedDate.of(txt.path))
+        XCTAssertLessThan(abs(d.timeIntervalSinceNow), 120)
     }
 
     /// The VHS filter: blacks lifted to a dull gray, whites a bit dimmer.

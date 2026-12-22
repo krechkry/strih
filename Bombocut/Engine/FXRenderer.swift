@@ -346,8 +346,10 @@ enum FXRenderer {
     /// The finished clip picture (the whole frame) as if played from a VHS tape: `VHSRenderer` (iOS 1.5.2, the whole
     /// chain of a real tape). `t`: seconds into the clip. `shapeOnly`: only what moves and blurs the picture (a
     /// layer's see-through edge, `LayerAlpha`). `whole`: a whole frame (dark edges, the torn bottom strip).
-    static func vhs(_ img: CIImage, _ v: VHSFX, at t: Double, size: CGSize, shapeOnly: Bool = false, whole: Bool = true) -> CIImage {
-        VHSRenderer.render(img, v, at: t, size: size, shapeOnly: shapeOnly, whole: whole)
+    /// `clock`: the tape's date and time in this frame (`RecordedDate`), nil: today.
+    static func vhs(_ img: CIImage, _ v: VHSFX, at t: Double, size: CGSize, shapeOnly: Bool = false, whole: Bool = true,
+                    clock: Date? = nil) -> CIImage {
+        VHSRenderer.render(img, v, at: t, size: size, shapeOnly: shapeOnly, whole: whole, clock: clock)
     }
 
     private static func unit(_ x: Double) -> Double { min(max(x, 0), 1) }

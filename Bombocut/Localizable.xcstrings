@@ -15178,22 +15178,22 @@
         }
       }
     },
-    "The tape's time under SP, like 3:48 PM": {
+    "When the clip was shot, under SP, like 3:48 PM": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Čas z kazety pod SP, třeba 3:48 PM"
+            "value": "Kdy byl klip natočený, pod SP, třeba 3:48 PM"
           }
         }
       }
     },
-    "The tape's date bottom right, like a camcorder": {
+    "The day the clip was shot, bottom right, like a camcorder": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Datum z kazety vpravo dole, jako na kameře"
+            "value": "Den, kdy byl klip natočený, vpravo dole, jako na kameře"
           }
         }
       }
@@ -15214,26 +15214,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Běžící timecode v černém rámečku"
-          }
-        }
-      }
-    },
-    "Tape date and time": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Datum a čas na kazetě"
-          }
-        }
-      }
-    },
-    "Now": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Teď"
           }
         }
       }

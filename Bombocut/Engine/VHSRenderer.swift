@@ -26,8 +26,10 @@ enum VHSRenderer {
     /// phone's tall picture gets 416 by 739, a wide one 739 by 416.
     static let tapePixels: CGFloat = 640 * 480
 
+    /// `clock`: the tape's date and time in this frame (when the footage was shot plus how far into it this frame
+    /// is, `RecordedDate`); nil: the moment the app started plus `t` (a text, a Stack, an adjustment layer).
     static func render(_ img: CIImage, _ v: VHSFX, at t: Double, size: CGSize, shapeOnly: Bool = false,
-                       whole: Bool = true) -> CIImage {
+                       whole: Bool = true, clock: Date? = nil) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
         let k = CGFloat(unit(v.intensity))
         guard k > 0.001, size.width > 8, size.height > 8 else { return img }
@@ -80,7 +82,7 @@ enum VHSRenderer {
         let lift = 0.045 * k
         let sat = 1 + 0.08 * k
         let chromaNoise = 0.15 * nz
-        guard let tape = Self.tape else { return fallback(img, v, at: t, size: size, shapeOnly: shapeOnly) }
+        guard let tape = Self.tape else { return fallback(img, v, at: t, size: size, shapeOnly: shapeOnly, clock: clock) }
         let reach = chromaR + chromaShift + lumaR * 3 + lineJit * 2 + abs(frameDx) + hsShift * 1.3 + 16 * u * band + frameDy + 4
         pic = tape.apply(extent: work, roiCallback: { _, r in r.insetBy(dx: -reach, dy: -reach) }, arguments: [
             pic,
@@ -95,7 +97,7 @@ enum VHSRenderer {
 
         if !shapeOnly {
             // 3. the VCR's screen text
-            pic = osd(v, at: t, work: work, u: u).composited(over: pic).cropped(to: work)
+            pic = osd(v, at: t, clock: clock, work: work, u: u).composited(over: pic).cropped(to: work)
             // 4. the TV
             if let tv = Self.tv {
                 let fringe = u * (0.5 + 2 * bleed) * kk
@@ -136,14 +138,14 @@ enum VHSRenderer {
     }
 
     /// Without the kernels (should not happen): the picture soft, with the screen text.
-    private static func fallback(_ img: CIImage, _ v: VHSFX, at t: Double, size: CGSize, shapeOnly: Bool) -> CIImage {
+    private static func fallback(_ img: CIImage, _ v: VHSFX, at t: Double, size: CGSize, shapeOnly: Bool, clock: Date?) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
         let soft = img.clampedToExtent()
             .applyingFilter("CIMotionBlur", parameters: [kCIInputRadiusKey: size.width * 0.002, kCIInputAngleKey: 0])
             .cropped(to: rect)
         if shapeOnly { return soft }
         let u = (size.width * size.height / tapePixels).squareRoot()
-        return osd(v, at: t, work: rect, u: u).composited(over: soft).cropped(to: rect)
+        return osd(v, at: t, clock: clock, work: rect, u: u).composited(over: soft).cropped(to: rect)
     }
 
     private static func unit(_ x: Double) -> Double { min(max(x, 0), 1) }
@@ -161,13 +163,13 @@ enum VHSRenderer {
 
     // MARK: screen text
 
-    /// When the tape was recorded when nobody set it: the moment the app started (the same in the preview and the
-    /// export, today's date).
+    /// The tape's clock when the footage has no date of its own: the moment the app started (today's date, the
+    /// same in the preview and the export).
     static let sessionStart = Date()
 
-    /// The tape's clock at `t` seconds into the clip.
-    static func clock(_ v: VHSFX, at t: Double) -> Date {
-        (v.stamp.map { Date(timeIntervalSince1970: $0) } ?? sessionStart).addingTimeInterval(max(0, t))
+    /// The tape's clock at `t` seconds: `clock` when the footage gave one, else from when the app started.
+    static func clock(_ clock: Date?, at t: Double) -> Date {
+        clock ?? sessionStart.addingTimeInterval(max(0, t))
     }
 
     private static let formatLock = NSLock()
@@ -191,11 +193,12 @@ enum VHSRenderer {
     }()
 
     /// "DEC 22.26", "3:48 PM", "15:48:47:26" (the last two digits: the frame).
-    static func stamps(_ v: VHSFX, at t: Double) -> (date: String, time: String, code: String) {
-        let d = clock(v, at: t)
+    static func stamps(at t: Double, clock c: Date? = nil) -> (date: String, time: String, code: String) {
+        let d = clock(c, at: t)
         formatLock.lock()
         defer { formatLock.unlock() }
-        let frames = Int((max(0, t) * 30).rounded(.down)) % 30
+        // the frame: from the clock itself (it runs with the footage)
+        let frames = Int((d.timeIntervalSince1970 * 30).rounded(.down)) % 30
         return (dateFormat.string(from: d).uppercased(), timeFormat.string(from: d).uppercased(),
                 codeFormat.string(from: d) + String(format: ":%02d", frames))
     }
@@ -203,7 +206,7 @@ enum VHSRenderer {
     /// The screen text laid out like the reference VCR: top left the cassette and a green TBC (PLAY) or a red
     /// blinking dot and REC; top right SP (with ▶ when playing) and the clock under it; bottom right the date;
     /// a timecode in a black box at the bottom in the middle. In the tape picture's own pixels.
-    static func osd(_ v: VHSFX, at t: Double, work: CGRect, u: CGFloat) -> CIImage {
+    static func osd(_ v: VHSFX, at t: Double, clock: Date? = nil, work: CGRect, u: CGFloat) -> CIImage {
         var out = CIImage.empty()
         let W = work.width, H = work.height
         // one dot of the font: a letter about 24 tape pixels high
@@ -230,7 +233,7 @@ enum VHSRenderer {
             put("REC", color: .white, x: mx + 8 * dot, yTop: top)
             put("SP", color: .white, x: W - mx, yTop: top, right: true)
         }
-        let st = stamps(v, at: t)
+        let st = stamps(at: t, clock: clock)
         if v.time { put(st.time, color: .white, x: W - mx, yTop: v.text == .off ? top : row2, right: true) }
         if v.timecode {
             let wcode = VHSFont.width(st.code, dot: dot) + 4 * dot

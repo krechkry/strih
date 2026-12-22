@@ -2831,8 +2831,8 @@
     "cs": "Čas"
    },
    "text": {
-    "en": "The tape's time under SP, like 3:48 PM",
-    "cs": "Čas z kazety pod SP, třeba 3:48 PM"
+    "en": "When the clip was shot, under SP, like 3:48 PM",
+    "cs": "Kdy byl klip natočený, pod SP, třeba 3:48 PM"
    },
    "where": {
     "en": "In the Effects panel",
@@ -2854,8 +2854,8 @@
     "cs": "Datum"
    },
    "text": {
-    "en": "The tape's date bottom right, like a camcorder",
-    "cs": "Datum z kazety vpravo dole, jako na kameře"
+    "en": "The day the clip was shot, bottom right, like a camcorder",
+    "cs": "Den, kdy byl klip natočený, vpravo dole, jako na kameře"
    },
    "where": {
     "en": "In the Effects panel",

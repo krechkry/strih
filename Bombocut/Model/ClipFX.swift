@@ -170,7 +170,6 @@ struct VHSFX: Codable, Hashable {
     var edges = true         // ragged dark edges left and right
     var time = true          // the clock under SP, "3:48 PM"
     var timecode = false     // a running timecode in a black box, "15:48:47:26"
-    var stamp: Double?       // the tape's date and time (seconds since 1970); nil: today, now
 
     init() {}
 
@@ -192,7 +191,6 @@ struct VHSFX: Codable, Hashable {
         edges = (try? c.decodeIfPresent(Bool.self, forKey: .edges)) ?? base.edges
         time = (try? c.decodeIfPresent(Bool.self, forKey: .time)) ?? base.time
         timecode = (try? c.decodeIfPresent(Bool.self, forKey: .timecode)) ?? base.timecode
-        stamp = try? c.decodeIfPresent(Double.self, forKey: .stamp)
     }
 }
 
