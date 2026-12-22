@@ -233,6 +233,7 @@ object Exporter {
                         if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs, written = exportResult.width to exportResult.height))
                     }
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                        android.util.Log.e("Bombocut", "export failed", exportException)
                         if (cont.isActive) cont.resume(Result.Failed(exportException.message ?: "Export failed"))
                     }
                 })

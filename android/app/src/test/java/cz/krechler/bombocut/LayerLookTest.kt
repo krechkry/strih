@@ -7,7 +7,6 @@ import cz.krechler.bombocut.editor.selectOverlay
 import cz.krechler.bombocut.editor.selectedOverlay
 import cz.krechler.bombocut.editor.setFilter
 import cz.krechler.bombocut.editor.setLook
-import cz.krechler.bombocut.engine.AdjustmentLayer
 import cz.krechler.bombocut.engine.LookLut
 import cz.krechler.bombocut.model.AnimPair
 import cz.krechler.bombocut.model.Clip
@@ -46,14 +45,8 @@ class LayerLookTest {
         val o = m.selectedOverlay!!
         assertTrue(o.isAdjustment)
         assertEquals(1.0, o.start, 1e-9)
-        // nothing changes until it has a look
-        assertTrue(AdjustmentLayer.layers(m.project).isEmpty())
         m.setLook(LookParam.saturation, -1.0)
-        assertEquals(1, AdjustmentLayer.layers(m.project).size)
-        val a = m.selectedOverlay!!.copy(anim = AnimPair())
-        assertEquals(0.0, AdjustmentLayer.amount(a, 0.5), 1e-9)
-        assertEquals(1.0, AdjustmentLayer.amount(a, 1.5), 1e-9)
-        assertEquals(0.0, AdjustmentLayer.amount(a, a.end + 0.01), 1e-9)
+        assertEquals(-1.0, m.selectedOverlay!!.effects.saturation, 1e-9)
     }
 
     @Test fun cubeLookupMatchesTheMath() {
@@ -63,7 +56,5 @@ class LayerLookTest {
         val c = LookLut.lookup(cube, 1.0, 0.0, 0.0)
         val r = c shr 16 and 0xFF; val g = c shr 8 and 0xFF; val b = c and 0xFF
         assertTrue(kotlin.math.abs(r - g) <= 2 && kotlin.math.abs(g - b) <= 2)
-        // the 2D texture holds every cell
-        assertEquals(33 * 33 * 33 * 4, AdjustmentLayer.texture(cube).capacity())
     }
 }

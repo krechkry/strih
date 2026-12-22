@@ -1,0 +1,112 @@
+// What feeds the Stage: the end of every clip's and video layer's own effects. The frame is put aside at its own size
+// (Taps) and only a tiny blank picture goes on through Media3, which then has nothing to scale, blend or place.
+@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+package cz.krechler.bombocut.engine
+
+import android.content.Context
+import android.graphics.Matrix
+import android.opengl.GLES20
+import androidx.media3.common.util.Size
+import androidx.media3.effect.BaseGlShaderProgram
+import androidx.media3.effect.GlEffect
+import androidx.media3.effect.GlShaderProgram
+import androidx.media3.effect.MatrixTransformation
+import cz.krechler.bombocut.model.AutoZoom
+import cz.krechler.bombocut.model.Clip
+import cz.krechler.bombocut.model.ClipStack
+import cz.krechler.bombocut.model.Look
+import cz.krechler.bombocut.model.Overlay
+import cz.krechler.bombocut.model.Place
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** The footage's own size, noted by the first effect of a chain that may shrink it. */
+class SourceSize { @Volatile var w = 0; @Volatile var h = 0 }
+
+/** How many canvas pixels one of a picture's (w x h) covers at most: how many of them are worth keeping. */
+typealias Shown = (Int, Int) -> Double
+
+/** The preview reads big footage smaller from the start: as many pixels as it can show. */
+class EarlyShrink(private val note: SourceSize, private val shown: Shown) : MatrixTransformation {
+    private val same = Matrix()
+    override fun getMatrix(presentationTimeUs: Long): Matrix = same
+    override fun configure(inputWidth: Int, inputHeight: Int): Size {
+        note.w = inputWidth; note.h = inputHeight
+        return need(inputWidth, inputHeight, shown)
+    }
+
+    companion object {
+        /** The size worth keeping (all of it when that is hardly less). */
+        fun need(w: Int, h: Int, shown: Shown): Size {
+            val k = shown(w, h)
+            if (k > 0.85 || k.isNaN()) return Size(w, h)
+            return Size(max(2, (w * k / 2).roundToInt() * 2), max(2, (h * k / 2).roundToInt() * 2))
+        }
+
+        private const val MARGIN = 1.1   // the shake's and an anamorphic bit
+
+        private fun zoom(looks: List<Look>, z: AutoZoom?): Double =
+            looks.maxOf { l -> l.transform.let { t -> abs(t.scale) * max(abs(t.sx), abs(t.sy)) * (if (t.has3D) 1.5 else 1.0) } } *
+                (z?.let { max(1.0, max(it.start.zoom, it.end.zoom)) } ?: 1.0)
+
+        /** A clip on a canvas W x H, its own and its Stack's biggest zoom counted. */
+        fun clip(c: Clip, stack: ClipStack?, W: Int, H: Int): Shown {
+            val k = zoom(c.keyframes.map { it.look } + c.look(c.inPoint), c.autoZoom) * (stack?.let { s -> max(1.0, zoom(s.keyframes.map { it.look } + s.look(0.0), s.autoZoom)) } ?: 1.0)
+            val d = c.desqueeze ?: 1.0
+            return { w, h -> Place.fit(w.toDouble(), h.toDouble(), W.toDouble(), H.toDouble(), c.fill, d) * max(d, 1.0) * k * MARGIN }
+        }
+
+        /** A video layer in its own box. */
+        fun layer(o: Overlay, stack: ClipStack?, W: Int, H: Int): Shown {
+            val ts = o.keys.map { it.transform } + o.transform
+            val k = ts.maxOf { t -> abs(t.scale) * max(abs(t.sx), abs(t.sy)) * (if (t.has3D) 1.5 else 1.0) } * (o.autoZoom?.let { max(1.0, max(it.start.zoom, it.end.zoom)) } ?: 1.0) *
+                (stack?.let { s -> max(1.0, zoom(s.keyframes.map { it.look } + s.look(0.0), s.autoZoom)) } ?: 1.0)
+            val (bw, bh) = o.baseFraction(W.toDouble() / H)
+            val d = max(o.desqueeze ?: 1.0, 0.01)
+            return { w, h -> min(bw * W / (w * d), bh * H / h) * max(d, 1.0) * k * MARGIN }
+        }
+    }
+}
+
+/** Puts the finished source frame aside under `key`. */
+class TapEffect(private val store: StageStore, private val key: Any, private val note: SourceSize?, private val shown: Shown) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr)
+
+    private inner class Program(private val hdr: Boolean) : BaseGlShaderProgram(hdr, 1) {
+        private val gl = GlPasses(hdr)
+        private var w = 0; private var h = 0
+        private var size = Size(0, 0)
+
+        init { store.enter() }
+
+        override fun configure(inputWidth: Int, inputHeight: Int): Size {
+            w = inputWidth; h = inputHeight
+            size = EarlyShrink.need(w, h, shown)
+            return Size(SIDE, SIDE)
+        }
+
+        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            val out = gl.bound()
+            val sw = note?.w?.takeIf { it > 0 } ?: w; val sh = note?.h?.takeIf { it > 0 } ?: h
+            val t = store.taps.write(key, presentationTimeUs, size.width, size.height, sw, sh, hdr)
+            val src = if (size.width == w && size.height == h) inputTexId else gl.shrink(inputTexId, w, h, size.width, size.height, "tap").tex
+            gl.pass(GlPasses.COPY, src, t)
+            blank(gl, out)
+        }
+
+        override fun release() { super.release(); gl.release(); store.leave() }
+    }
+
+    companion object {
+        /** The blank picture's side: every input has it, all the time (a change of size rebuilds Media3's textures). */
+        const val SIDE = 64
+
+        internal fun blank(gl: GlPasses, out: Int) {
+            gl.focus(out, SIDE, SIDE)
+            GLES20.glClearColor(0f, 0f, 0f, 1f)
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        }
+    }
+}

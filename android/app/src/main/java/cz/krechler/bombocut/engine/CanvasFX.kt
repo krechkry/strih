@@ -17,8 +17,9 @@ import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import cz.krechler.bombocut.model.Effects
 
-class CanvasFX(private val e: Effects) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, e)
+/** `now`: the settings read again for every frame (keyframes, a slider being dragged). */
+class CanvasFX(private val e: Effects, private val now: (() -> Effects)? = null) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, e, now)
 
     companion object {
         /** The effect, or null when there is nothing to draw. */
@@ -102,12 +103,11 @@ class CanvasFX(private val e: Effects) : GlEffect {
                 c.r = texture2D(uTexSampler, 0.5 + (vUv - 0.5) / (1.0 + 2.0 * k)).r;
                 c.g = texture2D(uTexSampler, 0.5 + (vUv - 0.5) / (1.0 + k)).g;
               }
-              // vignette (CIVignetteEffect: radius from the corners in, falloff 0.6)
+              // vignette (CIVignetteEffect, falloff 0.6, its curve measured: the darkening at intensity 1 to the
+              // power of the intensity)
               if (uVignette > 0.0) {
-                vec2 p = (vUv - 0.5) * uSize;
-                float r = length(uSize) * 0.5 * (1.05 - 0.45 * uVignette);
-                float t = smoothstep(r * 0.4, r * 1.2, length(p));
-                c *= 1.0 - uVignette * t;
+                float x = length((vUv - 0.5) * uSize) / (length(uSize) * 0.5 * (1.05 - 0.45 * uVignette));
+                c *= exp(-uVignette * x * x * (0.97 + 0.595 * x));
               }
               // halation: the bright parts, blurred, tinted red-orange, screened on
               if (uHalation > 0.0) {
@@ -123,36 +123,59 @@ class CanvasFX(private val e: Effects) : GlEffect {
                 g /= wsum;
                 c = screen(c, vec3(1.0, 0.3, 0.12) * uHalation * g);
               }
-              // bloom: a soft glow screened on, only where the spread brightness reaches the threshold
+              // bloom (CIBloom as measured: what the blurred picture adds over the picture itself, so flat parts stay as
+              // they are), only where the spread brightness reaches the threshold
               if (uBloom > 0.0) {
                 vec3 b = blur(vUv, uBloomRadius).rgb;
-                vec3 bloomed = screen(c, b * uBloom * 0.6);
+                vec3 bloomed = c + max(b - c, 0.0) * uBloom * 1.1;
                 float m = 1.0;
                 if (uBloomThreshold > 0.001) m = clamp(luma(blur(vUv, uBloomRadius * 0.5).rgb) / 0.2 + 1.0 - uBloomThreshold / 0.2, 0.0, 1.0);
                 c = mix(c, bloomed, m);
               }
-              // grain: gray noise cells (new every frame) in Overlay mode
+              // grain: gray noise cells (new every frame) in Overlay mode. Core Image's noise is see-through at random
+              // too: its gray and its cover are two random numbers, both softened between the cells
               if (uGrain > 0.0) {
-                vec2 cell = floor(vUv * uSize / uGrainCell) + vec2(mod(uFrame * 97.0, 997.0), mod(uFrame * 61.0, 991.0));
-                float n = 0.7 * hash(cell) + 0.15;
-                vec3 o = mix(2.0 * c * n, 1.0 - 2.0 * (1.0 - c) * (1.0 - n), step(0.5, c));
-                c = mix(c, o, min(1.0, uGrain * 0.7));
+                vec2 q = vUv * uSize / uGrainCell - 0.5;
+                vec2 base = floor(q); vec2 f = q - base;
+                vec2 off = vec2(mod(uFrame * 97.0, 997.0), mod(uFrame * 61.0, 991.0));
+                vec2 n = vec2(0.0); float ws = 0.0;
+                for (int j = -1; j < 3; j++) for (int i = -1; i < 3; i++) {
+                  vec2 k = vec2(float(i), float(j)); vec2 d = abs(k - f);
+                  // cells about a pixel: blended with the next one; bigger: rounded
+                  float w = uGrainCell > 1.2 ? exp(-dot(d, d) * 1.73) : max(0.0, 1.0 - d.x) * max(0.0, 1.0 - d.y);
+                  vec2 cell = mod(base + k + off, 4096.0);
+                  n += vec2(hash(cell), hash(cell + 0.37)) * w; ws += w;
+                }
+                n /= ws;
+                float cover = max(n.y, 0.004);
+                float g = 0.7 * n.x / cover + 0.15;
+                vec3 o = min(mix(2.0 * c * g, 1.0 - 2.0 * (1.0 - c) * (1.0 - g), step(0.5, c)), 1.0);
+                c = mix(c, mix(c, o, cover), min(1.0, uGrain * 0.7));
               }
               // premultiplied colors stay inside their alpha
               gl_FragColor = vec4(min(clamp(c, 0.0, 1.0), vec3(src.a)), src.a);
             }"""
     }
 
-    private class Program(useHdr: Boolean, private val e: Effects) : BaseGlShaderProgram(useHdr, 1) {
+    private class Program(useHdr: Boolean, private val first: Effects, private val now: (() -> Effects)?) : BaseGlShaderProgram(useHdr, 1) {
         private val gl = GlProgram(VERTEX, FRAGMENT).apply {
             setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
         }
 
         private fun set(name: String, v: Float) { runCatching { gl.setFloatUniform(name, v) } }
 
+        private var short = 1.0
+        private var shown: Effects? = null
+
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
-            val short = minOf(inputWidth, inputHeight).toDouble()
+            short = minOf(inputWidth, inputHeight).toDouble()
             runCatching { gl.setFloatsUniform("uSize", floatArrayOf(inputWidth.toFloat(), inputHeight.toFloat())) }
+            put(now?.invoke() ?: first)
+            return Size(inputWidth, inputHeight)
+        }
+
+        private fun put(e: Effects) {
+            shown = e
             set("uTexture", e.texture.toFloat()); set("uClarity", e.clarity.toFloat())
             set("uAberration", e.aberration.toFloat()); set("uVignette", e.vignette.toFloat())
             set("uHalation", e.halation.toFloat()); set("uHalBlur", halationBlur(e.halationSize, short).toFloat())
@@ -161,10 +184,10 @@ class CanvasFX(private val e: Effects) : GlEffect {
             set("uBloom", e.bloom.toFloat()); set("uBloomRadius", bloomRadius(e.bloomSize, short).toFloat())
             set("uBloomThreshold", e.bloomThreshold.toFloat())
             set("uGrain", e.grain.toFloat()); set("uGrainCell", grainCell(e.grainSize, short).toFloat())
-            return Size(inputWidth, inputHeight)
         }
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            now?.invoke()?.let { if (it != shown) put(it) }
             gl.use()
             gl.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
             set("uFrame", Math.round(presentationTimeUs / 1_000_000.0 * 30).toFloat())

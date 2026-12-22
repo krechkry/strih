@@ -3,7 +3,7 @@
 // The look works on the layer's colors alone, opaque and bled out past the edge (so no black comes in from the see-through
 // parts), and the shape goes through the look's own blurs and moves (the alpha as a gray picture): the colors are cut to
 // that new shape once. The edge blurs, shifts and goes blocky with the rest and gets no dark or bright rim.
-// The same passes for a video layer (in its canvas size frame, with room around it, LayerFX.pad) and for a text or a
+// The same passes for a video layer (with room around it) and for a text or a
 // picture (GpuFX runs them on its bitmap).
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine

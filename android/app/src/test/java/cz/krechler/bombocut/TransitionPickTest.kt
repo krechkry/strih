@@ -58,7 +58,6 @@ class CutStyleTest {
         val cut = m.project.clips[1].cut!!
         assertEquals(MotionAnim.fade, cut.kind)
         assertEquals(cz.krechler.bombocut.model.CutStyleKind.glitch, cut.style!!.kind)
-        assertEquals(1, cz.krechler.bombocut.engine.CutStyles.windows(m.project).size)
         // a plain kind takes the look away
         m.setCutTransition(0, MotionAnim.zoomIn)
         assertEquals(null, m.project.clips[1].cut!!.style)

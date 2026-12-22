@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import cz.krechler.bombocut.engine.LiveLayers
-import cz.krechler.bombocut.engine.TextLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -161,8 +160,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         }
     }
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
-    // (texts and captions are read live by the text layer: changing them only redraws the frame)
-    LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, TextLayer.hasAny(project), blends,
+    // (layers and captions are read live by the Stage: changing them only redraws the frame)
+    LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, blends,
                     cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made,
                     cz.krechler.bombocut.engine.KeyView.bypass, cz.krechler.bombocut.engine.KeyView.matte,
                     cz.krechler.bombocut.engine.KeyView.framing, cz.krechler.bombocut.engine.KeyView.cropping, state.rebuild) {
@@ -186,15 +185,16 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         LiveLayers.project = project
         // a video layer's Cut-out still to be worked out
         cz.krechler.bombocut.engine.SubjectMasks.process(project)
-        val key = project.overlays.filter { it.kind.isVideo }
+        // what of a video layer the composition holds: its footage, time, speed and sound (the rest is drawn live)
+        val key = project.overlays.filter { it.kind.isVideo && !it.isOff }.map { listOf(it.id, it.kind, it.start, it.duration, it.speed, it.curveRetime?.segs, it.volume, it.shownFXs.firstNotNullOfOrNull { f -> f.steps }) }
         // the first time is the editor opening: the rebuild above takes care of it
         if (shown[0] == null) { shown[0] = key; return@LaunchedEffect }
         val videosChanged = shown[0] != key
         shown[0] = key
         // paused: a seek doesn't draw the paused frame again, so the composition is set again once typing pauses
         val p = state.player ?: return@LaunchedEffect
-        // playing: texts and pictures are read live, but a video layer's sound, speed and look are baked into the
-        // composition, so a change there (Apply to while it plays) builds it again
+        // playing: layers are read live, but a video layer's sound and speed are baked into the composition, so a
+        // change there (Apply to while it plays) builds it again
         if (p.isPlaying && !videosChanged) return@LaunchedEffect
         delay(if (live) 80 else 250)
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect

@@ -12,4 +12,9 @@ object GlTidy {
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
     }
+    /** The Stage's passes read up to four textures: lets go of all but the first. */
+    fun others() {
+        for (u in 4 downTo 1) { GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + u); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0) }
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+    }
 }

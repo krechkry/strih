@@ -52,8 +52,6 @@ class StackTest {
         val st = m.project.stacks[0]
         assertEquals(2.0, st.transform.scale, 0.0)
         // a clip with no placement of its own in a zoomed Stack: the Stack's matrix
-        val e = ClipPlacement.effect(m.project.clips[1], 2.0, 1080, 1920, st, 0.0)
-        assertTrue(e != null)
         val v = ClipPlacement.times(ClipPlacement.values(st.transform, 1080, 1920), ClipPlacement.values(m.project.clips[1].transform, 1080, 1920))
         assertEquals(2f, v[0], 1e-6f)
         m.deleteSelectedStack()

@@ -85,10 +85,8 @@ class KeyframeTest {
         val keys = m.project.clips[0].keyframes
         assertEquals(listOf(1.0, 3.0), keys.map { it.t })
         assertEquals(2.0, keys[1].look.transform.scale, 0.0)
-        // in between it is on its way: the matrix follows the frame's time
+        // in between it is on its way
         assertTrue(m.project.clips[0].look(2.0).transform.scale in 1.01..1.99)
-        val e = ClipPlacement.effect(m.project.clips[0], 0.0, 1080, 1920)
-        assertTrue(e != null)
         // the diamond on a keyframe takes it away
         m.currentTime = 3.0
         m.toggleKeyframe()

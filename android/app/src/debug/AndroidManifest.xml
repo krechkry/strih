@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- test builds only, started by a rooted shell (engine checks without the editor) -->
+        <activity android:name=".debug.RenderProbe" android:exported="false" android:taskAffinity="" />
+    </application>
+</manifest>

@@ -23,7 +23,9 @@ class BokehEffect(private val p: BokehParams, private val preview: Boolean,
                   /** The part of this picture the mask covers, around its middle (a layer with room around it). */
                   private val maskFit: Pair<Double, Double> = 1.0 to 1.0,
                   /** A layer's see-through edge (iOS renderWithShape): plain discs, half the rings. */
-                  private val shape: Boolean = false) : GlEffect {
+                  private val shape: Boolean = false,
+                  /** The mask already where the subject is in this picture, as a texture (its top row first). */
+                  private val found: (() -> Int)? = null) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, this)
 
     companion object {
@@ -162,7 +164,7 @@ class BokehEffect(private val p: BokehParams, private val preview: Boolean,
             val s = workScale(R, rings)
             val lw = maxOf(8, (w * s).roundToInt()); val lh = maxOf(8, (h * s).roundToInt())
             val rWork = R * s
-            val m = e.mask?.let { (track, at) -> masks.at(track, at(presentationTimeUs)) }
+            val m = e.found?.invoke() ?: e.mask?.let { (track, at) -> masks.at(track, at(presentationTimeUs)) }
             val low = gl.shrink(inputTexId, w, h, lw, lh, "bk.low")
             // a hair of softening fills the gaps between the samples of the outer rings
             val spacing = rWork / maxOf(rings, 1)

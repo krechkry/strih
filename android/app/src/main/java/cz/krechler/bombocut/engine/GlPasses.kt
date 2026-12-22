@@ -18,13 +18,8 @@ class GlPasses(private val useHdr: Boolean) {
 
     /** An offscreen texture of this size, kept under `name` (made again when the size changes). */
     fun target(name: String, w: Int, h: Int, hdr: Boolean = useHdr): Target {
-        targets[name]?.let { if (it.w == w && it.h == h) return it; GlUtil.deleteFbo(it.fbo); GlUtil.deleteTexture(it.tex) }
-        val tex = GlUtil.createTexture(maxOf(1, w), maxOf(1, h), hdr)
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
-        for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
-        return Target(tex, GlUtil.createFboForTexture(tex), w, h).also { targets[name] = it }
+        targets[name]?.let { if (it.w == w && it.h == h) return it; drop(it) }
+        return make(w, h, hdr).also { targets[name] = it }
     }
 
     fun program(fragment: String): GlProgram = programs.getOrPut(fragment) {
@@ -38,12 +33,12 @@ class GlPasses(private val useHdr: Boolean) {
 
     fun focus(fbo: Int, w: Int, h: Int) = GlUtil.focusFramebufferUsingCurrentContext(fbo, w, h)
 
-    /** Draws `fragment` into `to` (null: whatever is bound), `src` as uTex, `setup` sets the rest. */
-    fun pass(fragment: String, src: Int, to: Target?, late: (GlProgram) -> Unit = {}, setup: (GlProgram) -> Unit = {}) {
+    /** Draws `fragment` into `to` (null: whatever is bound), `src` as uTex (null: it reads no picture), `setup` sets the rest. */
+    fun pass(fragment: String, src: Int?, to: Target?, late: (GlProgram) -> Unit = {}, setup: (GlProgram) -> Unit = {}) {
         if (to != null) focus(to.fbo, to.w, to.h)
         val g = program(fragment)
         g.use()
-        g.setSamplerTexIdUniform("uTex", src, 0)
+        if (src != null) g.setSamplerTexIdUniform("uTex", src, 0)
         setup(g)
         g.bindAttributesAndUniforms()
         // uniform arrays after the program's own uniforms (it would put its first element back)
@@ -77,13 +72,25 @@ class GlPasses(private val useHdr: Boolean) {
     }
 
     fun release() {
-        for (t in targets.values) { GlUtil.deleteFbo(t.fbo); GlUtil.deleteTexture(t.tex) }
+        for (t in targets.values) drop(t)
         targets.clear()
         for (p in programs.values) p.delete()
         programs.clear()
     }
 
     companion object {
+        /** A new offscreen texture, smooth, its edges held. */
+        fun make(w: Int, h: Int, hdr: Boolean): Target {
+            val tex = GlUtil.createTexture(maxOf(1, w), maxOf(1, h), hdr)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+            for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            return Target(tex, GlUtil.createFboForTexture(tex), w, h)
+        }
+
+        fun drop(t: Target) { GlUtil.deleteFbo(t.fbo); GlUtil.deleteTexture(t.tex) }
+
         const val VERTEX = """
             attribute vec4 aFramePosition;
             varying vec2 vUv;

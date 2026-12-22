@@ -232,8 +232,8 @@ object SubjectMasks {
         (p.clips.flatMap { listOf(it) + (it.stack ?: emptyList()) }.mapNotNull { it.maskSource } +
             p.stacks.flatMap { st -> st.mask?.let { m -> p.clips.filter { it.id in st.clipIDs }.mapNotNull { it.maskSource(m) } } ?: emptyList() } +
             p.overlays.filter { !it.isOff }.mapNotNull { it.maskSource } +
-            // a Flash Mask transition: the subject of the clip coming in, in its first frame
-            p.clips.indices.mapNotNull { FlashMask.source(p, it) } +
+            // Flash Mask and the Subject Slide Ins: the subject of the clip coming in, over their time
+            p.clips.indices.mapNotNull { CutMasks.source(p, it) } +
             // Lens Blur / Helios with Use subject, Censor with Cenzurovat lidi (iOS 1.5)
             FXChain.maskSources(p))
             .distinct().filter { track(it) == null && key(it) !in failed }

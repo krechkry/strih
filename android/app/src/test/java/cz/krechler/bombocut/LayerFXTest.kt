@@ -1,12 +1,10 @@
 package cz.krechler.bombocut
 
 import cz.krechler.bombocut.editor.*
-import cz.krechler.bombocut.engine.CompositionBuilder
 import cz.krechler.bombocut.engine.LayerFX
 import cz.krechler.bombocut.model.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -63,15 +61,10 @@ class LayerFXTest {
         assertEquals(FXKind.censor, n.project.clips[1].fx?.kind)
     }
 
-    @Test fun stopMotionHoldsTheLayersMovesAndShakeMovesIt() {
+    @Test fun stopMotionHoldsTheLayersMoves() {
         val o = text.copy(start = 2.0, duration = 4.0, fx = ClipFX(FXKind.stopMotion, stopMotion = StopMotionFX(4.0)))
         assertEquals(2.0, LayerFX.held(o, 2.1), 1e-9); assertEquals(2.25, LayerFX.held(o, 2.3), 1e-9)
         assertEquals(2.3, LayerFX.held(o.copy(fx = null), 2.3), 1e-9)
-        val v = Overlay(kind = OverlayKind.Video("v.mp4", 5.0, 0.0), duration = 4.0, aspect = 1.0, fx = ClipFX(FXKind.cameraShake, shake = CameraShakeFX(intensity = 1.0)))
-        assertNotEquals(CompositionBuilder.layerPose(v, 0.3).dx, CompositionBuilder.layerPose(v, 1.7).dx)
-        // a shadow's room in the frame doesn't change the layer's size on the canvas
-        val s = v.copy(fx = ClipFX.factory(FXKind.dropShadow))
-        assertEquals(CompositionBuilder.layerPose(v.copy(fx = null), 1.0).scale, CompositionBuilder.layerPose(s, 1.0).scale * LayerFX.pad(s), 1e-9)
     }
 
     @Test fun slowShutterSmearsOnlyWhatMoves() {
@@ -80,22 +73,5 @@ class LayerFXTest {
         val moving = still.copy(keys = listOf(OverlayKey(t = 0.0, transform = ClipTransform(), opacity = 1.0), OverlayKey(t = 2.0, transform = ClipTransform(x = 0.5), opacity = 1.0)))
         val t = LayerFX.shutter(moving, 0.6, true) { moving.pose(it).first }
         assertEquals(8, t.size); assertEquals(0.5, t.first(), 1e-6); assertEquals(0.75, t.last(), 1e-6)
-    }
-
-    @Test fun picturesKeepTheirSeeThroughParts() {
-        val w = 64; val h = 48
-        // the left half see-through, the right a gray ramp with one blown out spot
-        val px = IntArray(w * h) { i -> val x = i % w; if (x < w / 2) 0 else if (x == 48 && i / w == 24) 0xFFFFFFFF.toInt() else { val v = 60 + x; (0xFF shl 24) or (v shl 16) or (v shl 8) or v } }
-        for (out in listOf(LayerFX.vhs(px, w, h, VHSFX(), 0.5), LayerFX.dadcam(px, w, h, DadcamFX(stars = 1.0, dirt = 1.0)), LayerFX.dadcamNoise(px, w, 1.0, 3))) {
-            assertEquals(w * h, out.size)
-            for (i in out.indices) assertEquals(px[i] ushr 24, out[i] ushr 24)
-        }
-        assertFalse(LayerFX.vhs(px, w, h, VHSFX(), 0.5).contentEquals(LayerFX.vhs(px, w, h, VHSFX(), 0.6)))
-        // squares: one color each, and a text's thin strokes give their mean
-        val m = LayerFX.mosaic(px, w, h, 1.0)
-        assertTrue(m.toSet().size < 90)
-        val line = IntArray(w * h) { if (it % w == 40) 0xFFFF0000.toInt() else 0 }
-        val soft = LayerFX.mosaic(line, w, h, 1.0, average = true)
-        assertTrue(soft.any { (it ushr 24) in 1..254 && (it shr 16 and 255) == 255 })
     }
 }

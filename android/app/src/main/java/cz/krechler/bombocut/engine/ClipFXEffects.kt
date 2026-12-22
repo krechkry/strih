@@ -96,65 +96,6 @@ class FrameHold(private val steps: FrameSteps, private val start: Double) : GlEf
     }
 }
 
-/** EFF-06: the shadow behind the placed picture (premultiplied colors, see-through where the clip leaves the canvas free). */
-class DropShadowEffect(private val s: DropShadowFX, private val scale: Double,
-                       /** A layer is turned after this pass: its turn at a frame's time (radians, clockwise), so the shadow
-                        *  still falls the way it is set. */
-                       private val turn: ((Long) -> Double)? = null) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, s, scale, turn)
-
-    private class Program(useHdr: Boolean, val s: DropShadowFX, val scale: Double, val turn: ((Long) -> Double)?) : BaseGlShaderProgram(useHdr, 1) {
-        private val gl = GlProgram(VERTEX, FRAGMENT).apply {
-            setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
-        }
-        override fun configure(inputWidth: Int, inputHeight: Int): Size {
-            val (dx, dy, r) = s.geometry(inputWidth.toDouble(), inputHeight.toDouble(), scale)
-            w = inputWidth; h = inputHeight
-            // uv, y up: the shadow at p shows the picture's alpha at p - offset
-            gl.setFloatsUniform("uOff", floatArrayOf((dx / inputWidth).toFloat(), (-dy / inputHeight).toFloat()))
-            gl.setFloatsUniform("uRad", floatArrayOf((r / inputWidth).toFloat(), (r / inputHeight).toFloat()))
-            gl.setFloatsUniform("uColor", floatArrayOf(s.color.r.toFloat(), s.color.g.toFloat(), s.color.b.toFloat(), s.opacity.coerceIn(0.0, 1.0).toFloat()))
-            return Size(inputWidth, inputHeight)
-        }
-        private var w = 1; private var h = 1
-        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
-            turn?.let { at ->
-                val (dx, dy, _) = s.copy(angle = s.angle - Math.toDegrees(at(presentationTimeUs))).geometry(w.toDouble(), h.toDouble(), scale)
-                gl.setFloatsUniform("uOff", floatArrayOf((dx / w).toFloat(), (-dy / h).toFloat()))
-            }
-            gl.use()
-            gl.setSamplerTexIdUniform("uTex", inputTexId, 0)
-            gl.bindAttributesAndUniforms()
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-        }
-        override fun release() { super.release(); gl.delete() }
-    }
-
-    companion object {
-        private const val FRAGMENT = """
-            precision highp float;
-            uniform sampler2D uTex;
-            uniform vec2 uOff, uRad;
-            uniform vec4 uColor;
-            varying vec2 vUv;
-            float a(vec2 uv) { return (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? 0.0 : texture2D(uTex, uv).a; }
-            void main() {
-              vec4 c = texture2D(uTex, vUv);
-              vec2 p = vUv - uOff;
-              // a soft disc of samples (center, two rings) ~ the Gaussian blur of iOS
-              float sum = a(p) * 2.0, wsum = 2.0;
-              for (int i = 0; i < 12; i++) {
-                float ang = float(i) * 0.5236;
-                vec2 d = vec2(cos(ang), sin(ang));
-                sum += a(p + d * uRad * 0.45) * 1.5; wsum += 1.5;
-                sum += a(p + d * uRad * 0.9 + vec2(-d.y, d.x) * uRad * 0.12); wsum += 1.0;
-              }
-              float sh = sum / wsum * uColor.a;
-              gl_FragColor = vec4(c.rgb + uColor.rgb * sh * (1.0 - c.a), c.a + sh * (1.0 - c.a));
-            }"""
-    }
-}
-
 /** EFF-05 Dadcam on the clip's finished picture. `start`: its noise counts from there. `shapeOnly` (a layer's see-through
  *  edge, LayerLooks): only the shrink, the soft blur and the fringes, on the layer's alpha as a gray picture. */
 class DadcamEffect(private val d: DadcamFX, private val start: Double = 0.0, private val shapeOnly: Boolean = false) : GlEffect {

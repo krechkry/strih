@@ -17,7 +17,8 @@ object HeavyFX {
     /** How long the lightest step stays after the system said memory is low (iOS memoryHold, seconds). */
     const val memoryHold = 20.0
 
-    private var playing = false
+    @Volatile var playing = false
+        private set
     private var step = 0
     private var avgMs = 0.0
     private var samples = 0

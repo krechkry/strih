@@ -34,22 +34,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppLanguage.load(this)
-        Paths.init(this)
-        cz.krechler.bombocut.engine.SpeechCleanup.init(this)
-        cz.krechler.bombocut.engine.SubjectMasks.init(this)
-        cz.krechler.bombocut.engine.TranslationPacks.init(this)
-        cz.krechler.bombocut.engine.Fonts.assets = assets
-        cz.krechler.bombocut.model.LUTLibrary.assets = assets
-        // your own fonts (iOS FontLibrary), read once at start
-        cz.krechler.bombocut.model.FontLibrary.reload()
-        cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(cacheDir, "beats")
-        Defaults.store = PrefsSettings(this)
-        // Bombo stickers: the iPhone's own art from the assets (engine/Stickers.kt)
-        cz.krechler.bombocut.engine.Stickers.source = { runCatching { assets.open("stickers/MemeArt.swift").bufferedReader().use { it.readText() } }.getOrNull() }
-        cz.krechler.bombocut.engine.BomboDance.open = { name -> runCatching { assets.open(name).use { it.readBytes() } }.getOrNull() }
-        cz.krechler.bombocut.engine.Stickers.cinemaArt = { runCatching { assets.open("stickers/sticker-cinema.png").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull() }
-        // each effect starts with the settings it was last used with (iOS FXMemory)
-        PrefsSettings(this).let { st -> cz.krechler.bombocut.model.FXMemory.read = { st.string(it) }; cz.krechler.bombocut.model.FXMemory.write = { k, v -> st.set(k, v) } }
+        prepareEngines(this)
         val store = ProjectStore()
         // debug builds (CI's emulator) skip the paywall unless started with --ez paywall true
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -86,4 +71,24 @@ class MainActivity : ComponentActivity() {
         Purchases.recheck()
         Purchases.refresh()
     }
+}
+
+/** What the engine reads from the app (folders, fonts, assets, stored settings), before anything is opened or rendered. */
+internal fun prepareEngines(context: android.content.Context) {
+    Paths.init(context)
+    cz.krechler.bombocut.engine.SpeechCleanup.init(context)
+    cz.krechler.bombocut.engine.SubjectMasks.init(context)
+    cz.krechler.bombocut.engine.TranslationPacks.init(context)
+    cz.krechler.bombocut.engine.Fonts.assets = context.assets
+    cz.krechler.bombocut.model.LUTLibrary.assets = context.assets
+    // your own fonts (iOS FontLibrary), read once at start
+    cz.krechler.bombocut.model.FontLibrary.reload()
+    cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(context.cacheDir, "beats")
+    Defaults.store = PrefsSettings(context)
+    // Bombo stickers: the iPhone's own art from the assets (engine/Stickers.kt)
+    cz.krechler.bombocut.engine.Stickers.source = { runCatching { context.assets.open("stickers/MemeArt.swift").bufferedReader().use { it.readText() } }.getOrNull() }
+    cz.krechler.bombocut.engine.BomboDance.open = { name -> runCatching { context.assets.open(name).use { it.readBytes() } }.getOrNull() }
+    cz.krechler.bombocut.engine.Stickers.cinemaArt = { runCatching { context.assets.open("stickers/sticker-cinema.png").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull() }
+    // each effect starts with the settings it was last used with (iOS FXMemory)
+    PrefsSettings(context).let { st -> cz.krechler.bombocut.model.FXMemory.read = { st.string(it) }; cz.krechler.bombocut.model.FXMemory.write = { k, v -> st.set(k, v) } }
 }
