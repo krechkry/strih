@@ -38,6 +38,7 @@ enum MacKey {
     case cut, copy, paste(insert: Bool), pasteLook
     case markIn, markOut, clearIn, clearOut, clearMarks, markClip, markSelection, goIn, goOut
     case playAround, playInOut
+    case importPhotos
 }
 
 /// Mac: the modifier keys held right now. Catalyst has no AppKit to import, so AppKit's NSEvent is asked by name
@@ -149,6 +150,7 @@ struct EditorCommands: Commands {
             }
             .keyboardShortcut("i", modifiers: .command)
             .disabled(keys.map { !$0.enabled } ?? (!homeFree || !(home?.canCreate ?? false)))
+            if Device.mac { item("Import from Photos", "i", [.command, .shift], .mac(.importPhotos), true) }
             Divider()
             item("Export", "e", .command, .export, keys?.hasClips)
         }

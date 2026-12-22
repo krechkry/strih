@@ -176,9 +176,9 @@ struct HomeView: View {
             }
             .photosPicker(isPresented: $systemPicker, selection: $pickerItems, maxSelectionCount: 50, selectionBehavior: .ordered,
                           matching: .any(of: [.videos, .images]), preferredItemEncoding: .current)
-            .fileImporter(isPresented: $showFiles, allowedContentTypes: [.movie, .image, .bombocutProject] + LegacyVideo.pickerTypes, allowsMultipleSelection: true) { result in
+            .fileImporter(isPresented: $showFiles, allowedContentTypes: [.movie, .image, .bombocutProject] + LegacyVideo.pickerTypes + (Device.mac ? [.folder] : []), allowsMultipleSelection: true) { result in
                 guard case .success(let urls) = result else { return }
-                Task { await importFromFiles(urls) }
+                Task { await importFromFiles(FolderFiles.expand(urls)) }
             }
         }
         // Mac and iPad: videos and pictures dragged in from the Finder make a new project, projects are added
@@ -607,7 +607,8 @@ struct HomeView: View {
         // .bbc files are whole projects: added as they are, the rest makes a new project
         let projects = all.filter(ProjectFile.isProjectFile)
         if !projects.isEmpty { transfer.add(projects, to: store) }
-        let picked = all.filter { !ProjectFile.isProjectFile($0) }
+        // a folder's sounds don't make a project of their own (they can be added inside it)
+        let picked = all.filter { !ProjectFile.isProjectFile($0) && !(Device.mac && FileDrop.isSound($0)) }
         guard !picked.isEmpty else { return }
         importing = true
         let check = await Media.checkPicked(picked)

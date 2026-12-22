@@ -155,6 +155,15 @@ enum Fmt {
         return String(format: "%d:%04.1f", m, s)
     }
 
+    /// Mac: hours, minutes, seconds and frames, 00:01:05:12 (the frames of the project's own rate).
+    static func timecode(_ t: Double, fps: Double) -> String {
+        let rate = max(1, Int(fps.rounded()))
+        // a hair over, so a time worked out from a frame's number never shows the frame before it
+        let n = max(0, Int((t * fps + 0.05).rounded(.down)))
+        let s = n / rate
+        return String(format: "%02d:%02d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60, n % rate)
+    }
+
     /// 2x, 0.5x, 0.25x, 12x
     static func speed(_ v: Double) -> String {
         if v >= 10 { return String(format: "%.0fx", v) }

@@ -14,7 +14,7 @@ enum FileDrop {
         for p in providers {
             if let u = await url(from: p) { out.append(u) }
         }
-        return out
+        return await MainActor.run { FolderFiles.expand(out) }
     }
 
     private static func url(from p: NSItemProvider) async -> URL? {
@@ -76,6 +76,46 @@ extension View {
     /// something is dragged over it. No effect on iPhone.
     func fileDrop(_ hint: String, perform: @escaping ([URL]) -> Void) -> some View {
         modifier(FileDropModifier(hint: hint, perform: perform))
+    }
+}
+
+/// A folder picked or dropped: the videos, pictures and sounds in it, in the order the Finder lists them by name.
+@MainActor
+enum FolderFiles {
+    /// The most files one import takes from folders.
+    static let most = 2000
+    /// Folders the system lent us, kept open until the next import (their files are read one by one).
+    private static var open: [URL] = []
+
+    static func expand(_ urls: [URL]) -> [URL] {
+        guard urls.contains(where: isFolder) else { return urls }
+        for u in open { u.stopAccessingSecurityScopedResource() }
+        open = []
+        var out: [URL] = []
+        for u in urls {
+            guard isFolder(u) else { out.append(u); continue }
+            if u.startAccessingSecurityScopedResource() { open.append(u) }
+            out += media(in: u)
+        }
+        return Array(out.prefix(most))
+    }
+
+    static func isFolder(_ u: URL) -> Bool {
+        let v = try? u.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+        return v?.isDirectory == true && v?.isPackage != true
+    }
+
+    private static func media(in folder: URL) -> [URL] {
+        let types = [UTType.movie, .image, .audio] + LegacyVideo.pickerTypes
+        let all = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey],
+                                                 options: [.skipsHiddenFiles, .skipsPackageDescendants])
+        var out: [URL] = []
+        while let u = all?.nextObject() as? URL, out.count < most {
+            guard let t = UTType(filenameExtension: u.pathExtension), types.contains(where: { t.conforms(to: $0) }),
+                  (try? u.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
+            out.append(u)
+        }
+        return out.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
     }
 }
 

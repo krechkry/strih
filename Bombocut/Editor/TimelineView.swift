@@ -1533,7 +1533,8 @@ struct DeskPlayhead: View {
 /// Mac: the playhead's time as text, from `PlayheadClock` (every frame while playing, block 28).
 struct ClockTime: View {
     @ObservedObject var clock: PlayheadClock
-    var body: some View { Text(Fmt.time(clock.time)) }
+    // Mac: to the frame, like every desktop editor
+    var body: some View { Text(verbatim: Fmt.timecode(clock.time, fps: EditorModel.fps)) }
 }
 
 private struct SlipStrip: View {
