@@ -24071,6 +24071,362 @@
           }
         }
       }
+    },
+    "Timeline" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeline"
+          }
+        }
+      }
+    },
+    "Mark" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Značky"
+          }
+        }
+      }
+    },
+    "Tool" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nástroj"
+          }
+        }
+      }
+    },
+    "Cut (clipboard)" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyjmout"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cut"
+          }
+        }
+      }
+    },
+    "Paste and insert" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vložit a posunout zbytek"
+          }
+        }
+      }
+    },
+    "Paste look" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vložit vzhled"
+          }
+        }
+      }
+    },
+    "Selection tool" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Výběr"
+          }
+        }
+      }
+    },
+    "Trim tool" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ořez"
+          }
+        }
+      }
+    },
+    "Blade tool" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žiletka"
+          }
+        }
+      }
+    },
+    "Trim start to playhead" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oříznout začátek k playheadu"
+          }
+        }
+      }
+    },
+    "Trim end to playhead" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oříznout konec k playheadu"
+          }
+        }
+      }
+    },
+    "Trim start and close the gap" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oříznout začátek a zavřít mezeru"
+          }
+        }
+      }
+    },
+    "Trim end and close the gap" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oříznout konec a zavřít mezeru"
+          }
+        }
+      }
+    },
+    "Move one frame left" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posunout o snímek doleva"
+          }
+        }
+      }
+    },
+    "Move one frame right" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posunout o snímek doprava"
+          }
+        }
+      }
+    },
+    "Move five frames left" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posunout o 5 snímků doleva"
+          }
+        }
+      }
+    },
+    "Move five frames right" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posunout o 5 snímků doprava"
+          }
+        }
+      }
+    },
+    "Delete and close the gap" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smazat a zavřít mezeru"
+          }
+        }
+      }
+    },
+    "Close all gaps" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zavřít všechny mezery"
+          }
+        }
+      }
+    },
+    "Enable or disable" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapnout nebo vypnout"
+          }
+        }
+      }
+    },
+    "Select the clip under the playhead" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrat klip pod playheadem"
+          }
+        }
+      }
+    },
+    "Select everything after" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrat vše odtud dál"
+          }
+        }
+      }
+    },
+    "Select everything before" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrat vše až sem"
+          }
+        }
+      }
+    },
+    "Mark In" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Označit začátek (In)"
+          }
+        }
+      }
+    },
+    "Mark Out" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Označit konec (Out)"
+          }
+        }
+      }
+    },
+    "Mark clip" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Označit klip"
+          }
+        }
+      }
+    },
+    "Mark selection" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Označit výběr"
+          }
+        }
+      }
+    },
+    "Clear In" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrušit začátek (In)"
+          }
+        }
+      }
+    },
+    "Clear Out" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrušit konec (Out)"
+          }
+        }
+      }
+    },
+    "Clear In and Out" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrušit In i Out"
+          }
+        }
+      }
+    },
+    "Go to In" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přejít na začátek (In)"
+          }
+        }
+      }
+    },
+    "Go to Out" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přejít na konec (Out)"
+          }
+        }
+      }
+    },
+    "Play around the playhead" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehrát okolí playheadu"
+          }
+        }
+      }
+    },
+    "Play from In to Out" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehrát od In do Out"
+          }
+        }
+      }
+    },
+    "Select what to paste it on first" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejdřív vyber, kam to vložit"
+          }
+        }
+      }
     }
   }
 }

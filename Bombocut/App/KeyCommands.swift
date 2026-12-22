@@ -24,6 +24,20 @@ enum EditorKey {
     case addSoundVideo       // Mac: Clip > Add sound > From a video in Photos
     case music               // Mac: Clip > Add sound > Music (only with MusicFeature.robo)
     case soundLibrary        // Mac: Clip > Sound library, the workspace's Sounds tab
+    case mac(MacKey)         // Mac: the editing keys of desktop editors ("Audit 1.5.2")
+}
+
+/// Mac: what the Timeline and Mark menus do (the keys are DaVinci Resolve's own where it has one).
+enum MacKey {
+    case tool(MacTool)
+    case rippleDelete, closeGaps
+    case trimStart(ripple: Bool), trimEnd(ripple: Bool)
+    case nudge(Int)
+    case enable, transition
+    case selectAll, deselect, selectAtPlayhead, selectForward, selectBackward
+    case cut, copy, paste(insert: Bool), pasteLook
+    case markIn, markOut, clearIn, clearOut, clearMarks, markClip, markSelection, goIn, goOut
+    case playAround, playInOut
 }
 
 /// Mac: the modifier keys held right now. Catalyst has no AppKit to import, so AppKit's NSEvent is asked by name
@@ -69,6 +83,8 @@ struct EditorKeys {
     var canAnimation = false
     /// Mac: the tool bar's tools for what is selected now (the Clip menu lists them all, block 25a).
     var tools: [ToolItem] = []
+    /// Mac: the timeline's tool (A, T, B), for the check in the menu.
+    var tool: MacTool = .select
     let run: (EditorKey) -> Void
 }
 
@@ -140,6 +156,8 @@ struct EditorCommands: Commands {
             item("Undo", "z", .command, .undo, keys?.canUndo)
             item("Redo", "z", [.command, .shift], .redo, keys?.canRedo)
         }
+        // Mac: Cut, Copy, Paste and Select all work on the timeline (while typing, on the text like everywhere)
+        if Device.mac { MacPasteboardCommands(keys: keys) }
         CommandGroup(after: .undoRedo) {
             Divider()
             item("Split", "b", .command, .split, keys?.canSplit)
@@ -193,6 +211,7 @@ struct EditorCommands: Commands {
                 }
             }
         }
+        if Device.mac { MacTimelineCommands(keys: keys) }
         CommandMenu(loc("Playback")) {
             item("Play / Pause", .space, [], .play, keys?.hasClips)
             item("Play backwards", "j", [], .shuttle(-1), keys?.hasClips)
@@ -207,6 +226,11 @@ struct EditorCommands: Commands {
             item("Next cut", .downArrow, [], .cut(1), keys?.hasClips)
             item("Go to start", .home, [], .start, keys?.hasClips)
             item("Go to end", .end, [], .end, keys?.hasClips)
+            if Device.mac {
+                Divider()
+                item("Play around the playhead", "/", [], .mac(.playAround), keys?.hasClips)
+                item("Play from In to Out", "/", .option, .mac(.playInOut), keys?.hasClips)
+            }
             Divider()
             item("Zoom timeline in", "=", .command, .zoom(1), keys?.hasClips)
             item("Zoom timeline out", "-", .command, .zoom(-1), keys?.hasClips)

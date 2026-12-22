@@ -3715,6 +3715,7 @@ extension EditorView {
             canKeyframe: pro && (clip || overlay || model.selectedStackIndex != nil),
             canAnimation: Device.mac && pro,
             tools: editing ? macTools : [],
+            tool: model.macTool,
             run: runKey)
     }
 
@@ -3722,7 +3723,9 @@ extension EditorView {
         switch k {
         // Mac: Space stops a preview in the Sound library first (block 35)
         case .play: if !LibraryPreview.shared.stop() { model.togglePlay() }
-        case .shuttle(let d): model.shuttle(d)
+        case .shuttle(let d):
+            // Mac: K held, J and L go by single frames
+            if Device.mac, d != 0, model.kHeld { stepTime(Double(d) / EditorModel.fps) } else { model.shuttle(d) }
         case .frame(let d): if !model.animNudge(d) { stepTime(Double(d) / EditorModel.fps) }
         case .second(let d): stepTime(Double(d))
         case .cut(let d): if model.captionTrackPick != nil { model.stepCaptionTrackPick(d) } else { jumpToCut(d) }
@@ -3733,7 +3736,9 @@ extension EditorView {
         case .split: splitKey()
         case .duplicate: duplicateKey()
         case .delete:
-            if let point = model.deletePoint { point() } else if !model.animDeleteSelection() { pinnedDelete?() }
+            if let point = model.deletePoint { point() } else if !model.animDeleteSelection() {
+                if Device.mac, !model.macClipIDs.isEmpty { model.liftSelection() } else { pinnedDelete?() }
+            }
         case .animation: model.toggleAnimBand()
         case .keyframe: keyframeKey()
         case .done: doneKey()
@@ -3748,6 +3753,48 @@ extension EditorView {
         case .addSoundVideo: model.pause(); showAudioVideo = true
         case .music: openMusic()
         case .soundLibrary: openLibrary()
+        case .mac(let k): runMacKey(k)
+        }
+    }
+
+    /// The Timeline, Mark and Edit menus on the Mac. While something waits for an answer (picking, slipping, a caption
+    /// track being chosen) the timeline doesn't change.
+    private func runMacKey(_ k: MacKey) {
+        guard model.pick == nil, model.slip == nil, model.captionTrackPick == nil, model.speechWait == nil,
+              model.voiceover == nil, !model.edgeEditing else { return }
+        switch k {
+        case .tool(let t): model.macTool = t
+        case .rippleDelete:
+            if model.animDeleteSelection() { return }
+            if !model.macClipIDs.isEmpty { model.rippleDeleteSelection() } else { pinnedDelete?() }
+        case .closeGaps: model.closeAllGaps()
+        case .trimStart(let ripple): model.trimToPlayhead(leading: true, ripple: ripple)
+        case .trimEnd(let ripple): model.trimToPlayhead(leading: false, ripple: ripple)
+        case .nudge(let n): if !model.animNudge(n) { model.nudgeSelection(n) }
+        case .enable: model.macToggleEnabled()
+        case .transition: model.macAddTransition()
+        case .selectAll: model.selectAllClips()
+        case .deselect: model.deselectAll()
+        case .selectAtPlayhead: model.selectClipAtPlayhead()
+        case .selectForward: model.selectFromHere(forward: true)
+        case .selectBackward: model.selectFromHere(forward: false)
+        case .cut: model.macCut()
+        case .copy: _ = model.macCopy()
+        case .paste(let insert):
+            // nothing copied here: pictures, videos and text from other apps, like the Paste button
+            if MacClipboard.current != nil { model.macPaste(insert: insert) } else { paste(UIPasteboard.general.itemProviders) }
+        case .pasteLook: model.macPasteAttributes()
+        case .markIn: model.setRangeIn()
+        case .markOut: model.setRangeOut()
+        case .clearIn: model.clearMark(leading: true)
+        case .clearOut: model.clearMark(leading: false)
+        case .clearMarks: model.clearExportRange()
+        case .markClip: model.markClip(selection: false)
+        case .markSelection: model.markClip(selection: true)
+        case .goIn: if let r = model.exportPart { model.pause(); model.scrub(to: model.frameTime(r.start)) }
+        case .goOut: if let r = model.exportPart { model.pause(); model.scrub(to: model.frameTime(r.end)) }
+        case .playAround: model.playAround()
+        case .playInOut: model.playInToOut()
         }
     }
 

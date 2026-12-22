@@ -201,6 +201,8 @@ final class EditorModel: ObservableObject {
     /// Mac: more clips selected with Cmd-click or Shift-click next to `selectedClipID` (block 27). Find a feature
     /// (Shift+Space) puts an effect, filter, animation or transition on all of them as one undo step.
     @Published var moreClipIDs: Set<UUID> = []
+    /// Mac: what a click and a drag do on the timeline (A, T, B).
+    @Published var macTool: MacTool = .select
     /// Mac (block 33): the track header whose name is being typed (double click on the name), and the one whose
     /// volume popover is open.
     @Published var renamingTrack: String?
@@ -940,6 +942,17 @@ final class EditorModel: ObservableObject {
         pushUndo(project)
         change(&project)
         followFootage(from: before)
+        commit()
+    }
+
+    /// An edit after which everything else stays where it is on the timeline (Mac: lifting, moving, trimming with a
+    /// gap): captions and layers don't follow the footage. One undo step.
+    func mutateInPlace(_ change: (inout Project) -> Void) {
+        var next = project
+        change(&next)
+        guard next != project else { return }
+        pushUndo(project)
+        project = next
         commit()
     }
 
@@ -2589,6 +2602,12 @@ final class EditorModel: ObservableObject {
         let anim = selectedStack?.anim ?? selectedIndex.map { project.clips[$0].anim } ?? AnimPair()
         let len = (start ? anim.inDur : anim.outDur) + 0.8
         if start { playOnce(from: a, to: min(b, a + len), back: a) } else { playOnce(from: max(a, b - len), to: b, back: max(a, b - 1.0 / 30)) }
+    }
+
+    /// Mac: plays from `a` to `b`, then the playhead goes to `back`.
+    func playPart(from a: Double, to b: Double, then back: Double) {
+        guard b - a > 0.05 else { return }
+        playOnce(from: a, to: b, back: back)
     }
 
     private func playOnce(from a: Double, to b: Double, back: Double) {
