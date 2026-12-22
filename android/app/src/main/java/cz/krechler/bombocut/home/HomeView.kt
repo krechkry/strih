@@ -213,7 +213,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             dismissButton = { TextButton({ openNamed(false) }) { Text(loc("Skip")) } },
         )
     }
-    if (showStorage) StorageView { showStorage = false }
+    if (showStorage) StorageView(store) { showStorage = false }
     if (showSettings) SettingsView { showSettings = false }
     if (showAbout) AboutView { showAbout = false }
     renaming?.let { p ->

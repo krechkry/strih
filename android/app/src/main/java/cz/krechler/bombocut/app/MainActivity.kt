@@ -52,6 +52,8 @@ class MainActivity : ComponentActivity() {
         // each effect starts with the settings it was last used with (iOS FXMemory)
         PrefsSettings(this).let { st -> cz.krechler.bombocut.model.FXMemory.read = { st.string(it) }; cz.krechler.bombocut.model.FXMemory.write = { k, v -> st.set(k, v) } }
         val store = ProjectStore()
+        val cache = cacheDir
+        kotlin.concurrent.thread(priority = Thread.MIN_PRIORITY) { cz.krechler.bombocut.home.StorageReport.tidyTemp(cache) }
         // debug builds (CI's emulator) skip the paywall unless started with --ez paywall true
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         Purchases.debugUnlocked = debuggable && !intent.getBooleanExtra("paywall", false)

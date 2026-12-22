@@ -103,11 +103,22 @@ class ProjectStore {
         return c
     }
 
-    /** Removes imported media no project uses any more (files from the last 10 minutes stay). */
-    fun cleanupMedia() {
+    /**
+     * Which media files are needed: by a project, or by the app itself. A project file that couldn't be read (damaged, or
+     * from a newer version) still counts, by the names in its text: its videos must not go.
+     */
+    fun usedMedia(): (File) -> Boolean {
         val used = _projects.value.flatMap { it.mediaFiles }.toSet()
-        val recent = System.currentTimeMillis() - 600_000
-        Paths.media.listFiles()?.forEach { f -> if (f.name !in used && f.lastModified() < recent && !cz.krechler.bombocut.engine.MissingClip.isHelper(f.name)) f.delete() }
+        val read = _projects.value.map { it.id.toString().uppercase() }.toSet()
+        val unread = Paths.projects.listFiles { f -> f.extension == "json" && f.nameWithoutExtension.uppercase() !in read }?.map { runCatching { it.readText() }.getOrDefault("") } ?: emptyList()
+        return { f -> f.name in used || cz.krechler.bombocut.engine.MissingClip.isHelper(f.name) || unread.any { f.name in it } }
+    }
+
+    /** Removes imported media no project uses any more (files from the last 10 minutes stay; Storage asks for all but the last 30 s). */
+    fun cleanupMedia(keepRecent: Boolean = true) {
+        val used = usedMedia()
+        val recent = System.currentTimeMillis() - if (keepRecent) 600_000 else 30_000
+        Paths.media.listFiles()?.forEach { f -> if (!used(f) && f.lastModified() < recent) f.delete() }
     }
 
     fun nextName(): String = loc("Project") + " " + SimpleDateFormat("d. M. HH:mm", Locale.ROOT).format(Date())
