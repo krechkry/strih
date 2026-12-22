@@ -21,6 +21,7 @@ NEW IN 1.5.2
 - Tapping a mask point by point carries the line on from the last point, and a tap on the first point closes the mask. A tap on the line of a closed mask adds a point there.
 - Zooming into the preview works everywhere: the pinch zooms around your fingers, two fingers move the zoomed picture (also while drawing a mask), and it stops at the picture's edges.
 - The zoom stays when you select a clip, a layer or a text. Your fingers then move what is selected; tap next to it in the timeline to zoom back out.
+- Adding a LOG clip to a project that is already open no longer locks up the editor: the "Importing media" card closes first, then the question whether to convert the clip to Rec.709 shows on its own and can be answered.
 
 CS
 NOVĚ V 1.5.2
@@ -37,6 +38,7 @@ NOVĚ V 1.5.2
 - Při klikání masky bod po bodu čára navazuje na poslední přidaný bod a klepnutím na první bod se maska uzavře. Klepnutím na čáru uzavřené masky přidáš bod právě tam.
 - Zoom náhledu funguje všude: roztažení prstů zoomuje kolem prstů, dvěma prsty posuneš přizoomovaný obraz (i při kreslení masky) a posun se zastaví na okraji obrazu.
 - Zoom zůstane, když vybereš klip, vrstvu nebo text. Prsty pak hýbou tím, co je vybrané, a odzoomuješ po ťuknutí vedle do timeline.
+- Přidání LOG záběru do už otevřeného projektu už nezamkne střižnu: karta "Nahrávám média" se nejdřív zavře a dotaz, jestli klip převést do Rec.709, se pak ukáže sám a jde na něj odpovědět.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 
