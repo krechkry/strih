@@ -292,6 +292,8 @@ class PatchFollower(box: List<Double>, private val W: Double, private val H: Dou
     var a = 0.0; private set
     var z = 0.0; private set
     private var prev: List<GrayImage>? = null
+    /** Frames in a row it could not follow (nothing to hold on to, or the points went every way). */
+    var missed = 0; private set
 
     /** Normalized middle, turn and zoom since the start. */
     fun sample(t: Double) = PinSample(t, cx / maxOf(W, 1.0), cy / maxOf(H, 1.0), a, z)
@@ -318,12 +320,14 @@ class PatchFollower(box: List<Double>, private val W: Double, private val H: Dou
             val k = exp(m.logScale)
             hw = (hw * k).coerceIn(12.0, maxOf(12.0, W / 2))
             hh = (hh * k).coerceIn(12.0, maxOf(12.0, H / 2))
+            missed = 0
         } else if (src.size >= 2) {
+            missed = if (src.size >= 6) missed + 1 else 0
             // too few to turn or zoom: move with the points
             val xs = src.indices.map { dst[it].first - src[it].first }.sorted()
             val ys = src.indices.map { dst[it].second - src[it].second }.sorted()
             cx += xs[xs.size / 2]; cy += ys[ys.size / 2]
-        }
+        } else missed++
         cx = cx.coerceIn(0.0, W); cy = cy.coerceIn(0.0, H)
     }
 }

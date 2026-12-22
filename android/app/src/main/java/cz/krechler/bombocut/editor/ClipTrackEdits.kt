@@ -2,7 +2,8 @@
 // setRetainSize / removeTracking (iOS 1.4): Track on a clip. Pick the subject with a tap on the preview, BOMBOCUT
 // follows it through the clip and the picture moves so it stays centered or where it was picked. iOS follows the
 // subject with Apple's Vision tracker; Android follows the tapped patch with the same point tracker as Track on
-// layers (Analyzer.pin: points on the subject, followed frame to frame, with its turn and size). Stored exactly like
+// layers (points on the subject, followed frame to frame, with its size). Where it is lost it stops and the box is fixed
+// there (iOS trackFix). Stored exactly like
 // iOS (`clip.tracking`), so a clip tracked on the iPhone moves the same on Android.
 package cz.krechler.bombocut.editor
 
@@ -32,10 +33,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
-import cz.krechler.bombocut.model.ClipFollow
+import cz.krechler.bombocut.engine.Analyzer
+import cz.krechler.bombocut.engine.TrackFix
+import cz.krechler.bombocut.engine.TrackRun
+import cz.krechler.bombocut.engine.trackRun
+import cz.krechler.bombocut.model.Clip
+import cz.krechler.bombocut.model.ClipMap
 import cz.krechler.bombocut.model.FollowMode
 import cz.krechler.bombocut.model.Paths
+import cz.krechler.bombocut.model.TrackSample
 import cz.krechler.bombocut.model.Tracking
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 /** The picked clip's tracking. */
@@ -62,29 +70,74 @@ fun EditorModel.startTrackPick(): Boolean {
     return true
 }
 
-/** The tap on the preview while picking: follow that subject through the whole clip. */
+/** The (fixed) box on the preview: follow that subject forward and backward from here, or, after a fix, on from here the
+ *  way it was going (iOS runTracking). */
 fun EditorModel.runClipTracking(fx: Double, fy: Double, rect: List<Double>? = null) {
     val id = trackPick ?: return
     trackPick = null
+    val fix = TrackPick.fix?.takeIf { it.clipID == id }
+    TrackPick.fix = null
     if (analysis != null || locked) return
     val (i, box) = canvasToSourceBox(fx, fy, rect) ?: return
     val c = project.clips[i]
     if (c.id != id) return
     val anchor = c.retime.source((currentTime - project.clipStarts[i]).coerceIn(0.0, c.duration))
+    if (fix != null) { runTrackPasses(id, anchor, box, listOf(fix.forward), fix.settings, fix.pending, fresh = false); return }
     val old = c.tracking
+    runTrackPasses(id, anchor, box, listOf(true, false),
+                   TrackFix.Settings(old?.mode?.takeIf { it != FollowMode.off } ?: FollowMode.center, old?.smooth ?: 0.5, old?.noBorders), emptyList(), fresh = true)
+}
+
+/** What a pass found goes into the clip's tracking: `fresh` replaces it, else only over the stretch just tracked. */
+fun mergedTrack(old: List<TrackSample>, found: List<TrackSample>, tracked: ClosedFloatingPointRange<Double>, fresh: Boolean): List<TrackSample> {
+    val out = ArrayList<TrackSample>()
+    // both ways start on the picked frame: one sample per time
+    for (x in ((if (fresh) emptyList() else old.filter { it.t !in tracked }) + found).sortedBy { it.t }) if (out.isEmpty() || x.t - out.last().t > 1e-4) out += x
+    return out
+}
+
+/**
+ * Tracks from `anchor` each way in `forward` (true = towards the clip's end), stopping where the subject is lost; the
+ * preview shows every followed frame. If it was lost, the editor goes to that frame to fix the box (`TrackPick.fix`), the
+ * rest waits in `pending` (iOS runTrackPasses).
+ */
+private fun EditorModel.runTrackPasses(id: UUID, anchor: Double, box: List<Double>, forward: List<Boolean>, settings: TrackFix.Settings,
+                                       pending: List<TrackFix.Lost>, fresh: Boolean) {
+    val c = project.clips.firstOrNull { it.id == id } ?: return
     analysis = EditorModel.Analysis("Tracking", 0.0)
     analysisJob = editorScope.launch {
+        var then: (() -> Unit)? = null
         try {
-            val pins = cz.krechler.bombocut.engine.Analyzer.pin(Paths.mediaFile(c.mediaFile), c.inPoint, c.outPoint, anchor, box) { f ->
-                editorScope.launch { analysis = analysis?.copy(progress = f) }
+            val runs = ArrayList<Pair<Boolean, TrackRun>>()
+            // ways not tried because it stopped at the first lost frame: they run after the fix
+            val skipped = ArrayList<TrackFix.Lost>()
+            var shown = 0L
+            for ((k, fwd) in forward.withIndex()) {
+                if (runs.any { it.second.lostAt != null }) { skipped += TrackFix.Lost(anchor, fwd, box); continue }
+                val run = Analyzer.trackRun(Paths.mediaFile(c.mediaFile), anchor, if (fwd) c.outPoint else c.inPoint, box, live = { s ->
+                    // a dozen times a second the preview goes to the frame being followed and shows its box
+                    val now = android.os.SystemClock.uptimeMillis()
+                    if (now - shown > 80) { shown = now; editorScope.launch { trackLive(id, s) } }
+                }) { f -> editorScope.launch { analysis = analysis?.copy(progress = (k + f) / forward.size) } }
+                runs += fwd to run
             }
-            val samples = ClipFollow.samples(pins, box[2], box[3]).sortedBy { it.t }
-            if (samples.size < 2) { note = loc("Could not follow the subject."); return@launch }
             val j = project.clips.indexOfFirst { it.id == id }
             if (j < 0) return@launch
-            val tr = Tracking(samples, mode = old?.mode?.takeIf { it != FollowMode.off } ?: FollowMode.center,
-                              smooth = old?.smooth ?: 0.5, anchor = anchor, noBorders = old?.noBorders)
+            val tracked = (if (runs.any { !it.first }) c.inPoint else anchor)..(if (runs.any { it.first }) c.outPoint else anchor)
+            val all = mergedTrack(project.clips[j].tracking?.samples ?: emptyList(), runs.flatMap { it.second.samples }, tracked, fresh)
+            if (all.size < 2 && runs.none { it.second.lostAt != null }) { note = loc("Could not follow the subject."); return@launch }
+            val was = project.clips[j].tracking
+            val tr = if (was != null && !fresh) was.copy(samples = all)
+                     else Tracking(all, mode = settings.mode, smooth = settings.smooth, anchor = anchor, noBorders = settings.noBorders)
             mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[j] = it[j].copy(tracking = tr) }) }
+            val lost = runs.mapNotNull { (fwd, r) -> r.lostAt?.let { TrackFix.Lost(it, fwd) } } + skipped + pending
+            val first = lost.firstOrNull()
+            then = when {
+                first == null -> { { TrackPick.done++ } }
+                // nothing to fix: the way not tracked yet, from where it was picked
+                first.box != null -> { { runTrackPasses(id, first.t, first.box, listOf(first.forward), settings, lost.drop(1), fresh = false) } }
+                else -> { { fixTracking(id, first, lost.drop(1), settings) } }
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -93,8 +146,56 @@ fun EditorModel.runClipTracking(fx: Double, fy: Double, rect: List<Double>? = nu
         } finally {
             analysis = null
             analysisJob = null
+            TrackPick.live = null
         }
+        then?.invoke()
     }
+}
+
+private fun EditorModel.trackLive(id: UUID, s: TrackSample) {
+    if (analysis == null) return
+    val i = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+    val c = project.clips[i]
+    currentTime = (project.clipStarts[i] + c.retime.local(s.t)).coerceIn(0.0, duration)
+    TrackPick.live = sourceBoxToCanvas(c, s)
+}
+
+/** A subject's box in the clip's source as it shows on the canvas (fractions from its top left). */
+fun EditorModel.sourceBoxToCanvas(c: Clip, s: TrackSample): PickRect {
+    val m = ClipMap.map(c, s.t, project.canvas.aspect)
+    val pts = listOf(-0.5 to -0.5, 0.5 to -0.5, 0.5 to 0.5, -0.5 to 0.5).map { (x, y) -> ClipMap.apply(m, s.x + x * s.w, s.y + y * s.h) }
+    return PickRect(pts.minOf { it.first } + 0.5, pts.minOf { it.second } + 0.5, pts.maxOf { it.first } + 0.5, pts.maxOf { it.second } + 0.5)
+}
+
+/** The tracker lost the subject at `lost`: the playhead goes there with the last good box to fix. */
+private fun EditorModel.fixTracking(id: UUID, lost: TrackFix.Lost, rest: List<TrackFix.Lost>, settings: TrackFix.Settings) {
+    val i = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+    val c = project.clips[i]
+    if (selectedClipID != id) tapClip(id)
+    currentTime = (project.clipStarts[i] + c.retime.local(lost.t)).coerceIn(project.clipStarts[i], project.clipStarts[i] + c.duration - 0.001)
+    val last = c.tracking?.samples?.minByOrNull { kotlin.math.abs(it.t - lost.t) }
+    TrackPick.again()
+    TrackPick.fix = TrackFix(id, lost.forward, rest, settings)
+    TrackPick.rect = last?.let { sourceBoxToCanvas(c, it) }?.inFrame()?.takeIf { it.w > 0.02 && it.h > 0.01 }
+    trackPick = id
+}
+
+/** Fixing a lost subject: the box as it is now becomes this frame's position, then the playhead moves one frame (`by` -1 /
+ *  +1); the box stays put for the next fix. */
+fun EditorModel.stepFixFrame(by: Int) {
+    val fix = TrackPick.fix ?: return
+    val i = project.clips.indexOfFirst { it.id == fix.clipID }.takeIf { it >= 0 } ?: return
+    val c = project.clips[i]
+    val start = project.clipStarts[i]
+    TrackPick.rect?.takeIf { TrackPick.ready }?.inFrame()?.let { r ->
+        val b = canvasToSourceBox((r.l + r.r) / 2, (r.t + r.b) / 2, r.list)?.takeIf { it.first == i }?.second ?: return@let
+        val t = c.retime.source((currentTime - start).coerceIn(0.0, c.duration))
+        val s = TrackSample(t, b[0] + b[2] / 2, b[1] + b[3] / 2, b[2], b[3])
+        val tr = c.tracking ?: return@let
+        val n = tr.copy(samples = (tr.samples.filter { kotlin.math.abs(it.t - t) > 0.5 / 30 } + s).sortedBy { it.t })
+        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(tracking = n) }) }
+    }
+    currentTime = (currentTime + by / 30.0).coerceIn(start, start + c.duration - 0.001)
 }
 
 fun EditorModel.setFollow(m: FollowMode) = changeTracking { it.copy(mode = m) }

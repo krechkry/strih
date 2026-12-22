@@ -9,14 +9,21 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Colorize
@@ -94,10 +101,10 @@ fun EyedropperLayer(preview: PreviewState, cancel: () -> Unit, picked: (RGBA) ->
             drawCircle(Color.Black.copy(alpha = 0.6f), 7 * density, p, style = Stroke(3 * density))
             drawCircle(Color.White, 6 * density, p, style = Stroke(2 * density))
         }
-        if (at == null) Row(Modifier.align(Alignment.TopCenter).padding(top = 8.dp).height(34.dp).background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(50))
+        if (at == null) Row(Modifier.align(Alignment.TopCenter).wrapContentWidth(unbounded = true).padding(top = 8.dp).height(34.dp).background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(50))
                 .padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Filled.Colorize, null, tint = Color.White, modifier = Modifier.size(15.dp))
-            Text(loc("Drag on the video to pick a color"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+            Text(loc("Drag on the video to pick a color"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false)
             Box(Modifier.size(26.dp).background(Color.White.copy(alpha = 0.2f), CircleShape).clickable(onClick = cancel)
                     .semantics { contentDescription = loc("Cancel") }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.size(14.dp))
@@ -138,6 +145,12 @@ object TrackPick {
     var rect by mutableStateOf<PickRect?>(null)
     /** Being drawn right now: not ready. */
     var drawing by mutableStateOf(false)
+    /** Tracking stopped where it lost the subject: the box is fixed there (iOS trackFix). */
+    var fix by mutableStateOf<cz.krechler.bombocut.engine.TrackFix?>(null)
+    /** While tracking: the box on the frame being followed. */
+    var live by mutableStateOf<PickRect?>(null)
+    /** Counts up when a clip's subject was followed to its ends: its panel opens. */
+    var done by mutableStateOf(0)
     val ready: Boolean get() = !drawing && (rect?.let { it.w > 0.02 && it.h > 0.01 } == true)
     fun again() { rect = null; drawing = false }
 }
@@ -146,19 +159,59 @@ val EditorModel.isPickingTrack: Boolean get() = pinPick != null || trackPick != 
 
 /** What to do now, while picking (iOS pickHint). */
 val EditorModel.trackPickHint: String
-    get() = if (TrackPick.rect != null && !TrackPick.drawing) "Drag the box to fix it, then Track"
+    get() = if (TrackPick.fix != null) "Subject lost. Select it again (step frame by frame if needed), then Continue"
+            else if (TrackPick.rect != null && !TrackPick.drawing) "Drag the box to fix it, then Track"
             else if (pinPick != null) "Tap or box the spot the overlay sticks to" else "Tap or roughly box the subject"
 
-fun EditorModel.cancelTrackPick() { pinPick = null; trackPick = null; stackTrackPick = null; TrackPick.again() }
+fun EditorModel.cancelTrackPick() { pinPick = null; trackPick = null; stackTrackPick = null; TrackPick.fix = null; TrackPick.again() }
 
-/** Track with the box as it is now. True: a clip's or Stack's subject (its panel opens). */
+/** Track with the box as it is now. True: a Stack's subject (its panel opens; a clip's opens when it is done). */
 fun EditorModel.trackPicked(): Boolean {
     val r = TrackPick.rect?.takeIf { TrackPick.ready }?.inFrame() ?: return false
     TrackPick.again()
     val x = (r.l + r.r) / 2; val y = (r.t + r.b) / 2
     if (pinPick != null) { runPinTracking(x, y, r.list); return false }
-    if (trackPick != null) runClipTracking(x, y, r.list) else runStackTracking(x, y, r.list)
+    if (trackPick != null) { runClipTracking(x, y, r.list); return false }
+    runStackTracking(x, y, r.list)
     return true
+}
+
+/** The box on the frame being followed while tracking runs (iOS trackLiveBox). */
+@Composable
+fun TrackLiveBox() {
+    val b = TrackPick.live ?: return
+    Canvas(Modifier.fillMaxSize()) {
+        drawRoundRect(Theme.accent, Offset((b.l * size.width).toFloat(), (b.t * size.height).toFloat()), Size((b.w * size.width).toFloat(), (b.h * size.height).toFloat()),
+                      CornerRadius(6 * density), style = Stroke(2.5f * density))
+    }
+}
+
+/** The pick's buttons (iOS TrackPickPanel): the hint, ✕, Again (or a frame back / on while fixing) and Start tracking. */
+@Composable
+fun TrackPickBar(model: EditorModel, tracked: () -> Unit) {
+    val fixing = TrackPick.fix != null
+    @Composable
+    fun round(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean = true, tap: () -> Unit) =
+        Box(Modifier.size(48.dp).background(Theme.panel2, CircleShape).clickable(enabled = on, onClick = tap), contentAlignment = Alignment.Center) {
+            Icon(icon, loc(label), tint = Color.White.copy(alpha = if (on) 1f else 0.35f), modifier = Modifier.size(22.dp))
+        }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(loc(model.trackPickHint), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            round(Icons.Filled.Close, "Cancel") { model.cancelTrackPick() }
+            if (fixing) {
+                // this frame's box is kept, then one frame back or on
+                round(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous frame") { model.stepFixFrame(-1) }
+                round(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next frame") { model.stepFixFrame(1) }
+            } else round(Icons.Filled.RestartAlt, "Again", TrackPick.rect != null) { TrackPick.again() }
+            Row(Modifier.weight(1f).height(48.dp).background(Theme.accent.copy(alpha = if (TrackPick.ready) 1f else 0.4f), RoundedCornerShape(50))
+                    .clickable(enabled = TrackPick.ready) { if (model.trackPicked()) tracked() },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                Icon(Icons.Filled.CenterFocusStrong, null, tint = Color.Black, modifier = Modifier.size(20.dp))
+                Text(loc(if (fixing) "Continue" else "Start tracking"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
+            }
+        }
+    }
 }
 
 @Composable

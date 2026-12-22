@@ -339,6 +339,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     val scrubbing = remember { PreviewScrub() }
     val pulse = remember { PlayPulseState() }
     var fullscreen by remember { mutableStateOf(false) }
+    // a subject followed to the clip's ends: its panel (iOS openTrackSheet)
+    LaunchedEffect(TrackPick.done) { if (TrackPick.done > 0 && fits("cliptrack")) sheet = "cliptrack" }
+    androidx.compose.runtime.DisposableEffect(Unit) { TrackPick.done = 0; onDispose { model.cancelTrackPick() } }
     // a closed panel lets the video play on past the loop (iOS previewScrubs)
     LaunchedEffect(sheet) { if (sheet == null) preview.loop = null }
 
@@ -472,8 +475,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
           move.safeZone = safeZone
           // a layer's AutoZoom being framed: it shows without it (iOS framingClip; clips and Stacks: KeyView.framing)
           val framed = if (sheet == "autozoom" && !preview.playing) model.autoZoomLayer?.id else null
-          val picture = remember(model.shown, preview.comparing, framed) {
-              val p = if (preview.comparing) model.shown.withoutEffects() else model.shown
+          val picture = remember(model.shown, preview.comparing, framed, model.pinPick) {
+              // picking a spot for a layer: it hides meanwhile (iOS OverlayStore.hidden)
+              val p = (if (preview.comparing) model.shown.withoutEffects() else model.shown).let { q -> model.pinPick?.let { id -> q.copy(overlays = q.overlays.filter { it.id != id }) } ?: q }
               if (framed == null) p else p.copy(overlays = p.overlays.map { if (it.id == framed) it.copy(autoZoom = null) else it })
           }
           val picking = model.colorPick != null || model.keyPick || model.isPickingTrack
@@ -494,6 +498,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              model.colorPick != null -> { { EyedropperLayer(preview, { model.colorPick = null }) { c -> model.colorPick?.invoke(c); model.colorPick = null } } }
                              model.keyPick -> { { EyedropperLayer(preview, { model.pickedKeyColor(null) }) { c -> model.pickedKeyColor(c) } } }
                              model.isPickingTrack -> { { TrackPickLayer(model) } }
+                             TrackPick.live != null -> { { TrackLiveBox() } }
                              preview.playing || model.analysis != null -> null
                              else -> when (sheet) {
                                  "transform", "picture", "stacktransform" -> if (TransformTab.last == TransformTab.Transform && model.placeOnScreen) { { AnchorCross(model, stage) } } else null
@@ -571,6 +576,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
         else if (voiceover != null) VoiceoverBar(voiceover!!, close = { voiceover = null }, record = ::toggleRecord, set = { voiceover = it })
+        else if (model.isPickingTrack) TrackPickBar(model) { sheet = "cliptrack" }
         else ToolRow(model, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
                      soundLibrary = { preview.player?.pause(); showLibrary = true },
                      addSoundVideo = { preview.player?.pause(); soundVideoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) },
@@ -815,16 +821,6 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     model.setStackLayers(sid, set)
                 }
                 ToolButton(Icons.Filled.Close, "Cancel") { model.stackLayersPick = null }
-            }
-            // Track: boxing the subject, or the spot a layer sticks to (iOS TrackPickPanel)
-            model.isPickingTrack -> {
-                Text(loc(model.trackPickHint), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                     modifier = Modifier.align(Alignment.CenterVertically).widthIn(max = 180.dp).padding(end = 8.dp))
-                ToolButton(Icons.Filled.Close, "Cancel") { model.cancelTrackPick() }
-                ToolButton(Icons.Filled.RestartAlt, "Again", enabled = TrackPick.rect != null) { TrackPick.again() }
-                ToolButton(Icons.Filled.CenterFocusStrong, "Start tracking", tint = if (TrackPick.ready) Theme.accent else Color.White, enabled = TrackPick.ready) {
-                    if (model.trackPicked()) open("cliptrack")
-                }
             }
             // choosing clips for a Stack: a hint, ✓ makes it, ✕ stops (iOS pick session)
             model.stackPick != null -> {
