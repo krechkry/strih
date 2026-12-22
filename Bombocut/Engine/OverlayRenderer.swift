@@ -45,7 +45,7 @@ final class OverlayStore: @unchecked Sendable {
     /// The Stack whose layer `id` sits under at timeline time t (nil: drawn on top like any layer).
     func memberStack(_ id: UUID, at t: Double) -> UUID? {
         lock.lock(); defer { lock.unlock() }
-        guard let m = members[id], t >= m.start - 1e-6, t < m.end else { return nil }
+        guard let m = members[id], TimelineSnap.covers(t, start: m.start, end: m.end) else { return nil }
         return m.stack
     }
 
@@ -254,7 +254,9 @@ final class OverlayRenderer: @unchecked Sendable {
         var out = base
         let hide = preview ? OverlayStore.shared.hidden : nil
         var drawnGroups = Set<UUID>()
-        for o in list where t >= o.start && t < o.end {
+        // in the composition's ticks, like the clips: a layer starting on a clip's start shows on its first frame
+        // however the seconds were added up (iOS 1.5.2 36)
+        for o in list where TimelineSnap.covers(t, start: o.start, end: o.end) {
             if let b = behindOnly, o.behindSubject != b { continue }
             if o.isOff { continue }
             let owner = OverlayStore.shared.memberStack(o.id, at: t)
@@ -274,7 +276,7 @@ final class OverlayRenderer: @unchecked Sendable {
                                                                  hasOverlays: false, video: { _ in nil }, masked: &masked,
                                                                  transparent: true)
                     out = placed.composited(over: out).cropped(to: frame)
-                    for a in list where a.isAdjustment && !a.isOff && t >= a.start && t < a.end && g.stack.layerIDs.contains(a.id) {
+                    for a in list where a.isAdjustment && !a.isOff && TimelineSnap.covers(t, start: a.start, end: a.end) && g.stack.layerIDs.contains(a.id) {
                         out = adjusted(out, a, at: t, size: size, preview: preview)
                     }
                 }

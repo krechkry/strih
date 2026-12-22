@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-22: Vrstvy se přichytí přesně na okraj klipu (iOS 1.5.2 36)
+- Krystof (inbox `1.5.2-snap-overlay-1-mezera.png`, `-2-vybrany.png`, `-3-preteceni.png`): overlay nedopadá přesně na okraj klipu, ve skupině i bez ní, na střihu je jeden snímek bez overlaye, a roztažení vrstvy k okraji ho vždycky přejede.
+- Příčina: střihy leží tam, kam je dají délky klipů (záběry v 25 nebo 24 fps, rychlost, ořez), tedy většinou mezi snímky 30 fps editoru. Vrstva se přichytila na střih správně, ale hned potom se její začátek zaokrouhlil na další celý snímek 30 fps (`onFrame`), takže začínala kousek za střihem. Posunutá za konec skončila kousek před ním. Snímky mezi tím (třeba snímek 25 fps přesně na střihu) ukázaly klip bez vrstvy. Při velkém přiblížení je krok 30 fps desítky bodů, takže vrstva při tahu k okraji skočila přes něj a nešlo ji na něj dostat.
+- Druhá, menší příčina: kompozice bere klipy na časech zaokrouhlených na 1/60000 s, ale vrstvu zapínala porovnáním sekund v Double. Začátek sečtený z délek klipů může být o chlup větší než čas snímku, a pak vrstva na prvním snímku klipu chyběla.
+- Řešení (`TimelineSnap`): okraj vrstvy na okraji klipu (do 2 ms) zůstane přesně na něm, posun za konec drží přesně konec. Jinde se dál zaokrouhluje na snímek 30 fps na obrazovce (vrstva od playheadu je vidět na zastaveném snímku). Nezměněný okraj (začátek při ořezu konce) zůstane, jak byl. Kompozice rozhoduje, jestli je vrstva na snímku, ve stejných ticích (1/60000 s) jako klipy (`TimelineSnap.covers`), takže vrstva od začátku klipu je na každém jeho snímku při 24, 25, 30 i 60 fps.
+- Okraje klipů přitahují víc než ostatní (18 bodů místo 10) a při přichycení lehce cvaknou (light impact), ostatní okraje dál jemný výběrový tik. Tah dál než 18 bodů za okraj jde přes něj. Playhead položený na střih stojí na prvním celém snímku po střihu: jako cíl přichycení chytá tam, kde ho vidíš, a vrstvu dá přesně na střih.
+- Kopírovat jako overlay a swipe nahoru dávají kopii přesně na začátek klipu (dřív na další celý snímek 30 fps, takže o kousek vedle na obou koncích).
+- Ve Stacku se vrstvy posouvají se Stackem o stejný kus (`followStacks`), takže na okraji zůstanou. Nové vrstvy přidané na playhead se nemění.
+
 ## 2026-12-22: Panel Odstranit ticho, tlačítko dole v panelu (iOS 1.5.2 35)
 - Krystof: "oprav tenhle UI layout, to je fakt hrůza" (inbox `1.5.2-ticho-layout-odstranit.png`): limetková pilulka Odstranit visela nad horním okrajem panelu a překrývala tlačítka zpět / znovu u náhledu.
 - Příčina: pilulka byla overlay posunutý o 36 bodů nahoru, aby padla na místo fajfky. Řádek s úchytem je bez fajfky jen 30 bodů vysoký (s fajfkou 44), takže pilulka vylezla nad panel.

@@ -5039,8 +5039,12 @@ final class EditorModel: ObservableObject {
         var o = project.overlays[i]
         var d = max(0.2, duration)
         if let m = o.maxDuration { d = min(d, m) }
-        // whole frames, so a block starting at the playhead shows on the frame there
-        var s0 = onFrame(min(max(0, start), max(0, self.duration - 0.2)))
+        // on a clip edge: exactly there (iOS 1.5.2 36), also a moved block's end; elsewhere whole frames, so a block
+        // starting at the playhead shows on the frame there
+        let before = overlayTimingSnapshot?.overlays.first(where: { $0.id == id })
+        let moving = before.map { abs($0.duration - duration) < 1e-6 } ?? true
+        var s0 = TimelineSnap.place(start: min(max(0, start), max(0, self.duration - 0.2)), length: moving ? duration : nil,
+                                    clipEdges: clipEdgeTimes, kept: before?.start, fps: Self.fps)
         // a head trim keeps the end where it was
         if let snap = overlayTimingSnapshot?.overlays.first(where: { $0.id == id }), abs(start + duration - snap.end) < 0.02,
            abs(start - snap.start) > 1e-6 {
@@ -5733,19 +5737,27 @@ extension EditorModel {
 
     /// Edges a block can snap to: the playhead, the start and end, every clip's edges, and the edges of every other
     /// block on the timeline: texts, pictures, videos, sounds and caption lines all snap to each other (a text used
-    /// to snap only to texts and clips, never to the caption it goes with).
-    func snapEdges(_ kind: SnapKind, excluding id: UUID?) -> [Double] {
-        var t: [Double] = [currentTime, 0, duration]
-        t += beatTimes(excluding: kind == .audio ? id : nil)
-        let starts = project.clipStarts
-        for (i, c) in project.clips.enumerated() { t.append(starts[i]); t.append(starts[i] + c.duration) }
-        for o in project.overlays where o.id != id { t.append(o.start); t.append(o.end) }
-        for a in project.audio where a.id != id { t.append(a.start); t.append(a.end) }
-        for caps in project.captionTracks { for c in caps.cues where c.id != id { t.append(c.start); t.append(c.end) } }
+    /// to snap only to texts and clips, never to the caption it goes with). Clip edges are marked: they pull harder
+    /// (iOS 1.5.2 36), and the playhead resting on the first frame after a cut stands for the cut itself.
+    func snapTargets(_ kind: SnapKind, excluding id: UUID?) -> [TimelineSnap.Target] {
+        let clipEdges = clipEdgeTimes
+        let head = TimelineSnap.playhead(currentTime, clipEdges: clipEdges, fps: Self.fps)
+        var t: [TimelineSnap.Target] = [.init(t: head, clip: head != currentTime, at: currentTime), .init(t: 0, clip: true), .init(t: duration, clip: true)]
+        t += clipEdges.map { .init(t: $0, clip: true) }
+        var other = beatTimes(excluding: kind == .audio ? id : nil)
+        for o in project.overlays where o.id != id { other.append(o.start); other.append(o.end) }
+        for a in project.audio where a.id != id { other.append(a.start); other.append(a.end) }
+        for caps in project.captionTracks { for c in caps.cues where c.id != id { other.append(c.start); other.append(c.end) } }
+        t += other.map { .init(t: $0, clip: false) }
         return t
     }
 
-    var snapReach: Double { 10 / Double(max(pxPerSec, 1)) }
+    /// Every clip edge (where each clip starts and ends), exactly.
+    var clipEdgeTimes: [Double] { TimelineSnap.clipEdges(starts: project.clipStarts, durations: project.clips.map(\.duration)) }
+
+    var snapReach: Double { TimelineSnap.reachPoints / Double(max(pxPerSec, 1)) }
+    /// Clip edges and cuts: a trim toward one stops on it, a bit more movement takes it past.
+    var clipSnapReach: Double { TimelineSnap.clipReachPoints / Double(max(pxPerSec, 1)) }
     /// A GIF's loop ends pull a little harder than other edges.
     private var loopReach: Double { 14 / Double(max(pxPerSec, 1)) }
 
@@ -5813,25 +5825,24 @@ extension EditorModel {
         return e
     }
 
-    func setSnap(_ t: Double?) {
-        if let t, snapTime.map({ abs($0 - t) > 1e-6 }) ?? true { UISelectionFeedbackGenerator().selectionChanged() }
+    func setSnap(_ t: Double?, clip: Bool = false) {
+        if let t, snapTime.map({ abs($0 - t) > 1e-6 }) ?? true {
+            // onto a clip edge: a light tap you feel, so you know the layer sits exactly on it
+            if clip { UIImpactFeedbackGenerator(style: .light).impactOccurred() } else { UISelectionFeedbackGenerator().selectionChanged() }
+        }
         if snapTime != t { snapTime = t }
     }
 
-    /// A block being moved to start at `start`: its start or its end lands on the nearest edge within reach.
+    /// A block being moved to start at `start`: its start or its end lands on the nearest edge within reach
+    /// (exactly on it: a clip edge stays a clip edge, see `TimelineSnap`).
     func snapMove(start: Double, length: Double, _ kind: SnapKind, id: UUID) -> Double {
-        var best: (d: Double, shift: Double, at: Double)?
-        for e in snapEdges(kind, excluding: id) {
-            for edge in [start, start + length] {
-                let d = abs(e - edge)
-                if d < snapReach && d < (best?.d ?? .infinity) { best = (d, e - edge, e) }
-            }
-        }
-        setSnap(best?.at)
-        return start + (best?.shift ?? 0)
+        let hit = TimelineSnap.move(start: start, length: length, snapTargets(kind, excluding: id),
+                                    reach: snapReach, clipReach: clipSnapReach)
+        setSnap(hit?.at.t, clip: hit?.at.clip ?? false)
+        return hit?.start ?? start
     }
 
-    /// One edge being trimmed to `t`: onto the nearest edge within reach.
+    /// One edge being trimmed to `t`: onto the nearest edge within reach (clip edges hold it from further away).
     func snapEdge(_ t: Double, _ kind: SnapKind, id: UUID) -> Double {
         // a GIF layer: its own loop ends come first (where they were when the drag began)
         if kind == .overlay, let o = (overlayTimingSnapshot ?? project).overlays.first(where: { $0.id == id }),
@@ -5840,8 +5851,10 @@ extension EditorModel {
             setSnap(e)
             return e
         }
-        let e = snapEdges(kind, excluding: id).min { abs($0 - t) < abs($1 - t) }
-        if let e, abs(e - t) < snapReach { setSnap(e); return e }
+        if let e = TimelineSnap.nearest(t, snapTargets(kind, excluding: id), reach: snapReach, clipReach: clipSnapReach) {
+            setSnap(e.t, clip: e.clip)
+            return e.t
+        }
         setSnap(nil)
         return t
     }
@@ -6583,7 +6596,7 @@ extension EditorModel {
     /// effects, speed (with its curve), in / out animation and the subject mask (as a cut-out). It starts muted: the
     /// clip under it still plays the same sound (Volume on the overlay turns it up).
     func copyClipAsOverlay() {
-        guard let i = selectedIndex, let o = overlay(from: project.clips[i], at: onFrame(project.clipStarts[i])) else { return }
+        guard let i = selectedIndex, let o = overlay(from: project.clips[i], at: project.clipStarts[i]) else { return }
         mutate { p in
             var n = o
             p.placeNewOverlay(&n)
@@ -6606,7 +6619,7 @@ extension EditorModel {
     func liftBegin(_ clipID: UUID) -> Bool {
         guard clipLift == nil,
               let i = project.clips.firstIndex(where: { $0.id == clipID }),
-              let o = overlay(from: project.clips[i], at: onFrame(project.clipStarts[i])) else { return false }
+              let o = overlay(from: project.clips[i], at: project.clipStarts[i]) else { return false }
         pause()
         quickMenuClipID = nil
         clipLift = ClipLift(overlay: o, base: project)
@@ -6642,7 +6655,8 @@ extension EditorModel {
         guard let l = clipLift else { return }
         var p = l.base
         var n = l.overlay
-        n.start = onFrame(min(max(0, start), max(0, p.duration - 0.2)))
+        n.start = TimelineSnap.place(start: min(max(0, start), max(0, p.duration - 0.2)), length: n.duration,
+                                     clipEdges: clipEdgeTimes, fps: Self.fps)
         p.placeNewOverlay(&n)
         p.overlays.append(n)
         project = p

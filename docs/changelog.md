@@ -28,6 +28,7 @@ NEW IN 1.5.2
 - The GIFs panel has categories on top, like Effects: Mine (your own GIFs, Import and Create your own), Favorites, Bombo (the green guy, the meme cast, Bombo and the dances) and Basic. Tap the heart on a GIF, or hold it, to keep it in Favorites, in every project.
 - New Basic GIFs: hand-drawn circles (round, oval, scribbled, thin) and arrows (bold, thin, curved, hand-drawn, block). They draw themselves on, then the line wiggles a little, like a drawing. Any color with Color, and turn an arrow to point it anywhere.
 - The Remove silence panel is tidy again: the lime Remove silence button sits at the bottom of the panel, full width, right under the number of pauses and how much shorter the video gets, and it no longer sticks out over the video and the undo and redo buttons. The check at the top closes the panel without cutting anything, like in every other panel.
+- Texts, pictures, videos and adjustment layers snap exactly onto the edge of a clip, also when your clips are 24, 25 or 60 fps or sped up or slowed down, alone or in a Stack. No more single frame without the layer right at a cut. Trimming a layer toward a clip edge stops on it with a light tap you feel, and a bit more movement takes it past. Copy as overlay puts the copy exactly over its clip.
 
 CS
 NOVĚ V 1.5.2
@@ -51,6 +52,7 @@ NOVĚ V 1.5.2
 - Panel GIFů má nahoře kategorie jako Efekty: Moje (tvoje vlastní GIFy, Importovat a Vytvořit vlastní), Oblíbené, Bombo (zelenej týpek, memy, Bombo a tance) a Základní. Ťukni na srdíčko u GIFu nebo ho podrž a budeš ho mít v Oblíbených, v každým projektu.
 - Nové Základní GIFy: kreslené kruhy (kulatý, ovál, načmáraný, tenký) a šipky (tlustá, tenká, zahnutá, kreslená, plná). Samy se nakreslí a pak se čára jemně vlní, jako kresba. Barvu změníš v Barvě a šipku natočíš otočením vrstvy.
 - Panel Odstranit ticho je zase uklizený: limetkové tlačítko Odstranit ticho je dole v panelu přes celou šířku, hned pod počtem pauz a o kolik bude video kratší, a už nečouhá přes video ani přes tlačítka zpět a znovu. Fajfka nahoře panel zavře bez stříhání, stejně jako u ostatních panelů.
+- Texty, obrázky, videa a vrstvy úprav se přichytí přesně na okraj klipu, i když jsou klipy v 24, 25 nebo 60 fps nebo zrychlené či zpomalené, samotné i ve Stacku. Na střihu už nezůstane jeden snímek bez vrstvy. Když vrstvu roztahuješ k okraji klipu, zastaví se na něm a lehce cvakne, s trochou víc pohybu jde dál. Kopírovat jako overlay dá kopii přesně nad její klip.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 
