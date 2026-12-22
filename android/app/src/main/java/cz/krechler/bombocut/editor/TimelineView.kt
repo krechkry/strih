@@ -99,8 +99,8 @@ object LaneLayout {
 
     /** The layers lane with the + column beside it (iOS lanes.layers): its rows, but always room for the
      *  column's two + (Text and Overlay, Android has no basic mode so the Overlay + is always there). */
-    fun layersLane(rows: Int, island: Boolean): Dp =
-        if (!island) stack(rows, layer) else maxOf(empty * 2 + gap, stack(rows, layer))
+    fun layersLane(rows: Int, island: Boolean, overlay: Boolean = true): Dp =
+        if (!island) stack(rows, layer) else maxOf(if (overlay) empty * 2 + gap else empty, stack(rows, layer))
 }
 
 /**
@@ -159,7 +159,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
     val place = remember(p) { TimelinePlaces(p) }
     // picking a new captions track: a dashed lane for it under the others (iOS captionGhostLane)
     val capH = LaneLayout.stack(p.captionTracks.size + (if (model.captionGhostLane) 1 else 0), LaneLayout.caption)
-    val layH = LaneLayout.layersLane(layerRows.size, island != null)
+    val layH = LaneLayout.layersLane(layerRows.size, island != null, BasicMode.overlayLane(p))
     // the layer rows sit at the bottom of their lane, the lowest right above the clips
     val layRowsTop = layH - LaneLayout.stack(layerRows.size, LaneLayout.layer)
     val sndH = if (island == null) LaneLayout.stack(soundRows.size, LaneLayout.sound) else LaneLayout.soundLane(soundRows.size)
@@ -330,9 +330,10 @@ private fun IslandColumn(model: EditorModel, island: AddIsland, capTracks: Int, 
                     open = { if (on) pick(model.openCaptionTrackFromLane(k)) }, new = { if (on) pick(model.newCaptionTrackFromLane()) })
     }
     // the layers: + Text and + Overlay, at the bottom of the lane
-    val half = (layH - LaneLayout.gap) / 2
+    val overlay = BasicMode.overlayLane(model.project)
+    val half = if (overlay) (layH - LaneLayout.gap) / 2 else layH
     IslandTile(layersY, half, "Text", Icons.Filled.TextFields, dim) { if (on) island.text() }
-    IslandTile(layersY + half + LaneLayout.gap, half, "Overlay", Icons.Filled.Image, dim) { if (on) island.overlay() }
+    if (overlay) IslandTile(layersY + half + LaneLayout.gap, half, "Overlay", Icons.Filled.Image, dim) { if (on) island.overlay() }
     IslandMenuTile(stripY, LaneLayout.strip, "Add", null, island.clipItems, dim, dividerBeforeLast = false)
     IslandMenuTile(stripY + LaneLayout.strip + LaneLayout.gap, sndH, "Add sound", Icons.Filled.MusicNote, island.soundItems, dim,
                    dividerBeforeLast = true)

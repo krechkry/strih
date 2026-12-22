@@ -360,7 +360,7 @@ fun TextSheet(model: EditorModel) {
     PanelHeader(0) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (t in TextTab.entries) {
+            for (t in BasicMode.textTabs) {
                 val on = t == tab
                 Text(loc(t.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
                      modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).clickable { tab = t }

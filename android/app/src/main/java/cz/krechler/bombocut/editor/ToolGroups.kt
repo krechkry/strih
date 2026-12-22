@@ -67,10 +67,10 @@ object SoundLibraryFeature { const val on = false }
  * unmarked (a hint) counts as the last group; same order inside a group. Children are centered vertically.
  */
 @androidx.compose.runtime.Composable
-fun GroupedToolRow(content: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+fun GroupedToolRow(hidden: Set<String> = emptySet(), content: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     androidx.compose.foundation.layout.Row {
         val scope = this
-        androidx.compose.ui.layout.Layout(content = { scope.content() }) { measurables, constraints ->
+        androidx.compose.ui.layout.Layout(content = { androidx.compose.runtime.CompositionLocalProvider(LocalHiddenTools provides hidden) { scope.content() } }) { measurables, constraints ->
             val gap = 4.dp.roundToPx()
             val loose = constraints.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity, minHeight = 0)
             val placeables = measurables.map { m -> ((m.layoutId as? ToolGroup) ?: ToolGroup.OTHER) to m.measure(loose) }

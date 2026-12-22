@@ -260,6 +260,7 @@ private fun cropHolds(c: CropRect, aspect: Double, p: Pair<Double, Double>): Boo
 /** The keyframe diamond with previous / next for what is picked (iOS PanelKeyBar). `added`: one was put in, not taken out. */
 @Composable
 fun KeyBar(model: EditorModel, seek: (Double) -> Unit, added: () -> Unit = {}) {
+    if (!cz.krechler.bombocut.app.UIMode.isPro) return
     val here = model.anyKeyframeHere
     @Composable
     fun step(icon: String, dir: Int) {

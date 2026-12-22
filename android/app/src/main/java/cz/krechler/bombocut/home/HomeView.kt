@@ -40,6 +40,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.runtime.Composable
@@ -111,6 +113,8 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     var selecting by remember { mutableStateOf<Set<java.util.UUID>?>(null) }
     var deletingMany by remember { mutableStateOf(false) }
     var showStorage by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -135,8 +139,10 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
             Text("BOMBOCUT", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
             // iOS: the drive icon in the home toolbar
-            androidx.compose.material3.IconButton({ showStorage = true }, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
-                androidx.compose.material3.Icon(Icons.Filled.Storage, loc("Storage"), tint = Color.White)
+            IconButton({ showAbout = true }, Modifier.align(Alignment.CenterStart).padding(start = 8.dp)) { Icon(Icons.Outlined.Info, loc("About"), tint = Color.White) }
+            Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ showStorage = true }) { Icon(Icons.Filled.Storage, loc("Storage"), tint = Color.White) }
+                IconButton({ showSettings = true }) { Icon(Icons.Outlined.Settings, loc("Settings"), tint = Color.White) }
             }
         }
         LazyColumn(
@@ -208,6 +214,8 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
         )
     }
     if (showStorage) StorageView { showStorage = false }
+    if (showSettings) SettingsView { showSettings = false }
+    if (showAbout) AboutView { showAbout = false }
     renaming?.let { p ->
         var text by remember(p.id) { mutableStateOf(p.name) }
         AlertDialog(

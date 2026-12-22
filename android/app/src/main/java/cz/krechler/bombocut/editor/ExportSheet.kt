@@ -133,18 +133,22 @@ private fun ExportSetup(project: Project, shown: Boolean, start: (ExportSettings
         title = { Text("BOMBOCUT") }, text = { Text(buyError ?: "") })
     val (w, h) = ExportMath.outSize(project.canvas, shortSide, customW, customH)
     val tooBig = ExportMath.tooBigForH264(w, h)
-    val useHevc = HdrExport.hevc((hevc && preset == null) || tooBig, hdr)
+    // Basic: the presets only (iOS `pro` in ExportSheet)
+    val pro = cz.krechler.bombocut.app.UIMode.isPro
+    val useHevc = HdrExport.hevc((hevc && pro && preset == null) || tooBig, hdr)
     val mbps = ExportPreset.all.firstOrNull { it.id == preset }?.mbps
         ?: if (autoBitrate) ExportMath.autoBitrate(w, h, fps, useHevc) else bitrate
     fun handPicked() { preset = null }
     // the first clip's size, frame rate and codec to start from (iOS matchFirstClip, "Same as your first clip")
     var matched by remember { mutableStateOf<ExportMath.Match?>(null) }
     androidx.compose.runtime.LaunchedEffect(project.id) {
-        val m = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ExportMath.firstClip(project) } ?: return@LaunchedEffect
+        val m = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ExportMath.firstClip(project) }
+        // Basic with nothing to match (only photos): Full HD 30 for socials
+        if (m == null) { if (!pro) ExportPreset.all.first().let { preset = it.id; shortSide = it.shortSide; fps = it.fps }; return@LaunchedEffect }
         matched = m
         shortSide = m.shortSide; fps = m.fps; hevc = m.hevc; customFps = ""; preset = null
     }
-    val isMatched = matched?.let { preset == null && it.shortSide == shortSide && it.fps == fps && it.hevc == useHevc } == true
+    val isMatched = matched?.let { preset == null && it.shortSide == shortSide && it.fps == fps && (it.hevc == useHevc || !pro) } == true
 
     val part = project.exportPart
     var asking by remember { mutableStateOf<ExportSettings?>(null) }
@@ -186,6 +190,7 @@ private fun ExportSetup(project: Project, shown: Boolean, start: (ExportSettings
                 }
             }
         }
+        if (pro) {
         Label("Resolution")
         Chips(ExportMath.sizes + (loc("Custom") to 0), shortSide) { shortSide = it; handPicked() }
         if (shortSide == 0) {
@@ -234,10 +239,13 @@ private fun ExportSetup(project: Project, shown: Boolean, start: (ExportSettings
                 MbpsField(mbps) { bitrate = it; prefs.bitrate = it; autoBitrate = false; prefs.autoBitrate = false; handPicked() }
             }
         }
+        }
         Note(cz.krechler.bombocut.app.locf("About %.0f MB for %@.", ExportMath.estimatedMB(mbps, (part?.length ?: project.duration) + if (withEndCard) cz.krechler.bombocut.engine.EndCard.length else 0.0), cz.krechler.bombocut.app.Fmt.duration(part?.length ?: project.duration)))
+        if (pro) {
         Label("Codec")
         Chips(listOf("H.264" to false, "HEVC" to true), useHevc) { if (!tooBig && !hdr) { hevc = it; handPicked() } }
         Note(loc(if (hdr) "HDR is always 10-bit HEVC." else if (tooBig) "Above 4096 px only HEVC works." else "H.264 plays everywhere. HEVC is about 40% smaller at the same quality."))
+        }
         // HDR export: 10-bit HEVC, HDR footage keeps its highlights; remembered for the next export (iOS hdrGroup)
         Label("HDR")
         OnOffRow("HDR export", "10-bit HEVC in HLG, like the iPhone films. HDR footage keeps its bright highlights on HDR screens.", hdr) {

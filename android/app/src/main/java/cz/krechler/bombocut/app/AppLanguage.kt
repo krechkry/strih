@@ -3,6 +3,9 @@
 package cz.krechler.bombocut.app
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -55,9 +58,10 @@ object AppLanguage {
     val options = listOf(Triple("en", "English", "🇬🇧"), Triple("cs", "Čeština", "🇨🇿"))
     const val KEY = "appLanguage"
 
-    @Volatile var strings: Strings = Strings.english
+    /** Compose state: every text on the screen changes with the language (iOS `.id(language)`). */
+    var strings: Strings by mutableStateOf(Strings.english)
         private set
-    var current: String = "en"
+    var current: String by mutableStateOf("en")
         private set
 
     /** Picked in the app, or the phone's language when it is one we have. */
