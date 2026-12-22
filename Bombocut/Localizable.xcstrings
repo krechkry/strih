@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "No favorite GIFs yet. Tap the heart on a GIF (or hold it) to keep it here, in every project." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatím žádný oblíbený GIF. Ťukni na srdíčko u GIFu (nebo ho podrž) a bude tady, v každým projektu."
+          }
+        }
+      }
+    },
     "Draw" : {
       "localizations" : {
         "cs" : {
