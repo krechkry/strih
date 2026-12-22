@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-22: Panel Odstranit ticho, tlačítko dole v panelu (iOS 1.5.2 35)
+- Krystof: "oprav tenhle UI layout, to je fakt hrůza" (inbox `1.5.2-ticho-layout-odstranit.png`): limetková pilulka Odstranit visela nad horním okrajem panelu a překrývala tlačítka zpět / znovu u náhledu.
+- Příčina: pilulka byla overlay posunutý o 36 bodů nahoru, aby padla na místo fajfky. Řádek s úchytem je bez fajfky jen 30 bodů vysoký (s fajfkou 44), takže pilulka vylezla nad panel.
+- Řešení podle vzoru Exportu: hlavní akce je limetkové tlačítko přes celou šířku (54 bodů, roh 16), napevno dole v panelu, nikdy se neodroluje. Těsně nad ním řádek "Pauzy ke střihu: N, o X kratší." Mezi obrázkem nahoře a tlačítkem dole rolují posuvníky. Dole odsazení podle home indikátoru (panel pod něj zasahuje). Žádné tlačítko už nic nepřesahuje přes okraj panelu.
+- Panel má zase normální fajfku v řádku s úchytem (zavře bez stříhání, jako všude jinde). Druhé tlačítko Odstranit ticho v rolovaném seznamu je pryč, akce je jen jedna.
+- Malé iPhony (SE, mini, panel pod 330 bodů obsahu): obrázek 54 místo 70 bodů, tlačítko 48 místo 54, menší mezery, aby mezi nimi zbylo místo na posuvníky. Panel má jednu výšku (asi polovina okna), takže jiné polohy nejsou.
+- Místo pro budoucí přepínač "Sloučit do Stacku": první řádek v rolovaném seznamu nastavení. Zatím nestavěno, čeká se na variantu od Krystofa.
+
 ## 2026-12-22: GIFy v kategoriích a Základní GIFy (iOS 1.5.2 34)
 - Krystof: GIF menu rozdělit do kategorií jako Efekty (User, Favorite, Bombo, Basics), dát přidat další kategorie. Použitá stejná lišta jako u Efektů a Přechodů (`LibraryShelfView`, nová knihovna `gif`), jen bez Vše a s Moje před Oblíbenými (Krystofovo pořadí). Názvy: Moje, Oblíbené, Bombo, Základní (EN Mine, Favorites, Bombo, Basic, Basic už má překlad z Přechodů). Panel se otevře na poslední kategorii, jinak Oblíbené (když nějaké jsou), jinak Bombo. Kategorie a co v ní je: `GifLibrary.swift`, nová kategorie = jeden řádek.
 - Oblíbené jako u Efektů: srdíčko v rohu nebo podržení, uložené v telefonu (UserDefaults `favorites.gif`), stejné ve všech projektech. Vlastní GIF má v podržení i Smazat. Bombo = tance i naše kresby (memy, Bombo, Absolute Cinema).

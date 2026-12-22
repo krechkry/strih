@@ -176,8 +176,7 @@ struct EditorView: View {
     @ViewBuilder
     private var panelLayer: some View {
         if let s = sheet, s != .export {
-            // Remove silence has its own Remove pill in the check's spot
-            Panel(height: shownPanelHeight(s), check: !typing && s != .silence,
+            Panel(height: shownPanelHeight(s), check: !typing,
                   grabAbove: ![.crop, .autoZoom, .mask, .trackPick].contains(s),
                   close: { sheet = nil }, swipeUp: cropKeysShown ? { foldCrop(false) } : nil) {
                 if cropKeysShown {

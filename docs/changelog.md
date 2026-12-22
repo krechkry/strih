@@ -27,6 +27,7 @@ NEW IN 1.5.2
 - Everything that goes in and out of a Stack goes through its Layers: tap a clip or a text, picture or video over it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Join stack is gone from the clip's tools.
 - The GIFs panel has categories on top, like Effects: Mine (your own GIFs, Import and Create your own), Favorites, Bombo (the green guy, the meme cast, Bombo and the dances) and Basic. Tap the heart on a GIF, or hold it, to keep it in Favorites, in every project.
 - New Basic GIFs: hand-drawn circles (round, oval, scribbled, thin) and arrows (bold, thin, curved, hand-drawn, block). They draw themselves on, then the line wiggles a little, like a drawing. Any color with Color, and turn an arrow to point it anywhere.
+- The Remove silence panel is tidy again: the lime Remove silence button sits at the bottom of the panel, full width, right under the number of pauses and how much shorter the video gets, and it no longer sticks out over the video and the undo and redo buttons. The check at the top closes the panel without cutting anything, like in every other panel.
 
 CS
 NOVĚ V 1.5.2
@@ -49,6 +50,7 @@ NOVĚ V 1.5.2
 - Všechno přidávání do skupiny (Stacku) a odebírání z ní jde přes její Vrstvy: ťukni na klip nebo na text, obrázek či video nad ním, přidáš ho nebo odebereš, pak Použít. Klip se přidá i s klipy mezi nimi a odebrat jde jen klip na začátku nebo konci skupiny. Tlačítko Do skupiny u klipu zmizelo.
 - Panel GIFů má nahoře kategorie jako Efekty: Moje (tvoje vlastní GIFy, Importovat a Vytvořit vlastní), Oblíbené, Bombo (zelenej týpek, memy, Bombo a tance) a Základní. Ťukni na srdíčko u GIFu nebo ho podrž a budeš ho mít v Oblíbených, v každým projektu.
 - Nové Základní GIFy: kreslené kruhy (kulatý, ovál, načmáraný, tenký) a šipky (tlustá, tenká, zahnutá, kreslená, plná). Samy se nakreslí a pak se čára jemně vlní, jako kresba. Barvu změníš v Barvě a šipku natočíš otočením vrstvy.
+- Panel Odstranit ticho je zase uklizený: limetkové tlačítko Odstranit ticho je dole v panelu přes celou šířku, hned pod počtem pauz a o kolik bude video kratší, a už nečouhá přes video ani přes tlačítka zpět a znovu. Fajfka nahoře panel zavře bez stříhání, stejně jako u ostatních panelů.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 
