@@ -6,10 +6,14 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 Krystof: iPad verze v okně je moc omezená a nechce v ní pracovat. Bude samostatná nativní Mac appka: ruční střih na úrovni Resolve (klávesy, gesta, trimování) a k tomu promyšlené ovládání přes LLM, kterému jde předat většina práce bez ztráty kontroly.
 
-- **Rozhodnuté je jen to.** Podoba, rozsah a začátek stavby čekají na schválení plánu: [mac-native.md](mac-native.md), otázky pro Krystofa jsou v něm jako číslovaný seznam. Do té doby se nic velkého nestaví.
+- **Žádný náš server, nikdy, je to povinné** (Krystof 2026-12-22: "no servers ever, that is mandatory"). Platí pro iPhone, Mac i Android a pro synchronizaci, účty, licence, telemetrii i přístup k modelu, ani jako záloha. Povolené: vlastní iCloud uživatele, místní síť, soubory a model, který si připojí uživatel sám.
+- **Práce:** svislé video z mluvení na kameru a klientské filmy ze Sony (S-Log3). Claude smí vidět přepis i snímky, ale ovládání nesmí záviset na jednom dodavateli, musí jít připojit i místní model.
+- **Rodina:** projekty a nastavení napříč zařízeními. iPhone a Mac přes iCloud uživatele (rozhodnuté), Android vlastní cestou vedle toho. Formát projektu je jeden pro všechny.
+- **Smí se začít:** společný kód pro nativní Mac a vrstva příkazů, na vlastní větvi, bez okna a bez slučování (Krystof 2026-12-22, "yes to both").
+- **Zbytek čeká na schválení plánu:** [mac-native.md](mac-native.md), otázky pro Krystofa jsou v něm jako číslovaný seznam. Do té doby se nic dalšího nestaví.
 - **Proč to dřív bylo jinak:** 2026-11-29 vyhrál Mac Catalyst, protože dal funkční Mac hned a bez dvojí údržby. Ukázalo se, že omezení iPad verze nejde dohnat úpravami.
 - **Co z iPhonu zůstane:** jádro (efekty, titulky, rozpoznání řeči, barvy). Pokus ukázal, že jde na nativní Mac přeložit. Obrazovky se píšou znovu.
-- **Co s Catalyst verzí** (`mac`, `mac-tracks`): návrh je nevydávat ji a nechat větve ležet, rozhodne Krystof (bod 3 v plánu).
+- **Co s Catalyst verzí** (`mac`, `mac-tracks`): na iPad verzi se dál nestaví, větve zůstávají ležet, nic se nemaže.
 
 ## 2026-12-16: Mac 1.5 sloučený do `mac-tracks`
 

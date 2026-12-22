@@ -61,3 +61,10 @@ Z toho plyne v plánu: návrh místo přímé změny, kontrola v appce, výběr 
 - Pravidla App Store, hlavně 2.4.5 (Mac), 3.1.1 (nákupy) a 5.1.2 (souhlas s předáním dat cizí AI): https://developer.apple.com/app-store/review/guidelines/
 - Co smí appka mimo App Store: https://developer.apple.com/help/account/reference/supported-capabilities-macos
 - GPL: https://www.gnu.org/licenses/gpl-faq.html . Jediný autor smí svůj kód vydat i v App Store, u cizích příspěvků je potřeba souhlas.
+
+## Místní modely a Android (doplněno 2026-12-23)
+
+- LM Studio umí připojit MCP servery a dát je místnímu modelu od verze 0.3.17: https://lmstudio.ai/docs/app/mcp
+- Android, automatická záloha appky do 25 MB na uživatele: https://developer.android.com/identity/data/autobackup
+- Google Disk jako složka přes systémový výběr na Androidu: podle odpovědi z roku 2019 to nejde, dokumentace o tom mlčí, na zařízení neověřeno. https://developer.android.com/training/data-storage/shared/documents-files
+- Velikost záběrů: vlastní měření, délka a velikost čtyř zkušebních souborů (Sony 4K 4:2:2 88 GB za hodinu, iPhone 11 až 12 GB za hodinu).
