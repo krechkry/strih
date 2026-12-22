@@ -44,7 +44,8 @@ Poslední aktualizace: 2026-12-22 (1.5.2: vrstva úprav s oblastí, sledováním
 - [x] Zoom zůstane po výběru a po zavření panelu, vybrané jde hýbat i při zoomu
 - [x] Testy `CurveMaskTests`
 - [ ] Na iPhonu otestovat: kreslení masky prstem, klikání a uzavření, přidání bodu na čáru, zoom a posun dvěma prsty v Oříznout a v jiném panelu, zoom po výběru klipu a vrstvy, posun vybraného klipu při zoomu
-- [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): pole `closed` u Křivky (staré verze ho ignorují, maska vypadá stejně), navazující body, kreslení tahem, zoom kolem prstů a posun dvěma prsty, zoom po výběru
+- [x] Android model zná pole `closed` (jen data, aby projekty zůstaly stejný JSON a parity test prošel)
+- [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): navazující body a uzavření ťuknutím na první bod, kreslení tahem, zoom kolem prstů a posun dvěma prsty, zoom po výběru. Mac pole `closed` nezná (ignoruje ho, maska vypadá stejně)
 
 ## 1.3.3 (větev `main`)
 
