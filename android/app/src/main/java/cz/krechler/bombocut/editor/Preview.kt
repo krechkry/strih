@@ -116,7 +116,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     val blends = CompositionBuilder.blends(project)
     // a player error (the media services restarted) builds a new player too: the old one can't run again
     DisposableEffect(blends, state.rebuild) {
-        val b = CompositionPlayer.Builder(context)
+        val b = cz.krechler.bombocut.engine.AudioMix.apply(CompositionPlayer.Builder(context))
         if (blends) b.setVideoGraphFactory(androidx.media3.effect.MultipleInputVideoGraph.Factory())
         val p = b.build()
         p.addListener(object : Player.Listener {

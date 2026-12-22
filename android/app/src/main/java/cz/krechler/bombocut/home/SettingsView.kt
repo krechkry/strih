@@ -47,7 +47,9 @@ import cz.krechler.bombocut.app.UIMode
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.editor.OnOffRow
 import cz.krechler.bombocut.editor.TwoSideToggle
+import cz.krechler.bombocut.engine.AudioMix
 import cz.krechler.bombocut.engine.LogFootage
+import cz.krechler.bombocut.engine.PowerSaver
 import cz.krechler.bombocut.model.CaptionLanguage
 import cz.krechler.bombocut.model.Defaults
 import kotlin.math.round
@@ -69,6 +71,16 @@ fun SettingsView(done: () -> Unit) {
         PageGroup("App language") { AppLanguagePicker() }
         PageGroup("Defaults") { DefaultsSettings() }
         // Quick menu: QuickMenuSettings() of the timeline goes here (iOS order: after Defaults)
+        PageGroup("Playback") {
+            var saver by remember { mutableStateOf(PowerSaver.setting) }
+            Card { Spaced { OnOffRow("Battery saver", "A lighter preview: 720p, and smooth slow motion and motion blur show only in the export. Less heat, longer battery. It also turns on by itself when the phone is hot or in Low Power Mode. Exports are always full quality.",
+                                     saver) { saver = it; PowerSaver.setting = it } } }
+        }
+        PageGroup("Sound") {
+            var mix by remember { mutableStateOf(AudioMix.on) }
+            Card { Spaced { OnOffRow("Keep music from other apps playing", "Spotify, Apple Music and others keep playing while you edit. The editor's sound plays on top.",
+                                     mix) { mix = it; AudioMix.on = it } } }
+        }
         PageGroup("Subtitles") {
             val mine = remember(languages) { CaptionLanguage.mine(Defaults.store) }
             Card(Modifier.clickable { languages = true }) {

@@ -10,6 +10,8 @@ package cz.krechler.bombocut.engine
 object HeavyFX {
     /** Sample rings while playing, lightest last (iOS playSteps). */
     val playSteps = intArrayOf(4, 3, 2)
+    /** Battery saver starts one step lighter. */
+    val savingPlaySteps = intArrayOf(3, 2, 2)
     /** A frame later than this after the one before counts against the budget (30 fps is 33 ms). */
     const val lateMs = 45.0
     /** How many frames are averaged before a step down (iOS window). */
@@ -42,7 +44,9 @@ object HeavyFX {
             if (lastFrameNs != 0L) frameGap((now - lastFrameNs) / 1e6)
             lastFrameNs = now
         }
-        return rings(full, playing, step, now < tightUntilNs)
+        // (Battery saver, iOS: 5 rings paused)
+        val saving = PowerSaver.on
+        return rings(if (saving) minOf(full, 5) else full, playing, step, now < tightUntilNs, saving)
     }
 
     /** The system is short of memory (onTrimMemory): the lightest step for a while. */
@@ -61,9 +65,10 @@ object HeavyFX {
     // MARK: The rules (no state, tested)
 
     /** Rings for a frame: the paused editor's `full`, or while playing (or short of memory) a lighter step. */
-    fun rings(full: Int, playing: Boolean, step: Int, memoryTight: Boolean): Int {
+    fun rings(full: Int, playing: Boolean, step: Int, memoryTight: Boolean, saving: Boolean = false): Int {
         if (!playing && !memoryTight) return full
-        val r = playSteps[if (memoryTight) playSteps.size - 1 else step.coerceIn(0, playSteps.size - 1)]
+        val steps = if (saving) savingPlaySteps else playSteps
+        val r = steps[if (memoryTight) steps.size - 1 else step.coerceIn(0, steps.size - 1)]
         return minOf(r, full)
     }
 

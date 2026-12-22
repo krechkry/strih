@@ -695,8 +695,8 @@ object CompositionBuilder {
               mask: MaskOut = MaskOut.none, hdrMode: Int = Composition.HDR_MODE_KEEP_HDR): Composition? {
         if (whole.clips.isEmpty()) return null
         // a layers-only Stack's effects go on its layers (iOS 1.5 24)
-        // (a clip whose file is gone plays a stand-in, MissingClip)
-        val project = MissingClip.fill(whole.withStackFXOnLayers())
+        // (a clip whose file is gone plays a stand-in, MissingClip; Battery saver leaves the heavy things out of the preview)
+        val project = MissingClip.fill(whole.withStackFXOnLayers()).let { if (livePreview) PowerSaver.light(it) else it }
         live = livePreview
         maskOut = mask
         val n = project.clips.size
