@@ -428,9 +428,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             // top-left status while captions are made in the background, you can keep editing (iOS statusPill);
             // it takes the free room of the bar (the spacer steps aside)
             val turning = reversing ?: reversingAudio
-            val pillOn = turning != null || sheet != "captions" && (model.captionJob != null || model.captionsReady)
+            val pillOn = turning == null && sheet != "captions" && (model.captionJob != null || model.captionsReady)
             // a reversed copy being made: just the percent; a tap stops it
-            if (turning != null) StatusPill("${Math.round(turning * 100)} %", null, Theme.accent, Modifier.weight(1f)) { reverseJobs.forEach { it?.cancel() } }
+            if (turning != null) StatusPill("${Math.round(turning * 100)} %", null, Theme.accent, Modifier.padding(end = 6.dp), icon = Icons.Filled.FastRewind) { reverseJobs.forEach { it?.cancel() } }
             else if (sheet != "captions") model.captionJob?.let { job ->
                 val err = job.error
                 val (text, f) = when (val ph = job.phase) {
@@ -868,8 +868,8 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
                 ToolButton(Icons.Filled.Mic, "Autotune", tint = if (model.editedAutotune != null) Theme.accent else Color.White) { open("autotune") }
                 ToolButton(Icons.Filled.Timer, "Beats", tint = if (audio.beatsOn == true) Theme.accent else Color.White) { open("sound") }
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { slip() }
-                ToolButton(Icons.Filled.FastRewind, if (reversingAudio != null) "${Math.round(reversingAudio * 100)} %" else if (audio.reverse == null) "Reverse" else "Forward",
-                           tint = if (audio.reverse != null) Theme.accent else Color.White) { reverseAudio() }
+                ToolButton(Icons.Filled.FastRewind, if (audio.reverse == null) "Reverse" else "Forward",
+                           tint = if (audio.reverse != null) Theme.accent else Color.White, enabled = reversingAudio == null) { reverseAudio() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateAudio(audio.id) }
             }
             // a text, a picture or a video layer (iOS overlay tools)
@@ -950,9 +950,9 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (clip.anim.isNone) Color.White else Theme.accent) { model.openTransitionForSelection(); open("transition") }
                 if (!clip.still) {
                     ToolButton(Icons.Filled.AcUnit, "Freeze") { freeze() }
-                    // while the reversed copy is being made: how far along
-                    ToolButton(Icons.Filled.FastRewind, if (reversing != null) "${Math.round(reversing * 100)} %" else if (clip.reversed == null) "Reverse" else "Forward",
-                               tint = if (clip.reversed != null) Theme.accent else Color.White) { reverse() }
+                    // (the pill at the top says how far along it is, and stops it)
+                    ToolButton(Icons.Filled.FastRewind, if (clip.reversed == null) "Reverse" else "Forward",
+                               tint = if (clip.reversed != null) Theme.accent else Color.White, enabled = reversing == null) { reverse() }
                 }
                 ToolButton(Icons.Filled.OpenInFull, "Fill", menu = listOf("Fill all clips" to { model.fitAll(fill = true) },
                                                                     "Fit all clips" to { model.fitAll(fill = false) })) { model.fitClip(fill = true) }
@@ -1067,12 +1067,13 @@ object SoundBar {
 
 /** A small status in the top bar (iOS pillView): a spinner or a check, the text, a bar when the progress is known. */
 @Composable
-private fun StatusPill(text: String, progress: Double?, tint: Color, modifier: Modifier = Modifier, done: Boolean = false, tap: () -> Unit) {
+private fun StatusPill(text: String, progress: Double?, tint: Color, modifier: Modifier = Modifier, done: Boolean = false, icon: ImageVector? = null, tap: () -> Unit) {
     // takes only the room the top bar has left: Export and the other buttons keep their size
     Column(modifier.padding(start = 2.dp).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
             .clickable(onClick = tap).padding(horizontal = 10.dp, vertical = 6.dp).widthIn(max = 170.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (done) Text("✓", color = tint, fontWeight = FontWeight.Black, fontSize = 12.sp)
+            else if (icon != null) Icon(icon, null, tint = tint, modifier = Modifier.size(13.dp))
             else if (progress == null && tint == Theme.accent) androidx.compose.material3.CircularProgressIndicator(color = tint, strokeWidth = 2.dp, modifier = Modifier.size(11.dp))
             Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1,
                  overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))

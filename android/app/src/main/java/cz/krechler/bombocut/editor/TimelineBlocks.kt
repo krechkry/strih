@@ -130,13 +130,11 @@ internal fun ClipStrip(model: EditorModel, tl: TimelineState, place: TimelinePla
                     else -> 1f
                 }
                 if (slipping) SlipFilm(c, at, px, stripY, seen)
-                ClipBlock(c, at, px, stripY, seen, Modifier.zIndex(if (held) 2f else 0f).graphicsLayer {
-                    this.alpha = alpha * (if (c.isOff) 0.35f else 1f)
-                    if (held && r!!.ids.size == 1) { scaleX = 1.04f; scaleY = 1.06f }
-                })
+                val alone = held && r!!.ids.size == 1
+                ClipBlock(c, at, px, stripY, seen, Modifier.zIndex(if (held) 2f else 0f), alpha * (if (c.isOff) 0.35f else 1f), alone)
                 val piece = Piece.of(at, c.duration, seen)
                 val box = Modifier.unclamped().offset(x = ((at + piece.a) * px).dp, y = stripY).size(((piece.b - piece.a) * px).dp, LaneLayout.strip)
-                if (held && r!!.ids.size == 1) Canvas(box.zIndex(2f)) { frame(Color.White, 2f, 6f) }
+                if (alone) Canvas(box.zIndex(2f).lifted(1f, true)) { frame(Color.White, 2f, 6f) }
                 if (slipping) Canvas(box.zIndex(2f)) { frame(if (model.slip?.atLimit == true) limitRed else Color.White, 2.5f, 6f) }
                 if (kind != null && model.picksClips) {
                     val id = c.id
@@ -182,23 +180,29 @@ private fun Film(file: String, tile: Float, from: Long, to: Long, x: (Long) -> D
     for (k in from..to) key(k) {
         val sec = time(k)
         // (the frame before stays until the new one is made)
-        val img by produceState<ImageBitmap?>(null, file, (sec * 4).roundToInt()) { value = ThumbnailCache.image(file, sec, 160)?.asImageBitmap() ?: value }
+        val img by produceState<ImageBitmap?>(null, file, (sec * 4).roundToInt()) { value = ThumbnailCache.patient(file, sec, 160)?.asImageBitmap() ?: value }
         img?.let { Image(it, null, Modifier.offset(x = x(k).dp).size(tile.dp, LaneLayout.strip), contentScale = ContentScale.Crop) }
     }
 }
 
 private fun tileWidth(c: Clip): Float = (LaneLayout.strip.value * (c.aspect ?: (9.0 / 16)).toFloat()).coerceIn(24f, 110f)
 
+/** Faded, or a little bigger under the finger. (Always after the size: a faded layer is cut to its own bounds.) */
+private fun Modifier.lifted(alpha: Float, held: Boolean) = graphicsLayer {
+    this.alpha = alpha
+    if (held) { scaleX = 1.04f; scaleY = 1.06f }
+}
+
 /** One clip: its frames, length and speed, sound, fades, loop ends and keyframes. */
 @Composable
-private fun ClipBlock(c: Clip, start: Double, px: Float, stripY: Dp, seen: ClosedFloatingPointRange<Double>, modifier: Modifier) {
+private fun ClipBlock(c: Clip, start: Double, px: Float, stripY: Dp, seen: ClosedFloatingPointRange<Double>, modifier: Modifier, alpha: Float, held: Boolean) {
     val piece = Piece.of(start, c.duration, seen)
     val width = maxOf(4f, ((piece.b - piece.a) * px).toFloat() - (if (piece.b >= c.duration - 1e-9) 1.5f else 0f))
     val whole = (c.duration * px).toFloat()
     val rt = remember(c) { c.retime }
     val speed = c.speedLabel
     val label = Fmt.duration(c.duration) + (if (speed != null) "  $speed" else "")
-    Box(modifier.unclamped().offset(x = ((start + piece.a) * px).dp, y = stripY).size(width.dp, LaneLayout.strip)
+    Box(modifier.unclamped().offset(x = ((start + piece.a) * px).dp, y = stripY).size(width.dp, LaneLayout.strip).lifted(alpha, held)
             .semantics { contentDescription = loc("Clip") + " " + label }
             .clip(RoundedCornerShape(6.dp)).background(remember(c.mediaFile) { Marks.tint(c.mediaFile) })) {
         // the frames sit on a grid tied to the footage, not to the clip's left edge: a trimmed head reveals or hides frames
@@ -497,8 +501,8 @@ private fun CueBlock(model: EditorModel, tl: TimelineState, cue: CaptionCue, tra
         Icon(Icons.Filled.TextFields, null, tint = Color.Black, modifier = Modifier.size(11.dp))
         Text(loc("Text"), color = Color.Black, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Black)
     }
-    // no ends to drag while merging
-    if (picked && role == Merge.none && !model.locked) LaneHandles(cue.start, cue.end, px, y, LaneLayout.caption)
+    // no ends to drag while merging, or on the way to the layers
+    if (picked && (lift?.dy ?: 0f) == 0f && role == Merge.none && !model.locked) LaneHandles(cue.start, cue.end, px, y, LaneLayout.caption)
 }
 
 /** Too tight for all the words: the one being said under the playhead, its neighbours faded on both sides. */

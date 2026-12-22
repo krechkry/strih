@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
 import cz.krechler.bombocut.model.CleanTap
@@ -58,7 +59,8 @@ class TimelineState {
     /** The second in the middle of the view (a head being trimmed keeps the clip's right side still). */
     fun view(model: EditorModel): Double = model.currentTime + shift + headShift(model)
 
-    private fun headShift(model: EditorModel): Double {
+    /** How far the strip slid because a clip's start is being trimmed. */
+    fun headShift(model: EditorModel): Double {
         val tr = model.trim?.takeIf { it.leading } ?: return 0.0
         return (model.project.clips.firstOrNull { it.id == tr.id } ?: return 0.0).duration - tr.startDuration
     }
@@ -232,6 +234,7 @@ internal class TimelineTouch(private val model: EditorModel, private val tl: Tim
         var here = from
         var up = down.uptimeMillis
         var last = down
+        val tracker = VelocityTracker().also { it.addPointerInputChange(down) }
         val holdFor = holdTime(hit)
         suspend fun AwaitPointerEventScope.settle(): Next {
             while (true) {
@@ -242,6 +245,7 @@ internal class TimelineTouch(private val model: EditorModel, private val tl: Tim
                 here = window(c)
                 last = c
                 up = c.uptimeMillis
+                tracker.addPointerInputChange(c)
                 if ((here - from).getDistance() > slop) return Next.moved
                 if (!c.pressed) { c.consume(); return Next.tap }
             }
@@ -255,12 +259,13 @@ internal class TimelineTouch(private val model: EditorModel, private val tl: Tim
             Next.moved -> when {
                 model.picksClips && hit is Hit.OnClip && abs(d.y) > 1.2f * abs(d.x) -> painting(last, hit, held = false)
                 hit is Hit.OnClip && model.pickKind == null && !model.locked && model.selectedClipID == hit.id && d.y < 0 && -d.y > abs(d.x) -> swiping(last, hit.id, from)
-                else -> scrubbing(last)
+                // (what the finger went past the first few points counts: a quick swipe comes as one jump)
+                else -> scrubbing(last, tracker, d.x.coerceIn(-slop, slop) - d.x)
             }
             Next.held -> when (hit) {
                 is Hit.OnClip -> if (model.pickKind != null) painting(last, hit, held = true) else moving(last, hit)
                 is Hit.OnLayer, is Hit.OnSound, is Hit.OnCue -> laneMoving(last, hit)
-                else -> scrubbing(last)
+                else -> scrubbing(last, tracker)
             }
         }
     }
@@ -340,18 +345,18 @@ internal class TimelineTouch(private val model: EditorModel, private val tl: Tim
 
     // MARK: Scrubbing, zooming
 
-    private suspend fun AwaitPointerEventScope.scrubbing(start: PointerInputChange) {
+    /** `ahead`: dp the finger already went (the other way round: what the strip has to catch up). */
+    private suspend fun AwaitPointerEventScope.scrubbing(start: PointerInputChange, tracker: VelocityTracker, ahead: Float = 0f) {
         model.quickMenu = null
         tl.moving = true
-        val tracker = VelocityTracker()
-        tracker.addPosition(start.uptimeMillis, start.position)
         var x = start.position.x
-        var v = view()
+        var v = (view() + ahead / tl.pxPerSec).coerceIn(0.0, model.duration)
+        if (ahead != 0f) look(v)
         while (true) {
             val ev = awaitPointerEvent()
             if (ev.changes.count { it.pressed } > 1) { zooming(); return }
             val c = ev.changes.firstOrNull { it.id == start.id } ?: break
-            tracker.addPosition(c.uptimeMillis, c.position)
+            tracker.addPointerInputChange(c)
             v = (v - (c.position.x - x) / density / tl.pxPerSec).coerceIn(0.0, model.duration)
             x = c.position.x
             look(v)
@@ -555,7 +560,8 @@ internal class TimelineTouch(private val model: EditorModel, private val tl: Tim
         fun apply() {
             val r = tl.reorder ?: return
             val dt = dx / tl.pxPerSec + (view() - seen)
-            val to = p.reorderTarget(ids, r.start + dt + length / 2)
+            // (barely moved: it stays. The middle of a clip as long as its neighbour sits right on the border)
+            val to = if (abs(dt) * tl.pxPerSec < 6) i else p.reorderTarget(ids, r.start + dt + length / 2)
             if (to != r.to) model.tick(Tick.select)
             tl.reorder = r.copy(dt = dt, to = to)
         }

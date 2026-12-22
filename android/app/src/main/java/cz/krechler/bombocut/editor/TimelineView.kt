@@ -216,8 +216,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                     for (a in row) if (model.selectedAudioID == a.id || shown(a.start, a.end)) key(a.id) { SoundBlock(model, a, px, y, seen) }
                 }
             }
-            // the edge a dragged block snapped to
-            model.snapTime?.let { t -> SnapLine(Modifier.zIndex(6f).unclamped().offset(x = (t * px).dp - 7.dp)) }
+            // the edge a dragged block snapped to (a clip's start being trimmed: the strip slid, the line goes on the edge as drawn)
+            model.snapTime?.let { t -> SnapLine(Modifier.zIndex(6f).unclamped().offset(x = ((t + tl.headShift(model)) * px).dp - 7.dp)) }
         }
         // export part (iOS 1.5 08): the dashed line on the ruler, its marks, the timeline dimmed outside it
         if (island != null && moving == null) p.exportPart?.let { r -> ExportRangeLayer(model, r, zero, px, active = model.pickKind == null && model.slip == null) }
