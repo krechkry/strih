@@ -464,15 +464,12 @@ fun EditorModel.resetCaptionPlacement(k: Int) {
 fun EditorModel.resetTransform() {
     val i = selectedIndex ?: return
     val t = cz.krechler.bombocut.model.ClipTransform()
-    mutate { p ->
-        val c = p.clips[i]
-        p.copy(clips = p.clips.toMutableList().also {
-            it[i] = c.copy(fill = false, transform = t, keyframes = c.keyframes.map { k -> k.copy(look = k.look.copy(transform = t)) })
-        })
-    }
+    // with keyframes: the one under the playhead (iOS resetTransform)
+    if (project.clips[i].keyframes.isNotEmpty() && !project.clips[i].fill) { setPlace { t }; return }
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(fill = false, transform = t) }) }
 }
 
-// MARK: Transform (iOS TransformTabView, the clip's placement; crop, stretch, anchor and 3D not yet)
+// MARK: The playhead in the picked clip, its keyframes (the Transform panel itself is in TransformPanel.kt)
 
 /** The picked clip's source time under the playhead (null when the playhead is off it). */
 val EditorModel.selectedSource: Double?
@@ -486,6 +483,7 @@ val EditorModel.selectedSource: Double?
 
 /** The playhead moved onto the picked clip when it is elsewhere (iOS playheadIntoSelected, before Transform). */
 fun EditorModel.playheadIntoSelected() {
+    selectedOverlay?.let { o -> if (currentTime < o.start || currentTime >= o.end) currentTime = o.start + minOf(0.01, o.duration / 2); return }
     selectedStack?.let { st -> project.stackTime(st)?.let { (a, b) -> if (currentTime < a || currentTime > b) currentTime = a + 0.01 }; return }
     val i = selectedIndex ?: return
     val start = project.clipStarts[i]
@@ -552,78 +550,6 @@ fun EditorModel.toggleKeyframe() {
     // the last keyframe gone: the look it had stays as the clip's own
     val n = if (keys.isEmpty() && here != null) c.withStaticLook(here.look).copy(keyframes = keys, crop = lastCrop(here.crop, c.crop)) else c.copy(keyframes = keys)
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = n }) }
-}
-
-/** The picked clip's placement, one undo step. With keyframes it changes the keyframe under the playhead (or adds
- *  one there), like iOS; without, the clip's own placement. */
-fun EditorModel.setTransform(change: (cz.krechler.bombocut.model.ClipTransform) -> cz.krechler.bombocut.model.ClipTransform) {
-    val i = selectedIndex ?: return
-    val c = project.clips[i]
-    val n = if (c.keyframes.isEmpty()) {
-        val t = change(c.transform)
-        if (t == c.transform) return
-        c.copy(transform = t)
-    } else {
-        val s = selectedSource ?: return
-        val here = keyframeHere
-        val look = here?.look ?: c.look(s)
-        val t = change(look.transform)
-        if (t == look.transform) return
-        val k = (here ?: c.keyAt(s)).copy(look = look.copy(transform = t))
-        c.copy(keyframes = (c.keyframes.filter { it.id != k.id } + k).sortedBy { it.t })
-    }
-    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = n }) }
-}
-
-@Composable
-fun TransformSheet(model: EditorModel) {
-    val i = model.selectedIndex ?: return
-    val c = model.project.clips[i]
-    val shown = if (c.keyframes.isEmpty()) c.transform else c.look(model.selectedSource ?: c.inPoint).transform
-    var t by remember(c.id, shown) { mutableStateOf(shown) }
-    // the diamond: a keyframe here (lime while the playhead sits on one), how many the clip has
-    val here = model.keyframeHere != null
-    Row(Modifier.clickable { model.toggleKeyframe() }, verticalAlignment = Alignment.CenterVertically) {
-        Text(loc(if (here) "Delete keyframe" else "Add keyframe"), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-        if (c.keyframes.isNotEmpty()) Text("${c.keyframes.size}", color = Theme.muted, fontWeight = FontWeight.Bold,
-                                           modifier = Modifier.padding(end = 10.dp))
-        Box(Modifier.size(40.dp).clickable { model.toggleKeyframe() }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(18.dp).graphicsLayer { rotationZ = 45f }
-                .background(if (here) Theme.accent else Color.Transparent)
-                .border(2.dp, if (here) Theme.accent else Color.White))
-        }
-    }
-    @Composable
-    fun row(title: String, text: String, value: Double, range: ClosedFloatingPointRange<Double>,
-            set: (cz.krechler.bombocut.model.ClipTransform, Double) -> cz.krechler.bombocut.model.ClipTransform,
-            zero: (cz.krechler.bombocut.model.ClipTransform) -> cz.krechler.bombocut.model.ClipTransform) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            // the value in its own box, lime when keyframed here (iOS TransformSheet)
-            val keyed = model.keyframeHere != null
-            Text(text, color = if (keyed) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                 modifier = Modifier.background(if (keyed) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                     .clickable { model.setTransform(zero) }.widthIn(min = 58.dp).padding(horizontal = 6.dp, vertical = 5.dp))
-        }
-        androidx.compose.runtime.CompositionLocalProvider(LocalSliderKeyed provides (model.keyframeHere != null)) {
-            SliderReset({ model.setTransform(zero) }) { BSlider(value, range, { v -> t = set(t, v) }, { model.setTransform { t } }) }
-        }
-    }
-    Text(loc("Position"), color = Color.White, fontWeight = FontWeight.Black)
-    row("X", "${Math.round(t.x * 100)} %", t.x * 100, -100.0..100.0, { tr, v -> tr.copy(x = v / 100) }, { it.copy(x = 0.0) })
-    row("Y", "${Math.round(t.y * 100)} %", t.y * 100, -100.0..100.0, { tr, v -> tr.copy(y = v / 100) }, { it.copy(y = 0.0) })
-    // scale on a log slider (10 % ... 500 %, even steps for zooming in and out)
-    row("Scale", "${Math.round(t.scale * 100)} %", kotlin.math.log2(maxOf(t.scale, 0.01)), kotlin.math.log2(0.1)..kotlin.math.log2(5.0),
-        { tr, v -> tr.copy(scale = Math.pow(2.0, v)) }, { it.copy(scale = 1.0) })
-    row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0,
-        { tr, v -> tr.copy(rotation = Math.toRadians(v)) }, { it.copy(rotation = 0.0) })
-    // a value tapped goes back to its start; Reset sets everything back
-    Text(loc("Reset"), color = Color.White, fontWeight = FontWeight.Bold,
-         modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-             .clickable { model.resetTransform() }.padding(horizontal = 14.dp, vertical = 8.dp))
-    // its placement on clips of the other kinds, layers and Stacks (iOS 1.5 24)
-    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.transform)
 }
 
 // MARK: Transitions between clips (iOS openTransitionForSelection, setCutTransition, MotionBlurSheet's cut page)

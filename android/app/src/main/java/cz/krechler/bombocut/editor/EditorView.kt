@@ -580,7 +580,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "layeranim", "composite", "layervolume", "layerspeed", "overlaytrack" -> model.selectedOverlay != null
         "easing" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null || model.selectedOverlay?.kind?.isVideo == true
-        "stacktransform", "stackvolume", "stackspeed" -> model.selectedStack != null
+        "stackvolume", "stackspeed" -> model.selectedStack != null
+        "transform", "stacktransform" -> model.selectedStack != null || model.selectedIndex != null || model.selectedOverlay?.isAdjustment == false
         "motionblur", "transition" -> model.selectedStack != null || model.selectedIndex != null
         "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
         "autotune" -> model.canAutotune
@@ -612,12 +613,11 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "sound" -> SoundSheet(model)
                     "silence" -> SilenceSheet(model)
                     "captions" -> CaptionsSheet(model, ::scrub)
-                    "picture" -> PictureSheet(model)
                     "adjust" -> AdjustSheet(model)
                     "speed" -> SpeedSheet(model, ::scrub)
                     "volume" -> VolumeSheet(model)
                     "canvas" -> CanvasSheet(model) { sheet = null }
-                    "transform" -> TransformSheet(model)
+                    "transform", "picture", "stacktransform" -> TransformPanel(model, ::scrub)
                     "crop" -> CropSheet(model, ::scrub) { cropKeys = true }
                     "easing" -> EasingSheet(model, ::scrub)
                     "transition" -> TransitionSheet(model)
@@ -627,7 +627,6 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "fx" -> FXSheet(model)
                     "slip" -> SlipSheet(model)
                     "capexport" -> CaptionExportSheet(model)
-                    "stacktransform" -> StackTransformSheet(model)
                     "stackspeed" -> StackSpeedSheet(model)
                     "automix" -> AutoMixSheet(model, mixing, ::runAutoMix) { mixJob?.cancel(); mixing = null }
                     "layeranim" -> LayerAnimSheet(model)
@@ -806,7 +805,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 // iOS 1.5 24: effects on the Stack's layers
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (stack.shownFXs.isNotEmpty()) Theme.accent else Color.White) { model.playheadIntoSelected(); open("fx") }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
-                ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
+                ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
                 ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
@@ -826,7 +825,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (stack.shownFXs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
                 ToolButton(Icons.Filled.Speed, "Speed", tint = if (kotlin.math.abs(stack.speed - 1) > 1e-6) Theme.accent else Color.White) { open("stackspeed") }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
-                ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
+                ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
                 ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (stack.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
                 ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
@@ -884,10 +883,14 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (overlay.shownFXs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.Crop, "Crop", tint = if (overlay.crop != null || overlay.cropMoves) Theme.accent else Color.White) { open("crop") }
                 // Transform for texts and stickers too (iOS: every layer but an adjustment layer)
-                if (!overlay.isAdjustment) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
+                if (!overlay.isAdjustment) ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
+                // AutoZoom on layers too, like on a clip (iOS 1.5 26)
+                if (!overlay.isAdjustment) ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (overlay.autoZoom != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("autozoom") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (overlay.mask != null) Theme.accent else Color.White) { open("mask") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.Contrast, "Chroma Key", tint = if (overlay.key != null) Theme.accent else Color.White) { open("key") }
                 if (!overlay.isAdjustment) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
+                // a picture, video or GIF over the whole frame, like Fill on a clip (iOS 1.5 26)
+                if (overlay.isMedia && overlay.sticker == null) ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fillOverlay() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
             }
             // a caption line (iOS caption tools)
@@ -948,7 +951,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 }
                 ToolButton(Icons.Filled.OpenInFull, "Fill", menu = listOf("Fill all clips" to { model.fitAll(fill = true) },
                                                                     "Fit all clips" to { model.fitAll(fill = false) })) { model.fitClip(fill = true) }
-                if (clip.fill || !clip.transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
+                if (clip.fill || model.editedTransform?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
                 ToolButton(Icons.Filled.FilterNone, "Copy as overlay") { model.copyClipAsOverlay() }
                 if (!clip.still && !clip.hasCurve) ToolButton(Icons.Filled.LibraryMusic, "Sound from video") { model.soundFromVideo() }

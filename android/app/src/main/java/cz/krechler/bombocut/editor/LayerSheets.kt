@@ -289,31 +289,6 @@ object PictureImport {
     }
 }
 
-@Composable
-fun PictureSheet(model: EditorModel) {
-    val o = model.selectedOverlay ?: return
-    var op by remember(o.id, o.opacity) { mutableStateOf(o.opacity) }
-    Row {
-        Text(loc("Opacity"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(op * 100).toInt()} %", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(op, 0.0..1.0, { op = it }, { model.changeOverlay(o.id) { it.copy(opacity = op) } })
-    var sc by remember(o.id, o.transform.scale) { mutableStateOf(o.transform.scale) }
-    Row {
-        Text(loc("Scale"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(sc * 100).toInt()} %", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(sc, 0.1..3.0, { sc = it }, { model.changeOverlay(o.id) { it.copy(transform = it.transform.copy(scale = sc)) } })
-    Row {
-        TextButton({ model.duplicateOverlay(o.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
-        TextButton({ model.deleteOverlay(o.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
-    }
-    // its placement (and its keyframed moves) on the other layers (iOS ApplyRow .overlayTransform)
-    LayerApplyRow(model, LayerApply.transform)
-    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.transform)
-    // its own crop (iOS CropSheet on a layer): shapes, soft edge, mirror
-}
-
 object SoundImport {
     /** The picked file's name without its extension (what the sound lane shows). */
     fun name(context: Context, uri: Uri): String = runCatching {

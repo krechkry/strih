@@ -128,6 +128,8 @@ data class Overlay(
     val loop: Double? = null,
     /** The rest of its effects, in order (iOS 1.5 13: effects stack). */
     @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
+    /** Anamorphic footage shown this many times wider (Transform, iOS 1.5); `aspect` already has it in. */
+    val desqueeze: Double? = null,
 ) {
     val isOff: Boolean get() = disabled == true
     /** Every effect on the layer, in order (one of each kind). */

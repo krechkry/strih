@@ -291,6 +291,8 @@ data class Clip(
     val loop: Double? = null,
     /** Disable: the clip keeps its place but shows the background and stays silent (iOS isOff). */
     val disabled: Boolean? = null,
+    /** Anamorphic footage shown this many times wider (Transform, iOS 1.5); `aspect` already has it in. */
+    val desqueeze: Double? = null,
     /** Its Stack's speed and motion blur (kept in step by `Project.syncStackSpeeds`, not saved). */
     @kotlinx.serialization.Transient val outerSpeed: Double = 1.0,
     @kotlinx.serialization.Transient val stackBlur: Double = 0.0,
