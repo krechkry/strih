@@ -1,7 +1,7 @@
 package cz.krechler.bombocut
 
 import cz.krechler.bombocut.editor.EditorModel
-import cz.krechler.bombocut.editor.setStackLayers
+import cz.krechler.bombocut.editor.setStackMembers
 import cz.krechler.bombocut.editor.selectedStack
 import cz.krechler.bombocut.editor.stackClips
 import cz.krechler.bombocut.model.Clip
@@ -21,7 +21,7 @@ class PinStackLayersTest {
         val clips = (1..3).map { Clip(mediaFile = "$it.mp4", sourceDuration = 4.0, inPoint = 0.0, outPoint = 2.0, aspect = 16.0 / 9) }
         val m = EditorModel(Project(name = "t", clips = clips, overlays = layers.toList()), null)
         m.stackClips(setOf(clips[0].id, clips[1].id))
-        m.setStackLayers(m.selectedStack!!.id, layers.map { it.id }.toSet())
+        m.selectedStack!!.let { st -> m.setStackMembers(st.id, st.clipIDs.toSet() + layers.map { it.id }) }
         return m
     }
 

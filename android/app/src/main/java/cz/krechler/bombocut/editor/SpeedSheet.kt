@@ -1686,8 +1686,7 @@ private fun FXApplyRow(model: EditorModel) {
     CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.fx)
 }
 
-// MARK: Slip (iOS startSlip / slipDrag): the footage slides inside the clip or sound, same place, same length.
-// iOS drags anywhere on the timeline; Android uses a slider in a small panel.
+// MARK: Slip: the footage slides inside the clip or sound, same place, same length (the finger's part: SlipMode.kt)
 
 val EditorModel.canSlip: Boolean
     get() {
@@ -1731,25 +1730,6 @@ fun EditorModel.slipTo(newIn: Double) {
         })
     }
 }
-
-@Composable
-fun SlipSheet(model: EditorModel) {
-    val a = model.selectedAudio
-    val i = model.selectedIndex
-    val (inPoint, most) = when {
-        a != null -> a.inPoint to maxOf(0.0, a.sourceDuration - a.duration * a.speed)
-        model.selectedOverlay != null -> model.selectedOverlay!!.let { o -> ((o.kind as? cz.krechler.bombocut.model.OverlayKind.Video)?.inPoint ?: return) to slipRoom(o) }
-        i != null -> model.project.clips[i].let { c -> c.inPoint to maxOf(0.0, c.sourceDuration - (c.outPoint - c.inPoint)) }
-        else -> return
-    }
-    var v by remember(inPoint) { mutableStateOf(inPoint) }
-    Row {
-        Text(loc("Slip"), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-        Text(cz.krechler.bombocut.app.fmt("%.1f s", v), color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(v, 0.0..maxOf(most, 0.01), { v = it }, { model.slipTo(v) })
-}
-
 
 fun EditorModel.setCutStyleSettings(k: Int, st: cz.krechler.bombocut.model.CutStyle) {
     if (k < 0 || k + 1 >= project.clips.size) return

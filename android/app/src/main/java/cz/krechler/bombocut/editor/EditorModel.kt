@@ -23,11 +23,15 @@ import cz.krechler.bombocut.model.followFootage
 import cz.krechler.bombocut.model.followStacks
 import cz.krechler.bombocut.model.pruneStackLayers
 import cz.krechler.bombocut.model.pinStackLayers
+import cz.krechler.bombocut.model.GifLoop
+import cz.krechler.bombocut.model.TimelineSnap
+import cz.krechler.bombocut.model.clipEdgeTimes
+import cz.krechler.bombocut.model.gifLoop
 import java.util.UUID
 
 class EditorModel(start: Project, private val store: ProjectStore?) {
     var project by mutableStateOf(start)
-        private set
+        internal set
     /** The free week is over and nothing is bought: the project only exports as it is, every edit is ignored. */
     var locked = false
     private var playhead by mutableStateOf(0.0)
@@ -322,7 +326,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         if (d != project) mutate { d }
     }
 
-    private fun pushUndo(p: Project) {
+    internal fun pushUndo(p: Project) {
         undoStack.addLast(p)
         if (undoStack.size > 200) undoStack.removeFirst()
         redoStack.clear()
@@ -349,7 +353,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         store?.save(project)
     }
 
-    private fun commit() {
+    internal fun commit() {
         project = project.normalizeOverlays().cleanStacks().pruneStackLayers().copy(modified = AppleDate.now())
         store?.save(project)
         canUndo = undoStack.isNotEmpty()
@@ -443,25 +447,30 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k] = it[k].unreversed() }) }
     }
 
-    /** A tap on a clip in the timeline: picks it, or lets go when it is already picked. Reads the selection at
+    /** A tap on a clip in the timeline: picks it, then its quick menu, then lets go (iOS tapClip). Reads the selection at
      *  tap time (a value remembered when the clip was first drawn went stale after a split). */
     fun tapClip(id: UUID) {
-        // choosing clips for a Stack: a tap adds or takes away
-        stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
-        captionPick?.let { s -> captionPick = if (id in s) s - id else s + id; return }
-        applyPick?.let { a ->
-            // any kind: a clip of a closed Stack picks the Stack (iOS 1.5 24)
-            if (a.target == PickTarget.any) { applyPick = a.tapped(project.stack(id)?.takeIf { !it.open }?.id ?: id); return }
-            if (a.target == PickTarget.clips && !a.cuts) applyPick = a.tapped(id); return
-        }
-        // a clip in a Stack: the Stack is picked (tap again: let go); an open Stack lets its clips be picked
-        project.stack(id)?.takeIf { !it.open }?.let { st ->
-            if (selectedStackID == st.id) selectedStackID = null
-            else { selectedStackID = st.id; selectedClipID = null; selectedOverlayID = null; selectedAudioID = null; selectedCue = null }
+        // picking: a tap adds or takes away (any kind of target: a clip of a closed Stack picks the Stack, iOS 1.5 24)
+        if (pickKind != null) {
+            val any = applyPick?.target == PickTarget.any
+            if (picksClips && pickKind != PickKind.cuts) togglePick(if (any) project.stack(id)?.takeIf { !it.open }?.id ?: id else id)
             return
         }
-        selectedClipID = if (selectedClipID == id) null else id
-        if (selectedClipID != null) { selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null }
+        // a clip in a Stack: the Stack is picked; an open Stack lets its clips be picked
+        project.stack(id)?.takeIf { !it.open }?.let { st ->
+            if (selectedStackID == st.id) {
+                if (quickMenu == st.id || locked) { selectedStackID = null; quickMenu = null } else quickMenu = st.id
+            } else { selectedStackID = st.id; selectedClipID = null; selectedOverlayID = null; selectedAudioID = null; selectedCue = null; quickMenu = null }
+            return
+        }
+        // tap 1 selects, tap 2 opens its quick tools, tap 3 lets go
+        if (selectedClipID == id) {
+            if (quickMenu == id || locked) { selectedClipID = null; quickMenu = null } else quickMenu = id
+            return
+        }
+        quickMenu = null
+        selectedClipID = id
+        run { selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null }
     }
 
     fun deleteSelected() {
@@ -494,68 +503,134 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { currentTime = project.clipStarts[it] }
     }
 
+    /** Hold-and-drag of a whole closed Stack (or one clip): the block lands at index `to` among the other clips. */
+    fun moveClips(ids: List<UUID>, to: Int) {
+        if (ids.size == 1) { moveClip(project.clips.indexOfFirst { it.id == ids[0] }, to); return }
+        val set = ids.toSet()
+        val block = project.clips.filter { it.id in set }
+        if (block.isEmpty()) return
+        mutate { p ->
+            val rest = p.clips.filter { it.id !in set }.toMutableList()
+            rest.addAll(to.coerceIn(0, rest.size), block)
+            p.copy(clips = rest)
+        }
+    }
+
+    // MARK: Timeline: what the finger is doing there (TimelineEdits.kt has the functions)
+
+    /** The timeline's zoom (dp per second), kept by TimelineView: how far edges snap. */
+    var pxPerSec = 60.0
+    /** A small knock in the finger (iOS haptics); the timeline plays it. */
+    var tick: (Tick) -> Unit = {}
+    /** The clip or Stack whose quick menu is open (its second tap): it shows while that one stays selected. */
+    var quickMenu by mutableStateOf<UUID?>(null)
+    /** Slip: the clip, sound or video layer whose footage the finger slides (SlipMode.kt), null when not. */
+    var slip by mutableStateOf<SlipState?>(null)
+        internal set
+    internal var slipSnapshot: Project? = null
+    /** Where the edge under the finger snapped (a lime line down the whole timeline), null when it didn't. */
+    var snapTime by mutableStateOf<Double?>(null)
+        internal set
+    /** A clip's edge being trimmed. */
+    var trim by mutableStateOf<TrimState?>(null)
+        internal set
+    /** A cut being rolled (a clip's edge held still first). */
+    var roll by mutableStateOf<RollState?>(null)
+        internal set
+    /** The frames at the edge being trimmed, rolled or slipped, for the preview (iOS TrimView); null: nothing is. */
+    var trimView by mutableStateOf<TrimView?>(null)
+        internal set
+    /** A layer's edge being trimmed (the layer, its start). */
+    var laneTrim by mutableStateOf<Pair<UUID, Boolean>?>(null)
+        internal set
+    /** The length typed in the popup (a second finger tapped while an edge was held). */
+    var preciseTrim by mutableStateOf<PreciseTrimState?>(null)
+        internal set
+    internal var preciseSnapshot: Project? = null
+
     // MARK: Trim (ripple, like DaVinci's trim mode: clips stay glued)
 
-    private var trimOriginal: Clip? = null
-    private var trimSnapshot: Project? = null
+    internal var trimOriginal: Clip? = null
+    internal var trimSnapshot: Project? = null
 
-    fun trimBegan(id: UUID) {
+    fun trimBegan(id: UUID, leading: Boolean = false) {
+        if (locked || preciseTrim != null) return
         val c = project.clips.firstOrNull { it.id == id } ?: return
         trimSnapshot = project
         trimOriginal = c
-        selectedClipID = id
+        // a closed Stack's outer edge: the Stack stays selected
+        if (project.stack(id)?.open != false) selectedClipID = id
+        trim = TrimState(id, leading, c.duration)
+        trimView = TrimView.of(c, leading, 0.0)
     }
 
     /** delta = seconds of timeline movement of the dragged edge since the drag began. */
     fun trimChanged(id: UUID, leading: Boolean, delta0: Double, reach: Double = 0.0) {
         if (locked) return
         val o = trimOriginal ?: return
+        val s = trimSnapshot ?: return
         val i = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
-        // the end of a clip snaps to the playhead, other clips' and blocks' edges and beats (iOS does too)
-        var delta = delta0
-        val snap = trimSnapshot
-        if (!leading && snap != null && reach > 0) {
-            val k = snap.clips.indexOfFirst { it.id == id }
-            if (k >= 0) {
-                val edge = snap.clipStarts[k] + o.duration
-                delta = snapped(edge + delta0, reach, id, snap) - edge
-            }
+        // the dragged edge snaps to the playhead, beats and the edges of texts, pictures, videos, sounds and captions
+        // (iOS); a GIF: to the end of a whole loop first
+        val start = s.clipStarts[i]
+        val edge0 = start + if (leading) 0.0 else o.duration
+        var hit = if (reach > 0) clipEdgeSnap(edge0 + delta0, reach) else null
+        o.gifLoop?.let { l ->
+            if (reach > 0) GifLoop.snap(edge0 + delta0, start - o.inPoint / o.rate, l, o.rate, reach * TimelineSnap.loopReachPoints / TimelineSnap.reachPoints)?.let { hit = it }
         }
+        val delta = hit?.let { it - edge0 } ?: delta0
+        setSnap(hit)
         var c = project.clips[i]
         val rt = o.retime
+        val limit: Boolean
         c = if (leading) {
             val target = o.inPoint + delta * rt.speed(0.0)
+            limit = target < -1e-9
             c.copy(inPoint = target.coerceIn(0.0, o.outPoint - 0.1))
         } else {
-            var target = o.outPoint + delta * rt.speed(rt.outDuration)
-            // a GIF clip's end catches on whole loops (iOS 1.5 05 GifLoop), unless something else caught it already
-            o.loop?.takeIf { it > 0.05 && !o.hasCurve && reach > 0 }?.let { loop ->
-                val whole = o.inPoint + maxOf(1L, Math.round((target - o.inPoint) / loop)) * loop
-                if (kotlin.math.abs(whole - target) <= reach * rt.speed(rt.outDuration) && whole <= o.sourceDuration + 1e-6) target = whole
-            }
-            c.copy(outPoint = target.coerceIn(o.inPoint + 0.1, o.sourceDuration))
+            val target = o.outPoint + delta * rt.speed(rt.outDuration)
+            limit = target > o.sourceDuration + 1e-9
+            c.copy(outPoint = maxOf(minOf(o.sourceDuration, target), o.inPoint + 0.1))
         }
         if (o.hasCurve && o.sticksCurve) c = c.copy(speedCurve = c.stuckCurve(o))
-        project = project.copy(clips = project.clips.toMutableList().also { it[i] = c })
+        var p = project.copy(clips = project.clips.toMutableList().also { it[i] = c })
+        // a Stack's layers ride on its footage while the edge moves (from where they were, then pinned again)
+        if (s.stack(id)?.layerIDs?.isEmpty() == false) p = p.copy(overlays = s.overlays).pinStackLayers(s)
+        project = p
+        if (limit && trim?.atLimit == false) tick(Tick.rigid)
+        trim = trim?.copy(leading = leading, atLimit = limit, snapped = hit != null)
+        trimView = TrimView.of(c, leading, c.duration - o.duration)
     }
 
     fun trimEnded() {
+        val tr = trim ?: return   // the precise popup took it over, or it already ended
         val s = trimSnapshot
         if (s != null && s != project) {
             pushUndo(s)
             // a Stack's layers stay on their frames, cut with its footage (iOS followFootage trimmed)
-            project = project.followFootage(s).pinStackLayers(s)
-            commit()
+            project = project.copy(overlays = s.overlays).followFootage(s).pinStackLayers(s)
         }
         trimSnapshot = null
         trimOriginal = null
+        trim = null
+        trimView = null
+        setSnap(null)
+        // the playhead goes to the trimmed edge
+        val i = project.clips.indexOfFirst { it.id == tr.id }
+        if (i >= 0) {
+            val start = project.clipStarts[i]
+            currentTime = if (tr.leading) start else maxOf(0.0, start + project.clips[i].duration - 0.001)
+        }
+        if (s != null && s != project) commit()
     }
 
     // MARK: Live lane drags (one undo step when the finger lifts)
 
-    private var laneSnapshot: Project? = null
+    internal var laneSnapshot: Project? = null
+    /** The edges a dragged block can land on, worked out once per drag. */
+    internal var laneTargets: Pair<UUID, List<TimelineSnap.Target>>? = null
 
-    fun laneDragBegan() { if (laneSnapshot == null) laneSnapshot = project }
+    fun laneDragBegan() { if (laneSnapshot == null) { laneSnapshot = project; laneTargets = null } }
 
     /** `change` gets the project as it was when the drag began (so a drag never adds up rounding). */
     fun laneDragChanged(change: (Project) -> Project) {
@@ -565,6 +640,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     }
 
     fun laneDragEnded() {
+        laneTargets = null
+        setSnap(null)
         val s = laneSnapshot ?: return
         laneSnapshot = null
         if (s != project) { pushUndo(s); commit() }
@@ -579,6 +656,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         if (locked || clipLift != null) return false
         val i = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return false
         val o = project.overlayCopy(project.clips[i], project.clipStarts[i]) ?: return false
+        laneTargets = null
         clipLift = ClipLift(o, project)
         placeLift(o.start)
         return true
@@ -587,14 +665,15 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     /** The finger moved `dt` seconds sideways since the swipe began: the copy's start, snapped. */
     fun liftMove(dt: Double, reach: Double = 0.0) {
         val l = clipLift ?: return
-        val s = l.overlay.start + dt
-        placeLift(s + moveSnap(s, s + l.overlay.duration, reach, l.overlay.id))
+        placeLift(snapMove(l.overlay.start + dt, l.overlay.duration, l.overlay.id, l.base, reach))
     }
 
     /** Let go (`keep`: the copy stays, one undo step) or back down (nothing happened). */
     fun liftEnd(keep: Boolean) {
         val l = clipLift ?: return
         clipLift = null
+        laneTargets = null
+        setSnap(null)
         if (!keep) { project = l.base; return }
         pushUndo(l.base)
         commit()
@@ -604,7 +683,9 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     /** Worked out from the project without the copy every time, so the other overlays' rows follow it live. */
     private fun placeLift(start: Double) {
         val l = clipLift ?: return
-        project = l.base.withNewOverlay(l.overlay.copy(start = start.coerceIn(0.0, maxOf(0.0, l.base.duration - 0.2)))).normalizeOverlays()
+        // exactly on a clip edge it landed on, else on a whole frame (iOS 1.5.2 36)
+        val at = TimelineSnap.place(start.coerceIn(0.0, maxOf(0.0, l.base.duration - 0.2)), l.overlay.duration, l.base.clipEdgeTimes)
+        project = l.base.withNewOverlay(l.overlay.copy(start = at)).normalizeOverlays()
     }
 
     companion object {

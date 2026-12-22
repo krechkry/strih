@@ -168,7 +168,9 @@ fun Project.followStacks(old: Project): Project {
         val a = old.stackTime(before) ?: continue
         val b = stackTime(s) ?: continue
         if (abs((a.second - a.first) - (b.second - b.first)) >= 1e-3) continue
-        val dt = b.first - a.first
+        // other clips in it now (its Layers): the Stack itself didn't go anywhere, only what its clips did counts
+        val stays = if (s.clipIDs == before.clipIDs) null else s.clipIDs.firstOrNull { it in before.clipIDs }
+        val dt = stays?.let { id -> clipStarts[clips.indexOfFirst { it.id == id }] - old.clipStarts[old.clips.indexOfFirst { it.id == id }] } ?: (b.first - a.first)
         if (abs(dt) < 1e-9) continue
         out = out.map { o -> if (o.id in s.layerIDs) oldStart[o.id]?.let { o.copy(start = maxOf(0.0, it + dt)) } ?: o else o }
     }

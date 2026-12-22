@@ -71,15 +71,18 @@ import java.io.File
 import java.util.UUID
 
 fun EditorModel.selectOverlay(id: UUID?) {
-    // choosing a Stack's layers: a tap adds or takes away
-    stackLayersPick?.let { (sid, set) -> if (id != null) stackLayersPick = sid to (if (id in set) set - id else set + id); return }
-    // Apply to > Pick overlays / texts: a tap adds or takes away
-    applyPick?.let { a ->
-        if (id != null && a.target == PickTarget.any) { applyPick = a.tapped(project.stack(ofLayer = id)?.takeIf { !it.open }?.id ?: id); return }
-        if (id != null && (a.target == PickTarget.layers || a.target == PickTarget.texts)) applyPick = a.tapped(id); return
+    // picking (what a Stack holds, what goes into a new one, what a setting goes to): a tap adds or takes away
+    when (pickKind) {
+        null -> {}
+        PickKind.stack, PickKind.stackLayers -> { if (id != null) togglePick(id); return }
+        PickKind.apply -> {
+            val a = applyPick!!
+            if (id != null && a.target == PickTarget.any) togglePick(project.stack(ofLayer = id)?.takeIf { !it.open }?.id ?: id)
+            else if (id != null && (a.target == PickTarget.layers || a.target == PickTarget.texts)) togglePick(id)
+            return
+        }
+        else -> return
     }
-    // choosing what goes into a new Stack: layers too (iOS 1.5 24, a Stack of layers only)
-    stackPick?.let { s -> if (id != null) stackPick = if (id in s) s - id else s + id; return }
     // a layer of a closed Stack: the Stack is what gets picked (open it to edit the layer on its own)
     id?.let { project.stack(ofLayer = it) }?.takeIf { !it.open }?.let { st ->
         selectedOverlayID = null; selectedClipID = null; selectedAudioID = null; selectedCue = null; selectedStackID = st.id
@@ -90,7 +93,7 @@ fun EditorModel.selectOverlay(id: UUID?) {
 }
 fun EditorModel.selectAudio(id: UUID?) {
     // Apply to > Pick sounds: a tap adds or takes away
-    applyPick?.let { a -> if (id != null && a.target == PickTarget.sounds) applyPick = a.tapped(id); return }
+    if (pickKind != null) { if (id != null && applyPick?.target == PickTarget.sounds) togglePick(id); return }
     selectedAudioID = id; if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedCue = null } }
 fun EditorModel.selectCue(track: Int, id: UUID?) {
     // merging (iOS mergePick): a tap on one of the two neighbours joins it with the picked line; anything else lets go
@@ -123,6 +126,17 @@ fun EditorModel.deleteCue(track: Int, id: UUID) {
         p.copy(captionTracks = tracks)
     }
     selectedCue = null
+}
+
+/** The whole track goes (iOS setCaptions(nil)); the one shown in the panel becomes the one before it. */
+fun EditorModel.deleteCaptionTrack(track: Int) {
+    if (track !in project.captionTracks.indices) return
+    selectedCue = null
+    mergePick = null
+    mutate { p ->
+        val left = p.captionTracks.filterIndexed { k, _ -> k != track }
+        p.copy(captionTracks = left, activeCaption = (if (p.activeCaption >= track) p.activeCaption - 1 else p.activeCaption).coerceIn(0, maxOf(0, left.size - 1)))
+    }
 }
 
 val EditorModel.selectedOverlay: Overlay? get() = selectedOverlayID?.let { id -> project.overlays.firstOrNull { it.id == id } }
@@ -539,85 +553,6 @@ private fun BeatsRow(model: EditorModel, a: AudioItem) {
     OnOffRow("Beats", isOn = a.beatsOn == true) { on -> model.changeAudio(a.id) { it.copy(beatsOn = if (on) true else null) } }
     if (finding) Text(loc("Finding the beats…"), color = Theme.muted)
     note?.let { Text(it, color = Theme.muted) }
-}
-
-// MARK: Moving and trimming in the lanes (iOS: hold and slide to move, drag the ends to trim)
-
-enum class LaneDrag { move, head, tail }
-
-/**
- * Where an edge that the finger put at `t` lands: on the playhead, a clip's start or end, or another block's edge
- * when one is within `reach` seconds (iOS snaps the same way), else where it is.
- */
-fun EditorModel.snapped(t: Double, reach: Double, skip: UUID, from: cz.krechler.bombocut.model.Project? = null): Double {
-    if (reach <= 0) return t
-    val p = from ?: project
-    val targets = mutableListOf(0.0, p.duration, currentTime)
-    val starts = p.clipStarts
-    p.clips.forEachIndexed { k, c -> if (c.id != skip) { targets += starts[k]; targets += starts[k] + c.duration } }
-    for (o in p.overlays) if (o.id != skip) { targets += o.start; targets += o.end }
-    for (a in p.audio) if (a.id != skip) { targets += a.start; targets += a.end }
-    // what snaps to the beat: the project's own BPM grid when it's on (it wins over the beats found in music,
-    // iOS decisions 2026-12-02), otherwise the beats of sounds with Beats on
-    val g = p.tempo
-    if (g != null && g.on) targets += g.times(maxOf(0.0, t - reach - g.beat), t + reach + g.beat)
-    else for (a in p.audio) if (a.id != skip) targets += a.timelineBeats
-    val best = targets.minByOrNull { kotlin.math.abs(it - t) } ?: return t
-    return if (kotlin.math.abs(best - t) <= reach) best else t
-}
-
-/** How far `start` / `end` move so the nearer of them snaps (a moved block keeps its length). */
-internal fun EditorModel.moveSnap(start: Double, end: Double, reach: Double, skip: UUID): Double {
-    val a = snapped(start, reach, skip) - start
-    val b = snapped(end, reach, skip) - end
-    return when {
-        a == 0.0 -> b
-        b == 0.0 -> a
-        else -> if (kotlin.math.abs(a) <= kotlin.math.abs(b)) a else b
-    }
-}
-
-/** A layer moved or trimmed by `dt` seconds from where it was when the drag began. */
-fun EditorModel.dragOverlay(id: UUID, mode: LaneDrag, dt: Double, reach: Double = 0.0) = laneDragChanged { p ->
-    val i = p.overlays.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return@laneDragChanged p
-    val o = p.overlays[i]
-    val total = p.duration
-    val n = when (mode) {
-        LaneDrag.move -> {
-            var s = o.start + dt
-            s += moveSnap(s, s + o.duration, reach, id)
-            o.copy(start = s.coerceIn(0.0, maxOf(0.0, total - o.duration)))
-        }
-        LaneDrag.head -> {
-            val s = snapped(o.start + dt, reach, id).coerceIn(0.0, o.end - 0.2)
-            o.copy(start = s, duration = o.end - s)
-        }
-        LaneDrag.tail -> o.copy(duration = (snapped(o.end + dt, reach, id) - o.start).coerceIn(0.2, maxOf(0.2, total - o.start)))
-    }
-    p.copy(overlays = p.overlays.toMutableList().also { it[i] = n })
-}
-
-/** A sound moved or trimmed; trimming its start trims into the file (its in point follows). */
-fun EditorModel.dragAudio(id: UUID, mode: LaneDrag, dt0: Double, reach: Double = 0.0) = laneDragChanged { p ->
-    val i = p.audio.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return@laneDragChanged p
-    val a = p.audio[i]
-    val dt = when (mode) {
-        LaneDrag.move -> dt0 + moveSnap(a.start + dt0, a.end + dt0, reach, id)
-        LaneDrag.head -> snapped(a.start + dt0, reach, id) - a.start
-        LaneDrag.tail -> snapped(a.end + dt0, reach, id) - a.end
-    }
-    val n = when (mode) {
-        LaneDrag.move -> a.copy(start = maxOf(0.0, a.start + dt))
-        LaneDrag.head -> {
-            val shift = dt.coerceIn(-a.inPoint / a.speed, a.duration - 0.2).coerceAtLeast(-a.start)
-            a.copy(start = a.start + shift, duration = a.duration - shift, inPoint = a.inPoint + shift * a.speed)
-        }
-        LaneDrag.tail -> {
-            val most = (a.sourceDuration - a.inPoint) / a.speed
-            a.copy(duration = (a.duration + dt).coerceIn(0.2, most))
-        }
-    }
-    p.copy(audio = p.audio.toMutableList().also { it[i] = n })
 }
 
 /** Every color control in the app (iOS ColorControl): see ColorControl.kt. */

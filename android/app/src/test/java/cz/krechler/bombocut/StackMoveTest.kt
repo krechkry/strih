@@ -1,20 +1,30 @@
 package cz.krechler.bombocut
 
 import cz.krechler.bombocut.editor.EditorModel
-import cz.krechler.bombocut.editor.addSelectedToStack
-import cz.krechler.bombocut.editor.addToStackTarget
+import cz.krechler.bombocut.editor.cancelPick
+import cz.krechler.bombocut.editor.finishPick
+import cz.krechler.bombocut.editor.pickIsEnough
+import cz.krechler.bombocut.editor.pickKind
+import cz.krechler.bombocut.editor.pickedIDs
+import cz.krechler.bombocut.editor.startStackLayersPick
+import cz.krechler.bombocut.editor.togglePick
 import cz.krechler.bombocut.editor.stackClips
 import cz.krechler.bombocut.editor.selectOverlay
 import cz.krechler.bombocut.editor.selectionOff
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipStack
+import cz.krechler.bombocut.model.Keyframe
+import cz.krechler.bombocut.model.Overlay
+import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.withStackFXOnLayers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** iOS 1.5 24: a clip moves cleanly into another Stack (putStack), Join stack takes the clips between too. */
+/** iOS 1.5 24: a clip moves cleanly into another Stack (putStack); clips join and leave a Stack through its Layers (1.5.2 33). */
 class StackMoveTest {
     private val clips = (0 until 5).map { Clip(mediaFile = "c$it.mp4", sourceDuration = 2.0) }
 
@@ -48,15 +58,64 @@ class StackMoveTest {
         assertEquals(listOf(listOf(l[1].id, l[2].id)), n.stacks.map { it.layerIDs })
     }
 
-    @Test fun joinStackTakesTheClipsBetween() {
-        val st = ClipStack(clipIDs = listOf(clips[0].id, clips[1].id))
-        val m = EditorModel(Project(name = "p", clips = clips, stacks = listOf(st)), null)
-        m.selectedClipID = clips[3].id
-        assertEquals(st.id, m.addToStackTarget?.id)
-        m.addSelectedToStack()
-        assertEquals(clips.subList(0, 4).map { it.id }, m.project.stacks.single().clipIDs)
-        m.selectedStackID = null; m.selectedClipID = clips[1].id
-        assertNull(m.addToStackTarget)
+    /** Clips go in and out of a Stack only through its Layers (iOS 1.5.2 33): a clip joins with the clips between, only an
+     *  end clip leaves, the keyframes stay on their moments, one undo step. */
+    @Test fun stackMembersThroughLayers() {
+        val st = ClipStack(clipIDs = listOf(clips[2].id), keyframes = listOf(Keyframe(t = 0.5, look = cz.krechler.bombocut.model.Look())))
+        val m = EditorModel(Project(name = "members", clips = clips, stacks = listOf(st)), null)
+        m.selectedStackID = st.id
+        m.startStackLayersPick()
+        assertEquals(setOf(clips[2].id), m.pickedIDs)
+        m.togglePick(clips[4].id)
+        assertEquals(clips.subList(2, 5).map { it.id }.toSet(), m.pickedIDs)   // clip 3 joins too
+        m.togglePick(clips[3].id)                                              // the middle one can't leave
+        assertTrue(clips[3].id in m.pickedIDs)
+        m.togglePick(clips[1].id)
+        m.finishPick {}
+        assertEquals(clips.subList(1, 5).map { it.id }, m.project.stacks.single().clipIDs)
+        assertEquals(st.id, m.selectedStackID)
+        // the Stack starts 2 s earlier now: its keyframe moves to 2.5 s of Stack time (the same moment)
+        assertEquals(2.5, m.project.stacks[0].keyframes[0].t, 1e-6)
+        m.undo()
+        assertEquals(listOf(clips[2].id), m.project.stacks[0].clipIDs)
+
+        // taking out the first clip: the Stack starts 2 s later, the keyframe stays on its moment
+        m.selectedStackID = st.id
+        m.startStackLayersPick()
+        m.togglePick(clips[3].id); m.togglePick(clips[2].id)
+        m.finishPick {}
+        assertEquals(listOf(clips[3].id), m.project.stacks[0].clipIDs)
+        assertEquals(-1.5, m.project.stacks[0].keyframes[0].t, 1e-6)
+
+        // everything out: nothing to apply (Unstack takes a Stack apart)
+        m.selectedStackID = st.id
+        m.startStackLayersPick()
+        m.togglePick(clips[3].id)
+        assertFalse(m.pickIsEnough)
+        m.cancelPick {}
+        assertNull(m.pickKind)
+    }
+
+    /** A layer joins only over the Stack's clips; one that stops being over them when a clip leaves lets go. */
+    @Test fun stackLayersFollowTheClips() {
+        val three = clips.take(3)
+        val st = ClipStack(clipIDs = three.take(2).map { it.id })
+        val early = Overlay(kind = OverlayKind.Text("A"), start = 0.2, duration = 1.0)    // over clip 0
+        val late = Overlay(kind = OverlayKind.Text("B"), start = 4.5, duration = 1.0)     // over clip 2 only
+        val m = EditorModel(Project(name = "layers", clips = three, overlays = listOf(early, late), stacks = listOf(st)), null)
+        m.selectedStackID = st.id
+        m.startStackLayersPick()
+        m.togglePick(late.id)                       // not over the Stack's clips
+        assertFalse(late.id in m.pickedIDs)
+        m.togglePick(early.id)
+        m.togglePick(three[2].id)                   // now it is
+        m.togglePick(late.id)
+        assertTrue(late.id in m.pickedIDs)
+        m.togglePick(three[0].id)                   // clip 0 leaves: the text over it lets go
+        assertFalse(early.id in m.pickedIDs)
+        m.finishPick {}
+        assertEquals(three.drop(1).map { it.id }, m.project.stacks[0].clipIDs)
+        assertEquals(listOf(late.id), m.project.stacks[0].layerIDs)
     }
 }
 

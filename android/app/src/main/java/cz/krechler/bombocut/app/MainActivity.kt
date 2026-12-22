@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
         // your own fonts (iOS FontLibrary), read once at start
         cz.krechler.bombocut.model.FontLibrary.reload()
         cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(cacheDir, "beats")
+        cz.krechler.bombocut.engine.Waveforms.folder = java.io.File(cacheDir, "waveforms")
         Defaults.store = PrefsSettings(this)
         // Bombo stickers: the iPhone's own art from the assets (engine/Stickers.kt)
         cz.krechler.bombocut.engine.Stickers.source = { runCatching { assets.open("stickers/MemeArt.swift").bufferedReader().use { it.readText() } }.getOrNull() }
@@ -79,6 +80,10 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** A hardware keyboard: the open editor's shortcuts (editor/TimelineKeys.kt) come first. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        cz.krechler.bombocut.editor.EditorKeys.handle(event, this) || super.dispatchKeyEvent(event)
 
     override fun onResume() {
         super.onResume()

@@ -6,7 +6,9 @@ import cz.krechler.bombocut.editor.showCutButtons
 import cz.krechler.bombocut.editor.transitionCutForSelection
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipStack
+import cz.krechler.bombocut.model.CleanTap
 import cz.krechler.bombocut.model.CutButton
+import cz.krechler.bombocut.model.CutButtons
 import cz.krechler.bombocut.model.CutTransition
 import cz.krechler.bombocut.model.MotionAnim
 import cz.krechler.bombocut.model.Project
@@ -87,4 +89,46 @@ class CutButtonTest {
     }
 
     private fun EditorModel.transitionCount(): Int = project.clips.count { it.cut != null }
+
+    // MARK: only a clean tap (Krystof, 1.5)
+
+    @Test fun cleanTapOnly() {
+        val t0 = 1_000_000L
+        fun tap(after: Long = 100, moved: Float = 0f, touches: Int = 1, settled: Long? = null, busy: Boolean = false) =
+            CleanTap.accepts(t0, t0 + after, moved, touches, settled, busy)
+        assertTrue(tap())
+        // held too long, moved (a scrub), two fingers (a pinch)
+        assertFalse(tap(after = 600))
+        assertFalse(tap(moved = 20f))
+        // a real finger (1.5.2): rolls a few points and rests a moment, still a tap
+        assertTrue(tap(after = 400, moved = 10f))
+        assertFalse(tap(moved = 13f))
+        assertFalse(tap(touches = 2))
+        // the timeline is scrolling, flinging or zooming: the touch only stops it
+        assertFalse(tap(busy = true))
+        // right after the timeline moved: no; a moment later: yes
+        assertFalse(tap(settled = t0 - 100))
+        assertTrue(tap(settled = t0 - 1000))
+        assertFalse(tap(settled = t0 + 50))
+        assertTrue(tap(settled = t0 - 250))
+    }
+
+    // MARK: tap area (1.5.2)
+
+    @Test fun tapAreaZoomedIn() {
+        val r = CutButtons.reaches(listOf(100.0, 400.0, 900.0))
+        assertEquals(30.0 to 30.0, r[1])
+        assertEquals(30.0, r[0].first, 0.0); assertEquals(30.0, r[2].second, 0.0)
+    }
+
+    @Test fun tapAreasSplitBetweenNeighbours() {
+        val xs = listOf(300.0, 0.0, 44.0, 100.0, 160.0)
+        val spans = xs.zip(CutButtons.reaches(xs)).map { (x, r) -> x - r.first to x + r.second }.sortedBy { it.first }
+        for (i in 1 until spans.size) assertTrue(spans[i - 1].second <= spans[i].first + 1e-9)
+        assertEquals(19.0, CutButtons.reach(44.0), 0.0)
+        assertEquals(20.0, CutButtons.reach(56.0), 0.0)
+        assertEquals(10.0, CutButtons.reach(20.0), 0.0)
+        assertEquals(30.0, CutButtons.reach(76.0), 0.0)
+        assertEquals(30.0, CutButtons.reach(500.0), 0.0)
+    }
 }

@@ -5,7 +5,7 @@ import cz.krechler.bombocut.editor.deleteSelectedStack
 import cz.krechler.bombocut.editor.duplicateStack
 import cz.krechler.bombocut.editor.selectOverlay
 import cz.krechler.bombocut.editor.selectedStack
-import cz.krechler.bombocut.editor.setStackLayers
+import cz.krechler.bombocut.editor.setStackMembers
 import cz.krechler.bombocut.editor.splitStack
 import cz.krechler.bombocut.editor.stackClips
 import cz.krechler.bombocut.editor.startStackLayersPick
@@ -25,7 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
 
-/** Layers in a Stack and Open stack (iOS setStackLayers, toggleStackOpen, a layer drawn under its Stack's layer). */
+/** Layers in a Stack and Open stack (iOS setStackMembers, toggleStackOpen, a layer drawn under its Stack's layer). */
 class StackLayersTest {
     private val over = Overlay(kind = OverlayKind.Text("hi"), start = 0.5, duration = 1.0)
     private val late = Overlay(kind = OverlayKind.Text("late"), start = 2.5, duration = 1.0)
@@ -42,8 +42,9 @@ class StackLayersTest {
         val sid = m.selectedStack!!.id
         m.startStackLayersPick()
         m.selectOverlay(over.id); m.selectOverlay(after.id); m.selectOverlay(late.id)
-        assertEquals(setOf(over.id, after.id, late.id), m.stackLayersPick!!.second)
-        m.setStackLayers(sid, m.stackLayersPick!!.second)
+        // the one that isn't over the Stack's clips never joins
+        assertEquals(setOf(m.project.clips[0].id, m.project.clips[1].id, over.id, late.id), m.stackLayersPick!!.second)
+        m.setStackMembers(sid, m.stackLayersPick!!.second + after.id)
         assertEquals(listOf(over.id, late.id), m.project.stacks[0].layerIDs)
         // a layer of a closed Stack picks the Stack; opened, the layer itself
         m.stackLayersPick = null
@@ -64,7 +65,7 @@ class StackLayersTest {
     @Test fun splitDuplicateDeleteTakeTheLayers() {
         val m = model()
         val sid = m.selectedStack!!.id
-        m.setStackLayers(sid, setOf(over.id, late.id))
+        m.setStackMembers(sid, m.selectedStack!!.clipIDs.toSet() + setOf(over.id, late.id))
         m.currentTime = 2.0
         assertTrue(m.splitStack())
         assertEquals(listOf(over.id), m.project.stacks[0].layerIDs)
@@ -90,7 +91,7 @@ class StackLayersTest {
         assertEquals(2.0, p.scale, 1e-9)
         assertEquals(PI / 2, p.rotation, 1e-9)
         val m = model()
-        m.setStackLayers(m.selectedStack!!.id, setOf(over.id))
+        m.setStackMembers(m.selectedStack!!.id, m.selectedStack!!.clipIDs.toSet() + over.id)
         m.mutate { pr -> pr.copy(stacks = pr.stacks.map { it.copy(transform = ClipTransform(x = 0.2), opacity = 0.5) }) }
         val (tr, op) = m.project.drawnPose(m.project.overlays.first { it.id == over.id }, 1.0)
         assertEquals(0.2, tr.x, 1e-9)

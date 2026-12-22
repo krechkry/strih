@@ -7,16 +7,20 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Tapping clips in the timeline: pick, let go, pick another. After a split the second half is picked; tapping
- *  it lets go, tapping it again picks it (2026-12-02: it could not be picked again). */
+/** Tapping clips in the timeline: pick, its quick menu, let go, pick another (iOS tapClip). After a split the second half
+ *  is picked and can be let go and picked again (2026-12-02: it could not be picked again). */
 class ClipSelectTest {
     @Test fun tapPicksAndLetsGo() {
         val a = Clip(mediaFile = "a.mp4", sourceDuration = 4.0)
         val b = Clip(mediaFile = "b.mp4", sourceDuration = 4.0)
         val m = EditorModel(Project(name = "t", clips = listOf(a, b)), null)
-        m.tapClip(a.id); assertEquals(a.id, m.selectedClipID)
-        m.tapClip(a.id); assertNull(m.selectedClipID)
-        m.tapClip(a.id); m.tapClip(b.id); assertEquals(b.id, m.selectedClipID)
+        m.tapClip(a.id); assertEquals(a.id, m.selectedClipID); assertNull(m.quickMenu)
+        m.tapClip(a.id); assertEquals(a.id, m.selectedClipID); assertEquals(a.id, m.quickMenu)
+        m.tapClip(a.id); assertNull(m.selectedClipID); assertNull(m.quickMenu)
+        m.tapClip(a.id); m.tapClip(a.id); m.tapClip(b.id); assertEquals(b.id, m.selectedClipID); assertNull(m.quickMenu)
+        // only exporting (the free week is over): no menu
+        m.locked = true
+        m.tapClip(b.id); assertNull(m.selectedClipID)
     }
 
     @Test fun secondHalfAfterSplit() {
@@ -25,7 +29,7 @@ class ClipSelectTest {
         m.split()
         val half = m.selectedClipID!!
         assertEquals(m.project.clips[1].id, half)
-        m.tapClip(half); assertNull(m.selectedClipID)
+        m.tapClip(half); m.tapClip(half); assertNull(m.selectedClipID)
         m.tapClip(half); assertEquals(half, m.selectedClipID)
     }
 }
