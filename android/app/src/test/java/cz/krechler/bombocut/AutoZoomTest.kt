@@ -2,13 +2,19 @@ package cz.krechler.bombocut
 
 import cz.krechler.bombocut.editor.EditorModel
 import cz.krechler.bombocut.editor.applyAutoZoomAll
+import cz.krechler.bombocut.editor.autoZoomSpan
 import cz.krechler.bombocut.editor.editAutoZoomFraming
+import cz.krechler.bombocut.editor.editAutoZoomLive
 import cz.krechler.bombocut.editor.editedAutoZoom
+import cz.krechler.bombocut.editor.editsAutoZoom
+import cz.krechler.bombocut.editor.selectOverlay
 import cz.krechler.bombocut.editor.setAutoZoom
 import cz.krechler.bombocut.editor.setAutoZoomDirection
 import cz.krechler.bombocut.model.AutoZoom
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipMap
+import cz.krechler.bombocut.model.Overlay
+import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.BomboJson
 import org.junit.Assert.assertEquals
@@ -37,6 +43,44 @@ class AutoZoomTest {
         assertEquals(m.project.clips[0].autoZoom, m.project.clips[1].autoZoom)
         m.setAutoZoom(null)
         assertNull(m.editedAutoZoom)
+    }
+
+    private fun layer(m: EditorModel, id: java.util.UUID) = m.project.overlays.first { it.id == id }
+    private val pic = Overlay(kind = OverlayKind.Image("pic.png"), start = 1.0, duration = 4.0, aspect = 1.0)
+    private val text = Overlay(kind = OverlayKind.Text("Hi"), start = 0.0, duration = 4.0)
+    private val adj = Overlay(kind = OverlayKind.Adjustment, start = 0.0, duration = 4.0)
+    private fun layers() = EditorModel(Project(name = "layer zoom", clips = listOf(Clip(mediaFile = "a.mov", sourceDuration = 6.0, outPoint = 6.0)),
+                                               overlays = listOf(pic, text, adj)), null)
+
+    /** The panel works on a picture or text layer, one undo step per change, not on an adjustment layer (iOS
+     *  OverlayAutoZoomTests testAutoZoomOnALayer). */
+    @Test fun worksOnALayer() {
+        val m = layers()
+        m.selectOverlay(pic.id)
+        assertTrue(m.editsAutoZoom); assertNull(m.editedAutoZoom)
+        m.setAutoZoom(AutoZoom())
+        assertEquals(1.2, layer(m, pic.id).autoZoom!!.end.zoom, 1e-9)
+        assertEquals(pic.start to pic.end, m.autoZoomSpan)
+        for (z in listOf(1.3, 1.7, 2.0)) m.editAutoZoomLive(false) { it.copy(zoom = z) }
+        assertEquals("shown while it moves", 2.0, m.editedAutoZoom!!.start.zoom, 1e-9)
+        assertEquals(1.0, layer(m, pic.id).autoZoom!!.start.zoom, 1e-9)
+        m.liveEnded()
+        assertEquals(2.0, layer(m, pic.id).autoZoom!!.start.zoom, 1e-9)
+        m.undo(); assertEquals(1.0, layer(m, pic.id).autoZoom!!.start.zoom, 1e-9)
+        m.undo(); assertNull(layer(m, pic.id).autoZoom)
+        m.selectOverlay(text.id); m.setAutoZoom(AutoZoom()); assertTrue(layer(m, text.id).autoZoom != null)
+        m.selectOverlay(adj.id); assertTrue(!m.editsAutoZoom)
+        m.setAutoZoom(AutoZoom()); assertNull(layer(m, adj.id).autoZoom)
+    }
+
+    /** Apply to all: a layer's AutoZoom goes to the other layers that take it, never to an adjustment layer. */
+    @Test fun aLayersGoesToAllLayers() {
+        val m = layers()
+        m.selectOverlay(pic.id)
+        val z = AutoZoom(end = AutoZoom.Framing(1.7))
+        m.setAutoZoom(z); m.applyAutoZoomAll()
+        assertEquals(z, layer(m, text.id).autoZoom); assertNull(layer(m, adj.id).autoZoom)
+        assertNull(m.project.clips[0].autoZoom)
     }
 
     @Test fun drawnOverTheClip() {

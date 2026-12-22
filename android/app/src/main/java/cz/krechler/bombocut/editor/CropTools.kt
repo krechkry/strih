@@ -187,6 +187,7 @@ fun CropEditor(model: EditorModel) {
             val grab = cropHandles(g, aspect, m, W, H, 12.0 * density).filter { (_, p) -> (p - down.position).getDistance() < 30 * density }
                 .minByOrNull { (_, p) -> (p - down.position).getDistance() }?.first
                 ?: (if (cropHolds(g, aspect, source(down.position))) CropGrab.Move else return@awaitEachGesture)
+            down.consume()   // (what it leaves alone scrubs)
             // a few points on the screen along each of the picture's sides, so the pull feels the same at any size
             val rx = reachPx / maxOf(hypot(m[0] * W, m[3] * H), 1.0); val ry = reachPx / maxOf(hypot(m[1] * W, m[4] * H), 1.0)
             val a = source(down.position)

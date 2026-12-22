@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
@@ -302,10 +303,68 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         }
     }
 
+    /** The panel still fits what is picked. */
+    fun fits(open: String?): Boolean = when (open) {
+        "text" -> model.selectedOverlay?.isText == true
+        "sound" -> model.selectedAudio != null
+        "silence" -> model.selectedIndex != null || model.project.clips.isNotEmpty()
+        // while picking clips for captions the panel steps aside (it comes back with ✓)
+        "captions" -> model.captionPick == null
+        "canvas", "guides", "bpm", "background", "automix", "capexport", "translate" -> true
+        "layeranim", "composite", "layervolume", "layerspeed", "overlaytrack" -> model.selectedOverlay != null
+        "easing" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay != null
+        "slip" -> model.selectedAudio != null || model.selectedIndex != null || model.selectedOverlay?.kind?.isVideo == true
+        "stackvolume", "stackspeed" -> model.selectedStack != null
+        "transform", "stacktransform" -> model.selectedStack != null || model.selectedIndex != null || model.selectedOverlay?.isAdjustment == false
+        "motionblur", "transition" -> model.selectedStack != null || model.selectedIndex != null
+        "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
+        "autotune" -> model.canAutotune
+        "picture" -> model.selectedOverlay?.isAdjustment == false
+        // Crop on its own (iOS 1.4 3d01d79b): a clip, a Stack, a picture or video layer
+        "crop" -> model.selectedIndex != null || model.selectedStack != null || model.cropLayer != null
+        "mask", "key" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
+        "autozoom" -> model.editsAutoZoom
+        "stabilize", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
+        "adjust" -> model.hasAdjustTarget
+        "fx" -> model.canFX
+        "stickers" -> true
+        "stickercolor" -> model.selectedOverlay?.sticker != null
+        "filters" -> model.hasFilterTarget
+        null -> false
+        else -> model.selectedIndex != null
+    }
+    // the view of the preview (iOS 1.5.2 30: closer around two fingers), what the fingers move, scrub and tap there
+    val stage = remember { PreviewStage() }
+    val move = remember(model) { PreviewMove(model) }
+    val scrubbing = remember { PreviewScrub() }
+    val pulse = remember { PlayPulseState() }
+    var fullscreen by remember { mutableStateOf(false) }
+    // a closed panel lets the video play on past the loop (iOS previewScrubs)
+    LaunchedEffect(sheet) { if (sheet == null) preview.loop = null }
+
     fun scrub(t: Double) {
         preview.player?.pause()
         model.currentTime = t
         preview.seek(t)
+    }
+
+    /** Play, or (a panel open on a clip, a Stack or a transition) just that, round and round (iOS togglePlay). */
+    fun togglePlay() {
+        if (model.project.clips.isEmpty()) return
+        val span = if (sheet != null && fits(sheet)) model.loopSpan(sheet) else null
+        if (span != null) preview.playLoop(span) else preview.toggle()
+    }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    fun tapPicture(at: androidx.compose.ui.geometry.Offset) {
+        val q = stage.content(Pt(at.x.toDouble(), at.y.toDouble())); val c = stage.canvas
+        val density = context.resources.displayMetrics.density
+        if (q.x < 0 || q.y < 0 || q.x > c.w || q.y > c.h) { if (sheet != null) sheet = null; return }
+        if (model.textTapped(q, c, 14.0 * density / stage.zoom)) { preview.player?.pause(); haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); sheet = "text"; return }
+        if (model.project.clips.isEmpty()) return
+        val on = !preview.playing
+        togglePlay()
+        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+        pulse.show(on)
     }
 
     LaunchedEffect(model.pauseAsk) { if (model.pauseAsk > 0) preview.player?.pause() }
@@ -410,40 +469,58 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // two rolls plus the preview's own ran out of them (emulator, 5 decoders: "Codec exception")
         if (exporting) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
         else Box(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { previewBottom = it.positionInRoot().y + it.size.height }) {
-          PreviewView(model.shown, preview, Modifier.fillMaxSize().padding(bottom = lift), safeZone, guides, guideFrame,
-                         // Track on a layer: the next tap on the picture picks the spot it sticks to
-                         dragPicks = model.keyPick || model.colorPick != null,
-                         // Track: a box dragged over the subject instead of a tap
-                         onBox = if (model.pinPick != null) { a, b, c, d -> model.runPinTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)) }
-                                 else if (model.trackPick != null) { a, b, c, d -> model.runClipTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
-                                 else if (model.stackTrackPick != null) { a, b, c, d -> model.runStackTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
-                                 else null,
-                         onTap = if (model.colorPick != null) { fx, fy -> val done = model.colorPick; preview.colorAt(fx, fy) { c -> c?.let { done?.invoke(it) }; model.colorPick = null } }
-                                 else if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
-                                 else if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) }
-                                 // Track on a clip: the next tap picks the subject
-                                 else if (model.trackPick != null) { fx, fy -> model.runClipTracking(fx, fy); sheet = "cliptrack" }
-                                 // Track on a Stack: the next tap picks its subject
-                                 else if (model.stackTrackPick != null) { fx, fy -> model.runStackTracking(fx, fy); sheet = "cliptrack" } else null,
+          move.safeZone = safeZone
+          // a layer's AutoZoom being framed: it shows without it (iOS framingClip; clips and Stacks: KeyView.framing)
+          val framed = if (sheet == "autozoom" && !preview.playing) model.autoZoomLayer?.id else null
+          val picture = remember(model.shown, preview.comparing, framed) {
+              val p = if (preview.comparing) model.shown.withoutEffects() else model.shown
+              if (framed == null) p else p.copy(overlays = p.overlays.map { if (it.id == framed) it.copy(autoZoom = null) else it })
+          }
+          val picking = model.colorPick != null || model.keyPick || model.isPickingTrack
+          val tool = sheet?.takeIf { fits(it) }
+          PreviewView(picture, preview, Modifier.fillMaxSize().padding(bottom = lift), stage,
+                         touch = PreviewTouch(panel = tool != null, on = !picking && !model.maskPaint && !model.cropDraw && model.analysis == null,
+                             twoFingers = (tool != null || picking) && !model.maskPaint && !model.isPickingTrack && model.analysis == null,
+                             // AutoZoom: the playhead stays on the frame being framed (Start / End), no scrubbing
+                             pans = { stage.zoom > 1.02 || sheet == "autozoom" },
+                             tap = { at -> tapPicture(at) }, doubleTap = { if (model.project.clips.isNotEmpty()) fullscreen = true },
+                             hold = { on -> if (model.project.hasAnyEffects || !on) preview.comparing = on },
+                             scrub = { dx, ended -> preview.loop = null; scrubbing.drag(model, dx.toDouble(), stage.canvas.w, ended, ::scrub) },
+                             moves = { model.transformTarget.also { if (it) preview.player?.pause() } }, move = move),
+                         safeZone = safeZone, danger = move.danger, guides = guides, guideFrame = guideFrame,
+                         marks = { PreviewMarks(model, preview, move, sheet) },
+                         // what the open panel or a pick draws over the picture (iOS Preview tools), paused only
+                         overlay = when {
+                             model.colorPick != null -> { { EyedropperLayer(preview, { model.colorPick = null }) { c -> model.colorPick?.invoke(c); model.colorPick = null } } }
+                             model.keyPick -> { { EyedropperLayer(preview, { model.pickedKeyColor(null) }) { c -> model.pickedKeyColor(c) } } }
+                             model.isPickingTrack -> { { TrackPickLayer(model) } }
+                             preview.playing || model.analysis != null -> null
+                             else -> when (sheet) {
+                                 "transform", "picture", "stacktransform" -> if (TransformTab.last == TransformTab.Transform && model.placeOnScreen) { { AnchorCross(model, stage) } } else null
+                                 "autozoom" -> { { AutoZoomFrames(model) } }
+                                 "mask" -> if (model.maskPaint) { { MaskOutline(model); PaintTools(model) } }
+                                           else if (model.editedMask != null) { { MaskOutline(model) } } else null
+                                 "cliptrack" -> if (model.editedTracking != null) { { TrackedBox(model) } } else null
+                                 // Captions > Style > Layout: drag and pinch the captions on the picture (iOS)
+                                 "captions" -> if (model.captionLayoutOpen) { { CaptionDrag(model, stage) } } else null
+                                 "crop" -> if (!model.cropDraw) { { CropEditor(model) } } else null
+                                 // Censor: the area drawn on the picture while its settings are open (iOS 1.5 09)
+                                 "fx" -> if (CensorView.editing == cz.krechler.bombocut.model.FXKind.censor) { { CensorBoxEditor(model) } } else null
+                                 else -> null
+                             }
+                         },
+                         over = {
+                             MoveReadout(move)
+                             ScrubBar(scrubbing, model, stage)
+                             PlayPulse(pulse)
+                             if (model.project.hasAnyEffects) CompareEye(preview.comparing) { preview.comparing = it }
+                         },
                          // Crop: Curve, the shape drawn with a finger
                          onDraw = if (model.cropDraw) { path -> model.drawCropCurve(path) }
                                   // Mask > Custom: painting over the objects (iOS paintOverlay)
                                   else if (model.maskPaint && model.analysis == null && !preview.playing) { path -> model.addStroke(path) } else null,
                          brush = if (model.maskPaint) (if (model.paintAdds) Theme.accent else RemoveTint) else null,
-                         live = model.draft != null,
-                         // what the open panel draws over the picture (iOS Preview tools), paused only
-                         overlay = if (preview.playing || model.analysis != null) null else when (sheet) {
-                             "autozoom" -> { { AutoZoomFrames(model) } }
-                             "mask" -> if (model.maskPaint) { { MaskOutline(model); PaintTools(model) } }
-                                       else if (model.editedMask != null) { { MaskOutline(model) } } else null
-                             "cliptrack" -> if (model.editedTracking != null) { { TrackedBox(model) } } else null
-                             // Captions > Style > Layout: drag and pinch the captions on the picture (iOS)
-                             "captions" -> if (model.captionLayoutOpen) { { CaptionDrag(model) } } else null
-                             "crop" -> if (!model.cropDraw) { { CropEditor(model) } } else null
-                             // Censor: the area drawn on the picture while its settings are open (iOS 1.5 09)
-                             "fx" -> if (CensorView.editing == cz.krechler.bombocut.model.FXKind.censor) { { CensorBoxEditor(model) } } else null
-                             else -> null
-                         })
+                         live = model.draft != null)
         }
         // the Crop panel is open: what the crop leaves out stays faintly visible (iOS cropEditClip)
         androidx.compose.runtime.LaunchedEffect(sheet, model.selectedStackID, model.selectedClipID, model.selectedOverlayID) {
@@ -460,7 +537,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // iOS transport: play, the keyframe diamond and Easing on the left, the time in the middle
-            IconButton({ preview.toggle() }, Modifier.size(44.dp)) {
+            IconButton({ togglePlay() }, Modifier.size(44.dp)) {
                 Icon(if (preview.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (preview.playing) "Pause" else "Play", tint = Color.White)
             }
             // the diamond and Easing: a clip, a Stack or a picture / video / text layer (iOS)
@@ -570,35 +647,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     // a panel covers the bottom, the preview stays in view (iOS Panel)
     val open = sheet
-    val fits = when (open) {
-        "text" -> model.selectedOverlay?.isText == true
-        "sound" -> model.selectedAudio != null
-        "silence" -> model.selectedIndex != null || model.project.clips.isNotEmpty()
-        // while picking clips for captions the panel steps aside (it comes back with ✓)
-        "captions" -> model.captionPick == null
-        "canvas", "guides", "bpm", "background", "automix", "capexport", "translate" -> true
-        "layeranim", "composite", "layervolume", "layerspeed", "overlaytrack" -> model.selectedOverlay != null
-        "easing" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay != null
-        "slip" -> model.selectedAudio != null || model.selectedIndex != null || model.selectedOverlay?.kind?.isVideo == true
-        "stackvolume", "stackspeed" -> model.selectedStack != null
-        "transform", "stacktransform" -> model.selectedStack != null || model.selectedIndex != null || model.selectedOverlay?.isAdjustment == false
-        "motionblur", "transition" -> model.selectedStack != null || model.selectedIndex != null
-        "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
-        "autotune" -> model.canAutotune
-        "picture" -> model.selectedOverlay?.isAdjustment == false
-        // Crop on its own (iOS 1.4 3d01d79b): a clip, a Stack, a picture or video layer
-        "crop" -> model.selectedIndex != null || model.selectedStack != null || model.cropLayer != null
-        "mask", "key" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
-        "stabilize", "autozoom", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
-        "adjust" -> model.hasAdjustTarget
-        "fx" -> model.canFX
-        "stickers" -> true
-        "stickercolor" -> model.selectedOverlay?.sticker != null
-        "filters" -> model.hasFilterTarget
-        null -> false
-        else -> model.selectedIndex != null
-    }
-    if (open != null && fits && !model.cropDraw) {
+    if (open != null && fits(open) && !model.cropDraw) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
             if (cropFolded) {
                 BackHandler { sheet = null }
@@ -644,7 +693,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                         if (model.startTrackPick()) { preview.player?.pause(); scrub(model.currentTime); sheet = null }
                     }
                     "translate" -> TranslateSheet(model)
-                    "autozoom" -> AutoZoomSheet(model, ::scrub)
+                    "autozoom" -> AutoZoomSheet(model, ::scrub, preview.playing, ::togglePlay)
                     "overlaytrack" -> OverlayTrackSheet(model) {
                         if (model.startPinPick()) { preview.player?.pause(); scrub(model.currentTime); sheet = null }
                         else android.widget.Toast.makeText(context, loc("Put the overlay over a video clip to track it"), android.widget.Toast.LENGTH_SHORT).show()
@@ -744,12 +793,6 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                      modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
                 ToolButton(Icons.Filled.Close, "Cancel") { model.cropDraw = false }
             }
-            // Track: picking the spot a layer sticks to (iOS pick mode hint)
-            model.pinPick != null -> {
-                Text(loc("Tap or box the spot the overlay sticks to"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
-                ToolButton(Icons.Filled.Close, "Cancel") { model.pinPick = null }
-            }
             // Chroma key: the eyedropper (iOS eyedropper hint)
             model.keyPick -> {
                 Text(loc("Drag on the video to pick a color"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
@@ -773,17 +816,15 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 }
                 ToolButton(Icons.Filled.Close, "Cancel") { model.stackLayersPick = null }
             }
-            // Track on a Stack: picking its subject
-            model.stackTrackPick != null -> {
-                Text(loc("Tap the subject to track"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
-                ToolButton(Icons.Filled.Close, "Cancel") { model.stackTrackPick = null }
-            }
-            // Track on a clip: picking the subject
-            model.trackPick != null -> {
-                Text(loc("Tap the subject to track"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
-                ToolButton(Icons.Filled.Close, "Cancel") { model.trackPick = null }
+            // Track: boxing the subject, or the spot a layer sticks to (iOS TrackPickPanel)
+            model.isPickingTrack -> {
+                Text(loc(model.trackPickHint), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.CenterVertically).widthIn(max = 180.dp).padding(end = 8.dp))
+                ToolButton(Icons.Filled.Close, "Cancel") { model.cancelTrackPick() }
+                ToolButton(Icons.Filled.RestartAlt, "Again", enabled = TrackPick.rect != null) { TrackPick.again() }
+                ToolButton(Icons.Filled.CenterFocusStrong, "Start tracking", tint = if (TrackPick.ready) Theme.accent else Color.White, enabled = TrackPick.ready) {
+                    if (model.trackPicked()) open("cliptrack")
+                }
             }
             // choosing clips for a Stack: a hint, ✓ makes it, ✕ stops (iOS pick session)
             model.stackPick != null -> {

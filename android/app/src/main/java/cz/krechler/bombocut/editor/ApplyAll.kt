@@ -29,7 +29,7 @@ enum class ApplyKind { speed, volume, animation, crop, filter, mask, motionBlur,
 
 /** Layer settings that go to other layers (iOS ApplyKind .overlayMask / .overlaySpeed / .overlayTransform / .textFont /
  *  .textStyle / .overlayAdjust / .overlayFilter / .overlayStyle). */
-enum class LayerApply { mask, speed, transform, font, textStyle, adjust, filter, style, crop, fx;
+enum class LayerApply { mask, speed, transform, font, textStyle, adjust, filter, style, crop, fx, autoZoom;
     /** Only texts take it (iOS textsOnly). */
     val textsOnly: Boolean get() = this == font || this == textStyle
 }
@@ -110,6 +110,7 @@ object ApplyCopy {
         // a text skips the effects it doesn't take (VHS, Dadcam); no effect takes it off
         LayerApply.fx -> if (!o.isAdjustment) o.withFXs(fxCopy(s.fxs.filter { it.kind.fits(o) }, s.kind.mediaFile, o.kind.mediaFile)) else o
         LayerApply.crop -> if (o.isMedia && s.isMedia) cropCopy(s, o) else o
+        LayerApply.autoZoom -> if (o.isAdjustment) o else o.copy(autoZoom = s.autoZoom)
         LayerApply.font -> if (!o.isText || !s.isText) o else o.copy(style = o.style.copy(
             font = s.style.font, fontName = s.style.fontName, fontWeight = s.style.fontWeight,
             // the Font tab also holds size and spacing
@@ -158,7 +159,7 @@ fun LayerApply.takes(o: Overlay): Boolean = when (this) {
     LayerApply.mask, LayerApply.crop -> o.isMedia
     LayerApply.speed -> o.kind.isVideo
     LayerApply.font, LayerApply.textStyle -> o.isText
-    LayerApply.transform, LayerApply.fx -> !o.isAdjustment
+    LayerApply.transform, LayerApply.fx, LayerApply.autoZoom -> !o.isAdjustment
     LayerApply.adjust -> o.takesFilter || o.isText
     LayerApply.filter -> o.takesFilter
     LayerApply.style -> true
