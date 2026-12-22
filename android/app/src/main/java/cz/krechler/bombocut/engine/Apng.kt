@@ -16,6 +16,14 @@ import java.util.zip.CRC32
 
 class Apng(val frames: List<Bitmap>, val delays: List<Double>) {
     val length: Double get() = delays.sum()
+    val bytes: Long get() = frames.sumOf { it.width.toLong() * it.height * 4 }
+
+    /** The frame showing `t` seconds into the loop. */
+    fun at(t: Double): Bitmap {
+        var u = t
+        for ((k, d) in delays.withIndex()) { if (u < d) return frames[k]; u -= d }
+        return frames.last()
+    }
 
     companion object {
         private val SIG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
@@ -45,8 +53,24 @@ class Apng(val frames: List<Bitmap>, val delays: List<Double>) {
             writeInt(crc.value.toInt())
         }
 
-        /** The frames of an APNG, each the whole canvas, at most `maxSide` pixels; null when it isn't one. */
-        fun read(bytes: ByteArray, maxSide: Int = 480): Apng? {
+        /** Whether a PNG file moves: its animation chunk comes before the picture (only the start of the file is read). */
+        fun isAnimated(file: java.io.File): Boolean = runCatching {
+            java.io.RandomAccessFile(file, "r").use { f ->
+                val sig = ByteArray(8).also { f.readFully(it) }
+                if (!sig.contentEquals(SIG)) return false
+                while (true) {
+                    val n = f.readInt()
+                    val t = ByteArray(4).also { f.readFully(it) }
+                    when (String(t, Charsets.US_ASCII)) { "acTL" -> return f.readInt() > 1; "IDAT", "IEND" -> return false }
+                    if (n < 0) return false
+                    f.seek(f.filePointer + n + 4)
+                }
+                @Suppress("UNREACHABLE_CODE") false
+            }
+        }.getOrDefault(false)
+
+        /** The frames of an APNG, each the whole canvas, at most `maxSide` pixels and `most` of them; null when it isn't one. */
+        fun read(bytes: ByteArray, maxSide: Int = 480, most: Int = Int.MAX_VALUE): Apng? {
             if (bytes.size < 8 || !bytes.copyOfRange(0, 8).contentEquals(SIG)) return null
             val all = chunks(bytes)
             val ihdr = all.firstOrNull { it.type == "IHDR" }?.data ?: return null
@@ -58,7 +82,7 @@ class Apng(val frames: List<Bitmap>, val delays: List<Double>) {
             val frames = ArrayList<Bitmap>(); val delays = ArrayList<Double>()
             val k = minOf(1.0, maxSide.toDouble() / maxOf(w, h))
             var i = 0
-            while (i < all.size) {
+            while (i < all.size && frames.size < most) {
                 val c = all[i]
                 if (c.type != "fcTL") { i++; continue }
                 val f = ByteBuffer.wrap(c.data)
@@ -91,7 +115,7 @@ class Apng(val frames: List<Bitmap>, val delays: List<Double>) {
                 pic.recycle()
                 frames += if (k < 1) Bitmap.createScaledBitmap(canvasBm, maxOf(1, (w * k).toInt()), maxOf(1, (h * k).toInt()), true)
                           else canvasBm.copy(Bitmap.Config.ARGB_8888, false)
-                delays += dn.toDouble() / dd
+                delays += GifVideo.playedDelay(dn.toDouble() / dd)
                 when (dispose) {
                     1 -> canvas.drawRect(fx.toFloat(), fy.toFloat(), (fx + fw).toFloat(), (fy + fh).toFloat(), Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
                     2 -> before?.let { canvas.drawBitmap(it, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }) }

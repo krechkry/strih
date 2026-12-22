@@ -2,7 +2,8 @@
 // layers, offline and bundled. The meme cast is read from the iPhone's own generated art (Bombocut/Editor/MemeArt.swift,
 // copied into the assets by Gradle, so both apps always draw the same shapes and moves), Bombo's bubble face is drawn
 // like iOS's BomboIcon, Absolute Cinema is the bundled picture filled with the color. One color on a see-through
-// background, drawn at the sticker's own moment (seconds since the layer starts): preview and export match.
+// background, drawn at the sticker's own moment (seconds since the layer starts): preview and export match. The basic
+// circles, arrows and marks (iOS 1.5.2 34, 38) are in BasicGifs.kt.
 package cz.krechler.bombocut.engine
 
 import android.graphics.Bitmap
@@ -24,7 +25,27 @@ object Stickers {
     /** The ids iOS saves (`OverlayKind.sticker`), in the picker's order. */
     val memes = listOf("cameraGrin", "shocked", "explosionCat", "investigating", "trainDuo", "smugCat", "nerdCat", "ipodFloat",
                        "absoluteCinema", "deadpan", "suspicious", "thumbsUpCat")
-    val all: List<String> = listOf("bombo", "bombo.filled") + memes.map { "meme.$it" } + "cinema"
+    val all: List<String> = listOf("bombo", "bombo.filled") + memes.map { "meme.$it" } + "cinema" + BasicGif.entries.map { it.id }
+
+    /** Whether this app can draw it (a project from a newer iPhone app may have one it can't). */
+    fun known(id: String): Boolean = id in all
+
+    /** A moment where it looks whole (layer thumbnails, animations turned off): the basics draw themselves on first. */
+    fun stillMoment(id: String): Double = if (BasicGif.of(id) != null) BasicGif.STILL else 0.4
+
+    /** The picture it shows at `t` seconds of its own, as a number: the same number, the same picture (what the layer's
+     *  cache goes by). Most: 30 a second. The basics to the millisecond while they draw themselves on, then only the 8
+     *  wiggles a second, so the same frame wiggles like on the iPhone at any frame rate. */
+    fun step(id: String, t: Double): Int {
+        val s = maxOf(0.0, t)
+        val b = BasicGif.of(id) ?: return (s * 30 + 0.01).toInt()   // (a frame's time comes rounded down)
+        val ms = Math.round(s * 1000).toInt()
+        val on = Math.round(b.drawOn * 1000).toInt()
+        return if (ms < on) ms else maxOf(on, ms / 125 * 125)
+    }
+
+    /** The moment a `step` stands for (seconds). */
+    fun moment(id: String, step: Int): Double = if (BasicGif.of(id) != null) step / 1000.0 else step / 30.0
 
     fun name(id: String): String = when (id) {
         "bombo" -> "Bombo"; "bombo.filled" -> "Bombo bubble"; "cinema" -> "Absolute Cinema"
@@ -32,7 +53,7 @@ object Stickers {
         "meme.investigating" -> "Investigating"; "meme.trainDuo" -> "Train duo"; "meme.smugCat" -> "Smug cat"
         "meme.nerdCat" -> "Nerd cat"; "meme.ipodFloat" -> "iPod float"; "meme.absoluteCinema" -> "Cinema hands"
         "meme.deadpan" -> "The green guy"; "meme.suspicious" -> "Suspicious"; "meme.thumbsUpCat" -> "Thumbs up cat"
-        else -> "Sticker"
+        else -> BasicGif.of(id)?.title ?: "GIF"
     }
 
     /** A sticker layer's id and color from the saved kind (`{"sticker": {"_0": id, "color": {...}}}`), or null. */
@@ -132,15 +153,22 @@ object Stickers {
     fun bitmap(id: String, color: RGBA, t: Double, side: Int): Bitmap? {
         val n = side.coerceIn(8, 2048)
         val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
-        val c = Canvas(b)
-        val ink = android.graphics.Color.rgb((color.r * 255).toInt().coerceIn(0, 255), (color.g * 255).toInt().coerceIn(0, 255), (color.b * 255).toInt().coerceIn(0, 255))
+        return if (draw(id, color, t, Canvas(b), n.toFloat())) b else null
+    }
+
+    /** Draws the sticker in a `side` square of `c` at `t` seconds of its own; false when this app doesn't know it. */
+    fun draw(id: String, color: RGBA, t: Double, c: Canvas, side: Float): Boolean {
+        fun part(v: Double) = Math.round(v * 255).toInt().coerceIn(0, 255)
+        val ink = (0xFF shl 24) or (part(color.r) shl 16) or (part(color.g) shl 8) or part(color.b)
+        val basic = BasicGif.of(id)
         when {
-            id.startsWith("meme.") -> drawMeme(art[id.removePrefix("meme.")] ?: return null, c, n.toFloat(), t, ink)
-            id == "bombo" || id == "bombo.filled" -> drawBombo(id == "bombo.filled", c, n.toFloat(), t, ink)
-            id == "cinema" -> drawCinema(c, n.toFloat(), t, ink)
-            else -> return null
+            basic != null -> basic.draw(c, side, t, ink)
+            id.startsWith("meme.") -> drawMeme(art[id.removePrefix("meme.")] ?: return false, c, side, t, ink)
+            id == "bombo" || id == "bombo.filled" -> drawBombo(id == "bombo.filled", c, side, t, ink)
+            id == "cinema" -> drawCinema(c, side, t, ink)
+            else -> return false
         }
-        return b
+        return true
     }
 
     private fun drawMeme(layers: List<Layer>, c: Canvas, side: Float, t: Double, ink: Int) {
@@ -281,12 +309,7 @@ object BomboDance {
     var open: ((String) -> ByteArray?)? = null
     private val previews = HashMap<String, Apng?>()
 
-    /** The picker's moving preview (small). */
+    /** The picker's moving preview (small), read once. */
     @Synchronized
-    fun preview(d: Dance, t: Double): Bitmap? {
-        val a = previews.getOrPut(d.id) { open?.invoke(d.asset)?.let { Apng.read(it, 160) } } ?: return null
-        var u = (t % d.loop) / d.loop * a.length
-        for ((k, dl) in a.delays.withIndex()) { if (u < dl) return a.frames[k]; u -= dl }
-        return a.frames.last()
-    }
+    fun frames(d: Dance): Apng? = previews.getOrPut(d.id) { open?.invoke(d.asset)?.let { Apng.read(it, 160) } }
 }

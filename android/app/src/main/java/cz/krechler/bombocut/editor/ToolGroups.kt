@@ -38,7 +38,7 @@ enum class ToolGroup {
             "Stack", "Open stack", "Close stack", "Unstack", "Join stack", "Layers", "BPM" -> CUT
             "Freeze", "Reverse", "Forward", "Copy as overlay" -> RARE
             "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Composite",
-            "Opacity", "Adjustment", "Overlay", "Stickers", "Color", "Background" -> LOOK
+            "Opacity", "Adjustment", "Overlay", "GIFs", "Color", "Background" -> LOOK
             "Transform", "Crop", "AutoZoom", "Track", "Fill", "Reset", "Aspect" -> FRAME
             "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions",
             "Import SRT" -> TEXT
