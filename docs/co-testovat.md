@@ -16,7 +16,7 @@ ZOOM NÁHLEDU
 
 LOG ZÁBĚR DO HOTOVÉ TIMELINE
 - V otevřeném projektu přidej LOG klip (Apple Log). Karta "Nahrávám média" zmizí a teprve pak přijde dotaz "Tenhle klip je natočený v LOGu". Všechno jde kliknout, žádná slepá ulička.
-- Převést do Rec.709: nový klip dostane filtr Log Neutral. Zkus i přidání LOG videa jako vrstvy.
+- Převést do Rec.709: nový klip dostane filtr Log Neutral. Zkus import z Fotek i ze Souborů.
 
 Z PŘEDCHOZÍCH BUILDŮ 1.5.2 (KRÁTCE)
 - VHS: měkký obraz, rozpité barvy, chvění, výpadky, pixelové písmo. Plynulost, export jako náhled, datum na pásce = doba natočení záběru.

@@ -25,6 +25,7 @@ Poslední aktualizace: 2026-12-22 (1.5.2: vrstva úprav s oblastí, sledováním
 - [ ] Později, jen když o to Krystof požádá: LOG video přidané jako vrstva (horní stopa) se na převod neptá a filtr nedostane
 - [x] TestFlight 1.5.2 build 2612212119 (INBOX session, 2026-12-21, z `v1.5` 9293ecde, `co-testovat.md` přepsané pro 1.5.2). Čeká na test na iPhonu.
 - [x] TestFlight 1.5.2 build 2612221237 (INBOX session, 2026-12-22, z `v1.5` f3130ec9): navíc nové VHS (iOS 1.5.2 29) a Vrstva úprav s oblastí, Trackem, keyframy a dalšími efekty (iOS 1.5.2 28). Čeká na test na iPhonu.
+- [x] TestFlight 1.5.2 build 2612221528 (INBOX session, 2026-12-22, z `v1.5` 6cafcc2a): navíc maska kreslená prstem, navazující body, zoom náhledu s posunem dvěma prsty, který zůstane po výběru (iOS 1.5.2 30), a LOG dotaz nad kartou nahrávání (iOS 1.5.2 31). Čeká na test na iPhonu.
 
 **Vrstva úprav: oblast, sledování, keyframy, další efekty** (iOS 1.5.2 28, 2026-12-22, Krystof: "do 1.5.2", sloučeno do `v1.5`, v TestFlightu zatím není):
 - [x] Oblast: Celý obraz / Obdélník / Elipsa / Lidé / Hlavní objekt, Měkký okraj, Obrátit oblast, nastavení v náhledu (`AdjustArea`, `AdjustAreaSheet`)
