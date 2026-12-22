@@ -645,6 +645,10 @@ struct CropRect: Codable, Hashable {
     /// Curve: Choppy (true) joins the points with straight lines and sharp corners, Smooth (false) with a rounded
     /// line through them. New crops are Choppy; a crop saved before this choice existed stays Smooth.
     var choppy = true
+    /// Curve (iOS 1.5.2 30): the outline was finished, by tapping its first point or by drawing it in one stroke.
+    /// While it is open a tap adds the next point after the last one; once closed a tap on its line adds a point
+    /// there. The mask itself always joins the last point back to the first. A curve saved before this was closed.
+    var closed = false
     /// Mirrored left to right / upside down. Lives with the crop (same panel, same picture coordinates): the crop
     /// stays on the footage's own pixels and the mirror is the first step of placing the picture on the canvas.
     var flipX = false
@@ -679,7 +683,7 @@ struct CropRect: Codable, Hashable {
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case left, top, right, bottom, softness, radius, kind, ellipse, points, feather, invert, choppy, flipX, flipY }
+    enum CodingKeys: String, CodingKey { case left, top, right, bottom, softness, radius, kind, ellipse, points, feather, invert, choppy, closed, flipX, flipY }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -696,6 +700,8 @@ struct CropRect: Codable, Hashable {
         invert = (try? c.decodeIfPresent(Bool.self, forKey: .invert)) ?? false
         // saved before Smooth / Choppy: a curve already drawn was smooth, so it stays that way (a new one is Choppy)
         choppy = (try? c.decodeIfPresent(Bool.self, forKey: .choppy)) ?? (points.count < 3)
+        // saved before the open / closed outline (iOS 1.5.2 30): a curve with a shape was a closed one
+        closed = (try? c.decodeIfPresent(Bool.self, forKey: .closed)) ?? (points.count >= 3)
         flipX = (try? c.decodeIfPresent(Bool.self, forKey: .flipX)) ?? false
         flipY = (try? c.decodeIfPresent(Bool.self, forKey: .flipY)) ?? false
     }
@@ -771,12 +777,27 @@ struct CropPoint: Codable, Hashable {
 /// The closed line through a curve's points, in any coordinates: Smooth is a rounded line through them
 /// (Catmull-Rom as cubic Béziers), Choppy straight lines with sharp corners.
 enum CropCurve {
-    static func path(_ pts: [CGPoint], choppy: Bool = false) -> CGPath {
+    /// The outline through the points. `open`: the line stops at the last point (a curve still being drawn).
+    static func path(_ pts: [CGPoint], choppy: Bool = false, open: Bool = false) -> CGPath {
         let p = CGMutablePath()
         let n = pts.count
         guard n >= 2 else { return p }
         p.move(to: pts[0])
         guard n >= 3 else { p.addLine(to: pts[1]); return p }
+        if open {
+            if choppy {
+                for i in 1..<n { p.addLine(to: pts[i]) }
+                return p
+            }
+            // the same rounded line, its ends held at the first and the last point
+            for i in 0..<(n - 1) {
+                let p0 = pts[max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[min(i + 2, n - 1)]
+                let c1 = CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6)
+                let c2 = CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6)
+                p.addCurve(to: p2, control1: c1, control2: c2)
+            }
+            return p
+        }
         if choppy {
             for i in 1..<n { p.addLine(to: pts[i]) }
             p.closeSubpath()
