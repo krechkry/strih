@@ -114,7 +114,8 @@ TOOLS = {
     "Speech": ("Cleans up talking: Enhance voice and Remove noise.", "Vyčistí mluvené slovo: Vylepšit hlas a Odstranit šum."),
     "Autotune": ("Snaps a voice onto the notes of a key, the typical autotune sound. Vocoder and Robo add more. Lime while it's on.",
                  "Srovná hlas na tóny stupnice, typický autotune zvuk. Vocoder a Robo přidají víc. Když je zapnutý, svítí limetkově."),
-    "Remove silence": ("Cuts the quiet parts out of talking clips.", "Vystřihne tichá místa z mluvených klipů."),
+    "Remove silence": ("Cuts the quiet parts out of talking clips. With Merge into Stack on, the pieces of each clip stay together as one Stack.",
+                       "Vystřihne tichá místa z mluvených klipů. Se zapnutým Sloučit do Stacku zůstanou kousky každého klipu pohromadě jako jeden Stack."),
     "Adjustment": ("A layer that changes the look of everything under it on the timeline.",
                    "Vrstva, která změní vzhled všeho pod ní v timeline."),
     "GIFs": ("Puts a moving GIF on the video. The categories on top: Mine (your own GIFs: import one, or make one "

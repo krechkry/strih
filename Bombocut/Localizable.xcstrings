@@ -2,6 +2,26 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Merge into Stack" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sloučit do Stacku"
+          }
+        }
+      }
+    },
+    "The pieces of each clip stay together as one" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kousky každého klipu zůstanou pohromadě jako jeden"
+          }
+        }
+      }
+    },
     "Circle" : {
       "localizations" : {
         "cs" : {

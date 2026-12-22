@@ -1000,8 +1000,8 @@
     "cs": "Odstranit ticho"
    },
    "text": {
-    "en": "Cuts the quiet parts out of talking clips. Remove silence cuts the pauses out of talking clips in one step. Red shows what goes before you tap.",
-    "cs": "Vystřihne tichá místa z mluvených klipů. Odstranit ticho vystřihne pauzy z mluvených klipů jedním krokem. Červeně vidíš, co zmizí, ještě než ťukneš."
+    "en": "Cuts the quiet parts out of talking clips. With Merge into Stack on, the pieces of each clip stay together as one Stack. Remove silence cuts the pauses out of talking clips in one step. Red shows what goes before you tap.",
+    "cs": "Vystřihne tichá místa z mluvených klipů. Se zapnutým Sloučit do Stacku zůstanou kousky každého klipu pohromadě jako jeden Stack. Odstranit ticho vystřihne pauzy z mluvených klipů jedním krokem. Červeně vidíš, co zmizí, ještě než ťukneš."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -2953,6 +2953,24 @@
    },
    "anchor": "editor.export",
    "context": "editor",
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.merge-into-stack",
+   "kind": "switch",
+   "title": {
+    "en": "Merge into Stack",
+    "cs": "Sloučit do Stacku"
+   },
+   "text": {
+    "en": "The pieces of each clip stay together as one",
+    "cs": "Kousky každého klipu zůstanou pohromadě jako jeden"
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
    "until": null,
    "contexts": [],
    "pro": false

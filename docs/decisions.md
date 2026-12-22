@@ -11,13 +11,19 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Kopírovat jako overlay a swipe nahoru dávají kopii přesně na začátek klipu (dřív na další celý snímek 30 fps, takže o kousek vedle na obou koncích).
 - Ve Stacku se vrstvy posouvají se Stackem o stejný kus (`followStacks`), takže na okraji zůstanou. Nové vrstvy přidané na playhead se nemění.
 
+## 2026-12-22: Odstranit ticho, Sloučit do Stacku a nastavení v jednom řádku (iOS 1.5.2 35)
+- Krystof vybral variantu přepínače: "Sloučit do Stacku" v panelu, výchozí zapnutý, pamatuje se v telefonu (`@AppStorage("silenceMergeStack")`). Zapnutý: kousky každého klipu jsou po odstranění jeden Stack (`Project.putStack`, stejné jádro jako Seskupit), ve stejném `mutate`, takže jedno Zpět vrátí střih i Stack. Vypnutý: jako dřív.
+- Klip, který už ve Stacku je, nechá kousky v tom svém Stacku (jako dřív přes `joinStack`), protože Stack ve Stacku neexistuje. U "Všechny klipy" má každý klip svůj Stack. Klip, ze kterého zůstal jen jeden kousek, Stack nedostane. Stack začíná bez vlastního vzhledu, kousky si nesou vzhled původního klipu.
+- Krystof (inbox `1.5.2-ticho-napis-a-radky.png`): řádek "Pauzy ke střihu: N, o X kratší." pryč, "nemá hodnotu". Kolik se ustřihlo, řekne hláška po Odstranit jako dřív.
+- "Je to teď zbytečně moc řádků": každé nastavení je jeden řádek, vlevo název a pod ním hodnota (nebo Vypnuto), vpravo stejné kolečko jako počet znaků na řádek u titulků (`NumberWheel`, nově s vlastním popiskem čísel a šířkou). Kroky: Nejkratší pauza 0,1 s, Nechat před / po řeči a Měkké střihy 0,01 s. Ticho pod taky v jednom řádku: vlevo název a pilulka Auto, vpravo kolečko v dB. Točení kolečkem nastaví vlastní úroveň, Auto vrátí automatiku. Obrázek se mění už při točení.
+- Starý posuvník už v panelu není. Uložené hodnoty mimo krok kolečka se ukážou na nejbližším čísle a změní se, až kolečkem pohneš.
+
 ## 2026-12-22: Panel Odstranit ticho, tlačítko dole v panelu (iOS 1.5.2 35)
 - Krystof: "oprav tenhle UI layout, to je fakt hrůza" (inbox `1.5.2-ticho-layout-odstranit.png`): limetková pilulka Odstranit visela nad horním okrajem panelu a překrývala tlačítka zpět / znovu u náhledu.
 - Příčina: pilulka byla overlay posunutý o 36 bodů nahoru, aby padla na místo fajfky. Řádek s úchytem je bez fajfky jen 30 bodů vysoký (s fajfkou 44), takže pilulka vylezla nad panel.
 - Řešení podle vzoru Exportu: hlavní akce je limetkové tlačítko přes celou šířku (54 bodů, roh 16), napevno dole v panelu, nikdy se neodroluje. Těsně nad ním řádek "Pauzy ke střihu: N, o X kratší." Mezi obrázkem nahoře a tlačítkem dole rolují posuvníky. Dole odsazení podle home indikátoru (panel pod něj zasahuje). Žádné tlačítko už nic nepřesahuje přes okraj panelu.
 - Panel má zase normální fajfku v řádku s úchytem (zavře bez stříhání, jako všude jinde). Druhé tlačítko Odstranit ticho v rolovaném seznamu je pryč, akce je jen jedna.
 - Malé iPhony (SE, mini, panel pod 330 bodů obsahu): obrázek 54 místo 70 bodů, tlačítko 48 místo 54, menší mezery, aby mezi nimi zbylo místo na posuvníky. Panel má jednu výšku (asi polovina okna), takže jiné polohy nejsou.
-- Místo pro budoucí přepínač "Sloučit do Stacku": první řádek v rolovaném seznamu nastavení. Zatím nestavěno, čeká se na variantu od Krystofa.
 
 ## 2026-12-22: GIFy v kategoriích a Základní GIFy (iOS 1.5.2 34)
 - Krystof: GIF menu rozdělit do kategorií jako Efekty (User, Favorite, Bombo, Basics), dát přidat další kategorie. Použitá stejná lišta jako u Efektů a Přechodů (`LibraryShelfView`, nová knihovna `gif`), jen bez Vše a s Moje před Oblíbenými (Krystofovo pořadí). Názvy: Moje, Oblíbené, Bombo, Základní (EN Mine, Favorites, Bombo, Basic, Basic už má překlad z Přechodů). Panel se otevře na poslední kategorii, jinak Oblíbené (když nějaké jsou), jinak Bombo. Kategorie a co v ní je: `GifLibrary.swift`, nová kategorie = jeden řádek.
