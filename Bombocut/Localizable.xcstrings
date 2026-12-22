@@ -15118,6 +15118,126 @@
         }
       }
     },
+    "Dropouts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Výpadky"
+          }
+        }
+      }
+    },
+    "Torn bottom": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roztržený spodek"
+          }
+        }
+      }
+    },
+    "The noisy strip at the very bottom, like a VCR's head switching": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zašuměný pruh úplně dole, jako u videorekordéru"
+          }
+        }
+      }
+    },
+    "Dark edges": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tmavé okraje"
+          }
+        }
+      }
+    },
+    "Ragged black edges left and right, like a tape on a TV": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roztřepené černé okraje vlevo a vpravo, jako kazeta v televizi"
+          }
+        }
+      }
+    },
+    "Clock": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čas"
+          }
+        }
+      }
+    },
+    "The tape's time under SP, like 3:48 PM": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čas z kazety pod SP, třeba 3:48 PM"
+          }
+        }
+      }
+    },
+    "The tape's date bottom right, like a camcorder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum z kazety vpravo dole, jako na kameře"
+          }
+        }
+      }
+    },
+    "Timecode": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timecode"
+          }
+        }
+      }
+    },
+    "A running timecode in a black box": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Běžící timecode v černém rámečku"
+          }
+        }
+      }
+    },
+    "Tape date and time": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum a čas na kazetě"
+          }
+        }
+      }
+    },
+    "Now": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď"
+          }
+        }
+      }
+    },
     "Flash": {
       "localizations": {
         "cs": {

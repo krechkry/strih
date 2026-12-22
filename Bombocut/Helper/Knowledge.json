@@ -2778,6 +2778,75 @@
    "pro": false
   },
   {
+   "id": "switch.torn-bottom",
+   "kind": "switch",
+   "title": {
+    "en": "Torn bottom",
+    "cs": "Roztržený spodek"
+   },
+   "text": {
+    "en": "The noisy strip at the very bottom, like a VCR's head switching",
+    "cs": "Zašuměný pruh úplně dole, jako u videorekordéru"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.dark-edges",
+   "kind": "switch",
+   "title": {
+    "en": "Dark edges",
+    "cs": "Tmavé okraje"
+   },
+   "text": {
+    "en": "Ragged black edges left and right, like a tape on a TV",
+    "cs": "Roztřepené černé okraje vlevo a vpravo, jako kazeta v televizi"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.clock",
+   "kind": "switch",
+   "title": {
+    "en": "Clock",
+    "cs": "Čas"
+   },
+   "text": {
+    "en": "The tape's time under SP, like 3:48 PM",
+    "cs": "Čas z kazety pod SP, třeba 3:48 PM"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
    "id": "switch.date-stamp",
    "kind": "switch",
    "title": {
@@ -2785,8 +2854,31 @@
     "cs": "Datum"
    },
    "text": {
-    "en": "Today's date in the corner, like a camcorder",
-    "cs": "Dnešní datum v rohu, jako na kameře"
+    "en": "The tape's date bottom right, like a camcorder",
+    "cs": "Datum z kazety vpravo dole, jako na kameře"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.timecode",
+   "kind": "switch",
+   "title": {
+    "en": "Timecode",
+    "cs": "Timecode"
+   },
+   "text": {
+    "en": "A running timecode in a black box",
+    "cs": "Běžící timecode v černém rámečku"
    },
    "where": {
     "en": "In the Effects panel",

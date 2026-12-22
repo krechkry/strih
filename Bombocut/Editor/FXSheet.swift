@@ -466,22 +466,32 @@ struct FXSheet: View {
 
     @ViewBuilder
     private func vhsControls(_ v: VHSFX) -> some View {
-        slider("Intensity", v.intensity, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.intensity = x; return n }() } }
-        slider("Scanlines", v.scanlines, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.scanlines = x; return n }() } }
-        slider("Noise", v.noise, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.noise = x; return n }() } }
-        slider("Jitter", v.jitter, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.jitter = x; return n }() } }
-        slider("Color bleed", v.bleed, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.bleed = x; return n }() } }
+        let set = { (change: (inout VHSFX) -> Void) in model.editFX { $0.vhs = { var n = v; change(&n); return n }() } }
+        let flip = { (change: (inout VHSFX) -> Void) in model.changeFX { $0.vhs = { var n = v; change(&n); return n }() } }
+        slider("Intensity", v.intensity, 0...1, percent: true) { x in set { $0.intensity = x } }
+        slider("Softness", v.softness, 0...1, percent: true) { x in set { $0.softness = x } }
+        slider("Color bleed", v.bleed, 0...1, percent: true) { x in set { $0.bleed = x } }
+        slider("Jitter", v.jitter, 0...1, percent: true) { x in set { $0.jitter = x } }
+        slider("Noise", v.noise, 0...1, percent: true) { x in set { $0.noise = x } }
+        slider("Dropouts", v.dropouts, 0...1, percent: true) { x in set { $0.dropouts = x } }
+        slider("Scanlines", v.scanlines, 0...1, percent: true) { x in set { $0.scanlines = x } }
         OnOffRow(title: "Tracking band", subtitle: "The noisy, torn strip near the bottom of the picture", isOn: v.tracking) { on in
-            model.changeFX { $0.vhs = { var n = v; n.tracking = on; return n }() }
+            flip { $0.tracking = on }
         }
         if v.tracking {
-            slider("Tracking", v.trackingAmount, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.trackingAmount = x; return n }() } }
+            slider("Tracking", v.trackingAmount, 0...1, percent: true) { x in set { $0.trackingAmount = x } }
+        }
+        OnOffRow(title: "Torn bottom", subtitle: "The noisy strip at the very bottom, like a VCR's head switching", isOn: v.bottomNoise) { on in
+            flip { $0.bottomNoise = on }
+        }
+        OnOffRow(title: "Dark edges", subtitle: "Ragged black edges left and right, like a tape on a TV", isOn: v.edges) { on in
+            flip { $0.edges = on }
         }
         VStack(alignment: .leading, spacing: 6) {
             Text(loc("Screen text")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
             HStack(spacing: 8) {
                 ForEach(VHSText.allCases, id: \.self) { tx in
-                    Button { model.changeFX { $0.vhs = { var n = v; n.text = tx; return n }() } } label: {
+                    Button { flip { $0.text = tx } } label: {
                         Text(loc(tx.title)).font(.subheadline.weight(.bold))
                             .lineLimit(1).minimumScaleFactor(0.7)
                             .foregroundStyle(v.text == tx ? .black : .white)
@@ -492,8 +502,38 @@ struct FXSheet: View {
                 }
             }
         }
-        OnOffRow(title: "Date stamp", subtitle: "Today's date in the corner, like a camcorder", isOn: v.date) { on in
-            model.changeFX { $0.vhs = { var n = v; n.date = on; return n }() }
+        OnOffRow(title: "Clock", subtitle: "The tape's time under SP, like 3:48 PM", isOn: v.time) { on in
+            flip { $0.time = on }
+        }
+        OnOffRow(title: "Date stamp", subtitle: "The tape's date bottom right, like a camcorder", isOn: v.date) { on in
+            flip { $0.date = on }
+        }
+        OnOffRow(title: "Timecode", subtitle: "A running timecode in a black box", isOn: v.timecode) { on in
+            flip { $0.timecode = on }
+        }
+        if v.time || v.date || v.timecode {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(loc("Tape date and time")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                HStack(spacing: 8) {
+                    DatePicker("", selection: Binding(
+                        get: { VHSRenderer.clock(v, at: 0) },
+                        set: { d in flip { $0.stamp = d.timeIntervalSince1970 } }),
+                               displayedComponents: [.date, .hourAndMinute])
+                        .labelsHidden()
+                        .datePickerStyle(.compact)
+                        .colorScheme(.dark)
+                        .tint(Theme.accent)
+                    Spacer(minLength: 0)
+                    if v.stamp != nil {
+                        Button { flip { $0.stamp = nil } } label: {
+                            Text(loc("Now")).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                                .padding(.horizontal, 14).frame(height: 36)
+                                .background(Theme.panel2, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
         }
     }
 

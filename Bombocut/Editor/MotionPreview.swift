@@ -365,22 +365,27 @@ struct FXPreview: View {
                     if sin(t * .pi * 2) > 0 { neg.addFilter(.colorInvert()) }
                     MiniScene.draw(neg, r, MiniScene.a)
                 case .vhs:
-                    // color fringes, scan lines, a tracking band rolling down, a little jitter
-                    let jitter = sin(t * 97) > 0.85 ? 0.02 : 0
+                    // a soft tape picture: colors running right, a jittery line now and then, white dropouts,
+                    // ragged dark edges and the VCR's screen text (iOS 1.5.2)
+                    let jitter = sin(t * 97) > 0.85 ? 0.015 : 0
+                    var soft = ctx
+                    soft.addFilter(.blur(radius: 0.7))
+                    MiniScene.draw(soft, r, MiniScene.a, dx: jitter)
                     var red = ctx
                     red.blendMode = .screen
-                    MiniScene.draw(ctx, r, MiniScene.a, dx: jitter)
-                    MiniScene.draw(red, r, MiniScene.a, dx: 0.025 + jitter, opacity: 0.35)
-                    ctx.fill(Path(r), with: .color(Color(red: 0.2, green: 0, blue: 0.3).opacity(0.18)))
-                    var y = r.minY
-                    while y < r.maxY {
-                        ctx.fill(Path(CGRect(x: r.minX, y: y, width: r.width, height: 1)), with: .color(.black.opacity(0.3)))
-                        y += 3
+                    red.addFilter(.blur(radius: 1.2))
+                    MiniScene.draw(red, r, MiniScene.a, dx: 0.03 + jitter, opacity: 0.3)
+                    ctx.fill(Path(r), with: .color(Color(red: 0.12, green: 0.05, blue: 0.0).opacity(0.12)))
+                    for i in 0..<5 {
+                        let f = Double(i) * 0.37 + floor(t * 12) * 0.13
+                        let x = r.minX + r.width * (f * 7.1).truncatingRemainder(dividingBy: 1)
+                        let y = r.minY + r.height * (f * 3.3).truncatingRemainder(dividingBy: 1)
+                        ctx.fill(Path(CGRect(x: x, y: y, width: r.width * 0.12, height: 1)), with: .color(.white.opacity(0.8)))
                     }
-                    let bandY = r.minY + r.height * (t * 1.3 - 0.15)
-                    ctx.fill(Path(CGRect(x: r.minX, y: bandY, width: r.width, height: r.height * 0.1)), with: .color(.white.opacity(0.22)))
-                    ctx.draw(Text("PLAY").font(.system(size: 7, weight: .heavy, design: .monospaced)).foregroundStyle(.white.opacity(0.85)),
-                             at: CGPoint(x: r.minX + 4, y: r.minY + 3), anchor: .topLeading)
+                    ctx.fill(Path(CGRect(x: r.minX, y: r.minY, width: 2 + jitter * 60, height: r.height)), with: .color(.black.opacity(0.85)))
+                    ctx.fill(Path(CGRect(x: r.maxX - 1.5, y: r.minY, width: 1.5, height: r.height)), with: .color(.black.opacity(0.85)))
+                    ctx.draw(Text("SP \u{25B6}").font(.system(size: 7, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.9)),
+                             at: CGPoint(x: r.maxX - 4, y: r.minY + 3), anchor: .topTrailing)
                 case .dropShadow:
                     // a smaller picture floating over a plain background, its shadow falling down right
                     ctx.fill(Path(r), with: .color(Color(white: 0.82)))
