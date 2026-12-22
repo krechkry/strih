@@ -6,6 +6,8 @@ struct SilenceSheet: View {
     @ObservedObject var model: EditorModel
     @State private var s = Silence.Settings.saved
     @State private var all = false
+    /// The pieces of each clip become one Stack (Krystof 2026-12-22: on by default, remembered).
+    @AppStorage("silenceMergeStack") private var mergeStack = true
 
     private var targets: [Clip] { model.silenceTargets(all: all) }
     private var oneClip: Bool { model.selectedIndex != nil }
@@ -33,7 +35,7 @@ struct SilenceSheet: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
-            // the settings scroll in between (a future toggle row goes first in this list)
+            // the settings scroll in between
             ScrollView {
                 PanelStack(spacing: 16, span: 2) {
                     thresholdRow
@@ -41,6 +43,8 @@ struct SilenceSheet: View {
                     row("Keep before speech", s.before, 0...0.5, "%.2f s") { s.before = $0 }
                     row("Keep after speech", s.after, 0...0.5, "%.2f s") { s.after = $0 }
                     row("Soft cuts", s.fade, 0...0.2, "%.2f s") { s.fade = $0 }
+                    OnOffRow(title: "Merge into Stack", subtitle: "The pieces of each clip stay together as one",
+                             isOn: mergeStack) { mergeStack = $0 }
                     Text("Captions, texts and sounds move along with their footage. Undo brings everything back.")
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -95,7 +99,7 @@ struct SilenceSheet: View {
     /// The pauses go (one undo step) and the panel closes.
     private func remove() {
         guard totals.pauses > 0 else { return }
-        model.removeSilence(targets, s)
+        model.removeSilence(targets, s, stack: mergeStack)
         close()
     }
 

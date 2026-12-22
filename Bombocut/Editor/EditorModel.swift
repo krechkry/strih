@@ -7273,7 +7273,9 @@ extension EditorModel {
 
     /// Cuts the pauses out of these clips in one undo step; everything after moves up, captions, texts and
     /// sounds stay with their footage.
-    func removeSilence(_ clips: [Clip], _ s: Silence.Settings) {
+    /// With `stack`, the pieces of each clip become one Stack (iOS 1.5.2 35, Krystof: "Sloučit do Stacku"), in the
+    /// same undo step as the cut. A clip already in a Stack keeps its pieces in that Stack (no Stack in a Stack).
+    func removeSilence(_ clips: [Clip], _ s: Silence.Settings, stack: Bool = false) {
         pause()
         var plan: [UUID: [Clip]] = [:]
         var pauses = 0
@@ -7294,8 +7296,13 @@ extension EditorModel {
             for i in p.clips.indices.reversed() {
                 let c = p.clips[i]
                 guard let pieces = plan[c.id] else { continue }
+                let inStack = p.stacks.contains { $0.clipIDs.contains(c.id) }
                 p.clips.replaceSubrange(i...i, with: pieces)
-                for q in pieces where q.id != c.id { p.joinStack(q.id, with: c.id) }
+                if inStack {
+                    for q in pieces where q.id != c.id { p.joinStack(q.id, with: c.id) }
+                } else if stack && pieces.count > 1 {
+                    p.putStack(ClipStack(clipIDs: pieces.map(\.id)))
+                }
             }
         }
         selectedClipID = nil
