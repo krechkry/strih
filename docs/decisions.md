@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-22: VHS jako opravdová kazeta (iOS 1.5.2 29)
+- Krystof: "VHS overlay vypadá jak hovno... chceme změnit fonty, přidat jitter a víc nedokonalostí... víc high-end vibe". Podle jeho referencí (barevné pruhy a modrá obrazovka z videorekordéru) je VHS postavený znovu, do 1.5.2.
+- Celý řetězec kazety v `VHSRenderer`: obraz se zmenší na velikost kazety (plocha 640 x 480 pixelů, tvar zůstává, takže na výšku 416 x 739), v gammě jako signál. Jeden Core Image kernel (CIKL jako `BokehRenderer`, bez Metal toolchainu) dělá jitter řádků a celého obrazu, měkký jas do stran s lehkým svislým rozpitím, světlou svatozář na hranách (ostření videorekordéru), barvu rozmazanou asi 8x víc než jas a posunutou doprava (YIQ, dva řádky průměrované), skvrnitý barevný a jemný šedý šum, bílé výpadky s ocáskem a občas dlouhou přerušovanou čáru, tracking pruh, roztržený spodek (head switching) a roztřepené černé okraje (začátek řádku se posouvá s jitterem). Pak OSD, pak druhý malý kernel "televize" (lehce měkké, červená kousek doprava, modrá doleva, mírné chvění OSD), zvětšení zpátky (Lanczos) a slabé řádky.
+- Všechno náhodné je z čísla snímku (30 za sekundu), takže náhled i export vypadají stejně. Výkon: kernely běží na malém obrázku (asi 300 tisíc pixelů), na velikosti výstupu je jen zmenšení, zvětšení a řádky. Úspora energie vypíná efekty v náhledu jako dřív.
+- Písmo OSD: vlastní pixelové písmo 5 x 7 bodů nakreslené v kódu (`VHSFont`, jako znakový generátor ve videorekordéru). Žádný soubor fontu a žádná cizí licence, je to náš kód pod GPLv3. Bílé, tenký tmavý lem, žádný měkký stín, lehce tučné do stran. Prochází "televizí", takže je měkké a s barevným lemem jako na referenci.
+- OSD podle reference: PLAY = ikona kazety a zelené TBC vlevo nahoře, "SP ▶" vpravo nahoře, REC = blikající červená tečka a REC. Pod SP čas ("3:48 PM"), vpravo dole datum ("DEC 22.26"), volitelně timecode v černém boxu dole uprostřed ("15:48:47:26", poslední dvojčíslí je snímek). Výchozí: všechno kromě timecodu.
+- Datum a čas kazety (`stamp`): když ho nikdo nenastaví, bere se chvíle spuštění appky (dnešní datum, náhled i export stejné), čas běží s klipem. V panelu jde nastavit vlastní datum a čas, tlačítko Teď vrátí dnešek.
+- Nová pole ve `VHSFX` jsou volitelná (`softness`, `dropouts`, `bottomNoise`, `edges`, `time`, `timecode`, `stamp`): starý projekt se otevře se svými hodnotami a s novým lookem. Starý vzhled se jako preset nenechává (Krystofovi se nelíbil), výchozí Řádky jsou 0,2 a jsou slabší.
+- Na vrstvě (GIF, text, výstřižek) nejsou tmavé okraje, roztržený spodek ani skok obrazu (`whole: false`), jen kazeta na barvách a tvaru přes `LayerAlpha`.
+
 ## 2026-12-22: Vrstva úprav, oblast, sledování, keyframy a další efekty (iOS 1.5.2 28)
 - Krystof: "Kromě režimu prolnutí to všechno přidej do adjustment layer". Vrstva úprav má dál jen Krytí, žádné režimy prolnutí. Vlastní větev `claude/ios-152-28-vrstva-uprav-592e8f`, Krystof pak rozhodl "do 1.5.2": sloučeno do `v1.5` (TestFlight 1.5.2 build 2612212119 je ještě bez toho).
 - Oblast (`Overlay.area`, `AdjustArea`): Celý obraz (nic, jako dřív), Obdélník, Elipsa, Lidé, Hlavní objekt, k tomu Měkký okraj a Obrátit oblast. Nové pole je volitelné, staré projekty se otevřou beze změny a vrstva bez oblasti se ukládá stejně jako dřív.

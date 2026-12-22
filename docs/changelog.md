@@ -16,6 +16,7 @@ NEW IN 1.5.2
 - Track on an adjustment layer: its area follows something in the video, with its turn and size.
 - Keyframes on an adjustment layer move and size its area, next to its opacity.
 - More effects on adjustment layers: Censor Blur and Censor Bar find the faces, people and eyes in the whole picture under the layer, Stop Motion and Slow Shutter hold the whole picture under it.
+- VHS Overlay is rebuilt to look like a real tape: a soft, low resolution picture, colors that bleed and run to the right, lines and the whole picture that jitter, white dropouts, a tracking band, a torn strip at the bottom and ragged dark edges. The screen text is the blocky pixel font of a real VCR (cassette and green TBC, SP and the clock, the date, an optional timecode), and you can set the tape's own date and time. New sliders: Softness and Dropouts.
 
 CS
 NOVĚ V 1.5.2
@@ -27,6 +28,7 @@ NOVĚ V 1.5.2
 - Track na vrstvě úprav: její oblast sleduje něco ve videu, i s natočením a velikostí.
 - Keyframy na vrstvě úprav posouvají a zvětšují její oblast, vedle krytí.
 - Víc efektů na vrstvě úprav: Cenzura 1 a 2 najdou obličeje, lidi a oči v celém obraze pod vrstvou, Stop motion a Dlouhá závěrka drží celý obraz pod ní.
+- VHS Overlay je postavený znovu, aby vypadal jako opravdová kazeta: měkký obraz v nízkém rozlišení, barvy se rozpíjejí a utíkají doprava, řádky i celý obraz se třesou, bílé výpadky, tracking pruh, roztržený pruh dole a roztřepené tmavé okraje. Text na obrazovce má hranaté pixelové písmo opravdového videorekordéru (kazeta a zelené TBC, SP a čas, datum, volitelně timecode) a datum a čas na kazetě si můžeš nastavit. Nové posuvníky Měkkost a Výpadky.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 

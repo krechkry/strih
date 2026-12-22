@@ -30,6 +30,12 @@ Poslední aktualizace: 2026-12-22 (1.5.2: vrstva úprav s oblastí, sledováním
 - [ ] Později, jen když o to Krystof požádá: keyframy hodnot Úprav a efektů na vrstvách (vrstvy keyframují jen polohu, krytí a ořez)
 - [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): oblast vrstvy úprav (`area`), Track a keyframy oblasti, Cenzura a časové efekty na vrstvě úprav. Android ani Mac pole `area` neznají: ověřit, že projekt s oblastí otevřou (nejspíš vrstvu nakreslí přes celý obraz)
 
+**VHS jako opravdová kazeta** (iOS 1.5.2 29, 2026-12-22, Krystof: "VHS overlay vypadá jak hovno", reference v `inbox/vhs-ref-*`):
+- [x] Nový řetězec `VHSRenderer`: obraz ve velikosti kazety (640 x 480 pixelů), měkký jas, rozpitá a posunutá barva, jitter řádků a celého snímku, šum, výpadky, tracking pruh, roztržený spodek, tmavé okraje, slabé řádky (`ClipFXTests.testVHSTapeRenders`)
+- [x] OSD vlastním pixelovým písmem (`VHSFont`): kazeta a zelené TBC / REC, SP a čas, datum, timecode v černém boxu, vlastní datum a čas kazety. Nové posuvníky Měkkost a Výpadky, přepínače Roztržený spodek, Tmavé okraje, Čas, Timecode
+- [ ] Na iPhonu otestovat: VHS na klipu (výchozí nastavení), přehrávání plynulé, export vypadá stejně jako náhled, Datum a čas na kazetě, VHS na GIFu a na vrstvě úprav
+- [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): nový VHS look (`VHSRenderer` a `VHSFont`) a nová pole `softness`, `dropouts`, `bottomNoise`, `edges`, `time`, `timecode`, `stamp`. Staré verze projekt s novými poli otevřou (pole navíc ignorují), jen VHS bude vypadat po staru
+
 ## 1.3.3 (větev `main`)
 
 1.3.3 je venku v App Store (vydaná 2026-12-05, build 2612030839). 1.3.2 vyšla 2026-11-30 (build 2611290909). Na `main` jdou dál jen drobné opravy, novinky do 1.4. Stav je v roadmapě na `main`. Opravy 1.3.3 (malé iPhony SE a mini, pády na 4 GB iPhonech, ťuknutí do timeline a náhledu, keyframy masek) jsou sloučené do `v1.4` (2026-12-01).
