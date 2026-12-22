@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Mac 1.5.2 01 zastaveno, co z něj platí dál
+
+- **Na Catalyst verzi se dál nestaví** (Krystof 2026-12-22, zapsáno u session Mac / 2.0 / 01). Větev `claude/mac-152-01-audit-63cc40` zůstává ležet a do `mac-tracks` se neslučuje, i když je hotová část funkční. Testovací appka se z ní nepředává.
+- **Prázdné místo na V1 je klip** (`gap`: vypnutý, němý, bez souboru), protože projekt z iPhonu mezery nezná. iPhone takový projekt otevře. Nativní appka má mít stopy volné rovnou.
+- **Backspace nechá mezeru, Delete vpřed ji zavře**, klávesy podle výchozího rozložení Resolve.
+- **Export HEVC na Macu v rychlém režimu čipu:** rychlost za rozdíl do 0,4 dB PSNR, který není vidět. Platí jako doporučení i pro nativní appku.
+- **Appka sama sobě neposílala falešnou myš.** Vyzkoušení skutečnou myší čekalo na Krystofovo povolení a obcházet ho skriptem jsem nechtěl. Proto je tabulka funkcí z kódu, ne z ruky.
+
 ## 2026-12-22: Další Základní GIFy (iOS 1.5.2 38)
 - Krystof (skica `1.5.2-basics-paprsky-podtrzeni.jpg`): paprsky kolem prázdného středu, kulaté i hranaté, podtržení a dvojité podtržení. Pozval návrhy, přidaly se všechny: rámeček, vlnovka, přeškrtnutí, zvýrazňovač, fajfka, křížek, vykřičník, otazník, jiskra (4 cípy, s malou jiskrou vedle), srdíčko, bublina, pohybové čárky. Spirálu Krystof vyřadil (přes INBOX), postavená byla, ale do panelu nejde. Celkem 25.
 - Pořadí v panelu = pořadí v `BasicGif`: kolem něčeho (kruhy, rámeček, paprsky), šipky, pod a přes slova (podtržení, vlnovka, přeškrtnutí, zvýrazňovač), značky (fajfka, křížek, !, ?, jiskra, srdíčko), zbytek (bublina, pohybové čárky).

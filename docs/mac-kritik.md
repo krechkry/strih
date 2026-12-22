@@ -1,5 +1,7 @@
 # KRITIK: opakovatelná kontrola UI a UX Mac verze
 
+> 2026-12-22: cíl "nesmí být děsivé jako DaVinci" už neplatí pro klávesy a chování při střihu. Tam má být Bombocut jako Resolve (Krystof). Pro vzhled a přehlednost platí dál. Od stejného dne se na téhle (Catalyst) verzi dál nestaví, viz `docs/mac.md` "Audit 1.5.2".
+
 Blok 24 (2026-12-01). Postup, který po každé větší změně Mac verze udělá snímky a nechá je zhodnotit "kritikem" (Claude subagent) podle pravidel z researche. Výsledek je seznam problémů seřazený podle závažnosti. Nic se tím nemění v kódu ani v nastavení Clauda.
 
 ## 1. Snímky

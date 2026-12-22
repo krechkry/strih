@@ -872,6 +872,117 @@ NOVINKY V 1.4 (Mac, CS)
 - Videa, fotky a hudbu přetáhneš z Finderu, export uložíš do jakékoli složky
 - Panely nástrojů se otevírají vedle videa, timeline má celou šířku
 
+## Audit 1.5.2 (2026-12-22 až 23, Mac / 1.5.2 / 01)
+
+**Stav: zastaveno v půlce, protože se změnil směr.** Krystof 2026-12-22 rozhodl, že se na iPad verzi v okně (Catalyst) dál nestaví a bude samostatná nativní appka (plán vzniká v session Mac / 2.0 / 01, `docs/mac-native.md` na její větvi). Větev `claude/mac-152-01-audit-63cc40` zůstává ležet, do `mac-tracks` se neslučuje, nic se nemaže. Tahle kapitola je hlavně podklad pro nativní appku.
+
+**Co je v téhle větvi navíc proti `mac-tracks`:** iOS 1.5.2, měření hardwaru, nastavení přehrávání a exportu pro Mac, mezery na V1, klávesy a menu jako ve střižnách na počítač, myš na timeline, import z Finderu včetně složek, čas na snímky, oprava rozbitého náhradního klipu.
+
+**Jak se to ověřovalo.** Zadání chtělo projít appku skutečnou myší a klávesnicí. To se nestalo: ovládání testovací appky na Mac Studiu potřebuje jednorázové povolení od Krystofa a to nepřišlo. Tabulka funkcí níž je proto **přečtená z kódu**, ne odzkoušená rukou. Klávesy, mezery a myš mají testy (co udělají s timeline, jeden krok zpět), ale jestli je tažení v ruce příjemné, nikdo nezkusil. Hardware je změřený.
+
+### Hardware (změřeno, M2 Ultra)
+
+| Co | Výsledek |
+|---|---|
+| Dekódování | H.264, HEVC, HEVC 10 bit a ProRes do 4K čipem. |
+| Kódování | HEVC a ProRes do 8K, H.264 do 4K čipem. H.264 v 8K umí jen procesor, takže 8K v HEVC nebo ProRes. |
+| Přehrávání, 6 vrstev, náhled 1080p | 1080p H.264 4,0 ms na snímek, 4K H.264 a HEVC 6,0 ms, 4K ProRes 7,7 ms. Při 30 snímcích je na snímek 33 ms, vynechaný nebyl žádný. |
+| Totéž, náhled ve 4K | 6,4 ms na snímek, 435 MB paměti. |
+| Paměť | 6 vrstev 4K HEVC 10 bit 667 MB, 4K ProRes 844 MB. |
+
+Nejdražší efekty na jeden snímek (náhled 1080p / náhled 4K / export 4K, v ms): Slow Shutter 36 / 640 / 161, Helios 19 / 25 / 68, Dadcam 18 / 35 / 10, VHS 4 / 26 / 27, Low Quality 7 / 15 / 52, Lens Blur 6 / 7 / 12. Ostatní pod 9. **Slow Shutter ve 4K náhledu je nepoužitelný**, to se bude řešit i v nativní appce, efekt je ve společném jádru.
+
+Co bylo špatně nastavené a je v téhle větvi opravené (jen pro Mac, iPhone beze změny):
+- export HEVC čekal na čip. Jeho rychlý režim je 1,4 až 1,9krát rychlejší, soubor stejně velký, obraz do 0,4 dB PSNR (`kVTCompressionPropertyKey_PrioritizeEncodingSpeedOverQuality`). U H.264 nic nemění
+- záběry v 50 a 60 snímcích se přehrávaly v polovičním počtu
+- dělaly se zmenšené kopie i pro záběry, které čip čte sám
+- těžké efekty začínaly na snížené kvalitě
+- volná paměť se na Macu čte jako 0, takže Magic Mask se nikdy nenačetla (`os_proc_available_memory`)
+
+Export před a po (stará a nová verze hned po sobě, Mac přitom vytížený dalšími sessions; násobek skutečného času, vyšší je lepší):
+
+| 30 s projekt | 1 vrstva | 3 vrstvy | 6 vrstev |
+|---|---|---|---|
+| 4K H.264 na 4K HEVC | 3,3 → **5,9** | 3,3 → **5,8** | 3,3 → **4,2** |
+| 4K HEVC na 4K HEVC | 3,3 → **5,9** | 3,3 → **5,8** | 2,9 → **4,2** |
+| 4K HEVC 10 bit na 4K HEVC | 3,3 → **5,7** | 2,2 → **5,0** | 2,3 → 2,8 |
+| 4K ProRes na 4K HEVC | 3,3 → **4,9** | 2,7 → **3,9** | 2,9 → 3,0 |
+| 1080p H.264 na 1080p H.264 (kódování beze změny) | 10,3 → 10,6 | 8,4 → 10,9 | 7,1 → 8,3 |
+
+Rozdíl v posledním řádku je jen kolísání zátěže, tak přesné to měření je. Šest vrstev už brzdí skládání obrazu, ne kódování. Přehrávání v 60 snímcích a náhled ve 4K po opravách znovu měřené nejsou.
+
+Neměřeno: slabší Mac (M1, MacBook), externí disk, hodinový projekt.
+
+### Funkce: co chybělo proti střižně na počítač (z kódu)
+
+| Oblast | Funguje | Neohrabané | Rozbité nebo chybí |
+|---|---|---|---|
+| Média | složky, řazení, pohledy | přetažení na timeline skočí na střih, složky jen jednoúrovňové | nepoužitý záběr v panelu není vůbec, zdrojový náhled, skutečná jména souborů, hledání, výběr víc položek, dohledání přesunutých souborů |
+| Náhled | mřížky, bezpečné zóny | celá obrazovka vyplní jen okno | uchopení obrazu myší (velikost, otočení), zoom myší, výběr kliknutím. Čas na snímky doplněný |
+| Timeline | stopy, zámky, ztlumit, sólo, barvy | | mezery, roztažení bez posunu zbytku, výběr obdélníkem, vyjmout a vložit (vše doplněné). Chybí značky, slide, výběr přes klipy, vrstvy i zvuky naráz |
+| Zvuk | vlny, propojený zvuk, dB, Auto Mix, doby | namlouvání | čára hlasitosti a úchyty prolnutí na klipu, měřák, keyframy hlasitosti |
+| Titulky a text | presety, SRT, přepis | posun a ořez, seznam klávesami | psaní přímo v obraze, velikost a otočení myší, text ve Vlastnostech |
+| Barvy | křivky, HSL, filtry, .cube | kopírování vzhledu, před a po jen podržením | vlnoměr a vektorskop, barevná kola |
+| Efekty | animace, reverse, stabilizace, sledování | nové efekty mají dotykové posuvníky bez psaní čísel | Bezier u keyframů, kopírování keyframů, efekty ve Vlastnostech u Stacků a vrstev úprav |
+| Vlastnosti | jednotné řádky s číslem | | výběr víc klipů mění jen jeden |
+| Export | průběh | uloží nejdřív do Fotek, blokuje práci, čtyři pevná nastavení | fronta, ProRes, vlastní rozměr a datový tok, jméno podle projektu |
+| Okno | menu, pravé tlačítko, tooltipy zčásti | úzké rozsahy panelů, Nastavení jako list | víc oken, Otevřít poslední, jména kroků zpět |
+
+### Mezery na hlavní stopě (`Model/Gap.swift`)
+
+Projekt z iPhonu drží klipy V1 těsně za sebou. Prázdné místo je proto klip `gap`: vypnutý, němý, bez souboru. iPhone takový projekt otevře a přehraje černou. Osvědčilo se:
+- všechny úpravy (zvednout, přepsat, vložit, posunout, ořez bez posunu) počítat z **umístěných klipů** (klip a jeho začátek) a řadu z nich složit znovu, ne ji opravovat po kouskách
+- při tažení počítat vždy od stavu na začátku tažení, takže Esc i zpět vrátí přesně původní stav
+- mezera kratší než půl snímku se zavře
+- přechod do klipu, před kterým je nově prázdno, zmizí
+
+Nativní appka má mít stopy volné od začátku. Tohle je potřeba jen pro projekty, které přijdou z iPhonu, nebo by se tam měly vrátit.
+
+### Klávesy a myš
+
+Klávesy podle výchozího rozložení Resolve (oficiální přehled kláves Blackmagic): A T B, Shift [ a ], Shift Cmd [ a ], čárka a tečka (Shift o víc), Backspace nechá mezeru, Delete vpřed ji zavře, D, Cmd T, Shift V, Y, I O X a Shift A, Option I O X, Shift I a O, lomítko, K s J nebo L po snímku. Myš: klik jen vybírá, tažení hned přesouvá, konce se chytají uvnitř klipu, z prázdna se táhne výběr, klip nahoru se stane vrstvou.
+
+Kde se dnešní klávesy BOMBOCUTu a Resolve hádají (rozhodne se v nativní appce): Cmd D (duplikovat proti změně délky), F (celá obrazovka proti najít snímek), Shift Cmd L a Shift Cmd A.
+
+### Architektura: odpověď na otázku ze zadání
+
+| | Co opraví | Co neopraví | Riziko |
+|---|---|---|---|
+| a) zůstat u Catalystu | nic, jen se dál záplatuje | obsah v 77 % velikosti, jedno okno, timeline ze stovek pohledů, kurzory a klávesy oklikou | malé, ale strop je nízko |
+| b) Catalyst "Optimize for Mac" | ostré písmo ve 100 %, systémové ovládací prvky | timeline, okna, chování myši. Rozměry celé Mac verze by se musely přeladit | střední, málo muziky |
+| c) nativní appka se společným jádrem | všechno výše | obrazovky se píšou znovu | velké, měsíce |
+
+Čísla: jádro (Engine, Model, Import) má 40 400 řádků a UIKitu se v něm dotýká 15 ze 137 souborů. Obrazovky (Editor, Home, App) mají 56 200 řádků a jen editor sahá do UIKitu asi 490krát. Společné tedy může být právě jádro, obrazovky ne. Každá myší úprava v téhle větvi navíc znamenala obcházet dotykové chování pod ní. **Doporučení: c.** Krystof mezitím rozhodl stejně.
+
+### Co si vzít do nativní appky
+
+1. Zdrojový náhled s I a O a panel médií, kde je i nepoužitý materiál pod skutečným jménem. Bez toho to střižna není (KRITIK K-1, K-2).
+2. Každá úprava dnes staví celé přehrávání znovu. U dlouhých projektů to session Mac / 2.0 / 01 změřila na víc než vteřinu (1 000 klipů). Nestavět na tom.
+3. Měřák hlasitosti, čára hlasitosti a úchyty prolnutí přímo na klipu.
+4. Úchyt ořezu uvnitř klipu, na střihu nic trvale kreslit, jméno souboru na klipu.
+5. Nástroje v pevném pořadí a na stálém místě, nic nesmí překrýt přehrávání.
+6. Každé ovládání jen na jednom místě. Dnes jsou Efekty na pěti.
+
+#### KRITIK 2026-12-23 (snímky z commitu 9de7c131)
+
+Nezávislý kritik bez znalosti předchozí práce, 30 bodů, 6 vážných. Snímky: `assets/mac-kritik/2026-12-23-0003-9de7c131` (mimo git). Vznikly před klávesami a myší.
+
+| Bod | Co | Stav |
+|---|---|---|
+| K-1 | chybí zdrojový náhled | do nativní appky |
+| K-2 | Média ukazují jen to, co je v timeline, a jména "Video 1" | do nativní appky |
+| K-3 | čas bez snímků | pod videem opraveno, pravítko a klipy ne |
+| K-4 | nástroje a jejich stav nejsou vidět | šipka, ořez a žiletka v liště, magnet a posuvník zoomu ne |
+| K-5 | žádný měřák hlasitosti | do nativní appky |
+| K-6 | otevřená kategorie zakryje přehrávání | neopraveno |
+| K-7 | velká lišta, tlačítka mění místo | neopraveno |
+| K-8, K-9 | úchyty přes sousední klipy, kolečko na každém střihu | opraveno |
+| K-10 | projekt nevyplní timeline | opraveno (při otevření celý projekt) |
+| K-17 | délka krátkého klipu se láme přes obraz | opraveno |
+| K-11 až K-16, K-18 až K-30 | jména klipů, zdvojené Efekty a Klip, malé texty, výběr víc klipů, čeština čísel ("3 klipů"), rozmazané náhledy domova | neopraveno |
+
+Co se kritikovi líbilo a stojí za přenesení: rozdělení výšky okna, hlavičky stop, posuvníky s polem pro číslo, pruh Animace, hledání funkcí bez diakritiky.
+
 ## Otevřené otázky
 - ~~Cena Macu~~ Rozhodnuto 2026-11-30: Mac zvlášť, ve stejné appce vlastním nákupem (blok 07). Ceny 24.99 a 14.99 potvrzené. Zbývá ověřit u Applu, že to v jednom záznamu appky projde.
 - Kdy sloučit `mac` do `main`: až fáze 1 projde. Změny pro Mac nijak nemění iPhone build.
