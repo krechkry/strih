@@ -666,6 +666,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         }
     }
     if (exporting) ExportSheet(model.project) { exporting = false }
+    EditorAwake(model, preview, busy = reversing != null || reversingAudio != null || mixing != null || freezing || voiceover != null)
     }
 }
 

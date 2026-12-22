@@ -58,6 +58,12 @@ fun ExportSheet(project: Project, close: () -> Unit) {
     var progress by remember { mutableStateOf<Double?>(null) }
     var done by remember { mutableStateOf<String?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
+    cz.krechler.bombocut.app.KeepScreenOn(progress != null)
+    // Back never throws a running export away (Cancel does); otherwise it leaves this page, not the editor
+    androidx.activity.compose.BackHandler {
+        if (progress == null) close()
+        else android.widget.Toast.makeText(context, loc("Keep the app open while exporting."), android.widget.Toast.LENGTH_SHORT).show()
+    }
 
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable(enabled = progress == null) { close() },
         contentAlignment = Alignment.BottomCenter) {
