@@ -20,6 +20,7 @@ Poslední aktualizace: 2026-12-22 (1.5.2: vrstva úprav s oblastí, sledováním
 - [x] Nový efekt Převrátit barvy (Invert Color) bez posuvníku, jen přepínače kanálů R / G / B (výchozí všechny), jen barvy, alfa zůstává, klip, vrstva, text, Stack, vrstva úprav (`InvertColorFXTests`, `LayerAlphaEdgeTests`)
 - [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): efekty Rozmazání a Převrátit barvy chybí (Android projekt s `gaussianBlur` nebo `invertColor` jako prvním efektem nezná) (Android projekt s `gaussianBlur` jako prvním efektem nezná). Efekty na vrstvě s alfou podle `LayerAlpha` (Android `LayerFX.kt` prověřit)
 - [x] TestFlight 1.5.2 build 2612212119 (INBOX session, 2026-12-21, z `v1.5` 9293ecde, `co-testovat.md` přepsané pro 1.5.2). Čeká na test na iPhonu.
+- [x] TestFlight 1.5.2 build 2612221237 (INBOX session, 2026-12-22, z `v1.5` f3130ec9): navíc nové VHS (iOS 1.5.2 29) a Vrstva úprav s oblastí, Trackem, keyframy a dalšími efekty (iOS 1.5.2 28). Čeká na test na iPhonu.
 
 **Vrstva úprav: oblast, sledování, keyframy, další efekty** (iOS 1.5.2 28, 2026-12-22, Krystof: "do 1.5.2", sloučeno do `v1.5`, v TestFlightu zatím není):
 - [x] Oblast: Celý obraz / Obdélník / Elipsa / Lidé / Hlavní objekt, Měkký okraj, Obrátit oblast, nastavení v náhledu (`AdjustArea`, `AdjustAreaSheet`)
