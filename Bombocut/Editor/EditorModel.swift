@@ -3168,6 +3168,8 @@ final class EditorModel: ObservableObject {
     @Published var trackPanelOpen = false
     /// An overlay's Track panel is open (its followed point is drawn then).
     @Published var pinPanelOpen = false
+    /// An adjustment layer's Area panel is open (iOS 1.5.2 28): its drawn area gets handles on the preview.
+    @Published var areaPanelOpen = false
     /// The Mask panel is open: the selected clip's subject gets a lime outline in the preview.
     @Published var maskPanelOpen = false {
         didSet {
@@ -5025,7 +5027,8 @@ final class EditorModel: ObservableObject {
     private func overlayTransformBegan() -> Bool {
         guard let i = selectedOverlayIndex else { return false }
         let o = project.overlays[i]
-        guard !o.isAdjustment else { return false }   // no picture to move: fingers work the view as usual
+        // no picture to move: fingers work the view as usual (a drawn area moves like a layer, iOS 1.5.2 28)
+        guard !o.isAdjustment || o.hasDrawnArea else { return false }
         guard currentTime >= o.start - 0.01, currentTime < o.end + 0.01 else { return false }
         pause()
         overlayStart = OverlayStore.shared.shown(o, at: currentTime)

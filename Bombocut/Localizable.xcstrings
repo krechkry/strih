@@ -19887,6 +19887,156 @@
           }
         }
       }
+    },
+    "Place the area, then pick the point it should follow." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umísti oblast a pak vyber bod, který má sledovat."
+          }
+        }
+      }
+    },
+    "Move, turn or size the area on the preview any time: it keeps following the point." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oblast můžeš na náhledu kdykoli posunout, otočit nebo zvětšit a pořád bude sledovat bod."
+          }
+        }
+      }
+    },
+    "Place the area where it should be (Area tool), then tap Select point and tap or roughly box the spot in the video it should follow. BOMBOCUT follows that spot through the clip, with its turn and size." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dej oblast tam, kde má být (nástroj Oblast), pak klepni na Vybrat bod a klepni na místo ve videu, které má sledovat (nebo ho zhruba orámuj). BOMBOCUT to místo sleduje celým klipem, i s natočením a velikostí."
+          }
+        }
+      }
+    },
+    "Drag the area on the picture to move it, a corner to size it. Without this panel open, two fingers also turn it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oblast posuneš tažením v obraze, velikost změníš tažením za roh. Se zavřeným panelem ji dvěma prsty i otočíš."
+          }
+        }
+      }
+    },
+    "Finds the people in the picture under the layer, frame by frame." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najde lidi v obraze pod vrstvou, snímek po snímku."
+          }
+        }
+      }
+    },
+    "Finds the main subject in the picture under the layer, frame by frame." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najde hlavní objekt v obraze pod vrstvou, snímek po snímku."
+          }
+        }
+      }
+    },
+    "Invert area" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrátit oblast"
+          }
+        }
+      }
+    },
+    "Changes everything except the area" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mění všechno kromě oblasti"
+          }
+        }
+      }
+    },
+    "Keyframes: the diamond above the timeline keeps the area's place, size and the opacity at the playhead. Track makes the area follow a point of the video under it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyframy: kosočtverec nad časovou osou uloží na místě přehrávání polohu a velikost oblasti i krytí. Track nechá oblast sledovat bod ve videu pod ní."
+          }
+        }
+      }
+    },
+    "Center the area" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oblast doprostřed"
+          }
+        }
+      }
+    },
+    "Whole frame: the layer changes everything under it. Pick a shape to change only a part of the picture." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celý obraz: vrstva mění všechno pod sebou. Vyber tvar a změní jen část obrazu."
+          }
+        }
+      }
+    },
+    "Whole frame" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celý obraz"
+          }
+        }
+      }
+    },
+    "Finds the faces in the picture under the layer, frame by frame" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najde obličeje v obraze pod vrstvou, snímek po snímku"
+          }
+        }
+      }
+    },
+    "A bar over the eyes of every person, cat and dog in the picture under the layer, found frame by frame" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pruh přes oči každého člověka, kočky a psa v obraze pod vrstvou, hledá je snímek po snímku"
+          }
+        }
+      }
+    },
+    "On the layer's area (Area tool), for as long as it runs." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na oblast vrstvy (nástroj Oblast), po celou její délku."
+          }
+        }
+      }
     }
   }
 }

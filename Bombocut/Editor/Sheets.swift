@@ -1185,6 +1185,9 @@ struct TrackSheet: View {
 struct OverlayTrackSheet: View {
     @ObservedObject var model: EditorModel
 
+    /// Track on an adjustment layer moves its drawn area (iOS 1.5.2 28).
+    private var adjustment: Bool { model.selectedAdjustmentIndex != nil }
+
     private func chip(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(loc(title)).font(.subheadline.weight(.bold))
@@ -1209,7 +1212,8 @@ struct OverlayTrackSheet: View {
                 // Bombo's tracking guide: the overlay sticks to its point
                 .helperAnchor(HelperAnchor.panelPinFollow)
                 PanelBreak()
-                Text("Move, turn or scale the overlay on the preview any time: it keeps sticking to the point.")
+                Text(loc(adjustment ? "Move, turn or size the area on the preview any time: it keeps following the point."
+                         : "Move, turn or scale the overlay on the preview any time: it keeps sticking to the point."))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
@@ -1227,7 +1231,8 @@ struct OverlayTrackSheet: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.white)
             } else {
-                Text("Place the overlay where it should sit, then tap Select point and tap or roughly box the spot in the video it should stick to. BOMBOCUT follows that spot through the clip, with its turn and size.")
+                Text(loc(adjustment ? "Place the area where it should be (Area tool), then tap Select point and tap or roughly box the spot in the video it should follow. BOMBOCUT follows that spot through the clip, with its turn and size."
+                         : "Place the overlay where it should sit, then tap Select point and tap or roughly box the spot in the video it should stick to. BOMBOCUT follows that spot through the clip, with its turn and size."))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 PanelBreak()

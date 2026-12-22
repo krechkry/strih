@@ -35,6 +35,7 @@ struct PreviewArea: View {
     @State private var viewGrab: (zoom: CGFloat, offset: CGSize)?
     @State private var stroke: [CGPoint] = []      // the stroke being painted (canvas points)
     @State private var censorGrab: CGRect?        // Censor Blur: the area when the drag began
+    @State private var areaGrab: ClipTransform?   // an adjustment layer's area when the drag began (iOS 1.5.2 28)
     @State private var cropGrab: CropRect?          // Crop: the crop when the drag began
     @State private var zoomGrab: CGPoint?           // AutoZoom: the focus point when the drag began
     @State private var zoomCorner: CGPoint?         // AutoZoom: the tight frame's corner when the drag began
@@ -166,6 +167,7 @@ struct PreviewArea: View {
         if model.maskPaint && model.analysis == nil { layer(canvas) { paintOverlay(canvas) } }
         if model.cropPanelOpen && !model.isPlaying && model.analysis == nil { cropLayer(canvas) }
         if model.censorPanelOpen && !model.isPlaying && model.analysis == nil { censorLayer(canvas) }
+        if model.areaPanelOpen && !model.isPlaying && model.analysis == nil { areaLayer(canvas) }
         if model.transformPanelOpen && model.transformTab == .transform && !model.isPlaying && model.analysis == nil
             && model.transformOnScreen {
             layer(canvas) { anchorCross(canvas) }
@@ -207,11 +209,83 @@ struct PreviewArea: View {
         }
     }
 
+    /// An adjustment layer's drawn area (iOS 1.5.2 28) while its Area panel is open: drag inside to move it, a
+    /// corner to size it (the opposite corner stays). Where it shows at the playhead (keyframes, Track).
+    @ViewBuilder
+    private func areaLayer(_ canvas: CGSize) -> some View {
+        if let i = model.selectedAdjustmentIndex, let area = model.project.overlays[i].area, area.shape.drawn,
+           let t = model.areaShownNow {
+            let o = model.project.overlays[i]
+            if model.currentTime >= o.start - 0.01 && model.currentTime < o.end + 0.01 {
+                layer(canvas) { areaFrame(canvas, t, ellipse: area.shape == .ellipse) }
+            }
+        }
+    }
+
+    private func areaFrame(_ canvas: CGSize, _ t: ClipTransform, ellipse: Bool) -> some View {
+        let W = canvas.width, H = canvas.height
+        let toScreen = cropScreen(.identity, canvas)
+        let cs = t.corners(W, H, canvas: canvas)
+        let screen = cs.map { $0.applying(toScreen) }
+        let box = t.onCanvas(W, H, canvas: canvas).concatenating(toScreen)
+        let unit = CGRect(x: -W / 2, y: -H / 2, width: W, height: H)
+        func outline() -> Path { (ellipse ? Path(ellipseIn: unit) : Path(unit)).applying(box) }
+        /// k: 0...3 a corner (top-left clockwise), nil: the whole area.
+        func drag(_ k: Int?) -> _EndedGesture<_ChangedGesture<DragGesture>> {
+            DragGesture(minimumDistance: 0)
+                .onChanged { v in
+                    if areaGrab == nil { areaGrab = t; model.liveEditBegan() }
+                    guard let g = areaGrab else { return }
+                    let a = contentPoint(v.startLocation, canvas), q = contentPoint(v.location, canvas)
+                    var n = g
+                    if let k {
+                        // the opposite corner stays where it was; the area turns with its rotation
+                        let c0 = g.corners(W, H, canvas: canvas)
+                        let opp = c0[(k + 2) % 4]
+                        let dx = Double(q.x - opp.x), dy = Double(q.y - opp.y)
+                        let cr = cos(-g.rotation), sr = sin(-g.rotation)
+                        let lx = abs(dx * cr - dy * sr), ly = abs(dx * sr + dy * cr)
+                        let s = max(abs(g.scale), 0.01)
+                        n.stretchX = max(lx, 12) / (Double(W) * s)
+                        n.stretchY = max(ly, 12) / (Double(H) * s)
+                        n.x = (Double(opp.x) + dx / 2 - Double(W) / 2) / Double(W)
+                        n.y = (Double(opp.y) + dy / 2 - Double(H) / 2) / Double(H)
+                    } else {
+                        n.x = g.x + Double(q.x - a.x) / Double(W)
+                        n.y = g.y + Double(q.y - a.y) / Double(H)
+                    }
+                    model.moveArea(to: n)
+                }
+                .onEnded { _ in areaGrab = nil; model.liveEditEnded() }
+        }
+        return ZStack(alignment: .topLeading) {
+            outline().fill(Color.white.opacity(0.001)).gesture(drag(nil))
+            outline().stroke(Theme.accent, lineWidth: 2.5).allowsHitTesting(false)
+            if ellipse {
+                Path { q in q.addLines(screen); q.closeSubpath() }
+                    .stroke(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .allowsHitTesting(false)
+            }
+            ForEach(0..<4, id: \.self) { k in
+                Circle().fill(Theme.accent).frame(width: 18, height: 18)
+                    .overlay(Circle().strokeBorder(.black.opacity(0.4), lineWidth: 1))
+                    .shadow(color: .black.opacity(0.4), radius: 3)
+                    .contentShape(Rectangle().inset(by: -14))
+                    .position(screen[k])
+                    .gesture(drag(k))
+            }
+        }
+        .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+    }
+
     /// Censor Blur's areas on the selected clip or layer: the drawn area to move and resize, the faces it covers.
     @ViewBuilder
     private func censorLayer(_ canvas: CGSize) -> some View {
         if let c = model.editedCensor {
-            if model.selectedOverlayIndex == nil, let i = model.selectedIndex, model.playheadInSelected {
+            if model.selectedAdjustmentIndex != nil {
+                // an adjustment layer (iOS 1.5.2 28): the area is on the finished frame
+                layer(canvas) { censorFrame(canvas, toCanvas: CGAffineTransform(scaleX: canvas.width, y: canvas.height), c) }
+            } else if model.selectedOverlayIndex == nil, let i = model.selectedIndex, model.playheadInSelected {
                 layer(canvas) { censorFrame(canvas, toCanvas: model.sourceToCanvas(i, canvas: canvas), c) }
             } else if let o = croppedOverlay {
                 layer(canvas) { censorFrame(canvas, toCanvas: overlayMap(o, canvas), c) }
@@ -628,16 +702,25 @@ struct PreviewArea: View {
     private func overlayBox(_ canvas: CGSize) -> some View {
         if let i = model.selectedOverlayIndex, !model.isPlaying {
             let o = model.project.overlays[i]
-            if model.currentTime >= o.start - 0.01 && model.currentTime < o.end + 0.01 && !o.isAdjustment {
+            if model.currentTime >= o.start - 0.01 && model.currentTime < o.end + 0.01 && (!o.isAdjustment || o.hasDrawnArea)
+                && !model.areaPanelOpen {
                 let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: model.project.canvas.aspect)
                 let t = OverlayStore.shared.shown(o, at: model.currentTime)
                 let pts = t.corners(base.width, base.height, canvas: canvas)
-                Path { p in
-                    p.addLines(pts)
-                    p.closeSubpath()
+                if o.isAdjustment && o.area?.shape == .ellipse {
+                    // an adjustment layer's ellipse area (iOS 1.5.2 28)
+                    Path(ellipseIn: CGRect(x: -base.width / 2, y: -base.height / 2, width: base.width, height: base.height))
+                        .applying(t.onCanvas(base.width, base.height, canvas: canvas))
+                        .stroke(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
+                        .allowsHitTesting(false)
+                } else {
+                    Path { p in
+                        p.addLines(pts)
+                        p.closeSubpath()
+                    }
+                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
+                    .allowsHitTesting(false)
                 }
-                .stroke(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
-                .allowsHitTesting(false)
             }
         }
     }

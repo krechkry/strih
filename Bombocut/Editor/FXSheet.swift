@@ -204,7 +204,8 @@ struct FXSheet: View {
                         }
                         if let w = FXStack.warning(on) { warningNote(w) }
                         if model.fxOnAdjustment {
-                            Text(loc("On everything under this layer, for as long as it runs."))
+                            Text(loc(model.editedArea == nil ? "On everything under this layer, for as long as it runs."
+                                     : "On the layer's area (Area tool), for as long as it runs."))
                                 .font(.footnote).foregroundStyle(Theme.muted)
                         } else if model.fxOnStack {
                             Text(loc("On the whole Stack. Censor, Stop Motion and Slow Shutter go on the clips inside (Open stack)."))
@@ -326,6 +327,9 @@ struct FXSheet: View {
     @ViewBuilder
     private func censorControls(_ c: CensorFX) -> some View {
         let moving = model.censorFootage != nil
+        // an adjustment layer (iOS 1.5.2 28): faces and eyes are found in the finished frame as it plays, nothing to
+        // analyse ahead, and the drawn area stays on the frame (the layer's own Area and Track move a part)
+        let live = model.fxOnAdjustment
         segment("Look", CensorStyle.allCases, c.style, title: { $0.title }) { st in model.changeCensor { $0.style = st } }
         slider(c.style == .pixels ? "Block size" : "Blur strength", c.blockSize, 0...1, percent: true) { v in
             model.editCensor { $0.blockSize = v }
@@ -351,13 +355,23 @@ struct FXSheet: View {
         }
         VStack(alignment: .leading, spacing: 6) {
             Text(loc("Quick")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-            if moving {
+            if live {
+                OnOffRow(title: "Censor faces", subtitle: "Finds the faces in the picture under the layer, frame by frame",
+                         isOn: c.faces) { on in model.setCensorFaces(on) }
+                OnOffRow(title: "Censor people", subtitle: "Covers whole people, frame by frame", isOn: c.people) { on in
+                    model.setCensorPeople(on)
+                }
+                OnOffRow(title: "Blur only the eyes", subtitle: "Squares or blur over the eyes of every person, cat and dog",
+                         isOn: c.eyeBlur) { on in model.setCensorEyeBlur(on) }
+            } else if moving {
                 OnOffRow(title: "Censor faces", subtitle: "Finds every face in the clip and covers each one as it moves",
                          isOn: c.faces) { on in model.setCensorFaces(on) }
                 if c.faces { analysisRow(model.censorFaceState, again: "Find faces again") { model.analyzeCensorFaces() } }
             }
-            OnOffRow(title: "Censor people", subtitle: "Covers whole people, frame by frame", isOn: c.people) { on in
-                model.setCensorPeople(on)
+            if !live {
+                OnOffRow(title: "Censor people", subtitle: "Covers whole people, frame by frame", isOn: c.people) { on in
+                    model.setCensorPeople(on)
+                }
             }
             if moving {
                 OnOffRow(title: "Blur only the eyes", subtitle: "Squares or blur over the eyes of every person, cat and dog",
@@ -378,7 +392,13 @@ struct FXSheet: View {
     /// Censor Bar (iOS 1.5 11, "Cenzura 2"): a bar over the eyes of every person, cat and dog.
     @ViewBuilder
     private func censorBarControls(_ c: CensorFX) -> some View {
-        if model.censorFootage != nil {
+        if model.fxOnAdjustment {
+            // an adjustment layer (iOS 1.5.2 28): the eyes are found in the picture under it as it plays
+            Text(loc("A bar over the eyes of every person, cat and dog in the picture under the layer, found frame by frame"))
+                .font(.footnote).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            barSettings(c)
+        } else if model.censorFootage != nil {
             Text(loc("A bar over the eyes of every person, cat and dog, as they move"))
                 .font(.footnote).foregroundStyle(Theme.muted)
             analysisRow(model.censorEyeState, again: "Find eyes again") { model.analyzeCensorEyes() }

@@ -137,6 +137,7 @@ struct EditorView: View {
         case .beats: return model.selectedAudioIndex == nil ? 300 : 520
         case .autoMix: return 560
         case .fx: return 560
+        case .adjustArea: return model.editedArea?.shape.drawn == true ? 560 : 400
         // picking a subject: everything below the clip strip, so the strip stays to scrub with
         // (the lanes above the strip fold away while picking, so the strip moves up and the panel gets taller)
         // once the subject is picked, the strip isn't needed: the panel covers the whole bottom (Fast / Precise)
@@ -294,6 +295,7 @@ struct EditorView: View {
         case .beats: BeatsSheet(model: model)
         case .autoMix: AutoMixSheet(model: model)
         case .fx: FXSheet(model: model)
+        case .adjustArea: AdjustAreaSheet(model: model)
         case .trackPick: TrackPickPanel(model: model) {
             let back: EditorSheet? = model.pinPickOverlay != nil ? .overlayTrack : model.stabilizeOnSubject ? .stabilize
                 : model.editedTracking != nil ? .track : nil
@@ -493,6 +495,7 @@ struct EditorView: View {
         model.previewScrubs = s != nil && s != .export
         model.trackPanelOpen = s == .track
         model.pinPanelOpen = s == .overlayTrack
+        model.areaPanelOpen = s == .adjustArea
         model.maskPanelOpen = s == .mask
         model.keyPanelOpen = s == .chromaKey
         model.autoZoomPanelOpen = s == .autoZoom
@@ -1291,6 +1294,22 @@ struct EditorView: View {
             ToolButton(icon: "wand.and.rays", label: "Effects", tint: o.fxs.isEmpty ? .white : Theme.accent) {
                 model.pause(); model.playheadIntoSelected(); sheet = .fx
             }
+            // a part of the picture only, followed, keyframed (iOS 1.5.2 28)
+            ToolButton(icon: o.area?.shape.icon ?? "rectangle.dashed", label: "Area",
+                       tint: o.area == nil ? .white : Theme.accent) {
+                model.pause(); model.playheadIntoSelected(); sheet = .adjustArea
+            }
+            ToolButton(icon: "scope", label: "Track", tint: o.pin == nil ? .white : Theme.accent) {
+                model.pause(); model.playheadIntoSelected()
+                if o.hasDrawnArea {
+                    sheet = .overlayTrack
+                } else {
+                    // Track moves a drawn area: one is made first
+                    model.setAreaShape(.rect)
+                    model.showToast(loc("Place the area, then pick the point it should follow."))
+                    sheet = .overlayTrack
+                }
+            }
         }
         ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
         ToolButton(icon: "circle.lefthalf.filled", label: "Opacity") { openOverlay(.blend) }
@@ -2077,6 +2096,7 @@ extension EditorView {
 enum EditorSheet: String, Identifiable {
     case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, chromaKey, motionBlur, animation, layout, guides, audio, speech
     case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx, autotune
+    case adjustArea
     var id: String { rawValue }
 }
 
