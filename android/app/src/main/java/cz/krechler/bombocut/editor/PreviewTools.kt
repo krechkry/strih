@@ -5,6 +5,10 @@
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +31,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.engine.SubjectMasks
 import cz.krechler.bombocut.model.AutoZoom
@@ -207,4 +212,56 @@ fun TrackedBox(model: EditorModel) {
                       Size(((box[2] - box[0]) * size.width).toFloat(), ((box[3] - box[1]) * size.height).toFloat()),
                       CornerRadius(6 * density), style = Stroke(2.5f * density))
     }
+}
+
+/**
+ * Captions > Style > Layout: a finger on the captions moves them, a pinch sizes them (iOS captionDragBegan / Changed,
+ * captionPinchChanged). One undo step a gesture; the middle snaps to the center line. A touch away from them does nothing.
+ */
+@Composable
+fun CaptionDrag(model: EditorModel) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val w = size.width.toFloat(); val h = size.height.toFloat()
+            val short = minOf(w, h)
+            val now = model.currentTime
+            // the captions under the finger: their lines' band, the whole width (they are centered); the active track
+            // first, then any other one showing now (it becomes the active one)
+            fun band(st: cz.krechler.bombocut.model.CaptionStyle) =
+                maxOf(28.dp.toPx(), (st.size * short * st.lines * 1.35 / 2).toFloat() + 14.dp.toPx())
+            val tracks = model.project.captionTracks
+            val order = listOf(model.project.activeCaption) + tracks.indices.filter { it != model.project.activeCaption }
+            val k = order.firstOrNull { i ->
+                val c = tracks.getOrNull(i) ?: return@firstOrNull false
+                !c.isOff && c.cue(now) != null && kotlin.math.abs(down.position.y - (c.style.y * h).toFloat()) <= band(c.style)
+            } ?: return@awaitEachGesture
+            val st0 = tracks[k].style
+            down.consume()
+            var dx = 0f; var dy = 0f; var zoom = 1f
+            var moved = false
+            do {
+                val ev = awaitPointerEvent()
+                val pan = ev.calculatePan(); dx += pan.x; dy += pan.y
+                zoom *= ev.calculateZoom()
+                // a tap changes nothing (no snap, no undo step); it counts once the finger really moves
+                if (!moved && kotlin.math.hypot(dx, dy) < viewConfiguration.touchSlop && kotlin.math.abs(zoom - 1f) < 0.03f) {
+                    ev.changes.forEach { it.consume() }; continue
+                }
+                moved = true
+                var x = st0.x + dx / w
+                if (kotlin.math.abs(x) < 0.015) x = 0.0   // snaps to the middle
+                val y = (st0.y + dy / h).coerceIn(0.02, 0.98)
+                val size = (st0.size * zoom).coerceIn(0.02, 0.3)
+                model.editLive { p ->
+                    val tr = p.captionTracks.toMutableList()
+                    tr.getOrNull(k)?.let { tr[k] = it.copy(style = it.style.copy(x = x, y = y, size = size)) }
+                    // the grabbed track becomes the active one in the same undo step
+                    p.copy(captionTracks = tr, activeCaption = k)
+                }
+                ev.changes.forEach { it.consume() }
+            } while (ev.changes.any { it.pressed })
+            if (moved) model.liveEnded()
+        }
+    })
 }

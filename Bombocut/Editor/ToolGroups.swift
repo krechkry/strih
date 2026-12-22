@@ -6,9 +6,12 @@ import SwiftUI
 /// The Mac makes each group a category button (block 26).
 enum ToolGroup: Int, Comparable {
     // order in the bar (Krystof 2026-11-30: text and captions right after cutting, the look after the frame).
+    // `rare`: tools used now and then (Krystof 2026-12-15: "Přesun ikonky pozpátku, zmrazit a kopírovat jako
+    // overlay až na konec bottom bar (poslední nech disable)"), after everything else, before Disable. The Mac
+    // has no such group: its bar is category buttons, so they stay in Cut (`of`).
     // `other` is no category any more (block 29, Krystof 2026-12-02: "Ostatní zrušit"): only Disable / Enable is
     // in it, and it stands on its own at the end of the bar.
-    case cut, text, frame, look, sound, other
+    case cut, text, frame, look, sound, rare, other
 
     /// The one switch for the group colors. Off: every icon stays white (the lime accent still marks what's on).
     /// Debug builds can flip it for one run: `-macToolColors NO`.
@@ -33,14 +36,18 @@ enum ToolGroup: Int, Comparable {
     /// Which group a tool belongs to, by its (English) label.
     static func of(_ label: String) -> ToolGroup {
         switch label {
-        case "Split", "Merge", "Slip", "Speed", "Freeze", "Reverse", "Forward", "Duplicate", "Copy as overlay",
+        case "Split", "Merge", "Slip", "Speed", "Duplicate",
              "Stack", "Open stack", "Close stack", "Unstack", "Layers", "To layer", "To main track", "BPM":
             return .cut
+        case "Freeze", "Reverse", "Forward", "Copy as overlay":
+            return Device.mac ? .cut : .rare
         case "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "In / Out", "Composite",
-             "Opacity", "Adjustment", "Overlay", "Stickers", "Color", "Background":
+             "Opacity", "Adjustment", "Overlay", "GIFs", "Color", "Background":
             return .look
         case "Transform", "Crop", "AutoZoom", "Track", "Fill", "Reset", "Aspect":
             return .frame
+        case "Area":
+            return Device.mac ? .frame : .other
         case "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Import SRT", "Export",
              "Captions":
             return .text
@@ -60,7 +67,7 @@ enum ToolGroup: Int, Comparable {
         case .frame: return "Frame"
         case .look: return "Look"
         case .sound: return "Sound"
-        case .other: return "Other"
+        case .rare, .other: return "Other"
         }
     }
 
@@ -72,7 +79,7 @@ enum ToolGroup: Int, Comparable {
         case .frame: return "crop"
         case .look: return "paintpalette"
         case .sound: return "waveform"
-        case .other: return "ellipsis.circle"
+        case .rare, .other: return "ellipsis.circle"
         }
     }
 
@@ -84,7 +91,7 @@ enum ToolGroup: Int, Comparable {
         case .frame: return "frame"
         case .look: return "look"
         case .sound: return "sound"
-        case .other: return "other"
+        case .rare, .other: return "other"
         }
     }
 
@@ -96,7 +103,7 @@ enum ToolGroup: Int, Comparable {
         case .frame: return Color(red: 0.62, green: 0.84, blue: 1.0)   // sky: where it sits in the frame
         case .text: return Color(red: 1.0, green: 0.70, blue: 0.80)    // pink: words
         case .sound: return Color(red: 1.0, green: 0.82, blue: 0.56)   // amber: sound
-        case .cut, .other: return nil
+        case .cut, .rare, .other: return nil
         }
     }
 }

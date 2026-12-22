@@ -62,8 +62,8 @@
     "cs": "Barva"
    },
    "text": {
-    "en": "The sticker's color: lime, or any color you pick.",
-    "cs": "Barva samolepky: limetková nebo jakákoli, kterou vybereš."
+    "en": "The GIF's color: lime, or any color you pick.",
+    "cs": "Barva GIFu: limetková nebo jakákoli, kterou vybereš."
    },
    "where": {
     "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
@@ -286,8 +286,8 @@
     "cs": "Efekty"
    },
    "text": {
-    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog.",
-    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům."
+    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Save to Favorites in Order keeps the whole stack with its settings: it shows first in Favorites as a little deck of effect cards, a tap puts it on instead of the effects there, hold it to rename or delete it. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog. Wiggle moves the picture a little with a living noise, like a hand drawn frame (Amount, Size from a fine shimmer to big slow waves, Speed 0 for a still warp); on a GIF, a cut-out or a text the edge wobbles too. On an adjustment layer the effects go on everything under it (or its Area): Censor finds faces and eyes in the picture under it as it plays, Stop Motion and Slow Shutter hold the whole picture under it. On a Stack they go on its whole picture (Censor, Stop Motion and Slow Shutter go on the clips inside).",
+    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Uložit do oblíbených v Pořadí si uloží celý stack i s nastavením: v Oblíbených je první jako balíček karet efektů, ťuknutí ho dá místo efektů, které tam jsou, podržením ho přejmenuješ nebo smažeš. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům. Wiggle obraz lehce rozvlní živým šumem, jako ručně kreslený snímek (Síla, Velikost od jemného chvění po velké pomalé vlny, Rychlost 0 nechá vlnění stát); na GIFu, vyříznuté postavě nebo textu se vlní i okraj. Na vrstvě úprav jdou efekty na všechno pod ní (nebo na její Oblast): Cenzura hledá obličeje a oči v obraze pod ní za přehrávání, Stop motion a Dlouhá závěrka drží celý obraz pod ní. Na skupině (Stack) jdou na celý její obraz (Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř)."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -298,7 +298,9 @@
    "until": "tool.Filters",
    "contexts": [
     "clip",
-    "layer"
+    "layer",
+    "stack",
+    "adjustment"
    ],
    "pro": false
   },
@@ -327,6 +329,32 @@
     "adjustment"
    ],
    "pro": false
+  },
+  {
+   "id": "tool.AutoZoom",
+   "kind": "tool",
+   "title": {
+    "en": "AutoZoom",
+    "cs": "AutoZoom"
+   },
+   "text": {
+    "en": "A slow move from one framing on the first frame to another on the last. On clips, Stacks and layers (not adjustment layers).",
+    "cs": "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním. U klipů, Stacků i vrstev (ne u vrstvy úprav)."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.AutoZoom",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "stack",
+    "adjustment"
+   ],
+   "pro": true
   },
   {
    "id": "tool.Mask",
@@ -386,8 +414,8 @@
     "cs": "Tracking"
    },
    "text": {
-    "en": "Follows something in the video so a text, a picture or a zoom moves with it. Track has two trackers: Fast for people and things that turn, Precise for flat, textured things like signs and screens. Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
-    "cs": "Sleduje něco ve videu, aby se s tím hýbal text, obrázek nebo zoom. Tracking má dva trackery: Rychlé na lidi a věci, které se otáčí, Přesné na ploché věci s kresbou, třeba cedule a displeje. Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+    "en": "Follows something in the video so a text, a picture, a zoom or an adjustment layer's area moves with it. Track has two trackers: Fast for people and things that turn, Precise for flat, textured things like signs and screens. Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Sleduje něco ve videu, aby se s tím hýbal text, obrázek, zoom nebo oblast vrstvy úprav. Tracking má dva trackery: Rychlé na lidi a věci, které se otáčí, Přesné na ploché věci s kresbou, třeba cedule a displeje. Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
@@ -399,7 +427,8 @@
    "contexts": [
     "clip",
     "layer",
-    "stack"
+    "stack",
+    "adjustment"
    ],
    "pro": true
   },
@@ -748,31 +777,6 @@
    "pro": false
   },
   {
-   "id": "tool.AutoZoom",
-   "kind": "tool",
-   "title": {
-    "en": "AutoZoom",
-    "cs": "AutoZoom"
-   },
-   "text": {
-    "en": "A slow move from one framing on the first frame to another on the last.",
-    "cs": "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním."
-   },
-   "where": {
-    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
-    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
-   },
-   "anchor": "tool.AutoZoom",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip",
-    "layer",
-    "stack"
-   ],
-   "pro": true
-  },
-  {
    "id": "tool.Stabilize",
    "kind": "tool",
    "title": {
@@ -904,8 +908,8 @@
     "cs": "Vyplnit"
    },
    "text": {
-    "en": "Fills the frame with the clip. Hold it to fill or fit all clips at once.",
-    "cs": "Klip vyplní celý obraz. Podrž ho a vyplníš nebo vložíš všechny klipy naráz."
+    "en": "Fills the frame with the clip. Hold it to fill or fit all clips at once. On a picture, video or GIF layer it fills the frame with that layer.",
+    "cs": "Klip vyplní celý obraz. Podrž ho a vyplníš nebo vložíš všechny klipy naráz. U vrstvy s obrázkem, videem nebo GIFem vyplní obraz tou vrstvou."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -1051,8 +1055,8 @@
     "cs": "Odstranit ticho"
    },
    "text": {
-    "en": "Cuts the quiet parts out of talking clips. Remove silence cuts the pauses out of talking clips in one step. Red shows what goes before you tap.",
-    "cs": "Vystřihne tichá místa z mluvených klipů. Odstranit ticho vystřihne pauzy z mluvených klipů jedním krokem. Červeně vidíš, co zmizí, ještě než ťukneš."
+    "en": "Cuts the quiet parts out of talking clips. With Merge into Stack on, the pieces of each clip stay together as one Stack. Remove silence cuts the pauses out of talking clips in one step. Red shows what goes before you tap.",
+    "cs": "Vystřihne tichá místa z mluvených klipů. Se zapnutým Sloučit do Stacku zůstanou kousky každého klipu pohromadě jako jeden Stack. Odstranit ticho vystřihne pauzy z mluvených klipů jedním krokem. Červeně vidíš, co zmizí, ještě než ťukneš."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -1122,8 +1126,8 @@
     "cs": "Seskupit"
    },
    "text": {
-    "en": "Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
-    "cs": "Vybereš pár klipů a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+    "en": "Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to). Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Vybereš pár klipů a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na). Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
@@ -1161,21 +1165,21 @@
    "pro": true
   },
   {
-   "id": "tool.Stickers",
+   "id": "tool.GIFs",
    "kind": "tool",
    "title": {
-    "en": "Stickers",
-    "cs": "Samolepky"
+    "en": "GIFs",
+    "cs": "GIFy"
    },
    "text": {
-    "en": "Puts a Bombo sticker on the video: the green guy, the meme cast or Bombo himself, moving, in any color. On top: the green guy dancing on the beat (132 BPM, or your project's BPM).",
-    "cs": "Dá na video samolepku Bombo: zelenýho týpka, memy nebo samotnýho Bomba, hýbou se a jdou přebarvit. Nahoře tančící zelený týpek do rytmu (132 BPM, nebo BPM projektu)."
+    "en": "Puts a moving GIF on the video. The categories on top: Mine (your own GIFs: import one, or make one from a video with its subject cut out), Favorites (tap the heart on a GIF or hold it), Bombo (the green guy, the meme cast or Bombo himself in any color, and the green guy dancing on the beat, 132 BPM or your project's BPM) and Basic (circles, a frame, sun rays, arrows, underlines, a strike, a highlighter swipe, marks like a check, a cross, ! and ?, a heart, a speech bubble and speed lines: they draw themselves on, then wiggle, in any color).",
+    "cs": "Dá na video pohyblivý GIF. Nahoře jsou kategorie: Moje (tvoje vlastní GIFy: naimportuj ho, nebo si ho vytvoř z videa s vyříznutou postavou), Oblíbené (ťukni na srdíčko u GIFu nebo ho podrž), Bombo (zelenej týpek, memy nebo samotnej Bombo v jakékoli barvě a tančící zelenej týpek do rytmu, 132 BPM nebo BPM projektu) a Základní (kruhy, rámeček, paprsky, šipky, podtržení, přeškrtnutí, zvýrazňovač, značky jako fajfka, křížek, vykřičník a otazník, srdíčko, bublina a pohybové čárky: samy se nakreslí a pak se jemně vlní, v jakékoli barvě)."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
     "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
    },
-   "anchor": "tool.Stickers",
+   "anchor": "tool.GIFs",
    "context": "none",
    "until": "tool.Text",
    "contexts": [
@@ -1414,6 +1418,29 @@
    "pro": false
   },
   {
+   "id": "tool.Area",
+   "kind": "tool",
+   "title": {
+    "en": "Area",
+    "cs": "Oblast"
+   },
+   "text": {
+    "en": "An adjustment layer only on a part of the picture: a rectangle or an ellipse with a soft edge (drag it on the picture, a corner sizes it), or the people or the main subject found in it. Invert area changes everything else. The diamond keyframes the area's place and size, Track makes it follow something in the video.",
+    "cs": "Vrstva úprav jen na části obrazu: obdélník nebo elipsa s měkkým okrajem (posuneš je tažením v obraze, roh mění velikost), nebo lidé či hlavní objekt, které v obraze najde. Obrátit oblast mění všechno ostatní. Kosočtverec dá oblasti keyframy polohy a velikosti, Track ji nechá sledovat něco ve videu."
+   },
+   "where": {
+    "en": "Select an adjustment layer on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber vrstvu úprav v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Area",
+   "context": "adjustment",
+   "until": "tool.Opacity",
+   "contexts": [
+    "adjustment"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Opacity",
    "kind": "tool",
    "title": {
@@ -1467,8 +1494,8 @@
     "cs": "Vrstvy"
    },
    "text": {
-    "en": "Picks which layers above go into the Stack with its clips.",
-    "cs": "Vybere, které vrstvy nad ním jdou do Stacku spolu s klipy."
+    "en": "What is in the Stack: tap a clip or a layer above it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Hold a clip until it buzzes and slide to add many. This is the only way to add to a Stack or take something out.",
+    "cs": "Co je ve skupině: ťukni na klip nebo vrstvu nad ním, přidáš ho nebo odebereš, pak Použít. Klip se přidá i s klipy mezi nimi a odebrat jde jen klip na začátku nebo konci. Když klip podržíš, až zavibruje, a přejedeš prstem, přidáš jich víc naráz. Jinak se do skupiny přidávat ani z ní ubírat nedá."
    },
    "where": {
     "en": "Select a Stack on the timeline, then find it in the tools at the bottom.",
@@ -2293,6 +2320,24 @@
    "pro": false
   },
   {
+   "id": "switch.invert-area",
+   "kind": "switch",
+   "title": {
+    "en": "Invert area",
+    "cs": "Obrátit oblast"
+   },
+   "text": {
+    "en": "Changes everything except the area",
+    "cs": "Mění všechno kromě oblasti"
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
    "id": "switch.autotune",
    "kind": "switch",
    "title": {
@@ -2681,8 +2726,8 @@
     "cs": "Cenzurovat obličeje"
    },
    "text": {
-    "en": "Finds every face in the clip and covers each one as it moves",
-    "cs": "Najde v klipu všechny obličeje a každý zakryje, i když se hýbe"
+    "en": "Finds the faces in the picture under the layer, frame by frame",
+    "cs": "Najde obličeje v obraze pod vrstvou, snímek po snímku"
    },
    "where": {
     "en": "In the Effects panel",
@@ -2789,6 +2834,75 @@
    "pro": false
   },
   {
+   "id": "switch.torn-bottom",
+   "kind": "switch",
+   "title": {
+    "en": "Torn bottom",
+    "cs": "Roztržený spodek"
+   },
+   "text": {
+    "en": "The noisy strip at the very bottom, like a VCR's head switching",
+    "cs": "Zašuměný pruh úplně dole, jako u videorekordéru"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.dark-edges",
+   "kind": "switch",
+   "title": {
+    "en": "Dark edges",
+    "cs": "Tmavé okraje"
+   },
+   "text": {
+    "en": "Ragged black edges left and right, like a tape on a TV",
+    "cs": "Roztřepené černé okraje vlevo a vpravo, jako kazeta v televizi"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.clock",
+   "kind": "switch",
+   "title": {
+    "en": "Clock",
+    "cs": "Čas"
+   },
+   "text": {
+    "en": "When the clip was shot, under SP, like 3:48 PM",
+    "cs": "Kdy byl klip natočený, pod SP, třeba 3:48 PM"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
    "id": "switch.date-stamp",
    "kind": "switch",
    "title": {
@@ -2796,8 +2910,31 @@
     "cs": "Datum"
    },
    "text": {
-    "en": "Today's date in the corner, like a camcorder",
-    "cs": "Dnešní datum v rohu, jako na kameře"
+    "en": "The day the clip was shot, bottom right, like a camcorder",
+    "cs": "Den, kdy byl klip natočený, vpravo dole, jako na kameře"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.timecode",
+   "kind": "switch",
+   "title": {
+    "en": "Timecode",
+    "cs": "Timecode"
+   },
+   "text": {
+    "en": "A running timecode in a black box",
+    "cs": "Běžící timecode v černém rámečku"
    },
    "where": {
     "en": "In the Effects panel",
@@ -2895,6 +3032,24 @@
    },
    "anchor": "editor.export",
    "context": "editor",
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.merge-into-stack",
+   "kind": "switch",
+   "title": {
+    "en": "Merge into Stack",
+    "cs": "Sloučit do Stacku"
+   },
+   "text": {
+    "en": "The pieces of each clip stay together as one",
+    "cs": "Kousky každého klipu zůstanou pohromadě jako jeden"
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
    "until": null,
    "contexts": [],
    "pro": false

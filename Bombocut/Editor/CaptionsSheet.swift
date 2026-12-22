@@ -39,6 +39,11 @@ struct CaptionsSheet: View {
     }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         Group {
             // the generate page: no captions yet, while listening, or "Regenerate" (to change language and words first)
             if let caps = model.project.captions, phase == nil, !model.captionsGenerator {
@@ -124,6 +129,7 @@ struct CaptionsSheet: View {
                 }
             }
             .disabled(phase != nil)
+            .helperAnchor(HelperAnchor.panelCaptionsLanguage)
             }
 
             TextField("Names & slang, comma separated", text: $names)
@@ -170,6 +176,7 @@ struct CaptionsSheet: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(model.project.clips.isEmpty)
+                .helperAnchor(HelperAnchor.panelCaptionsGenerate)
                 if model.captionScope == nil {
                     // subtitles made elsewhere: the lines of an .srt, in the same style as generated ones
                     Button { model.pickSRT(model.srtModeForGenerator) } label: {
@@ -305,6 +312,8 @@ struct CaptionsSheet: View {
             }
             .onAppear { glowTranslate() }
             .onChange(of: model.hintTranslate) { glowTranslate() }
+            // Bombo's captions guide: the captions are made, these are their tabs
+            .helperAnchor(HelperAnchor.panelCaptionsTabs)
             .onChange(of: tab) { showCaptionForStyling() }
             .onChange(of: styleSection) { showCaptionForStyling() }
             .onChange(of: caps.style.anim) { showCaptionForStyling() }

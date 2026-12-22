@@ -23,6 +23,8 @@ struct TimelineView: View {
     @State private var swipeFrom: (id: UUID, start: CGPoint)?
     @State private var screenW: CGFloat = 390
     @State private var paintingPick = false
+    /// Picking clips: a held finger sliding across them, on screen (near an edge the strip slides on, iOS 1.5.2 33).
+    @State private var pickFinger: CGFloat?
     /// Trimming: where the finger is, how far it moved, and the extra the strip scrolled by itself
     /// (the finger at a screen edge keeps trimming and the strip follows).
     @State private var trimFinger: (id: UUID, leading: Bool, delta: Double, x: CGFloat)?
@@ -432,7 +434,8 @@ struct TimelineView: View {
                         }
                     }
                     .overlay(alignment: .leading) {
-                        if model.pick == nil && model.slip == nil { stackFrames(shown, xs) }
+                        // picking a property that Stacks take too (iOS 1.5 24): the frames show, with a pick chip
+                        if (model.pick == nil || model.pick?.kind.picksStacks == true) && model.slip == nil { stackFrames(shown, xs) }
                     }
                     .overlay(alignment: .topLeading) {
                         // Mac (block 28): a video layer pulled down into V1 goes in at this cut
@@ -451,6 +454,7 @@ struct TimelineView: View {
                     .paintSelect(enabled: model.pick?.kind.picksClips == true, ids: shown.map(\.id),
                                  selection: Binding(get: { model.pick?.picked ?? [] }, set: { model.setPicked($0) }),
                                  painting: $paintingPick, axis: .horizontal,
+                                 scrollX: offsetX, finger: $pickFinger, onHoldEnd: { model.mutePickTaps() },
                                  canSelect: { id in model.pick.map { $0.kind.picksClips && $0.source != id } ?? false }) { pt in
                         // picking cuts: the cut nearest to x (as the clip after it, which carries the transition)
                         if model.pick?.kind == .cut, shown.count > 1 {
@@ -551,8 +555,9 @@ struct TimelineView: View {
                 }
                 .onScrollPhaseChange { old, new in
                     phase = new
-                    if old != .idle || new != .idle { model.timelineMovedAt = Date() }
-                    model.timelineMoving = new != .idle || zoomAnchor != nil
+                    // a finger only resting on the strip (.tracking) is not a move: every tap on a cut button starts one
+                    if CleanTap.moves(old) || CleanTap.moves(new) { model.timelineMovedAt = Date() }
+                    model.timelineMoving = CleanTap.moves(new) || zoomAnchor != nil
                     let user = new == .interacting || new == .decelerating
                     if Self.desk {
                         if user && model.quickMenuClipID != nil { model.quickMenuClipID = nil }
@@ -677,7 +682,7 @@ struct TimelineView: View {
                         if !Self.desk, let t = zoomAnchor { model.scrubFrame(to: t) }
                         zoomAnchor = nil
                         model.timelineMovedAt = Date()
-                        model.timelineMoving = phase != .idle
+                        model.timelineMoving = CleanTap.moves(phase)
                     }
             )
             // mouse wheel / trackpad (iPad, Mac): scrolling up and down moves along the timeline like sideways does,
@@ -714,10 +719,7 @@ struct TimelineView: View {
         .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuClipID)
         .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuStackID)
         .onAppear { zoomBase = model.pxPerSec; follow() }
-        .onChange(of: model.currentTime) { follow() }
-        // Mac, playing: the rest of the timeline hears the time only 4 times a second (block 28), the page still
-        // turns on the frame the playhead reaches the edge
-        .onReceive(model.clock.$time) { _ in if Self.desk && model.isPlaying { follow() } }
+        .onPlayheadChange(model.clock) { _, _ in follow() }
         .onChange(of: model.pxPerSec) { old, new in
             guard reorder == nil else { return }
             if Self.desk { deskZoomed(from: old, to: new); return }
@@ -731,6 +733,7 @@ struct TimelineView: View {
             if closed { withAnimation(.easeOut(duration: 0.25)) { follow() } }
         }
         .task(id: model.laneFinger != nil) { await laneScroll() }
+        .task(id: pickFinger != nil) { await pickScroll() }
         .onChange(of: model.laneFinger == nil) { _, ended in
             // the strip scrolled along with a dragged block: the playhead stays where the view is now
             if ended && abs(model.laneAuto) > 1e-6 {
@@ -819,27 +822,38 @@ struct TimelineView: View {
             ZStack(alignment: .leading) {
                 // only the cuts near the screen get a button: zoomed in every cut has one, and building a hundred
                 // of them on every playback tick made the timeline lag (1.4.1)
-                let buttons = model.project.cutButtons(pxPerSec: Double(px)).filter { visible.contains(xs[$0.cut + 1]) }
-                ForEach(buttons, id: \.cut) { b in
+                let all = model.project.cutButtons(pxPerSec: Double(px))
+                let edges = model.project.edgeButtons(pxPerSec: Double(px))
+                let centers = all.map { b in
                     let k = b.cut + 1
                     let sh = model.project.cutShape(k)
                     let span = CGFloat(sh.head + sh.shrink + sh.tail) * px
-                    let x = b.hasTransition && span > 0.5
+                    return b.hasTransition && span > 0.5
                         ? xs[k] - CGFloat(sh.head) * px + span / 2
                         : xs[k] - gap / 2
-                    CutTransitionButton(filled: b.hasTransition, model: model) { model.quickTransition(cut: b.cut) }
-                        // Bombo's Transitions tour points at the first one on screen
-                        .helperAnchor(HelperAnchor.editorCut, if: b.cut == buttons.first?.cut)
-                        .offset(x: x - CGFloat(CutButtons.hitSize) / 2)
                 }
-                // the video's two ends: half a button, the way in from black / out to black
-                ForEach(model.project.edgeButtons(pxPerSec: Double(px)), id: \.start) { b in
-                    let x = b.start ? xs[0] : xs[shown.count] - gap
-                    CutTransitionButton(filled: b.hasTransition, half: b.start ? .start : .end, model: model) {
+                let edgeXs = edges.map { $0.start ? xs[0] : xs[shown.count] - gap }
+                // the tap areas: the strip's height, up to 30 pt to each side, split with the neighbours (iOS 1.5.2)
+                let reach = CutButtons.reaches((centers + edgeXs).map(Double.init))
+                let visibleCuts = all.filter { visible.contains(xs[$0.cut + 1]) }
+                let index = Dictionary(uniqueKeysWithValues: all.enumerated().map { ($1.cut, $0) })
+                ForEach(visibleCuts, id: \.cut) { b in
+                    let i = index[b.cut] ?? 0, x = centers[i], r = reach[i]
+                    CutTransitionButton(filled: b.hasTransition, left: r.left, right: r.right, height: stripHeight,
+                                        // Bombo's Transitions tour points at the first one on screen
+                                        anchor: b.cut == visibleCuts.first?.cut ? .cut : nil,
+                                        model: model) { model.quickTransition(cut: b.cut) }
+                        .offset(x: x - CGFloat(r.left))
+                }
+                // the video's two ends: half a button, the way in from black / out to black; its tap area also
+                // reaches out into the empty space past the edge
+                ForEach(edges, id: \.start) { b in
+                    let i = edges.firstIndex(of: b) ?? 0, x = edgeXs[i], r = reach[all.count + i]
+                    CutTransitionButton(filled: b.hasTransition, half: b.start ? .start : .end, left: r.left, right: r.right,
+                                        height: stripHeight, anchor: b.start ? .fadeIn : nil, model: model) {
                         model.quickEdgeTransition(start: b.start)
                     }
-                    .helperAnchor(HelperAnchor.editorFadeIn, if: b.start)
-                    .offset(x: b.start ? x : x - CGFloat(CutButtons.hitSize) / 2)
+                    .offset(x: x - CGFloat(r.left))
                 }
             }
             .frame(height: stripHeight)
@@ -924,11 +938,34 @@ struct TimelineView: View {
                     .onTapGesture { model.jump(toStackKey: kf, in: st.id) }
             }
         }
-        if x1 - x0 > 34 && reorder == nil {
+        if let pk = model.pick, pk.kind.picksStacks {
+            stackPickChip(st, pk)
+                .offset(x: x0 + 2, y: -3)
+        } else if x1 - x0 > 34 && reorder == nil {
             stackChip(st)
                 .offset(x: x1 - 50, y: -3)
                 .frame(width: 50, alignment: .trailing)
         }
+    }
+
+    /// Picking: the whole Stack takes the settings (its clips are picked one by one, as before).
+    private func stackPickChip(_ st: ClipStack, _ pk: EditorModel.PickSession) -> some View {
+        let picked = pk.picked.contains(st.id), source = pk.source == st.id
+        return Button { model.togglePick(st.id) } label: {
+            HStack(spacing: 3) {
+                Image(systemName: picked ? "checkmark.circle.fill" : source ? "star.fill" : "square.stack.3d.up.fill")
+                Text("Stack")
+            }
+            .font(.system(size: 10, weight: .heavy))
+            .foregroundStyle(picked || source ? .black : .white)
+            .padding(.horizontal, 6).frame(height: 20)
+            .background(picked || source ? Theme.accent : Color.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 5))
+            .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.accent.opacity(picked || source ? 0 : 0.9), lineWidth: 1) }
+            .padding(6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(loc(picked ? "Picked" : "Pick"))
     }
 
     private func stackChip(_ st: ClipStack) -> some View {
@@ -1386,6 +1423,24 @@ struct TimelineView: View {
         }
     }
 
+    /// Picking clips with a held finger near the left or right edge: the strip slides that way and the clips that
+    /// come under the finger get picked (`PaintSelect` follows `offsetX`).
+    private func pickScroll() async {
+        while !Task.isCancelled, let x = pickFinger {
+            let zone: CGFloat = 50
+            let push: CGFloat = x < zone ? -(zone - x) / zone : (x > screenW - zone ? (x - (screenW - zone)) / zone : 0)
+            if push != 0 {
+                let maxX = max(0, CGFloat(model.duration) * model.pxPerSec)
+                let next = min(max(offsetX + push * 9, 0), maxX)
+                if abs(next - offsetX) > 0.01 {
+                    scrollPos.scrollTo(x: next)
+                    offsetX = next
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(16))
+        }
+    }
+
     /// Finger near the left or right edge while dragging a clip: slide the strip that way.
     private func autoScroll() async {
         while !Task.isCancelled, reorder != nil {
@@ -1449,10 +1504,10 @@ struct LayerDrop: ViewModifier {
     }
 }
 
-/// Mac: the playhead line, drawn from `PlayClock` so it moves on every frame while playing without redrawing the
+/// Mac: the playhead line, drawn from `PlayheadClock` so it moves on every frame while playing without redrawing the
 /// timeline (block 28). `x0`: where time 0 is across the view.
 struct DeskPlayhead: View {
-    @ObservedObject var clock: PlayClock
+    @ObservedObject var clock: PlayheadClock
     let x0: CGFloat
     let px: CGFloat
     let half: CGFloat
@@ -1475,9 +1530,9 @@ struct DeskPlayhead: View {
     }
 }
 
-/// Mac: the playhead's time as text, from `PlayClock` (every frame while playing, block 28).
+/// Mac: the playhead's time as text, from `PlayheadClock` (every frame while playing, block 28).
 struct ClockTime: View {
-    @ObservedObject var clock: PlayClock
+    @ObservedObject var clock: PlayheadClock
     var body: some View { Text(Fmt.time(clock.time)) }
 }
 
@@ -2172,6 +2227,11 @@ struct CaptionLane: View {
     private var lifted: Bool { lift > max(20, layersHeight) }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         let px = model.pxPerSec
         let cues = captions?.cues ?? []
         let total = cues.last?.end ?? 0
@@ -2553,6 +2613,8 @@ struct OverlayLane: View {
     /// Layer thumbnails: a video's frame from the filmstrip frames, a picture shrunk (1.5).
     @ObservedObject private var thumbs = ThumbnailCache.shared
     @ObservedObject private var pictures = LayerThumbs.shared
+    /// Video layers' own sound (iOS 1.5 26).
+    @ObservedObject private var waves = WaveformCache.shared
     @State private var dragStart: (start: Double, duration: Double)?
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
     /// Held block moving up / down: how far, and which row it would land in.
@@ -2722,6 +2784,7 @@ struct OverlayLane: View {
                     .allowsHitTesting(false)
             }
         }
+        .overlay(alignment: .bottomLeading) { layerWave(o, width: w, px: px, dark: selected || slipping) }
         .clipped()
         .overlay(alignment: .leading) {
             // keyframes
@@ -2772,12 +2835,36 @@ struct OverlayLane: View {
         }
         // the edges sit outside the block: its touch area reaches out to them, or they would be cut off
         .contentShape(OutsetX(dx: selected ? LaneEdge.width + 8 : 0))
+        .overlay(alignment: .topLeading) {
+            // a Stack of layers only (iOS 1.5 24): its open / close chip on its first layer
+            if model.pick == nil, let st = owner, st.isLayersOnly, model.firstLayer(of: st) == o.id {
+                Button { model.toggleStackOpen(st.id) } label: {
+                    HStack(spacing: 2) {
+                        Image(systemName: st.open ? "square.stack.3d.up" : "square.stack.3d.up.fill")
+                        Image(systemName: st.open ? "lock.open.fill" : "lock.fill").font(.system(size: 7, weight: .heavy))
+                    }
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(st.open ? .white : .black)
+                    .padding(.horizontal, 4).frame(height: 15)
+                    .background(st.open ? Color.black.opacity(0.65) : Color.white, in: RoundedRectangle(cornerRadius: 4))
+                    .padding(2)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(loc(st.open ? "Close stack" : "Open stack"))
+            }
+        }
         .macMenu { OverlayContextMenu(model: model, id: o.id) }
         // Mac: an effect or filter dragged from the workspace goes on the layer it is dropped on (1.4.1)
         .modifier(LayerDrop(model: model, id: o.id, px: px, target: $dropLayer))
         .overlay { if dropLayer == o.id { DropMark(inset: 0) } }
         .onTapGesture {
             if model.pick != nil { model.togglePick(o.id); return }
+            // a closed Stack of layers only: a tap on any of its layers selects the Stack (like its clips would)
+            if let st = owner, st.isLayersOnly, !st.open {
+                model.selectStack(model.selectedStackID == st.id ? nil : st.id)
+                return
+            }
             // tap 1 selects, tap 2 deselects
             if selected { model.selectOverlay(nil) } else { model.selectOverlay(o.id) }
         }
@@ -2830,6 +2917,23 @@ struct OverlayLane: View {
     }
 
     /// A picture layer's picture, or a frame of a video or GIF layer's footage near its start (nil while not made).
+    /// A video layer's own sound as a thin waveform along its bottom edge (iOS 1.5 26), like a clip's but smaller:
+    /// only when its file really has sound, dim when the layer is muted. It follows the in point and the speed
+    /// (curves too). A looping GIF shows none. Equatable, so scrolling and playing don't redraw it.
+    @ViewBuilder
+    private func layerWave(_ o: Overlay, width w: CGFloat, px: CGFloat, dark: Bool) -> some View {
+        if case .video(let file, _, let inPoint) = o.kind, o.gifLoop == nil, w > 18,
+           let peaks = waves.peaks(file), !peaks.isEmpty {
+            let rt = o.curveRetime
+            LayerWave(peaks: peaks, file: file, from: inPoint, length: o.duration * o.speed, retime: rt, curve: rt == nil ? nil : o.speedCurve,
+                      retimeFrom: rt.map { $0.local(atSource: inPoint) } ?? 0, retimeLength: o.duration,
+                      width: w, muted: o.volume < 0.01, dark: dark)
+                .equatable()
+                .frame(width: w, height: LayerWave.height)
+                .allowsHitTesting(false)
+        }
+    }
+
     private func layerThumb(_ o: Overlay) -> UIImage? {
         switch o.kind {
         case .image(let file): return pictures.picture(file)
@@ -3168,6 +3272,35 @@ struct LinkedSoundLane: View {
 
 /// Sound below the clips: tap to select, hold and slide to move, drag the edges to trim. Edges snap to the
 /// playhead, the clips and the other sounds; at the screen edge the strip keeps scrolling.
+/// The thin waveform strip of a video layer (`OverlayLane.layerWave`).
+struct LayerWave: View, Equatable {
+    static let height: CGFloat = 7
+    let peaks: [Float]
+    let file: String
+    let from: Double
+    let length: Double
+    let retime: Retime?
+    let curve: [SpeedPoint]?
+    let retimeFrom: Double
+    let retimeLength: Double
+    let width: CGFloat
+    let muted: Bool
+    let dark: Bool
+
+    // the peaks belong to the file (read once): comparing their count is enough
+    static func == (a: LayerWave, b: LayerWave) -> Bool {
+        a.file == b.file && a.peaks.count == b.peaks.count && a.from == b.from && a.length == b.length
+            && a.curve == b.curve && (a.retime == nil) == (b.retime == nil) && a.retimeFrom == b.retimeFrom && a.retimeLength == b.retimeLength
+            && a.width == b.width && a.muted == b.muted && a.dark == b.dark
+    }
+
+    var body: some View {
+        WaveformShape(peaks: peaks, from: from, length: length, retime: retime, retimeFrom: retimeFrom,
+                      retimeLength: retime == nil ? nil : retimeLength)
+            .fill((dark ? Color.black : Color.white).opacity(muted ? 0.25 : 0.7))
+    }
+}
+
 struct AudioLane: View {
     @ObservedObject var model: EditorModel
     /// Mac: redrawn when the timeline zooms (block 28, `EditorModel.pxPerSec`).
@@ -3206,8 +3339,10 @@ struct AudioLane: View {
                 .overlay { LockedRowCatcher(model: model, key: key) }
             }
             if let v = model.voiceover, v.recording {
-                VoiceoverLiveRow(from: v.from, now: model.currentTime, levels: model.voiceLevels, px: px,
-                                 totalWidth: CGFloat(model.duration) * px)
+                PlayheadReader(clock: model.clock) { now in
+                    VoiceoverLiveRow(from: v.from, now: now, levels: model.voiceLevels, px: px,
+                                     totalWidth: CGFloat(model.duration) * px)
+                }
             }
         }
         .onChange(of: model.laneAuto) { apply() }
@@ -3401,23 +3536,31 @@ struct CutTransitionButton: View {
     enum Half { case start, end }
     var filled: Bool
     var half: Half? = nil
+    /// How far the tap area reaches left and right of the button's center, and its height (iOS 1.5.2: the whole
+    /// strip, `CutButtons.reaches`). The circle itself stays `CutButtons.size`.
+    var left: Double
+    var right: Double
+    var height: CGFloat
+    /// Bombo's tours point at the circle, not at the whole tap area: the first cut on screen, the video's start.
+    enum Anchor { case cut, fadeIn }
+    var anchor: Anchor? = nil
     let model: EditorModel
     var action: () -> Void
 
     var body: some View {
         let s = CGFloat(CutButtons.size)
-        let hit = CGFloat(CutButtons.hitSize)
         Group {
             CutBallFace(filled: filled)
                 .frame(width: s, height: s)
+                // a half: its flat side on the video's edge (the button's center)
                 .mask(alignment: half == .end ? .leading : .trailing) {
                     Rectangle().frame(width: half == nil ? s : s / 2, height: s)
                 }
                 .shadow(color: .black.opacity(0.5), radius: 2)
-                // a half: its flat side on the left (start) or right (end) edge of the tap area
-                .offset(x: half == .start ? -s / 2 : half == .end ? s / 2 : 0)
-                .frame(width: half == nil ? hit : hit / 2, height: hit, alignment: half == .start ? .leading : half == .end ? .trailing : .center)
-                .clipped()
+                .helperAnchor(HelperAnchor.editorCut, if: anchor == .cut)
+                .helperAnchor(HelperAnchor.editorFadeIn, if: anchor == .fadeIn)
+                .position(x: CGFloat(left), y: height / 2)
+                .frame(width: CGFloat(left + right), height: height)
                 .contentShape(Rectangle())
         }
         .gesture(CleanTapGesture(settled: { model.timelineMovedAt }, busy: { model.timelineMoving }, action: action))

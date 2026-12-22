@@ -8,11 +8,15 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class, androidx.media3.common.util.ExperimentalApi::class)
 package cz.krechler.bombocut.engine
 
+import cz.krechler.bombocut.model.steps
+import cz.krechler.bombocut.model.shake
+import cz.krechler.bombocut.model.first
 import cz.krechler.bombocut.model.shownPose
 import cz.krechler.bombocut.model.drawnPose
 import cz.krechler.bombocut.model.stackFlip
 import cz.krechler.bombocut.model.layerAnim
 import cz.krechler.bombocut.model.stack
+import cz.krechler.bombocut.model.withStackFXOnLayers
 
 import android.net.Uri
 import androidx.media3.common.C
@@ -160,7 +164,7 @@ object CompositionBuilder {
                                   // Smooth slow motion: new frames between the slowed source frames (iOS FrameCompositor smoothSlowMo)
                                   if (SmoothSlowMo.wanted(c)) SmoothSlowMo(SmoothSlowMo.step(c, SmoothSlowMo.sourceFps(c))) else null,
                                   // Stop Motion / Slow Shutter: the footage held for 1 / fps (iOS FrameSteps)
-                                  c.fx?.steps?.let { FrameHold(it, start) },
+                                  c.fxs.steps?.let { FrameHold(it, start) },
                                   // Motion blur on the clip's own footage, before anything moves it on the canvas
                                   c.blurAmount.takeIf { it > 0.001 }?.let { MotionBlur(it) },
                                   // Stabilize: the shake undone on the upright footage, zoomed to hide the edges
@@ -168,10 +172,12 @@ object CompositionBuilder {
                                   // the look; keyframed colors move with the keyframes (a LUT for each moment)
                                   AnimatedLook.effect(c, start, stack, stackStart)
                                       ?: LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
-                                  c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
-                                  // Dadcam: on the clip's own picture after its look (iOS: on the finished picture; Android-obdoba,
-                                  // after the placement it went black under a caption layer on the emulator)
-                                  c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.dadcam }?.let { DadcamEffect(it.dadcamSettings) },
+                                  // Censor Blur / Censor Bar: on the upright footage, before it is placed (iOS censorSource)
+                                  *FXChain.censors(c.fxs, c.mediaFile, FXChain.clipSource(c, start), FXChain.clipPeople(c)),
+                                  // Dadcam, Low Quality, Lens Blur and Helios in their order: on the clip's own picture after its
+                                  // look (iOS: on the finished picture; Android-obdoba, after the placement Dadcam went black under
+                                  // a caption layer on the emulator)
+                                  *FXChain.pictures(c.fxs, start, live, FXChain.clipSource(c, start)) { FXChain.clipMask(c, it) },
                                   // Mask: the subject found by the bundled model, the background blurred / darkened / drained
                                   SubjectMaskEffect.effect(c, start, maskOut),
                                   stack?.let { SubjectMaskEffect.stack(c, it, start) },
@@ -184,20 +190,39 @@ object CompositionBuilder {
                                   stackCrop,
                                   stackCrop?.let { ClipPlacement.stackEffect(stack!!, stackStart, stackLength, width, height,
                                                                              framing = if (live) KeyView.framing else null) },
+                                  // Camera Shake's motion blur (iOS: the Motion blur slider), on the shaken, placed picture
+                                  c.fxs.shake?.takeIf { it.shutter > 1 && it.intensity > 0.001 }?.let { ShakeBlur(it, start, live) },
                                   // lens and film effects of Adjust and the filter on the placed picture (iOS EffectsRenderer.canvas),
                                   // then the Stack's own
                                   CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(start0.effects, c.filter)),
                                   stack?.let { CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(it.look(0.0).effects, it.filter)) },
+                                  // a Stack's effects (iOS 1.5 24) on its clips' placed picture: the shadows, the whole frame ones
+                                  stack?.shownFXs?.first(cz.krechler.bombocut.model.FXKind.dropShadow)?.let { DropShadowEffect(it.shadowSettings, stack.transform.scale) },
+                                  stack?.shownFXs?.first(cz.krechler.bombocut.model.FXKind.contactShadow)?.let { ContactShadowEffect(it.contactSettings) },
+                                  *(stack?.let { st -> WholeFrame.effects(st.shownFXs, stackStart, live, width, height, withText = true).toTypedArray() } ?: emptyArray()),
                                   // Drop Shadow: from the placed picture's shape, before the clip's opacity (iOS 24)
-                                  c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.dropShadow }?.let {
+                                  c.fxs.first(cz.krechler.bombocut.model.FXKind.dropShadow)?.let {
                                       DropShadowEffect(it.shadowSettings, c.look(c.inPoint).transform.scale)
+                                  },
+                                  // Contact Shadow (iOS 1.5 07): the picture standing on a floor, its shadow under it
+                                  c.fxs.first(cz.krechler.bombocut.model.FXKind.contactShadow)?.let { cs ->
+                                      // with a Mask: the subject's shape on the background (iOS FrameCompositor)
+                                      val track = c.mask?.let { SubjectMasks.track(c) }
+                                      if (track == null) ContactShadowEffect(cs.contactSettings) else {
+                                          val k = 256.0 / maxOf(width, height)
+                                          val mw = maxOf(8, (width * k).roundToInt()); val mh = maxOf(8, (height * k).roundToInt())
+                                          val src = FXChain.clipSource(c, start)
+                                          ContactShadowEffect(cs.contactSettings, { us -> val sTime = src(us)
+                                              SubjectMasks.placed(c, sTime, width.toDouble() / height,
+                                                  cz.krechler.bombocut.model.MaskMath.refine(track.at(sTime), track.w, track.h, c.mask!!), track.w, track.h, mw, mh) }, mw, mh)
+                                      }
                                   },
                                   // its opacity and way in / out (and its Stack's): see-through over the background
                                   ClipAlpha.effect(c, start, stack, stackStart, stackLength),
                                   // the project's background color in the space the clip leaves free
                                   background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) }) +
                     // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame (iOS)
-                    (c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.vhs }?.let { Vhs.effects(it.vhsSettings, start, width, height) } ?: emptyList())
+                    (c.fxs.first(cz.krechler.bombocut.model.FXKind.vhs)?.let { Vhs.effects(it.vhsSettings, start, width, height) } ?: emptyList())
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
         speedProvider(rt, from)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
@@ -445,10 +470,10 @@ object CompositionBuilder {
             .build()
         val audio = gain(volume, 0.0 to 0.0, length)
         // the layer's own Adjust and filter on its footage, before it is fitted (like a clip's)
-        val fx = look?.shownFX
+        val fxs = look?.shownFXs ?: emptyList()
         val video = listOfNotNull<androidx.media3.common.Effect>(
                                   // Stop Motion / Slow Shutter: its picture held for 1 / fps, from the layer's own start
-                                  fx?.steps?.let { FrameHold(it, look.start) },
+                                  fxs.steps?.let { FrameHold(it, look!!.start) },
                                   look?.let { o -> KeyView.key(o.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(o.id, live)) } },
                                   // then, for one of a Stack's layers, the Stack's look and filter (iOS draws the layers on
                                   // the Stack's picture before its look)
@@ -461,7 +486,7 @@ object CompositionBuilder {
                                   look?.let { ClipPlacement.layerReframe(it) },
                                   // its own crop on its own picture (iOS OverlayRenderer)
                                   look?.let { CropMask.layer(it, KeyView.ghost(it.id, live)) },
-                                  *layerLook(look, fx, lw, lh),
+                                  *layerLook(look, fxs, lw, lh),
                                   Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT),
                                   look?.let { o ->
                                       var fx = cz.krechler.bombocut.model.FilterEffects.effects(o.effects, o.filter)
@@ -471,12 +496,16 @@ object CompositionBuilder {
                                   },
                                   // Drop Shadow: the picture a bit smaller in its frame, so the shadow fits around it
                                   // (layerBase makes up for it); sized to the layer, falling the way it is set
-                                  *(if (fx?.kind != cz.krechler.bombocut.model.FXKind.dropShadow) emptyArray() else {
+                                  *(if (look == null || LayerFX.pad(look) >= 1.0) emptyArray() else {
                                       val pad = LayerFX.pad(look); val r = maxOf(look.aspect ?: 1.0, 0.0001) / (lw.toDouble() / lh)
-                                      arrayOf<androidx.media3.common.Effect>(
+                                      listOfNotNull<androidx.media3.common.Effect>(
                                           ClipPlacement.effect(cz.krechler.bombocut.model.ClipTransform(scale = pad), lw, lh)!!,
-                                          DropShadowEffect(fx.shadowSettings, pad * minOf(minOf(1.0, r) * lw, minOf(1.0, 1 / r) * lh) / minOf(lw, lh)) { us ->
-                                              look.pose(LayerFX.held(look, us / 1e6)).first.rotation })
+                                          fxs.first(cz.krechler.bombocut.model.FXKind.dropShadow)?.let { fx ->
+                                              DropShadowEffect(fx.shadowSettings, pad * minOf(minOf(1.0, r) * lw, minOf(1.0, 1 / r) * lh) / minOf(lw, lh)) { us ->
+                                                  look.pose(LayerFX.held(look, us / 1e6)).first.rotation } },
+                                          // Contact Shadow (iOS 1.5 07): the picture standing on its own bottom edge in its frame
+                                          fxs.first(cz.krechler.bombocut.model.FXKind.contactShadow)?.let { ContactShadowEffect(it.contactSettings) },
+                                      ).toTypedArray()
                                   }),
                                   // a Stack's crop, worked out where the layer lands on the canvas
                                   cut?.let { StackCutEffect(it) })
@@ -485,18 +514,28 @@ object CompositionBuilder {
         return b.build()
     }
 
-    /** A layer's effect on its own picture before it is placed (iOS 1.4.1): the squares, the tape, the camcorder. */
-    private fun layerLook(o: Overlay?, fx: cz.krechler.bombocut.model.ClipFX?, w: Int, h: Int): Array<androidx.media3.common.Effect> = when (fx?.kind) {
-        cz.krechler.bombocut.model.FXKind.mosaic -> arrayOf(MosaicEffect(fx.mosaicSettings))
-        cz.krechler.bombocut.model.FXKind.dadcam -> arrayOf(DadcamEffect(fx.dadcamSettings))
-        cz.krechler.bombocut.model.FXKind.vhs -> {
-            // at the size it has on the canvas, so the screen text and the lines fit the picture
-            val r = maxOf(o!!.aspect ?: 1.0, 0.0001) / (w.toDouble() / h)
-            val pw = maxOf(2, (minOf(1.0, r) * w).roundToInt() / 2 * 2); val ph = maxOf(2, (minOf(1.0, 1 / r) * h).roundToInt() / 2 * 2)
-            (listOf<androidx.media3.common.Effect>(Presentation.createForWidthAndHeight(pw, ph, Presentation.LAYOUT_STRETCH_TO_FIT)) +
-                Vhs.effects(fx.vhsSettings, o.start, pw, ph, keepAlpha = true)).toTypedArray()
+    /** A layer's effects on its own picture before it is placed (iOS 1.4.1, in their order): the censor, the tape,
+     *  the camcorder, the toy camera, the lens blurs. */
+    private fun layerLook(o: Overlay?, fxs: List<cz.krechler.bombocut.model.ClipFX>, w: Int, h: Int): Array<androidx.media3.common.Effect> {
+        if (o == null || fxs.isEmpty()) return emptyArray()
+        val out = ArrayList<androidx.media3.common.Effect>()
+        val src = FXChain.layerSource(o)
+        out.addAll(FXChain.censors(fxs, (o.kind as? cz.krechler.bombocut.model.OverlayKind.Video)?.file, src, FXChain.layerPeople(o)).filterNotNull())
+        val r = maxOf(o.aspect ?: 1.0, 0.0001) / (w.toDouble() / h)
+        for (fx in fxs) when (fx.kind) {
+            cz.krechler.bombocut.model.FXKind.dadcam -> out.add(DadcamEffect(fx.dadcamSettings))
+            cz.krechler.bombocut.model.FXKind.lowQuality -> out.add(LowQualityEffect(fx.lowQualitySettings, o.start, layer = true))
+            cz.krechler.bombocut.model.FXKind.lensBlur, cz.krechler.bombocut.model.FXKind.helios ->
+                fx.bokeh?.let { b -> out.add(BokehEffect(b, live, b.subject?.let { k -> FXChain.layerMask(o, k.maskKind)?.let { it to src } })) }
+            cz.krechler.bombocut.model.FXKind.vhs -> {
+                // at the size it has on the canvas, so the screen text and the lines fit the picture
+                val pw = maxOf(2, (minOf(1.0, r) * w).roundToInt() / 2 * 2); val ph = maxOf(2, (minOf(1.0, 1 / r) * h).roundToInt() / 2 * 2)
+                out.add(Presentation.createForWidthAndHeight(pw, ph, Presentation.LAYOUT_STRETCH_TO_FIT))
+                out.addAll(Vhs.effects(fx.vhsSettings, o.start, pw, ph, keepAlpha = true))
+            }
+            else -> {}
         }
-        else -> emptyArray()
+        return out.toTypedArray()
     }
 
     /**
@@ -651,9 +690,11 @@ object CompositionBuilder {
     @Volatile private var maskOut = MaskOut.none
 
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). */
-    fun build(project: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false,
+    fun build(whole: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false,
               mask: MaskOut = MaskOut.none, hdrMode: Int = Composition.HDR_MODE_KEEP_HDR): Composition? {
-        if (project.clips.isEmpty()) return null
+        if (whole.clips.isEmpty()) return null
+        // a layers-only Stack's effects go on its layers (iOS 1.5 24)
+        val project = whole.withStackFXOnLayers()
         live = livePreview
         maskOut = mask
         val n = project.clips.size
@@ -689,7 +730,7 @@ object CompositionBuilder {
         val whole = listOfNotNull(
             // the 1.4 transition looks over the clips, under the texts
             CutStyles.effect(project),
-        ) + AdjustmentLayer.effects(project) + BlendLayer.effects(project, width, height, livePreview) + listOfNotNull(
+        ) + AdjustmentLayer.effects(project) + WholeFrame.adjustment(project, livePreview, width, height) + BlendLayer.effects(project, width, height, livePreview) + listOfNotNull(
             TextLayer.effect(project, width, height, livePreview),
             fps?.let { androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(it.toFloat()) },
         )

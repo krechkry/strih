@@ -49,6 +49,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var selectedAudioID by mutableStateOf<UUID?>(null)
     /** A caption line picked in its lane (track, line). */
     var selectedCue by mutableStateOf<Pair<Int, UUID>?>(null)
+    /** Merging caption lines (iOS mergePick): the picked line, waiting for a tap on its neighbour. */
+    var mergePick by mutableStateOf<UUID?>(null)
     /** A Stack picked (a tap on one of its clips picks the whole Stack, like iOS). */
     var selectedStackID by mutableStateOf<UUID?>(null)
     /** Stack: the clips picked so far while choosing what to stack (null = not choosing). */
@@ -69,8 +71,20 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionTab by mutableStateOf<Int?>(null)
     /** The line the Text tab scrolls to and types in (iOS captionFocus), taken once. */
     var captionFocus by mutableStateOf<UUID?>(null)
+    /** A text just added: its panel opens typing (iOS focusNewText), read once when the panel opens. */
+    var focusNewText by mutableStateOf(false)
     /** Plays the first caption once to show its animation (iOS previewCaption); the editor's player does it. */
     var captionPreviewAsk by mutableStateOf(0)
+    /** Captions > Style > Layout is open: the captions can be dragged and pinched in the preview (iOS captionLayoutOpen). */
+    var captionLayoutOpen by mutableStateOf(false)
+    /** A color control's eyedropper is waiting for a tap on the picture (iOS startEyedropper). */
+    var colorPick by mutableStateOf<((cz.krechler.bombocut.model.RGBA) -> Unit)?>(null)
+    /** Captions > Style switched sections: the playhead goes to a caption shown in full. */
+    var captionStyleSectionChanged by mutableStateOf(0)
+    /** Stops playback (iOS pause()), e.g. when captions start: the player and the speech model shouldn't fight for memory. */
+    var pauseAsk by mutableStateOf(0)
+    /** Play a stretch once and go back (iOS playOnce): EditorView runs it on the player. */
+    var playOnceAsk by mutableStateOf<PlayOnce?>(null)
     /** The picked clips that still exist (null when listening to all of them). */
     val captionClipsLive: Set<UUID>?
         get() { val ids = captionClips ?: return null; val live = ids.intersect(project.clips.map { it.id }.toSet()); return live.ifEmpty { null } }
@@ -109,6 +123,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
      */
     fun startCaptions(context: android.content.Context, language: String, newTrack: Boolean, names: String = "") {
         if (locked || captionJob?.error == null && captionJob != null) return
+        // playback stops (iOS: the player and the speech model shouldn't fight for memory)
+        pauseAsk += 1
         captionTask?.cancel()
         captionsReady = false
         cueNote = null
@@ -124,9 +140,16 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         val ranges = only?.let { CaptionScope.ranges(it, snapshot) }
         val adding = newTrack || snapshot.captionTracks.isEmpty()
         val used = snapshot.captionTracks.mapNotNull { it.templateID }.toSet()
-        val fresh = if (adding) CaptionTemplate.builtIns.firstOrNull { it.id !in used } ?: CaptionTemplate.builtIns[0] else null
+        // iOS newTrackTemplate: a look no other track uses, else the second preset
+        val fresh = if (adding) CaptionTemplate.builtIns.firstOrNull { it.id !in used } ?: CaptionTemplate.builtIns[minOf(1, CaptionTemplate.builtIns.size - 1)] else null
         val old = if (adding) null else snapshot.captions
-        val style = old?.style ?: fresh!!.style
+        // a brand new track: your remembered text settings, one short line on a tall canvas (iOS CaptionPrefs.forNewTrack)
+        var style = old?.style ?: cz.krechler.bombocut.model.CaptionPrefs.forNewTrack(fresh!!.style, snapshot.canvas, cz.krechler.bombocut.app.PrefsSettings(context))
+        val other = snapshot.captions
+        if (adding && only == null && other != null && kotlin.math.abs(other.style.y - style.y) < 0.12) {
+            // the whole video: it would sit right on the other captions, so it goes a line above them (iOS)
+            style = style.copy(y = maxOf(0.08, other.style.y - maxOf(0.08, other.style.size * other.style.lines * 1.35)))
+        }
         val tid = old?.templateID ?: fresh?.id
         // some clips only: just the stretch of the timeline they cover is read and heard, so a short clip is ready in a moment
         val span = ranges?.takeIf { it.isNotEmpty() }?.let { r -> r.minOf { it.start }..r.maxOf { it.endInclusive } }
@@ -426,7 +449,11 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         // choosing clips for a Stack: a tap adds or takes away
         stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
         captionPick?.let { s -> captionPick = if (id in s) s - id else s + id; return }
-        applyPick?.let { a -> if (a.target == PickTarget.clips && !a.cuts) applyPick = a.tapped(id); return }
+        applyPick?.let { a ->
+            // any kind: a clip of a closed Stack picks the Stack (iOS 1.5 24)
+            if (a.target == PickTarget.any) { applyPick = a.tapped(project.stack(id)?.takeIf { !it.open }?.id ?: id); return }
+            if (a.target == PickTarget.clips && !a.cuts) applyPick = a.tapped(id); return
+        }
         // a clip in a Stack: the Stack is picked (tap again: let go); an open Stack lets its clips be picked
         project.stack(id)?.takeIf { !it.open }?.let { st ->
             if (selectedStackID == st.id) selectedStackID = null
@@ -500,7 +527,12 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             val target = o.inPoint + delta * rt.speed(0.0)
             c.copy(inPoint = target.coerceIn(0.0, o.outPoint - 0.1))
         } else {
-            val target = o.outPoint + delta * rt.speed(rt.outDuration)
+            var target = o.outPoint + delta * rt.speed(rt.outDuration)
+            // a GIF clip's end catches on whole loops (iOS 1.5 05 GifLoop), unless something else caught it already
+            o.loop?.takeIf { it > 0.05 && !o.hasCurve && reach > 0 }?.let { loop ->
+                val whole = o.inPoint + maxOf(1L, Math.round((target - o.inPoint) / loop)) * loop
+                if (kotlin.math.abs(whole - target) <= reach * rt.speed(rt.outDuration) && whole <= o.sourceDuration + 1e-6) target = whole
+            }
             c.copy(outPoint = target.coerceIn(o.inPoint + 0.1, o.sourceDuration))
         }
         if (o.hasCurve && o.sticksCurve) c = c.copy(speedCurve = c.stuckCurve(o))
@@ -645,4 +677,59 @@ fun EditorModel.setClipFade(fadeIn: Double? = null, fadeOut: Double? = null) {
     val n = c.copy(fadeIn = fadeIn ?: c.fadeIn, fadeOut = fadeOut ?: c.fadeOut)
     if (n == c) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = n }) }
+}
+
+/** Selecting something away from the playhead puts the playhead on it, on the edge nearer to where it was: its start
+ *  when it was before, its last frame when it was after (iOS nearestEdge, Krystof 2026-12-13: clips, layers, sounds,
+ *  captions and Stacks alike). null: the playhead is already on it. `lead`: a little way in from the start. */
+fun nearestEdge(now: Double, start: Double, end: Double, lead: Double = 0.0): Double? {
+    if (now >= start && now < end) return null
+    val first = start + minOf(lead, maxOf(0.0, end - start) / 2)
+    val last = maxOf(first, end - 1.0 / 30)
+    return if (kotlin.math.abs(now - start) <= kotlin.math.abs(now - end)) first else last
+}
+
+/** [nearestEdge] for what was just picked: playback stops and the playhead goes onto it. */
+fun EditorModel.bringPlayhead(start: Double, end: Double, lead: Double = 0.0) {
+    val t = nearestEdge(currentTime, start, end, lead) ?: return
+    pauseAsk += 1
+    currentTime = t.coerceIn(0.0, duration)
+}
+
+/** After a tap on a clip: the picked clip, or the picked Stack (its span), gets the playhead. */
+fun EditorModel.bringPlayheadToPick() {
+    val starts = project.clipStarts
+    selectedClipID?.let { id ->
+        val i = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        bringPlayhead(starts[i], starts[i] + project.clips[i].duration); return
+    }
+    selectedStackID?.let { sid ->
+        // the Stack's own span, layers-only Stacks too (iOS selectStack: stackTime)
+        val st = project.stacks.firstOrNull { it.id == sid } ?: return
+        project.stackTime(st)?.let { (a, b) -> bringPlayhead(a, b, 0.01) }
+    }
+}
+
+/** A stretch to play once and the spot to go back to after it (iOS playOnce). `n`: a new ask each time. */
+data class PlayOnce(val from: Double, val to: Double, val back: Double, val n: Int)
+
+/** Plays a stretch once so a just picked In / Out animation shows, then goes back (iOS playOnce). */
+fun EditorModel.playOnce(from: Double, to: Double, back: Double) {
+    if (to - from < 0.05) return
+    playOnceAsk = PlayOnce(from, to, back.coerceIn(from, to), (playOnceAsk?.n ?: 0) + 1)
+}
+
+/** The selected layer once from its start (iOS previewOverlayAnim). */
+fun EditorModel.previewOverlayAnim() { selectedOverlay?.let { playOnce(it.start, it.end, currentTime) } }
+
+/** The selected clip or Stack once (iOS previewClipAnim). */
+fun EditorModel.previewClipAnim() { selectedSpan?.let { (a, b) -> playOnce(a, b, currentTime) } }
+
+/** The way in from black (start) or out to black of the selection (iOS previewEdge); nothing for None. */
+fun EditorModel.previewEdge(start: Boolean) {
+    val (a, b) = selectedSpan ?: return
+    val anim = selectedStack?.anim ?: selectedIndex?.let { project.clips[it].anim } ?: return
+    if ((if (start) anim.inAnim else anim.outAnim) == cz.krechler.bombocut.model.MotionAnim.none) return
+    val len = (if (start) anim.inDur else anim.outDur) + 0.8
+    if (start) playOnce(a, minOf(b, a + len), a) else playOnce(maxOf(a, b - len), b, maxOf(a, b - 1.0 / 30))
 }

@@ -4,29 +4,42 @@ import UIKit
 // MARK: Model actions
 
 extension EditorModel {
-    /// What the Effects panel works on: the selected text, picture or video layer (iOS 1.4.1), else the selected clip.
+    /// What the Effects panel works on: the selected layer (texts, pictures, videos since iOS 1.4.1, adjustment
+    /// layers since iOS 1.5 24), the selected Stack (iOS 1.5 24), else the selected clip.
     enum FXTarget: Equatable {
-        case clip(Int), layer(Int)
+        case clip(Int), layer(Int), stack(Int)
     }
 
     var fxTarget: FXTarget? {
-        if let oi = selectedOverlayIndex { return project.overlays[oi].isAdjustment ? nil : .layer(oi) }
+        if let oi = selectedOverlayIndex { return .layer(oi) }
+        if let k = selectedStackIndex { return .stack(k) }
         return selectedIndex.map { .clip($0) }
     }
 
-    /// The panel is on a layer (text, picture, video), not a clip.
+    /// The panel is on a layer (text, picture, video, adjustment), not a clip or Stack.
     var fxOnLayer: Bool { if case .layer = fxTarget { return true }; return false }
 
-    /// The effects the selected clip or layer can take (a text doesn't take VHS or Dadcam, see `FXKind.fits`).
+    /// The panel is on a Stack.
+    var fxOnStack: Bool { if case .stack = fxTarget { return true }; return false }
+
+    /// The panel is on an adjustment layer (its effects go on the whole frame under it).
+    var fxOnAdjustment: Bool { if case .layer(let oi) = fxTarget { return project.overlays[oi].isAdjustment }; return false }
+
+    /// The effects the selected clip, layer or Stack can take (a text doesn't take VHS or Dadcam, an adjustment
+    /// layer and a Stack only the ones that work on a whole picture, see `FXKind.fits` and `FXKind.fitsStack`).
     func fxFits(_ kind: FXKind) -> Bool {
-        if case .layer(let oi) = fxTarget { return kind.fits(project.overlays[oi]) }
-        return true
+        switch fxTarget {
+        case .layer(let oi): return kind.fits(project.overlays[oi])
+        case .stack: return kind.fitsStack
+        default: return true
+        }
     }
 
     private func fxValue(in p: Project, _ t: FXTarget) -> [ClipFX] {
         switch t {
         case .clip(let i): return p.clips[i].fxs
         case .layer(let oi): return p.overlays[oi].fxs
+        case .stack(let k): return p.stacks[k].fxs
         }
     }
 
@@ -34,6 +47,7 @@ extension EditorModel {
         switch t {
         case .clip(let i): p.clips[i].fxs = fxs
         case .layer(let oi): p.overlays[oi].fxs = fxs
+        case .stack(let k): p.stacks[k].fxs = fxs
         }
     }
 
@@ -87,6 +101,24 @@ extension EditorModel {
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
+    /// A saved stack of effects (iOS 1.5.2 37): its effects instead of the ones on, in its order with its settings,
+    /// one undo step (a preset: tapped twice it stays the same). The ones that don't work here are left out (a text
+    /// takes no VHS, a Stack no Censor), with a short note.
+    func applyFXStack(_ s: SavedFXStack) {
+        guard let t = fxTarget else { return }
+        let fitting = s.fitting(fxFits)
+        guard !fitting.isEmpty else {
+            showToast(loc("None of these effects work here."))
+            return
+        }
+        fxFocus = nil
+        if fitting != fxValue(in: project, t) { mutateLook { self.storeFX(in: &$0, t, fitting) } }
+        if fitting.count < s.effects.count {
+            showToast(loc("Some effects of this stack don't work here and were left out."))
+        }
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
     /// The one being adjusted, changed in the stack.
     private func editFocused(_ change: (inout ClipFX) -> Void) -> (FXTarget, [ClipFX], ClipFX)? {
         guard let t = fxTarget, let k = selectedFX?.kind else { return nil }
@@ -131,6 +163,11 @@ struct FXSheet: View {
     @State private var adjusting = false
     /// The Order list is open.
     @State private var ordering = false
+    /// The saved effect stacks (iOS 1.5.2 37), first in Favorites.
+    @ObservedObject private var savedStacks = FXFavoriteStacks.shared
+    /// The saved stack being renamed, and the name typed.
+    @State private var renamingStack: SavedFXStack?
+    @State private var stackName = ""
     @Environment(\.panelHeight) private var panelHeight
 
     var body: some View {
@@ -154,6 +191,9 @@ struct FXSheet: View {
                         case .lowQuality: LowQualityControls(model: model, q: fx.lowQualitySettings)
                         case .lensBlur: LensBlurControls(model: model, l: fx.lensSettings)
                         case .helios: HeliosControls(model: model, h: fx.heliosSettings)
+                        case .gaussianBlur: GaussianBlurControls(model: model, g: fx.gaussianSettings)
+                        case .invertColor: InvertColorControls(model: model, v: fx.invertSettings)
+                        case .wiggle: WiggleControls(model: model, w: fx.wiggleSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.pSubheadline.weight(.semibold))
@@ -167,7 +207,24 @@ struct FXSheet: View {
                         // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
                         LibraryShelfView(library: .effects,
                                          categories: LibraryShelf.used(FXKind.categories, itemCategories: offered.map(\.categories)),
-                                         emptyHint: "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
+                                         emptyHint: "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.",
+                                         moreFavorites: !stacksHere.isEmpty) { shelf, favorites, toggle in
+                            if shelf == LibraryShelf.favorites, !stacksHere.isEmpty {
+                                LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
+                                    ForEach(stacksHere) { st in
+                                        FXStackCard(stack: st, selected: st.matches(on)) { model.applyFXStack(st) }
+                                            .contextMenu {
+                                                Button {
+                                                    stackName = st.name
+                                                    renamingStack = st
+                                                } label: { Label(loc("Rename"), systemImage: "pencil") }
+                                                Button(role: .destructive) { savedStacks.delete(st.id) } label: {
+                                                    Label(loc("Delete"), systemImage: "trash")
+                                                }
+                                            }
+                                    }
+                                }
+                            }
                             let kinds = LibraryShelf.filter(offered, shelf: shelf, favorites: favorites,
                                                             id: \.favoriteID, categories: \.categories)
                             LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
@@ -187,6 +244,15 @@ struct FXSheet: View {
                             }
                         }
                         if let w = FXStack.warning(on) { warningNote(w) }
+                        if model.fxOnAdjustment {
+                            Text(loc(model.editedArea == nil ? "On everything under this layer, for as long as it runs."
+                                     : "On the layer's area (Area tool), for as long as it runs."))
+                                .font(.footnote).foregroundStyle(Theme.muted)
+                        } else if model.fxOnStack {
+                            Text(loc("On the whole Stack. Censor, Stop Motion and Slow Shutter go on the clips inside (Open stack)."))
+                                .font(.footnote).foregroundStyle(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         if !on.isEmpty { applyRow }
                     }
                 } else {
@@ -206,10 +272,19 @@ struct FXSheet: View {
         .panelMenu(isPresented: $ordering, height: panelHeight) {
             FXOrderList(model: model)
         }
+        .alert(loc("Rename"), isPresented: Binding(get: { renamingStack != nil }, set: { if !$0 { renamingStack = nil } })) {
+            TextField(loc("Name"), text: $stackName)
+            Button(loc("Save")) {
+                if let st = renamingStack { savedStacks.rename(st.id, to: stackName) }
+                renamingStack = nil
+            }
+            Button(loc("Cancel"), role: .cancel) { renamingStack = nil }
+        }
         .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
         .onChange(of: model.selectedOverlayID) { _, _ in adjusting = false }
         // Mac: Adjust in the Inspector's Effects section opens the panel on that effect's settings
         .onAppear { if Device.mac, model.fxFocus != nil, model.selectedFX != nil { adjusting = true } }
+        .onChange(of: model.selectedStackID) { _, _ in adjusting = false }
     }
 
     /// "Effects", and with two or more on: Order (top right), which opens the list to change their order.
@@ -249,6 +324,9 @@ struct FXSheet: View {
     /// Censor Blur's settings are showing (its area is drawn on the preview).
     private var censorOpen: Bool { adjusting && model.selectedFX?.isCensor == true }
 
+    /// The saved stacks with something that works on what is selected.
+    private var stacksHere: [SavedFXStack] { savedStacks.all.filter { !$0.fitting(model.fxFits).isEmpty } }
+
     /// The effects on offer for what is selected (a text: no VHS or Dadcam).
     private var offered: [FXKind] { FXKind.library.filter(model.fxFits) }
 
@@ -263,6 +341,7 @@ struct FXSheet: View {
 
     /// The same effect (settings included) on every clip, or on the clips picked in the timeline (Krystof 2026-12-06).
     /// On a layer: on every layer that takes it, or the picked ones.
+    /// Between any item types (iOS 1.5 24): a clip's effects onto an adjustment layer or a Stack and back.
     private var applyRow: some View { ApplyRow(model: model, kind: model.fxOnLayer ? .overlayFX : .fx) }
 
     // MARK: Camera Shake
@@ -285,7 +364,7 @@ struct FXSheet: View {
         slider("Speed", s.frequency, 0...1, percent: true) { v in model.editFX { $0.shake = { var n = s; n.frequency = v; return n }() } }
         slider("Rotation", s.rotation, 0...1, percent: true) { v in model.editFX { $0.shake = { var n = s; n.rotation = v; return n }() } }
         slider("Motion blur", s.shutter, 0...360, percent: false) { v in model.editFX { $0.shake = { var n = s; n.shutter = v.rounded(); return n }() } }
-        if !model.fxOnLayer {   // a layer's edges show anyway: it shakes without zooming
+        if !model.fxOnLayer || model.fxOnAdjustment {   // a layer's edges show anyway: it shakes without zooming
             OnOffRow(title: "Hide edges", subtitle: "Zooms in just enough that the frame's edges never show", isOn: s.autoZoom) { on in
                 model.changeFX { $0.shake = { var n = s; n.autoZoom = on; return n }() }
             }
@@ -303,6 +382,9 @@ struct FXSheet: View {
     @ViewBuilder
     private func censorControls(_ c: CensorFX) -> some View {
         let moving = model.censorFootage != nil
+        // an adjustment layer (iOS 1.5.2 28): faces and eyes are found in the finished frame as it plays, nothing to
+        // analyse ahead, and the drawn area stays on the frame (the layer's own Area and Track move a part)
+        let live = model.fxOnAdjustment
         segment("Look", CensorStyle.allCases, c.style, title: { $0.title }) { st in model.changeCensor { $0.style = st } }
         slider(c.style == .pixels ? "Block size" : "Blur strength", c.blockSize, 0...1, percent: true) { v in
             model.editCensor { $0.blockSize = v }
@@ -328,13 +410,23 @@ struct FXSheet: View {
         }
         VStack(alignment: .leading, spacing: 6) {
             Text(loc("Quick")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-            if moving {
+            if live {
+                OnOffRow(title: "Censor faces", subtitle: "Finds the faces in the picture under the layer, frame by frame",
+                         isOn: c.faces) { on in model.setCensorFaces(on) }
+                OnOffRow(title: "Censor people", subtitle: "Covers whole people, frame by frame", isOn: c.people) { on in
+                    model.setCensorPeople(on)
+                }
+                OnOffRow(title: "Blur only the eyes", subtitle: "Squares or blur over the eyes of every person, cat and dog",
+                         isOn: c.eyeBlur) { on in model.setCensorEyeBlur(on) }
+            } else if moving {
                 OnOffRow(title: "Censor faces", subtitle: "Finds every face in the clip and covers each one as it moves",
                          isOn: c.faces) { on in model.setCensorFaces(on) }
                 if c.faces { analysisRow(model.censorFaceState, again: "Find faces again") { model.analyzeCensorFaces() } }
             }
-            OnOffRow(title: "Censor people", subtitle: "Covers whole people, frame by frame", isOn: c.people) { on in
-                model.setCensorPeople(on)
+            if !live {
+                OnOffRow(title: "Censor people", subtitle: "Covers whole people, frame by frame", isOn: c.people) { on in
+                    model.setCensorPeople(on)
+                }
             }
             if moving {
                 OnOffRow(title: "Blur only the eyes", subtitle: "Squares or blur over the eyes of every person, cat and dog",
@@ -355,7 +447,13 @@ struct FXSheet: View {
     /// Censor Bar (iOS 1.5 11, "Cenzura 2"): a bar over the eyes of every person, cat and dog.
     @ViewBuilder
     private func censorBarControls(_ c: CensorFX) -> some View {
-        if model.censorFootage != nil {
+        if model.fxOnAdjustment {
+            // an adjustment layer (iOS 1.5.2 28): the eyes are found in the picture under it as it plays
+            Text(loc("A bar over the eyes of every person, cat and dog in the picture under the layer, found frame by frame"))
+                .font(.footnote).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            barSettings(c)
+        } else if model.censorFootage != nil {
             Text(loc("A bar over the eyes of every person, cat and dog, as they move"))
                 .font(.footnote).foregroundStyle(Theme.muted)
             analysisRow(model.censorEyeState, again: "Find eyes again") { model.analyzeCensorEyes() }
@@ -423,24 +521,34 @@ struct FXSheet: View {
 
     @ViewBuilder
     private func vhsControls(_ v: VHSFX) -> some View {
-        slider("Intensity", v.intensity, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.intensity = x; return n }() } }
-        slider("Scanlines", v.scanlines, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.scanlines = x; return n }() } }
-        slider("Noise", v.noise, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.noise = x; return n }() } }
-        slider("Jitter", v.jitter, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.jitter = x; return n }() } }
-        slider("Color bleed", v.bleed, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.bleed = x; return n }() } }
+        let set = { (change: (inout VHSFX) -> Void) in model.editFX { $0.vhs = { var n = v; change(&n); return n }() } }
+        let flip = { (change: (inout VHSFX) -> Void) in model.changeFX { $0.vhs = { var n = v; change(&n); return n }() } }
+        slider("Intensity", v.intensity, 0...1, percent: true) { x in set { $0.intensity = x } }
+        slider("Softness", v.softness, 0...1, percent: true) { x in set { $0.softness = x } }
+        slider("Color bleed", v.bleed, 0...1, percent: true) { x in set { $0.bleed = x } }
+        slider("Jitter", v.jitter, 0...1, percent: true) { x in set { $0.jitter = x } }
+        slider("Noise", v.noise, 0...1, percent: true) { x in set { $0.noise = x } }
+        slider("Dropouts", v.dropouts, 0...1, percent: true) { x in set { $0.dropouts = x } }
+        slider("Scanlines", v.scanlines, 0...1, percent: true) { x in set { $0.scanlines = x } }
         OnOffRow(title: "Tracking band", subtitle: "The noisy, torn strip near the bottom of the picture", isOn: v.tracking) { on in
-            model.changeFX { $0.vhs = { var n = v; n.tracking = on; return n }() }
+            flip { $0.tracking = on }
         }
         if v.tracking {
-            slider("Tracking", v.trackingAmount, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.trackingAmount = x; return n }() } }
+            slider("Tracking", v.trackingAmount, 0...1, percent: true) { x in set { $0.trackingAmount = x } }
+        }
+        OnOffRow(title: "Torn bottom", subtitle: "The noisy strip at the very bottom, like a VCR's head switching", isOn: v.bottomNoise) { on in
+            flip { $0.bottomNoise = on }
+        }
+        OnOffRow(title: "Dark edges", subtitle: "Ragged black edges left and right, like a tape on a TV", isOn: v.edges) { on in
+            flip { $0.edges = on }
         }
         VStack(alignment: .leading, spacing: 6) {
             Text(loc("Screen text")).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
             HStack(spacing: 8) {
                 ForEach(VHSText.allCases, id: \.self) { tx in
-                    Button { model.changeFX { $0.vhs = { var n = v; n.text = tx; return n }() } } label: {
+                    Button { flip { $0.text = tx } } label: {
                         Text(loc(tx.title)).font(.pSubheadline.weight(.bold))
-                            .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
+                            .lineLimit(1).minimumScaleFactor(Device.mac ? 0.9 : 0.7)
                             .foregroundStyle(v.text == tx ? .black : .white)
                             .frame(maxWidth: .infinity).frame(height: 36)
                             .background(v.text == tx ? Theme.accent : Theme.panel2, in: Capsule())
@@ -449,8 +557,14 @@ struct FXSheet: View {
                 }
             }
         }
-        OnOffRow(title: "Date stamp", subtitle: "Today's date in the corner, like a camcorder", isOn: v.date) { on in
-            model.changeFX { $0.vhs = { var n = v; n.date = on; return n }() }
+        OnOffRow(title: "Clock", subtitle: "When the clip was shot, under SP, like 3:48 PM", isOn: v.time) { on in
+            flip { $0.time = on }
+        }
+        OnOffRow(title: "Date stamp", subtitle: "The day the clip was shot, bottom right, like a camcorder", isOn: v.date) { on in
+            flip { $0.date = on }
+        }
+        OnOffRow(title: "Timecode", subtitle: "A running timecode in a black box", isOn: v.timecode) { on in
+            flip { $0.timecode = on }
         }
     }
 
@@ -477,7 +591,7 @@ struct FXSheet: View {
 
     @ViewBuilder
     private func contactControls(_ s: ContactShadowFX) -> some View {
-        Text(loc("The picture stands on its bottom edge. Follows a cut-out, a sticker or a crop.")).font(.footnote)
+        Text(loc("The picture stands on its bottom edge. Follows a cut-out, a GIF or a crop.")).font(.footnote)
             .foregroundStyle(Theme.muted)
         VStack(alignment: .leading, spacing: 6) {
             Text(loc("Shadow direction")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
@@ -566,6 +680,7 @@ struct FXSheet: View {
 /// like layers. Drag to change the order, the minus takes one off. Each keeps the number its tile shows.
 struct FXOrderList: View {
     @ObservedObject var model: EditorModel
+    @ObservedObject private var savedStacks = FXFavoriteStacks.shared
     @Environment(\.closeMenu) private var closeMenu
     @Environment(\.dismiss) private var dismiss
 
@@ -610,6 +725,7 @@ struct FXOrderList: View {
             .scrollContentBackground(.hidden)
             .environment(\.editMode, .constant(.active))
             .frame(minHeight: CGFloat(all.count) * 48 + 40)
+            saveButton(all)
             Text(loc("The order changes how the picture looks mix (VHS, Dadcam) and the two shadows. Censor, Camera Shake, Stop Motion and Slow Shutter always work at their own step."))
                 .font(.footnote).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -623,5 +739,87 @@ struct FXOrderList: View {
         }
         .padding(20)
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    /// Save to Favorites (iOS 1.5.2 37, Krystof: "uložit Stack efektů do oblíbených", in Order): the whole stack, in
+    /// this order with every setting, under the effects' names (hold it in Favorites to rename it). Already saved:
+    /// a lime "In Favorites".
+    private func saveButton(_ all: [ClipFX]) -> some View {
+        let saved = savedStacks.all.contains { $0.matches(all) }
+        return Button {
+            guard !saved, savedStacks.add(all, title: { loc($0.title) }) != nil else { return }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            model.showToast(loc("Saved to Favorites in Effects"))
+        } label: {
+            Label(loc(saved ? "In Favorites" : "Save to Favorites"), systemImage: saved ? "heart.fill" : "heart")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(saved ? .black : .white)
+                .frame(maxWidth: .infinity).frame(height: 40)
+                .background(saved ? Theme.accent : Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(saved)
+    }
+}
+
+/// A saved stack of effects in Favorites (iOS 1.5.2 37): its effect cards lying on each other like a little deck
+/// (the first effect on top, at most three shown, "+2" for more), still pictures, its name under it. Tap puts it
+/// on; a lime frame when it is what is on.
+struct FXStackCard: View {
+    let stack: SavedFXStack
+    let selected: Bool
+    let apply: () -> Void
+
+    var body: some View {
+        Button(action: apply) {
+            VStack(spacing: 4) {
+                deck.frame(height: 78).frame(maxWidth: .infinity)
+                Text(verbatim: stack.name).font(.caption.weight(.bold))
+                    .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+                    .foregroundStyle(selected ? Theme.accent : .white)
+                    .frame(height: 30)
+            }
+            .padding(6)
+            .frame(maxWidth: .infinity)
+            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 2.5))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(stack.name)
+        .accessibilityHint(loc("Saved stack of effects"))
+    }
+
+    private var deck: some View {
+        let shown = Array(stack.effects.prefix(3).enumerated())
+        let more = stack.effects.count - shown.count
+        return ZStack {
+            // back to front: the last shown card lies at the back, turned and moved up a little
+            ForEach(shown.reversed(), id: \.element.kind) { item in
+                let k = Double(item.offset)
+                VStack(spacing: 2) {
+                    FXPreview(kind: item.element.kind, still: 0.3)
+                        .frame(height: 40)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                    Text(loc(item.element.kind.title)).font(.system(size: 8, weight: .bold))
+                        .lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(.white.opacity(0.85))
+                }
+                .padding(4)
+                .background(Theme.bg, in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+                .frame(width: 74)
+                .rotationEffect(.degrees(6 * k))
+                .offset(x: 9 * k, y: -6 * k)
+                .shadow(color: .black.opacity(0.4), radius: 3, y: 1)
+            }
+        }
+        .offset(x: -6, y: 6)
+        .overlay(alignment: .topTrailing) {
+            if more > 0 {
+                Text(verbatim: "+\(more)").font(.caption2.weight(.heavy).monospacedDigit()).foregroundStyle(.black)
+                    .padding(.horizontal, 6).frame(height: 18)
+                    .background(Theme.accent, in: Capsule())
+            }
+        }
     }
 }

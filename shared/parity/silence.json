@@ -736,7 +736,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0.03,
           "fill" : true,
-          "id" : "DDB1B92C-E881-4677-9954-CE29B5B91239",
+          "id" : "B947E5D5-78B7-49FE-AB27-E6F755D227E4",
           "inPoint" : 3.7,
           "keyframes" : [
             {
@@ -1048,7 +1048,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0,
           "fill" : true,
-          "id" : "44448C34-21B8-42FC-98C8-36D571D8995F",
+          "id" : "38358803-6EE1-4303-92D1-7A714D85595E",
           "inPoint" : 5.199999999999999,
           "keyframes" : [
             {
@@ -1626,6 +1626,7 @@
           "crop" : {
             "bottom" : 0,
             "choppy" : true,
+            "closed" : false,
             "feather" : 0,
             "flipX" : true,
             "flipY" : false,
@@ -1787,6 +1788,7 @@
           "crop" : {
             "bottom" : 0,
             "choppy" : true,
+            "closed" : false,
             "feather" : 0,
             "flipX" : true,
             "flipY" : false,
@@ -1932,6 +1934,7 @@
           "crop" : {
             "bottom" : 0,
             "choppy" : true,
+            "closed" : false,
             "feather" : 0,
             "flipX" : true,
             "flipY" : false,
@@ -2025,7 +2028,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0.03,
           "fill" : false,
-          "id" : "963D2E19-8FB8-4835-90CD-905263B23ECD",
+          "id" : "123593ED-3CE8-4E61-B1EE-FD18949D5247",
           "inPoint" : 5.7,
           "keyframes" : [
 
@@ -2072,6 +2075,7 @@
           "crop" : {
             "bottom" : 0,
             "choppy" : true,
+            "closed" : false,
             "feather" : 0,
             "flipX" : true,
             "flipY" : false,
@@ -2165,7 +2169,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0,
           "fill" : false,
-          "id" : "23027489-6BBB-4C45-8538-2B478A41D9F9",
+          "id" : "72FC60B7-6616-4376-97BF-526A3B0F1590",
           "inPoint" : 7.199999999999999,
           "keyframes" : [
 
@@ -2224,6 +2228,7 @@
           "crop" : {
             "bottom" : 0,
             "choppy" : true,
+            "closed" : false,
             "feather" : 0,
             "flipX" : true,
             "flipY" : false,
@@ -2728,7 +2733,7 @@
             "id" : "bw",
             "strength" : 0.8
           },
-          "id" : "F625B596-87F8-4DAD-B8BC-6D13C1BFD082",
+          "id" : "A982520D-24AD-4E9E-BB3A-3EEC25261FD0",
           "inPoint" : 1.8,
           "key" : {
             "color" : {
@@ -2856,7 +2861,7 @@
             "id" : "bw",
             "strength" : 0.8
           },
-          "id" : "1D1C2225-BCE2-461B-BB3F-A522993A99AC",
+          "id" : "F1EF9886-5A24-40AA-A301-89FE572593B4",
           "inPoint" : 2.8,
           "key" : {
             "color" : {
@@ -3372,7 +3377,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0.03,
           "fill" : false,
-          "id" : "371B68FC-9254-49ED-B214-4F7F1F6D08D5",
+          "id" : "EE7D9BE1-E6E0-4452-ACD4-F314A289B982",
           "inPoint" : 2.7,
           "keyframes" : [
 
@@ -3482,7 +3487,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0,
           "fill" : false,
-          "id" : "143C45AF-8CE8-4F28-8EBF-4A5755CBCD8E",
+          "id" : "A350BCAB-9EA5-42E5-BD01-0A3E970947B0",
           "inPoint" : 4.199999999999999,
           "keyframes" : [
 

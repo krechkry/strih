@@ -14,6 +14,9 @@ struct EditorView: View {
     /// which redrew the whole editor in an endless loop (the editor froze as it opened, 1.1).
     private let onClose: () -> Void
     @State private var sheet: EditorSheet?
+    /// The panel's scroll (Bombo scrolls it to what he points at, `HelperRouter.reveal`).
+    @State private var panelScroll = ScrollPosition(edge: .top)
+    @State private var panelOffset: CGFloat = 0
     @State private var addItems: [PhotosPickerItem] = []
     @State private var overlayItems: [PhotosPickerItem] = []
     @State private var showAudioFiles = false
@@ -193,6 +196,7 @@ struct EditorView: View {
         case .beats: return model.selectedAudioIndex == nil ? 300 : 520
         case .autoMix: return 560
         case .fx: return 560
+        case .adjustArea: return model.editedArea?.shape.drawn == true ? 560 : 400
         // picking a subject: everything below the clip strip, so the strip stays to scrub with
         // (the lanes above the strip fold away while picking, so the strip moves up and the panel gets taller)
         // once the subject is picked, the strip isn't needed: the panel covers the whole bottom (Fast / Precise)
@@ -231,9 +235,7 @@ struct EditorView: View {
     @ViewBuilder
     private var panelLayer: some View {
         if let s = sheet, s != .export, sideSheet == nil {
-            // Remove silence has its own Remove pill in the check's spot
-            Panel(height: shownPanelHeight(s),
-                  check: !typing && s != .silence && !Device.mac,
+            Panel(height: shownPanelHeight(s), check: !typing && !Device.mac,
                   grabAbove: ![.crop, .autoZoom, .mask, .trackPick].contains(s),
                   close: { sheet = nil }, swipeUp: cropKeysShown ? { foldCrop(false) } : nil) {
                 if cropKeysShown {
@@ -246,10 +248,16 @@ struct EditorView: View {
                     }
                     .scrollIndicators(.hidden)
                     .scrollBounceBehavior(.basedOnSize)
+                    .scrollPosition($panelScroll)
+                    .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { _, y in panelOffset = y }
+                    // Bombo points at something scrolled out of the panel (the tabs, under the video): it scrolls back
+                    .onReceive(HelperRouter.shared.reveals) { id in
+                        guard id.hasPrefix("panel."), let r = HelperAnchors.shared.rect(id),
+                              let p = HelperAnchors.shared.rect(HelperAnchor.editorPanel) else { return }
+                        withAnimation(.snappy(duration: 0.35)) { panelScroll.scrollTo(y: max(0, panelOffset + r.minY - p.minY - 60)) }
+                    }
                 }
             }
-            // the Helper knows a panel covers the tools: it shows the check first
-            .helperAnchor(HelperAnchor.editorPanel)
             // iPad: color and font menus open over the panel (the bottom half, the video stays in view)
             .panelMenuHost()
             .overlay(alignment: .topTrailing) {
@@ -342,6 +350,7 @@ struct EditorView: View {
         case .beats: return "Beats"
         case .autoMix: return "Auto Mix"
         case .fx: return "Effects"
+        case .adjustArea: return "Area"
         }
     }
 
@@ -407,6 +416,7 @@ struct EditorView: View {
         case .beats: BeatsSheet(model: model)
         case .autoMix: AutoMixSheet(model: model)
         case .fx: FXSheet(model: model)
+        case .adjustArea: AdjustAreaSheet(model: model)
         case .trackPick: TrackPickPanel(model: model) {
             let back: EditorSheet? = model.pinPickOverlay != nil ? .overlayTrack : model.stabilizeOnSubject ? .stabilize
                 : model.editedTracking != nil ? .track : nil
@@ -433,6 +443,16 @@ struct EditorView: View {
         self.onClose = onClose
     }
 
+    /// Bombo's practice project (`HelperSandbox`): the model is made outside, on the practice store.
+    init(model: EditorModel, onClose: @escaping () -> Void) {
+        _model = StateObject(wrappedValue: model)
+        self.store = model.store
+        self.onClose = onClose
+    }
+
+    /// This is Bombo's practice editor, over the user's own (`HelperSandbox`).
+    @Environment(\.helperPractice) private var practice
+
     var body: some View {
         let _ = ZoomBench.count("editor")
         macHandlers(keyHandlers(audioHandlers(importDialogs(touchLayers(editor)))))
@@ -440,8 +460,15 @@ struct EditorView: View {
             .environment(\.mac, mm)
             // Mac: the first time a project opens, pick how big the controls are (block 30)
             .modifier(MacSizeChooser())
-            // a guide needs Export, a panel or the home screen: the Helper opens it like its button does, never edits
-            .onReceive(HelperRouter.shared.requests, perform: helperGo)
+            // a guide needs Export, a panel or the home screen: the Helper opens it like its button does, never edits.
+            // Only the editor in front takes it (the user's own waits under Bombo's practice project)
+            .onReceive(HelperRouter.shared.requests) { r in
+                if practice == HelperAnchors.shared.practice { helperGo(r) }
+            }
+            // back from Bombo's practice project, which drew with the same shared stores
+            .onReceive(NotificationCenter.default.publisher(for: HelperSandbox.ended)) { _ in
+                if !practice { model.retakeShared() }
+            }
     }
 
     /// On top of everything: the touch lock while a clip edge is held, and the popups for typing a length
@@ -660,6 +687,8 @@ struct EditorView: View {
             model.pause()
             if s == .fx || s == .crop { model.playheadIntoSelected() }
             sheet = s
+        case .closePanel:
+            if sheet != .export { sheet = nil }
         default:
             break
         }
@@ -668,7 +697,7 @@ struct EditorView: View {
     /// The Stack's panels close with it (a clip selected instead keeps its own).
     private func stackDeselected(_ id: UUID?) {
         guard id == nil, model.selectedIndex == nil, model.selectedOverlayIndex == nil, let s = sheet else { return }
-        if [EditorSheet.adjust, .filters, .crop, .autoZoom, .volume].contains(s) { sheet = nil }
+        if [EditorSheet.adjust, .filters, .crop, .autoZoom, .volume, .fx].contains(s) { sheet = nil }
     }
 
     /// A panel opened, closed or changed: what the model needs to know about it.
@@ -677,6 +706,7 @@ struct EditorView: View {
         model.previewScrubs = s != nil && s != .export
         model.trackPanelOpen = s == .track
         model.pinPanelOpen = s == .overlayTrack
+        model.areaPanelOpen = s == .adjustArea
         model.maskPanelOpen = s == .mask
         model.keyPanelOpen = s == .chromaKey
         model.autoZoomPanelOpen = s == .autoZoom
@@ -985,7 +1015,7 @@ struct EditorView: View {
             .ignoresSafeArea(.keyboard)
 
             if let vo = model.voiceover, vo.busy {
-                VoiceoverStatusView(state: vo, now: model.currentTime)
+                PlayheadReader(clock: model.clock) { now in VoiceoverStatusView(state: vo, now: now) }
                     .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.top, 70)
                     .transition(.opacity)
@@ -1026,9 +1056,8 @@ struct EditorView: View {
             ExportSheet(project: model.project).presentationDetents([.large])
         }
         .overlay(alignment: .bottom) { panelLayer }
-        .logAsk(logAsk)
         .animation(.spring(duration: 0.32, bounce: 0.08), value: sheet)
-        .onChange(of: sheet) { _, s in sheetChanged(s) }
+        .onChange(of: sheet) { _, s in panelScroll = ScrollPosition(edge: .top); sheetChanged(s) }
         .onChange(of: model.cropPanelOpen) { _, open in if !open { cropKeys = false } }
         .onChange(of: model.openCaptions) { _, open in
             if open { model.openCaptions = false; sheet = .captions }
@@ -1047,6 +1076,8 @@ struct EditorView: View {
             // the overlay's Adjust / Mask panel closes with it (a clip selected instead keeps its own)
             if id == nil && model.selectedIndex == nil && (sheet == .adjust || sheet == .mask || sheet == .chromaKey || sheet == .crop || sheet == .fx) { sheet = nil }
             if id == nil && sheet == .overlayTrack && !model.trackPick { sheet = nil }
+            // an adjustment layer's Area panel (iOS 1.5.2 28): only while one is selected
+            if sheet == .adjustArea && model.selectedAdjustmentIndex == nil { sheet = nil }
         }
         .onChange(of: overlayItems) { _, items in
             guard let item = items.first else { return }
@@ -1070,6 +1101,8 @@ struct EditorView: View {
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
             }
         }
+        // the LOG question over everything, the import card included (iOS 1.5.2 31)
+        .logAsk(logAsk)
         .alert(loc("Rename project"), isPresented: $renaming) {
             TextField("Name", text: $renameText)
             Button("Save") { model.rename(renameText) }.macDefaultAction()
@@ -1343,7 +1376,7 @@ struct EditorView: View {
         .overlay {
             // the time sits here, under the video (nothing is drawn over the picture)
             HStack(spacing: 4) {
-                Text(Fmt.time(model.currentTime)).foregroundStyle(.white)
+                PlayheadReader(clock: model.clock) { now in Text(Fmt.time(now)).foregroundStyle(.white) }
                 Text(verbatim: "/ " + Fmt.time(model.duration)).foregroundStyle(Theme.muted)
             }
             .lineLimit(1)
@@ -1436,14 +1469,19 @@ struct EditorView: View {
     }
 
     /// Tap: add / remove a keyframe at the playhead (easing has its own button next to it).
-    @ViewBuilder
     private var keyframeButton: some View {
-        if model.selectedOverlayIndex != nil {
-            KeyframeButton(here: model.overlayKeyAtPlayhead != nil) { model.toggleOverlayKey() }
+        // lights up as the playhead passes a keyframe while playing (the time is on `model.clock`)
+        PlayheadReader(clock: model.clock) { _ in keyframeButtonNow }
+    }
+
+    @ViewBuilder
+    private var keyframeButtonNow: some View {
+        if let o = model.selectedOverlayIndex {
+            KeyframeButton(here: model.overlayKeyAtPlayhead != nil, count: model.project.overlays[o].keys.count) { model.toggleOverlayKey() }
         } else if let k = model.selectedStackIndex {
-            KeyframeButton(here: model.stackKeyAtPlayhead(k) != nil) { model.toggleStackKey(k) }
+            KeyframeButton(here: model.stackKeyAtPlayhead(k) != nil, count: model.project.stacks[k].keyframes.count) { model.toggleStackKey(k) }
         } else if let i = model.selectedIndex {
-            KeyframeButton(here: model.keyframeAtPlayhead(i) != nil) { model.toggleKeyframe() }
+            KeyframeButton(here: model.keyframeAtPlayhead(i) != nil, count: model.project.clips[i].keyframes.count) { model.toggleKeyframe() }
         }
     }
 
@@ -1754,6 +1792,12 @@ struct EditorView: View {
             if !o.isAdjustment {
                 ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
             }
+            // AutoZoom on layers too, like on a clip (iOS 1.5 26)
+            if pro && !o.isAdjustment {
+                ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom", tint: o.autoZoom == nil ? .white : Theme.accent) {
+                    model.pause(); sheet = .autoZoom
+                }
+            }
             if pro && o.isMedia {
                 ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
                 ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
@@ -1787,7 +1831,11 @@ struct EditorView: View {
             }
             disableButton
         } else if let k = model.selectedStackIndex {
-            stackTools(model.project.stacks[k])
+            if model.project.stacks[k].isLayersOnly {
+                layerStackTools(model.project.stacks[k])
+            } else {
+                stackTools(model.project.stacks[k])
+            }
         } else if let i = model.selectedIndex {
             let clip = model.project.clips[i]
             if let st = model.project.stack(of: clip.id) {
@@ -1807,6 +1855,7 @@ struct EditorView: View {
             if clip.stack != nil {
                 ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
             }
+            // (into a Stack: only through the Stack's Layers, Krystof 2026-12-22)
             ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
             if model.canSlip {
                 ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") { sheet = nil; model.startSlip() }
@@ -1879,7 +1928,7 @@ struct EditorView: View {
             if pro {
                 ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
             }
-            ToolButton(icon: "face.smiling", label: "Stickers") { model.pause(); showStickers = true }
+            ToolButton(icon: "face.smiling", label: "GIFs") { model.pause(); showStickers = true }
             // Krystof 2026-12-03: "Add sound" (a note with a plus) and "Sound library" (a note in a folder). Mac (block
             // 35): both in the Sound category, the library opens as a tab of the workspace
             Menu { addSoundItems } label: {
@@ -2013,6 +2062,28 @@ struct EditorView: View {
         ToolButton(icon: "scissors", label: "Split") { model.splitOverlay() }
         ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+        // Effects on everything under it (iOS 1.5 24), right after Filters like on a clip
+        if let o = model.selectedOverlayIndex.map({ model.project.overlays[$0] }) {
+            ToolButton(icon: "wand.and.rays", label: "Effects", tint: o.fxs.isEmpty ? .white : Theme.accent) {
+                model.pause(); model.playheadIntoSelected(); sheet = .fx
+            }
+            // a part of the picture only, followed, keyframed (iOS 1.5.2 28)
+            ToolButton(icon: o.area?.shape.icon ?? "rectangle.dashed", label: "Area",
+                       tint: o.area == nil ? .white : Theme.accent) {
+                model.pause(); model.playheadIntoSelected(); sheet = .adjustArea
+            }
+            ToolButton(icon: "scope", label: "Track", tint: o.pin == nil ? .white : Theme.accent) {
+                model.pause(); model.playheadIntoSelected()
+                if o.hasDrawnArea {
+                    sheet = .overlayTrack
+                } else {
+                    // Track moves a drawn area: one is made first
+                    model.setAreaShape(.rect)
+                    model.showToast(loc("Place the area, then pick the point it should follow."))
+                    sheet = .overlayTrack
+                }
+            }
+        }
         ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
         ToolButton(icon: "circle.lefthalf.filled", label: "Opacity") { openOverlay(.blend) }
         ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
@@ -2055,6 +2126,26 @@ struct EditorView: View {
         sheet = .crop
     }
 
+    /// A selected Stack of layers only (iOS 1.5 24): what goes on its layers' picture, and the Stack itself. No
+    /// tools that need clips (split, speed, freeze, captions, sound).
+    @ViewBuilder
+    private func layerStackTools(_ st: ClipStack) -> some View {
+        ToolButton(icon: "square.stack.3d.up", label: "Open stack") { model.toggleStackOpen(st.id) }
+        ToolButton(icon: "square.3.layers.3d", label: "Layers", tint: Theme.accent) { sheet = nil; model.startStackLayersPick() }
+        if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+        ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+        ToolButton(icon: "wand.and.rays", label: "Effects", tint: st.fxs.isEmpty ? .white : Theme.accent) {
+            model.pause(); model.playheadIntoSelected(); sheet = .fx
+        }
+        ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
+        if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
+        if !model.stackTransformNow(st).isIdentity {
+            ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetStackTransform() }
+        }
+        ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
+    }
+
     /// A selected Stack: what goes on top of all its clips, and the Stack itself.
     @ViewBuilder
     private func stackTools(_ st: ClipStack) -> some View {
@@ -2065,6 +2156,10 @@ struct EditorView: View {
                    tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+        // Effects on the whole Stack (iOS 1.5 24), right after Filters like on a clip
+        ToolButton(icon: "wand.and.rays", label: "Effects", tint: st.fxs.isEmpty ? .white : Theme.accent) {
+            model.pause(); model.playheadIntoSelected(); sheet = .fx
+        }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
         ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
         ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
@@ -2135,7 +2230,7 @@ struct EditorView: View {
                     // tap: a picture or video; hold: the same, or a Bombo sticker (1.5)
                     Menu {
                         Button("Photo or video", systemImage: "photo") { model.pause(); pickOverlay = true }
-                        Button("Stickers", systemImage: "face.smiling") { model.pause(); showStickers = true }
+                        Button("GIFs", systemImage: "face.smiling") { model.pause(); showStickers = true }
                     } label: {
                         islandTile(height: half, icon: "photo")
                     } primaryAction: {
@@ -2322,9 +2417,10 @@ struct EditorView: View {
                 Text(loc(pk.kind.title)).font(.pSubheadline.weight(.heavy))
                 Text(pk.kind == .captions ? "Tap the clips to listen to"
                      : pk.kind == .stack ? "Tap clips and layers to put together"
-                     : pk.kind == .stackLayers ? "Tap the layers that belong to the Stack"
+                     : pk.kind == .stackLayers ? "Tap to add or take out"
                      : pk.kind.forSounds ? "Tap the sounds to apply it to"
                      : pk.kind.textsOnly ? "Tap the texts to apply it to"
+                     : pk.kind.copyProp != nil ? "Tap where to apply it"
                      : pk.kind.forOverlays ? "Tap the overlays to apply it to"
                      : pk.kind == .cut ? "Tap the cuts between clips" : "Tap the clips to apply it to")
                     .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
@@ -2394,13 +2490,21 @@ struct EditorView: View {
         }
     }
 
+    /// The import is done and the LOG question comes next: the import card and spinner go first, so the question
+    /// is the only thing on the screen and can be answered (iOS 1.5.2 31).
+    private func importCardGone() {
+        work = nil
+        adding = false
+        convertStatus = nil
+    }
+
     /// Picked in our gallery: original files, each clip remembering its Photos item.
     private func add(_ assets: [PHAsset]) async {
         adding = true
         work = Media.importSteps(assets)
         defer { adding = false; work = nil }
         let (clips, _) = await Media.makeClips(from: assets, work: work)
-        model.addClips(await logAsk.treat(clips))
+        model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))
     }
 
     private func addOverlay(_ a: PHAsset) async {
@@ -2478,7 +2582,7 @@ struct EditorView: View {
         defer { adding = false; convertStatus = nil; work = nil }
         let r = await Media.importFiles(picked, work: work)
         let (clips, _) = await Media.makeClips(from: r.urls, work: work, rows: r.rows)
-        model.addClips(await logAsk.treat(clips))
+        model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))
         var problems = r.problems
         if clips.count < r.urls.count {
             problems.append(String(format: loc("%lld files couldn't be opened."), r.urls.count - clips.count))
@@ -2497,7 +2601,7 @@ struct EditorView: View {
             if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos")) }
         }
         let (clips, _) = await Media.makeClips(from: urls, work: w, rows: rows)
-        model.addClips(await logAsk.treat(clips))
+        model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))
     }
 
     // MARK: Screenshot robot
@@ -2534,6 +2638,97 @@ struct EditorView: View {
             }
             model.selectedClipID = id
             model.scrub(to: model.project.clipStarts[1] + 1.0)
+        case "stackfx", "stackfxplay":
+            // a Stack of the first two clips, zoomed out, with VHS and Drop Shadow (iOS 1.5 24)
+            guard clips.count > 1 else { break }
+            var st = ClipStack(clipIDs: [clips[0].id, clips[1].id])
+            st.transform.scale = 0.72
+            var shadow = ClipFX.factory(.dropShadow)
+            shadow.shadow?.opacity = 0.9
+            st.fxs = [ClipFX.factory(.vhs), shadow]
+            model.mutate { $0.stacks = [st] }
+            model.scrub(to: 1.2)
+            guard mode == "stackfx" else { break }
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectedStackID = st.id
+            try? await Task.sleep(for: .seconds(0.4))
+            sheet = .fx
+        case "layerstack":
+            // a Stack of a text and an adjustment layer only (iOS 1.5 24), zoomed out with Drop Shadow, selected
+            var text = Overlay(kind: .text("BOMBOCUT"), start: 0.5, duration: 4)
+            text.style.size = 0.14
+            var adj = Overlay(kind: .adjustment, start: 0, duration: 5)
+            adj.effects.saturation = -1
+            var st = ClipStack(clipIDs: [])
+            st.layerIDs = [text.id, adj.id]
+            st.transform.rotation = -0.15
+            st.fxs = [ClipFX.factory(.vhs)]
+            model.mutate { p in p.overlays += [text, adj]; p.normalizeOverlays(); p.putStack(st) }
+            model.scrub(to: 1.2)
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectStack(st.id)
+        case "copyfx":
+            // a clip with effects, a Stack and an adjustment layer: picking where the clip's effects go (iOS 1.5 24)
+            guard clips.count > 2 else { break }
+            let st = ClipStack(clipIDs: [clips[1].id, clips[2].id])
+            let adj = Overlay(kind: .adjustment, start: 1, duration: 6)
+            model.mutate { p in
+                p.clips[0].fxs = [ClipFX.factory(.vhs), ClipFX.factory(.censor)]
+                p.overlays.append(adj)
+                p.normalizeOverlays()
+                p.stacks = [st]
+            }
+            model.pxPerSec = 30
+            model.scrub(to: 1.2)
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectedClipID = clips[0].id
+            try? await Task.sleep(for: .seconds(0.4))
+            model.startPick(.fx)
+            try? await Task.sleep(for: .seconds(0.4))
+            model.togglePick(adj.id)
+            model.togglePick(st.id)
+        case "layerwave":
+            // video layers with sound: their thin waveform, loud and muted (iOS 1.5 26); needs Media/demo-sound.mp4
+            let file = "demo-sound.mp4"
+            let asset = AVURLAsset(url: Paths.mediaURL(file))
+            guard let d = try? await asset.load(.duration).seconds, d > 0.1 else { break }
+            var a = Overlay(kind: .video(file: file, sourceDuration: d, inPoint: 0), start: 0.3, duration: d)
+            a.aspect = 16.0 / 9
+            var b = Overlay(kind: .video(file: file, sourceDuration: d, inPoint: 0), start: 0.3 + d, duration: d)
+            b.aspect = 16.0 / 9
+            b.volume = 0
+            model.mutate { p in p.overlays += [a, b]; p.normalizeOverlays() }
+            model.pxPerSec = 60
+        case "layerzoom", "layerbar":
+            // a video layer with AutoZoom: its framings on the preview, or its tool bar (iOS 1.5 26)
+            guard clips.count > 1 else { break }
+            let c = clips[1]
+            var o = Overlay(kind: .video(file: c.mediaFile, sourceDuration: c.sourceDuration, inPoint: 0), start: 0.5,
+                            duration: min(4, c.sourceDuration))
+            o.aspect = c.aspect
+            var z = AutoZoom()
+            z.end = AutoZoom.Framing(zoom: 1.6, x: 0.08, y: -0.05)
+            o.autoZoom = z
+            model.mutate { p in p.overlays.append(o); p.normalizeOverlays() }
+            model.scrub(to: 1)
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectedOverlayID = o.id
+            guard mode == "layerzoom" else { break }
+            try? await Task.sleep(for: .seconds(0.4))
+            sheet = .autoZoom
+        case "adjfx", "adjfxplay":
+            // an adjustment layer over everything with Low Quality and Camera Shake (iOS 1.5 24)
+            var adj = Overlay(kind: .adjustment, start: 0, duration: max(model.duration, 1))
+            var lq = ClipFX.factory(.lowQuality)
+            lq.lowQuality?.pixelation = 0.8
+            adj.fxs = [ClipFX.factory(.cameraShake), lq]
+            model.mutate { p in p.overlays.append(adj); p.normalizeOverlays() }
+            model.scrub(to: 1.2)
+            guard mode == "adjfx" else { break }
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectedOverlayID = adj.id
+            try? await Task.sleep(for: .seconds(0.4))
+            sheet = .fx
         case "transition", "crossfade":
             guard clips.count > 1 else { break }
             model.mutate { p in p.clips[1].cut = CutTransition(kind: .fade, duration: 1.2) }
@@ -2920,6 +3115,7 @@ extension EditorView {
 enum EditorSheet: String, Identifiable {
     case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, chromaKey, motionBlur, animation, layout, guides, audio, speech
     case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx, autotune
+    case adjustArea
     var id: String { rawValue }
 }
 
@@ -3241,6 +3437,9 @@ private struct Panel<Content: View>: View {
                 .shadow(color: .black.opacity(0.45), radius: 16, y: -2)
         )
         .offset(y: drag)
+        // the Helper knows a panel covers the tools: it shows the check first. Marked inside the safe area
+        // stretch, so the outline sits on the panel as drawn (outside it, it read 34 pt too high on Face ID phones)
+        .helperAnchor(HelperAnchor.editorPanel)
         .ignoresSafeArea(.container, edges: .bottom)
     }
 
@@ -3281,6 +3480,8 @@ extension EnvironmentValues {
 /// The keyframe diamond: tap adds or removes the keyframe at the playhead.
 private struct KeyframeButton: View {
     let here: Bool
+    /// How many keyframes the selected item has (Bombo moves on once there are two, however they came).
+    var count = 0
     let toggle: () -> Void
 
     var body: some View {
@@ -3293,6 +3494,10 @@ private struct KeyframeButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(loc(here ? "Delete keyframe" : "Add keyframe"))
+        // Bombo's keyframes guide: the diamond, and whether a keyframe is under the playhead
+        .helperAnchor(HelperAnchor.editorKey)
+        .helperAnchor(HelperAnchor.editorKeyHere, if: here)
+        .helperAnchor(HelperAnchor.editorKeyTwo, if: count >= 2)
     }
 }
 
@@ -3314,7 +3519,7 @@ private struct TrackPickPanel: View {
                 .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-            if choosing && trackMethodsShown { methodSection }
+            if choosing && trackMethodsShown { methodSection.helperAnchor(HelperAnchor.panelTrackMethod) }
             Spacer(minLength: 0)
             HStack(spacing: 10) {
                 iconButton("xmark", "Cancel", action: cancel)
@@ -3338,6 +3543,9 @@ private struct TrackPickPanel: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!model.pickReady)
+                // Bombo's tracking guide: Start, and once a subject is picked
+                .helperAnchor(HelperAnchor.panelTrackStart)
+                .helperAnchor(HelperAnchor.panelTrackReady, if: model.pickReady)
             }
         }
         .padding(.horizontal, 20)
@@ -3397,6 +3605,11 @@ private struct PanelKeyBar: View {
     var added: () -> Void = {}
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         let here = model.keyHere
         HStack(spacing: 8) {
             Button {
@@ -3412,9 +3625,11 @@ private struct PanelKeyBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(loc(here ? "Delete keyframe" : "Add keyframe"))
+            .helperAnchor(HelperAnchor.panelKeyHere, if: here)
             step("chevron.left", dir: -1, label: "Previous keyframe")
             step("chevron.right", dir: 1, label: "Next keyframe")
         }
+        .helperAnchor(HelperAnchor.panelKeys)
     }
 
     private func step(_ icon: String, dir: Int, label: String) -> some View {

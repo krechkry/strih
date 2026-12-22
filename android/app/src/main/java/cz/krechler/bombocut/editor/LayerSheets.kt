@@ -3,6 +3,11 @@
 // Not yet: fonts, colors, outline / shadow / box tabs, presets, keyframes, moving and trimming in the lanes.
 package cz.krechler.bombocut.editor
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FormatItalic
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.DragHandle
 import cz.krechler.bombocut.model.stack
 
 import android.content.Context
@@ -26,6 +31,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.unit.dp
@@ -40,6 +48,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import cz.krechler.bombocut.app.Fmt
@@ -63,7 +74,12 @@ fun EditorModel.selectOverlay(id: UUID?) {
     // choosing a Stack's layers: a tap adds or takes away
     stackLayersPick?.let { (sid, set) -> if (id != null) stackLayersPick = sid to (if (id in set) set - id else set + id); return }
     // Apply to > Pick overlays / texts: a tap adds or takes away
-    applyPick?.let { a -> if (id != null && (a.target == PickTarget.layers || a.target == PickTarget.texts)) applyPick = a.tapped(id); return }
+    applyPick?.let { a ->
+        if (id != null && a.target == PickTarget.any) { applyPick = a.tapped(project.stack(ofLayer = id)?.takeIf { !it.open }?.id ?: id); return }
+        if (id != null && (a.target == PickTarget.layers || a.target == PickTarget.texts)) applyPick = a.tapped(id); return
+    }
+    // choosing what goes into a new Stack: layers too (iOS 1.5 24, a Stack of layers only)
+    stackPick?.let { s -> if (id != null) stackPick = if (id in s) s - id else s + id; return }
     // a layer of a closed Stack: the Stack is what gets picked (open it to edit the layer on its own)
     id?.let { project.stack(ofLayer = it) }?.takeIf { !it.open }?.let { st ->
         selectedOverlayID = null; selectedClipID = null; selectedAudioID = null; selectedCue = null; selectedStackID = st.id
@@ -77,6 +93,11 @@ fun EditorModel.selectAudio(id: UUID?) {
     applyPick?.let { a -> if (id != null && a.target == PickTarget.sounds) applyPick = a.tapped(id); return }
     selectedAudioID = id; if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedCue = null } }
 fun EditorModel.selectCue(track: Int, id: UUID?) {
+    // merging (iOS mergePick): a tap on one of the two neighbours joins it with the picked line; anything else lets go
+    mergePick?.let { pick ->
+        mergePick = null
+        if (id != null && selectedCue?.first == track && id in mergeNeighbours(track, pick)) { finishMerge(track, pick, id); return }
+    }
     selectedCue = id?.let { track to it }
     if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedAudioID = null }
 }
@@ -114,6 +135,8 @@ fun EditorModel.addText(text: String = loc("Text")) {
                     transform = cz.krechler.bombocut.model.ClipTransform(y = -0.15))
     mutate { p -> p.copy(overlays = p.overlays + o) }
     selectOverlay(o.id)
+    // the placeholder word: the panel opens typing (iOS focusNewText = text == nil)
+    focusNewText = text == loc("Text")
 }
 
 /** iOS addAdjustment: an adjustment layer at the playhead, picked (its Adjust panel opens). */
@@ -287,6 +310,7 @@ fun PictureSheet(model: EditorModel) {
     }
     // its placement (and its keyframed moves) on the other layers (iOS ApplyRow .overlayTransform)
     LayerApplyRow(model, LayerApply.transform)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.transform)
     // its own crop (iOS CropSheet on a layer): shapes, soft edge, mirror
 }
 
@@ -328,68 +352,121 @@ fun TextSheet(model: EditorModel) {
     var text by remember(o.id) { mutableStateOf(k.text) }
     var tab by remember { mutableStateOf(TextTab.text) }
     TypingStep(model, text)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (t in TextTab.entries) {
-            val on = t == tab
-            Text(loc(t.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).clickable { tab = t }
-                     .padding(horizontal = 14.dp, vertical = 8.dp))
+    // a text just added opens on the Text tab (its field takes the flag), whatever tab was open before
+    androidx.compose.runtime.LaunchedEffect(o.id) { if (model.focusNewText) tab = TextTab.text }
+    // another tab: the typing step ends first, so an edit there is its own later undo step
+    androidx.compose.runtime.LaunchedEffect(tab) { model.laneDragEnded() }
+    // the tabs, and the text's length on the right (iOS OverlaySheet header), staying at the top
+    PanelHeader(0) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (t in TextTab.entries) {
+                val on = t == tab
+                Text(loc(t.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                     modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).clickable { tab = t }
+                         .padding(horizontal = 14.dp, vertical = 8.dp))
+            }
         }
+        Text(cz.krechler.bombocut.app.Fmt.duration(o.duration), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    }
     }
     fun style(change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
         model.changeOverlay(o.id) { ov -> ov.copy(style = change(ov.style)) }
+    // the look under the finger (model.shown): sliders and colors change the text on the video while they move,
+    // one undo step when the finger lifts (iOS editOverlay between liveEditBegan and liveEditEnded)
+    val ls = model.shown.overlays.firstOrNull { it.id == o.id }?.style ?: o.style
+    fun live(change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
+        model.editLive { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(style = change(it.style)) else it }) }
+    val base = cz.krechler.bombocut.model.Overlay.defaultTextStyle
+    /** iOS slider: no number beside the title, live on the video, a double tap goes back to the new text's value. */
     @Composable
-    fun number(label: String, value: Double, range: ClosedFloatingPointRange<Double>, scale: Double = 100.0, unit: String = "", set: (Double) -> Unit) {
-        var v by remember(o.id, label, value) { mutableStateOf(value) }
-        Row {
-            Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${Math.round(v * scale)}$unit", color = Color.White, fontWeight = FontWeight.Bold)
+    fun number(label: String, value: Double, range: ClosedFloatingPointRange<Double>, def: Double,
+               set: (cz.krechler.bombocut.model.CaptionStyle, Double) -> cz.krechler.bombocut.model.CaptionStyle) {
+        Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold)
+        SliderReset({ live { set(it, def) }; model.liveEnded() }) {
+            BSlider(value, range, { v -> live { set(it, v) } }, { model.liveEnded() })
         }
-        BSlider(v, range, { v = it }, { set(v) })
+    }
+    @Composable
+    fun colors(label: String, value: cz.krechler.bombocut.model.RGBA,
+               set: (cz.krechler.bombocut.model.CaptionStyle, cz.krechler.bombocut.model.RGBA) -> cz.krechler.bombocut.model.CaptionStyle) {
+        Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold)
+        Swatches(value, live = { c -> live { set(it, c) } }, ended = { model.liveEnded() }) { c -> style { set(it, c) } }
     }
     when (tab) {
-        TextTab.text -> OutlinedTextField(
-            text, { t ->
-                text = t
-                // typing is one undo step (it ends a moment after the last key, or when the panel closes)
-                model.laneDragBegan()
-                model.laneDragChanged { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(kind = OverlayKind.Text(t)) else it }) }
+        TextTab.text -> androidx.compose.runtime.key(o.id) {
+          fun type(t: String) {
+              text = t
+              // typing is one undo step (it ends a moment after the last key, or when the panel closes)
+              model.laneDragBegan()
+              model.laneDragChanged { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(kind = OverlayKind.Text(t)) else it }) }
+          }
+          val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+          var typing by remember(o.id) { mutableStateOf(false) }
+          // a text just added: typing right away, a moment after the panel is up (iOS focusNewText, 0.35 s)
+          androidx.compose.runtime.LaunchedEffect(o.id) {
+              if (!model.focusNewText) return@LaunchedEffect
+              model.focusNewText = false
+              kotlinx.coroutines.delay(350)
+              runCatching { focus.requestFocus() }
+          }
+          // the keyboard put away: typing ends, like iOS (Android keeps the field focused otherwise)
+          val imeInsets = androidx.compose.foundation.layout.WindowInsets.ime
+          val density = androidx.compose.ui.platform.LocalDensity.current
+          val imeUp by remember { androidx.compose.runtime.derivedStateOf { imeInsets.getBottom(density) > 0 } }
+          val fm = androidx.compose.ui.platform.LocalFocusManager.current
+          val imeSeen = remember(o.id) { booleanArrayOf(false) }
+          androidx.compose.runtime.LaunchedEffect(imeUp) {
+              if (imeUp) imeSeen[0] = true else if (imeSeen[0] && typing) { imeSeen[0] = false; fm.clearFocus() }
+          }
+          // the panel closed (or another tab) with the text left empty: the placeholder word comes back
+          androidx.compose.runtime.DisposableEffect(o.id) {
+              onDispose { if (text.isBlank()) { type(loc("Text")); model.laneDragEnded() } }
+          }
+          OutlinedTextField(
+            text, { t -> type(t) },
+            Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f ->
+                if (f.isFocused == typing) return@onFocusChanged
+                typing = f.isFocused
+                val placeholder = loc("Text")
+                // the placeholder word goes away as you start typing; an empty text gets it back (iOS)
+                // only the field empties: the text changes (one undo step) with the first key
+                if (f.isFocused && text == placeholder) text = ""
+                if (!f.isFocused && text.isBlank()) type(placeholder)
             },
-            Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                                                       focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
-        )
+          )
+        }
         // the font, then size and spacing (iOS fontTab + textLook)
         TextTab.font -> {
-            FontPicker(o.style, k.text.ifEmpty { "Aa" }) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
-            number("Size", o.style.size, 0.03..0.4, scale = 1000.0) { v -> style { it.copy(size = v) } }
-            number("Letter spacing", o.style.tracking, -0.2..1.0) { v -> style { it.copy(tracking = v) } }
-            number("Line spacing", o.style.lineSpacing, 0.2..4.0) { v -> style { it.copy(lineSpacing = v) } }
+            FontPicker(ls, k.text.ifEmpty { "Aa" }, live = { c -> live { c.apply(it) } }, ended = { model.liveEnded() }) { c ->
+                model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
+            number("Size", ls.size, 0.03..0.4, base.size) { st, v -> st.copy(size = v) }
+            number("Letter spacing", ls.tracking, -0.2..1.0, base.tracking) { st, v -> st.copy(tracking = v) }
+            number("Line spacing", ls.lineSpacing, 0.2..4.0, base.lineSpacing) { st, v -> st.copy(lineSpacing = v) }
             LayerApplyRow(model, LayerApply.font)
         }
         // colors, outline, shadow, box, capitals (iOS styleTab)
         TextTab.style -> {
-            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
-            Swatches(o.style.text) { c -> style { it.copy(text = c) } }
-            Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold)
-            Swatches(o.style.stroke) { c -> style { it.copy(stroke = c) } }
-            number("Outline width", o.style.strokeWidth, 0.0..2.0) { v -> style { it.copy(strokeWidth = v) } }
-            if (o.style.strokeWidth > 0.001)
-                OnOffRow("Outline outside only", isOn = o.style.strokeOutside) { on -> style { it.copy(strokeOutside = on) } }
-            OnOffRow("Shadow", isOn = o.style.shadow) { on -> style { it.copy(shadow = on) } }
-            if (o.style.shadow) {
-                number("Shadow opacity", o.style.shadowOpacity, 0.05..1.0) { v -> style { it.copy(shadowOpacity = v) } }
-                number("Shadow blur", o.style.shadowBlur, 0.0..1.2) { v -> style { it.copy(shadowBlur = v) } }
-                number("Shadow distance", o.style.shadowDistance, 0.0..0.6) { v -> style { it.copy(shadowDistance = v) } }
-                number("Shadow angle", o.style.shadowAngle, 0.0..360.0, scale = 1.0, unit = "°") { v -> style { it.copy(shadowAngle = v) } }
+            colors("Color", ls.text) { st, c -> st.copy(text = c) }
+            colors("Outline", ls.stroke) { st, c -> st.copy(stroke = c) }
+            number("Outline width", ls.strokeWidth, 0.0..2.0, base.strokeWidth) { st, v -> st.copy(strokeWidth = v) }
+            if (ls.strokeWidth > 0.001)
+                OnOffRow("Outline outside only", isOn = ls.strokeOutside) { on -> style { it.copy(strokeOutside = on) } }
+            OnOffRow("Shadow", isOn = ls.shadow) { on -> style { it.copy(shadow = on) } }
+            if (ls.shadow) {
+                number("Shadow opacity", ls.shadowOpacity, 0.05..1.0, base.shadowOpacity) { st, v -> st.copy(shadowOpacity = v) }
+                number("Shadow blur", ls.shadowBlur, 0.0..1.2, base.shadowBlur) { st, v -> st.copy(shadowBlur = v) }
+                number("Shadow distance", ls.shadowDistance, 0.0..0.6, base.shadowDistance) { st, v -> st.copy(shadowDistance = v) }
+                number("Shadow angle", ls.shadowAngle, 0.0..360.0, base.shadowAngle) { st, v -> st.copy(shadowAngle = v) }
             }
-            OnOffRow("Box", isOn = o.style.box) { on -> style { it.copy(box = on) } }
-            if (o.style.box) {
-                Text(loc("Box color"), color = Theme.muted, fontWeight = FontWeight.Bold)
-                Swatches(o.style.boxColor) { c -> style { it.copy(boxColor = c) } }
-                number("Box opacity", o.style.boxOpacity, 0.1..1.0) { v -> style { it.copy(boxOpacity = v) } }
+            OnOffRow("Box", isOn = ls.box) { on -> style { it.copy(box = on) } }
+            if (ls.box) {
+                colors("Box color", ls.boxColor) { st, c -> st.copy(boxColor = c) }
+                number("Box opacity", ls.boxOpacity, 0.1..1.0, base.boxOpacity) { st, v -> st.copy(boxOpacity = v) }
             }
-            OnOffRow("Capital letters", isOn = o.style.caps) { on -> style { it.copy(caps = on) } }
+            OnOffRow("Capital letters", isOn = ls.caps) { on -> style { it.copy(caps = on) } }
             LayerApplyRow(model, LayerApply.textStyle)
         }
         // your saved looks (iOS Presets tab)
@@ -543,28 +620,10 @@ fun EditorModel.dragAudio(id: UUID, mode: LaneDrag, dt0: Double, reach: Double =
     p.copy(audio = p.audio.toMutableList().also { it[i] = n })
 }
 
-/** The quick colors (iOS ColorControl's swatch row); the full color menu comes later. */
-private val swatches = listOf(
-    cz.krechler.bombocut.model.RGBA.white, cz.krechler.bombocut.model.RGBA.black, cz.krechler.bombocut.model.RGBA.lime,
-    cz.krechler.bombocut.model.RGBA(1.0, 0.84, 0.0), cz.krechler.bombocut.model.RGBA(1.0, 0.27, 0.23),
-    cz.krechler.bombocut.model.RGBA(0.04, 0.52, 1.0), cz.krechler.bombocut.model.RGBA(1.0, 0.18, 0.57),
-    cz.krechler.bombocut.model.RGBA(1.0, 0.58, 0.0),
-)
-
+/** Every color control in the app (iOS ColorControl): see ColorControl.kt. */
 @Composable
-fun Swatches(current: cz.krechler.bombocut.model.RGBA, pick: (cz.krechler.bombocut.model.RGBA) -> Unit) {
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-        for (c in swatches) {
-            val on = c.near(current)
-            androidx.compose.foundation.layout.Box(
-                Modifier.size(32.dp)
-                    .background(Color(c.r.toFloat(), c.g.toFloat(), c.b.toFloat()), androidx.compose.foundation.shape.CircleShape)
-                    .border(if (on) 3.dp else 1.dp, if (on) Theme.accent else Color.White.copy(alpha = 0.2f), androidx.compose.foundation.shape.CircleShape)
-                    .clickable { pick(c) },
-            )
-        }
-    }
-}
+fun Swatches(current: cz.krechler.bombocut.model.RGBA, live: ((cz.krechler.bombocut.model.RGBA) -> Unit)? = null,
+             ended: (() -> Unit)? = null, pick: (cz.krechler.bombocut.model.RGBA) -> Unit) = ColorControl(current, pick, live, ended)
 
 /** The look of a whole captions track (iOS: Captions > Style). Lines and characters per line come later (they cut
  *  the lines again, which needs the cutter on Android). */
@@ -573,7 +632,8 @@ fun EditorModel.setCaptionStyle(track: Int, change: (cz.krechler.bombocut.model.
     val caps = tracks.getOrNull(track) ?: return@mutate p
     val n = change(caps.style)
     if (n == caps.style) return@mutate p
-    tracks[track] = caps.copy(style = n)
+    // a look changed by hand is no longer the preset's: its card isn't picked any more (iOS setStyle)
+    tracks[track] = caps.copy(style = n, templateID = null)
     p.copy(captionTracks = tracks)
 }
 
@@ -592,8 +652,25 @@ fun EditorModel.recutCaptions(track: Int, lines: Int, maxChars: Int) = mutate { 
     val caps = tracks.getOrNull(track) ?: return@mutate p
     if (caps.style.lines == lines && caps.style.maxChars == maxChars) return@mutate p
     tracks[track] = caps.restyled { it.copy(lines = lines, maxChars = maxChars) }
+    // your own preset picked: it keeps the lines and length too (iOS remember)
+    caps.templateID?.let { tid ->
+        val list = cz.krechler.bombocut.model.TemplateStore.load()
+        val i = list.indexOfFirst { it.id == tid }
+        if (i >= 0) cz.krechler.bombocut.model.TemplateStore.save(list.toMutableList().also {
+            it[i] = it[i].copy(style = it[i].style.copy(lines = lines, maxChars = maxChars))
+        })
+    }
     p.copy(captionTracks = tracks)
 }
+
+/** A captions track's style changed while a finger is still on a slider (iOS editCaptions between liveEditBegan
+ *  and liveEditEnded): shown on the video, one undo step at [EditorModel.liveEnded]. No longer a preset's look. */
+internal fun captionLive(model: EditorModel, k: Int, change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
+    model.editLive { p ->
+        val tr = p.captionTracks.toMutableList()
+        tr.getOrNull(k)?.let { tr[k] = it.copy(style = change(it.style), templateID = null) }
+        p.copy(captionTracks = tr)
+    }
 
 /** The style of a captions track in sections, like iOS CaptionsSheet styleSections. */
 enum class CaptionStyleSection(val title: String) {
@@ -602,11 +679,31 @@ enum class CaptionStyleSection(val title: String) {
 
 @Composable
 internal fun CaptionStyleControls(model: EditorModel, k: Int) {
-    val st = model.project.captionTracks.getOrNull(k)?.style ?: return
+    // the live change under the finger shows in the panel too (model.shown)
+    val st = model.shown.captionTracks.getOrNull(k)?.style ?: return
     val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
     // the open section is remembered while the app runs (iOS @State styleSection)
-    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(CaptionStyleSection.layout) }
-    // the sections as small chips, white when open (iOS)
+    // the open section is remembered across launches (iOS @AppStorage("captionStyleTab"))
+    val sctx = androidx.compose.ui.platform.LocalContext.current
+    val sprefs = remember { cz.krechler.bombocut.app.PrefsSettings(sctx) }
+    var section by remember {
+        mutableStateOf(CaptionStyleSection.entries.firstOrNull { it.name == sprefs.string("captionStyleSection") } ?: CaptionStyleSection.layout)
+    }
+    val firstSection = remember { arrayOf(true) }
+    androidx.compose.runtime.LaunchedEffect(section) {
+        sprefs.set("captionStyleSection", section.name)
+        // opening the tab isn't a switch (the tab's own effect shows a caption already)
+        if (firstSection[0]) { firstSection[0] = false; return@LaunchedEffect }
+        // another section: a caption fully on screen to judge it (iOS showCaptionForStyling on section change)
+        model.captionStyleSectionChanged++
+    }
+    // Layout open: the captions move with a finger in the preview (iOS: "where they sit: drag them in the preview")
+    androidx.compose.runtime.DisposableEffect(section) {
+        model.captionLayoutOpen = section == CaptionStyleSection.layout
+        onDispose { model.captionLayoutOpen = false }
+    }
+    // the sections as small chips, white when open (iOS), staying under the tabs while the section scrolls
+    PanelHeader(1) {
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
         for (sec in CaptionStyleSection.entries) {
@@ -617,67 +714,75 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
                      .clickable { section = sec }.padding(horizontal = 11.dp, vertical = 5.dp))
         }
     }
+    }
+    // the style a double tap on a slider goes back to (iOS: the default preset's)
+    val base = cz.krechler.bombocut.model.CaptionTemplate.builtIns[0].style
+    /** A style slider (iOS slider): the captions change on the video while the finger moves, one undo step; a double
+     *  tap goes back to the default preset's value; no number beside the title, like iOS. */
     @Composable
     fun number(label: String, value: Double, range: ClosedFloatingPointRange<Double>, scale: Double = 100.0, unit: String = "",
+               def: Double? = null,
                set: (Double) -> (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) {
-        var v by remember(k, label, value) { mutableStateOf(value) }
-        Row {
-            Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${Math.round(v * scale)}$unit", color = Color.White, fontWeight = FontWeight.Bold)
+        fun live(v: Double) = model.editLive { p ->
+            val tr = p.captionTracks.toMutableList()
+            tr.getOrNull(k)?.let { tr[k] = it.copy(style = set(v)(it.style), templateID = null) }
+            p.copy(captionTracks = tr)
         }
-        BSlider(v, range, { v = it }, { model.setCaptionStyle(k, set(v)) })
+        Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold)
+        SliderReset({ def?.let { live(it); model.liveEnded() } }) {
+            BSlider(value, range, { live(it) }, { model.liveEnded() })
+        }
     }
     @Composable
     fun colorRow(label: String, value: cz.krechler.bombocut.model.RGBA,
                  set: (cz.krechler.bombocut.model.RGBA) -> (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) {
         Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold)
-        Swatches(value) { c -> model.setCaptionStyle(k, set(c)) }
+        // the captions take the color on the video while a slider in the color menu moves (iOS live), one undo step
+        Swatches(value, live = { c -> captionLive(model, k, set(c)) }, ended = { model.liveEnded() }) { c -> model.setCaptionStyle(k, set(c)) }
     }
     val highlightAnim = cz.krechler.bombocut.model.CaptionAnim.highlight
     when (section) {
         // how the words are cut into lines, punctuation, natural breaks, behind the subject, where they sit
         CaptionStyleSection.layout -> {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = gap) {
-                for (n in 1..2) {
-                    val on = st.lines == n
-                    Text(loc(if (n == 1) "1 line" else "2 lines"), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                         modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                             .clickable { model.recutCaptions(k, n, st.maxChars) }
-                             .padding(horizontal = 14.dp, vertical = 8.dp))
-                }
-                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                Text("-", color = Color.White, fontWeight = FontWeight.Black,
-                     modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.CircleShape)
-                         .clickable { model.recutCaptions(k, st.lines, maxOf(8, st.maxChars - 2)) }.padding(horizontal = 14.dp, vertical = 6.dp))
-                Text("${st.maxChars}", color = Color.White, fontWeight = FontWeight.Black)
-                Text("+", color = Color.White, fontWeight = FontWeight.Black,
-                     modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.CircleShape)
-                         .clickable { model.recutCaptions(k, st.lines, minOf(48, st.maxChars + 2)) }.padding(horizontal = 14.dp, vertical = 6.dp))
+                // 1 line / 2 lines on one two-sided switch (iOS TwoSideToggle)
+                TwoSideToggle("1 line" to Icons.Filled.Remove, "2 lines" to Icons.Filled.DragHandle,
+                              st.lines == 1, Modifier.weight(1.3f)) { one -> model.recutCaptions(k, if (one) 1 else 2, st.maxChars) }
+                // characters per line: a wheel 8 to 48 in steps of 2 (iOS NumberWheel)
+                NumberWheel((8..48 step 2).toList(), st.maxChars, Modifier.weight(1f)) { v -> model.recutCaptions(k, st.lines, v) }
             }
-            OnOffRow("Commas and full stops", isOn = st.punctuation) { on -> model.recutStyle(k) { it.copy(punctuation = on) } }
-            OnOffRow("Natural line breaks", "Lines end where sentences and phrases do", isOn = st.naturalBreaks) { on -> model.recutStyle(k) { it.copy(naturalBreaks = on) } }
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            // remembered for the next captions you make (iOS CaptionPrefs.remember)
+            OnOffRow("Commas and full stops", isOn = st.punctuation) { on ->
+                cz.krechler.bombocut.model.CaptionPrefs.remember(cz.krechler.bombocut.app.PrefsSettings(ctx), punctuation = on)
+                model.recutStyle(k) { it.copy(punctuation = on) }
+            }
+            OnOffRow("Natural line breaks", "Lines end where sentences and phrases do", isOn = st.naturalBreaks) { on ->
+                cz.krechler.bombocut.model.CaptionPrefs.remember(cz.krechler.bombocut.app.PrefsSettings(ctx), natural = on)
+                model.recutStyle(k) { it.copy(naturalBreaks = on) }
+            }
             OnOffRow("Behind subject", "Needs a subject mask on the clip (Mask tool)", st.behindSubject) { on -> model.setCaptionStyle(k) { it.copy(behindSubject = on) } }
             // Stacked emphasis (iOS 27): key words big on rows of their own
             OnOffRow("Stacked words", "Key words big on their own rows, the rest small. Tap words in Text to change them.",
                      isOn = st.stacked == true) { on -> model.setCaptionStyle(k) { it.copy(stacked = if (on) true else null) } }
-            // iOS drags them in the preview; here also a slider for the height
-            number("Position", st.y, 0.05..0.95, unit = " %") { v -> { it.copy(y = v) } }
         }
         // the font and how the letters sit: size, spacing, capitals
         CaptionStyleSection.font -> {
             if (st.mixFontName != null) Text(loc("Font 1"), color = Theme.muted, fontWeight = FontWeight.Bold)
-            FontPicker(st) { c -> model.setCaptionStyle(k) { c.apply(it) } }
+            FontPicker(st, live = { c -> captionLive(model, k) { c.apply(it) } }, ended = { model.liveEnded() }) { c -> model.setCaptionStyle(k) { c.apply(it) } }
             // the spoken word in a second font (Mixed font); only the app's fonts can be the second one
             OnOffRow("Two fonts", "The longest word of each caption in a second font", isOn = st.mixFontName != null) { on ->
                 model.setCaptionStyle(k) { it.copy(mixFontName = if (on) CaptionMix.name else null, mixFontWeight = if (on) CaptionMix.weight else null) } }
             st.mixFontName?.let { mix ->
                 Text(loc("Font 2"), color = Theme.muted, fontWeight = FontWeight.Bold)
-                FontPicker(st.copy(fontName = mix, fontWeight = st.mixFontWeight)) { c ->
+                FontPicker(st.copy(fontName = mix, fontWeight = st.mixFontWeight),
+                           live = { c -> if (c.name != null) captionLive(model, k) { it.copy(mixFontName = c.name, mixFontWeight = c.weight) } },
+                           ended = { model.liveEnded() }) { c ->
                     if (c.name != null) model.setCaptionStyle(k) { it.copy(mixFontName = c.name, mixFontWeight = c.weight) } }
             }
-            number("Size", st.size, 0.03..0.28, scale = 1000.0) { v -> { it.copy(size = v) } }
-            number("Letter spacing", st.tracking, -0.2..1.0) { v -> { it.copy(tracking = v) } }
-            number("Line spacing", st.lineSpacing, 0.2..4.0) { v -> { it.copy(lineSpacing = v) } }
+            number("Size", st.size, 0.03..0.28, scale = 1000.0, def = base.size) { v -> { it.copy(size = v) } }
+            number("Letter spacing", st.tracking, -0.2..1.0, def = base.tracking) { v -> { it.copy(tracking = v) } }
+            number("Line spacing", st.lineSpacing, 0.2..4.0, def = base.lineSpacing) { v -> { it.copy(lineSpacing = v) } }
             OnOffRow("Capital letters", isOn = st.caps) { on -> model.setCaptionStyle(k) { it.copy(caps = on) } }
         }
         CaptionStyleSection.color -> {
@@ -711,23 +816,23 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
         }
         CaptionStyleSection.outline -> {
             colorRow("Outline", st.stroke) { c -> { it.copy(stroke = c) } }
-            number("Outline width", st.strokeWidth, 0.0..2.0, set = { v -> { it.copy(strokeWidth = v) } })
+            number("Outline width", st.strokeWidth, 0.0..2.0, def = base.strokeWidth, set = { v -> { it.copy(strokeWidth = v) } })
             if (st.strokeWidth > 0) OnOffRow("Outline outside only", isOn = st.strokeOutside) { on -> model.setCaptionStyle(k) { it.copy(strokeOutside = on) } }
         }
         CaptionStyleSection.shadow -> {
             OnOffRow("Shadow", isOn = st.shadow) { on -> model.setCaptionStyle(k) { it.copy(shadow = on) } }
             if (st.shadow) {
-                number("Shadow opacity", st.shadowOpacity, 0.05..1.0, unit = " %") { v -> { it.copy(shadowOpacity = v) } }
-                number("Shadow blur", st.shadowBlur, 0.0..1.2) { v -> { it.copy(shadowBlur = v) } }
-                number("Shadow distance", st.shadowDistance, 0.0..0.6) { v -> { it.copy(shadowDistance = v) } }
-                number("Shadow angle", st.shadowAngle, 0.0..360.0, scale = 1.0, unit = "°") { v -> { it.copy(shadowAngle = v) } }
+                number("Shadow opacity", st.shadowOpacity, 0.05..1.0, unit = " %", def = base.shadowOpacity) { v -> { it.copy(shadowOpacity = v) } }
+                number("Shadow blur", st.shadowBlur, 0.0..1.2, def = base.shadowBlur) { v -> { it.copy(shadowBlur = v) } }
+                number("Shadow distance", st.shadowDistance, 0.0..0.6, def = base.shadowDistance) { v -> { it.copy(shadowDistance = v) } }
+                number("Shadow angle", st.shadowAngle, 0.0..360.0, scale = 1.0, unit = "°", def = base.shadowAngle) { v -> { it.copy(shadowAngle = v) } }
             }
         }
         CaptionStyleSection.box -> {
             OnOffRow("Box", isOn = st.box) { on -> model.setCaptionStyle(k) { it.copy(box = on) } }
             if (st.box) {
                 colorRow("Box color", st.boxColor) { c -> { it.copy(boxColor = c) } }
-                number("Box opacity", st.boxOpacity, 0.1..1.0, unit = " %") { v -> { it.copy(boxOpacity = v) } }
+                number("Box opacity", st.boxOpacity, 0.1..1.0, unit = " %", def = base.boxOpacity) { v -> { it.copy(boxOpacity = v) } }
                 OnOffRow("Square corners", isOn = st.boxRadius == 0.0) { on -> model.setCaptionStyle(k) { it.copy(boxRadius = if (on) 0.0 else null) } }
             }
             // a box on the word being said turns the Highlight animation on (iOS)
@@ -742,8 +847,6 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
             OnOffRow("Lines above and below", isOn = st.rules != null) { on ->
                 model.setCaptionStyle(k) { it.copy(rules = if (on) cz.krechler.bombocut.model.RGBA.vhsRed else null) } }
             st.rules?.let { rc -> colorRow("Line color", rc) { c -> { it.copy(rules = c) } } }
-            OnOffRow("VHS look", "Color fringes, scanlines, noise and a little jitter", isOn = st.vhs == true) { on ->
-                model.setCaptionStyle(k) { it.copy(vhs = if (on) true else null) } }
         }
         CaptionStyleSection.animation -> {
             // live tiles, three a row (iOS CaptionAnimTile); a tap picks it and plays the first caption once
@@ -757,6 +860,9 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
                 }
             }
             if (st.anim == highlightAnim) colorRow("Highlight", st.highlight) { c -> { it.copy(highlight = c) } }
+            // the tape look sits with the animations, like iOS
+            OnOffRow("VHS look", "Color fringes, scanlines, noise and a little jitter", isOn = st.vhs == true) { on ->
+                model.setCaptionStyle(k) { it.copy(vhs = if (on) true else null) } }
             Text(loc("Tap one to see it on your video."), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
     }
@@ -793,40 +899,73 @@ private fun Pill(label: String, on: Boolean, face: android.graphics.Typeface? = 
  * the font you have (a double tap) likes it or unlikes it. Imported: add .ttf / .otf files, remove one.
  */
 @Composable
-fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, sample: String = "Aa", pick: (FontChoice) -> Unit) {
+fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, sample: String = "Aa",
+               live: ((FontChoice) -> Unit)? = null, ended: (() -> Unit)? = null, pick: (FontChoice) -> Unit) {
     var browsing by remember { mutableStateOf(false) }
     val current = cz.krechler.bombocut.model.FontCatalog.lookup(style.fontName, style.fontWeight)
-    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-    Text(loc("Font"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    // the bubble: the font's name in the font itself (tap it for all the fonts)
+    // one row like iOS FontMenu: the font bubble (its name in the font, tap for all the fonts), its thickness on the
+    // app's slider snapping to the weights the font has (named: Light, Bold...), a round italic button
     val bubbleFace: android.graphics.Typeface = current?.let { (fam, w, it2) -> val (face, axis) = fam.resolve(w, it2); cz.krechler.bombocut.engine.Fonts.typeface(face.ps, axis ?: face.weight) }
         ?: cz.krechler.bombocut.engine.TextRenderer.typeface(style.font) ?: android.graphics.Typeface.DEFAULT
     val bubbleName = current?.first?.title ?: builtInFonts.firstOrNull { it.first == style.font }?.second?.let { loc(it) } ?: loc("Font")
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
-        Box(Modifier.background(Theme.panel2, RoundedCornerShape(16.dp)).clickable { browsing = true }
-                .padding(horizontal = 18.dp, vertical = 12.dp)) {
-            Text(bubbleName, color = Color.White, fontSize = 20.sp, maxLines = 1,
-                 fontFamily = androidx.compose.ui.text.font.FontFamily(bubbleFace))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.width(158.dp).heightIn(min = 50.dp).background(Theme.panel2, RoundedCornerShape(50)).clickable { browsing = true }
+                .padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(bubbleName, color = Color.White, fontSize = 20.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                 fontFamily = androidx.compose.ui.text.font.FontFamily(bubbleFace), modifier = Modifier.weight(1f))
+            Icon(Icons.Filled.ChevronRight, null, tint = Theme.muted, modifier = Modifier.size(16.dp))
         }
-        Text("›", color = Theme.muted, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { browsing = true })
+        val ws = current?.let { (fam, _, it2) -> fam.weights(it2) } ?: emptyList()
+        val usable = ws.size > 1
+        fun nearest(w: Double) = ws.minByOrNull { kotlin.math.abs(it - w) } ?: w
+        // the weight under the finger shows in the label; with `live` the text on the video follows it too (iOS
+        // FontMenu live), else the font changes once, when the finger lifts. One undo step either way
+        var liveW by remember(current?.first?.title) { mutableStateOf<Double?>(null) }
+        val sent = remember(current?.first?.title) { arrayOf<Double?>(null) }
+        Column(Modifier.weight(1f)) {
+            Text(if (usable) loc(weightName(nearest(liveW ?: current!!.second))) else loc("Thickness"), color = Theme.muted,
+                 fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+            RoundSlider((liveW ?: current?.let { nearest(it.second) } ?: 0.5).toFloat(), { w ->
+                    val snapped = nearest(w.toDouble())
+                    liveW = snapped
+                    val cur = current
+                    // the weight it already has sends nothing (no empty undo step)
+                    if (live != null && cur != null && sent[0] != snapped && (sent[0] != null || kotlin.math.abs(snapped - nearest(cur.second)) > 0.5)) {
+                        sent[0] = snapped
+                        val (face, axis) = cur.first.resolve(snapped, cur.third)
+                        live(FontChoice(style.font, face.ps, axis))
+                    }
+                },
+                onValueChangeFinished = {
+                    if (live != null) { liveW = null; sent[0] = null; ended?.invoke(); return@RoundSlider }
+                    val (fam, weight, it2) = current ?: return@RoundSlider
+                    val snapped = liveW ?: return@RoundSlider
+                    liveW = null
+                    if (kotlin.math.abs(snapped - nearest(weight)) > 0.5) {
+                        val (face, axis) = fam.resolve(snapped, it2)
+                        pick(FontChoice(style.font, face.ps, axis))
+                    }
+                }, valueRange = (ws.firstOrNull() ?: 0.0).toFloat()..maxOf(ws.lastOrNull() ?: 1.0, (ws.firstOrNull() ?: 0.0) + 1).toFloat(),
+                enabled = usable)
+        }
+        current?.let { (fam, weight, it2) ->
+            if (fam.hasItalic) Box(Modifier.size(42.dp).background(if (it2) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.CircleShape)
+                    .clickable { val (face, axis) = fam.resolve(weight, !it2); pick(FontChoice(style.font, face.ps, axis)) },
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.FormatItalic, loc("Italic"), tint = if (it2) Color.Black else Color.White, modifier = Modifier.size(20.dp))
+            }
+        }
     }
     if (browsing) androidx.compose.ui.window.Dialog({ browsing = false },
         androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         FontBrowser(style, sample, pick) { browsing = false }
     }
-    val (fam, weight, italic) = current ?: return
-    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
-        for (w in fam.weights(italic)) {
-            val (face, axis) = fam.resolve(w, italic)
-            Pill(w.toInt().toString(), kotlin.math.abs(w - weight) < 1, cz.krechler.bombocut.engine.Fonts.typeface(face.ps, axis ?: face.weight)) {
-                pick(FontChoice(style.font, face.ps, axis))
-            }
-        }
-        if (fam.hasItalic) Pill(loc("Italic"), italic) {
-            val (face, axis) = fam.resolve(weight, !italic)
-            pick(FontChoice(style.font, face.ps, axis))
-        }
-    }
+}
+
+/** A weight's name (iOS FontPicking.weightName). */
+fun weightName(w: Double): String = when (Math.round(w / 100.0).toInt() * 100) {
+    100 -> "Thin"; 200 -> "Extra Light"; 300 -> "Light"; 400 -> "Regular"; 500 -> "Medium"
+    600 -> "Semi Bold"; 700 -> "Bold"; 800 -> "Extra Bold"; 900 -> "Black"; else -> "${Math.round(w)}"
 }
 
 object FontSample {
@@ -1061,14 +1200,37 @@ fun EditorModel.splitCaption(): Boolean {
     return true
 }
 
-/** The picked caption line joined with the next one (the last line: with the one before). iOS picks the
- *  neighbour with a tap; on Android one tap merges with the line that follows. */
-fun EditorModel.mergeCaption(): Boolean {
-    val (k, id) = selectedCue ?: return false
-    val caps = project.captionTracks.getOrNull(k) ?: return false
-    val sorted = caps.cues.sortedBy { it.start }
+/** The line has at least two words (iOS canSplitCaption). */
+val EditorModel.canSplitCaption: Boolean
+    get() = selectedCue?.let { (k, id) -> project.captionTracks.getOrNull(k)?.cues?.firstOrNull { it.id == id }?.words?.size ?: 0 } ?: 0 >= 2
+
+/** The lines before and after `id` on track k (iOS mergeNeighbours). */
+fun EditorModel.mergeNeighbours(k: Int, id: UUID): List<UUID> {
+    val sorted = project.captionTracks.getOrNull(k)?.cues?.sortedBy { it.start } ?: return emptyList()
     val i = sorted.indexOfFirst { it.id == id }
-    val first = if (i + 1 < sorted.size) id else sorted.getOrNull(i - 1)?.id ?: return false
+    if (i < 0) return emptyList()
+    return listOfNotNull(sorted.getOrNull(i - 1)?.id, sorted.getOrNull(i + 1)?.id)
+}
+
+/** There is a line to join it with (iOS canMergeCaption). */
+val EditorModel.canMergeCaption: Boolean
+    get() = selectedCue?.let { (k, id) -> mergeNeighbours(k, id).isNotEmpty() } == true
+
+/** Merge (iOS): the picked line waits for a tap on the line before or after it, which joins the two (the icon is
+ *  lime meanwhile); a second tap on Merge lets go. */
+fun EditorModel.mergeCaption(): Boolean {
+    val (_, id) = selectedCue ?: return false
+    if (mergePick != null) { mergePick = null; return false }
+    if (!canMergeCaption) return false
+    mergePick = id
+    return true
+}
+
+/** The neighbour was tapped: the two lines become one (one undo step). */
+fun EditorModel.finishMerge(k: Int, pick: UUID, other: UUID): Boolean {
+    val caps = project.captionTracks.getOrNull(k) ?: return false
+    val order = caps.cues.sortedBy { it.start }.map { it.id }
+    val first = if (order.indexOf(other) < order.indexOf(pick)) other else pick
     val out = caps.mergeCue(first) ?: return false
     mutate { p -> p.copy(captionTracks = p.captionTracks.toMutableList().also { it[k] = out }) }
     selectedCue = k to first
@@ -1093,6 +1255,47 @@ fun EditorModel.soundFromVideo(): Boolean {
 }
 
 /** Export the captions (iOS 1.4 CaptionExportActions): share the track as an .srt file, or copy just the words. */
+
+/** A captions track's name in the Export menu and its file (iOS captionExportTracks): the language in the app's
+ *  language; a second track in the same language gets a number ("Čeština", "Čeština 2"). */
+fun EditorModel.captionExportName(k: Int): String {
+    val tracks = project.captionTracks
+    val code = tracks[k].language
+    val name = cz.krechler.bombocut.model.TranslateLanguage.localName(code, cz.krechler.bombocut.app.AppLanguage.current)
+    val n = tracks.indices.filter { tracks[it].language == code }.indexOf(k)
+    return if (n > 0) "$name ${n + 1}" else name
+}
+
+/** Share a captions track as an .srt (iOS shareCaptionsSRT): "Project.srt", with several tracks "Project (Čeština 2).srt". */
+fun EditorModel.shareCaptionsSRT(context: android.content.Context, k: Int) {
+    val caps = project.captionTracks.getOrNull(k) ?: return
+    val text = cz.krechler.bombocut.model.CaptionExport.srt(caps, project.duration, project.exportPart)
+    if (text.isEmpty()) { android.widget.Toast.makeText(context, loc("No caption lines to export."), android.widget.Toast.LENGTH_SHORT).show(); return }
+    val several = project.captionTracks.size > 1
+    val name = cz.krechler.bombocut.model.CaptionExport.fileName(project.name, if (several) captionExportName(k) else null)
+    val dir = File(context.cacheDir, "share").apply { mkdirs() }
+    val f = File(dir, name)
+    runCatching { f.writeText(text) }.onSuccess { cz.krechler.bombocut.model.ProjectFile.share(context, f) }
+        .onFailure { android.widget.Toast.makeText(context, loc("Could not make the file."), android.widget.Toast.LENGTH_SHORT).show() }
+}
+
+/** Copy a captions track as plain text (iOS copyCaptionsText). */
+fun EditorModel.copyCaptionsText(context: android.content.Context, k: Int) {
+    val caps = project.captionTracks.getOrNull(k) ?: return
+    val text = cz.krechler.bombocut.model.CaptionExport.plainText(caps)
+    if (text.isEmpty()) { android.widget.Toast.makeText(context, loc("No caption lines to export."), android.widget.Toast.LENGTH_SHORT).show(); return }
+    context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("captions", text))
+    android.widget.Toast.makeText(context, loc("Copied"), android.widget.Toast.LENGTH_SHORT).show()
+}
+
+/** The Export button's menu (iOS CaptionExportButton): one track exports it, several ask which (by language). */
+fun EditorModel.captionExportItems(context: android.content.Context): List<Pair<String, () -> Unit>> {
+    val tracks = project.captionTracks
+    if (tracks.size <= 1) return listOf(loc("Share file (SRT)") to { shareCaptionsSRT(context, 0) }, loc("Copy as text") to { copyCaptionsText(context, 0) })
+    return tracks.indices.map { i -> loc("Share file (SRT)") + ": " + captionExportName(i) to { shareCaptionsSRT(context, i) } } +
+           tracks.indices.map { i -> loc("Copy as text") + ": " + captionExportName(i) to { copyCaptionsText(context, i) } }
+}
+
 @Composable
 fun CaptionExportSheet(model: EditorModel) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -1102,7 +1305,7 @@ fun CaptionExportSheet(model: EditorModel) {
     Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
         Text(loc("Share file (SRT)"), color = Color.Black, fontWeight = FontWeight.Bold,
              modifier = Modifier.background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50)).clickable {
-                 val text = cz.krechler.bombocut.model.CaptionExport.srt(caps, model.project.duration)
+                 val text = cz.krechler.bombocut.model.CaptionExport.srt(caps, model.project.duration, model.project.exportPart)
                  if (text.isEmpty()) { android.widget.Toast.makeText(context, loc("No caption lines to export."), android.widget.Toast.LENGTH_SHORT).show(); return@clickable }
                  val several = model.project.captionTracks.size > 1
                  val name = cz.krechler.bombocut.model.CaptionExport.fileName(model.project.name, if (several) caps.language else null)

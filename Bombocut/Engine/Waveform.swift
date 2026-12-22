@@ -142,20 +142,26 @@ struct WaveformShape: Shape {
     /// thousands of points wide and was worked out column by column on every frame. The height is still scaled
     /// to the loudest part of the whole stretch, so the wave doesn't change while scrolling. nil: all of it.
     var window: ClosedRange<CGFloat>? = nil
+    /// With `retime`: where the width starts on it and how long it runs (a layer starts part way into its curve).
+    /// Nil: the whole retime, from its start.
+    var retimeFrom: Double = 0
+    var retimeLength: Double? = nil
 
     /// Points per column: dense, like an editor draws it.
     private static let step: CGFloat = 1.5
 
     func path(in r: CGRect) -> Path {
         var p = Path()
-        guard !peaks.isEmpty, (retime?.outDuration ?? length) > 0, r.width > 1 else { return p }
+        let span = retime.map { retimeLength ?? $0.outDuration } ?? length
+        guard !peaks.isEmpty, span > 0, r.width > 1 else { return p }
         let n = max(1, Int(r.width / Self.step))
         let per = length / Double(n)
         let rt = retime
-        let localPer = (rt?.outDuration ?? 0) / Double(n)
+        let localPer = rt == nil ? 0 : span / Double(n)
+        let localFrom = retimeFrom
         // file seconds at the left edge of column k
         func at(_ k: Int) -> Double {
-            if let rt { return rt.source(atLocal: Double(k) * localPer) }
+            if let rt { return rt.source(atLocal: localFrom + Double(k) * localPer) }
             return from + Double(k) * per
         }
         // the cache keeps sqrt(level / file's loudest): back to the level, then scaled to this stretch's loudest

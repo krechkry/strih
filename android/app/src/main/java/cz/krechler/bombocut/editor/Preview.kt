@@ -41,6 +41,10 @@ class PreviewState {
     var time by mutableStateOf(0.0)
     var playing by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
+    /** Builds the composition again (after a player error: the media services restarted). */
+    var rebuild by mutableStateOf(0)
+    /** Tries since the last time it played (a lasting failure stops trying after three). */
+    var retries = 0
     /** The player was swapped for another while it played (a first transition added): the new one carries on. */
     internal var resume = false
 
@@ -110,19 +114,40 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
 
     // transitions are two rolls blended by the compositor: that player needs the multiple-input video graph
     val blends = CompositionBuilder.blends(project)
-    DisposableEffect(blends) {
+    // a player error (the media services restarted) builds a new player too: the old one can't run again
+    DisposableEffect(blends, state.rebuild) {
         val b = CompositionPlayer.Builder(context)
         if (blends) b.setVideoGraphFactory(androidx.media3.effect.MultipleInputVideoGraph.Factory())
         val p = b.build()
         p.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) { state.playing = isPlaying }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                state.playing = isPlaying
+                // paused right after a heavy effect played lighter: the frame again at full quality (iOS HeavyFX)
+                if (cz.krechler.bombocut.engine.HeavyFX.setPlaying(isPlaying)) p.seekTo(p.currentPosition)
+            }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 android.util.Log.i("Bombocut", "preview state $playbackState, player duration ${p.duration} ms, project ${state.length} s, at ${p.currentPosition} ms")
                 if (playbackState == Player.STATE_ENDED) state.time = state.length
+                // playing again after an error it came back from: the message goes, the next error may retry again
+                if (playbackState == Player.STATE_READY) {
+                    state.error = null
+                    // tries count again only once it has played a while without an error (an error that always comes
+                    // back at the same spot doesn't make a new player every second forever)
+                    val gen = state.rebuild
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (state.rebuild == gen) state.retries = 0 }, 4000)
+                }
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 // a player being let go (another took over) can still report a slow release: not the preview's error
-                if (state.player === p) state.error = error.message
+                if (state.player !== p) return
+                state.error = error.message
+                // the media services restarted, a decoder was taken by another app: get the picture back on its own
+                // (iOS 20653a34: playback stayed dead until the project was opened again), three times at most
+                if (state.retries < 3) {
+                    state.retries++
+                    state.resume = state.playing
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (state.player === p) state.rebuild++ }, 1000L * state.retries)
+                }
             }
         })
         p.setVideoSurfaceView(surface)
@@ -130,7 +155,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         state.surface = surface
         onDispose {
             // the released player says nothing any more: it isn't playing, and the next one takes over
-            state.resume = p.isPlaying
+            state.resume = state.resume || p.isPlaying
             state.playing = false
             state.player = null; p.release()
         }
@@ -140,7 +165,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, TextLayer.hasAny(project), blends,
                     cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made,
                     cz.krechler.bombocut.engine.KeyView.bypass, cz.krechler.bombocut.engine.KeyView.matte,
-                    cz.krechler.bombocut.engine.KeyView.framing, cz.krechler.bombocut.engine.KeyView.cropping) {
+                    cz.krechler.bombocut.engine.KeyView.framing, cz.krechler.bombocut.engine.KeyView.cropping, state.rebuild) {
         // a slider under the finger: the next change cancels this one, so the picture follows at its own pace
         if (live) delay(60)
         // Speech: cleaned sounds still missing are made in the background (each one ready rebuilds this)

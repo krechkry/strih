@@ -11,7 +11,9 @@ import androidx.compose.ui.layout.layoutId
  */
 enum class ToolGroup {
     // same order as on iOS (text and captions right after cutting, the look after the frame)
-    CUT, TEXT, FRAME, LOOK, SOUND, OTHER;
+    // RARE: tools used now and then (iOS, Krystof 2026-12-15: Reverse, Freeze, Copy as overlay at the end of the
+    // bar, Disable stays last), after everything else, before Disable
+    CUT, TEXT, FRAME, LOOK, SOUND, RARE, OTHER;
 
     /** Soft icon color of the group, null = white. Cutting stays white: it's the everyday group. */
     val tint: Color?
@@ -22,7 +24,7 @@ enum class ToolGroup {
                 FRAME -> Color(0.62f, 0.84f, 1.0f)  // sky: where it sits in the frame
                 TEXT -> Color(1.0f, 0.70f, 0.80f)   // pink: words
                 SOUND -> Color(1.0f, 0.82f, 0.56f)  // amber: sound
-                CUT, OTHER -> null
+                CUT, RARE, OTHER -> null
             }
         }
 
@@ -32,10 +34,11 @@ enum class ToolGroup {
 
         /** Which group a tool belongs to, by its (English) label. Same list as iOS. */
         fun of(label: String): ToolGroup = when (label) {
-            "Split", "Merge", "Slip", "Speed", "Freeze", "Reverse", "Forward", "Duplicate", "Copy as overlay",
-            "Stack", "Open stack", "Close stack", "Unstack", "Layers", "BPM" -> CUT
-            "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition", "Composite",
-            "Opacity", "Adjustment", "Overlay", "Background" -> LOOK
+            "Split", "Merge", "Slip", "Speed", "Duplicate",
+            "Stack", "Open stack", "Close stack", "Unstack", "Join stack", "Layers", "BPM" -> CUT
+            "Freeze", "Reverse", "Forward", "Copy as overlay" -> RARE
+            "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Composite",
+            "Opacity", "Adjustment", "Overlay", "Stickers", "Color", "Background" -> LOOK
             "Transform", "Crop", "AutoZoom", "Track", "Fill", "Reset", "Aspect" -> FRAME
             "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions",
             "Import SRT" -> TEXT

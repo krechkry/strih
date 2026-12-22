@@ -264,6 +264,54 @@ extension EditorModel {
         editClip { c in if var v = c.tracking { change(&v); c.tracking = v } }
     }
 
+    // MARK: What is in a Stack (iOS 1.5.2 33)
+
+    /// The Stack as its Layers pick has it right now (Krystof 2026-12-22: clips and layers go in and out only
+    /// through the Stack's Layers): its clips are the picked ones and every clip between them (a Stack holds
+    /// neighbours), its layers the picked ones that sit over those clips. Its look stays.
+    func stackAsPicked(_ stackID: UUID, _ ids: Set<UUID>) -> (stack: ClipStack, dropped: Int)? {
+        guard var st = project.stacks.first(where: { $0.id == stackID }) else { return nil }
+        let idx = project.clips.indices.filter { ids.contains(project.clips[$0].id) }
+        if let a = idx.min(), let b = idx.max() { st.clipIDs = project.clips[a...b].map(\.id) } else { st.clipIDs = [] }
+        let picked = project.overlays.filter { ids.contains($0.id) }
+        st.layerIDs = picked.map(\.id)
+        // a Stack of layers only takes its time from them; with clips the layers must sit over the clips
+        let fits = picked.filter { project.layerFits($0, in: st) }
+        st.layerIDs = fits.map(\.id)
+        return (st, picked.count - fits.count)
+    }
+
+    /// The clip can leave the Stack being picked: only from its ends, the clips in between stay together.
+    func canLeaveStack(_ id: UUID, picked: Set<UUID>) -> Bool {
+        let idx = project.clips.indices.filter { picked.contains(project.clips[$0].id) }
+        guard let k = project.clips.firstIndex(where: { $0.id == id }), let a = idx.min(), let b = idx.max() else { return true }
+        return k == a || k == b
+    }
+
+    /// Layers (Vrstvy) of a Stack applied: the picked clips and layers are what the Stack holds now. A clip that
+    /// was in another Stack moves over (`Project.putStack`), a clip taken out is a plain clip again. The Stack
+    /// keeps its keyframes, tracking and stabilization on the same moments of the video. One undo step.
+    func setStackMembers(_ stackID: UUID, _ ids: Set<UUID>) {
+        guard let old = project.stacks.first(where: { $0.id == stackID }),
+              let (new, dropped) = stackAsPicked(stackID, ids) else { return }
+        var st = new
+        guard !st.clipIDs.isEmpty || !st.layerIDs.isEmpty else { return }
+        guard st.clipIDs != old.clipIDs || st.layerIDs != old.layerIDs else { selectStack(stackID); return }
+        // the Stack starts somewhere else now: what runs on its time stays on the same moments
+        var probe = project
+        if let k = probe.stacks.firstIndex(where: { $0.id == stackID }) { probe.stacks[k] = st }
+        if let o = project.stackTime(old), let n = probe.stackTime(st) { st.shiftTime(o.start - n.start) }
+        let pickedClips = project.clips.filter { ids.contains($0.id) }.count
+        let change: (inout Project) -> Void = { $0.putStack(st) }
+        // other clips under the Stack's speed or sound: the video is built again
+        let sound = abs(st.speed - 1) > 1e-6 || abs(st.volume - 1) > 0.001 || st.fadeIn > 0 || st.fadeOut > 0
+        if st.clipIDs != old.clipIDs && sound { mutate(change) } else { mutateLook(change) }
+        selectStack(stackID)
+        if dropped > 0 { showNote(loc("Only a layer over the Stack's clips can join it.")) }
+        else if st.clipIDs.count > pickedClips { showNote(loc("The clips between joined the Stack too.")) }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
     // MARK: Clip tools on a whole Stack
 
     /// Cuts the selected Stack at the playhead into two Stacks (the clip there is split, each keeps its part of
@@ -423,21 +471,11 @@ extension EditorModel {
 // MARK: A Stack's own layers (texts, pictures, videos over its clips)
 
 extension EditorModel {
-    /// The Stack's layers become exactly `ids` (the ones over its clips; taken out of any other Stack).
-    func setStackLayers(_ stackID: UUID, _ ids: Set<UUID>) {
-        guard let k = project.stacks.firstIndex(where: { $0.id == stackID }) else { return }
-        let st = project.stacks[k]
-        let list = project.overlays.filter { ids.contains($0.id) && project.layerFits($0, in: st) }.map(\.id)
-        guard list != st.layerIDs else { selectStack(stackID); return }
-        let set = Set(list)
-        mutateLook { p in
-            for j in p.stacks.indices where j != k { p.stacks[j].layerIDs.removeAll { set.contains($0) } }
-            p.stacks[k].layerIDs = list
-        }
-        selectStack(stackID)
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-    }
-
     /// The Stack a layer belongs to and whether it is closed (the timeline draws it as part of the Stack).
     func layerStack(_ id: UUID) -> ClipStack? { project.stack(ofLayer: id) }
+
+    /// The first layer (earliest, then lowest row) of a Stack of layers only: it carries the open / close chip.
+    func firstLayer(of st: ClipStack) -> UUID? {
+        project.overlays.filter { st.layerIDs.contains($0.id) }.min { $0.start < $1.start }?.id
+    }
 }

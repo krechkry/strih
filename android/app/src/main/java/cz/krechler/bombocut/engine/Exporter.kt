@@ -18,6 +18,8 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import cz.krechler.bombocut.model.Project
+import cz.krechler.bombocut.model.cutAfter
+import cz.krechler.bombocut.model.blankBefore
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import kotlin.coroutines.resume
@@ -38,7 +40,9 @@ data class ExportSettings(val width: Int, val height: Int, val fps: Double, val 
                           /** The BOMBOCUT end card after the last clip (iOS endCard). */
                           val endCard: Boolean = false,
                           /** HDR export: 10-bit HEVC, HDR footage keeps its highlights (iOS ExportSheet hdr). */
-                          val hdr: Boolean = false)
+                          val hdr: Boolean = false,
+                          /** Only this part of the timeline (iOS 1.5 08 In / Out); null: the whole video. */
+                          val range: cz.krechler.bombocut.model.ExportRange? = null)
 
 /** HDR export (iOS ExportSheet hdrGroup, Exporter hdr). iOS writes 10-bit HEVC in HLG. Android: Media3 keeps HDR
  *  footage HDR (HLG or HDR10, as it was filmed) in 10-bit HEVC when the phone can encode it; SDR footage stays SDR.
@@ -135,7 +139,11 @@ object ExportMath {
 object Exporter {
     sealed class Result {
         /** `sdrFallback`: HDR was asked for, the footage is HDR, but this phone could only write SDR. */
-        data class Saved(val file: File, val durationMs: Long, val sdrFallback: Boolean = false) : Result()
+        data class Saved(val file: File, val durationMs: Long, val sdrFallback: Boolean = false,
+                         /** The size the encoder wrote (width, height). */
+                         val written: Pair<Int, Int>? = null,
+                         /** The phone's encoder couldn't write the size asked for and Media3 made it smaller (width, height). */
+                         val smaller: Pair<Int, Int>? = null) : Result()
         data class Failed(val message: String) : Result()
     }
 
@@ -147,14 +155,32 @@ object Exporter {
     }
 
     /** The same with every setting picked by hand (iOS export with ExportSettings). */
-    suspend fun render(context: Context, project0: Project, settings: ExportSettings,
+    suspend fun render(context: Context, whole: Project, settings: ExportSettings,
                        mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
+        // export part: nothing after the part is rendered (the timeline ends on the part's last frame), so the end card
+        // comes right after it and the second run takes one piece from the part's start to the end of the file
+        val fd = 1.0 / settings.fps.coerceIn(1.0, 240.0)
+        val part = settings.range?.clamped(whole.duration)?.frames(fd)
+        val cutEnd = part?.let { (_, b) -> whole.cutAfter(b * fd) } ?: whole
+        // and the clips well before it play a tiny black video: same times, nothing heavy to decode or work out
+        val project0 = part?.let { (a, _) ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { Blank.prepare(context) }
+                ?.let { f -> cutEnd.blankBefore(a * fd, f, StillVideo.length) }
+        } ?: cutEnd
         // the end card: one more clip after the last one (iOS EndCard), when its file is there
         val project = if (settings.endCard && mask == MaskOut.none &&
                           kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.prepare(context) })
             EndCard.appended(project0, kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.fileLength() })
         else project0
         val w = settings.width; val h = settings.height
+        // not enough free space for the video (it, its copy in the gallery, room to spare): stop before starting, a
+        // full disk made the writer fail (iOS e939244f NoSpace)
+        run {
+            val need = (settings.mbps * 1_000_000 / 8 * project.duration * 1.15).toLong() * 2 + 150L * 1024 * 1024
+            if (context.cacheDir.usableSpace in 1 until need)
+                return Result.Failed(cz.krechler.bombocut.app.locf("There isn't enough free space for this video (it needs about %@). Free up some space or pick a lower bitrate, then try again.",
+                                                                    android.text.format.Formatter.formatShortFileSize(context, need)))
+        }
         val hevc = HdrExport.hevc(settings.hevc, settings.hdr)
         // Speech: every cleaned sound the project needs, before the composition reads them
         SpeechCleanup.prepare(project)
@@ -166,6 +192,34 @@ object Exporter {
         val encoders = DefaultEncoderFactory.Builder(context)
             .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((settings.mbps * 1_000_000).toInt()).build())
             .build()
+        var first = transform(context, comp, out, hevc, encoders, progress = if (part == null) progress else { p -> progress(p * 0.8) })
+        // Media3 falls back to a size the encoder can do without saying so (the emulator's HEVC encoder: 270x480 for a
+        // 1080x1920 export); iOS always writes the size asked for, so it is said
+        val smaller = (first as? Result.Saved)?.written?.takeIf { (gw, gh) -> maxOf(gw, gh) in 1 until maxOf(w, h) - 16 }   // encoders may round a side to 16 px
+        if (first is Result.Saved) first = first.copy(smaller = smaller)
+        if (first !is Result.Saved || part == null) return first.withHdr(sourceHdr, out)
+        // export part (iOS 1.5 08 ExportPlan): the part and the end card straight after it, read from the first render.
+        // One clipped piece, so Media3 re-encodes only up to the first key frame and copies the rest (no slow second
+        // render, no second decode of a big file)
+        val cut = File(context.cacheDir, "export-part-${System.currentTimeMillis()}.mp4")
+        val item = androidx.media3.transformer.EditedMediaItem.Builder(androidx.media3.common.MediaItem.Builder()
+            .setUri(android.net.Uri.fromFile(first.file))
+            .setClippingConfiguration(androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
+                .setStartPositionUs((part.first * fd * 1e6).toLong()).build())
+            .build()).build()
+        val partComp = Composition.Builder(androidx.media3.transformer.EditedMediaItemSequence.Builder(listOf(item)).build())
+            .setHdrMode(HdrExport.mode(settings.hdr && mask == MaskOut.none)).build()
+        val second = transform(context, partComp, cut, hevc, encoders, trim = true) { p -> progress(0.8 + p * 0.2) }
+        first.file.delete()
+        return (if (second is Result.Saved) second.copy(smaller = smaller) else second).withHdr(sourceHdr, cut)
+    }
+
+    private fun Result.withHdr(sourceHdr: Boolean, out: File): Result =
+        if (this is Result.Saved) copy(sdrFallback = sourceHdr && HdrExport.fellBack(true, true, HdrExport.transfer(out.path))) else this
+
+    /** One Transformer run of `comp` into `out`. */
+    private suspend fun transform(context: Context, comp: Composition, out: File, hevc: Boolean, encoders: DefaultEncoderFactory,
+                                  trim: Boolean = false, progress: (Double) -> Unit): Result {
         val holder = ProgressHolder()
         return suspendCancellableCoroutine { cont ->
             lateinit var transformer: Transformer
@@ -173,10 +227,10 @@ object Exporter {
                 .setVideoMimeType(if (hevc) MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .setEncoderFactory(encoders)
+                .experimentalSetTrimOptimizationEnabled(trim)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                        val fellBack = sourceHdr && HdrExport.fellBack(true, true, HdrExport.transfer(out.path))
-                        if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs, sdrFallback = fellBack))
+                        if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs, written = exportResult.width to exportResult.height))
                     }
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                         if (cont.isActive) cont.resume(Result.Failed(exportException.message ?: "Export failed"))
@@ -214,4 +268,18 @@ object Exporter {
         file.delete()
         true
     }.getOrDefault(false)
+}
+
+/** The tiny black still video an export of a part plays instead of the clips well before the part (made once). */
+object Blank {
+    const val file = "export-blank-v1.mp4"
+
+    /** Its name among the media files, or null when it can't be made. */
+    suspend fun prepare(context: Context): String? {
+        val out = cz.krechler.bombocut.model.Paths.mediaFile(file)
+        if (out.exists() && out.length() > 0) return file
+        val b = android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.BLACK) }
+        val made = StillVideo.make(context, b) ?: return null
+        return if (made.renameTo(out)) file else null
+    }
 }

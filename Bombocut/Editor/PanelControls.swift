@@ -55,12 +55,15 @@ struct NumberWheel: View {
     let values: [Int]
     let value: Int
     var live: ((Int) -> Void)? = nil
+    /// How a number reads on the wheel (Remove silence: hundredths of a second as "0.4"); plain digits by default.
+    var text: ((Int) -> String)? = nil
+    /// Width of one number (wider for decimals).
+    var itemW: CGFloat = 48
     let set: (Int) -> Void
 
     @State private var shown: Int?
     /// Live changes shown but not set yet.
     @State private var dirty = false
-    private let itemW: CGFloat = 48
     private let height: CGFloat = 50
 
     var body: some View {
@@ -111,8 +114,9 @@ struct NumberWheel: View {
 
     private func number(_ v: Int) -> some View {
         let on = v == shown
-        return Text(verbatim: "\(v)")
+        return Text(verbatim: text?(v) ?? "\(v)")
             .font(.pTitle3.weight(.heavy).monospacedDigit())
+            .lineLimit(1).minimumScaleFactor(0.6)
             .foregroundStyle(on ? Color.black : Color.white)
             .frame(width: itemW, height: height)
             .contentShape(Rectangle())

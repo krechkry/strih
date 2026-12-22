@@ -103,6 +103,12 @@ leaves out on purpose stay out. A .bbc opened or shared on Android keeps them to
 iOS reads many nested values with `try?` (a broken value becomes nil, the project still opens). kotlinx.serialization
 fails the whole project on a broken nested value. Fine for files iOS wrote; revisit if a real project fails to open.
 
+## Android 1.5 efekty (2026-12-15 noc, branch android-15-parita, merged into v1.5)
+- model: `ClipFX.kt` (FXKind with censor = "mosaic", censorBar, contactShadow, lowQuality, lensBlur, helios; FXStack, FXMemory, MoreFXSerializer), `CensorFX.kt`, `BokehFX.kt`, `LowQualityFX.kt`, `ExportRange.kt`; Clip / Overlay / ClipStack `fx` + `moreFX`
+- engine: `GlPasses.kt` (offscreen passes, shrink, blur, mask texture), `LowQualityEffect.kt`, `BokehEffect.kt` (iOS BokehRenderer kernel in GLSL), `CensorEffect.kt`, `ContactShadowEffect.kt`, `CensorAnalysis.kt` (Analyzer.pin, android.media.FaceDetector), `FXChain.kt` (order, masks, TimedFX, ShakeFrame, WholeFrame), `CpuFX.kt` (pictures and texts)
+- editor: Effects panel stack + Order (`SpeedSheet.kt`), `CensorEdits.kt`, `ExportRangeEdits.kt`, Chroma Key tool (`EditorView.kt`), export part (`ExportSheet.kt`, `Exporter.kt` second pass)
+- tests: `Ios15FXTest`, `ExportRangeTest`
+
 ## Android 1.4.1 / 01 (2026-12-12, branch claude/android-141-01-parita-af5add, from origin/v1.4 3e2b3f2c)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|
@@ -282,3 +288,4 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | FrameCompositor.stackLayer crop on video layers | engine/StackCutEffect.kt, CompositionBuilder.layerCut | v1.4 | video layers cut; Stack stabilization not in the cut |
 | ExportSheet (presets, Resolution, Frame rate, Bitrate, Codec), Exporter.autoBitrate | editor/ExportSheet.kt ExportSetup, engine/Exporter.kt ExportSettings / ExportMath | v1.4 | no HDR, end card, robo song, first-clip match |
 | OverlaySheet tabs text / font / style / presets, textLook | editor/LayerSheets.kt TextTab, TextSheet | v1.4 | 1:1 |
+| Speech.swift words (spaced, number rule, 5f83783d), FluidAudio TokenLanguageFilter, CaptionPrefs, CaptionAnim.wordRise (2610fff2), BSlider | engine/Transcriber.kt, model/Captions.kt, engine/TextRenderer.kt + TextLayer.kt, editor/CaptionAnimTile.kt, editor/RoundSlider.kt | v1.5 (Android 1.5 02, 2026-12-16) | 1:1; language filter drops wrong-alphabet pieces after decoding (iOS swaps them while decoding); Android only: beam search 4 paths, speech without words listened to again (`missed`) |

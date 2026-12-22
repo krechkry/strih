@@ -11,7 +11,7 @@ struct LowQualityControls: View {
         slider("Sharpness loss", q.blur) { x in model.editFX { $0.lowQuality = { var n = q; n.blur = x; return n }() } }
         slider("Sharpening", q.sharpen) { x in model.editFX { $0.lowQuality = { var n = q; n.sharpen = x; return n }() } }
         slider("Noise", q.noise) { x in model.editFX { $0.lowQuality = { var n = q; n.noise = x; return n }() } }
-        Text(loc("Put the same Low Quality on a text or a sticker over the clip: it gets the same blocks, so it matches."))
+        Text(loc("Put the same Low Quality on a text or a GIF over the clip: it gets the same blocks, so it matches."))
             .font(.footnote).foregroundStyle(Theme.muted)
     }
 

@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// The Helper: the help button opens it, it walks the user through a task step by step and points at the
 /// real controls with a little lime ball. It only shows, it never taps for the user.
@@ -24,8 +25,10 @@ final class Helper: ObservableObject {
 
     /// Screen rects that take touches while a guide runs (the step card). Everything else goes to the app.
     var cardRect: CGRect = .zero
-    /// The list card while the panel is open (the ball sits on it).
+    /// The list card while the panel is open.
     var panelRect: CGRect = .zero
+    /// Bombo's seat in the list's header (the ball sits there, bouncing, while the list is open).
+    var panelSeat: CGPoint?
     /// Where the ball came from and goes back to (the help button that opened it).
     var home: CGPoint?
     /// Goes up each time the Helper comes on screen, so the ball knows to start again from the button.
@@ -45,6 +48,20 @@ final class Helper: ObservableObject {
     @Published private(set) var offScreen = false
     /// Which screen the user is on now.
     @Published private(set) var place: HelperPlace = .home
+    /// Bombo stepped aside: no bubble, no dimming, he floats out of the video's way. After Play the user watches
+    /// what they made, as often as they like; in a panel the user picks and tries things with the video in view
+    /// (Krystof 2026-12-18: Play is the reward, the bubble must not cover the player). A tap on him brings the
+    /// bubble back.
+    @Published private(set) var tucked = false
+    /// When he stepped aside (after Play his "tap me when you're done" line comes now and then).
+    private(set) var tuckedAt = Date.distantPast
+    /// The user played the video on a Play step: its bubble now has Next (playing doesn't move on by itself).
+    @Published private(set) var played = false
+    /// Where Bombo floats while tucked (window points): a tap there brings the bubble back.
+    var tuckRect: CGRect = .zero
+    /// After Play, with Bombo aside: the whole editor is the user's (scrub the timeline, play again, look
+    /// around) until they tap him (Krystof 2026-12-19: the timeline was locked, only Play and Bombo worked).
+    var roaming: Bool { tucked && played }
 
     /// The guide waits on another screen (not while cheering, when the screen changes by the step itself).
     var paused: Bool { offScreen && !cheering }
@@ -156,15 +173,46 @@ final class Helper: ObservableObject {
         if answers.count > 6 { answers.removeFirst(answers.count - 6) }
     }
 
-    func start(_ g: HelperGuide) {
+    /// Starts a guide. A hands-on one (`HelperGuide.practice`) runs in Bombo's practice project, so it never
+    /// gets stuck on what the user's project lacks; `practice: false` keeps it in the user's own project
+    /// ("Show me" from a question or the help, which only shows where something is).
+    func start(_ g: HelperGuide, practice: Bool = true) {
         HelperVoice.shared.quiet()
         show()
         query = ""
         endEditing()
         cheerTask?.cancel()
         cheering = false
+        let sandbox = HelperSandbox.shared
+        if g.practice && practice && sandbox.phase != .on {
+            // the list goes, a lime curtain grows out of Bombo, and the guide begins in the practice project
+            let from = panelOpen ? (panelSeat ?? home) : home
+            guide = nil
+            withAnimation(.snappy(duration: 0.3)) { panelOpen = false }
+            sandbox.enter(from: from) { [weak self] in self?.begin(g) }
+            return
+        }
+        if !(g.practice && practice) && sandbox.active {
+            // a guide for the user's own project: out of the practice first
+            guide = nil
+            withAnimation(.snappy(duration: 0.3)) { panelOpen = false }
+            sandbox.leave()
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1.4))
+                self?.begin(g)
+            }
+            return
+        }
+        begin(g)
+    }
+
+    private func begin(_ g: HelperGuide) {
+        show()
+        cheerTask?.cancel()
+        cheering = false
         guide = g
         stepIndex = 0
+        demoHold = false
         HelperLock.shared.on = true
         withAnimation(.snappy(duration: 0.35)) { panelOpen = false }
         watchTaps()
@@ -198,7 +246,7 @@ final class Helper: ObservableObject {
     private func enter(_ i: Int) {
         guard let g = guide else { return }
         let j = HelperFlow.catchUp(g.steps, from: i, sees: sees, has: has)
-        if j >= g.steps.count { close(); return }
+        if j >= g.steps.count { close(finished: true); return }
         stepIndex = j
         began()
         refresh()
@@ -206,10 +254,13 @@ final class Helper: ObservableObject {
 
     /// A step begins: remember what's already done after it.
     private func began() {
+        gestureDone = nil
         redoSince = nil
         undoneSince = nil
         stepStart = Date()
         gestured = false
+        played = false
+        if tucked { withAnimation(.snappy(duration: 0.3)) { tucked = false } }
         guard let g = guide, stepIndex + 1 < g.steps.count, let u = g.steps[stepIndex + 1].until else {
             aheadAtStart = true
             return
@@ -242,23 +293,77 @@ final class Helper: ObservableObject {
 
     /// A tap somewhere in the app (seen, never taken): when it's on what the step asks for, the step is done.
     func tapped(at p: CGPoint) {
-        guard guide != nil, !cheering, !systemUp else { return }
-        if tapRects.contains(where: { $0.insetBy(dx: -6, dy: -6).contains(p) }) { complete() }
+        guard guide != nil, !cheering, !systemUp, let s = step else { return }
+        if tapRects.contains(where: { $0.insetBy(dx: -6, dy: -6).contains(p) }) {
+            // Play is the reward: Bombo steps aside and lets the user watch, the guide waits for a tap on him
+            if s.reward {
+                played = true
+                tuck()
+                return
+            }
+            complete()
+            return
+        }
+        worked(at: p)
+    }
+
+    /// The user works in the panel the step shows (picks a filter, drags a slider): Bombo steps aside so the
+    /// video stays in view. The step still moves on the usual way when it's done.
+    private func worked(at p: CGPoint) {
+        guard !tucked, let s = step, s.inPanel, let open = allowedRect, open.insetBy(dx: -8, dy: -8).contains(p),
+              visibleRect(HelperAnchor.editorPanel) != nil else { return }
+        tuck()
+    }
+
+    private func tuck() {
+        tuckedAt = Date()
+        withAnimation(.snappy(duration: 0.35)) { tucked = true }
+    }
+
+    /// A tap on Bombo while he's aside: the bubble comes back (after Play, with Next).
+    func untuck() {
+        guard tucked else { return }
+        withAnimation(.snappy(duration: 0.35)) { tucked = false }
     }
 
     /// A swipe, pinch or hold in the app (seen, never taken): on what the ball shows, it stops acting it out.
     /// When that gesture is what the step asks for, the step is done.
     func gestured(_ g: HelperGesture, at p: CGPoint) {
-        guard guide != nil, !gestured, !cheering, let s = step, let allowed = allowedRect,
-              allowed.insetBy(dx: -8, dy: -8).contains(p) else { return }
+        if guide != nil, !cheering { worked(at: p) }
+        // on the control itself (the lock may open more: the timeline around a clip's edge)
+        var on = allowedRect
+        if case .rect(let r) = target { on = r }
+        guard guide != nil, !gestured, !cheering, let s = step, let on,
+              on.insetBy(dx: -8, dy: -8).contains(p) else { return }
         var off = false
         if case .offscreen = target { off = true }
         guard HelperMime.gesture(for: s, offscreen: off, done: false) == g else { return }
         gestured = true
-        if !off, s.gestureAction, case .rect = target { complete() }
+        if !off, s.gestureAction, case .rect = target {
+            // done once the fingers come off the screen, not mid-gesture
+            if tapWatcher.touching { gestureDone = stepIndex } else { complete() }
+        }
     }
 
-    func close() {
+    /// The step whose gesture the user did, done once they let go.
+    private var gestureDone: Int?
+
+    /// The last finger came off the screen: a gesture step done meanwhile moves on now, and the screen is
+    /// checked again right away (what the drag made counts now).
+    func released() {
+        guard guide != nil, !cheering else { gestureDone = nil; return }
+        if let i = gestureDone {
+            gestureDone = nil
+            if i == stepIndex { complete(); return }
+        }
+        refresh()
+    }
+
+    /// `finished`: the guide got to its end (the practice says well done on the way out).
+    func close(finished: Bool = false) {
+        let practising = HelperSandbox.shared.active
+        if practising { HelperSandbox.shared.leave(done: finished) }
+        demoHold = false
         HelperVoice.shared.quiet()
         endEditing()
         cheerTask?.cancel()
@@ -278,8 +383,8 @@ final class Helper: ObservableObject {
         answers = []
         hide?.cancel()
         hide = Task { [weak self] in
-            // the ball flies home and fades first
-            try? await Task.sleep(for: .milliseconds(700))
+            // the ball flies home and fades first (the practice's curtain goes first)
+            try? await Task.sleep(for: .milliseconds(practising ? (Demo.mode == nil ? 2300 : 4800) : 700))
             guard let self, !Task.isCancelled, !self.active else { return }
             self.shown = false
             self.poll?.cancel()
@@ -296,8 +401,13 @@ final class Helper: ObservableObject {
     /// clips) lets everything through, and so does a pause the Helper can't lead back from.
     func takesTouch(at p: CGPoint, touch: Bool) -> Bool {
         if panelOpen { return true }
+        // the curtain in or out of the practice project: nothing gets through
+        let practice = HelperSandbox.shared.phase
+        if practice == .entering || practice == .leaving { return true }
         guard guide != nil, !systemUp else { return false }
-        if cardRect.insetBy(dx: -6, dy: -6).contains(p) { return true }
+        // tucked, there's no bubble (its old rect must not catch the panel under it), only Bombo to tap
+        if tucked { if tuckRect.insetBy(dx: -10, dy: -10).contains(p) { return true } }
+        else if cardRect.insetBy(dx: -6, dy: -6).contains(p) { return true }
         // cheering, or waiting for the screen the step just opened: nothing gets through, no head shake
         if cheering || (settling && allowedRect == nil && !free) { return true }
         guard HelperFlow.catches(p, HelperFlow.Lock(open: allowedRect, free: free)) else { return false }
@@ -319,6 +429,7 @@ final class Helper: ObservableObject {
                 UIPanGestureRecognizer(target: tapWatcher, action: #selector(HelperTapWatcher.pan(_:))),
                 UIPinchGestureRecognizer(target: tapWatcher, action: #selector(HelperTapWatcher.pinch(_:))),
                 hold,
+                HelperFingers(),
             ]
             for g in all {
                 g.cancelsTouchesInView = false
@@ -340,8 +451,27 @@ final class Helper: ObservableObject {
 
     /// The anchor's rect when it's on screen (at least mostly; tools scrolled out of the bar don't count).
     func visibleRect(_ id: String) -> CGRect? {
-        guard let r = HelperAnchors.shared.rect(id), r.width > 1, r.height > 1 else { return nil }
-        return HelperFlow.visiblePart(of: r, on: window?.bounds ?? UIScreen.main.bounds, tool: id.hasPrefix("tool."))
+        guard var r = HelperAnchors.shared.rect(id), r.width > 1, r.height > 1 else { return nil }
+        // clips and sounds scrolled under the add column on the left: outline only the part you see
+        if id == HelperAnchor.editorClips || id == HelperAnchor.editorSounds,
+           let add = HelperAnchors.shared.rect(HelperAnchor.editorAdd), r.minX < add.maxX, r.maxX > add.maxX + 40 {
+            r = CGRect(x: add.maxX, y: r.minY, width: r.maxX - add.maxX, height: r.height)
+        }
+        // a control inside a panel that's scrolled out of the panel (under the video) isn't in view: the panel
+        // scrolls to it (the keyframe bar floats above the panel, it's no part of it)
+        if id.hasPrefix("panel."), id != HelperAnchor.panelKeys, id != HelperAnchor.panelKeyHere,
+           let panel = HelperAnchors.shared.rect(HelperAnchor.editorPanel) {
+            let inside = r.intersection(panel)
+            guard !inside.isNull, inside.height >= min(20, r.height * 0.6) else { return nil }
+            r = inside
+        }
+        let tool = id.hasPrefix("tool.")
+        // a tool under the red bin at the bar's right end isn't really in view (the bar scrolls it out)
+        if tool, let bin = HelperAnchors.shared.rect(HelperAnchor.editorDelete) {
+            let under = r.intersection(bin)
+            if !under.isNull, under.width * under.height > r.width * r.height * 0.3 { return nil }
+        }
+        return HelperFlow.visiblePart(of: r, on: window?.bounds ?? UIScreen.main.bounds, tool: tool)
     }
 
     /// On screen now (for `until`: what the user did shows, even under a panel).
@@ -369,7 +499,7 @@ final class Helper: ObservableObject {
         let raw = HelperAnchors.shared.rect(a)
         let sheet = HelperAnchor.onSheet(a)
         if !sheet, let panel, let raw, a != HelperAnchor.editorPanelDone, a != HelperAnchor.editorPanel,
-           a.hasPrefix("tool.") || raw.maxY > panel.minY + 4 {
+           !a.hasPrefix("panel."), a.hasPrefix("tool.") || raw.maxY > panel.minY + 4 {
             // an open panel covers the tools and the timeline: first close it (its check)
             if let d = visibleRect(HelperAnchor.editorPanelDone) { return .covered(d) }
             return .hidden
@@ -409,9 +539,12 @@ final class Helper: ObservableObject {
         case .rect, .covered, .none: pointable = true
         default: pointable = false
         }
-        switch HelperFlow.check(g.steps, at: stepIndex, sees: sees, tapped: false, pointable: pointable,
-                                aheadAtStart: aheadAtStart, has: has) {
+        switch demoHold || roaming ? .stay : HelperFlow.check(g.steps, at: stepIndex, sees: sees, tapped: false, pointable: pointable,
+                                                   aheadAtStart: aheadAtStart, has: has) {
         case .done:
+            // a drag or pinch on the video makes what the step waits for while the fingers are still down:
+            // the next step comes once the user lets go (Krystof 2026-12-19: Bombo jumped on mid-drag)
+            if tapWatcher.touching { break }
             complete()
             return
         case .back(let j):
@@ -430,7 +563,7 @@ final class Helper: ObservableObject {
             undoneSince = nil
         }
         // the user cancelled what the step before started (closed the picker): back to it after a moment
-        if let r = s.redo, stepIndex > 0, !up, keyboardTop == nil, visibleRect(r) != nil, HelperScreen.mainOnTop(appWindow) {
+        if !demoHold, !roaming, let r = s.redo, stepIndex > 0, !up, keyboardTop == nil, visibleRect(r) != nil, HelperScreen.mainOnTop(appWindow) {
             if let since = redoSince {
                 if Date().timeIntervalSince(since) > 1.2 {
                     stepIndex -= 1
@@ -464,7 +597,7 @@ final class Helper: ObservableObject {
             return
         }
 
-        // a control further along the bar or down the list: the bar or list scrolls to it
+        // a control further along the bar or down the list (or scrolled out of a panel): it scrolls to it
         if let a = s.anchor, has(a) {
             switch new {
             case .missing, .offscreen:
@@ -479,13 +612,19 @@ final class Helper: ObservableObject {
         let lock = HelperFlow.lock(for: s, target: new, paused: false, canLeadBack: false,
                                    seek: s.seek.flatMap(visibleRect), tools: visibleRect(HelperAnchor.editorTools))
         allowedRect = lock.open
-        free = lock.free
+        free = lock.free || roaming
         if case .rect(let r) = new {
             tapRects = s.tapTargets.compactMap { $0 == s.anchor ? r : visibleRect($0) }
         } else {
             tapRects = []
         }
         if !new.same(as: target) { withAnimation(.snappy(duration: 0.35)) { target = new } }
+    }
+
+    /// The robot: Bombo aside as after Play (`played`) or after a touch in the panel.
+    func demoTuck(played p: Bool) {
+        played = p
+        tuck()
     }
 
     /// What the rules need to know about the screen now.
@@ -514,6 +653,32 @@ final class Helper: ObservableObject {
             return
         }
         HelperRouter.shared.go(g)
+    }
+
+    // MARK: The screenshot robot (`HelperDemo`, Xcode and simulator screenshot builds only)
+
+    /// The robot holds the guide on the step it shows (no moving on, no going back).
+    private(set) var demoHold = false
+    /// The last bubble layout and what went into it (only written for the robot).
+    var demoLayout = ""
+
+    /// Shows step `i` as it is, whatever the screen says (the robot set the screen up for it).
+    func demoJump(_ i: Int) {
+        guard let g = guide, i < g.steps.count else { return }
+        cheerTask?.cancel()
+        cheering = false
+        demoHold = true
+        stepIndex = i
+        began()
+        refresh()
+    }
+
+    /// The anchor and the bubble on screen now, for the robot's report.
+    var demoTarget: CGRect? {
+        switch target {
+        case .rect(let r), .covered(let r): return r
+        default: return nil
+        }
     }
 
     // MARK: The first time
@@ -557,8 +722,9 @@ final class Helper: ObservableObject {
         }
     }
 
-    /// The app's own window (not the Helper's, not the keyboard's).
+    /// The app's own window (not the Helper's, not the keyboard's); Bombo's practice editor while it's up.
     private var appWindow: UIWindow? {
+        if let w = HelperSandbox.shared.appWindow { return w }
         guard let scene else { return nil }
         let app = scene.windows.filter { !($0 is HelperWindow) && !$0.isHidden && $0.windowLevel == .normal }
         return app.first { $0.isKeyWindow } ?? app.first
@@ -593,10 +759,15 @@ final class Helper: ObservableObject {
         let w = HelperWindow(windowScene: scene)
         w.windowLevel = .normal + 1
         w.backgroundColor = .clear
-        let host = UIHostingController(rootView: HelperOverlay(helper: self).preferredColorScheme(.dark).tint(Theme.accent))
+        let host = HelperHost(rootView: AnyView(HelperOverlay(helper: self).preferredColorScheme(.dark).tint(Theme.accent)))
         host.view.backgroundColor = .clear
         w.rootViewController = host
         window = w
+    }
+
+    /// The lime curtain of the practice project is up: dark status bar on it.
+    func statusBarDark(_ dark: Bool) {
+        (window?.rootViewController as? HelperHost)?.dark = dark
     }
 
     private func endEditing() {
@@ -645,6 +816,12 @@ enum HelperTarget: Equatable {
 }
 
 /// A see-through window: touches go through to the app except where the Helper's cards are.
+/// Bombo's window: it takes over the status bar only while the lime curtain is up (dark on lime).
+final class HelperHost: UIHostingController<AnyView> {
+    var dark = false { didSet { setNeedsStatusBarAppearanceUpdate() } }
+    override var preferredStatusBarStyle: UIStatusBarStyle { dark ? .darkContent : .lightContent }
+}
+
 final class HelperWindow: UIWindow {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let touch = event?.type == .touches
@@ -658,6 +835,9 @@ final class HelperWindow: UIWindow {
 /// Sees taps, swipes, pinches and holds in the app's windows without taking them (`Helper.tapped`,
 /// `Helper.gestured`).
 final class HelperTapWatcher: NSObject, UIGestureRecognizerDelegate {
+    /// A finger is on the screen now (any of the app's windows).
+    var touching: Bool { HelperFingers.down > 0 }
+
     @objc func tap(_ g: UITapGestureRecognizer) {
         guard g.state == .ended, let w = g.view else { return }
         let p = g.location(in: w)
@@ -685,6 +865,42 @@ final class HelperTapWatcher: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+}
+
+/// Counts fingers on the app's windows without taking them: a gesture step moves on only once the user lets go.
+final class HelperFingers: UIGestureRecognizer {
+    /// Fingers down, all the app's windows together.
+    private(set) static var down = 0
+    /// Fingers down on this window.
+    private var mine = 0
+
+    init() {
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { count(touches.count) }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { lift(touches.count) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { lift(touches.count) }
+
+    private func count(_ n: Int) {
+        mine += n
+        Self.down += n
+    }
+
+    private func lift(_ n: Int) {
+        count(-min(n, mine))
+        guard mine == 0 else { return }
+        state = .failed   // never recognizes; failing resets it for the next touch
+        if Self.down == 0 { Helper.shared.released() }
+    }
+
+    override func reset() {
+        super.reset()
+        count(-mine)
+    }
 }
 
 /// What's on top in the app's window, from UIKit's side (SwiftUI can't tell whether a view is covered).

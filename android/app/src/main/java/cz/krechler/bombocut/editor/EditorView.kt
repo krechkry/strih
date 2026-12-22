@@ -2,6 +2,7 @@
 // the timeline and the clip toolbar (Split, Delete, Duplicate). Panels come next.
 package cz.krechler.bombocut.editor
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -14,6 +15,9 @@ import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.PersonOutline
+import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.EmojiEmotions
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.MusicNote
@@ -26,6 +30,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -38,6 +46,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
@@ -51,6 +60,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.LayersClear
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Close
@@ -212,10 +222,12 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     var cropKeys by remember { mutableStateOf(false) }
     LaunchedEffect(sheet) { if (sheet != "crop") cropKeys = false }
     val cropFolded = sheet == "crop" && cropKeys
-    // the whole Crop panel is taller than what is under the preview: the picture steps up over it, all its handles in reach
+    // a panel taller than what is under the preview: the picture steps up over it and shrinks, so all of it stays in
+    // view while you edit, captions near the bottom included (iOS previewLift). Typing: above the keyboard and the
+    // small panel
     var previewBottom by remember { mutableStateOf(0f) }
     var panelTop by remember { mutableStateOf(Float.MAX_VALUE) }
-    val lift = if (sheet == "crop" && !cropFolded && !model.cropDraw && panelTop < previewBottom)
+    val lift = if (sheet != null && !cropFolded && !model.cropDraw && panelTop < previewBottom)
         with(androidx.compose.ui.platform.LocalDensity.current) { (previewBottom - panelTop).toDp() } else 0.dp
     val soundPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
@@ -296,6 +308,32 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         preview.seek(t)
     }
 
+    LaunchedEffect(model.pauseAsk) { if (model.pauseAsk > 0) preview.player?.pause() }
+    // an animation just picked plays once, then the playhead goes back (iOS playOnce); a tap on Pause or a scrub stops it
+    LaunchedEffect(model.playOnceAsk) {
+        val ask = model.playOnceAsk ?: return@LaunchedEffect
+        val p = preview.player ?: return@LaunchedEffect
+        p.pause()
+        model.currentTime = ask.from; preview.seek(ask.from)
+        p.play()
+        // wait for it to start (a player still building may take a moment), then for the end of the stretch
+        var waited = 0
+        while (!p.isPlaying && waited < 3000) { kotlinx.coroutines.delay(30); waited += 30 }
+        if (!p.isPlaying) return@LaunchedEffect
+        val moves = model.moves
+        while (p.isPlaying && model.moves == moves && model.currentTime < ask.to - 0.02) kotlinx.coroutines.delay(15)
+        if (model.moves != moves) return@LaunchedEffect   // scrubbed or something moved the playhead: leave it there
+        p.pause()
+        model.currentTime = ask.back; preview.seek(ask.back)
+    }
+    // the eyedropper waits only while its panel and selection stay (a late tap mustn't color something else)
+    LaunchedEffect(sheet, model.selectedClipID, model.selectedOverlayID, model.selectedStackID, model.selectedCue) { model.colorPick = null }
+    // the color controls' eyedropper: the next tap (or drag) on the picture picks its color (iOS startEyedropper)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        Eyedropper.start = { done -> preview.player?.pause(); model.colorPick = done }
+        onDispose { Eyedropper.start = null }
+    }
+
     // Captions > Style > Animation: the first caption plays once to show it, then the playhead goes back to its
     // start (iOS previewCaption)
     LaunchedEffect(model.captionPreviewAsk) {
@@ -310,9 +348,26 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
 
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
+    // the keyboard doesn't squeeze the editor: the panel rises above it and the preview steps up over the panel (lift)
+    Column(Modifier.fillMaxSize().background(Theme.bg)
+        .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.exclude(androidx.compose.foundation.layout.WindowInsets.ime))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(close) { Text(loc("Projects"), color = Theme.accent) }
+            // top-left status while captions are made in the background, you can keep editing (iOS statusPill);
+            // it takes the free room of the bar (the spacer steps aside)
+            val pillOn = sheet != "captions" && (model.captionJob != null || model.captionsReady)
+            if (sheet != "captions") model.captionJob?.let { job ->
+                val err = job.error
+                val (text, f) = when (val ph = job.phase) {
+                    is cz.krechler.bombocut.engine.Transcriber.Phase.Downloading -> loc("Downloading voice model") to ph.fraction
+                    cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio -> loc("Reading audio") to null
+                    cz.krechler.bombocut.engine.Transcriber.Phase.LoadingModel -> loc("Setting up voice model") to null
+                    is cz.krechler.bombocut.engine.Transcriber.Phase.Listening -> cz.krechler.bombocut.app.locf("Captions %lld %%", (ph.fraction * 100).toInt()) to ph.fraction
+                }
+                StatusPill(err ?: text, if (err != null) null else f, if (err != null) Color(0xFFFF453A) else Theme.accent, Modifier.weight(1f)) { sheet = "captions" }
+            } ?: run {
+                if (model.captionsReady) StatusPill(loc("Captions ready"), null, Theme.accent, Modifier.weight(1f), done = true) { model.captionsReady = false; sheet = "captions" }
+            }
             // the social layout on the preview (iOS safeZoneMenu): tap goes through Reels, TikTok, Shorts, Stories, off
             if (cz.krechler.bombocut.model.SafeZone.fits(model.project.canvas.aspect)) {
                 val on = safeZone != cz.krechler.bombocut.model.SafeZone.off
@@ -333,12 +388,16 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                          .background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
                          .clickable { preview.player?.pause(); sheet = "guides" }.padding(horizontal = 9.dp, vertical = 5.dp).size(18.dp))
             }
-            Spacer(Modifier.weight(1f))
-            if (!exportOnly) IconButton({ model.undo() }, enabled = model.canUndo) {
-                Icon(Icons.AutoMirrored.Filled.Undo, loc("Undo"), tint = if (model.canUndo) Color.White else Theme.muted)
-            }
-            if (!exportOnly) IconButton({ model.redo() }, enabled = model.canRedo) {
-                Icon(Icons.AutoMirrored.Filled.Redo, loc("Redo"), tint = if (model.canRedo) Color.White else Theme.muted)
+            if (!pillOn) Spacer(Modifier.weight(1f))
+            // undo and redo in one outlined group, the same corner as In / Out (iOS 1.5 20, 22)
+            if (!exportOnly) Row(Modifier.padding(end = 8.dp).height(30.dp)
+                    .background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.08f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.AutoMirrored.Filled.Undo, loc("Undo"), tint = if (model.canUndo) Color.White else Theme.muted,
+                     modifier = Modifier.clickable(enabled = model.canUndo) { model.undo() }.padding(horizontal = 8.dp, vertical = 5.dp).size(18.dp))
+                Icon(Icons.AutoMirrored.Filled.Redo, loc("Redo"), tint = if (model.canRedo) Color.White else Theme.muted,
+                     modifier = Modifier.clickable(enabled = model.canRedo) { model.redo() }.padding(horizontal = 8.dp, vertical = 5.dp).size(18.dp))
             }
             // picking a captions track: Export steps back (gray, asleep), so it isn't taken for the card's check (iOS 1.4.1)
             val asleep = model.captionTrackPick != null
@@ -353,13 +412,14 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         else Box(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { previewBottom = it.positionInRoot().y + it.size.height }) {
           PreviewView(model.shown, preview, Modifier.fillMaxSize().padding(bottom = lift), safeZone, guides, guideFrame,
                          // Track on a layer: the next tap on the picture picks the spot it sticks to
-                         dragPicks = model.keyPick,
+                         dragPicks = model.keyPick || model.colorPick != null,
                          // Track: a box dragged over the subject instead of a tap
                          onBox = if (model.pinPick != null) { a, b, c, d -> model.runPinTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)) }
                                  else if (model.trackPick != null) { a, b, c, d -> model.runClipTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
                                  else if (model.stackTrackPick != null) { a, b, c, d -> model.runStackTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
                                  else null,
-                         onTap = if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
+                         onTap = if (model.colorPick != null) { fx, fy -> val done = model.colorPick; preview.colorAt(fx, fy) { c -> c?.let { done?.invoke(it) }; model.colorPick = null } }
+                                 else if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
                                  else if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) }
                                  // Track on a clip: the next tap picks the subject
                                  else if (model.trackPick != null) { fx, fy -> model.runClipTracking(fx, fy); sheet = "cliptrack" }
@@ -377,7 +437,11 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              "mask" -> if (model.maskPaint) { { MaskOutline(model); PaintTools(model) } }
                                        else if (model.editedMask != null) { { MaskOutline(model) } } else null
                              "cliptrack" -> if (model.editedTracking != null) { { TrackedBox(model) } } else null
+                             // Captions > Style > Layout: drag and pinch the captions on the picture (iOS)
+                             "captions" -> if (model.captionLayoutOpen) { { CaptionDrag(model) } } else null
                              "crop" -> if (!model.cropDraw) { { CropEditor(model) } } else null
+                             // Censor: the area drawn on the picture while its settings are open (iOS 1.5 09)
+                             "fx" -> if (CensorView.editing == cz.krechler.bombocut.model.FXKind.censor) { { CensorBoxEditor(model) } } else null
                              else -> null
                          })
         }
@@ -402,10 +466,13 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             // the diamond and Easing: a clip, a Stack or a picture / video / text layer (iOS)
             val keyed = model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isAdjustment == false
             if (keyed) KeyButtons(model, easing = sheet == "easing", key = { preview.player?.pause(); model.toggleKeyframe() }) { preview.player?.pause(); sheet = "easing" }
+            // export part (iOS 1.5 08): start and end marks when nothing is selected
+            val ranged = !keyed && !exportOnly && model.showsRangeButtons
+            if (ranged) RangeButtons(model)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 TransportTime(model)
             }
-            Spacer(Modifier.width(if (keyed) 124.dp else 44.dp))
+            Spacer(Modifier.width(if (keyed) 124.dp else if (ranged) 110.dp else 44.dp))
         }
         // the + column left of the timeline (iOS addIsland): captions marks, + Text, + Overlay, + clips, + sound
         Box {
@@ -517,13 +584,15 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "motionblur", "transition" -> model.selectedStack != null || model.selectedIndex != null
         "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
         "autotune" -> model.canAutotune
-        "picture" -> model.selectedOverlay?.isMedia == true
+        "picture" -> model.selectedOverlay?.isAdjustment == false
         // Crop on its own (iOS 1.4 3d01d79b): a clip, a Stack, a picture or video layer
         "crop" -> model.selectedIndex != null || model.selectedStack != null || model.cropLayer != null
-        "mask" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
+        "mask", "key" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
         "stabilize", "autozoom", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
         "adjust" -> model.hasAdjustTarget
         "fx" -> model.canFX
+        "stickers" -> true
+        "stickercolor" -> model.selectedOverlay?.sticker != null
         "filters" -> model.hasFilterTarget
         null -> false
         else -> model.selectedIndex != null
@@ -533,7 +602,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (cropFolded) {
                 BackHandler { sheet = null }
                 CropKeysRow(model, ::scrub, unfold = { cropKeys = false }) { sheet = null }
-            } else Box(Modifier.onGloballyPositioned { panelTop = it.positionInRoot().y }) { Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            } else Box(Modifier.onGloballyPositioned { panelTop = it.positionInRoot().y }) {
+                // gone (closed, or stepped aside while picking): the preview takes its full size back
+                androidx.compose.runtime.DisposableEffect(Unit) { onDispose { panelTop = Float.MAX_VALUE } }
+                Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "stickers" -> 520.dp; "stickercolor" -> 200.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
@@ -566,6 +638,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "motionblur" -> MotionBlurSheet(model)
                     "stabilize" -> StabilizeSheet(model) { sheet = null }
                     "mask" -> MaskSheet(model)
+                    "key" -> KeySection(model)
+                    "stickers" -> StickerSheet(model) { sheet = null }
+                    "stickercolor" -> StickerColorSheet(model)
                     "cliptrack" -> ClipTrackSheet(model) {
                         if (model.startTrackPick()) { preview.player?.pause(); scrub(model.currentTime); sheet = null }
                     }
@@ -619,9 +694,12 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     reverse: () -> Unit = {}, reversing: Double? = null,
                     reverseAudio: () -> Unit = {}, reversingAudio: Double? = null, open: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val srtPick = rememberSrtPicker(model)
     // what the pinned button on the right deletes (iOS pinnedDelete): a clip, a text or picture, a sound, a caption line
     val delete: (() -> Unit)? = when {
-        model.stackPick != null || model.captionPick != null || model.applyPick != null -> null
+        // picking something (clips, layers, a subject, a color): no delete button over the pick bar's ✓
+        model.stackPick != null || model.captionPick != null || model.applyPick != null || model.stackLayersPick != null ||
+            model.keyPick || model.pinPick != null || model.trackPick != null || model.stackTrackPick != null || model.colorPick != null -> null
         model.selectedStackID != null -> { { model.deleteSelectedStack() } }
         model.selectedAudioID != null -> { { model.deleteAudio(model.selectedAudioID!!) } }
         model.selectedOverlayID != null -> { { model.deleteOverlay(model.selectedOverlayID!!) } }
@@ -679,6 +757,12 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                      modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
                 ToolButton(Icons.Filled.Close, "Cancel") { model.pickedKeyColor(null) }
             }
+            // a color control's eyedropper is waiting: say so, and Cancel (iOS eyedropper hint)
+            model.colorPick != null -> {
+                Text(loc("Drag on the video to pick a color"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+                ToolButton(Icons.Filled.Close, "Cancel") { model.colorPick = null }
+            }
             // Layers of a Stack: tap the layers over its clips, ✓ sets them (iOS pick session .stackLayers)
             model.stackLayersPick != null -> {
                 Text(loc("Tap the layers that belong to the Stack, then ✓"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
@@ -713,6 +797,20 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 }
                 ToolButton(Icons.Filled.Close, "Cancel") { model.stackPick = null }
             }
+            // a Stack of layers only (iOS 1.5 24 layerStackTools): no tools that need clips
+            stack != null && stack.isLayersOnly -> {
+                ToolButton(Icons.Filled.UnfoldMore, "Open stack") { model.toggleStackOpen(stack.id) }
+                ToolButton(Icons.Filled.Layers, "Layers", tint = Theme.accent) { model.startStackLayersPick() }
+                ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
+                ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
+                // iOS 1.5 24: effects on the Stack's layers
+                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (stack.shownFXs.isNotEmpty()) Theme.accent else Color.White) { model.playheadIntoSelected(); open("fx") }
+                ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
+                ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
+                ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
+                if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
+                ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
+            }
             // a Stack (iOS stackTools)
             stack != null -> {
                 ToolButton(Icons.Filled.UnfoldMore, "Open stack") { model.toggleStackOpen(stack.id) }
@@ -724,12 +822,15 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Layers, "Layers", tint = if (stack.layerIDs.isEmpty()) Color.White else Theme.accent) { model.startStackLayersPick() }
                 ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
+                // iOS 1.5 24: effects on the Stack's picture
+                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (stack.shownFXs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
                 ToolButton(Icons.Filled.Speed, "Speed", tint = if (kotlin.math.abs(stack.speed - 1) > 1e-6) Theme.accent else Color.White) { open("stackspeed") }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
                 ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (stack.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
-                ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null || stack.key != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
+                ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
+                ToolButton(Icons.Filled.Contrast, "Chroma Key", tint = if (model.editedKey != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("key") }
                 ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (stack.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
                 ToolButton(Icons.Filled.Air, "Motion blur", tint = if (stack.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (stack.anim.isNone) Color.White else Theme.accent) { model.openTransitionForSelection(); open("transition") }
@@ -767,28 +868,34 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
                 if (overlay.isText) ToolButton(Icons.Filled.TextFields, "Edit") { open("text") }
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (overlay.anim.isNone) Color.White else Theme.accent) { open("layeranim") }
-                ToolButton(Icons.Filled.Layers, "Composite",
+                // an adjustment layer: "Opacity" (iOS adjustmentTools), the rest "Composite"
+                ToolButton(Icons.Filled.Layers, if (overlay.isAdjustment) "Opacity" else "Composite",
                            tint = if (overlay.blend != cz.krechler.bombocut.model.BlendMode.normal || overlay.opacity < 0.999) Theme.accent else Color.White) { open("composite") }
                 if (overlay.kind.isVideo) {
                     ToolButton(if (overlay.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("layervolume") }
                     ToolButton(Icons.Filled.Speed, "Speed", tint = if (overlay.isCurved || kotlin.math.abs(overlay.speed - 1) > 1e-3) Theme.accent else Color.White) { open("layerspeed") }
                     if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 }
-                if (!overlay.isText) {
-                    ToolButton(Icons.Filled.Tune, "Adjust", tint = if (overlay.effects.hasColor) Theme.accent else Color.White) { open("adjust") }
-                    ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (overlay.filter != null) Theme.accent else Color.White) { open("filters") }
-                }
-                if (!overlay.isAdjustment) ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (overlay.shownFX != null) Theme.accent else Color.White) { open("fx") }
+                // a Bombo sticker: its color (iOS 1.5 05)
+                if (overlay.sticker != null) ToolButton(Icons.Filled.Palette, "Color") { open("stickercolor") }
+                // Adjust on texts too (iOS 1.5), Filters only on pictures and videos
+                if (overlay.takesFilter || overlay.isText) ToolButton(Icons.Filled.Tune, "Adjust", tint = if (overlay.effects.hasColor) Theme.accent else Color.White) { open("adjust") }
+                if (overlay.takesFilter) ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (overlay.filter != null) Theme.accent else Color.White) { open("filters") }
+                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (overlay.shownFXs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.Crop, "Crop", tint = if (overlay.crop != null || overlay.cropMoves) Theme.accent else Color.White) { open("crop") }
-                if (overlay.isMedia) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
+                // Transform for texts and stickers too (iOS: every layer but an adjustment layer)
+                if (!overlay.isAdjustment) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (overlay.mask != null) Theme.accent else Color.White) { open("mask") }
+                if (overlay.isMedia) ToolButton(Icons.Filled.Contrast, "Chroma Key", tint = if (overlay.key != null) Theme.accent else Color.White) { open("key") }
                 if (!overlay.isAdjustment) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
             }
             // a caption line (iOS caption tools)
             cue != null -> {
-                ToolButton(Icons.Filled.ContentCut, "Split") { model.splitCaption() }
-                ToolButton(Icons.Filled.CallMerge, "Merge") { model.mergeCaption() }
+                // grey when they can't (one word, no neighbour); Merge lime while it waits for the neighbour (iOS)
+                ToolButton(Icons.Filled.ContentCut, "Split", enabled = model.canSplitCaption) { model.splitCaption() }
+                ToolButton(Icons.Filled.CallMerge, "Merge", tint = if (model.mergePick != null) Theme.accent else Color.White,
+                           enabled = model.canMergeCaption) { model.mergeCaption() }
                 // the captions panel on this line's track, at the tab the tool names (iOS captionTab)
                 fun tab(i: Int) { model.setActiveCaption(cue.first); model.captionsGenerator = false; model.captionTab = i; open("captions") }
                 ToolButton(Icons.Filled.TextFields, "Edit text") { model.captionFocus = cue.second; tab(0) }
@@ -797,7 +904,13 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.GridView, "Presets") { tab(4) }
                 // the generate page for the whole track (one line again: the arrow beside it in Text)
                 ToolButton(Icons.Filled.Refresh, "Regenerate") { model.setActiveCaption(cue.first); model.captionsGenerator = true; open("captions") }
-                ToolButton(Icons.Filled.IosShare, "Export") { open("capexport") }
+                // subtitles made elsewhere into this track (iOS CaptionImportButton, a menu)
+                val k = cue.first
+                ToolButton(Icons.Filled.NoteAdd, "Import SRT", tapMenu = true, menu = listOf(
+                    "Replace the captions in this track" to { model.setActiveCaption(k); srtPick(cz.krechler.bombocut.model.CaptionImport.Mode.Replace(k)) },
+                    "Add to this track" to { model.setActiveCaption(k); srtPick(cz.krechler.bombocut.model.CaptionImport.Mode.Add(k)) })) {}
+                // Export (iOS CaptionExportButton): a menu, Share file (SRT) and Copy as text (per track when several)
+                ToolButton(Icons.Filled.IosShare, "Export", tapMenu = true, menu = model.captionExportItems(context)) {}
                 // captions moved off the middle or turned: back (iOS resetCaptionPlacement)
                 if (model.captionsMoved(cue.first)) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetCaptionPlacement(cue.first) }
             }
@@ -811,14 +924,19 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 if (!clip.still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(clip.id)?.let(open) }
                 ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (clip.filter != null) Theme.accent else Color.White) { open("filters") }
-                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fx != null) Theme.accent else Color.White) { open("fx") }
+                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fxs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
+                // a clip holding an old-style Stack inside it: its clips back on the timeline (iOS)
+                if (!clip.stack.isNullOrEmpty()) ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
+                // into the nearest Stack (iOS 1.5 24)
+                if (model.addToStackTarget != null) ToolButton(Icons.Filled.Layers, "Join stack") { model.addSelectedToStack() }
                 ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (clip.crop != null || clip.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (clip.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
-                if (!clip.still) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (clip.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
-                if (!clip.still) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (clip.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
+                ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (clip.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
+                ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (clip.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
+                ToolButton(Icons.Filled.Contrast, "Chroma Key", tint = if (model.editedKey != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("key") }
                 if (!clip.still) ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (clip.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
                 if (!clip.still) ToolButton(Icons.Filled.Air, "Motion blur", tint = if (clip.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (clip.anim.isNone) Color.White else Theme.accent) { model.openTransitionForSelection(); open("transition") }
@@ -850,6 +968,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     model.selectedClipID = null; model.stackPick = emptySet()
                 }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
+                // Bombo stickers (iOS 1.5 05)
+                ToolButton(Icons.Filled.EmojiEmotions, "Stickers") { open("stickers") }
                 // Krystof 2026-12-03 (iOS b33f26f7): "Add sound" instead of one Audio menu; a tap opens its menu
                 // (Music, the robo songs, is off in 1.4 and Android never had it)
                 androidx.compose.foundation.layout.Box {
@@ -899,7 +1019,9 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
 @Composable
 fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White,
                /** Hold: a small menu (iOS contextMenu), e.g. Fill all clips / Fit all clips. */
-               menu: List<Pair<String, () -> Unit>>? = null, action: () -> Unit) {
+               menu: List<Pair<String, () -> Unit>>? = null,
+               /** The menu opens on a tap (iOS Menu button), not a hold. */
+               tapMenu: Boolean = false, enabled: Boolean = true, action: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     // the whole 66 wide box for the label (a TextButton's own side padding cut "Duplicate" to "Duplicat");
     // like iOS ToolLabel: icon in a fixed box at the top, the label hangs below it on up to two lines
@@ -910,8 +1032,9 @@ fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White,
         }
     }
     Column(
-        Modifier.then(group).width(66.dp).height(72.dp)
-            .then(if (menu == null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action)
+        Modifier.then(group).width(66.dp).height(72.dp).alpha(if (enabled) 1f else 0.35f)
+            .then(if (!enabled) Modifier else if (menu == null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action)
+                  else if (tapMenu) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { open = true }
                   else Modifier.combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onLongClick = { open = true }, onClick = action))
             .padding(top = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -932,4 +1055,21 @@ object SoundBar {
     /** The + beside the timeline's sound row (iOS addIsland): Add sound's items, then Sound library. */
     fun laneItems(files: () -> Unit, video: () -> Unit, library: () -> Unit): List<Pair<String, () -> Unit>> =
         addSoundItems(files, video) + (if (SoundLibraryFeature.on) listOf("Sound library" to library) else emptyList())
+}
+
+/** A small status in the top bar (iOS pillView): a spinner or a check, the text, a bar when the progress is known. */
+@Composable
+private fun StatusPill(text: String, progress: Double?, tint: Color, modifier: Modifier = Modifier, done: Boolean = false, tap: () -> Unit) {
+    // takes only the room the top bar has left: Export and the other buttons keep their size
+    Column(modifier.padding(start = 2.dp).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            .clickable(onClick = tap).padding(horizontal = 10.dp, vertical = 6.dp).widthIn(max = 170.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (done) Text("✓", color = tint, fontWeight = FontWeight.Black, fontSize = 12.sp)
+            else if (progress == null && tint == Theme.accent) androidx.compose.material3.CircularProgressIndicator(color = tint, strokeWidth = 2.dp, modifier = Modifier.size(11.dp))
+            Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1,
+                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
+        }
+        if (progress != null) androidx.compose.material3.LinearProgressIndicator(progress = { progress.toFloat() }, color = tint,
+            trackColor = Color.White.copy(alpha = 0.16f), modifier = Modifier.padding(top = 4.dp).widthIn(max = 120.dp))
+    }
 }

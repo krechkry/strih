@@ -19,7 +19,7 @@ enum LibraryShelf {
 
     /// Which libraries keep favorites (their own list each).
     enum Library: String {
-        case effects = "fx", transitions = "cut"
+        case effects = "fx", transitions = "cut", gifs = "gif"
         var favoritesKey: String { "favorites.\(rawValue)" }
         var shelfKey: String { "libraryShelf.\(rawValue)" }
     }
@@ -53,11 +53,12 @@ enum LibraryShelf {
     }
 
     /// The shelf to show when the library opens: the one used last; nothing yet (or empty Favorites, or a category
-    /// that is gone): Favorites when there are some, else All.
-    static func opening(last: String, favorites: [String], categories: [String]) -> String {
-        if last == all || categories.contains(last) { return last }
+    /// that is gone): Favorites when there are some, else All. A library without All (GIFs, iOS 1.5.2 34) gives its
+    /// own `fallback` (a category), which also stands in for All.
+    static func opening(last: String, favorites: [String], categories: [String], fallback: String = all) -> String {
+        if categories.contains(last) || (last == all && fallback == all) { return last }
         if last == self.favorites, !favorites.isEmpty { return last }
-        return favorites.isEmpty ? all : self.favorites
+        return favorites.isEmpty ? fallback : self.favorites
     }
 
     /// The items on a shelf, in library order (Favorites: in library order too, so the tiles don't jump around).
@@ -78,7 +79,7 @@ enum LibraryShelf {
 extension FXKind {
     /// The library's order (All and every category): Dadcam second, among the first ones you see (Krystof 2026-12-07:
     /// "posuň dadcam efekt někam mezi prvních 6 efektů"). The enum's own order stays as it was.
-    static let library: [FXKind] = [.cameraShake, .dadcam, .lowQuality, .lensBlur, .helios, .censor, .censorBar, .vhs, .dropShadow, .contactShadow, .stopMotion, .slowShutter]
+    static let library: [FXKind] = [.cameraShake, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle, .censor, .censorBar, .vhs, .dropShadow, .contactShadow, .stopMotion, .slowShutter]
 
     static let categories: [LibraryCategory] = [
         LibraryCategory(id: "retro", title: "Retro"),
@@ -96,6 +97,9 @@ extension FXKind {
         case .cameraShake: return ["camera"]
         case .lensBlur: return ["camera"]
         case .helios: return ["camera", "retro"]
+        case .gaussianBlur: return ["camera", "stylize"]
+        case .invertColor: return ["stylize"]
+        case .wiggle: return ["stylize"]
         case .slowShutter: return ["camera", "time"]
         case .stopMotion: return ["time"]
         case .censor, .censorBar: return ["stylize"]

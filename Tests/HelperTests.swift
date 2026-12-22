@@ -280,8 +280,9 @@ final class HelperTests: XCTestCase {
     }
 
     func testPanelStepsGoOnWhenThePanelCloses() {
+        // the speed guide ends its panel with the check (iOS 1.5, steps inside the panel before it)
         let steps = guide("speed").steps
-        let i = steps.firstIndex { $0.anchor == HelperAnchor.editorPanel }!
+        let i = steps.firstIndex { $0.untilGone == HelperAnchor.editorPanel }!
         XCTAssertTrue(steps[i].waits)
         let open: Set<String> = [HelperAnchor.editorTimeline, HelperAnchor.editorPanel, "tool.Speed"]
         XCTAssertEqual(F.check(steps, at: i, sees: open.contains, tapped: false, pointable: true), .stay)
@@ -308,14 +309,14 @@ final class HelperTests: XCTestCase {
                     XCTAssertGreaterThanOrEqual(l.bubble.minY, top, "\(size) \(String(describing: t))")
                     XCTAssertLessThanOrEqual(l.bubble.maxY, size.height - bottom, "\(size) \(String(describing: t))")
                     XCTAssertGreaterThanOrEqual(l.bubble.minX, 0); XCTAssertLessThanOrEqual(l.bubble.maxX, size.width)
-                    // right next to the ball, the tail between them
+                    // right next to the ball, the tail between them (or the ball on its corner, short on room)
                     let edge = l.ballAbove ? l.bubble.minY : l.bubble.maxY
-                    XCTAssertEqual(abs(l.ball.y - edge), L.radius + L.tail, accuracy: 0.5)
+                    XCTAssertEqual(abs(l.ball.y - edge), l.tight ? L.tightLift : L.radius + L.tail, accuracy: 0.5)
                     XCTAssertEqual(l.ball.x, l.bubble.minX + l.tailX, accuracy: 0.5)
                     // small controls stay uncovered
                     if let t, t.height < 100 {
                         XCTAssertFalse(l.bubble.intersects(t), "\(size) \(t)")
-                        XCTAssertLessThan(abs(l.ball.y - (l.ballAbove ? t.maxY : t.minY)), L.radius + L.gap + 1)
+                        if !l.tight { XCTAssertLessThan(abs(l.ball.y - (l.ballAbove ? t.maxY : t.minY)), L.radius + L.gap + 1) }
                     }
                 }
             }
@@ -324,6 +325,76 @@ final class HelperTests: XCTestCase {
         let k = L.make(screen: CGSize(width: 390, height: 844), safeTop: 47, safeBottom: 34, card: CGSize(width: 340, height: 120),
                        target: nil, keyboardTop: 500)
         XCTAssertLessThanOrEqual(k.bubble.maxY, 500)
+    }
+
+    /// Krystof 2026-12-15: the bubble must never cover what Bombo talks about. Every place a control can be
+    /// (a band moved down the screen, thin to half the screen tall), short and tall bubbles, SE to Pro Max:
+    /// the bubble stays off it, whenever the control leaves room for it anywhere above or below.
+    func testBubbleNeverCoversTheControl() {
+        let L = HelperBubbleLayout.self
+        let screens: [(CGSize, CGFloat, CGFloat)] = [(CGSize(width: 375, height: 667), 20, 0), (CGSize(width: 393, height: 852), 59, 34),
+                                                     (CGSize(width: 440, height: 956), 62, 34)]
+        for (size, top, bottom) in screens {
+            for h in stride(from: 90, through: 240, by: 30) {
+                let card = CGSize(width: 340, height: CGFloat(h))
+                for th in stride(from: 24, through: Int(size.height * 0.5), by: 22) {
+                    for y in stride(from: Int(top), through: Int(size.height - bottom) - th, by: 17) {
+                        for (x, w) in [(CGFloat(16), size.width - 32), (size.width - 80, CGFloat(40)), (CGFloat(10), CGFloat(70))] {
+                            let t = CGRect(x: x, y: CGFloat(y), width: w, height: CGFloat(th))
+                            let l = L.make(screen: size, safeTop: top, safeBottom: bottom, card: card, target: t)
+                            let clear = L.keepClear(t)
+                            let roomAbove = clear.minY - (top + 8), roomBelow = size.height - bottom - 8 - clear.maxY
+                            let room = max(roomAbove, roomBelow) - L.tightGap + HelperBall.pad - L.radius - L.tightLift
+                            if room >= card.height + 1 {
+                                XCTAssertEqual(l.covers(t), 0, "\(size) card \(h) target \(t)")
+                            }
+                            XCTAssertGreaterThanOrEqual(l.bubble.minY, top - 0.5)
+                            XCTAssertLessThanOrEqual(l.bubble.maxY, size.height - bottom + 0.5)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Hands-on guides run in Bombo's practice project, the ones about home, Settings and Storage stay in the
+    /// user's own app; "Show me" guides from the help are never practice.
+    func testPracticeGuides() {
+        let practice = Set(HelperGuides.all.filter(\.practice).map(\.id))
+        XCTAssertEqual(practice, ["tour", "cutting", "transitions", "speed", "captions", "sound", "look", "keyframes", "tracking", "export"])
+        for e in HelperKnowledge.entries { XCTAssertFalse(e.guide?.practice ?? false, e.id) }
+        // the practice clips never get cleaned up as unused media, the user's own do
+        XCTAssertTrue(HelperPractice.clipName(0).hasPrefix(HelperPractice.prefix))
+        XCTAssertTrue(HelperPractice.songName.hasPrefix(HelperPractice.prefix))
+    }
+
+    /// The practice store keeps its project in memory only: no file, no cleanup of the user's media.
+    @MainActor
+    func testPracticeStoreWritesNothing() {
+        let store = ProjectStore(persist: false)
+        XCTAssertTrue(store.projects.isEmpty)
+        let p = Project(name: "practice-test-\(UUID().uuidString)")
+        store.save(p)
+        XCTAssertEqual(store.projects.count, 1)
+        let file = Paths.projects.appendingPathComponent(p.id.uuidString + ".json")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        // a user media file nobody in the practice store uses stays
+        let media = Paths.mediaURL("practice-test-keep-\(UUID().uuidString).mov")
+        FileManager.default.createFile(atPath: media.path, contents: Data([1, 2, 3]))
+        try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: media.path)
+        store.cleanupMedia(keepRecent: false)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: media.path))
+        try? FileManager.default.removeItem(at: media)
+    }
+
+    /// The practice clips and beat are made on the phone and open as a project with three clips and a sound.
+    @MainActor
+    func testPracticeProject() async {
+        let p = await HelperPractice.project()
+        XCTAssertEqual(p.clips.count, 3)
+        XCTAssertEqual(p.audio.count, 1)
+        XCTAssertGreaterThan(p.duration, 10)
+        for c in p.clips { XCTAssertTrue(c.mediaFile.hasPrefix(HelperPractice.prefix)) }
     }
 
     func testNewProjectWithPhotosOrFiles() {
@@ -515,7 +586,7 @@ final class HelperTests: XCTestCase {
                 case .export: XCTAssertEqual(s.anchor, HelperAnchor.editorExport)
                 case .settings: XCTAssertEqual(s.anchor, HelperAnchor.homeSettings)
                 case .storage: XCTAssertEqual(s.anchor, HelperAnchor.homeStorage)
-                case .home, .closeSheet: XCTFail("going home or closing is only a button")
+                case .home, .closeSheet, .closePanel: XCTFail("going home or closing is only a button")
                 }
                 // what it opens shows up: the step is done then
                 XCTAssertNotNil(s.until, s.text)
@@ -692,11 +763,109 @@ final class HelperTests: XCTestCase {
         XCTAssertEqual(HelperFlow.check(steps, at: cut, sees: here.contains, tapped: true, pointable: true), .done)
         // Basic mode or one clip: the card says why there is no button, never a guess
         XCTAssertTrue(HelperFlow.missingNote(for: steps[cut], on: .init(editor: true, pro: false)).contains("Advanced"))
+        // inside the panel: the user puts a transition on (done once one is on), tries more, then closes it
+        XCTAssertEqual(steps[cut + 1].until, HelperAnchor.panelTransitionOn)
+        XCTAssertTrue(steps[cut + 2].tryIt)
+        XCTAssertFalse(steps[cut + 2].waits)
         // the panel leaves a clip selected: nothing selected again before the half buttons show
-        XCTAssertEqual(steps[cut + 2].until, "tool.Text")
+        let again = steps[(cut + 1)...].firstIndex { $0.until == "tool.Text" }
+        XCTAssertNotNil(again)
+        XCTAssertEqual(steps[again! - 1].untilGone, HelperAnchor.editorPanel)
         XCTAssertEqual(steps.last?.anchor, HelperAnchor.editorFadeIn)
         XCTAssertTrue(steps.last?.optional == true)
         XCTAssertEqual(HelperGuides.search("prechody").first?.id, "transitions")
+    }
+
+    /// Krystof 2026-12-16: guides go inside the features. Steps to try out let their control be touched and keep
+    /// Next; steps inside a panel belong to the editor.
+    func testTryItStepsLetTheControlThroughAndKeepNext() {
+        let s = HelperStep(anchor: HelperAnchor.panelAdjustSlider, text: "x", taps: [], tryIt: true)
+        XCTAssertFalse(s.waits)
+        XCTAssertTrue(HelperFlow.showsNext(s, target: .rect(.zero)))
+        let r = CGRect(x: 10, y: 500, width: 300, height: 40)
+        XCTAssertEqual(HelperFlow.lock(for: s, target: .rect(r), paused: false, canLeadBack: false).open, r)
+        XCTAssertEqual(s.place, .editor)
+        XCTAssertEqual(s.hint, .tap)
+    }
+
+    /// Play is the reward (Krystof 2026-12-18): every Play step waits for the tap, then Bombo steps aside instead
+    /// of moving on; panel steps let him step aside once the user works there.
+    func testPlayIsTheRewardAndPanelsTuck() {
+        let plays = HelperGuides.all.flatMap(\.steps).filter { $0.anchor == HelperAnchor.editorPlay }
+        XCTAssertFalse(plays.isEmpty)
+        XCTAssertTrue(plays.allSatisfy { $0.reward && $0.waits && !$0.inPanel })
+        XCTAssertTrue(HelperStep(anchor: HelperAnchor.panelAdjustSlider, text: "").inPanel)
+        XCTAssertTrue(HelperStep(anchor: HelperAnchor.editorPanel, text: "").inPanel)
+        XCTAssertFalse(HelperStep(anchor: HelperAnchor.editorPreview, text: "").inPanel)
+        XCTAssertFalse(HelperStep(anchor: HelperAnchor.tool("Adjust"), text: "").reward)
+    }
+
+    /// A control on the timeline (the round transition button): the timeline around it stays open while the
+    /// step waits, so a glide that carries the button away can be stopped and swiped back.
+    func testSeekStaysOpenOnceTheControlShows() {
+        let timeline = CGRect(x: 0, y: 600, width: 390, height: 160)
+        let button = CGRect(x: 120, y: 650, width: 40, height: 40)
+        let cut = guide("transitions").steps.first { $0.anchor == HelperAnchor.editorCut }!
+        let lock = HelperFlow.lock(for: cut, target: .rect(button), paused: false, canLeadBack: false, seek: timeline)
+        XCTAssertFalse(HelperFlow.catches(CGPoint(x: 350, y: 700), lock))   // the timeline far from the button
+        XCTAssertFalse(HelperFlow.catches(CGPoint(x: 140, y: 670), lock))   // the button
+        XCTAssertTrue(HelperFlow.catches(CGPoint(x: 200, y: 300), lock))    // the video still caught
+        // without a seek area only the control
+        let play = HelperStep(anchor: HelperAnchor.editorPlay, text: "")
+        XCTAssertEqual(HelperFlow.lock(for: play, target: .rect(button), paused: false, canLeadBack: false).open, button)
+    }
+
+    /// After Play, Bombo's "tap me when you're done" comes after a few seconds, then now and then, never for good.
+    func testMurmurComesNowAndThen() {
+        XCTAssertEqual(HelperOverlay.murmur(0), 0)
+        XCTAssertEqual(HelperOverlay.murmur(3), 0)
+        XCTAssertEqual(HelperOverlay.murmur(6.5), 1)
+        XCTAssertEqual(HelperOverlay.murmur(12), 0)
+        XCTAssertEqual(HelperOverlay.murmur(24.5), 1)
+    }
+
+    /// Keyframes: two on a clip and two on a text, made by the user; the panels with the diamond.
+    func testKeyframesGuide() {
+        let steps = guide("keyframes").steps
+        XCTAssertTrue(guide("keyframes").practice)
+        // the diamond is tapped twice (clip and text), each done once a keyframe is under the playhead
+        let diamonds = steps.filter { $0.anchor == HelperAnchor.editorKey }
+        XCTAssertEqual(diamonds.count, 2)
+        XCTAssertTrue(diamonds.allSatisfy { $0.until == HelperAnchor.editorKeyHere && $0.waits })
+        // moving on is done once the playhead left the keyframe, the second keyframe (made by the change) once there are two
+        XCTAssertEqual(steps.filter { $0.untilGone == HelperAnchor.editorKeyHere }.count, 2)
+        XCTAssertEqual(steps.filter { $0.anchor == HelperAnchor.editorPreview && $0.until == HelperAnchor.editorKeyTwo }.count, 2)
+        // the panel's diamond and its arrows, and deleting a keyframe
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelKeys && $0.tryIt })
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelKeyHere && $0.untilGone == HelperAnchor.panelKeyHere })
+        // the text is selected before its keyframes
+        XCTAssertTrue(steps.contains { $0.until == HelperAnchor.tool("Composite") })
+        XCTAssertEqual(HelperGuides.search("keyframy").first?.id, "keyframes")
+    }
+
+    /// Tracking on a clip (pick the ball, start, follow), then a text stuck to the ball.
+    func testTrackingGuide() {
+        let steps = guide("tracking").steps
+        XCTAssertEqual(steps.filter { $0.anchor == HelperAnchor.editorPreview && $0.until == HelperAnchor.panelTrackReady }.count, 2)
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelTrackStart && $0.until == HelperAnchor.panelTrackFollow })
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelTrackStart && $0.until == HelperAnchor.panelPinFollow })
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelPinSelect && $0.tapTargets == [HelperAnchor.panelPinSelect] })
+        XCTAssertEqual(HelperGuides.search("sledovani").first?.id, "tracking")
+    }
+
+    /// Adjust is walked through: all three tabs, with values to change.
+    func testLookWalksThroughAdjust() {
+        let steps = guide("look").steps
+        for i in 0..<3 { XCTAssertTrue(steps.contains { $0.until == HelperAnchor.panelAdjustIn(i) }, "tab \(i)") }
+        XCTAssertGreaterThanOrEqual(steps.filter { $0.anchor?.hasPrefix("panel.adjust") == true && $0.tryIt }.count, 4)
+    }
+
+    /// Captions are really made in the practice project (Bombo talks in the first clip).
+    func testCaptionsAreMade() {
+        let steps = guide("captions").steps
+        XCTAssertTrue(steps.contains { $0.anchor == HelperAnchor.panelCaptionsGenerate && $0.until == HelperAnchor.panelCaptionsTabs })
+        XCTAssertFalse(HelperPractice.line("en").isEmpty)
+        XCTAssertTrue(HelperPractice.talkName("cs").hasPrefix(HelperPractice.prefix))
     }
 
     func testNoNextWhileSomethingCoversTheStep() {

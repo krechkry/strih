@@ -10,13 +10,15 @@ final class SubjectMasker: @unchecked Sendable {
     private var poolSize = CGSize.zero
 
     /// Mask (white = subject) for `image` covering `frame`, or nil when nothing is found.
-    func mask(for image: CIImage, frame: CGRect, kind: SubjectMask.Kind, detail: CGFloat = 512, accurate: Bool = false) -> CIImage? {
+    /// `fast`: Vision's quickest people mask (heavy effects while playing, `HeavyFX`).
+    func mask(for image: CIImage, frame: CGRect, kind: SubjectMask.Kind, detail: CGFloat = 512, accurate: Bool = false,
+              fast: Bool = false) -> CIImage? {
         guard let (buf, handler) = analysable(image, frame: frame, detail: detail) else { return nil }
         var out: CVPixelBuffer?
         switch kind {
         case .person:
             let r = VNGeneratePersonSegmentationRequest()
-            r.qualityLevel = accurate ? .accurate : .balanced
+            r.qualityLevel = accurate ? .accurate : fast ? .fast : .balanced
             r.outputPixelFormat = kCVPixelFormatType_OneComponent8
             guard (try? handler.perform([r])) != nil else { return nil }
             out = r.results?.first?.pixelBuffer
@@ -60,7 +62,9 @@ final class SubjectMasker: @unchecked Sendable {
     }
 
     /// A small copy of `image` (fast, and plenty for a soft mask) ready for Vision.
-    private func analysable(_ image: CIImage, frame: CGRect, detail: CGFloat) -> (CVPixelBuffer, VNImageRequestHandler)? {
+    /// `image` over `frame`, scaled down to `detail` pixels on its long side, ready for a Vision request (keep the
+    /// buffer while the handler works). Also for Censor on an adjustment layer (`LiveCensor`).
+    func analysable(_ image: CIImage, frame: CGRect, detail: CGFloat) -> (CVPixelBuffer, VNImageRequestHandler)? {
         let k = min(1, detail / max(frame.width, frame.height))
         let w = Int((frame.width * k).rounded()), h = Int((frame.height * k).rounded())
         guard w > 8, h > 8, let buf = buffer(w, h) else { return nil }

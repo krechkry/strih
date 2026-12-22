@@ -4,6 +4,7 @@ import SwiftUI
 /// guides (with search) and the speech bubble for each step, always coming out of the ball.
 struct HelperOverlay: View {
     @ObservedObject var helper: Helper
+    @ObservedObject private var sandbox = HelperSandbox.shared
     @State private var ball = HelperBall()
     @State private var dimmer = HelperDimmer()
     /// The bubble's measured size (its height depends on the text).
@@ -17,9 +18,12 @@ struct HelperOverlay: View {
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
-            let lay = layout(size)
             ZStack(alignment: .topLeading) {
+                // the layout is worked out every frame, from what the Helper sees now (worked out once per redraw it
+                // could stay on the step before: the bubble on the old control's side, over the new one)
                 SwiftUI.TimelineView(.animation(paused: !helper.shown)) { tl in
+                    let lay = layout(size)
+                    ZStack(alignment: .topLeading) {
                     SwiftUI.Canvas { ctx, canvasSize in
                         if ball.appearance != helper.appearance {
                             // it always comes out of the help button that was tapped
@@ -35,15 +39,35 @@ struct HelperOverlay: View {
                             ball.shake()
                         }
                         let acting = reduceMotion ? nil : mime(tl.date)
-                        ball.step(tl.date, goal: acting.map { .mime($0.rect, $0.gesture, $0.pose) } ?? goal(canvasSize, lay))
+                        // Bombo stays by his bubble; fingertips act the swipe or pinch out on the control (the ball
+                        // flying onto it and splitting in two read as a broken ball, Krystof 2026-12-16)
+                        ball.step(tl.date, goal: goal(canvasSize, lay))
                         ball.happy = helper.cheering || tl.date.timeIntervalSince(helper.cheerStart) < HelperFlow.happyFor
+                            || (helper.tucked && helper.played)
                         ball.light(tl.date, around: lit, press: press(tl.date))
                         let d = dimmer.step(tl.date, to: dims ? 1 : 0)
-                        ball.draw(&ctx, in: canvasSize, dim: d, now: tl.date)
+                        // with the list open Bombo sits in its header, so he's drawn over it (below)
+                        ball.draw(&ctx, in: canvasSize, dim: d, now: tl.date, ball: !helper.panelOpen)
                         if reduceMotion, let b = still { badge(&ctx, b.gesture, on: b.rect) }
+                        if let acting { fingers(&ctx, acting.rect, acting.gesture, acting.pose) }
+                    }
+                    .allowsHitTesting(false)
+
+                    if sandbox.phase == .on && helper.shown {
+                        PracticeFrame(insets: insets, size: size)
+                            .transition(.opacity)
+                    }
+                    if helper.tucked, helper.guide != nil, !helper.systemUp, !helper.panelOpen {
+                        tucked(tl.date, size)
+                    }
+                    if let g = helper.guide, let s = helper.step, !helper.systemUp, let lay {
+                        BubbleSlot(lay: lay, key: g.id + "\(helper.stepIndex)" + (helper.paused ? "p" : "") + (helper.played ? "w" : "") + (helper.note(for: s) ?? "")) {
+                            bubble(g, s, lay)
+                        }
+                        .equatable()
+                    }
                     }
                 }
-                .allowsHitTesting(false)
 
                 if helper.panelOpen {
                     // a tap next to the list closes it
@@ -52,10 +76,16 @@ struct HelperOverlay: View {
                         .onTapGesture { helper.close() }
                     HelperPanel(helper: helper, screen: size, insets: insets)
                         .transition(.scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity))
+                    // Bombo himself, in his seat in the list's header
+                    SwiftUI.TimelineView(.animation(paused: !helper.shown)) { tl in
+                        SwiftUI.Canvas { ctx, canvasSize in
+                            ball.draw(&ctx, in: canvasSize, dim: 0, now: tl.date, ball: true, rest: false)
+                        }
+                    }
+                    .allowsHitTesting(false)
                 }
-                if let g = helper.guide, let s = helper.step, !helper.systemUp, let lay {
-                    bubble(g, s, lay)
-                }
+                // over everything, the list too; it draws nothing while it's down
+                HelperCurtain(sandbox: sandbox, size: size)
             }
         }
         .ignoresSafeArea()
@@ -67,26 +97,48 @@ struct HelperOverlay: View {
 
     /// The control the step shows, outlined (nothing while paused or between screens).
     private var lit: CGRect? {
-        guard helper.guide != nil, !helper.panelOpen, !helper.systemUp, !helper.offScreen else { return nil }
+        guard helper.guide != nil, !helper.panelOpen, !helper.systemUp, !helper.offScreen, !helper.tucked else { return nil }
         switch helper.target {
-        case .rect(let r), .covered(let r): return r
+        case .rect(let r), .covered(let r): return Self.headOf(r)
         default: return nil
         }
     }
 
+    /// A section taller than most of the screen (a long list in Settings on an SE): Bombo shows its top, where
+    /// its title is, so the bubble has room below it without covering what he talks about.
+    static func headOf(_ r: CGRect) -> CGRect {
+        let screen = UIScreen.main.bounds.height
+        guard r.height > screen * 0.6 else { return r }
+        return CGRect(x: r.minX, y: r.minY, width: r.width, height: min(r.height, max(150, screen * 0.22)))
+    }
+
     /// Where the bubble and the ball go now; nil when no bubble shows (another screen, a system screen).
     private func layout(_ size: CGSize) -> HelperBubbleLayout? {
-        guard helper.guide != nil, helper.step != nil, !helper.systemUp, !helper.panelOpen else { return nil }
+        guard helper.guide != nil, helper.step != nil, !helper.systemUp, !helper.panelOpen, !helper.tucked else { return nil }
         if helper.offScreen && helper.cheering { return nil }
         let card = CGSize(width: min(340, size.width - 32), height: max(60, cardSize.height))
-        return HelperBubbleLayout.make(screen: size, safeTop: insets.top, safeBottom: insets.bottom, card: card,
-                                       target: lit, keyboardTop: helper.keyboardTop)
+        let l = HelperBubbleLayout.make(screen: size, safeTop: insets.top, safeBottom: insets.bottom, card: card,
+                                        target: lit ?? avoid, keyboardTop: helper.keyboardTop, pointing: lit != nil,
+                                        alsoClear: helper.step?.anchor?.hasPrefix("tool.") == true ? helper.visibleRect(HelperAnchor.editorClips) : nil)
+        if Demo.mode != nil {
+            helper.demoLayout = "screen \(Int(size.width))x\(Int(size.height)) insets \(Int(insets.top))/\(Int(insets.bottom)) card \(Int(card.height)) "
+                + "target \(String(describing: (lit ?? avoid).map { $0.integral })) bubble \(l.bubble.integral) tight \(l.tight)"
+        }
+        return l
+    }
+
+    /// Nothing outlined, but the user works on this: the bubble stays off it too (the timeline to swipe to a
+    /// clip's edge, the tools the ball swipes along).
+    private var avoid: CGRect? {
+        guard helper.guide != nil, !helper.panelOpen, !helper.systemUp, !helper.offScreen, let s = helper.step else { return nil }
+        if case .offscreen = helper.target { return helper.visibleRect(HelperAnchor.editorTools) }
+        return s.seek.flatMap { helper.visibleRect($0) }
     }
 
     /// The screen dims around what the ball shows (and behind the list, and while a step waits for Next).
     private var dims: Bool {
         if helper.panelOpen { return true }
-        guard helper.guide != nil, !helper.systemUp else { return false }
+        guard helper.guide != nil, !helper.systemUp, !helper.tucked else { return false }
         if helper.paused { return true }
         if lit != nil { return true }
         return helper.step.map { !$0.waits } ?? false
@@ -103,7 +155,7 @@ struct HelperOverlay: View {
     /// The gesture the step wants and the control it's on, without the timing.
     private var still: (rect: CGRect, gesture: HelperGesture)? {
         guard let s = helper.step, !helper.panelOpen, !helper.cheering, !helper.systemUp, !helper.offScreen,
-              helper.keyboardTop == nil else { return nil }
+              !helper.tucked, helper.keyboardTop == nil else { return nil }
         let rect: CGRect
         var off = false
         switch helper.target {
@@ -122,6 +174,42 @@ struct HelperOverlay: View {
         guard !reduceMotion, let b = still, b.gesture == .tap || b.gesture == .hold else { return 0 }
         let t = now.timeIntervalSince(helper.stepStart) - HelperMime.lead
         return HelperMime.pose(b.gesture, at: t).press
+    }
+
+    /// A swipe or pinch acted out by fingertips over the control: white dots with a lime ring. A swipe slides
+    /// one from right to left with a fading trail; a pinch moves two apart and back along a diagonal.
+    private func fingers(_ ctx: inout GraphicsContext, _ r: CGRect, _ g: HelperGesture, _ p: HelperMimePose) {
+        let c = CGPoint(x: r.midX, y: r.midY)
+        func tip(_ at: CGPoint, _ alpha: Double) {
+            let d: CGFloat = 26
+            let o = CGRect(x: at.x - d / 2, y: at.y - d / 2, width: d, height: d)
+            ctx.fill(Path(ellipseIn: o.insetBy(dx: -7, dy: -7)), with: .color(Theme.accent.opacity(0.22 * alpha)))
+            ctx.fill(Path(ellipseIn: o), with: .color(.white.opacity(0.92 * alpha)))
+            ctx.stroke(Path(ellipseIn: o), with: .color(Theme.accent.opacity(alpha)), lineWidth: 3)
+        }
+        switch g {
+        case .swipe:
+            guard p.lift < 0.5 else { return }   // the finger is up, on its way back
+            let span = min(max(r.width - 40, 40), 200)
+            let x0 = c.x + span / 2
+            let x = x0 - span * p.along
+            if p.along > 0.02 {
+                var trail = Path()
+                trail.move(to: CGPoint(x: x0, y: c.y))
+                trail.addLine(to: CGPoint(x: x, y: c.y))
+                ctx.stroke(trail, with: .linearGradient(Gradient(colors: [Theme.accent.opacity(0), Theme.accent.opacity(0.7)]),
+                                                        startPoint: CGPoint(x: x0, y: c.y), endPoint: CGPoint(x: x, y: c.y)),
+                           style: StrokeStyle(lineWidth: 8, lineCap: .round))
+            }
+            tip(CGPoint(x: x, y: c.y), 1)
+        case .pinch:
+            let reach = min(max(min(r.width, r.height * 2) * 0.3, 30), 90)
+            let gap = 16 + reach * p.split
+            let k: CGFloat = 0.7071
+            tip(CGPoint(x: c.x - gap * k, y: c.y + gap * k * 0.6), 1)
+            tip(CGPoint(x: c.x + gap * k, y: c.y - gap * k * 0.6), 1)
+        default: break
+        }
     }
 
     /// Reduce Motion: no acting, a still sign at the control's corner says which gesture it wants.
@@ -143,15 +231,20 @@ struct HelperOverlay: View {
     /// Where the ball goes this frame: on the list, or resting by its bubble.
     private func goal(_ size: CGSize, _ lay: HelperBubbleLayout?) -> BallGoal {
         if helper.panelOpen {
-            let p = helper.panelRect
-            if p.width > 0 { return .ball(CGPoint(x: p.minX + 34, y: p.minY - 4)) }
+            // Bombo sits in the list's header, in front of his name
+            if let seat = helper.panelSeat { return .ball(seat) }
             return .ball(helper.home ?? CGPoint(x: size.width - 40, y: 80))
+        }
+        if sandbox.phase == .entering || sandbox.phase == .leaving {
+            // the big Bombo on the curtain takes over
+            return .gone(sandbox.phase == .entering ? sandbox.origin : ball.pos)
         }
         if helper.systemUp, helper.guide != nil {
             // a system screen is on top: the ball waits small at the side, out of the way
             return .gone(CGPoint(x: size.width - 24, y: size.height * 0.5))
         }
         if helper.step != nil {
+            if helper.tucked { return .ball(tuckSpot(size)) }
             if let lay {
                 rest.point = lay.ball
                 return .ball(lay.ball)
@@ -161,11 +254,71 @@ struct HelperOverlay: View {
         return .gone(helper.home ?? ball.pos)
     }
 
+    // MARK: Bombo aside
+
+    /// Where Bombo floats while he's aside, never over the video: on an open panel's top edge, between its
+    /// grabber and its check, or else over the timeline's right end (not needed while watching).
+    private func tuckSpot(_ size: CGSize) -> CGPoint {
+        let r = HelperBubbleLayout.radius
+        if let p = helper.visibleRect(HelperAnchor.editorPanel) {
+            return CGPoint(x: p.maxX - 90, y: p.minY + 20)
+        }
+        if let t = helper.visibleRect(HelperAnchor.editorTimeline) {
+            return CGPoint(x: t.maxX - HelperBubbleLayout.margin - r, y: t.minY + r + 6)
+        }
+        return CGPoint(x: size.width - HelperBubbleLayout.margin - r, y: size.height - insets.bottom - 60)
+    }
+
+    /// The tap spot on Bombo while he's aside, and after Play his line now and then: "tap me when you're done".
+    @ViewBuilder
+    private func tucked(_ now: Date, _ size: CGSize) -> some View {
+        let spot = tuckSpot(size)
+        let hit = CGRect(x: spot.x - 28, y: spot.y - 28, width: 56, height: 56)
+        let _ = { helper.tuckRect = hit }()
+        Color.black.opacity(0.001)
+            .frame(width: hit.width, height: hit.height)
+            .contentShape(Circle())
+            .onTapGesture { helper.untuck() }
+            .accessibilityElement()
+            .accessibilityLabel(loc("Bombo"))
+            .accessibilityHint(loc("Tap me when you're done and we'll carry on."))
+            .accessibilityAddTraits(.isButton)
+            .position(x: spot.x, y: spot.y)
+        if helper.played {
+            let a = Self.murmur(now.timeIntervalSince(helper.tuckedAt))
+            if a > 0.01 {
+                let right = spot.x - HelperBubbleLayout.radius - 8
+                let width = max(120, right - HelperBubbleLayout.margin)
+                Text(loc("Tap me when you're done and we'll carry on."))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(2).minimumScaleFactor(0.8)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background {
+                        Capsule().fill(Theme.panel2).overlay(Capsule().stroke(Theme.accent, lineWidth: 1.5))
+                    }
+                    .frame(width: width, alignment: .trailing)
+                    .opacity(a)
+                    .position(x: right - width / 2, y: spot.y)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    /// The line after Play: first after a few seconds, then now and then, fading in and out (0...1).
+    static func murmur(_ t: TimeInterval) -> Double {
+        guard t > 4 else { return 0 }
+        let k = (t - 4).truncatingRemainder(dividingBy: 18)
+        let show = 5.0, fade = 0.4
+        guard k < show else { return 0 }
+        return min(1, k / fade, (show - k) / fade)
+    }
+
     // MARK: The bubble
 
     private func bubble(_ g: HelperGuide, _ s: HelperStep, _ lay: HelperBubbleLayout) -> some View {
         HelperStepCard(helper: helper, guide: g, step: s, note: helper.paused ? nil : helper.note(for: s),
-                       compact: helper.keyboardTop != nil, tailX: lay.tailX, tailTop: lay.ballAbove)
+                       compact: helper.keyboardTop != nil, tailX: lay.tailX, tailTop: lay.ballAbove, tail: !lay.tight)
             .frame(width: lay.bubble.width)
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { h in
@@ -204,6 +357,8 @@ struct HelperStepCard: View {
     /// The tail, pointing at the ball.
     var tailX: CGFloat = 40
     var tailTop = true
+    /// No tail: the ball sits right on the bubble's corner (short on room).
+    var tail = true
 
     var body: some View {
         let last = helper.stepIndex + 1 >= guide.steps.count
@@ -214,6 +369,7 @@ struct HelperStepCard: View {
                 Label {
                     Text(paused ? loc(way == nil ? "This step is on another screen. Go back there and we'll carry on."
                                                  : "This step is on another screen. Tap Take me back and we'll carry on.")
+                                : helper.played ? loc("Play it again as often as you like. Ready? Tap Next and we'll carry on.")
                                 : step.display)
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
@@ -249,7 +405,9 @@ struct HelperStepCard: View {
 
             if !compact && !paused {
                 HStack(spacing: 8) {
-                    Text(verbatim: "\(helper.stepIndex + 1) / \(guide.steps.count)")
+                    // the practice project is open already: its "open a project" step doesn't count
+                    let skip = guide.practice && guide.steps.first?.anchor == HelperAnchor.homeProjects ? 1 : 0
+                    Text(verbatim: "\(helper.stepIndex + 1 - skip) / \(guide.steps.count - skip)")
                         .font(.caption.monospacedDigit().weight(.semibold)).foregroundStyle(Theme.muted)
                     if guide.skippable && !last {
                         Button { helper.close() } label: {
@@ -268,7 +426,7 @@ struct HelperStepCard: View {
                         }
                         .tint(.white)
                     }
-                    if HelperFlow.showsNext(step, target: helper.target) {
+                    if HelperFlow.showsNext(step, target: helper.target) || helper.played {
                         Button { withAnimation(.snappy(duration: 0.3)) { helper.next() } } label: {
                             Text(loc(last ? "Done" : "Next"))
                                 .font(.footnote.weight(.bold))
@@ -285,7 +443,7 @@ struct HelperStepCard: View {
         .padding(12)
         .background {
             // a comic bubble out of the ball, with a lime outline so it never melts into dark lists
-            let shape = HelperBubbleShape(tailX: tailX, tailTop: tailTop)
+            let shape = HelperBubbleShape(tailX: tailX, tailTop: tailTop, tail: tail ? HelperBubbleLayout.tail : 0)
             shape.fill(Theme.panel2)
                 .overlay(shape.stroke(Theme.accent, lineWidth: 2))
                 .shadow(color: .black.opacity(0.5), radius: 18, y: 6)
@@ -307,8 +465,14 @@ struct HelperPanel: View {
         let results = HelperGuides.search(helper.query)
         let facts = HelperKnowledge.search(helper.query)
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                BomboIcon(size: 30)
+            HStack(spacing: 10) {
+                // Bombo's seat: the ball itself flies in here and bounces (drawn over the panel)
+                Color.clear
+                    .frame(width: 40, height: 40)
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { r in
+                        helper.panelSeat = CGPoint(x: r.midX, y: r.midY)
+                    }
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(loc("Bombo")).font(.title3.weight(.heavy))
                     Text(loc("Bombo is here to help!")).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
@@ -408,7 +572,7 @@ struct HelperPanel: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(helper.answers) { a in
-                        HelperAnswerView(answer: a) { g in helper.start(g) }
+                        HelperAnswerView(answer: a) { g in helper.start(g, practice: false) }
                             .id(a.id)
                             .padding(.bottom, 8)
                     }
@@ -430,7 +594,7 @@ struct HelperPanel: View {
                     if !facts.isEmpty {
                         sectionTitle("From the help")
                         ForEach(facts) { e in
-                            HelperFactCard(entry: e) { g in helper.start(g) }
+                            HelperFactCard(entry: e) { g in helper.start(g, practice: false) }
                                 .padding(.bottom, 6)
                         }
                     }
@@ -445,7 +609,7 @@ struct HelperPanel: View {
         }
         .padding(16)
         .frame(width: min(380, screen.width - 24))
-        .frame(maxHeight: min(560, screen.height - insets.top - insets.bottom - 90))
+        .frame(maxHeight: min(720, screen.height - insets.top - insets.bottom - 90))
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line, lineWidth: 1))
         .shadow(color: .black.opacity(0.5), radius: 24, y: 8)
@@ -469,9 +633,16 @@ struct HelperPanel: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.accent)
                     .frame(width: 30)
-                Text(loc(g.title))
-                    .font(.subheadline.weight(.semibold))
-                    .multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(loc(g.title))
+                        .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.leading)
+                    if g.practice {
+                        // it opens Bombo's practice project, not the user's
+                        Text(loc("Try it in my practice project"))
+                            .font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
+                    }
+                }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Theme.muted)
             }
@@ -577,4 +748,38 @@ struct HelperAnswerView: View {
             .padding(.trailing, 24)
         }
     }
+}
+
+/// A soft lime line around the screen while Bombo's practice project is up (the curtain said where you are; a tag
+/// on it got in the way of the tools and panels at the bottom, round 2 of the review).
+private struct PracticeFrame: View {
+    let insets: UIEdgeInsets
+    let size: CGSize
+
+    var body: some View {
+        // phones with rounded screens get a line that follows the corners
+        let corner: CGFloat = insets.bottom > 0 ? 50 : 0
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        ZStack {
+            // softer and thinner than the outline around what Bombo shows, so that one still stands out
+            shape.inset(by: 4).stroke(Theme.accent.opacity(0.12), lineWidth: 12)
+            shape.inset(by: 1.5).stroke(Theme.accent.opacity(0.45), lineWidth: 1.5)
+        }
+        .frame(width: size.width, height: size.height)
+        .allowsHitTesting(false)
+        .accessibilityElement()
+        .accessibilityLabel(loc("Bombo's practice project"))
+    }
+}
+
+/// The step's bubble, redrawn only when where it goes or what it says changes (the layout is worked out every
+/// frame, the bubble isn't rebuilt every frame).
+private struct BubbleSlot<Content: View>: View, Equatable {
+    let lay: HelperBubbleLayout
+    let key: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { content() }
+
+    static func == (a: Self, b: Self) -> Bool { a.lay == b.lay && a.key == b.key }
 }

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -179,7 +180,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                     }
                 }
             }
-            .pointerInput(Unit) { detectTapGestures { model.selectedClipID = null; model.selectedOverlayID = null; model.selectedAudioID = null; model.selectedCue = null } },
+            // a tap on an empty spot lets go of everything, a Stack too (iOS 4e76acc1)
+            .pointerInput(Unit) { detectTapGestures { model.selectedClipID = null; model.selectedOverlayID = null; model.selectedAudioID = null; model.selectedCue = null; model.selectedStackID = null; model.mergePick = null } },
     ) {
         val center = maxWidth / 2
         val px = tl.pxPerSec
@@ -205,11 +207,11 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         // Stacks: a lime bar over their clips (brighter when the Stack is picked), iOS shows them as one block
         for (st in model.project.stacks) {
             val (a, b) = model.project.stackTime(st) ?: continue
-            Box(Modifier.offset(x = x0 + (a * px).dp, y = stripY - 7.dp).size(((b - a) * px).dp, 4.dp)
-                .background(Theme.accent.copy(alpha = if (model.selectedStackID == st.id) 1f else 0.55f), RoundedCornerShape(2.dp)))
+            Box(Modifier.unclamped().offset(x = x0 + (a * px).dp, y = stripY - 7.dp).size(((b - a) * px).dp, 4.dp)
+                .background(Theme.accent.copy(alpha = if (model.selectedStackID == st.id || model.applyPick?.picked?.contains(st.id) == true) 1f else 0.55f), RoundedCornerShape(2.dp)))
         }
         // nothing picked: a round button on each cut (on the transition's middle when there is one), grey = plain
-        // cut, tap adds a crossfade; white = a transition, tap opens it (iOS cutButtons, CutTransitionButton)
+        // cut, tap opens the transitions with None picked; white = a transition, tap opens it (iOS cutButtons, 1.5 10)
         if (model.showCutButtons) for (b in remember(p, px) { p.cutButtons(px.toDouble()) }) {
             if (!shown(starts[b.cut + 1], starts[b.cut + 1])) continue
             val hit = cz.krechler.bombocut.model.CutButtons.hitSize.dp
@@ -247,7 +249,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           selected = model.selectedCue == (k to cue.id), off = cue.disabled == true || caps.isOff) {
                     // tap a line: its words in the panel
                     // tap 1 picks the line, tap 2 edits it (iOS tapCaption)
-                    if (model.selectedCue == (k to cue.id)) { model.setActiveCaption(k); model.captionsGenerator = false; model.captionFocus = cue.id; pick("captions") } else { model.selectCue(k, cue.id); scrub(cue.start + 0.01) }
+                    if (model.selectedCue == (k to cue.id)) { model.setActiveCaption(k); model.captionsGenerator = false; model.captionFocus = cue.id; pick("captions") } else { model.pauseAsk += 1; model.selectCue(k, cue.id); model.bringPlayhead(cue.start, cue.end, 0.01) }
                 } }
             }
         }
@@ -264,13 +266,20 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             row.forEach { o -> if (model.selectedOverlayID == o.id || model.clipLift?.overlay?.id == o.id || shown(o.start, o.end)) androidx.compose.runtime.key(o.id) {
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
-                          selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true ||
+                          selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true || model.stackPick?.contains(o.id) == true ||
                               model.stackLayersPick == null && model.selectedStack?.layerIDs?.contains(o.id) == true ||
                               model.applyPick?.let { it.target != PickTarget.sounds && it.target != PickTarget.clips && (it.source == o.id || o.id in it.picked) } == true,
                           px = px, off = o.isOff, keys = o.keys.map { it.t }, dashed = model.clipLift?.overlay?.id == o.id,
+                          thumb = LayerThumb.of(o),
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
-                    else model.selectOverlay(o.id)
+                    else {
+                        val stackBefore = model.selectedStackID
+                        model.selectOverlay(o.id)
+                        // only a real pick moves the playhead (a tap in a pick mode just adds or takes away)
+                        if (model.selectedOverlayID == o.id) model.bringPlayhead(o.start, o.end, 0.05)
+                        else if (model.selectedStackID != stackBefore) model.bringPlayheadToPick()
+                    }
                 }
             } }
         }
@@ -282,7 +291,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id ||
                               model.applyPick?.let { it.target == PickTarget.sounds && (it.source == a.id || a.id in it.picked) } == true, px = px, off = a.isOff,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragAudio(a.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
-                    if (model.selectedAudioID == a.id) model.selectAudio(null) else model.selectAudio(a.id)
+                    if (model.selectedAudioID == a.id) model.selectAudio(null) else { model.selectAudio(a.id); if (model.selectedAudioID == a.id) model.bringPlayhead(a.start, a.end, 0.05) }
                 }
                 // beat ticks on the sound (iOS BeatTicks)
                 for (b in a.timelineBeats) if (shown(b, b)) {
@@ -292,6 +301,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             } }
         }
         }
+        // export part (iOS 1.5 08): the dashed line on the ruler, its marks, the timeline dimmed outside it
+        if (island != null) model.project.exportPart?.let { r -> ExportRangeLayer(model, r, zero, px, active = model.applyPick == null) }
         // the fixed playhead
         Box(Modifier.offset(x = center - 1.dp).width(2.dp).fillMaxHeight().background(Color.White))
         // the + column (iOS addIsland): it stays put, clips and lanes slide under it
@@ -315,7 +326,7 @@ private fun IslandColumn(model: EditorModel, island: AddIsland, capTracks: Int, 
     // captions at the top, one mark per track
     for (k in 0 until capTracks) {
         val y = LaneLayout.top + (LaneLayout.caption + LaneLayout.rowGap.dp) * k
-        CaptionMark(y, lit = island.captionsOpen && model.project.activeCaption == k, dim = dim, label = locf("Captions track %lld", k + 1),
+        CaptionMark(y, lit = (island.captionsOpen && model.project.activeCaption == k) || model.selectedCue?.first == k, dim = dim, label = locf("Captions track %lld", k + 1),
                     open = { if (on) pick(model.openCaptionTrackFromLane(k)) }, new = { if (on) pick(model.newCaptionTrackFromLane()) })
     }
     // the layers: + Text and + Overlay, at the bottom of the lane
@@ -445,10 +456,13 @@ private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, lab
                       keys: List<Double> = emptyList(),
                       /** A clip being swiped up: its copy, dashed until the finger lets go. */
                       dashed: Boolean = false,
+                      /** A picture, video, GIF or sticker layer: a small picture of it at the start (iOS 1.5 05). */
+                      thumb: Pair<String, suspend () -> android.graphics.Bitmap?>? = null,
                       tap: (() -> Unit)? = null) {
     val w = maxOf(4f, widthDp - 1).dp
     Box(
         Modifier
+            .unclamped()
             .offset(x = x, y = y)
             .size(w, height)
             // disabled: faded (iOS)
@@ -466,10 +480,15 @@ private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, lab
             .then(if (selected && drag != null) Modifier.laneDrag(drag, LaneDrag.move, px) else Modifier),
         contentAlignment = Alignment.CenterStart,
     ) {
+        val pic = thumb?.let { (key, load) ->
+            val img by produceState<ImageBitmap?>(null, key) { value = load()?.asImageBitmap() }
+            img
+        }
+        pic?.let { Image(it, null, Modifier.size(height, height), contentScale = ContentScale.Crop) }
         androidx.compose.material3.Text(label, color = ink, maxLines = 1,
             fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp),
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            modifier = Modifier.offset(x = 5.dp))
+            modifier = Modifier.offset(x = if (pic != null) height + 4.dp else 5.dp))
         if (keys.isNotEmpty()) Canvas(Modifier.matchParentSize()) {
             val y = size.height - 5.dp.toPx(); val r = 3.5.dp.toPx()
             for (k in keys) {
@@ -519,7 +538,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
     // picked: the clip itself, a clip chosen for a new Stack, or a clip of the picked Stack (lime border on each)
     val inStack = model.selectedStackID?.let { id -> model.project.stacks.firstOrNull { it.id == id }?.clipIDs?.contains(c.id) } == true
     val cutting = model.applyPick?.cuts == true   // picking cuts: no clip is outlined, they only step back
-    val selected = model.selectedClipID == c.id && !cutting || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || model.applyPick?.let { !it.cuts && (it.source == c.id || c.id in it.picked) } == true || inStack
+    val selected = model.selectedClipID == c.id && !cutting || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || model.applyPick?.let { !it.cuts && (it.source == c.id || c.id in it.picked || model.project.stack(c.id)?.id?.let { sid -> sid in it.picked || sid == it.source } == true) } == true || inStack
     val shape = RoundedCornerShape(6.dp)
     val tileW = (LaneLayout.strip.value * (c.aspect ?: (9.0 / 16)).toFloat()).coerceIn(24f, 110f)
     val tiles = maxOf(1, kotlin.math.ceil(widthDp / tileW).toInt())
@@ -534,6 +553,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
     val scale by rememberUpdatedState(px)
     Box(
         Modifier
+            .unclamped()
             .offset(x = x, y = stripY)
             .onGloballyPositioned { at[0] = it }
             .zIndex(if (held) 2f else 0f)
@@ -566,7 +586,11 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
             .clip(shape)
             .background(Theme.panel2)
             .border(if (selected) 2.5.dp else 0.dp, if (selected) Theme.accent else Color.Transparent, shape)
-            .pointerInput(c.id) { detectTapGestures { model.tapClip(c.id) } }
+            .pointerInput(c.id) { detectTapGestures {
+                val before = model.selectedClipID to model.selectedStackID
+                model.tapClip(c.id)
+                if ((model.selectedClipID to model.selectedStackID) != before) model.bringPlayheadToPick()
+            } }
             // a straight swipe up on the picked clip copies it as an overlay (iOS swipeUp): up a little and the copy is
             // there, sideways moves it, back down takes it away, letting go keeps it
             .pointerInput(c.id) {
@@ -615,6 +639,17 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                 }
                 Box(Modifier.offset(x = (k * tileW).dp).size(tileW.dp, LaneLayout.strip)) {
                     img?.let { Image(it, null, Modifier.size(tileW.dp, LaneLayout.strip), contentScale = ContentScale.Crop) }
+                }
+            }
+        }
+        // a GIF clip: a small lime mark where each whole loop ends (iOS 1.5 05), the edge catches there
+        c.loop?.takeIf { it > 0.05 }?.let { loop ->
+            Canvas(Modifier.matchParentSize()) {
+                var k = 1
+                while (c.inPoint + k * loop < c.outPoint - 1e-3 && k < 200) {
+                    val x = (c.retime.local(c.inPoint + k * loop) * px).toFloat() * density
+                    drawRect(Theme.accent, androidx.compose.ui.geometry.Offset(x - density, size.height - 10 * density), androidx.compose.ui.geometry.Size(2 * density, 10 * density))
+                    k++
                 }
             }
         }
@@ -722,3 +757,28 @@ private fun CutTransitionButton(filled: Boolean, modifier: Modifier, half: Half?
         }
     }
 }
+
+/** The small picture at the start of a layer's block (iOS 1.5 05): a picture or GIF, a video's first frame, a sticker. */
+object LayerThumb {
+    fun of(o: cz.krechler.bombocut.model.Overlay): Pair<String, suspend () -> android.graphics.Bitmap?>? = when (val k = o.kind) {
+        is cz.krechler.bombocut.model.OverlayKind.Image -> k.file to suspend {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val f = cz.krechler.bombocut.model.Paths.mediaFile(k.file)
+                    val b = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeFile(f.path, b)
+                    var sample = 1
+                    while (maxOf(b.outWidth, b.outHeight) / sample > 160) sample *= 2
+                    android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+                }.getOrNull()
+            }
+        }
+        is cz.krechler.bombocut.model.OverlayKind.Video -> "${k.file}@${o.sourceTime(o.start)}" to suspend { ThumbnailCache.image(k.file, o.sourceTime(o.start), 120) }
+        is cz.krechler.bombocut.model.OverlayKind.Unknown -> o.sticker?.let { (id, c) -> "$id$c" to suspend { cz.krechler.bombocut.engine.Stickers.bitmap(id, c, 0.0, 96) } }
+        else -> null
+    }
+}
+
+/** Lets a block be as wide as its time, not the screen: Compose would cut a size wider than the timeline's box down to
+ *  it, so a long clip, layer or sound ended early on the screen while its end handle sat at the real end. */
+private fun Modifier.unclamped(): Modifier = wrapContentSize(Alignment.TopStart, unbounded = true)

@@ -13,6 +13,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,11 +48,10 @@ import cz.krechler.bombocut.model.CaptionLanguage
 fun CaptionGenerator(model: EditorModel) {
     val context = LocalContext.current
     val prefs = remember { PrefsSettings(context) }
-    // iOS: @AppStorage("lastCaptionLanguage"); the phone's language first time, Czech when it isn't one of the 25
-    var language by remember {
-        mutableStateOf(prefs.string("lastCaptionLanguage")
-            ?: java.util.Locale.getDefault().language.takeIf { CaptionLanguage.item(it) != null } ?: "cs")
-    }
+    // iOS Prefs.languages: your languages (the phone's own when it is one of the 25, else English), the More menu adds
+    var mine by remember { mutableStateOf(CaptionLanguage.mine(prefs)) }
+    // iOS: @AppStorage("lastCaptionLanguage"), else the first of your languages
+    var language by remember { mutableStateOf(prefs.string("lastCaptionLanguage") ?: mine.sorted().firstOrNull() ?: "en") }
     var more by remember { mutableStateOf(false) }
     // iOS: @AppStorage("captionNames"), names and slang that win over sound-alikes (SpellCheck.applyNames)
     var names by remember { mutableStateOf(prefs.string("captionNames") ?: "") }
@@ -80,22 +83,48 @@ fun CaptionGenerator(model: EditorModel) {
                      .clickable { model.captionsGenerator = false; model.captionsNewTrack = false }
                      .padding(horizontal = 14.dp, vertical = 7.dp))
     }
-    // your usual languages first, the rest behind "more"
-    val mine = listOf("cs", "sk", "en", language).distinct()
-    val shown = if (more) CaptionLanguage.all.map { it.code } else mine
+    // your languages (names only) and the one in use, then More with all 25 and their flags (iOS)
+    val shown = CaptionLanguage.all.filter { it.code in mine || it.code == language }
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (code in shown) {
-            val l = CaptionLanguage.item(code) ?: continue
-            val on = code == language
-            Text("${l.flag} ${l.name}", color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+        for (l in shown) {
+            val on = l.code == language
+            Text(l.name, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
                  modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50))
-                     .clickable(enabled = !running) { language = code; prefs.set("lastCaptionLanguage", code) }
-                     .padding(horizontal = 14.dp, vertical = 8.dp))
+                     .clickable(enabled = !running) { language = l.code; prefs.set("lastCaptionLanguage", l.code) }
+                     .padding(horizontal = 14.dp, vertical = 9.dp))
         }
-        if (!more) Text(loc("Subtitle languages") + " …", color = Theme.muted, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable { more = true }
-                            .padding(horizontal = 14.dp, vertical = 8.dp))
+        androidx.compose.foundation.layout.Box {
+            Text("+ " + loc("More"), color = Color.White, fontWeight = FontWeight.Bold,
+                 modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable(enabled = !running) { more = true }
+                     .padding(horizontal = 14.dp, vertical = 9.dp))
+            androidx.compose.material3.DropdownMenu(more, { more = false }) {
+                for (l in CaptionLanguage.all) androidx.compose.material3.DropdownMenuItem(text = { Text("${l.flag} ${l.name}") }, onClick = {
+                    // use it now and keep it among your languages (iOS pick)
+                    more = false
+                    language = l.code; prefs.set("lastCaptionLanguage", l.code)
+                    mine = mine + l.code; CaptionLanguage.setMine(prefs, mine)
+                })
+            }
+        }
     }
+
+    // iOS: the names field right under the languages, then Listen to
+    // a filled field, 46 high, corners 12 (iOS TextField on panel2)
+    androidx.compose.foundation.text.BasicTextField(
+        value = names,
+        onValueChange = { names = it; prefs.set("captionNames", it) },
+        enabled = !running,
+        singleLine = true,
+        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(Theme.accent),
+        modifier = Modifier.fillMaxWidth().height(46.dp).background(Theme.panel2, RoundedCornerShape(12.dp)),
+        decorationBox = { inner ->
+            androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 14.dp), contentAlignment = androidx.compose.ui.Alignment.CenterStart) {
+                if (names.isEmpty()) Text(loc("Names & slang, comma separated"), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                inner()
+            }
+        },
+    )
 
     // iOS listenTo: all clips, or only the clips you pick (the others are not listened to); from a clip's tools: that clip
     val some = model.captionClipsLive
@@ -116,18 +145,6 @@ fun CaptionGenerator(model: EditorModel) {
         }
     }
 
-    OutlinedTextField(
-        value = names,
-        onValueChange = { names = it; prefs.set("captionNames", it) },
-        enabled = !running,
-        singleLine = true,
-        placeholder = { Text(loc("Names & slang, comma separated"), color = Theme.muted) },
-        modifier = Modifier.fillMaxWidth(),
-        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                                                  focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
-    )
-    Text(loc("Words it should spell your way, split with commas. Example: Kryštof, BOMBOCUT, PVP"),
-         color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
 
     when {
         job?.error != null -> Text(job.error, color = Color(0xFFFF453A), fontWeight = FontWeight.SemiBold)
@@ -136,23 +153,26 @@ fun CaptionGenerator(model: EditorModel) {
                 is Transcriber.Phase.Downloading ->
                     (if (download is SpeechDownload.State.Paused) locf("Speech model paused at %lld %%", (p.fraction * 100).toInt())
                      else locf("Downloading speech model %lld %%", (p.fraction * 100).toInt())) to p.fraction
-                Transcriber.Phase.PreparingAudio -> loc("Listening to the sound…") to null
-                Transcriber.Phase.LoadingModel -> loc("Preparing the model…") to null
+                Transcriber.Phase.PreparingAudio -> loc("Reading the audio…") to null
+                Transcriber.Phase.LoadingModel -> loc("Warming up the model (first time can take a minute)…") to null
                 is Transcriber.Phase.Listening -> locf("Listening %lld %%", (p.fraction * 100).toInt()) to p.fraction
             }
             Text(text, color = Color.White, fontWeight = FontWeight.SemiBold)
             if (f != null) LinearProgressIndicator(progress = { f.toFloat() }, color = Theme.accent, trackColor = Theme.panel2,
                                                    modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(color = Theme.accent, trackColor = Theme.panel2, modifier = Modifier.fillMaxWidth())
+            Text(loc("You can close this and keep editing. The pill at the top shows when they're ready."),
+                 color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
-        model.captionsReady -> Text(loc("Captions ready"), color = Theme.accent, fontWeight = FontWeight.Bold)
         askCellular == true -> Text(loc("Download on mobile data?") + " " + loc("The speech model is about 650 MB. Wi-Fi is better."),
                                     color = Color.White, fontWeight = FontWeight.SemiBold)
         download is SpeechDownload.State.Paused ->
             Text(locf("Speech model paused at %lld %%", (download.fraction * 100).toInt()), color = Theme.muted)
         download is SpeechDownload.State.Downloading ->
             Text(locf("Downloading speech model %lld %%", (download.fraction * 100).toInt()), color = Theme.muted)
-        !SpeechModel.isReady -> Text(loc("The speech model is about 650 MB. Wi-Fi is better."), color = Theme.muted)
+        // only when the speech model still has to be downloaded (ready: nothing to say)
+        !SpeechModel.isReady -> Text(locf("First time downloads the speech model (%@). Wi-Fi recommended.", loc("about 650 MB")), color = Theme.muted,
+                                     fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 
     /** The model isn't here and the phone is on mobile data: the first tap asks, the second downloads anyway. */
@@ -187,13 +207,16 @@ fun CaptionGenerator(model: EditorModel) {
                                         else "Replaces the captions on the picked clips. Undo brings them back."),
                                     color = Color(0xFFFF9F0A), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
+        // the big lime button with the captions icon, 54 high, corners 16 (iOS); nothing to listen to without clips
         TextButton({
             if (!cellularOK()) return@TextButton
             model.captionsGenerator = false
             model.captionTab = 0
             model.startCaptions(context, language, newTrack = newTrack, names = names)
-        },
-                   modifier = Modifier.fillMaxWidth().background(Theme.accent, RoundedCornerShape(14.dp))) {
+        }, enabled = model.project.clips.isNotEmpty(),
+                   modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).background(Theme.accent.copy(alpha = if (model.project.clips.isEmpty()) 0.4f else 1f), RoundedCornerShape(16.dp))) {
+            androidx.compose.material3.Icon(Icons.Filled.ClosedCaption, null, tint = Color.Black,
+                                             modifier = Modifier.padding(end = 8.dp))
             Text(loc(when {
                 askCellular == true -> "Download anyway"
                 newTrack -> "Generate the new track"
@@ -205,15 +228,15 @@ fun CaptionGenerator(model: EditorModel) {
                                             modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
             Text(loc("Cancel"), color = Color.White, fontWeight = FontWeight.Bold)
         }
-        if (hasTracks && !newTrack && !scoped && askCellular != true) TextButton({ if (!cellularOK()) return@TextButton; model.captionsGenerator = false; model.captionTab = 0; model.startCaptions(context, language, newTrack = true, names = names) },
-                                  modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
-            Text(loc("New captions track"), color = Color.White, fontWeight = FontWeight.Bold)
-        }
         // subtitles made elsewhere (iOS: Import SRT under Generate captions). With captions already there it asks
         // where the lines go: in place of the active track's lines, added to them, or a track of their own.
         if (askCellular != true && !scoped) {
-            if (!importChoice) TextButton({ if (hasTracks) importChoice = true else srt(CaptionImport.Mode.NewTrack) },
-                                          modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
+            // straight to where the lines go (iOS srtModeForGenerator): a new track when there are none or one is
+            // being made, else in place of the active track's lines
+            if (!importChoice) TextButton({
+                    val k = model.project.activeCaption.coerceIn(0, maxOf(0, model.project.captionTracks.size - 1))
+                    srt(if (!hasTracks || newTrack) CaptionImport.Mode.NewTrack else CaptionImport.Mode.Replace(k))
+                }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).background(Theme.panel2, RoundedCornerShape(16.dp))) {
                 Text(loc("Import SRT"), color = Color.White, fontWeight = FontWeight.Bold)
             } else {
                 val k = model.project.activeCaption.coerceIn(0, maxOf(0, model.project.captionTracks.size - 1))
@@ -229,5 +252,4 @@ fun CaptionGenerator(model: EditorModel) {
             }
         }
     }
-    Text(loc("Automatic subtitles in 25 languages"), color = Theme.muted)
 }

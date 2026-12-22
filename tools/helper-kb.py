@@ -70,8 +70,8 @@ TOOLS = {
                "Světlo, barvy a ostrost ručně, s keyframy, když se mají v čase měnit."),
     "Filters": ("Ready-made looks, your favorites and your own .cube LUTs. Apply to puts the same look on other clips.",
                 "Hotové looky, oblíbené a vlastní .cube LUTy. Použít na dá stejný look dalším klipům."),
-    "Effects": ("The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog.",
-                "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům."),
+    "Effects": ("The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Save to Favorites in Order keeps the whole stack with its settings: it shows first in Favorites as a little deck of effect cards, a tap puts it on instead of the effects there, hold it to rename or delete it. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog. Wiggle moves the picture a little with a living noise, like a hand drawn frame (Amount, Size from a fine shimmer to big slow waves, Speed 0 for a still warp); on a GIF, a cut-out or a text the edge wobbles too. On an adjustment layer the effects go on everything under it (or its Area): Censor finds faces and eyes in the picture under it as it plays, Stop Motion and Slow Shutter hold the whole picture under it. On a Stack they go on its whole picture (Censor, Stop Motion and Slow Shutter go on the clips inside).",
+                "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Uložit do oblíbených v Pořadí si uloží celý stack i s nastavením: v Oblíbených je první jako balíček karet efektů, ťuknutí ho dá místo efektů, které tam jsou, podržením ho přejmenuješ nebo smažeš. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům. Wiggle obraz lehce rozvlní živým šumem, jako ručně kreslený snímek (Síla, Velikost od jemného chvění po velké pomalé vlny, Rychlost 0 nechá vlnění stát); na GIFu, vyříznuté postavě nebo textu se vlní i okraj. Na vrstvě úprav jdou efekty na všechno pod ní (nebo na její Oblast): Cenzura hledá obličeje a oči v obraze pod ní za přehrávání, Stop motion a Dlouhá závěrka drží celý obraz pod ní. Na skupině (Stack) jdou na celý její obraz (Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř)."),
     "Crop": ("Cuts away the edges: a rectangle, an ellipse or your own shape. It snaps to the center and the edges, keyframes make it move, and Mirror flips the picture.",
              "Ořízne okraje: obdélník, elipsa nebo vlastní tvar. Přichytí se ke středu a okrajům, s keyframy se hýbe a Zrcadlit obraz otočí."),
     "Transform": ("Move, scale and turn the picture, in 2D or 3D, with keyframes.",
@@ -80,8 +80,10 @@ TOOLS = {
              "Vyřízne člověka nebo hlavní objekt: zbytek rozmaže nebo ztmaví, dá text za něj, nebo uloží výřez."),
     "Chroma Key": ("Takes out a green or blue screen, or any color you pick with the eyedropper, so what's under it shows.",
                    "Odstraní zelené nebo modré pozadí, nebo jakoukoli barvu vybranou kapátkem, a ukáže se, co je pod ním."),
-    "Track": ("Follows something in the video so a text, a picture or a zoom moves with it.",
-              "Sleduje něco ve videu, aby se s tím hýbal text, obrázek nebo zoom."),
+    "Track": ("Follows something in the video so a text, a picture, a zoom or an adjustment layer's area moves with it.",
+              "Sleduje něco ve videu, aby se s tím hýbal text, obrázek, zoom nebo oblast vrstvy úprav."),
+    "Area": ("An adjustment layer only on a part of the picture: a rectangle or an ellipse with a soft edge (drag it on the picture, a corner sizes it), or the people or the main subject found in it. Invert area changes everything else. The diamond keyframes the area's place and size, Track makes it follow something in the video.",
+             "Vrstva úprav jen na části obrazu: obdélník nebo elipsa s měkkým okrajem (posuneš je tažením v obraze, roh mění velikost), nebo lidé či hlavní objekt, které v obraze najde. Obrátit oblast mění všechno ostatní. Kosočtverec dá oblasti keyframy polohy a velikosti, Track ji nechá sledovat něco ve videu."),
     "Duplicate": ("Makes a copy right after the original.",
                   "Udělá kopii hned za originálem."),
     "Merge": ("Joins a caption line with the one before or after it.",
@@ -96,8 +98,8 @@ TOOLS = {
     "Captions": ("BOMBOCUT listens to the video and writes captions, right on your phone. With a clip selected: captions for just that clip.",
                  "BOMBOCUT poslouchá video a napíše titulky, přímo v telefonu. S vybraným klipem: titulky jen pro ten klip."),
     "Unstack": ("Takes the clips out of the Stack again.", "Vyndá klipy ze Stacku zpátky."),
-    "AutoZoom": ("A slow move from one framing on the first frame to another on the last.",
-                 "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním."),
+    "AutoZoom": ("A slow move from one framing on the first frame to another on the last. On clips, Stacks and layers (not adjustment layers).",
+                 "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním. U klipů, Stacků i vrstev (ne u vrstvy úprav)."),
     "Stabilize": ("Makes shaky footage smooth.", "Uklidní roztřesený záběr."),
     "Motion blur": ("Blurs fast moves like a real camera would.", "Rozmaže rychlé pohyby jako opravdová kamera."),
     "In / Out": ("How the text comes in and goes out: a fade, a slide, a pop, typing.",
@@ -109,8 +111,8 @@ TOOLS = {
     "Freeze": ("Holds the frame under the white line as a still picture.", "Zastaví snímek pod bílou čárou jako fotku."),
     "Reverse": ("Plays it backwards.", "Přehraje to pozpátku."),
     "Forward": ("Plays it forwards again.", "Přehraje to zase dopředu."),
-    "Fill": ("Fills the frame with the clip. Hold it to fill or fit all clips at once.",
-             "Klip vyplní celý obraz. Podrž ho a vyplníš nebo vložíš všechny klipy naráz."),
+    "Fill": ("Fills the frame with the clip. Hold it to fill or fit all clips at once. On a picture, video or GIF layer it fills the frame with that layer.",
+             "Klip vyplní celý obraz. Podrž ho a vyplníš nebo vložíš všechny klipy naráz. U vrstvy s obrázkem, videem nebo GIFem vyplní obraz tou vrstvou."),
     "Copy as overlay": ("A muted copy of the clip on a layer above, the clip stays where it is. Dragging a selected clip up does it too.",
                         "Ztlumená kopie klipu ve vrstvě nad ním, klip zůstane na místě. Totéž udělá tah vybraného klipu nahoru."),
     "Sound from video": ("Takes the clip's sound out as its own sound on the timeline.",
@@ -118,17 +120,26 @@ TOOLS = {
     "Speech": ("Cleans up talking: Enhance voice and Remove noise.", "Vyčistí mluvené slovo: Vylepšit hlas a Odstranit šum."),
     "Autotune": ("Snaps a voice onto the notes of a key, the typical autotune sound. Vocoder and Robo add more. Lime while it's on.",
                  "Srovná hlas na tóny stupnice, typický autotune zvuk. Vocoder a Robo přidají víc. Když je zapnutý, svítí limetkově."),
-    "Remove silence": ("Cuts the quiet parts out of talking clips.", "Vystřihne tichá místa z mluvených klipů."),
+    "Remove silence": ("Cuts the quiet parts out of talking clips. With Merge into Stack on, the pieces of each clip stay together as one Stack.",
+                       "Vystřihne tichá místa z mluvených klipů. Se zapnutým Sloučit do Stacku zůstanou kousky každého klipu pohromadě jako jeden Stack."),
     "Adjustment": ("A layer that changes the look of everything under it on the timeline.",
                    "Vrstva, která změní vzhled všeho pod ní v timeline."),
-    "Stickers": ("Puts a Bombo sticker on the video: the green guy, the meme cast or Bombo himself, moving, in any color. "
-                 "On top: the green guy dancing on the beat (132 BPM, or your project's BPM).",
-                 "Dá na video samolepku Bombo: zelenýho týpka, memy nebo samotnýho Bomba, hýbou se a jdou přebarvit. "
-                 "Nahoře tančící zelený týpek do rytmu (132 BPM, nebo BPM projektu)."),
-    "Color": ("The sticker's color: lime, or any color you pick.", "Barva samolepky: limetková nebo jakákoli, kterou vybereš."),
+    "GIFs": ("Puts a moving GIF on the video. The categories on top: Mine (your own GIFs: import one, or make one "
+             "from a video with its subject cut out), Favorites (tap the heart on a GIF or hold it), Bombo (the green "
+             "guy, the meme cast or Bombo himself in any color, and the green guy dancing on the beat, 132 BPM or "
+             "your project's BPM) and Basic (circles, a frame, sun rays, arrows, underlines, a strike, a highlighter swipe, "
+             "marks like a check, a cross, ! and ?, a heart, a speech bubble and speed lines: they draw "
+             "themselves on, then wiggle, in any color).",
+             "Dá na video pohyblivý GIF. Nahoře jsou kategorie: Moje (tvoje vlastní GIFy: naimportuj ho, nebo si ho "
+             "vytvoř z videa s vyříznutou postavou), Oblíbené (ťukni na srdíčko u GIFu nebo ho podrž), Bombo "
+             "(zelenej týpek, memy nebo samotnej Bombo v jakékoli barvě a tančící zelenej týpek do rytmu, 132 BPM "
+             "nebo BPM projektu) a Základní (kruhy, rámeček, paprsky, šipky, podtržení, přeškrtnutí, zvýrazňovač, "
+             "značky jako fajfka, křížek, vykřičník a otazník, srdíčko, bublina a pohybové čárky: samy se "
+             "nakreslí a pak se jemně vlní, v jakékoli barvě)."),
+    "Color": ("The GIF's color: lime, or any color you pick.", "Barva GIFu: limetková nebo jakákoli, kterou vybereš."),
     "Text": ("Adds a text of your own over the video.", "Přidá vlastní text přes video."),
-    "Stack": ("Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once.",
-              "Vybereš pár klipů a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz."),
+    "Stack": ("Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to).",
+              "Vybereš pár klipů a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na)."),
     "Overlay": ("Puts a picture or video on a layer above your clips.", "Dá obrázek nebo video do vrstvy nad klipy."),
     "Add sound": ("A song or sound from Files, or the sound of a video from Photos.",
                   "Písnička nebo zvuk ze Souborů, nebo zvuk videa z Fotek."),
@@ -147,8 +158,8 @@ TOOLS = {
               "Najde doby v písničce, aby se na ně přichytily okraje klipů, texty a titulky."),
     "Opacity": ("How strong the adjustment layer is.", "Jak silná je vrstva úprav."),
     "Open stack": ("Opens the Stack to change the clips inside.", "Otevře Stack, abys mohl upravit klipy uvnitř."),
-    "Layers": ("Picks which layers above go into the Stack with its clips.",
-               "Vybere, které vrstvy nad ním jdou do Stacku spolu s klipy."),
+    "Layers": ("What is in the Stack: tap a clip or a layer above it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Hold a clip until it buzzes and slide to add many. This is the only way to add to a Stack or take something out.",
+               "Co je ve skupině: ťukni na klip nebo vrstvu nad ním, přidáš ho nebo odebereš, pak Použít. Klip se přidá i s klipy mezi nimi a odebrat jde jen klip na začátku nebo konci. Když klip podržíš, až zavibruje, a přejedeš prstem, přidáš jich víc naráz. Jinak se do skupiny přidávat ani z ní ubírat nedá."),
     "Disable": ("Turns it off: it keeps its place on the timeline but shows and plays nothing.",
                 "Vypne to: zůstane na místě v timeline, ale nic neukáže ani nepřehraje."),
     "Enable": ("Turns it back on.", "Zase to zapne."),

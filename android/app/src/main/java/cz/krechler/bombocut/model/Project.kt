@@ -38,7 +38,12 @@ data class Project(
     val tempo: ProjectTempo? = null,
     /** What Auto Mix heard and set (iOS 1.4 AUD-05); null until it ran. */
     val autoMix: AutoMixState? = null,
+    /** Export part of the timeline (iOS 1.5 08): In and Out; null exports the whole video. */
+    val exportRange: ExportRange? = null,
 ) {
+    /** The part to export when one is set and still inside the video. */
+    val exportPart: ExportRange? get() = exportRange?.clamped(duration)
+
     /** The caption track being edited. */
     val captions: Captions?
         get() = captionTracks.getOrNull(activeCaption) ?: captionTracks.firstOrNull()
@@ -180,9 +185,50 @@ data class Project(
     }
 
     fun stackTime(s: ClipStack): Pair<Double, Double>? {
+        // a Stack of layers only (iOS 1.5 24): from its first layer's start to its last layer's end
+        if (s.isLayersOnly) {
+            val mine = overlays.filter { it.id in s.layerIDs }
+            val a = mine.minOfOrNull { it.start } ?: return null
+            return a to mine.maxOf { it.end }
+        }
         val r = stackRange(s) ?: return null
         val st = clipStarts
         return st[r.first] to st[r.last] + clips[r.last].duration
+    }
+
+    /**
+     * Puts `st` in (iOS 1.5 24 putStack): its clips move over from any Stack that held them, no clip in two Stacks.
+     * What stays of an old Stack keeps its settings; when the moved clips came out of its middle, it splits in two like
+     * Split; a Stack left with no clips goes. Its layers leave other Stacks.
+     */
+    fun putStack(st: ClipStack): Project {
+        val members = st.clipIDs.toSet(); val layers = st.layerIDs.toSet()
+        val index = HashMap<UUID, Int>(); clips.forEachIndexed { k, c -> index[c.id] = k }
+        val starts = clipStarts
+        val out = ArrayList<ClipStack>()
+        val touched = HashSet<UUID>()
+        for (s0 in stacks) {
+            if (s0.id == st.id) continue
+            val s = s0.copy(layerIDs = s0.layerIDs.filter { it !in layers })
+            if (s.layerIDs.size != s0.layerIDs.size) touched.add(s.id)
+            if (s.clipIDs.none { it in members }) { out.add(s); continue }
+            touched.add(s.id)
+            val rest = s.clipIDs.filter { it !in members }.mapNotNull { id -> index[id]?.let { id to it } }.sortedBy { it.second }
+            val runs = ArrayList<ArrayList<UUID>>()
+            var last: Int? = null
+            for ((id, k) in rest) { if (last != null && k == last + 1) runs.last().add(id) else runs.add(arrayListOf(id)); last = k }
+            val first = runs.firstOrNull() ?: continue
+            if (runs.size == 1) { out.add(s.copy(clipIDs = first)); continue }
+            val t = stackTime(s); val k0 = index[runs[1][0]]
+            if (t == null || k0 == null) { out.add(s.copy(clipIDs = first)); continue }
+            val (a, b) = s.halves(starts[k0] - t.first, t.second - t.first, first, runs[1])
+            out.add(a.copy(layerIDs = s.layerIDs)); out.add(b.copy(layerIDs = emptyList())); touched.add(b.id)
+        }
+        // an old Stack left holding one thing and no look of its own dissolves (iOS, Krystof 2026-12-16); one with a
+        // look stays, so nothing it did to the picture is lost
+        out.removeAll { s -> s.id in touched && s.clipIDs.size + s.layerIDs.size <= 1 && !s.hasLayer }
+        out.add(st)
+        return copy(stacks = out).cleanStacks()
     }
 
     fun cleanStacks(): Project {
@@ -190,7 +236,13 @@ data class Project(
         val index = HashMap<UUID, Int>()
         clips.forEachIndexed { k, c -> index[c.id] = k }
         val taken = HashSet<Int>()
+        val layerIDs = overlays.map { it.id }.toSet()
         val kept = stacks.mapNotNull { s ->
+            // a Stack of layers only stays while it has a layer
+            if (s.isLayersOnly || s.clipIDs.isEmpty() && s.layerIDs.isNotEmpty()) {
+                val l = s.layerIDs.filter { it in layerIDs }
+                return@mapNotNull if (l.isEmpty()) null else s.copy(layerIDs = l)
+            }
             val ix = s.clipIDs.mapNotNull { index[it] }
             val a = ix.minOrNull() ?: return@mapNotNull null
             val run = (a..ix.max()).filter { it !in taken }
@@ -286,6 +338,7 @@ private data class ProjectStored(
     val cloudPhotos: List<PhotosRef>? = null,
     val tempo: ProjectTempo? = null,
     val autoMix: AutoMixState? = null,
+    val exportRange: ExportRange? = null,
 )
 
 object ProjectSerializer : KSerializer<Project> {
@@ -305,7 +358,7 @@ object ProjectSerializer : KSerializer<Project> {
         if (s.layerRows != true) p = p.mergeOverlayLanes()
         p = p.copy(stacks = (s.stacks ?: emptyList()).map { it.normalized() }).syncStackSpeeds()
         s.background?.takeIf { it.size == 3 }?.let { p = p.copy(background = it) }
-        return p.copy(cloudPhotos = s.cloudPhotos, tempo = s.tempo, autoMix = s.autoMix)
+        return p.copy(cloudPhotos = s.cloudPhotos, tempo = s.tempo, autoMix = s.autoMix, exportRange = s.exportRange)
     }
 
     override fun serialize(encoder: Encoder, value: Project) {
@@ -314,7 +367,7 @@ object ProjectSerializer : KSerializer<Project> {
             id = p.id, name = p.name, created = p.created, modified = p.modified, canvas = p.canvas, clips = p.clips,
             captions = null, captionTracks = p.captionTracks, activeCaption = p.activeCaption, overlays = p.overlays,
             audio = p.audio, layerRows = true, stacks = p.stacks.ifEmpty { null }, background = p.background,
-            cloudPhotos = p.cloudPhotos?.ifEmpty { null }, tempo = p.tempo, autoMix = p.autoMix,
+            cloudPhotos = p.cloudPhotos?.ifEmpty { null }, tempo = p.tempo, autoMix = p.autoMix, exportRange = p.exportRange,
         ))
     }
 }

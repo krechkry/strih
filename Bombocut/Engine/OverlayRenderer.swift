@@ -34,10 +34,18 @@ final class OverlayStore: @unchecked Sendable {
     struct Member { var stack: UUID; var start: Double; var end: Double }
     private var members: [UUID: Member] = [:]
 
+    /// Stacks of layers only that have a layer of their own (iOS 1.5 24), by Stack id: drawn as one group.
+    private var groups: [UUID: StackStore.Layer] = [:]
+
+    func layerStack(_ id: UUID) -> StackStore.Layer? {
+        lock.lock(); defer { lock.unlock() }
+        return groups[id]
+    }
+
     /// The Stack whose layer `id` sits under at timeline time t (nil: drawn on top like any layer).
     func memberStack(_ id: UUID, at t: Double) -> UUID? {
         lock.lock(); defer { lock.unlock() }
-        guard let m = members[id], t >= m.start - 1e-6, t < m.end else { return nil }
+        guard let m = members[id], TimelineSnap.covers(t, start: m.start, end: m.end) else { return nil }
         return m.stack
     }
 
@@ -51,13 +59,22 @@ final class OverlayStore: @unchecked Sendable {
             o.disabled = true
             return o
         }, canvasAspect: project.canvas.aspect)
+        // adjustment layers (iOS 1.5.2 28): held frames and faces found before may show what changed
+        FrameHold.shared.reset()
+        LiveCensor.shared.reset()
         var mem: [UUID: Member] = [:]
+        var grp: [UUID: StackStore.Layer] = [:]
         for s in project.stacks where !s.layerIDs.isEmpty && s.hasLayer {
             guard let t = project.stackTime(s) else { continue }
             for id in s.layerIDs { mem[id] = Member(stack: s.id, start: t.start, end: t.end) }
+            if s.isLayersOnly {
+                grp[s.id] = StackStore.Layer(id: s.id, start: t.start, duration: max(t.end - t.start, 0.01), stack: s,
+                                             stab: nil, track: nil)
+            }
         }
         lock.lock()
         members = mem
+        groups = grp
         lock.unlock()
         let A = project.canvas.aspect
         lock.lock()
@@ -227,6 +244,8 @@ final class OverlayRenderer: @unchecked Sendable {
     private var texts: [String: CIImage] = [:]        // rendered text by content + size
     private var looks: [String: CIImage] = [:]        // pictures with their cut-out and effects, rendered once
     private let ctx = CIContext(options: [.cacheIntermediates: false])
+    /// Draws a Stack of layers only (its layer is the same as a Stack's on its clips).
+    static let groupCompositor = FrameCompositor()
 
     /// Draws the overlays active at time t onto `base`.
     /// `video` gives the current frame of a video overlay (nil when not available).
@@ -234,24 +253,47 @@ final class OverlayRenderer: @unchecked Sendable {
     /// (nil: every layer except the ones a playing Stack draws under its layer). `alsoUnder`: draws that Stack's
     /// layers as well as the usual ones (a clip's own subject cut-out inside the Stack).
     func draw(on base: CIImage, at t: Double, size: CGSize, behindOnly: Bool? = nil, preview: Bool = false,
-              under: UUID? = nil, alsoUnder: UUID? = nil,
+              under: UUID? = nil, alsoUnder: UUID? = nil, skipAdjustments: Bool = false,
               video: (UUID) -> (CIImage, CGAffineTransform)?) -> CIImage {
         let (list, A) = OverlayStore.shared.current
         guard !list.isEmpty else { return base }
         let frame = CGRect(origin: .zero, size: size)
         var out = base
         let hide = preview ? OverlayStore.shared.hidden : nil
-        for o in list where t >= o.start && t < o.end {
+        var drawnGroups = Set<UUID>()
+        // in the composition's ticks, like the clips: a layer starting on a clip's start shows on its first frame
+        // however the seconds were added up (iOS 1.5.2 36)
+        for o in list where TimelineSnap.covers(t, start: o.start, end: o.end) {
             if let b = behindOnly, o.behindSubject != b { continue }
             if o.isOff { continue }
             let owner = OverlayStore.shared.memberStack(o.id, at: t)
             if let u = under {
                 if owner != u { continue }
+            } else if let owner, owner != alsoUnder, let g = OverlayStore.shared.layerStack(owner) {
+                // a Stack of layers only (iOS 1.5 24): all its layers on a see-through canvas, its layer on them,
+                // at the place of its lowest layer
+                if drawnGroups.insert(owner).inserted {
+                    // its texts, pictures and videos (an adjustment layer in it still changes everything under it,
+                    // below: on a see-through canvas it would have nothing to change)
+                    let clear = CIImage(color: .clear).cropped(to: frame)
+                    let mine = draw(on: clear, at: t, size: size, behindOnly: behindOnly, preview: preview, under: owner,
+                                    skipAdjustments: true, video: video)
+                    var masked = false
+                    let placed = Self.groupCompositor.stackLayer(mine, g, t: t, size: size, preview: preview,
+                                                                 hasOverlays: false, video: { _ in nil }, masked: &masked,
+                                                                 transparent: true)
+                    out = placed.composited(over: out).cropped(to: frame)
+                    for a in list where a.isAdjustment && !a.isOff && TimelineSnap.covers(t, start: a.start, end: a.end) && g.stack.layerIDs.contains(a.id) {
+                        out = adjusted(out, a, at: t, size: size, preview: preview)
+                    }
+                }
+                continue
             } else if let owner, owner != alsoUnder {
                 continue
             }
             if o.id == hide { continue }
             if o.isAdjustment {
+                if skipAdjustments { continue }
                 // no picture of its own: it changes everything drawn so far (the clips and the rows under it)
                 out = adjusted(out, o, at: t, size: size, preview: preview)
                 continue
@@ -275,6 +317,8 @@ final class OverlayRenderer: @unchecked Sendable {
 
     /// An adjustment layer on what is under it: Adjust color, then its filter, then the canvas effects (vignette,
     /// grain, glow...) on the whole frame, mixed with the untouched frame by its opacity and its fades.
+    /// iOS 1.5.2 28: Stop Motion / Slow Shutter hold the frame under it first, Censor covers what is in it, and the
+    /// change shows only in its area (a drawn rectangle or ellipse, people, the main subject) when it has one.
     func adjusted(_ under: CIImage, _ o: Overlay, at t: Double, size: CGSize, preview: Bool = false) -> CIImage {
         if preview && LookStore.shared.bypassEffects { return under }
         var o = o
@@ -284,9 +328,31 @@ final class OverlayRenderer: @unchecked Sendable {
         let k = min(max(o.pose(at: t).opacity * a.opacity, 0), 1)
         guard k > 0.001 else { return under }
         let fx = FilterRenderer.effects(o.effects, o.filter)
-        guard fx.hasColor || fx.hasCanvasFX || o.filter != nil else { return under }
-        var img = FilterRenderer.apply(EffectsRenderer.color(under, o.effects), o.filter)
+        // its effects (iOS 1.5 24): the ones that work on a whole frame, on everything under it
+        let fxs = Self.effects(o, preview: preview)
+        guard fx.hasColor || fx.hasCanvasFX || o.filter != nil || !fxs.isEmpty else { return under }
+        let local = t - o.start
+        let memo = "\(o.id)|\(preview)"
+        var base = under
+        // Stop Motion / Slow Shutter (iOS 1.5.2 28): the whole finished frame under it held
+        var seen = local
+        if let steps = fxs.steps {
+            base = FrameHold.shared.held(under, key: memo, local: local, steps: steps, size: size)
+            seen = steps.start(steps.index(local))
+        }
+        // Censor (iOS 1.5.2 28): on what is in that frame, found there
+        for c in fxs.compactMap(\.censorRendered) {
+            base = LiveCensor.shared.apply(base, c, key: memo, at: seen, size: size, preview: preview).cropped(to: frame)
+        }
+        var img = FilterRenderer.apply(EffectsRenderer.color(base, o.effects), o.filter)
         img = EffectsRenderer.canvas(img, fx, size: size, frame: Int((t * 30).rounded())).cropped(to: frame)
+        if !fxs.isEmpty { img = FXRenderer.wholeFrame(img, fxs, at: local, size: size, preview: preview,
+                                                              memo: "adjust \(o.id)", t: t) }
+        // its area (iOS 1.5.2 28): the change only there, the frame under it as it was everywhere else
+        if let mask = areaMask(o, under: under, at: t, size: size, preview: preview) {
+            img = img.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: under,
+                                                                    kCIInputMaskImageKey: mask]).cropped(to: frame)
+        }
         guard k < 0.999 else { return img }
         return under.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: img, kCIInputTimeKey: k])
             .cropped(to: frame)
@@ -382,47 +448,90 @@ final class OverlayRenderer: @unchecked Sendable {
         }
         img = finished(o, img, at: t, outline: preview && OverlayStore.shared.outlineOverlay == o.id, keyTag: keyTag,
                        matte: reframe == nil ? nil : .some(rawMatte))
-        // the layer's effect (iOS 1.4.1): the tape / camcorder looks on its own picture, before it
-        // is placed (only where the layer is: its see-through parts stay see-through)
+        // the layer's effect (iOS 1.4.1): the tape / camcorder looks and the blurs on its own picture, before it is
+        // placed. On its colors and its shape apart (iOS 1.5.2, `LayerAlpha`): the see-through parts stay
+        // see-through, the edge blurs and moves with the look and gets no dark rim.
         let fxs = Self.effects(o, preview: preview)
         let local = t - o.start
-        for fx in fxs where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.bokeh != nil {
-            let r = img.extent
-            if r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 {
-                let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
-                let box = CGSize(width: r.width, height: r.height)
-                if fx.kind == .lowQuality {
-                    // Low Quality (iOS 1.5 17): its blocks measured on the canvas, so a text over a clip with the
-                    // same Pixelation gets blocks of the same size. The canvas's short side in the layer's own
-                    // pixels: how big the layer is placed (and zoomed right now). The edges go blocky and soft
-                    // too, so the layer's own shape is not cut back in.
-                    let placed: CGFloat
-                    if natural {
-                        placed = 1
-                    } else {
-                        let base = o.baseFraction(canvasAspect: A)
-                        placed = min(base.width * size.width / w, base.height * size.height / h)
-                    }
-                    let zoom = CGFloat(max(abs(o.pose(at: t).transform.scale), 0.01))
-                    let perCanvas = max(placed * zoom, 0.0001)
-                    let short = min(size.width, size.height) / perCanvas
-                    img = LowQualityRenderer.render(own, fx.lowQualitySettings, at: local, size: box, short: short, layer: true)
-                        .transformed(by: CGAffineTransform(translationX: r.minX, y: r.minY))
-                    continue
-                }
-                let looked: CIImage
-                switch fx.kind {
-                case .vhs: looked = FXRenderer.vhs(own, fx.vhsSettings, at: local, size: box)
-                case .dadcam: looked = DadcamRenderer.render(own, fx.dadcamSettings, at: local, size: box)
-                default:
-                    looked = fx.bokeh.map { BokehRenderer.render(own, $0, size: box, preview: preview, saving: PowerSaver.on) } ?? own
-                }
-                img = looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
-                    kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: CGRect(origin: .zero, size: box)),
-                    kCIInputMaskImageKey: own])
-                    .cropped(to: CGRect(origin: .zero, size: box))
-                    .transformed(by: CGAffineTransform(translationX: r.minX, y: r.minY))
+        // the canvas's short side in the layer's own pixels: how big the layer is placed (and zoomed right now)
+        func canvasShortInLayer() -> CGFloat {
+            let placed: CGFloat
+            if natural {
+                placed = 1
+            } else {
+                let base = o.baseFraction(canvasAspect: A)
+                placed = min(base.width * size.width / w, base.height * size.height / h)
             }
+            let zoom = CGFloat(max(abs(o.pose(at: t).transform.scale), 0.01))
+            return min(size.width, size.height) / max(placed * zoom, 0.0001)
+        }
+        for (i, fx) in fxs.enumerated() where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.kind == .gaussianBlur
+            || fx.kind == .invertColor || fx.kind == .wiggle || fx.bokeh != nil {
+            let r = img.extent
+            guard r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 else { continue }
+            let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
+            let box = CGSize(width: r.width, height: r.height)
+            let short = min(box.width, box.height)
+            let looked: CIImage
+            if fx.kind == .lowQuality {
+                // Low Quality (iOS 1.5 17): its blocks measured on the canvas, so a text over a clip with the
+                // same Pixelation gets blocks of the same size. The edges go blocky and soft too.
+                let canvasShort = canvasShortInLayer()
+                let q = fx.lowQualitySettings
+                var edge = q
+                edge.colorLoss = 0
+                edge.sharpen = 0
+                edge.noise = 0
+                // a block and the softening past the edge
+                let s = LowQualityLook.workScale(pixelation: q.pixelation, short: Double(canvasShort))
+                let pad = 2 / CGFloat(max(s, 0.001)) + 3 * CGFloat(LowQualityLook.blurRadius(q.blur, short: Double(canvasShort))) + 4
+                looked = LayerAlpha.apply(own, box: box, pad: min(pad, short * 0.25),
+                    color: { LowQualityRenderer.render($0, q, at: local, size: $1, short: canvasShort) },
+                    shape: { LowQualityRenderer.render($0, edge, at: local, size: $1, short: canvasShort) })
+            } else if fx.kind == .vhs {
+                let v = fx.vhsSettings
+                // the tape's clock: when the picture or video was shot, running with the layer
+                var into = local
+                if case .video(_, _, let inPoint) = o.kind { into += inPoint }
+                let clock = RecordedDate.of(o.kind.mediaFile)?.addingTimeInterval(into)
+                looked = LayerAlpha.apply(own, box: box, pad: box.width * 0.05 + 4,
+                    color: { FXRenderer.vhs($0, v, at: local, size: $1, whole: false, clock: clock) },
+                    shape: { FXRenderer.vhs($0, v, at: local, size: $1, shapeOnly: true, whole: false) })
+            } else if fx.kind == .dadcam {
+                let d = fx.dadcamSettings
+                looked = LayerAlpha.apply(own, box: box, pad: short * 0.03 + 4,
+                    color: { DadcamRenderer.render($0, d, at: local, size: $1) },
+                    shape: { DadcamRenderer.render($0, d, at: local, size: $1, shapeOnly: true) })
+            } else if fx.kind == .gaussianBlur {
+                // a part of the layer's own short side, like the lens blurs; it reaches 3 sigma past the edge
+                let sigma = min(fx.gaussianSettings.sigma(short: Double(short)), 300)
+                guard sigma > 0.3 else { continue }
+                looked = LayerAlpha.apply(own, box: box, pad: CGFloat(sigma * 3) + 2,
+                    color: { colors, _ in colors.clampedToExtent().applyingGaussianBlur(sigma: sigma) },
+                    shape: { gray, _ in gray.clampedToExtent().applyingGaussianBlur(sigma: sigma) })
+            } else if fx.kind == .invertColor {
+                // only the colors: the shape stays as it is (see `FXRenderer.invert`)
+                looked = FXRenderer.invert(own, fx.invertSettings)
+            } else if fx.kind == .wiggle {
+                // Wiggle (iOS 1.5.2 37): colors and alpha moved together, the edge wobbles out into the see-through
+                // part. Measured on the canvas (like Low Quality), so a small sticker wiggles like the clip under it.
+                looked = WiggleRenderer.layer(own, fx.wiggleSettings, at: local, box: box,
+                                              short: Double(canvasShortInLayer()), key: "layer \(o.id)")
+            } else if let b = fx.bokeh {
+                // the discs reach their radius (plus the fringe and Helios's stretch) past the edge; the radius is a
+                // part of the short side, so it is given for the bigger room the same in pixels
+                let reach = b.radius * Double(short) * (1 + b.fringe) * (1 + max(b.stretch, 0)) * 1.25 + 4
+                let pad = CGFloat(min(reach, Double(short)))
+                var p = b
+                p.radius = b.radius * Double(short) / Double(short + 2 * pad.rounded(.up))
+                looked = LayerAlpha.apply(own, box: box, pad: pad) { colors, gray, room in
+                    BokehRenderer.renderWithShape(colors, matte: gray, p, size: room, preview: preview,
+                                                  saving: PowerSaver.on, memo: "layer \(o.id) \(i)", at: t)
+                }
+            } else {
+                continue
+            }
+            img = looked.transformed(by: CGAffineTransform(translationX: r.minX, y: r.minY))
         }
         // an anamorphic picture is drawn `desqueeze` times wider than its pixels (its aspect already says so)
         let d: CGFloat = natural ? 1 : CGFloat(max(o.desqueeze ?? 1, 0.01))
@@ -435,10 +544,12 @@ final class OverlayRenderer: @unchecked Sendable {
         }
         let flip = o.crop.flipScale   // only pictures and videos have a crop
         let bw: CGFloat = w * s * d, bh: CGFloat = h * s
+        // the AutoZoom panel shows the layer as placed while paused, with the two framings drawn over it
+        let framing = preview && LookStore.shared.framingClip == o.id
         /// Where the layer sits at timeline time `u`: its keyframes (or pin), AutoZoom, in / out animation, spin.
         func pose(_ u: Double) -> ClipTransform {
             var tr = OverlayStore.shared.shown(o, at: u)
-            if let z = o.autoZoom, o.duration > 0.01 { tr = z.apply(tr, at: (u - o.start) / o.duration) }
+            if let z = o.autoZoom, o.duration > 0.01, !framing { tr = z.apply(tr, at: (u - o.start) / o.duration) }
             let a = o.anim.pose(local: u - o.start, length: o.duration)
             tr.x += a.dx
             tr.y += a.dy
@@ -563,13 +674,16 @@ final class OverlayRenderer: @unchecked Sendable {
                 .composited(over: clear.cropped(to: room))
             if fx.hasCanvasFX { work = EffectsRenderer.canvas(work, fx, size: room.size, frame: frameNo) }
             if grain > 0 {
-                // grain only where the layer is, so the see-through parts don't turn grainy
+                // grain only where the layer is, so the see-through parts don't turn grainy: on its colors (opaque,
+                // bled past the edge), cut to its shape as it is (iOS 1.5.2: the grain made the picture opaque and
+                // the edge's alpha was taken twice, `LayerAlpha`)
                 var g = Effects()
                 g.grain = grain
                 g.grainSize = fx.grainSize
-                work = EffectsRenderer.canvas(work, g, size: room.size, frame: frameNo)
-                    .applyingFilter("CIBlendWithAlphaMask", parameters: [kCIInputBackgroundImageKey: clear.cropped(to: room),
-                                                                        kCIInputMaskImageKey: work])
+                let shape = LayerAlpha.matte(work, room: room)
+                work = EffectsRenderer.canvas(LayerAlpha.bled(work, room: room, reach: 4), g, size: room.size, frame: frameNo)
+                    .applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: clear.cropped(to: room),
+                                                                   kCIInputMaskImageKey: shape])
                     .cropped(to: room)
             }
             out = work.transformed(by: CGAffineTransform(translationX: -pad, y: -pad))

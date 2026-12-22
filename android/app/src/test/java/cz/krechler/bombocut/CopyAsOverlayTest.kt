@@ -97,7 +97,7 @@ class CopyAsOverlayTest {
 
     @Test fun theCopySitsWhereTheClipIsAndBringsItsLook() {
         val r = CropRect(left = 0.2)
-        val c = clip(0).copy(fill = true, transform = ClipTransform(x = 0.1, scale = 1.5), fx = ClipFX.factory(FXKind.mosaic), crop = r, filter = LookFilter("bw"),
+        val c = clip(0).copy(fill = true, transform = ClipTransform(x = 0.1, scale = 1.5), fx = ClipFX.factory(FXKind.censor), crop = r, filter = LookFilter("bw"),
                              mask = SubjectMask(blur = 0.5), autoZoom = AutoZoom(), speedCurve = listOf(SpeedPoint(0.0, 1.0), SpeedPoint(1.0, 2.0)))
         val p = Project(name = "t", canvas = Canvas(9.0, 16.0), clips = listOf(c))
         val o = p.overlayCopy(c, 0.0)!!

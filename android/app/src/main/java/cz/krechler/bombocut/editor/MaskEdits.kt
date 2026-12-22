@@ -80,12 +80,11 @@ fun EditorModel.applyMaskAll() {
 
 @Composable
 fun MaskSheet(model: EditorModel) {
-    model.maskLayer?.let { LayerCutout(model, it); KeySection(model); return }
+    model.maskLayer?.let { LayerCutout(model, it); return }
     model.selectedStack?.let { st ->
         val m = st.mask
         val sources = m?.let { mm -> StackMath.shots(model.project, st).mapNotNull { it.first.maskSource(mm) } } ?: emptyList()
         ClipMask(model, m, sources, stack = true)
-        KeySection(model)
         return
     }
     val i = model.selectedIndex ?: return
@@ -93,7 +92,7 @@ fun MaskSheet(model: EditorModel) {
     ClipMask(model, clip.mask, listOfNotNull(clip.maskSource))
     // the cut-out or the matte as a file (iOS MaskSheet filesRow), once the mask is found
     if (clip.mask != null && SubjectMasks.track(clip) != null) MaskFiles(model, clip)
-    KeySection(model)
+    // Chroma Key is its own tool in the bar since iOS 1.5 12 (ChromaKeySheet)
 }
 
 /** The subject mask of a clip, or of a Stack (found shot by shot: `sources`). */
@@ -142,6 +141,7 @@ private fun ClipMask(model: EditorModel, m: SubjectMask?, sources: List<cz.krech
         MaskSlider("Black & white", m.desaturate, 0.0..1.0) { v -> model.setMask { it.copy(desaturate = v) } }
     }
     if (!stack) ApplyAllRow(model, ApplyKind.mask)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.mask)
 }
 
 /** Pictures and videos above the clips: a cut-out, only the subject stays and the rest is see-through (iOS overlayMask). */

@@ -105,7 +105,8 @@ enum FXRenderer {
         return img.composited(over: shadow)
     }
 
-    /// The contact shadow alone for `shape` (its alpha, placed on the canvas): flipped (or laid back) at its lowest
+    /// The contact shadow alone for `shape` (its alpha, placed on the canvas, all of it: a part outside the frame
+    /// casts too, iOS 1.5.2 27): flipped (or laid back) at its lowest
     /// point, squashed and leaned (`ContactShadowFX.transform`), black, fading and getting softer toward its far end.
     /// nil when there is nothing to cast (no shape on the canvas, no opacity).
     static func contactShadowOnly(of shape: CIImage, _ s: ContactShadowFX, size: CGSize) -> CIImage? {
@@ -114,9 +115,11 @@ enum FXRenderer {
         guard a > 0.001, size.width > 1, size.height > 1,
               let span = ContactFloor.span(shape, in: frame), span.top - span.floor > 1 else { return nil }
         let height = span.top - span.floor
-        // the shape in black (only what is above the floor: a soft edge below it would flip up into the object)
+        // the shape in black, all of it, also what is outside the frame (only what is above the floor: a soft edge
+        // below it would flip up into the object)
+        let area = ContactFloor.area(shape, in: frame)
         var shadow = shape
-            .cropped(to: CGRect(x: -size.width, y: span.floor, width: size.width * 3, height: height))
+            .cropped(to: CGRect(x: area.minX, y: span.floor, width: area.width, height: height))
             .applyingFilter("CIColorMatrix", parameters: [
                 "inputRVector": CIVector(x: 0, y: 0, z: 0, w: 0),
                 "inputGVector": CIVector(x: 0, y: 0, z: 0, w: 0),
@@ -269,226 +272,87 @@ enum FXRenderer {
 
     // MARK: EFF-03 VHS Overlay
 
-    /// The finished clip picture (the whole frame) as if played from a VHS tape. All of it in Core Image, a handful
-    /// of passes: soft sideways detail, colors bleeding to the right, a wobble and a few torn lines, the tracking
-    /// band, tape static, scanlines and the VCR's screen text. `t`: seconds into the clip (the tape look changes
-    /// 30 times a second, like the real thing).
-    static func vhs(_ img: CIImage, _ v: VHSFX, at t: Double, size: CGSize) -> CIImage {
-        let rect = CGRect(origin: .zero, size: size)
-        let k = CGFloat(unit(v.intensity))
-        guard k > 0.001, size.width > 8, size.height > 8 else { return img }
-        let w = size.width, h = size.height
-        let frame = Int((t * 30).rounded(.down))
-        var out = img.clampedToExtent()
+    /// Gaussian Blur (iOS 1.5.2): the whole finished picture softened, its edges held (the frame doesn't go dark
+    /// at its sides).
+    static func gaussian(_ img: CIImage, _ g: GaussianBlurFX, size: CGSize) -> CIImage {
+        let sigma = g.sigma(short: Double(min(size.width, size.height)))
+        guard sigma > 0.3 else { return img }
+        return img.clampedToExtent().applyingGaussianBlur(sigma: min(sigma, 300))
+            .cropped(to: CGRect(origin: .zero, size: size))
+    }
 
-        // little detail sideways (VHS has about a third of the sharpness of DVD across the picture)
-        let soft = w * 0.0022 * k
-        if soft > 0.4 {
-            out = out.applyingFilter("CIMotionBlur", parameters: [kCIInputRadiusKey: soft, kCIInputAngleKey: 0])
-        }
+    /// Invert Color (iOS 1.5.2): the chosen channels (R, G, B) turned to their negative, 1 - c. Only the colors:
+    /// CIColorMatrix works on the colors without their alpha (it takes it out and puts it back), so a see-through
+    /// part stays see-through and a soft edge keeps its own color, no dark rim.
+    static func invert(_ img: CIImage, _ v: InvertColorFX) -> CIImage {
+        guard v.any else { return img }
+        func k(_ on: Bool) -> CGFloat { on ? -1 : 1 }
+        func b(_ on: Bool) -> CGFloat { on ? 1 : 0 }
+        return img.applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: k(v.red), y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: k(v.green), z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: k(v.blue), w: 0),
+            "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
+            "inputBiasVector": CIVector(x: b(v.red), y: b(v.green), z: b(v.blue), w: 0)])
+    }
 
-        // colors bleeding: red pushed and smeared to the right, blue a little to the left
-        let bleed = w * 0.007 * CGFloat(unit(v.bleed)) * k
-        if bleed > 0.4 {
-            func channel(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> CIImage {
-                out.applyingFilter("CIColorMatrix", parameters: [
-                    "inputRVector": CIVector(x: r, y: 0, z: 0, w: 0),
-                    "inputGVector": CIVector(x: 0, y: g, z: 0, w: 0),
-                    "inputBVector": CIVector(x: 0, y: 0, z: b, w: 0),
-                    "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
-                ])
-            }
-            let red = channel(1, 0, 0).transformed(by: CGAffineTransform(translationX: bleed, y: 0))
-                .applyingFilter("CIMotionBlur", parameters: [kCIInputRadiusKey: bleed * 1.5, kCIInputAngleKey: 0])
-            let blue = channel(0, 0, 1).transformed(by: CGAffineTransform(translationX: -bleed * 0.5, y: 0))
-                .applyingFilter("CIMotionBlur", parameters: [kCIInputRadiusKey: bleed, kCIInputAngleKey: 0])
-            // each channel alone is opaque and black in the other two: the per-channel maximum puts them together
-            out = channel(0, 1, 0)
-                .applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: red])
-                .applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: blue])
-        }
-
-        // the picture wobbles a little sideways, and now and then a few lines tear off
-        let jit = CGFloat(unit(v.jitter)) * k
-        if jit > 0.001 {
-            let wobble = CGFloat(rand(frame, 1) - 0.5) * w * 0.004 * jit
-            out = out.transformed(by: CGAffineTransform(translationX: wobble, y: 0))
-            let tears = Int(rand(frame, 2) * 3.0 * Double(jit) + 0.35)
-            for n in 0..<tears {
-                let y = CGFloat(rand(frame, 10 + n)) * h
-                let band = h * CGFloat(0.006 + 0.03 * rand(frame, 20 + n))
-                let dx = CGFloat(rand(frame, 30 + n) - 0.5) * w * 0.05 * jit
-                let strip = out.transformed(by: CGAffineTransform(translationX: dx, y: 0))
-                    .cropped(to: CGRect(x: 0, y: y, width: w, height: band))
-                out = strip.composited(over: out)
-            }
-        }
-
-        // the tracking band: a strip near the bottom where the picture tears and the static is thick
-        if v.tracking {
-            let a = CGFloat(unit(v.trackingAmount)) * k
-            if a > 0.001 {
-                let bandH = h * (0.035 + 0.07 * a)
-                // it drifts up and down slowly, sometimes higher up
-                let drift = 0.5 + 0.5 * sin(t * 0.8) * cos(t * 0.31)
-                let y0 = h * 0.01 + h * 0.14 * CGFloat(drift)
-                let rows = 5
-                for r in 0..<rows {
-                    let ry = y0 + bandH * CGFloat(r) / CGFloat(rows)
-                    let dx = CGFloat(rand(frame, 40 + r) - 0.3) * w * 0.06 * a
-                    let strip = out.transformed(by: CGAffineTransform(translationX: dx, y: 0))
-                        .cropped(to: CGRect(x: 0, y: ry, width: w, height: bandH / CGFloat(rows) + 1))
-                    out = strip.composited(over: out)
-                }
-                if let streaks = streaks(frame: frame, size: size, density: 0.88 - 0.1 * Double(a), salt: 7) {
-                    let inBand = streaks.cropped(to: CGRect(x: 0, y: y0, width: w, height: bandH))
-                        .applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0.9 * a)])
-                    out = inBand.applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: out])
+    /// The looks of a whole finished picture, in their order (VHS, Dadcam, Low Quality, Lens Blur, Helios, Gaussian
+    /// Blur, Invert Color, Wiggle): a clip's,
+    /// a Stack's or what an adjustment layer covers (iOS 1.5 24). Other kinds are left to their own step.
+    /// `memo`/`t`: the layer's name and the frame's time, for `BokehRenderer` (nil: no subject mask kept); the name
+    /// is also Wiggle's seed.
+    static func frameLooks(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool,
+                           memo: String? = nil, t: Double = 0) -> CIImage {
+        var image = img
+        for (i, f) in fxs.enumerated() {
+            switch f.kind {
+            case .vhs: image = vhs(image, f.vhsSettings, at: local, size: size)
+            case .dadcam: image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size)
+            case .lowQuality: image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size)
+            case .gaussianBlur: image = gaussian(image, f.gaussianSettings, size: size)
+            case .invertColor: image = invert(image, f.invertSettings)
+            case .wiggle: image = WiggleRenderer.render(image, f.wiggleSettings, at: local, size: size, key: memo ?? "")
+            default:
+                if let b = f.bokeh {
+                    image = BokehRenderer.render(image, b, size: size, preview: preview, saving: PowerSaver.on,
+                                                 memo: memo.map { "\($0) \(i)" }, at: t)
                 }
             }
         }
+        return image
+    }
 
-        out = out.cropped(to: rect)
-
-        // tape static: fine gray noise all over, plus a few bright streaks
-        let nz = CGFloat(unit(v.noise)) * k
-        if nz > 0.001, let random = CIFilter(name: "CIRandomGenerator")?.outputImage {
-            let h64 = UInt64(truncatingIfNeeded: frame &* 2_654_435_761)
-            let cell = max(1, h / 400)
-            let gray = random
-                .transformed(by: CGAffineTransform(translationX: -CGFloat(h64 % 997), y: -CGFloat((h64 / 997) % 991)))
-                .transformed(by: CGAffineTransform(scaleX: cell * 2.5, y: cell))
-                .applyingFilter("CIColorMatrix", parameters: [
-                    "inputRVector": CIVector(x: 0.6, y: 0, z: 0, w: 0),
-                    "inputGVector": CIVector(x: 0.6, y: 0, z: 0, w: 0),
-                    "inputBVector": CIVector(x: 0.6, y: 0, z: 0, w: 0),
-                    "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
-                    "inputBiasVector": CIVector(x: 0.2, y: 0.2, z: 0.2, w: 0),
-                ])
-                .cropped(to: rect)
-            let noisy = gray.applyingFilter("CIOverlayBlendMode", parameters: [kCIInputBackgroundImageKey: out]).cropped(to: rect)
-            out = out.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: noisy, kCIInputTimeKey: min(1, nz * 0.6)])
-            if let streaks = streaks(frame: frame, size: size, density: 0.985 - 0.012 * Double(nz), salt: 3) {
-                let faint = streaks.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0.55 * nz)])
-                out = faint.applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: out])
+    /// An adjustment layer's effects on everything under it (iOS 1.5 24): the whole frame shaken like a camera
+    /// (with its motion blur; the edges show the project's background unless Hide edges zooms in), then the looks.
+    static func wholeFrame(_ img: CIImage, _ fxs: [ClipFX], at local: Double, size: CGSize, preview: Bool,
+                           memo: String? = nil, t: Double = 0) -> CIImage {
+        let frame = CGRect(origin: .zero, size: size)
+        var image = img
+        if let sh = fxs.shake, sh.intensity > 0.001 {
+            let still = ClipTransform()
+            func shook(_ u: Double) -> CIImage {
+                FrameCompositor.place(img, prefTransform: .identity, fill: false,
+                                      transform: shaken(still, sh, at: u, size: size), in: size)
             }
-            out = out.cropped(to: rect)
-        }
-
-        // scanlines: about 240 dark lines across the picture (never thinner than 2 pixels a pair)
-        let sl = CGFloat(unit(v.scanlines)) * k
-        if sl > 0.001 {
-            let pair = max(2, h / 240)
-            let dark = 1 - 0.45 * sl
-            let lines = CIFilter(name: "CIStripesGenerator", parameters: [
-                "inputCenter": CIVector(x: 0, y: 0),
-                "inputColor0": CIColor(red: dark, green: dark, blue: dark),
-                "inputColor1": CIColor(red: 1, green: 1, blue: 1),
-                "inputWidth": pair / 2,
-                "inputSharpness": 0.4,
-            ])?.outputImage?
-                .transformed(by: CGAffineTransform(rotationAngle: .pi / 2))
-                .cropped(to: rect)
-            if let lines {
-                out = lines.applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: out]).cropped(to: rect)
+            let times = shutterTimes(local, shutter: sh.shutter, preview: preview) { a, b in
+                let p = shaken(still, sh, at: a, size: size), q = shaken(still, sh, at: b, size: size)
+                return pixels(dx: q.x - p.x, dy: q.y - p.y, turn: q.rotation - p.rotation, zoom: q.scale - p.scale, size: size)
             }
+            let moved = sh.shutter > 1 ? average(times.map(shook)) : shook(local)
+            image = moved.composited(over: CIImage(color: StackStore.shared.background).cropped(to: frame)).cropped(to: frame)
         }
+        return frameLooks(image, fxs, at: local, size: size, preview: preview, memo: memo, t: t).cropped(to: frame)
+    }
 
-        // the VCR's screen text: PLAY / REC top left, the date bottom right
-        let textH = h * 0.05
-        let pad = CGPoint(x: w * 0.07, y: h * 0.07)
-        if v.text != .off {
-            // REC's dot blinks once a second
-            let label = v.text == .play ? "PLAY \u{25B6}" : (Int(t * 2) % 2 == 0 ? "\u{25CF} REC" : "  REC")
-            if let osd = osdText(label, height: textH) {
-                out = osd.transformed(by: CGAffineTransform(translationX: pad.x, y: h - pad.y - osd.extent.height))
-                    .composited(over: out)
-            }
-        }
-        if v.date, let osd = osdText(dateStamp(), height: textH) {
-            out = osd.transformed(by: CGAffineTransform(translationX: w - pad.x - osd.extent.width, y: pad.y))
-                .composited(over: out)
-        }
-        return out.cropped(to: rect)
+
+    /// The finished clip picture (the whole frame) as if played from a VHS tape: `VHSRenderer` (iOS 1.5.2, the whole
+    /// chain of a real tape). `t`: seconds into the clip. `shapeOnly`: only what moves and blurs the picture (a
+    /// layer's see-through edge, `LayerAlpha`). `whole`: a whole frame (dark edges, the torn bottom strip).
+    /// `clock`: the tape's date and time in this frame (`RecordedDate`), nil: today.
+    static func vhs(_ img: CIImage, _ v: VHSFX, at t: Double, size: CGSize, shapeOnly: Bool = false, whole: Bool = true,
+                    clock: Date? = nil) -> CIImage {
+        VHSRenderer.render(img, v, at: t, size: size, shapeOnly: shapeOnly, whole: whole, clock: clock)
     }
 
     private static func unit(_ x: Double) -> Double { min(max(x, 0), 1) }
-
-    /// A number in 0..<1 for this frame and slot: the same every time the frame is drawn (preview = export).
-    private static func rand(_ frame: Int, _ slot: Int) -> Double {
-        var h = UInt64(bitPattern: Int64(frame &* 73_856_093 ^ slot &* 19_349_663))
-        h ^= h >> 33
-        h = h &* 0xff51afd7ed558ccd
-        h ^= h >> 33
-        h = h &* 0xc4ceb9fe1a85ec53
-        h ^= h >> 33
-        return Double(h % 1_000_000) / 1_000_000
-    }
-
-    /// White horizontal streaks where the noise is above `density` (0.98: a few, 0.85: many), new every frame.
-    private static func streaks(frame: Int, size: CGSize, density: Double, salt: Int) -> CIImage? {
-        guard let random = CIFilter(name: "CIRandomGenerator")?.outputImage else { return nil }
-        let rect = CGRect(origin: .zero, size: size)
-        let h64 = UInt64(truncatingIfNeeded: (frame &+ salt &* 7_919) &* 2_654_435_761)
-        let gain = CGFloat(1 / max(1 - density, 0.002))
-        let bias = -CGFloat(density) * gain
-        let cellY = max(1, size.height / 300)
-        return random
-            .transformed(by: CGAffineTransform(translationX: -CGFloat(h64 % 997), y: -CGFloat((h64 / 997) % 991)))
-            .transformed(by: CGAffineTransform(scaleX: size.width / 18, y: cellY))
-            .applyingFilter("CIColorMatrix", parameters: [
-                "inputRVector": CIVector(x: gain, y: 0, z: 0, w: 0),
-                "inputGVector": CIVector(x: gain, y: 0, z: 0, w: 0),
-                "inputBVector": CIVector(x: gain, y: 0, z: 0, w: 0),
-                "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
-                "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0),
-            ])
-            .applyingFilter("CIColorClamp")
-            .applyingFilter("CIMotionBlur", parameters: [kCIInputRadiusKey: size.width * 0.01, kCIInputAngleKey: 0])
-            .cropped(to: rect)
-    }
-
-    private static let osdLock = NSLock()
-    nonisolated(unsafe) private static var osdCache: [String: CIImage] = [:]
-
-    /// VCR screen text: white blocky letters with a hard dark shadow, made once per text and size.
-    private static func osdText(_ text: String, height: CGFloat) -> CIImage? {
-        let key = "\(text)|\(Int(height))"
-        osdLock.lock()
-        if let hit = osdCache[key] { osdLock.unlock(); return hit }
-        osdLock.unlock()
-        let font = UIFont.monospacedSystemFont(ofSize: max(8, height), weight: .heavy)
-        let shadow = NSShadow()
-        shadow.shadowColor = UIColor.black.withAlphaComponent(0.8)
-        shadow.shadowOffset = CGSize(width: height * 0.06, height: height * 0.06)
-        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.white, .shadow: shadow, .kern: height * 0.06]
-        let str = NSAttributedString(string: text, attributes: attrs)
-        let box = str.size()
-        let canvas = CGSize(width: ceil(box.width + height * 0.2), height: ceil(box.height + height * 0.2))
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = false
-        let picture = UIGraphicsImageRenderer(size: canvas, format: format).image { _ in str.draw(at: .zero) }
-        guard let cg = picture.cgImage else { return nil }
-        let img = CIImage(cgImage: cg)
-        osdLock.lock()
-        if osdCache.count > 16 { osdCache.removeAll() }
-        osdCache[key] = img
-        osdLock.unlock()
-        return img
-    }
-
-    private static let dateFormat: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "MMM. d yyyy"
-        return f
-    }()
-
-    /// Today, the way a camcorder stamps it ("NOV. 29 2026").
-    private static func dateStamp() -> String {
-        osdLock.lock()
-        defer { osdLock.unlock() }
-        return dateFormat.string(from: Date()).uppercased()
-    }
 }

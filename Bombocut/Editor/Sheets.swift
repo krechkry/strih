@@ -714,6 +714,8 @@ struct ExportSheet: View {
 
     /// `light`: motion blur and smooth slow motion by simple blending (after an export ran short of memory).
     private func start(light: Bool = false) {
+        // Bombo's practice project: nothing is rendered or saved to Photos, the practice just ends here
+        if HelperAnchors.shared.practice { dismiss(); return }
         let settings = ExportSettings(width: outSize.w, height: outSize.h, fps: fps, bitrateMbps: mbps, hevc: effectiveHEVC)
         let withCard = withEndCard
         let keepRobo = MusicFeature.robo && withRobo
@@ -1149,6 +1151,11 @@ struct TrackSheet: View {
     }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         PanelStack(spacing: 18, span: 1) {
             HStack(spacing: 10) {
                 Text("Track subject").font(.pTitle3.weight(.heavy))
@@ -1183,6 +1190,8 @@ struct TrackSheet: View {
                         .buttonStyle(.plain)
                     }
                 }
+                // Bombo's tracking guide: the clip is tracked, and how it follows
+                .helperAnchor(HelperAnchor.panelTrackFollow)
                 if tr.mode != .off {
                     Text("Edges").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                     HStack(spacing: 8) {
@@ -1229,6 +1238,9 @@ struct TrackSheet: View {
 struct OverlayTrackSheet: View {
     @ObservedObject var model: EditorModel
 
+    /// Track on an adjustment layer moves its drawn area (iOS 1.5.2 28).
+    private var adjustment: Bool { model.selectedAdjustmentIndex != nil }
+
     private func chip(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(loc(title)).font(.pSubheadline.weight(.bold))
@@ -1250,8 +1262,11 @@ struct OverlayTrackSheet: View {
                     chip("Rotation", on: pin.rotation) { model.setPinFollows(rotation: !pin.rotation) }
                     chip("Scale", on: pin.scale) { model.setPinFollows(scale: !pin.scale) }
                 }
+                // Bombo's tracking guide: the overlay sticks to its point
+                .helperAnchor(HelperAnchor.panelPinFollow)
                 PanelBreak()
-                Text("Move, turn or scale the overlay on the preview any time: it keeps sticking to the point.")
+                Text(loc(adjustment ? "Move, turn or size the area on the preview any time: it keeps following the point."
+                         : "Move, turn or scale the overlay on the preview any time: it keeps sticking to the point."))
                     .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
@@ -1269,7 +1284,8 @@ struct OverlayTrackSheet: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.white)
             } else {
-                Text("Place the overlay where it should sit, then tap Select point and tap or roughly box the spot in the video it should stick to. BOMBOCUT follows that spot through the clip, with its turn and size.")
+                Text(loc(adjustment ? "Place the area where it should be (Area tool), then tap Select point and tap or roughly box the spot in the video it should follow. BOMBOCUT follows that spot through the clip, with its turn and size."
+                         : "Place the overlay where it should sit, then tap Select point and tap or roughly box the spot in the video it should stick to. BOMBOCUT follows that spot through the clip, with its turn and size."))
                     .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 PanelBreak()
@@ -1280,6 +1296,7 @@ struct OverlayTrackSheet: View {
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                 }
                 .buttonStyle(.plain)
+                .helperAnchor(HelperAnchor.panelPinSelect)
             }
         }
         .padding(20)

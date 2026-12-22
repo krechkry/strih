@@ -21,17 +21,65 @@ import CoreGraphics
 /// The kernel is Core Image Kernel Language, compiled when first used: no Metal toolchain needed to build the
 /// app. If it ever fails to compile, Core Image's own round bokeh (CIBokehBlur) stands in.
 enum BokehRenderer {
-    static func render(_ img: CIImage, _ p: BokehParams, size: CGSize, preview: Bool, saving: Bool = false) -> CIImage {
-        let rect = CGRect(origin: .zero, size: size)
+    /// `memo`: which effect this is (its layer and place in the effects), so while playing the subject mask of a
+    /// frame can serve the next one or two (`HeavyFX.subjectMask`); `t` the frame's time. nil: found every frame.
+    static func render(_ img: CIImage, _ p: BokehParams, size: CGSize, preview: Bool, saving: Bool = false,
+                       memo: String? = nil, at t: Double = 0) -> CIImage {
         guard !p.isOff, size.width > 8, size.height > 8 else { return img }
-        let mask: CIImage? = p.subject.flatMap {
-            SubjectMasker.shared.mask(for: img.cropped(to: rect), frame: rect, kind: $0.maskKind, accurate: !preview)
-        }
-        return render(img, p, size: size, rings: rings(preview: preview, saving: saving), mask: mask)
+        return render(img, p, size: size, quality: quality(preview: preview, saving: saving), accurate: !preview,
+                      memo: preview ? memo : nil, at: t)
     }
 
-    /// Sample rings across the disc: 6 in the editor (5 on Battery saver), 10 in the export.
-    static func rings(preview: Bool, saving: Bool) -> Int { preview ? (saving ? 5 : 6) : 10 }
+    /// Rings and subject mask: the export's (10 rings, Vision's accurate mask), the paused editor's (6, 5 on
+    /// Battery saver, balanced mask) or, while playing, lighter ones within a budget per frame (`HeavyFX`, 1.5).
+    static func quality(preview: Bool, saving: Bool) -> HeavyFX.Quality {
+        guard preview else { return HeavyFX.Quality(rings: 10, maskDetail: 512, fastMask: false, fastShrink: false) }
+        return HeavyFX.shared.previewQuality(full: saving ? 5 : 6, saving: saving)
+    }
+
+    /// Sample rings across the disc (see `quality`).
+    static func rings(preview: Bool, saving: Bool) -> Int { quality(preview: preview, saving: saving).rings }
+
+    /// The bokeh at a given quality, finding the subject (Use subject, Helios's people) itself.
+    static func render(_ img: CIImage, _ p: BokehParams, size: CGSize, quality q: HeavyFX.Quality, accurate: Bool,
+                       memo: String? = nil, at t: Double = 0) -> CIImage {
+        let rect = CGRect(origin: .zero, size: size)
+        let mask: CIImage? = p.subject.flatMap { subject in
+            HeavyFX.shared.subjectMask(memo.map { "\($0) \(subject.maskKind) \(Int(size.width))x\(Int(size.height))" },
+                                       at: t, reuse: q.maskReuse) {
+                SubjectMasker.shared.mask(for: img.cropped(to: rect), frame: rect, kind: subject.maskKind,
+                                          detail: q.maskDetail, accurate: accurate, fast: q.fastMask)
+            }
+        }
+        return render(img, p, size: size, rings: q.rings, mask: mask, fastShrink: q.fastShrink)
+    }
+
+    /// A layer with see-through parts (iOS 1.5.2, `LayerAlpha`): the bokeh on its colors (`img`, opaque) and the
+    /// same discs on its alpha as a gray picture (`matte`), with one subject mask for both, so the edge blurs where
+    /// the picture blurs and stays sharp where the subject (or Helios's middle) stays sharp. The matte's discs are
+    /// plain (no lifted highlights, rims, rings, fringes or uneven sides: they change brightness, not the shape)
+    /// and take half the rings (an alpha is smooth).
+    static func renderWithShape(_ img: CIImage, matte: CIImage, _ p: BokehParams, size: CGSize, preview: Bool,
+                                saving: Bool = false, memo: String? = nil, at t: Double = 0) -> (CIImage, CIImage) {
+        guard !p.isOff, size.width > 8, size.height > 8 else { return (img, matte) }
+        let q = quality(preview: preview, saving: saving)
+        let rect = CGRect(origin: .zero, size: size)
+        let mask: CIImage? = p.subject.flatMap { subject in
+            HeavyFX.shared.subjectMask((preview ? memo : nil).map { "\($0) \(subject.maskKind) \(Int(size.width))x\(Int(size.height))" },
+                                       at: t, reuse: q.maskReuse) {
+                SubjectMasker.shared.mask(for: img.cropped(to: rect), frame: rect, kind: subject.maskKind,
+                                          detail: q.maskDetail, accurate: !preview, fast: q.fastMask)
+            }
+        }
+        var plain = p
+        plain.highlight = 0
+        plain.rim = 0
+        plain.onion = 0
+        plain.fringe = 0
+        plain.uneven = 0
+        return (render(img, p, size: size, rings: q.rings, mask: mask, fastShrink: q.fastShrink),
+                render(matte, plain, size: size, rings: max(3, q.rings / 2), mask: mask, fastShrink: q.fastShrink))
+    }
 
     /// How much the picture is shrunk to work on: the disc's radius ends up at most ~1.8 pixels per ring (no gaps
     /// between samples), never bigger than the picture.
@@ -40,8 +88,19 @@ enum BokehRenderer {
         return min(1, Double(max(rings, 1)) * 1.8 / radiusPx)
     }
 
+    /// How many pictures samples the kernel reads for a frame (the blur's work; a slow chip takes time in step).
+    /// Per pixel of the small copy: the middle plus 6, 12, 18... samples on each ring.
+    static func kernelSamples(size: CGSize, radiusPx: Double, rings: Int) -> Double {
+        let s = workScale(radiusPx: radiusPx, rings: rings)
+        let px = max(8, (Double(size.width) * s).rounded()) * max(8, (Double(size.height) * s).rounded())
+        return px * Double(1 + 3 * rings * (rings + 1))
+    }
+
     /// The bokeh with a known subject mask (white = keep sharp), nil for none.
-    static func render(_ img: CIImage, _ p: BokehParams, size: CGSize, rings: Int, mask: CIImage?) -> CIImage {
+    /// `fastShrink`: the small copy made by halving (playing, `HeavyFX`) instead of Lanczos, which on the GPU
+    /// costs more than the blur itself.
+    static func render(_ img: CIImage, _ p: BokehParams, size: CGSize, rings: Int, mask: CIImage?,
+                       fastShrink: Bool = false) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
         let short = Double(min(size.width, size.height))
         let R = p.radius * short
@@ -55,7 +114,8 @@ enum BokehRenderer {
         let base = img.cropped(to: rect)
         var work = base.clampedToExtent()
         if s < 0.999 {
-            work = work.applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: s, kCIInputAspectRatioKey: 1])
+            work = (fastShrink ? halved(work, rect: rect, scale: s)
+                : work.applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: s, kCIInputAspectRatioKey: 1]))
                 .cropped(to: lowRect)
             // (rounded to whole pixels: a hair of stretch so it covers exactly the small frame)
             let e = work.extent
@@ -114,6 +174,18 @@ enum BokehRenderer {
         guard let keep else { return blurred }
         return base.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: blurred,
                                                                    kCIInputMaskImageKey: keep]).cropped(to: rect)
+    }
+
+    /// `img` (clamped, so the edges stay) shrunk to `s` by halving it (each half averages 2 x 2 pixels), then the
+    /// last bit in one go: far cheaper than Lanczos and, under a blur, looks the same.
+    static func halved(_ img: CIImage, rect: CGRect, scale s: CGFloat) -> CIImage {
+        var x = img.clampedToExtent().cropped(to: rect.insetBy(dx: -8, dy: -8))
+        var k: CGFloat = 1
+        while k * 0.5 >= s * 1.01 {
+            x = x.transformed(by: CGAffineTransform(scaleX: 0.5, y: 0.5)).insertingIntermediate()
+            k *= 0.5
+        }
+        return x.transformed(by: CGAffineTransform(scaleX: s / k, y: s / k))
     }
 
     /// Core Image's own round bokeh, if the kernel isn't there.

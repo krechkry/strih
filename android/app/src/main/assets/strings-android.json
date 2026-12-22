@@ -197,7 +197,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vlevo / vpravo"
+            "value": "Doleva / doprava"
           }
         }
       }
@@ -378,6 +378,146 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nejlíp funguje na samotném hlasu. Všechno běží v telefonu: naladěný hlas se udělá jednou a zůstane, takže přehrávání i export hrají stejný zvuk."
+          }
+        }
+      }
+    },
+    "Analyzed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzováno"
+          }
+        }
+      }
+    },
+    "Analyzing": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzuju"
+          }
+        }
+      }
+    },
+    "Could not analyze the clip.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip se nepodařilo analyzovat."
+          }
+        }
+      }
+    },
+    "Eyes are found on clips in the main row.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oči se hledají na klipech v hlavní stopě."
+          }
+        }
+      }
+    },
+    "No eyes found in this clip.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V tomhle klipu jsem nenašel žádné oči."
+          }
+        }
+      }
+    },
+    "No faces found in this clip.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V tomhle klipu jsem nenašel žádné obličeje."
+          }
+        }
+      }
+    },
+    "People are cut out frame by frame, like the Mask. It takes a moment the first time.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lidé se vyříznou snímek po snímku, jako v Masce. Poprvé to chvíli trvá."
+          }
+        }
+      }
+    },
+    "Use the arrows to change the order. The top one goes on last, on top of the others.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pořadí měníš šipkami. Horní efekt jde nakonec, přes ostatní."
+          }
+        }
+      }
+    },
+    "This phone could only write %lldx%lld in this codec, smaller than asked. H.264 may go bigger.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle telefon v tomhle kodeku zvládl jen %lldx%lld, míň, než sis vybral. H.264 může jít výš."
+          }
+        }
+      }
+    },
+    "This phone could only write %lldx%lld, smaller than asked.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle telefon zvládl jen %lldx%lld, míň, než sis vybral."
+          }
+        }
+      }
+    },
+    "Drag the captions in the preview to place them, pinch to size them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titulky v náhledu přesuneš prstem, dvěma prsty změníš velikost."
+          }
+        }
+      }
+    },
+    "Copy to": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopírovat na"
+          }
+        }
+      }
+    },
+    "Done. Effects that don't fit there were left out.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotovo. Efekty, které tam nejdou, se vynechaly."
+          }
+        }
+      }
+    },
+    "Applied to %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dáno na %lld"
           }
         }
       }

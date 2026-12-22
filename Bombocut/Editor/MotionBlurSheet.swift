@@ -52,7 +52,7 @@ struct MotionBlurSheet: View {
                     .font(.pFootnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                if !stack { ApplyRow(model: model, kind: .motionBlur) }
+                ApplyRow(model: model, kind: .motionBlur)
             }
         }
         .padding(20)
@@ -75,10 +75,10 @@ struct ApplyRow: View {
                     PanelLabel(title: "Apply to")
                 }
                 HStack(spacing: 8) {
-                    button(kind.forSounds ? "All sounds" : kind.textsOnly ? "All texts" : kind.forOverlays ? "All overlays" : "All clips",
-                           "square.stack.3d.up.fill") { model.applyToAll(kind) }
-                    button(kind.forSounds ? "Pick sounds" : kind.textsOnly ? "Pick texts" : kind.forOverlays ? "Pick overlays" : "Pick clips",
-                           "hand.tap.fill") {
+                    if allCount > 1 {
+                        button(allTitle, "square.stack.3d.up.fill") { model.applyToAll(kind) }
+                    }
+                    button(pickTitle, "hand.tap.fill") {
                         model.startPick(kind)
                         close()
                     }
@@ -87,8 +87,37 @@ struct ApplyRow: View {
         }
     }
 
+    /// The properties that go between item types (iOS 1.5 24): what the source is decides "All", picking takes
+    /// clips, layers and Stacks alike.
+    private var crosses: Bool { kind.copyProp != nil && model.applySource(kind) != nil }
+
+    private var sourceRef: ItemRef? { model.applySource(kind).flatMap { CrossCopy.ref($0, in: model.project) } }
+
+    private var allTitle: String {
+        if kind.forSounds { return "All sounds" }
+        if kind.textsOnly { return "All texts" }
+        switch sourceRef {
+        case .stack?: return "All stacks"
+        case .overlay(let id)?:
+            return model.project.overlays.first { $0.id == id }?.isAdjustment == true ? "All adjustment layers" : "All overlays"
+        case .clip?: return "All clips"
+        case nil: return kind.forOverlays ? "All overlays" : "All clips"
+        }
+    }
+
+    private var pickTitle: String {
+        if kind.forSounds { return "Pick sounds" }
+        if kind.textsOnly { return "Pick texts" }
+        if crosses { return "Pick" }
+        return kind.forOverlays ? "Pick overlays" : "Pick clips"
+    }
+
+    /// How many of the source's own type there are ("All" shows with two or more).
+    private var allCount: Int { crosses ? model.applySameTypeCount(kind) : count }
+
     /// How many could take it (the selected one included).
     private var count: Int {
+        if crosses { return model.applyTakersCount(kind) }
         if kind.forSounds { return model.project.audio.count }
         if kind.textsOnly { return model.project.overlays.filter(\.isText).count }
         if kind == .overlayCrop { return model.project.overlays.filter(\.isMedia).count }
@@ -294,7 +323,7 @@ struct ClipAnimSheet: View {
             }
         } else {
             if title && !Device.mac { Text("Transition").font(.pTitle3.weight(.heavy)) }
-            if current != .none { lengthSlider(k, current) }
+            if current != .none { lengthSlider(k, current).helperAnchor(HelperAnchor.panelTransitionLength) }
             // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
             LibraryShelfView(library: .transitions,
                              categories: LibraryShelf.used(TransitionItem.categories, itemCategories: TransitionItem.library.map(\.categories)),
@@ -343,6 +372,9 @@ struct ClipAnimSheet: View {
                     }
                 }
             }
+            // Bombo points at the tiles, and knows once a transition is on this cut
+            .helperAnchor(HelperAnchor.panelTransitions)
+            .helperAnchor(HelperAnchor.panelTransitionOn, if: current != .none || style != nil)
             if current != .none, model.project.clips.count > 2 {
                 // the same transition on every cut, or on the cuts picked in the timeline (Krystof 2026-12-05)
                 VStack(alignment: .leading, spacing: 8) {
@@ -442,23 +474,7 @@ struct LibraryTile<Picture: View>: View {
     /// The heart in the picture's corner: tap keeps it in Favorites (lime when it is there).
     @ViewBuilder
     private var heart: some View {
-        if let liked {
-            Button(action: {
-                toggleLike()
-                UISelectionFeedbackGenerator().selectionChanged()
-            }) {
-                Image(systemName: liked ? "heart.fill" : "heart")
-                    .font(.system(size: 11, weight: .heavy))
-                    .foregroundStyle(liked ? Theme.accent : .white.opacity(0.8))
-                    .frame(width: 22, height: 22)
-                    .background(Color.black.opacity(0.45), in: Circle())
-                    .frame(width: 34, height: 34)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(4)
-            .accessibilityLabel(loc(liked ? "Remove from Favorites" : "Add to Favorites"))
-        }
+        if let liked { LikeHeart(liked: liked, toggle: toggleLike) }
     }
 
     private var tile: some View {
@@ -492,6 +508,30 @@ struct LibraryTile<Picture: View>: View {
         .frame(maxWidth: .infinity)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 2.5))
+    }
+}
+
+/// The heart in a library tile's corner (effects, transitions, GIFs): tap keeps it in Favorites (lime when it is there).
+struct LikeHeart: View {
+    let liked: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: {
+            toggle()
+            UISelectionFeedbackGenerator().selectionChanged()
+        }) {
+            Image(systemName: liked ? "heart.fill" : "heart")
+                .font(.system(size: 11, weight: .heavy))
+                .foregroundStyle(liked ? Theme.accent : .white.opacity(0.8))
+                .frame(width: 22, height: 22)
+                .background(Color.black.opacity(0.45), in: Circle())
+                .frame(width: 34, height: 34)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(4)
+        .accessibilityLabel(loc(liked ? "Remove from Favorites" : "Add to Favorites"))
     }
 }
 

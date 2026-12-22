@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -132,7 +130,7 @@ private fun PercentSlider(model: EditorModel, title: String, v: Double, def: Dou
             Text("${Math.round(v * 100)} %", color = Color.White, fontWeight = FontWeight.Bold,
                  modifier = Modifier.combinedClickable(onDoubleClick = { set(def); model.liveEnded() }) {})
         }
-        FilterSlider(model, v, 0.0..1.0, set)
+        SliderReset({ set(def); model.liveEnded() }) { FilterSlider(model, v, 0.0..1.0, set) }
     }
 }
 
@@ -146,13 +144,12 @@ private fun OwnSlider(model: EditorModel, f: LookFilter, p: LookParam, own: MyFi
             Text(p.display(v), color = Color.White, fontWeight = FontWeight.Bold,
                  modifier = Modifier.combinedClickable(onDoubleClick = { model.editFilterTweak(p, def); model.liveEnded() }) {})
         }
-        FilterSlider(model, v, p.range) { model.editFilterTweak(p, it) }
+        SliderReset({ model.editFilterTweak(p, def); model.liveEnded() }) { FilterSlider(model, v, p.range) { model.editFilterTweak(p, it) } }
     }
 }
 
 @Composable
 private fun FilterSlider(model: EditorModel, v: Double, range: ClosedFloatingPointRange<Double>, change: (Double) -> Unit) {
-    Slider(value = v.toFloat(), onValueChange = { change(it.toDouble()) }, onValueChangeFinished = { model.liveEnded() },
-           valueRange = range.start.toFloat()..range.endInclusive.toFloat(),
-           colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Theme.accent, inactiveTrackColor = Theme.panel2))
+    RoundSlider(value = v.toFloat(), onValueChange = { change(it.toDouble()) }, onValueChangeFinished = { model.liveEnded() },
+           valueRange = range.start.toFloat()..range.endInclusive.toFloat())
 }

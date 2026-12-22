@@ -122,6 +122,8 @@ struct Overlay: Codable, Hashable, Identifiable {
     /// An animated GIF (1.5): seconds of footage per loop (a video layer repeating the GIF, see GifVideo); its
     /// edges snap to the loop ends. nil for everything else.
     var loop: Double?
+    /// Adjustment layers (iOS 1.5.2 28): the part of the picture they work on (nil: the whole frame). See AdjustArea.
+    var area: AdjustArea?
     /// The GIF loop its edges snap to (a video at a constant speed).
     var gifLoop: Double? { kind.isVideo && !isCurved ? loop.flatMap { $0 > 0.02 ? $0 : nil } : nil }
     /// Timeline moment its footage's first frame would be at (where the loops count from).
@@ -194,7 +196,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         case .image: return "Picture"
         case .video: return loop != nil ? "GIF" : "Video"
         case .adjustment: return "Adjustment"
-        case .sticker(let id, _): return Sticker(id: id)?.name ?? "Sticker"
+        case .sticker(let id, _): return Sticker(id: id)?.name ?? "GIF"
         }
     }
 
@@ -217,7 +219,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         case id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
         case asset, key, spinTrigger, desqueeze, disabled, fx, reversed, speech, fadeIn, fadeOut, pitchCorrect
-        case soundDetached, color, moreFX, loop
+        case soundDetached, color, moreFX, loop, area
     }
 
     var isOff: Bool { disabled == true }
@@ -267,6 +269,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         moreFX = FXStack.decodeMore(c, forKey: .moreFX)
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
+        area = try? c.decodeIfPresent(AdjustArea.self, forKey: .area)
         reversed = try? c.decodeIfPresent(ReverseOrigin.self, forKey: .reversed)
         speech = try? c.decodeIfPresent(SpeechFX.self, forKey: .speech)
         fadeIn = try? c.decodeIfPresent(Double.self, forKey: .fadeIn)

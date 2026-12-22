@@ -59,6 +59,74 @@ extension ClipFX {
 }
 
 /// A 0...100 slider for an effect setting (live while dragging, one undo step).
+/// Gaussian Blur (iOS 1.5.2): one slider.
+struct GaussianBlurControls: View {
+    @ObservedObject var model: EditorModel
+    let g: GaussianBlurFX
+
+    var body: some View {
+        FXSliderRow(model: model, title: "Amount", value: g.amount) { x in
+            model.editFX { $0.gaussian = GaussianBlurFX(amount: x) }
+        }
+        Text(loc("Softens the whole picture. On a GIF, a cut-out or a text its edge blurs too."))
+            .font(.footnote).foregroundStyle(Theme.muted)
+    }
+}
+
+/// Invert Color (iOS 1.5.2): no slider, it just inverts. The one choice: which channels (R, G, B, each on or off).
+struct InvertColorControls: View {
+    @ObservedObject var model: EditorModel
+    let v: InvertColorFX
+
+    private func channel(_ name: String, _ on: Bool, _ flip: @escaping (inout InvertColorFX) -> Void) -> some View {
+        Button {
+            var n = v
+            flip(&n)
+            model.changeFX { $0.invert = n }
+        } label: {
+            Text(verbatim: name).font(.subheadline.weight(.bold))
+                .foregroundStyle(on ? .black : .white)
+                .frame(maxWidth: .infinity).frame(height: 36)
+                .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Channels")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            HStack(spacing: 6) {
+                channel("R", v.red) { $0.red.toggle() }
+                channel("G", v.green) { $0.green.toggle() }
+                channel("B", v.blue) { $0.blue.toggle() }
+            }
+        }
+        Text(loc("Turns the colors to their negative. Switch R, G or B off to keep that channel as it is. On a GIF, a cut-out or a text the see-through parts stay see-through."))
+            .font(.footnote).foregroundStyle(Theme.muted)
+    }
+}
+
+/// Wiggle (iOS 1.5.2 37): Amount, Size and Speed (0: a still warp).
+struct WiggleControls: View {
+    @ObservedObject var model: EditorModel
+    let w: WiggleFX
+
+    var body: some View {
+        FXSliderRow(model: model, title: "Amount", value: w.amount) { x in
+            model.editFX { $0.wiggle = { var n = w; n.amount = x; return n }() }
+        }
+        FXSliderRow(model: model, title: "Size", value: w.size) { x in
+            model.editFX { $0.wiggle = { var n = w; n.size = x; return n }() }
+        }
+        FXSliderRow(model: model, title: "Speed", value: w.speed) { x in
+            model.editFX { $0.wiggle = { var n = w; n.speed = x; return n }() }
+        }
+        Text(loc("Moves the picture a little with a living noise, like a hand drawn frame. Size goes from a fine shimmer to big slow waves, Speed 0 holds a still warp. On a GIF, a cut-out or a text the edge wobbles too."))
+            .font(.footnote).foregroundStyle(Theme.muted)
+    }
+}
+
 struct FXSliderRow: View {
     @ObservedObject var model: EditorModel
     let title: String

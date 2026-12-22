@@ -113,6 +113,6 @@ extension HelperStep {
     /// that only show something have none.
     var hint: HelperGesture? {
         if let gesture { return gesture }
-        return anchor != nil && (until != nil || !tapTargets.isEmpty) ? .tap : nil
+        return anchor != nil && (until != nil || !tapTargets.isEmpty || tryIt) ? .tap : nil
     }
 }

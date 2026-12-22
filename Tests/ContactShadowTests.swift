@@ -123,6 +123,38 @@ final class ContactShadowTests: XCTestCase {
         XCTAssertEqual(rgba(back, 50, 40)[3], 0)                   // nothing in front
     }
 
+    /// iOS 1.5.2 27: a layer pushed up out of the picture still casts from all of its shape (the shadow was cut
+    /// to the part inside the frame and went away when only the feet were left).
+    func testShapeOutsideTheFrameStillCasts() {
+        // 60 tall standing at 70: its top 30 above the frame
+        let halfOut = white.cropped(to: CGRect(x: 30, y: 70, width: 40, height: 60))
+        let span = ContactFloor.span(halfOut, in: CGRect(origin: .zero, size: canvas))
+        XCTAssertEqual(span?.floor ?? -1, 70, accuracy: 1)
+        XCTAssertEqual(span?.top ?? -1, 130, accuracy: 2)
+        // half as long: down to 40 (from the 30 inside alone it would stop at 55)
+        let out = FXRenderer.contactShadow(halfOut, plain(stretch: 0.5), size: canvas)
+        XCTAssertEqual(rgba(out, 50, 45), [0, 0, 0, 255])
+        XCTAssertEqual(rgba(out, 50, 35)[3], 0)
+        // the same shadow as the same shape standing fully inside (60 tall at 30: down to 0)
+        let inside = FXRenderer.contactShadow(white.cropped(to: CGRect(x: 30, y: 30, width: 40, height: 60)),
+                                              plain(stretch: 0.5), size: canvas)
+        XCTAssertEqual(rgba(inside, 50, 5), [0, 0, 0, 255])
+        // only the feet left in the frame (standing at 95, 60 tall): the shadow is still the whole shape's
+        let feet = FXRenderer.contactShadow(white.cropped(to: CGRect(x: 30, y: 95, width: 40, height: 60)),
+                                            plain(stretch: 0.5), size: canvas)
+        XCTAssertEqual(rgba(feet, 50, 70), [0, 0, 0, 255])
+        XCTAssertEqual(rgba(feet, 50, 60)[3], 0)
+        // all of it above the frame: its shadow still falls into it
+        let above = FXRenderer.contactShadowOnly(of: white.cropped(to: CGRect(x: 30, y: 110, width: 40, height: 40)),
+                                                 plain(stretch: 1), size: canvas)
+        XCTAssertNotNil(above)
+        if let above { XCTAssertEqual(rgba(above, 50, 80)[3], 255) }
+        // a picture with no edges is read only inside the frame (it fills it: floor at its bottom)
+        let endless = ContactFloor.span(white, in: CGRect(origin: .zero, size: canvas))
+        XCTAssertEqual(endless?.floor ?? -1, 0, accuracy: 1)
+        XCTAssertEqual(endless?.top ?? -1, 100, accuracy: 1)
+    }
+
     func testFadeOpacityAndNothingToCast() {
         let box = white.cropped(to: CGRect(x: 30, y: 50, width: 40, height: 40))
         var s = plain(stretch: 1)

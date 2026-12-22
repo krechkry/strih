@@ -9,7 +9,8 @@ val EditorModel.selectionOff: Boolean?
         selectedOverlay?.let { return it.isOff }
         selectedAudio?.let { return it.isOff }
         selectedCue?.let { (k, id) -> return project.captionTracks.getOrNull(k)?.cues?.firstOrNull { it.id == id }?.disabled == true }
-        selectedStack?.let { st -> return project.clips.filter { it.id in st.clipIDs }.all { it.isOff } }
+        // a Stack of layers only has no Disable (iOS layerStackTools): it has no clips to switch off
+        selectedStack?.let { st -> return if (st.isLayersOnly) null else project.clips.filter { it.id in st.clipIDs }.all { it.isOff } }
         selectedIndex?.let { return project.clips[it].isOff }
         return null
     }

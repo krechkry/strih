@@ -4,14 +4,22 @@ import SwiftUI
 /// (Transform and 3D), Crop (its own toolbar button) opens it on the crop alone. The parts:
 /// Transform (position, scale, stretch, rotation, anchor point, mirror; the same values the fingers on the preview
 /// change), Crop (Rectangle: drag the lime edges on the preview, softness, rounded corners; Ellipse: drag it, its
-/// handles or pinch; Curve: tap the video to add points, drag them; Ellipse and Curve have a soft edge and can keep
+/// handles or pinch; Curve: draw around something with one finger, or tap point after point and tap the first one to
+/// close it, then drag the points; Ellipse and Curve have a soft edge and can keep
 /// the outside instead; the crop works on the picture itself, before stabilization, tracking and masks) and 3D
 /// (the whole picture turned as a card, after crop and the flat placement). Mirror is stored with the crop and
 /// flips the picture as it is placed, so the crop stays on the same footage.
 struct CropSheet: View {
     @ObservedObject var model: EditorModel
+    /// Crop > Curve (iOS 1.5.2 30): one finger draws the outline (true) or moves the shape (false, Points).
+    @AppStorage("curveDraws") private var curveDraws = true
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         VStack(alignment: .leading, spacing: 18) {
             if model.editsTransform {
                 let c = model.editedCrop ?? CropRect()
@@ -86,8 +94,11 @@ struct CropSheet: View {
             hint("Drag the ellipse to move it, its lime handles or two fingers to size it.")
             shapeControls(c)
         case .curve:
-            hint(c.points.count < 3 ? "Tap the video to add points around what you want to keep."
-                                    : "Tap to add points, drag them to adjust, double tap one to remove it. Drag inside to move it all.")
+            HStack(spacing: 6) {
+                drawTab("Draw", "hand.draw", draws: true)
+                drawTab("Points", "point.topleft.down.to.point.bottomright.curvepath", draws: false)
+            }
+            hint(curveHint(c))
             HStack(spacing: 6) {
                 lineTab("Choppy", "pentagon", choppy: true, c)
                 lineTab("Smooth", "scribble", choppy: false, c)
@@ -106,6 +117,36 @@ struct CropSheet: View {
             tab("Ellipse", "circle", .ellipse, c)
             tab("Curve", "scribble", .curve, c)
         }
+    }
+
+    /// Curve (iOS 1.5.2 30): what one finger on the video does, draw the outline or move the shape.
+    private func drawTab(_ title: String, _ icon: String, draws: Bool) -> some View {
+        let on = curveDraws == draws
+        return Button {
+            guard !on else { return }
+            UISelectionFeedbackGenerator().selectionChanged()
+            curveDraws = draws
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 12, weight: .bold))
+                Text(loc(title)).font(.subheadline.weight(.bold))
+            }
+            .foregroundStyle(on ? .black : .white)
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func curveHint(_ c: CropRect) -> String {
+        if c.points.count >= 3 && !c.closed { return "Tap the next point. Tap the first point to close the mask." }
+        if curveDraws {
+            return c.points.count < 3 ? "Draw around what you want to keep with one finger, or tap the video point by point."
+                                      : "Draw again to start over. Drag a point to adjust it, tap the line to add one, double tap one to remove it."
+        }
+        return c.points.count < 3 ? "Tap the video point by point around what you want to keep, then tap the first point to close it."
+                                  : "Drag a point to adjust it, tap the line to add one, double tap one to remove it. Drag inside to move it all."
     }
 
     /// Curve: straight lines with sharp corners (Choppy) or a rounded line through the points (Smooth).
@@ -189,7 +230,7 @@ struct CropSheet: View {
             model.setCrop(m)
             return
         case .ellipse: n.ellipse = nil
-        case .curve: n.points = []
+        case .curve: n.points = []; n.closed = false
         }
         n.feather = 0
         n.invert = false

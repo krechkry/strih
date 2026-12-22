@@ -16,7 +16,8 @@ extension EditorModel {
     /// The footage under the effect (a clip or a video layer): its file and what of it plays. nil for a picture,
     /// a text or a still: nothing moves there, so nothing to follow.
     var censorFootage: (file: String, t0: Double, t1: Double)? {
-        guard fxTarget != nil else { return nil }
+        // (a Stack takes no Censor, iOS 1.5 24: its clips do)
+        guard fxTarget != nil, !fxOnStack else { return nil }
         return magicSource
     }
 
@@ -25,7 +26,7 @@ extension EditorModel {
         switch fxTarget {
         case .clip(let i)?: return project.clips[i].mediaFile
         case .layer(let oi)?: return project.overlays[oi].kind.mediaFile
-        case nil: return nil
+        case .stack?, nil: return nil
         }
     }
 
@@ -34,7 +35,7 @@ extension EditorModel {
         switch fxTarget {
         case .clip(let i)?: return sourceTime(i)
         case .layer(let oi)?: return project.overlays[oi].sourceTime(at: currentTime)
-        case nil: return 0
+        case .stack?, nil: return 0
         }
     }
 
@@ -265,7 +266,7 @@ extension EditorModel {
         switch fxTarget {
         case .clip(let i)?: return (project.clips[i].id, nil, kind)
         case .layer(let oi)?: return (nil, project.overlays[oi].id, kind)
-        case nil: return (nil, nil, kind)
+        case .stack?, nil: return (nil, nil, kind)
         }
     }
 

@@ -183,6 +183,8 @@ private fun KeySlider(title: String, value: Double, def: Double?, range: ClosedF
                  modifier = Modifier.weight(1f).clickable(enabled = def != null) { def?.let(set) })
             Text(if (center && v > 0.005) "+${Math.round(v * 100)}" else "${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
         }
-        BSlider(v, range, { live = if (center && kotlin.math.abs(it) < 0.04) 0.0 else it }) { live?.let(set); live = null }
+        SliderReset({ set(def ?: if (center) 0.0 else range.start) }) {
+            BSlider(v, range, { live = if (center && kotlin.math.abs(it) < 0.04) 0.0 else it }) { live?.let(set); live = null }
+        }
     }
 }

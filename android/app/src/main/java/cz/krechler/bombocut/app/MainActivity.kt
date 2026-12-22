@@ -18,6 +18,19 @@ import cz.krechler.bombocut.model.Paths
 import cz.krechler.bombocut.model.ProjectStore
 
 class MainActivity : ComponentActivity() {
+    /** The phone runs short of memory (iOS 47c14e78 / aa768940, 4 GB iPhones): the speech model (about 650 MB) and the
+     *  cached thumbnails go when they aren't in use; they load again when needed. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND) {
+            val freed = cz.krechler.bombocut.engine.Transcriber.Engine.unloadIfIdle()
+            cz.krechler.bombocut.engine.ThumbnailCache.clear()
+            // heavy effects in the preview: the lightest step for a while (iOS HeavyFX)
+            cz.krechler.bombocut.engine.HeavyFX.memoryWarning()
+            android.util.Log.i("Bombocut", "memory low ($level): speech model freed $freed, thumbnails cleared")
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppLanguage.load(this)
@@ -31,6 +44,12 @@ class MainActivity : ComponentActivity() {
         cz.krechler.bombocut.model.FontLibrary.reload()
         cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(cacheDir, "beats")
         Defaults.store = PrefsSettings(this)
+        // Bombo stickers: the iPhone's own art from the assets (engine/Stickers.kt)
+        cz.krechler.bombocut.engine.Stickers.source = { runCatching { assets.open("stickers/MemeArt.swift").bufferedReader().use { it.readText() } }.getOrNull() }
+        cz.krechler.bombocut.engine.BomboDance.open = { name -> runCatching { assets.open(name).use { it.readBytes() } }.getOrNull() }
+        cz.krechler.bombocut.engine.Stickers.cinemaArt = { runCatching { assets.open("stickers/sticker-cinema.png").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull() }
+        // each effect starts with the settings it was last used with (iOS FXMemory)
+        PrefsSettings(this).let { st -> cz.krechler.bombocut.model.FXMemory.read = { st.string(it) }; cz.krechler.bombocut.model.FXMemory.write = { k, v -> st.set(k, v) } }
         val store = ProjectStore()
         // debug builds (CI's emulator) skip the paywall unless started with --ez paywall true
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0

@@ -174,6 +174,11 @@ struct TransformTabView: View {
     @State private var draft = ""
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         let t = model.editedTransform ?? ClipTransform()
         let keyed = model.transformKeyed
         // Mac: rows 28 + 4 apart, headings like every panel (blok 30, Q-4)
@@ -191,8 +196,8 @@ struct TransformTabView: View {
             Text(loc("Drag the crosshair on the preview to move the anchor point. Scale, rotation and the 3D turns go around it."))
                 .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            // texts and layers: the same placement on others (all, or picked in the timeline)
-            if model.selectedOverlayIndex != nil { ApplyRow(model: model, kind: .overlayTransform) }
+            // the same placement on others (all, or picked in the timeline): layers, clips and Stacks (iOS 1.5 24)
+            ApplyRow(model: model, kind: model.selectedOverlayIndex != nil ? .overlayTransform : .transform)
         }
         .transformTyping($typing, draft: $draft, model: model)
     }

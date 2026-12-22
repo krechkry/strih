@@ -491,6 +491,10 @@ data class CropRect(
     val choppy: Boolean = true,
     val flipX: Boolean = false,
     val flipY: Boolean = false,
+    /** Curve: the outline was finished (iOS 1.5.2 30: tapping its first point or drawing it in one stroke). Kept so
+     *  the iPhone's open / closed outline survives Android; the mask joins the last point to the first either way.
+     *  A curve saved before it existed (with a shape) is closed. */
+    val closed: Boolean = false,
 ) {
     val mirrored: Boolean get() = flipX || flipY
     val flipScale: Pair<Double, Double> get() = (if (flipX) -1.0 else 1.0) to (if (flipY) -1.0 else 1.0)
@@ -541,13 +545,15 @@ data class CropRect(
     }
 }
 
-/** CropRect as stored: `choppy` missing means a crop saved before Smooth / Choppy (a drawn curve stays Smooth). */
+/** CropRect as stored: `choppy` missing means a crop saved before Smooth / Choppy (a drawn curve stays Smooth),
+ *  `closed` missing a crop saved before the open / closed outline (a drawn curve is closed). */
 @Serializable
 private data class CropRectStored(
     val left: Double = 0.0, val top: Double = 0.0, val right: Double = 0.0, val bottom: Double = 0.0,
     val softness: Double = 0.0, val radius: Double = 0.0, val kind: CropKind = CropKind.rect,
     val ellipse: CropEllipse? = null, val points: List<CropPoint> = emptyList(), val feather: Double = 0.0,
     val invert: Boolean = false, val choppy: Boolean? = null, val flipX: Boolean = false, val flipY: Boolean = false,
+    val closed: Boolean? = null,
 )
 
 object CropRectSerializer : KSerializer<CropRect> {
@@ -557,12 +563,12 @@ object CropRectSerializer : KSerializer<CropRect> {
     override fun deserialize(decoder: Decoder): CropRect {
         val s = decoder.decodeSerializableValue(stored)
         return CropRect(s.left, s.top, s.right, s.bottom, s.softness, s.radius, s.kind, s.ellipse, s.points, s.feather,
-            s.invert, s.choppy ?: (s.points.size < 3), s.flipX, s.flipY)
+            s.invert, s.choppy ?: (s.points.size < 3), s.flipX, s.flipY, closed = s.closed ?: (s.points.size >= 3))
     }
 
     override fun serialize(encoder: Encoder, value: CropRect) = encoder.encodeSerializableValue(stored, CropRectStored(
         value.left, value.top, value.right, value.bottom, value.softness, value.radius, value.kind, value.ellipse,
-        value.points, value.feather, value.invert, value.choppy, value.flipX, value.flipY))
+        value.points, value.feather, value.invert, value.choppy, value.flipX, value.flipY, value.closed))
 }
 
 @Serializable enum class CropKind { rect, ellipse, curve }

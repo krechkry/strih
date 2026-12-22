@@ -15,7 +15,10 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
     // Censor Bar (iOS 1.5 11, Krystof 2026-12-14: "cenzura 1 + cenzura 2"): the bar over the eyes, its own effect
     // Low Quality (iOS 1.5 17): the toy camera's digital damage
     // Lens Blur and Helios (iOS 1.5 16, Krystof 2026-12-15): bokeh blurs, see BokehFX.swift
-    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality, lensBlur, helios
+    // Gaussian Blur (iOS 1.5.2, Krystof 2026-12-21): a plain soft blur, see GaussianBlurFX.swift
+    // Invert Color (iOS 1.5.2, Krystof 2026-12-21): the colors' negative, see InvertColorFX.swift
+    // Wiggle (iOS 1.5.2 37, Krystof 2026-12-22): the picture moved by a smooth noise, see WiggleFX.swift
+    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality, lensBlur, helios, gaussianBlur, invertColor, wiggle
 
     var id: String { rawValue }
 
@@ -33,6 +36,9 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .lowQuality: return "Low Quality"
         case .lensBlur: return "Lens Blur"
         case .helios: return "Helios"
+        case .gaussianBlur: return "Gaussian Blur"
+        case .invertColor: return "Invert Color"
+        case .wiggle: return "Wiggle"
         }
     }
 
@@ -50,6 +56,9 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .lowQuality: return "square.grid.3x3.fill"
         case .lensBlur: return "circle.hexagongrid"
         case .helios: return "hurricane"
+        case .gaussianBlur: return "drop.halffull"
+        case .invertColor: return "circle.righthalf.filled"
+        case .wiggle: return "water.waves"
         }
     }
 }
@@ -60,12 +69,37 @@ extension FXKind {
     /// Motion, Slow Shutter), the squares, the shadow and Low Quality (a text over toy camera footage gets the same
     /// digital damage, Krystof 2026-12-15); VHS and Dadcam are whole picture looks (tape noise, screen
     /// text, a camcorder) that would only make a box around the letters or vanish, so a text doesn't offer them.
-    /// Adjustment layers have no picture of their own: none.
+    /// Adjustment layers (iOS 1.5 24) have no picture of their own: they take the effects that work on the whole
+    /// finished frame under them (see `onAdjustment`).
     func fits(_ o: Overlay) -> Bool {
-        if o.isAdjustment { return false }
+        if o.isAdjustment { return onAdjustment }
         if o.isText { return self != .vhs && self != .dadcam && self != .censorBar && self != .lensBlur && self != .helios }
         return true
     }
+
+    /// Works on a finished frame, whatever made it (iOS 1.5 24, an adjustment layer's effects): the picture shaken
+    /// as a whole and the looks of the whole picture (VHS, Dadcam, Low Quality, Lens Blur, Helios). Not the ones
+    /// that need the footage itself (Censor finds faces and eyes in a clip's own frames, Stop Motion and Slow
+    /// Shutter hold the clip's frames) or a cut-out shape (the shadows: a whole frame has no edge to cast one).
+    var onWholeFrame: Bool {
+        switch self {
+        case .cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle: return true
+        case .censor, .censorBar, .dropShadow, .contactShadow, .stopMotion, .slowShutter: return false
+        }
+    }
+
+    /// Works on an adjustment layer: the whole frame ones, and since iOS 1.5.2 28 (Krystof 2026-12-22: "Kromě režimu
+    /// prolnutí to všechno přidej do adjustment layer") also Censor Blur and Censor Bar, which find faces, people
+    /// and eyes in the finished frame under the layer as it plays (`LiveCensor`), and Stop Motion and Slow Shutter,
+    /// which hold the whole finished frame under it (`FrameHold`). The shadows still not: a whole frame has no edge.
+    var onAdjustment: Bool {
+        onWholeFrame || self == .censor || self == .censorBar || self == .stopMotion || self == .slowShutter
+    }
+
+    /// Works on a Stack (iOS 1.5 24): on its composed picture, like on one clip. The whole frame ones, and the two
+    /// shadows (a Stack zoomed out or cropped has an edge). Censor, Stop Motion and Slow Shutter need one clip's
+    /// own footage: put them on the clips inside the Stack (open it).
+    var fitsStack: Bool { onWholeFrame || self == .dropShadow || self == .contactShadow }
 }
 
 enum ShakeStyle: String, Codable, CaseIterable {
@@ -118,18 +152,27 @@ enum VHSText: String, Codable, CaseIterable {
     }
 }
 
-/// EFF-03: the picture as if played from an old VHS tape: scanlines, tape noise, the rolling tracking band,
-/// a shaky picture, colors bleeding sideways, and the VCR's screen text.
+/// EFF-03: the picture as if played from an old VHS tape. iOS 1.5.2 (Krystof 2026-12-22, his VCR references): the
+/// whole chain of a real tape, not lines over a sharp picture: low resolution and soft detail sideways, colors
+/// blurred and running to the right, lines and the whole picture jittering, white dropouts, the tracking band, the
+/// torn strip at the bottom, ragged dark edges, and the VCR's own blocky screen text (`VHSRenderer`).
+/// Projects from before keep their values; what is new falls back to the defaults.
 struct VHSFX: Codable, Hashable {
     var intensity = 0.7      // 0...1 the whole look
-    var scanlines = 0.5      // 0...1 dark lines across
-    var noise = 0.4          // 0...1 tape static
-    var tracking = true      // the noisy band near the bottom
+    var scanlines = 0.2      // 0...1 faint dark lines across
+    var noise = 0.4          // 0...1 tape static (fine gray and blotchy color noise)
+    var tracking = true      // the noisy band rolling near the bottom
     var trackingAmount = 0.5 // 0...1 how big and wild it is
-    var jitter = 0.4         // 0...1 the picture wobbles and tears sideways
-    var bleed = 0.5          // 0...1 colors smear past their edges
-    var text = VHSText.play  // PLAY / REC in the corner
-    var date = true          // a date stamp in the corner
+    var jitter = 0.4         // 0...1 lines and the whole picture shake sideways
+    var bleed = 0.5          // 0...1 colors smear and run past their edges
+    var text = VHSText.play  // PLAY / REC in the corners
+    var date = true          // the date stamp bottom right
+    var softness = 0.6       // 0...1 how little detail the tape keeps (iOS 1.5.2)
+    var dropouts = 0.4       // 0...1 white flecks and streaks where the tape lost its signal
+    var bottomNoise = true   // the torn, noisy strip at the very bottom (head switching)
+    var edges = true         // ragged dark edges left and right
+    var time = true          // the clock under SP, "3:48 PM"
+    var timecode = false     // a running timecode in a black box, "15:48:47:26"
 
     init() {}
 
@@ -145,6 +188,12 @@ struct VHSFX: Codable, Hashable {
         bleed = (try? c.decodeIfPresent(Double.self, forKey: .bleed)) ?? base.bleed
         text = (try? c.decodeIfPresent(VHSText.self, forKey: .text)) ?? base.text
         date = (try? c.decodeIfPresent(Bool.self, forKey: .date)) ?? base.date
+        softness = (try? c.decodeIfPresent(Double.self, forKey: .softness)) ?? base.softness
+        dropouts = (try? c.decodeIfPresent(Double.self, forKey: .dropouts)) ?? base.dropouts
+        bottomNoise = (try? c.decodeIfPresent(Bool.self, forKey: .bottomNoise)) ?? base.bottomNoise
+        edges = (try? c.decodeIfPresent(Bool.self, forKey: .edges)) ?? base.edges
+        time = (try? c.decodeIfPresent(Bool.self, forKey: .time)) ?? base.time
+        timecode = (try? c.decodeIfPresent(Bool.self, forKey: .timecode)) ?? base.timecode
     }
 }
 
@@ -316,9 +365,12 @@ struct ClipFX: Codable, Hashable {
     var lowQuality: LowQualityFX?
     var lens: LensBlurFX?
     var helios: HeliosFX?
+    var gaussian: GaussianBlurFX?
+    var invert: InvertColorFX?
+    var wiggle: WiggleFX?
 
     enum CodingKeys: String, CodingKey {
-        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios
+        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios, gaussian, invert, wiggle
     }
 
     init(from d: Decoder) throws {
@@ -335,6 +387,9 @@ struct ClipFX: Codable, Hashable {
         lowQuality = try? c.decodeIfPresent(LowQualityFX.self, forKey: .lowQuality)
         lens = try c.decodeIfPresent(LensBlurFX.self, forKey: .lens)
         helios = try c.decodeIfPresent(HeliosFX.self, forKey: .helios)
+        gaussian = try? c.decodeIfPresent(GaussianBlurFX.self, forKey: .gaussian)
+        invert = try? c.decodeIfPresent(InvertColorFX.self, forKey: .invert)
+        wiggle = try? c.decodeIfPresent(WiggleFX.self, forKey: .wiggle)
         // a Censor Blur from build 1.5 (2612140646) that was only the bar over the eyes is the Censor Bar now
         // (one with the bar and something else keeps both: the bar still draws, see CensorFX.eyes)
         if kind == .censor, censor?.onlyBar == true { kind = .censorBar }
@@ -343,10 +398,11 @@ struct ClipFX: Codable, Hashable {
     init(kind: FXKind, shake: CameraShakeFX? = nil, censor: CensorFX? = nil, vhs: VHSFX? = nil, shadow: DropShadowFX? = nil,
          stopMotion: StopMotionFX? = nil, slowShutter: SlowShutterFX? = nil, dadcam: DadcamFX? = nil,
          contact: ContactShadowFX? = nil, lowQuality: LowQualityFX? = nil, lens: LensBlurFX? = nil,
-         helios: HeliosFX? = nil) {
+         helios: HeliosFX? = nil, gaussian: GaussianBlurFX? = nil, invert: InvertColorFX? = nil, wiggle: WiggleFX? = nil) {
         self.kind = kind; self.shake = shake; self.censor = censor; self.vhs = vhs; self.shadow = shadow
         self.stopMotion = stopMotion; self.slowShutter = slowShutter; self.dadcam = dadcam; self.contact = contact
-        self.lowQuality = lowQuality; self.lens = lens; self.helios = helios
+        self.lowQuality = lowQuality; self.lens = lens; self.helios = helios; self.gaussian = gaussian
+        self.invert = invert; self.wiggle = wiggle
     }
 
     /// A new effect with the settings last used for it (or the factory ones).
@@ -365,6 +421,9 @@ struct ClipFX: Codable, Hashable {
         case .lowQuality: fx.lowQuality = FXMemory.load(LowQualityFX.self, kind) ?? LowQualityFX()
         case .lensBlur: fx.lens = FXMemory.load(LensBlurFX.self, kind) ?? LensBlurFX()
         case .helios: fx.helios = FXMemory.load(HeliosFX.self, kind) ?? HeliosFX()
+        case .gaussianBlur: fx.gaussian = FXMemory.load(GaussianBlurFX.self, kind) ?? GaussianBlurFX()
+        case .invertColor: fx.invert = FXMemory.load(InvertColorFX.self, kind) ?? InvertColorFX()
+        case .wiggle: fx.wiggle = FXMemory.load(WiggleFX.self, kind) ?? WiggleFX()
         }
         return fx
     }
@@ -384,6 +443,9 @@ struct ClipFX: Codable, Hashable {
         case .lowQuality: return ClipFX(kind: kind, lowQuality: LowQualityFX())
         case .lensBlur: return ClipFX(kind: kind, lens: LensBlurFX())
         case .helios: return ClipFX(kind: kind, helios: HeliosFX())
+        case .gaussianBlur: return ClipFX(kind: kind, gaussian: GaussianBlurFX())
+        case .invertColor: return ClipFX(kind: kind, invert: InvertColorFX())
+        case .wiggle: return ClipFX(kind: kind, wiggle: WiggleFX())
         }
     }
 
@@ -422,6 +484,9 @@ struct ClipFX: Codable, Hashable {
     var lowQualitySettings: LowQualityFX { lowQuality ?? LowQualityFX() }
     var lensSettings: LensBlurFX { lens ?? LensBlurFX() }
     var heliosSettings: HeliosFX { helios ?? HeliosFX() }
+    var gaussianSettings: GaussianBlurFX { gaussian ?? GaussianBlurFX() }
+    var invertSettings: InvertColorFX { invert ?? InvertColorFX() }
+    var wiggleSettings: WiggleFX { wiggle ?? WiggleFX() }
 
     /// Lens Blur and Helios: what the bokeh renderer draws; nil for the other effects.
     var bokeh: BokehParams? {
@@ -446,6 +511,9 @@ struct ClipFX: Codable, Hashable {
         case .lowQuality: FXMemory.save(lowQualitySettings, kind)
         case .lensBlur: FXMemory.save(lensSettings, kind)
         case .helios: FXMemory.save(heliosSettings, kind)
+        case .gaussianBlur: FXMemory.save(gaussianSettings, kind)
+        case .invertColor: FXMemory.save(invertSettings, kind)
+        case .wiggle: FXMemory.save(wiggleSettings, kind)
         }
     }
 }
@@ -490,7 +558,7 @@ enum FXStack {
         case .censor, .censorBar, .lowQuality: return 2
         case .cameraShake: return f.shakeSettings.shutter > 1 ? 2 : 1
         case .lensBlur, .helios: return f.bokeh?.subject == nil ? 2 : 3
-        case .vhs, .dropShadow, .contactShadow, .stopMotion: return 1
+        case .vhs, .dropShadow, .contactShadow, .stopMotion, .gaussianBlur, .invertColor, .wiggle: return 1
         }
     }
 

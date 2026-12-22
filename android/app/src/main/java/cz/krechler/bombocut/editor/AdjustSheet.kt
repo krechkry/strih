@@ -41,8 +41,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -155,6 +153,8 @@ fun AdjustSheet(model: EditorModel) {
             }
         }
     }
+    // onto any other kind that takes it (iOS 1.5 24)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.adjust)
 }
 
 /** Remembers the open tab and the Curves / HSL choice while the app runs (iOS @AppStorage adjustTab / adjustAdvanced). */
@@ -166,17 +166,25 @@ private fun LookSlider(model: EditorModel, p: LookParam, look: Look) {
     val v = p.get(look)
     val sub = p !in LookParam.basic && p !in LookParam.effects
     val neutral = abs(v - p.neutral) < 0.005
+    val keyed = model.selectedIndex?.let { i -> model.selectedSource?.let { src -> AdjustMath.isKeyed(model.project.clips[i], src, p) } } == true
     Column(Modifier.padding(start = if (sub) 16.dp else 0.dp)) {
         Row {
             Text(loc(if (sub) p.subTitle else p.title), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = if (sub) 13.sp else 14.sp,
                  modifier = Modifier.weight(1f))
-            Text(p.display(v), color = if (neutral) Theme.muted else if (sub) Color.White else Theme.accent, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.combinedClickable(onDoubleClick = { model.resetParam(p) }) {})
+            // keyframed here: the value on a lime capsule (iOS keyedValue)
+            Text(p.display(v), color = if (keyed) Color.Black else if (neutral) Theme.muted else if (sub) Color.White else Theme.accent, fontWeight = FontWeight.Bold,
+                 modifier = Modifier.background(if (keyed) Theme.accent else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .padding(horizontal = if (keyed) 8.dp else 0.dp, vertical = if (keyed) 1.dp else 0.dp)
+                     .combinedClickable(onDoubleClick = { model.resetParam(p) }) {})
         }
+        androidx.compose.runtime.CompositionLocalProvider(LocalSliderKeyed provides keyed) {
+        SliderReset({ model.resetParam(p) }) {
         LiveSlider(model, v, p.range) { nv ->
             // a little stop at neutral, like iOS
             val x = if (abs(nv - p.neutral) < 0.03 * (p.range.endInclusive - p.range.start) / 2) p.neutral else nv
             model.editLook { p.set(it, x) }
+        }
+        }
         }
     }
 }
@@ -185,12 +193,12 @@ private fun LookSlider(model: EditorModel, p: LookParam, look: Look) {
 @Composable
 private fun LiveSlider(model: EditorModel, v: Double, range: ClosedFloatingPointRange<Double>, color: Color = Theme.accent, change: (Double) -> Unit) {
     var down by remember { mutableStateOf(false) }
-    Slider(
+    RoundSlider(
         value = v.toFloat(),
         onValueChange = { if (!down) { down = true; model.lookEditBegan() }; change(it.toDouble()) },
         onValueChangeFinished = { down = false; model.lookEditEnded() },
         valueRange = range.start.toFloat()..range.endInclusive.toFloat(),
-        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = color, inactiveTrackColor = Theme.panel2),
+        color = color,
     )
 }
 

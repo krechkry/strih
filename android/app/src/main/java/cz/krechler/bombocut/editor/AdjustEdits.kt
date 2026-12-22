@@ -25,6 +25,21 @@ object AdjustMath {
         return c.copy(keyframes = (c.keyframes + c.keyAt(s).let { it.copy(look = change(it.look)) }).sortedBy { it.t })
     }
 
+    /**
+     * The value is keyframed at source time `s` (iOS isKeyed / varies): there is a keyframe there and the value
+     * changes between the keyframes (a single keyframe counts when it isn't neutral). Its slider handle is lime inside.
+     */
+    fun isKeyed(c: Clip, s: Double, p: LookParam): Boolean {
+        if (c.keyframes.isEmpty()) return false
+        val rt = c.retime
+        val here = rt.local(s)
+        val k = c.keyframes.indexOfFirst { abs(rt.local(it.t) - here) < 0.025 }
+        if (k < 0) return false
+        val values = c.keyframes.map { p.get(it.look) }
+        if (values.size == 1) return abs(values[0] - p.neutral) > 0.0005
+        return values.any { abs(it - values[k]) > 0.0005 }
+    }
+
     /** A layer's effects (for the whole layer) and opacity (fixed, or its keyframe at `now`) changed like a look. */
     fun applyOverlay(o: Overlay, now: Double, change: (Look) -> Look): Overlay {
         val (tr, op) = o.pose(now)
@@ -48,7 +63,7 @@ object AdjustMath {
 
 /** Something for Adjust to work on (a clip, a layer that isn't text, or a Stack). */
 val EditorModel.hasAdjustTarget: Boolean
-    get() = selectedStack != null || selectedOverlay?.let { !it.isText } == true || selectedIndex != null
+    get() = selectedStack != null || selectedOverlay?.let { it.takesFilter || it.isText } == true || selectedIndex != null
 
 /** The picked clip's source time under the playhead in `p` (the playhead held inside the clip). */
 private fun EditorModel.sourceAt(p: Project, i: Int): Double {
@@ -132,12 +147,12 @@ fun EditorModel.resetLookTabs(tabs: List<LookTab>) {
 
 /** How many could take Apply to (the picked one included); the row shows from two. */
 val EditorModel.adjustApplyCount: Int
-    get() = if (selectedOverlay != null) project.overlays.count { !it.isText } else project.clips.size
+    get() = if (selectedOverlay != null) project.overlays.count { it.takesFilter || it.isText } else project.clips.size
 
 /** Apply to all (iOS ApplyRow .adjust / .overlayAdjust): the picked clip's look at the playhead and its filter on
  *  every clip, or the picked layer's effects (and filter) on every picture, video and adjustment layer. */
 fun EditorModel.applyAdjustAll(): ApplyOutcome? {
-    selectedOverlay?.let { s -> return if (s.isText) null else applyLayerAll(LayerApply.adjust) }
+    selectedOverlay?.let { s -> return applyLayerAll(LayerApply.adjust) }
     return adjustPick()?.let { runApply(everyone(it)) }
 }
 

@@ -277,10 +277,18 @@ final class HelperBall {
         Path(roundedRect: area, cornerRadius: min(16, area.height / 2), style: .continuous)
     }
 
-    func draw(_ ctx: inout GraphicsContext, in size: CGSize, dim: CGFloat, now: Date) {
+    /// `ball`: draw the ball itself; `rest`: the dimmed screen and the outlines. Split when the ball sits on
+    /// something drawn between them (Bombo in the list's header).
+    func draw(_ ctx: inout GraphicsContext, in size: CGSize, dim: CGFloat, now: Date, ball: Bool = true, rest: Bool = true) {
         let pinching = split > 0.02
         let shape = path
         let alpha = Double(1 - 0.45 * lift)
+        if rest { drawRest(&ctx, in: size, dim: dim, shape: shape, pinching: pinching, holeForBall: ball) }
+        guard ball else { return }
+        drawBall(&ctx, shape: shape, pinching: pinching, alpha: alpha, now: now)
+    }
+
+    private func drawRest(_ ctx: inout GraphicsContext, in size: CGSize, dim: CGFloat, shape: Path, pinching: Bool, holeForBall: Bool) {
         // the dimmed screen with a hole where the ball, the outline or the acted-on area is
         if dim > 0.001 {
             ctx.drawLayer { l in
@@ -288,7 +296,7 @@ final class HelperBall {
                 l.blendMode = .destinationOut
                 if areaAlpha > 0.01 { l.fill(areaPath, with: .color(.black.opacity(Double(areaAlpha)))) }
                 if lightAlpha > 0.01 { l.fill(lightPath, with: .color(.black.opacity(Double(lightAlpha)))) }
-                if visible {
+                if visible && holeForBall {
                     if pinching { for h in halves { l.fill(h.path, with: .color(.black)) } } else { l.fill(shape, with: .color(.black)) }
                 }
             }
@@ -304,6 +312,10 @@ final class HelperBall {
             ctx.stroke(areaPath, with: .color(lime.opacity(0.18 * Double(areaAlpha))), lineWidth: 8)
             ctx.stroke(areaPath, with: .color(lime.opacity(0.55 * Double(areaAlpha))), lineWidth: 1.5)
         }
+    }
+
+    private func drawBall(_ ctx: inout GraphicsContext, shape: Path, pinching: Bool, alpha: Double, now: Date) {
+        let lime = Theme.accent
         guard visible else { return }
         if pinching {
             // two halves, one eye each

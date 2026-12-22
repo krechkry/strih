@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -313,7 +314,8 @@ val EditorModel.captionGhostLane: Boolean get() = captionTrackPick != null && ca
 fun CaptionPickMark(x: androidx.compose.ui.unit.Dp, width: androidx.compose.ui.unit.Dp, y: androidx.compose.ui.unit.Dp,
                     height: androidx.compose.ui.unit.Dp, label: String? = null) {
     Box(
-        Modifier.offset(x = x, y = y).size(maxOf(10.dp, width), height)
+        Modifier.wrapContentSize(androidx.compose.ui.Alignment.TopStart, unbounded = true)   // as wide as its time, not the screen
+            .offset(x = x, y = y).size(maxOf(10.dp, width), height)
             .background(Theme.accent.copy(alpha = 0.15f), RoundedCornerShape(4.dp))
             .drawBehind {
                 val w = 1.5.dp.toPx()

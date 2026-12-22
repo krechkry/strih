@@ -28,6 +28,11 @@ struct SpeedSheet: View {
     private var clip: Clip? { model.selectedIndex.map { model.project.clips[$0] } }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         PanelStack(spacing: 18, span: 1) {
             HStack(spacing: 8) {
                 if UIMode.isPro || tab == 1 {
@@ -41,7 +46,9 @@ struct SpeedSheet: View {
                 if !Device.mac { phoneButtons }
             }
 
-            if tab == 0 { constantView } else { curveView }
+            // Bombo's speed guide: the speeds, the curve, and which tab is open
+            if tab == 0 { constantView.helperAnchor(HelperAnchor.panelSpeedConstant) }
+            else { curveView.helperAnchor(HelperAnchor.panelSpeedCurve) }
             PanelBreak()
 
             VStack(spacing: 0) {
@@ -231,6 +238,7 @@ struct SpeedSheet: View {
                 .background(tab == i ? Theme.accent : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
+        .helperAnchor(HelperAnchor.panelSpeedTab(i))
     }
 
     /// Old length → new length. Tap the new one to type it (the speed follows).

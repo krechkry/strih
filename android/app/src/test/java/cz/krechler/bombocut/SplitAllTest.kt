@@ -2,6 +2,7 @@ package cz.krechler.bombocut
 
 import cz.krechler.bombocut.editor.EditorModel
 import cz.krechler.bombocut.editor.mergeCaption
+import cz.krechler.bombocut.editor.canMergeCaption
 import cz.krechler.bombocut.editor.selectCue
 import cz.krechler.bombocut.editor.splitAll
 import cz.krechler.bombocut.editor.splitCaption
@@ -43,9 +44,15 @@ class SplitAllTest {
         val cues = m.project.captionTracks[0].cues
         assertEquals(listOf("jedna dva", "tri"), cues.map { it.text })
         assertEquals(cues[1].id, m.selectedCue!!.second)
-        // the last line merges with the one before it
+        // Merge waits for the neighbour (iOS mergePick), a tap on the line before joins them
+        assertTrue(m.canMergeCaption)
         assertTrue(m.mergeCaption())
+        assertEquals(cues[1].id, m.mergePick)
+        m.selectCue(0, cues[0].id)
         assertEquals(listOf("jedna dva tri"), m.project.captionTracks[0].cues.map { it.text })
+        assertEquals(null, m.mergePick)
+        // one line left: nothing to merge with, and a single word can't be split
+        assertTrue(!m.canMergeCaption)
     }
 }
 

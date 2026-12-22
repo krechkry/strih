@@ -12,6 +12,8 @@ import SwiftUI
 /// A loop position 0...1 that runs only while the view is on screen and the app is in front.
 struct LoopClock<Content: View>: View {
     var period: Double = 1.8
+    /// A still picture at this moment instead of the loop (the saved effect stacks' cards, iOS 1.5.2 37).
+    var frozen: Double? = nil
     @ViewBuilder let content: (Double) -> Content
 
     @State private var onScreen = false
@@ -19,8 +21,16 @@ struct LoopClock<Content: View>: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        if let frozen {
+            content(frozen)
+        } else {
+            looping
+        }
+    }
+
+    private var looping: some View {
         let still = reduceMotion || scenePhase != .active
-        SwiftUI.TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !onScreen || still)) { ctx in
+        return SwiftUI.TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !onScreen || still)) { ctx in
             // Reduce Motion: one telling moment instead of a loop
             let t = still ? 0.5 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period
             content(t)
@@ -308,9 +318,11 @@ struct TransitionPreview: View {
 /// A clip effect on a little picture, playing on a loop (None: the picture as it is).
 struct FXPreview: View {
     let kind: FXKind?
+    /// A still picture at this moment of the loop (0...1) instead of playing.
+    var still: Double? = nil
 
     var body: some View {
-        LoopClock(period: kind == .censor || kind == .censorBar ? 2.4 : 1.6) { t in
+        LoopClock(period: kind == .censor || kind == .censorBar ? 2.4 : 1.6, frozen: still) { t in
             SwiftUI.Canvas { ctx, size in
                 let r = CGRect(origin: .zero, size: size)
                 switch kind {
@@ -354,23 +366,48 @@ struct FXPreview: View {
                     BokehPreview.lens(ctx, r, t: t)
                 case .helios:
                     BokehPreview.helios(ctx, r, t: t)
+                case .gaussianBlur:
+                    // the little scene going soft and sharp again
+                    var soft = ctx
+                    soft.addFilter(.blur(radius: 0.5 + 3.5 * (0.5 - 0.5 * cos(t * .pi * 2))))
+                    MiniScene.draw(soft, r, MiniScene.a)
+                case .wiggle:
+                    // the little scene drawn in thin slices, each pushed sideways by its own slow wave
+                    let n = 14
+                    for k in 0..<n {
+                        let y0 = r.minY + r.height * Double(k) / Double(n)
+                        var slice = ctx
+                        slice.clip(to: Path(CGRect(x: r.minX, y: y0, width: r.width, height: r.height / Double(n) + 0.5)))
+                        let wave = sin(Double(k) * 0.9 + t * .pi * 2) * 0.6 + sin(Double(k) * 2.3 - t * .pi * 4) * 0.4
+                        MiniScene.draw(slice, r, MiniScene.a, dx: 0.018 * wave, scale: 1.05)
+                    }
+                case .invertColor:
+                    // the little scene flipping to its negative and back
+                    var neg = ctx
+                    if sin(t * .pi * 2) > 0 { neg.addFilter(.colorInvert()) }
+                    MiniScene.draw(neg, r, MiniScene.a)
                 case .vhs:
-                    // color fringes, scan lines, a tracking band rolling down, a little jitter
-                    let jitter = sin(t * 97) > 0.85 ? 0.02 : 0
+                    // a soft tape picture: colors running right, a jittery line now and then, white dropouts,
+                    // ragged dark edges and the VCR's screen text (iOS 1.5.2)
+                    let jitter = sin(t * 97) > 0.85 ? 0.015 : 0
+                    var soft = ctx
+                    soft.addFilter(.blur(radius: 0.7))
+                    MiniScene.draw(soft, r, MiniScene.a, dx: jitter)
                     var red = ctx
                     red.blendMode = .screen
-                    MiniScene.draw(ctx, r, MiniScene.a, dx: jitter)
-                    MiniScene.draw(red, r, MiniScene.a, dx: 0.025 + jitter, opacity: 0.35)
-                    ctx.fill(Path(r), with: .color(Color(red: 0.2, green: 0, blue: 0.3).opacity(0.18)))
-                    var y = r.minY
-                    while y < r.maxY {
-                        ctx.fill(Path(CGRect(x: r.minX, y: y, width: r.width, height: 1)), with: .color(.black.opacity(0.3)))
-                        y += 3
+                    red.addFilter(.blur(radius: 1.2))
+                    MiniScene.draw(red, r, MiniScene.a, dx: 0.03 + jitter, opacity: 0.3)
+                    ctx.fill(Path(r), with: .color(Color(red: 0.12, green: 0.05, blue: 0.0).opacity(0.12)))
+                    for i in 0..<5 {
+                        let f = Double(i) * 0.37 + floor(t * 12) * 0.13
+                        let x = r.minX + r.width * (f * 7.1).truncatingRemainder(dividingBy: 1)
+                        let y = r.minY + r.height * (f * 3.3).truncatingRemainder(dividingBy: 1)
+                        ctx.fill(Path(CGRect(x: x, y: y, width: r.width * 0.12, height: 1)), with: .color(.white.opacity(0.8)))
                     }
-                    let bandY = r.minY + r.height * (t * 1.3 - 0.15)
-                    ctx.fill(Path(CGRect(x: r.minX, y: bandY, width: r.width, height: r.height * 0.1)), with: .color(.white.opacity(0.22)))
-                    ctx.draw(Text("PLAY").font(.system(size: 7, weight: .heavy, design: .monospaced)).foregroundStyle(.white.opacity(0.85)),
-                             at: CGPoint(x: r.minX + 4, y: r.minY + 3), anchor: .topLeading)
+                    ctx.fill(Path(CGRect(x: r.minX, y: r.minY, width: 2 + jitter * 60, height: r.height)), with: .color(.black.opacity(0.85)))
+                    ctx.fill(Path(CGRect(x: r.maxX - 1.5, y: r.minY, width: 1.5, height: r.height)), with: .color(.black.opacity(0.85)))
+                    ctx.draw(Text("SP \u{25B6}").font(.system(size: 7, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.9)),
+                             at: CGPoint(x: r.maxX - 4, y: r.minY + 3), anchor: .topTrailing)
                 case .dropShadow:
                     // a smaller picture floating over a plain background, its shadow falling down right
                     ctx.fill(Path(r), with: .color(Color(white: 0.82)))

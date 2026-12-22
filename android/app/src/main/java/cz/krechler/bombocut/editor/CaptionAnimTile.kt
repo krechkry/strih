@@ -26,7 +26,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -57,7 +59,9 @@ object CaptionAnimPose {
 
     /** One word: shown or not, its size, how far it is lifted (dp), its box (scale, null = none), its color. */
     data class Word(val visible: Boolean = true, val scale: Double = 1.0, val lift: Double = 0.0, val box: Double? = null,
-                    val ink: RGBA)
+                    val ink: RGBA,
+                    /** Word rise: how far up it is (0 under the edge, 1 in place) and how fast it moves (its blur). */
+                    val rise: Double? = null, val riseSpeed: Double = 0.0)
     /** The whole line: opacity, size, drop (dp), and for Typewriter how many letters are typed (and the cursor). */
     data class Line(val opacity: Double, val scale: Double = 1.0, val drop: Double = 0.0, val words: List<Word>,
                     val typed: Int? = null, val cursor: Boolean = false, val spoken: Int? = null)
@@ -86,7 +90,7 @@ object CaptionAnimPose {
         val said = min(n - 1, (t / 0.82 * n).toInt())
         val newest = min(n - 1, (t / 0.2).toInt())
         val spoken = when (anim) {
-            CaptionAnim.words, CaptionAnim.popWords -> newest
+            CaptionAnim.words, CaptionAnim.popWords, CaptionAnim.wordRise -> newest
             CaptionAnim.highlight, CaptionAnim.bounce -> said
             else -> null
         }
@@ -122,6 +126,12 @@ object CaptionAnimPose {
             }, spoken = spoken)
             // the whole row pops in at once (Stacked emphasis: one row after another)
             CaptionAnim.popRows -> Line(min(1.0, t / 0.06) * out, scale = 0.5 + 0.5 * backOut(min(1.0, t / 0.16)), words = colored(), spoken = spoken)
+            // each word rises into place from under a soft edge when it is said
+            CaptionAnim.wordRise -> Line(out, words = colored().mapIndexed { i, w ->
+                val u = (t - i * 0.2) * period / TextRenderer.riseTime
+                val e = TextRenderer.riseEase(u)
+                w.copy(visible = u > 0, rise = e, riseSpeed = e - TextRenderer.riseEase(u - (1.0 / 60) / TextRenderer.riseTime))
+            }, spoken = spoken)
             CaptionAnim.typewriter -> Line(out, words = plain(), typed = (min(1.0, t / 0.7) * letters).toInt(),
                                            cursor = t < 0.7 && (t * 12).toInt() % 2 == 0)
         }
@@ -161,6 +171,24 @@ fun CaptionAnimTile(anim: CaptionAnim, style: CaptionStyle, selected: Boolean, m
                 words.forEachIndexed { i, w ->
                     val wp = pose.words[i]
                     val box = wp.box
+                    val rise = wp.rise
+                    if (rise != null) {
+                        // Word rise: the word comes up from under an edge that fades out at the bottom
+                        Box(Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                                .drawWithContent {
+                                    drawContent()
+                                    drawRect(Brush.verticalGradient(0f to Color.White, 0.82f to Color.White, 1f to Color.Transparent),
+                                             blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                                }.padding(vertical = 4.dp)) {
+                            Text(w, color = ink(wp.ink), fontSize = if (i == mix) (16 * TextRenderer.mixScale).sp else 16.sp, maxLines = 1,
+                                 fontFamily = if (i == mix && mixFace != null) mixFace else face,
+                                 fontWeight = if (style.fontName == null) FontWeight.Black else null,
+                                 style = TextStyle(shadow = shadow),
+                                 modifier = Modifier.blur(min(2.5, wp.riseSpeed * 8).dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
+                                     .graphicsLayer { alpha = if (wp.visible) 1f else 0f; translationY = ((1 - rise) * 24).toFloat() * density })
+                        }
+                        return@forEachIndexed
+                    }
                     Text(w, color = ink(wp.ink), fontSize = if (i == mix) (16 * TextRenderer.mixScale).sp else 16.sp, maxLines = 1,
                          fontFamily = if (i == mix && mixFace != null) mixFace else face,
                          fontWeight = if (style.fontName == null) FontWeight.Black else null,

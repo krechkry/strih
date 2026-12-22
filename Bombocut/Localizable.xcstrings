@@ -572,6 +572,16 @@
         }
       }
     },
+    "A bar over the eyes of every person, cat and dog in the picture under the layer, found frame by frame" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pruh přes oči každého člověka, kočky a psa v obraze pod vrstvou, hledá je snímek po snímku"
+          }
+        }
+      }
+    },
     "A bar over the eyes of every person, cat and dog, as they move" : {
       "localizations" : {
         "cs" : {
@@ -588,6 +598,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lehčí náhled: 720p a plynulé zpomalení s motion blurem uvidíš až v exportu. Méně tepla, delší baterie. Zapne se i sám, když je telefon horký nebo v režimu nízké spotřeby. Export je vždycky v plné kvalitě."
+          }
+        }
+      }
+    },
+    "A lime diamond means you're on a keyframe. Tap it to delete that keyframe." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limetkový kosočtverec znamená, že stojíš na keyframu. Ťukni na něj a keyframe smažeš."
           }
         }
       }
@@ -642,6 +662,16 @@
         }
       }
     },
+    "A running timecode in a black box" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Běžící timecode v černém rámečku"
+          }
+        }
+      }
+    },
     "A second box: put it on the thing to follow, the area keeps its own place" : {
       "localizations" : {
         "cs" : {
@@ -678,6 +708,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Syntezátor hraje tvoje naladěné tóny a tvaruje ho tvůj hlas."
+          }
+        }
+      }
+    },
+    "A text can stick to the ball too. Tap Track." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text se může k míčku přilepit taky. Ťukni na Tracking."
           }
         }
       }
@@ -1132,6 +1172,16 @@
         }
       }
     },
+    "Adjust has three tabs. Start with Basic: tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úpravy mají tři záložky. Začni Základní: ťukni na ni."
+          }
+        }
+      }
+    },
     "Adjust: light, color and sharpness by hand, with keyframes if you want them to change over time." : {
       "localizations" : {
         "cs" : {
@@ -1202,6 +1252,16 @@
         }
       }
     },
+    "All adjustment layers" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Všechny vrstvy úprav"
+          }
+        }
+      }
+    },
     "All clips" : {
       "localizations" : {
         "cs" : {
@@ -1268,6 +1328,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Všechny zvuky"
+          }
+        }
+      }
+    },
+    "All stacks" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Všechny skupiny"
           }
         }
       }
@@ -1492,6 +1562,16 @@
         }
       }
     },
+    "And Effects: tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Efekty: ťukni na ně."
+          }
+        }
+      }
+    },
     "Animation" : {
       "localizations" : {
         "cs" : {
@@ -1684,6 +1764,16 @@
         }
       }
     },
+    "Applied to %lld items" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použito na položky: %lld"
+          }
+        }
+      }
+    },
     "Applied to %lld overlays" : {
       "localizations" : {
         "cs" : {
@@ -1700,6 +1790,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Použito na zvuky: %lld"
+          }
+        }
+      }
+    },
+    "Applied to %lld stacks" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použito na skupiny: %lld"
           }
         }
       }
@@ -1780,6 +1880,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mexická vlna"
+          }
+        }
+      }
+    },
+    "Arrow" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Šipka"
           }
         }
       }
@@ -2244,6 +2354,16 @@
         }
       }
     },
+    "Back we go." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jdeme zpátky."
+          }
+        }
+      }
+    },
     "Background" : {
       "localizations" : {
         "cs" : {
@@ -2360,6 +2480,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Základní ukáže nástroje, které potřebuješ nejčastěji, Pokročilý ukáže všechny. Přepnout jde kdykoli."
+          }
+        }
+      }
+    },
+    "Basic: light and color. Tap what to change, like Exposure, Contrast or Temp. Swipe the row for more." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Základní: světlo a barvy. Ťukni, co chceš měnit, třeba Expozice, Kontrast nebo Teplota. Další najdeš, když řadou posuneš."
           }
         }
       }
@@ -2726,6 +2856,16 @@
         }
       }
     },
+    "Block arrow" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plná šipka"
+          }
+        }
+      }
+    },
     "Block size" : {
       "localizations" : {
         "cs" : {
@@ -2846,6 +2986,16 @@
         }
       }
     },
+    "Bombo beat" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bombo beat"
+          }
+        }
+      }
+    },
     "Bombo bubble" : {
       "localizations" : {
         "cs" : {
@@ -2862,6 +3012,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bombo ti poradí"
+          }
+        }
+      }
+    },
+    "Bombo's practice" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bombovo cvičení"
+          }
+        }
+      }
+    },
+    "Bombo's practice project" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bombův cvičný projekt"
+          }
+        }
+      }
+    },
+    "Bombocut cuts the subject out of every frame on your phone. Offline, nothing leaves it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bombocut vyřízne postavu z každého snímku přímo v telefonu. Offline, nic nikam neodchází."
           }
         }
       }
@@ -3428,6 +3608,16 @@
         }
       }
     },
+    "Center the area" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oblast doprostřed"
+          }
+        }
+      }
+    },
     "Change adds a keyframe at %@" : {
       "localizations" : {
         "cs" : {
@@ -3478,6 +3668,16 @@
         }
       }
     },
+    "Changes everything except the area" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mění všechno kromě oblasti"
+          }
+        }
+      }
+    },
     "Changes everything under it: the clips and the layers in the rows below. Layers above it stay as they are." : {
       "localizations" : {
         "cs" : {
@@ -3488,12 +3688,32 @@
         }
       }
     },
+    "Channels" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanály"
+          }
+        }
+      }
+    },
     "Characters per line" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Znaků na řádek"
+          }
+        }
+      }
+    },
+    "Check mark" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fajfka"
           }
         }
       }
@@ -3634,6 +3854,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filmový"
+          }
+        }
+      }
+    },
+    "Circle" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kruh"
+          }
+        }
+      }
+    },
+    "Circles, arrows, rays, underlines and marks that draw themselves on, then wiggle. Any color, turn a layer to point it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kruhy, šipky, paprsky, podtržení a značky, které se samy nakreslí a pak se jemně vlní. Jakákoli barva, šipku natočíš otočením vrstvy."
           }
         }
       }
@@ -4088,6 +4328,16 @@
         }
       }
     },
+    "Clock" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čas"
+          }
+        }
+      }
+    },
     "Close" : {
       "localizations" : {
         "cs" : {
@@ -4224,6 +4474,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stálá"
+          }
+        }
+      }
+    },
+    "Constant: one speed for the whole clip. Tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stálá: jedna rychlost pro celý klip. Ťukni na ni."
           }
         }
       }
@@ -4698,12 +4958,32 @@
         }
       }
     },
+    "Create GIF" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytvořit GIF"
+          }
+        }
+      }
+    },
     "Create new track" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vytvořit novou stopu"
+          }
+        }
+      }
+    },
+    "Create your own" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytvořit vlastní"
           }
         }
       }
@@ -4728,12 +5008,12 @@
         }
       }
     },
-    "Crop cuts away the edges, as a rectangle, an ellipse or your own shape. It snaps to the center and the edges." : {
+    "Crop cuts away the edges, as a rectangle, an ellipse or your own shape: in Curve, draw around something with one finger and drag its points. It snaps to the center and the edges." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oříznout ubere okraje, jako obdélník, elipsu nebo vlastní tvar. Přichytí se ke středu a okrajům."
+            "value" : "Oříznout ubere okraje, jako obdélník, elipsu nebo vlastní tvar: v Křivce obtáhni prstem, co chceš nechat, a pak doladíš body. Přichytí se ke středu a okrajům."
           }
         }
       }
@@ -4754,6 +5034,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oříznuté do elipsy. Změníš to v panelu Oříznout."
+          }
+        }
+      }
+    },
+    "Cross" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Křížek"
           }
         }
       }
@@ -4788,12 +5078,42 @@
         }
       }
     },
+    "Curve: a speed that changes inside the clip. Tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Křivka: rychlost, která se v klipu mění. Ťukni na ni."
+          }
+        }
+      }
+    },
+    "Curved arrow" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahnutá šipka"
+          }
+        }
+      }
+    },
     "Curves" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Křivky"
+          }
+        }
+      }
+    },
+    "Curves bend the light of shadows, midtones and highlights. HSL changes one color at a time. Try both." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Křivky ohýbají světlo ve stínech, středech a světlech. HSL mění jednu barvu po druhé. Zkus obojí."
           }
         }
       }
@@ -4844,6 +5164,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stříhání a skládání klipů, text a hudba, automatické titulky, rychlost, hlasitost a formát videa. Nic navíc, co by se pletlo pod ruce."
+          }
+        }
+      }
+    },
+    "Cut out" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyříznout"
           }
         }
       }
@@ -4958,6 +5288,16 @@
         }
       }
     },
+    "Dark edges" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tmavé okraje"
+          }
+        }
+      }
+    },
     "Darken" : {
       "localizations" : {
         "cs" : {
@@ -5048,12 +5388,12 @@
         }
       }
     },
-    "Defaults: how new clips start out, like filling the frame or keeping the pitch of voices." : {
+    "Defaults: how new clips start out, like how long transitions and photos last. There's more lower down." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Výchozí: jak začínají nové klipy, třeba vyplnění záběru nebo zachování výšky hlasu."
+            "value" : "Výchozí: jak začínají nové klipy, třeba jak dlouho trvá přechod nebo fotka. Další jsou níž."
           }
         }
       }
@@ -5362,6 +5702,16 @@
         }
       }
     },
+    "Delete this GIF?" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smazat tenhle GIF?"
+          }
+        }
+      }
+    },
     "Delete this line" : {
       "localizations" : {
         "cs" : {
@@ -5602,6 +5952,16 @@
         }
       }
     },
+    "Done! Follow picks what the picture does with the ball. Try the options." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hotovo! Sledovat určuje, co obraz s míčkem dělá. Vyzkoušej možnosti."
+          }
+        }
+      }
+    },
     "Double click to rename" : {
       "localizations" : {
         "cs" : {
@@ -5628,6 +5988,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dvakrát klepni na vybrané písmo a budeš ho mít tady po ruce."
+          }
+        }
+      }
+    },
+    "Double underline" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dvojité podtržení"
           }
         }
       }
@@ -5842,6 +6212,26 @@
         }
       }
     },
+    "Drag a point to adjust it, tap the line to add one, double tap one to remove it. Drag inside to move it all." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tažením bod posuneš, klepnutím na čáru přidáš nový, dvojitým klepnutím bod odebereš. Tažením uvnitř posuneš celý tvar."
+          }
+        }
+      }
+    },
+    "Drag a point up to speed up, down to slow down. Tap the line to add a point. That's a speed ramp." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bod nahoru zrychlí, dolů zpomalí. Ťuknutím na čáru přidáš bod. Tohle je rychlostní rampa."
+          }
+        }
+      }
+    },
     "Drag on the video to pick a color" : {
       "localizations" : {
         "cs" : {
@@ -5858,6 +6248,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Táhni myší do strany"
+          }
+        }
+      }
+    },
+    "Drag the area on the picture to move it, a corner to size it. Without this panel open, two fingers also turn it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oblast posuneš tažením v obraze, velikost změníš tažením za roh. Se zavřeným panelem ji dvěma prsty i otočíš."
           }
         }
       }
@@ -5942,6 +6342,16 @@
         }
       }
     },
+    "Drag the slider to change it. Double tap it to go back to zero." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Táhni posuvníkem. Dvojí ťuknutí ho vrátí na nulu."
+          }
+        }
+      }
+    },
     "Drag the sound to pick the part that plays" : {
       "localizations" : {
         "cs" : {
@@ -5988,6 +6398,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Přetáhni sem videa, obrázky nebo zvuky z Finderu"
+          }
+        }
+      }
+    },
+    "Draw" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreslit"
+          }
+        }
+      }
+    },
+    "Draw a box around the white ball with your finger, or just tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prstem nakresli rámeček kolem bílého míčku, nebo na něj jen ťukni."
+          }
+        }
+      }
+    },
+    "Draw again to start over. Drag a point to adjust it, tap the line to add one, double tap one to remove it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novým tahem začneš znovu. Tažením bod posuneš, klepnutím na čáru přidáš nový, dvojitým klepnutím bod odebereš."
+          }
+        }
+      }
+    },
+    "Draw around what you want to keep with one finger, or tap the video point by point." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtáhni prstem, co chceš nechat, nebo klepej do videa bod po bodu."
           }
         }
       }
@@ -6058,6 +6508,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Přetáhni sem loga a obrázky z Finderu, nebo na obrázek nahoře pravým tlačítkem: Nechat v mé knihovně."
+          }
+        }
+      }
+    },
+    "Dropouts" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Výpadky"
           }
         }
       }
@@ -6342,6 +6802,26 @@
         }
       }
     },
+    "Effects that don't fit there were left out." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efekty, které tam nejdou, se vynechaly."
+          }
+        }
+      }
+    },
+    "Effects: clarity, texture, bloom, halation, vignette and grain. Pick one and drag its slider." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efekty: zřetelnost, textura, záře, halace, vinětace a zrno. Vyber jeden a táhni posuvníkem."
+          }
+        }
+      }
+    },
     "Effects: whole layer · opacity: keyframes" : {
       "localizations" : {
         "cs" : {
@@ -6468,6 +6948,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Každé druhé slovo fialové nebo žluté"
+          }
+        }
+      }
+    },
+    "Every panel with the diamond on its left can change over time too: Adjust, Transform, Crop, and the panel of a text or picture. Tap Adjust." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Měnit v čase jde i všechno v panelu, který má vlevo kosočtverec: Úpravy, Transformace, Oříznout a panel textu nebo obrázku. Ťukni na Úpravy."
           }
         }
       }
@@ -6694,6 +7184,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Přesně tak, jak klip vypadá tady, i s umístěním, sledováním, ořezem, efekty a rychlostí. Průhledné video: jen objekt, HEVC s alfa kanálem (.mov) pro Final Cut, DaVinci Resolve, Keynote a další editory. Alfa maska: bílý objekt na černé, použiješ ji jako masku kdekoli."
+          }
+        }
+      }
+    },
+    "Exclamation mark" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vykřičník"
           }
         }
       }
@@ -7023,7 +7523,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prolínání: zvuk jemně nastoupí a jemně odezní."
+            "value" : "Nástup a doznění: zvuk jemně nastoupí a jemně odezní."
           }
         }
       }
@@ -7044,6 +7544,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rychlé"
+          }
+        }
+      }
+    },
+    "Fast is quick and good with people. Precise follows flat, textured things." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rychlé je svižné a hodí se na lidi. Přesné sleduje ploché věci s texturou."
           }
         }
       }
@@ -7418,6 +7928,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Najde lidi nebo hlavní objekt v celé skupině, nad tím, co dělají její klipy. Pak můžeš všechno ostatní rozmazat, ztmavit nebo odbarvit, nebo dát text za objekt."
+          }
+        }
+      }
+    },
+    "Finds the faces in the picture under the layer, frame by frame" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najde obličeje v obraze pod vrstvou, snímek po snímku"
+          }
+        }
+      }
+    },
+    "Finds the main subject in the picture under the layer, frame by frame." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najde hlavní objekt v obraze pod vrstvou, snímek po snímku."
+          }
+        }
+      }
+    },
+    "Finds the people in the picture under the layer, frame by frame." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najde lidi v obraze pod vrstvou, snímek po snímku."
           }
         }
       }
@@ -8018,6 +8558,16 @@
         }
       }
     },
+    "From Photos" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z Fotek"
+          }
+        }
+      }
+    },
     "From a video in Photos" : {
       "localizations" : {
         "cs" : {
@@ -8084,6 +8634,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vtipné"
+          }
+        }
+      }
+    },
+    "GIFs" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GIFy"
+          }
+        }
+      }
+    },
+    "Gaussian Blur" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozmazání"
           }
         }
       }
@@ -8458,6 +9028,16 @@
         }
       }
     },
+    "Hand-drawn arrow" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreslená šipka"
+          }
+        }
+      }
+    },
     "Hand-picked tracks and sounds you can keep in your export, no credits needed. Coming soon." : {
       "localizations" : {
         "cs" : {
@@ -8504,6 +9084,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pustit robo verzi"
+          }
+        }
+      }
+    },
+    "Heart" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Srdíčko"
           }
         }
       }
@@ -8564,6 +9154,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tady to je."
+          }
+        }
+      }
+    },
+    "Here it is. The arrows jump to the previous and next keyframe. Try them." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tady je. Šipky skočí na předchozí a další keyframe. Zkus je."
           }
         }
       }
@@ -8654,6 +9254,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zvýraznění obarví slovo, které zrovna zazní (animace Zvýraznění)."
+          }
+        }
+      }
+    },
+    "Highlighter" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvýrazňovač"
           }
         }
       }
@@ -8868,6 +9478,16 @@
         }
       }
     },
+    "Import GIF" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importovat GIF"
+          }
+        }
+      }
+    },
     "Import SRT" : {
       "localizations" : {
         "cs" : {
@@ -8904,6 +9524,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importováno řádků titulků: %lld"
+          }
+        }
+      }
+    },
+    "Imported GIF" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importovaný GIF"
           }
         }
       }
@@ -8954,6 +9584,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Příchod / odchod"
+          }
+        }
+      }
+    },
+    "In Favorites" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V Oblíbených"
           }
         }
       }
@@ -9108,6 +9748,26 @@
         }
       }
     },
+    "Invert Color" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Převrátit barvy"
+          }
+        }
+      }
+    },
+    "Invert area" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrátit oblast"
+          }
+        }
+      }
+    },
     "Inverted Frame" : {
       "localizations" : {
         "cs" : {
@@ -9154,6 +9814,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zmizí navždy i s importovanými videi. Koš tu není. Originály ve Fotkách zůstanou."
+          }
+        }
+      }
+    },
+    "It goes from Mine. Projects that use it keep it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmizí z Moje. Projekty, které ho používají, ho mají dál."
           }
         }
       }
@@ -9274,6 +9944,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chvění"
+          }
+        }
+      }
+    },
+    "Just drag the text to another spot on the video. The second keyframe comes by itself." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jen přetáhni text na videu jinam. Druhý keyframe přibude sám."
           }
         }
       }
@@ -9518,12 +10198,42 @@
         }
       }
     },
+    "Keyframes" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyframy"
+          }
+        }
+      }
+    },
+    "Keyframes make things change over time. The diamond next to Play saves how the clip looks at the white line. Tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyframy mění věci v čase. Kosočtverec vedle Přehrát si uloží, jak klip vypadá na bílé čáře. Ťukni na něj."
+          }
+        }
+      }
+    },
     "Keyframes, transitions, text and overlays" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keyframy, přechody, texty a překrytí"
+          }
+        }
+      }
+    },
+    "Keyframes: the diamond above the timeline keeps the area's place, size and the opacity at the playhead. Track makes the area follow a point of the video under it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyframy: kosočtverec nad časovou osou uloží na místě přehrávání polohu a velikost oblasti i krytí. Track nechá oblast sledovat bod ve videu pod ní."
           }
         }
       }
@@ -9684,6 +10394,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Délka"
+          }
+        }
+      }
+    },
+    "Length: drag it to make the transition shorter or longer. Lower down, Apply to puts it on all cuts or the ones you pick." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délka: tažením přechod zkrátíš nebo prodloužíš. Níž je Použít na, kterým ho dáš na všechny střihy nebo na ty, které vybereš."
           }
         }
       }
@@ -10558,6 +11278,16 @@
         }
       }
     },
+    "Merge into Stack" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sloučit do Stacku"
+          }
+        }
+      }
+    },
     "Meta Platforms, Inc. Magic Mask, follows what you paint through the clip. Converted to Core ML for BOMBOCUT, downloaded on its own. License: Apache 2.0." : {
       "localizations" : {
         "cs" : {
@@ -10790,6 +11520,16 @@
         }
       }
     },
+    "Move the slider. On a keyframe it changes that keyframe, anywhere else it adds a new one." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pohni posuvníkem. Na keyframu změní ten keyframe, jinde přidá nový."
+          }
+        }
+      }
+    },
     "Move to folder" : {
       "localizations" : {
         "cs" : {
@@ -10816,6 +11556,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Překrytí můžeš na náhledu kdykoli posunout, otočit nebo zvětšit a pořád se bude držet bodu."
+          }
+        }
+      }
+    },
+    "Move, turn or size the area on the preview any time: it keeps following the point." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oblast můžeš na náhledu kdykoli posunout, otočit nebo zvětšit a pořád bude sledovat bod."
+          }
+        }
+      }
+    },
+    "Moves the picture a little with a living noise, like a hand drawn frame. Size goes from a fine shimmer to big slow waves, Speed 0 holds a still warp. On a GIF, a cut-out or a text the edge wobbles too." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obraz se lehce vlní podle živého šumu, jako ručně kreslený snímek. Velikost jde od jemného chvění po velké pomalé vlny, Rychlost 0 nechá vlnění stát. Na GIFu, vyříznuté postavě nebo textu se vlní i jejich okraj."
           }
         }
       }
@@ -11220,6 +11980,16 @@
         }
       }
     },
+    "Nice work! Back we go." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Super práce! Jdeme zpátky."
+          }
+        }
+      }
+    },
     "No Stacks yet. Hold neighbouring clips together with Stack in the tools and they show up here." : {
       "localizations" : {
         "cs" : {
@@ -11316,6 +12086,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "V klipu nejsou žádné obličeje"
+          }
+        }
+      }
+    },
+    "No favorite GIFs yet. Tap the heart on a GIF (or hold it) to keep it here, in every project." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatím žádný oblíbený GIF. Ťukni na srdíčko u GIFu (nebo ho podrž) a bude tady, v každým projektu."
           }
         }
       }
@@ -11680,6 +12460,16 @@
         }
       }
     },
+    "None of these effects work here." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žádný z těchhle efektů tady nejde použít."
+          }
+        }
+      }
+    },
     "Normal" : {
       "localizations" : {
         "cs" : {
@@ -11890,6 +12680,16 @@
         }
       }
     },
+    "Nothing to cut out was found in this part. Try another part or Main subject." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V tomhle úseku se nenašlo nic k vyříznutí. Zkus jiný úsek nebo Hlavní objekt."
+          }
+        }
+      }
+    },
     "Nothing to play." : {
       "localizations" : {
         "cs" : {
@@ -11910,12 +12710,42 @@
         }
       }
     },
+    "Now Adjust: light, color and effects by hand. Tap Adjust." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď Úpravy: světlo, barvy a efekty ručně. Ťukni na Úpravy."
+          }
+        }
+      }
+    },
+    "Now Advanced: tap it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď Pokročilý: ťukni na něj."
+          }
+        }
+      }
+    },
     "Now a text of your own: tap Text." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teď vlastní text: ťukni na Text."
+          }
+        }
+      }
+    },
+    "Now just pinch the video to make it bigger. No need to tap the diamond: the change makes the second keyframe by itself." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď jen roztáhni video dvěma prsty, ať je větší. Na kosočtverec neťukej: druhý keyframe udělá ta změna sama."
           }
         }
       }
@@ -11936,6 +12766,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teď ťukni na Efekty."
+          }
+        }
+      }
+    },
+    "Now the same on a text: tap Text." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď to samé na textu: ťukni na Text."
           }
         }
       }
@@ -12080,6 +12920,16 @@
         }
       }
     },
+    "On everything under this layer, for as long as it runs." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na všechno pod touto vrstvou, po celou její délku."
+          }
+        }
+      }
+    },
     "On the cut at the playhead" : {
       "localizations" : {
         "cs" : {
@@ -12090,12 +12940,32 @@
         }
       }
     },
+    "On the layer's area (Area tool), for as long as it runs." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na oblast vrstvy (nástroj Oblast), po celou její délku."
+          }
+        }
+      }
+    },
     "On the video, drag a text to move it and pinch it to make it bigger." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Na videu text posuneš tažením a zvětšíš roztažením dvou prstů."
+          }
+        }
+      }
+    },
+    "On the whole Stack. Censor, Stop Motion and Slow Shutter go on the clips inside (Open stack)." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na celou skupinu. Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř (Otevřít skupinu)."
           }
         }
       }
@@ -12198,6 +13068,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jen jeden řez"
+          }
+        }
+      }
+    },
+    "Only a clip at either end can leave the Stack." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ze skupiny jde odebrat jen klip na jejím začátku nebo konci."
           }
         }
       }
@@ -12348,6 +13228,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otevřít panel %@"
+          }
+        }
+      }
+    },
+    "Open the panel again, I'll carry on." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevři panel znovu, pak budu pokračovat."
           }
         }
       }
@@ -12508,6 +13398,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Outro"
+          }
+        }
+      }
+    },
+    "Oval" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovál"
           }
         }
       }
@@ -12872,6 +13772,16 @@
         }
       }
     },
+    "Pick a speed: under 1x is slow motion, over 1x is fast. Try a few, the clip plays." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyber rychlost: pod 1x je zpomalení, nad 1x zrychlení. Zkus jich pár, klip se přehraje."
+          }
+        }
+      }
+    },
     "Pick a subject (a rider, a face, a sign). BOMBOCUT tracks it through the clip and holds it in place, so the shake and the movement go into everything around it." : {
       "localizations" : {
         "cs" : {
@@ -12882,12 +13792,12 @@
         }
       }
     },
-    "Pick a transition and its length. The heart keeps one in Favorites, Apply to puts it on all cuts or the ones you pick. Tap the check when you're done." : {
+    "Pick a transition and its length. The heart keeps one in Favorites. Lower down, Apply to puts it on all cuts or the ones you pick. Tap the check when you're done." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyber přechod a jeho délku. Srdíčkem si ho dáš do Oblíbených, Použít na ho dá na všechny střihy nebo vybrané. Až budeš hotový, ťukni na fajfku."
+            "value" : "Vyber přechod a jeho délku. Srdíčkem si ho dáš do Oblíbených. Níž je tlačítko Použít na, kterým ho dáš na všechny střihy nebo jen na vybrané. Až budeš hotový, ťukni na fajfku."
           }
         }
       }
@@ -12927,7 +13837,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyber efekt: nahoře jsou Oblíbené a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Použít na ho dá dalším klipům. Až se ti to bude líbit, ťukni na fajfku."
+            "value" : "Vyber efekt: nahoře jsou Oblíbené a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, tlačítkem Použít na ho dáš i na další klipy. Až se ti to bude líbit, ťukni na fajfku."
           }
         }
       }
@@ -12992,12 +13902,22 @@
         }
       }
     },
-    "Pick the language people speak and make the captions. Style, presets and translation are here too. Tap the check when you're done." : {
+    "Pick the language people speak and make the captions. Style, presets and translation are lower down. Tap the check when you're done." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyber jazyk, kterým se ve videu mluví, a vytvoř titulky. Je tu i styl, presety a překlad. Až budeš hotový, ťukni na fajfku."
+            "value" : "Vyber jazyk, kterým se ve videu mluví, a vytvoř titulky. Styl, presety a překlad najdeš níž. Až budeš hotový, ťukni na fajfku."
+          }
+        }
+      }
+    },
+    "Pick the language people speak. In my clip I speak the app's language." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyber jazyk, kterým se mluví. V mém klipu mluvím jazykem appky."
           }
         }
       }
@@ -13144,6 +14064,16 @@
         }
       }
     },
+    "Picked" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybráno"
+          }
+        }
+      }
+    },
     "Picture" : {
       "localizations" : {
         "cs" : {
@@ -13240,6 +14170,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pixelace"
+          }
+        }
+      }
+    },
+    "Place the area where it should be (Area tool), then tap Select point and tap or roughly box the spot in the video it should follow. BOMBOCUT follows that spot through the clip, with its turn and size." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dej oblast tam, kde má být (nástroj Oblast), pak klepni na Vybrat bod a klepni na místo ve videu, které má sledovat (nebo ho zhruba orámuj). BOMBOCUT to místo sleduje celým klipem, i s natočením a velikostí."
+          }
+        }
+      }
+    },
+    "Place the area, then pick the point it should follow." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umísti oblast a pak vyber bod, který má sledovat."
           }
         }
       }
@@ -13354,6 +14304,46 @@
         }
       }
     },
+    "Play it again as often as you like. Ready? Tap Next and we'll carry on." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pusť si to klidně znovu, kolikrát chceš. Hotovo? Ťukni na Další a jedeme dál."
+          }
+        }
+      }
+    },
+    "Play it and watch the text ride the ball." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehraj to a koukej, jak se text veze na míčku."
+          }
+        }
+      }
+    },
+    "Play it: the picture follows the ball." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehraj to: obraz sleduje míček."
+          }
+        }
+      }
+    },
+    "Play it: the text glides from one spot to the other." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehraj to: text pluje z jednoho místa na druhé."
+          }
+        }
+      }
+    },
     "Play the first line" : {
       "localizations" : {
         "cs" : {
@@ -13434,6 +14424,16 @@
         }
       }
     },
+    "Points" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body"
+          }
+        }
+      }
+    },
     "Pop" : {
       "localizations" : {
         "cs" : {
@@ -13500,6 +14500,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pozice Y"
+          }
+        }
+      }
+    },
+    "Practice" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cvičení"
+          }
+        }
+      }
+    },
+    "Practice time!" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jdeme cvičit!"
           }
         }
       }
@@ -13804,12 +14824,12 @@
         }
       }
     },
-    "Put the same Low Quality on a text or a sticker over the clip: it gets the same blocks, so it matches." : {
+    "Put the same Low Quality on a text or a GIF over the clip: it gets the same blocks, so it matches." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dej stejnou Nízkou kvalitu i na text nebo nálepku nad záběrem: dostane stejné kostičky, takže sedí."
+            "value" : "Dej stejnou Nízkou kvalitu i na text nebo GIF nad záběrem: dostane stejné kostičky, takže sedí."
           }
         }
       }
@@ -13830,6 +14850,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Čtvrtiny"
+          }
+        }
+      }
+    },
+    "Question mark" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otazník"
           }
         }
       }
@@ -13900,6 +14930,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Poloměr"
+          }
+        }
+      }
+    },
+    "Ragged black edges left and right, like a tape on a TV" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roztřepené černé okraje vlevo a vpravo, jako kazeta v televizi"
           }
         }
       }
@@ -14972,6 +16012,16 @@
         }
       }
     },
+    "Save to Favorites" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uložit do oblíbených"
+          }
+        }
+      }
+    },
     "Save to Photos" : {
       "localizations" : {
         "cs" : {
@@ -14988,6 +16038,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uložit do složky…"
+          }
+        }
+      }
+    },
+    "Saved stack of effects" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uložená sada efektů"
+          }
+        }
+      }
+    },
+    "Saved to Favorites in Effects" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uloženo do Oblíbených v Efektech"
           }
         }
       }
@@ -15078,6 +16148,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text na obrazovce"
+          }
+        }
+      }
+    },
+    "Scribble circle" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Načmáraný kruh"
           }
         }
       }
@@ -16024,6 +17104,16 @@
         }
       }
     },
+    "Smooth slow motion lower down makes slowed down clips fluid. Tap the check when you're done." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plynulé zpomalení níž udělá zpomalené klipy plynulé. Až budeš hotový, ťukni na fajfku."
+          }
+        }
+      }
+    },
     "Smoothness" : {
       "localizations" : {
         "cs" : {
@@ -16114,6 +17204,16 @@
         }
       }
     },
+    "Softens the whole picture. On a GIF, a cut-out or a text its edge blurs too." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozmaže celý obraz. Na GIFu, vyříznuté postavě nebo textu se rozmaže i jejich okraj."
+          }
+        }
+      }
+    },
     "Softness" : {
       "localizations" : {
         "cs" : {
@@ -16150,6 +17250,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sólo jen pro tuhle stopu"
+          }
+        }
+      }
+    },
+    "Some effects of this stack don't work here and were left out." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé efekty z téhle sady tady nejdou, vynechaly se."
           }
         }
       }
@@ -16384,12 +17494,32 @@
         }
       }
     },
+    "Sparkle" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jiskra"
+          }
+        }
+      }
+    },
     "Speech" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Řeč"
+          }
+        }
+      }
+    },
+    "Speech bubble" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bublina"
           }
         }
       }
@@ -16470,6 +17600,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rychlostní křivky, plynulé zpomalení a motion blur"
+          }
+        }
+      }
+    },
+    "Speed lines" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pohybové čárky"
           }
         }
       }
@@ -16570,6 +17710,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hranaté rohy"
+          }
+        }
+      }
+    },
+    "Square rays" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hranaté paprsky"
           }
         }
       }
@@ -16834,26 +17984,6 @@
         }
       }
     },
-    "Sticker" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Samolepka"
-          }
-        }
-      }
-    },
-    "Stickers" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Samolepky"
-          }
-        }
-      }
-    },
     "Stop" : {
       "localizations" : {
         "cs" : {
@@ -17014,6 +18144,16 @@
         }
       }
     },
+    "Strike" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přeškrtnutí"
+          }
+        }
+      }
+    },
     "Stuck? Tap me, the smiling bubble: I have a tour for every part of the app, and you can ask me." : {
       "localizations" : {
         "cs" : {
@@ -17030,6 +18170,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nevíš si rady? Ťukni na moji usměvavou bublinu a zeptej se mě. Ať tě stříhání baví!"
+          }
+        }
+      }
+    },
+    "Stuck? Tap the magnifying glass: I have a tour for every part of the app, and you can ask me." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nevíš si rady? Ťukni na lupu: mám prohlídku ke každé části appky a můžeš se mě zeptat."
           }
         }
       }
@@ -17224,6 +18374,16 @@
         }
       }
     },
+    "Sun rays" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paprsky"
+          }
+        }
+      }
+    },
     "Suspicious" : {
       "localizations" : {
         "cs" : {
@@ -17240,6 +18400,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kývání"
+          }
+        }
+      }
+    },
+    "Swipe the timeline a little again." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zase kousek posuň časovou osu."
+          }
+        }
+      }
+    },
+    "Swipe the timeline a little, so the white line moves on inside the same clip." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kousek posuň časovou osu, ať se bílá čára posune dál ve stejném klipu."
           }
         }
       }
@@ -17494,6 +18674,16 @@
         }
       }
     },
+    "Tap Captions. I talk in the first clip, so BOMBOCUT has something to write." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Titulky. V prvním klipu mluvím, takže BOMBOCUT má co psát."
+          }
+        }
+      }
+    },
     "Tap Done to close Settings." : {
       "localizations" : {
         "cs" : {
@@ -17564,6 +18754,16 @@
         }
       }
     },
+    "Tap Generate captions. BOMBOCUT listens right on your phone, it takes a moment." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Vytvořit titulky. BOMBOCUT poslouchá přímo v telefonu, chvilku to trvá."
+          }
+        }
+      }
+    },
     "Tap Photos and pick your clips in the order you want them." : {
       "localizations" : {
         "cs" : {
@@ -17574,12 +18774,32 @@
         }
       }
     },
+    "Tap Play and watch the clip grow." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Přehrát a koukej, jak klip roste."
+          }
+        }
+      }
+    },
     "Tap Retain size to keep the size from this frame instead" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klepni na Zachovat velikost a použije se velikost z tohoto snímku"
+          }
+        }
+      }
+    },
+    "Tap Select point." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Vybrat bod."
           }
         }
       }
@@ -17610,6 +18830,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ťukni na Rozdělit. Klip se rozdělí na dva u bílé čáry."
+          }
+        }
+      }
+    },
+    "Tap Start tracking." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Sledovat."
+          }
+        }
+      }
+    },
+    "Tap Start tracking. I'll follow the ball through the whole clip." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na Sledovat. Budu míček sledovat celým klipem."
           }
         }
       }
@@ -17690,6 +18930,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ťukni na text, obrázek nebo video nad klipy, ať je vybrané."
+          }
+        }
+      }
+    },
+    "Tap a transition to put it on this cut. The video plays the cut right away." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na přechod a dáš ho na tenhle střih. Video ho hned přehraje."
           }
         }
       }
@@ -17804,12 +19054,22 @@
         }
       }
     },
-    "Tap effects to put them on, they stack. Tap one again to take it off. With two or more, Order at the top changes their order. Adjust on a tile opens its settings, Apply to puts them on other clips. Tap the check when you're happy." : {
+    "Tap effects to put them on, they stack. Tap one again to take it off. Fine-tune on a tile opens its settings. With two or more, Order changes their order, and Apply to puts them on other clips. Tap the check when you're happy." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ťukej na efekty a zapínej je, jdou na sebe. Další ťuknutí efekt vypne. Když jich je víc, nahoře je Pořadí, kde změníš jejich pořadí. Úpravy na dlaždici otevřou nastavení, Použít na je dá dalším klipům. Až se ti to bude líbit, ťukni na fajfku."
+            "value" : "Ťukej na efekty a zapínej je, jdou na sebe. Další ťuknutí efekt vypne. Upravit na dlaždici otevře nastavení. Když jich je víc, Pořadím změníš jejich pořadí a tlačítkem Použít na je dáš i na další klipy. Až se ti to bude líbit, ťukni na fajfku."
+          }
+        }
+      }
+    },
+    "Tap me when you're done and we'll carry on." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Až to budeš mít, ťukni na mě a jedeme dál."
           }
         }
       }
@@ -17870,6 +19130,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ťukni na titulky v timeline, ať jsou vybrané."
+          }
+        }
+      }
+    },
+    "Tap the check to close the panel." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na fajfku a panel zavřeš."
           }
         }
       }
@@ -17974,6 +19244,16 @@
         }
       }
     },
+    "Tap the diamond: the text's first keyframe." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na kosočtverec: první keyframe textu."
+          }
+        }
+      }
+    },
     "Tap the heart on a sound to keep it here." : {
       "localizations" : {
         "cs" : {
@@ -17984,22 +19264,22 @@
         }
       }
     },
-    "Tap the layers that belong to the Stack" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vyber vrstvy, které patří do skupiny"
-          }
-        }
-      }
-    },
     "Tap the line to add · slide to scrub" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klepnutím na čáru přidáš bod · posunem do strany se posouváš"
+          }
+        }
+      }
+    },
+    "Tap the next point. Tap the first point to close the mask." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepni na další bod. Klepnutím na první bod masku uzavřeš."
           }
         }
       }
@@ -18124,12 +19404,42 @@
         }
       }
     },
+    "Tap the video point by point around what you want to keep, then tap the first point to close it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepej do videa bod po bodu kolem toho, co chceš nechat, a nakonec klepni na první bod, tím masku uzavřeš."
+          }
+        }
+      }
+    },
     "Tap the video to add points around what you want to keep." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klepej do videa a přidávej body kolem toho, co chceš nechat."
+          }
+        }
+      }
+    },
+    "Tap the white ball on the video: that's the spot the text sticks to." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na bílý míček ve videu: k tomu místu se text přilepí."
+          }
+        }
+      }
+    },
+    "Tap to add or take out" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťuknutím přidáš nebo odebereš"
           }
         }
       }
@@ -18160,6 +19470,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Srovnat ťukáním"
+          }
+        }
+      }
+    },
+    "Tap where to apply it" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni, kam to dát"
           }
         }
       }
@@ -18354,6 +19674,16 @@
         }
       }
     },
+    "The GIF couldn't be saved." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GIF se nepodařilo uložit."
+          }
+        }
+      }
+    },
     "The Log Neutral filter, you can change it in Filters" : {
       "localizations" : {
         "cs" : {
@@ -18484,6 +19814,16 @@
         }
       }
     },
+    "The clips between joined the Stack too." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klipy mezi nimi se přidaly do skupiny taky."
+          }
+        }
+      }
+    },
     "The clips changed while stacking. Try again." : {
       "localizations" : {
         "cs" : {
@@ -18500,6 +19840,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Křivka se natáhne s klipem"
+          }
+        }
+      }
+    },
+    "The day the clip was shot, bottom right, like a camcorder" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den, kdy byl klip natočený, vpravo dole, jako na kameře"
+          }
+        }
+      }
+    },
+    "The diamond on the left: with it, any of these values can change over time. The Keyframes guide shows how." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosočtverec vlevo: s ním se každá z těchhle hodnot může měnit v čase. Jak, ukáže návod Keyframy."
+          }
+        }
+      }
+    },
+    "The diamond shows in Advanced mode (Settings), with a clip selected." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosočtverec je vidět v režimu Pokročilý (Nastavení), když je vybraný klip."
+          }
+        }
+      }
+    },
+    "The diamonds on the clip are its keyframes. In between, the clip blends smoothly from one to the other. Tap a diamond to jump to it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosočtverce na klipu jsou jeho keyframy. Mezi nimi klip plynule přechází z jednoho do druhého. Ťukni na kosočtverec a skočíš na něj."
           }
         }
       }
@@ -18589,7 +19969,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Půlka tlačítka na úplném začátku otevře nástup z černé, ta na konci odchod do černé. Bílé tlačítko znamená, že tam přechod je."
+            "value" : "Půlkulaté tlačítko na úplném začátku otevře nástup z černé, to na konci odchod do černé. Bílé tlačítko znamená, že tam přechod je."
           }
         }
       }
@@ -18634,6 +20014,16 @@
         }
       }
     },
+    "The noisy strip at the very bottom, like a VCR's head switching" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zašuměný pruh úplně dole, jako u videorekordéru"
+          }
+        }
+      }
+    },
     "The noisy, torn strip near the bottom of the picture" : {
       "localizations" : {
         "cs" : {
@@ -18654,12 +20044,22 @@
         }
       }
     },
-    "The picture stands on its bottom edge. Follows a cut-out, a sticker or a crop." : {
+    "The picture stands on its bottom edge. Follows a cut-out, a GIF or a crop." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obraz stojí na své spodní hraně. Jde po výřezu, nálepce i ořezu."
+            "value" : "Obraz stojí na své spodní hraně. Jde po výřezu, GIFu i ořezu."
+          }
+        }
+      }
+    },
+    "The pieces of each clip stay together as one" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kousky každého klipu zůstanou pohromadě jako jeden"
           }
         }
       }
@@ -18874,6 +20274,16 @@
         }
       }
     },
+    "The text sticks to the ball now. Follow picks if it moves, turns and grows with it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text je teď k míčku přilepený. Sledovat určuje, jestli se s ním hýbe, točí a zvětšuje."
+          }
+        }
+      }
+    },
     "The translation becomes a second captions track, a line above these, with its own style. Both stay editable." : {
       "localizations" : {
         "cs" : {
@@ -19040,6 +20450,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thin"
+          }
+        }
+      }
+    },
+    "Thin arrow" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenká šipka"
+          }
+        }
+      }
+    },
+    "Thin circle" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenký kruh"
           }
         }
       }
@@ -19256,6 +20686,16 @@
         }
       }
     },
+    "This is my practice project, try anything. Your own project stays just as it is." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tohle je můj cvičný projekt, zkoušej, co chceš. Tvůj vlastní projekt zůstane, jak je."
+          }
+        }
+      }
+    },
     "This is taking pretty long, let's play a game" : {
       "localizations" : {
         "cs" : {
@@ -19272,6 +20712,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tohle je editor. Kdykoli ťukni tady na moji usměvavou bublinu a provedu tě editorem. Užij si stříhání!"
+          }
+        }
+      }
+    },
+    "This is the editor. Tap the magnifying glass here any time for the editor tour. Have fun editing!" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tohle je editor. Kdykoli ťukni tady na lupu a provedu tě editorem. Užij si stříhání!"
           }
         }
       }
@@ -19302,6 +20752,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vrstva má rychlostní křivku. Změníš ji v panelu Rychlost u vrstvy."
+          }
+        }
+      }
+    },
+    "This one can't take it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tohle to vzít nemůže."
           }
         }
       }
@@ -19382,6 +20842,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tenhle nástroj je jen v režimu Pokročilý (Nastavení)."
+          }
+        }
+      }
+    },
+    "This video can't be opened." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tohle video nejde otevřít."
           }
         }
       }
@@ -19534,6 +21004,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Čas"
+          }
+        }
+      }
+    },
+    "Timecode" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timecode"
           }
         }
       }
@@ -20480,6 +21960,16 @@
         }
       }
     },
+    "Torn bottom" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roztržený spodek"
+          }
+        }
+      }
+    },
     "Touch the curve and drag: a point appears under your finger. Drag points anywhere. Double tap to straighten it." : {
       "localizations" : {
         "cs" : {
@@ -20586,6 +22076,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pruh trackingu"
+          }
+        }
+      }
+    },
+    "Tracking follows something that moves, like the white ball. Tap Track." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tracking sleduje něco, co se hýbe, třeba bílý míček. Ťukni na Tracking."
           }
         }
       }
@@ -20830,6 +22330,16 @@
         }
       }
     },
+    "Try a few more. The heart keeps one in Favorites, Fine-tune on a tile changes how it moves." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkus jich víc. Srdíčko si přechod uloží do Oblíbených, Upravit na dlaždici změní, jak se hýbe."
+          }
+        }
+      }
+    },
     "Try again" : {
       "localizations" : {
         "cs" : {
@@ -20846,6 +22356,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vyzkoušej si všechno 7 dní zdarma."
+          }
+        }
+      }
+    },
+    "Try it in my practice project" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyzkoušíš si to v mém cvičném projektu"
           }
         }
       }
@@ -20880,12 +22400,32 @@
         }
       }
     },
+    "Turns the colors to their negative. Switch R, G or B off to keep that channel as it is. On a GIF, a cut-out or a text the see-through parts stay see-through." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Převrátí barvy na negativ. Vypni R, G nebo B a ten kanál zůstane, jak byl. Na GIFu, vyříznuté postavě nebo textu zůstanou průhledná místa průhledná."
+          }
+        }
+      }
+    },
     "Two fonts" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dvě písma"
+          }
+        }
+      }
+    },
+    "Type a word if you like, then tap the check." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napiš slovo, jestli chceš, pak ťukni na fajfku."
           }
         }
       }
@@ -20926,6 +22466,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rozhraní"
+          }
+        }
+      }
+    },
+    "Underline" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podtržení"
           }
         }
       }
@@ -21220,6 +22770,26 @@
         }
       }
     },
+    "Video from Files" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video ze Souborů"
+          }
+        }
+      }
+    },
+    "Video from Photos" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video z Fotek"
+          }
+        }
+      }
+    },
     "Video layer" : {
       "localizations" : {
         "cs" : {
@@ -21355,7 +22925,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komentář nahraje tvůj hlas, zatímco video hraje."
+            "value" : "Nahrát hlas: nahraje tvůj hlas, zatímco video hraje."
           }
         }
       }
@@ -21460,6 +23030,16 @@
         }
       }
     },
+    "Wavy line" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlnovka"
+          }
+        }
+      }
+    },
     "What Auto Mix heard" : {
       "localizations" : {
         "cs" : {
@@ -21486,6 +23066,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Na co to platí"
+          }
+        }
+      }
+    },
+    "When the clip was shot, under SP, like 3:48 PM" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kdy byl klip natočený, pod SP, třeba 3:48 PM"
           }
         }
       }
@@ -21582,6 +23172,26 @@
         }
       }
     },
+    "Whole frame" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celý obraz"
+          }
+        }
+      }
+    },
+    "Whole frame: the layer changes everything under it. Pick a shape to change only a part of the picture." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celý obraz: vrstva mění všechno pod sebou. Vyber tvar a změní jen část obrazu."
+          }
+        }
+      }
+    },
     "Whole layer" : {
       "localizations" : {
         "cs" : {
@@ -21628,6 +23238,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Šířka"
+          }
+        }
+      }
+    },
+    "Wiggle" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiggle"
           }
         }
       }
@@ -21852,6 +23472,26 @@
         }
       }
     },
+    "Your GIF" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tvůj GIF"
+          }
+        }
+      }
+    },
+    "Your captions! Text fixes words, Style changes the look, Translate makes another language, Presets are ready-made looks. Try them." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tvoje titulky! Text opraví slova, Styl změní vzhled, Přeložit udělá jiný jazyk, Presety jsou hotové vzhledy. Vyzkoušej je."
+          }
+        }
+      }
+    },
     "Your clips, one after another. Swipe them sideways to move through the video." : {
       "localizations" : {
         "cs" : {
@@ -21908,6 +23548,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Originálů ve Fotkách se nic nedotkne. Co tu smažeš, je pryč navždy, koš tu není."
+          }
+        }
+      }
+    },
+    "Your own GIFs, in every project: import one, or make one from a video with its subject cut out. Hold one to delete it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tvoje vlastní GIFy, v každém projektu: naimportuj ho, nebo si ho vytvoř z videa s vyříznutou postavou. Podržením GIF smažeš."
           }
         }
       }

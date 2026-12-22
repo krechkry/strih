@@ -4,6 +4,342 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
+
+EN
+NEW IN 1.5.2
+- Contact Shadow uses the whole layer, also the part outside the picture: when you move a GIF or a picture up and out of the frame, its shadow on the ground stays the same instead of shrinking and disappearing.
+- New effect: Gaussian Blur. One Amount slider, on clips, GIFs, pictures, texts and adjustment layers.
+- New effect: Invert Color. Turns the picture to its negative, no settings needed. R, G and B switches let you flip only some color channels. On GIFs, cut-outs and texts only the colors flip, the see-through parts stay see-through.
+- New effect: Wiggle. A living noise moves the picture a little, like a hand-drawn frame that boils: a layer of imperfection for any clip. Amount, Size (from a fine shimmer to big slow waves) and Speed (0 holds a still warp). On GIFs, cut-outs and texts the edge wobbles too. Works on clips, GIFs, pictures, texts, Stacks and adjustment layers.
+- Save a whole stack of effects to Favorites: in Effects > Order, Save to Favorites keeps the effects in their order with all their settings. The stack shows first in Favorites as a little deck of effect cards with its name; tap it to put the whole stack on a clip, layer, Stack or adjustment layer (it replaces the effects there, one undo brings them back). Hold it to rename or delete it. Kept on your phone for every project.
+- Effects on GIFs, cut-outs and texts work on the whole shape: Lens Blur, Helios and Gaussian Blur soften its outline too, VHS, Dadcam and Low Quality move and pixelate its edge with the picture, and no effect leaves a dark or colored rim around it anymore (Low Quality's black and blue pixels, Grain's dark edge).
+- Adjustment layers can work on just a part of the picture: Area gives a rectangle or an ellipse with a soft edge (drag it on the picture, a corner sizes it), or the people or the main subject found in the picture under the layer. Invert area changes everything else.
+- Track on an adjustment layer: its area follows something in the video, with its turn and size.
+- Keyframes on an adjustment layer move and size its area, next to its opacity.
+- More effects on adjustment layers: Censor Blur and Censor Bar find the faces, people and eyes in the whole picture under the layer, Stop Motion and Slow Shutter hold the whole picture under it.
+- VHS Overlay is rebuilt to look like a real tape: a soft, low resolution picture, colors that bleed and run to the right, lines and the whole picture that jitter, white dropouts, a tracking band, a torn strip at the bottom and ragged dark edges. The screen text is the blocky pixel font of a real VCR (cassette and green TBC, SP and the clock, the date, an optional timecode), and the date and time are when your clip was shot, running with the clip. New sliders: Softness and Dropouts.
+- Drawing a mask by hand: in Crop > Curve, Draw lets you go around something with one finger, and the mask closes itself when you lift it. Then drag single points to fine-tune it, tap the line to add a point, double tap one to remove it.
+- Tapping a mask point by point carries the line on from the last point, and a tap on the first point closes the mask. A tap on the line of a closed mask adds a point there.
+- Zooming into the preview works everywhere: the pinch zooms around your fingers, two fingers move the zoomed picture (also while drawing a mask), and it stops at the picture's edges.
+- The zoom stays when you select a clip, a layer or a text. Your fingers then move what is selected; tap next to it in the timeline to zoom back out.
+- Adding a LOG clip to a project that is already open no longer locks up the editor: the "Importing media" card closes first, then the question whether to convert the clip to Rec.709 shows on its own and can be answered.
+- The round transition button on a cut is much easier to hit: the whole height of the clip around the cut takes the tap (up to 60 points wide when zoomed in), the half buttons on the video's start and end too, and a normal tap with a slightly moving finger counts. Scrolling and pinching the timeline still never open a transition.
+- While picking clips (Apply to, copying settings, captions, Stacks), you can drag the timeline sideways right over the clips, the same as always. A tap still picks or unpicks a clip, and a drag up or down across the clips still picks many at once.
+- Picking many clips is quick now, even tiny ones: hold a finger on a clip until it buzzes, then slide along the timeline and every clip you pass gets picked, with a little tick for each. Near the edge of the screen the timeline slides on by itself. A quick swipe still scrolls, a tap still picks one clip.
+- Everything that goes in and out of a Stack goes through its Layers: tap a clip or a text, picture or video over it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Join stack is gone from the clip's tools.
+- The GIFs panel has categories on top, like Effects: Mine (your own GIFs, Import and Create your own), Favorites, Bombo (the green guy, the meme cast, Bombo and the dances) and Basic. Tap the heart on a GIF, or hold it, to keep it in Favorites, in every project.
+- New Basic GIFs: hand-drawn circles (round, oval, scribbled, thin) and arrows (bold, thin, curved, hand-drawn, block). They draw themselves on, then the line wiggles a little, like a drawing. Any color with Color, and turn an arrow to point it anywhere.
+- 16 more Basic GIFs in the same hand-drawn style: a frame, sun rays around an empty middle (round and square), underline, double underline, wavy line, strike, a see-through highlighter swipe, check mark, cross, exclamation and question mark, sparkle, heart, speech bubble and speed lines. The panel goes from what goes around something, to arrows, lines under or through words, marks and the rest.
+- The Remove silence panel is tidy and compact: the lime Remove silence button sits at the bottom of the panel, full width, and no longer sticks out over the video and the undo and redo buttons. Every setting fits in one row, its name on the left and a number wheel on the right (like characters per line in Captions). The check at the top closes the panel without cutting anything, like in every other panel.
+- Remove silence has a new switch, Merge into Stack (on by default, remembered): the pieces of each clip stay together as one Stack, so you can move, speed up or style them as one. One undo brings back both the cut and the Stack.
+- Texts, pictures, videos and adjustment layers snap exactly onto the edge of a clip, also when your clips are 24, 25 or 60 fps or sped up or slowed down, alone or in a Stack. No more single frame without the layer right at a cut. Trimming a layer toward a clip edge stops on it with a light tap you feel, and a bit more movement takes it past. Copy as overlay puts the copy exactly over its clip.
+
+CS
+NOVĚ V 1.5.2
+- Vržený stín se počítá z celé vrstvy, i z části mimo obraz: když GIF nebo obrázek posuneš nahoru z obrazu, jeho stín na zemi zůstane stejný a nezmenšuje se ani nezmizí.
+- Nový efekt Rozmazání. Jeden posuvník Síla, funguje na klipu, GIFu, obrázku, textu i vrstvě úprav.
+- Nový efekt Převrátit barvy. Udělá z obrazu negativ, nic se nemusí nastavovat. Přepínači R, G a B jde převrátit jen některé barevné kanály. Na GIFu, vyříznuté postavě nebo textu se převrátí jen barvy, průhledná místa zůstanou průhledná.
+- Nový efekt Wiggle. Živý šum obraz lehce rozvlní, jako ručně kreslený snímek, který se chvěje: vrstva nedokonalosti na jakýkoli klip. Síla, Velikost (od jemného chvění po velké pomalé vlny) a Rychlost (0 nechá vlnění stát). Na GIFu, vyříznuté postavě nebo textu se vlní i jejich okraj. Funguje na klipu, GIFu, obrázku, textu, Stacku i vrstvě úprav.
+- Celou sadu efektů si uložíš do Oblíbených: v Efektech > Pořadí tlačítko Uložit do oblíbených uloží efekty v jejich pořadí se všemi nastaveními. V Oblíbených je sada první, jako balíček karet efektů s názvem. Ťukni na ni a celá sada jde na klip, vrstvu, Stack nebo vrstvu úprav (nahradí efekty, které tam jsou, jedno Zpět je vrátí). Podržením ji přejmenuješ nebo smažeš. Zůstává v telefonu pro všechny projekty.
+- Efekty na GIFech, vyříznutých postavách a textech pracují s celým tvarem: Rozmazání objektivu, Helios a Rozmazání rozmažou i jejich obrys, VHS, Dadcam a Nízká kvalita posouvají a rozkostičkují i jejich hranu a žádný efekt už kolem nich nenechá tmavý ani barevný lem (černé a modré pixely u Nízké kvality, tmavý okraj u Zrna).
+- Vrstva úprav může měnit jen část obrazu: Oblast nabízí obdélník nebo elipsu s měkkým okrajem (posuneš je tažením v obraze, roh mění velikost), nebo lidi či hlavní objekt, které najde v obraze pod vrstvou. Obrátit oblast mění všechno ostatní.
+- Track na vrstvě úprav: její oblast sleduje něco ve videu, i s natočením a velikostí.
+- Keyframy na vrstvě úprav posouvají a zvětšují její oblast, vedle krytí.
+- Víc efektů na vrstvě úprav: Cenzura 1 a 2 najdou obličeje, lidi a oči v celém obraze pod vrstvou, Stop motion a Dlouhá závěrka drží celý obraz pod ní.
+- VHS Overlay je postavený znovu, aby vypadal jako opravdová kazeta: měkký obraz v nízkém rozlišení, barvy se rozpíjejí a utíkají doprava, řádky i celý obraz se třesou, bílé výpadky, tracking pruh, roztržený pruh dole a roztřepené tmavé okraje. Text na obrazovce má hranaté pixelové písmo opravdového videorekordéru (kazeta a zelené TBC, SP a čas, datum, volitelně timecode) a datum a čas jsou z doby, kdy byl klip natočený, a běží spolu s klipem. Nové posuvníky Měkkost a Výpadky.
+- Maska tahem prstu: v Oříznout > Křivka stačí v režimu Kreslit obtáhnout prstem, co chceš nechat, a po zvednutí prstu se maska sama uzavře. Pak ji doladíš tažením jednotlivých bodů, klepnutím na čáru přidáš bod, dvojitým klepnutím ho odebereš.
+- Při klikání masky bod po bodu čára navazuje na poslední přidaný bod a klepnutím na první bod se maska uzavře. Klepnutím na čáru uzavřené masky přidáš bod právě tam.
+- Zoom náhledu funguje všude: roztažení prstů zoomuje kolem prstů, dvěma prsty posuneš přizoomovaný obraz (i při kreslení masky) a posun se zastaví na okraji obrazu.
+- Zoom zůstane, když vybereš klip, vrstvu nebo text. Prsty pak hýbou tím, co je vybrané, a odzoomuješ po ťuknutí vedle do timeline.
+- Přidání LOG záběru do už otevřeného projektu už nezamkne střižnu: karta "Nahrávám média" se nejdřív zavře a dotaz, jestli klip převést do Rec.709, se pak ukáže sám a jde na něj odpovědět.
+- Do kulatého tlačítka přechodu na střihu se trefíš mnohem snáz: ťuknutí bere celá výška klipu kolem střihu (při přizoomování až 60 bodů do šířky), stejně tak půlky tlačítka na začátku a konci videa, a počítá se i normální ťuknutí, při kterém se prst trochu pohne. Posouvání a zoom timeline přechod pořád neotevřou.
+- Při výběru klipů (Použít na, kopírování nastavení, titulky, skupiny) jde timeline posouvat do stran i tažením přímo po klipech, stejně jako jindy. Ťuknutí dál klip vybere nebo zruší, tah nahoru nebo dolů přes klipy dál vybere víc najednou.
+- Hodně klipů, i úplně malých, vybereš rychle: podrž prst na klipu, až zavibruje, a přejeď po timeline, každý klip, přes který prst přejede, se vybere a cvakne. U kraje obrazovky se timeline posouvá sama. Rychlý tah dál posouvá timeline, ťuknutí dál vybere jeden klip.
+- Všechno přidávání do skupiny (Stacku) a odebírání z ní jde přes její Vrstvy: ťukni na klip nebo na text, obrázek či video nad ním, přidáš ho nebo odebereš, pak Použít. Klip se přidá i s klipy mezi nimi a odebrat jde jen klip na začátku nebo konci skupiny. Tlačítko Do skupiny u klipu zmizelo.
+- Panel GIFů má nahoře kategorie jako Efekty: Moje (tvoje vlastní GIFy, Importovat a Vytvořit vlastní), Oblíbené, Bombo (zelenej týpek, memy, Bombo a tance) a Základní. Ťukni na srdíčko u GIFu nebo ho podrž a budeš ho mít v Oblíbených, v každým projektu.
+- Nové Základní GIFy: kreslené kruhy (kulatý, ovál, načmáraný, tenký) a šipky (tlustá, tenká, zahnutá, kreslená, plná). Samy se nakreslí a pak se čára jemně vlní, jako kresba. Barvu změníš v Barvě a šipku natočíš otočením vrstvy.
+- Dalších 16 Základních GIFů ve stejném kresleném stylu: rámeček, paprsky kolem prázdného středu (kulaté a hranaté), podtržení, dvojité podtržení, vlnovka, přeškrtnutí, průhledný zvýrazňovač, fajfka, křížek, vykřičník, otazník, jiskra, srdíčko, bublina a pohybové čárky. V panelu jdou od toho, co něco obkreslí, přes šipky a čáry pod slovy nebo přes ně, po značky a zbytek.
+- Panel Odstranit ticho je uklizený a kompaktní: limetkové tlačítko Odstranit ticho je dole v panelu přes celou šířku a už nečouhá přes video ani přes tlačítka zpět a znovu. Každé nastavení se vejde do jednoho řádku, název vlevo a kolečko s čísly vpravo (jako počet znaků na řádek u titulků). Fajfka nahoře panel zavře bez stříhání, stejně jako u ostatních panelů.
+- Odstranit ticho má nový přepínač Sloučit do Stacku (výchozí zapnutý, pamatuje se): kousky každého klipu zůstanou pohromadě jako jeden Stack, takže je posuneš, zrychlíš nebo upravíš najednou. Jedno Zpět vrátí střih i Stack.
+- Texty, obrázky, videa a vrstvy úprav se přichytí přesně na okraj klipu, i když jsou klipy v 24, 25 nebo 60 fps nebo zrychlené či zpomalené, samotné i ve Stacku. Na střihu už nezůstane jeden snímek bez vrstvy. Když vrstvu roztahuješ k okraji klipu, zastaví se na něm a lehce cvakne, s trochou víc pohybu jde dál. Kopírovat jako overlay dá kopii přesně nad její klip.
+
+## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
+
+EN
+NEW IN 1.5.1
+- Bombo lets you enjoy the result: when you tap Play in a guide, he steps aside and floats out of the way, so you can watch it as often as you like and scrub the timeline freely. Tap him when you're done and he carries on.
+- While you pick and try things in a menu (Filters, Adjust...), Bombo's bubble steps aside too, so the video stays in view. Tap Bombo to bring it back.
+- The Keyframes guide no longer asks you to tap the diamond for the second keyframe: the change makes it by itself.
+- When you drag or pinch something in a guide, Bombo waits until you let go before he shows the next step.
+- When Bombo points at something on the timeline (like the round transition button), you can still scroll the timeline, so it never slides away out of reach.
+- The Adjust guide shows the real Effects tab, even when the menu was scrolled down.
+- The jump into Bombo's practice project is dark gray now, with a lime Bombo.
+
+CS
+NOVĚ V 1.5.1
+- Bombo tě nechá užít si výsledek: když v průvodci ťukneš na Play, uhne stranou a vznáší se mimo video, takže si ho pustíš, kolikrát chceš, a timeline můžeš volně posouvat. Až to budeš mít, ťukni na něj a jede se dál.
+- Když v menu vybíráš a zkoušíš (Filtry, Úpravy...), Bombova bublina taky uhne, ať vidíš video. Ťuknutím na Bomba se vrátí.
+- Průvodce Keyframy už nechce ťuknout na kosočtverec kvůli druhému keyframu: udělá ho sama změna.
+- Když v průvodci něco táhneš nebo roztahuješ, Bombo počká, až pustíš prsty, a teprve pak ukáže další krok.
+- Když Bombo ukazuje na něco na timeline (třeba kulaté tlačítko přechodu), timeline jde dál posouvat, takže ti to neujede z dosahu.
+- Průvodce Úpravami ukáže opravdovou záložku Efekty, i když bylo menu odscrollované dolů.
+- Skok do Bombova cvičného projektu je teď tmavě šedý s limetkovým Bombem.
+
+## App Store 1.5 (build 2612180920, vydaná 2026-12-19)
+
+Promo text EN
+NEW Sound Library: music and sound effects for editing, interactive tutorials, GIFs, stackable effects, automatic censor and lens blur effects. Pay once, no subscription.
+
+Promo text CS
+NOVĚ Knihovna zvuků: hudba a zvuky pro střih, interaktivní návody, GIFy, efekty přes sebe, automatická cenzura a rozmazání objektivu. Platíš jednou, bez předplatného.
+
+What's New EN
+Thanks for all the feedback! 1.5 is a big one: GIFs, stacked effects, censoring and Bombo, your new guide.
+
+NEW IN 1.5
+- Bombo, the green guy, is your guide now. His guides run in his own practice project, so you learn by doing and your own project stays as it is. New guides for Keyframes and Tracking.
+- GIFs: animated GIFs play, as clips or as layers. Import your own from Photos or Files, or create your own from a video with the person cut out, right on your phone. They wait for you in Mine.
+- Dancing GIFs: the green guy dances on your project's beat, plus Bombo and the whole meme cast.
+- Sound library: hand-picked music and sound effects for editing (swooshes, risers, impacts, ambiences and more), sorted by what they do. Free to use, offline once downloaded.
+- Effects stack: put as many effects on a clip or a layer as you like, in the order you pick.
+- Effects on adjustment layers and on Stacks.
+- New effects: Lens Blur and Helios (real bokeh and the swirl of the old Helios 44 lens), Low Quality (a cheap toy camera look) and Contact Shadow.
+- Censor Blur and Censor Bar: blur or pixelate faces, whole people, only the eyes or an area you draw, and it follows them as they move.
+- Export just a part of your video: mark the start and end next to Play.
+- Apply to works between anything: clips, layers, Stacks and adjustment layers. Now in Transform too.
+- Stacks made of layers only, Join stack, and moving a clip from one Stack to another.
+- AutoZoom and Fill on layers.
+- New caption animation: Word rise.
+- Chroma Key has its own button next to Mask.
+- Dadcam resolution is one slider, from 144p to 720p.
+- The eye on the preview shows before and after for every effect.
+
+FIXES
+- Smoother playback that works your phone less. Heavy effects play lighter in the editor and stay full in the export.
+- The transition button on a cut reacts only to a clean tap, not when you scrub the timeline.
+- Cleaner layout: buttons of one kind have one size and shape, and help is a magnifying glass.
+- Picking a layer behind the playhead puts the playhead on its end.
+
+What's New CS
+Díky za všechny ohlasy! 1.5 je velká: GIFy, efekty přes sebe, cenzura a Bombo, tvůj nový průvodce.
+
+NOVĚ V 1.5
+- Bombo, zelený chlapík, je teď tvůj průvodce. Jeho průvodci běží v jeho cvičném projektu, takže se učíš rovnou zkoušením a tvůj projekt zůstane, jak je. Noví průvodci Keyframy a Tracking.
+- GIFy: animované GIFy hrají, jako klip i jako vrstva. Naimportuj vlastní z Fotek nebo Souborů, nebo si vytvoř vlastní z videa s vyříznutou postavou, přímo v telefonu. Čekají na tebe v Moje.
+- Tančící GIFy: zelený chlapík tančí do rytmu tvého projektu, k tomu Bombo a celá meme parta.
+- Knihovna zvuků: vybraná hudba a zvukové efekty pro střih (švihy, risery, údery, atmosféry a další), seřazené podle toho, co dělají. Zdarma k použití, po stažení offline.
+- Efekty přes sebe: dej na klip nebo vrstvu kolik efektů chceš, v pořadí, jaké si vybereš.
+- Efekty na adjustment vrstvách a na Stacích.
+- Nové efekty: Lens Blur a Helios (opravdový bokeh a vír starého objektivu Helios 44), Low Quality (vzhled levného foťáku) a Contact Shadow.
+- Censor Blur a Censor Bar: rozmaž nebo rozčtverečkuj obličeje, celé lidi, jen oči nebo oblast, kterou nakreslíš, a cenzura je sleduje, jak se hýbou.
+- Export jen části videa: označ začátek a konec vedle Play.
+- Použít na funguje mezi čímkoliv: klipy, vrstvami, Stacky a adjustment vrstvami. Nově i v Transformaci.
+- Stack jen z vrstev, Přidat do Stacku a přesun klipu z jednoho Stacku do druhého.
+- AutoZoom a Vyplnit u vrstev.
+- Nová animace titulků: Word rise.
+- Chroma Key má vlastní tlačítko vedle Masky.
+- Rozlišení Dadcamu je jeden posuvník, od 144p do 720p.
+- Oko na náhledu ukáže před a po u každého efektu.
+
+OPRAVY
+- Plynulejší přehrávání, které telefon méně zatěžuje. Náročné efekty hrají v editoru lehčeji a v exportu zůstanou celé.
+- Tlačítko přechodu na střihu reaguje jen na čisté ťuknutí, ne když posouváš timeline.
+- Čistší rozložení: tlačítka jednoho druhu mají jednu velikost a tvar, nápověda je lupa.
+- Výběr vrstvy za playheadem dá playhead na její konec.
+
+V textu není Magic Mask (schovaná do 1.6).
+
+## Your own GIFs (iOS 1.5 26, GIFs, `v1.5`)
+
+EN
+- Stickers are called GIFs now.
+- GIFs > Mine: import your own GIF from Photos or Files. It goes on the video right away and stays in Mine for every project. Hold one to delete it (projects that use it keep it).
+- Create your own: pick a video, the part you want (up to 5 seconds) and what to cut out (People or Main subject). Bombocut cuts the subject out of every frame on your phone, offline, and makes a see-through GIF of it, like your own sticker.
+- Apply to always makes a copy: change one GIF, clip or layer afterwards and the others stay as they are.
+
+CS
+- Samolepky se teď jmenují GIFy.
+- GIFy > Moje: naimportuj vlastní GIF z Fotek nebo ze Souborů. Hned se dá na video a zůstane v Moje pro každý projekt. Podržením ho smažeš (projekty, které ho používají, ho mají dál).
+- Vytvořit vlastní: vyber video, úsek (až 5 sekund) a co vyříznout (Lidé nebo Hlavní objekt). Bombocut vyřízne postavu z každého snímku přímo v telefonu, offline, a udělá z ní průhledný GIF, jako vlastní nálepku.
+- Použít na vždycky udělá kopii: když potom změníš jeden GIF, klip nebo vrstvu, ostatní zůstanou, jak byly.
+
+## AutoZoom and Fill on layers (iOS 1.5 26, `v1.5`)
+
+EN
+- AutoZoom works on layers now: pictures, videos, GIFs and texts get the same slow push in or pull out as a clip, with the Start and End frames on the preview, Play, Reset and Apply to.
+- Fill on a picture, video or GIF layer: it covers the whole frame in one tap.
+- Video layers with sound show a thin waveform along the bottom of their block on the timeline, dimmer when muted.
+
+CS
+- AutoZoom funguje i na vrstvách: obrázky, videa, GIFy a texty mají stejný pomalý nájezd nebo odjezd jako klip, s rámečky Začátek a Konec v náhledu, Přehrát, Reset a Použít na.
+- Vyplnit u vrstvy s obrázkem, videem nebo GIFem: jedním ťuknutím pokryje celý obraz.
+- Video vrstvy se zvukem mají na timeline dole tenký průběh zvuku, ztlumené slabší.
+
+## Bombo's practice project (iOS 1.5 21, `v1.5`)
+
+EN
+- Hands-on guides (editor tour, cutting, transitions, speed, captions, sound, look, export) now run in Bombo's own practice project: a real editor with three short clips and a beat, so a guide never gets stuck on what your project doesn't have. Your own project stays exactly as it was, nothing in it changes and nothing gets exported.
+- Going in: a lime curtain pops out of Bombo, he lands on it and hops, then it fades into the practice project. A soft lime line around the screen shows you're practising. When the guide is done, the curtain brings you back.
+- Questions and "Show me" still show you around your own project.
+- When you open Bombo, the green guy himself sits in the panel's header, bouncing, instead of floating above it.
+- The guide's speech bubble never covers what Bombo is talking about, on small iPhones too.
+- In Captions and text, Bombo finds the Captions button again (he used to say "select a clip first" while it was right there). The outline around an open panel sits exactly on the panel, and the guide texts only name what you can see.
+- Swipes and pinches are shown by fingertips sliding over the timeline, Bombo stays by his bubble (he no longer splits into two halves). The Duplicate step in Cutting and trimming shows again.
+- New guide Keyframes: you make two keyframes on a clip and two on a text yourself, see the diamonds on the timeline, jump between them with the arrows, delete one, and learn that every panel with the diamond on its left can change over time.
+- New guide Tracking: you box the bouncing ball and track it, pick how the picture follows it, then stick a text to the ball.
+- Transitions now go inside the panel: you put a transition on the cut, try more, and drag its Length.
+- Look walks you through the whole Adjust panel: Basic, Advanced (Curves, HSL) and Effects, changing values as you go.
+- Speed lets you try speeds and draw a ramp in Curve. Captions really makes captions: Bombo talks in the first practice clip (in the app's language, spoken by the iPhone's own voice), and you see the Text, Style, Translate and Presets tabs.
+
+CS
+- Průvodci, ve kterých se něco dělá (prohlídka editoru, střih, přechody, rychlost, titulky, zvuk, vzhled, export), teď běží v Bombově cvičném projektu: skutečný editor se třemi krátkými klipy a beatem, takže se průvodce nikdy nezasekne na tom, co tvůj projekt nemá. Tvůj vlastní projekt zůstane přesně, jak byl, nic se v něm nezmění a nic se neexportuje.
+- Cesta dovnitř: z Bomba vyletí limetková opona, Bombo na ni dopadne a poskočí, pak se opona rozplyne do cvičného projektu. Měkká limetková linka kolem obrazovky ukazuje, že cvičíš. Po konci průvodce tě opona vrátí zpátky.
+- Otázky a "Ukaž mi" dál ukazují věci v tvém vlastním projektu.
+- Když otevřeš Bomba, zelenej chlapík sedí přímo v hlavičce panelu a pruží, místo aby visel nad ním.
+- Bublina průvodce nikdy nepřekryje to, o čem Bombo mluví, ani na malých iPhonech.
+- V průvodci Titulky a text Bombo zase najde tlačítko Titulky (psal "nejdřív vyber klip", i když tam bylo). Obrys kolem otevřeného panelu sedí přesně na panelu a texty průvodců jmenují jen to, co je vidět.
+- Posun a roztažení prsty ukazují konečky prstů na timeline, Bombo zůstává u své bubliny (už se nerozpůlí na dvě půlky). V průvodci Střih a trimování se zase ukáže krok Duplikovat.
+- Nový průvodce Keyframy: sám uděláš dva keyframy na klipu a dva na textu, uvidíš kosočtverce na timeline, skáčeš mezi nimi šipkami, jeden smažeš a dozvíš se, že v čase jde měnit všechno v panelu s kosočtvercem vlevo.
+- Nový průvodce Tracking: orámuješ skákající míček a necháš ho sledovat, vybereš, jak ho obraz sleduje, a pak k míčku přilepíš text.
+- Přechody jdou dovnitř panelu: dáš přechod na střih, zkusíš další a nastavíš Délku.
+- Vzhled tě provede celým panelem Úpravy: Základní, Pokročilý (Křivky, HSL) a Efekty, a cestou měníš hodnoty.
+- V Rychlosti si zkusíš rychlosti a nakreslíš rampu v Křivce. Titulky se opravdu vytvoří: Bombo v prvním cvičném klipu mluví (jazykem appky, vlastním hlasem iPhonu) a uvidíš záložky Text, Styl, Přeložit a Presety.
+
+## Android: captions like the iPhone, round sliders (Android 1.5 02, `v1.5`)
+
+EN
+- Captions on Android write the same words as the iPhone more often: Czech diacritics and names come out right more often (řeřicha, čepici, Prague), and a comma is followed by a space again ("videa, řeřicha" instead of "videa,řeřicha").
+- Captions switch languages on their own: an English sentence in the middle of a Czech video is written in English instead of being left out.
+- Numbers stand on their own ("necelých 10"), and a caption never mixes alphabets (no Cyrillic letters in Czech).
+- New caption animation Word rise: each word rises into place from under the line when it is said.
+- A new captions track on a vertical video starts with one short line, like on the iPhone, and remembers your "Commas and full stops" and "Natural line breaks".
+- The captions page looks like the iPhone's: your languages and More with all 25, the names field right under them.
+- Sliders have a round handle like on the iPhone (they showed a line before) and only move when you drag sideways, so panels still scroll.
+- Export says so when the phone could only write a smaller video than you picked.
+- Captions start faster: the sound is read straight from your clips instead of being exported first (about twice as fast).
+- Picking a clip, layer, sound, caption or Stack on the timeline puts the playhead on it, on the nearer edge, like on the iPhone.
+- Long clips, layers and music are drawn on the timeline as long as they really are (they ended early on screen).
+- Picking an In or Out animation plays it once right away, like on the iPhone.
+- The video stays in full view above every panel, like on the iPhone: a panel takes at most about half the screen and the picture gets smaller above it, so captions near the bottom no longer hide behind the panel while you style them.
+- While you type, the panel shrinks to a small strip above the keyboard and the video stays big above it.
+- Caption colors and the font thickness change on the video while you drag the slider, one undo step when you let go.
+- The color menu opens over the panel instead of making it taller; Back closes the menu first.
+- Exported .srt files and the Export menu name each captions track by its language ("Czech", "Czech 2"), so two tracks in one language no longer get the same file name.
+- A new text opens the keyboard right away, and the word "Text" goes away as you start typing (an empty text gets it back), like on the iPhone.
+- Text sliders (size, spacing, outline, shadow, box) and colors change the text on the video while you drag, a double tap puts a slider back, and there is no number next to them anymore, like on the iPhone. The text panel shows the text's length next to its tabs.
+- The caption and text tabs, and the style section chips, stay at the top of the panel while the rest scrolls, like on the iPhone.
+
+CS
+- Titulky na Androidu píšou častěji stejná slova jako iPhone: diakritika a jména sedí líp (řeřicha, čepici, Prague) a za čárkou je zase mezera ("videa, řeřicha" místo "videa,řeřicha").
+- Titulky samy přepínají jazyky: anglická věta uprostřed českého videa se napíše anglicky, místo aby chyběla.
+- Čísla stojí samostatně ("necelých 10") a titulky nemíchají písma (žádná azbuka v češtině).
+- Nová animace titulků Slova nahoru: každé slovo vyjede zespodu na své místo, když zazní.
+- Nová stopa titulků na videu na výšku začne jedním krátkým řádkem jako na iPhonu a pamatuje si "Čárky a tečky" a "Přirozené zalomení".
+- Stránka titulků vypadá jako na iPhonu: tvoje jazyky a Další se všemi 25, pole na jména hned pod nimi.
+- Posuvníky mají kulatý jezdec jako na iPhonu (dřív čárku) a hýbou se jen tahem do strany, takže panel jde dál posouvat.
+- Export řekne, když telefon zvládl uložit jen menší video, než sis vybral.
+- Titulky začnou rychleji: zvuk se čte přímo z klipů, místo aby se nejdřív exportoval (zhruba dvakrát rychleji).
+- Výběr klipu, vrstvy, zvuku, titulku nebo Stacku na timeline posune playhead na jeho bližší okraj jako na iPhonu.
+- Dlouhé klipy, vrstvy a hudba jsou na timeline tak dlouhé, jak opravdu jsou (dřív na obrazovce končily dřív).
+- Výběr animace In nebo Out ji hned jednou přehraje jako na iPhonu.
+- Video zůstane celé vidět nad každým panelem jako na iPhonu: panel zabere nejvýš zhruba polovinu obrazovky a obraz se nad ním zmenší, takže titulky u spodního okraje se při úpravě stylu už neschovávají za panel.
+- Při psaní se panel zmenší na úzký pruh nad klávesnicí a video zůstane velké nad ním.
+- Barvy titulků a tloušťka písma se mění na videu už během tažení posuvníku, po puštění je to jeden krok Zpět.
+- Nabídka barvy se otevře přes panel, místo aby ho zvětšila; tlačítko Zpět ji zavře jako první.
+- Exportované .srt a nabídka Export pojmenují každou stopu titulků jazykem ("Čeština", "Čeština 2"), takže dvě stopy v jednom jazyce už nedostanou stejný název souboru.
+- Nový text hned otevře klávesnici a slovo "Text" při psaní zmizí (prázdný text ho dostane zpět), jako na iPhonu.
+- Posuvníky textu (velikost, mezery, obrys, stín, box) a barvy mění text na videu už během tažení, dvojí ťuk vrátí posuvník na výchozí hodnotu a vedle posuvníků už není číslo, jako na iPhonu. Panel textu ukazuje vedle záložek délku textu.
+- Záložky titulků a textu i čipy sekcí stylu zůstávají nahoře v panelu, když se zbytek posouvá, jako na iPhonu.
+
+## Android: effects of 1.5 (Android 1.5 parity, `v1.5`)
+
+EN
+- Effects stack on Android too: tap an effect to put it on top of the others, tap again to take it off. With two or more each tile shows its number and Order changes it. Each effect starts with the settings you used last.
+- New effects on Android: Lens Blur and Helios (real bokeh, blades, imperfections, Use subject), Low Quality (pixelation, color loss, sharpness loss, sharpening, noise, on clips and texts alike) and Contact Shadow.
+- Censor Blur (was Mosaic Blur): squares or blur, the whole picture, a rectangle or an ellipse that can follow what is under it, every face, whole people, only the eyes. Censor Bar puts a bar over the eyes. All found offline in the phone.
+- Dadcam resolution is one slider from 144p to 720p.
+- Effects on adjustment layers (on everything under them) and on Stacks.
+- Chroma Key has its own button in the bar, next to Mask.
+- Export part of the timeline: In and Out next to Play, marks on the ruler that snap to cuts, and a question before the export.
+- Bombo stickers on Android: the meme cast, Bombo and Absolute Cinema, moving, in your color, and the dancing green guy on your project's beat.
+- Animated GIFs move on Android too. Picture, video, GIF and sticker layers show a small picture on the timeline.
+- Favorites and categories in the Effects and Transitions libraries.
+- The round button on a cut opens Transitions on None: nothing is added until you pick one.
+- Censor: the area is drawn on the video, drag it or its corners.
+- Censor: Pick what to follow, a second box on the thing to follow while the area keeps its own place.
+- Camera Shake has its Motion blur on Android too.
+- A GIF picked as a clip loops, and its end catches on whole loops. Contact Shadow works on video layers too.
+- Android catches up with iOS 1.5 24: Freeze, Reverse and Copy as overlay sit at the end of the bar, Join stack, a Stack made of layers only, and Copy to: effects, Adjust, filter, crop, placement and more onto clips, layers, adjustment layers and Stacks that take them.
+- Export part on Android: the end card comes right after the part again, and the export is much quicker, also for a part late in a long video.
+- Track and Mask work on photo clips too, Adjust works on texts, and a Stack made of layers only takes Effects and AutoZoom. Its effects go over all its layers as one picture: VHS, Dadcam, Lens Blur, Camera Shake and shadows too.
+- Lens Blur and Helios play lighter in the editor on Android, like on the iPhone; paused and in the export they stay full.
+
+CS
+- Efekty jdou na sebe i na Androidu: ťuk dá efekt navrch, další ťuk ho vypne. Se dvěma a víc má každá dlaždice číslo a Pořadí ho mění. Každý efekt začne s nastavením, které jsi použil naposledy.
+- Nové efekty na Androidu: Rozmazání objektivu a Helios (skutečné bokeh, lamely, nedokonalosti, Použít subjekt), Nízká kvalita (pixelace, ztráta barev, ztráta ostrosti, doostření, šum, na klipech i textech stejně) a Stín na zemi.
+- Cenzura (dřív Mozaika): čtverce nebo rozmazání, celý obraz, obdélník nebo elipsa, která umí sledovat, co je pod ní, každý obličej, celí lidé, jen oči. Cenzura 2 dá pruh přes oči. Všechno se najde offline v telefonu.
+- Rozlišení Dadcam je jeden posuvník od 144p do 720p.
+- Efekty na vrstvě úprav (na všechno pod ní) a na skupině (Stack).
+- Chroma Key má vlastní tlačítko v liště, vedle Masky.
+- Export části timeline: Začátek a Konec vedle Play, značky na pravítku, které se přichytí na střihy, a otázka před exportem.
+- Samolepky Bombo na Androidu: memy, Bombo a Absolute Cinema, hýbou se, v tvojí barvě, a tančící zelenej týpek do rytmu projektu.
+- Animované GIFy se hýbou i na Androidu. Vrstvy s obrázkem, videem, GIFem a samolepkou mají v timeline malý náhled.
+- Oblíbené a kategorie v knihovnách Efekty a Přechody.
+- Kulaté tlačítko na střihu otevře Přechody na Žádný: nic se nepřidá, dokud nějaký nevybereš.
+- Cenzura: oblast se kreslí přímo ve videu, táhneš ji nebo její rohy.
+- Cenzura: Vybrat, co sledovat, druhý rámeček na tom, co se má sledovat, oblast si drží svoje místo.
+- Otřesy kamery mají i na Androidu Motion blur.
+- GIF vybraný jako klip se opakuje a jeho konec se přichytí na celé smyčky. Stín na zemi funguje i u video vrstev.
+- Android dohání iOS 1.5 24: Zmrazit, Pozpátku a Kopírovat jako překrytí jsou na konci lišty, Přidat do skupiny, skupina jen z vrstev a Kopírovat na: efekty, Úpravy, filtr, ořez, umístění a další na klipy, vrstvy, vrstvy úprav a skupiny, které to umí.
+- Export části na Androidu: koncová karta je zase hned za částí a export je mnohem rychlejší, i u části pozdě v dlouhém videu.
+- Track a Maska fungují i u fotek v hlavní stopě, Upravit funguje i u textu a skupina jen z vrstev má Efekty a AutoZoom. Její efekty jdou přes všechny její vrstvy jako jeden obraz: i VHS, Dadcam, Rozmazání objektivu, Otřesy kamery a stíny.
+- Rozmazání objektivu a Helios se ve střižně na Androidu přehrávají lehčí, jako na iPhonu; v pauze a v exportu zůstávají plné.
+
+## Smoother playback (iOS 1.5 25, `v1.5`)
+
+EN
+- Playback is lighter on the phone: while a video plays, the editor around the player no longer redraws itself on every frame, only the time, the timeline and what moves with them.
+- Lens Blur and Helios play smoother: while playing they draw a little lighter (and lighter still if the phone can't keep up). Paused and in the export they look exactly as before.
+- With Use subject (and Helios's people), playback finds the person every other or third frame instead of on every one.
+- When iOS runs short of memory, heavy effects in the preview step down for a moment instead of the app getting closed.
+
+CS
+- Přehrávání míň zatěžuje telefon: když video hraje, střižna kolem přehrávače se už nepřekresluje na každém snímku, jen čas, timeline a to, co se s nimi hýbe.
+- Rozmazání objektivu a Helios se přehrávají plynuleji: při přehrávání se kreslí o něco lehčeji (a ještě lehčeji, když telefon nestíhá). V pauze a v exportu vypadají přesně jako dřív.
+- S Use subject (a u postav v Heliosu) hledá přehrávání postavu jen v každém druhém nebo třetím snímku, ne v každém.
+- Když iOS dochází paměť, těžké efekty v náhledu na chvíli uberou, místo aby se appka zavřela.
+
+## Copy anything anywhere, Stacks of layers, Join stack (iOS 1.5 24, `v1.5`)
+
+EN
+- Apply to now works between any kinds of items: copy a clip's effects onto an adjustment layer or a Stack, a layer's Adjust onto a clip, a Stack's placement onto a text, and so on. Pick taps clips, layers and whole Stacks (a small Stack chip). Whatever the target can't take is left out, with a short note.
+- Apply to in the Transform panel, for clips and Stacks too.
+- Group layers and texts only, without a clip: they move and look as one (placement, Adjust, filter, effects). An adjustment layer in the group keeps changing everything under it.
+- Join stack: puts the selected clip into the nearest Stack.
+- A clip that is already in a Stack can go into a new Stack: it moves over, the old Stack keeps the rest (and splits in two when the clip came out of its middle). An old Stack left with just one thing and no look of its own dissolves; one with a look keeps working. One Undo brings it all back.
+- Freeze, Reverse and Copy as overlay moved to the end of the clip tools. Disable stays last.
+
+CS
+- Použít na teď funguje mezi čímkoliv: efekty z klipu na vrstvu úprav nebo na skupinu, Adjust z vrstvy na klip, umístění skupiny na text a tak dál. Vybrat označí klipy, vrstvy i celé skupiny (malý štítek Skupina). Co cíl neumí, se vynechá a krátce to napíše.
+- Použít na v panelu Transformace, i pro klipy a skupiny.
+- Seskupit jde jen z vrstev a textů, bez klipu: hýbou se a vypadají jako jedno (umístění, Adjust, filtr, efekty). Vrstva úprav ve skupině dál mění všechno pod sebou.
+- Do skupiny: dá vybraný klip do nejbližší skupiny.
+- Klip, který už ve skupině je, jde dát do nové skupiny: přesune se, stará skupina si nechá zbytek (a rozdělí se na dvě, když klip byl uprostřed). Stará skupina, ve které zbude jen jedna věc a nemá vlastní vzhled, se rozpustí; když vzhled má, funguje dál. Jedno Zpět vrátí všechno.
+- Zmrazit, Pozpátku a Kopírovat jako overlay jsou na konci nástrojů klipu. Vypnout zůstává poslední.
+
+## Effects on adjustment layers and Stacks (iOS 1.5 24, `v1.5`)
+
+EN
+- Adjustment layers take effects now: Camera Shake, VHS Overlay, Dadcam, Low Quality, Lens Blur and Helios go on everything under the layer for as long as it runs (clips, pictures, texts and videos below it). Several at once, in your order, like on a clip.
+- Stacks take effects too, in their tools right after Filters: the same ones plus Drop Shadow and Contact Shadow, on the whole Stack's picture. Censor, Stop Motion and Slow Shutter stay on the clips inside (Open stack).
+- Same Effects panel as on a clip: favorites, Order, Adjust, Reset, each effect starts with the settings you used last. Apply to works between adjustment layers.
+
+CS
+- Vrstva úprav teď bere efekty: Otřesy kamery, VHS, Dadcam, Nízká kvalita, Rozmazání objektivu a Helios jdou na všechno pod vrstvou po celou její délku (klipy, obrázky, texty a videa pod ní). Víc najednou, ve tvém pořadí, jako na klipu.
+- Efekty bere i skupina (Stack), v jejích nástrojích hned za Filtry: stejné plus Stín a Stín na zemi, na celý obraz skupiny. Cenzura, Stop motion a Dlouhá závěrka zůstávají na klipech uvnitř (Otevřít skupinu).
+- Stejný panel Efekty jako u klipu: oblíbené, Pořadí, Upravit, Reset, každý efekt začne s nastavením, které jsi použil naposledy. Použít na funguje mezi vrstvami úprav.
+
 ## Mac 1.5: everything new from the iPhone 1.5 (větev `claude/mac-15-parita`, čeká na sloučení do `mac-tracks`)
 
 EN
@@ -702,6 +1038,7 @@ CS
 - Panel přechodu: Použít na Všechny střihy nebo Vybrat střihy (ťuk na klipy, přechod dostane střih před každým).
 - Presety titulků Yellow Box, Stacked emphasis (ťuk na slovo ho zvětší nebo zmenší), Box karaoke a VHS retro. Mixed font má druhé písmo napevno na nejdelším slově.
 - Video vrstva se stabilizací nebo trackingem drží ořez na svém obraze.
+
 ## Mask transitions: Main subject, no black frame, pick cuts (větev `ios-14-25b-maska-hlavni-objekt`, půjde do 1.4)
 
 EN
@@ -919,6 +1256,7 @@ CS
 - Tlačítko Zvuk je teď dvě: Přidat zvuk (ze Souborů nebo zvuk z videa) a Knihovna zvuků. Plus u řádku zvuku má obojí.
 
 Interní (ne do update logu): Hudba (robo písničky) je v 1.4 vypnutá, starý projekt s robo písničkou se otevře bez ní.
+
 ## Android 1.4 (větev `claude/android-15-parita`, interní, bez vydání)
 
 - Mask > Custom: paint over what to keep (or remove) right on the picture. Each thing you touch is picked whole, then followed through the clip, all on the phone. Custom shows for a mask that is Custom already, like on the iPhone, and masks painted on the iPhone work here too.
@@ -1055,6 +1393,7 @@ EN
 
 CS
 - Rychlé přechody: když není nic vybrané, je na každém střihu mezi dvěma klipy kulaté tlačítko. Ťukni na šedé a přidá se prolínačka, kterou hned doladíš, ťukni na bílé a upravíš přechod, který tam je.
+
 ## 1.5 (rozpracováno, větev `v1.5`)
 
 Obsahuje i všechno z 1.4 (větev založená z `v1.4` 2026-11-30).
