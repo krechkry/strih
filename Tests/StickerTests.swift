@@ -16,7 +16,7 @@ final class StickerTests: XCTestCase {
     }
 
     func testIdsRoundTrip() {
-        XCTAssertEqual(Sticker.all.count, Meme.allCases.count + 3)
+        XCTAssertEqual(Sticker.all.count, Meme.allCases.count + 3 + BasicGif.allCases.count)   // + the basics (iOS 1.5.2 34)
         XCTAssertEqual(Set(Sticker.all.map(\.id)).count, Sticker.all.count)
         for s in Sticker.all { XCTAssertEqual(Sticker(id: s.id), s) }
         XCTAssertNil(Sticker(id: "meme.nothing"))
