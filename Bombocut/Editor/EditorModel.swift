@@ -4654,8 +4654,12 @@ final class EditorModel: ObservableObject {
         pick = PickSession(kind: kind, source: id, picked: [])
     }
 
+    /// A hold that picked clips just let go: the tap its finger makes coming up doesn't toggle a clip again.
+    private var pickTapsMutedUntil = Date.distantPast
+    func mutePickTaps() { pickTapsMutedUntil = Date().addingTimeInterval(0.3) }
+
     func togglePick(_ id: UUID) {
-        guard var p = pick, id != p.source else { return }
+        guard var p = pick, id != p.source, Date() >= pickTapsMutedUntil else { return }
         if p.kind == .stackLayers {
             toggleStackMember(id, in: &p)
             return
