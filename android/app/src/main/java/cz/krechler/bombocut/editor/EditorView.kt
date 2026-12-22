@@ -341,6 +341,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     val panelOpen = sheet?.let { fits(it) } == true
     // a closed panel lets the video play on past the loop (iOS previewScrubs)
     LaunchedEffect(sheet) { if (sheet == null) preview.loop = null }
+    // and one that plays round follows its clip's new length (its speed changed)
+    val loopNow = model.loopSpan(sheet)
+    LaunchedEffect(loopNow) { if (preview.loop != null && loopNow != null) preview.loop = loopNow }
 
     fun scrub(t: Double) {
         preview.player?.pause()

@@ -328,7 +328,8 @@ fun TextSheet(model: EditorModel) {
     var tab by remember { mutableStateOf(TextTab.text) }
     TypingStep(model, text)
     // a text just added opens on the Text tab (its field takes the flag), whatever tab was open before
-    androidx.compose.runtime.LaunchedEffect(o.id) { if (model.focusNewText) tab = TextTab.text }
+    // (or tapped in the picture while its panel was open already)
+    androidx.compose.runtime.LaunchedEffect(o.id, model.focusNewText) { if (model.focusNewText) tab = TextTab.text }
     // another tab: the typing step ends first, so an edit there is its own later undo step
     androidx.compose.runtime.LaunchedEffect(tab) { model.laneDragEnded() }
     // the tabs, and the text's length on the right (iOS OverlaySheet header), staying at the top
@@ -379,11 +380,11 @@ fun TextSheet(model: EditorModel) {
           val focus = remember { androidx.compose.ui.focus.FocusRequester() }
           var typing by remember(o.id) { mutableStateOf(false) }
           // a text just added: typing right away, a moment after the panel is up (iOS focusNewText, 0.35 s)
-          androidx.compose.runtime.LaunchedEffect(o.id) {
+          androidx.compose.runtime.LaunchedEffect(o.id, model.focusNewText) {
               if (!model.focusNewText) return@LaunchedEffect
-              model.focusNewText = false
               kotlinx.coroutines.delay(350)
               runCatching { focus.requestFocus() }
+              model.focusNewText = false
           }
           // the keyboard put away: typing ends, like iOS (Android keeps the field focused otherwise)
           val imeInsets = androidx.compose.foundation.layout.WindowInsets.ime
