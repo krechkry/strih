@@ -155,11 +155,12 @@ class DropShadowEffect(private val s: DropShadowFX, private val scale: Double,
     }
 }
 
-/** EFF-05 Dadcam on the clip's finished picture. */
-class DadcamEffect(private val d: DadcamFX) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, d)
+/** EFF-05 Dadcam on the clip's finished picture. `start`: its noise counts from there. `shapeOnly` (a layer's see-through
+ *  edge, LayerLooks): only the shrink, the soft blur and the fringes, on the layer's alpha as a gray picture. */
+class DadcamEffect(private val d: DadcamFX, private val start: Double = 0.0, private val shapeOnly: Boolean = false) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, d, start, shapeOnly)
 
-    private class Program(useHdr: Boolean, val d: DadcamFX) : BaseGlShaderProgram(useHdr, 1) {
+    private class Program(useHdr: Boolean, val d: DadcamFX, val start: Double, val shapeOnly: Boolean) : BaseGlShaderProgram(useHdr, 1) {
         private val gl = GlProgram(VERTEX, FRAGMENT).apply {
             setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
         }
@@ -175,12 +176,13 @@ class DadcamEffect(private val d: DadcamFX) : GlEffect {
             gl.setFloatsUniform("uAmt", floatArrayOf((d.glow.coerceIn(0.0, 1.0) * k).toFloat(), (d.stars.coerceIn(0.0, 1.0) * k).toFloat(),
                                                      (d.dirt.coerceIn(0.0, 1.0) * k).toFloat(), (d.sharpen.coerceIn(0.0, 1.0) * k).toFloat()))
             gl.setFloatUniform("uPx", (minOf(w, h) * s / 480).toFloat())
+            gl.setFloatUniform("uShape", if (shapeOnly) 1f else 0f)
             return Size(inputWidth, inputHeight)
         }
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             gl.use()
             gl.setSamplerTexIdUniform("uTex", inputTexId, 0)
-            gl.setFloatUniform("uFrame", ((presentationTimeUs / 1e6) * 30).toInt().toFloat())
+            gl.setFloatUniform("uFrame", (maxOf(0.0, presentationTimeUs / 1e6 - start) * 30).toInt().toFloat())
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         }
@@ -193,7 +195,7 @@ class DadcamEffect(private val d: DadcamFX) : GlEffect {
             uniform sampler2D uTex;
             uniform vec2 uSize, uLow;
             uniform vec4 uCut, uAmt;
-            uniform float uPx, uFrame;
+            uniform float uPx, uFrame, uShape;
             varying vec2 vUv;
             vec3 at(vec2 uv) { return texture2D(uTex, clamp(uv, 0.0, 1.0)).rgb; }
             // 1. the camcorder's few lines: the average over one of its pixels (a box, like shrinking it)
@@ -226,6 +228,14 @@ class DadcamEffect(private val d: DadcamFX) : GlEffect {
             }
             void main() {
               vec2 uv = vUv;
+              if (uShape > 0.5) {
+                vec2 sb = uLow * max(1.0, 2.0 * uPx * uCut.z);
+                vec3 s = (low(uv) * 2.0 + low(uv + vec2(sb.x, 0.0)) + low(uv - vec2(sb.x, 0.0)) + low(uv + vec2(0.0, sb.y)) + low(uv - vec2(0.0, sb.y))) / 6.0;
+                vec2 off = (uv - 0.5) * uLow * 1.5 * uCut.z;
+                s = max(s, max(low(uv + off), low(uv - off)) * 0.6 + s * 0.4);
+                gl_FragColor = vec4(s, 1.0);
+                return;
+              }
               vec3 c = grade(low(uv));
               // 5. soft square blur, then the camera's hard sharpening (unsharp mask); single bilinear taps. Done first here
               // (one pass: the taps can't see the glow and stars, so sharpening them would make them harder than on iOS)

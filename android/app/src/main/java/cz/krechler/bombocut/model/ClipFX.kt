@@ -14,7 +14,9 @@ import kotlin.math.sin
     // Censor Blur keeps the raw value "mosaic" it had as Mosaic Blur (iOS 1.5 09): old projects open unchanged
     cameraShake("Camera Shake"), @kotlinx.serialization.SerialName("mosaic") censor("Censor Blur"), vhs("VHS Overlay"),
     dropShadow("Drop Shadow"), stopMotion("Stop Motion"), slowShutter("Slow Shutter"), dadcam("Dadcam"),
-    contactShadow("Contact Shadow"), censorBar("Censor Bar"), lowQuality("Low Quality"), lensBlur("Lens Blur"), helios("Helios");
+    contactShadow("Contact Shadow"), censorBar("Censor Bar"), lowQuality("Low Quality"), lensBlur("Lens Blur"), helios("Helios"),
+    // iOS 1.5.2: a plain soft blur, the colors' negative, the picture moved by a smooth noise (FrameLooksFX.kt)
+    gaussianBlur("Gaussian Blur"), invertColor("Invert Color"), wiggle("Wiggle");
 
     /** The name iOS saves (Censor Blur is still "mosaic"). */
     val raw: String get() = if (this == censor) "mosaic" else name
@@ -26,15 +28,22 @@ import kotlin.math.sin
 
     /**
      * Whether the effect works on this layer (iOS 1.4.1). Pictures and videos take all of them. Texts take the ones that
-     * move or hold them, the squares and the shadow; VHS and Dadcam are whole picture looks that would only make a box
-     * around the letters. Adjustment layers have no picture of their own: none.
+     * move or hold them, the squares, the shadows, the soft blur and the noise; VHS and Dadcam are whole picture looks
+     * that would only make a box around the letters. Adjustment layers work on the finished frame under them.
      */
-    fun fits(o: Overlay): Boolean = if (o.isAdjustment) onWholeFrame else
+    fun fits(o: Overlay): Boolean = if (o.isAdjustment) onAdjustment else
         (!o.isText || this != vhs && this != dadcam && this != censorBar && this != lensBlur && this != helios)
 
     /** Works on a finished frame, whatever made it (iOS 1.5 24, an adjustment layer's effects): the picture shaken as a
      *  whole and the looks of the whole picture. Not the ones that need the footage itself or a cut-out shape. */
-    val onWholeFrame: Boolean get() = this == cameraShake || this == vhs || this == dadcam || this == lowQuality || this == lensBlur || this == helios
+    val onWholeFrame: Boolean get() = when (this) {
+        cameraShake, vhs, dadcam, lowQuality, lensBlur, helios, gaussianBlur, invertColor, wiggle -> true
+        censor, censorBar, dropShadow, contactShadow, stopMotion, slowShutter -> false
+    }
+
+    /** Works on an adjustment layer (iOS 1.5.2 28): the whole frame ones, the two censors (they find what is in the frame
+     *  under the layer) and the two that hold the picture. Not the shadows: a whole frame has no edge to cast one. */
+    val onAdjustment: Boolean get() = onWholeFrame || this == censor || this == censorBar || this == stopMotion || this == slowShutter
 
     /** Works on a Stack (iOS 1.5 24): the whole frame ones and the two shadows. */
     val fitsStack: Boolean get() = onWholeFrame || this == dropShadow || this == contactShadow
@@ -55,12 +64,24 @@ data class CameraShakeFX(
 )
 
 
-/** EFF-03: the picture as if played from an old VHS tape. */
+/** EFF-03: the picture as if played from an old VHS tape (the whole chain of a real one since iOS 1.5.2, VhsEffect). */
 @Serializable
 data class VHSFX(
-    val intensity: Double = 0.7, val scanlines: Double = 0.5, val noise: Double = 0.4, val tracking: Boolean = true,
-    val trackingAmount: Double = 0.5, val jitter: Double = 0.4, val bleed: Double = 0.5, val text: VHSText = VHSText.play,
-    val date: Boolean = true,
+    val intensity: Double = 0.7,       // 0...1 the whole look
+    val scanlines: Double = 0.2,       // faint dark lines across
+    val noise: Double = 0.4,           // tape static (fine gray and blotchy color noise)
+    val tracking: Boolean = true,      // the noisy band rolling near the bottom
+    val trackingAmount: Double = 0.5,
+    val jitter: Double = 0.4,          // lines and the whole picture shake sideways
+    val bleed: Double = 0.5,           // colors smear and run past their edges
+    val text: VHSText = VHSText.play,  // PLAY / REC in the corners
+    val date: Boolean = true,          // the date bottom right
+    val softness: Double = 0.6,        // how little detail the tape keeps (iOS 1.5.2)
+    val dropouts: Double = 0.4,        // white flecks and streaks where the tape lost its signal
+    val bottomNoise: Boolean = true,   // the torn, noisy strip at the very bottom (head switching)
+    val edges: Boolean = true,         // ragged dark edges left and right
+    val time: Boolean = true,          // the clock under SP, "3:48 PM"
+    val timecode: Boolean = false,     // a running timecode in a black box
 )
 
 /** EFF-06 Drop Shadow: a shadow behind the clip's picture, following its shape after the crop. */
@@ -187,6 +208,7 @@ data class ClipFX(
     val shadow: DropShadowFX? = null, val stopMotion: StopMotionFX? = null, val slowShutter: SlowShutterFX? = null,
     val dadcam: DadcamFX? = null, val contact: ContactShadowFX? = null, val lowQuality: LowQualityFX? = null,
     val lens: LensBlurFX? = null, val helios: HeliosFX? = null,
+    val gaussian: GaussianBlurFX? = null, val invert: InvertColorFX? = null, val wiggle: WiggleFX? = null,
 ) {
     val shakeSettings: CameraShakeFX get() = shake ?: CameraShakeFX()
     val censorSettings: CensorFX get() = censor ?: if (kind == FXKind.censorBar) CensorFX().asBar else CensorFX()
@@ -206,6 +228,9 @@ data class ClipFX(
     val lowQualitySettings: LowQualityFX get() = lowQuality ?: LowQualityFX()
     val lensSettings: LensBlurFX get() = lens ?: LensBlurFX()
     val heliosSettings: HeliosFX get() = helios ?: HeliosFX()
+    val gaussianSettings: GaussianBlurFX get() = gaussian ?: GaussianBlurFX()
+    val invertSettings: InvertColorFX get() = invert ?: InvertColorFX()
+    val wiggleSettings: WiggleFX get() = wiggle ?: WiggleFX()
 
     /** Lens Blur and Helios: what the bokeh renderer draws; null for the other effects. */
     val bokeh: BokehParams? get() = when (kind) {
@@ -244,6 +269,9 @@ data class ClipFX(
             FXKind.lowQuality -> ClipFX(kind, lowQuality = LowQualityFX())
             FXKind.lensBlur -> ClipFX(kind, lens = LensBlurFX())
             FXKind.helios -> ClipFX(kind, helios = HeliosFX())
+            FXKind.gaussianBlur -> ClipFX(kind, gaussian = GaussianBlurFX())
+            FXKind.invertColor -> ClipFX(kind, invert = InvertColorFX())
+            FXKind.wiggle -> ClipFX(kind, wiggle = WiggleFX())
         }
 
         /** A new effect with the settings last used for it (or the factory ones). */
@@ -293,7 +321,8 @@ object FXStack {
         FXKind.censor, FXKind.censorBar, FXKind.lowQuality -> 2
         FXKind.cameraShake -> if (f.shakeSettings.shutter > 1) 2 else 1
         FXKind.lensBlur, FXKind.helios -> if (f.bokeh?.subject == null) 2 else 3
-        FXKind.vhs, FXKind.dropShadow, FXKind.contactShadow, FXKind.stopMotion -> 1
+        FXKind.vhs, FXKind.dropShadow, FXKind.contactShadow, FXKind.stopMotion,
+        FXKind.gaussianBlur, FXKind.invertColor, FXKind.wiggle -> 1
     }
 
     /** A short, non blocking note for effects that don't go well together (null: all fine). */

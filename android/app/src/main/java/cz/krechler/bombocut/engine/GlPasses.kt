@@ -89,6 +89,12 @@ class GlPasses(private val useHdr: Boolean) {
             varying vec2 vUv;
             void main() { gl_Position = aFramePosition; vUv = vec2(aFramePosition.x * 0.5 + 0.5, aFramePosition.y * 0.5 + 0.5); }"""
 
+        const val COPY = """
+            precision highp float;
+            uniform sampler2D uTex;
+            varying vec2 vUv;
+            void main() { gl_FragColor = texture2D(uTex, vUv); }"""
+
         /** The average over the new pixel's footprint (4 x 4 bilinear taps, each the mean of up to 2 x 2). */
         const val BOX = """
             precision highp float;

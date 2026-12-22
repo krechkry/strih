@@ -1520,6 +1520,23 @@ fun FXSlider(label: String, value: Double, range: ClosedFloatingPointRange<Doubl
     BSlider(v.coerceIn(range), range, { v = it }, { set(v) })
 }
 
+/** A gray line under an effect's settings. */
+@Composable
+fun FXNote(text: String) = Text(loc(text), color = Theme.muted, fontSize = 12.sp)
+
+/** One on / off setting with what it does under its name (iOS OnOffRow). */
+@Composable
+fun FXSwitch(title: String, subtitle: String?, on: Boolean, set: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { set(!on) }, verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+            Text(loc(title), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            if (subtitle != null) Text(loc(subtitle), color = Theme.muted, fontSize = 12.sp)
+        }
+        androidx.compose.material3.Switch(on, { set(it) }, colors = androidx.compose.material3.SwitchDefaults.colors(
+            checkedThumbColor = Color.Black, checkedTrackColor = Theme.accent, uncheckedTrackColor = Theme.panel2, uncheckedThumbColor = Color.White))
+    }
+}
+
 /** The Order list (iOS FXOrderList): the top one goes on last, on top of the others; arrows move, minus takes off. */
 @Composable
 private fun FXOrderList(model: EditorModel, on: List<cz.krechler.bombocut.model.ClipFX>, done: () -> Unit) {
@@ -1576,17 +1593,23 @@ private fun FXSettings(model: EditorModel, fx: cz.krechler.bombocut.model.ClipFX
         cz.krechler.bombocut.model.FXKind.vhs -> {
             val v = fx.vhsSettings
             FXSlider("Intensity", v.intensity) { model.setFX(fx.copy(vhs = v.copy(intensity = it))) }
-            FXSlider("Scanlines", v.scanlines) { model.setFX(fx.copy(vhs = v.copy(scanlines = it))) }
-            FXSlider("Noise", v.noise) { model.setFX(fx.copy(vhs = v.copy(noise = it))) }
-            FXSlider("Jitter", v.jitter) { model.setFX(fx.copy(vhs = v.copy(jitter = it))) }
+            FXSlider("Softness", v.softness) { model.setFX(fx.copy(vhs = v.copy(softness = it))) }
             FXSlider("Color bleed", v.bleed) { model.setFX(fx.copy(vhs = v.copy(bleed = it))) }
-            Row(horizontalArrangement = gap) { FXPill("Tracking band", v.tracking) { model.setFX(fx.copy(vhs = v.copy(tracking = !v.tracking))) } }
+            FXSlider("Jitter", v.jitter) { model.setFX(fx.copy(vhs = v.copy(jitter = it))) }
+            FXSlider("Noise", v.noise) { model.setFX(fx.copy(vhs = v.copy(noise = it))) }
+            FXSlider("Dropouts", v.dropouts) { model.setFX(fx.copy(vhs = v.copy(dropouts = it))) }
+            FXSlider("Scanlines", v.scanlines) { model.setFX(fx.copy(vhs = v.copy(scanlines = it))) }
+            FXSwitch("Tracking band", "The noisy, torn strip near the bottom of the picture", v.tracking) { model.setFX(fx.copy(vhs = v.copy(tracking = it))) }
             if (v.tracking) FXSlider("Tracking", v.trackingAmount) { model.setFX(fx.copy(vhs = v.copy(trackingAmount = it))) }
+            FXSwitch("Torn bottom", "The noisy strip at the very bottom, like a VCR's head switching", v.bottomNoise) { model.setFX(fx.copy(vhs = v.copy(bottomNoise = it))) }
+            FXSwitch("Dark edges", "Ragged black edges left and right, like a tape on a TV", v.edges) { model.setFX(fx.copy(vhs = v.copy(edges = it))) }
             label("Screen text")
             Row(horizontalArrangement = gap) {
                 for (t in cz.krechler.bombocut.model.VHSText.entries) FXPill(t.title, v.text == t) { model.setFX(fx.copy(vhs = v.copy(text = t))) }
-                FXPill("Date stamp", v.date) { model.setFX(fx.copy(vhs = v.copy(date = !v.date))) }
             }
+            FXSwitch("Clock", "When the clip was shot, under SP, like 3:48 PM", v.time) { model.setFX(fx.copy(vhs = v.copy(time = it))) }
+            FXSwitch("Date stamp", "The day the clip was shot, bottom right, like a camcorder", v.date) { model.setFX(fx.copy(vhs = v.copy(date = it))) }
+            FXSwitch("Timecode", "A running timecode in a black box", v.timecode) { model.setFX(fx.copy(vhs = v.copy(timecode = it))) }
         }
         cz.krechler.bombocut.model.FXKind.dropShadow -> {
             val sh = fx.shadowSettings
@@ -1662,6 +1685,27 @@ private fun FXSettings(model: EditorModel, fx: cz.krechler.bombocut.model.ClipFX
             FXSlider("Sharp area", h.sharpArea) { model.setFX(fx.copy(helios = h.copy(sharpArea = it))) }
             FXSlider("Highlights", h.highlights) { model.setFX(fx.copy(helios = h.copy(highlights = it))) }
             BokehSubjectRow(h.useSubject, h.subject, { model.setFX(fx.copy(helios = h.copy(useSubject = it))) }) { model.setFX(fx.copy(helios = h.copy(subject = it))) }
+        }
+        cz.krechler.bombocut.model.FXKind.gaussianBlur -> {
+            FXSlider("Amount", fx.gaussianSettings.amount) { model.setFX(fx.copy(gaussian = cz.krechler.bombocut.model.GaussianBlurFX(it))) }
+            FXNote("Softens the whole picture. On a GIF, a cut-out or a text its edge blurs too.")
+        }
+        cz.krechler.bombocut.model.FXKind.invertColor -> {
+            val v = fx.invertSettings
+            label("Channels")
+            Row(horizontalArrangement = gap) {
+                FXPill("R", v.red) { model.setFX(fx.copy(invert = v.copy(red = !v.red))) }
+                FXPill("G", v.green) { model.setFX(fx.copy(invert = v.copy(green = !v.green))) }
+                FXPill("B", v.blue) { model.setFX(fx.copy(invert = v.copy(blue = !v.blue))) }
+            }
+            FXNote("Turns the colors to their negative. Switch R, G or B off to keep that channel as it is. On a GIF, a cut-out or a text the see-through parts stay see-through.")
+        }
+        cz.krechler.bombocut.model.FXKind.wiggle -> {
+            val w = fx.wiggleSettings
+            FXSlider("Amount", w.amount) { model.setFX(fx.copy(wiggle = w.copy(amount = it))) }
+            FXSlider("Size", w.size) { model.setFX(fx.copy(wiggle = w.copy(size = it))) }
+            FXSlider("Speed", w.speed) { model.setFX(fx.copy(wiggle = w.copy(speed = it))) }
+            FXNote("Moves the picture a little with a living noise, like a hand drawn frame. Size goes from a fine shimmer to big slow waves, Speed 0 holds a still warp. On a GIF, a cut-out or a text the edge wobbles too.")
         }
     }
 }
