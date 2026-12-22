@@ -126,6 +126,106 @@ final class ClipFXTests: XCTestCase {
         XCTAssertEqual(mean(FXRenderer.vhs(gray, v, at: 1.5, size: size)), mean(gray), accuracy: 1e-6)
     }
 
+    /// iOS 1.5.2: a project saved with the old VHS keeps its values and gets the new parts' defaults; the new
+    /// settings (and the tape's own date) are saved and read back.
+    func testVHSOldProjectAndNewSettings() throws {
+        let old = #"{"kind":"vhs","vhs":{"intensity":0.8,"scanlines":0.5,"noise":0.4,"tracking":true,"trackingAmount":0.5,"jitter":0.4,"bleed":0.5,"text":"play","date":true}}"#
+        let fx = try JSONDecoder().decode(ClipFX.self, from: Data(old.utf8))
+        let v = fx.vhsSettings
+        XCTAssertEqual(v.intensity, 0.8)
+        XCTAssertEqual(v.scanlines, 0.5)
+        XCTAssertEqual(v.softness, VHSFX().softness)
+        XCTAssertEqual(v.dropouts, VHSFX().dropouts)
+        XCTAssertTrue(v.bottomNoise)
+        XCTAssertTrue(v.edges)
+        XCTAssertTrue(v.time)
+        XCTAssertFalse(v.timecode)
+        XCTAssertNil(v.stamp)
+
+        var n = VHSFX()
+        n.softness = 0.2
+        n.dropouts = 0.9
+        n.bottomNoise = false
+        n.edges = false
+        n.time = false
+        n.timecode = true
+        n.stamp = 820_454_400
+        let back = try JSONDecoder().decode(VHSFX.self, from: JSONEncoder().encode(n))
+        XCTAssertEqual(back, n)
+    }
+
+    /// The tape's kernels compile, every frame of the new look keeps the frame's size and the same frame always
+    /// looks the same (preview = export), for a whole frame, a layer and a layer's shape, tall and wide.
+    func testVHSTapeRenders() throws {
+        XCTAssertNotNil(VHSRenderer.tape)
+        XCTAssertNotNil(VHSRenderer.tv)
+        let ctx = CIContext(options: [.workingColorSpace: NSNull()])
+        func mean(_ img: CIImage, _ r: CGRect) -> Double {
+            let avg = img.applyingFilter("CIAreaAverage", parameters: [kCIInputExtentKey: CIVector(cgRect: r)])
+            var px = [UInt8](repeating: 0, count: 4)
+            ctx.render(avg, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+            return (Double(px[0]) + Double(px[1]) + Double(px[2])) / 3 / 255
+        }
+        var v = VHSFX()
+        v.intensity = 1
+        v.dropouts = 1
+        v.timecode = true
+        v.stamp = 820_454_400
+        for size in [CGSize(width: 1080, height: 1920), CGSize(width: 640, height: 360), CGSize(width: 40, height: 30)] {
+            let rect = CGRect(origin: .zero, size: size)
+            let gray = CIImage(color: CIColor(red: 0.5, green: 0.5, blue: 0.5)).cropped(to: rect)
+            for t in [0.0, 1.5, 7.25] {
+                for text in VHSText.allCases {
+                    v.text = text
+                    let a = VHSRenderer.render(gray, v, at: t, size: size)
+                    XCTAssertEqual(a.extent, rect)
+                    let m = mean(a, rect)
+                    if size.width > 100 {   // a tiny picture is mostly screen text
+                        XCTAssertGreaterThan(m, 0.2)
+                        XCTAssertLessThan(m, 0.85)
+                    }
+                    XCTAssertEqual(mean(VHSRenderer.render(gray, v, at: t, size: size), rect), m, accuracy: 1e-6)
+                }
+                XCTAssertEqual(VHSRenderer.render(gray, v, at: t, size: size, whole: false).extent, rect)
+                XCTAssertEqual(VHSRenderer.render(gray, v, at: t, size: size, shapeOnly: true, whole: false).extent, rect)
+            }
+        }
+        // dark edges on a whole frame, none on a layer
+        let size = CGSize(width: 640, height: 480)
+        let rect = CGRect(origin: .zero, size: size)
+        let white = CIImage(color: CIColor(red: 0.9, green: 0.9, blue: 0.9)).cropped(to: rect)
+        v.text = .off
+        v.time = false
+        v.date = false
+        v.timecode = false
+        let leftCol = CGRect(x: 0, y: 100, width: 4, height: 280)
+        XCTAssertLessThan(mean(VHSRenderer.render(white, v, at: 2, size: size), leftCol), 0.3)
+        XCTAssertGreaterThan(mean(VHSRenderer.render(white, v, at: 2, size: size, whole: false), leftCol), 0.6)
+        v.edges = false
+        XCTAssertGreaterThan(mean(VHSRenderer.render(white, v, at: 2, size: size), leftCol), 0.6)
+    }
+
+    /// The VCR's screen text: every letter it can write is in the pixel font (7 rows, all as wide), and the stamps
+    /// look like the reference ("APR 23.20", "3:48 PM", "15:48:47:26").
+    func testVHSScreenText() {
+        for (c, rows) in VHSFont.glyphs {
+            XCTAssertEqual(rows.count, 7, "\(c)")
+            XCTAssertEqual(Set(rows.map(\.count)).count, 1, "\(c)")
+        }
+        for c in "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC0123456789: .AMPMSPRECTBC\u{25B6}\u{25CF}\u{1}" {
+            XCTAssertNotNil(VHSFont.glyphs[c], "\(c)")
+        }
+        var v = VHSFX()
+        v.stamp = 820_454_400
+        let st = VHSRenderer.stamps(v, at: 1.5)
+        XCTAssertNotNil(st.date.range(of: #"^[A-Z]{3} \d\d\.\d\d$"#, options: .regularExpression), st.date)
+        XCTAssertNotNil(st.time.range(of: #"^\d{1,2}:\d\d (AM|PM)$"#, options: .regularExpression), st.time)
+        XCTAssertNotNil(st.code.range(of: #"^\d\d:\d\d:\d\d:15$"#, options: .regularExpression), st.code)
+        XCTAssertEqual(VHSRenderer.clock(v, at: 60).timeIntervalSince1970, 820_454_460)
+        XCTAssertNotNil(VHSFont.image("SP \u{25B6}", dot: 3, ink: .white))
+        XCTAssertNotNil(VHSFont.image("15:48:47:26", dot: 3, ink: .white, box: true))
+    }
+
     /// The VHS filter: blacks lifted to a dull gray, whites a bit dimmer.
     func testVHSFilterWashesOut() {
         let black = FilterLooks.apply("vhs", (0, 0, 0))
