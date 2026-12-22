@@ -170,6 +170,7 @@ struct FXSheet: View {
                         case .helios: HeliosControls(model: model, h: fx.heliosSettings)
                         case .gaussianBlur: GaussianBlurControls(model: model, g: fx.gaussianSettings)
                         case .invertColor: InvertColorControls(model: model, v: fx.invertSettings)
+                        case .wiggle: WiggleControls(model: model, w: fx.wiggleSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.subheadline.weight(.semibold))

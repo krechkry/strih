@@ -20337,6 +20337,26 @@
           }
         }
       }
+    },
+    "Wiggle" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiggle"
+          }
+        }
+      }
+    },
+    "Moves the picture a little with a living noise, like a hand drawn frame. Size goes from a fine shimmer to big slow waves, Speed 0 holds a still warp. On a GIF, a cut-out or a text the edge wobbles too." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obraz se lehce vlní podle živého šumu, jako ručně kreslený snímek. Velikost jde od jemného chvění po velké pomalé vlny, Rychlost 0 nechá vlnění stát. Na GIFu, vyříznuté postavě nebo textu se vlní i jejich okraj."
+          }
+        }
+      }
     }
   }
 }

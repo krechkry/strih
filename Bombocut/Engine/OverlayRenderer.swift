@@ -443,8 +443,20 @@ final class OverlayRenderer: @unchecked Sendable {
         // see-through, the edge blurs and moves with the look and gets no dark rim.
         let fxs = Self.effects(o, preview: preview)
         let local = t - o.start
+        // the canvas's short side in the layer's own pixels: how big the layer is placed (and zoomed right now)
+        func canvasShortInLayer() -> CGFloat {
+            let placed: CGFloat
+            if natural {
+                placed = 1
+            } else {
+                let base = o.baseFraction(canvasAspect: A)
+                placed = min(base.width * size.width / w, base.height * size.height / h)
+            }
+            let zoom = CGFloat(max(abs(o.pose(at: t).transform.scale), 0.01))
+            return min(size.width, size.height) / max(placed * zoom, 0.0001)
+        }
         for (i, fx) in fxs.enumerated() where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.kind == .gaussianBlur
-            || fx.kind == .invertColor || fx.bokeh != nil {
+            || fx.kind == .invertColor || fx.kind == .wiggle || fx.bokeh != nil {
             let r = img.extent
             guard r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 else { continue }
             let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
@@ -453,18 +465,8 @@ final class OverlayRenderer: @unchecked Sendable {
             let looked: CIImage
             if fx.kind == .lowQuality {
                 // Low Quality (iOS 1.5 17): its blocks measured on the canvas, so a text over a clip with the
-                // same Pixelation gets blocks of the same size. The canvas's short side in the layer's own
-                // pixels: how big the layer is placed (and zoomed right now). The edges go blocky and soft too.
-                let placed: CGFloat
-                if natural {
-                    placed = 1
-                } else {
-                    let base = o.baseFraction(canvasAspect: A)
-                    placed = min(base.width * size.width / w, base.height * size.height / h)
-                }
-                let zoom = CGFloat(max(abs(o.pose(at: t).transform.scale), 0.01))
-                let perCanvas = max(placed * zoom, 0.0001)
-                let canvasShort = min(size.width, size.height) / perCanvas
+                // same Pixelation gets blocks of the same size. The edges go blocky and soft too.
+                let canvasShort = canvasShortInLayer()
                 let q = fx.lowQualitySettings
                 var edge = q
                 edge.colorLoss = 0
@@ -500,6 +502,11 @@ final class OverlayRenderer: @unchecked Sendable {
             } else if fx.kind == .invertColor {
                 // only the colors: the shape stays as it is (see `FXRenderer.invert`)
                 looked = FXRenderer.invert(own, fx.invertSettings)
+            } else if fx.kind == .wiggle {
+                // Wiggle (iOS 1.5.2 37): colors and alpha moved together, the edge wobbles out into the see-through
+                // part. Measured on the canvas (like Low Quality), so a small sticker wiggles like the clip under it.
+                looked = WiggleRenderer.layer(own, fx.wiggleSettings, at: local, box: box,
+                                              short: Double(canvasShortInLayer()), key: "layer \(o.id)")
             } else if let b = fx.bokeh {
                 // the discs reach their radius (plus the fringe and Helios's stretch) past the edge; the radius is a
                 // part of the short side, so it is given for the bigger room the same in pixels

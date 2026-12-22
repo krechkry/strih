@@ -17,7 +17,8 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
     // Lens Blur and Helios (iOS 1.5 16, Krystof 2026-12-15): bokeh blurs, see BokehFX.swift
     // Gaussian Blur (iOS 1.5.2, Krystof 2026-12-21): a plain soft blur, see GaussianBlurFX.swift
     // Invert Color (iOS 1.5.2, Krystof 2026-12-21): the colors' negative, see InvertColorFX.swift
-    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality, lensBlur, helios, gaussianBlur, invertColor
+    // Wiggle (iOS 1.5.2 37, Krystof 2026-12-22): the picture moved by a smooth noise, see WiggleFX.swift
+    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar, lowQuality, lensBlur, helios, gaussianBlur, invertColor, wiggle
 
     var id: String { rawValue }
 
@@ -37,6 +38,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .helios: return "Helios"
         case .gaussianBlur: return "Gaussian Blur"
         case .invertColor: return "Invert Color"
+        case .wiggle: return "Wiggle"
         }
     }
 
@@ -56,6 +58,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .helios: return "hurricane"
         case .gaussianBlur: return "drop.halffull"
         case .invertColor: return "circle.righthalf.filled"
+        case .wiggle: return "water.waves"
         }
     }
 }
@@ -80,7 +83,7 @@ extension FXKind {
     /// Shutter hold the clip's frames) or a cut-out shape (the shadows: a whole frame has no edge to cast one).
     var onWholeFrame: Bool {
         switch self {
-        case .cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor: return true
+        case .cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle: return true
         case .censor, .censorBar, .dropShadow, .contactShadow, .stopMotion, .slowShutter: return false
         }
     }
@@ -364,9 +367,10 @@ struct ClipFX: Codable, Hashable {
     var helios: HeliosFX?
     var gaussian: GaussianBlurFX?
     var invert: InvertColorFX?
+    var wiggle: WiggleFX?
 
     enum CodingKeys: String, CodingKey {
-        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios, gaussian, invert
+        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios, gaussian, invert, wiggle
     }
 
     init(from d: Decoder) throws {
@@ -385,6 +389,7 @@ struct ClipFX: Codable, Hashable {
         helios = try c.decodeIfPresent(HeliosFX.self, forKey: .helios)
         gaussian = try? c.decodeIfPresent(GaussianBlurFX.self, forKey: .gaussian)
         invert = try? c.decodeIfPresent(InvertColorFX.self, forKey: .invert)
+        wiggle = try? c.decodeIfPresent(WiggleFX.self, forKey: .wiggle)
         // a Censor Blur from build 1.5 (2612140646) that was only the bar over the eyes is the Censor Bar now
         // (one with the bar and something else keeps both: the bar still draws, see CensorFX.eyes)
         if kind == .censor, censor?.onlyBar == true { kind = .censorBar }
@@ -393,11 +398,11 @@ struct ClipFX: Codable, Hashable {
     init(kind: FXKind, shake: CameraShakeFX? = nil, censor: CensorFX? = nil, vhs: VHSFX? = nil, shadow: DropShadowFX? = nil,
          stopMotion: StopMotionFX? = nil, slowShutter: SlowShutterFX? = nil, dadcam: DadcamFX? = nil,
          contact: ContactShadowFX? = nil, lowQuality: LowQualityFX? = nil, lens: LensBlurFX? = nil,
-         helios: HeliosFX? = nil, gaussian: GaussianBlurFX? = nil, invert: InvertColorFX? = nil) {
+         helios: HeliosFX? = nil, gaussian: GaussianBlurFX? = nil, invert: InvertColorFX? = nil, wiggle: WiggleFX? = nil) {
         self.kind = kind; self.shake = shake; self.censor = censor; self.vhs = vhs; self.shadow = shadow
         self.stopMotion = stopMotion; self.slowShutter = slowShutter; self.dadcam = dadcam; self.contact = contact
         self.lowQuality = lowQuality; self.lens = lens; self.helios = helios; self.gaussian = gaussian
-        self.invert = invert
+        self.invert = invert; self.wiggle = wiggle
     }
 
     /// A new effect with the settings last used for it (or the factory ones).
@@ -418,6 +423,7 @@ struct ClipFX: Codable, Hashable {
         case .helios: fx.helios = FXMemory.load(HeliosFX.self, kind) ?? HeliosFX()
         case .gaussianBlur: fx.gaussian = FXMemory.load(GaussianBlurFX.self, kind) ?? GaussianBlurFX()
         case .invertColor: fx.invert = FXMemory.load(InvertColorFX.self, kind) ?? InvertColorFX()
+        case .wiggle: fx.wiggle = FXMemory.load(WiggleFX.self, kind) ?? WiggleFX()
         }
         return fx
     }
@@ -439,6 +445,7 @@ struct ClipFX: Codable, Hashable {
         case .helios: return ClipFX(kind: kind, helios: HeliosFX())
         case .gaussianBlur: return ClipFX(kind: kind, gaussian: GaussianBlurFX())
         case .invertColor: return ClipFX(kind: kind, invert: InvertColorFX())
+        case .wiggle: return ClipFX(kind: kind, wiggle: WiggleFX())
         }
     }
 
@@ -479,6 +486,7 @@ struct ClipFX: Codable, Hashable {
     var heliosSettings: HeliosFX { helios ?? HeliosFX() }
     var gaussianSettings: GaussianBlurFX { gaussian ?? GaussianBlurFX() }
     var invertSettings: InvertColorFX { invert ?? InvertColorFX() }
+    var wiggleSettings: WiggleFX { wiggle ?? WiggleFX() }
 
     /// Lens Blur and Helios: what the bokeh renderer draws; nil for the other effects.
     var bokeh: BokehParams? {
@@ -505,6 +513,7 @@ struct ClipFX: Codable, Hashable {
         case .helios: FXMemory.save(heliosSettings, kind)
         case .gaussianBlur: FXMemory.save(gaussianSettings, kind)
         case .invertColor: FXMemory.save(invertSettings, kind)
+        case .wiggle: FXMemory.save(wiggleSettings, kind)
         }
     }
 }
@@ -549,7 +558,7 @@ enum FXStack {
         case .censor, .censorBar, .lowQuality: return 2
         case .cameraShake: return f.shakeSettings.shutter > 1 ? 2 : 1
         case .lensBlur, .helios: return f.bokeh?.subject == nil ? 2 : 3
-        case .vhs, .dropShadow, .contactShadow, .stopMotion, .gaussianBlur, .invertColor: return 1
+        case .vhs, .dropShadow, .contactShadow, .stopMotion, .gaussianBlur, .invertColor, .wiggle: return 1
         }
     }
 
