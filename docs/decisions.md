@@ -3,7 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-22: Vrstva úprav, oblast, sledování, keyframy a další efekty (iOS 1.5.2 28)
-- Krystof: "Kromě režimu prolnutí to všechno přidej do adjustment layer". Vrstva úprav má dál jen Krytí, žádné režimy prolnutí. Vlastní větev `claude/ios-152-28-vrstva-uprav-592e8f`, nesloučená do `v1.5`: Krystof rozhodne, jestli půjde do 1.5.2 (ta je v TestFlightu bez toho), nebo do 1.6.
+- Krystof: "Kromě režimu prolnutí to všechno přidej do adjustment layer". Vrstva úprav má dál jen Krytí, žádné režimy prolnutí. Vlastní větev `claude/ios-152-28-vrstva-uprav-592e8f`, Krystof pak rozhodl "do 1.5.2": sloučeno do `v1.5` (TestFlight 1.5.2 build 2612212119 je ještě bez toho).
 - Oblast (`Overlay.area`, `AdjustArea`): Celý obraz (nic, jako dřív), Obdélník, Elipsa, Lidé, Hlavní objekt, k tomu Měkký okraj a Obrátit oblast. Nové pole je volitelné, staré projekty se otevřou beze změny a vrstva bez oblasti se ukládá stejně jako dřív.
 - Obdélník a elipsa jsou vlastní umístění vrstvy (`Overlay.transform`, které vrstva úprav dřív nepoužívala): střed x / y, velikost celé plátno krát scale a stretch, natočení rotation. Díky tomu keyframy (kosočtverec), easing a Track (pin vrstvy, `OverlayPin`, `PinPath`) fungují beze změny a náhled i export čtou stejná čísla. První nakreslená oblast začne uprostřed na polovině plátna (i na všech keyframech, krytí zůstane).
 - Oblast se nastavuje v náhledu jako u Cenzury: s otevřeným panelem Oblast tažení uvnitř posouvá a roh mění velikost (protější roh stojí). Se zavřeným panelem jde vrstva s oblastí chytit prsty jako jiná vrstva (posun, zvětšení, otočení).
