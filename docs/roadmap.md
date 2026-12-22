@@ -19,6 +19,10 @@ Poslední aktualizace: 2026-12-22 (1.5.2: vrstva úprav s oblastí, sledováním
 - [x] Nový efekt Rozmazání (Gaussian Blur) s posuvníkem Síla, klip, vrstva, text, Stack, vrstva úprav (`GaussianBlurFXTests`)
 - [x] Nový efekt Převrátit barvy (Invert Color) bez posuvníku, jen přepínače kanálů R / G / B (výchozí všechny), jen barvy, alfa zůstává, klip, vrstva, text, Stack, vrstva úprav (`InvertColorFXTests`, `LayerAlphaEdgeTests`)
 - [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): efekty Rozmazání a Převrátit barvy chybí (Android projekt s `gaussianBlur` nebo `invertColor` jako prvním efektem nezná) (Android projekt s `gaussianBlur` jako prvním efektem nezná). Efekty na vrstvě s alfou podle `LayerAlpha` (Android `LayerFX.kt` prověřit)
+- [x] LOG dotaz při importu do otevřeného projektu už neleží pod kartou "Nahrávám média" (iOS 1.5.2 31, 2026-12-22, inbox `1.5.2-log-popup-pod-nahravanim.png`, `LogAskTests`). Ve `v1.5`, v TestFlightu zatím není. Na iPhonu otestovat: do hotové timeline přidat LOG záběr z Fotek i ze Souborů, karta zmizí, dotaz jde odkliknout, Převést dá klipu filtr Log Neutral
+- [ ] Mac (parita): větev `claude/mac-15-parita` má stejný `EditorView` s `.logAsk` pod kartou nahrávání, takže nejspíš stejnou chybu. Při dalším sloučení s `v1.5` opravu převzít (`LogAsk.treat(beforeAsking:)` a `importCardGone`)
+- [ ] Android: LOG dotaz ani poznávání Apple Logu při importu nemá (filtry Log jsou jen ručně ve Filtrech), takže tahle chyba tam není. Dotaz na Androidu stavět jen když o to Krystof požádá
+- [ ] Později, jen když o to Krystof požádá: LOG video přidané jako vrstva (horní stopa) se na převod neptá a filtr nedostane
 - [x] TestFlight 1.5.2 build 2612212119 (INBOX session, 2026-12-21, z `v1.5` 9293ecde, `co-testovat.md` přepsané pro 1.5.2). Čeká na test na iPhonu.
 - [x] TestFlight 1.5.2 build 2612221237 (INBOX session, 2026-12-22, z `v1.5` f3130ec9): navíc nové VHS (iOS 1.5.2 29) a Vrstva úprav s oblastí, Trackem, keyframy a dalšími efekty (iOS 1.5.2 28). Čeká na test na iPhonu.
 

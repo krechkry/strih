@@ -66,13 +66,18 @@ final class LogAsk: ObservableObject {
     private var waiting: CheckedContinuation<Bool, Never>?
 
     /// New clips as they go into a project: the LOG ones converted when the setting or the answer says so.
-    func treat(_ clips: [Clip]) async -> [Clip] {
+    /// `beforeAsking` runs just before the question shows (the editor closes its import card there, so nothing
+    /// is left over the question and the screen never locks up).
+    /// `detect` finds the LOG clips (tests hand in their own).
+    func treat(_ clips: [Clip], beforeAsking: () -> Void = {},
+               detect: ([Clip]) async -> Set<UUID> = LogFootage.logClips) async -> [Clip] {
         let choice = LogFootage.choice
         guard choice != .keep, !clips.isEmpty else { return clips }
-        let ids = await LogFootage.logClips(clips)
+        let ids = await detect(clips)
         guard !ids.isEmpty else { return clips }
         var convert = true
         if choice == .ask {
+            beforeAsking()
             convert = await ask(count: ids.count)
             // the card slides away first, so a question that comes next (naming the project) can show
             try? await Task.sleep(for: .milliseconds(350))

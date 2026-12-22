@@ -17,6 +17,7 @@ NEW IN 1.5.2
 - Keyframes on an adjustment layer move and size its area, next to its opacity.
 - More effects on adjustment layers: Censor Blur and Censor Bar find the faces, people and eyes in the whole picture under the layer, Stop Motion and Slow Shutter hold the whole picture under it.
 - VHS Overlay is rebuilt to look like a real tape: a soft, low resolution picture, colors that bleed and run to the right, lines and the whole picture that jitter, white dropouts, a tracking band, a torn strip at the bottom and ragged dark edges. The screen text is the blocky pixel font of a real VCR (cassette and green TBC, SP and the clock, the date, an optional timecode), and the date and time are when your clip was shot, running with the clip. New sliders: Softness and Dropouts.
+- Adding a LOG clip to a project that is already open no longer locks up the editor: the "Importing media" card closes first, then the question whether to convert the clip to Rec.709 shows on its own and can be answered.
 
 CS
 NOVĚ V 1.5.2
@@ -29,6 +30,7 @@ NOVĚ V 1.5.2
 - Keyframy na vrstvě úprav posouvají a zvětšují její oblast, vedle krytí.
 - Víc efektů na vrstvě úprav: Cenzura 1 a 2 najdou obličeje, lidi a oči v celém obraze pod vrstvou, Stop motion a Dlouhá závěrka drží celý obraz pod ní.
 - VHS Overlay je postavený znovu, aby vypadal jako opravdová kazeta: měkký obraz v nízkém rozlišení, barvy se rozpíjejí a utíkají doprava, řádky i celý obraz se třesou, bílé výpadky, tracking pruh, roztržený pruh dole a roztřepené tmavé okraje. Text na obrazovce má hranaté pixelové písmo opravdového videorekordéru (kazeta a zelené TBC, SP a čas, datum, volitelně timecode) a datum a čas jsou z doby, kdy byl klip natočený, a běží spolu s klipem. Nové posuvníky Měkkost a Výpadky.
+- Přidání LOG záběru do už otevřeného projektu už nezamkne střižnu: karta "Nahrávám média" se nejdřív zavře a dotaz, jestli klip převést do Rec.709, se pak ukáže sám a jde na něj odpovědět.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 

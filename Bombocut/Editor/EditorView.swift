@@ -609,7 +609,6 @@ struct EditorView: View {
             ExportSheet(project: model.project).presentationDetents([.large])
         }
         .overlay(alignment: .bottom) { panelLayer }
-        .logAsk(logAsk)
         .animation(.spring(duration: 0.32, bounce: 0.08), value: sheet)
         .onChange(of: sheet) { _, s in panelScroll = ScrollPosition(edge: .top); sheetChanged(s) }
         .onChange(of: model.cropPanelOpen) { _, open in if !open { cropKeys = false } }
@@ -655,6 +654,8 @@ struct EditorView: View {
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
             }
         }
+        // the LOG question over everything, the import card included (iOS 1.5.2 31)
+        .logAsk(logAsk)
         .alert("Rename project", isPresented: $renaming) {
             TextField("Name", text: $renameText)
             Button("Save") { model.rename(renameText) }
@@ -1639,13 +1640,21 @@ struct EditorView: View {
         }
     }
 
+    /// The import is done and the LOG question comes next: the import card and spinner go first, so the question
+    /// is the only thing on the screen and can be answered (iOS 1.5.2 31).
+    private func importCardGone() {
+        work = nil
+        adding = false
+        convertStatus = nil
+    }
+
     /// Picked in our gallery: original files, each clip remembering its Photos item.
     private func add(_ assets: [PHAsset]) async {
         adding = true
         work = Media.importSteps(assets)
         defer { adding = false; work = nil }
         let (clips, _) = await Media.makeClips(from: assets, work: work)
-        model.addClips(await logAsk.treat(clips))
+        model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))
     }
 
     private func addOverlay(_ a: PHAsset) async {
@@ -1723,7 +1732,7 @@ struct EditorView: View {
         defer { adding = false; convertStatus = nil; work = nil }
         let r = await Media.importFiles(picked, work: work)
         let (clips, _) = await Media.makeClips(from: r.urls, work: work, rows: r.rows)
-        model.addClips(await logAsk.treat(clips))
+        model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))
         var problems = r.problems
         if clips.count < r.urls.count {
             problems.append(String(format: loc("%lld files couldn't be opened."), r.urls.count - clips.count))
@@ -1742,7 +1751,7 @@ struct EditorView: View {
             if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos")) }
         }
         let (clips, _) = await Media.makeClips(from: urls, work: w, rows: rows)
-        model.addClips(await logAsk.treat(clips))
+        model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))
     }
 
     // MARK: Screenshot robot
