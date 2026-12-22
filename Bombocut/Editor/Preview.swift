@@ -43,6 +43,7 @@ struct PreviewArea: View {
     @State private var cropGuides: [CropSnapLine] = []  // Crop: the picture's edges and middle the crop snapped to
     @State private var dropAt: CGPoint?             // Eyedropper: where the finger is
     @State private var curveStroke: [CGPoint] = []  // Crop > Curve > Draw: the stroke being drawn (screen points)
+    @State private var strokeSpoiled = false        // two fingers came down during the stroke: it draws nothing
     /// Crop > Curve (iOS 1.5.2 30): one finger draws the outline (true) or moves the shape (false, Points).
     @AppStorage("curveDraws") private var curveDraws = true
     /// Two fingers are zooming or moving the view (iOS 1.5.2 30): the one-finger tools under them hold still.
@@ -1304,14 +1305,18 @@ struct PreviewArea: View {
         // Draw: one finger around something; on lift the stroke becomes a closed outline of 12 to 40 points
         let draw = DragGesture(minimumDistance: 6)
             .onChanged { v in
-                if twoFingers { curveStroke = []; return }
+                // a second finger joined (zooming the view): this stroke is no mask, even after it lifts again
+                if twoFingers { strokeSpoiled = true }
+                if strokeSpoiled { curveStroke = []; return }
                 if curveStroke.isEmpty { curveStroke = [v.startLocation] }
                 curveStroke.append(v.location)
             }
             .onEnded { _ in
                 let stroke = curveStroke
+                let spoiled = strokeSpoiled || twoFingers
                 curveStroke = []
-                guard !twoFingers, let o = CurveMask.outline(stroke) else { return }
+                strokeSpoiled = false
+                guard !spoiled, let o = CurveMask.outline(stroke) else { return }
                 let new = o.map(source)
                 edit { $0.points = new; $0.closed = true }
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()

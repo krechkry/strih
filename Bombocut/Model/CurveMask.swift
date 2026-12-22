@@ -62,8 +62,8 @@ enum CurveMask {
         while pts.count > 3, let f = pts.first, let l = pts.last, hypot(l.x - f.x, l.y - f.y) < 4 { pts.removeLast() }
         let length = perimeter(pts)
         guard pts.count >= 3, length >= 40 else { return nil }
-        let box = bounds(pts)
-        guard box.width >= 8 || box.height >= 8, max(box.width, box.height) >= 12 else { return nil }
+        // something to keep inside: a straight swipe or a scribble back and forth has (almost) no area
+        guard abs(area(pts)) >= max(150, 0.002 * length * length) else { return nil }
         pts = evenly(pts, step: max(2, length / 400))
         pts = smoothed(pts, passes: 2)
 
@@ -149,11 +149,15 @@ enum CurveMask {
         return l
     }
 
-    static func bounds(_ pts: [CGPoint]) -> CGRect {
-        guard let f = pts.first else { return .null }
-        var r = CGRect(origin: f, size: .zero)
-        for p in pts { r = r.union(CGRect(origin: p, size: .zero)) }
-        return r
+    /// The area inside the closed outline (shoelace; its sign says which way it was drawn).
+    static func area(_ pts: [CGPoint]) -> CGFloat {
+        guard pts.count >= 3 else { return 0 }
+        var a: CGFloat = 0
+        for i in 0..<pts.count {
+            let p = pts[i], q = pts[(i + 1) % pts.count]
+            a += p.x * q.y - q.x * p.y
+        }
+        return a / 2
     }
 
     /// The closed outline walked at equal steps (so a slow and a fast part of the stroke weigh the same).
