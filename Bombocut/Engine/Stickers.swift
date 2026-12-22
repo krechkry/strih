@@ -4,15 +4,24 @@ import SwiftUI
 import UIKit
 
 /// Bombo stickers (1.5): our own art as layers, offline and bundled. The meme cast (drawn and moving, see
-/// MemeView / MemeArt), Bombo's face (the Helper's mark) and the Absolute Cinema sticker. All are one color
+/// MemeView / MemeArt), Bombo's face (the Helper's mark), the Absolute Cinema sticker and the basic circles and
+/// arrows (BasicGifs.swift, iOS 1.5.2 34). All are one color
 /// (lime unless picked otherwise) on a see-through background. Never anything from `assets/memes` (real memes).
 enum Sticker: Hashable, Identifiable {
     case meme(Meme)
     case bombo          // the white bubble with Bombo's face in it (the Helper's button)
     case bomboFilled    // a filled bubble with a dark face
     case cinema         // "ABSOLUTE CINEMA", the green guy with his hands up (art/store/sticker.png)
+    case basic(BasicGif)    // circles and arrows drawn on, then wiggling (BasicGifs.swift, iOS 1.5.2 34)
 
     static let all: [Sticker] = [.bombo, .bomboFilled] + Meme.allCases.map { .meme($0) } + [.cinema]
+        + BasicGif.allCases.map { .basic($0) }
+
+    /// A moment where it looks whole (layer thumbnails, Reduce Motion): the basics draw themselves on first.
+    var stillMoment: Double {
+        if case .basic = self { return BasicGif.still }
+        return 0.4
+    }
 
     /// Saved in the project (`OverlayKind.sticker`).
     var id: String {
@@ -21,11 +30,13 @@ enum Sticker: Hashable, Identifiable {
         case .bombo: return "bombo"
         case .bomboFilled: return "bombo.filled"
         case .cinema: return "cinema"
+        case .basic(let b): return "basic." + b.rawValue
         }
     }
 
     init?(id: String) {
         if id.hasPrefix("meme."), let m = Meme(rawValue: String(id.dropFirst(5))) { self = .meme(m); return }
+        if id.hasPrefix("basic."), let b = BasicGif(rawValue: String(id.dropFirst(6))) { self = .basic(b); return }
         switch id {
         case "bombo": self = .bombo
         case "bombo.filled": self = .bomboFilled
@@ -40,6 +51,7 @@ enum Sticker: Hashable, Identifiable {
         case .bombo: return "Bombo"
         case .bomboFilled: return "Bombo bubble"
         case .cinema: return "Absolute Cinema"
+        case .basic(let b): return b.name
         case .meme(let m):
             switch m {
             case .cameraGrin: return "Camera grin"
@@ -76,6 +88,7 @@ enum StickerRenderer {
         case .meme(let m): drawMeme(m, in: ctx, side: CGFloat(n), t: t, ink: ink)
         case .bombo, .bomboFilled: drawBombo(filled: s == .bomboFilled, in: ctx, side: CGFloat(n), t: t, ink: ink)
         case .cinema: drawCinema(in: ctx, side: CGFloat(n), t: t, ink: ink)
+        case .basic(let b): b.draw(in: ctx, side: CGFloat(n), t: t, ink: ink)
         }
         return ctx.makeImage()
     }
@@ -238,12 +251,18 @@ struct StickerPreview: View {
 
     var body: some View {
         SwiftUI.TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { ctx in
-            let t = reduceMotion ? 0 : ctx.date.timeIntervalSince(start)
+            let t = reduceMotion ? sticker.stillMoment : tileMoment(ctx.date.timeIntervalSince(start))
             if let img = StickerRenderer.cgImage(sticker, color: color, t: t, side: 180) {
                 Image(decorative: img, scale: 1).resizable().scaledToFit()
             }
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
+    }
+
+    /// The basics draw themselves on again every 2.5 s in the picker, so you see how they come in.
+    private func tileMoment(_ t: Double) -> Double {
+        if case .basic = sticker { return t.truncatingRemainder(dividingBy: 2.5) }
+        return t
     }
 }

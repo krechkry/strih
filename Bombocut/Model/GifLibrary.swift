@@ -1,7 +1,7 @@
 import Foundation
 
 // The GIFs library in categories (iOS 1.5.2 34, Krystof 2026-12-22: "GIF menu rozdělit do kategorií jako efekty").
-// The row on top is Mine, Favorites, then the categories (Bombo, Basics). A new category is one line in
+// The row on top is Mine, Favorites, then the categories (Bombo, Basic). A new category is one line in
 // `categories` and the GIFs saying they are in it (`Sticker.shelf`). Favorites live on the phone (UserDefaults,
 // `favorites.gif`), the same in every project, like the Effects and Transitions favorites (LibraryShelf).
 
@@ -37,9 +37,11 @@ enum GifLibrary {
     /// First, before Favorites.
     static let mine = LibraryCategory(id: "mine", title: "Mine")
     static let bombo = "bombo"
+    static let basics = "basics"
     /// After Favorites, in this order.
     static let categories: [LibraryCategory] = [
         LibraryCategory(id: bombo, title: "Bombo"),
+        LibraryCategory(id: basics, title: "Basic"),
     ]
     /// Where the library opens when nothing was picked before and there are no favorites.
     static let fallback = bombo
@@ -55,6 +57,7 @@ extension Sticker {
     var shelf: String {
         switch self {
         case .meme, .bombo, .bomboFilled, .cinema: return GifLibrary.bombo
+        case .basic: return GifLibrary.basics
         }
     }
 }

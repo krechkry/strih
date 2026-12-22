@@ -39,3 +39,44 @@ final class GifLibraryTests: XCTestCase {
         XCTAssertEqual(LibraryShelf.opening(last: LibraryShelf.all, favorites: [], categories: ["retro"]), LibraryShelf.all)
     }
 }
+
+/// The basic GIFs (iOS 1.5.2 34): circles and arrows drawn in code, drawn on, then wiggling.
+final class BasicGifTests: XCTestCase {
+
+    func testBasicsAreInTheBasicCategoryAndKeepTheirIds() {
+        for b in BasicGif.allCases {
+            let s = Sticker.basic(b)
+            XCTAssertEqual(Sticker(id: s.id), s)
+            XCTAssertEqual(s.shelf, GifLibrary.basics)
+            XCTAssertTrue(Sticker.all.contains(s))
+        }
+        XCTAssertNil(Sticker(id: "basic.nope"))
+    }
+
+    /// Nothing at the very start (it draws itself on), whole later, the same picture for the same moment
+    /// (preview and export match), and the line moves a little between boil frames.
+    func testDrawsOnThenWiggles() throws {
+        for b in BasicGif.allCases {
+            let s = Sticker.basic(b)
+            XCTAssertEqual(try ink(s, t: 0), 0, "\(b) at 0")
+            let whole = try ink(s, t: BasicGif.still)
+            XCTAssertGreaterThan(whole, 200, "\(b) whole")
+            XCTAssertLessThan(try ink(s, t: b.drawOn * 0.3), whole, "\(b) part way")
+            let a = try XCTUnwrap(StickerRenderer.cgImage(s, color: .lime, t: 1.3, side: 128)?.dataProvider?.data as Data?)
+            let again = try XCTUnwrap(StickerRenderer.cgImage(s, color: .lime, t: 1.3, side: 128)?.dataProvider?.data as Data?)
+            XCTAssertEqual(a, again, "\(b) same moment")
+            let later = try XCTUnwrap(StickerRenderer.cgImage(s, color: .lime, t: 1.3 + 0.125, side: 128)?.dataProvider?.data as Data?)
+            XCTAssertNotEqual(a, later, "\(b) wiggles")
+        }
+    }
+
+    /// Pixels with something drawn.
+    private func ink(_ s: Sticker, t: Double) throws -> Int {
+        let img = try XCTUnwrap(StickerRenderer.cgImage(s, color: .lime, t: t, side: 128))
+        let data = try XCTUnwrap(img.dataProvider?.data as Data?)
+        let bpr = img.bytesPerRow
+        var n = 0
+        for y in 0..<img.height { for x in 0..<img.width where data[y * bpr + x * 4 + 3] > 0 { n += 1 } }
+        return n
+    }
+}
