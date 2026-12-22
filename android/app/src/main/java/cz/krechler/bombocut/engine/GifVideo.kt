@@ -10,7 +10,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Movie
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.Composition
@@ -36,8 +35,7 @@ object GifVideo {
 
     /** The movie for an animated GIF at `gif`, null when it isn't one (then it goes in as a picture). */
     suspend fun make(context: Context, gif: File): Made? {
-        val m = withContext(Dispatchers.IO) { runCatching { Movie.decodeFile(gif.path) }.getOrNull() } ?: return null
-        if (m.duration() <= 0 || m.width() <= 0 || m.height() <= 0) return null
+        val m = withContext(Dispatchers.IO) { GifFile.movie(gif) } ?: return null
         val loop = m.duration() / 1000.0
         val n = maxOf(1, minOf(300, Math.round(loop * fps).toInt()))
         val w = maxOf(2, m.width() / 2 * 2); val h = maxOf(2, m.height() / 2 * 2)
@@ -86,10 +84,15 @@ object GifVideo {
         return Made(out, loop, loops * loop, w, h)
     }
 
-    /** The first length of a new GIF clip: whole loops, at least `atLeast` seconds (iOS GifLoop.startLength). */
+    /** The first length of a new GIF clip or layer (iOS GifLoop.startLength): whole loops, at least `atLeast` seconds,
+     *  never past `most` (then the whole loops that fit, or what room there is). */
     fun startLength(loop: Double, atLeast: Double, most: Double): Double {
-        if (loop <= 0.01) return minOf(atLeast, most)
-        val k = maxOf(1.0, Math.ceil(atLeast / loop - 1e-6))
-        return minOf(most, k * loop)
+        if (loop <= 0.02) return minOf(atLeast, most)
+        var l = maxOf(1.0, Math.ceil(atLeast / loop - 1e-6)) * loop
+        while (l > most + 1e-6 && l - loop > 0.02) l -= loop
+        return minOf(l, most)
     }
+
+    /** How long a frame shows as browsers play it: no delay, or a tiny one, is a tenth of a second (iOS GifLoop). */
+    fun playedDelay(d: Double?): Double = if (d == null || d < 0.02) 0.1 else d
 }
