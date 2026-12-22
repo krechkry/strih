@@ -402,7 +402,7 @@ Krystof 2026-12-22: místo iPad verze v okně samostatná nativní Mac appka. Pl
 - [x] Plán, rešerše, obrázky okna a pokusy na zahození (2026-12-23, Mac / 2.0 / 01, větev `claude/mac-20-01-plan-b82403`)
 - [ ] **Krystof: projít 10 rozhodnutí v plánu.** Bez toho se nestaví okno ani zbytek etapy 0
 - [ ] Základy (povolené 2026-12-22): společný kód pro nativní Mac a vrstva příkazů, větev `mac-native`, nic se neslučuje
-- [ ] iPhone: nezahazovat při uložení data, která nezná (jako Android `JsonKeep`), a číslo formátu v iCloud záznamu. Co nejdřív, i bez Macu (rozhodnutí 6)
+- [ ] iPhone, bezpečnější synchronizace (rozhodnutí 6, co nejdřív, i bez Macu, 2 až 3 bloky): neznámá data jako součást klipu, číslo formátu v iCloud záznamu a nepřepsat záznam, který nejde přečíst, kopie i při konfliktu bez internetu (`NSFileVersion`), presety slučovat po jednom
 - [ ] Etapa 0: Claude stříhá bez okna (společný model, návrhy, přesné časy slov, předání do Resolve)
 - [ ] Etapa 1: střih rukama, zkouška "pokračovat, nebo couvnout"
 - [ ] Etapa 2: první použitelná verze (mluvení na kameru, návrhy od Claude)

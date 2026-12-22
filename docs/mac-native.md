@@ -4,41 +4,38 @@ Plán ke schválení, 2026-12-23. Velká stavba nezačala a nezačne, dokud Krys
 
 ## Na jednu stránku (dvě minuty)
 
-**Co to bude.** Skutečná Mac appka na střih, ne iPad verze v okně. Stříháš v ní rukama tak, jak jsi zvyklý z Resolve, a vedle pracuje Claude jako asistent střihu. Vzhled je vlastní.
+**Co to bude.** Skutečná Mac appka na střih, ne iPad verze v okně. Stříháš v ní rukama, jak jsi zvyklý z Resolve, a vedle pracuje Claude jako asistent střihu. Vzhled je vlastní.
 
 **Jak vypadá práce**
 1. Přetáhneš záběry do okna. Appka je přímo v Macu přepíše na text.
-2. Napíšeš Claude, co chceš: "vyber pokusy, vyhoď ticho a ehm, drž to do 40 vteřin". Píšeš v okně Claude, ne ve střižně.
-3. Claude připraví **návrh**. Vidíš ho na timeline: co má zmizet, je šrafované. U každé změny je důvod.
-4. Jasné věci (ticho, ehm) přijmeš jednou klávesou naráz. U pokusů rozhoduješ po jednom a druhý pokus si pustíš jednou klávesou.
-5. Rytmus dostříháš sám, zkontroluješ titulky, vyexportuješ.
+2. V aplikaci Claude napíšeš, co chceš: "vyber pokusy, vyhoď ticho a ehm, drž to do 40 vteřin".
+3. Na timeline se objeví **návrh**. Co má zmizet, je šrafované, u každé změny je důvod.
+4. Ticho a "ehm" přijmeš jednou klávesou naráz, nebo je necháš dělat samo. O pokusech rozhoduješ po jednom.
+5. Rytmus, look a hudbu děláš ty. Export taky.
 
-**Kolik pustíš bez ptaní, určuješ ty.** Buď se ptá na všechno, nebo jasné věci udělá rovnou a jen je ukáže, nebo sestříhá celou vlastní verzi vedle tvojí a ty ji necháš, nebo zahodíš.
+Na zamčená místa, originály a export Claude nemůže nikdy. Neslyší tě, čte jen přepis. Časem půjde místo něj připojit model, který běží přímo v Macu.
 
-**Co dělá Claude:** tipne pokusy, vyhodí ticho a přeřeky, popíše a roztřídí záběry (když mu dovolíš snímky), opraví titulky.
-**Co děláš ty:** výkon, rytmus, look, hudba a poslední slovo. Claude tě neslyší, čte jen přepis. Na zamčená místa, originály a export nemůže nikdy. Místo Claude půjde časem připojit i model, který běží přímo v Macu.
-
-**Rodina Bombocut.** Projekt otevřeš na iPhonu, Macu i Androidu a vrátí se celý. Mezi iPhonem a Macem chodí projekty i nastavení přes tvůj iCloud, Android má vlastní cestu. Žádný náš server, nikdy.
+**Rodina Bombocut.** Cíl: projekt otevřeš na iPhonu, Macu i Androidu a vrátí se celý. Nejdřív se ale něco musí naučit iPhone (rozhodnutí 6). Žádný náš server, nikdy.
 
 **Proč ne rovnou Resolve**
 
 | | Resolve Studio dnes | Tahle appka |
 |---|---|---|
-| Claude | umí se připojit, střihy provede rovnou | navrhne, ty přijímáš po částech, nebo jasné pustíš rovnou |
-| přepis, mazání ticha, střih podle textu | má, i česky | bude mít, a slova uvidíš přímo na klipech |
+| Claude | umí se připojit, střihy provede rovnou | navrhne, ty přijímáš po částech |
+| přepis, mazání ticha, střih podle textu | má, i česky | bude mít, slova uvidíš přímo na klipech |
 | proč se co stalo | nevidíš | důvod u každé změny a deník |
 | barvy, efekty, míchání zvuku | špička | dlouho slabší, nejspíš navždy |
 
-Jestli ti první sloupec stačí, stavět se nemusí. Proto je první krok zkusit to, viz rozhodnutí 1.
+Jestli ti první sloupec stačí, stavět se nemusí. Proto rozhodnutí 1.
 
-**První použitelná verze** umí jednu práci celou: z mluvení na kameru hotové svislé video s titulky. Hotová je, až v ní uděláš skutečné video rychleji nebo příjemněji než v Resolve.
+**První použitelná verze** umí jednu práci celou: z mluvení na kameru hotové svislé video s titulky.
 
-**Kolik to stojí práce.** Hrubě 32 až 47 pracovních bloků do první použitelné verze (blok = jedna session jako dnes). Současná Mac verze jich spolkla 38 za 17 dní, ale tam se upravovala hotová appka. Tady se navíc třikrát čeká na tvoje zkoušení v ruce. **Už po prvních pár blocích ale dostaneš něco do ruky:** Claude sestříhá tvoji nahrávku a otevřeš si ji v Resolve jako hotovou timeline.
+**Kolik to stojí.** Hrubě 31 až 46 pracovních bloků (blok = jedna session jako dnes). Současná Mac verze jich spolkla 38 za 17 dní, ale tam se upravovala hotová appka, a tady se navíc třikrát čeká na tvoje zkoušení v ruce. **Něco do ruky dostaneš dřív:** Claude sestříhá tvoji nahrávku a otevřeš ji v Resolve.
 
 **Co ukázaly pokusy**
-- Claude z umělé nahrávky se schválně zkaženými pokusy (69 vteřin) navrhl střih na 35. Část jsem přijal, část odmítl, zbytek seděl. Skutečná řeč bude těžší.
-- Obraz a titulky z iPhone jádra se na Macu kreslí správně, Sony S-Log3 tvůj Mac přečte. Tři obrazy 4K přes sebe přehrál plynule. Když na něm zároveň běžela spousta jiné práce, vynechával obraz, zvuk nikdy.
-- **Slabé místo:** přepis pozná slova dobře, ale neví přesně, kdy začínají (typicky vedle o 3 až 4 snímky). Bez opravy by střih občas ukousl slovo. Tím se začíná.
+- Claude navrhl z umělé nahrávky (69 vteřin, schválně zkažené pokusy) střih na 35. Část jsem přijal, část odmítl, zbytek seděl. Skutečná řeč bude těžší.
+- Obraz a titulky z iPhonu se na Macu kreslí správně, Sony S-Log3 Mac přečte. Tři obrazy 4K přes sebe jdou plynule, pod plnou zátěží Mac vynechával obraz, zvuk ne.
+- **Slabé místo:** přepis ví, co říkáš, ale ne přesně kdy (typicky vedle o 3 až 4 snímky). Střih by občas ukousl slovo. Tím se začíná.
 
 Obrázky okna: [návrh od Claude](mac-native/1-navrh.jpg), [ruční střih](mac-native/2-rucni-strih.jpg), [barvy](mac-native/3-barvy.jpg).
 
@@ -52,10 +49,10 @@ Zbývá tohle. Stačí napsat "ano na všechno", nebo číslo a co jinak.
 |---|---|---|---|
 | 1 | Zkusíš jedno odpoledne to, co už existuje? Resolve Studio s připojeným Claude (jen placené Studio, od verze 21.1, na kopii projektu) a Palmier Pro, který je zdarma. | Ano, než se začne stavět okno. Když Studio nemáš, stačí Palmier. | Když ti jedno stačí, ušetří se skoro celá stavba. Když ne, budeš přesně vědět, co ti vadí, a to je nejlepší zadání. |
 | 2 | Která práce první: **A** svislé video z mluvení, nebo **B** klientský film v S-Log3? | A. | Když začneme B, první použitelná verze přijde o velkou etapu později, potřebuje barvy a proxy. |
-| 3 | Kolik smí Claude udělat bez ptaní? (kapitola 3.4) | "Jasné rovnou": ticho, vycpávky a překlepy v titulcích sám, zbytek navrhne. Zapnout, až projde zkouška přesnosti slov. Do té doby se ptá. | Všechno jde vrátit naráz i po jednom. Přísnější volba tě víc zdrží, volnější si víc musíš zkontrolovat sám. |
-| 4 | Vypínač u každého projektu, co smí Claude vidět: nic, text, text a snímky? | Ano. Appka si pamatuje tvoji poslední volbu. | U klienta s mlčenlivostí dáš "nic" a nic z projektu neodejde. |
+| 3 | Kolik smí Claude udělat bez ptaní? (kapitola 3.4) | "Jasné rovnou": ticho a "ehm" sám, zbytek navrhne. Zapnout, až projde zkouška přesnosti slov. Do té doby se ptá. | Všechno jde vrátit naráz i po jednom. Přísnější volba tě víc zdrží, volnější si víc musíš zkontrolovat sám. |
+| 4 | Vypínač u každého projektu, co smí Claude vidět: nic, text, text a snímky? | Ano. Nový projekt má "nic". Když o něj Claude poprvé požádá, appka se zeptá a nabídne tvoji poslední volbu. | Jedno kliknutí na projekt. Klientské záběry nikdy neodejdou omylem. |
 | 5 | Kde s Claude mluvíš? | V aplikaci Claude, kterou už máš. Okénko přímo ve střižně a místní model až po první verzi. | Nic navíc neplatíš. Nevýhoda: zadání píšeš vedle, ne ve střižně. |
-| 6 | Naučit iPhone v příští verzi, aby nezahazoval, co nezná? | Ano, co nejdřív, i kdyby Mac trval dlouho. | Dnes iPhone při uložení ztratí všechno, čemu nerozumí. Čím dřív oprava vyjde, tím míň lidí bude mít starou verzi, až přijde Mac. |
+| 6 | Udělat v příští verzi iPhonu bezpečnější synchronizaci? (kapitola 4.1) | Ano, co nejdřív, i kdyby Mac trval dlouho. | Dnes iPhone při uložení ztratí, čemu nerozumí, a když upravíš stejný projekt bez internetu na dvou zařízeních, jedna verze může potichu zmizet. Asi 2 až 3 bloky práce na iPhonu. |
 | 7 | Co s velkými videi v iCloudu? | Projekt z telefonu celý. U klientského projektu jen zmenšené kopie, originály zůstanou na disku. | Hodina ze Sony má kolem 88 GB. Na telefonu ho prostříháš, ale finální export uděláš na Macu. |
 | 8 | Jak dostat projekt na Android a zpátky? (kapitola 4) | Teď souborem, potom přímo po domácí Wi-Fi. Google Disk ne. | Android nebude mít automatickou synchronizaci jako iPhone s Macem. |
 | 9 | Kudy ven: App Store a TestFlight jako teď? | Ano, a jen tudy. | Testuješ stejně jako dnes. Prodej z webu by chtěl ověřovat licence a na to nemáme a nechceme server. |
@@ -204,15 +201,16 @@ Claude dostane málo velkých nástrojů, ne padesát malých: **podívat se** (
 
 ### 3.3 Co Claude vidí
 
-| Věc | V jaké podobě | Kdy |
-|---|---|---|
-| přepis | očíslovaná slova, časy, délka ticha mezi nimi, opakované věty | pokaždé, když smí text |
-| timeline | jeden řádek na klip: číslo, čas, záběr, slova | pokaždé |
-| co se změnilo | jen rozdíl, a kdo ho udělal | pokaždé |
-| záběry | délka, pohyb, ostrost, hlasitost, obličej ano nebo ne | změří appka na Macu |
-| doby hudby | seznam časů | na vyžádání |
-| obrázky | arch s víc snímky nebo jeden snímek | jen s povolením snímků |
-| zvuk | **neslyší ho.** Dostane čísla: hlasitost, šum, lupnutí ve střihu | na vyžádání |
+| Věc | V jaké podobě | Nic | Text | Text a snímky |
+|---|---|---|---|---|
+| názvy projektů, délka | seznam | ano | ano | ano |
+| přepis | očíslovaná slova, časy, délka ticha mezi nimi, opakované věty | ne | ano | ano |
+| timeline | jeden řádek na klip: číslo, čas, záběr, slova | ne | ano | ano |
+| co se změnilo | jen rozdíl, a kdo ho udělal | ne | ano | ano |
+| doby hudby, hlasitost, ticho | čísla | ne | ano | ano |
+| zvuk | **neslyší ho.** Dostane čísla: hlasitost, šum, lupnutí ve střihu | ne | ano | ano |
+| popis záběru slovy | počet lidí, velikost záběru, pohyb, ostrost, text v obraze. Změří appka na Macu | ne | ne | ano |
+| obrázky | arch s víc snímky nebo jeden snímek | ne | ne | ano |
 
 Arch snímků je asi 1 800 tokenů. Sto záběrů po devíti na arch jsou zhruba dvě desítky tisíc tokenů. V předplatném se to počítá do limitu, přes vlastní klíč to vychází na jednotky korun.
 
@@ -223,12 +221,15 @@ První verze plánu říkala "přijmout může jen člověk, vždycky". To by z 
 | Stupeň | Co se udělá samo | Co čeká na tebe | Kdy |
 |---|---|---|---|
 | Vždycky se ptej | nic | všechno, ale po skupinách, takže ticho a vycpávky jsou jedna klávesa | nový nástroj, citlivý projekt |
-| **Jasné rovnou** (doporučuju) | ticho, vycpávky, překlepy v titulcích | výběr pokusů, pořadí, zkracování obsahu, obraz, zvuk | běžná práce A |
-| Celé ve vlastní verzi | všechno, ale v kopii timeline vedle tvojí | jestli kopii necháš, zahodíš, nebo si z ní vezmeš kus | "udělej mi to celé, podívám se večer" |
+| **Jasné rovnou** (doporučuju) | ticho a "ehm", "eee", "hmm" | pokusy, pořadí, zkracování obsahu, titulky, obraz, zvuk | běžná práce A |
+| Celé ve vlastní verzi | všechno, ale v kopii projektu | jestli kopii necháš, nebo zahodíš | "udělej mi to celé, podívám se večer" |
 
-- **Co je jasné, neurčuje Claude, ale appka měřením:** ticho delší než tvoje hranice, vycpávka ze seznamu, u titulku stejný počet slov a jen změna písmen. Když střih ukusuje slovo nebo si appka není jistá, změna čeká na tebe i v tomhle stupni. Hovorovou češtinu neopravuje.
-- Co se udělalo samo, přijde jako **jedna skupina**: jedno Cmd Z vrátí všechno, N vrátí jednu. Na timeline zůstane značka a v deníku důvod.
-- **V žádném stupni nejde** sáhnout na zamčené, měnit originály, exportovat a odeslat, ani si stupeň zvednout. Stupeň mění jen člověk v okně appky, nástroj na to není.
+- **Co je jasné, neurčuje Claude, ale appka měřením.** Ticho podle hlasitosti, ne podle časů slov (ty jsou po tichu nejmíň přesné), s malou rezervou na obou stranách. Vycpávky jen zvuky, které nejsou slova. "No", "jako" a "prostě" jsou často správně, takže vždycky čekají. Seznam i hranici měníš jen ty v okně.
+- **Titulky vždycky čekají,** jako jedna skupina. Appka nepozná rozdíl mezi překlepem a změnou smyslu ("nemám" a "mám"), ani že "dobrej" má zůstat "dobrej".
+- **Samo se provede jen, když jsi mezitím nic neupravil.** Jinak to počká jako návrh. Tím platí jednoduché pravidlo: Cmd Z vrátí to poslední, a to je celá skupina naráz.
+- **Co jednou vrátíš, už se samo neprovede,** ani když to Claude pošle znovu.
+- **V žádném stupni nejde** sáhnout na zamčené, měnit originály, exportovat a odeslat, ani si stupeň zvednout. Stupeň mění jen člověk v okně appky.
+- Stupeň i to, co smí Claude vidět, leží na Macu, ne v souboru projektu, a platí pro projekt a připojený program. Když nastavení chybí (projekt od někoho, nový program), platí "nic" a "vždycky se ptej".
 - Rozdíl mezi prvním a druhým stupněm je menší, než vypadá, protože skupina se přijímá naráz. Hlavní úspora je, že si můžeš rovnou pustit výsledek.
 
 ### 3.5 Bezpečnost
@@ -261,7 +262,7 @@ Appka nesmí stát na jedné firmě. Mluví protokolem MCP, kterému rozumí Cla
 | | Cena | Soukromí | Offline | Kdy |
 |---|---|---|---|---|
 | **Claude Desktop nebo Code na tvém Macu** | tvoje předplatné, nic navíc | text (a snímky, když smí) jde do Anthropic pod tvým účtem | ne | první verze |
-| Model přímo v Macu (třeba přes LM Studio) | zdarma | nic neodchází | ano | připojit půjde od začátku, ladit a slibovat až po první verzi |
+| Model přímo v Macu (třeba přes LM Studio) | zdarma | zůstává v Macu, když je program opravdu místní. Appka to nepozná a neslibuje | ano | připojit půjde od začátku, ladit a slibovat až po první verzi |
 | Panel v appce s vlastním klíčem | platíš podle spotřeby, appka ukáže odhad předem | stejné, podmínky pro vývojáře | ne | později |
 
 Přihlásit se v naší appce předplatným Claude podmínky Anthropic nedovolují, proto klíč.
@@ -270,7 +271,7 @@ Přihlásit se v naší appce předplatným Claude podmínky Anthropic nedovoluj
 - málo nástrojů s přesně danými poli, žádné volné skripty
 - přepis po částech, ne celá hodina naráz, a u opakovaných vět rovnou nabídnuté skupiny
 - chyba vždycky řekne, co poslat místo toho
-- kdo nevidí obrázky, dostane popis slovy: počet lidí, velikost záběru, pohyb, ostrost, jas, text v obraze. Změří to appka na Macu
+- kdo nevidí obrázky, dostane popis záběru slovy (jen když smí i snímky)
 - úkol jde rozdělit na malé kroky ("projdi jen tuhle minutu")
 
 Poctivě: žádný místní model jsem nezkoušel. V pokusu stříhal menší model Claude stejně jako větší, ale to neříká nic o modelu, který se vejde vedle střižny do 64 GB, natož o češtině. Než se něco slíbí, projde stejnou zkouškou jako Claude.
@@ -279,35 +280,42 @@ Poctivě: žádný místní model jsem nezkoušel. V pokusu stříhal menší mo
 
 **Zůstává:** celá appka funguje bez internetu a bez Claude. Žádný náš server, ani na synchronizaci, účty, licence nebo přeposílání modelu. Nic nesbíráme. Žádné AI filtry, Claude jen spouští běžné střihačské příkazy.
 
-**Mění se:** kdo si Claude připojí, posílá přepis a případně snímky firmě Anthropic. To už není "nic neopustí tvůj Mac", a appka to musí říct před prvním zapnutím (chce to i Apple). S místním modelem to zase pravda je.
+**Mění se:** kdo si Claude připojí, posílá přepis a případně snímky firmě Anthropic. To už není "nic neopustí tvůj Mac", a appka to musí říct před prvním zapnutím (chce to i Apple). S místním modelem to zase pravda být může.
 
 ## 4. Rodina: iPhone, Mac, Android
 
 ### 4.1 Jeden projekt pro všechny
 
-Původně měl mít Mac vlastní formát a z iPhonu jen brát. To neplatí. **Formát projektu je jeden** a rozšiřuje se pro všechny, jak Krystof rozhodl už 29. 11. (video v jakékoli stopě je plnohodnotný klip, telefon si nechá jednoduché zobrazení).
+Původně měl mít Mac vlastní formát a z iPhonu jen brát. To neplatí. **Formát projektu je jeden.** iPhone ho ukládá jako text (JSON) a stejný čte Android.
 
-Co je dnes: iPhone ukládá projekt jako text (JSON), stejný čte Android. Android už umí uložit zpátky i věci, které nezná. **iPhone ne, ten je při uložení zahodí.**
+Dnes by cesta z Macu na telefon a zpátky data ztrácela. Prošel to nezávislý kritik v kódu:
+- iPhone při uložení **zahodí všechno, co nezná**. Android to zachová při otevření a uložení, ale ztratí po rozříznutí, zkopírování a po kroku zpět.
+- iPhone maže z disku i z iCloudu videa, o kterých projekt "neví". Klip ve stopě, kterou telefon nezná, by přišel o soubor.
+- Když stejný projekt upravíš na dvou zařízeních bez internetu, jedna verze může potichu zmizet. S internetem vznikne kopie, jak má. (Z čtení kódu, na zařízeních jsem to nezkoušel.)
 
 Pravidla:
-1. **Nikdo nezahodí, co nezná.** iPhone se to naučí stejně jako Android (rozhodnutí 6).
-2. **Ukázat to poctivě.** Klip, který má z Macu něco, co telefon neumí, má na telefonu štítek "upraveno na Macu". Jde posunout, zkrátit i smazat, úprava zůstane na něm. Když ji telefon neumí nakreslit, řekne to a export z telefonu na to upozorní.
-3. **Stará verze appky** nesmí nový projekt potichu poškodit. Soubor už číslo formátu má, záznam v iCloudu ne, doplní se. Dokud stará verze čísla nečte, Mac dává projekty s novými věcmi do iCloudu tak, aby je vůbec neviděla.
-4. **Jedna sada zkušebních projektů** ve složce `shared/` pro všechny tři: otevřít, uložit, porovnat, nic nesmí chybět. Složka už existuje.
+1. **Neznámé věci jsou součást klipu** (i vrstvy, slova, stylu a záznamu v iCloudu), na všech třech stejně. Pak přežijí i rozříznutí, kopii a krok zpět.
+2. **Nové věci se ukládají tak, aby jim rozuměly i dnešní verze.** Mezera v hlavní stopě je vypnutý klip, ten už dnes drží místo. Video v horní stopě zůstává vrstvou s dalšími údaji, jak se rozhodlo 29. 11. (`docs/tracks.md`).
+3. **Projekt nese seznam souborů a seznam toho, co musí zařízení umět.** Když telefon něco z toho neumí (třeba zvuk z mikrofonu propojený s obrazem, který se stříhá s ním), otevře projekt jen k prohlížení, nebo udělá kopii. Nikdy ho potichu neupraví špatně.
+4. **Číslo formátu roste podle obsahu** a je i v záznamu v iCloudu. Kdo ho nezná, nesmí záznam přepsat.
+5. **Staré verze appky** nic z toho neumí. Projekty z Macu proto půjdou do nových složek v iCloudu. Projekt z telefonu, který na Macu dostane nové věci, pokračuje jako "název (Mac)" a původní zůstane, jak byl. Až budou všichni na nové verzi, tohle zmizí.
+6. **Zkušební projekty** ve složce `shared/` projdou na všech třech celou cestu: otevřít, rozříznout, zkopírovat, smazat, zpět, uložit, porovnat.
 
-Co se do společného modelu přidá: mezera v hlavní stopě, plnohodnotný klip v kterékoli stopě, propojení obrazu a zvuku, snímková frekvence timeline, časový kód ze souboru, víc verzí timeline. Mezera a klip v horní stopě se týkají i kreslení na telefonu, ostatní telefon jen uchová.
+Proto rozhodnutí 6: iPhone (a Android) se tohle naučí **dřív**, než Mac první projekt pošle.
 
 ### 4.2 iPhone a Mac: tvůj iCloud
 
-Tohle už na iPhonu z velké části běží (`CloudBackup`, `CloudPrefs`, `CloudFiles`) a nativní Mac to převezme:
-- **Projekty:** každá změna jde asi za 20 vteřin nahoru, videa jen jednou. Když projekt mezitím změníš na obou, zůstanou obě verze vedle sebe, nic se nepřepíše.
-- **Nastavení:** styly titulků a textů, vlastní filtry, barvy, oblíbená písma a filtry, výchozí hodnoty. Volitelně písma a LUTy.
+Synchronizace na iPhonu už běží (`CloudBackup`, `CloudPrefs`, `CloudFiles`) a nativní Mac ji převezme:
+- **Projekty:** zavřený projekt jde nahoru asi za 20 vteřin, otevřený každých 5 minut. Videa jen jednou. Na Macu bývá projekt otevřený celý den, takže tam musí změny chodit častěji.
+- **Nastavení:** styly titulků a textů, vlastní filtry, barvy, oblíbená písma a filtry, výchozí hodnoty. Volitelně písma a LUTy. Dnes se posílá celý seznam stylů naráz a vyhraje poslední, má se slučovat po jednom.
 - **Chybí a doplní se:** oblíbené efekty a přechody, uložené skupiny efektů, vlastní GIFy. Klávesové zkratky a rozložení okna jen mezi Macy.
 
 **Velká videa.** Hodina ze Sony má kolem 88 GB, hodina z tvého iPhonu kolem 11 GB (spočítáno z tvých zkušebních souborů). Základní iCloud má 5 GB. Proto si u projektu vybereš:
 - **celý projekt**, dobré pro video z telefonu
-- **zmenšené kopie**, originály zůstanou na disku Macu. Telefon stříhá z kopií, finální export se dělá na Macu
+- **zmenšené kopie**, originály zůstanou na disku Macu. Telefon stříhá z kopií, finální export se dělá na Macu a telefon na to při exportu upozorní
 - **jen střih**, bez videí. Videa, která už máš v iCloud Fotkách, si druhé zařízení vezme odtamtud (tohle umí už dnes soubor projektu)
+
+Druhá volba potřebuje ve formátu novou věc: klip ví, který soubor je originál (název, velikost, časový kód) a který zmenšená kopie. Dnes zná jen jedno jméno souboru.
 
 ### 4.3 Android
 
@@ -315,11 +323,11 @@ Android iCloud nemá. Formát projektu i nastavení je stejný, liší se jen ce
 
 | | Jak | Plus | Minus |
 |---|---|---|---|
-| **A. Soubor** (teď) | projekt i nastavení jako jeden soubor, pošleš ho čímkoli | projekt takhle chodí oběma směry už dnes, chybí nastavení | ruční, velké soubory se posílají dlouho |
+| **A. Soubor** (teď) | projekt i nastavení jako jeden soubor, pošleš ho čímkoli | projekt takhle chodí už dnes. Chybí nastavení, klipy pozpátku a samolepky | ruční, velké soubory se posílají dlouho, vrácený projekt přijde jako druhý |
 | **B. Přímo po Wi-Fi** (potom) | obě zařízení ve stejné síti, potvrdíš kód, projekt i videa přejdou přímo | bez cloudu a bez limitu místa, funguje i mezi iPhonem a Macem | obě appky musí být otevřené, není to automatické |
 | C. Google Disk uživatele | přihlášení ke Googlu v appce, dál samo | nejpohodlnější | přihlášení ke Googlu i na iPhonu a Macu, schvalování u Googlu, další firma mezi tebou a daty |
 
-**Doporučuju A hned a B potom, C ne.** Co tím Android nedostane: automatickou synchronizaci s iPhonem a Macem na pozadí. Nastavení při přechodu na nový telefon s Androidem řeší záloha od Googlu, kterou má systém v sobě (do 25 MB na appku).
+**Doporučuju A hned a B potom, C ne.** Co tím Android nedostane: automatickou synchronizaci s iPhonem a Macem na pozadí. Nastavení při přechodu na nový telefon s Androidem může řešit záloha od Googlu, kterou má systém v sobě. Je do 25 MB na appku, takže se z ní musí vyjmout videa.
 
 ## 5. Jak to postavit
 
@@ -349,7 +357,7 @@ Pomalá byla stavba dnešního jádra, ne systémový přehrávač. Proto:
 - **Trimování, krokování a hledání kreslí vlastní čtečka,** protože tam rozhoduje rychlost jednoho snímku. Přehrávač se mezitím přestaví na pozadí.
 - **Celé vlastní přehrávání** se staví, jen když tohle nesplní hranice v kapitole 8. Pokusy k němu jsou hotové, včetně jedné pasti: zvuková karta tohohle Macu běží o 0,13 % rychleji než systémové hodiny, takže hodiny musí určovat zvuk.
 
-**Model projektu** zůstává společný (kapitola 4) a rozšíří se.
+**Model projektu** zůstává společný (kapitola 4) a rozšíří se volitelnými poli, bez přepisu.
 - Časy jsou dnes ve vteřinách jako desetinné číslo a zůstanou tak, aby je četl i telefon. Přesnost je víc než dostatečná, chyby dělá zaokrouhlování na různých místech. Proto jedno místo, které převádí na snímky: timeline podle své pevné frekvence, zdroj podle skutečných časů snímků v souboru (iPhone točí proměnlivou frekvencí), zvuk na vzorky.
 - Počáteční časový kód ze souboru se ukládá při importu, bez něj nesedí předání do Resolve.
 - Smíchání 25 a 30 snímků na jedné timeline musí fungovat od začátku.
@@ -403,13 +411,14 @@ Jednotka je jedna pracovní session Claude, jaké děláme teď (blok). Odhad se
 | **1a. Přehrávač** | okno s obrazem a zvukem, čtečka na trim, jednoduché proxy | nic, měří stroj. **Zkouška 1: pokračovat, nebo couvnout** | 4 až 7 |
 | **1b. Timeline** | stopy, myš, klávesy, všechny trimy, zpět | deset minut stříhat svoje záběry. **Zkouška 2: sedí to v ruce?** | 6 až 9 |
 | **1c. Projekt a export** | otevření, ukládání, náhledy a vlny, hledání souborů, export | jedno video od začátku do konce rukama | 3 až 5 |
-| **2. První použitelná verze** | přepis a pokusy v okně, procházení návrhu, kontrola, titulky, čištění hlasu, hudba, převod S-Log3, projekty a nastavení přes iCloud | práce A celá, se stopkami proti Resolve | 9 až 12 |
+| **2. První použitelná verze** | přepis a pokusy v okně, procházení návrhu, kontrola, titulky, čištění hlasu, hudba, převod S-Log3. Projekt z iPhonu zatím souborem | práce A celá, se stopkami proti Resolve | 8 až 11 |
+| **Rodina** (až po nové verzi iPhonu) | projekty a nastavení přes iCloud, zmenšené kopie, cesta tam a zpátky | začít na telefonu, dodělat na Macu, vrátit se | 4 až 6 |
 | **3. Klientský film** | třídění záběrů, plné proxy, barvy s měřením, LUT, sladění záběrů | malá práce B celá | přepočítat |
 | **4. Pohyb a efekty** | keyframy s křivkami, efekty a přechody z iPhonu, texty, masky, sledování | | přepočítat |
 | **5. Zvuk** | míchání po stopách, sběrnice | | přepočítat |
 | **6. Vydání** | první spuštění, nákup, web, víc jazyků | | přepočítat |
 
-Do první použitelné verze to dělá 32 až 47 bloků. K tomu mimo Mac: iPhone se naučí nezahazovat neznámá data (asi 1 blok, co nejdřív) a kreslit mezery a plnohodnotné klipy v horních stopách (2 až 4). Android a posílání po Wi-Fi se spočítá zvlášť.
+Do první použitelné verze to dělá 31 až 46 bloků. Rodina potřebuje k tomu práci mimo Mac: bezpečnější synchronizaci na iPhonu (2 až 3 bloky, co nejdřív) a totéž na Androidu. Bez vlastního odhadu zatím jsou: zkouška místního modelu (po první verzi), posílání po Wi-Fi, nastavení v souboru pro Android.
 
 **Kontrola Applu nečeká na konec.** Hned po etapě 1 se pošle malý build s propojením na Claude do externího TestFlightu, kde ho Apple kontroluje. Kdyby jim místní server vadil, zjistíme to včas. Odesílá Krystof.
 
@@ -423,7 +432,7 @@ Do první použitelné verze to dělá 32 až 47 bloků. K tomu mimo Mac: iPhone
 | Claude nešetří práci | etapa 0: kolik změn přijmeš z deseti, a jestli bys to sám neměl dřív | skončit, utratila se asi třetina práce, ne celá |
 | přehrávač není pevný | zkouška 1: hodina přehrávání z disku, obraz i zvuk naráz, 44,1 i 48 kHz, dvojnásobná rychlost, pozpátku, odpojení sluchátek, Bluetooth, i na slabším MacBooku | vlastní přehrávač, nebo nižší cíl |
 | trim nesedí v ruce | zkouška 2 | stát a ladit, dál se nejde |
-| projekt se mezi zařízeními poškodí | společné zkušební projekty tam a zpátky, i se starší verzí appky | Mac ukládá vedle, dokud to nesedí |
+| projekt se mezi zařízeními poškodí | společné zkušební projekty tam a zpátky, i se starší verzí appky | Mac pracuje s kopií "(Mac)", původní projekt zůstane |
 | oprava jádra rozbije iPhone | kontrolní snímky a testy iPhonu | Mac dostane vlastní kopii té části |
 | konkurence to udělá dřív | rozhodnutí 1, znovu po etapě 2 | zůstane to nástroj pro tebe |
 
@@ -475,4 +484,6 @@ Než šel plán ven, dostali ho dva kritici, kteří ho předtím neviděli: st�
 - **Inženýr:** přehrávání (systémové místo celého vlastního), vytažení kreslení z jádra, tvrdší zkoušky, pravidla pro návrhy, přesné časy a barvy v modelu, soubor projektu jako vlastní výstup, rozdělení etapy 1, časná kontrola Applu, vyšší odhad.
 - **INBOX:** přijímat každou změnu ručně by z předání práce udělalo odklikávání. Odtud stupně důvěry (kapitola 3.4).
 
-Synchronizace, Android a společný formát (kapitola 4) přibyly až po kritice, takže je nikdo nezávislý neprošel.
+- **Druhý inženýr** (jen kapitola 4 a stupně důvěry, četl kód iPhonu i Androidu): první verze kapitoly 4 by ztrácela data. Přepsala se podle něj celá, stupeň "jasné rovnou" je opatrnější, rodina má vlastní etapu.
+
+Kapitolu 4 v téhle podobě nikdo na zařízeních nezkoušel, je z čtení kódu.
