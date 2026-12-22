@@ -17,6 +17,9 @@ struct LibraryShelfView<Content: View>: View {
     var showsAll = true
     /// The shelf when there is nothing to go back to and no favorites (All, or a category when there is no All).
     var fallback = LibraryShelf.all
+    /// Favorites has something besides the hearted tiles (the saved effect stacks, iOS 1.5.2 37): it opens there and
+    /// shows no "no favorites yet" note.
+    var moreFavorites = false
     @ViewBuilder let content: (_ shelf: String, _ favorites: [String], _ toggle: @escaping (String) -> Void) -> Content
 
     @AppStorage private var favoritesRaw: String
@@ -26,6 +29,7 @@ struct LibraryShelfView<Content: View>: View {
 
     init(library: LibraryShelf.Library, categories: [LibraryCategory], emptyHint: String,
          leading: [LibraryCategory] = [], showsAll: Bool = true, fallback: String = LibraryShelf.all,
+         moreFavorites: Bool = false,
          @ViewBuilder content: @escaping (_ shelf: String, _ favorites: [String], _ toggle: @escaping (String) -> Void) -> Content) {
         self.library = library
         self.categories = categories
@@ -33,6 +37,7 @@ struct LibraryShelfView<Content: View>: View {
         self.leading = leading
         self.showsAll = showsAll
         self.fallback = fallback
+        self.moreFavorites = moreFavorites
         self.content = content
         _favoritesRaw = AppStorage(wrappedValue: "", library.favoritesKey)
         _shelfRaw = AppStorage(wrappedValue: "", library.shelfKey)
@@ -40,8 +45,11 @@ struct LibraryShelfView<Content: View>: View {
 
     private var favorites: [String] { LibraryShelf.decode(favoritesRaw) }
 
+    /// What decides where the library opens: the hearted tiles, and the saved stacks counted as one more.
+    private var anyFavorites: [String] { moreFavorites ? favorites + ["saved"] : favorites }
+
     private var current: String {
-        shelf ?? LibraryShelf.opening(last: shelfRaw, favorites: favorites, categories: (leading + categories).map(\.id),
+        shelf ?? LibraryShelf.opening(last: shelfRaw, favorites: anyFavorites, categories: (leading + categories).map(\.id),
                                        fallback: fallback)
     }
 
@@ -51,7 +59,7 @@ struct LibraryShelfView<Content: View>: View {
             content(current, favorites) { id in
                 favoritesRaw = LibraryShelf.encode(LibraryShelf.toggling(id, in: favorites))
             }
-            if current == LibraryShelf.favorites, favorites.isEmpty {
+            if current == LibraryShelf.favorites, anyFavorites.isEmpty {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "heart").font(.footnote.weight(.bold))
                     Text(loc(emptyHint)).font(.footnote.weight(.semibold))
@@ -63,7 +71,7 @@ struct LibraryShelfView<Content: View>: View {
         }
         .onAppear {
             if shelf == nil {
-                shelf = LibraryShelf.opening(last: shelfRaw, favorites: favorites, categories: (leading + categories).map(\.id),
+                shelf = LibraryShelf.opening(last: shelfRaw, favorites: anyFavorites, categories: (leading + categories).map(\.id),
                                        fallback: fallback)
             }
         }

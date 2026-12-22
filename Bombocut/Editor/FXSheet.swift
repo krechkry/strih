@@ -101,6 +101,24 @@ extension EditorModel {
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
+    /// A saved stack of effects (iOS 1.5.2 37): its effects instead of the ones on, in its order with its settings,
+    /// one undo step (a preset: tapped twice it stays the same). The ones that don't work here are left out (a text
+    /// takes no VHS, a Stack no Censor), with a short note.
+    func applyFXStack(_ s: SavedFXStack) {
+        guard let t = fxTarget else { return }
+        let fitting = s.fitting(fxFits)
+        guard !fitting.isEmpty else {
+            showToast(loc("None of these effects work here."))
+            return
+        }
+        fxFocus = nil
+        if fitting != fxValue(in: project, t) { mutateLook { self.storeFX(in: &$0, t, fitting) } }
+        if fitting.count < s.effects.count {
+            showToast(loc("Some effects of this stack don't work here and were left out."))
+        }
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
     /// The one being adjusted, changed in the stack.
     private func editFocused(_ change: (inout ClipFX) -> Void) -> (FXTarget, [ClipFX], ClipFX)? {
         guard let t = fxTarget, let k = selectedFX?.kind else { return nil }
@@ -145,6 +163,11 @@ struct FXSheet: View {
     @State private var adjusting = false
     /// The Order list is open.
     @State private var ordering = false
+    /// The saved effect stacks (iOS 1.5.2 37), first in Favorites.
+    @ObservedObject private var savedStacks = FXFavoriteStacks.shared
+    /// The saved stack being renamed, and the name typed.
+    @State private var renamingStack: SavedFXStack?
+    @State private var stackName = ""
     @Environment(\.panelHeight) private var panelHeight
 
     var body: some View {
@@ -184,7 +207,24 @@ struct FXSheet: View {
                         // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
                         LibraryShelfView(library: .effects,
                                          categories: LibraryShelf.used(FXKind.categories, itemCategories: offered.map(\.categories)),
-                                         emptyHint: "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
+                                         emptyHint: "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.",
+                                         moreFavorites: !stacksHere.isEmpty) { shelf, favorites, toggle in
+                            if shelf == LibraryShelf.favorites, !stacksHere.isEmpty {
+                                LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
+                                    ForEach(stacksHere) { st in
+                                        FXStackCard(stack: st, selected: st.matches(on)) { model.applyFXStack(st) }
+                                            .contextMenu {
+                                                Button {
+                                                    stackName = st.name
+                                                    renamingStack = st
+                                                } label: { Label(loc("Rename"), systemImage: "pencil") }
+                                                Button(role: .destructive) { savedStacks.delete(st.id) } label: {
+                                                    Label(loc("Delete"), systemImage: "trash")
+                                                }
+                                            }
+                                    }
+                                }
+                            }
                             let kinds = LibraryShelf.filter(offered, shelf: shelf, favorites: favorites,
                                                             id: \.favoriteID, categories: \.categories)
                             LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
@@ -232,6 +272,14 @@ struct FXSheet: View {
         .panelMenu(isPresented: $ordering, height: panelHeight) {
             FXOrderList(model: model)
         }
+        .alert(loc("Rename"), isPresented: Binding(get: { renamingStack != nil }, set: { if !$0 { renamingStack = nil } })) {
+            TextField(loc("Name"), text: $stackName)
+            Button(loc("Save")) {
+                if let st = renamingStack { savedStacks.rename(st.id, to: stackName) }
+                renamingStack = nil
+            }
+            Button(loc("Cancel"), role: .cancel) { renamingStack = nil }
+        }
         .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
         .onChange(of: model.selectedOverlayID) { _, _ in adjusting = false }
         .onChange(of: model.selectedStackID) { _, _ in adjusting = false }
@@ -272,6 +320,9 @@ struct FXSheet: View {
 
     /// Censor Blur's settings are showing (its area is drawn on the preview).
     private var censorOpen: Bool { adjusting && model.selectedFX?.isCensor == true }
+
+    /// The saved stacks with something that works on what is selected.
+    private var stacksHere: [SavedFXStack] { savedStacks.all.filter { !$0.fitting(model.fxFits).isEmpty } }
 
     /// The effects on offer for what is selected (a text: no VHS or Dadcam).
     private var offered: [FXKind] { FXKind.library.filter(model.fxFits) }
@@ -619,6 +670,7 @@ struct FXSheet: View {
 /// like layers. Drag to change the order, the minus takes one off. Each keeps the number its tile shows.
 struct FXOrderList: View {
     @ObservedObject var model: EditorModel
+    @ObservedObject private var savedStacks = FXFavoriteStacks.shared
     @Environment(\.closeMenu) private var closeMenu
     @Environment(\.dismiss) private var dismiss
 
@@ -663,6 +715,7 @@ struct FXOrderList: View {
             .scrollContentBackground(.hidden)
             .environment(\.editMode, .constant(.active))
             .frame(minHeight: CGFloat(all.count) * 48 + 40)
+            saveButton(all)
             Text(loc("The order changes how the picture looks mix (VHS, Dadcam) and the two shadows. Censor, Camera Shake, Stop Motion and Slow Shutter always work at their own step."))
                 .font(.footnote).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -676,5 +729,87 @@ struct FXOrderList: View {
         }
         .padding(20)
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    /// Save to Favorites (iOS 1.5.2 37, Krystof: "uložit Stack efektů do oblíbených", in Order): the whole stack, in
+    /// this order with every setting, under the effects' names (hold it in Favorites to rename it). Already saved:
+    /// a lime "In Favorites".
+    private func saveButton(_ all: [ClipFX]) -> some View {
+        let saved = savedStacks.all.contains { $0.matches(all) }
+        return Button {
+            guard !saved, savedStacks.add(all, title: { loc($0.title) }) != nil else { return }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            model.showToast(loc("Saved to Favorites in Effects"))
+        } label: {
+            Label(loc(saved ? "In Favorites" : "Save to Favorites"), systemImage: saved ? "heart.fill" : "heart")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(saved ? .black : .white)
+                .frame(maxWidth: .infinity).frame(height: 40)
+                .background(saved ? Theme.accent : Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(saved)
+    }
+}
+
+/// A saved stack of effects in Favorites (iOS 1.5.2 37): its effect cards lying on each other like a little deck
+/// (the first effect on top, at most three shown, "+2" for more), still pictures, its name under it. Tap puts it
+/// on; a lime frame when it is what is on.
+struct FXStackCard: View {
+    let stack: SavedFXStack
+    let selected: Bool
+    let apply: () -> Void
+
+    var body: some View {
+        Button(action: apply) {
+            VStack(spacing: 4) {
+                deck.frame(height: 78).frame(maxWidth: .infinity)
+                Text(verbatim: stack.name).font(.caption.weight(.bold))
+                    .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+                    .foregroundStyle(selected ? Theme.accent : .white)
+                    .frame(height: 30)
+            }
+            .padding(6)
+            .frame(maxWidth: .infinity)
+            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 2.5))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(stack.name)
+        .accessibilityHint(loc("Saved stack of effects"))
+    }
+
+    private var deck: some View {
+        let shown = Array(stack.effects.prefix(3).enumerated())
+        let more = stack.effects.count - shown.count
+        return ZStack {
+            // back to front: the last shown card lies at the back, turned and moved up a little
+            ForEach(shown.reversed(), id: \.element.kind) { item in
+                let k = Double(item.offset)
+                VStack(spacing: 2) {
+                    FXPreview(kind: item.element.kind, still: 0.3)
+                        .frame(height: 40)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                    Text(loc(item.element.kind.title)).font(.system(size: 8, weight: .bold))
+                        .lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(.white.opacity(0.85))
+                }
+                .padding(4)
+                .background(Theme.bg, in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+                .frame(width: 74)
+                .rotationEffect(.degrees(6 * k))
+                .offset(x: 9 * k, y: -6 * k)
+                .shadow(color: .black.opacity(0.4), radius: 3, y: 1)
+            }
+        }
+        .offset(x: -6, y: 6)
+        .overlay(alignment: .topTrailing) {
+            if more > 0 {
+                Text(verbatim: "+\(more)").font(.caption2.weight(.heavy).monospacedDigit()).foregroundStyle(.black)
+                    .padding(.horizontal, 6).frame(height: 18)
+                    .background(Theme.accent, in: Capsule())
+            }
+        }
     }
 }

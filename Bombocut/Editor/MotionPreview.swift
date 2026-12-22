@@ -12,6 +12,8 @@ import SwiftUI
 /// A loop position 0...1 that runs only while the view is on screen and the app is in front.
 struct LoopClock<Content: View>: View {
     var period: Double = 1.8
+    /// A still picture at this moment instead of the loop (the saved effect stacks' cards, iOS 1.5.2 37).
+    var frozen: Double? = nil
     @ViewBuilder let content: (Double) -> Content
 
     @State private var onScreen = false
@@ -19,8 +21,16 @@ struct LoopClock<Content: View>: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        if let frozen {
+            content(frozen)
+        } else {
+            looping
+        }
+    }
+
+    private var looping: some View {
         let still = reduceMotion || scenePhase != .active
-        SwiftUI.TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !onScreen || still)) { ctx in
+        return SwiftUI.TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !onScreen || still)) { ctx in
             // Reduce Motion: one telling moment instead of a loop
             let t = still ? 0.5 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period
             content(t)
@@ -308,9 +318,11 @@ struct TransitionPreview: View {
 /// A clip effect on a little picture, playing on a loop (None: the picture as it is).
 struct FXPreview: View {
     let kind: FXKind?
+    /// A still picture at this moment of the loop (0...1) instead of playing.
+    var still: Double? = nil
 
     var body: some View {
-        LoopClock(period: kind == .censor || kind == .censorBar ? 2.4 : 1.6) { t in
+        LoopClock(period: kind == .censor || kind == .censorBar ? 2.4 : 1.6, frozen: still) { t in
             SwiftUI.Canvas { ctx, size in
                 let r = CGRect(origin: .zero, size: size)
                 switch kind {
