@@ -404,9 +404,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
 
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     // the keyboard doesn't squeeze the editor: the panel rises above it and the preview steps up over the panel (lift)
-    Column(Modifier.fillMaxSize().background(Theme.bg)
-        .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.exclude(androidx.compose.foundation.layout.WindowInsets.ime))) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().background(if (fullscreen) Color.Black else Theme.bg)
+        .then(if (fullscreen) Modifier else Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.exclude(androidx.compose.foundation.layout.WindowInsets.ime)))) {
+        Row(Modifier.gone(fullscreen).fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(close) { Text(loc("Projects"), color = Theme.accent) }
             // top-left status while captions are made in the background, you can keep editing (iOS statusPill);
             // it takes the free room of the bar (the spacer steps aside)
@@ -474,21 +474,22 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
           val picking = model.colorPick != null || model.keyPick || model.isPickingTrack
           val tool = sheet?.takeIf { fits(it) }
           PreviewView(picture, preview, Modifier.fillMaxSize().padding(bottom = lift), stage,
-                         touch = PreviewTouch(panel = tool != null, on = !picking && !model.maskPaint && !model.cropDraw && model.analysis == null,
+                         touch = PreviewTouch(panel = tool != null, on = !fullscreen && !picking && !model.maskPaint && !model.cropDraw && model.analysis == null,
                              twoFingers = (tool != null || picking) && !model.maskPaint && !model.isPickingTrack && model.analysis == null,
                              // AutoZoom: the playhead stays on the frame being framed (Start / End), no scrubbing
                              pans = { stage.zoom > 1.02 || sheet == "autozoom" },
-                             tap = { at -> tapPicture(at) }, doubleTap = { if (model.project.clips.isNotEmpty()) fullscreen = true },
+                             tap = { at -> tapPicture(at) }, doubleTap = { if (model.project.clips.isNotEmpty()) { stage.reset(); preview.loop = null; fullscreen = true } },
                              hold = { on -> if (model.project.hasAnyEffects || !on) preview.comparing = on },
                              scrub = { dx, ended -> preview.loop = null; scrubbing.drag(model, dx.toDouble(), stage.canvas.w, ended, ::scrub) },
                              moves = { model.transformTarget.also { if (it) preview.player?.pause() } }, move = move),
-                         guides = {
+                         guides = if (fullscreen) null else { {
                              if (lines.on) FrameGuidesLayer(lines.guides, lines.frame)
                              if (lines.zoneOn) PlatformMock(lines.zone, active = move.readout != null, danger = move.danger)
-                         },
-                         marks = { PreviewMarks(model, preview, move, sheet) },
+                         } },
+                         marks = if (fullscreen) null else { { PreviewMarks(model, preview, move, sheet) } },
                          // what the open panel or a pick draws over the picture (iOS Preview tools), paused only
                          overlay = when {
+                             fullscreen -> null
                              model.colorPick != null -> { { EyedropperLayer(preview, { model.colorPick = null }) { c -> model.colorPick?.invoke(c); model.colorPick = null } } }
                              model.keyPick -> { { EyedropperLayer(preview, { model.pickedKeyColor(null) }) { c -> model.pickedKeyColor(c) } } }
                              model.isPickingTrack -> { { TrackPickLayer(model) } }
@@ -508,12 +509,12 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                                  else -> null
                              }
                          },
-                         over = {
+                         over = if (fullscreen) null else { {
                              MoveReadout(move)
                              ScrubBar(scrubbing, model, stage)
                              PlayPulse(pulse)
                              if (model.project.hasAnyEffects) CompareEye(preview.comparing) { preview.comparing = it }
-                         },
+                         } },
                          // Crop: Curve, the shape drawn with a finger
                          onDraw = if (model.cropDraw) { path -> model.drawCropCurve(path) }
                                   // Mask > Custom: painting over the objects (iOS paintOverlay)
@@ -532,7 +533,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 if (sheet == "autozoom" && !preview.playing && model.editedAutoZoom != null) model.selectedStackID ?: model.selectedClipID else null
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.gone(fullscreen).fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // iOS transport: play, the keyframe diamond and Easing on the left, the time in the middle
@@ -551,7 +552,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             Spacer(Modifier.width(if (keyed) 124.dp else if (ranged) 110.dp else 44.dp))
         }
         // the + column left of the timeline (iOS addIsland): captions marks, + Text, + Overlay, + clips, + sound
-        Box {
+        Box(Modifier.gone(fullscreen)) {
         TimelineView(model, tl, ::scrub, islandHidden = cropFolded, pick = { preview.player?.pause(); sheet = it }, island = if (exportOnly) null else AddIsland(
             text = { preview.player?.pause(); model.addText(); sheet = "text" },
             overlay = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
@@ -567,7 +568,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         if (cropFolded) TimelineViewOnly(model, tl, ::scrub, Modifier.matchParentSize())
         }
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
-        if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
+        if (fullscreen) Unit
+        else if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
         else if (voiceover != null) VoiceoverBar(voiceover!!, close = { voiceover = null }, record = ::toggleRecord, set = { voiceover = it })
         else if (model.isPickingTrack) TrackPickBar(model) { sheet = "cliptrack" }
@@ -638,9 +640,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              }
                          }
                      }) { preview.player?.pause(); sheet = it }
-        preview.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
-        AnalysisBar(model)
+        if (!fullscreen) preview.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
+        if (!fullscreen) AnalysisBar(model)
     }
+    if (fullscreen) FullscreenPlayer(model, preview, ::scrub) { fullscreen = false }
     // captions for one clip end when their panels close (iOS closeClipCaptions)
     LaunchedEffect(sheet, model.captionPick != null) {
         if (sheet != "captions" && model.captionPick == null) { model.closeClipCaptions(); model.captionsGenerator = false }

@@ -275,7 +275,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     Box(modifier.background(Color.Black).clipToBounds()
         .onSizeChanged { stage.area = Dim(it.width.toDouble(), it.height.toDouble()); stage.offset = ViewZoom.clamp(stage.offset, stage.zoom, stage.canvas, stage.area) }
         .viewFingers(stage, fingers).previewSurface(stage, fingers)) {
-        AndroidView({ surface }, Modifier.onStage(stage))
+        // the phone doesn't fall asleep while the video plays
+        AndroidView({ surface }, Modifier.onStage(stage)) { it.keepScreenOn = state.playing }
         guides?.let { g -> Box(Modifier.onStage(stage).fillMaxSize()) { g() } }
         marks?.let { m -> Box(Modifier.onStage(stage).fillMaxSize()) { m() } }
         if (TrimView.now != null) Box(Modifier.onStage(stage)) { TrimViewer(tall = h > w) }
