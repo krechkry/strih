@@ -1,26 +1,38 @@
 # Co testovat
 
-1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové jen efekty a Vrstva úprav: Stín na zemi z celé vrstvy, efekty na hraně GIFů a vyříznutých postav, nové efekty Rozmazání a Převrátit barvy, Vrstva úprav s oblastí, sledováním, keyframy a dalšími efekty, nové VHS, maska kreslená prstem a zoom náhledu s posunem. Všechno ostatní je stejné jako v 1.5.1.
+1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové efekty, Vrstva úprav, VHS, maska kreslená prstem, zoom náhledu, výběr klipů tažením, Stacks přes Vrstvy, GIFy v kategoriích, panel Odstranit ticho a přesný snapping vrstev. Všechno ostatní je stejné jako v 1.5.1.
 
-NOVÉ V TOMHLE BUILDU (PO TESTU 2612221237)
+NOVÉ V TOMHLE BUILDU (PO TESTU 2612221528)
 
-MASKA KRESLENÁ PRSTEM (OŘÍZNOUT > KŘIVKA)
-- Oříznout > Křivka > Kreslit (výchozí): obtáhni prstem osobu nebo objekt. Po zvednutí prstu se maska sama uzavře (12 až 40 bodů). Pak potáhni pár bodů a dolaď obrys.
-- Přepni na Body: klikej body, čára navazuje vždy za poslední bod. Ťuknutí na první bod (větší, s kroužkem) masku uzavře.
-- Na uzavřené masce ťukni na čáru: přidá se tam bod. Dvojité ťuknutí na bod ho smaže. V režimu Body tah uvnitř posouvá celý tvar.
+KOLEČKO PŘECHODU
+- Ťukni na kolečko mezi klipy, i kousek nad a pod ním, přizoomované i oddálené. Má se otevřít napoprvé.
+- Půlky kolečka na začátku a konci videa. Výběr klipu kousek vedle střihu dál vybere klip.
+- Scroll a pinch timeline přechod neotevřou.
 
-ZOOM NÁHLEDU
-- V Oříznout (i během úpravy masky) přizoomuj a dvěma prsty dojeď k okraji obrazu. Zoom jde kolem prstů, posun končí na okraji obrazu.
-- Totéž v ostatních panelech a v náhledu bez panelu.
-- Bez panelu přizoomuj a vyber klip, vrstvu nebo text v timeline: zoom zůstane a prsty hýbou vybranou věcí. Odzoomování: ťukni vedle do timeline (zruší výběr), pak pinch.
+VÝBĚR KLIPŮ (KOPÍROVAT ÚPRAVY, STACK, VŠUDE KDE JE "ŤUKNI, KAM TO DÁT")
+- Timeline jde posouvat tažením i přímo přes klipy. Ťuknutí dál vybere jeden klip.
+- Podrž prst na klipu, zavibruje, pak táhni do strany: vyberou se všechny klipy, přes které přejedeš. U okraje se timeline sama posouvá.
 
-LOG ZÁBĚR DO HOTOVÉ TIMELINE
-- V otevřeném projektu přidej LOG klip (Apple Log). Karta "Nahrávám média" zmizí a teprve pak přijde dotaz "Tenhle klip je natočený v LOGu". Všechno jde kliknout, žádná slepá ulička.
-- Převést do Rec.709: nový klip dostane filtr Log Neutral. Zkus import z Fotek i ze Souborů.
+STACKS
+- Ťukni na Stack > Vrstvy: klipy a vrstvy jde přidávat i ubírat. Volba "Přidat do stacku" u vybraných klipů zmizela.
+
+GIFY
+- GIF menu má kategorie jako Efekty: Moje, Oblíbené (srdíčko), Bombo, Základní.
+- Základní: ručně kreslené kroužky a šipky, nakreslí se a pak lehce wigglují. Zkus změnit barvu a export.
+
+ODSTRANIT TICHO
+- Tlačítko Odstranit je dole v panelu přes celou šířku, nic nepřekrývá náhled. Nápis o počtu pauz zmizel.
+- Každé nastavení je na jednom řádku s kolečkem hodnoty.
+- Přepínač "Sloučit do Stacku" (výchozí zapnutý, pamatuje si volbu): kousky po střihu ticha se sloučí do Stacku. Jedno Zpět vrátí obojí.
+
+SNAPPING VRSTEV
+- Obrázek, video i Vrstva úprav dosednou přesně na hranu klipu (posun i oba úchyty, ve skupině i bez ní). Na střihu nesmí zůstat frame bez vrstvy, ani v exportu.
+- Při roztahování se vrstva na hraně klipu zastaví s lehkým cvaknutím, větším tahem přejedeš dál.
 
 Z PŘEDCHOZÍCH BUILDŮ 1.5.2 (KRÁTCE)
-- VHS: měkký obraz, rozpité barvy, chvění, výpadky, pixelové písmo. Plynulost, export jako náhled, datum na pásce = doba natočení záběru.
-- Vrstva úprav: Oblast (obdélník, elipsa, lidé, objekt, měkký okraj, obrátit), Track, keyframy oblasti a krytí, Cenzura 1 a 2, Stop motion a Dlouhá závěrka pod vrstvou.
-- Stín na zemi zůstane celý, i když GIF vyjede z obrazu.
-- Rozmazání objektivu, Helios, Nízká kvalita, VHS a Dadcam na GIFu a vyříznuté postavě: obrys se mění s obrazem, bez tmavého nebo barevného lemu.
-- Nové efekty Rozmazání (Síla) a Převrátit barvy (přepínače R, G, B).
+- Maska kreslená prstem (Oříznout > Křivka): Kreslit i Body, přidání bodu ťuknutím na čáru.
+- Zoom náhledu s posunem dvěma prsty, zoom zůstane po výběru věci v timeline.
+- LOG záběr do hotové timeline: dotaz přijde až po kartě "Nahrávám média".
+- VHS: měkký obraz, chvění, výpadky, pixelové písmo, datum na pásce = doba natočení.
+- Vrstva úprav: Oblast, Track, keyframy oblasti a krytí, Cenzura 1 a 2, Stop motion a Dlouhá závěrka pod vrstvou.
+- Stín na zemi, efekty na hraně GIFů a vyříznutých postav, nové efekty Rozmazání a Převrátit barvy (R, G, B).
