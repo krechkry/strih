@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import kotlinx.coroutines.launch
 
 /** A menu opened from a control in the panel (iOS panelMenu): it covers the panel at the panel's own height, so the
  *  video stays in view and shows the change. Back closes the menu first. */
@@ -57,6 +58,8 @@ val LocalPanelMenu = androidx.compose.runtime.staticCompositionLocalOf<PanelMenu
  *  panel's ScrollView). `order` puts them in place: 0 the tabs, 1 a tab's own chips. */
 class PanelHeaderHost {
     val rows = androidx.compose.runtime.mutableStateMapOf<Int, @Composable () -> Unit>()
+    /** What stays at the bottom of the panel, under the scrolling part (Remove silence: its lime button). */
+    var footer by androidx.compose.runtime.mutableStateOf<(@Composable () -> Unit)?>(null)
 }
 
 val LocalPanelHeader = androidx.compose.runtime.staticCompositionLocalOf<PanelHeaderHost?> { null }
@@ -68,6 +71,15 @@ fun PanelHeader(order: Int, row: @Composable () -> Unit) {
     if (host == null) { row(); return }
     androidx.compose.runtime.SideEffect { host.rows[order] = row }
     androidx.compose.runtime.DisposableEffect(host, order) { onDispose { host.rows.remove(order) } }
+}
+
+/** `row` pinned at the bottom of the panel, under what scrolls (inline where there is no panel). */
+@Composable
+fun PanelFooter(row: @Composable () -> Unit) {
+    val host = LocalPanelHeader.current
+    if (host == null) { row(); return }
+    androidx.compose.runtime.SideEffect { host.footer = row }
+    androidx.compose.runtime.DisposableEffect(host) { onDispose { host.footer = null } }
 }
 
 /** Shows `menu` over the panel while this is in the composition (a control's menu is open); inline without a panel. */
@@ -112,12 +124,14 @@ fun Panel(height: Dp, close: () -> Unit, content: @Composable ColumnScope.() -> 
                 for (k in header.rows.keys.sorted()) header.rows[k]?.invoke()
             }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                (if (header.footer != null) Modifier.weight(1f) else Modifier)
+                    .fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 val scope = this
                 androidx.compose.runtime.CompositionLocalProvider(LocalPanelMenu provides host, LocalPanelHeader provides header) { scope.content() }
             }
+            header.footer?.invoke()
         }
         host.content?.let { menu ->
             Column(Modifier.matchParentSize()
@@ -156,31 +170,53 @@ fun OnOffRow(title: String, subtitle: String? = null, isOn: Boolean, set: (Boole
 
 /**
  * A row of numbers that spins sideways and settles on one, the one in the middle on a lime box (iOS NumberWheel).
- * `set` gets the number it settled on.
+ * `set` gets the number it settled on; with `live` every number passed shows right away too (a tick for each).
+ * `text`: how a number reads (hundredths of a second as "0.40"), `itemW`: the width of one.
  */
 @Composable
-fun NumberWheel(values: List<Int>, value: Int, modifier: Modifier = Modifier, set: (Int) -> Unit) {
+fun NumberWheel(values: List<Int>, value: Int, modifier: Modifier = Modifier, live: ((Int) -> Unit)? = null,
+                text: ((Int) -> String)? = null, itemW: Dp = 48.dp, set: (Int) -> Unit) {
     fun nearest(v: Int) = values.indices.minByOrNull { kotlin.math.abs(values[it] - v) } ?: 0
     val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = nearest(value))
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val itemPx = with(density) { 48.dp.toPx() }
+    val itemPx = with(density) { itemW.toPx() }
     val centered by androidx.compose.runtime.remember {
         androidx.compose.runtime.derivedStateOf {
             (state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > itemPx / 2) 1 else 0).coerceIn(0, values.size - 1)
         }
     }
     val latestSet by androidx.compose.runtime.rememberUpdatedState(set)
+    val latestLive by androidx.compose.runtime.rememberUpdatedState(live)
+    // the value as it is now, not as it was when the wheel was first drawn
+    val now by androidx.compose.runtime.rememberUpdatedState(value)
+    // live changes shown but not set yet
+    val dirty = androidx.compose.runtime.remember { booleanArrayOf(false) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // passing a number: a tick, and the change right away with `live`
+    androidx.compose.runtime.LaunchedEffect(state) {
+        androidx.compose.runtime.snapshotFlow { centered }.collect { i ->
+            if (!state.isScrollInProgress || i == nearest(now)) return@collect
+            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentFrequentTick)
+            latestLive?.let { it(values[i]); dirty[0] = true }
+        }
+    }
     // settled: that number is the value
     androidx.compose.runtime.LaunchedEffect(state) {
         androidx.compose.runtime.snapshotFlow { state.isScrollInProgress }.collect { moving ->
-            if (!moving) { val i = centered; state.animateScrollToItem(i); if (values[i] != value) latestSet(values[i]) }
+            if (moving) return@collect
+            val i = centered
+            if (state.firstVisibleItemIndex != i || state.firstVisibleItemScrollOffset != 0) state.animateScrollToItem(i)
+            if (dirty[0] || i != nearest(now)) { dirty[0] = false; latestSet(values[i]) }
         }
     }
+    // closed before the wheel came to rest: keep what it shows
+    androidx.compose.runtime.DisposableEffect(state) { onDispose { if (dirty[0]) { dirty[0] = false; latestSet(values[centered]) } } }
     // changed from elsewhere (undo, a preset): the wheel follows
-    androidx.compose.runtime.LaunchedEffect(value) { if (!state.isScrollInProgress && values[centered] != value) state.scrollToItem(nearest(value)) }
+    androidx.compose.runtime.LaunchedEffect(value) { if (!state.isScrollInProgress && centered != nearest(value)) state.scrollToItem(nearest(value)) }
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.height(50.dp).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(15.dp))) {
-        val side = (maxWidth - 48.dp) / 2
-        androidx.compose.foundation.layout.Box(Modifier.align(Alignment.Center).size(44.dp, 42.dp)
+        val side = (maxWidth - itemW) / 2
+        androidx.compose.foundation.layout.Box(Modifier.align(Alignment.Center).size(itemW - 4.dp, 42.dp)
             .background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(11.dp)))
         androidx.compose.foundation.lazy.LazyRow(state = state, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = side),
             flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(state),
@@ -194,8 +230,12 @@ fun NumberWheel(values: List<Int>, value: Int, modifier: Modifier = Modifier, se
                              blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                 }) {
             items(values.size) { i ->
-                androidx.compose.foundation.layout.Box(Modifier.width(48.dp).height(50.dp), contentAlignment = Alignment.Center) {
-                    Text("${values[i]}", color = if (i == centered) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                // tap a number to roll to it
+                androidx.compose.foundation.layout.Box(Modifier.width(itemW).height(50.dp)
+                        .clickable(interactionSource = null, indication = null) { scope.launch { state.animateScrollToItem(i) } },
+                    contentAlignment = Alignment.Center) {
+                    Text(text?.invoke(values[i]) ?: "${values[i]}", color = if (i == centered) Color.Black else Color.White,
+                         fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
                 }
             }
         }

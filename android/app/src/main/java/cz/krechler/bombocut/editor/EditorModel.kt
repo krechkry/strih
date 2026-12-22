@@ -284,6 +284,9 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     /** Painting keeps (true) or removes what it touches (iOS paintAdds). */
     var paintAdds by mutableStateOf(true)
 
+    /** Remove silence: the loudness of clips read so far (iOS silenceLevels, SilenceSheet.kt). */
+    internal val silence by lazy { SilenceReader(scope) }
+
     fun cancelAnalysis() {
         analysisJob?.cancel(); analysisJob = null; analysis = null
     }
