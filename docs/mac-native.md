@@ -4,45 +4,56 @@ Plán ke schválení, 2026-12-23. Velká stavba nezačala a nezačne, dokud Krys
 
 ## Na jednu stránku (dvě minuty)
 
-**Co to bude.** Skutečná Mac appka na střih, ne iPad verze v okně. Stříháš v ní rukama stejně jako v Resolve (stejné klávesy, stejné trimování) a vedle tebe pracuje Claude jako asistent střihu. Vzhled je vlastní.
+**Co to bude.** Skutečná Mac appka na střih, ne iPad verze v okně. Stříháš v ní rukama tak, jak jsi zvyklý z Resolve, a vedle pracuje Claude jako asistent střihu. Vzhled je vlastní.
 
 **Jak vypadá práce**
-1. Přetáhneš záběry do okna. Appka je sama přepíše na text, bez internetu.
-2. Napíšeš Claude, co chceš: "vyber nejlepší pokusy, vyhoď ticho a ehm, drž to do 40 vteřin".
-3. Claude připraví **návrh**. Uvidíš ho přímo na timeline: co má zmizet, je šrafované, co má přibýt, je limetkové. U každé změny je důvod.
-4. Projdeš návrh klávesami. Skočíš na změnu, přehraje se její okolí, přijmeš, odmítneš, nebo opravíš rukou.
-5. Dostříháš si rytmus sám, zkontroluješ titulky, vyexportuješ.
+1. Přetáhneš záběry do okna. Appka je přímo v Macu přepíše na text.
+2. Napíšeš Claude, co chceš: "vyber pokusy, vyhoď ticho a ehm, drž to do 40 vteřin". Píšeš v okně Claude, ne ve střižně.
+3. Claude připraví **návrh**. Vidíš ho na timeline: co má zmizet, je šrafované. U každé změny je důvod.
+4. Jasné věci (ticho, ehm) přijmeš jednou klávesou naráz. U pokusů rozhoduješ po jednom a druhý pokus si pustíš jednou klávesou.
+5. Rytmus dostříháš sám, zkontroluješ titulky, vyexportuješ.
 
-**Co dělá Claude:** přepis a pokusy, hrubý výběr, vyhazování ticha a přeřeků, popis a třídění záběrů, titulky, kontrola chyb.
-**Co děláš ty:** výběr hereckého výkonu, rytmus, look, hudba a poslední slovo. Claude nemá tlačítko "přijmout". Co zamkneš, na to nemůže.
+**Co dělá Claude:** tipne pokusy, vyhodí ticho a přeřeky, popíše a roztřídí záběry (když mu dovolíš snímky), opraví titulky.
+**Co děláš ty:** výkon, rytmus, look, hudba a poslední slovo. Claude tě neslyší, čte jen přepis. Přijmout návrh neumí, na to má tlačítko jen člověk. Co zamkneš, na to nemůže.
 
-**První použitelná verze** umí jednu práci celou: z natočeného mluvení na kameru hotové svislé video s titulky. Hotová je, až v ní uděláš jedno svoje skutečné video rychleji nebo příjemněji než v Resolve. Když ne, není co vydávat.
+**Proč ne rovnou Resolve**
 
-**Co to nebude.** Náhrada celého Resolve. V barvách, efektech a míchání zvuku bude Resolve dlouho lepší, nejspíš vždycky. Proto půjde sestřih kdykoli poslat do Resolve a dodělat tam.
+| | Resolve Studio dnes | Tahle appka |
+|---|---|---|
+| Claude | umí se připojit, střihy provede rovnou | navrhne, ty přijímáš po částech |
+| přepis, mazání ticha, střih podle textu | má, i česky | bude mít, a slova uvidíš přímo na klipech |
+| proč se co stalo | nevidíš | důvod u každé změny a deník |
+| barvy, efekty, míchání zvuku | špička | dlouho slabší, nejspíš navždy |
 
-**Zkoušel jsem to, než jsem to napsal**
-- Claude z nahrávky se schválně zkaženými pokusy (69 vteřin) navrhl za chvíli střih na 35 vteřin. Část jsem přijal, část odmítl, sedělo to. Do zamčeného místa ho appka nepustila.
-- Tři obrazy 4K přes sebe i Sony S-Log3 tvůj Mac utáhne. Timeline s 5 000 klipy se zoomuje plynule.
-- **Slabé místo:** přepis pozná česká slova skvěle, ale neví přesně, kdy začínají (typicky vedle o 3 až 4 snímky). Bez opravy by střihy podle textu občas ukously slovo. Je to první věc, kterou je potřeba vyřešit.
+Jestli ti první sloupec stačí, stavět se nemusí. Proto je první krok zkusit to, viz rozhodnutí 1.
 
-**Co potřebuju:** projít [seznam rozhodnutí](#co-rozhodnout). Stačí odpovědět "ano na všechno", nebo číslo a co jinak.
+**První použitelná verze** umí jednu práci celou: z mluvení na kameru hotové svislé video s titulky. Hotová je, až v ní uděláš skutečné video rychleji nebo příjemněji než v Resolve.
+
+**Kolik to stojí práce.** Hrubě 30 až 45 pracovních bloků do první použitelné verze (blok = jedna session jako dnes). Současná Mac verze jich spolkla 38 za 17 dní, ale tam se upravovala hotová appka. Tady se navíc třikrát čeká na tvoje zkoušení v ruce. **Už po prvních pár blocích ale dostaneš něco do ruky:** Claude sestříhá tvoji nahrávku a otevřeš si ji v Resolve jako hotovou timeline.
+
+**Co ukázaly pokusy**
+- Claude z umělé nahrávky se schválně zkaženými pokusy (69 vteřin) navrhl střih na 35. Část jsem přijal, část odmítl, zbytek seděl. Skutečná řeč bude těžší.
+- Obraz a titulky z iPhone jádra se na Macu kreslí správně, Sony S-Log3 tvůj Mac přečte. Tři obrazy 4K přes sebe přehrál plynule. Když na něm zároveň běžela spousta jiné práce, vynechával obraz, zvuk nikdy.
+- **Slabé místo:** přepis pozná slova dobře, ale neví přesně, kdy začínají (typicky vedle o 3 až 4 snímky). Bez opravy by střih občas ukousl slovo. Tím se začíná.
 
 Obrázky okna: [návrh od Claude](mac-native/1-navrh.jpg), [ruční střih](mac-native/2-rucni-strih.jpg), [barvy](mac-native/3-barvy.jpg).
 
 ## Co rozhodnout
 
+Rozhodnutí 1 je první krok. Zbytek má smysl, až když po něm řekneš, že chceš stavět. Pak stačí napsat "ano na všechno", nebo číslo a co jinak.
+
 | # | Otázka | Doporučuju | Co z toho plyne |
 |---|---|---|---|
-| 1 | Sedí dvě práce, pro které se staví? **A** svislé video z mluvení na kameru, **B** klientský film ze Sony A7 V v S-Log3. | Ano, A první. | Když začneme B, první použitelná verze přijde zhruba o jednu velkou etapu později (potřebuje barvy a proxy). Hrubý střih B půjde i v první verzi, barvy se dodělají v Resolve. |
-| 2 | Zkusit před schválením jedno odpoledne to, co už existuje? Resolve Studio s připojeným Claude (jen placené Studio, od verze 21.1) a Palmier Pro. | Ano, na kopii projektu. | Když ti jedno z nich bude stačit, ušetří se celá stavba. Když ne, budeš přesně vědět, co ti vadí, a to je nejlepší zadání. |
-| 3 | Zastavit starou Mac verzi (iPad v okně)? | Ano. Nevydávat, větev nechat ležet. | Nic se nesmaže. Nebude se udržovat dvojí Mac. Mac verze na trhu zatím žádná nebude. |
-| 4 | Má Claude vždycky jen navrhovat? | Ano. Bez ptaní smí jen pojmenovat a popsat záběry a dát značky. | Jeden krok navíc (projít návrh), za to nikdy nepřijdeš o svůj střih. Půjde to uvolnit po projektech. |
-| 5 | Co smí Claude vidět? Když ho připojíš, čte přes internet, u firmy Anthropic. | Nový projekt: nic. Zapneš si "text", nebo "text a snímky". | Appka sama zůstává offline. U klientů s mlčenlivostí necháš "nic" a stříháš sám. |
-| 6 | Odkud se Claude vezme? | Z Claude Desktop nebo Claude Code, co už máš. Panel přímo v appce až později, s vlastním klíčem. | Nic navíc neplatíš a my nic neprovozujeme. Nevýhoda: zadání píšeš v druhém okně. |
-| 7 | Projekt z iPhonu na Mac ano, z Macu zpátky ne? | Ano. | Na Macu začneš z rozdělané věci z iPhonu. Zpátky jen hotové video. Obousměrně by Mac musel zůstat stejně omezený jako iPhone. |
-| 8 | Kudy ven: App Store a TestFlight jako teď? | Ano, a stavět tak, aby šlo časem i stažení z webu. | Testuješ stejně jako dnes. Kontrola Applu může chtít vysvětlit propojení s Claude. |
-| 9 | Dáš mi dvě skutečné práce na testy: jedno syrové mluvení na kameru (s přeřeky) a jeden malý klientský projekt? | Ano, zůstanou jen na tvém Macu, mimo internet. | Bez nich měřím na umělých nahrávkách a ty jsou moc hodné. |
-| 10 | Pustit etapu 0 (základ bez okna, viz [Etapy](#6-etapy))? | Ano, až odpovíš na 1 a 3. | Neuvidíš okno, jen hotová videa z příkazů. Je to ale jediná část, která rozhodne, jestli celý plán stojí na pevné zemi. |
+| 1 | Zkusíš nejdřív jedno odpoledne to, co už existuje? Resolve Studio s připojeným Claude (jen placené Studio, od verze 21.1, na kopii projektu) a Palmier Pro, který je zdarma. | Ano. Když Studio nemáš, stačí Palmier. | Když ti jedno stačí, ušetří se celá stavba. Když ne, budeš přesně vědět, co ti vadí, a to je nejlepší zadání. |
+| 2 | Sedí dvě práce, pro které se staví? **A** svislé video z mluvení na kameru, **B** klientský film ze Sony A7 V v S-Log3. | Ano, A první. | Když začneme B, první použitelná verze přijde o velkou etapu později, potřebuje barvy a proxy. |
+| 3 | Zastavit starou Mac verzi (iPad v okně)? | Ano. Nevydávat, větev nechat ležet. | Nic se nesmaže. Mac verze na trhu zatím žádná nebude. |
+| 4 | Má Claude vždycky jen navrhovat? | Ano. Bez ptaní smí jen pojmenovat a popsat záběry a dát značky. | Jeden krok navíc, za to nikdy nepřijdeš o svůj střih. |
+| 5 | Co smí Claude vidět? Když ho připojíš, čte přes internet u firmy Anthropic. | Nový projekt: nic. Zapneš si "text", nebo "text a snímky". | Bez Claude je appka celá offline, s ním ne. U klientů s mlčenlivostí necháš "nic". |
+| 6 | Odkud se Claude vezme? | Z aplikace Claude, kterou už máš. Okénko přímo ve střižně až později, s vlastním klíčem. | Nic navíc neplatíš. Nevýhoda: zadání píšeš vedle, ne ve střižně. |
+| 7 | Projekt z iPhonu na Mac ano, z Macu zpátky ne? | Ano. | Zpátky jen hotové video. Obousměrně by Mac musel zůstat stejně omezený jako iPhone. |
+| 8 | Kudy ven: App Store a TestFlight jako teď? | Ano, a stavět tak, aby šlo časem i stažení z webu. | Testuješ stejně jako dnes. Apple může chtít vysvětlit propojení s Claude. |
+| 9 | Dáš mi podklady na testy? Jedno syrové mluvení na kameru s přeřeky, jeden malý klientský projekt a tvoje klávesové zkratky vyexportované z Resolve. | Ano, zůstanou jen na tvém Macu. | Bez nich měřím na umělých nahrávkách a ty jsou moc hodné. |
+| 10 | Pustit etapu 0 (Claude sestříhá, ty otevřeš v Resolve)? | Ano, až po rozhodnutí 1 a s nahrávkou z bodu 9. | Neuvidíš okno. Zjistíme ale dvě věci, na kterých všechno stojí: jestli jsou střihy přesné a jestli ti Claude opravdu ušetří práci. |
 
 ---
 
@@ -50,20 +61,20 @@ Odsud dál jsou podrobnosti.
 
 ## 1. Dvě práce od začátku do konce
 
-Obě jsou můj předpoklad (rozhodnutí 1).
+Obě jsou můj předpoklad (rozhodnutí 2).
 
 ### A. Svislé video z mluvení na kameru
 
 | Krok | Ty | Claude | Appka sama |
 |---|---|---|---|
-| Import | přetáhneš složku | | přepis, měření hlasitosti, najde ticho |
-| Pokusy | | seskupí opakované věty, vybere lepší, řekne proč | pozná stejná slova |
+| Import | přetáhneš složku | | přepis, hlasitost, ticho, spojí zvuk ze zvláštního mikrofonu podle vlny, převede S-Log3 |
+| Pokusy | posloucháš a vybíráš | seskupí opakované věty, tipne lepší podle textu a řekne proč | druhý pokus jednou klávesou přehraje nebo prohodí na místě |
 | Hrubý střih | zadáš délku a tón | navrhne pořadí a střihy | spočítá výsledek, zkontroluje ho |
-| Rozhodnutí | přijmeš, odmítneš, opravíš | odpoví na výtku novým návrhem | nedovolí sáhnout na zamčené |
-| Rytmus | trimuješ rukama | nic, pokud se nezeptáš | |
-| Ilustrační záběry | vybereš | navrhne místa podle textu | |
+| Rozhodnutí | ticho a vycpávky naráz, pokusy po jednom | odpoví na výtku novým návrhem | nedovolí sáhnout na zamčené |
+| Rytmus | trimuješ rukama | nic, pokud se nezeptáš | přiblížení přes střih, ať obraz neskáče |
+| Ilustrační záběry | vybereš a položíš přes obraz | v první verzi nic | |
 | Titulky | styl | opraví jména a překlepy | styly z iPhonu, hlídá přetečení |
-| Zvuk | vybereš hudbu | navrhne ztišení pod hlasem | hlasitost na cílovou hodnotu |
+| Zvuk | vybereš hudbu | nic | vyčistí hlas, ztlumí hudbu pod hlasem, hlasitost na cílovou hodnotu |
 | Export | klik | napíše popisek | hlídá černé snímky a délku |
 
 ### B. Klientský film, Sony A7 V, S-Log3
@@ -81,19 +92,21 @@ Obě jsou můj předpoklad (rozhodnutí 1).
 
 ## 2. Ruční střih
 
-Klávesy a chování jsem ověřil v oficiálním manuálu Resolve 21.1 (stránky v [rešerši](mac-native-research.md)). Přebírají se návyky, ne vzhled, ikony ani názvy.
+Klávesy a chování jsem ověřil v oficiálním manuálu Resolve 21.1 (stránky v [rešerši](mac-native-research.md)). Přebírají se návyky, ne vzhled, ikony ani názvy. V první verzi je většina kláves, které potřebuje střih mluvení a jednoduchého filmu, ne všechny. Jestli máš v Resolve vlastní, převezmu tvoje (rozhodnutí 9).
 
 **V první použitelné verzi**
-- náhled záběru a náhled timeline, I a O, tříbodový střih, vložit a přepsat
-- J K L včetně pomalého a po snímku, přehrát okolí střihu
+- náhled záběru a náhled timeline, I a O, tříbodový střih, vložit, přepsat, položit nahoru
+- J K L včetně pomalého a po snímku, přehrát okolí střihu, skok na napsaný čas
 - ripple, roll, slip, slide, myší i klávesami, u trimu poslední a první snímek vedle sebe
-- víc stop, mezery, výběr víc klipů, propojený zvuk, přichytávání, značky, zámek stopy
-- neomezené Zpět, zvlášť tvoje kroky a zvlášť přijaté návrhy
-- hlasitost, prolnutí, velikost a poloha, titulky
+- oříznout začátek nebo konec klipu k playheadu, s mezerou i bez
+- víc stop, mezery, výběr víc klipů, propojený zvuk, přichytávání, značky, prolnutí
+- zámek, ztlumit a sólo u stopy
+- hlasitost, velikost a poloha, titulky, čištění hlasu, převod S-Log3 na běžný obraz
+- náhrada chybějících souborů: po přejmenování složky ukážeš jednu, zbytek se najde
 
 **Později (etapy 3 až 5)**
-- proxy, náhrada chybějících souborů, vlastní klávesy v okně, víc kamer najednou, stříhání zvuku mimo obraz za běhu
-- keyframy s křivkami, barvy s vlnoměrem, masky a sledování, míchání zvuku po stopách
+- plné proxy, úprava kláves v okně, víc kamer najednou, trimování za přehrávání
+- keyframy s křivkami, barvy s měřením, masky a sledování, míchání zvuku po stopách
 
 **Nejspíš nikdy**
 - skládání efektů jako Fusion, zvukové studio jako Fairlight, společná práce víc lidí, zásuvné moduly, RAW formáty kinokamer
@@ -105,23 +118,49 @@ Klávesy a chování jsem ověřil v oficiálním manuálu Resolve 21.1 (stránk
 | přehrávání zpět, stop, vpřed | J K L (K s J nebo L pomalu, dvojí stisk rychleji) |
 | po snímku, po vteřině | šipky, Shift a šipky |
 | předchozí a další střih | ↑ ↓ |
-| začátek, konec, zrušit výběr | I, O, Option X |
-| vložit, přepsat, nahradit | F9, F10, F11 |
+| začátek, konec, zrušit, označit klip | I, O, Option X, X |
+| vložit, přepsat, nahradit, položit nahoru | F9, F10, F11, F12 |
 | náhled záběru nebo timeline | Q |
-| výběr, trim, žiletka | A, T, B |
+| výběr, trim, slip nebo slide, žiletka | A, T, S, B |
 | rozříznout na playheadu | Cmd B |
+| oříznout začátek nebo konec k playheadu | Shift [ a Shift ] |
+| totéž a stáhnout mezeru | Cmd Shift [ a Cmd Shift ] |
 | smazat s mezerou, smazat a stáhnout | Backspace, Delete vpřed |
-| nejbližší střih, přepnout stranu, protáhnout sem | V, U, E |
-| posun o snímek, o pět | , a . , se Shiftem |
+| nejbližší střih, přepnout levou, pravou a obě strany, protáhnout sem | V, U, E |
+| posun o snímek, o pět, o napsaný počet | , a . , se Shiftem, plus nebo minus a číslo |
+| vypnout klip, prolnutí | D, Cmd T |
 | značka, přichytávání, propojení | M, N, Cmd Shift L |
 | přehrát okolí | / |
 | celá timeline, zoom | Shift Z, Cmd plus a minus |
 
-Dvě věci, které jdou udělat líp než v Resolve:
-- **Kam se vkládá a co drží pohromadě.** Resolve na to má tři různé přepínače na stopě (manuál s. 968, 1074, 1077). Tady jsou dva: "sem se vkládá" a "drží s ostatními".
-- **Česká klávesnice.** Interpunkce je na ní jinde. Zkratky se řídí místem na klávesnici a okno ukazuje znak, který máš opravdu natištěný.
+**Česká klávesnice.** Písmena platí podle toho, co je na klávese natištěné (Cmd Z je vždycky Z). Závorky, čárka, tečka a lomítko jsou na české klávesnici jinde, tam rozhoduje místo a okno ukazuje znak, který opravdu máš.
 
-**Procházení návrhu** je zvláštní režim s limetkovým okrajem: ↓ další změna, Enter přijmout, Backspace odmítnout, / přehrát okolí, Esc ven. Mimo něj znamenají klávesy to, co vždycky.
+**Hlavička stopy** ukazuje všechno naráz: kam se vkládá, jestli stopa drží s ostatními, zámek, ztlumit, sólo. Resolve má na první dvě věci tři přepínače (manuál s. 968, 1074, 1077). Hudba ve výchozím stavu nedrží, takže ji stříhání nad ní neposune ani nerozřeže.
+
+### Procházení návrhu
+
+Rychlost rozhoduje o všem. Patnáct minut surového mluvení může znamenat osmdesát změn a procházet je po jedné by trvalo déle než stříhat. Proto:
+
+1. Návrh je seřazený po skupinách: ticho 52, vycpávky 14, pokusy 9, nejisté 3.
+2. **Shift Enter** přijme celou skupinu. Ticho a vycpávky se prohlížet nemusí, stačí si výsledek pustit.
+3. Výsledek se dá přehrát v kuse. Když něco drhne, **N** vrátí změnu, kterou jsi právě slyšel.
+4. Po jedné se zastavuje jen u pokusů a nejistých. **Enter** přijme a skočí dál, **N** odmítne, **Tab** pustí druhý pokus, **/** přehraje okolí.
+5. Kdykoli můžeš chytit střih a potáhnout ho. Tím je změna přijatá v tvojí podobě a pokračuješ.
+
+Režim má limetkový okraj a Esc z něj vede ven. Backspace v něm nedělá nic, aby se po návratu do střihu omylem nesmazal klip.
+
+### Co se přenese do Resolve
+
+Sestřih půjde poslat do Resolve, ale **jen jedním směrem**. Co v Resolve změníš, sem se nevrátí. Když klient po barvách chce přestřih, dělá se v Resolve.
+
+| Přenese se | Nepřenese se |
+|---|---|
+| pořadí, začátky a konce klipů, stopy, mezery | styl a animace titulků (dostaneš je jako SRT a jako průhledné video) |
+| propojený zvuk, základní hlasitost | čištění hlasu a ztlumení hudby (zvuk jako hotový soubor navíc) |
+| prolnutí, značky, velikost a poloha | efekty, přechody a barvy z naší appky |
+| konstantní rychlost | plynulé změny rychlosti |
+
+Levý sloupec je cíl, v Resolve jsem ho nezkoušel, to ověří etapa 0 s tebou.
 
 ## 3. Claude
 
@@ -139,12 +178,15 @@ Dvě věci, které jdou udělat líp než v Resolve:
 ### 3.2 Jedna vrstva příkazů pro všechny
 
 Myš, klávesa, menu, Claude i testy dělají změnu stejným příkazem. Příkaz:
-- pojmenuje věc stálým číslem klipu nebo číslem slova, nikdy pořadím ani časem, takže na sobě změny nezávisí
+- pojmenuje věc stálým číslem klipu nebo číslem slova, nikdy pořadím ani časem. Klip, který vznikne až v návrhu, dostane číslo hned při navržení, ne až při přijetí
+- říká cíl, ne rozdíl ("konec na snímku 240", ne "o 40 kratší"), aby se nic neprovedlo dvakrát
+- nese s sebou, co na místě čeká. Když to tam není, je to konflikt a ptá se člověka, nic se nehádá
 - se nejdřív ověří a při chybě vrátí větu, co udělat jinak
-- jde zpátky, a skupina příkazů buď projde celá, nebo vůbec
+- má číslo verze, aby šel otevřít starý projekt i starý návrh
+- jde zpátky, a změny, které patří k sobě, buď projdou všechny, nebo žádná
 - funguje bez okna, z příkazové řádky
 
-Projekt má číslo verze. Když mezitím něco změníš, Claude dostane "podívej se znovu", místo aby stříhal do starého stavu.
+Projekt má číslo verze a každá změna ví, kterých slov a klipů se týká. **Když stříháš dál, zatímco Claude přemýšlí,** jeho návrh se přepočítá na nový stav. Zneplatní se jen změny na místech, na která jsi mezitím sáhl, a ty se ukážou zvlášť. Pro mazání podle slov to pokus potvrdil: 20 tisíc náhodných běhů, kde člověk mezitím stříhal, 97 % změn šlo pořád přijmout, zbytek appka označila, timeline se ani jednou nerozbila. Pro trimy v návrhu to pokus **nesplnil**: přijatý trim se mohl trefit do jiného klipu nebo provést podruhé. Odtud první tři pravidla výš.
 
 Claude dostane málo velkých nástrojů, ne padesát malých: **podívat se** (i "co se změnilo od verze 12"), **přepis**, **obrázky**, **navrhnout**, **změřit**. Návrh vypadá takhle:
 
@@ -170,18 +212,19 @@ Arch snímků je asi 1 800 tokenů. Sto záběrů po devíti na arch jsou zhruba
 
 ### 3.4 Bezpečnost
 
-- **Návrh leží vedle timeline,** ne v ní. Přijetím části vznikne jeden krok zpět. Když přijetí vrátíš, návrh zase čeká.
-- **Závislé změny drží pohromadě.** Když jedna nedává smysl bez druhé, přijímají se spolu.
+- **Návrh leží vedle timeline,** ne v ní.
+- **Jedno Cmd Z pro všechno,** vždycky vrátí to poslední, ať to byl tvůj trim, nebo přijatá skupina. Vrácená změna v návrhu zase čeká. Starší přijatou změnu jde vrátit i samostatně z deníku, pokud na ní mezitím nestojí tvoje pozdější úprava. Když stojí, appka to řekne a nic neudělá.
+- **Závislé změny drží pohromadě.** Když jedna nedává smysl bez druhé, přijímají se spolu. Co se nepovedlo provést, se nikdy nezapíše jako přijaté.
 - **Přijmout může jen člověk v appce.** Žádný nástroj pro to není, takže to neobejde Claude ani jiný program. U konkurence je to dnes buď jen dohoda, nebo to vlastní blog přiznává jako díru.
 - **Zámky** na záběr, stopu i úsek. Hlídá je appka u každého příkazu.
-- **Pojmenované verze** a automatická záloha před každým přijatým návrhem.
+- **Pojmenované verze.** Automatická záloha každých pár minut a před každým přijatým návrhem. Po pádu appky se projekt otevře v posledním stavu.
 - **Deník:** kdo, kdy, co a proč, česky.
 - **Originály se nikdy nemění.** Příkaz na mazání nebo přepis souboru neexistuje.
 - Propojení je ve výchozím stavu vypnuté, poslouchá jen na tomhle Macu a chce heslo, které si vymění při připojení.
 
 ### 3.5 Kontrola
 
-Ve veřejném testu 43 střihačů tvrdili AI agenti "hotovo" u 95,5 % úprav, které přitom neprošly. Proto Claude nekontroluje sám sebe. Po každém návrhu měří appka a výsledek ukáže tobě i jemu:
+Ve veřejném testu Timeline-Bench tvrdili AI agenti "hotovo" u 95,5 % úprav, které přitom neprošly. Proto Claude nekontroluje sám sebe. Po každém návrhu měří appka a výsledek ukáže tobě i jemu:
 - střih uprostřed slova, stejná věta dvakrát, zapomenuté ticho nebo vycpávka
 - lupnutí a skok hlasitosti ve střihu
 - černé a prázdné snímky, klip kratší než pár snímků
@@ -212,31 +255,43 @@ Krystof tuhle kapitolu nemusí číst.
 
 **Obecně.** Nativní macOS appka jen pro Apple Silicon, macOS 26 a novější (stejně jako dnešní Mac verze). Panely ve SwiftUI, timeline a náhled v AppKitu a Metalu. Jeden repozitář, nová složka `Mac/`, větev z `v1.5`. Licence GPLv3 beze změny, cizí příspěvky jen s písemným souhlasem, jinak by nešly do App Store.
 
-**Co se sdílí s iPhonem.** `Bombocut/Engine`, `Model` a `Import` (asi 37 tisíc řádků) se dají přeložit jako balíček BomboCore. Soubory se nikam nestěhují, balíček na ně jen ukáže. Dává to efekty, přechody, titulky, rozpoznání řeči, hledání dob, S-Log3, Autotune.
+**Co se sdílí s iPhonem.** Složky `Bombocut/Engine`, `Model` a `Import` (asi 37 tisíc řádků): efekty, přechody, titulky, rozpoznání řeči, hledání dob, čištění hlasu, S-Log3, Autotune. Zůstanou, kde jsou, a přidají se do nového Mac cíle v `project.yml`. Samostatný balíček se nedělá, jádro nemá jedinou veřejnou funkci a na pár místech sahá do appky (`loc`, `EditorModel.clipHalves`). Tahle místa se přesunou. Změny společných souborů jdou nejdřív do `v1.5` přes testy iPhonu, teprve pak na Mac.
 
-**Co se píše znovu.** Obrazovky (asi 56 tisíc řádků pro iPhone, Mac jich použije nula), model projektu, přehrávání, export, příkazy, propojení s Claude.
+**Co se píše znovu.** Obrazovky (asi 56 tisíc řádků pro iPhone, Mac jich použije nula), model projektu, příkazy, propojení s Claude, sestavení přehrávání a exportu.
 
-**Co se musí ve sdíleném kódu opravit.** Jádro si vzhled projektu drží v několika společných úložištích (`LookStore`, `OverlayStore`, `CaptionStore`, `StackStore`, `CutLive`). Umí tedy kreslit jen jeden projekt najednou. Dva náhledy nebo návrh vedle timeline s tím nejdou. Úložiště se musí změnit na nastavení předané každému vykreslení. Dotkne se to i iPhonu, proto nejdřív kontrolní snímky, pak změna.
+**Tři opravy ve společném jádru**, všechny v etapě 0 a s kontrolními snímky před a po:
+1. Vzhled projektu leží ve společných úložištích (`LookStore`, `OverlayStore`, `CaptionStore`, `StackStore`, `CutLive`), takže jádro umí kreslit jen jeden projekt najednou. Návrh vedle timeline s tím nejde. Změní se na nastavení předané každému vykreslení.
+2. Kreslení je zavřené uvnitř `FrameCompositor`, který umí volat jen systémový přehrávač. Vytáhne se ven, aby stejný kód kreslil náhled, trim i export. Odhad 2 až 3 bloky, je to nejcitlivější zásah do iPhonu.
+3. `CompositionBuilder` při každé úpravě znovu otevírá všechny soubory. Nechá je otevřené. Pomůže to i iPhonu.
 
-**Model projektu.** Volné stopy a mezery místo magnetické řady, časy v celých snímcích zdroje a zlomcích místo desetinných vteřin, propojení obrazu a zvuku, víc timeline v projektu. Projekt z iPhonu se převede celý. Zpátky ne (rozhodnutí 7).
+**Přehrávání: systémový přehrávač a vedle něj vlastní čtečka snímků.** Původně jsem chtěl celé vlastní přehrávání. Kritik ukázal, že srovnání nebylo fér, a přeměření mu dalo za pravdu (stejné záběry, tři stopy 4K, čas od úpravy k novému obrazu):
 
-**Přehrávání: vlastní.** Pokusy porovnaly obě cesty:
+| Klipů ve stopě | Dnešní jádro (jedna stopa) | Systémový přehrávač s otevřenými soubory | Vlastní čtečka |
+|---|---|---|---|
+| 50 | 225 ms | 209 ms | neměřeno |
+| 300 | 616 ms | 237 ms | neměřeno |
+| 1 000 | 1 615 ms | 293 ms | 110 až 117 ms |
 
-| | Dnešní cesta (AVPlayer a AVComposition) | Vlastní čtení snímků |
-|---|---|---|
-| nový obraz po jedné úpravě, 50 klipů | 225 ms | 110 ms |
-| totéž, 300 klipů | 616 ms | 110 ms |
-| totéž, 1 000 klipů | 1 615 ms | 110 ms |
-| přesnost obrazu | 8 bitů na vstupu, 10 bitů jen pro log | 16 bitů všude |
-| zvuk | hotový od Applu | musíme napsat |
+Pomalá byla stavba dnešního jádra, ne systémový přehrávač. Proto:
+- **Hraje AVPlayer.** Zvuk, synchronizaci, sluchátka a hodiny řeší Apple.
+- **Trimování, krokování a hledání kreslí vlastní čtečka,** protože tam rozhoduje rychlost jednoho snímku. Přehrávač se mezitím přestaví na pozadí.
+- **Celé vlastní přehrávání** se staví, jen když tohle nesplní hranice v kapitole 7. Pokusy k němu jsou hotové, včetně jedné pasti: zvuková karta tohohle Macu běží o 0,13 % rychleji než systémové hodiny, takže hodiny musí určovat zvuk.
 
-Vlastní cesta je u delších projektů jediná, kde trimování nečeká. Riziko nese zvuk, proto je v etapě 1 zkouška "pokračovat, nebo couvnout". Couvnutí znamená AVPlayer po kouscích timeline, pomalejší, ale známé.
+**Model projektu.** Volné stopy a mezery místo magnetické řady, propojení obrazu a zvuku, víc timeline v projektu.
+- Časy zdroje jako přesné zlomky, ne čísla snímků: iPhone točí proměnlivou snímkovou frekvencí. Timeline má svou pevnou frekvenci, zvuk se počítá ve vzorcích.
+- Počáteční časový kód ze souboru se ukládá při importu, bez něj nesedí předání do Resolve.
+- Smíchání 25 a 30 snímků na jedné timeline musí fungovat od začátku.
+- Projekt z iPhonu se převede celý, zpátky ne (rozhodnutí 7). Videa jen v iCloud Fotkách se nejdřív stáhnou, pokus tuhle část vynechal.
 
-**Hodiny určuje zvuk.** Zvuková karta tohohle Macu běží o 0,13 % rychleji než systémové hodiny. Obraz podle systémových hodin by po deseti minutách ujel o tři čtvrtě vteřiny. Obraz se proto řídí podle toho, který vzorek zvuku zrovna hraje, a zrychlené přehrávání počítá náš mixér (zrychlení přes systémový přehrávač v testu nedrželo čas).
+**Soubor projektu** je samostatný výstup etapy 0: formát s číslem verze, automatické ukládání, obnova po pádu, zapamatovaná povolení ke složkám, dohledání přesunutých médií, návrhy uložené s projektem. Náhledy, vlny a proxy leží mimo projekt a dají se kdykoli smazat.
 
-**Barvy.** Počítá se v 16 bitech, S-Log3 a S-Gamut3 převádí kód, který už má iPhone verze 1.5.2 (`SLog3.swift`, `SonyLog.swift`). Vstup z dekodéru v 10 bitech.
+**Barvy.** Tohle rozhodne etapa 0, protože se to týká i práce A (iPhone točí HDR, Sony S-Log3):
+- vstup se jednou převede do pracovního prostoru: Rec. 709 v 16 bitech s rezervou nad bílou, aby efekty z iPhonu vypadaly stejně
+- S-Log3 a S-Gamut3 převádí kód, který už má iPhone 1.5.2 (`SLog3.swift`, `SonyLog.swift`)
+- první verze ukazuje a exportuje běžný obraz (SDR). HDR export později
+- mezi kontrolní snímky patří jeden HDR záběr z iPhonu a jeden S-Log3
 
-**Propojení s Claude.** Server MCP běží v appce na 127.0.0.1. Claude Code se připojí rovnou, Claude Desktop přes malý pomocný program. Export vrátí číslo úlohy, nečeká se na něj.
+**Propojení s Claude.** Server MCP běží v appce na 127.0.0.1, vypnutý, dokud ho nezapneš, a s heslem. Claude Code se připojí rovnou, Claude Desktop přes malý pomocný program. Export vrátí číslo úlohy, nečeká se na něj.
 
 **Distribuce.** Sandbox zapnutý od prvního dne, složky s médii přes povolení uživatele. Tím zůstává otevřený App Store i stažení z webu. Pro stažení z webu by se musel řešit jiný způsob platby.
 
@@ -246,7 +301,7 @@ Stav k 2026-12-22. Zdroje a podrobnosti: [mac-native-research.md](mac-native-res
 
 | | Claude uvnitř | Ruční střih | Slabina |
 |---|---|---|---|
-| DaVinci Resolve Studio 21.2 | oficiální propojení od 21.1, Claude píše skripty | nejlepší | návrh po částech nepřijmeš, appka je během práce agenta zamčená |
+| DaVinci Resolve Studio 21.2 | oficiální propojení od 21.1, Claude píše skripty | nejlepší. Má i přepis česky, mazání ticha a střih podle textu | návrh po částech nepřijmeš, appka je během práce agenta zamčená |
 | Final Cut Pro 13 | oficiální propojení nemá | výborný | |
 | Premiere | AI asistent v betě, připojení zvenku slíbené na začátek 2027 | výborný | předplatné, cloud |
 | Palmier Pro | 53 nástrojů, nativní Mac, zdarma | základní | mění rovnou, schvalování v dokumentaci není |
@@ -255,9 +310,9 @@ Stav k 2026-12-22. Zdroje a podrobnosti: [mac-native-research.md](mac-native-res
 **V čem můžeme být jasně lepší**
 - schvalování po jednotlivých změnách, které hlídá appka, ne slušnost agenta
 - slova, pokusy a důvody přímo na timeline
-- čeština: rozhraní, přepis, titulky, vycpávky
+- čeština v celém rozhraní, české vycpávky a zakoktání (samotný český přepis má i Resolve Studio)
 - projekt z iPhonu, který pokračuje na Macu
-- jednorázová koupě, bez účtu, bez našeho serveru
+- jednorázová koupě, bez účtu, bez serveru
 
 **V čem budeme dlouho nebo navždy horší**
 - hloubka barev, skládání efektů, zvukové studio, formáty kinokamer, zásuvné moduly, spolupráce
@@ -268,67 +323,80 @@ Stav k 2026-12-22. Zdroje a podrobnosti: [mac-native-research.md](mac-native-res
 
 ## 6. Etapy
 
-Jednotka je jedna pracovní session Claude, jaké děláme teď. Odhad se opírá o jediné, co máme: dnešní Mac verze vznikla v 38 blocích, zhruba jeden blok na session, a propojení s Claude v ní zabralo tři. Jenže tam se upravovala hotová appka, tady se staví nová. Ber čísla jako hrubá, po etapě 1 se přepočítají. **Nejužší místo nebude psaní kódu, ale tvoje zkoušení v ruce.**
+Jednotka je jedna pracovní session Claude, jaké děláme teď (blok). Odhad se opírá o jediné, co máme: dnešní Mac verze vznikla v 38 blocích a propojení s Claude v ní zabralo tři. Jenže tam se upravovala hotová appka. Ber to jako hrubé rozpětí, po etapě 0 a po 1a se přepočítá. **Nejužší místo nebude psaní kódu, ale tvoje zkoušení v ruce.**
 
-| Etapa | Co v ní je | Co jde zkusit | Odhad |
+| Etapa | Co v ní je | Co zkusíš ty | Bloků |
 |---|---|---|---|
-| **0. Základ bez okna** | balíček jádra, nový model, příkazy, příkazová řádka, přesné časy slov, kontrolní snímky | ty: video sestříhané z příkazů. Stroj: vše ostatní | 5 až 8 |
-| **1. Střih rukama** | okno, timeline, přehrávač se zvukem, klávesy, trim, zpět, ukládání, jednoduchý export | ty: deset minut stříhat svoje záběry. **Pokračovat, nebo couvnout** | 9 až 14 |
-| **2. První použitelná verze** | přepis a pokusy, návrhy od Claude, kontrola, titulky, hudba a hlasitost, svislý export, sestřih do Resolve | ty: práce A celá, se stopkami proti Resolve | 8 až 12 |
-| **3. Klientský film** | proxy, chybějící soubory, třídění záběrů, převod S-Log3, vlnoměr, základní barvy, LUT | ty: malá práce B celá | 10 až 15 |
+| **0. Claude stříhá, okno ještě není** | model a soubor projektu, příkazy a návrhy, tři opravy jádra, přesné časy slov, předání do Resolve, kontrolní snímky | Claude sestříhá tvoji nahrávku, otevřeš ji v Resolve. Šetří ti to práci? | 9 až 13 |
+| **1a. Přehrávač** | okno s obrazem a zvukem, čtečka na trim, jednoduché proxy | nic, měří stroj. **Zkouška 1: pokračovat, nebo couvnout** | 4 až 7 |
+| **1b. Timeline** | stopy, myš, klávesy, všechny trimy, zpět | deset minut stříhat svoje záběry. **Zkouška 2: sedí to v ruce?** | 6 až 9 |
+| **1c. Projekt a export** | otevření, ukládání, náhledy a vlny, hledání souborů, export | jedno video od začátku do konce rukama | 3 až 5 |
+| **2. První použitelná verze** | přepis a pokusy v okně, procházení návrhu, kontrola, titulky, čištění hlasu, hudba, převod S-Log3 | práce A celá, se stopkami proti Resolve | 8 až 11 |
+| **3. Klientský film** | třídění záběrů, plné proxy, barvy s měřením, LUT, sladění záběrů | malá práce B celá | přepočítat |
 | **4. Pohyb a efekty** | keyframy s křivkami, efekty a přechody z iPhonu, texty, masky, sledování | | přepočítat |
-| **5. Zvuk** | stopy, sběrnice, čištění hlasu, ztlumení pod hlasem | | přepočítat |
-| **6. Vydání** | první spuštění, nákup, web, kontrola Applu, víc jazyků | | přepočítat |
+| **5. Zvuk** | míchání po stopách, sběrnice | | přepočítat |
+| **6. Vydání** | první spuštění, nákup, web, víc jazyků | | přepočítat |
 
-Do první použitelné verze je to tedy **22 až 34 sessions** a tři tvoje zkoušky.
+Do první použitelné verze to dělá 30 až 45 bloků.
 
-**Co může běžet zároveň.** Etapa 0 začíná jednou session, která sepíše model a příkazy. Pak se rozdělí: časy slov, příkazová řádka, úprava sdíleného jádra. V etapě 1 běží vedle sebe timeline, přehrávač a import. Propojení s Claude jde stavět už od konce etapy 0, okno nepotřebuje.
+**Kontrola Applu nečeká na konec.** Hned po etapě 1 se pošle malý build s propojením na Claude do externího TestFlightu, kde ho Apple kontroluje. Kdyby jim místní server vadil, zjistíme to včas. Odesílá Krystof.
+
+**Co může běžet zároveň.** Méně, než by se zdálo. Přehrávač, timeline a import sdílejí model, hodiny i trim, takže jdou za sebou. Vedle nich může běžet: přesnost slov, propojení s Claude, předání do Resolve, opravy jádra na `v1.5`. A dvě sessions naráz na jednom Macu kazí měření rychlosti, ta se dělá, když nic jiného neběží.
 
 **Co může plán zabít**
 
 | Riziko | Jak se pozná | Co pak |
 |---|---|---|
-| časy slov nejsou přesné | etapa 0: 95 % slov do jednoho snímku na tvé skutečné nahrávce | jiný model na zarovnání, nebo střih jen v tichu mezi větami |
-| přehrávač se zvukem nebude pevný | etapa 1: hodina přehrávání bez vynechaného zvuku | couvnout na AVPlayer po kouscích |
-| trim "nesedí v ruce" | tvoje zkouška v etapě 1 | stát a ladit, dál se nejde |
-| Claude vybírá špatné pokusy | etapa 2: kolik změn přijmeš z deseti | méně samostatnosti, víc třídění než střihu |
-| úprava jádra rozbije iPhone | kontrolní snímky před a po | Mac dostane vlastní kopii té části |
-| konkurence to udělá dřív | rozhodnutí 2, znovu po etapě 2 | skončit u první verze jako nástroje pro tebe |
+| střihy podle textu ukusují slova | etapa 0: sto střihů z tvé skutečné nahrávky, pustíš si je (stačí na telefonu) a označíš špatné. Smí být nejvýš dva | jiný model na zarovnání, nebo stříhat jen v tichu mezi větami |
+| Claude nešetří práci | etapa 0: kolik změn přijmeš z deseti, a jestli bys to sám neměl dřív | skončit, utratila se asi třetina práce, ne celá |
+| přehrávač není pevný | zkouška 1: hodina přehrávání z disku, obraz i zvuk naráz, 44,1 i 48 kHz, dvojnásobná rychlost, pozpátku, odpojení sluchátek, Bluetooth, i na slabším MacBooku | vlastní přehrávač, nebo nižší cíl |
+| trim nesedí v ruce | zkouška 2 | stát a ladit, dál se nejde |
+| oprava jádra rozbije iPhone | kontrolní snímky a testy iPhonu | Mac dostane vlastní kopii té části |
+| konkurence to udělá dřív | rozhodnutí 1, znovu po etapě 2 | zůstane to nástroj pro tebe |
 
 ## 7. Jak testovat bez tebe
 
 - **Bez okna.** Celý projekt jde otevřít, upravit, vykreslit a vyexportovat z příkazové řádky. Každá chyba se dá zopakovat jako seznam příkazů.
-- **Kontrolní snímky.** Pevná sada projektů, vykreslené snímky se porovnávají s uloženými. Běží při každém pushi.
-- **Náhodné příkazy.** Tisíce náhodných úprav a kroků zpět, po každé musí timeline sedět a po návratu být stejná jako na začátku.
-- **Myš.** Appka si posílá události myši a kláves sama sobě, uvnitř. Vyzkoušeno: padesát kroků tažení posunulo klip přesně, kam měl. Žádné povolení systému k tomu netřeba. Neřekne to, jestli je tažení příjemné.
+- **Kontrolní snímky.** Pevná sada projektů, vykreslené snímky se porovnávají s uloženými. Běží při každém pushi, pro Mac i iPhone.
+- **Náhodné příkazy.** Desítky tisíc náhodných úprav, návrhů a kroků zpět. Po každé musí timeline sedět, zámek držet a návrat vést přesně tam, kde se začalo. Pokusná verze běží za pár vteřin.
+- **Zabíjení appky.** Appka se natvrdo ukončí uprostřed práce a projekt se musí otevřít. Totéž s odpojeným diskem a přejmenovanou složkou.
+- **Myš.** Appka si posílá události myši a kláves sama sobě, uvnitř. Vyzkoušeno: padesát kroků tažení posunulo klip přesně, kam měl. Neřekne to, jestli je tažení příjemné.
 - **Claude.** Pevná sada nahrávek se známými chybami. Po každé změně nástrojů se pustí znovu a počítá se, co našel, co pokazil a kolik volání potřeboval.
-- **Rychlost** se měří jen na Mac Studiu, na počítačích GitHubu to nic neříká.
+- **Rychlost** se měří jen na klidném Mac Studiu a na MacBooku. Na počítačích GitHubu to nic neříká.
 
 | Co | Hranice | Dnes v pokusu |
 |---|---|---|
-| nový obraz po úpravě, 1 000 klipů ve 3 stopách, 4K | 150 ms | 110 ms |
-| start přehrávání do prvního zvuku | 50 ms | 18 ms, nejhůř 24 |
-| tři obrazy 4K se střihy každou vteřinu | 0 vynechaných na klidném Macu | 0 z 500 |
+| obraz při trimování a krokování, 4K | 120 ms, s proxy 50 | 110 až 117 ms, krok 2 až 11 ms |
+| přehrávání připravené po úpravě, 1 000 klipů ve 3 stopách | 300 ms | 293 ms |
+| tři obrazy 4K se zvukem a střihem každou vteřinu | nejvýš 1 vynechaný z 1 000 na klidném Macu | na klidném Macu neměřeno, pod zátěží viz kapitola 8 |
 | zvuk pod plnou zátěží Macu | 0 výpadků | 0 |
-| zoom timeline s 5 000 klipy | 60 snímků za vteřinu | 1 vynechaný z 600 |
-| začátek slova | 95 % do jednoho snímku | **10 %, s jednoduchou opravou 50 %** |
+| zoom timeline s 5 000 klipy | 60 snímků za vteřinu | 1 vynechaný z 600, s umělými náhledy a vlnami |
+| střihy podle slov | 2 špatné ze 100, posouzeno uchem | začátky slov do jednoho snímku: 10 %, s jednoduchou opravou 50 % |
 
 ## 8. Co ukázaly pokusy
 
-Všechno na Mac Studiu, na kterém zároveň pracovaly další sessions. Kód a postup: [experiments/mac-native](../experiments/mac-native/README.md) (na zahození).
+Všechno na Mac Studiu, na kterém zároveň pracovaly další sessions, často hodně. Kód a postup: [experiments/mac-native](../experiments/mac-native/README.md) (na zahození).
 
-1. **Jádro jako Mac balíček: jde.** Na první pokus 224 chyb, po zhruba hodině přeloženo. Změnilo se 168 řádků, pět souborů zůstalo stranou, přibylo asi 1 100 řádků náhražek. Neověřeno: jestli titulky vypadají na pixel stejně.
+1. **Jádro na nativním Macu: jde.** Na první pokus 224 chyb, po zhruba hodině přeloženo. Změnilo se 168 řádků, pět souborů zůstalo stranou, přibylo asi 1 100 řádků náhražek. Titulky i text se kreslí správně, na šířku, s háčky, s barevným slovem. Porovnání s iPhonem na pixel neproběhlo.
 2. **Sony C1946: jde.** 4K, 4:2:2, 10 bitů, čip v Macu ho dekóduje 169 snímků za vteřinu. Celé snímky jsou ale jen jednou za vteřinu, skok na náhodné místo trvá 90 ms. Na plynulé hledání budou potřeba proxy.
-3. **Tři vrstvy 4K dnešním jádrem: jde.** 139 snímků za vteřinu, potřeba je 25. Špatně dopadlo čekání po úpravě (tabulka v kapitole 4).
-4. **Vlastní přehrávání: jde, po opravě.** První jednoduchá verze stihla pozdě 139 z 500 snímků. Se dvěma čtečkami na stopu nula.
-5. **Obraz se zvukem dohromady: jde, s výhradou.** Minuta, tři stopy 4K, střih každou vteřinu. Zvuk nevynechal nikdy. Obraz při běžně vytíženém Macu přeskočil 41 až 81 snímků z 1 500, při extrémně vytíženém 109 až 360, vždycky ale zůstal u svého zvuku. {{QUIET}}
+3. **Tři vrstvy 4K dnešním jádrem: jde.** 139 snímků za vteřinu, potřeba je 25. Přehrálo 245 snímků z 245.
+4. **Úprava v dlouhém projektu: dnešní jádro ne, opravené ano.** 1 615 ms, s otevřenými soubory 293, vlastní čtečka kolem 110 (tabulka v kapitole 4).
+5. **Celé vlastní přehrávání: jde, ale neobhájilo se.** Bez zvuku stihlo 500 z 500 snímků (první verze jich 139 nestihla). Se zvukem, minuta, tři stopy 4K, střih každou vteřinu: zvuk nevynechal nikdy, obraz při silně vytíženém Macu přeskočil 41 až 81 snímků z 1 500, při extrémním 109 až 360. Zůstal ale u svého zvuku. Zvuk byl předem v paměti, disk se nezkoušel. Klidný Mac se během noci nenašel.
 6. **Timeline v Metalu: jde.** 0,04 až 0,09 ms práce na snímek, i pro 20 000 klipů. Běžné kreslení 10 ms.
-7. **Claude přes MCP: jde, nástroje potřebují opravit.** Dva modely dostaly stejnou nahrávku a došly ke stejným šesti střihům, větší za 104 vteřin, menší za 22. Přijetí čtyř ze šesti, zamčené místo, zastaralá verze i krok zpět fungovaly. Test byl lehký (umělá nahrávka, jasné chyby), skutečné bude těžší. Co nefungovalo:
+7. **Claude přes MCP: jde, nástroje potřebují opravit.** Dva modely dostaly stejnou nahrávku a došly ke stejným šesti střihům, větší za 104 vteřin, menší za 22. Přijetí čtyř ze šesti, zamčené místo, zastaralá verze i krok zpět fungovaly. Test byl lehký (umělá nahrávka, jasné chyby). Co nefungovalo:
    - nejde vystřihnout ticho mezi dvěma slovy, která zůstávají, a kontrola ho přitom hlásí
    - přepis neukazuje čísla jednotlivých slov, Claude je počítal ručně
    - změny neuměly říct "patříme k sobě"
+   - trim v návrhu se po cizí úpravě mohl trefit do jiného klipu (našel kritik)
    - po kroku zpět zůstal návrh označený jako přijatý
    - ani jeden model nepoznal, jak střih zní
-8. **Přepis: slova ano, časy ne.** Umělý český hlas, 132 slov, 126 správně včetně "ehm" a zdvojených slov, 168krát rychleji než skutečný čas. Začátky slov ale o 134 ms vedle (medián), nejhůř 428 ms, hlavně po tichu. Jednoduché dohledání podle zvuku zvedlo přesnost do jednoho snímku z 10 na 50 %. Nestačí to.
+8. **Přepis: slova ano, časy ne.** Umělý český hlas, 132 slov, 126 správně včetně "ehm" a zdvojených slov, 168krát rychleji než skutečný čas. Začátky slov o 134 ms vedle (medián), nejhůř 428 ms, hlavně po tichu. Jednoduché dohledání podle zvuku zvedlo přesnost do jednoho snímku z 10 na 50 %, a to si ještě část opravy spočítalo ze správných odpovědí. Konce slov se neměřily.
 
-**Co pokusy neukázaly:** skutečnou řeč v místnosti, změny rychlosti ve vlastním přehrávači, externí disk, MacBook na baterii, hodinový projekt, pocit z trimování.
+**Co pokusy neukázaly:** skutečnou řeč v místnosti, změny rychlosti, externí disk, MacBook, hodinový projekt, míchání 25 a 30 snímků, HDR, otevření sestřihu v Resolve, pocit z trimování.
+
+## 9. Kritika plánu
+
+Než šel plán ven, dostali ho dva kritici, kteří ho předtím neviděli: střihač zvyklý na Resolve a inženýr, který by ho stavěl. Co změnili:
+
+- **Střihač:** srovnání s Resolve a cena práce na první stránce, zkouška konkurence jako první krok, přijímání po skupinách, chybějící klávesy, jedno Cmd Z, česká klávesnice, S-Log3 a čištění hlasu už v první verzi, tabulka co se do Resolve nepřenese, etapa 0 s užitkem.
+- **Inženýr:** přehrávání (systémové místo celého vlastního), vytažení kreslení z jádra, tvrdší zkoušky, pravidla pro návrhy, přesné časy a barvy v modelu, soubor projektu jako vlastní výstup, rozdělení etapy 1, časná kontrola Applu, vyšší odhad.

@@ -52,6 +52,19 @@ if mode == "rebuild" {   // many cuts: how long one edit takes to show (build th
     print(String(format: "REBUILD %d clips: build median %.0f ms, new item + first frame median %.0f ms (worst %.0f), together %.0f ms", n, pct(build, 0.5), pct(first, 0.5), first.max()!, pct(build, 0.5) + pct(first, 0.5)))
     exit(0)
 }
+if mode == "still" {   // do captions and texts look right when drawn natively?
+    var caps: [Captions] = []
+    for (i, a) in [CaptionAnim.highlight, .none].enumerated() { var c = Captions(language: "cs", words: [], cues: [], style: CaptionStyle()); c.style.anim = a; c.style.size = 0.09; c.style.highlight = .lime; c.style.y = i == 0 ? 0.72 : 0.86
+        if i == 1 { c.style.font = .rounded; c.style.box = true; c.style.size = 0.055 }
+        let ws = (i == 0 ? "Příliš žluťoučký kůň" : "druhá stopa titulků").split(separator: " ").enumerated().map { CaptionWord(text: String($0.element), start: Double($0.offset) * 0.5, end: Double($0.offset) * 0.5 + 0.45) }
+        c.cues = [CaptionCue(start: 0, end: 2, text: ws.map(\.text).joined(separator: " "), words: ws)]; caps.append(c) }
+    var t = Overlay(kind: .text("Nadpis BOMBOCUT"), start: 0, duration: 2); t.transform = ClipTransform(x: 0, y: -0.3, scale: 1); p.overlays = [t]
+    LookStore.shared.update(p.clips); OverlayStore.shared.update(p); CaptionStore.shared.update(caps)
+    let b = try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 1080, height: 1920), fps: 25)
+    let g = AVAssetImageGenerator(asset: b.composition); g.videoComposition = b.videoComposition; g.requestedTimeToleranceBefore = .zero; g.requestedTimeToleranceAfter = .zero
+    let im = try await g.image(at: CMTime(seconds: 0.7, preferredTimescale: 600)).image
+    try NSBitmapImageRep(cgImage: im).representation(using: .jpeg, properties: [:])!.write(to: URL(fileURLWithPath: args[5])); exit(0)
+}
 LookStore.shared.update(p.clips); OverlayStore.shared.update(p); CaptionStore.shared.update([])
 let size = p.canvas.size(shortSide: shortSide)
 let fps = 25.0

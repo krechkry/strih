@@ -2,6 +2,8 @@
 
 Stav a plán Mac verze. Větev `mac`. Začato 2026-11-29.
 
+**Od 2026-12-22 platí nový směr:** samostatná nativní Mac appka, plán je v [mac-native.md](mac-native.md). Tenhle dokument popisuje předchozí verzi (Mac Catalyst).
+
 ## Jak to děláme
 
 Mac Catalyst: ta samá appka (stejný kód jako iPhone a iPad), jen postavená pro macOS. Žádná druhá appka, žádný přepis. Na Macu vypadá jako iPad verze v okně, postupně ji "zmacujeme" (klávesy, menu, myš).

@@ -395,6 +395,17 @@ Viz [android.md](android.md).
 
 - [ ] Nápad (Krystof, 2026-12-02, nestavět): iPad by měl mít layout spíš jako Mac verze než jako zvětšený iPhone: rozložení oken (panely, inspector, timeline), práce s myší a trackpadem, klávesové zkratky. iPhone zůstává jak je (magnetická hlavní stopa, vrstvy zvlášť, viz decisions 2026-12-02).
 
+## Mac: nativní appka (nová, od 2026-12-22)
+
+Krystof 2026-12-22: místo iPad verze v okně samostatná nativní Mac appka. Plán: [mac-native.md](mac-native.md).
+
+- [x] Plán, rešerše, obrázky okna a pokusy na zahození (2026-12-23, Mac / 2.0 / 01, větev `claude/mac-20-01-plan-b82403`)
+- [ ] **Krystof: projít 10 rozhodnutí v plánu.** Bez toho se nestaví
+- [ ] Etapa 0: základ bez okna (jádro jako balíček, model, příkazy, přesné časy slov)
+- [ ] Etapa 1: střih rukama, zkouška "pokračovat, nebo couvnout"
+- [ ] Etapa 2: první použitelná verze (mluvení na kameru, návrhy od Claude)
+- [ ] Etapa 3: klientský film ze Sony. Etapy 4 až 6: viz plán
+
 ## macOS (větev `mac`, Mac práce na `mac-tracks`)
 
 Plán a stav: [mac.md](mac.md). Mac Catalyst, ta samá appka postavená pro Mac (Apple Silicon, macOS 26+).

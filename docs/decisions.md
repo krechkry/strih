@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-22: Mac: native app instead of Catalyst (Krystof, 2026-12-22)
+
+Krystof: iPad verze v okně je moc omezená a nechce v ní pracovat. Bude samostatná nativní Mac appka: ruční střih na úrovni Resolve (klávesy, gesta, trimování) a k tomu promyšlené ovládání přes LLM, kterému jde předat většina práce bez ztráty kontroly.
+
+- **Rozhodnuté je jen to.** Podoba, rozsah a začátek stavby čekají na schválení plánu: [mac-native.md](mac-native.md), otázky pro Krystofa jsou v něm jako číslovaný seznam. Do té doby se nic velkého nestaví.
+- **Proč to dřív bylo jinak:** 2026-11-29 vyhrál Mac Catalyst, protože dal funkční Mac hned a bez dvojí údržby. Ukázalo se, že omezení iPad verze nejde dohnat úpravami.
+- **Co z iPhonu zůstane:** jádro (efekty, titulky, rozpoznání řeči, barvy). Pokus ukázal, že jde na nativní Mac přeložit. Obrazovky se píšou znovu.
+- **Co s Catalyst verzí** (`mac`, `mac-tracks`): návrh je nevydávat ji a nechat větve ležet, rozhodne Krystof (bod 3 v plánu).
+
 ## 2026-12-16: Mac 1.5 sloučený do `mac-tracks`
 
 Krystof: "Ano, sloučit" (přes INBOX). Větev `claude/mac-15-parita` (blok 38: celá `v1.5`, Efekty a Autotune ve Vlastnostech, záložky Efekty a Přechody s kategoriemi, knihovna zvuků v2) je sloučená do `mac-tracks` merge commitem bez konfliktů (`mac-tracks` neměla nic navíc). Zůstává nový `tools/helper-kb.py`, který umí Mac lištu; při dalším slučování `v1.5` ho nepřepsat starší verzí. Bombo na Macu dál schovaný.
