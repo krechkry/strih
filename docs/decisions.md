@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-22: Vrstva úprav, oblast, sledování, keyframy a další efekty (iOS 1.5.2 28)
+- Krystof: "Kromě režimu prolnutí to všechno přidej do adjustment layer". Vrstva úprav má dál jen Krytí, žádné režimy prolnutí. Vlastní větev `claude/ios-152-28-vrstva-uprav-592e8f`, nesloučená do `v1.5`: Krystof rozhodne, jestli půjde do 1.5.2 (ta je v TestFlightu bez toho), nebo do 1.6.
+- Oblast (`Overlay.area`, `AdjustArea`): Celý obraz (nic, jako dřív), Obdélník, Elipsa, Lidé, Hlavní objekt, k tomu Měkký okraj a Obrátit oblast. Nové pole je volitelné, staré projekty se otevřou beze změny a vrstva bez oblasti se ukládá stejně jako dřív.
+- Obdélník a elipsa jsou vlastní umístění vrstvy (`Overlay.transform`, které vrstva úprav dřív nepoužívala): střed x / y, velikost celé plátno krát scale a stretch, natočení rotation. Díky tomu keyframy (kosočtverec), easing a Track (pin vrstvy, `OverlayPin`, `PinPath`) fungují beze změny a náhled i export čtou stejná čísla. První nakreslená oblast začne uprostřed na polovině plátna (i na všech keyframech, krytí zůstane).
+- Oblast se nastavuje v náhledu jako u Cenzury: s otevřeným panelem Oblast tažení uvnitř posouvá a roh mění velikost (protější roh stojí). Se zavřeným panelem jde vrstva s oblastí chytit prsty jako jiná vrstva (posun, zvětšení, otočení).
+- Lidé a Hlavní objekt: Vision maska v obraze pod vrstvou snímek po snímku (`SubjectMasker`, jako Maska vrstvy), měkký okraj a obrácení přes `SubjectMasker.refine`. Track u nich nedává smysl, ťuknutí na Track bez nakreslené oblasti udělá obdélník.
+- Keyframy: krytí šlo keyframovat už dřív, teď k němu poloha a velikost oblasti. Hodnoty efektů ani Úprav se na vrstvě (stejně jako na jiných vrstvách) nekeyframují, to by byla velká změna modelu, zatím ne.
+- Efekty: `FXKind.onAdjustment` = efekty celého obrazu plus Cenzura 1 a 2, Stop motion a Dlouhá závěrka. Stack je dál nebere (`fitsStack` beze změny), stíny ani vrstva úprav.
+- Cenzura na vrstvě úprav (`LiveCensor`): u klipu se obličeje a oči hledají dopředu v souboru klipu, pod vrstvou úprav žádný soubor není, takže se hledají v každém hotovém snímku (Vision, 720 px). Co detektor na snímek nebo dva nevidí, zůstane zakryté z předchozích snímků (0,35 s, `CensorSight.merged`), aby zakrytí neblikalo. Nakreslená oblast cenzury je na hotovém obraze a nesleduje se (Sledovat oblast tu není): na pohyblivou část se použije Oblast a Track vrstvy úprav.
+- Stop motion a Dlouhá závěrka na vrstvě úprav (`FrameHold`): snímek z jiného času v jednom kroku kompozice není, takže se drží obraz z prvního snímku každého kroku (uložený v paměti na GPU, 8 bitů Rec. 709). Dlouhá závěrka je průměr snímků těsně před začátkem kroku (závěrka se zavře se začátkem kroku), nic z budoucnosti nepotřebuje. Export i přehrávání jdou snímek po snímku, takže vypadají stejně; zastavené uprostřed kroku ukáže náhled držený snímek, jen když viděl začátek kroku, jinak snímek na tom místě. Při každé úpravě projektu se paměť vyprázdní.
+- Pořadí na vrstvě úprav: držení snímku, Cenzura, Úpravy, filtr, efekty plátna, Otřesy a looky, nakonec oblast a krytí.
+
 ## 2026-12-21: 1.5.2, efekt Převrátit barvy (iOS 1.5.2 27, inbox)
 - Krystof: nový efekt "Invert color" (CS Převrátit barvy) ještě do 1.5.2, před TestFlightem. "Skoro žádné nastavení, prostě to invertuje": žádný posuvník, výchozí stav je celý obraz převrácený.
 - `FXKind.invertColor`, uloženo jako `invert` (`InvertColorFX`): jediná volba jsou přepínače kanálů R, G, B (`red`, `green`, `blue`, výchozí všechny zapnuté), aby šlo převrátit jen některé. Všechny vypnuté = obraz beze změny.

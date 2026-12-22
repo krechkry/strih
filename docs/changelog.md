@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Vrstva úprav: oblast, sledování, další efekty (větev `claude/ios-152-28-vrstva-uprav-592e8f`, nesloučená, 1.5.2 nebo 1.6 rozhodne Krystof)
+
+EN
+- Adjustment layers can work on just a part of the picture: Area gives a rectangle or an ellipse with a soft edge (drag it on the picture, a corner sizes it), or the people or the main subject found in the picture under the layer. Invert area changes everything else.
+- Track on an adjustment layer: its area follows something in the video, with its turn and size.
+- Keyframes on an adjustment layer move and size its area, next to its opacity.
+- More effects on adjustment layers: Censor Blur and Censor Bar find the faces, people and eyes in the whole picture under the layer, Stop Motion and Slow Shutter hold the whole picture under it.
+
+CS
+- Vrstva úprav může měnit jen část obrazu: Oblast nabízí obdélník nebo elipsu s měkkým okrajem (posuneš je tažením v obraze, roh mění velikost), nebo lidi či hlavní objekt, které najde v obraze pod vrstvou. Obrátit oblast mění všechno ostatní.
+- Track na vrstvě úprav: její oblast sleduje něco ve videu, i s natočením a velikostí.
+- Keyframy na vrstvě úprav posouvají a zvětšují její oblast, vedle krytí.
+- Víc efektů na vrstvě úprav: Cenzura 1 a 2 najdou obličeje, lidi a oči v celém obraze pod vrstvou, Stop motion a Dlouhá závěrka drží celý obraz pod ní.
+
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 
 EN

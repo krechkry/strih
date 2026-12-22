@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-21 (1.5.2 rozpracovaná na `v1.5`: Vržený stín z celého tvaru, efekty na vrstvě s alfou bez lemu, nové efekty Rozmazání a Převrátit barvy. 1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-22 (vrstva úprav s oblastí, sledováním, keyframy a dalšími efekty na vlastní větvi, nesloučená. 1.5.2 rozpracovaná na `v1.5`: Vržený stín z celého tvaru, efekty na vrstvě s alfou bez lemu, nové efekty Rozmazání a Převrátit barvy. 1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.5 (větev `v1.5`)
 
@@ -20,6 +20,15 @@ Poslední aktualizace: 2026-12-21 (1.5.2 rozpracovaná na `v1.5`: Vržený stín
 - [x] Nový efekt Převrátit barvy (Invert Color) bez posuvníku, jen přepínače kanálů R / G / B (výchozí všechny), jen barvy, alfa zůstává, klip, vrstva, text, Stack, vrstva úprav (`InvertColorFXTests`, `LayerAlphaEdgeTests`)
 - [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): efekty Rozmazání a Převrátit barvy chybí (Android projekt s `gaussianBlur` nebo `invertColor` jako prvním efektem nezná) (Android projekt s `gaussianBlur` jako prvním efektem nezná). Efekty na vrstvě s alfou podle `LayerAlpha` (Android `LayerFX.kt` prověřit)
 - [x] TestFlight 1.5.2 build 2612212119 (INBOX session, 2026-12-21, z `v1.5` 9293ecde, `co-testovat.md` přepsané pro 1.5.2). Čeká na test na iPhonu.
+
+**Vrstva úprav: oblast, sledování, keyframy, další efekty** (iOS 1.5.2 28, 2026-12-22, větev `claude/ios-152-28-vrstva-uprav-592e8f`, NESLOUČENÁ, Krystof rozhodne 1.5.2 nebo 1.6):
+- [x] Oblast: Celý obraz / Obdélník / Elipsa / Lidé / Hlavní objekt, Měkký okraj, Obrátit oblast, nastavení v náhledu (`AdjustArea`, `AdjustAreaSheet`)
+- [x] Track oblasti (pin vrstvy), keyframy polohy a velikosti oblasti a krytí (kosočtverec)
+- [x] Efekty: Cenzura 1 a 2 (živě v hotovém obraze, `LiveCensor`), Stop motion a Dlouhá závěrka (`FrameHold`) na celý obraz pod vrstvou
+- [x] Testy `AdjustmentAreaTests`
+- [ ] Na iPhonu otestovat (viz report v INBOXu): oblast v náhledu, Track oblasti, keyframy, Cenzura obličejů pod vrstvou při přehrávání, Stop motion na vrstvě úprav v exportu
+- [ ] Později, jen když o to Krystof požádá: keyframy hodnot Úprav a efektů na vrstvách (vrstvy keyframují jen polohu, krytí a ořez)
+- [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): oblast vrstvy úprav (`area`), Track a keyframy oblasti, Cenzura a časové efekty na vrstvě úprav. Android ani Mac pole `area` neznají: ověřit, že projekt s oblastí otevřou (nejspíš vrstvu nakreslí přes celý obraz)
 
 ## 1.3.3 (větev `main`)
 
