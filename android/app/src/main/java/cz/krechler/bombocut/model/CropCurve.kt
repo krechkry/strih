@@ -3,18 +3,18 @@
 // soft edge (sigma = feather x 5 % of the short side, like iOS). Pure math, so the GL mask and the tests agree.
 package cz.krechler.bombocut.model
 
-import kotlin.math.hypot
 import kotlin.math.sqrt
 
 object CropCurve {
     /** The closed line through the points as a polygon (each Bézier piece in `steps` straight bits). */
-    fun outline(pts: List<Pair<Double, Double>>, steps: Int = 12, choppy: Boolean = false): List<Pair<Double, Double>> {
+    fun outline(pts: List<Pair<Double, Double>>, steps: Int = 12, choppy: Boolean = false, open: Boolean = false): List<Pair<Double, Double>> {
         val n = pts.size
         // Choppy (iOS 26): straight lines with sharp corners, the points themselves are the polygon
         if (n < 3 || choppy) return pts
         val out = ArrayList<Pair<Double, Double>>(n * steps)
-        for (i in 0 until n) {
-            val p0 = pts[(i - 1 + n) % n]; val p1 = pts[i]; val p2 = pts[(i + 1) % n]; val p3 = pts[(i + 2) % n]
+        // `open`: a line still being tapped together stops at its last point, its ends held
+        for (i in 0 until if (open) n - 1 else n) {
+            val p0 = pts[if (open) maxOf(i - 1, 0) else (i - 1 + n) % n]; val p1 = pts[i]; val p2 = pts[(i + 1) % n]; val p3 = pts[if (open) minOf(i + 2, n - 1) else (i + 2) % n]
             val c1 = (p1.first + (p2.first - p0.first) / 6) to (p1.second + (p2.second - p0.second) / 6)
             val c2 = (p2.first - (p3.first - p1.first) / 6) to (p2.second - (p3.second - p1.second) / 6)
             for (k in 0 until steps) {
@@ -23,6 +23,7 @@ object CropCurve {
                 out += (a * p1.first + b * c1.first + c * c2.first + d * p2.first) to (a * p1.second + b * c1.second + c * c2.second + d * p2.second)
             }
         }
+        if (open) out += pts[n - 1]
         return out
     }
 
@@ -57,14 +58,5 @@ object CropCurve {
         }
         if (invert) for (i in out.indices) out[i] = 1 - out[i]
         return out
-    }
-
-    /** A finger's path on the picture thinned out to points at least `step` apart (parts of the picture), at most 60. */
-    fun thinned(path: List<Pair<Double, Double>>, step: Double = 0.02): List<CropPoint> {
-        val out = mutableListOf<Pair<Double, Double>>()
-        for (p in path) if (out.isEmpty() || hypot(p.first - out.last().first, p.second - out.last().second) >= step) out += p
-        var pts = out
-        while (pts.size > 60) pts = pts.filterIndexed { i, _ -> i % 2 == 0 }.toMutableList()
-        return pts.map { CropPoint(it.first.coerceIn(0.0, 1.0), it.second.coerceIn(0.0, 1.0)) }
     }
 }

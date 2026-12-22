@@ -207,7 +207,7 @@ data class Overlay(
 
     /** A crop change at timeline time `now`: the fixed crop, or with keyframes the one there (a new one if none). */
     fun editCrop(now: Double, change: (CropRect) -> CropRect): Overlay {
-        if (keys.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { !it.isEmpty })
+        if (keys.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { it != CropRect() })
         val shown = cropAt(now)
         keyIndex(now)?.let { k -> return copy(keys = keys.toMutableList().also { it[k] = it[k].copy(crop = change(it[k].crop ?: shown ?: CropRect())) }) }
         return copy(keys = (keys + cutKey(now).copy(crop = change(shown ?: CropRect()))).sortedBy { it.t })

@@ -1143,16 +1143,7 @@ fun LayerAnimSheet(model: EditorModel) {
 }
 
 
-// MARK: Crop (iOS CropSheet's Crop tab; iOS drags the lime edges on the preview, Android uses sliders)
-
-/** A finger's path on the preview (canvas parts, 0..1 from the top left) as the picked clip's, Stack's or layer's drawn
- *  crop: mapped onto its own picture under the playhead, thinned out. One undo step. */
-fun EditorModel.drawCropCurve(path: List<Pair<Double, Double>>) {
-    cropDraw = false
-    val inv = cropMap?.let { cz.krechler.bombocut.model.ClipMap.inverse(it) } ?: return
-    val pts = cz.krechler.bombocut.model.CropCurve.thinned(path.map { (x, y) -> cz.krechler.bombocut.model.ClipMap.apply(inv, x - 0.5, y - 0.5) })
-    if (pts.size >= 3) setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.curve, points = pts) }
-}
+// MARK: Crop: what is cropped and where it shows (its panel: CropPanel.kt, on the preview: CropTools.kt, CurveEditor.kt)
 
 /** From the cropped picture (0..1 from its top left) to the canvas (fractions from the middle, y down) under the
  *  playhead, mirror included; null while the playhead is off it. */
@@ -1184,11 +1175,18 @@ val EditorModel.cropLayer: cz.krechler.bombocut.model.Overlay? get() = selectedO
 val EditorModel.editedCrop: cz.krechler.bombocut.model.CropRect?
     get() = editedCrop(project)
 
-/** The same in `p` (the project, or the change under the finger); with keyframes the crop at the playhead. */
+/** The same in `p` (the project, or the change under the finger); with keyframes the crop at the playhead. A shape that
+ *  cuts nothing yet (a curve with its first points) is what the keyframe there holds. */
 fun EditorModel.editedCrop(p: cz.krechler.bombocut.model.Project): cz.krechler.bombocut.model.CropRect? {
-    selectedStack?.let { s -> return p.stacks.firstOrNull { it.id == s.id }?.cropAt(stackLocal ?: 0.0) }
-    cropLayer?.let { o -> return p.overlays.firstOrNull { it.id == o.id }?.cropAt(currentTime) }
-    return selectedIndex?.let { p.clips.getOrNull(it)?.let { c -> c.cropAt(selectedSource ?: c.inPoint) } }
+    selectedStack?.let { s ->
+        val l = stackLocal ?: 0.0
+        return p.stacks.firstOrNull { it.id == s.id }?.let { st -> st.cropAt(l) ?: st.keyframes.firstOrNull { kotlin.math.abs(it.t - l) < 0.025 }?.crop }
+    }
+    cropLayer?.let { o -> return p.overlays.firstOrNull { it.id == o.id }?.let { l -> l.cropAt(currentTime) ?: l.keyIndex(currentTime)?.let { l.keys[it].crop } } }
+    return selectedIndex?.let { p.clips.getOrNull(it)?.let { c ->
+        val s = selectedSource ?: c.inPoint; val rt = c.retime; val here = rt.local(s)
+        c.cropAt(s) ?: c.keyframes.firstOrNull { kotlin.math.abs(rt.local(it.t) - here) < 0.025 }?.crop
+    } }
 }
 
 /** A canvas spot (0..1 from the top left) on layer `o`'s own picture (0..1), through where it shows at the playhead. */
@@ -1227,79 +1225,6 @@ fun EditorModel.setCrop(change: (cz.krechler.bombocut.model.CropRect) -> cz.krec
     val now = editedCrop ?: cz.krechler.bombocut.model.CropRect()
     if (change(now) == now) return
     mutate { p -> cropChanged(p, change) }
-}
-
-/** Crop, its own tool (iOS 1.4 3d01d79b: the Transform panel on the crop alone): a clip's, a Stack's or a layer's. */
-@Composable
-fun CropSheet(model: EditorModel, seek: (Double) -> Unit = {}, keyAdded: () -> Unit = {}) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(loc("Crop"), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-        KeyBar(model, seek, keyAdded)
-    }
-    CropControls(model)
-    // Apply to: other clips, or other pictures and videos (a layer's crop), keyframes and all (iOS 1.4.1)
-    if (model.selectedStack == null) { if (model.cropLayer != null) LayerApplyRow(model, LayerApply.crop) else if (model.selectedIndex != null) ApplyAllRow(model, ApplyKind.crop) }
-    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.crop)
-}
-
-@Composable
-fun CropControls(model: EditorModel) {
-    if (model.selectedIndex == null && model.cropLayer == null && model.selectedStack == null) return
-    val c = model.editedCrop(model.shown) ?: cz.krechler.bombocut.model.CropRect()
-    @Composable
-    fun pill(label: String, on: Boolean, tap: () -> Unit) {
-        Text(loc(label), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-             modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                 .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 8.dp))
-    }
-    @Composable
-    fun slider(label: String, value: Double, range: ClosedFloatingPointRange<Double>, set: (cz.krechler.bombocut.model.CropRect, Double) -> cz.krechler.bombocut.model.CropRect) {
-        var v by remember(label, value) { mutableStateOf(value) }
-        Row {
-            Text(if (label.length == 1) label else loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${Math.round(v * 100)} %", color = Color.White, fontWeight = FontWeight.Bold)
-        }
-        BSlider(v, range, { v = it }, { model.setCrop { cr -> set(cr, v) } })
-    }
-    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-    Row(horizontalArrangement = gap) {
-        pill("Rectangle", c.kind == cz.krechler.bombocut.model.CropKind.rect) { model.setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.rect) } }
-        pill("Ellipse", c.kind == cz.krechler.bombocut.model.CropKind.ellipse) { model.setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.ellipse) } }
-        // a drawn shape (iOS Curve): draw it with a finger on the preview
-        pill("Curve", c.kind == cz.krechler.bombocut.model.CropKind.curve) {
-            if (c.kind == cz.krechler.bombocut.model.CropKind.curve && c.points.size >= 3) model.setCrop { it } else model.cropDraw = true
-        }
-    }
-    if (c.kind == cz.krechler.bombocut.model.CropKind.curve) {
-        // the line between the points (iOS 26 CropSheet.lineTab): Choppy straight with sharp corners, Smooth rounded
-        Row(horizontalArrangement = gap) {
-            pill("Choppy", c.choppy) { model.setCrop { it.copy(choppy = true) } }
-            pill("Smooth", !c.choppy) { model.setCrop { it.copy(choppy = false) } }
-        }
-        slider("Feather", c.feather, 0.0..1.0) { cr, v -> cr.copy(feather = v) }
-        Row(horizontalArrangement = gap) {
-            pill("Invert", c.invert) { model.setCrop { it.copy(invert = !it.invert) } }
-            pill("Draw again", false) { model.cropDraw = true }
-        }
-    } else if (c.kind == cz.krechler.bombocut.model.CropKind.ellipse) {
-        val e = c.ellipse(9.0 / 16)
-        slider("Size", e.ry.coerceIn(0.05, 0.7), 0.05..0.7) { cr, v -> val k = v / maxOf(e.ry, 1e-6); cr.copy(ellipse = e.copy(rx = e.rx * k, ry = v)) }
-        slider("Feather", c.feather, 0.0..1.0) { cr, v -> cr.copy(feather = v) }
-        Row(horizontalArrangement = gap) { pill("Invert", c.invert) { model.setCrop { it.copy(invert = !it.invert) } } }
-    } else {
-        // the four edges (iOS: the lime handles on the preview)
-        slider("←", c.left, 0.0..0.95) { cr, v -> cr.copy(left = minOf(v, 1 - cr.right - CropDrag.gap)) }
-        slider("→", c.right, 0.0..0.95) { cr, v -> cr.copy(right = minOf(v, 1 - cr.left - CropDrag.gap)) }
-        slider("↑", c.top, 0.0..0.95) { cr, v -> cr.copy(top = minOf(v, 1 - cr.bottom - CropDrag.gap)) }
-        slider("↓", c.bottom, 0.0..0.95) { cr, v -> cr.copy(bottom = minOf(v, 1 - cr.top - CropDrag.gap)) }
-        slider("Rounded corners", c.radius, 0.0..1.0) { cr, v -> cr.copy(radius = v) }
-        slider("Softness", c.softness, 0.0..1.0) { cr, v -> cr.copy(softness = v) }
-    }
-    Text(loc("Mirror"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Row(horizontalArrangement = gap) {
-        pill("↔", c.flipX) { model.setCrop { it.copy(flipX = !it.flipX) } }
-        pill("↕", c.flipY) { model.setCrop { it.copy(flipY = !it.flipY) } }
-    }
 }
 
 // MARK: Effects (iOS FXSheet, iOS 1.5 13): effects stack. A tap puts an effect on top of the others, a tap on one that

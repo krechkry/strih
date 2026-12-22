@@ -257,9 +257,6 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         private set
     fun toast(text: String) { toastNote = ToastNote((toastNote?.n ?: 0) + 1, text) }
 
-    /** Crop: drawing a curve on the preview (the Transform panel steps aside meanwhile). */
-    var cropDraw by mutableStateOf(false)
-
     /** Track on a layer: picking the spot in the clip it sticks to (a tap on the preview), the layer hidden meanwhile. */
     var pinPick by mutableStateOf<UUID?>(null)
     /** Track on a clip: picking the subject (a tap on the preview) for this clip. */

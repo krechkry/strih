@@ -221,7 +221,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     // small panel
     var previewBottom by remember { mutableStateOf(0f) }
     var panelTop by remember { mutableStateOf(Float.MAX_VALUE) }
-    val lift = if (sheet != null && !cropFolded && !model.cropDraw && panelTop < previewBottom)
+    val lift = if (sheet != null && !cropFolded && panelTop < previewBottom)
         with(androidx.compose.ui.platform.LocalDensity.current) { (previewBottom - panelTop).toDp() } else 0.dp
     val soundPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
@@ -474,8 +474,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
           val picking = model.colorPick != null || model.keyPick || model.isPickingTrack
           val tool = sheet?.takeIf { fits(it) }
           PreviewView(picture, preview, Modifier.fillMaxSize().padding(bottom = lift), stage,
-                         touch = PreviewTouch(panel = tool != null, on = !fullscreen && !picking && !model.maskPaint && !model.cropDraw && model.analysis == null,
-                             twoFingers = (tool != null || picking) && !model.maskPaint && !model.isPickingTrack && model.analysis == null,
+                         touch = PreviewTouch(panel = tool != null, on = !fullscreen && !picking && !model.maskPaint && model.analysis == null,
+                             twoFingers = (tool != null || picking) && !model.maskPaint && !model.isPickingTrack && model.analysis == null
+                                 // (an ellipse crop takes two fingers to size it)
+                                 && !(sheet == "crop" && model.editedCrop?.kind == cz.krechler.bombocut.model.CropKind.ellipse),
                              // AutoZoom: the playhead stays on the frame being framed (Start / End), no scrubbing
                              pans = { stage.zoom > 1.02 || sheet == "autozoom" },
                              tap = { at -> tapPicture(at) }, doubleTap = { if (model.project.clips.isNotEmpty()) { stage.reset(); preview.loop = null; fullscreen = true } },
@@ -503,22 +505,22 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                                  "cliptrack" -> if (model.editedTracking != null) { { TrackedBox(model) } } else null
                                  // Captions > Style > Layout: drag and pinch the captions on the picture (iOS)
                                  "captions" -> if (model.captionLayoutOpen) { { CaptionDrag(model, stage) } } else null
-                                 "crop" -> if (!model.cropDraw) { { CropEditor(model) } } else null
+                                 "crop" -> if (model.editedCrop?.kind != cz.krechler.bombocut.model.CropKind.curve) { { CropEditor(model) } } else null
                                  // Censor: the area drawn on the picture while its settings are open (iOS 1.5 09)
                                  "fx" -> if (CensorView.editing == cz.krechler.bombocut.model.FXKind.censor) { { CensorBoxEditor(model) } } else null
                                  else -> null
                              }
                          },
                          over = if (fullscreen) null else { {
+                             // Crop > Curve: the whole area takes the finger, points can sit beside the canvas
+                             if (sheet == "crop" && !picking && !preview.playing && model.analysis == null && model.editedCrop?.kind == cz.krechler.bombocut.model.CropKind.curve) CurveEditor(model, stage)
                              MoveReadout(move)
                              ScrubBar(scrubbing, model, stage)
                              PlayPulse(pulse)
                              if (model.project.hasAnyEffects) CompareEye(preview.comparing) { preview.comparing = it }
                          } },
-                         // Crop: Curve, the shape drawn with a finger
-                         onDraw = if (model.cropDraw) { path -> model.drawCropCurve(path) }
-                                  // Mask > Custom: painting over the objects (iOS paintOverlay)
-                                  else if (model.maskPaint && model.analysis == null && !preview.playing) { path -> model.addStroke(path) } else null,
+                         // Mask > Custom: painting over the objects (iOS paintOverlay)
+                         onDraw = if (model.maskPaint && model.analysis == null && !preview.playing) { path -> model.addStroke(path) } else null,
                          brush = if (model.maskPaint) (if (model.paintAdds) Theme.accent else RemoveTint) else null,
                          live = model.draft != null)
         }
@@ -650,7 +652,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     // a panel covers the bottom, the preview stays in view (iOS Panel)
     val open = sheet
-    if (open != null && fits(open) && !model.cropDraw) {
+    if (open != null && fits(open)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
             if (cropFolded) {
                 BackHandler { sheet = null }
@@ -790,12 +792,6 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     open("captions")
                 }
                 ToolButton(Icons.Filled.Close, "Cancel") { model.captionPick = null; open("captions") }
-            }
-            // Crop: drawing the shape on the preview
-            model.cropDraw -> {
-                Text(loc("Draw the shape on the picture"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
-                ToolButton(Icons.Filled.Close, "Cancel") { model.cropDraw = false }
             }
             // Chroma key: the eyedropper (iOS eyedropper hint)
             model.keyPick -> {

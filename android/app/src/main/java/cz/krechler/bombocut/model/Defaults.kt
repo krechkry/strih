@@ -39,6 +39,11 @@ object Defaults {
         get() = GuideFrame.entries.firstOrNull { it.name == store.string("guideFrame") } ?: GuideFrame.off
         set(v) { store.set("guideFrame", v.name) }
 
+    /** Crop > Curve: one finger draws the outline, or moves the shape (iOS curveDraws). */
+    var curveDraws: Boolean
+        get() = store.bool("curveDraws") ?: true
+        set(v) = store.set("curveDraws", v)
+
     var transitionLength: Double
         get() = store.double("defTransition") ?: 0.5
         set(v) = store.set("defTransition", v)
