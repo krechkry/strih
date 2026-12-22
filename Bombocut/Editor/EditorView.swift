@@ -1153,10 +1153,7 @@ struct EditorView: View {
                     if clip.stack != nil {
                         ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
                     }
-                    // into the nearest Stack (iOS 1.5 24)
-                    if model.addToStackTarget != nil {
-                        ToolButton(icon: "square.stack.3d.down.right", label: "Join stack") { model.addSelectedToStack() }
-                    }
+                    // (into a Stack: only through the Stack's Layers, Krystof 2026-12-22)
                     ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
                     if model.canSlip {
                         ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") { sheet = nil; model.startSlip() }
@@ -1567,7 +1564,7 @@ struct EditorView: View {
                 Text(loc(pk.kind.title)).font(.subheadline.weight(.heavy))
                 Text(pk.kind == .captions ? "Tap the clips to listen to"
                      : pk.kind == .stack ? "Tap clips and layers to put together"
-                     : pk.kind == .stackLayers ? "Tap the layers that belong to the Stack"
+                     : pk.kind == .stackLayers ? "Tap to add or take out"
                      : pk.kind.forSounds ? "Tap the sounds to apply it to"
                      : pk.kind.textsOnly ? "Tap the texts to apply it to"
                      : pk.kind.copyProp != nil ? "Tap where to apply it"
