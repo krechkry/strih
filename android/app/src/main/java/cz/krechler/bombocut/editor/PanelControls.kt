@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 
 /** A menu opened from a control in the panel (iOS panelMenu): it covers the panel at the panel's own height, so the
  *  video stays in view and shows the change. Back closes the menu first. */
@@ -98,13 +100,13 @@ fun Panel(height: Dp, close: () -> Unit, content: @Composable ColumnScope.() -> 
     val typing by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { imeInsets.getBottom(density) > 0 } }
     // a menu over a short panel (a sticker's or the background's color) gets the room it needs, like iOS's menu sheet
     val shown = if (typing) minOf(height, 190.dp) else if (host.content != null) cap else minOf(height, cap)
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(shown)) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(shown).helperAnchor(HelperAnchor.editorPanel)) {
         Column(
             Modifier.fillMaxWidth().fillMaxHeight()
                 .background(Theme.panel, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
         ) {
             Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp), horizontalArrangement = Arrangement.End) {
-                IconButton(close) { Icon(Icons.Filled.Check, loc("Done"), tint = Theme.accent) }
+                IconButton(close, Modifier.helperAnchor(HelperAnchor.editorPanelDone)) { Icon(Icons.Filled.Check, loc("Done"), tint = Theme.accent) }
             }
             // pinned rows (tabs, section chips), then what scrolls
             if (header.rows.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),

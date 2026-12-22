@@ -68,6 +68,13 @@ import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.engine.ThumbnailCache
+import cz.krechler.bombocut.helper.Helper
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.HelperButton
+import cz.krechler.bombocut.helper.HelperGo
+import cz.krechler.bombocut.helper.HelperLock
+import cz.krechler.bombocut.helper.HelperRouter
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Media
 import cz.krechler.bombocut.model.Paths
@@ -107,6 +114,8 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     var selecting by remember { mutableStateOf<Set<java.util.UUID>?>(null) }
     var deletingMany by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf<String?>(null) }
+    // `importing` is also the line for what went wrong; only while clips really come in Bombo steps aside
+    var busy by remember { mutableStateOf(false) }
     var showStorage by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -115,6 +124,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     fun create(uris: List<Uri>) {
         if (uris.isEmpty()) return
         scope.launch {
+            busy = true
             val clips = mutableListOf<Clip>()
             var firstW: Int? = null; var firstH: Int? = null
             for ((n, u) in uris.withIndex()) {
@@ -123,7 +133,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                 if (firstW == null) { firstW = made.second.width; firstH = made.second.height }
                 clips += made.first
             }
-            importing = null
+            importing = null; busy = false
             if (clips.isEmpty()) return@launch
             val p = Project(name = store.nextName(), canvas = Media.canvas(firstW, firstH), clips = clips)
             store.save(p)
@@ -136,9 +146,9 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     // a .bbc from an iPhone (or another Android): the project with its clips
     val bbc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
-            importing = loc("Copying into BOMBOCUT…")
+            importing = loc("Copying into BOMBOCUT…"); busy = true
             val r = cz.krechler.bombocut.model.ProjectFile.open(context, uri, store)
-            importing = null
+            importing = null; busy = false
             when (r) {
                 is cz.krechler.bombocut.model.ProjectFile.Result.Opened -> {
                     if (r.missing > 0) importing = locf("%lld videos weren't in the file.", r.missing)
@@ -150,12 +160,19 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
         }
     }
 
+    // Bombo opens a screen for his guide ("Take me there"), and says hello the first time
+    LaunchedEffect(Unit) { HelperRouter.requests.collect { if (it == HelperGo.Storage) showStorage = true } }
+    LaunchedEffect(exportOnly) { if (!exportOnly) Helper.welcomeIfDue() }
+
     Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
             Text("BOMBOCUT", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
             // iOS: the drive icon in the home toolbar
-            androidx.compose.material3.IconButton({ showStorage = true }, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
-                androidx.compose.material3.Icon(Icons.Filled.Storage, loc("Storage"), tint = Color.White)
+            Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                HelperButton(HelperAnchor.homeHelp)
+                androidx.compose.material3.IconButton({ showStorage = true }, Modifier.helperAnchor(HelperAnchor.homeStorage)) {
+                    androidx.compose.material3.Icon(Icons.Filled.Storage, loc("Storage"), tint = Color.White)
+                }
             }
         }
         LazyColumn(
@@ -168,7 +185,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                 NewProjectCard(
                     onPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                     onFiles = { files.launch(arrayOf("video/*", "image/*")) },
-                    status = importing,
+                    status = importing, busy = busy,
                 )
             }
             if (!exportOnly) item {
@@ -246,19 +263,19 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
 }
 
 @Composable
-private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit, status: String?) {
+private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit, status: String?, busy: Boolean) {
     val shape = RoundedCornerShape(18.dp)
     Column(
-        Modifier.fillMaxWidth().background(Theme.panel, shape).border(1.dp, Theme.line, shape).padding(16.dp),
+        Modifier.fillMaxWidth().helperAnchor(HelperAnchor.homeNew).background(Theme.panel, shape).border(1.dp, Theme.line, shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(loc("New project"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigButton(loc("Photos"), Theme.accent, Color.Black, Modifier.weight(1f), onPhotos)
-            BigButton(loc("Files"), Theme.panel2, Color.White, Modifier.weight(1f), onFiles)
+            BigButton(loc("Photos"), Theme.accent, Color.Black, Modifier.weight(1f).helperAnchor(HelperAnchor.homePhotos), onPhotos)
+            BigButton(loc("Files"), Theme.panel2, Color.White, Modifier.weight(1f).helperAnchor(HelperAnchor.homeFiles), onFiles)
         }
         Text(status ?: loc("Pick clips in the order you want them. Original quality is kept."),
-             color = if (status != null) Theme.accent else Theme.muted, fontSize = 13.sp)
+             color = if (status != null) Theme.accent else Theme.muted, fontSize = 13.sp, modifier = Modifier.helperAnchor(HelperAnchor.homeBusy, on = busy))
     }
 }
 
@@ -301,10 +318,11 @@ private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit
     }
     val size = android.text.format.Formatter.formatShortFileSize(LocalContext.current, ProjectSort.bytes(p))
     val shape = RoundedCornerShape(14.dp)
-    Box {
+    Box(Modifier.helperAnchor(HelperAnchor.homeProjects, part = true)) {
         Row(
             Modifier.fillMaxWidth().clip(shape).background(Theme.panel)
-                .combinedClickable(onClick = onOpen, onLongClick = { menu = true })
+                // no menu while Bombo waits for a tap here
+                .combinedClickable(onClick = onOpen, onLongClick = { if (!HelperLock.on) menu = true })
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),

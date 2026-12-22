@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.ClipFollow
 import cz.krechler.bombocut.model.FollowMode
 import cz.krechler.bombocut.model.Paths
@@ -126,7 +128,7 @@ val EditorModel.onRetainFrame: Boolean
 @Composable
 fun ClipTrackSheet(model: EditorModel, pick: () -> Unit) {
     val tr = model.editedTracking
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.helperAnchor(HelperAnchor.panelTrackReady, on = tr != null || model.analysis != null), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(loc("Track subject"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
         if (tr != null) {
             TrackPill("Pick again", false, onClick = pick)
@@ -144,7 +146,7 @@ fun ClipTrackSheet(model: EditorModel, pick: () -> Unit) {
         return
     }
     Text(loc("Follow"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.helperAnchor(HelperAnchor.panelTrackFollow).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (m in FollowMode.entries) TrackPill(m.title, tr.mode == m) { model.setFollow(m) }
     }
     if (tr.mode != FollowMode.off) {

@@ -521,6 +521,16 @@
           }
         }
       }
+    },
+    "This is how much space BOMBOCUT takes on your phone right now.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tolik místa teď BOMBOCUT v telefonu zabírá."
+          }
+        }
+      }
     }
   }
 }

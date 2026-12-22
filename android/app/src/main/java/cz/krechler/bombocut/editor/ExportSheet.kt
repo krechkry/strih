@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.fmt
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.engine.ExportMath
 import cz.krechler.bombocut.engine.ExportPreset
 import cz.krechler.bombocut.engine.ExportSettings
@@ -58,6 +60,7 @@ fun ExportSheet(project: Project, close: () -> Unit) {
     var progress by remember { mutableStateOf<Double?>(null) }
     var done by remember { mutableStateOf<String?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
+    val practice = cz.krechler.bombocut.helper.LocalHelperPractice.current
 
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable(enabled = progress == null) { close() },
         contentAlignment = Alignment.BottomCenter) {
@@ -79,6 +82,8 @@ fun ExportSheet(project: Project, close: () -> Unit) {
                     TextButton({ job?.cancel(); progress = null }) { Text(loc("Cancel"), color = Theme.muted) }
                 }
                 else -> ExportSetup(project) { settings ->
+                    // Bombo's practice project is never really exported
+                    if (practice) { close(); return@ExportSetup }
                     progress = 0.0
                     job = scope.launch {
                         when (val r = Exporter.render(context, project, settings) { progress = it }) {
@@ -171,6 +176,7 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
                                modifier = Modifier.fillMaxWidth().background(Color(0xFFFF9F0A).copy(alpha = 0.13f), RoundedCornerShape(14.dp))
                                    .border(1.dp, Color(0xFFFF9F0A).copy(alpha = 0.4f), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 11.dp))
         Label("Presets")
+        Column(Modifier.helperAnchor(HelperAnchor.exportPresets), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // always there (the page doesn't jump): lime while in use, dim when there is no video to match
         Column(Modifier.fillMaxWidth().background(if (isMatched) Theme.accent else Theme.panel2, RoundedCornerShape(14.dp))
                    .clickable(enabled = matched != null) {
@@ -195,6 +201,7 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
                     Text("${pw}x$ph", color = (if (on) Color.Black else Color.White).copy(alpha = 0.65f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
+        }
         }
         Label("Resolution")
         Chips(ExportMath.sizes + (loc("Custom") to 0), shortSide) { shortSide = it; handPicked() }
@@ -275,7 +282,7 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
                      color = Color.Black, fontWeight = FontWeight.Black, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
             }
         }
-        Column(Modifier.fillMaxWidth().background(Theme.accent, RoundedCornerShape(16.dp)).clickable {
+        Column(Modifier.fillMaxWidth().helperAnchor(HelperAnchor.exportStart).background(Theme.accent, RoundedCornerShape(16.dp)).clickable {
             val st = ExportSettings(w, h, fps, mbps, useHevc, endCard = withEndCard, hdr = hdr)
             // a part is set (iOS 1.5 08): the question first, the part or all of it
             if (part != null) asking = st else start(st)

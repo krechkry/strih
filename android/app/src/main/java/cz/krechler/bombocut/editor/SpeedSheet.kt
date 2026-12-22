@@ -60,6 +60,8 @@ import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Fmt
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.SpeedCurve
 import cz.krechler.bombocut.model.SpeedPoint
 import kotlin.math.abs
@@ -143,7 +145,7 @@ fun SpeedSheet(model: EditorModel, scrub: (Double) -> Unit) {
                         model.setCurve(points)
                     }
                 }
-            }, Modifier.background(if (tab == k) Theme.accent else Theme.panel2, RoundedCornerShape(50)).height(36.dp)) {
+            }, Modifier.helperAnchor(HelperAnchor.panelSpeedTab(k)).background(if (tab == k) Theme.accent else Theme.panel2, RoundedCornerShape(50)).height(36.dp)) {
                 Text(loc(title), color = if (tab == k) Color.Black else Color.White, fontWeight = FontWeight.Bold)
             }
         }
@@ -175,6 +177,7 @@ fun SpeedSheet(model: EditorModel, scrub: (Double) -> Unit) {
             dismissButton = { TextButton({ asking = null }) { Text(loc("Cancel")) } })
     }
 
+    Column(Modifier.helperAnchor(if (tab == 0) HelperAnchor.panelSpeedConstant else HelperAnchor.panelSpeedCurve), verticalArrangement = Arrangement.spacedBy(16.dp)) {
     if (tab == 0) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Text(Fmt.speed(speed), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Black)
@@ -218,6 +221,7 @@ fun SpeedSheet(model: EditorModel, scrub: (Double) -> Unit) {
                 Text(loc("Delete"), color = Color.White)
             }
         }
+    }
     }
     Column(Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
         OnOffRow("Keep pitch", isOn = clip.pitchCorrect) { model.setPitch(it) }
@@ -860,11 +864,13 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
         val range = if (current == cz.krechler.bombocut.model.MotionAnim.smooth && style == null) 0.04..maxOf(0.08, minOf(0.6, maxLen))
                     else 0.1..maxOf(0.2, minOf(3.0, maxLen))
         var len by remember(k, cut.duration) { mutableStateOf(cut.duration) }
+        Column(Modifier.helperAnchor(HelperAnchor.panelTransitionLength), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row {
             Text(loc("Length"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(cz.krechler.bombocut.app.fmt("%.1f s", len), color = Color.White, fontWeight = FontWeight.Bold)
         }
         BSlider(len.coerceIn(range), range, { len = it }, { model.setCutDuration(k, len) })
+        }
     }
     // the plain kinds (the moving ones with Fine-tune for snappiness and motion blur), then the 1.4 looks
     // Favorites, All and the categories on top (iOS 1.4 31); None always first
@@ -874,7 +880,8 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
                      "No favorites yet. Tap the heart on a transition (or hold it) to keep it here, in every project.") { shelf, favorites, toggle ->
     val shown = listOf<Any>(cz.krechler.bombocut.model.MotionAnim.none) + cz.krechler.bombocut.model.LibraryShelf.filter(items, shelf, favorites,
         { cz.krechler.bombocut.model.LibraryShelf.transitionID(it) }, { cz.krechler.bombocut.model.LibraryShelf.transitionCategories(it) })
-    LibraryGrid(shown) { t, mod ->
+    Column(Modifier.helperAnchor(HelperAnchor.panelTransitions)
+        .helperAnchor(HelperAnchor.panelTransitionOn, on = current != cz.krechler.bombocut.model.MotionAnim.none || style != null)) { LibraryGrid(shown) { t, mod ->
         val fid = cz.krechler.bombocut.model.LibraryShelf.transitionID(t)
         val like = if (t == cz.krechler.bombocut.model.MotionAnim.none) null else fid in favorites
         val heart: (() -> Unit)? = if (like == null) null else { { toggle(fid) } }
@@ -889,7 +896,7 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
                 LibraryTile(t.title, model.transitionTileOn(k, t), mod, pick = { model.setCutStyle(k, t) },
                             adjust = { model.setCutStyle(k, t); setAdjusting(true) }, liked = like, toggleLike = heart)
         }
-    }
+    } }
     }
     // iOS 25b: the same transition on every cut, or on the cuts picked in the timeline
     if (cut != null && model.project.clips.size > 2) {

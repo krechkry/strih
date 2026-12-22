@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.ClipMap
 import cz.krechler.bombocut.model.OverlayPin
 import cz.krechler.bombocut.model.Paths
@@ -120,7 +122,8 @@ fun EditorModel.removePin() {
 
 @Composable
 fun OverlayTrackSheet(model: EditorModel, pick: () -> Unit) {
-    Text(loc("Track"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+    Text(loc("Track"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp,
+         modifier = Modifier.helperAnchor(HelperAnchor.panelTrackReady, on = model.selectedOverlay?.pin != null || model.analysis != null))
     val o = model.selectedOverlay ?: return
     val pin = o.pin
     @Composable fun chip(title: String, on: Boolean, action: () -> Unit) {
@@ -130,7 +133,7 @@ fun OverlayTrackSheet(model: EditorModel, pick: () -> Unit) {
     }
     if (pin != null) {
         Text(loc("Follow"), color = Theme.muted, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.helperAnchor(HelperAnchor.panelPinFollow), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             chip("Position", pin.position) { model.setPinFollows(position = !pin.position) }
             chip("Rotation", pin.rotation) { model.setPinFollows(rotation = !pin.rotation) }
             chip("Scale", pin.scale) { model.setPinFollows(scale = !pin.scale) }
@@ -147,7 +150,7 @@ fun OverlayTrackSheet(model: EditorModel, pick: () -> Unit) {
         Text(loc("Place the overlay where it should sit, then tap Select point and tap or roughly box the spot in the video it should stick to. BOMBOCUT follows that spot through the clip, with its turn and size."),
              color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         Text(loc("Select point"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = TextAlign.Center,
-             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).background(Theme.accent, RoundedCornerShape(16.dp))
+             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).helperAnchor(HelperAnchor.panelPinSelect).background(Theme.accent, RoundedCornerShape(16.dp))
                  .clickable(onClick = pick).padding(vertical = 15.dp))
     }
 }

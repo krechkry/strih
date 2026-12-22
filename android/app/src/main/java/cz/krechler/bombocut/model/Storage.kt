@@ -42,11 +42,12 @@ object Paths {
 }
 
 /** Keeps every project as a JSON file in Projects/ (the same files iOS writes). */
-class ProjectStore {
+/** `persist` false: the projects live only in memory, nothing on the phone changes (Bombo's practice project). */
+class ProjectStore(private val persist: Boolean = true) {
     private val _projects = MutableStateFlow<List<Project>>(emptyList())
     val projects: StateFlow<List<Project>> = _projects
 
-    init { Paths.ensure(); load() }
+    init { if (persist) { Paths.ensure(); load() } }
 
     fun load() {
         val files = Paths.projects.listFiles { f -> f.extension == "json" } ?: emptyArray()
@@ -57,6 +58,14 @@ class ProjectStore {
 
     /** `original`: the project as another file had it (a .bbc), when there is no file of it here yet. */
     fun save(p: Project, original: String? = null) {
+        if (persist) write(p, original)
+        val list = _projects.value.toMutableList()
+        val i = list.indexOfFirst { it.id == p.id }
+        if (i >= 0) list[i] = p else list.add(0, p)
+        _projects.value = list.sortedByDescending { it.modified }
+    }
+
+    private fun write(p: Project, original: String?) {
         val file = File(Paths.projects, p.id.toString().uppercase() + ".json")
         val tmp = File(file.path + ".tmp")
         // what iOS stored that Android has no field for yet stays in the file (JsonKeep)
@@ -67,14 +76,10 @@ class ProjectStore {
         val out = if (old != null) JsonKeep.merge(fresh, old, Project.serializer().descriptor) else fresh
         tmp.writeText(BomboJson.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), out))
         tmp.renameTo(file)
-        val list = _projects.value.toMutableList()
-        val i = list.indexOfFirst { it.id == p.id }
-        if (i >= 0) list[i] = p else list.add(0, p)
-        _projects.value = list.sortedByDescending { it.modified }
     }
 
     fun delete(p: Project) {
-        File(Paths.projects, p.id.toString().uppercase() + ".json").delete()
+        if (persist) File(Paths.projects, p.id.toString().uppercase() + ".json").delete()
         _projects.value = _projects.value.filter { it.id != p.id }
         cleanupMedia()
     }
@@ -92,11 +97,12 @@ class ProjectStore {
         return c
     }
 
-    /** Removes imported media no project uses any more (files from the last 10 minutes stay). */
+    /** Removes imported media no project uses any more (files from the last 10 minutes and Bombo's practice clips stay). */
     fun cleanupMedia() {
+        if (!persist) return
         val used = _projects.value.flatMap { it.mediaFiles }.toSet()
         val recent = System.currentTimeMillis() - 600_000
-        Paths.media.listFiles()?.forEach { f -> if (f.name !in used && f.lastModified() < recent) f.delete() }
+        Paths.media.listFiles()?.forEach { f -> if (f.name !in used && f.lastModified() < recent && !f.name.startsWith(cz.krechler.bombocut.helper.HelperPractice.prefix)) f.delete() }
     }
 
     fun nextName(): String = loc("Project") + " " + SimpleDateFormat("d. M. HH:mm", Locale.ROOT).format(Date())

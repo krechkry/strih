@@ -122,6 +122,11 @@ import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Fmt
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.HelperButton
+import cz.krechler.bombocut.helper.HelperGo
+import cz.krechler.bombocut.helper.HelperSandbox
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.ProjectStore
 
@@ -308,6 +313,21 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         preview.seek(t)
     }
 
+    // Bombo opens a screen for his guide ("Take me there"); in the practice project only the practice editor listens
+    val practice = cz.krechler.bombocut.helper.LocalHelperPractice.current
+    LaunchedEffect(Unit) {
+        cz.krechler.bombocut.helper.HelperRouter.requests.collect { go ->
+            if (HelperSandbox.session != null && !practice) return@collect
+            when (go) {
+                HelperGo.Export -> { preview.player?.pause(); exporting = true }
+                HelperGo.CloseSheet -> exporting = false
+                HelperGo.Home -> close()
+                is HelperGo.Panel -> { preview.player?.pause(); sheet = go.name }
+                else -> {}
+            }
+        }
+    }
+
     LaunchedEffect(model.pauseAsk) { if (model.pauseAsk > 0) preview.player?.pause() }
     // an animation just picked plays once, then the playhead goes back (iOS playOnce); a tap on Pause or a scrub stops it
     LaunchedEffect(model.playOnceAsk) {
@@ -329,7 +349,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     // the eyedropper waits only while its panel and selection stay (a late tap mustn't color something else)
     LaunchedEffect(sheet, model.selectedClipID, model.selectedOverlayID, model.selectedStackID, model.selectedCue) { model.colorPick = null }
     // the color controls' eyedropper: the next tap (or drag) on the picture picks its color (iOS startEyedropper)
-    androidx.compose.runtime.DisposableEffect(Unit) {
+    // (again after Bombo's practice editor, which has its own)
+    androidx.compose.runtime.DisposableEffect(HelperSandbox.session) {
         Eyedropper.start = { done -> preview.player?.pause(); model.colorPick = done }
         onDispose { Eyedropper.start = null }
     }
@@ -352,7 +373,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     Column(Modifier.fillMaxSize().background(Theme.bg)
         .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.exclude(androidx.compose.foundation.layout.WindowInsets.ime))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(close) { Text(loc("Projects"), color = Theme.accent) }
+            TextButton(close, Modifier.helperAnchor(HelperAnchor.editorBack)) { Text(loc("Projects"), color = Theme.accent) }
             // top-left status while captions are made in the background, you can keep editing (iOS statusPill);
             // it takes the free room of the bar (the spacer steps aside)
             val pillOn = sheet != "captions" && (model.captionJob != null || model.captionsReady)
@@ -390,7 +411,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             }
             if (!pillOn) Spacer(Modifier.weight(1f))
             // undo and redo in one outlined group, the same corner as In / Out (iOS 1.5 20, 22)
-            if (!exportOnly) Row(Modifier.padding(end = 8.dp).height(30.dp)
+            if (!exportOnly) Row(Modifier.padding(end = 8.dp).height(30.dp).helperAnchor(HelperAnchor.editorUndo)
                     .background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                     .border(1.dp, Color.White.copy(alpha = 0.08f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                     .padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -399,28 +420,30 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 Icon(Icons.AutoMirrored.Filled.Redo, loc("Redo"), tint = if (model.canRedo) Color.White else Theme.muted,
                      modifier = Modifier.clickable(enabled = model.canRedo) { model.redo() }.padding(horizontal = 8.dp, vertical = 5.dp).size(18.dp))
             }
+            HelperButton(HelperAnchor.editorHelp, Modifier.padding(end = 8.dp), small = true) { preview.player?.pause() }
             // picking a captions track: Export steps back (gray, asleep), so it isn't taken for the card's check (iOS 1.4.1)
             val asleep = model.captionTrackPick != null
             TextButton({ preview.player?.pause(); exporting = true }, enabled = !asleep,
-                modifier = Modifier.background(if (asleep) Theme.panel2 else Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50))) {
+                modifier = Modifier.helperAnchor(HelperAnchor.editorExport).background(if (asleep) Theme.panel2 else Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50))) {
                 Text(loc("Export"), color = if (asleep) Theme.muted else Color.Black, fontWeight = FontWeight.Bold)
             }
         }
         // while exporting the preview's player is let go: phones have only a few video decoders, and a transition's
         // two rolls plus the preview's own ran out of them (emulator, 5 decoders: "Codec exception")
-        if (exporting) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
+        // (the same under Bombo's practice project, its editor has the decoders)
+        if (exporting || HelperSandbox.session != null && !practice) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
         else Box(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { previewBottom = it.positionInRoot().y + it.size.height }) {
-          PreviewView(model.shown, preview, Modifier.fillMaxSize().padding(bottom = lift), safeZone, guides, guideFrame,
+          PreviewView(model.shown, preview, Modifier.fillMaxSize().padding(bottom = lift).helperAnchor(HelperAnchor.editorPreview), safeZone, guides, guideFrame,
                          // Track on a layer: the next tap on the picture picks the spot it sticks to
                          dragPicks = model.keyPick || model.colorPick != null,
                          // Track: a box dragged over the subject instead of a tap
-                         onBox = if (model.pinPick != null) { a, b, c, d -> model.runPinTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)) }
+                         onBox = if (model.pinPick != null) { a, b, c, d -> model.runPinTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "overlaytrack" }
                                  else if (model.trackPick != null) { a, b, c, d -> model.runClipTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
                                  else if (model.stackTrackPick != null) { a, b, c, d -> model.runStackTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
                                  else null,
                          onTap = if (model.colorPick != null) { fx, fy -> val done = model.colorPick; preview.colorAt(fx, fy) { c -> c?.let { done?.invoke(it) }; model.colorPick = null } }
                                  else if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
-                                 else if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) }
+                                 else if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy); sheet = "overlaytrack" }
                                  // Track on a clip: the next tap picks the subject
                                  else if (model.trackPick != null) { fx, fy -> model.runClipTracking(fx, fy); sheet = "cliptrack" }
                                  // Track on a Stack: the next tap picks its subject
@@ -446,12 +469,12 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                          })
         }
         // the Crop panel is open: what the crop leaves out stays faintly visible (iOS cropEditClip)
-        androidx.compose.runtime.LaunchedEffect(sheet, model.selectedStackID, model.selectedClipID, model.selectedOverlayID) {
+        androidx.compose.runtime.LaunchedEffect(sheet, model.selectedStackID, model.selectedClipID, model.selectedOverlayID, HelperSandbox.session) {
             cz.krechler.bombocut.engine.KeyView.cropping = if (sheet == "crop") model.selectedStackID ?: model.selectedOverlayID ?: model.selectedClipID else null
         }
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { cz.krechler.bombocut.engine.KeyView.cropping = null } }
         // AutoZoom being framed: the picture shows without it while its panel is open and paused (iOS updateFraming)
-        androidx.compose.runtime.LaunchedEffect(sheet, preview.playing, model.selectedStackID, model.selectedClipID, model.editedAutoZoom != null) {
+        androidx.compose.runtime.LaunchedEffect(sheet, preview.playing, model.selectedStackID, model.selectedClipID, model.editedAutoZoom != null, HelperSandbox.session) {
             cz.krechler.bombocut.engine.KeyView.framing =
                 if (sheet == "autozoom" && !preview.playing && model.editedAutoZoom != null) model.selectedStackID ?: model.selectedClipID else null
         }
@@ -460,7 +483,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // iOS transport: play, the keyframe diamond and Easing on the left, the time in the middle
-            IconButton({ preview.toggle() }, Modifier.size(44.dp)) {
+            IconButton({ preview.toggle() }, Modifier.size(44.dp).helperAnchor(HelperAnchor.editorPlay)) {
                 Icon(if (preview.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (preview.playing) "Pause" else "Play", tint = Color.White)
             }
             // the diamond and Easing: a clip, a Stack or a picture / video / text layer (iOS)
@@ -476,7 +499,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         }
         // the + column left of the timeline (iOS addIsland): captions marks, + Text, + Overlay, + clips, + sound
         Box {
-        TimelineView(model, tl, ::scrub, islandHidden = cropFolded, pick = { preview.player?.pause(); sheet = it }, island = if (exportOnly) null else AddIsland(
+        TimelineView(model, tl, ::scrub, Modifier.helperAnchor(HelperAnchor.editorTimeline), islandHidden = cropFolded, pick = { preview.player?.pause(); sheet = it }, island = if (exportOnly) null else AddIsland(
             text = { preview.player?.pause(); model.addText(); sheet = "text" },
             overlay = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
             clipItems = AddIsland.clipItems(
@@ -560,7 +583,11 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                                  freezing = false
                              }
                          }
-                     }) { preview.player?.pause(); sheet = it }
+                     }) {
+                         preview.player?.pause()
+                         // nothing tracked yet: straight to picking the subject (iOS openTrack)
+                         if (it == "cliptrack" && model.editedTracking == null && model.startTrackPick()) scrub(model.currentTime) else sheet = it
+                     }
         preview.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
         AnalysisBar(model)
     }
@@ -678,7 +705,9 @@ private fun TransportTime(model: EditorModel) =
 @Composable
 private fun KeyButtons(model: EditorModel, easing: Boolean, key: () -> Unit, ease: () -> Unit) {
     val here = model.anyKeyframeHere
-    Box(Modifier.size(40.dp).clickable(onClick = key).semantics { contentDescription = loc(if (here) "Delete keyframe" else "Add keyframe") },
+    Box(Modifier.size(40.dp).helperAnchor(HelperAnchor.editorKey).helperAnchor(HelperAnchor.editorKeyHere, on = here)
+            .helperAnchor(HelperAnchor.editorKeyTwo, on = (model.keySet?.times?.size ?: 0) >= 2)
+            .clickable(onClick = key).semantics { contentDescription = loc(if (here) "Delete keyframe" else "Add keyframe") },
         contentAlignment = Alignment.Center) {
         Box(Modifier.size(15.dp).graphicsLayer { rotationZ = 45f }
             .background(if (here) Theme.accent else Color.Transparent)
@@ -709,7 +738,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
     }
     Row(Modifier.fillMaxWidth().height(76.dp), verticalAlignment = Alignment.CenterVertically) {
     Row(
-        Modifier.weight(1f).fillMaxHeight().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
+        Modifier.weight(1f).fillMaxHeight().helperAnchor(HelperAnchor.editorTools).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
     // iOS 28: tools of one color sit together, groups in the same order in every state of the bar
@@ -1005,7 +1034,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
     }
     // the pinned red trash on the right while something is picked (iOS DoneCheck "Delete")
     if (delete != null) {
-        Box(Modifier.padding(start = 6.dp, end = 14.dp).size(44.dp)
+        Box(Modifier.padding(start = 6.dp, end = 14.dp).size(44.dp).helperAnchor(HelperAnchor.editorDelete)
                 .background(Color(0xFFF2453F), androidx.compose.foundation.shape.CircleShape)
                 .clickable(onClick = delete),
             contentAlignment = Alignment.Center) {
@@ -1032,7 +1061,7 @@ fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White,
         }
     }
     Column(
-        Modifier.then(group).width(66.dp).height(72.dp).alpha(if (enabled) 1f else 0.35f)
+        Modifier.then(group).width(66.dp).height(72.dp).helperAnchor(HelperAnchor.tool(label)).alpha(if (enabled) 1f else 0.35f)
             .then(if (!enabled) Modifier else if (menu == null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action)
                   else if (tapMenu) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { open = true }
                   else Modifier.combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onLongClick = { open = true }, onClick = action))

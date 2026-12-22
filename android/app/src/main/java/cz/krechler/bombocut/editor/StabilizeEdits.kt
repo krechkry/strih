@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.model.Paths
 import cz.krechler.bombocut.model.PathSample
@@ -156,7 +158,7 @@ fun AnalysisBar(model: EditorModel) {
     val a = model.analysis
     val note = model.note
     if (a == null && note == null) return
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).helperAnchor(HelperAnchor.editorWorking, on = a != null)
             .background(Theme.panel2, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (a != null) {

@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.engine.ThumbnailCache
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.engine.timelineBeats
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.Clip
@@ -199,6 +201,11 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         Box(Modifier.matchParentSize().offset { IntOffset(zero().roundToPx(), 0) }) {
         val x0 = 0.dp
         val starts = place.starts
+        // where the clips, captions, layers and sounds are, for Bombo (only when there are some)
+        LaneMark(HelperAnchor.editorClips, 0.0, p.duration, px, stripY, LaneLayout.strip)
+        p.captionTracks.flatMap { it.cues }.let { c -> if (c.isNotEmpty()) LaneMark(HelperAnchor.editorCaptions, c.minOf { it.start }, c.maxOf { it.end }, px, LaneLayout.top, capH) }
+        if (p.overlays.isNotEmpty()) LaneMark(HelperAnchor.editorLayers, p.overlays.minOf { it.start }, p.overlays.maxOf { it.end }, px, LaneLayout.top + withGap(capH) + layRowsTop, layH - layRowsTop)
+        if (p.audio.isNotEmpty()) LaneMark(HelperAnchor.editorSounds, p.audio.minOf { it.start }, p.audio.maxOf { it.end }, px, stripY + LaneLayout.strip + LaneLayout.gap, LaneLayout.stack(soundRows.size, LaneLayout.sound))
         model.project.clips.forEachIndexed { i, c ->
             if (shown(starts[i], starts[i] + place.lengths[i])) androidx.compose.runtime.key(c.id) {
                 ClipBlock(model, c, x0 + (starts[i] * px).dp, (place.lengths[i] * px).toFloat(), px, stripY, starts[i], seen)
@@ -216,7 +223,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             if (!shown(starts[b.cut + 1], starts[b.cut + 1])) continue
             val hit = cz.krechler.bombocut.model.CutButtons.hitSize.dp
             CutTransitionButton(b.hasTransition,
-                Modifier.offset(x = x0 + (place.cuts[b.cut] * px).dp - hit / 2, y = stripY + (LaneLayout.strip - hit) / 2)
+                Modifier.offset(x = x0 + (place.cuts[b.cut] * px).dp - hit / 2, y = stripY + (LaneLayout.strip - hit) / 2).helperAnchor(HelperAnchor.editorCut)
                     .zIndex(3f)) { model.quickTransition(b.cut); pick("transition") }
         }
         // the video's two ends: half a button, the way in from black / out to black (iOS 19)
@@ -225,7 +232,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             val end = place.duration
             val x = if (b.start) x0 else x0 + (end * px).dp - hit / 2
             CutTransitionButton(b.hasTransition,
-                Modifier.offset(x = x, y = stripY + (LaneLayout.strip - hit) / 2).zIndex(3f),
+                Modifier.offset(x = x, y = stripY + (LaneLayout.strip - hit) / 2).helperAnchor(HelperAnchor.editorFadeIn, on = b.start).zIndex(3f),
                 half = if (b.start) Half.START else Half.END) { model.quickEdgeTransition(b.start); pick("transition") }
         }
         // picking where a transition goes (Transition > Apply to > Pick cuts): a dashed box on every cut between two
@@ -320,7 +327,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
 private fun IslandColumn(model: EditorModel, island: AddIsland, capTracks: Int, layersY: Dp, layH: Dp, stripY: Dp, sndH: Dp,
                          dim: Boolean, pick: (String) -> Unit) {
     val on = !dim
-    Box(Modifier.offset(y = LaneLayout.top).width(68.dp).height(stripY + LaneLayout.strip + LaneLayout.gap + sndH + 10.dp - LaneLayout.top)
+    Box(Modifier.offset(y = LaneLayout.top).width(68.dp).height(stripY + LaneLayout.strip + LaneLayout.gap + sndH + 10.dp - LaneLayout.top).helperAnchor(HelperAnchor.editorAdd)
         .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Theme.bg, 0.62f to Theme.bg, 1f to Theme.bg.copy(alpha = 0f)))
         .graphicsLayer { alpha = if (dim) 0.3f else 1f })
     // captions at the top, one mark per track
@@ -688,7 +695,7 @@ private fun TrimHandle(model: EditorModel, c: Clip, edgeX: Dp, leading: Boolean,
     Box(
         Modifier
             .offset(x = if (leading) edgeX - w else edgeX, y = stripY)
-            .size(w, LaneLayout.strip)
+            .size(w, LaneLayout.strip).helperAnchor(HelperAnchor.editorTrim, on = !leading)
             .background(Theme.accent, RoundedCornerShape(if (leading) 6.dp else 0.dp, if (leading) 0.dp else 6.dp, if (leading) 0.dp else 6.dp, if (leading) 6.dp else 0.dp))
             .pointerInput(c.id, leading) {
                 detectHorizontalDragGestures(
@@ -778,6 +785,11 @@ object LayerThumb {
         else -> null
     }
 }
+
+/** Marks a lane's place for Bombo (HelperAnchors): it draws nothing and takes no touches. */
+@Composable
+private fun LaneMark(id: String, from: Double, to: Double, px: Float, y: Dp, height: Dp) =
+    Box(Modifier.unclamped().offset(x = (from * px).dp, y = y).size(((to - from) * px).dp, height).helperAnchor(id))
 
 /** Lets a block be as wide as its time, not the screen: Compose would cut a size wider than the timeline's box down to
  *  it, so a long clip, layer or sound ended early on the screen while its end handle sat at the real end. */
