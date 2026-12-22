@@ -11,11 +11,14 @@ struct SilenceSheet: View {
     private var oneClip: Bool { model.selectedIndex != nil }
 
     @Environment(\.closePanel) private var close
+    /// The panel is short (iPhone SE, mini): the picture and the button get a little lower so the settings
+    /// still have room to scroll between them.
+    @State private var compact = false
 
     var body: some View {
         VStack(spacing: 0) {
             // always on top: which clips and the picture (the panel at its lowest still shows what goes)
-            VStack(spacing: 12) {
+            VStack(spacing: compact ? 8 : 12) {
                 if oneClip {
                     Picker("", selection: $all) {
                         Text("This clip").tag(false)
@@ -27,10 +30,10 @@ struct SilenceSheet: View {
                     .overlay(alignment: .topTrailing) {
                         if model.silenceReading { ProgressView().tint(.white).padding(6) }
                     }
-                summary
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
+            // the settings scroll in between (a future toggle row goes first in this list)
             ScrollView {
                 PanelStack(spacing: 16, span: 2) {
                     thresholdRow
@@ -38,40 +41,55 @@ struct SilenceSheet: View {
                     row("Keep before speech", s.before, 0...0.5, "%.2f s") { s.before = $0 }
                     row("Keep after speech", s.after, 0...0.5, "%.2f s") { s.after = $0 }
                     row("Soft cuts", s.fade, 0...0.2, "%.2f s") { s.fade = $0 }
-                    Button { remove() } label: {
-                        Text("Remove silence").font(.headline.weight(.heavy)).foregroundStyle(.black)
-                            .frame(maxWidth: .infinity, minHeight: 54)
-                            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(totals.pauses == 0)
-                    .opacity(totals.pauses == 0 ? 0.4 : 1)
                     Text("Captions, texts and sounds move along with their footage. Undo brings everything back.")
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+                .padding(.top, 4)
+                .padding(.bottom, 12)
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
+            removeBar
         }
-        // in the panel's check spot (top right): Remove does it and closes the panel
-        .overlay(alignment: .topTrailing) {
-            Button { remove() } label: {
-                Text("Remove").font(.subheadline.weight(.heavy)).foregroundStyle(.black)
-                    .padding(.horizontal, 16).frame(height: 32)
-                    .background(Theme.accent, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .opacity(totals.pauses == 0 ? 0.4 : 1)
-            .disabled(totals.pauses == 0)
-            .padding(.trailing, 16)
-            .offset(y: -36)
-        }
+        .onGeometryChange(for: Bool.self) { $0.size.height < 330 } action: { compact = $0 }
         .onAppear { model.readSilence(targets) }
         .onChange(of: all) { model.readSilence(targets) }
         .onChange(of: model.selectedClipID) { model.readSilence(targets) }
+    }
+
+    /// Always at the bottom, inside the panel: what goes, and the lime button that does it (like Export).
+    /// The panel's own check above only closes it.
+    private var removeBar: some View {
+        VStack(spacing: compact ? 6 : 8) {
+            summary
+            Button { remove() } label: {
+                Text("Remove silence").font(.headline.weight(.heavy)).foregroundStyle(.black)
+                    .frame(maxWidth: .infinity, minHeight: compact ? 48 : 54)
+                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
+                    .contentShape(RoundedRectangle(cornerRadius: 16))
+            }
+            .buttonStyle(.plain)
+            .disabled(totals.pauses == 0)
+            .opacity(totals.pauses == 0 ? 0.4 : 1)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, compact ? 8 : 10)
+        // the panel runs under the home indicator
+        .padding(.bottom, max(12, Self.homeIndicator + 4))
+        .background(alignment: .top) {
+            // a hairline, so the settings scrolling under it read as going under
+            Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+        }
+    }
+
+    /// Height of the home indicator strip (0 on iPhones with a Home button).
+    private static var homeIndicator: CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        let w = scene?.windows.first { $0.isKeyWindow } ?? scene?.windows.first
+        return w?.safeAreaInsets.bottom ?? 0
     }
 
     /// The pauses go (one undo step) and the panel closes.
@@ -123,7 +141,7 @@ struct SilenceSheet: View {
                 }
             }
         }
-        .frame(height: 70)
+        .frame(height: compact ? 54 : 70)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
@@ -152,6 +170,7 @@ struct SilenceSheet: View {
             return String(format: loc("Pauses to cut: %d, %@ shorter."), t.pauses, Fmt.duration(t.seconds))
         }()
         Text(verbatim: text).font(.subheadline.weight(.bold)).foregroundStyle(t.pauses > 0 ? .white : Theme.muted)
+            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
     }
 
     // MARK: Settings
