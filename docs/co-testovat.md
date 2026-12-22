@@ -1,38 +1,26 @@
 # Co testovat
 
-1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové jen efekty a Vrstva úprav: Stín na zemi z celé vrstvy, efekty na hraně GIFů a vyříznutých postav, nové efekty Rozmazání a Převrátit barvy, Vrstva úprav s oblastí, sledováním, keyframy a dalšími efekty, nové VHS. Všechno ostatní je stejné jako v 1.5.1.
+1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové jen efekty a Vrstva úprav: Stín na zemi z celé vrstvy, efekty na hraně GIFů a vyříznutých postav, nové efekty Rozmazání a Převrátit barvy, Vrstva úprav s oblastí, sledováním, keyframy a dalšími efekty, nové VHS, maska kreslená prstem a zoom náhledu s posunem. Všechno ostatní je stejné jako v 1.5.1.
 
-NOVÉ V TOMHLE BUILDU (PO TESTU 2612212119): VHS A VRSTVA ÚPRAV
+NOVÉ V TOMHLE BUILDU (PO TESTU 2612221237)
 
-NOVÉ VHS (JAKO OPRAVDOVÁ KAZETA)
-- Dej VHS na klip s výchozím nastavením. Obraz je měkký, barvy rozpité doprava, chvění, bílé výpadky, tracking pruh, roztržený spodek a tmavé okraje. Písmo je pixelové jako ve videorekordéru, bez stínu.
-- Přehrávání je plynulé? Export vypadá stejně jako náhled?
-- Posuvníky Měkkost, Rozpité barvy, Chvění, Výpadky, Tracking, Řádky. Přepínače Roztržený spodek, Tmavé okraje, Čas, Timecode.
-- Datum a čas na pásce = kdy byl záběr natočený. Zkus starší klip z Fotek: datum a čas musí sedět. Pak fotku a klip oříznutý zprostředka (čas začne tam, kde klip začíná).
-- Zapni Timecode: černý box dole uprostřed, čísla běží.
-- VHS na GIFu a na vrstvě úprav: bez tmavých okrajů a roztrženého spodku.
-- Starý projekt s VHS se otevře s novým lookem.
+MASKA KRESLENÁ PRSTEM (OŘÍZNOUT > KŘIVKA)
+- Oříznout > Křivka > Kreslit (výchozí): obtáhni prstem osobu nebo objekt. Po zvednutí prstu se maska sama uzavře (12 až 40 bodů). Pak potáhni pár bodů a dolaď obrys.
+- Přepni na Body: klikej body, čára navazuje vždy za poslední bod. Ťuknutí na první bod (větší, s kroužkem) masku uzavře.
+- Na uzavřené masce ťukni na čáru: přidá se tam bod. Dvojité ťuknutí na bod ho smaže. V režimu Body tah uvnitř posouvá celý tvar.
 
-VRSTVA ÚPRAV
-- Přidej Vrstvu úprav nad video a dej jí třeba Úpravy (víc sytosti) nebo efekt Rozmazání.
-- Oblast (nový nástroj v liště): vyber Obdélník nebo Elipsu. Úprava platí jen uvnitř. Posuň oblast tažením v obraze, roh mění velikost. Zkus Měkký okraj.
-- Obrátit oblast: úprava platí všude kromě oblasti.
-- Lidé a Objekt: úprava jen na lidech nebo na hlavním objektu ve videu pod vrstvou (třeba rozmazat pozadí, nebo jen postavu).
-- Track: oblast jede za něčím ve videu, i s natočením a velikostí.
-- Keyframy: kosočtverec na vrstvě úprav, posuň timeline, přesuň nebo zvětši oblast, změň krytí. Při přehrávání se oblast plynule pohybuje.
-- Nové efekty na vrstvě úprav: Cenzura 1 a 2 najdou obličeje, lidi a oči v celém obraze pod vrstvou (i na GIFech a vrstvách). Stop motion a Dlouhá závěrka na celý obraz pod vrstvou.
-- Export: všechno výše vypadá ve videu stejně jako v náhledu. Hlavně Cenzura při přehrávání a Stop motion v exportu.
-- Starý projekt s vrstvou úprav se otevře beze změny (celý obraz).
+ZOOM NÁHLEDU
+- V Oříznout (i během úpravy masky) přizoomuj a dvěma prsty dojeď k okraji obrazu. Zoom jde kolem prstů, posun končí na okraji obrazu.
+- Totéž v ostatních panelech a v náhledu bez panelu.
+- Bez panelu přizoomuj a vyber klip, vrstvu nebo text v timeline: zoom zůstane a prsty hýbou vybranou věcí. Odzoomování: ťukni vedle do timeline (zruší výběr), pak pinch.
 
-STÍN NA ZEMI MIMO OBRAZ
-- Dej na GIF nebo obrázek s průhledností efekt Stín na zemi.
-- Posuň ho nahoru, až z části vyjede z obrazu. Stín na zemi zůstane celý, nezmenší se a nezmizí.
+LOG ZÁBĚR DO HOTOVÉ TIMELINE
+- V otevřeném projektu přidej LOG klip (Apple Log). Karta "Nahrávám média" zmizí a teprve pak přijde dotaz "Tenhle klip je natočený v LOGu". Všechno jde kliknout, žádná slepá ulička.
+- Převést do Rec.709: nový klip dostane filtr Log Neutral. Zkus i přidání LOG videa jako vrstvy.
 
-EFEKTY NA HRANĚ GIFŮ A VYŘÍZNUTÝCH POSTAV
-- Rozmazání objektivu (třeba na 74) a Helios na GIFu nebo vyříznuté postavě: rozmaže se i obrys.
-- Nízká kvalita: hrana je kostičkovaná spolu s obrazem, bez černých a modrých pixelů.
-- VHS a Dadcam: hrana se posouvá a třese s obrazem. Grain (zrno): kolem tvaru není tmavý lem.
-
-NOVÉ EFEKTY ROZMAZÁNÍ A PŘEVRÁTIT BARVY
-- Rozmazání: jeden posuvník Síla. Na klipu, GIFu, obrázku, textu a vrstvě úprav.
-- Převrátit barvy: hned negativ, nic se nenastavuje. Přepínače R, G a B: vypni G a B, převrácená zůstane jen červená. Na GIFu bez tmavého lemu.
+Z PŘEDCHOZÍCH BUILDŮ 1.5.2 (KRÁTCE)
+- VHS: měkký obraz, rozpité barvy, chvění, výpadky, pixelové písmo. Plynulost, export jako náhled, datum na pásce = doba natočení záběru.
+- Vrstva úprav: Oblast (obdélník, elipsa, lidé, objekt, měkký okraj, obrátit), Track, keyframy oblasti a krytí, Cenzura 1 a 2, Stop motion a Dlouhá závěrka pod vrstvou.
+- Stín na zemi zůstane celý, i když GIF vyjede z obrazu.
+- Rozmazání objektivu, Helios, Nízká kvalita, VHS a Dadcam na GIFu a vyříznuté postavě: obrys se mění s obrazem, bez tmavého nebo barevného lemu.
+- Nové efekty Rozmazání (Síla) a Převrátit barvy (přepínače R, G, B).
