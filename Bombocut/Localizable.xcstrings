@@ -112,12 +112,182 @@
         }
       }
     },
-    "Circles and arrows that draw themselves on, then wiggle. Any color, turn an arrow to point it." : {
+    "Frame" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kruhy a šipky, které se samy nakreslí a pak se jemně vlní. Jakákoli barva, šipku natočíš otočením vrstvy."
+            "value" : "Rámeček"
+          }
+        }
+      }
+    },
+    "Sun rays" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paprsky"
+          }
+        }
+      }
+    },
+    "Square rays" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hranaté paprsky"
+          }
+        }
+      }
+    },
+    "Underline" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podtržení"
+          }
+        }
+      }
+    },
+    "Double underline" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dvojité podtržení"
+          }
+        }
+      }
+    },
+    "Wavy line" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlnovka"
+          }
+        }
+      }
+    },
+    "Strike" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přeškrtnutí"
+          }
+        }
+      }
+    },
+    "Highlighter" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvýrazňovač"
+          }
+        }
+      }
+    },
+    "Check mark" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fajfka"
+          }
+        }
+      }
+    },
+    "Cross" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Křížek"
+          }
+        }
+      }
+    },
+    "Exclamation mark" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vykřičník"
+          }
+        }
+      }
+    },
+    "Question mark" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otazník"
+          }
+        }
+      }
+    },
+    "Sparkle" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jiskra"
+          }
+        }
+      }
+    },
+    "Heart" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Srdíčko"
+          }
+        }
+      }
+    },
+    "Spiral" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spirála"
+          }
+        }
+      }
+    },
+    "Speech bubble" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bublina"
+          }
+        }
+      }
+    },
+    "Speed lines" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pohybové čárky"
+          }
+        }
+      }
+    },
+    "Circles, arrows, rays, underlines and marks that draw themselves on, then wiggle. Any color, turn a layer to point it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kruhy, šipky, paprsky, podtržení a značky, které se samy nakreslí a pak se jemně vlní. Jakákoli barva, šipku natočíš otočením vrstvy."
           }
         }
       }

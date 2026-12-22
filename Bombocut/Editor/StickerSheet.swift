@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 /// Mine: your own GIFs, imported from Photos or Files (MyGifs.swift) or made from a video with its subject cut out
 /// (Create your own, GifMakerSheet.swift), kept for every project; Favorites (the heart, or hold a GIF);
 /// Bombo: the green guy dancing on the beat (BomboDance.swift, iOS 1.5 06) and our own drawings (Stickers.swift);
-/// Basic: circles and arrows drawn on, then wiggling (BasicGifs.swift).
+/// Basic: circles, arrows, rays, underlines and marks drawn on, then wiggling (BasicGifs.swift).
 struct StickerSheet: View {
     @ObservedObject var model: EditorModel
     @ObservedObject private var mine = MyGifs.shared
@@ -114,7 +114,7 @@ struct StickerSheet: View {
         case GifLibrary.mine.id:
             return "Your own GIFs, in every project: import one, or make one from a video with its subject cut out. Hold one to delete it."
         case GifLibrary.bombo: return "Dancing on the beat: 132 BPM, or your project's BPM when it has one."
-        case GifLibrary.basics: return "Circles and arrows that draw themselves on, then wiggle. Any color, turn an arrow to point it."
+        case GifLibrary.basics: return "Circles, arrows, rays, underlines and marks that draw themselves on, then wiggle. Any color, turn a layer to point it."
         default: return nil
         }
     }

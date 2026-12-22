@@ -121,11 +121,15 @@ TOOLS = {
     "GIFs": ("Puts a moving GIF on the video. The categories on top: Mine (your own GIFs: import one, or make one "
              "from a video with its subject cut out), Favorites (tap the heart on a GIF or hold it), Bombo (the green "
              "guy, the meme cast or Bombo himself in any color, and the green guy dancing on the beat, 132 BPM or "
-             "your project's BPM) and Basic (circles and arrows that draw themselves on, then wiggle, in any color).",
+             "your project's BPM) and Basic (circles, a frame, sun rays, arrows, underlines, a strike, a highlighter swipe, "
+             "marks like a check, a cross, ! and ?, a heart, a spiral, a speech bubble and speed lines: they draw "
+             "themselves on, then wiggle, in any color).",
              "Dá na video pohyblivý GIF. Nahoře jsou kategorie: Moje (tvoje vlastní GIFy: naimportuj ho, nebo si ho "
              "vytvoř z videa s vyříznutou postavou), Oblíbené (ťukni na srdíčko u GIFu nebo ho podrž), Bombo "
              "(zelenej týpek, memy nebo samotnej Bombo v jakékoli barvě a tančící zelenej týpek do rytmu, 132 BPM "
-             "nebo BPM projektu) a Základní (kruhy a šipky, které se samy nakreslí a pak se jemně vlní, v jakékoli barvě)."),
+             "nebo BPM projektu) a Základní (kruhy, rámeček, paprsky, šipky, podtržení, přeškrtnutí, zvýrazňovač, "
+             "značky jako fajfka, křížek, vykřičník a otazník, srdíčko, spirála, bublina a pohybové čárky: samy se "
+             "nakreslí a pak se jemně vlní, v jakékoli barvě)."),
     "Color": ("The GIF's color: lime, or any color you pick.", "Barva GIFu: limetková nebo jakákoli, kterou vybereš."),
     "Text": ("Adds a text of your own over the video.", "Přidá vlastní text přes video."),
     "Stack": ("Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to).",

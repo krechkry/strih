@@ -53,6 +53,17 @@ final class BasicGifTests: XCTestCase {
         XCTAssertNil(Sticker(id: "basic.nope"))
     }
 
+    /// iOS 1.5.2 38: 26 basics (17 new: rays, frame, underlines, marks...), the panel order starts with what goes
+    /// around something. Each wiggles its own way, and the first nine kept their wiggle (old projects look the same).
+    func testMoreBasicsKeepTheOldWiggle() {
+        XCTAssertEqual(BasicGif.allCases.count, 26)
+        XCTAssertEqual(Array(BasicGif.allCases.prefix(7)), [.circle, .oval, .scribble, .thinCircle, .box, .rays, .squareRays])
+        XCTAssertEqual(Set(BasicGif.allCases.map(\.seed)).count, BasicGif.allCases.count)
+        let old: [BasicGif] = [.circle, .oval, .scribble, .thinCircle, .arrow, .thinArrow, .curvedArrow, .handArrow, .blockArrow]
+        XCTAssertEqual(old.map(\.seed), Array(0..<9))
+        XCTAssertEqual(Set(BasicGif.allCases.map(\.name)).count, BasicGif.allCases.count)
+    }
+
     /// Nothing at the very start (it draws itself on), whole later, the same picture for the same moment
     /// (preview and export match), and the line moves a little between boil frames.
     func testDrawsOnThenWiggles() throws {

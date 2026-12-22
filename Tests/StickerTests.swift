@@ -26,7 +26,9 @@ final class StickerTests: XCTestCase {
         for s in Sticker.all {
             let img = try XCTUnwrap(StickerRenderer.cgImage(s, color: .lime, t: 0.5, side: 96), s.id)
             let p = pixels(img)
-            let opaque = stride(from: 3, to: p.count, by: 4).filter { p[$0] > 200 }.count
+            // the highlighter swipe is see-through on purpose (half opaque, iOS 1.5.2 38)
+            let solid: UInt8 = s == .basic(.highlighter) ? 100 : 200
+            let opaque = stride(from: 3, to: p.count, by: 4).filter { p[$0] > solid }.count
             let clear = stride(from: 3, to: p.count, by: 4).filter { p[$0] == 0 }.count
             XCTAssertGreaterThan(opaque, 96 * 96 / 50, "\(s.id) draws nothing")
             XCTAssertGreaterThan(clear, 96 * 96 / 20, "\(s.id) has no see-through background")
