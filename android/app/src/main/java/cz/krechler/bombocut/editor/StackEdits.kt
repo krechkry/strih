@@ -292,30 +292,6 @@ fun EditorModel.setStackSpeed(v0: Double) {
     mutate { p -> p.copy(stacks = p.stacks.map { if (it.id == st.id) it.copy(speed = v).scaleTime(old / v) else it }).syncStackSpeeds() }
 }
 
-/** Sound from video on a Stack: each of its clips' sound as its own sound under it, the clips muted (clips with a
- *  speed curve keep theirs). False when no clip has sound to give. */
-fun EditorModel.stackSoundFromVideo(): Boolean {
-    val st = selectedStack ?: return false
-    val starts = project.clipStarts
-    val items = mutableListOf<cz.krechler.bombocut.model.AudioItem>()
-    val muted = mutableSetOf<java.util.UUID>()
-    for (id in st.clipIDs) {
-        val i = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: continue
-        val c = project.clips[i]
-        if (c.still || c.hasCurve || c.volume <= 0.001) continue
-        items += cz.krechler.bombocut.model.AudioItem(file = c.mediaFile, name = cz.krechler.bombocut.app.loc("Clip sound"),
-            sourceDuration = c.sourceDuration, inPoint = c.inPoint, start = starts[i], duration = c.duration,
-            speed = c.speed * st.speed, volume = c.volume * st.volume)
-        muted += id
-    }
-    if (items.isEmpty()) return false
-    mutate { p ->
-        p.copy(audio = p.audio + items, clips = p.clips.map { if (it.id in muted) it.copy(volume = 0.0) else it },
-               stacks = p.stacks.map { if (it.id == st.id) it.copy(volume = 1.0) else it })
-    }
-    return true
-}
-
 private val stackSpeedTicks = listOf(0.1, 0.25, 0.5, 1.0, 1.5, 2.0, 4.0, 10.0)
 
 @androidx.compose.runtime.Composable

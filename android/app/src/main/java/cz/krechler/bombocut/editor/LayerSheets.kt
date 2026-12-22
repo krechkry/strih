@@ -1110,23 +1110,6 @@ fun EditorModel.finishMerge(k: Int, pick: UUID, other: UUID): Boolean {
     return true
 }
 
-/** Sound from video (iOS extractClipAudio): the picked clip's sound as its own sound under it, the clip muted.
- *  Android reads the sound straight from the clip's file (Media3 drops the picture), so nothing is written out.
- *  A clip with a speed curve keeps its sound: a sound plays at one speed (iOS retimes it into a new file). */
-fun EditorModel.soundFromVideo(): Boolean {
-    val i = selectedIndex ?: return false
-    val c = project.clips[i]
-    if (c.still || c.hasCurve) return false
-    val a = AudioItem(file = c.mediaFile, name = loc("Clip sound"), sourceDuration = c.sourceDuration, inPoint = c.inPoint,
-                      start = project.clipStarts[i], duration = c.duration, speed = c.speed, volume = c.volume)
-    mutate { p ->
-        p.copy(audio = p.audio + a,
-               clips = p.clips.map { if (it.id == c.id) it.copy(volume = 0.0) else it })
-    }
-    selectAudio(a.id)
-    return true
-}
-
 /** Export the captions (iOS 1.4 CaptionExportActions): share the track as an .srt file, or copy just the words. */
 
 /** A captions track's name in the Export menu and its file (iOS captionExportTracks): the language in the app's

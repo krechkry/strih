@@ -258,6 +258,9 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         private set
     fun toast(text: String) { toastNote = ToastNote((toastNote?.n ?: 0) + 1, text) }
 
+    /** Sound from video being written out: the editor waits (iOS audioBusy). */
+    var audioBusy by mutableStateOf(false)
+
     /** Voiceover mode (Voiceover.kt); null when it's closed. */
     var voiceover by mutableStateOf<VoiceoverState?>(null)
     /** The loudness of the take being recorded (0...1), read by its block on the timeline. */

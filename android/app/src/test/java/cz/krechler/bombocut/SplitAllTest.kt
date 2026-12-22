@@ -68,4 +68,25 @@ class SoundFromVideoTest {
         assertEquals(0.0, m.project.clips[1].volume, 0.0)
         m.undo(); assertTrue(m.project.audio.isEmpty())
     }
+
+    /** Speech goes along, a Stack's speed counts, a speed curve needs its sound written first (iOS clipSound). */
+    @Test fun whatTheSoundTakesAlong() {
+        val fx = cz.krechler.bombocut.model.SpeechFX(denoise = 0.8)
+        val fast = Clip(mediaFile = "a.mp4", sourceDuration = 8.0, speed = 2.0, outerSpeed = 2.0, speech = fx)
+        val s = cz.krechler.bombocut.editor.clipSoundItem(fast, 1.0, 0.7, null)!!
+        assertEquals(4.0, s.speed, 1e-9); assertEquals(2.0, s.duration, 1e-9); assertEquals(fx, s.speech); assertEquals(0.7, s.volume, 0.0)
+        // settings that do nothing stay behind
+        assertEquals(null, cz.krechler.bombocut.editor.clipSoundItem(fast.copy(speech = cz.krechler.bombocut.model.SpeechFX()), 0.0, 1.0, null)!!.speech)
+        val curved = Clip(mediaFile = "a.mp4", sourceDuration = 8.0, speech = fx,
+                          speedCurve = listOf(cz.krechler.bombocut.model.SpeedPoint(0.0, 1.0), cz.krechler.bombocut.model.SpeedPoint(1.0, 3.0)))
+        assertEquals(null, cz.krechler.bombocut.editor.clipSoundItem(curved, 0.0, 1.0, null))
+        val c = cz.krechler.bombocut.editor.clipSoundItem(curved, 2.0, 1.0, "X.wav" to curved.duration + 0.02)!!
+        assertEquals("X.wav", c.file); assertEquals(1.0, c.speed, 0.0); assertEquals(curved.duration, c.duration, 1e-9)
+        assertEquals(0.0, c.inPoint, 0.0); assertEquals(fx, c.speech)
+        val m = EditorModel(Project(name = "t", clips = listOf(curved)), null)
+        m.tapClip(curved.id)
+        assertTrue(!m.soundFromVideo())
+        assertTrue(m.soundFromVideo(mapOf(curved.id to ("X.wav" to 5.0))))
+        assertEquals(0.0, m.project.clips[0].volume, 0.0); assertEquals(m.project.audio.single().id, m.selectedAudioID)
+    }
 }
