@@ -25,6 +25,7 @@ NEW IN 1.5.2
 - The round transition button on a cut is much easier to hit: the whole height of the clip around the cut takes the tap (up to 60 points wide when zoomed in), the half buttons on the video's start and end too, and a normal tap with a slightly moving finger counts. Scrolling and pinching the timeline still never open a transition.
 - While picking clips (Apply to, copying settings, captions, Stacks), you can drag the timeline sideways right over the clips, the same as always. A tap still picks or unpicks a clip, and a drag up or down across the clips still picks many at once.
 - Everything that goes in and out of a Stack goes through its Layers: tap a clip or a text, picture or video over it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Join stack is gone from the clip's tools.
+- The Remove silence panel is tidy again: the lime Remove silence button sits at the bottom of the panel, full width, right under the number of pauses and how much shorter the video gets, and it no longer sticks out over the video and the undo and redo buttons. The check at the top closes the panel without cutting anything, like in every other panel.
 
 CS
 NOVĚ V 1.5.2
@@ -45,6 +46,7 @@ NOVĚ V 1.5.2
 - Do kulatého tlačítka přechodu na střihu se trefíš mnohem snáz: ťuknutí bere celá výška klipu kolem střihu (při přizoomování až 60 bodů do šířky), stejně tak půlky tlačítka na začátku a konci videa, a počítá se i normální ťuknutí, při kterém se prst trochu pohne. Posouvání a zoom timeline přechod pořád neotevřou.
 - Při výběru klipů (Použít na, kopírování nastavení, titulky, skupiny) jde timeline posouvat do stran i tažením přímo po klipech, stejně jako jindy. Ťuknutí dál klip vybere nebo zruší, tah nahoru nebo dolů přes klipy dál vybere víc najednou.
 - Všechno přidávání do skupiny (Stacku) a odebírání z ní jde přes její Vrstvy: ťukni na klip nebo na text, obrázek či video nad ním, přidáš ho nebo odebereš, pak Použít. Klip se přidá i s klipy mezi nimi a odebrat jde jen klip na začátku nebo konci skupiny. Tlačítko Do skupiny u klipu zmizelo.
+- Panel Odstranit ticho je zase uklizený: limetkové tlačítko Odstranit ticho je dole v panelu přes celou šířku, hned pod počtem pauz a o kolik bude video kratší, a už nečouhá přes video ani přes tlačítka zpět a znovu. Fajfka nahoře panel zavře bez stříhání, stejně jako u ostatních panelů.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 
