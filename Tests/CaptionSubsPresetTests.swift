@@ -1,5 +1,9 @@
 import XCTest
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 @testable import Bombocut
 
 /// SUBS-02 Stacked emphasis, SUBS-03 Box karaoke and SUBS-04 VHS retro (1.4, 5. 12. 2026).

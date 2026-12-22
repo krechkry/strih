@@ -114,7 +114,7 @@ final class BeatThisTests: XCTestCase {
     // MARK: The model itself (in the app)
 
     func testModelHearsAClickTrack() throws {
-        guard Bundle.main.url(forResource: "BeatThis", withExtension: nil) != nil else {
+        guard Bundle.bombocut.url(forResource: "BeatThis", withExtension: nil) != nil else {
             throw XCTSkip("the model is only in the app")
         }
         // 20 s of drums at 120 BPM from 0.25 s: a low kick on 1 and 3, a snare noise on 2 and 4

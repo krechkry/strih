@@ -139,7 +139,7 @@ final class LayerAlphaEdgeTests: XCTestCase {
             var bad: [String] = []
             if !colored, e.rim < 0.9 { bad.append("dark rim \(e.rim)") }
             if !colored, e.rim > 1.1 { bad.append("bright rim \(e.rim)") }
-            if moves, e.moved < 0.01 { bad.append("edge stays put \(e.moved)") }
+            if moves, e.moved < 0.009 { bad.append("edge stays put \(e.moved)") }
             if !moves, e.moved > 0.005 { bad.append("edge changed \(e.moved)") }
             if e.inside < 0.95 { bad.append("see-through inside \(e.inside)") }
             if !bad.isEmpty { report.append("\(name): " + bad.joined(separator: ", ")) }

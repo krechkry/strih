@@ -4,6 +4,8 @@ options:
   developmentLanguage: en
   deploymentTarget:
     iOS: "18.0"
+    # the shared code for the native Mac app (docs/mac-native.md); 15.4 so its tests also run on GitHub's Macs
+    macOS: "15.4"
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -97,3 +99,155 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: cz.krechler.bombocut.tests
         CODE_SIGN_STYLE: Automatic
+  # The native Mac app's base (docs/mac-native.md), no window yet: the same Engine, Model and Import files the iPhone
+  # app is built from, plus Mac/Core (stand-ins for what they use from iOS and from the iPhone app) and Mac/Edit
+  # (the command layer). Nothing here goes into the iPhone app.
+  BomboCore:
+    type: framework
+    platform: macOS
+    productName: Bombocut
+    sources:
+      # left out: recording with the iPhone's microphone session (the Mac gets its own)
+      - path: Bombocut/Engine
+        excludes: [Voiceover.swift, SongListen.swift, RoboShazam.swift]
+      - path: Bombocut/Model
+      - path: Bombocut/Import
+      - path: Bombocut/App/Basics.swift
+      - path: Bombocut/App/WorkSteps.swift
+      # the memes are drawn by a SwiftUI view, the stickers use it
+      - path: Bombocut/Helper/BomboIcon.swift
+      - path: Bombocut/Editor/MemeView.swift
+      - path: Bombocut/Editor/MemeArt.swift
+      - path: Mac/Core
+      - path: Mac/Edit
+      # what they read at run time
+      - path: Bombocut/Fonts
+      - path: Bombocut/Resources
+      - path: Bombocut/Localizable.xcstrings
+      - path: Models/DeepFilterNet3
+        type: folder
+        buildPhase: resources
+      - path: BomboLibrary
+        type: folder
+        buildPhase: resources
+      - path: Models/BeatThis
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: FluidAudio
+        product: FluidAudio
+      - package: ZIPFoundation
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cz.krechler.bombocut.core
+        # the same module name as the iPhone app, so its tests run here too
+        PRODUCT_NAME: Bombocut
+        PRODUCT_MODULE_NAME: Bombocut
+        MARKETING_VERSION: "2.0"
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        ARCHS: arm64
+        ENABLE_TESTABILITY: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) BOMBO_NATIVE_MAC"
+      configs:
+        Debug:
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+  # The iPhone app's tests that only need the shared code, run natively on the Mac, plus the command layer's own.
+  BomboCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Mac/Tests
+      - path: Tests
+        includes:
+          - AdjustTests.swift
+          - AdjustmentAreaTests.swift
+          - AdjustmentLayerTests.swift
+          - AnamorphicTests.swift
+          - AppleLogFilterTests.swift
+          - AutoMixTests.swift
+          - AutotuneTests.swift
+          - BeatTests.swift
+          - BeatThisTests.swift
+          - BokehFXTests.swift
+          - BomboDanceTests.swift
+          - CaptionExportTests.swift
+          - CaptionFitTests.swift
+          - CaptionImportTests.swift
+          - CaptionLineTests.swift
+          - CaptionPresetTests.swift
+          - CaptionSoundTests.swift
+          - CaptionSplitTests.swift
+          - CaptionSubsPresetTests.swift
+          - CaptionWordRiseTests.swift
+          - CensorFXTests.swift
+          - ChromaKeyTests.swift
+          - ClipFXTests.swift
+          - ColorRoundTripTests.swift
+          - ContactShadowTests.swift
+          - CropCurveStyleTests.swift
+          - CropKeyframeTests.swift
+          - CutButtonTests.swift
+          - CutMaskTests.swift
+          - CutStyleTests.swift
+          - DadcamTests.swift
+          - EndCardOverlayTests.swift
+          - ExportRangeTests.swift
+          - FXFavoriteStacksTests.swift
+          - FilterFoldersTests.swift
+          - FilterTests.swift
+          - GainTests.swift
+          - GaussianBlurFXTests.swift
+          - GifLibraryTests.swift
+          - GifMakerTests.swift
+          - GifTests.swift
+          - GuideTests.swift
+          - HSLSpeedTests.swift
+          - HeldFramesShadowTests.swift
+          - InvertColorFXTests.swift
+          - LayerAlphaEdgeTests.swift
+          - LegacyImportTests.swift
+          - LibraryShelfTests.swift
+          - LowQualityTests.swift
+          - MagicMaskTests.swift
+          - MirrorTests.swift
+          - MyGifsTests.swift
+          - OverlayTrackingTests.swift
+          - PinTests.swift
+          - PreviewRateTests.swift
+          - ProjectDuplicateTests.swift
+          - ProjectFileTests.swift
+          - SilenceTests.swift
+          - SlowMoAudioTests.swift
+          - SonyLogTests.swift
+          - SpeechMemoryTests.swift
+          - SpeechTests.swift
+          - SpeechWorkersTests.swift
+          - SpeedCurvePlaybackTests.swift
+          - StabilizationTests.swift
+          - StackLayerTests.swift
+          - StackTests.swift
+          - StickerTests.swift
+          - SubjectTrackerTests.swift
+          - ThumbnailCacheTests.swift
+          - TransitionTests.swift
+          - VoiceRestoreTests.swift
+          - WiggleFXTests.swift
+    dependencies:
+      - target: BomboCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: cz.krechler.bombocut.core.tests
+        CODE_SIGN_STYLE: Automatic
+        ARCHS: arm64
+schemes:
+  BomboCore:
+    build:
+      targets:
+        BomboCore: all
+        BomboCoreTests: [test]
+    test:
+      config: Debug
+      targets: [BomboCoreTests]

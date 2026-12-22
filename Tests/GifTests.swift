@@ -1,6 +1,10 @@
 import AVFoundation
 import ImageIO
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 import UniformTypeIdentifiers
 import XCTest
 @testable import Bombocut

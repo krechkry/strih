@@ -16,7 +16,7 @@ final class AppleLogFilterTests: XCTestCase {
         XCTAssertEqual(FilterLibrary.appleLog.map(\.id), ["logNeutral", "logCinematic", "logFilm"])
         for def in FilterLibrary.appleLog {
             guard case .bundled(let name) = def.colors else { return XCTFail("\(def.id) is not a bundled LUT") }
-            let url = try XCTUnwrap(Bundle.main.url(forResource: name, withExtension: "cube"), name)
+            let url = try XCTUnwrap(Bundle.bombocut.url(forResource: name, withExtension: "cube"), name)
             let lut = try XCTUnwrap(CubeLUT.parse(try String(contentsOf: url, encoding: .utf8)), name)
             XCTAssertEqual(lut.size, 33)
             let g = greys(lut)

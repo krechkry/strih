@@ -1,5 +1,9 @@
 import XCTest
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 @testable import Bombocut
 
 /// Word rise (1.5): each word rises into place on its own time from under a soft edge.
