@@ -124,7 +124,10 @@ enum BasicGif: String, CaseIterable {
             var shaft: [CGPoint] = []
             for i in 0...40 {
                 let s = CGFloat(i) / 40
-                shaft.append(CGPoint(x: 0.12 + 0.72 * s, y: 0.6 - 0.16 * s + 0.035 * sin(s * .pi * 2.2)))
+                let wave: CGFloat = 0.035 * sin(s * CGFloat.pi * 2.2)
+                let x: CGFloat = 0.12 + 0.72 * s
+                let y: CGFloat = 0.6 - 0.16 * s + wave
+                shaft.append(CGPoint(x: x, y: y))
             }
             return [shaft] + Self.head(shaft, length: 0.19, spread: 0.7, open: true)
         case .blockArrow: return []
@@ -135,14 +138,23 @@ enum BasicGif: String, CaseIterable {
     private static func loop(rx: CGFloat, ry: CGFloat, turns: CGFloat, start: CGFloat, lumpy: CGFloat,
                              inward: CGFloat, seed: Int) -> [CGPoint] {
         let n = Int(72 * turns)
-        let a1 = BasicNoise.unit(seed, 1) * 6.28, a2 = BasicNoise.unit(seed, 2) * 6.28, a3 = BasicNoise.unit(seed, 3) * 6.28
+        let a1: CGFloat = BasicNoise.unit(seed, 1) * 6.28
+        let a2: CGFloat = BasicNoise.unit(seed, 2) * 6.28
+        let a3: CGFloat = BasicNoise.unit(seed, 3) * 6.28
         return (0...n).map { i in
-            let s = CGFloat(i) / CGFloat(n)
-            let a = start + s * turns * 2 * .pi
-            let k = 1 + lumpy * (sin(2 * a + a1) + 0.6 * sin(3 * a + a2) + 0.4 * sin(5 * a + a3)) - inward * s
+            // (split into small steps: long sums of CGFloat take the compiler too long on CI)
+            let s: CGFloat = CGFloat(i) / CGFloat(n)
+            let a: CGFloat = start + s * turns * 2 * CGFloat.pi
+            let h2: CGFloat = sin(2 * a + a1)
+            let h3: CGFloat = 0.6 * sin(3 * a + a2)
+            let h5: CGFloat = 0.4 * sin(5 * a + a3)
+            let k: CGFloat = 1 + lumpy * (h2 + h3 + h5) - inward * s
             // the loops of a scribble drift a little, so they don't sit on each other
-            let drift = CGPoint(x: 0.02 * sin(s * .pi * turns), y: 0.015 * s)
-            return CGPoint(x: 0.5 + drift.x + rx * k * cos(a), y: 0.5 + drift.y + ry * k * sin(a))
+            let dx: CGFloat = 0.02 * sin(s * CGFloat.pi * turns)
+            let dy: CGFloat = 0.015 * s
+            let x: CGFloat = 0.5 + dx + rx * k * cos(a)
+            let y: CGFloat = 0.5 + dy + ry * k * sin(a)
+            return CGPoint(x: x, y: y)
         }
     }
 
@@ -155,8 +167,12 @@ enum BasicGif: String, CaseIterable {
     /// A quadratic curve as 40 points.
     private static func curve(_ a: CGPoint, _ c: CGPoint, _ b: CGPoint) -> [CGPoint] {
         (0...40).map { i in
-            let s = CGFloat(i) / 40, u = 1 - s
-            return CGPoint(x: u * u * a.x + 2 * u * s * c.x + s * s * b.x, y: u * u * a.y + 2 * u * s * c.y + s * s * b.y)
+            let s: CGFloat = CGFloat(i) / 40
+            let u: CGFloat = 1 - s
+            let wa: CGFloat = u * u, wc: CGFloat = 2 * u * s, wb: CGFloat = s * s
+            let x: CGFloat = wa * a.x + wc * c.x + wb * b.x
+            let y: CGFloat = wa * a.y + wc * c.y + wb * b.y
+            return CGPoint(x: x, y: y)
         }
     }
 
@@ -167,8 +183,9 @@ enum BasicGif: String, CaseIterable {
         let back = shaft[shaft.count - 5]
         let dir = atan2(tip.y - back.y, tip.x - back.x)
         func barb(_ side: CGFloat, _ k: CGFloat) -> CGPoint {
-            let a = dir + .pi + side * spread
-            return CGPoint(x: tip.x + length * k * cos(a), y: tip.y + length * k * sin(a))
+            let a: CGFloat = dir + CGFloat.pi + side * spread
+            let r: CGFloat = length * k
+            return CGPoint(x: tip.x + r * cos(a), y: tip.y + r * sin(a))
         }
         if open { return [[barb(-1, 1.08), tip, barb(1, 0.9)]] }
         return [[tip, barb(-1, 1)], [tip, barb(1, 1)]]
@@ -182,8 +199,13 @@ enum BasicGif: String, CaseIterable {
 
     /// The lines drawn up to `p` (0 ... 1) of their whole length, in order.
     static func cut(_ lines: [[CGPoint]], at p: Double) -> [[CGPoint]] {
-        func len(_ l: [CGPoint]) -> CGFloat { zip(l, l.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) } }
-        let total = lines.reduce(0) { $0 + len($1) }
+        func len(_ l: [CGPoint]) -> CGFloat {
+            var sum: CGFloat = 0
+            for (a, b) in zip(l, l.dropFirst()) { sum += hypot(b.x - a.x, b.y - a.y) }
+            return sum
+        }
+        var total: CGFloat = 0
+        for l in lines { total += len(l) }
         guard p > 0, total > 0 else { return [] }
         if p >= 1 { return lines }
         var left = total * CGFloat(p)
@@ -217,17 +239,23 @@ private struct Warp {
     let turn: CGFloat
 
     init(seed: Int, amount: CGFloat) {
-        p = (BasicNoise.unit(seed, 11) * 6.28, BasicNoise.unit(seed, 12) * 6.28, BasicNoise.unit(seed, 13) * 6.28, BasicNoise.unit(seed, 14) * 6.28)
+        let p0: CGFloat = BasicNoise.unit(seed, 11) * 6.28
+        let p1: CGFloat = BasicNoise.unit(seed, 12) * 6.28
+        let p2: CGFloat = BasicNoise.unit(seed, 13) * 6.28
+        let p3: CGFloat = BasicNoise.unit(seed, 14) * 6.28
+        p = (p0, p1, p2, p3)
         self.amount = amount
         turn = (BasicNoise.unit(seed, 15) - 0.5) * 0.02   // about half a degree either way
     }
 
     func apply(_ q: CGPoint) -> CGPoint {
-        let x = q.x - 0.5, y = q.y - 0.5
-        let rx = x * cos(turn) - y * sin(turn), ry = x * sin(turn) + y * cos(turn)
-        let dx = amount * (sin(q.y * 8.2 + p.0) + 0.5 * sin(q.x * 5.1 + p.1))
-        let dy = amount * (sin(q.x * 7.7 + p.2) + 0.5 * sin(q.y * 4.3 + p.3))
-        return CGPoint(x: 0.5 + rx + dx, y: 0.5 + ry + dy)
+        let x: CGFloat = q.x - 0.5, y: CGFloat = q.y - 0.5
+        let c: CGFloat = cos(turn), s: CGFloat = sin(turn)
+        let rx: CGFloat = x * c - y * s
+        let ry: CGFloat = x * s + y * c
+        let wx: CGFloat = sin(q.y * 8.2 + p.0) + 0.5 * sin(q.x * 5.1 + p.1)
+        let wy: CGFloat = sin(q.x * 7.7 + p.2) + 0.5 * sin(q.y * 4.3 + p.3)
+        return CGPoint(x: 0.5 + rx + amount * wx, y: 0.5 + ry + amount * wy)
     }
 }
 
