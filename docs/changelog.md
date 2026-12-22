@@ -22,6 +22,7 @@ NEW IN 1.5.2
 - Zooming into the preview works everywhere: the pinch zooms around your fingers, two fingers move the zoomed picture (also while drawing a mask), and it stops at the picture's edges.
 - The zoom stays when you select a clip, a layer or a text. Your fingers then move what is selected; tap next to it in the timeline to zoom back out.
 - Adding a LOG clip to a project that is already open no longer locks up the editor: the "Importing media" card closes first, then the question whether to convert the clip to Rec.709 shows on its own and can be answered.
+- The round transition button on a cut is much easier to hit: the whole height of the clip around the cut takes the tap (up to 60 points wide when zoomed in), the half buttons on the video's start and end too, and a normal tap with a slightly moving finger counts. Scrolling and pinching the timeline still never open a transition.
 
 CS
 NOVĚ V 1.5.2
@@ -39,6 +40,7 @@ NOVĚ V 1.5.2
 - Zoom náhledu funguje všude: roztažení prstů zoomuje kolem prstů, dvěma prsty posuneš přizoomovaný obraz (i při kreslení masky) a posun se zastaví na okraji obrazu.
 - Zoom zůstane, když vybereš klip, vrstvu nebo text. Prsty pak hýbou tím, co je vybrané, a odzoomuješ po ťuknutí vedle do timeline.
 - Přidání LOG záběru do už otevřeného projektu už nezamkne střižnu: karta "Nahrávám média" se nejdřív zavře a dotaz, jestli klip převést do Rec.709, se pak ukáže sám a jde na něj odpovědět.
+- Do kulatého tlačítka přechodu na střihu se trefíš mnohem snáz: ťuknutí bere celá výška klipu kolem střihu (při přizoomování až 60 bodů do šířky), stejně tak půlky tlačítka na začátku a konci videa, a počítá se i normální ťuknutí, při kterém se prst trochu pohne. Posouvání a zoom timeline přechod pořád neotevřou.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 

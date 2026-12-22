@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-22: Větší plocha tlačítka přechodu a čisté ťuknutí, které bere skutečný prst (iOS 1.5.2 32)
+- Krystof: "Teď se nedá skoro vůbec trefit do toho transition kolečka. Udělej větší hitbox." (inbox `1.5.2-prechod-kolecko-hitbox.png`, přizoomovaná timeline).
+- Hlavní příčina: timeline při dosednutí prstu přejde do fáze scrollu `.tracking` (prst leží, nic se nehýbe). Ta se počítala jako pohyb timeline, takže skoro každé ťuknutí na tlačítko vypadalo jako "hned po scrollu" a `CleanTap` ho zahodil. Pohyb teď znamená jen `.interacting`, `.decelerating` a `.animating` (`CleanTap.moves`) a zoom. Ochrana z 1.5 zůstává: ťuknutí, které zastaví dojíždění, přijde během scrollu nebo zoomu, nebo se timeline během něj pohne, pořád nic neotevře.
+- Tolerance čistého ťuknutí: pohyb prstu do 12 bodů (bylo 8, scroll se rozjíždí asi od 10), délka do 0,5 s (bylo 0,35), timeline musí stát 0,2 s před dotykem (bylo 0,3).
+- Plocha pro ťuknutí: celá výška pásu klipu (60 bodů) a do každé strany až 30 bodů od středu tlačítka, takže při přizoomování 60 x 60. Kolečko zůstává 24 bodů. Sousední tlačítka si mezeru dělí napůl a nechávají 16 bodů uprostřed klipu na jeho výběr, ale nikdy méně než 19 bodů do strany (dřív celkem 38), takže oddálená timeline je jako dřív. Půlky na začátku a konci videa sahají 30 bodů ven do prázdného místa před a za videem. Výpočet v `CutButtons.reach` / `reaches` (testované).
+- Bombo ukazuje dál na samotné kolečko, ne na celou plochu.
+- Android má stejný kruhový terč 38 dp (Compose `detectTapGestures`, bez pravidla čistého ťuknutí z iOS), Mac (`claude/mac-15-parita`) stejný kód jako iOS před opravou. Zapsáno do roadmapy, nestavěno.
+
 ## 2026-12-22: Maska tahem prstu, navazující body a zoom náhledu všude (iOS 1.5.2 30)
 - Krystof: masku chce "vybrat objekt zhruba tahem prstu a potom si masku lehce upravit tahem jednotlivých bodů", u klikání "s každým dalším nakresleným bodem přidávat další tah navazující na poslední přidaný bod a na konci kliknutím na první bod masku uzavřít". Zoom chce "propsat do celého Bombocutu": dvěma prsty posouvat obraz, zoom nemá zmizet po výběru. Do 1.5.2.
 - Ořez Křivka má nové pole `closed` (`CropRect.closed`). Otevřená maska: ťuknutí přidá bod ZA poslední, ťuknutí na první bod (od tří bodů) ji uzavře. Uzavřená: ťuknutí na čáru (do 24 bodů obrazovky) přidá bod tam, ťuknutí jinam nedělá nic. Dvojité ťuknutí bod odebere, pod tři body je maska zase otevřená. Starý projekt: křivka se třemi a víc body je uzavřená, takže se chová jako dřív. Maska sama (náhled i export) spojuje poslední bod s prvním vždy, i otevřená, takže hned vidíš, co ořízne; v náhledu je to spojení tečkované.

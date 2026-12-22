@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// The round buttons on the cuts of the main track (when nothing is selected): a clean tap opens the transitions
 /// on that cut (None until one is picked), or the one that is there. Grey: a plain cut. White: a transition.
@@ -68,25 +69,56 @@ extension Project {
 enum CutButtons {
     /// A clip narrower than this (points) on screen: no button on its cuts.
     static let minClipWidth = 44.0
-    /// The drawn circle and the area that takes the tap.
+    /// The drawn circle.
     static let size = 24.0
-    static let hitSize = 38.0
+    /// The area that takes the tap (iOS 1.5.2, Krystof: "skoro se nedá trefit"): the whole height of the clip strip
+    /// and up to `maxReach` points to each side of the button, so 60 wide when zoomed in. The circle stays 24.
+    static let maxReach = 30.0
+    /// Never less than this to a side (19 + 19 = the 38 the area had before 1.5.2).
+    static let minReach = 19.0
+    /// Between two buttons this much of the clip's middle stays free, for selecting the clip.
+    static let keepClip = 16.0
+
+    /// How far a button's tap area reaches towards its neighbour button `gap` points away (nil: no neighbour that
+    /// side, or the empty space past the video's start / end). Neighbours split the space between them and leave
+    /// `keepClip` in the middle, but never go under `minReach` (or past half the gap, so two areas never overlap).
+    static func reach(gap: Double?) -> Double {
+        guard let gap else { return maxReach }
+        return max(0, min(gap / 2, max(minReach, min(maxReach, (gap - keepClip) / 2))))
+    }
+
+    /// The tap areas of buttons whose centers are at `xs` (points, any order): how far each reaches left and right.
+    static func reaches(_ xs: [Double]) -> [(left: Double, right: Double)] {
+        let sorted = xs.sorted()
+        return xs.map { x in
+            let prev = sorted.last(where: { $0 < x }), next = sorted.first(where: { $0 > x })
+            return (reach(gap: prev.map { x - $0 }), reach(gap: next.map { $0 - x }))
+        }
+    }
 }
 
 /// Only a clean tap on a transition button counts (Krystof, 1.5): one finger, short, barely moving, with the timeline
 /// still. A touch that stops a fling, starts a scrub or a pinch, or comes right after one does nothing.
+/// iOS 1.5.2 (Krystof: "skoro se nedá trefit"): more room for a real finger (12 points, half a second, 0.2 s after the
+/// timeline stops), and the finger landing on the timeline is no longer counted as the timeline moving (`moves`).
 enum CleanTap {
     /// Longest press that is still a tap (seconds).
-    static let maxDuration = 0.35
-    /// How far the finger may move (points).
-    static let maxMovement = 8.0
+    static let maxDuration = 0.5
+    /// How far the finger may move (points). A finger always rolls a little; a scroll starts at about 10.
+    static let maxMovement = 12.0
     /// The timeline has to be still this long before the finger comes down (seconds).
-    static let settle = 0.3
+    static let settle = 0.2
 
     /// `settled`: when the timeline last moved (scroll, fling or zoom), nil if never. `busy`: it is moving now.
     static func accepts(down: Date, up: Date, moved: Double, touches: Int, settled: Date?, busy: Bool) -> Bool {
         guard touches == 1, !busy, moved <= maxMovement, up.timeIntervalSince(down) <= maxDuration else { return false }
         guard let settled else { return true }
         return down.timeIntervalSince(settled) >= settle
+    }
+
+    /// Whether the timeline is really moving in this scroll phase. `.tracking` is only a finger resting on it (every
+    /// tap on the button starts one): counting it made almost every tap look like it came right after a scroll.
+    static func moves(_ phase: ScrollPhase) -> Bool {
+        phase == .interacting || phase == .decelerating || phase == .animating
     }
 }

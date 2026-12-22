@@ -337,8 +337,9 @@ struct TimelineView: View {
                 }
                 .onScrollPhaseChange { old, new in
                     phase = new
-                    if old != .idle || new != .idle { model.timelineMovedAt = Date() }
-                    model.timelineMoving = new != .idle || zoomAnchor != nil
+                    // a finger only resting on the strip (.tracking) is not a move: every tap on a cut button starts one
+                    if CleanTap.moves(old) || CleanTap.moves(new) { model.timelineMovedAt = Date() }
+                    model.timelineMoving = CleanTap.moves(new) || zoomAnchor != nil
                     let user = new == .interacting || new == .decelerating
                     if user && !model.isScrubbing && model.isPlaying { model.pause() }
                     if user && model.quickMenuClipID != nil { model.quickMenuClipID = nil }
@@ -419,7 +420,7 @@ struct TimelineView: View {
                         if let t = zoomAnchor { model.scrubFrame(to: t) }
                         zoomAnchor = nil
                         model.timelineMovedAt = Date()
-                        model.timelineMoving = phase != .idle
+                        model.timelineMoving = CleanTap.moves(phase)
                     }
             )
             // mouse wheel / trackpad (iPad): scrolling up and down scrubs, with ⌘ it zooms
@@ -480,27 +481,38 @@ struct TimelineView: View {
             ZStack(alignment: .leading) {
                 // only the cuts near the screen get a button: zoomed in every cut has one, and building a hundred
                 // of them on every playback tick made the timeline lag (1.4.1)
-                let buttons = model.project.cutButtons(pxPerSec: Double(px)).filter { visible.contains(xs[$0.cut + 1]) }
-                ForEach(buttons, id: \.cut) { b in
+                let all = model.project.cutButtons(pxPerSec: Double(px))
+                let edges = model.project.edgeButtons(pxPerSec: Double(px))
+                let centers = all.map { b in
                     let k = b.cut + 1
                     let sh = model.project.cutShape(k)
                     let span = CGFloat(sh.head + sh.shrink + sh.tail) * px
-                    let x = b.hasTransition && span > 0.5
+                    return b.hasTransition && span > 0.5
                         ? xs[k] - CGFloat(sh.head) * px + span / 2
                         : xs[k] - gap / 2
-                    CutTransitionButton(filled: b.hasTransition, model: model) { model.quickTransition(cut: b.cut) }
-                        // Bombo's Transitions tour points at the first one on screen
-                        .helperAnchor(HelperAnchor.editorCut, if: b.cut == buttons.first?.cut)
-                        .offset(x: x - CGFloat(CutButtons.hitSize) / 2)
                 }
-                // the video's two ends: half a button, the way in from black / out to black
-                ForEach(model.project.edgeButtons(pxPerSec: Double(px)), id: \.start) { b in
-                    let x = b.start ? xs[0] : xs[shown.count] - gap
-                    CutTransitionButton(filled: b.hasTransition, half: b.start ? .start : .end, model: model) {
+                let edgeXs = edges.map { $0.start ? xs[0] : xs[shown.count] - gap }
+                // the tap areas: the strip's height, up to 30 pt to each side, split with the neighbours (iOS 1.5.2)
+                let reach = CutButtons.reaches((centers + edgeXs).map(Double.init))
+                let visibleCuts = all.filter { visible.contains(xs[$0.cut + 1]) }
+                let index = Dictionary(uniqueKeysWithValues: all.enumerated().map { ($1.cut, $0) })
+                ForEach(visibleCuts, id: \.cut) { b in
+                    let i = index[b.cut] ?? 0, x = centers[i], r = reach[i]
+                    CutTransitionButton(filled: b.hasTransition, left: r.left, right: r.right, height: stripHeight,
+                                        // Bombo's Transitions tour points at the first one on screen
+                                        anchor: b.cut == visibleCuts.first?.cut ? .cut : nil,
+                                        model: model) { model.quickTransition(cut: b.cut) }
+                        .offset(x: x - CGFloat(r.left))
+                }
+                // the video's two ends: half a button, the way in from black / out to black; its tap area also
+                // reaches out into the empty space past the edge
+                ForEach(edges, id: \.start) { b in
+                    let i = edges.firstIndex(of: b) ?? 0, x = edgeXs[i], r = reach[all.count + i]
+                    CutTransitionButton(filled: b.hasTransition, half: b.start ? .start : .end, left: r.left, right: r.right,
+                                        height: stripHeight, anchor: b.start ? .fadeIn : nil, model: model) {
                         model.quickEdgeTransition(start: b.start)
                     }
-                    .helperAnchor(HelperAnchor.editorFadeIn, if: b.start)
-                    .offset(x: b.start ? x : x - CGFloat(CutButtons.hitSize) / 2)
+                    .offset(x: x - CGFloat(r.left))
                 }
             }
             .frame(height: stripHeight)
@@ -2515,23 +2527,31 @@ struct CutTransitionButton: View {
     enum Half { case start, end }
     var filled: Bool
     var half: Half? = nil
+    /// How far the tap area reaches left and right of the button's center, and its height (iOS 1.5.2: the whole
+    /// strip, `CutButtons.reaches`). The circle itself stays `CutButtons.size`.
+    var left: Double
+    var right: Double
+    var height: CGFloat
+    /// Bombo's tours point at the circle, not at the whole tap area: the first cut on screen, the video's start.
+    enum Anchor { case cut, fadeIn }
+    var anchor: Anchor? = nil
     let model: EditorModel
     var action: () -> Void
 
     var body: some View {
         let s = CGFloat(CutButtons.size)
-        let hit = CGFloat(CutButtons.hitSize)
         Group {
             CutBallFace(filled: filled)
                 .frame(width: s, height: s)
+                // a half: its flat side on the video's edge (the button's center)
                 .mask(alignment: half == .end ? .leading : .trailing) {
                     Rectangle().frame(width: half == nil ? s : s / 2, height: s)
                 }
                 .shadow(color: .black.opacity(0.5), radius: 2)
-                // a half: its flat side on the left (start) or right (end) edge of the tap area
-                .offset(x: half == .start ? -s / 2 : half == .end ? s / 2 : 0)
-                .frame(width: half == nil ? hit : hit / 2, height: hit, alignment: half == .start ? .leading : half == .end ? .trailing : .center)
-                .clipped()
+                .helperAnchor(HelperAnchor.editorCut, if: anchor == .cut)
+                .helperAnchor(HelperAnchor.editorFadeIn, if: anchor == .fadeIn)
+                .position(x: CGFloat(left), y: height / 2)
+                .frame(width: CGFloat(left + right), height: height)
                 .contentShape(Rectangle())
         }
         .gesture(CleanTapGesture(settled: { model.timelineMovedAt }, busy: { model.timelineMoving }, action: action))
