@@ -438,4 +438,5 @@ private fun ThreeDTabView(model: EditorModel, ask: (TransformTyping) -> Unit) {
     percent("Perspective", (t.perspective ?: 0.5) * 100, 0.0..100.0, 50.0) { v, tr -> tr.copy(perspective = v / 100) }
     percent("Depth", (t.depth ?: 0.0) * 100, -200.0..50.0, 0.0) { v, tr -> tr.copy(depth = v / 100) }
     OnOffRow("Back side", "Past a quarter turn the back shows, mirrored like a card.", t.hideBack != true) { on -> model.setPlace { it.copy(hideBack = !on) } }
+    SpinTriggerPill(model)
 }

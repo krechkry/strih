@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.model.Card3D
 import cz.krechler.bombocut.model.ClipTransform
 import kotlin.math.PI
 import kotlin.math.abs
@@ -87,7 +88,7 @@ class BallRoll(start: ClipTransform, private val radius: Double) {
         Lock.Z -> t.copy(roll = (t.roll ?: 0.0) + tw)
         Lock.Y -> t.copy(tiltY = (t.tiltY ?: 0.0) + x / radius)    // dragging right sends the right side away
         Lock.X -> t.copy(tiltX = (t.tiltX ?: 0.0) - y / radius)    // dragging down brings the top towards you
-        Lock.Free -> TurnedCard.rolled(t, x, y, radius).let { if (fingers >= 2) it.copy(roll = (it.roll ?: 0.0) + tw) else it }
+        Lock.Free -> Card3D.rolled(t, x, y, radius).let { if (fingers >= 2) it.copy(roll = (it.roll ?: 0.0) + tw) else it }
     }
 
     companion object {
@@ -156,14 +157,14 @@ fun Trackball(transform: ClipTransform, changed: (ClipTransform) -> Unit, ended:
         // the picture as a small card turned like the real one
         val t = ClipTransform(tiltX = transform.tiltX, tiltY = transform.tiltY, roll = transform.roll)
         val side = size.width.toDouble()
-        val card = TurnedCard.of(t, Pt(side / 2, side / 2), side, side)
+        val card = Card3D.of(t, side / 2, side / 2, side, side)
         val hw = 39.dp.toPx().toDouble(); val hh = 26.dp.toPx().toDouble()
         val pts = listOf(Pt(side / 2 - hw, side / 2 - hh), Pt(side / 2 + hw, side / 2 - hh), Pt(side / 2 + hw, side / 2 + hh), Pt(side / 2 - hw, side / 2 + hh))
-            .map { card?.apply(it) ?: it }
+            .map { q -> card?.apply(q.x, q.y)?.let { (x, y) -> Pt(x, y) } ?: q }
         drawPath(Path().apply { moveTo(pts[0].x.toFloat(), pts[0].y.toFloat()); pts.drop(1).forEach { lineTo(it.x.toFloat(), it.y.toFloat()) }; close() },
                  if (card?.front == false) Color.White.copy(alpha = 0.1f) else Theme.accent.copy(alpha = 0.35f))
         // its axes: a line from the middle, the letter at the end (dim when it points away)
-        val m = TurnedCard.rotation(t)
+        val m = Card3D.rotation(t)
         for ((i, name) in listOf("X", "Y", "Z").withIndex()) {
             val on = lock == BallRoll.Lock.entries[i]
             val dir = Offset(m[i].toFloat(), m[3 + i].toFloat()) * (r * 0.74f)

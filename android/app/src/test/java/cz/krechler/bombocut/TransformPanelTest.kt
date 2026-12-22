@@ -8,7 +8,6 @@ import cz.krechler.bombocut.editor.EditorModel
 import cz.krechler.bombocut.editor.Place
 import cz.krechler.bombocut.editor.Pt
 import cz.krechler.bombocut.editor.TransformTyping
-import cz.krechler.bombocut.editor.TurnedCard
 import cz.krechler.bombocut.editor.anchorMoved
 import cz.krechler.bombocut.editor.editPlace
 import cz.krechler.bombocut.editor.editedTransform
@@ -16,6 +15,7 @@ import cz.krechler.bombocut.editor.fillOverlay
 import cz.krechler.bombocut.editor.setDesqueeze
 import cz.krechler.bombocut.editor.setPlace
 import cz.krechler.bombocut.editor.toggleKeyframe
+import cz.krechler.bombocut.model.Card3D
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipTransform
 import cz.krechler.bombocut.model.Overlay
@@ -70,25 +70,24 @@ class TransformPanelTest {
 
     /** No turn = no card; a quarter turn around Y is an edge-on sliver; past it the back shows mirrored. */
     @Test fun cardTurns() {
-        val mid = Pt(540.0, 960.0)
-        fun card(t: ClipTransform) = TurnedCard.of(t, mid, 1080.0, 1920.0)
+        fun card(t: ClipTransform) = Card3D.of(t, 540.0, 960.0, 1080.0, 1920.0)
         assertNull(card(ClipTransform()))
         val edge = card(ClipTransform(tiltY = PI / 2 * 0.999))!!
-        assertTrue(abs(edge.apply(Pt(1080.0, 960.0)).x - edge.apply(Pt(0.0, 960.0)).x) < 5)
+        assertTrue(abs(edge.apply(1080.0, 960.0).first - edge.apply(0.0, 960.0).first) < 5)
         assertTrue(edge.front)
         val back = card(ClipTransform(tiltY = PI * 2 / 3))!!
         assertFalse(back.front)
-        assertTrue("mirrored", back.apply(Pt(0.0, 960.0)).x > back.apply(Pt(1080.0, 960.0)).x)
+        assertTrue("mirrored", back.apply(0.0, 960.0).first > back.apply(1080.0, 960.0).first)
         // tilt X: the top goes away (narrower than the bottom)
         val k = card(ClipTransform(tiltX = 0.5))!!
-        assertTrue(k.apply(Pt(1080.0, 0.0)).x - k.apply(Pt(0.0, 0.0)).x < k.apply(Pt(1080.0, 1920.0)).x - k.apply(Pt(0.0, 1920.0)).x)
+        assertTrue(k.apply(1080.0, 0.0).first - k.apply(0.0, 0.0).first < k.apply(1080.0, 1920.0).first - k.apply(0.0, 1920.0).first)
     }
 
     @Test fun anglesComeBackFromTheMatrix() {
-        val (x, y, z) = TurnedCard.angles(TurnedCard.rotation(ClipTransform(tiltX = 0.4, tiltY = -0.6, roll = 1.1)))
-        assertEquals(0.4, x, 1e-6)
-        assertEquals(-0.6, y, 1e-6)
-        assertEquals(1.1, z, 1e-6)
+        val a = Card3D.angles(Card3D.rotation(ClipTransform(tiltX = 0.4, tiltY = -0.6, roll = 1.1)))
+        assertEquals(0.4, a[0], 1e-6)
+        assertEquals(-0.6, a[1], 1e-6)
+        assertEquals(1.1, a[2], 1e-6)
     }
 
     /** Straight across locks to Y and leaves the others alone; angles click into straight ones. */
