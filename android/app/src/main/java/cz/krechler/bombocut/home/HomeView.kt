@@ -68,6 +68,7 @@ import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.engine.ThumbnailCache
+import cz.krechler.bombocut.engine.missingFiles
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Media
 import cz.krechler.bombocut.model.Paths
@@ -89,6 +90,9 @@ enum class ProjectSort(val raw: String, val title: String) {
     }
 
     companion object {
+        const val key = "projectSort"
+        fun of(raw: String?): ProjectSort = entries.firstOrNull { it.raw == raw } ?: modified
+
         /** Space the project's videos take here (a video used twice counts once). */
         fun bytes(p: Project): Long = p.mediaFiles.sumOf { Paths.mediaFile(it).length() }
     }
@@ -100,7 +104,8 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     // the free week is over: projects only open to be exported as they are, nothing new gets made (iOS exportOnly)
     val access by cz.krechler.bombocut.app.Purchases.access.collectAsState()
     val exportOnly = access == cz.krechler.bombocut.app.Purchases.Access.Expired
-    var sort by remember { mutableStateOf(ProjectSort.modified) }
+    // remembered like iOS (@AppStorage projectSort)
+    var sort by remember { mutableStateOf(ProjectSort.of(cz.krechler.bombocut.model.Defaults.store.string(ProjectSort.key))) }
     var renaming by remember { mutableStateOf<Project?>(null) }
     var deleting by remember { mutableStateOf<Project?>(null) }
     // Select (iOS): pick several projects, then delete them together
@@ -163,7 +168,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                 }
             }
             if (projects.isNotEmpty()) item {
-                ProjectsHeader(sort, selecting != null, toggleSelect = { selecting = if (selecting == null) emptySet() else null }) { sort = it }
+                ProjectsHeader(sort, selecting != null, toggleSelect = { selecting = if (selecting == null) emptySet() else null }) { sort = it; cz.krechler.bombocut.model.Defaults.store.set(ProjectSort.key, it.raw) }
             }
             selecting?.let { sel ->
                 item {
@@ -297,8 +302,15 @@ private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(p.name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(Fmt.duration(p.duration), color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(locf(if (p.clips.size == 1) "%lld clip" else "%lld clips", p.clips.size) + " · " + size,
-                     color = Theme.muted, fontSize = 13.sp)
+                // clips and size; how many of its videos aren't on this phone, when some aren't (iOS)
+                val missing = remember(p) { p.missingFiles }
+                Text(androidx.compose.ui.text.buildAnnotatedString {
+                    append(locf(if (p.clips.size == 1) "%lld clip" else "%lld clips", p.clips.size) + " · " + size)
+                    if (missing > 0) {
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFFFF9F0A)))
+                        append(" · " + locf("Missing: %lld", missing)); pop()
+                    }
+                }, color = Theme.muted, fontSize = 13.sp)
             }
             // selecting: a lime check instead of the arrow
             if (selected != null) Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape)
@@ -389,6 +401,7 @@ fun DownloadBanner() {
             Text(when {
                     paused -> locf("Speech model paused at %lld %%", pct)
                     failed -> locf("Speech model stopped at %lld %%", pct)
+                    cz.krechler.bombocut.engine.SpeechDownload.waiting -> locf("Waiting for the network · %lld %%", pct)
                     else -> locf("Downloading speech model %lld %%", pct)
                  }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             androidx.compose.material3.LinearProgressIndicator(progress = { f.toFloat() }, modifier = Modifier.fillMaxWidth(),
