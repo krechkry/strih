@@ -10,7 +10,7 @@ object LibraryShelf {
     const val ALL = "all"
 
     enum class Library(val raw: String) {
-        effects("fx"), transitions("cut");
+        effects("fx"), transitions("cut"), gifs("gif");
         val favoritesKey: String get() = "favorites.$raw"
         val shelfKey: String get() = "libraryShelf.$raw"
     }
@@ -34,11 +34,12 @@ object LibraryShelf {
         return all.filter { it.id in inUse }
     }
 
-    /** The shelf when the library opens: the one used last; else Favorites when there are some, else All. */
-    fun opening(last: String, favorites: List<String>, categories: List<String>): String {
-        if (last == ALL || last in categories) return last
+    /** The shelf when the library opens: the one used last; else Favorites when there are some, else All. A library
+     *  without All (GIFs, iOS 1.5.2 34) gives its own `fallback` (a category), which also stands in for All. */
+    fun opening(last: String, favorites: List<String>, categories: List<String>, fallback: String = ALL): String {
+        if (last in categories || (last == ALL && fallback == ALL)) return last
         if (last == FAVORITES && favorites.isNotEmpty()) return last
-        return if (favorites.isEmpty()) ALL else FAVORITES
+        return if (favorites.isEmpty()) fallback else FAVORITES
     }
 
     fun <T> filter(items: List<T>, shelf: String, favorites: List<String>, id: (T) -> String, categories: (T) -> List<String>): List<T> = when (shelf) {

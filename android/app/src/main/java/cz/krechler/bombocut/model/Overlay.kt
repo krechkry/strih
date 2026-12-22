@@ -149,7 +149,7 @@ data class Overlay(
             is OverlayKind.Image -> if (loop != null || k.file.lowercase().let { it.endsWith(".gif") || it.endsWith(".apng") }) "GIF" else "Picture"
             is OverlayKind.Video -> if (loop != null) "GIF" else "Video"
             OverlayKind.Adjustment -> "Adjustment"
-            is OverlayKind.Unknown -> if (k.raw.containsKey("sticker")) "Sticker" else "Layer"
+            is OverlayKind.Unknown -> if (k.raw.containsKey("sticker")) cz.krechler.bombocut.engine.Stickers.name(cz.krechler.bombocut.engine.Stickers.parse(k.raw)?.first ?: "") else "Layer"
         }
 
     val isCurved: Boolean

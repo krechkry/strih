@@ -59,7 +59,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val crop: cz.krechler.bombocut.model.CropRect? = null,
                              /** The Crop panel is open on it: what the crop leaves out stays, faint. */
                              val ghost: Boolean = false,
-                             /** A Bombo sticker: its id, color and frame (30 a second since the layer starts). */
+                             /** A Bombo sticker: its id, color and which of its pictures (Stickers.step). */
                              val sticker: Triple<String, cz.krechler.bombocut.model.RGBA, Int>? = null,
                              /** An animated GIF picture: the moment of it shown (ms since the layer starts). */
                              val gifMs: Int? = null, val gifLoop: Double? = null,
@@ -221,7 +221,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           mask = if (pic != null) o.mask?.takeIf { SubjectMasks.track(o.maskSource) != null } else null,
                           behind = o.behindSubject,
                           base = if (pic != null || sticker != null) o.baseFraction(w.toDouble() / h) else null, outer = st,
-                          sticker = sticker?.let { (id, c) -> Triple(id, c, (maxOf(0.0, t - o.start) * 30).toInt()) },
+                          sticker = sticker?.let { (id, c) -> Triple(id, c, Stickers.step(id, t - o.start)) },
                           // an animated GIF (iOS 1.5 05): its frame at the layer's own time, 30 steps a second
                           gifMs = pic?.file?.takeIf { Gifs.animated(it) }?.let { (Math.floor(maxOf(0.0, t - o.start) * o.speed * 30) * 1000 / 30).toInt() },
                           gifLoop = o.loop,
@@ -312,7 +312,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
     private fun plain(p: Piece): Bitmap? {
         p.sticker?.let { (id, c, frame) ->
             if (stickers.size > 24) stickers.clear()
-            return stickers.getOrPut(Triple(id, c, frame)) { Stickers.bitmap(id, c, frame / 30.0, minOf(1080, (maxOf(w, h) * 0.75).toInt())) ?: return null }
+            return stickers.getOrPut(Triple(id, c, frame)) { Stickers.bitmap(id, c, Stickers.moment(id, frame), minOf(1080, (maxOf(w, h) * 0.75).toInt())) ?: return null }
         }
         p.file?.let { f ->
             // an animated GIF: its frame as it is (its look and crop are for still pictures)
