@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-22: Uložená sada efektů v Oblíbených (iOS 1.5.2 37)
+- Krystof: "Přidej ještě možnost uložit Stack efektů do oblíbených (náhled by měl být vizuálně jako karty efektů za sebou, nemusí být animované, stačí static)." A: "Tahle možnost uložit do oblíbených by se měla nacházet v 'pořadí' menu."
+- Tlačítko Uložit do oblíbených je v Pořadí (jen tam, Pořadí se ukáže od dvou efektů, jeden efekt má srdíčko). Uloží efekty v pořadí se všemi nastaveními pod automatickým názvem (názvy efektů spojené " + ", v jazyce appky). Když už stejná sada uložená je, tlačítko je limetkové "V Oblíbených" a nic nepřidá.
+- Co patří jen jednomu klipu, se neukládá: sledování a nalezené obličeje / oči u Cenzury (stejně jako když si efekt pamatuje nastavení, `CensorFX.remembered`). Nakreslená oblast cenzury zůstane. Keyframy efekty nemají, takže není co zahodit.
+- Oblíbené v Efektech: nahoře uložené sady jako statické karty (až tři karty efektů na sobě jako balíček, první efekt nahoře, "+N" pro další, název pod nimi), pod nimi srdíčkem uložené efekty. Knihovna se otevře v Oblíbených i když jsou tam jen sady. Ukazují se jen sady, ze kterých na vybranou věc aspoň něco jde.
+- Ťuknutí = sada NAHRADÍ efekty na klipu, vrstvě, Stacku nebo vrstvě úprav (předvolba: dvakrát ťuknout dá to samé), jeden krok Zpět. Efekty, které tam nejdou (text bez VHS, Stack bez Cenzury), se vynechají s krátkou hláškou. Karta má limetkový rámeček, když je na výběru přesně tahle sada.
+- Podržení: Přejmenovat, Smazat (bez potvrzení, jako u předvoleb textu).
+- Uloženo v telefonu (`effect-stacks.json` v Documents), pro všechny projekty. Do iCloud synchronizace nejde (srdíčka efektů tam taky nejsou).
+- Android a Mac: chybí (roadmapa).
+
 ## 2026-12-22: Efekt Wiggle (iOS 1.5.2 37)
 - Krystof: "displacement driven by a noise map that sets the image in motion", vrstva nedokonalosti na jakýkoli klip. Jméno i v češtině Wiggle.
 - Jak: každý pixel obrazu se vezme z místa kousek vedle, posun dává hladký šum (3D value noise přes x, y a čas, dvě oktávy, jedna pro posun do strany, druhá pro posun nahoru). Jeden Core Image warp kernel (`WiggleRenderer`), stejná matematika ve Swiftu (`WiggleNoise`) pro testy. Na iPhonu se počítá na GPU, kernel a Swift se shodují na setiny pixelu.

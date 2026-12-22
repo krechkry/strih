@@ -20357,6 +20357,66 @@
           }
         }
       }
+    },
+    "None of these effects work here." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žádný z těchhle efektů tady nejde použít."
+          }
+        }
+      }
+    },
+    "Some effects of this stack don't work here and were left out." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé efekty z téhle sady tady nejdou, vynechaly se."
+          }
+        }
+      }
+    },
+    "Saved to Favorites in Effects" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uloženo do Oblíbených v Efektech"
+          }
+        }
+      }
+    },
+    "In Favorites" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V Oblíbených"
+          }
+        }
+      }
+    },
+    "Save to Favorites" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uložit do oblíbených"
+          }
+        }
+      }
+    },
+    "Saved stack of effects" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uložená sada efektů"
+          }
+        }
+      }
     }
   }
 }
