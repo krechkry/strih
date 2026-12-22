@@ -1,0 +1,242 @@
+import CryptoKit
+import Foundation
+
+/// Why an edit can't be done, as a sentence that says what to do instead. People and models read the same one.
+struct EditError: Error, Equatable, LocalizedError {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var errorDescription: String? { text }
+}
+
+/// Every change of a project is one of these, whoever makes it: a mouse, a key, a menu, a model or a test.
+///
+/// The rules (docs/mac-native.md, 3.2):
+/// - things are named by their id or by a moment of the footage, never by a position or a timeline time, so one
+///   edit doesn't move the target of the next
+/// - it says where to end up, not by how much, so doing it twice changes nothing more
+/// - a clip an edit makes has its id before the edit runs: the same edit always makes the same clip
+/// - it either works whole, or throws a sentence and changes nothing
+enum EditCommand: Codable, Equatable {
+    /// This footage goes out of the main track everywhere it plays, and the gap closes (seconds in the source).
+    case cut(media: String, from: Double, to: Double)
+    case split(clip: UUID, at: Double, new: UUID)
+    case trim(clip: UUID, side: Side, to: Double)
+    case delete(clip: UUID)
+    /// After another clip, nil: to the very start.
+    case move(clip: UUID, after: UUID?)
+    /// A piece of footage already in the project, after a clip (nil: to the very start). `length`: of the whole file.
+    case insert(media: String, from: Double, to: Double, length: Double, after: UUID?, new: UUID)
+    case volume(clip: UUID, to: Double)
+    case speed(clip: UUID, to: Double)
+    case off(clip: UUID, Bool)
+    case caption(line: UUID, text: String)
+    case deleteCaption(line: UUID)
+    /// A text over the picture, from this moment of the clip's footage.
+    case addText(new: UUID, text: String, clip: UUID, at: Double, length: Double)
+    case deleteLayer(UUID)
+
+    enum Side: String, Codable { case start, end }
+
+    /// The shortest piece a cut leaves (the iPhone's split has the same limit).
+    static let shortest = 0.05
+}
+
+extension UUID {
+    /// Always the same id for the same parts, so an edit that makes a clip makes the same one every time it runs.
+    static func made(from parts: String...) -> UUID {
+        var b = Array(SHA256.hash(data: Data(parts.joined(separator: "|").utf8)).prefix(16))
+        b[6] = b[6] & 0x0F | 0x80
+        b[8] = b[8] & 0x3F | 0x80
+        return UUID(uuid: (b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]))
+    }
+}
+
+extension Project {
+    /// The one place where an edit changes a project. Throws without changing anything.
+    mutating func apply(_ command: EditCommand) throws {
+        var p = self
+        try p.change(command)
+        p.follow(from: self, trimmed: { if case .trim = command { return true } else { return false } }())
+        p.normalizeOverlays()
+        p.cleanStacks()
+        self = p
+    }
+
+    private mutating func change(_ command: EditCommand) throws {
+        func finite(_ v: Double, _ name: String) throws { if !v.isFinite { throw EditError("\(name) is not a number") } }
+        switch command {
+        case let .cut(media, from, to):
+            try finite(from, "from"); try finite(to, "to")
+            guard to - from >= EditCommand.shortest - 1e-9 else { throw EditError("a cut has to be at least 0.05 s long") }
+            clips = try cutting(media, from, to)
+
+        case let .split(id, at, new):
+            try finite(at, "at")
+            let i = try clipAt(id)
+            guard !clips.contains(where: { $0.id == new }) else { throw EditError("this split is already done") }
+            guard var (a, b) = clips[i].halves(at: at) else {
+                throw EditError("the clip plays \(clips[i].span), a split has to be inside, at least 0.05 s from its edges")
+            }
+            a.id = id
+            b.id = new
+            clips[i] = a
+            clips.insert(b, at: i + 1)
+            joinStack(new, with: id)
+
+        case let .trim(id, side, to):
+            try finite(to, "to")
+            let i = try clipAt(id)
+            guard !clips[i].hasCurve else { throw EditError("this clip has a speed curve, trims of those are not in yet") }
+            guard to >= -1e-6, to <= clips[i].sourceDuration + 1e-6 else {
+                throw EditError("the footage runs from 0 to \(clips[i].sourceDuration.short), not to \(to.short)")
+            }
+            let t = min(max(0, to), clips[i].sourceDuration)
+            if side == .start { clips[i].inPoint = t } else { clips[i].outPoint = t }
+            guard clips[i].outPoint - clips[i].inPoint >= 0.1 - 1e-9 else { throw EditError("the clip would be shorter than 0.1 s, delete it instead") }
+
+        case let .delete(id):
+            clips.remove(at: try clipAt(id))
+
+        case let .move(id, after):
+            guard id != after else { throw EditError("a clip can't go after itself") }
+            let c = clips.remove(at: try clipAt(id))
+            clips.insert(c, at: try after.map { try clipAt($0) + 1 } ?? 0)
+            leaveStackIfMovedAway(id)
+
+        case let .insert(media, from, to, length, after, new):
+            try finite(from, "from"); try finite(to, "to"); try finite(length, "length")
+            guard !clips.contains(where: { $0.id == new }) else { throw EditError("this insert is already done") }
+            guard from >= -1e-6, to <= length + 1e-6, to - from >= 0.1 - 1e-9 else {
+                throw EditError("the footage runs from 0 to \(length.short), and a piece has to be at least 0.1 s long")
+            }
+            // it looks like the footage around it: the same fill, color and effects as another clip of the same file
+            var c = Clip(mediaFile: media, sourceDuration: length)
+            if let like = clips.first(where: { $0.mediaFile == media && $0.stack == nil }) {
+                c = like
+                c.cut = nil
+                c.anim = AnimPair()
+                c.speed = 1
+                c.speedCurve = nil
+                c.disabled = nil
+                (c.fadeIn, c.fadeOut) = (0, 0)
+                for k in c.keyframes.indices { c.keyframes[k].id = UUID.made(from: new.uuidString, "key", String(k)) }
+            }
+            c.id = new
+            c.inPoint = max(0, from)
+            c.outPoint = min(to, c.sourceDuration)
+            clips.insert(c, at: try after.map { try clipAt($0) + 1 } ?? 0)
+
+        case let .volume(id, to):
+            try finite(to, "volume")
+            guard to >= 0, to <= 4 else { throw EditError("the volume goes from 0 (silent) through 1 (as recorded) to 4") }
+            clips[try clipAt(id)].volume = to
+
+        case let .speed(id, to):
+            try finite(to, "speed")
+            guard to >= 0.1, to <= 100 else { throw EditError("the speed goes from 0.1 to 100") }
+            let i = try clipAt(id)
+            guard clips[i].gifLoop == nil, !clips[i].still else { throw EditError("a picture has no speed") }
+            clips[i].speed = to
+            clips[i].speedCurve = nil
+
+        case let .off(id, off):
+            clips[try clipAt(id)].disabled = off ? true : nil
+
+        case let .caption(id, text):
+            let (k, q) = try lineAt(id)
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw EditError("the text is empty, delete the line instead") }
+            captionTracks[k].cues[q].retype(text)
+
+        case let .deleteCaption(id):
+            let (k, q) = try lineAt(id)
+            captionTracks[k].cues.remove(at: q)
+
+        case let .addText(new, text, clip, at, length):
+            try finite(at, "at"); try finite(length, "length")
+            guard !overlays.contains(where: { $0.id == new }) else { throw EditError("this text is already there") }
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw EditError("the text is empty") }
+            guard length >= 0.1, length <= 600 else { throw EditError("a text shows for 0.1 to 600 s") }
+            let i = try clipAt(clip)
+            guard at >= clips[i].inPoint - 0.001, at < clips[i].outPoint else { throw EditError("the clip plays \(clips[i].span), not \(at.short)") }
+            let start = clipStarts[i] + clips[i].retime.local(atSource: at)
+            var o = Overlay(kind: .text(text), start: start, duration: min(length, max(0.1, duration - start)))
+            o.id = new
+            // a free row, so it doesn't land inside another layer
+            let taken = Set(overlays.filter { $0.start < o.end && $0.end > o.start }.map { $0.track ?? 0 })
+            o.track = (0...taken.count).first { !taken.contains($0) }
+            overlays.append(o)
+
+        case let .deleteLayer(id):
+            guard let k = overlays.firstIndex(where: { $0.id == id }) else { throw EditError("the layer is not there any more") }
+            overlays.remove(at: k)
+        }
+    }
+
+    private func clipAt(_ id: UUID) throws -> Int {
+        guard let i = clips.firstIndex(where: { $0.id == id }) else { throw EditError("the clip is not on the timeline any more") }
+        return i
+    }
+
+    private func lineAt(_ id: UUID) throws -> (track: Int, line: Int) {
+        for k in captionTracks.indices {
+            if let q = captionTracks[k].cues.firstIndex(where: { $0.id == id }) { return (k, q) }
+        }
+        throw EditError("the caption line is not there any more")
+    }
+
+    /// The clips without this stretch of footage. New edges get a tiny sound fade, so the cut doesn't click.
+    private mutating func cutting(_ media: String, _ from: Double, _ to: Double) throws -> [Clip] {
+        let edge = EditCommand.shortest
+        var out: [Clip] = [], hit = false, joins: [(new: UUID, old: UUID)] = []
+        for c in clips {
+            guard c.mediaFile == media, !c.still, c.outPoint > from + 0.001, c.inPoint < to - 0.001 else { out.append(c); continue }
+            hit = true
+            let left = from - c.inPoint > edge ? c.halves(at: from)?.0 : nil
+            var right = c.outPoint - to > edge ? c.halves(at: to)?.1 : nil
+            if var a = left {
+                if right == nil {
+                    // only its end goes: what the clip does at its end stays
+                    a.anim.outAnim = c.anim.outAnim
+                }
+                a.fadeOut = Swift.max(a.fadeOut, Silence.Settings().fade)
+                out.append(a)
+            }
+            if right != nil {
+                if left == nil {
+                    right!.id = c.id
+                    right!.cut = c.cut
+                    right!.anim.inAnim = c.anim.inAnim
+                } else {
+                    right!.id = UUID.made(from: c.id.uuidString, "cut", String(from), String(to))
+                    joins.append((right!.id, c.id))
+                }
+                right!.fadeIn = Swift.max(right!.fadeIn, Silence.Settings().fade)
+                out.append(right!)
+            }
+        }
+        guard hit else { throw EditError("this footage is not on the timeline any more") }
+        for j in joins { joinStack(j.new, with: j.old) }
+        return out
+    }
+}
+
+extension CaptionCue {
+    /// New text for the line. With the same number of words every word keeps its own time (a typo fix must not move
+    /// the highlight), otherwise the words spread over the line like on the iPhone.
+    mutating func retype(_ t: String) {
+        let new = t.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard new.count == words.count, !words.isEmpty else { setText(t); return }
+        text = t
+        for k in words.indices { words[k].text = new[k] }
+    }
+}
+
+extension Clip {
+    /// The footage it plays, for messages.
+    var span: String { "\(inPoint.short) to \(outPoint.short)" }
+}
+
+extension Double {
+    /// Two decimals, for messages and for what a model reads.
+    var short: String { String(format: "%.2f", self) }
+}

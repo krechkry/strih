@@ -1,0 +1,38 @@
+name: Native Mac core
+
+# The shared code (models, engine, import) and the command layer on native macOS, without a window
+on:
+  push:
+    branches: [mac-native]
+    paths-ignore: ['android/**', 'docs/**']
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Pick newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Tools
+        run: brew install xcodegen ffmpeg
+
+      - name: Test clips
+        run: bash .github/scripts/make-test-media.sh
+
+      - name: Test
+        run: |
+          xcodegen generate
+          FAILED=0
+          TEST_RUNNER_BOMBOCUT_TEST_MEDIA="$PWD/testmedia" xcodebuild -project Bombocut.xcodeproj -scheme BomboCore \
+            -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO test > test.log 2>&1 || FAILED=1
+          ERR=$(grep -E "^/.*error:" test.log | sed "s#$PWD/##" | sort -u | head -40 | awk '{printf "%s%%0A", $0}')
+          [ -n "$ERR" ] && echo "::error title=Errors::$ERR"
+          echo "::notice title=Tests::$(grep -E 'Executed [0-9]+ test' test.log | tail -1)"
+          exit $FAILED
