@@ -59,8 +59,8 @@ enum class ToolGroup {
     }
 }
 
-/** iOS 28 SoundLibraryFeature.on: the Sound library waits for 1.5 (Add sound stays). Code and sounds stay. */
-object SoundLibraryFeature { const val on = false }
+/** iOS SoundLibraryFeature.on: the Sound library, off in 1.4, on since 1.5. */
+object SoundLibraryFeature { const val on = true }
 
 /**
  * The row of tools sorted by group (iOS ToolRow grouped): each ToolButton marks its group with `layoutId`, anything
