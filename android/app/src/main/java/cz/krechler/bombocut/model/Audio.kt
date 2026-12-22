@@ -25,7 +25,9 @@ object Fade {
 data class AudioReverse(val file: String, val sourceDuration: Double)
 
 /** A piece of sound on its own lane under the clips: music from Files, or sound taken out of a video. */
-@kotlinx.serialization.Serializable
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@kotlinx.serialization.KeepGeneratedSerializer
+@kotlinx.serialization.Serializable(with = AudioItemSerializer::class)
 data class AudioItem(
     @kotlinx.serialization.Serializable(with = UUIDSerializer::class) val id: java.util.UUID = java.util.UUID.randomUUID(),
     val file: String,
@@ -44,6 +46,8 @@ data class AudioItem(
     val beatsOn: Boolean? = null,
     /** Disable: silent, kept on its lane (iOS isOff). */
     val disabled: Boolean? = null,
+    /** What a newer iPhone app stored on it (JsonExtra): copies and halves keep it too. */
+    val extra: kotlinx.serialization.json.JsonObject? = null,
 ) {
     val isOff: Boolean get() = disabled == true
     val end: Double get() = start + duration

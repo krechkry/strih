@@ -20,10 +20,10 @@ class CrossCopyTest {
         val takers = CrossCopy.takers(CopyProp.fx, clip.id, p, 0.5).map { it.id }.toSet()
         assertEquals(setOf(adj.id, text.id, st.id), takers)
         val (n, skipped) = CrossCopy.copy(CopyProp.fx, clip.id, setOf(adj.id, text.id, st.id), p, 0.5)
-        assertEquals(listOf(FXKind.vhs), n.overlays.first { it.id == adj.id }.fxs.map { it.kind })   // Censor needs footage
+        assertEquals(listOf(FXKind.vhs, FXKind.censor), n.overlays.first { it.id == adj.id }.fxs.map { it.kind })   // both work on a frame (iOS 1.5.2 28)
         assertEquals(listOf(FXKind.censor), n.overlays.first { it.id == text.id }.fxs.map { it.kind }) // VHS isn't for texts
         assertEquals(listOf(FXKind.vhs), n.stacks.single().fxs.map { it.kind })
-        assertEquals(3, skipped)
+        assertEquals(2, skipped)
     }
 
     @Test fun placementAndLook() {

@@ -29,7 +29,7 @@ class LayerFXTest {
     @Test fun textsSkipTheWholePictureLooks() {
         val adj = Overlay(kind = OverlayKind.Adjustment)
         for (k in FXKind.entries) {
-            assertTrue(k.fits(pic("x"))); assertEquals(k.onWholeFrame, k.fits(adj))
+            assertTrue(k.fits(pic("x"))); assertEquals(k.onAdjustment, k.fits(adj))
             assertEquals(k !in setOf(FXKind.vhs, FXKind.dadcam, FXKind.censorBar, FXKind.lensBlur, FXKind.helios), k.fits(text))
         }
         assertNull(text.copy(fx = ClipFX.factory(FXKind.vhs)).shownFX)

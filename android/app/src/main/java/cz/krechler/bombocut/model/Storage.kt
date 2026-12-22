@@ -46,13 +46,19 @@ class ProjectStore {
     private val _projects = MutableStateFlow<List<Project>>(emptyList())
     val projects: StateFlow<List<Project>> = _projects
 
+    /** Project files this app can't read (a newer one made them): their footage is never cleaned up. */
+    private var unreadable: List<String> = emptyList()
+
     init { Paths.ensure(); load() }
 
     fun load() {
         val files = Paths.projects.listFiles { f -> f.extension == "json" } ?: emptyArray()
+        val broken = mutableListOf<String>()
         _projects.value = files.mapNotNull { f ->
-            runCatching { BomboJson.decodeFromString(Project.serializer(), f.readText()) }.getOrNull()
+            val text = runCatching { f.readText() }.getOrNull() ?: return@mapNotNull null
+            runCatching { BomboJson.decodeFromString(Project.serializer(), text) }.getOrElse { broken += text; null }
         }.sortedByDescending { it.modified }
+        unreadable = broken
     }
 
     /** `original`: the project as another file had it (a .bbc), when there is no file of it here yet. */
@@ -96,7 +102,7 @@ class ProjectStore {
     fun cleanupMedia() {
         val used = _projects.value.flatMap { it.mediaFiles }.toSet()
         val recent = System.currentTimeMillis() - 600_000
-        Paths.media.listFiles()?.forEach { f -> if (f.name !in used && f.lastModified() < recent) f.delete() }
+        Paths.media.listFiles()?.forEach { f -> if (f.name !in used && f.lastModified() < recent && unreadable.none { it.contains(f.name) }) f.delete() }
     }
 
     fun nextName(): String = loc("Project") + " " + SimpleDateFormat("d. M. HH:mm", Locale.ROOT).format(Date())

@@ -36,6 +36,7 @@ data class MaskSource(val file: String, val kind: SubjectMask.Kind, val t0: Doub
 
 /** The mask source of `file` between `t0` and `t1` for mask `m` (`moves`: video, else a still picture). */
 internal fun maskSourceOf(file: String, m: SubjectMask, t0: Double, t1: Double, moves: Boolean): MaskSource? {
+    if (m.kind == SubjectMask.Kind.magic) return null   // Magic Mask's analysis stays on the iPhone: the picture plays without it
     if (m.kind != SubjectMask.Kind.custom) return MaskSource(file, m.kind, if (moves) t0 else 0.0, if (moves) t1 else 0.0, still = !moves)
     // custom without anything painted to keep: nothing is masked yet (iOS: no mask)
     val p = m.picks?.takeIf { !it.isEmpty } ?: return null
@@ -50,7 +51,7 @@ val Clip.maskSource: MaskSource? get() = mask?.let { maskSourceOf(mediaFile, it,
 
 /** The clip's picture found with its Stack's mask `m` (worked out shot by shot). A Stack has no custom mask (iOS). */
 fun Clip.maskSource(m: SubjectMask): MaskSource? =
-    if (m.kind == SubjectMask.Kind.custom) null else if (still) maskSourceOf(mediaFile, m, 0.0, 0.0, false) else MaskSource(mediaFile, m.kind, inPoint, outPoint)
+    if (m.kind == SubjectMask.Kind.custom || m.kind == SubjectMask.Kind.magic) null else if (still) maskSourceOf(mediaFile, m, 0.0, 0.0, false) else MaskSource(mediaFile, m.kind, inPoint, outPoint)
 
 /** A video layer's mask source: its footage over the time it shows (Cut-out). */
 val cz.krechler.bombocut.model.Overlay.maskSource: MaskSource?

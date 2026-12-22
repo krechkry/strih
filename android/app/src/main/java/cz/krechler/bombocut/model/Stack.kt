@@ -6,7 +6,9 @@ import java.util.UUID
 import kotlin.math.abs
 
 /** A Stack: neighbouring clips held together and treated as one, with a layer of its own on top (Stack time). */
-@Serializable
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@kotlinx.serialization.KeepGeneratedSerializer
+@Serializable(with = StackSerializer::class)
 data class ClipStack(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val clipIDs: List<@Serializable(with = UUIDSerializer::class) UUID> = emptyList(),
@@ -36,10 +38,15 @@ data class ClipStack(
     val fadeIn: Double = 0.0,
     val fadeOut: Double = 0.0,
     val key: ChromaKey? = null,
+    /** Spin-That-Shit trigger (Stack seconds). */
+    @Serializable(with = SpinSerializer::class) val spinTrigger: SpinTrigger? = null,
     /** Effects on the Stack's picture (iOS 1.5 24), saved like on a clip: the first in `fx`, the rest in `moreFX`. */
     @Serializable(with = LayerFXSerializer::class) val fx: ClipFX? = null,
     @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
+    /** What a newer iPhone app stored on it (JsonExtra): copies and halves keep it too. */
+    val extra: kotlinx.serialization.json.JsonObject? = null,
 ) {
+    val spinPlan: SpinPlan? get() = spinTrigger?.let { SpinPlan(it) }
     val fxs: List<ClipFX> get() = FXStack.joined(fx, moreFX)
     /** Only the kinds that fit a Stack play. */
     val shownFXs: List<ClipFX> get() = fxs.filter { it.kind.fitsStack }
@@ -66,7 +73,7 @@ data class ClipStack(
     val hasLayer: Boolean
         get() = !transform.isIdentity || opacity < 0.999 || effects.hasColor || effects.hasCanvasFX ||
             !(crop?.isEmpty ?: true) || autoZoom != null || filter != null || keyframes.isNotEmpty() || !anim.isNone ||
-            mask != null || key != null || blurAmount > 0.001 || stabilization != null || (tracking?.let { it.mode != FollowMode.off } ?: false) ||
+            mask != null || key != null || spinTrigger != null || blurAmount > 0.001 || stabilization != null || (tracking?.let { it.mode != FollowMode.off } ?: false) ||
             shownFXs.isNotEmpty()
 
     /** Speed as Swift reads it: clamped to 0.05...15. */
