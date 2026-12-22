@@ -53,10 +53,10 @@ final class BasicGifTests: XCTestCase {
         XCTAssertNil(Sticker(id: "basic.nope"))
     }
 
-    /// iOS 1.5.2 38: 26 basics (17 new: rays, frame, underlines, marks...), the panel order starts with what goes
+    /// iOS 1.5.2 38: 25 basics (16 new: rays, frame, underlines, marks...), the panel order starts with what goes
     /// around something. Each wiggles its own way, and the first nine kept their wiggle (old projects look the same).
     func testMoreBasicsKeepTheOldWiggle() {
-        XCTAssertEqual(BasicGif.allCases.count, 26)
+        XCTAssertEqual(BasicGif.allCases.count, 25)
         XCTAssertEqual(Array(BasicGif.allCases.prefix(7)), [.circle, .oval, .scribble, .thinCircle, .box, .rays, .squareRays])
         XCTAssertEqual(Set(BasicGif.allCases.map(\.seed)).count, BasicGif.allCases.count)
         let old: [BasicGif] = [.circle, .oval, .scribble, .thinCircle, .arrow, .thinArrow, .curvedArrow, .handArrow, .blockArrow]
