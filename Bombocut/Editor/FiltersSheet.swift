@@ -3,7 +3,7 @@ import SwiftUI
 /// Filters for the selected clip, Stack or picture / video layer: tiles showing the frame at the playhead with
 /// each look. Tap applies a filter (tap the one you have to take it off), the sliders icon on the one you have opens
 /// its Adjust menu (strength and its film effects), double tap the one you have to like it (Liked tab).
-/// Top row: Mine, Liked, All, Apple Log, your own categories, then Import (.cube LUTs; a new one asks which
+/// Top row: Mine, Liked, All, LOG, your own categories, then Import (.cube LUTs; a new one asks which
 /// category it goes in, or a new one). Hold a filter and drag it onto a category to move it there.
 /// With a filter on (or off while others have one), "Apply to" floats at the bottom.
 struct FiltersSheet: View {
@@ -41,7 +41,7 @@ struct FiltersSheet: View {
     }
     private var folderMap: [String: String] { FilterFolders.decodeMap(foldersRaw) }
     private var categories: [String] { FilterFolders.decodeNames(namesRaw) }
-    private var logIDs: Set<String> { Set(FilterLibrary.appleLog.map(\.id)) }
+    private var logIDs: Set<String> { Set(FilterLibrary.log.map(\.id)) }
     private var liked: [String] { likedRaw.split(separator: ",").map(String.init) }
     private var active: LookFilter? { model.editedFilter }
 
@@ -86,7 +86,7 @@ struct FiltersSheet: View {
                                                               set: { if !$0 && !askName { placing = [] } }),
                             titleVisibility: .visible) {
             Button(loc("Mine")) { place(FilterFolders.mine) }
-            Button(String("Apple Log")) { place(FilterFolders.log) }
+            Button(String("LOG")) { place(FilterFolders.log) }
             ForEach(categories, id: \.self) { n in Button(n) { place(FilterFolders.key(n)) } }
             Button(loc("New category")) { renaming = nil; typedName = ""; askName = true }
             Button("Cancel", role: .cancel) { place(FilterFolders.mine) }
@@ -146,7 +146,7 @@ struct FiltersSheet: View {
 
     // MARK: Tabs
 
-    /// Mine, Liked, All, Apple Log, your categories, Import. Each category takes a filter dropped on it.
+    /// Mine, Liked, All, LOG (Apple Log and Sony S-Log3), your categories, Import. Each category takes a filter dropped on it.
     private var tabs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
@@ -157,8 +157,8 @@ struct FiltersSheet: View {
                     Image(systemName: "heart.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
                 }
                 tabButton(FilterFolders.all, label: loc("All")) { Text("All").font(.footnote.weight(.bold)).lineLimit(1) }
-                tabButton(FilterFolders.log, label: "Apple Log") {
-                    Text(verbatim: "Apple Log").font(.footnote.weight(.bold)).lineLimit(1)
+                tabButton(FilterFolders.log, label: "LOG") {
+                    Text(verbatim: "LOG").font(.footnote.weight(.bold)).lineLimit(1)
                 }
                 ForEach(categories, id: \.self) { n in
                     tabButton(FilterFolders.key(n), label: n) { Text(verbatim: n).font(.footnote.weight(.bold)).lineLimit(1) }
@@ -209,11 +209,11 @@ struct FiltersSheet: View {
 
     // MARK: Tiles
 
-    /// Every filter, your own first: your looks, your LUTs, the built-in ones, the Apple Log ones.
+    /// Every filter, your own first: your looks, your LUTs, the built-in ones, the log ones.
     private var allDefs: [FilterDef] {
         mine.map(FilterLibrary.def)
             + luts.compactMap { FilterLibrary.def(FilterLibrary.lutID($0)) }
-            + FilterLibrary.builtIn + FilterLibrary.appleLog
+            + FilterLibrary.builtIn + FilterLibrary.log
     }
 
     private func inFolder(_ key: String) -> [FilterDef] {
@@ -232,13 +232,13 @@ struct FiltersSheet: View {
                 grid { ForEach(defs) { tile($0) } }
             }
         case FilterFolders.all:
-            // everything except the Apple Log looks (they only suit log footage): your own first
+            // everything except the log looks (they only suit log footage): your own first
             let logs = logIDs
             grid { ForEach(allDefs.filter { !logs.contains($0.id) }) { tile($0) } }
         case FilterFolders.log:
             VStack(alignment: .leading, spacing: 12) {
                 grid { ForEach(inFolder(FilterFolders.log)) { tile($0) } }
-                note("For clips shot in ProRes Log (Apple Log) on iPhone 15 Pro and newer: they turn the flat log picture into a finished one. On other clips they look too dark and contrasty.")
+                note("Log filters are for iPhone clips shot in ProRes Log (Apple Log). S-Log3 filters are for Sony cameras: the first three for S-Log3 with S-Gamut3.Cine, S-Gamut3 Neutral for S-Log3 with S-Gamut3. They turn the flat log picture into a finished one, on other clips they look too dark and contrasty.")
             }
         case FilterFolders.mine:
             let defs = inFolder(FilterFolders.mine)
@@ -397,7 +397,7 @@ struct FiltersSheet: View {
 
     private func renderThumbs() async {
         guard let src = source else { return }
-        let ids = (FilterLibrary.builtIn + FilterLibrary.appleLog).map(\.id) + LUTLibrary.files().map(FilterLibrary.lutID)
+        let ids = (FilterLibrary.builtIn + FilterLibrary.log).map(\.id) + LUTLibrary.files().map(FilterLibrary.lutID)
         let filters = ids.map { LookFilter(id: $0) } + MyFilterStore.load().map { LookFilter(id: $0.id, own: $0) }
         let made: [String: UIImage] = await Task.detached(priority: .userInitiated) {
             FilterThumbs.render(src, filters)

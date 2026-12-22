@@ -34,6 +34,10 @@ NEW IN 1.5.2
 - The Remove silence panel is tidy and compact: the lime Remove silence button sits at the bottom of the panel, full width, and no longer sticks out over the video and the undo and redo buttons. Every setting fits in one row, its name on the left and a number wheel on the right (like characters per line in Captions). The check at the top closes the panel without cutting anything, like in every other panel.
 - Remove silence has a new switch, Merge into Stack (on by default, remembered): the pieces of each clip stay together as one Stack, so you can move, speed up or style them as one. One undo brings back both the cut and the Stack.
 - Texts, pictures, videos and adjustment layers snap exactly onto the edge of a clip, also when your clips are 24, 25 or 60 fps or sped up or slowed down, alone or in a Stack. No more single frame without the layer right at a cut. Trimming a layer toward a clip edge stops on it with a light tap you feel, and a bit more movement takes it past. Copy as overlay puts the copy exactly over its clip.
+- Sony S-Log3 footage is recognised on import, like Apple Log: BOMBOCUT tells you which log your clips were shot in and turns them into normal colors with a conversion made for Sony (S-Gamut3.Cine and S-Gamut3), or leaves them flat for you to grade. iPhone and Sony clips added together get one question, and each clip its own conversion.
+- New filters in Filters, LOG: S-Log3 Neutral, S-Log3 Cinematic, S-Log3 Film and S-Gamut3 Neutral, also for clips that lost the camera's information on the way. The tab used to be called Apple Log.
+- 10-bit camera footage like S-Log3 keeps its 10 bits all the way to the conversion, so skies and skin stay smooth.
+- When your iPhone can't play a camera's video format, BOMBOCUT says so on import and tells you what to set in the camera, instead of a black clip.
 
 CS
 NOVĚ V 1.5.2
@@ -63,6 +67,10 @@ NOVĚ V 1.5.2
 - Panel Odstranit ticho je uklizený a kompaktní: limetkové tlačítko Odstranit ticho je dole v panelu přes celou šířku a už nečouhá přes video ani přes tlačítka zpět a znovu. Každé nastavení se vejde do jednoho řádku, název vlevo a kolečko s čísly vpravo (jako počet znaků na řádek u titulků). Fajfka nahoře panel zavře bez stříhání, stejně jako u ostatních panelů.
 - Odstranit ticho má nový přepínač Sloučit do Stacku (výchozí zapnutý, pamatuje se): kousky každého klipu zůstanou pohromadě jako jeden Stack, takže je posuneš, zrychlíš nebo upravíš najednou. Jedno Zpět vrátí střih i Stack.
 - Texty, obrázky, videa a vrstvy úprav se přichytí přesně na okraj klipu, i když jsou klipy v 24, 25 nebo 60 fps nebo zrychlené či zpomalené, samotné i ve Stacku. Na střihu už nezůstane jeden snímek bez vrstvy. Když vrstvu roztahuješ k okraji klipu, zastaví se na něm a lehce cvakne, s trochou víc pohybu jde dál. Kopírovat jako overlay dá kopii přesně nad její klip.
+- Záběry v Sony S-Log3 poznáme hned při importu, stejně jako Apple Log: BOMBOCUT řekne, v jakém logu jsou klipy natočené, a převede je do normálních barev převodem dělaným pro Sony (S-Gamut3.Cine i S-Gamut3), nebo je nechá ploché, ať si je vybarvíš po svém. Když přidáš najednou klipy z iPhonu a ze Sony, přijde jeden dotaz a každý klip dostane svůj převod.
+- Nové filtry ve Filtrech, LOG: S-Log3 Neutral, S-Log3 Cinematic, S-Log3 Film a S-Gamut3 Neutral, i pro klipy, které cestou ztratily údaje z kamery. Záložka se dřív jmenovala Apple Log.
+- 10bitové záběry z kamery jako S-Log3 si nechají všech 10 bitů až do převodu, takže obloha a pleť zůstanou hladké.
+- Když iPhone neumí přehrát formát videa z kamery, BOMBOCUT to řekne při importu a poradí, co v kameře nastavit, místo černého klipu.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 

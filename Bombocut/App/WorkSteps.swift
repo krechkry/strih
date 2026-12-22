@@ -53,6 +53,16 @@ final class WorkSteps: ObservableObject, Identifiable {
         steps[i].detail = detail
     }
 
+    /// Longer reasons why a file was left out, for the message after the job (the card is gone by then).
+    private(set) var problems: [String] = []
+
+    /// Step `i` failed for a reason the user can do something about.
+    func failed(_ i: Int, _ detail: String?, why: String) {
+        failed(i, detail)
+        let name = steps.indices.contains(i) ? steps[i].title + ": " : ""
+        problems.append(name + why)
+    }
+
     func failed(_ i: Int, _ detail: String? = nil) {
         guard steps.indices.contains(i) else { return }
         steps[i].state = .failed

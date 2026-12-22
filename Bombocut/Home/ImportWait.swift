@@ -199,7 +199,7 @@ struct ImportTip: Equatable {
         ImportTip(text: "Tip: turn on iCloud sync in Settings and your projects show up on your iPad too, clips included.", icon: "icloud"),
         ImportTip(text: "Tip: on iPad, Cmd+B splits a clip, just like on a computer.", icon: "keyboard"),
         ImportTip(text: "Tip: old camera files (.mts, .avi, .mkv) come straight in from Files or an SD card reader.", icon: "video"),
-        ImportTip(text: "Tip: filmed in ProRes Log on an iPhone? The Apple Log tab in Filters turns it into a finished look.", icon: "camera.filters"),
+        ImportTip(text: "Tip: filmed in ProRes Log on an iPhone or in S-Log3 on a Sony? The LOG tab in Filters turns it into a finished look.", icon: "camera.filters"),
         ImportTip(text: "Tip: pinch the preview with nothing selected to look closer at the details.", icon: "plus.magnifyingglass"),
         ImportTip(text: "Tip: the export presets are made for Instagram and YouTube, so there are no settings to figure out.", icon: "square.and.arrow.up"),
         ImportTip(text: "Tip: the BOMBOCUT end card can be switched off on the export page.", icon: "film"),
