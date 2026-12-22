@@ -157,10 +157,13 @@ object ProjectTransfer {
 
     private fun finish() { job = null; progress = null }
 
-    /** The file's name without its extension. */
-    private fun fileTitle(context: Context, uri: Uri): String = (runCatching {
+    /** The file's name as the app it comes from says it. */
+    fun fileName(context: Context, uri: Uri): String = (runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-    }.getOrNull() ?: uri.lastPathSegment ?: "").substringAfterLast('/').substringBeforeLast('.').ifEmpty { "BOMBOCUT" }
+    }.getOrNull() ?: uri.lastPathSegment ?: "").substringAfterLast('/')
+
+    /** The same without its extension. */
+    private fun fileTitle(context: Context, uri: Uri): String = fileName(context, uri).substringBeforeLast('.').ifEmpty { "BOMBOCUT" }
 }
 
 /** .bbc files opened from other apps, waiting to be added: a file opened while the paywall or the first pages show, or

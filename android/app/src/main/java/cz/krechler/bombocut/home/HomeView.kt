@@ -4,7 +4,6 @@ package cz.krechler.bombocut.home
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -111,33 +110,24 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     // Select (iOS): pick several projects, then delete them together
     var selecting by remember { mutableStateOf<Set<java.util.UUID>?>(null) }
     var deletingMany by remember { mutableStateOf(false) }
-    var importing by remember { mutableStateOf<String?>(null) }
     var showStorage by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    /** Picked videos in the order they were picked become a new project (iOS: makeClips, canvas, name). */
-    fun create(uris: List<Uri>) {
-        if (uris.isEmpty()) return
-        scope.launch {
-            val clips = mutableListOf<Clip>()
-            var firstW: Int? = null; var firstH: Int? = null
-            for ((n, u) in uris.withIndex()) {
-                importing = locf("Importing %lld of %lld", n + 1, uris.size)
-                val made = cz.krechler.bombocut.engine.ClipImport.clip(context, u) ?: continue
-                if (firstW == null) { firstW = made.second.width; firstH = made.second.height }
-                clips += made.first
-            }
-            importing = null
-            if (clips.isEmpty()) return@launch
-            val p = Project(name = store.nextName(), canvas = Media.canvas(firstW, firstH), clips = clips)
-            store.save(p)
-            open(p.id)
-        }
+    /** Picked clips in the order they were picked become a new project; it asks for its name, then opens (iOS create). */
+    var naming by remember { mutableStateOf<Pair<Project, String?>?>(null) }
+    val import = rememberImportFlow(game = true) { r ->
+        val p = Project(name = store.nextName(), canvas = Media.canvas(r.first?.width, r.first?.height), clips = r.clips)
+        store.save(p)
+        naming = p to r.problems
     }
-
-    val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { create(it) }
-    val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { create(it) }
+    val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { import.photos(it) }
+    // .bbc files among the picked ones are whole projects: added as they are, the rest makes a new project (iOS)
+    val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        val (projectFiles, media) = uris.partition { cz.krechler.bombocut.model.ProjectFile.isProjectFile(ProjectTransfer.fileName(context, it)) }
+        if (projectFiles.isNotEmpty()) ProjectTransfer.add(context, projectFiles, store)
+        import.files(media)
+    }
     // .bbc files from an iPhone (or another Android): each one a project with its clips (ProjectTransfer)
     val bbc = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { ProjectTransfer.add(context, it, store) }
 
@@ -157,9 +147,8 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             item { DownloadBanner() }
             if (!exportOnly) item {
                 NewProjectCard(
-                    onPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
-                    onFiles = { files.launch(arrayOf("video/*", "image/*")) },
-                    status = importing,
+                    onPhotos = { photos.launch(pickClips()) },
+                    onFiles = { files.launch(arrayOf("video/*", "image/*", "application/octet-stream", "application/x-bombocut-project")) },
                 )
             }
             if (!exportOnly) item {
@@ -197,6 +186,27 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
         }
     }
 
+    ImportLayer(import)
+    naming?.let { (p, note) ->
+        var text by remember(p.id) { mutableStateOf("") }
+        fun openNamed(save: Boolean) {
+            naming = null
+            if (save && text.isNotBlank()) store.rename(p, text.trim())
+            open(p.id)
+        }
+        AlertDialog(
+            onDismissRequest = { openNamed(false) },
+            title = { Text(loc("Name your project")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text((note?.let { it + "\n\n" } ?: "") + locf("Leave it empty to keep “%@”. You can rename it after export.", p.name))
+                    OutlinedTextField(text, { text = it }, singleLine = true, placeholder = { Text(p.name) })
+                }
+            },
+            confirmButton = { TextButton({ openNamed(true) }) { Text(loc("Save")) } },
+            dismissButton = { TextButton({ openNamed(false) }) { Text(loc("Skip")) } },
+        )
+    }
     if (showStorage) StorageView { showStorage = false }
     renaming?.let { p ->
         var text by remember(p.id) { mutableStateOf(p.name) }
@@ -233,7 +243,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
 }
 
 @Composable
-private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit, status: String?) {
+private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier.fillMaxWidth().background(Theme.panel, shape).border(1.dp, Theme.line, shape).padding(16.dp),
@@ -244,8 +254,7 @@ private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit, status: St
             BigButton(loc("Photos"), Theme.accent, Color.Black, Modifier.weight(1f), onPhotos)
             BigButton(loc("Files"), Theme.panel2, Color.White, Modifier.weight(1f), onFiles)
         }
-        Text(status ?: loc("Pick clips in the order you want them. Original quality is kept."),
-             color = if (status != null) Theme.accent else Theme.muted, fontSize = 13.sp)
+        Text(loc("Pick clips in the order you want them. Original quality is kept."), color = Theme.muted, fontSize = 13.sp)
     }
 }
 
