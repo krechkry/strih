@@ -305,6 +305,8 @@ object CompositionBuilder {
                 b.addItem(soundItem(a, length, project.autoMix?.duck(a.id)))
                 t = a.start + length
             }
+            // every row to the very end: a player built again with the playhead past a row's last sound stood still on Play
+            if (total - t > 0.001) b.addGap(us(total - t))
             b.build()
         }
     }
