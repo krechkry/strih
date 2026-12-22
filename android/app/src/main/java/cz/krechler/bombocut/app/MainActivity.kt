@@ -56,6 +56,9 @@ class MainActivity : ComponentActivity() {
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         Purchases.debugUnlocked = debuggable && !intent.getBooleanExtra("paywall", false)
         Purchases.init(this)
+        // the first start: Onboarding. A debug build started by a script (adb) goes straight in, unless it asks (--ez onboarding true)
+        cz.krechler.bombocut.home.Onboarding.load(!debuggable || intent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER) || intent.getBooleanExtra("onboarding", false),
+            newcomer = store.projects.value.isEmpty())
         // .bbc files this start brought along (not again when the system builds the screen anew)
         if (savedInstanceState == null) cz.krechler.bombocut.home.ProjectInbox.receive(intent)
         enableEdgeToEdge()
@@ -67,7 +70,9 @@ class MainActivity : ComponentActivity() {
                 val access by Purchases.access.collectAsState()
                 val p = open?.let { id -> projects.firstOrNull { it.id.toString() == id } }
                 val expired = access == Purchases.Access.Expired
+                val onboarding = cz.krechler.bombocut.home.Onboarding.due
                 when {
+                    onboarding -> cz.krechler.bombocut.home.OnboardingView()
                     // first launch: the free week (or buy right away)
                     access == Purchases.Access.New -> Paywall(PaywallMode.start)
                     // after the week: buy, or open the project only to export it as it is
@@ -80,7 +85,7 @@ class MainActivity : ComponentActivity() {
                     else -> HomeView(store) { open = it.toString() }
                 }
                 // .bbc files being packed or added, over whatever shows (not over the first page: they wait)
-                if (access != Purchases.Access.New)
+                if (access != Purchases.Access.New && !onboarding)
                     cz.krechler.bombocut.home.ProjectTransferLayer(store, busy = Exporting.on) { open = it.id.toString() }
             }
         }
