@@ -45,6 +45,8 @@ object Paths {
 class ProjectStore {
     private val _projects = MutableStateFlow<List<Project>>(emptyList())
     val projects: StateFlow<List<Project>> = _projects
+    /** The last save didn't fit on the phone (SaveTrouble tells the user once). */
+    val unsaved = MutableStateFlow(false)
 
     init { Paths.ensure(); load() }
 
@@ -65,8 +67,17 @@ class ProjectStore {
             (if (file.exists()) file.readText() else original)?.let { BomboJson.parseToJsonElement(it) }
         }.getOrNull()
         val out = if (old != null) JsonKeep.merge(fresh, old, Project.serializer().descriptor) else fresh
-        tmp.writeText(BomboJson.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), out))
-        tmp.renameTo(file)
+        // a full disk: the file as it was stays, the change lives on in memory and is written with the next save
+        try {
+            Paths.ensure()
+            tmp.writeText(BomboJson.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), out))
+            if (!tmp.renameTo(file)) throw java.io.IOException("rename failed")
+            unsaved.value = false
+        } catch (e: java.io.IOException) {
+            tmp.delete()
+            android.util.Log.w("Bombocut", "project not saved", e)
+            unsaved.value = true
+        }
         val list = _projects.value.toMutableList()
         val i = list.indexOfFirst { it.id == p.id }
         if (i >= 0) list[i] = p else list.add(0, p)

@@ -59,6 +59,10 @@ fun ExportSheet(project: Project, close: () -> Unit) {
     var done by remember { mutableStateOf<String?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
     cz.krechler.bombocut.app.KeepScreenOn(progress != null)
+    androidx.compose.runtime.DisposableEffect(progress != null) {
+        cz.krechler.bombocut.app.Exporting.on = progress != null
+        onDispose { cz.krechler.bombocut.app.Exporting.on = false }
+    }
     // Back never throws a running export away (Cancel does); otherwise it leaves this page, not the editor
     androidx.activity.compose.BackHandler {
         if (progress == null) close()

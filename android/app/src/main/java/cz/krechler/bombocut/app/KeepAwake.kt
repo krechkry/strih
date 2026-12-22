@@ -5,6 +5,8 @@ import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /** How many places want the screen on right now: it may go dark again only after the last one is done. */
 object KeepAwake {
@@ -14,6 +16,9 @@ object KeepAwake {
     fun hold(): Boolean = ++holders == 1
     fun release(): Boolean { if (holders == 0) return false; return --holders == 0 }
 }
+
+/** A video is being exported right now: files opened from other apps wait, nothing may leave the editor. */
+object Exporting { var on by androidx.compose.runtime.mutableStateOf(false) }
 
 @Composable
 fun KeepScreenOn(on: Boolean) {

@@ -55,6 +55,8 @@ class MainActivity : ComponentActivity() {
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         Purchases.debugUnlocked = debuggable && !intent.getBooleanExtra("paywall", false)
         Purchases.init(this)
+        // .bbc files this start brought along (not again when the system builds the screen anew)
+        if (savedInstanceState == null) cz.krechler.bombocut.home.ProjectInbox.receive(intent)
         enableEdgeToEdge()
         setContent {
             BombocutTheme {
@@ -76,8 +78,17 @@ class MainActivity : ComponentActivity() {
                     p != null -> androidx.compose.runtime.key(p.id) { EditorView(p, store, exportOnly = expired) { open = null; exportOnly = false } }
                     else -> HomeView(store) { open = it.toString() }
                 }
+                // .bbc files being packed or added, over whatever shows (not over the first page: they wait)
+                if (access != Purchases.Access.New)
+                    cz.krechler.bombocut.home.ProjectTransferLayer(store, busy = Exporting.on) { open = it.id.toString() }
             }
         }
+    }
+
+    /** Files opened in BOMBOCUT while it runs. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        cz.krechler.bombocut.home.ProjectInbox.receive(intent)
     }
 
     override fun onResume() {

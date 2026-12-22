@@ -133,22 +133,8 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
 
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { create(it) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { create(it) }
-    // a .bbc from an iPhone (or another Android): the project with its clips
-    val bbc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            importing = loc("Copying into BOMBOCUT…")
-            val r = cz.krechler.bombocut.model.ProjectFile.open(context, uri, store)
-            importing = null
-            when (r) {
-                is cz.krechler.bombocut.model.ProjectFile.Result.Opened -> {
-                    if (r.missing > 0) importing = locf("%lld videos weren't in the file.", r.missing)
-                    open(r.project.id)
-                }
-                cz.krechler.bombocut.model.ProjectFile.Result.NotAProject -> importing = loc("This file isn't a BOMBOCUT project.")
-                cz.krechler.bombocut.model.ProjectFile.Result.NewerFormat -> importing = loc("This project comes from a newer BOMBOCUT. Update the app and open it again.")
-            }
-        }
-    }
+    // .bbc files from an iPhone (or another Android): each one a project with its clips (ProjectTransfer)
+    val bbc = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { ProjectTransfer.add(context, it, store) }
 
     Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
@@ -186,6 +172,9 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                         TextButton({ selecting = if (sel.size == projects.size) emptySet() else projects.map { it.id }.toSet() }) {
                             Text(loc(if (sel.size == projects.size) "Select none" else "Select all"), color = Theme.accent)
                         }
+                        TextButton({ ProjectTransfer.share(context, projects.filter { it.id in sel }); selecting = null }, enabled = sel.isNotEmpty()) {
+                            Text(loc("Share"), color = if (sel.isNotEmpty()) Color.White else Theme.muted, fontWeight = FontWeight.Bold)
+                        }
                         TextButton({ if (sel.isNotEmpty()) deletingMany = true }, enabled = sel.isNotEmpty()) {
                             Text(loc("Delete"), color = if (sel.isNotEmpty()) Color(0xFFFF453A) else Theme.muted, fontWeight = FontWeight.Bold)
                         }
@@ -197,14 +186,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                                val sel = selecting
                                if (sel != null) selecting = if (p.id in sel) sel - p.id else sel + p.id else open(p.id)
                            }, onRename = { renaming = p }, onDuplicate = { store.duplicate(p) }, onDelete = { deleting = p },
-                           onShare = {
-                               scope.launch {
-                                   importing = loc("Packing your project…")
-                                   val f = cz.krechler.bombocut.model.ProjectFile.write(context, p)
-                                   importing = null
-                                   cz.krechler.bombocut.model.ProjectFile.share(context, f)
-                               }
-                           })
+                           onShare = { ProjectTransfer.share(context, listOf(p)) })
             }
             item { Spacer(Modifier.size(24.dp)) }
         }
