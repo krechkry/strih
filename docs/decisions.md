@@ -3,8 +3,8 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-22: Další Základní GIFy (iOS 1.5.2 38)
-- Krystof (skica `1.5.2-basics-paprsky-podtrzeni.jpg`): paprsky kolem prázdného středu, kulaté i hranaté, podtržení a dvojité podtržení. Pozval návrhy, přidaly se všechny: rámeček, vlnovka, přeškrtnutí, zvýrazňovač, fajfka, křížek, vykřičník, otazník, jiskra (4 cípy, s malou jiskrou vedle), srdíčko, spirála, bublina, pohybové čárky. Žádný nevyšel ošklivě, žádný se nevynechal. Celkem 26.
-- Pořadí v panelu = pořadí v `BasicGif`: kolem něčeho (kruhy, rámeček, paprsky), šipky, pod a přes slova (podtržení, vlnovka, přeškrtnutí, zvýrazňovač), značky (fajfka, křížek, !, ?, jiskra, srdíčko), zbytek (spirála, bublina, pohybové čárky).
+- Krystof (skica `1.5.2-basics-paprsky-podtrzeni.jpg`): paprsky kolem prázdného středu, kulaté i hranaté, podtržení a dvojité podtržení. Pozval návrhy, přidaly se všechny: rámeček, vlnovka, přeškrtnutí, zvýrazňovač, fajfka, křížek, vykřičník, otazník, jiskra (4 cípy, s malou jiskrou vedle), srdíčko, bublina, pohybové čárky. Spirálu Krystof vyřadil (přes INBOX), postavená byla, ale do panelu nejde. Celkem 25.
+- Pořadí v panelu = pořadí v `BasicGif`: kolem něčeho (kruhy, rámeček, paprsky), šipky, pod a přes slova (podtržení, vlnovka, přeškrtnutí, zvýrazňovač), značky (fajfka, křížek, !, ?, jiskra, srdíčko), zbytek (bublina, pohybové čárky).
 - Vlnění: dřív se seed bral z pořadí v `allCases`, to by přeházením změnilo vlnění starých devíti tvarů ve starých projektech. Teď `seedOrder`: prvních devět drží svoje čísla 0 až 8, nové jdou za ně (test).
 - Paprsky: 12 tahů na kruhu (začátek 0,25 až 0,29 od středu, délka 0,09 až 0,16, mírně natočené). Hranaté: 3 tahy na každé straně čtverce a jeden z každého rohu, rovnoběžné řady, ať je čtverec poznat.
 - Zvýrazňovač: tlustý tah (17 % strany) v barvě vrstvy s průhledností 50 % a bez tmavého lemu (lem by ztmavil obraz pod ním).

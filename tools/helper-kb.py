@@ -122,13 +122,13 @@ TOOLS = {
              "from a video with its subject cut out), Favorites (tap the heart on a GIF or hold it), Bombo (the green "
              "guy, the meme cast or Bombo himself in any color, and the green guy dancing on the beat, 132 BPM or "
              "your project's BPM) and Basic (circles, a frame, sun rays, arrows, underlines, a strike, a highlighter swipe, "
-             "marks like a check, a cross, ! and ?, a heart, a spiral, a speech bubble and speed lines: they draw "
+             "marks like a check, a cross, ! and ?, a heart, a speech bubble and speed lines: they draw "
              "themselves on, then wiggle, in any color).",
              "Dá na video pohyblivý GIF. Nahoře jsou kategorie: Moje (tvoje vlastní GIFy: naimportuj ho, nebo si ho "
              "vytvoř z videa s vyříznutou postavou), Oblíbené (ťukni na srdíčko u GIFu nebo ho podrž), Bombo "
              "(zelenej týpek, memy nebo samotnej Bombo v jakékoli barvě a tančící zelenej týpek do rytmu, 132 BPM "
              "nebo BPM projektu) a Základní (kruhy, rámeček, paprsky, šipky, podtržení, přeškrtnutí, zvýrazňovač, "
-             "značky jako fajfka, křížek, vykřičník a otazník, srdíčko, spirála, bublina a pohybové čárky: samy se "
+             "značky jako fajfka, křížek, vykřičník a otazník, srdíčko, bublina a pohybové čárky: samy se "
              "nakreslí a pak se jemně vlní, v jakékoli barvě)."),
     "Color": ("The GIF's color: lime, or any color you pick.", "Barva GIFu: limetková nebo jakákoli, kterou vybereš."),
     "Text": ("Adds a text of your own over the video.", "Přidá vlastní text přes video."),

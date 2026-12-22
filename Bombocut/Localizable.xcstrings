@@ -252,16 +252,6 @@
         }
       }
     },
-    "Spiral" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spirála"
-          }
-        }
-      }
-    },
     "Speech bubble" : {
       "localizations" : {
         "cs" : {

@@ -7,7 +7,7 @@ import Foundation
 /// soft dark edge so it reads on bright and dark footage. Arrows point right: turn the layer to point elsewhere.
 /// Drawn by the same moment every time (seconds since the layer starts), so preview and export match.
 /// iOS 1.5.2 38 added sun rays, a frame, underlines, a strike, a highlighter swipe, marks (check, cross, !, ?,
-/// sparkle, heart), a spiral, a speech bubble and speed lines. The order here is the order in the panel: what
+/// sparkle, heart), a speech bubble and speed lines. The order here is the order in the panel: what
 /// you use most first.
 enum BasicGif: String, CaseIterable {
     // around something
@@ -19,7 +19,7 @@ enum BasicGif: String, CaseIterable {
     // marks
     case check, cross, exclamation, question, sparkle, heart
     // the rest
-    case spiral, bubble, speedLines
+    case bubble, speedLines
 
     /// English name (translated with `loc`).
     var name: String {
@@ -47,7 +47,6 @@ enum BasicGif: String, CaseIterable {
         case .question: return "Question mark"
         case .sparkle: return "Sparkle"
         case .heart: return "Heart"
-        case .spiral: return "Spiral"
         case .bubble: return "Speech bubble"
         case .speedLines: return "Speed lines"
         }
@@ -58,7 +57,7 @@ enum BasicGif: String, CaseIterable {
     private static let seedOrder: [BasicGif] = [
         .circle, .oval, .scribble, .thinCircle, .arrow, .thinArrow, .curvedArrow, .handArrow, .blockArrow,
         .box, .rays, .squareRays, .underline, .doubleUnderline, .wavyUnderline, .strike, .highlighter,
-        .check, .cross, .exclamation, .question, .sparkle, .heart, .spiral, .bubble, .speedLines,
+        .check, .cross, .exclamation, .question, .sparkle, .heart, .bubble, .speedLines,
     ]
 
     /// Its wiggle number (see seedOrder).
@@ -69,7 +68,6 @@ enum BasicGif: String, CaseIterable {
         switch self {
         case .scribble, .bubble, .sparkle: return 0.6
         case .rays, .squareRays: return 0.55
-        case .spiral: return 0.7
         case .blockArrow: return 0.3
         case .underline, .strike, .highlighter, .speedLines, .check: return 0.35
         default: return 0.45
@@ -98,7 +96,6 @@ enum BasicGif: String, CaseIterable {
         case .cross, .question: return 0.05
         case .sparkle, .bubble: return 0.035
         case .heart: return 0.042
-        case .spiral: return 0.03
         }
     }
 
@@ -107,7 +104,6 @@ enum BasicGif: String, CaseIterable {
         switch self {
         case .scribble, .handArrow: return 0.011
         case .blockArrow, .highlighter: return 0.005
-        case .spiral: return 0.006
         default: return 0.007
         }
     }
@@ -237,7 +233,6 @@ enum BasicGif: String, CaseIterable {
         case .sparkle:
             return [Self.star(CGPoint(x: 0.44, y: 0.56), r: 0.34), Self.star(CGPoint(x: 0.81, y: 0.19), r: 0.12)]
         case .heart: return [Self.heart()]
-        case .spiral: return [Self.spiral()]
         case .bubble: return [Self.bubble()]
         case .speedLines:
             // drawn from the right, like they trail behind something going right
@@ -395,19 +390,6 @@ enum BasicGif: String, CaseIterable {
             let y: CGFloat = y1 - y2
             let k: CGFloat = 0.024 * (1 + 0.025 * sin(3 * t + 1) - 0.04 * s)
             return CGPoint(x: 0.5 + k * x, y: 0.47 - k * y)
-        }
-    }
-
-    /// From the middle out, two and a half turns.
-    private static func spiral() -> [CGPoint] {
-        let n = 160
-        return (0...n).map { i in
-            let s: CGFloat = CGFloat(i) / CGFloat(n)
-            let a: CGFloat = -CGFloat.pi / 2 + s * 2.6 * 2 * CGFloat.pi
-            let r: CGFloat = 0.025 + 0.36 * s
-            let x: CGFloat = 0.5 + r * cos(a)
-            let y: CGFloat = 0.5 + 0.94 * r * sin(a)
-            return CGPoint(x: x, y: y)
         }
     }
 
