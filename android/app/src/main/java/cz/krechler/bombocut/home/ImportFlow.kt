@@ -46,6 +46,7 @@ class ImportFlow(private val context: Context, private val scope: CoroutineScope
     var work by mutableStateOf<WorkSteps?>(null)
         private set
     var already by mutableStateOf<Already?>(null)
+    val logAsk = LogAsk()
     /** Title and message of what went wrong. */
     var trouble by mutableStateOf<Pair<String, String>?>(null)
 
@@ -97,8 +98,10 @@ class ImportFlow(private val context: Context, private val scope: CoroutineScope
         if (work === w) work = null
         if (r == null || !on) return
         if (r.clips.isEmpty()) { trouble = loc("Import failed") to (r.problems ?: ""); return }
+        // the import card is gone by now, so the LOG question is the only thing on the screen
+        val clips = logAsk.treat(r.clips)
         if (!game) r.problems?.let { trouble = loc("Not everything came in") to it }
-        done()(r)
+        done()(ClipImport.Result(clips, r.first, r.problems))
     }
 }
 
@@ -125,6 +128,7 @@ fun ImportLayer(flow: ImportFlow) {
             WorkStepsCard(w, Modifier.padding(24.dp), cancel = if (flow.single) null else ({ flow.cancel() }))
         }
     }
+    LogAskLayer(flow.logAsk)
     flow.already?.let { a ->
         AlertDialog({ flow.already = null },
             title = { Text(locf("%lld of these are already in BOMBOCUT", a.known.size)) },
