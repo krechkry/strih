@@ -107,7 +107,7 @@ class ProjectStore {
     fun cleanupMedia() {
         val used = _projects.value.flatMap { it.mediaFiles }.toSet()
         val recent = System.currentTimeMillis() - 600_000
-        Paths.media.listFiles()?.forEach { f -> if (f.name !in used && f.lastModified() < recent) f.delete() }
+        Paths.media.listFiles()?.forEach { f -> if (f.name !in used && f.lastModified() < recent && !cz.krechler.bombocut.engine.MissingClip.isHelper(f.name)) f.delete() }
     }
 
     fun nextName(): String = loc("Project") + " " + SimpleDateFormat("d. M. HH:mm", Locale.ROOT).format(Date())

@@ -172,6 +172,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         cz.krechler.bombocut.engine.SpeechCleanup.process(project)
         // Mask: subject masks still missing are worked out the same way
         cz.krechler.bombocut.engine.SubjectMasks.process(project)
+        // clips whose file is gone: their stand-in is made before the first build
+        cz.krechler.bombocut.engine.MissingClip.prepare(context, project)
         val p = state.player ?: return@LaunchedEffect
         LiveLayers.project = project
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect

@@ -168,10 +168,13 @@ object Exporter {
                 ?.let { f -> cutEnd.blankBefore(a * fd, f, StillVideo.length) }
         } ?: cutEnd
         // the end card: one more clip after the last one (iOS EndCard), when its file is there
-        val project = if (settings.endCard && mask == MaskOut.none &&
+        val project1 = if (settings.endCard && mask == MaskOut.none &&
                           kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.prepare(context) })
             EndCard.appended(project0, kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.fileLength() })
         else project0
+        // clips whose file is gone play a dark picture that says so, the rest exports as it is (iOS MissingClip)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { MissingClip.prepare(context, project1) }
+        val project = MissingClip.fill(project1)
         val w = settings.width; val h = settings.height
         // not enough free space for the video (it, its copy in the gallery, room to spare): stop before starting, a
         // full disk made the writer fail (iOS e939244f NoSpace)

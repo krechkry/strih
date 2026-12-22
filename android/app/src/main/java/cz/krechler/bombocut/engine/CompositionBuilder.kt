@@ -666,7 +666,8 @@ object CompositionBuilder {
      * trims, speed, volume, fades, transitions as a cut in the middle (the same spot the picture switches halfway),
      * and the sounds; `processors` go over the whole mix (mono and 16 kHz for the speech model).
      */
-    fun buildAudio(project: Project, processors: List<AudioProcessor>, range: ClosedFloatingPointRange<Double>? = null): Composition? {
+    fun buildAudio(whole: Project, processors: List<AudioProcessor>, range: ClosedFloatingPointRange<Double>? = null): Composition? {
+        val project = MissingClip.fill(whole)
         if (project.clips.indices.none { audioTrims(project, it, range) != null }) return null
         // a clip without a sound track (a picture, a frozen frame, a silent video) is a silent gap: with its picture
         // taken away it would have no track at all and the whole read failed ("Could not read the audio.")
@@ -694,7 +695,8 @@ object CompositionBuilder {
               mask: MaskOut = MaskOut.none, hdrMode: Int = Composition.HDR_MODE_KEEP_HDR): Composition? {
         if (whole.clips.isEmpty()) return null
         // a layers-only Stack's effects go on its layers (iOS 1.5 24)
-        val project = whole.withStackFXOnLayers()
+        // (a clip whose file is gone plays a stand-in, MissingClip)
+        val project = MissingClip.fill(whole.withStackFXOnLayers())
         live = livePreview
         maskOut = mask
         val n = project.clips.size
