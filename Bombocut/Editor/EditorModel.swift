@@ -774,27 +774,10 @@ final class EditorModel: ObservableObject {
         commit()
     }
 
-    /// Captions and overlays stick to the footage they belong to.
-    /// `trimmed`: a trim or roll of a clip's edge, a Stack's layers are cut with its footage (`pinStackLayers`).
+    /// Captions and overlays stick to the footage they belong to (`Project.follow`).
     private func followFootage(from before: Project, trimmed: Bool = false) {
         guard before.timingKey != project.timingKey else { return }
-        project.captionTracks = project.captionTracks.map { $0.remapped(from: before, to: project) }
-        if !project.overlays.isEmpty {
-            // (one added in this same edit was placed on the new timeline already: it stays)
-            let known = Set(before.overlays.map(\.id))
-            var moved: [UUID: Overlay] = [:]
-            for o in Captions.remapOverlays(project.overlays.filter { known.contains($0.id) }, from: before, to: project) {
-                moved[o.id] = o
-            }
-            project.overlays = project.overlays.compactMap { known.contains($0.id) ? moved[$0.id] : $0 }
-            // a Stack's own layers keep their place against it when it only moved
-            project.followStacks(from: before)
-            // trimmed: they stay on their frames, cut with the footage
-            if trimmed { project.pinStackLayers(from: before) }
-        }
-        if !project.audio.isEmpty {
-            project.audio = Captions.remapAudio(project.audio, from: before, to: project)
-        }
+        project.follow(from: before, trimmed: trimmed)
     }
 
     private func pushUndo(_ p: Project) {
