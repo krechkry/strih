@@ -146,7 +146,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         if (mixing != null) return
         preview.player?.pause()
         val inputs = cz.krechler.bombocut.engine.AutoMixAnalyzer.inputs(model.project)
-        if (inputs.isEmpty()) { android.widget.Toast.makeText(context, loc("There's no sound to mix yet."), android.widget.Toast.LENGTH_LONG).show(); return }
+        if (inputs.isEmpty()) { model.toast(loc("There's no sound to mix yet.")); return }
         mixing = 0.0
         mixJob = scope.launch {
             val found = mutableListOf<cz.krechler.bombocut.model.AutoMixSource>()
@@ -155,8 +155,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 mixing = (n + 1.0) / inputs.size
             }
             mixing = null
-            if (found.isEmpty()) android.widget.Toast.makeText(context, loc("There's no sound to mix yet."), android.widget.Toast.LENGTH_LONG).show()
-            else { model.mixed(found, target); android.widget.Toast.makeText(context, loc("Mixed"), android.widget.Toast.LENGTH_SHORT).show() }
+            if (found.isEmpty()) model.toast(loc("There's no sound to mix yet."))
+            else { model.mixed(found, target); model.toast(loc("Mixed")) }
         }
     }
     // Voiceover mode (iOS AUD-02): the bar replaces the tools until ✕

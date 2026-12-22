@@ -185,6 +185,8 @@ object Exporter {
         // Speech: every cleaned sound the project needs, before the composition reads them
         SpeechCleanup.prepare(project)
         SubjectMasks.prepare(project)
+        // Auto Mix: the finished mix is measured first, its master stage goes by that
+        if (mask == MaskOut.none) MasterStage.measure(context, project, part?.let { (a, b) -> a * fd..b * fd })
         val comp = CompositionBuilder.build(project, w, h, settings.fps, mask = mask,
                                             hdrMode = HdrExport.mode(settings.hdr && mask == MaskOut.none)) ?: return Result.Failed("Nothing to export")
         val sourceHdr = settings.hdr && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { HdrExport.projectHasHdr(project) }
