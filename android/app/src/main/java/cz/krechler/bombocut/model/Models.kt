@@ -18,7 +18,7 @@ data class ClipTransform(
     val scale: Double = 1.0,
     val rotation: Double = 0.0,   // radians, + = clockwise
     // iOS 1.3.1 values, written only when set (null = the default, like Swift's encode(to:)), so an iPhone
-    // project keeps them when Android saves it. Stretch is drawn; anchor and the 3D turn not yet.
+    // project keeps them when Android saves it.
     val stretchX: Double? = null, // extra squeeze / stretch across (on top of scale), default 1
     val stretchY: Double? = null, // extra squeeze / stretch up and down, default 1
     val anchorX: Double? = null,  // pivot, fraction of the picture's width from its middle, default 0
@@ -33,11 +33,38 @@ data class ClipTransform(
     val sx: Double get() = stretchX ?: 1.0
     val sy: Double get() = stretchY ?: 1.0
     /** Stretch, anchor or a 3D turn are set. */
-    val hasExtras: Boolean
-        get() = abs(sx - 1) > 1e-4 || abs(sy - 1) > 1e-4 || abs(anchorX ?: 0.0) > 1e-4 || abs(anchorY ?: 0.0) > 1e-4 ||
-            abs(tiltX ?: 0.0) > 1e-4 || abs(tiltY ?: 0.0) > 1e-4 || abs(roll ?: 0.0) > 1e-4 || abs(depth ?: 0.0) > 1e-4
+    val hasExtras: Boolean get() = stretched || anchored || has3D
+    val stretched: Boolean get() = abs(sx - 1) > 1e-4 || abs(sy - 1) > 1e-4
+    val anchored: Boolean get() = abs(anchorX ?: 0.0) > 1e-4 || abs(anchorY ?: 0.0) > 1e-4
+    /** The picture is turned in 3D or moved in depth (a perspective alone changes nothing). */
+    val has3D: Boolean
+        get() = abs(tiltX ?: 0.0) > 1e-4 || abs(tiltY ?: 0.0) > 1e-4 || abs(roll ?: 0.0) > 1e-4 || abs(depth ?: 0.0) > 1e-4
+    /** Only the flat placement (the 3D values back at their defaults). */
+    val flat: ClipTransform get() = copy(tiltX = null, tiltY = null, roll = null, depth = null)
     val isIdentity: Boolean
         get() = abs(x) < 1e-4 && abs(y) < 1e-4 && abs(scale - 1) < 1e-4 && abs(rotation) < 1e-4 && !hasExtras
+
+    companion object {
+        /** The placement between two keyframes: zoom and stretch feel even in log space (iOS ClipTransform.lerp). The
+         *  1.3.1 values stay null while neither side has them, so a project without them reads as before. */
+        fun lerp(a: ClipTransform, b: ClipTransform, f: Double): ClipTransform {
+            fun m(p: Double, q: Double) = p + (q - p) * f
+            fun lg(p: Double, q: Double): Double {
+                val p0 = maxOf(p, 0.001); val q0 = maxOf(q, 0.001)
+                return kotlin.math.exp(kotlin.math.ln(p0) + (kotlin.math.ln(q0) - kotlin.math.ln(p0)) * f)
+            }
+            fun o(p: Double?, q: Double?, def: Double, mix: (Double, Double) -> Double) =
+                if (p == null && q == null) null else mix(p ?: def, q ?: def)
+            return ClipTransform(
+                x = m(a.x, b.x), y = m(a.y, b.y), scale = lg(a.scale, b.scale), rotation = m(a.rotation, b.rotation),
+                stretchX = o(a.stretchX, b.stretchX, 1.0, ::lg), stretchY = o(a.stretchY, b.stretchY, 1.0, ::lg),
+                anchorX = o(a.anchorX, b.anchorX, 0.0, ::m), anchorY = o(a.anchorY, b.anchorY, 0.0, ::m),
+                tiltX = o(a.tiltX, b.tiltX, 0.0, ::m), tiltY = o(a.tiltY, b.tiltY, 0.0, ::m), roll = o(a.roll, b.roll, 0.0, ::m),
+                perspective = o(a.perspective, b.perspective, 0.5, ::m), depth = o(a.depth, b.depth, 0.0, ::m),
+                hideBack = if (f < 0.5) a.hideBack else b.hideBack,
+            )
+        }
+    }
 }
 
 /** One point of a custom speed curve. */
@@ -284,6 +311,10 @@ data class Clip(
     val fadeOut: Double = 0.0,
     val filter: LookFilter? = null,
     val key: ChromaKey? = null,
+    /** Spin-That-Shit trigger: spins where the phrase is said (source seconds). */
+    @Serializable(with = SpinSerializer::class) val spinTrigger: SpinTrigger? = null,
+    /** Anamorphic de-squeeze (1.33, 1.5, 2...): `aspect` already includes it. */
+    val desqueeze: Double? = null,
     /** The clip's first video effect (Effects panel, iOS 1.4); the rest of the stack in `moreFX` (iOS 1.5 13). */
     val fx: ClipFX? = null,
     @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
@@ -291,8 +322,8 @@ data class Clip(
     val loop: Double? = null,
     /** Disable: the clip keeps its place but shows the background and stays silent (iOS isOff). */
     val disabled: Boolean? = null,
-    /** Anamorphic footage shown this many times wider (Transform, iOS 1.5); `aspect` already has it in. */
-    val desqueeze: Double? = null,
+    /** What a newer iPhone app stored on it (JsonExtra): copies and halves keep it too. */
+    val extra: kotlinx.serialization.json.JsonObject? = null,
     /** Its Stack's speed and motion blur (kept in step by `Project.syncStackSpeeds`, not saved). */
     @kotlinx.serialization.Transient val outerSpeed: Double = 1.0,
     @kotlinx.serialization.Transient val stackBlur: Double = 0.0,
@@ -305,6 +336,8 @@ data class Clip(
     val fades: Pair<Double, Double> get() = Fade.fit(fadeIn, fadeOut, duration)
     val rate: Double get() = maxOf(speed * outerSpeed, 0.01)
     val staticLook: Look get() = Look(transform, opacity, effects)
+    /** The Spin-That-Shit spins in seconds from the clip's start (they are kept in source seconds). */
+    val spinPlan: SpinPlan? get() = spinTrigger?.let { t -> val rt = retime; SpinPlan(t) { s -> rt.local(s) } }
     fun withStaticLook(l: Look) = copy(transform = l.transform, opacity = l.opacity, effects = l.effects)
 
     /** Look at a source time (keyframes / static only; cheap, for the UI). */
@@ -433,7 +466,7 @@ data class Clip(
 object ClipSerializer : kotlinx.serialization.json.JsonTransformingSerializer<Clip>(Clip.generatedSerializer()) {
     override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
         val o = element as? kotlinx.serialization.json.JsonObject ?: return element
-        val m = o.toMutableMap()
+        val m = JsonExtra.collect(o, descriptor).toMutableMap()
         // an effect from a newer iPhone app this Android does not know: the clip plays without it
         if (!SafeKinds.known<FXKind>(m["fx"], "mosaic")) m.remove("fx")
         m["fx"]?.let { m["fx"] = FXJson.fixed(it) }
@@ -463,6 +496,7 @@ object ClipSerializer : kotlinx.serialization.json.JsonTransformingSerializer<Cl
         m["motionBlur"] = kotlinx.serialization.json.JsonPrimitive(if (blur < 0.001) 0.5 else blur)
         return kotlinx.serialization.json.JsonObject(m)
     }
+    override fun transformSerialize(element: kotlinx.serialization.json.JsonElement) = JsonExtra.spread(element)
 }
 
 /** iOS ClipFX.init(from:) on the JSON: a Censor Blur that was only the bar over the eyes is the Censor Bar now. */

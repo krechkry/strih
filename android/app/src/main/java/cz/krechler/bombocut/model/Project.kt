@@ -331,14 +331,14 @@ private data class ProjectStored(
     val captionTracks: List<Captions>? = null,
     val activeCaption: Int? = null,
     val overlays: List<Overlay>? = null,
-    val audio: List<AudioItem>? = null,
+    @Serializable(with = AudioListSerializer::class) val audio: List<AudioItem>? = null,
     val layerRows: Boolean? = null,
-    val stacks: List<ClipStack>? = null,
+    @Serializable(with = StackListSerializer::class) val stacks: List<ClipStack>? = null,
     val background: List<Double>? = null,
-    val cloudPhotos: List<PhotosRef>? = null,
-    val tempo: ProjectTempo? = null,
-    val autoMix: AutoMixState? = null,
-    val exportRange: ExportRange? = null,
+    @Serializable(with = CloudPhotosSerializer::class) val cloudPhotos: List<PhotosRef>? = null,
+    @Serializable(with = TempoSerializer::class) val tempo: ProjectTempo? = null,
+    @Serializable(with = AutoMixSerializer::class) val autoMix: AutoMixState? = null,
+    @Serializable(with = ExportRangeSerializer::class) val exportRange: ExportRange? = null,
 )
 
 object ProjectSerializer : KSerializer<Project> {

@@ -90,7 +90,9 @@ object OverlayKindSerializer : KSerializer<OverlayKind> {
 }
 
 /** A layer above the clips: text, a picture, a video or an adjustment layer. */
-@Serializable
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@kotlinx.serialization.KeepGeneratedSerializer
+@Serializable(with = OverlaySerializer::class)
 data class Overlay(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val kind: OverlayKind,
@@ -114,6 +116,10 @@ data class Overlay(
     val crop: CropRect? = null,
     val filter: LookFilter? = null,
     val key: ChromaKey? = null,
+    /** Spin-That-Shit trigger (seconds from its start). */
+    @Serializable(with = SpinSerializer::class) val spinTrigger: SpinTrigger? = null,
+    /** Pictures and videos: anamorphic de-squeeze (`aspect` already includes it). */
+    val desqueeze: Double? = null,
     val autoZoom: AutoZoom? = null,
     val asset: String? = null,
     val speedCurve: List<SpeedPoint>? = null,
@@ -128,9 +134,12 @@ data class Overlay(
     val loop: Double? = null,
     /** The rest of its effects, in order (iOS 1.5 13: effects stack). */
     @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
-    /** Anamorphic footage shown this many times wider (Transform, iOS 1.5); `aspect` already has it in. */
-    val desqueeze: Double? = null,
+    /** Adjustment layers: the part of the picture they work on (iOS 1.5.2 28); null: the whole frame. */
+    @Serializable(with = AreaSerializer::class) val area: AdjustArea? = null,
+    /** What a newer iPhone app stored on it (JsonExtra): copies and halves keep it too. */
+    val extra: kotlinx.serialization.json.JsonObject? = null,
 ) {
+    val spinPlan: SpinPlan? get() = spinTrigger?.let { SpinPlan(it) }
     val isOff: Boolean get() = disabled == true
     /** Every effect on the layer, in order (one of each kind). */
     val fxs: List<ClipFX> get() = FXStack.joined(fx, moreFX)
