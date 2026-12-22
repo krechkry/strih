@@ -525,7 +525,7 @@ enum HelperGuides {
                         inside(HelperAnchor.panelKeys, "The diamond on the left: with it, any of these values can change over time. The Keyframes guide shows how.",
                                icon: "diamond", optional: true),
                         closePanel(),
-                        look("Crop", "Crop cuts away the edges, as a rectangle, an ellipse or your own shape. It snaps to the center and the edges.", icon: "crop"),
+                        look("Crop", "Crop cuts away the edges, as a rectangle, an ellipse or your own shape: in Curve, draw around something with one finger and drag its points. It snaps to the center and the edges.", icon: "crop"),
                         HelperStep(anchor: HelperAnchor.tool("Effects"), text: "Now tap Effects.", icon: "wand.and.rays"),
                         panel("Tap effects to put them on, they stack. Tap one again to take it off. Fine-tune on a tile opens its settings. With two or more, Order changes their order, and Apply to puts them on other clips. Tap the check when you're happy.", icon: "wand.and.rays"),
                     ],

@@ -2,6 +2,76 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Draw" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreslit"
+          }
+        }
+      }
+    },
+    "Points" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body"
+          }
+        }
+      }
+    },
+    "Tap the next point. Tap the first point to close the mask." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepni na další bod. Klepnutím na první bod masku uzavřeš."
+          }
+        }
+      }
+    },
+    "Draw around what you want to keep with one finger, or tap the video point by point." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtáhni prstem, co chceš nechat, nebo klepej do videa bod po bodu."
+          }
+        }
+      }
+    },
+    "Draw again to start over. Drag a point to adjust it, tap the line to add one, double tap one to remove it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novým tahem začneš znovu. Tažením bod posuneš, klepnutím na čáru přidáš nový, dvojitým klepnutím bod odebereš."
+          }
+        }
+      }
+    },
+    "Tap the video point by point around what you want to keep, then tap the first point to close it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepej do videa bod po bodu kolem toho, co chceš nechat, a nakonec klepni na první bod, tím masku uzavřeš."
+          }
+        }
+      }
+    },
+    "Drag a point to adjust it, tap the line to add one, double tap one to remove it. Drag inside to move it all." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tažením bod posuneš, klepnutím na čáru přidáš nový, dvojitým klepnutím bod odebereš. Tažením uvnitř posuneš celý tvar."
+          }
+        }
+      }
+    },
     "Stuck? Tap the magnifying glass: I have a tour for every part of the app, and you can ask me." : {
       "localizations" : {
         "cs" : {
@@ -18408,12 +18478,12 @@
         }
       }
     },
-    "Crop cuts away the edges, as a rectangle, an ellipse or your own shape. It snaps to the center and the edges.": {
+    "Crop cuts away the edges, as a rectangle, an ellipse or your own shape: in Curve, draw around something with one finger and drag its points. It snaps to the center and the edges.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oříznout ubere okraje, jako obdélník, elipsu nebo vlastní tvar. Přichytí se ke středu a okrajům."
+            "value": "Oříznout ubere okraje, jako obdélník, elipsu nebo vlastní tvar: v Křivce obtáhni prstem, co chceš nechat, a pak doladíš body. Přichytí se ke středu a okrajům."
           }
         }
       }

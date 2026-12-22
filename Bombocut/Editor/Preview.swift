@@ -42,6 +42,12 @@ struct PreviewArea: View {
     @State private var zoomGuides: Set<Guide> = []  // AutoZoom: the canvas lines the framing snapped to
     @State private var cropGuides: [CropSnapLine] = []  // Crop: the picture's edges and middle the crop snapped to
     @State private var dropAt: CGPoint?             // Eyedropper: where the finger is
+    @State private var curveStroke: [CGPoint] = []  // Crop > Curve > Draw: the stroke being drawn (screen points)
+    /// Crop > Curve (iOS 1.5.2 30): one finger draws the outline (true) or moves the shape (false, Points).
+    @AppStorage("curveDraws") private var curveDraws = true
+    /// Two fingers are zooming or moving the view (iOS 1.5.2 30): the one-finger tools under them hold still.
+    @State private var twoFingers = false
+    @State private var fingersFrom: CGPoint = .zero  // where the two fingers were when they began (canvas points)
 
     var body: some View {
         GeometryReader { geo in
@@ -76,13 +82,12 @@ struct PreviewArea: View {
             }
             .frame(width: w, height: h)
             .position(x: geo.size.width / 2, y: geo.size.height / 2)
-            .simultaneousGesture(viewPinch(canvas, area: geo.size), including: pinchMask)
+            .gesture(viewFingers(canvas, area: geo.size))
         }
         .overlay(alignment: .topLeading) { bypassEye }
         .clipped()
-        .onChange(of: model.previewScrubs) { _, on in if !on { resetViewZoom() } }
-        // something to move got selected: back to fit, so the fingers move it one to one
-        .onChange(of: model.transformTarget) { _, on in if on && !model.previewScrubs { resetViewZoom() } }
+        // the zoom stays when something gets selected or a panel closes (iOS 1.5.2 30): the fingers then move what
+        // is selected, one to one at any zoom; tap off it in the timeline and pinch out to see it all again
         .onChange(of: model.fullscreen) { resetViewZoom() }
     }
 
@@ -142,12 +147,12 @@ struct PreviewArea: View {
         return f.color(u: Double(q.x / max(canvas.width, 1)), v: Double(q.y / max(canvas.height, 1)))
     }
 
-    /// Two-finger zoom of the view: everywhere, except while painting a mask, picking a track box or analysing.
-    private var pinchMask: GestureMask {
+    /// Two-finger zoom of the view while a panel is open: everywhere, except while painting a mask, picking a
+    /// track box or analysing. (With no panel open the touch surface zooms the view itself.)
+    private var viewFingersFree: Bool {
         // (an ellipse crop takes two fingers to size it)
         let shapeCrop = model.cropPanelOpen && model.editedCrop?.kind == .ellipse
-        let free = model.previewScrubs && !model.maskPaint && !model.trackPick && model.analysis == nil && !shapeCrop
-        return free ? .all : .subviews
+        return model.previewScrubs && !model.maskPaint && !model.trackPick && model.analysis == nil && !shapeCrop
     }
 
     /// Touch handling and the tools drawn over the picture (crop, AutoZoom, mask, track pick, analysis, scrub bar).
@@ -165,7 +170,7 @@ struct PreviewArea: View {
         }
         if model.trackPick { layer(canvas) { pickOverlay(canvas) } }
         if model.maskPaint && model.analysis == nil { layer(canvas) { paintOverlay(canvas) } }
-        if model.cropPanelOpen && !model.isPlaying && model.analysis == nil { cropLayer(canvas) }
+        if model.cropPanelOpen && !model.isPlaying && model.analysis == nil { cropLayer(canvas, area: area) }
         if model.censorPanelOpen && !model.isPlaying && model.analysis == nil { censorLayer(canvas) }
         if model.areaPanelOpen && !model.isPlaying && model.analysis == nil { areaLayer(canvas) }
         if model.transformPanelOpen && model.transformTab == .transform && !model.isPlaying && model.analysis == nil
@@ -189,23 +194,28 @@ struct PreviewArea: View {
             let size: CGSize = zoomed ? area : canvas
             scrubSurface(canvas, area: area).frame(width: size.width, height: size.height)
         } else {
-            layer(canvas) { touch(canvas, area: area) }
+            // zoomed in, the picture spills past the canvas: the whole area takes the fingers (iOS 1.5.2 30)
+            let zoomed: Bool = viewZoom > 1.01
+            let size: CGSize = zoomed ? area : canvas
+            touch(canvas, area: area, inset: zoomed ? CGSize(width: (area.width - canvas.width) / 2,
+                                                             height: (area.height - canvas.height) / 2) : .zero)
+                .frame(width: size.width, height: size.height)
         }
     }
 
     @ViewBuilder
-    private func cropLayer(_ canvas: CGSize) -> some View {
+    private func cropLayer(_ canvas: CGSize, area: CGSize) -> some View {
         if let st = model.selectedStack, model.playheadInSelectedStack {
             let crop = model.editedCrop
-            layer(canvas) { cropEditor(canvas, toCanvas: Self.stackMap(model.stackTransformNow(st), canvas, flip: crop.flipScale),
+            layer(canvas) { cropEditor(canvas, area: area, toCanvas: Self.stackMap(model.stackTransformNow(st), canvas, flip: crop.flipScale),
                                        crop: crop ?? CropRect()) }
         } else if let i = model.selectedIndex, model.playheadInSelected {
             // with keyframes: the crop at the playhead
-            layer(canvas) { cropEditor(canvas, toCanvas: model.sourceToCanvas(i, canvas: canvas),
+            layer(canvas) { cropEditor(canvas, area: area, toCanvas: model.sourceToCanvas(i, canvas: canvas),
                                        crop: model.editedCrop ?? CropRect()) }
         } else if let o = croppedOverlay {
             // with keyframes: the crop at the playhead
-            layer(canvas) { cropEditor(canvas, toCanvas: overlayMap(o, canvas), crop: model.editedCrop ?? CropRect()) }
+            layer(canvas) { cropEditor(canvas, area: area, toCanvas: overlayMap(o, canvas), crop: model.editedCrop ?? CropRect()) }
         }
     }
 
@@ -381,11 +391,11 @@ struct PreviewArea: View {
 
     /// The Crop panel's tab decides what is drawn over the picture: the rectangle, the ellipse or the curve.
     @ViewBuilder
-    private func cropEditor(_ canvas: CGSize, toCanvas: CGAffineTransform, crop c: CropRect) -> some View {
+    private func cropEditor(_ canvas: CGSize, area: CGSize, toCanvas: CGAffineTransform, crop c: CropRect) -> some View {
         switch c.kind {
         case .rect: cropFrame(canvas, toCanvas: toCanvas, crop: c)
         case .ellipse: ellipseFrame(canvas, toCanvas: toCanvas, crop: c)
-        case .curve: curveFrame(canvas, toCanvas: toCanvas, crop: c)
+        case .curve: curveFrame(canvas, area: area, toCanvas: toCanvas, crop: c)
         }
     }
 
@@ -481,15 +491,12 @@ struct PreviewArea: View {
 
     /// Moving around a zoomed picture: as far as it reaches past the preview area, never further.
     private func clampedOffset(_ o: CGSize, _ canvas: CGSize, _ area: CGSize) -> CGSize {
-        let mx = max(0, (viewZoom * canvas.width - area.width) / 2)
-        let my = max(0, (viewZoom * canvas.height - area.height) / 2)
-        return CGSize(width: min(max(o.width, -mx), mx), height: min(max(o.height, -my), my))
+        ViewZoom.clamp(o, zoom: viewZoom, canvas: canvas, area: area)
     }
 
     /// A point on the screen to the same point on the (zoomed) picture.
     private func contentPoint(_ p: CGPoint, _ canvas: CGSize) -> CGPoint {
-        let cx = canvas.width / 2, cy = canvas.height / 2
-        return CGPoint(x: (p.x - cx - viewOffset.width) / viewZoom + cx, y: (p.y - cy - viewOffset.height) / viewZoom + cy)
+        ViewZoom.content(p, zoom: viewZoom, offset: viewOffset, canvas: canvas)
     }
 
     private func layer<V: View>(_ canvas: CGSize, @ViewBuilder _ content: () -> V) -> some View {
@@ -562,26 +569,38 @@ struct PreviewArea: View {
     }
 
     /// Two fingers on the preview while a panel is open: look closer (pinch back out to fit). On the whole preview,
-    /// so it works over the crop frame, the AutoZoom framings and anything else a panel draws there.
-    private func viewPinch(_ canvas: CGSize, area: CGSize) -> some Gesture {
-        MagnifyGesture()
-            .onChanged { v in
+    /// so it works over the crop frame, the AutoZoom framings and anything else a panel draws there. Since
+    /// iOS 1.5.2 30 it zooms around the fingers and moving both fingers moves the picture, both at once.
+    private func viewFingers(_ canvas: CGSize, area: CGSize) -> TwoFingerView {
+        TwoFingerView(
+            enabled: viewFingersFree,
+            began: { p in
+                twoFingers = true
+                pinching = true
+                viewGrab = (viewZoom, viewOffset)
+                fingersFrom = p
+            },
+            changed: { p, spread in
                 // holding the captions (Captions > Layout): the pinch sizes them, the view stays
                 if dragMovesCaptions == true || pinchSizesCaptions {
-                    pinchSizesCaptions = model.captionPinchChanged(v.magnification, canvas: canvas)
+                    pinchSizesCaptions = model.captionPinchChanged(spread, canvas: canvas)
                     if pinchSizesCaptions { return }
                 }
-                pinching = true
-                viewZoom = min(max(zoomBase * v.magnification, 1), 8)
-                viewOffset = clampedOffset(viewOffset, canvas, area)
-            }
-            .onEnded { _ in
-                if pinchSizesCaptions { pinchSizesCaptions = false; return }
+                guard let s = viewGrab else { return }
+                let v = ViewZoom.pinch(zoom0: s.zoom, offset0: s.offset, from: fingersFrom, to: p, spread: spread,
+                                       canvas: canvas, area: area)
+                viewZoom = v.zoom
+                viewOffset = v.offset
+            },
+            ended: {
+                twoFingers = false
                 pinching = false
+                viewGrab = nil
+                if pinchSizesCaptions { pinchSizesCaptions = false; return }
                 zoomBase = viewZoom
                 panBase = viewOffset
                 if viewZoom < 1.05 { resetViewZoom() }
-            }
+            })
     }
 
     /// Slim position bar while scrubbing from a panel (like Photos, smaller).
@@ -606,25 +625,37 @@ struct PreviewArea: View {
         .allowsHitTesting(false)
     }
 
-    /// No panel open. Something selected: the fingers move, scale and turn it. Nothing selected: two fingers
-    /// zoom the view (pinch back out to fit) and one finger moves around the zoomed picture; nothing gets moved.
-    private func touch(_ canvas: CGSize, area: CGSize) -> some View {
-        TouchSurface(
-            onTap: { p in if !model.tapTitle(contentPoint(p, canvas), canvas: canvas) { tapPlay() } },
+    /// No panel open. Something selected: the fingers move, scale and turn it (zoomed in too, the view stays as
+    /// it is). Nothing selected: two fingers zoom the view around them and move it (pinch back out to fit), one
+    /// finger moves around the zoomed picture; nothing gets moved.
+    private func touch(_ canvas: CGSize, area: CGSize, inset: CGSize) -> some View {
+        // the surface may be the whole area (zoomed in): its points back to canvas points
+        let back = CGAffineTransform(translationX: -inset.width, y: -inset.height)
+        func local(_ p: CGPoint) -> CGPoint { p.applying(back) }
+        func local(_ g: CGAffineTransform) -> CGAffineTransform { back.inverted().concatenating(g).concatenating(back) }
+        return TouchSurface(
+            onTap: { p in if !model.tapTitle(contentPoint(local(p), canvas), canvas: canvas) { tapPlay() } },
             onDoubleTap: {
                 guard !model.project.clips.isEmpty else { return }
                 withAnimation(.easeOut(duration: 0.2)) { model.fullscreen = true }
             },
             onBegan: { p in
                 guard !model.project.clips.isEmpty else { return }
-                if model.transformTarget && viewZoom < 1.01 {
-                    model.transformBegan(at: p, canvas: canvas)
+                if model.transformTarget {
+                    viewGrab = nil
+                    model.transformBegan(at: contentPoint(local(p), canvas), canvas: canvas)
                 } else {
                     viewGrab = (viewZoom, viewOffset)
                 }
             },
             onChanged: { g in
-                if let s = viewGrab { moveView(g, from: s, canvas, area) } else { model.transformChanged(gesture: g, canvas: canvas) }
+                if let s = viewGrab {
+                    moveView(local(g), from: s, canvas, area)
+                } else {
+                    // the fingers' move on screen, as a move on the (zoomed) picture
+                    model.transformChanged(gesture: ViewZoom.onPicture(local(g), zoom: viewZoom, offset: viewOffset, canvas: canvas),
+                                           canvas: canvas)
+                }
             },
             onEnded: {
                 if viewGrab != nil { endViewGrab() } else { model.transformEnded() }
@@ -1204,32 +1235,51 @@ struct PreviewArea: View {
         .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
     }
 
-    /// The curve crop: tap the video to add a point (between the two nearest ones), drag a point to move it,
-    /// double tap one to remove it, drag inside the shape to move it all.
-    private func curveFrame(_ canvas: CGSize, toCanvas: CGAffineTransform, crop c: CropRect) -> some View {
+    /// The curve crop (iOS 1.5.2 30). Tap: an open outline gets the next point after the last one, a tap on its
+    /// first point closes it; a closed one gets a point where its line was tapped. Draw (the Draw / Points switch
+    /// in the panel): one finger around something draws the whole outline, closed when the finger lifts. Points:
+    /// a drag inside the closed shape moves it all. Either way a point can be dragged, double tap one to remove it.
+    private func curveFrame(_ canvas: CGSize, area: CGSize, toCanvas: CGAffineTransform, crop c: CropRect) -> some View {
         let toScreen = cropScreen(toCanvas, canvas)
         let toSource = toCanvas.inverted()
         let pts: [CGPoint] = c.points.map { CGPoint(x: $0.x, y: $0.y).applying(toScreen) }
-        let line = CropCurve.path(pts, choppy: c.choppy)
+        let open = !c.closed && pts.count >= 2
+        let line = CropCurve.path(pts, choppy: c.choppy, open: open)
+        let shape = CropCurve.path(pts, choppy: c.choppy)
+        let draws = curveDraws
         func source(_ p: CGPoint) -> CropPoint {
             let q = contentPoint(p, canvas).applying(toSource)
             return CropPoint(x: min(max(Double(q.x), -0.5), 1.5), y: min(max(Double(q.y), -0.5), 1.5))
         }
-        func edit(_ change: @escaping (inout [CropPoint]) -> Void) {
-            model.editCrop { change(&$0.points) }
+        func edit(_ change: @escaping (inout CropRect) -> Void) {
+            model.liveEditBegan()
+            model.editCrop { change(&$0) }
+            model.liveEditEnded()
+        }
+        func close() {
+            edit { $0.closed = true }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         }
         let add = SpatialTapGesture()
             .onEnded { v in
-                let at = Self.insertIndex(pts, v.location)
-                model.liveEditBegan()
-                edit { $0.insert(source(v.location), at: min(at, $0.count)) }
-                model.liveEditEnded()
+                switch CurveMask.tap(v.location, points: pts, closed: c.closed) {
+                case .append:
+                    edit { $0.points.append(source(v.location)); $0.closed = false }
+                case .close:
+                    close(); return
+                case .insert(let at):
+                    edit { $0.points.insert(source(v.location), at: min(at, $0.points.count)) }
+                case .none:
+                    return
+                }
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
             }
+        // Points: a drag inside the closed shape moves it all
         let moveAll = DragGesture(minimumDistance: 8)
             .onChanged { v in
+                guard !twoFingers else { return }
                 if cropGrab == nil {
-                    guard pts.count >= 3, line.contains(v.startLocation) else { return }
+                    guard pts.count >= 3, shape.contains(v.startLocation) else { return }
                     cropGrab = c
                     model.liveEditBegan()
                 }
@@ -1251,40 +1301,91 @@ struct PreviewArea: View {
             .onEnded { _ in
                 if cropGrab != nil { cropGrab = nil; cropGuides = []; model.liveEditEnded() }
             }
+        // Draw: one finger around something; on lift the stroke becomes a closed outline of 12 to 40 points
+        let draw = DragGesture(minimumDistance: 6)
+            .onChanged { v in
+                if twoFingers { curveStroke = []; return }
+                if curveStroke.isEmpty { curveStroke = [v.startLocation] }
+                curveStroke.append(v.location)
+            }
+            .onEnded { _ in
+                let stroke = curveStroke
+                curveStroke = []
+                guard !twoFingers, let o = CurveMask.outline(stroke) else { return }
+                let new = o.map(source)
+                edit { $0.points = new; $0.closed = true }
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            }
         func movePoint(_ k: Int) -> _EndedGesture<_ChangedGesture<DragGesture>> {
             DragGesture(minimumDistance: 2)
                 .onChanged { v in
+                    guard !twoFingers else { return }
                     if cropGrab == nil { cropGrab = c; model.liveEditBegan() }
                     guard let g = cropGrab, k < g.points.count else { return }
                     let q = source(v.location), a = source(v.startLocation)
                     let p0 = g.points[k]
-                    edit { if k < $0.count { $0[k] = CropPoint(x: p0.x + q.x - a.x, y: p0.y + q.y - a.y) } }
+                    model.editCrop { if k < $0.points.count { $0.points[k] = CropPoint(x: p0.x + q.x - a.x, y: p0.y + q.y - a.y) } }
                 }
-                .onEnded { _ in cropGrab = nil; model.liveEditEnded() }
+                .onEnded { _ in if cropGrab != nil { cropGrab = nil; model.liveEditEnded() } }
         }
+        // the whole preview area takes the finger (a zoomed picture reaches past the canvas)
+        let dx = max(0, (area.width - canvas.width) / 2), dy = max(0, (area.height - canvas.height) / 2)
+        let reachArea = Path(CGRect(x: -dx, y: -dy, width: canvas.width + 2 * dx, height: canvas.height + 2 * dy))
 
         return ZStack(alignment: .topLeading) {
-            Rectangle().fill(Color.white.opacity(0.001))
-                .gesture(moveAll)
-                .simultaneousGesture(add)
+            if draws {
+                Rectangle().fill(Color.white.opacity(0.001))
+                    .contentShape(reachArea)
+                    .gesture(draw)
+                    .simultaneousGesture(add)
+            } else {
+                Rectangle().fill(Color.white.opacity(0.001))
+                    .contentShape(reachArea)
+                    .gesture(moveAll)
+                    .simultaneousGesture(add)
+            }
             if pts.count >= 2 {
                 Path(line)
                     .stroke(Theme.accent, style: StrokeStyle(lineWidth: 2.5, dash: pts.count < 3 ? [6, 4] : []))
                     .allowsHitTesting(false)
+                if open && pts.count >= 3, let a = pts.last, let b = pts.first {
+                    // where the mask closes: tap the first point to finish the outline
+                    Path { q in q.move(to: a); q.addLine(to: b) }
+                        .stroke(Theme.accent.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [4, 5]))
+                        .allowsHitTesting(false)
+                }
+            }
+            if curveStroke.count >= 2 {
+                Path { q in q.addLines(curveStroke) }
+                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                    .allowsHitTesting(false)
             }
             cropGuideLines(toScreen)
             ForEach(Array(pts.enumerated()), id: \.offset) { k, p in
-                Circle().fill(k == 0 ? Theme.accent : Color.white).frame(width: 16, height: 16)
+                let first = k == 0 && open && pts.count >= 3
+                Circle().fill(k == 0 ? Theme.accent : Color.white).frame(width: first ? 22 : 16, height: first ? 22 : 16)
                     .overlay(Circle().strokeBorder(.black.opacity(0.45), lineWidth: 1.5))
+                    .overlay {
+                        if first { Circle().strokeBorder(Theme.accent.opacity(0.7), lineWidth: 2).frame(width: 34, height: 34) }
+                    }
                     .shadow(color: .black.opacity(0.4), radius: 3)
                     .contentShape(Rectangle().inset(by: -12))
                     .position(p)
+                    .opacity(curveStroke.isEmpty ? 1 : 0.35)
                     .gesture(movePoint(k))
-                    .onTapGesture(count: 2) {
-                        model.liveEditBegan()
-                        edit { if k < $0.count { $0.remove(at: k) } }
-                        model.liveEditEnded()
-                    }
+                    .gesture(TapGesture(count: 2).exclusively(before: TapGesture(count: 1)).onEnded { tap in
+                        switch tap {
+                        case .first:
+                            // double tap: the point goes (under three points the outline is open again)
+                            edit {
+                                if k < $0.points.count { $0.points.remove(at: k) }
+                                if $0.points.count < 3 { $0.closed = false }
+                            }
+                        case .second:
+                            // the first point of an open outline: it is finished
+                            if k == 0 && !c.closed && pts.count >= 3 { close() }
+                        }
+                    })
             }
         }
         .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
@@ -1329,30 +1430,6 @@ struct PreviewArea: View {
         .allowsHitTesting(false)
     }
 
-    /// Where a new curve point goes: after the others while there are fewer than three, otherwise into the side
-    /// of the shape nearest to the finger.
-    private static func insertIndex(_ pts: [CGPoint], _ p: CGPoint) -> Int {
-        guard pts.count >= 3 else { return pts.count }
-        var best = pts.count
-        var dist = CGFloat.infinity
-        for i in 0..<pts.count {
-            let a = pts[i], b = pts[(i + 1) % pts.count]
-            let d = segmentDistance(p, a, b)
-            if d < dist { dist = d; best = i + 1 }
-        }
-        return best
-    }
-
-    private static func segmentDistance(_ p: CGPoint, _ a: CGPoint, _ b: CGPoint) -> CGFloat {
-        let dx: CGFloat = b.x - a.x
-        let dy: CGFloat = b.y - a.y
-        let len2: CGFloat = dx * dx + dy * dy
-        var t: CGFloat = len2 > 0 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2 : 0
-        t = min(max(t, 0), 1)
-        let x: CGFloat = a.x + t * dx - p.x
-        let y: CGFloat = a.y + t * dy - p.y
-        return (x * x + y * y).squareRoot()
-    }
 
     // MARK: AutoZoom framing
 
