@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-22: Další Základní GIFy (iOS 1.5.2 38)
+- Krystof (skica `1.5.2-basics-paprsky-podtrzeni.jpg`): paprsky kolem prázdného středu, kulaté i hranaté, podtržení a dvojité podtržení. Pozval návrhy, přidaly se všechny: rámeček, vlnovka, přeškrtnutí, zvýrazňovač, fajfka, křížek, vykřičník, otazník, jiskra (4 cípy, s malou jiskrou vedle), srdíčko, spirála, bublina, pohybové čárky. Žádný nevyšel ošklivě, žádný se nevynechal. Celkem 26.
+- Pořadí v panelu = pořadí v `BasicGif`: kolem něčeho (kruhy, rámeček, paprsky), šipky, pod a přes slova (podtržení, vlnovka, přeškrtnutí, zvýrazňovač), značky (fajfka, křížek, !, ?, jiskra, srdíčko), zbytek (spirála, bublina, pohybové čárky).
+- Vlnění: dřív se seed bral z pořadí v `allCases`, to by přeházením změnilo vlnění starých devíti tvarů ve starých projektech. Teď `seedOrder`: prvních devět drží svoje čísla 0 až 8, nové jdou za ně (test).
+- Paprsky: 12 tahů na kruhu (začátek 0,25 až 0,29 od středu, délka 0,09 až 0,16, mírně natočené). Hranaté: 3 tahy na každé straně čtverce a jeden z každého rohu, rovnoběžné řady, ať je čtverec poznat.
+- Zvýrazňovač: tlustý tah (17 % strany) v barvě vrstvy s průhledností 50 % a bez tmavého lemu (lem by ztmavil obraz pod ním).
+- Pohybové čárky se kreslí zprava doleva (jako stopa za něčím, co jede doprava). Šipky i čárky natočíš otočením vrstvy.
+- Vzorce po malých krocích s typy (CI type checker, viz 1.5.2 34). Kontrola `-warn-long-expression-type-checking=100` bez varování.
+- Android a Mac: Základní GIFy nemají vůbec (roadmapa).
+
 ## 2026-12-22: Uložená sada efektů v Oblíbených (iOS 1.5.2 37)
 - Krystof: "Přidej ještě možnost uložit Stack efektů do oblíbených (náhled by měl být vizuálně jako karty efektů za sebou, nemusí být animované, stačí static)." A: "Tahle možnost uložit do oblíbených by se měla nacházet v 'pořadí' menu."
 - Tlačítko Uložit do oblíbených je v Pořadí (jen tam, Pořadí se ukáže od dvou efektů, jeden efekt má srdíčko). Uloží efekty v pořadí se všemi nastaveními pod automatickým názvem (názvy efektů spojené " + ", v jazyce appky). Když už stejná sada uložená je, tlačítko je limetkové "V Oblíbených" a nic nepřidá.
