@@ -42,6 +42,8 @@ data class AudioItem(
     val reverse: AudioReverse? = null,
     /** Beats: markers on the song's beats; clip edges, texts and sounds snap to them. */
     val beatsOn: Boolean? = null,
+    /** Which beats are marked: 1 = every bar, 2 = every other beat, 4 = every beat (null), 8 = halves, 16 = quarters. */
+    val beatNote: Int? = null,
     /** Disable: silent, kept on its lane (iOS isOff). */
     val disabled: Boolean? = null,
 ) {

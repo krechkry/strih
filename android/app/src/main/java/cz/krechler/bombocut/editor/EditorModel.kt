@@ -286,6 +286,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
 
     /** Remove silence: the loudness of clips read so far (iOS silenceLevels, SilenceSheet.kt). */
     internal val silence by lazy { SilenceReader(scope) }
+    /** Says how it went once a sound's beats are found (BeatsSheet.kt). */
+    internal fun beatsWait(file: String) { scope.launch { while (cz.krechler.bombocut.engine.BeatCache.reading(file)) kotlinx.coroutines.delay(150); beatsFound(cz.krechler.bombocut.engine.BeatCache.known(file) ?: emptyList(), file) } }
 
     fun cancelAnalysis() {
         analysisJob?.cancel(); analysisJob = null; analysis = null

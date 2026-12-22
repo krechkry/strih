@@ -513,32 +513,10 @@ fun SoundSheet(model: EditorModel) {
                      .clickable { model.setAudioSpeed(a.id, v) }.padding(vertical = 8.dp))
         }
     }
-    BeatsRow(model, a)
     Row {
         TextButton({ model.duplicateAudio(a.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
         TextButton({ model.deleteAudio(a.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
     }
-}
-
-/** Beats on a sound (iOS toggleBeats): found once on the phone, marked on the sound, things snap to them. */
-@Composable
-private fun BeatsRow(model: EditorModel, a: AudioItem) {
-    var finding by remember(a.id) { mutableStateOf(false) }
-    var note by remember(a.id) { mutableStateOf<String?>(null) }
-    var found by remember(a.id) { mutableStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(a.id, a.beatsOn) {
-        if (a.beatsOn != true || cz.krechler.bombocut.engine.BeatCache.known(a.file) != null) return@LaunchedEffect
-        finding = true
-        val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { cz.krechler.bombocut.engine.BeatCache.find(a.file) }
-        finding = false
-        note = if (b.size < 4) loc("No steady beat found in this sound.") else null
-        found++
-        // the lane reads the cache: touching the selection redraws it with the ticks
-        model.selectAudio(null); model.selectAudio(a.id)
-    }
-    OnOffRow("Beats", isOn = a.beatsOn == true) { on -> model.changeAudio(a.id) { it.copy(beatsOn = if (on) true else null) } }
-    if (finding) Text(loc("Finding the beats…"), color = Theme.muted)
-    note?.let { Text(it, color = Theme.muted) }
 }
 
 // MARK: Moving and trimming in the lanes (iOS: hold and slide to move, drag the ends to trim)
