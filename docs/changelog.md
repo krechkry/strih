@@ -17,6 +17,10 @@ NEW IN 1.5.2
 - Keyframes on an adjustment layer move and size its area, next to its opacity.
 - More effects on adjustment layers: Censor Blur and Censor Bar find the faces, people and eyes in the whole picture under the layer, Stop Motion and Slow Shutter hold the whole picture under it.
 - VHS Overlay is rebuilt to look like a real tape: a soft, low resolution picture, colors that bleed and run to the right, lines and the whole picture that jitter, white dropouts, a tracking band, a torn strip at the bottom and ragged dark edges. The screen text is the blocky pixel font of a real VCR (cassette and green TBC, SP and the clock, the date, an optional timecode), and the date and time are when your clip was shot, running with the clip. New sliders: Softness and Dropouts.
+- Drawing a mask by hand: in Crop > Curve, Draw lets you go around something with one finger, and the mask closes itself when you lift it. Then drag single points to fine-tune it, tap the line to add a point, double tap one to remove it.
+- Tapping a mask point by point carries the line on from the last point, and a tap on the first point closes the mask. A tap on the line of a closed mask adds a point there.
+- Zooming into the preview works everywhere: the pinch zooms around your fingers, two fingers move the zoomed picture (also while drawing a mask), and it stops at the picture's edges.
+- The zoom stays when you select a clip, a layer or a text. Your fingers then move what is selected; tap next to it in the timeline to zoom back out.
 
 CS
 NOVĚ V 1.5.2
@@ -29,6 +33,10 @@ NOVĚ V 1.5.2
 - Keyframy na vrstvě úprav posouvají a zvětšují její oblast, vedle krytí.
 - Víc efektů na vrstvě úprav: Cenzura 1 a 2 najdou obličeje, lidi a oči v celém obraze pod vrstvou, Stop motion a Dlouhá závěrka drží celý obraz pod ní.
 - VHS Overlay je postavený znovu, aby vypadal jako opravdová kazeta: měkký obraz v nízkém rozlišení, barvy se rozpíjejí a utíkají doprava, řádky i celý obraz se třesou, bílé výpadky, tracking pruh, roztržený pruh dole a roztřepené tmavé okraje. Text na obrazovce má hranaté pixelové písmo opravdového videorekordéru (kazeta a zelené TBC, SP a čas, datum, volitelně timecode) a datum a čas jsou z doby, kdy byl klip natočený, a běží spolu s klipem. Nové posuvníky Měkkost a Výpadky.
+- Maska tahem prstu: v Oříznout > Křivka stačí v režimu Kreslit obtáhnout prstem, co chceš nechat, a po zvednutí prstu se maska sama uzavře. Pak ji doladíš tažením jednotlivých bodů, klepnutím na čáru přidáš bod, dvojitým klepnutím ho odebereš.
+- Při klikání masky bod po bodu čára navazuje na poslední přidaný bod a klepnutím na první bod se maska uzavře. Klepnutím na čáru uzavřené masky přidáš bod právě tam.
+- Zoom náhledu funguje všude: roztažení prstů zoomuje kolem prstů, dvěma prsty posuneš přizoomovaný obraz (i při kreslení masky) a posun se zastaví na okraji obrazu.
+- Zoom zůstane, když vybereš klip, vrstvu nebo text. Prsty pak hýbou tím, co je vybrané, a odzoomuješ po ťuknutí vedle do timeline.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 

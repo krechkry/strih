@@ -37,6 +37,15 @@ Poslední aktualizace: 2026-12-22 (1.5.2: vrstva úprav s oblastí, sledováním
 - [ ] Na iPhonu otestovat: VHS na klipu (výchozí nastavení), přehrávání plynulé, export vypadá stejně jako náhled, datum a čas odpovídají natočení klipu (i u fotky a u klipu z Fotek), VHS na GIFu a na vrstvě úprav
 - [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): nový VHS look (`VHSRenderer` a `VHSFont`) a nová pole `softness`, `dropouts`, `bottomNoise`, `edges`, `time`, `timecode`, datum z natočení klipu. Staré verze projekt s novými poli otevřou (pole navíc ignorují), jen VHS bude vypadat po staru
 
+**Maska tahem prstu a zoom náhledu všude** (iOS 1.5.2 30, 2026-12-22, Krystof: do 1.5.2, větev `claude/ios-152-30-maska-zoom-926f23`):
+- [x] Křivka: klikání navazuje na poslední bod, ťuknutí na první bod masku uzavře, na uzavřené masce ťuknutí na čáru přidá bod (`CropRect.closed`, `CurveMask.tap`)
+- [x] Křivka: přepínač Kreslit / Body, maska jedním tahem prstu, sama se uzavře, 12 až 40 bodů (`CurveMask.outline`)
+- [x] Zoom náhledu kolem prstů a posun dvěma prsty s otevřeným panelem (maska, ořez, všechny panely), posun omezený na okraje obrazu (`ViewZoom`, `TwoFingerView`)
+- [x] Zoom zůstane po výběru a po zavření panelu, vybrané jde hýbat i při zoomu
+- [x] Testy `CurveMaskTests`
+- [ ] Na iPhonu otestovat: kreslení masky prstem, klikání a uzavření, přidání bodu na čáru, zoom a posun dvěma prsty v Oříznout a v jiném panelu, zoom po výběru klipu a vrstvy, posun vybraného klipu při zoomu
+- [ ] Android a Mac (parita, nestavět, dokud o to Krystof nepožádá): pole `closed` u Křivky (staré verze ho ignorují, maska vypadá stejně), navazující body, kreslení tahem, zoom kolem prstů a posun dvěma prsty, zoom po výběru
+
 ## 1.3.3 (větev `main`)
 
 1.3.3 je venku v App Store (vydaná 2026-12-05, build 2612030839). 1.3.2 vyšla 2026-11-30 (build 2611290909). Na `main` jdou dál jen drobné opravy, novinky do 1.4. Stav je v roadmapě na `main`. Opravy 1.3.3 (malé iPhony SE a mini, pády na 4 GB iPhonech, ťuknutí do timeline a náhledu, keyframy masek) jsou sloučené do `v1.4` (2026-12-01).
