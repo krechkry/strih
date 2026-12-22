@@ -4105,7 +4105,8 @@ final class EditorModel: ObservableObject {
         case overlayAdjust, overlayMask, overlaySpeed, autoZoom
         /// Not a copy: picks the clips (and texts, pictures, videos over them) to put into a Stack.
         case stack
-        /// Not a copy: picks the layers of the Stack `source` (texts, pictures, videos over its clips).
+        /// Not a copy: picks what the Stack `source` holds, its clips and its layers (texts, pictures, videos over
+        /// its clips). Clips and layers go in and out of a Stack only here (Krystof 2026-12-22).
         case stackLayers
         case crop
         /// Only the filter (and its strength and film effects), from the Filters panel.
@@ -4166,7 +4167,7 @@ final class EditorModel: ObservableObject {
         /// Copies between sounds instead of clips.
         var forSounds: Bool { self == .soundSpeech || self == .soundFade }
         /// Clips can be picked (tapped or painted across).
-        var picksClips: Bool { (!forOverlays && !forSounds && self != .stackLayers) || copyProp != nil }
+        var picksClips: Bool { (!forOverlays && !forSounds) || copyProp != nil }
         /// Texts, pictures and videos can be picked.
         var picksLayers: Bool { forOverlays || self == .stack || self == .stackLayers || copyProp != nil }
         /// Stacks can be picked (properties that go between item types, iOS 1.5 24).
@@ -4655,11 +4656,8 @@ final class EditorModel: ObservableObject {
 
     func togglePick(_ id: UUID) {
         guard var p = pick, id != p.source else { return }
-        // only a layer over the Stack's clips can join it
-        if p.kind == .stackLayers, !p.picked.contains(id), let st = project.stacks.first(where: { $0.id == p.source }),
-           let o = project.overlays.first(where: { $0.id == id }), !project.layerFits(o, in: st) {
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
-            showNote(loc("Only a layer over the Stack's clips can join it."))
+        if p.kind == .stackLayers {
+            toggleStackMember(id, in: &p)
             return
         }
         guard p.picked.contains(id) || pickable(p.kind, source: p.source).contains(id) else {
@@ -4675,10 +4673,51 @@ final class EditorModel: ObservableObject {
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
+    /// A Stack's Layers (iOS 1.5.2 33): a tap puts a clip or a layer in, or takes it out. A clip goes in with the
+    /// clips between (a Stack holds neighbours) and leaves only from an end; a layer must sit over the clips.
+    private func toggleStackMember(_ id: UUID, in p: inout PickSession) {
+        func refuse(_ note: String) {
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            showNote(loc(note))
+        }
+        if project.clips.contains(where: { $0.id == id }) {
+            if p.picked.contains(id) {
+                guard canLeaveStack(id, picked: p.picked) else { return refuse("Only a clip at either end can leave the Stack.") }
+                p.picked.remove(id)
+            } else {
+                p.picked.insert(id)
+            }
+            p.picked = stackPickTidied(p)
+        } else if p.picked.contains(id) {
+            p.picked.remove(id)
+        } else {
+            var q = p
+            q.picked.insert(id)
+            guard let (_, dropped) = stackAsPicked(p.source, q.picked), dropped == 0 else {
+                return refuse("Only a layer over the Stack's clips can join it.")
+            }
+            p.picked.insert(id)
+        }
+        pick = p
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    /// The clips between the picked ones picked too, the layers no longer over the clips let go (with a note).
+    private func stackPickTidied(_ p: PickSession, quiet: Bool = false) -> Set<UUID> {
+        guard let (st, dropped) = stackAsPicked(p.source, p.picked) else { return p.picked }
+        if dropped > 0 && !quiet { showNote(loc("Only a layer over the Stack's clips can join it.")) }
+        return Set(st.clipIDs).union(st.layerIDs)
+    }
+
     /// Drag selection across the timeline.
     func setPicked(_ ids: Set<UUID>) {
         guard var p = pick else { return }
-        if p.kind == .stack {
+        if p.kind == .stackLayers {
+            // painting across the clips: the layers picked by tapping stay picked
+            let clipIDs = Set(project.clips.map(\.id))
+            p.picked = ids.intersection(clipIDs).union(p.picked.subtracting(clipIDs))
+            p.picked = stackPickTidied(p)
+        } else if p.kind == .stack {
             // painting across the clips: the layers picked by tapping stay picked
             let clipIDs = Set(project.clips.map(\.id))
             p.picked = ids.intersection(clipIDs).union(p.picked.subtracting(clipIDs))
@@ -4697,6 +4736,20 @@ final class EditorModel: ObservableObject {
 
     func pickAll() {
         guard var p = pick else { return }
+        if p.kind == .stackLayers {
+            // a Stack's Layers: its clips stay, every layer over them joins (a Stack of layers only: every layer
+            // over its time, not every layer of the project)
+            let clips = p.picked.intersection(Set(project.clips.map(\.id)))
+            var all = p
+            if clips.isEmpty, let st = project.stacks.first(where: { $0.id == p.source }) {
+                all.picked = p.picked.union(project.overlays.filter { project.layerFits($0, in: st) }.map(\.id))
+            } else {
+                all.picked = clips.union(project.overlays.map(\.id))
+            }
+            p.picked = stackPickTidied(all, quiet: true)
+            pick = p
+            return
+        }
         // a Stack: all the clips (layers are tapped in one by one)
         p.picked = Set(p.kind == .stack ? project.clips.map(\.id) : pickable(p.kind, source: p.source)).subtracting([p.source])
         pick = p
@@ -4711,7 +4764,9 @@ final class EditorModel: ObservableObject {
             let layers = project.overlays.filter { p.picked.contains($0.id) }.count
             // layers only (iOS 1.5 24): two or more
             return clips >= 2 || (clips == 1 && layers > 0) || (clips == 0 && layers >= 2)
-        case .stackLayers: return true
+        case .stackLayers:
+            // a Stack's Layers: something must stay in it (Unstack takes it apart)
+            return project.clips.contains { p.picked.contains($0.id) } || project.overlays.contains { p.picked.contains($0.id) }
         default: return p.picked.count >= 1
         }
     }
@@ -4724,7 +4779,7 @@ final class EditorModel: ObservableObject {
             return
         }
         if p.kind == .stackLayers {
-            if ok { setStackLayers(p.source, p.picked) }
+            if ok { setStackMembers(p.source, p.picked) }
             return
         }
         if p.kind == .captions {
@@ -6294,11 +6349,12 @@ extension EditorModel {
         pick = PickSession(kind: .stack, source: UUID(), picked: [])
     }
 
-    /// Layers: pick the texts, pictures and videos over the selected Stack's clips that belong to it.
+    /// Layers: pick what the selected Stack holds, its clips and the texts, pictures and videos over them. A tap
+    /// puts one in or takes it out (iOS 1.5.2 33, the only way in and out of a Stack).
     func startStackLayersPick() {
         guard let st = selectedStack else { return }
         pause()
-        pick = PickSession(kind: .stackLayers, source: st.id, picked: Set(st.layerIDs))
+        pick = PickSession(kind: .stackLayers, source: st.id, picked: Set(st.clipIDs).union(st.layerIDs))
     }
 
     var selectedIsStack: Bool { selectedIndex.map { project.clips[$0].stack != nil } ?? false }

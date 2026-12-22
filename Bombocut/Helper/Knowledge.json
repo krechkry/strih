@@ -776,29 +776,6 @@
    "pro": false
   },
   {
-   "id": "tool.Join stack",
-   "kind": "tool",
-   "title": {
-    "en": "Join stack",
-    "cs": "Do skupiny"
-   },
-   "text": {
-    "en": "Puts the selected clip into the nearest Stack (the clips between them join too). A clip that was in another Stack moves over.",
-    "cs": "Dá vybraný klip do nejbližší skupiny (klipy mezi nimi se přidají taky). Klip z jiné skupiny se přesune."
-   },
-   "where": {
-    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
-    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
-   },
-   "anchor": "tool.Join stack",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip"
-   ],
-   "pro": false
-  },
-  {
    "id": "tool.Stabilize",
    "kind": "tool",
    "title": {
@@ -1438,8 +1415,8 @@
     "cs": "Vrstvy"
    },
    "text": {
-    "en": "Picks which layers above go into the Stack with its clips.",
-    "cs": "Vybere, které vrstvy nad ním jdou do Stacku spolu s klipy."
+    "en": "What is in the Stack: tap a clip or a layer above it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. This is the only way to add to a Stack or take something out.",
+    "cs": "Co je ve skupině: ťukni na klip nebo vrstvu nad ním, přidáš ho nebo odebereš, pak Použít. Klip se přidá i s klipy mezi nimi a odebrat jde jen klip na začátku nebo konci. Jinak se do skupiny přidávat ani z ní ubírat nedá."
    },
    "where": {
     "en": "Select a Stack on the timeline, then find it in the tools at the bottom.",
