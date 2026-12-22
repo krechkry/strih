@@ -11,6 +11,7 @@ NEW IN 1.5.2
 - Contact Shadow uses the whole layer, also the part outside the picture: when you move a GIF or a picture up and out of the frame, its shadow on the ground stays the same instead of shrinking and disappearing.
 - New effect: Gaussian Blur. One Amount slider, on clips, GIFs, pictures, texts and adjustment layers.
 - New effect: Invert Color. Turns the picture to its negative, no settings needed. R, G and B switches let you flip only some color channels. On GIFs, cut-outs and texts only the colors flip, the see-through parts stay see-through.
+- New effect: Wiggle. A living noise moves the picture a little, like a hand-drawn frame that boils: a layer of imperfection for any clip. Amount, Size (from a fine shimmer to big slow waves) and Speed (0 holds a still warp). On GIFs, cut-outs and texts the edge wobbles too. Works on clips, GIFs, pictures, texts, Stacks and adjustment layers.
 - Effects on GIFs, cut-outs and texts work on the whole shape: Lens Blur, Helios and Gaussian Blur soften its outline too, VHS, Dadcam and Low Quality move and pixelate its edge with the picture, and no effect leaves a dark or colored rim around it anymore (Low Quality's black and blue pixels, Grain's dark edge).
 - Adjustment layers can work on just a part of the picture: Area gives a rectangle or an ellipse with a soft edge (drag it on the picture, a corner sizes it), or the people or the main subject found in the picture under the layer. Invert area changes everything else.
 - Track on an adjustment layer: its area follows something in the video, with its turn and size.
@@ -37,6 +38,7 @@ NOVĚ V 1.5.2
 - Vržený stín se počítá z celé vrstvy, i z části mimo obraz: když GIF nebo obrázek posuneš nahoru z obrazu, jeho stín na zemi zůstane stejný a nezmenšuje se ani nezmizí.
 - Nový efekt Rozmazání. Jeden posuvník Síla, funguje na klipu, GIFu, obrázku, textu i vrstvě úprav.
 - Nový efekt Převrátit barvy. Udělá z obrazu negativ, nic se nemusí nastavovat. Přepínači R, G a B jde převrátit jen některé barevné kanály. Na GIFu, vyříznuté postavě nebo textu se převrátí jen barvy, průhledná místa zůstanou průhledná.
+- Nový efekt Wiggle. Živý šum obraz lehce rozvlní, jako ručně kreslený snímek, který se chvěje: vrstva nedokonalosti na jakýkoli klip. Síla, Velikost (od jemného chvění po velké pomalé vlny) a Rychlost (0 nechá vlnění stát). Na GIFu, vyříznuté postavě nebo textu se vlní i jejich okraj. Funguje na klipu, GIFu, obrázku, textu, Stacku i vrstvě úprav.
 - Efekty na GIFech, vyříznutých postavách a textech pracují s celým tvarem: Rozmazání objektivu, Helios a Rozmazání rozmažou i jejich obrys, VHS, Dadcam a Nízká kvalita posouvají a rozkostičkují i jejich hranu a žádný efekt už kolem nich nenechá tmavý ani barevný lem (černé a modré pixely u Nízké kvality, tmavý okraj u Zrna).
 - Vrstva úprav může měnit jen část obrazu: Oblast nabízí obdélník nebo elipsu s měkkým okrajem (posuneš je tažením v obraze, roh mění velikost), nebo lidi či hlavní objekt, které najde v obraze pod vrstvou. Obrátit oblast mění všechno ostatní.
 - Track na vrstvě úprav: její oblast sleduje něco ve videu, i s natočením a velikostí.

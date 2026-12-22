@@ -26,7 +26,7 @@ final class AdjustmentStackFXTests: XCTestCase {
 
     func testAdjustmentLayersAndStacksTakeTheWholePictureEffects() {
         let adj = Overlay(kind: .adjustment, start: 0, duration: 1)
-        let whole: Set<FXKind> = [.cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor]
+        let whole: Set<FXKind> = [.cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle]
         // iOS 1.5.2 28: an adjustment layer also takes Censor and the time effects (on the finished frame under it)
         let adjustment = whole.union([.censor, .censorBar, .stopMotion, .slowShutter])
         for k in FXKind.allCases {

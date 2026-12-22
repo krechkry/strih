@@ -94,6 +94,7 @@ final class LayerAlphaEdgeTests: XCTestCase {
         fx(.dadcam)
         fx(.lowQuality)
         fx(.gaussianBlur)
+        fx(.wiggle) { $0.wiggle?.amount = 0.8 }    // colors and alpha moved together, the edge wobbles out
         fx(.censor)                                   // the whole picture in squares
         fx(.censor) { $0.censor?.style = .blur }
         // Invert Color only turns the colors, the edge stays where it is (all channels, and only red)

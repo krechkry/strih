@@ -107,6 +107,26 @@ struct InvertColorControls: View {
     }
 }
 
+/// Wiggle (iOS 1.5.2 37): Amount, Size and Speed (0: a still warp).
+struct WiggleControls: View {
+    @ObservedObject var model: EditorModel
+    let w: WiggleFX
+
+    var body: some View {
+        FXSliderRow(model: model, title: "Amount", value: w.amount) { x in
+            model.editFX { $0.wiggle = { var n = w; n.amount = x; return n }() }
+        }
+        FXSliderRow(model: model, title: "Size", value: w.size) { x in
+            model.editFX { $0.wiggle = { var n = w; n.size = x; return n }() }
+        }
+        FXSliderRow(model: model, title: "Speed", value: w.speed) { x in
+            model.editFX { $0.wiggle = { var n = w; n.speed = x; return n }() }
+        }
+        Text(loc("Moves the picture a little with a living noise, like a hand drawn frame. Size goes from a fine shimmer to big slow waves, Speed 0 holds a still warp. On a GIF, a cut-out or a text the edge wobbles too."))
+            .font(.footnote).foregroundStyle(Theme.muted)
+    }
+}
+
 struct FXSliderRow: View {
     @ObservedObject var model: EditorModel
     let title: String

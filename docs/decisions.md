@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-22: Efekt Wiggle (iOS 1.5.2 37)
+- Krystof: "displacement driven by a noise map that sets the image in motion", vrstva nedokonalosti na jakýkoli klip. Jméno i v češtině Wiggle.
+- Jak: každý pixel obrazu se vezme z místa kousek vedle, posun dává hladký šum (3D value noise přes x, y a čas, dvě oktávy, jedna pro posun do strany, druhá pro posun nahoru). Jeden Core Image warp kernel (`WiggleRenderer`), stejná matematika ve Swiftu (`WiggleNoise`) pro testy. Na iPhonu se počítá na GPU, kernel a Swift se shodují na setiny pixelu.
+- Alfa: warp bere barvy i alfu jedním vzorkem (Core Image je drží vynásobené alfou), takže se hrana GIFu, vyříznuté postavy nebo textu hýbe s obrazem i ven do průhledna. Vrstva dostane okraj o velikosti posunu, nic se neořezává zpátky na starý tvar. Žádná zvláštní logika, `LayerAlpha` tu není potřeba. Na celém snímku (klip, Stack, vrstva úprav) se okraj snímku protáhne ven, takže z boků nejde černá.
+- Posuvníky: Síla (největší posun 8 % kratší strany, výchozí 0,3 = asi 14 px na 1080, většina pixelů jen pár), Velikost (délka vlny 1,5 % až 60 % kratší strany, výchozí asi 71 px na 1080), Rychlost (0 až 6 změn za sekundu, 0 = vlnění stojí). Výchozí hodnoty = jemná ručně kreslená nedokonalost hned po zapnutí.
+- Stejný vzhled v jakémkoli rozlišení: posun i vlny jsou díl kratší strany. Na vrstvě se měří na plátně (jako Nízká kvalita), takže malá samolepka se vlní stejně jako klip pod ní.
+- Čas v sekundách, ne ve snímcích: 24, 30 i 60 fps vypadají stejně. Časová osa šumu se po 1024 krocích hladce opakuje, takže i dlouhé video zůstane přesné.
+- Seed: každý klip a vrstva se vlní po svém. Seed je pevný hash (FNV-1a) jména klipu nebo vrstvy (`clip ID`, `layer ID`, `stack ID`, `adjust ID`), ne Swift `hashValue` (ten se mění s každým spuštěním). Náhled a export jsou stejný obraz.
+- Efekty nemají keyframy (žádný jiný efekt s posuvníkem je nemá), takže ani Wiggle ne.
+- Funguje na klipu, vrstvě (GIF, obrázek, video), textu, Stacku a vrstvě úprav (`onWholeFrame`). Kategorie Stylizace.
+- Android a Mac: chybí (roadmapa). Projekt s `wiggle` jako prvním efektem Android nezná.
+
 ## 2026-12-22: Vrstvy se přichytí přesně na okraj klipu (iOS 1.5.2 36)
 - Krystof (inbox `1.5.2-snap-overlay-1-mezera.png`, `-2-vybrany.png`, `-3-preteceni.png`): overlay nedopadá přesně na okraj klipu, ve skupině i bez ní, na střihu je jeden snímek bez overlaye, a roztažení vrstvy k okraji ho vždycky přejede.
 - Příčina: střihy leží tam, kam je dají délky klipů (záběry v 25 nebo 24 fps, rychlost, ořez), tedy většinou mezi snímky 30 fps editoru. Vrstva se přichytila na střih správně, ale hned potom se její začátek zaokrouhlil na další celý snímek 30 fps (`onFrame`), takže začínala kousek za střihem. Posunutá za konec skončila kousek před ním. Snímky mezi tím (třeba snímek 25 fps přesně na střihu) ukázaly klip bez vrstvy. Při velkém přiblížení je krok 30 fps desítky bodů, takže vrstva při tahu k okraji skočila přes něj a nešlo ji na něj dostat.
