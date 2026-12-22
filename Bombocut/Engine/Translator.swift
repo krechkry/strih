@@ -76,7 +76,7 @@ final class TranslationPacks: ObservableObject {
     private var cdn: String?
     private var task: Task<Void, Never>?
 
-    nonisolated static let folder: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    nonisolated static let folder: URL = Folders.support
         .appendingPathComponent("TranslationPacks", isDirectory: true)
     private static let server = "https://firefox.settings.services.mozilla.com/v1"
 
@@ -89,7 +89,7 @@ final class TranslationPacks: ObservableObject {
             cdn = c.cdn
         }
         // the old 2.2 GB model is gone: free its space
-        let old = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let old = Folders.support
             .appendingPathComponent("TranslateGemma", isDirectory: true)
         if FileManager.default.fileExists(atPath: old.path) {
             Task.detached(priority: .background) { try? FileManager.default.removeItem(at: old) }
@@ -369,7 +369,7 @@ private final class BergamotFiles: NSObject, WKURLSchemeHandler {
         var file: URL?
         if parts.count == 2, parts[0] == "engine" {
             let n = parts[1] as NSString
-            file = Bundle.main.url(forResource: n.deletingPathExtension, withExtension: n.pathExtension)
+            file = Bundle.bombocut.url(forResource: n.deletingPathExtension, withExtension: n.pathExtension)
         } else if parts.count == 3, parts[0] == "packs", !parts[1].contains(".."), !parts[2].contains("..") {
             file = TranslationPacks.folder.appendingPathComponent(parts[1]).appendingPathComponent(parts[2])
         }

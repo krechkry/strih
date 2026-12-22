@@ -1,7 +1,11 @@
 import CoreGraphics
 import CoreImage
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Bombo stickers (1.5): our own art as layers, offline and bundled. The meme cast (drawn and moving, see
 /// MemeView / MemeArt), Bombo's face (the Helper's mark), the Absolute Cinema sticker and the basic circles and
@@ -213,7 +217,7 @@ enum StickerRenderer {
     // MARK: Absolute Cinema (bundled picture, used as a shape and filled with the color)
 
     private static let cinemaArt: CGImage? = {
-        guard let url = Bundle.main.url(forResource: "sticker-cinema", withExtension: "png"),
+        guard let url = Bundle.bombocut.url(forResource: "sticker-cinema", withExtension: "png"),
               let img = UIImage(contentsOfFile: url.path) else { return nil }
         return img.cgImage
     }()

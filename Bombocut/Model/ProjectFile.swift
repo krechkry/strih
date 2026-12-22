@@ -269,7 +269,7 @@ enum ProjectFile {
         }
         let archive = try ZIPFoundation.Archive(url: url, accessMode: .create)
         do {
-            let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+            let version = Bundle.bombocut.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
             let plain = parts.photos.isEmpty && parts.reversed.isEmpty
             let manifest = Manifest(format: plain ? 1 : 2, app: version, name: p.name, made: Date(),
                                     media: parts.media.map(\.lastPathComponent), fonts: parts.fonts.map(\.lastPathComponent),

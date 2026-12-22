@@ -107,7 +107,7 @@ enum FilterRenderer {
 
     /// A .cube that ships in the app.
     static func bundled(_ name: String) -> CubeLUT? {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "cube"),
+        guard let url = Bundle.bombocut.url(forResource: name, withExtension: "cube"),
               let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
         return CubeLUT.parse(text)
     }

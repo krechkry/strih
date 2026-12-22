@@ -1,5 +1,9 @@
 import ImageIO
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Small pictures for the layer blocks on the timeline (1.5): a picture layer shows its picture, a video or GIF
 /// layer one frame of its footage (from the filmstrip cache, `ThumbnailCache`). Pictures are read once, shrunk

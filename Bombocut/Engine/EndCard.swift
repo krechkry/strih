@@ -13,9 +13,9 @@ enum EndCard {
 
     /// The end card video, made once and kept in Caches. nil if it could not be made.
     static func url() async -> URL? {
-        if let u = Bundle.main.url(forResource: "EndCard", withExtension: "mov")
-            ?? Bundle.main.url(forResource: "EndCard", withExtension: "mp4") { return u }
-        let out = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        if let u = Bundle.bombocut.url(forResource: "EndCard", withExtension: "mov")
+            ?? Bundle.bombocut.url(forResource: "EndCard", withExtension: "mp4") { return u }
+        let out = Folders.caches
             .appendingPathComponent("endcard-v1.mp4")
         if FileManager.default.fileExists(atPath: out.path) { return out }
         do {

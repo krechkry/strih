@@ -6,7 +6,7 @@ import CoreTransferable
 import UniformTypeIdentifiers
 
 enum Paths {
-    static let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    static let docs = Folders.documents
     static let media = docs.appendingPathComponent("Media", isDirectory: true)
     static let projects = docs.appendingPathComponent("Projects", isDirectory: true)
 

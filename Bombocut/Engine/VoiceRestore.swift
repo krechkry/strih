@@ -20,7 +20,7 @@ enum VoiceRestore {
     static var sizeLabel: String { loc("about 585 MB") }
 
     nonisolated static var folder: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        Folders.support
             .appendingPathComponent("VoiceRestore", isDirectory: true)
     }
     /// Where the download lands (as `v4/...`); compiled and removed once it's complete.

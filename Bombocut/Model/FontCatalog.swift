@@ -1,6 +1,10 @@
 import CoreText
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// How a family looks, for the font picker's tabs (a family can be in several).
 enum FontLook: String, CaseIterable, Hashable {
@@ -77,8 +81,8 @@ enum FontCatalog {
     static func register() { _ = registered }
 
     private static let registered: Bool = {
-        var urls = Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? []
-        urls += Bundle.main.urls(forResourcesWithExtension: "otf", subdirectory: nil) ?? []
+        var urls = Bundle.bombocut.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? []
+        urls += Bundle.bombocut.urls(forResourcesWithExtension: "otf", subdirectory: nil) ?? []
         urls += FontLibrary.storedFiles()
         for url in urls { CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) }
         return true
@@ -147,7 +151,7 @@ final class FontLibrary: ObservableObject {
     private init() { reload() }
 
     nonisolated static var folder: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let base = Folders.support
         return base.appendingPathComponent("Fonts", isDirectory: true)
     }
 

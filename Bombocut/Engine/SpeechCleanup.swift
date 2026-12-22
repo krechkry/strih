@@ -123,7 +123,7 @@ final class SpeechCleanup: ObservableObject {
     nonisolated static let sampleRate = 48_000.0
 
     nonisolated static var folder: URL {
-        let d = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("speech", isDirectory: true)
+        let d = Folders.caches.appendingPathComponent("speech", isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
     }
@@ -449,7 +449,7 @@ final class SpeechCleanup: ObservableObject {
     /// Whether the video was recorded with spatial audio (so Apple's Audio Mix can work on it).
     nonisolated static func hasSpatialAudio(_ file: URL) async -> Bool {
         #if canImport(Cinematic)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             return (try? await CNAssetSpatialAudioInfo(asset: AVURLAsset(url: file))) != nil
         }
         #endif
@@ -460,7 +460,7 @@ final class SpeechCleanup: ObservableObject {
     nonisolated private static func spatialMix(_ asset: AVURLAsset, style: SpatialMixStyle,
                                                intensity: Double) async -> (mix: AVAudioMix, track: AVAssetTrack)? {
         #if canImport(Cinematic)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             guard let info = try? await CNAssetSpatialAudioInfo(asset: asset) else { return nil }
             let s: CNSpatialAudioRenderingStyle
             switch style {
@@ -486,7 +486,7 @@ final class DeepFilter: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if enhancer == nil {
-            guard let dir = Bundle.main.url(forResource: "DeepFilterNet3", withExtension: nil) else {
+            guard let dir = Bundle.bombocut.url(forResource: "DeepFilterNet3", withExtension: nil) else {
                 throw AudioExtract.err("The speech model is missing from the app.")
             }
             enhancer = try DeepFilterEnhancer.load(from: dir)

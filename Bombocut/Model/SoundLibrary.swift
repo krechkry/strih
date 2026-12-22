@@ -1,6 +1,10 @@
 import AVFoundation
 import Foundation
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// One sound of the Bombo Library (AUD-04): free music or a sound effect, CC0 or public domain, so it may stay in
 /// the export. Read from the library's manifest (https://github.com/krechkry/bombo-library).
@@ -146,9 +150,9 @@ final class SoundLibrary: ObservableObject {
     }()
 
     /// `folder`: downloaded files and the cached manifest. `bundled`: the starter set's folder.
-    init(folder: URL? = nil, bundled: URL? = Bundle.main.url(forResource: "BomboLibrary", withExtension: nil),
+    init(folder: URL? = nil, bundled: URL? = Bundle.bombocut.url(forResource: "BomboLibrary", withExtension: nil),
          defaults: UserDefaults = .standard) {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let support = Folders.support
         self.folder = folder ?? support.appendingPathComponent("BomboLibrary", isDirectory: true)
         self.bundled = bundled
         self.defaults = defaults

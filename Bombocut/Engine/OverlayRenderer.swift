@@ -1,6 +1,10 @@
 import AVFoundation
 import CoreImage
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Overlays of the open project, read by the compositor for each frame (moves, blend and opacity
 /// changes show instantly; adding / timing changes rebuild the video).

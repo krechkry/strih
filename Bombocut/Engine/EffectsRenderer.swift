@@ -1,5 +1,9 @@
 import CoreImage
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Live appearance of every clip in the open project. The compositor reads it for each frame,
 /// so effect, keyframe and transform edits show up instantly without rebuilding the video.

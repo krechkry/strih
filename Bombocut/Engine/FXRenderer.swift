@@ -1,6 +1,10 @@
 import CoreImage
 import CoreGraphics
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Draws the clip effects (ClipFX) for the frame compositor. Light on purpose: one Core Image pass for the
 /// mosaic, a few placements of the same picture for the shake's motion blur (fewer while editing).

@@ -27,7 +27,7 @@ final class MyGifs: ObservableObject {
     let folder: URL
 
     init(folder: URL? = nil) {
-        self.folder = folder ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        self.folder = folder ?? Folders.support
             .appendingPathComponent("MyGIFs", isDirectory: true)
         reload()
     }
@@ -74,18 +74,5 @@ final class MyGifs: ObservableObject {
         let dest = Paths.mediaURL("mygif-" + UUID().uuidString + "." + item.url.pathExtension.lowercased())
         do { try FileManager.default.copyItem(at: item.url, to: dest) } catch { return nil }
         return dest
-    }
-}
-
-extension EditorModel {
-    /// One of your own GIFs at the playhead, as a looping layer (a still one as a picture layer).
-    func addMyGif(_ item: MyGifs.Item) async {
-        guard let url = MyGifs.copyToMedia(item) else {
-            showNote(loc("This picture can't be opened."))
-            return
-        }
-        await addMediaOverlay(url: url, isVideo: false)
-        // the animated file was turned into a movie: its copy isn't needed any more
-        if GifVideo.isAnimated(url) { try? FileManager.default.removeItem(at: url) }
     }
 }

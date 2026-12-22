@@ -1,5 +1,9 @@
 import Foundation
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Settings > iCloud > Sync projects (off until the user turns it on): every project on all the user's devices
 /// with the same Apple ID, through the app's own iCloud container. It's the user's own iCloud: nothing goes to us.

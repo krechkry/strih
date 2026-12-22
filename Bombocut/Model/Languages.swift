@@ -82,7 +82,7 @@ enum AppLanguage {
     /// Picked in the app, or the phone's language when it is one we have.
     static var current: String {
         if Demo.mode == nil, let c = UserDefaults.standard.string(forKey: key), options.contains(where: { $0.code == c }) { return c }
-        let phone = Bundle.main.preferredLocalizations.first ?? "en"
+        let phone = Bundle.bombocut.preferredLocalizations.first ?? "en"
         return options.contains(where: { $0.code == phone }) ? phone : "en"
     }
 
@@ -100,6 +100,6 @@ enum AppLanguage {
     nonisolated(unsafe) static var bundle: Bundle = makeBundle(current)
 
     private static func makeBundle(_ code: String) -> Bundle {
-        Bundle.main.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .main
+        Bundle.bombocut.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .bombocut
     }
 }

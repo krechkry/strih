@@ -1,6 +1,10 @@
 import AVFoundation
 import CoreImage
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 import UniformTypeIdentifiers
 
 /// Photos and freeze frames become short "still videos": the picture held for a minute, one frame a second.

@@ -249,7 +249,7 @@ final class BeatCache: ObservableObject {
     private(set) var reading: Set<String> = []
 
     nonisolated private static var folder: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Beats", isDirectory: true)
+        Folders.caches.appendingPathComponent("Beats", isDirectory: true)
     }
     nonisolated private static func cacheURL(_ file: String) -> URL { folder.appendingPathComponent(file + ".beats") }
 

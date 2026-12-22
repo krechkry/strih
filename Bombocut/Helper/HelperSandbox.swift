@@ -281,7 +281,7 @@ private struct BomboJump: View {
 /// Bombo's practice material: a few short clips and a beat, made on the iPhone the first time (no real footage,
 /// nothing downloaded), kept in the media folder under their own names (`ProjectStore.cleanupMedia` leaves them).
 enum HelperPractice {
-    static let prefix = "bombo-practice-"
+    static let prefix = AppKeys.practicePrefix
     /// Bumped when the clips change, so old ones are made again.
     static let version = 3
 

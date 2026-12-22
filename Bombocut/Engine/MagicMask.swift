@@ -24,7 +24,7 @@ enum MagicMask {
     nonisolated static let parts = ["encoder", "heads", "memory_encoder", "memory_attention"]
 
     nonisolated static var folder: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        Folders.support
             .appendingPathComponent("MagicMask", isDirectory: true)
     }
     /// Where the download lands; unpacked, compiled and removed once it's complete.
@@ -233,7 +233,7 @@ final class MagicMaskStore: @unchecked Sendable {
     }
 
     static var folder: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        Folders.support
             .appendingPathComponent("MagicMaskCache", isDirectory: true)
     }
 

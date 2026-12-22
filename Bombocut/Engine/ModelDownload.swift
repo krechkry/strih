@@ -1,6 +1,10 @@
 import CryptoKit
 import Foundation
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 @preconcurrency import FluidAudio
 
 /// The speech model download (about 650 MB), built to survive a slow or flaky connection:
@@ -90,7 +94,7 @@ final class ModelDownload: NSObject, ObservableObject {
         c.timeoutIntervalForRequest = 60
         session = URLSession(configuration: c, delegate: self, delegateQueue: .main)
         // resume data written by older builds: never handed back (see `resumeData`)
-        for u in StorageReport.children(of: staging) where u.pathExtension == "resume" { try? FileManager.default.removeItem(at: u) }
+        for u in Folders.children(of: staging) where u.pathExtension == "resume" { try? FileManager.default.removeItem(at: u) }
         // the plan from before a restart: pieces iOS finished while the app was closed still find their place
         restoreProgress()
         if UserDefaults.standard.bool(forKey: pausedKey) && !files.isEmpty { phase = .paused }
@@ -567,26 +571,6 @@ extension ModelDownload: URLSessionDownloadDelegate {
     }
 }
 
-/// iOS hands finished background downloads to the app through its delegate.
-final class AppDelegate: NSObject, UIApplicationDelegate {
-    /// iPhone: portrait, except full screen playback of a horizontal video (`Orientation`).
-    func application(_ application: UIApplication,
-                     supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        MainActor.assumeIsolated { Orientation.mask }
-    }
-
-    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
-                     completionHandler: @escaping () -> Void) {
-        MainActor.assumeIsolated {
-            if let d = ModelDownload.forSession(identifier) {
-                d.backgroundCompletion = completionHandler
-            } else {
-                completionHandler()
-            }
-        }
-    }
-}
-
 /// What one model download fetches and where it puts it.
 struct DownloadSpec: Sendable {
     let sessionID: String
@@ -606,7 +590,7 @@ struct DownloadSpec: Sendable {
     var manifest: URL? = nil
 
     private static var support: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        Folders.support
     }
 
     /// A download was started and hasn't finished (or been deleted). Finished files land in the model folder one

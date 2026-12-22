@@ -48,13 +48,13 @@ final class SpeechModels: ObservableObject {
     private var watch: AnyCancellable?
 
     /// Where the old Whisper models lived (removed: Parakeet replaced them).
-    static let base: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    static let base: URL = Folders.support
         .appendingPathComponent("FluidAudio", isDirectory: true)
 
     init() {
         refresh()
         // free the space taken by the earlier Whisper models
-        let old = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let old = Folders.support
             .appendingPathComponent("SpeechModels", isDirectory: true)
         if FileManager.default.fileExists(atPath: old.path) {
             Task.detached(priority: .background) { try? FileManager.default.removeItem(at: old) }
@@ -446,7 +446,7 @@ actor SpeechEngine {
     /// the app died while loading it: that launch skips the warm-up, so a broken model can never stop BOMBOCUT
     /// from opening (it then loads when captions are generated).
     /// (A file, not a setting: settings reach the disk a little later, and a crash would lose it.)
-    private static let loadingMark = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    private static let loadingMark = Folders.support
         .appendingPathComponent("voice-model-loading")
 
     private static func markLoading(_ on: Bool) {
@@ -597,7 +597,7 @@ enum SpeechMemory {
     // MARK: Closed by iOS anyway
 
     /// A file, not a setting: settings reach the disk a little later, and the app being closed would lose it.
-    private static let listeningMark = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    private static let listeningMark = Folders.support
         .appendingPathComponent("captions-listening")
 
     static func listening(_ on: Bool) {

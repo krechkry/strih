@@ -14,7 +14,7 @@ final class WaveformCache: ObservableObject {
     private var failures: [String: (count: Int, at: Date)] = [:]
 
     nonisolated private static var folder: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Waveforms", isDirectory: true)
+        Folders.caches.appendingPathComponent("Waveforms", isDirectory: true)
     }
 
     /// The file's peaks, or nil while they are being read (the view updates once they are there).

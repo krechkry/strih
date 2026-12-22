@@ -1,5 +1,9 @@
 import AVFoundation
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// What plays where a clip's video isn't on this device (a project from another device whose clips haven't come
 /// from iCloud Photos yet, or a file that's gone): a dark picture saying so, as long as the clip. The rest of the
@@ -9,7 +13,7 @@ enum MissingClip {
     static func url() async -> URL? {
         let text = loc("Clip missing")
         let tag = text.unicodeScalars.map { String($0.value, radix: 16) }.joined().prefix(48)
-        let out = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let out = Folders.caches
             .appendingPathComponent("missing-v1-\(tag).mov")
         if FileManager.default.fileExists(atPath: out.path) { return out }
         guard let image = await picture(text) else { return nil }

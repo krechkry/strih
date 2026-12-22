@@ -39,7 +39,7 @@ enum FontTab: Hashable {
 
 /// What the picker shares between its fixed header and its grid: likes, the tab, and turning a tap into a pick.
 enum FontPicking {
-    static let likedKey = "likedFonts"
+    static let likedKey = AppKeys.likedFonts
     static let tabKey = "fontTab"
 
     /// The phone's own fonts, each with the look it fits.

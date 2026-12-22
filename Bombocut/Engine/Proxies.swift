@@ -191,7 +191,7 @@ final class Proxies {
     // MARK: Files
 
     nonisolated static var folder: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Proxies", isDirectory: true)
+        Folders.caches.appendingPathComponent("Proxies", isDirectory: true)
     }
 
     nonisolated static func url(_ file: String) -> URL { folder.appendingPathComponent(file + ".proxy.mov") }

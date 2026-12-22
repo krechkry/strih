@@ -1,5 +1,9 @@
 @preconcurrency import AVFoundation
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Filmstrip frames per media file. Kept on disk in Caches (small JPEGs), so opening a project again reads them
 /// back instead of decoding every video once more. New ones are made at most two files at a time (one while the
@@ -154,7 +158,7 @@ final class ThumbnailCache: ObservableObject {
     }
 
     nonisolated private static var folder: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Thumbs", isDirectory: true)
+        Folders.caches.appendingPathComponent("Thumbs", isDirectory: true)
     }
 
     nonisolated private static func url(_ file: String) -> URL { folder.appendingPathComponent(file + ".thumbs") }
@@ -261,6 +265,12 @@ final class FrameGrabber {
 /// system resets media services, AVFoundation decoders can stop answering or fail every request.
 enum GrabberReset {
     static func observe(_ reset: @escaping @MainActor () -> Void) -> NSObjectProtocol {
+        #if os(macOS)
+        // a Mac keeps the decoders in the background, but not always through sleep
+        return NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { reset() }
+        }
+        #else
         let nc = NotificationCenter.default
         let a = nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { reset() }
@@ -269,6 +279,7 @@ enum GrabberReset {
             MainActor.assumeIsolated { reset() }
         }
         return a
+        #endif
     }
 }
 

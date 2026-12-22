@@ -206,7 +206,7 @@ enum FilterLibrary {
 /// Imported .cube LUTs, kept in Application Support/LUTs.
 enum LUTLibrary {
     static var folder: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let base = Folders.support
         return base.appendingPathComponent("LUTs", isDirectory: true)
     }
 

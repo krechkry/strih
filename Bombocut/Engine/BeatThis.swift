@@ -127,7 +127,7 @@ enum BeatThis {
         lock.lock()
         defer { lock.unlock() }
         if let loaded { return loaded }
-        guard let url = url ?? Bundle.main.url(forResource: "BeatThis", withExtension: nil)?
+        guard let url = url ?? Bundle.bombocut.url(forResource: "BeatThis", withExtension: nil)?
             .appendingPathComponent("BeatThis.mlmodelc") else { throw Failure.noModel }
         let config = MLModelConfiguration()
         config.computeUnits = .all

@@ -472,7 +472,7 @@ struct StorageReport: Sendable {
     }
 
     static func children(of dir: URL) -> [URL] {
-        (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        Folders.children(of: dir)
     }
 
     static func fileSize(_ u: URL) -> Int64 {

@@ -150,7 +150,7 @@ enum Silence {
         var all: [Clip] = []
         var rest = c
         for b in bounds.sorted() {
-            if let (a, r) = EditorModel.clipHalves(rest, at: c.inPoint + b) { all.append(a); rest = r }
+            if let (a, r) = rest.halves(at: c.inPoint + b) { all.append(a); rest = r }
         }
         all.append(rest)
         func kept(_ p: Clip) -> Bool {

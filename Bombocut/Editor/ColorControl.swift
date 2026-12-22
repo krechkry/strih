@@ -59,7 +59,7 @@ extension EnvironmentValues {
 
 /// Your colors, shared by every color control (newest first). They start as the quick colors.
 enum FavoriteColors {
-    static let key = "favoriteColors"
+    static let key = AppKeys.favoriteColors
     static let most = 18
     static var startRaw: String { encode(RGBA.palette) }
 

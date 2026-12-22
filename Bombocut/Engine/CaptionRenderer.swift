@@ -1,5 +1,9 @@
 import CoreImage
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 import CoreText
 
 /// Captions of the open project, read by the compositor for each frame (live edits, no rebuild).
@@ -349,13 +353,13 @@ final class CaptionRenderer: @unchecked Sendable {
         case .heavy: return .systemFont(ofSize: size, weight: .heavy)
         case .rounded:
             let base = UIFont.systemFont(ofSize: size, weight: .black)
-            return base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? base
+            return base.fontDescriptor.withDesign(.rounded).flatMap { UIFont(descriptor: $0, size: size) } ?? base
         case .condensed: return named("HelveticaNeue-CondensedBlack", .black)
         case .avenir: return named("AvenirNext-Heavy", .heavy)
         case .futura: return named("Futura-Bold", .bold)
         case .serif:
             let base = UIFont.systemFont(ofSize: size, weight: .bold)
-            return base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? base
+            return base.fontDescriptor.withDesign(.serif).flatMap { UIFont(descriptor: $0, size: size) } ?? base
         case .typewriter: return named("AmericanTypewriter-Bold", .bold)
         case .mono: return .monospacedSystemFont(ofSize: size, weight: .bold)
         }
