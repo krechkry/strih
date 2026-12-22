@@ -35,14 +35,14 @@ struct SilenceSheet: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
-            // the settings scroll in between
+            // the settings scroll in between: one row each, the name on the left, the wheel on the right
             ScrollView {
-                PanelStack(spacing: 16, span: 2) {
+                PanelStack(spacing: 12, span: 2) {
                     thresholdRow
-                    row("Shortest pause", s.minSilence, 0.2...2, "%.1f s") { s.minSilence = $0 }
-                    row("Keep before speech", s.before, 0...0.5, "%.2f s") { s.before = $0 }
-                    row("Keep after speech", s.after, 0...0.5, "%.2f s") { s.after = $0 }
-                    row("Soft cuts", s.fade, 0...0.2, "%.2f s") { s.fade = $0 }
+                    wheelRow("Shortest pause", s.minSilence, 0.2...2, step: 0.1) { s.minSilence = $0 }
+                    wheelRow("Keep before speech", s.before, 0...0.5, step: 0.01) { s.before = $0 }
+                    wheelRow("Keep after speech", s.after, 0...0.5, step: 0.01) { s.after = $0 }
+                    wheelRow("Soft cuts", s.fade, 0...0.2, step: 0.01) { s.fade = $0 }
                     OnOffRow(title: "Merge into Stack", subtitle: "The pieces of each clip stay together as one",
                              isOn: mergeStack) { mergeStack = $0 }
                     Text("Captions, texts and sounds move along with their footage. Undo brings everything back.")
@@ -63,11 +63,10 @@ struct SilenceSheet: View {
         .onChange(of: model.selectedClipID) { model.readSilence(targets) }
     }
 
-    /// Always at the bottom, inside the panel: what goes, and the lime button that does it (like Export).
+    /// Always at the bottom, inside the panel: the lime button that does it (like Export).
     /// The panel's own check above only closes it.
     private var removeBar: some View {
-        VStack(spacing: compact ? 6 : 8) {
-            summary
+        VStack(spacing: 0) {
             Button { remove() } label: {
                 Text("Remove silence").font(.headline.weight(.heavy)).foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: compact ? 48 : 54)
@@ -164,29 +163,17 @@ struct SilenceSheet: View {
         return (n, t)
     }
 
-    @ViewBuilder
-    private var summary: some View {
-        let t = totals
-        let text: String = {
-            if targets.isEmpty { return loc("No clips with sound.") }
-            if model.silenceReading && t.pauses == 0 { return loc("Listening to the sound…") }
-            if t.pauses == 0 { return loc("No pauses to cut with these settings.") }
-            return String(format: loc("Pauses to cut: %d, %@ shorter."), t.pauses, Fmt.duration(t.seconds))
-        }()
-        Text(verbatim: text).font(.subheadline.weight(.bold)).foregroundStyle(t.pauses > 0 ? .white : Theme.muted)
-            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
-    }
-
     // MARK: Settings
 
-    /// The silence line: Auto (from each clip's own noise and voice) or a level of its own.
+    /// The silence line: Auto (from each clip's own noise and voice) or a level of its own, in one row.
+    /// Spinning the wheel sets a level of its own, Auto goes back.
     private var thresholdRow: some View {
         let auto = s.threshold == nil
         let shown = s.threshold ?? autoShown
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack {
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text("Silence below").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                Spacer()
+                    .lineLimit(2).minimumScaleFactor(0.8)
                 Button { s.threshold = auto ? autoShown.rounded() : nil } label: {
                     Text("Auto").font(.caption.weight(.heavy))
                         .foregroundStyle(auto ? .black : .white)
@@ -194,13 +181,17 @@ struct SilenceSheet: View {
                         .background(auto ? Theme.accent : Theme.panel2, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                Text(verbatim: String(format: "%.0f dB", shown)).font(.subheadline.weight(.bold).monospacedDigit())
-                    .frame(width: 64, alignment: .trailing)
             }
-            BSlider(value: Binding(get: { shown }, set: { s.threshold = $0 }), in: -70...(-10))
-                .doubleTapReset { s.threshold = nil }
+            .frame(width: Self.labelW, alignment: .leading)
+            NumberWheel(values: Array(-70...(-10)), value: Int(shown.rounded()), live: { s.threshold = Double($0) },
+                        itemW: 52) { s.threshold = Double($0) }
+                .accessibilityLabel(loc("Silence below"))
+                .accessibilityValue(String(format: "%.0f dB", shown))
         }
     }
+
+    /// Width of the names on the left, so the wheels line up.
+    private static let labelW: CGFloat = 118
 
     /// What Auto works out (the first target's), to start the slider from.
     private var autoShown: Double {
@@ -208,16 +199,26 @@ struct SilenceSheet: View {
         return -40
     }
 
-    private func row(_ title: String, _ value: Double, _ range: ClosedRange<Double>, _ format: String,
-                     _ set: @escaping (Double) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+    /// A setting in seconds, in one row: its name and value on the left, the wheel (in `step`s) on the right.
+    private func wheelRow(_ title: String, _ value: Double, _ range: ClosedRange<Double>, step: Double,
+                          _ set: @escaping (Double) -> Void) -> some View {
+        let n = Int(((range.upperBound - range.lowerBound) / step).rounded())
+        let values = Array(0...n)
+        let at = min(max(Int(((value - range.lowerBound) / step).rounded()), 0), n)
+        let sec: (Int) -> Double = { range.lowerBound + Double($0) * step }
+        let off = value < 0.005 && range.lowerBound == 0
+        let digits = step < 0.1 ? 2 : 1
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                Spacer()
-                Text(verbatim: value < 0.005 && range.lowerBound == 0 ? loc("Off") : String(format: format, value))
-                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .lineLimit(2).minimumScaleFactor(0.8)
+                Text(verbatim: off ? loc("Off") : String(format: "%.\(digits)f s", value))
+                    .font(.footnote.weight(.bold).monospacedDigit())
             }
-            BSlider(value: Binding(get: { value }, set: set), in: range)
+            .frame(width: Self.labelW, alignment: .leading)
+            NumberWheel(values: values, value: at, live: { set(sec($0)) },
+                        text: { String(format: "%.\(digits)f", sec($0)) }, itemW: 56) { set(sec($0)) }
+                .accessibilityLabel(loc(title))
         }
     }
 }
