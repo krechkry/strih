@@ -26,7 +26,8 @@ import cz.krechler.bombocut.model.pinStackLayers
 import java.util.UUID
 
 class EditorModel(start: Project, private val store: ProjectStore?) {
-    var project by mutableStateOf(start)
+    // robo songs of older projects leave (iOS MusicFeature.opening)
+    var project by mutableStateOf(cz.krechler.bombocut.engine.MusicFeature.opening(start))
         private set
     /** The free week is over and nothing is bought: the project only exports as it is, every edit is ignored. */
     var locked = false

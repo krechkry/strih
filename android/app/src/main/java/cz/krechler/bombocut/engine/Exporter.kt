@@ -155,8 +155,9 @@ object Exporter {
     }
 
     /** The same with every setting picked by hand (iOS export with ExportSettings). */
-    suspend fun render(context: Context, whole: Project, settings: ExportSettings,
+    suspend fun render(context: Context, asked: Project, settings: ExportSettings,
                        mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
+        val whole = MusicFeature.opening(asked)   // a robo song is only for cutting to
         // export part: nothing after the part is rendered (the timeline ends on the part's last frame), so the end card
         // comes right after it and the second run takes one piece from the part's start to the end of the file
         val fd = 1.0 / settings.fps.coerceIn(1.0, 240.0)

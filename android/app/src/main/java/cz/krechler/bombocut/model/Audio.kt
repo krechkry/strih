@@ -46,7 +46,10 @@ data class AudioItem(
     val beatNote: Int? = null,
     /** Disable: silent, kept on its lane (iOS isOff). */
     val disabled: Boolean? = null,
+    /** A robo song's map of the song (iOS SongMap, kept as it is): only to cut to, never played here (MusicFeature). */
+    val robo: kotlinx.serialization.json.JsonElement? = null,
 ) {
+    val isRobo: Boolean get() = robo != null
     val isOff: Boolean get() = disabled == true
     val end: Double get() = start + duration
     val fades: Pair<Double, Double> get() = Fade.fit(fadeIn ?: 0.0, fadeOut ?: 0.0, duration)
