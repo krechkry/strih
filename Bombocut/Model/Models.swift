@@ -347,6 +347,8 @@ struct Clip: Identifiable, Codable, Hashable {
     var volume: Double = 1         // 0...1
     /// Disabled: keeps its place on the timeline, but shows nothing (the background) and plays no sound.
     var disabled: Bool?
+    /// An empty place on the main track (Mac, see Gap.swift): switched off, no file behind it.
+    var gap: Bool?
     /// Its sound was taken out into a sound row of its own (Sound from video / Mac: Detach sound), so the clip is
     /// silent and the Mac timeline draws no linked sound for it (block 28). nil in older projects.
     var soundDetached: Bool?
@@ -456,7 +458,7 @@ struct Clip: Identifiable, Codable, Hashable {
 
     /// Files this clip needs: its own, the original of a reversed clip, and everything inside a Stack.
     var allMediaFiles: [String] {
-        [mediaFile] + (reversed.map { [$0.mediaFile] } ?? []) + (stack ?? []).flatMap(\.allMediaFiles)
+        isGap ? [] : [mediaFile] + (reversed.map { [$0.mediaFile] } ?? []) + (stack ?? []).flatMap(\.allMediaFiles)
     }
 
     var retime: Retime { Retime(self) }
@@ -503,7 +505,7 @@ struct Clip: Identifiable, Codable, Hashable {
         case curveSticks
         case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
-        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, soundDetached, color, moreFX, loop
+        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, soundDetached, color, moreFX, loop, gap
     }
 
     var isOff: Bool { disabled == true }
@@ -512,6 +514,7 @@ struct Clip: Identifiable, Codable, Hashable {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         disabled = try? c.decodeIfPresent(Bool.self, forKey: .disabled)
+        gap = try? c.decodeIfPresent(Bool.self, forKey: .gap)
         soundDetached = try? c.decodeIfPresent(Bool.self, forKey: .soundDetached)
         color = try? c.decodeIfPresent(String.self, forKey: .color)
         mediaFile = try c.decode(String.self, forKey: .mediaFile)
