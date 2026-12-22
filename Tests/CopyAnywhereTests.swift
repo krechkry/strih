@@ -42,7 +42,9 @@ final class CopyAnywhereTests: XCTestCase {
         }
         // effects: whatever fits there
         XCTAssertTrue(takes(.fx, .overlay(adj.id), fxs: [.vhs, .censor]))
-        XCTAssertFalse(takes(.fx, .overlay(adj.id), fxs: [.censor, .stopMotion]))
+        // since iOS 1.5.2 28 an adjustment layer takes Censor and the time effects too; never the shadows
+        XCTAssertTrue(takes(.fx, .overlay(adj.id), fxs: [.censor, .stopMotion]))
+        XCTAssertFalse(takes(.fx, .overlay(adj.id), fxs: [.dropShadow, .contactShadow]))
         XCTAssertFalse(takes(.fx, .overlay(text.id), fxs: [.vhs]))
         XCTAssertTrue(takes(.fx, .stack(p.stacks[0].id), fxs: [.dropShadow]))
         XCTAssertFalse(takes(.fx, .stack(p.stacks[0].id), fxs: [.slowShutter]))
@@ -76,7 +78,7 @@ final class CopyAnywhereTests: XCTestCase {
     func testClipEffectsOntoAnAdjustmentLayer() async throws {
         var p = Project(name: "fx to adjustment")
         p.clips = [try await stillClip()]
-        p.clips[0].fxs = [ClipFX.factory(.vhs), ClipFX.factory(.censor), ClipFX.factory(.lowQuality)]
+        p.clips[0].fxs = [ClipFX.factory(.vhs), ClipFX.factory(.censor), ClipFX.factory(.dropShadow), ClipFX.factory(.lowQuality)]
         p.overlays = [Overlay(kind: .adjustment, start: 0, duration: 4), Overlay(kind: .text("Hi"), start: 0, duration: 4)]
         let (adj, text) = (p.overlays[0].id, p.overlays[1].id)
         let model = EditorModel(project: p, store: ProjectStore())
@@ -86,10 +88,11 @@ final class CopyAnywhereTests: XCTestCase {
 
         model.startPick(.fx)
         model.togglePick(adj)
-        model.togglePick(text)     // a text takes Censor Blur and Low Quality (not VHS)
+        model.togglePick(text)     // a text takes Censor Blur, Drop Shadow and Low Quality (not VHS)
         model.finishPick(apply: true)
-        XCTAssertEqual(fxs(adj), [.vhs, .lowQuality])    // Censor needs a clip's own footage: left out
-        XCTAssertEqual(fxs(text), [.censor, .lowQuality])
+        // an adjustment layer takes Censor since iOS 1.5.2 28 (on the frame under it); a shadow is left out
+        XCTAssertEqual(fxs(adj), [.vhs, .censor, .lowQuality])
+        XCTAssertEqual(fxs(text), [.censor, .dropShadow, .lowQuality])
         model.undo()
         XCTAssertEqual(fxs(adj), [])
         XCTAssertEqual(fxs(text), [])
