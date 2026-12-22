@@ -263,8 +263,8 @@
     "cs": "Efekty"
    },
    "text": {
-    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog. On an adjustment layer the effects go on everything under it, on a Stack on its whole picture (Censor, Stop Motion and Slow Shutter go on the clips inside).",
-    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům. Na vrstvě úprav jdou efekty na všechno pod ní, na skupině (Stack) na celý její obraz (Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř)."
+    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog. On an adjustment layer the effects go on everything under it (or its Area): Censor finds faces and eyes in the picture under it as it plays, Stop Motion and Slow Shutter hold the whole picture under it. On a Stack they go on its whole picture (Censor, Stop Motion and Slow Shutter go on the clips inside).",
+    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům. Na vrstvě úprav jdou efekty na všechno pod ní (nebo na její Oblast): Cenzura hledá obličeje a oči v obraze pod ní za přehrávání, Stop motion a Dlouhá závěrka drží celý obraz pod ní. Na skupině (Stack) jdou na celý její obraz (Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř)."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -414,8 +414,8 @@
     "cs": "Tracking"
    },
    "text": {
-    "en": "Follows something in the video so a text, a picture or a zoom moves with it. Track has two trackers: Fast for people and things that turn, Precise for flat, textured things like signs and screens. Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
-    "cs": "Sleduje něco ve videu, aby se s tím hýbal text, obrázek nebo zoom. Tracking má dva trackery: Rychlé na lidi a věci, které se otáčí, Přesné na ploché věci s kresbou, třeba cedule a displeje. Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+    "en": "Follows something in the video so a text, a picture, a zoom or an adjustment layer's area moves with it. Track has two trackers: Fast for people and things that turn, Precise for flat, textured things like signs and screens. Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Sleduje něco ve videu, aby se s tím hýbal text, obrázek, zoom nebo oblast vrstvy úprav. Tracking má dva trackery: Rychlé na lidi a věci, které se otáčí, Přesné na ploché věci s kresbou, třeba cedule a displeje. Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
@@ -427,7 +427,8 @@
    "contexts": [
     "clip",
     "layer",
-    "stack"
+    "stack",
+    "adjustment"
    ],
    "pro": true
   },
@@ -1361,6 +1362,29 @@
    "pro": false
   },
   {
+   "id": "tool.Area",
+   "kind": "tool",
+   "title": {
+    "en": "Area",
+    "cs": "Oblast"
+   },
+   "text": {
+    "en": "An adjustment layer only on a part of the picture: a rectangle or an ellipse with a soft edge (drag it on the picture, a corner sizes it), or the people or the main subject found in it. Invert area changes everything else. The diamond keyframes the area's place and size, Track makes it follow something in the video.",
+    "cs": "Vrstva úprav jen na části obrazu: obdélník nebo elipsa s měkkým okrajem (posuneš je tažením v obraze, roh mění velikost), nebo lidé či hlavní objekt, které v obraze najde. Obrátit oblast mění všechno ostatní. Kosočtverec dá oblasti keyframy polohy a velikosti, Track ji nechá sledovat něco ve videu."
+   },
+   "where": {
+    "en": "Select an adjustment layer on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber vrstvu úprav v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Area",
+   "context": "adjustment",
+   "until": "tool.Opacity",
+   "contexts": [
+    "adjustment"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Opacity",
    "kind": "tool",
    "title": {
@@ -2240,6 +2264,24 @@
    "pro": false
   },
   {
+   "id": "switch.invert-area",
+   "kind": "switch",
+   "title": {
+    "en": "Invert area",
+    "cs": "Obrátit oblast"
+   },
+   "text": {
+    "en": "Changes everything except the area",
+    "cs": "Mění všechno kromě oblasti"
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
    "id": "switch.autotune",
    "kind": "switch",
    "title": {
@@ -2628,8 +2670,8 @@
     "cs": "Cenzurovat obličeje"
    },
    "text": {
-    "en": "Finds every face in the clip and covers each one as it moves",
-    "cs": "Najde v klipu všechny obličeje a každý zakryje, i když se hýbe"
+    "en": "Finds the faces in the picture under the layer, frame by frame",
+    "cs": "Najde obličeje v obraze pod vrstvou, snímek po snímku"
    },
    "where": {
     "en": "In the Effects panel",
