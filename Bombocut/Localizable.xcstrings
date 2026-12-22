@@ -2,6 +2,116 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Circle" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kruh"
+          }
+        }
+      }
+    },
+    "Oval" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovál"
+          }
+        }
+      }
+    },
+    "Scribble circle" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Načmáraný kruh"
+          }
+        }
+      }
+    },
+    "Thin circle" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenký kruh"
+          }
+        }
+      }
+    },
+    "Arrow" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Šipka"
+          }
+        }
+      }
+    },
+    "Thin arrow" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenká šipka"
+          }
+        }
+      }
+    },
+    "Curved arrow" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahnutá šipka"
+          }
+        }
+      }
+    },
+    "Hand-drawn arrow" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreslená šipka"
+          }
+        }
+      }
+    },
+    "Block arrow" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plná šipka"
+          }
+        }
+      }
+    },
+    "Circles and arrows that draw themselves on, then wiggle. Any color, turn an arrow to point it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kruhy a šipky, které se samy nakreslí a pak se jemně vlní. Jakákoli barva, šipku natočíš otočením vrstvy."
+          }
+        }
+      }
+    },
+    "No favorite GIFs yet. Tap the heart on a GIF (or hold it) to keep it here, in every project." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatím žádný oblíbený GIF. Ťukni na srdíčko u GIFu (nebo ho podrž) a bude tady, v každým projektu."
+          }
+        }
+      }
+    },
     "Draw" : {
       "localizations" : {
         "cs" : {

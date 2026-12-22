@@ -3,10 +3,12 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// GIFs (1.5, called Stickers until iOS 1.5 26): our own drawings, moving, in a grid. A tap puts one on the video at
-/// the playhead. On top, Mine: your own GIFs, imported from Photos or Files (MyGifs.swift) or made from a video
-/// with its subject cut out (Create your own, GifMakerSheet.swift), kept for every project;
-/// then Dancing: the green guy dancing on the beat (BomboDance.swift, iOS 1.5 06).
+/// GIFs (1.5, called Stickers until iOS 1.5 26): moving pictures in a grid, a tap puts one on the video at the
+/// playhead. In categories since iOS 1.5.2 34 (GifLibrary.swift), a row of chips on top like Effects:
+/// Mine: your own GIFs, imported from Photos or Files (MyGifs.swift) or made from a video with its subject cut out
+/// (Create your own, GifMakerSheet.swift), kept for every project; Favorites (the heart, or hold a GIF);
+/// Bombo: the green guy dancing on the beat (BomboDance.swift, iOS 1.5 06) and our own drawings (Stickers.swift);
+/// Basic: circles and arrows drawn on, then wiggling (BasicGifs.swift).
 struct StickerSheet: View {
     @ObservedObject var model: EditorModel
     @ObservedObject private var mine = MyGifs.shared
@@ -24,28 +26,11 @@ struct StickerSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                mineSection
-                dancing
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12)], spacing: 12) {
-                    ForEach(Sticker.all) { s in
-                        Button {
-                            model.addSticker(s)
-                            dismiss()
-                        } label: {
-                            VStack(spacing: 6) {
-                                StickerPreview(sticker: s)
-                                    .padding(10)
-                                    .frame(maxWidth: .infinity)
-                                    .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
-                                Text(loc(s.name))
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1).minimumScaleFactor(0.7)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(loc(s.name))
-                    }
+                // Mine, Favorites and the categories on top, like Effects (iOS 1.5.2 34, Krystof 2026-12-22)
+                LibraryShelfView(library: .gifs, categories: GifLibrary.categories,
+                                 emptyHint: "No favorite GIFs yet. Tap the heart on a GIF (or hold it) to keep it here, in every project.",
+                                 leading: [GifLibrary.mine], showsAll: false, fallback: GifLibrary.fallback) { shelf, favorites, toggle in
+                    shelfView(shelf, favorites: favorites, toggle: toggle)
                 }
                 .padding(16)
             }
@@ -100,51 +85,123 @@ struct StickerSheet: View {
         }
     }
 
-    // MARK: Mine (iOS 1.5 26)
+    // MARK: Shelves (iOS 1.5.2 34)
 
-    /// Your own GIFs: Import first, then the ones you have, newest first. Hold one to delete it.
-    private var mineSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(loc("Mine")).font(.headline).foregroundStyle(.white)
-            Text(loc("Your own GIFs, in every project: import one, or make one from a video with its subject cut out. Hold one to delete it."))
-                .font(.footnote).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12)], spacing: 12) {
-                Menu {
-                    Button { forMaker = false; photosOpen = true } label: { Label(loc("From Photos"), systemImage: "photo.on.rectangle") }
-                    Button { forMaker = false; filesOpen = true } label: { Label(loc("From Files"), systemImage: "folder") }
-                } label: {
-                    actionTile(loc("Import GIF"), icon: "square.and.arrow.down")
-                }
-                .accessibilityLabel(loc("Import GIF"))
-                // a GIF from a video, its subject cut out (iOS 1.5 26)
-                Menu {
-                    Button { forMaker = true; photosOpen = true } label: { Label(loc("Video from Photos"), systemImage: "video") }
-                    Button { forMaker = true; filesOpen = true } label: { Label(loc("Video from Files"), systemImage: "folder") }
-                } label: {
-                    actionTile(loc("Create your own"), icon: "person.crop.rectangle.badge.plus")
-                }
-                .accessibilityLabel(loc("Create your own"))
-                ForEach(mine.items) { item in
-                    Button {
-                        dismiss()
-                        Task { await model.addMyGif(item) }
-                    } label: {
-                        AnimatedFileTile(url: item.url)
-                            .aspectRatio(1, contentMode: .fit)
-                            .padding(6)
-                            .frame(maxWidth: .infinity)
-                            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
-                    }
-                    .buttonStyle(.plain)
-                    .contextMenu {
-                        Button(role: .destructive) { deleting = item } label: { Label(loc("Delete"), systemImage: "trash") }
-                    }
-                    .accessibilityLabel(loc(item.made ? "Your GIF" : "Imported GIF"))
+    private var columns: [GridItem] { [GridItem(.adaptive(minimum: 100), spacing: 12)] }
+
+    /// A shelf: a line about it, then its tiles (Mine: Import and Create your own first).
+    @ViewBuilder
+    private func shelfView(_ shelf: String, favorites: [String], toggle: @escaping (String) -> Void) -> some View {
+        let items = LibraryShelf.filter(GifLibrary.items(mine: mine.items.map(\.id)), shelf: shelf, favorites: favorites,
+                                        id: \.id, categories: \.categories)
+        VStack(alignment: .leading, spacing: 10) {
+            if let note = Self.note(shelf) {
+                Text(loc(note))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            LazyVGrid(columns: columns, spacing: 12) {
+                if shelf == GifLibrary.mine.id { mineActions }
+                ForEach(items) { item in
+                    tile(item, liked: favorites.contains(item.id)) { toggle(item.id) }
                 }
             }
         }
-        .padding(.horizontal, 16).padding(.top, 16)
+    }
+
+    private static func note(_ shelf: String) -> String? {
+        switch shelf {
+        case GifLibrary.mine.id:
+            return "Your own GIFs, in every project: import one, or make one from a video with its subject cut out. Hold one to delete it."
+        case GifLibrary.bombo: return "Dancing on the beat: 132 BPM, or your project's BPM when it has one."
+        case GifLibrary.basics: return "Circles and arrows that draw themselves on, then wiggle. Any color, turn an arrow to point it."
+        default: return nil
+        }
+    }
+
+    /// Import and Create your own (iOS 1.5 26).
+    @ViewBuilder
+    private var mineActions: some View {
+        Menu {
+            Button { forMaker = false; photosOpen = true } label: { Label(loc("From Photos"), systemImage: "photo.on.rectangle") }
+            Button { forMaker = false; filesOpen = true } label: { Label(loc("From Files"), systemImage: "folder") }
+        } label: {
+            actionTile(loc("Import GIF"), icon: "square.and.arrow.down")
+        }
+        .accessibilityLabel(loc("Import GIF"))
+        // a GIF from a video, its subject cut out (iOS 1.5 26)
+        Menu {
+            Button { forMaker = true; photosOpen = true } label: { Label(loc("Video from Photos"), systemImage: "video") }
+            Button { forMaker = true; filesOpen = true } label: { Label(loc("Video from Files"), systemImage: "folder") }
+        } label: {
+            actionTile(loc("Create your own"), icon: "person.crop.rectangle.badge.plus")
+        }
+        .accessibilityLabel(loc("Create your own"))
+    }
+
+    /// A GIF: playing, its name under it, the heart in the corner. Tap puts it on the video; hold: Favorites (and
+    /// Delete for your own).
+    private func tile(_ item: GifItem, liked: Bool, toggle: @escaping () -> Void) -> some View {
+        let name = title(item)
+        return Button { add(item) } label: {
+            VStack(spacing: 6) {
+                picture(item)
+                    .frame(maxWidth: .infinity)
+                    .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
+                Text(name)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .topTrailing) { LikeHeart(liked: liked, toggle: toggle) }
+        .contextMenu {
+            Button(action: toggle) {
+                Label(loc(liked ? "Remove from Favorites" : "Add to Favorites"), systemImage: liked ? "heart.slash" : "heart")
+            }
+            if case .mine(let file) = item, let m = mine.items.first(where: { $0.id == file }) {
+                Button(role: .destructive) { deleting = m } label: { Label(loc("Delete"), systemImage: "trash") }
+            }
+        }
+        .accessibilityLabel(name)
+    }
+
+    private func title(_ item: GifItem) -> String {
+        switch item {
+        case .mine(let file): return loc(file.hasPrefix(MyGifs.madePrefix) ? "Your GIF" : "Imported GIF")
+        case .dance(let d): return d.title
+        case .sticker(let s): return loc(s.name)
+        }
+    }
+
+    @ViewBuilder
+    private func picture(_ item: GifItem) -> some View {
+        switch item {
+        case .mine(let file):
+            if let m = mine.items.first(where: { $0.id == file }) {
+                AnimatedFileTile(url: m.url).aspectRatio(1, contentMode: .fit).padding(6)
+            }
+        case .dance(let d):
+            BomboDanceTile(dance: d).aspectRatio(1, contentMode: .fit).padding(6)
+        case .sticker(let s):
+            StickerPreview(sticker: s).padding(10)
+        }
+    }
+
+    private func add(_ item: GifItem) {
+        switch item {
+        case .mine(let file):
+            guard let m = mine.items.first(where: { $0.id == file }) else { return }
+            dismiss()
+            Task { await model.addMyGif(m) }
+        case .dance(let d):
+            dismiss()
+            Task { await model.addBomboDance(d) }
+        case .sticker(let s):
+            model.addSticker(s)
+            dismiss()
+        }
     }
 
     private func actionTile(_ title: String, icon: String) -> some View {
@@ -178,39 +235,6 @@ struct StickerSheet: View {
         }
         dismiss()
         Task { await model.addMyGif(item) }
-    }
-
-    /// The dances: tiles playing at their tempo, a tap adds one at the playhead (on the beat with a project tempo).
-    private var dancing: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(loc("Dancing")).font(.headline).foregroundStyle(.white)
-            Text(loc("Dancing on the beat: 132 BPM, or your project's BPM when it has one."))
-                .font(.footnote).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12)], spacing: 12) {
-                ForEach(BomboDance.allCases) { dance in
-                    Button {
-                        dismiss()
-                        Task { await model.addBomboDance(dance) }
-                    } label: {
-                        VStack(spacing: 6) {
-                            BomboDanceTile(dance: dance)
-                                .aspectRatio(1, contentMode: .fit)
-                                .padding(6)
-                                .frame(maxWidth: .infinity)
-                                .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
-                            Text(dance.title)
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.white)
-                                .lineLimit(1).minimumScaleFactor(0.7)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(dance.title)
-                }
-            }
-        }
-        .padding(.horizontal, 16).padding(.top, 16)
     }
 }
 

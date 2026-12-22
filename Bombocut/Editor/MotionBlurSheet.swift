@@ -445,23 +445,7 @@ struct LibraryTile<Picture: View>: View {
     /// The heart in the picture's corner: tap keeps it in Favorites (lime when it is there).
     @ViewBuilder
     private var heart: some View {
-        if let liked {
-            Button(action: {
-                toggleLike()
-                UISelectionFeedbackGenerator().selectionChanged()
-            }) {
-                Image(systemName: liked ? "heart.fill" : "heart")
-                    .font(.system(size: 11, weight: .heavy))
-                    .foregroundStyle(liked ? Theme.accent : .white.opacity(0.8))
-                    .frame(width: 22, height: 22)
-                    .background(Color.black.opacity(0.45), in: Circle())
-                    .frame(width: 34, height: 34)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(4)
-            .accessibilityLabel(loc(liked ? "Remove from Favorites" : "Add to Favorites"))
-        }
+        if let liked { LikeHeart(liked: liked, toggle: toggleLike) }
     }
 
     private var tile: some View {
@@ -495,6 +479,30 @@ struct LibraryTile<Picture: View>: View {
         .frame(maxWidth: .infinity)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 2.5))
+    }
+}
+
+/// The heart in a library tile's corner (effects, transitions, GIFs): tap keeps it in Favorites (lime when it is there).
+struct LikeHeart: View {
+    let liked: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: {
+            toggle()
+            UISelectionFeedbackGenerator().selectionChanged()
+        }) {
+            Image(systemName: liked ? "heart.fill" : "heart")
+                .font(.system(size: 11, weight: .heavy))
+                .foregroundStyle(liked ? Theme.accent : .white.opacity(0.8))
+                .frame(width: 22, height: 22)
+                .background(Color.black.opacity(0.45), in: Circle())
+                .frame(width: 34, height: 34)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(4)
+        .accessibilityLabel(loc(liked ? "Remove from Favorites" : "Add to Favorites"))
     }
 }
 

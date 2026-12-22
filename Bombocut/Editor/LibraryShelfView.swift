@@ -3,13 +3,20 @@ import SwiftUI
 /// The top of the Effects and Transitions libraries (iOS 1.4 31): a row of chips (Favorites, All, the categories)
 /// and the tiles of the chosen one under it. The same look as the Filters tabs. Favorites and the last chip used are
 /// kept on the phone, for every project. `content` gets the chosen shelf, the favorites and a way to heart / unheart
-/// one, and lays out the tiles (None first, then `LibraryShelf.filter`).
+/// one, and lays out the tiles (None first, then `LibraryShelf.filter`). GIFs (iOS 1.5.2 34) put a category before
+/// Favorites (Mine) and have no All.
 struct LibraryShelfView<Content: View>: View {
     let library: LibraryShelf.Library
     /// The categories with something in them, in order.
     let categories: [LibraryCategory]
     /// Shown under the tiles while Favorites is empty.
     let emptyHint: String
+    /// Chips before Favorites (GIFs: Mine).
+    var leading: [LibraryCategory] = []
+    /// Whether there is an All chip.
+    var showsAll = true
+    /// The shelf when there is nothing to go back to and no favorites (All, or a category when there is no All).
+    var fallback = LibraryShelf.all
     @ViewBuilder let content: (_ shelf: String, _ favorites: [String], _ toggle: @escaping (String) -> Void) -> Content
 
     @AppStorage private var favoritesRaw: String
@@ -18,10 +25,14 @@ struct LibraryShelfView<Content: View>: View {
     @State private var shelf: String?
 
     init(library: LibraryShelf.Library, categories: [LibraryCategory], emptyHint: String,
+         leading: [LibraryCategory] = [], showsAll: Bool = true, fallback: String = LibraryShelf.all,
          @ViewBuilder content: @escaping (_ shelf: String, _ favorites: [String], _ toggle: @escaping (String) -> Void) -> Content) {
         self.library = library
         self.categories = categories
         self.emptyHint = emptyHint
+        self.leading = leading
+        self.showsAll = showsAll
+        self.fallback = fallback
         self.content = content
         _favoritesRaw = AppStorage(wrappedValue: "", library.favoritesKey)
         _shelfRaw = AppStorage(wrappedValue: "", library.shelfKey)
@@ -30,7 +41,8 @@ struct LibraryShelfView<Content: View>: View {
     private var favorites: [String] { LibraryShelf.decode(favoritesRaw) }
 
     private var current: String {
-        shelf ?? LibraryShelf.opening(last: shelfRaw, favorites: favorites, categories: categories.map(\.id))
+        shelf ?? LibraryShelf.opening(last: shelfRaw, favorites: favorites, categories: (leading + categories).map(\.id),
+                                       fallback: fallback)
     }
 
     var body: some View {
@@ -51,7 +63,8 @@ struct LibraryShelfView<Content: View>: View {
         }
         .onAppear {
             if shelf == nil {
-                shelf = LibraryShelf.opening(last: shelfRaw, favorites: favorites, categories: categories.map(\.id))
+                shelf = LibraryShelf.opening(last: shelfRaw, favorites: favorites, categories: (leading + categories).map(\.id),
+                                       fallback: fallback)
             }
         }
     }
@@ -59,11 +72,18 @@ struct LibraryShelfView<Content: View>: View {
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
+                ForEach(leading) { c in
+                    chip(c.id, name: loc(c.title)) {
+                        Text(loc(c.title)).font(.footnote.weight(.bold)).lineLimit(1)
+                    }
+                }
                 chip(LibraryShelf.favorites, name: loc("Favorites")) {
                     Image(systemName: "heart.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
                 }
-                chip(LibraryShelf.all, name: loc("All")) {
-                    Text(loc("All")).font(.footnote.weight(.bold)).lineLimit(1)
+                if showsAll {
+                    chip(LibraryShelf.all, name: loc("All")) {
+                        Text(loc("All")).font(.footnote.weight(.bold)).lineLimit(1)
+                    }
                 }
                 ForEach(categories) { c in
                     chip(c.id, name: loc(c.title)) {

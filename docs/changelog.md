@@ -25,6 +25,8 @@ NEW IN 1.5.2
 - The round transition button on a cut is much easier to hit: the whole height of the clip around the cut takes the tap (up to 60 points wide when zoomed in), the half buttons on the video's start and end too, and a normal tap with a slightly moving finger counts. Scrolling and pinching the timeline still never open a transition.
 - While picking clips (Apply to, copying settings, captions, Stacks), you can drag the timeline sideways right over the clips, the same as always. A tap still picks or unpicks a clip, and a drag up or down across the clips still picks many at once.
 - Everything that goes in and out of a Stack goes through its Layers: tap a clip or a text, picture or video over it to add it or take it out, then Apply. A clip joins with the clips between, and only a clip at either end can leave. Join stack is gone from the clip's tools.
+- The GIFs panel has categories on top, like Effects: Mine (your own GIFs, Import and Create your own), Favorites, Bombo (the green guy, the meme cast, Bombo and the dances) and Basic. Tap the heart on a GIF, or hold it, to keep it in Favorites, in every project.
+- New Basic GIFs: hand-drawn circles (round, oval, scribbled, thin) and arrows (bold, thin, curved, hand-drawn, block). They draw themselves on, then the line wiggles a little, like a drawing. Any color with Color, and turn an arrow to point it anywhere.
 
 CS
 NOVĚ V 1.5.2
@@ -45,6 +47,8 @@ NOVĚ V 1.5.2
 - Do kulatého tlačítka přechodu na střihu se trefíš mnohem snáz: ťuknutí bere celá výška klipu kolem střihu (při přizoomování až 60 bodů do šířky), stejně tak půlky tlačítka na začátku a konci videa, a počítá se i normální ťuknutí, při kterém se prst trochu pohne. Posouvání a zoom timeline přechod pořád neotevřou.
 - Při výběru klipů (Použít na, kopírování nastavení, titulky, skupiny) jde timeline posouvat do stran i tažením přímo po klipech, stejně jako jindy. Ťuknutí dál klip vybere nebo zruší, tah nahoru nebo dolů přes klipy dál vybere víc najednou.
 - Všechno přidávání do skupiny (Stacku) a odebírání z ní jde přes její Vrstvy: ťukni na klip nebo na text, obrázek či video nad ním, přidáš ho nebo odebereš, pak Použít. Klip se přidá i s klipy mezi nimi a odebrat jde jen klip na začátku nebo konci skupiny. Tlačítko Do skupiny u klipu zmizelo.
+- Panel GIFů má nahoře kategorie jako Efekty: Moje (tvoje vlastní GIFy, Importovat a Vytvořit vlastní), Oblíbené, Bombo (zelenej týpek, memy, Bombo a tance) a Základní. Ťukni na srdíčko u GIFu nebo ho podrž a budeš ho mít v Oblíbených, v každým projektu.
+- Nové Základní GIFy: kreslené kruhy (kulatý, ovál, načmáraný, tenký) a šipky (tlustá, tenká, zahnutá, kreslená, plná). Samy se nakreslí a pak se čára jemně vlní, jako kresba. Barvu změníš v Barvě a šipku natočíš otočením vrstvy.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 

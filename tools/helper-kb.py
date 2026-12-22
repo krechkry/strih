@@ -117,12 +117,14 @@ TOOLS = {
     "Remove silence": ("Cuts the quiet parts out of talking clips.", "Vystřihne tichá místa z mluvených klipů."),
     "Adjustment": ("A layer that changes the look of everything under it on the timeline.",
                    "Vrstva, která změní vzhled všeho pod ní v timeline."),
-    "GIFs": ("Puts a moving GIF on the video: the green guy, the meme cast or Bombo himself, in any color, "
-             "the green guy dancing on the beat (132 BPM, or your project's BPM), and your own GIFs under Mine: "
-             "import one, or make one from a video with its subject cut out.",
-             "Dá na video pohyblivý GIF: zelenýho týpka, memy nebo samotnýho Bomba v jakékoli barvě, "
-             "tančícího zelenýho týpka do rytmu (132 BPM, nebo BPM projektu) a tvoje vlastní GIFy v sekci Moje: "
-             "naimportuj ho, nebo si ho vytvoř z videa s vyříznutou postavou."),
+    "GIFs": ("Puts a moving GIF on the video. The categories on top: Mine (your own GIFs: import one, or make one "
+             "from a video with its subject cut out), Favorites (tap the heart on a GIF or hold it), Bombo (the green "
+             "guy, the meme cast or Bombo himself in any color, and the green guy dancing on the beat, 132 BPM or "
+             "your project's BPM) and Basic (circles and arrows that draw themselves on, then wiggle, in any color).",
+             "Dá na video pohyblivý GIF. Nahoře jsou kategorie: Moje (tvoje vlastní GIFy: naimportuj ho, nebo si ho "
+             "vytvoř z videa s vyříznutou postavou), Oblíbené (ťukni na srdíčko u GIFu nebo ho podrž), Bombo "
+             "(zelenej týpek, memy nebo samotnej Bombo v jakékoli barvě a tančící zelenej týpek do rytmu, 132 BPM "
+             "nebo BPM projektu) a Základní (kruhy a šipky, které se samy nakreslí a pak se jemně vlní, v jakékoli barvě)."),
     "Color": ("The GIF's color: lime, or any color you pick.", "Barva GIFu: limetková nebo jakákoli, kterou vybereš."),
     "Text": ("Adds a text of your own over the video.", "Přidá vlastní text přes video."),
     "Stack": ("Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once.",
