@@ -92,7 +92,7 @@ extension Project {
             out.append(MediaItem(file: file, kind: kind, length: length, firstUse: start, uses: 1, name: name ?? ""))
         }
         let starts = clipStarts
-        for (i, c) in clips.enumerated() {
+        for (i, c) in clips.enumerated() where !c.isGap {
             add(c.mediaFile, c.still ? .picture : .video, c.still ? 0 : c.sourceDuration, starts[i], nil)
         }
         for o in overlays {

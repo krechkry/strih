@@ -18,6 +18,7 @@ extension Project {
         var out: [CutButton] = []
         for k in 0..<(clips.count - 1) {
             let a = clips[k], b = clips[k + 1]
+            if a.isGap || b.isGap { continue }   // an empty place next to it (Mac): nothing to blend with
             if let st = stack(of: a.id), !st.open, st.clipIDs.contains(b.id) { continue }
             if a.duration * pxPerSec < minWidth || b.duration * pxPerSec < minWidth { continue }
             out.append(CutButton(cut: k, hasTransition: b.cut != nil))
@@ -60,8 +61,8 @@ extension Project {
     func edgeButtons(pxPerSec: Double, minWidth: Double = CutButtons.minClipWidth) -> [EdgeButton] {
         guard let first = clips.first, let last = clips.last else { return [] }
         var out: [EdgeButton] = []
-        if first.duration * pxPerSec >= minWidth { out.append(EdgeButton(start: true, hasTransition: edgeAnim(start: true) != .none)) }
-        if last.duration * pxPerSec >= minWidth { out.append(EdgeButton(start: false, hasTransition: edgeAnim(start: false) != .none)) }
+        if !first.isGap, first.duration * pxPerSec >= minWidth { out.append(EdgeButton(start: true, hasTransition: edgeAnim(start: true) != .none)) }
+        if !last.isGap, last.duration * pxPerSec >= minWidth { out.append(EdgeButton(start: false, hasTransition: edgeAnim(start: false) != .none)) }
         return out
     }
 }

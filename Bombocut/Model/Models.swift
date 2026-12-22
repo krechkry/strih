@@ -947,9 +947,11 @@ struct Project: Identifiable, Codable, Hashable {
         for i in clips.indices {
             let s = i == 0 ? 0 : starts[i] + (starts[i - 1] + d[i - 1] - starts[i]) / 2
             let e = i + 1 < clips.count ? starts[i + 1] + (starts[i] + d[i] - starts[i + 1]) / 2 : starts[i] + d[i]
-            if t >= s && t < e { return (i, starts[i]) }
+            // an empty place (Mac): there is no clip to work on
+            if t >= s && t < e { return clips[i].isGap ? nil : (i, starts[i]) }
         }
         let last = clips.count - 1
+        if clips[last].isGap { return nil }
         if t >= starts[last] + d[last] - 0.0001 { return (last, starts[last]) }
         return nil
     }

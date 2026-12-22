@@ -646,7 +646,8 @@ struct EditorView: View {
             if open { model.openVolumePanel = false; sheet = .volume }
         }
         .onChange(of: model.openAddClips) { _, open in
-            if open { model.openAddClips = false; showAddClips = true }
+            // Mac: media comes from the disk first (Photos has its own menu item)
+            if open { model.openAddClips = false; if Device.mac { addFromFiles() } else { showAddClips = true } }
         }
         .fullScreenCover(isPresented: $showAddClips) {
             MediaPicker(used: Set(model.project.clips.compactMap(\.asset))) { assets in
@@ -1422,7 +1423,7 @@ struct EditorView: View {
                 HStack(spacing: m.pt(5)) {
                     // every frame while playing, without redrawing the editor (block 28)
                     ClockTime(clock: model.clock).foregroundStyle(.white)
-                    Text(verbatim: "/ " + Fmt.time(model.duration)).foregroundStyle(Theme.muted)
+                    Text(verbatim: "/ " + Fmt.timecode(model.duration, fps: EditorModel.fps)).foregroundStyle(Theme.muted)
                 }
                 .font(.system(size: m.time, weight: .bold).monospacedDigit())
                 .lineLimit(1)
@@ -1523,6 +1524,9 @@ struct EditorView: View {
         let editing = model.pick == nil && model.slip == nil && model.voiceover == nil
         return HStack(spacing: 0) {
             if editing {
+                MacToolPicker(model: model)
+                    .padding(.horizontal, m.pt(6))
+                barLine
                 HStack(spacing: 0) {
                     ToolButton(icon: "arrow.uturn.backward", label: "Undo") { model.undo() }
                         .disabled(!model.canUndo)
@@ -2358,10 +2362,17 @@ struct EditorView: View {
         model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true
     }
 
+    private func addFromPhotos() { model.pause(); showAddClips = true }
+
+    /// Clips from Files (Mac: the Open window, folders too).
+    private func addFromFiles() {
+        model.pause(); filesForClips = true; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true
+    }
+
     /// Add clips: our gallery or the Files app.
     @ViewBuilder private var addMenuItems: some View {
-        Button("Photos", systemImage: "photo.on.rectangle") { model.requestAddClips() }
-        Button("Files", systemImage: "folder") { model.pause(); filesForClips = true; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
+        Button("Photos", systemImage: "photo.on.rectangle") { addFromPhotos() }
+        Button("Files", systemImage: "folder") { addFromFiles() }
     }
 
     private func islandButton(height: CGFloat, icon: String?, label: String, action: @escaping () -> Void) -> some View {
@@ -2522,7 +2533,7 @@ struct EditorView: View {
     private var importTypes: [UTType] {
         if filesForLUTs { return [UTType(filenameExtension: "cube"), .plainText, .data].compactMap { $0 } }
         if filesForSRT != nil { return [UTType(filenameExtension: "srt"), .plainText, .text, .data].compactMap { $0 } }
-        return filesForClips ? [.movie, .image] + LegacyVideo.pickerTypes : [.audio, .movie]
+        return filesForClips ? [.movie, .image] + LegacyVideo.pickerTypes + (Device.mac ? [.audio, .folder] : []) : [.audio, .movie]
     }
 
     private func filesPicked(_ result: Result<[URL], Error>) {
@@ -2542,7 +2553,8 @@ struct EditorView: View {
             return
         }
         if filesForClips {
-            Task { await addFiles(urls) }
+            // Mac: one Open window for everything, sounds go to the sound rows like when dropped
+            if Device.mac { dropped(FolderFiles.expand(urls)) } else { Task { await addFiles(urls) } }
         } else if let url = urls.first {
             Task { await model.addAudioFile(url) }
         }
@@ -3737,7 +3749,7 @@ extension EditorView {
         case .duplicate: duplicateKey()
         case .delete:
             if let point = model.deletePoint { point() } else if !model.animDeleteSelection() {
-                if Device.mac, !model.macClipIDs.isEmpty { model.liftSelection() } else { pinnedDelete?() }
+                if Device.mac, !model.macClipIDs.isEmpty || model.selectedGapID != nil { model.liftSelection() } else { pinnedDelete?() }
             }
         case .animation: model.toggleAnimBand()
         case .keyframe: keyframeKey()
@@ -3766,7 +3778,7 @@ extension EditorView {
         case .tool(let t): model.macTool = t
         case .rippleDelete:
             if model.animDeleteSelection() { return }
-            if !model.macClipIDs.isEmpty { model.rippleDeleteSelection() } else { pinnedDelete?() }
+            if !model.macClipIDs.isEmpty || model.selectedGapID != nil { model.rippleDeleteSelection() } else { pinnedDelete?() }
         case .closeGaps: model.closeAllGaps()
         case .trimStart(let ripple): model.trimToPlayhead(leading: true, ripple: ripple)
         case .trimEnd(let ripple): model.trimToPlayhead(leading: false, ripple: ripple)
@@ -3793,6 +3805,7 @@ extension EditorView {
         case .markSelection: model.markClip(selection: true)
         case .goIn: if let r = model.exportPart { model.pause(); model.scrub(to: model.frameTime(r.start)) }
         case .goOut: if let r = model.exportPart { model.pause(); model.scrub(to: model.frameTime(r.end)) }
+        case .importPhotos: addFromPhotos()
         case .playAround: model.playAround()
         case .playInOut: model.playInToOut()
         }

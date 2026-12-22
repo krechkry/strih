@@ -24427,6 +24427,36 @@
           }
         }
       }
+    },
+    "Empty place" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prázdné místo"
+          }
+        }
+      }
+    },
+    "Close the gap" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zavřít mezeru"
+          }
+        }
+      }
+    },
+    "Import from Photos" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import z Fotek"
+          }
+        }
+      }
     }
   }
 }

@@ -62,12 +62,24 @@ extension EditorModel {
     }
 
     /// The selected gap, when that is what's selected.
-    var selectedGap: Clip? { selectedIndex.map { project.clips[$0] }.flatMap { $0.isGap ? $0 : nil } }
+    var selectedGap: Clip? { selectedGapID.flatMap { id in project.clips.first { $0.id == id } } }
+
+    /// A click on the timeline selects, the playhead stays where it is.
+    func selectInPlace(_ select: () -> Void) {
+        keepPlayhead = Device.mac
+        select()
+        keepPlayhead = false
+    }
 
     /// A click on a clip: it is selected, the playhead stays where it is, a second click changes nothing.
     func macClick(_ id: UUID) {
+        if project.clips.contains(where: { $0.id == id && $0.isGap }) {
+            deselectAll()
+            selectedGapID = id
+            return
+        }
         if let st = project.stack(of: id), !st.open {
-            if selectedStackID != st.id { selectStack(st.id) }
+            if selectedStackID != st.id { selectInPlace { selectStack(st.id) } }
             return
         }
         if selectedClipID == id && moreClipIDs.isEmpty { return }
@@ -91,6 +103,7 @@ extension EditorModel {
         selectedOverlayID = nil
         selectedAudioID = nil
         selectedStackID = nil
+        selectedGapID = nil
         captionsSelected = false
     }
 
@@ -113,7 +126,7 @@ extension EditorModel {
 
     /// Backspace on clips: they go and leave their place empty, nothing else moves. A gap (selected by itself) closes.
     func liftSelection() {
-        if selectedGap != nil { rippleDeleteSelection(); return }
+        if closeSelectedGap() { return }
         let ids = macClipIDs
         guard !ids.isEmpty else { return }
         pause()
@@ -123,6 +136,7 @@ extension EditorModel {
 
     /// Forward Delete (or Shift+Backspace): they go and everything after them moves up to close the place.
     func rippleDeleteSelection() {
+        if closeSelectedGap() { return }
         let ids = macClipIDs
         guard !ids.isEmpty else { return }
         pause()
@@ -134,6 +148,18 @@ extension EditorModel {
         selectedClipID = nil
         // the playhead stays, unless what it stood on is gone
         if currentTime > first { scrub(to: min(max(first, 0), duration)) }
+    }
+
+    /// The selected empty place closes: everything after it moves up. false: no gap is selected.
+    @discardableResult
+    func closeSelectedGap() -> Bool {
+        guard let g = selectedGap, let i = project.clips.firstIndex(where: { $0.id == g.id }) else { return false }
+        let start = project.clipStarts[i]
+        pause()
+        mutate { $0.clips.remove(at: i) }
+        selectedGapID = nil
+        if currentTime > start { scrub(to: max(start, currentTime - g.duration)) }
+        return true
     }
 
     /// Every empty place on the main track closes.
@@ -186,7 +212,7 @@ extension EditorModel {
         } else if let ai = selectedAudioIndex {
             let a = project.audio[ai]
             audioTiming(a.id, start: max(0, a.start + dt), duration: a.duration, done: true)
-        } else if !macClipIDs.isEmpty, selectedGap == nil {
+        } else if !macClipIDs.isEmpty {
             moveClipsFree(macClipIDs, by: dt)
         }
     }
@@ -200,21 +226,69 @@ extension EditorModel {
         mutateInPlace { $0.moveOver(ids, by: dt) }
     }
 
-    /// How far a drag of these clips really goes: one of their ends sticks to a nearby edge (N, or Cmd held: not).
-    /// Shows the snap line.
-    func snapClipMove(_ ids: Set<UUID>, by dt: Double) -> Double {
-        let placed = project.placedClips
-        let moving = placed.filter { ids.contains($0.clip.id) }
-        guard let first = moving.first else { return dt }
-        let d = max(dt, -first.start)
+    /// The edge (of a clip, a layer, a sound, the playhead, a beat, a line of captions) nearest to any of `ends`,
+    /// if one is within reach (N: snapping off). `base`: the timeline the drag began on, `except`: what is dragged.
+    func snapFree(_ ends: [Double], in base: Project, except: Set<UUID>) -> (edge: Double, move: Double)? {
         var edges = [currentTime, 0] + beatTimes()
-        for p in placed where !ids.contains(p.clip.id) { edges.append(p.start); edges.append(p.end) }
-        for o in project.overlays { edges.append(o.start); edges.append(o.end) }
-        for a in project.audio { edges.append(a.start); edges.append(a.end) }
-        let ends = [first.start, moving.last?.end ?? first.end]
-        guard let hit = MacTimeline.snap(ends.map { $0 + d }, to: edges, reach: snapReach) else { setSnap(nil); return d }
-        setSnap(hit.edge)
-        return d + hit.move
+        for p in base.placedClips where !except.contains(p.clip.id) { edges.append(p.start); edges.append(p.end) }
+        for o in base.overlays { edges.append(o.start); edges.append(o.end) }
+        for a in base.audio { edges.append(a.start); edges.append(a.end) }
+        for t in base.captionTracks { for c in t.cues { edges.append(c.start); edges.append(c.end) } }
+        return MacTimeline.snap(ends, to: edges, reach: clipSnapReach)
+    }
+
+    /// The mouse takes hold of clips (the whole selection when the one under it is part of it).
+    func clipMoveBegan(_ id: UUID) {
+        guard clipMove == nil, project.clips.contains(where: { $0.id == id && !$0.isGap }) else { return }
+        pause()
+        if !macClipIDs.contains(id) { macClick(id) }
+        var ids = macClipIDs.contains(id) ? macClipIDs : [id]
+        // a closed Stack moves as one
+        if let st = project.stack(of: id), !st.open { ids = Set(st.clipIDs) }
+        clipMove = (project, ids)
+    }
+
+    /// Dragged `dt` seconds from where they were: shown right away, over what is there.
+    func clipMoveChanged(by dt: Double) {
+        guard let m = clipMove else { return }
+        let moving = m.base.placedClips.filter { m.ids.contains($0.clip.id) }
+        guard let first = moving.first, let last = moving.last else { return }
+        var d = max(dt, -first.start)
+        let hit = snapFree([first.start + d, last.end + d], in: m.base, except: m.ids)
+        if let hit { d += hit.move } else { d = (d * Self.fps).rounded() / Self.fps }
+        setSnap(hit?.edge)
+        var p = m.base
+        p.moveOver(m.ids, by: d)
+        // a closed Stack's layers ride along
+        for st in m.base.stacks where !st.open && st.clipIDs.contains(where: m.ids.contains) {
+            for k in p.overlays.indices where st.layerIDs.contains(p.overlays[k].id) { p.overlays[k].start += d }
+        }
+        if p != project { project = p }
+    }
+
+    /// Let go (`keep`), or the drag turned into something else: everything back.
+    func clipMoveEnded(keep: Bool = true) {
+        guard let m = clipMove else { return }
+        clipMove = nil
+        setSnap(nil)
+        if keep { finishInPlace(from: m.base) } else { project = m.base }
+    }
+
+    /// Blade: a cut at `t` on the main track.
+    func bladeClip(at t: Double) {
+        guard let p = project.placedClips.first(where: { t > $0.start && t < $0.end }) else { return }
+        let at = frameTime(t)
+        pause()
+        mutateInPlace { q in
+            guard let i = q.clips.firstIndex(where: { $0.id == p.clip.id }),
+                  let head = p.clip.part(from: 0, to: at - p.start), var tail = p.clip.part(from: at - p.start, to: p.clip.duration),
+                  head.duration < p.clip.duration - Project.gapMin else { return }
+            tail.id = UUID()
+            for k in q.stacks.indices {
+                if let j = q.stacks[k].clipIDs.firstIndex(of: head.id) { q.stacks[k].clipIDs.insert(tail.id, at: j + 1) }
+            }
+            q.clips.replaceSubrange(i...i, with: [head, tail])
+        }
     }
 
     // MARK: Switching off, transitions
@@ -222,7 +296,7 @@ extension EditorModel {
     /// D: the selection off or on again (all selected clips together).
     func macToggleEnabled() {
         let ids = macClipIDs
-        guard ids.count > 1 else { if selectedGap == nil { toggleDisabled() }; return }
+        guard ids.count > 1 else { toggleDisabled(); return }
         let off = project.clips.filter { ids.contains($0.id) && !$0.isGap }.allSatisfy(\.isOff)
         mutateInPlace { p in
             for i in p.clips.indices where ids.contains(p.clips[i].id) && !p.clips[i].isGap { p.clips[i].disabled = off ? nil : true }
@@ -380,6 +454,33 @@ extension EditorModel {
 
 /// Timeline arithmetic for the mouse, without a view (tested).
 enum MacTimeline {
+    /// What is under the pointer on the main track.
+    enum Zone: Equatable {
+        /// The middle of a clip, its first or last points, the cut between clip `k - 1` and clip `k`, an empty place.
+        case clip(Int), head(Int), tail(Int), cut(Int), gap(Int), none
+    }
+
+    /// How many points from its edge a clip can be trimmed, and how many from a cut roll it.
+    static let edge: CGFloat = 11, roll: CGFloat = 4
+
+    /// `xs`: where each clip starts and where the last one ends. An edge next to an empty place can be grabbed from
+    /// both sides of it; a narrow clip keeps its middle free to be moved.
+    static func zone(_ x: CGFloat, xs: [CGFloat], gaps: [Bool]) -> Zone {
+        let n = gaps.count
+        guard n > 0, xs.count == n + 1, x >= xs[0] else { return .none }
+        guard let k = (0..<n).first(where: { x < xs[$0 + 1] }) else { return x < xs[n] + edge && !gaps[n - 1] ? .tail(n - 1) : .none }
+        let w = xs[k + 1] - xs[k], e = min(edge, w / 4), r = min(roll, w / 8)
+        let left = x - xs[k], right = xs[k + 1] - x
+        if gaps[k] {
+            if left < e, k > 0 { return .tail(k - 1) }
+            if right < e, k + 1 < n { return .head(k + 1) }
+            return .gap(k)
+        }
+        if left < e { return left < r && k > 0 && !gaps[k - 1] ? .cut(k) : .head(k) }
+        if right < e { return right < r && k + 1 < n && !gaps[k + 1] ? .cut(k + 1) : .tail(k) }
+        return .clip(k)
+    }
+
     /// The nearest of `edges` to any of `ends` within `reach`: which edge, and how far to move to be on it.
     static func snap(_ ends: [Double], to edges: [Double], reach: Double) -> (edge: Double, move: Double)? {
         guard reach > 0 else { return nil }

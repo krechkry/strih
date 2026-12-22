@@ -34,6 +34,8 @@ struct TrimState: Equatable {
     var startDuration: Double  // clip length when the drag began
     var atLimit = false        // ran out of source media
     var snapped = false        // the edge sits on the playhead
+    /// Mac: the rest of the timeline stays where it is (a gap, or over the neighbour), no ripple.
+    var free = false
 }
 
 /// Two-up trim viewer: the frames on both sides of the edit point.
@@ -101,6 +103,8 @@ final class TimelineZoom: ObservableObject {
     private(set) var changedAt: CFTimeInterval = 0
     /// How wide the timeline's view is (set by `TimelineView`), for zooming out to the whole project.
     var viewWidth: CGFloat = 1000
+    /// Mac: how far from the window's left edge the timeline's view starts (set by `TimelineView`).
+    var viewLeft: CGFloat = 0
 
     /// Mac: the next zoom change shows the project from its start (Zoom to fit), not around the playhead.
     var fromStart = false
@@ -188,6 +192,7 @@ final class EditorModel: ObservableObject {
             if !moreClipIDs.isEmpty && selectedClipID != oldValue { moreClipIDs = [] }
             if quickMenuClipID != nil && quickMenuClipID != selectedClipID { quickMenuClipID = nil }
             if selectedClipID != nil {
+                if selectedGapID != nil { selectedGapID = nil }
                 if selectedStackID != nil { selectedStackID = nil }
                 if selectedOverlayID != nil { selectedOverlayID = nil }
                 if captionsSelected { captionsSelected = false }
@@ -201,6 +206,10 @@ final class EditorModel: ObservableObject {
     /// Mac: more clips selected with Cmd-click or Shift-click next to `selectedClipID` (block 27). Find a feature
     /// (Shift+Space) puts an effect, filter, animation or transition on all of them as one undo step.
     @Published var moreClipIDs: Set<UUID> = []
+    /// Mac: the empty place on the main track that is selected (nothing else is then).
+    @Published var selectedGapID: UUID?
+    /// Mac: a click on the timeline selects without moving the playhead (`selectInPlace`).
+    var keepPlayhead = false
     /// Mac: what a click and a drag do on the timeline (A, T, B).
     @Published var macTool: MacTool = .select
     /// Mac (block 33): the track header whose name is being typed (double click on the name), and the one whose
@@ -215,6 +224,7 @@ final class EditorModel: ObservableObject {
         didSet {
             if !captionsSelected && mergePick != nil { mergePick = nil }
             if captionsSelected {
+                if selectedGapID != nil { selectedGapID = nil }
                 if selectedStackID != nil { selectedStackID = nil }
                 if selectedClipID != nil { selectedClipID = nil }
                 if selectedOverlayID != nil { selectedOverlayID = nil }
@@ -357,6 +367,14 @@ final class EditorModel: ObservableObject {
         let px = z.clamp(z.fitPx(duration: duration), duration: duration)
         // already there: a hair different, so the timeline still goes back to the start
         pxPerSec = px == pxPerSec ? px * 0.999 : px
+    }
+
+    /// Mac, a project just opened: all of it in view (a very short one not blown up).
+    func zoomOnOpen() {
+        let z = TimelineZoom.shared
+        guard !project.clips.isEmpty else { return }
+        z.fromStart = true
+        pxPerSec = min(120, z.clamp(z.fitPx(duration: duration), duration: duration))
     }
 
     var selectedIndex: Int? {
@@ -953,6 +971,16 @@ final class EditorModel: ObservableObject {
         guard next != project else { return }
         pushUndo(project)
         project = next
+        commit()
+    }
+
+    /// Mac: clips dragged along the main track (`MacTimelineEdits`): the timeline as it was, and which clips.
+    var clipMove: (base: Project, ids: Set<UUID>)?
+    /// Mac: an edit made live from `base` is done: one undo step.
+    func finishInPlace(from base: Project) {
+        guard base != project else { return }
+        pushUndo(base)
+        currentTime = min(currentTime, lastFrameTime)
         commit()
     }
 
@@ -2552,7 +2580,7 @@ final class EditorModel: ObservableObject {
             return
         }
         pause()
-        if let t = Self.nearestEdge(currentTime, start: cue.start, end: cue.end, lead: 0.01) { scrub(to: t) }
+        if !keepPlayhead, let t = Self.nearestEdge(currentTime, start: cue.start, end: cue.end, lead: 0.01) { scrub(to: t) }
         captionsSelected = true
         tappedCue = cue.id
     }
@@ -3634,6 +3662,7 @@ final class EditorModel: ObservableObject {
             guard selectedStackID != oldValue else { return }
             if quickMenuStackID != nil && quickMenuStackID != selectedStackID { quickMenuStackID = nil }
             if selectedStackID != nil {
+                if selectedGapID != nil { selectedGapID = nil }
                 if selectedClipID != nil { selectedClipID = nil }
                 if selectedOverlayID != nil { selectedOverlayID = nil }
                 if captionsSelected { captionsSelected = false }
@@ -3851,7 +3880,7 @@ final class EditorModel: ObservableObject {
 
     // MARK: Ripple trim
 
-    func trimBegan(_ id: UUID, leading: Bool) {
+    func trimBegan(_ id: UUID, leading: Bool, free: Bool = false) {
         pause()
         guard let i = project.clips.firstIndex(where: { $0.id == id }) else { return }
         let c = project.clips[i]
@@ -3860,6 +3889,7 @@ final class EditorModel: ObservableObject {
         // a closed Stack's outer edge: the Stack stays selected
         if project.stack(of: id)?.open != false { selectedClipID = id }
         trim = TrimState(id: id, leading: leading, startDuration: c.duration)
+        trim?.free = free
         trimView = TrimView(leading: leading)
 
         grabEdge(c, leading: leading)
@@ -3867,6 +3897,7 @@ final class EditorModel: ObservableObject {
 
     /// delta = seconds of timeline movement of the dragged edge since the drag began.
     func trimChanged(_ id: UUID, leading: Bool, delta rawDelta: Double) {
+        if trim?.free == true { freeTrimChanged(id, leading: leading, delta: rawDelta); return }
         guard let o = trimOriginal, let i = project.clips.firstIndex(where: { $0.id == id }) else { return }
         var c = project.clips[i]
         // the dragged edge snaps to the playhead
@@ -3910,6 +3941,24 @@ final class EditorModel: ObservableObject {
         grabEdge(c, leading: leading)
     }
 
+    /// Mac: an edge dragged on its own, always worked out from the timeline as it was when the drag began.
+    private func freeTrimChanged(_ id: UUID, leading: Bool, delta: Double) {
+        guard let s = trimSnapshot, let o = trimOriginal, let k = s.clips.firstIndex(where: { $0.id == id }) else { return }
+        let start = s.clipStarts[k], edge = start + (leading ? 0 : o.duration)
+        let hit = snapFree([edge + delta], in: s, except: [id])
+        setSnap(hit?.edge)
+        trim?.snapped = hit != nil
+        let to = edge + delta + (hit?.move ?? 0)
+        var next = s
+        next.setEdge(id, leading: leading, to: to)
+        let c = next.clips.first { $0.id == id } ?? o
+        let range = o.trimLengthRange(leading: leading), want = leading ? start + o.duration - to : to - start
+        trim?.atLimit = want > range.upperBound + 1e-3
+        project = next
+        trimView?.delta = c.duration - o.duration
+        grabEdge(c, leading: leading)
+    }
+
     private func grabEdge(_ c: Clip, leading: Bool) {
         let t = leading ? c.inPoint : max(c.inPoint, c.outPoint - 0.04)
         // until the sharp frame arrives, the filmstrip's nearest thumbnail stands in (never a black preview)
@@ -3927,8 +3976,10 @@ final class EditorModel: ObservableObject {
         if let s = trimSnapshot, s != project {
             pushUndo(s)
             // the Stack's layers were moved live while dragging: the final remap starts from where they were
-            project.overlays = s.overlays
-            followFootage(from: s, trimmed: true)
+            if !tr.free {
+                project.overlays = s.overlays
+                followFootage(from: s, trimmed: true)
+            }
         }
         trimSnapshot = nil
         trimOriginal = nil
@@ -3936,7 +3987,10 @@ final class EditorModel: ObservableObject {
         trimView = nil
         edgeGrabber.reset()
         setSnap(nil)
-        if let i = project.clips.firstIndex(where: { $0.id == id }) {
+        // Mac: the playhead stays where it is, like in other desktop editors
+        if tr.free {
+            currentTime = min(currentTime, lastFrameTime)
+        } else if let i = project.clips.firstIndex(where: { $0.id == id }) {
             let start = project.clipStarts[i]
             currentTime = leading ? start : start + project.clips[i].duration - 0.001
         }
@@ -4032,6 +4086,7 @@ final class EditorModel: ObservableObject {
     func laneTrimBegan(_ id: UUID, leading: Bool) {
         guard preciseTrim == nil else { return }
         laneTrim = (id, leading)
+        laneTrimFrom = Device.mac ? currentTime : nil
         // the preview shows the frame at the edge being trimmed, like trimming a clip (1.5)
         guard let o = project.overlays.first(where: { $0.id == id }) else { return }
         layerEdge = (id, leading)
@@ -4044,11 +4099,15 @@ final class EditorModel: ObservableObject {
     func laneTrimEnded() {
         if laneTrim != nil, let e = layerEdge, let o = project.overlays.first(where: { $0.id == e.id }) {
             laneAuto = 0   // the strip follows the playhead to the edge instead of staying where it scrolled
-            scrub(to: e.leading ? o.start : min(o.end, duration) - 0.001)
+            // Mac: the playhead goes back to where it was before the drag
+            scrub(to: laneTrimFrom ?? (e.leading ? o.start : min(o.end, duration) - 0.001))
         }
         laneTrim = nil
         endLayerEdge()
     }
+
+    /// Mac: where the playhead was when a layer's edge was taken (the preview shows the edge meanwhile).
+    private var laneTrimFrom: Double?
 
     /// The layer whose edge the preview follows (kept while the precise popup is open).
     private var layerEdge: (id: UUID, leading: Bool)?
@@ -4227,6 +4286,7 @@ final class EditorModel: ObservableObject {
     @Published var selectedAudioID: UUID? {
         didSet {
             if selectedAudioID != nil {
+                if selectedGapID != nil { selectedGapID = nil }
                 if selectedStackID != nil { selectedStackID = nil }
                 if selectedClipID != nil { selectedClipID = nil }
                 if selectedOverlayID != nil { selectedOverlayID = nil }
@@ -4251,7 +4311,7 @@ final class EditorModel: ObservableObject {
         selectedAudioID = id
         if let i = selectedAudioIndex {
             let a = project.audio[i]
-            if let t = Self.nearestEdge(currentTime, start: a.start, end: a.end, lead: 0.05) { pause(); scrub(to: t) }
+            if !keepPlayhead, let t = Self.nearestEdge(currentTime, start: a.start, end: a.end, lead: 0.05) { pause(); scrub(to: t) }
         }
     }
 
@@ -5277,6 +5337,7 @@ final class EditorModel: ObservableObject {
 
     @Published var selectedOverlayID: UUID? {
         didSet {
+            if selectedOverlayID != nil && selectedGapID != nil { selectedGapID = nil }
             if maskPanelOpen && selectedOverlayID != oldValue { updateMaskOutline() }
             if maskPaint && selectedOverlayID != oldValue { maskPaint = false }
             if cropPanelOpen && selectedOverlayID != oldValue { updateFraming() }
@@ -5305,7 +5366,7 @@ final class EditorModel: ObservableObject {
         // put the playhead on it so you see what you edit
         if let i = selectedOverlayIndex {
             let o = project.overlays[i]
-            if let t = Self.nearestEdge(currentTime, start: o.start, end: o.end, lead: 0.05) { pause(); scrub(to: t) }
+            if !keepPlayhead, let t = Self.nearestEdge(currentTime, start: o.start, end: o.end, lead: 0.05) { pause(); scrub(to: t) }
         }
     }
 
@@ -7131,18 +7192,19 @@ extension EditorModel {
     }
 
     @discardableResult
-    func liftBegin(_ clipID: UUID, copy: Bool = !Device.mac) -> Bool {
-        guard clipLift == nil, copy || project.clips.count > 1,
+    func liftBegin(_ clipID: UUID, copy: Bool = !Device.mac, gap: Bool = false) -> Bool {
+        guard clipLift == nil, copy || project.clips.count > 1, !project.clips.contains(where: { $0.id == clipID && $0.isGap }),
               let i = project.clips.firstIndex(where: { $0.id == clipID }),
               let o = overlay(from: project.clips[i], at: project.clipStarts[i], copy: copy) else { return false }
         pause()
         let base = project
         if !copy {
             // Mac: the clip itself goes up (a move), the clips after it close the gap
-            project.clips.remove(at: i)
+            // (`gap`: dragged up with the mouse, its place stays empty and nothing else moves)
+            if gap { project.lift([clipID]) } else { project.clips.remove(at: i) }
             for k in project.stacks.indices { project.stacks[k].clipIDs.removeAll { $0 == clipID } }
             project.cleanStacks()
-            followFootage(from: base)
+            if !gap { followFootage(from: base) }
             selectedClipID = nil
         }
         quickMenuClipID = nil
@@ -7215,7 +7277,8 @@ extension EditorModel {
     /// same file and part, speed (a curve when it still covers the whole part), placement and opacity with their
     /// keyframes, Adjust, filter, crop, chroma key, AutoZoom, stabilization, tracking, sound, in / out animation.
     /// Blend mode, pin and "behind the subject" have no meaning in the main track and are left behind.
-    func moveOverlayToMainTrack() {
+    /// `over`: at its own time, over what is there (dragged down with the mouse on the Mac), not in at a cut.
+    func moveOverlayToMainTrack(over: Bool = false) {
         guard let oi = selectedOverlayIndex, let c = clip(from: project.overlays[oi]) else { return }
         pause()
         let o = project.overlays[oi]
@@ -7224,8 +7287,12 @@ extension EditorModel {
         let at = project.mainCut(near: o.start)
         project.overlays.remove(at: oi)
         for k in project.stacks.indices { project.stacks[k].layerIDs.removeAll { $0 == o.id } }
-        project.clips.insert(c, at: min(at, project.clips.count))
-        followFootage(from: base)
+        if over {
+            project.overwrite([c], at: o.start)
+        } else {
+            project.clips.insert(c, at: min(at, project.clips.count))
+            followFootage(from: base)
+        }
         pushUndo(base)
         commit()
         selectedOverlayID = nil
@@ -7407,7 +7474,7 @@ extension EditorModel {
     func selectStack(_ id: UUID?) {
         selectedStackID = id
         if id != nil { quickMenuClipID = nil }
-        if let (a, b) = selectedSpan, id != nil, let t = Self.nearestEdge(currentTime, start: a, end: b, lead: 0.01) {
+        if !keepPlayhead, let (a, b) = selectedSpan, id != nil, let t = Self.nearestEdge(currentTime, start: a, end: b, lead: 0.01) {
             pause()
             scrub(to: t)
         }

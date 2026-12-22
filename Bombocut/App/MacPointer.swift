@@ -53,7 +53,7 @@ private struct MacPointerModifier: ViewModifier {
 }
 
 /// AppKit's `NSCursor`, which a Mac Catalyst app can't name in Swift: reached by name at run time.
-private enum MacCursor {
+enum MacCursor {
     static func set(_ name: String) {
         guard let cls = NSClassFromString("NSCursor") as? NSObject.Type else { return }
         let get = NSSelectorFromString(name), apply = NSSelectorFromString("set")
@@ -62,4 +62,7 @@ private enum MacCursor {
         _ = cursor.perform(apply)
     }
 }
+#else
+/// iPhone and iPad have no such pointer.
+enum MacCursor { static func set(_ name: String) {} }
 #endif

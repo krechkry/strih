@@ -929,7 +929,7 @@ private struct MacProjectCard: View {
                 Theme.panel2
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .overlay {
-                        if let c = project.clips.first, let img = thumbs.image(file: c.mediaFile, at: c.inPoint + 0.3) {
+                        if let c = project.clips.first(where: { !$0.isGap }), let img = thumbs.image(file: c.mediaFile, at: c.inPoint + 0.3) {
                             Image(uiImage: img).resizable().scaledToFill()
                         }
                     }
@@ -1032,7 +1032,7 @@ private struct ProjectRow: View {
                     .transition(.scale.combined(with: .opacity))
             }
             Group {
-                if let c = project.clips.first, let img = thumbs.image(file: c.mediaFile, at: c.inPoint + 0.3) {
+                if let c = project.clips.first(where: { !$0.isGap }), let img = thumbs.image(file: c.mediaFile, at: c.inPoint + 0.3) {
                     Image(uiImage: img).resizable().scaledToFill()
                 } else {
                     Theme.panel2

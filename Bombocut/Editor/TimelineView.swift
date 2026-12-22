@@ -33,6 +33,13 @@ struct TimelineView: View {
     @State private var mouseFrom: Double?
     /// Mac, zooming with Cmd and the wheel: the spot that stays put (its x in the view and its time).
     @State private var zoomPivot: (x: CGFloat, t: Double)?
+    @State private var openedZoom = false
+    /// Mac: a drag on the clips' row, what it does and where it was pressed (docs/mac.md "Audit 1.5.2").
+    @State private var rowDrag: RowDrag?
+    /// Mac: where the pointer is over the clips' row (the blade cuts there).
+    @State private var rowPointer = RowPointer()
+    /// Mac: the box drawn from an empty spot, in the strip's content (corner pressed, corner under the pointer).
+    @State private var box: (from: CGPoint, to: CGPoint)?
     /// Mac: how far the strip can scroll sideways (its content minus the view).
     @State private var maxOffsetX: CGFloat = .infinity
 
@@ -43,6 +50,14 @@ struct TimelineView: View {
 
     private var stripHeight: CGFloat { LaneLayout.strip }
     private let gap: CGFloat = 2
+
+    /// Mac: what a drag on the clips' row does, decided by where it was pressed and with which tool.
+    struct RowDrag {
+        enum Kind { case move(UUID), lift(UUID), trim(UUID, leading: Bool), roll(UUID), slip, reorder(UUID), box, nothing }
+        var kind: Kind
+        var press: CGPoint
+        var moved: CGSize = .zero
+    }
 
     /// Hold a clip, then slide it: the strip zooms out so the neighbours are in view.
     struct Reorder {
@@ -61,7 +76,7 @@ struct TimelineView: View {
     /// While trimming a head, everything left of the cut slides with your finger so the clip's
     /// right side stays put and nothing ever detaches (DaVinci-style ripple trim).
     private var headShift: CGFloat {
-        guard let tr = model.trim, tr.leading, let c = model.project.clips.first(where: { $0.id == tr.id }) else { return 0 }
+        guard let tr = model.trim, tr.leading, !tr.free, let c = model.project.clips.first(where: { $0.id == tr.id }) else { return 0 }
         return CGFloat(tr.startDuration - c.duration) * model.pxPerSec
     }
 
@@ -297,6 +312,12 @@ struct TimelineView: View {
                             Color.clear.frame(width: max(0, gw), height: stripHeight)
                           } else if case .clip(let k) = item.kind {
                             let clip = shown[k]
+                            if clip.isGap {
+                                GapTile(width: width(clip) - gap, height: stripHeight, selected: model.selectedGapID == clip.id)
+                                    .onTapGesture { if model.pick == nil && !model.trackPick { model.macClick(clip.id) } }
+                                    .macMenu { GapContextMenu(model: model, id: clip.id) }
+                                    .padding(.trailing, 0)
+                            } else {
                             let dragged = reorder?.ids.contains(clip.id) == true
                             let slipping = model.slip?.id == clip.id
                             let edges = stackEdges(clip.id)
@@ -315,12 +336,7 @@ struct TimelineView: View {
                                          // picking cuts for a transition: the cuts are clicked, not the clips
                                          if let pk = model.pick { if pk.kind != .cut { model.togglePick(clip.id) }; return }
                                          // Mac: Cmd-click adds a clip to the selection, Shift-click all up to it (block 27)
-                                         let keys = MacKeys.held
-                                         if !keys.isDisjoint(with: [.command, .shift]) && model.selectedClipID != nil {
-                                             model.extendSelection(to: clip.id, range: keys.contains(.shift))
-                                         } else {
-                                             model.tapClip(clip.id)
-                                         }
+                                         clipClicked(clip.id)
                                      },
                                      onKeyframe: { kf in model.jump(toKeyframe: kf, in: clip.id) },
                                      onTrim: { leading, phase, delta, x in trim(clip.id, leading, phase, delta, x) },
@@ -380,6 +396,7 @@ struct TimelineView: View {
                                 .opacity(reorder != nil && !dragged ? 0.6 : (model.slip != nil && !slipping ? 0.35 : 1))
                                 // a transition: this clip slides over the end of the one before
                                 .padding(.leading, k < overlaps.count && overlaps[k] > 0 ? -overlaps[k] : 0)
+                            }
                           }
                         }
                     }
@@ -392,17 +409,12 @@ struct TimelineView: View {
                                       selected: model.selectedClipID, more: model.moreClipIDs) { id in
                                 if model.trackPick { return }
                                 if let pk = model.pick { if pk.kind != .cut { model.togglePick(id) }; return }
-                                let keys = MacKeys.held
-                                if !keys.isDisjoint(with: [.command, .shift]) && model.selectedClipID != nil {
-                                    model.extendSelection(to: id, range: keys.contains(.shift))
-                                } else {
-                                    model.tapClip(id)
-                                }
+                                clipClicked(id)
                             }
                         }
                     }
                     .opacity(model.mergePick == nil ? 1 : 0.3)   // merging caption lines: the rest of the timeline steps back
-                    .gesture(SwipeUp(changed: swipeUp))
+                    .gesture(SwipeUp(enabled: !Self.desk, changed: swipeUp))
                     // the Helper outlines the clips themselves ("tap a clip"), not the whole timeline
                     .helperAnchor(HelperAnchor.editorClips)
                     .overlay(alignment: .leading) {
@@ -416,7 +428,7 @@ struct TimelineView: View {
                                     if vis.contains(xs[k]) {
                                     let sh = model.project.cutShape(k)
                                     let span = CGFloat(sh.head + sh.shrink + sh.tail) * model.pxPerSec
-                                    if k < overlaps.count, span > 0.5 {
+                                    if k < overlaps.count, span > 0.5, !shown[k].isGap, !shown[k - 1].isGap {
                                         let busy = model.edgeEditing || shown[k].id == model.selectedClipID
                                             || shown[k - 1].id == model.selectedClipID
                                         TransitionMark(selected: model.transitionCut == k - 1)
@@ -450,6 +462,8 @@ struct TimelineView: View {
                     }
                     .overlay(alignment: .leading) { cutButtons(shown, xs, visible: vis) }
                     .overlay(alignment: .leading) { cutPickMarks(shown, xs, visible: vis) }
+                    .modifier(RowMouse(on: Self.desk, drag: { phase, press, moved, x in rowDragged(phase, press, moved, x) },
+                                       hover: { x in rowHover(x, xs) }))
                     .animation(reorder == nil ? nil : .easeOut(duration: 0.18), value: reorder?.to)
                     .paintSelect(enabled: model.pick?.kind.picksClips == true, ids: shown.map(\.id),
                                  selection: Binding(get: { model.pick?.picked ?? [] }, set: { model.setPicked($0) }),
@@ -519,12 +533,14 @@ struct TimelineView: View {
                         if model.trackPick { return }
                         // Mac: a click on the ruler or an empty spot also puts the playhead there, like other
                         // editors (the strip slides so that spot comes under the playhead). The ruler keeps the selection.
-                        if Device.mac && mouseScrubFree {
+                        // Mac: only the ruler moves the playhead, an empty spot lets go of the selection
+                        if Device.mac && mouseScrubFree && p.y < LaneLayout.top {
                             model.pause()
                             model.scrubFrame(to: Self.mouseTime(atContentX: p.x, lead: lead + shift, pxPerSec: model.pxPerSec,
                                                                 duration: model.lastFrameTime))
-                            if p.y < LaneLayout.top { return }
+                            return
                         }
+                        if model.selectedGapID != nil { model.selectedGapID = nil }
                         // a tap on an empty spot lets go of whatever is selected, a Stack too
                         model.selectedClipID = nil; model.selectedOverlayID = nil; model.selectedAudioID = nil
                         model.selectedStackID = nil
@@ -695,18 +711,31 @@ struct TimelineView: View {
                 }
                 wheel(dy, zoom: !mods.intersection([.command, .alternate]).isEmpty, at: x - half, x: x)
             })
-            // Mac: click and drag anywhere on the timeline (ruler, empty rows, over a clip) moves the playhead
-            .gesture(MouseScrub(enabled: Device.mac, canStart: { mouseScrubFree }) { phase, startX, dx in
-                mouseScrub(phase, startX: startX, dx: dx, half: lead)
+            // Mac: a drag along the ruler moves the playhead, a drag from an empty spot draws a box that selects
+            .gesture(MouseScrub(enabled: Device.mac, canStart: { mouseScrubFree && rowDrag == nil }) { phase, start, moved in
+                if phase == .began ? start.y >= LaneLayout.top : box != nil {
+                    boxDragged(phase, start: start, moved: moved, height: geo.size.height)
+                } else {
+                    mouseScrub(phase, startX: start.x, dx: moved.width, half: lead)
+                }
             })
+            .overlay(alignment: .topLeading) {
+                if let b = box {
+                    SelectionBox(rect: CGRect(x: min(b.from.x, b.to.x) - offsetX, y: min(b.from.y, b.to.y),
+                                              width: abs(b.to.x - b.from.x), height: abs(b.to.y - b.from.y)))
+                }
+            }
+            .clipped()
             .onAppear {
                 screenW = geo.size.width
                 TimelineZoom.shared.viewWidth = geo.size.width
+                if Self.desk && !openedZoom { openedZoom = true; model.zoomOnOpen() }
                 #if DEBUG
                 if Self.desk { ZoomBench.pan = { d in deskScroll(min(max(0, offsetX + d), maxOffsetX)) } }
                 #endif
             }
             .onChange(of: geo.size.width) { _, w in screenW = w; TimelineZoom.shared.viewWidth = w }
+            .onChange(of: geo.frame(in: .global).minX, initial: true) { _, x in TimelineZoom.shared.viewLeft = x }
             // Mac: the Animation band opened under the clips: the rows scroll up so it shows (never past the clips)
             .onChange(of: model.animOpen) { _, open in
                 guard open, Self.desk else { return }
@@ -733,6 +762,7 @@ struct TimelineView: View {
             if closed { withAnimation(.easeOut(duration: 0.25)) { follow() } }
         }
         .task(id: model.laneFinger != nil) { await laneScroll() }
+        .onChange(of: model.laneAuto) { rowDragApply() }   // Mac: the strip slid on under a dragged clip
         .task(id: pickFinger != nil) { await pickScroll() }
         .onChange(of: model.laneFinger == nil) { _, ended in
             // the strip scrolled along with a dragged block: the playhead stays where the view is now
@@ -834,7 +864,10 @@ struct TimelineView: View {
                 }
                 let edgeXs = edges.map { $0.start ? xs[0] : xs[shown.count] - gap }
                 // the tap areas: the strip's height, up to 30 pt to each side, split with the neighbours (iOS 1.5.2)
-                let reach = CutButtons.reaches((centers + edgeXs).map(Double.init))
+                // Mac: just the circle, the rest of the cut belongs to trimming
+                let reach = CutButtons.reaches((centers + edgeXs).map(Double.init)).map { r in
+                    Self.desk ? (left: min(r.left, CutButtons.size / 2), right: min(r.right, CutButtons.size / 2)) : r
+                }
                 let visibleCuts = all.filter { visible.contains(xs[$0.cut + 1]) }
                 let index = Dictionary(uniqueKeysWithValues: all.enumerated().map { ($1.cut, $0) })
                 ForEach(visibleCuts, id: \.cut) { b in
@@ -1179,7 +1212,8 @@ struct TimelineView: View {
         case .began:
             trimAuto = 0
             trimFinger = (id, leading, 0, x)
-            model.trimBegan(id, leading: leading)
+            // Mac: with the selection tool the rest of the timeline stays where it is, the trim tool ripples
+            model.trimBegan(id, leading: leading, free: Self.desk && model.macTool == .select)
         case .changed:
             trimFinger = (id, leading, delta, x)
             model.trimChanged(id, leading: leading, delta: delta + trimAuto)
@@ -1187,7 +1221,7 @@ struct TimelineView: View {
             trimFinger = nil
             trimAuto = 0
             model.trimEnded(id, leading: leading)
-            withAnimation(.easeOut(duration: 0.25)) { follow() }
+            if !Self.desk { withAnimation(.easeOut(duration: 0.25)) { follow() } }
         }
     }
 
@@ -1207,6 +1241,189 @@ struct TimelineView: View {
             trimAuto = 0
             model.rollEnded()
             withAnimation(.easeOut(duration: 0.25)) { follow() }
+        }
+    }
+
+    // MARK: The mouse on the clips' row (Mac)
+
+    /// A click on a clip: the blade cuts where the pointer is, Cmd and Shift add to the selection, on the Mac a plain
+    /// click selects and leaves the playhead alone.
+    private func clipClicked(_ id: UUID) {
+        if Self.desk, model.macTool == .blade {
+            if let x = rowPointer.x { model.bladeClip(at: Double(x / max(model.pxPerSec, 0.001))) }
+            return
+        }
+        // Mac: Cmd-click adds a clip to the selection, Shift-click all up to it (block 27)
+        let keys = MacKeys.held
+        if !keys.isDisjoint(with: [.command, .shift]) && model.selectedClipID != nil {
+            model.extendSelection(to: id, range: keys.contains(.shift))
+        } else if Self.desk {
+            model.macClick(id)
+        } else {
+            model.tapClip(id)
+        }
+    }
+
+    private func rowZone(_ x: CGFloat) -> MacTimeline.Zone {
+        let clips = model.project.clips
+        return MacTimeline.zone(x, xs: slotXs(clips), gaps: clips.map(\.isGap))
+    }
+
+    /// The pointer over the clips' row (nil: it left): what a drag from here would do shows as its shape.
+    private func rowHover(_ x: CGFloat?, _ xs: [CGFloat]) {
+        rowPointer.x = x
+        guard rowDrag == nil else { return }
+        guard let x, model.pick == nil, model.slip == nil, !model.trackPick, reorder == nil else { MacCursor.set("arrowCursor"); return }
+        if model.macTool == .blade { MacCursor.set("crosshairCursor"); return }
+        let clips = model.project.clips
+        guard xs.count == clips.count + 1 else { return }
+        switch MacTimeline.zone(x, xs: xs, gaps: clips.map(\.isGap)) {
+        case .cut: MacCursor.set("resizeLeftRightCursor")
+        case .head: MacCursor.set("resizeRightCursor")
+        case .tail: MacCursor.set("resizeLeftCursor")
+        case .clip: MacCursor.set(model.macTool == .trim ? "openHandCursor" : "arrowCursor")
+        default: MacCursor.set("arrowCursor")
+        }
+    }
+
+    /// A drag that started on the clips' row. `press` and `x` are in the row, whose left end is time 0.
+    private func rowDragged(_ phase: MacRowDrag.Phase, _ press: CGPoint, _ moved: CGSize, _ x: CGFloat) {
+        // where the pointer is across the view (at its edges the strip slides on)
+        let viewX = Self.deskLead + x - offsetX
+        switch phase {
+        case .began:
+            guard rowDrag == nil, mouseScrubFree, !model.trackPick, !model.trackLocked(TrackKey.main) else { return }
+            rowDrag = RowDrag(kind: rowDragKind(press.x, viewX), press: press, moved: moved)
+            rowDragApply(viewX)
+        case .changed:
+            guard rowDrag != nil else { return }
+            rowDrag?.moved = moved
+            rowDragApply(viewX)
+        case .ended, .cancelled:
+            guard let d = rowDrag else { return }
+            rowDrag = nil
+            let px = Double(d.moved.width / max(model.pxPerSec, 0.001))
+            switch d.kind {
+            case .move: model.clipMoveEnded(keep: phase == .ended); model.laneDragEnded()
+            case .lift: model.liftEnd(keep: phase == .ended); model.laneDragEnded()
+            case .trim(let id, let leading): trim(id, leading, .ended, px, viewX)
+            case .roll(let id): roll(id, true, .ended, px, viewX)
+            case .slip: model.slipDrag(d.moved.width, done: true); model.finishSlip(apply: phase == .ended)
+            case .reorder(let id): reorderEvent(id, .ended, 0, 0)
+            case .box: box = nil
+            case .nothing: break
+            }
+            MacCursor.set("arrowCursor")
+        }
+    }
+
+    /// What the drag does, and its start.
+    private func rowDragKind(_ x: CGFloat, _ viewX: CGFloat) -> RowDrag.Kind {
+        let clips = model.project.clips
+        if model.macTool == .blade { return .nothing }
+        // an edge of a clip in a closed Stack: the Stack moves as one, only its outer edges trim
+        func inside(_ k: Int, _ leading: Bool) -> Bool {
+            guard let st = model.project.stack(of: clips[k].id), !st.open, let r = model.project.stackRange(st) else { return false }
+            return leading ? k != r.lowerBound : k != r.upperBound
+        }
+        switch rowZone(x) {
+        case .cut(let k) where !inside(k, true):
+            roll(clips[k].id, true, .began, 0, viewX)
+            return model.roll == nil ? .nothing : .roll(clips[k].id)
+        case .head(let k) where !inside(k, true):
+            trim(clips[k].id, true, .began, 0, viewX)
+            return .trim(clips[k].id, leading: true)
+        case .tail(let k) where !inside(k, false):
+            trim(clips[k].id, false, .began, 0, viewX)
+            return .trim(clips[k].id, leading: false)
+        case .cut(let k), .head(let k), .tail(let k), .clip(let k):
+            let id = clips[k].id
+            if model.macTool == .trim {
+                // the footage slides through the clip, the clip stays
+                model.macClick(id)
+                guard model.canSlip else { return .nothing }
+                model.startSlip()
+                return model.slip == nil ? .nothing : .slip
+            }
+            if MacKeys.held.isSuperset(of: [.command, .shift]) {
+                // Cmd+Shift: the clip changes places with the others, nothing is overwritten
+                model.macClick(id)
+                reorderEvent(id, .began, 0, viewX)
+                return .reorder(id)
+            }
+            model.clipMoveBegan(id)
+            guard model.clipMove != nil else { return .nothing }
+            model.laneDragBegan(viewX)
+            return .move(id)
+        case .gap, .none:
+            return .nothing
+        }
+    }
+
+    /// Mac: the drag again where it is now (the pointer moved, or the strip slid under it).
+    private func rowDragApply(_ viewX: CGFloat? = nil) {
+        guard let d = rowDrag else { return }
+        let px = max(model.pxPerSec, 0.001)
+        let dt = Double(d.moved.width / px)
+        let x = viewX ?? model.laneFinger ?? 0
+        switch d.kind {
+        case .move(let id):
+            // pulled up out of the row: it goes into a layer, its place stays empty
+            if d.moved.height < -stripHeight * 0.55, model.clipMove?.ids.count == 1 {
+                model.clipMoveEnded(keep: false)
+                if model.liftBegin(id, copy: false, gap: true) {
+                    rowDrag?.kind = .lift(id)
+                    model.liftRow(Self.liftRow(up: -d.moved.height, rows: model.liftRows))
+                    model.liftMove(by: dt + model.laneAuto)
+                } else {
+                    model.clipMoveBegan(id)
+                }
+                return
+            }
+            if viewX != nil { model.laneDragMoved(x) }
+            model.clipMoveChanged(by: dt + model.laneAuto)
+        case .lift(let id):
+            // back down into the row: a move along it again
+            if d.moved.height > -stripHeight * 0.35 {
+                model.liftEnd(keep: false)
+                model.clipMoveBegan(id)
+                rowDrag?.kind = .move(id)
+                model.clipMoveChanged(by: dt + model.laneAuto)
+                return
+            }
+            if viewX != nil { model.laneDragMoved(x) }
+            model.liftRow(Self.liftRow(up: -d.moved.height, rows: model.liftRows))
+            model.liftMove(by: dt + model.laneAuto)
+        case .trim(let id, let leading): if viewX != nil { trim(id, leading, .changed, dt, x) }
+        case .roll(let id): if viewX != nil { roll(id, true, .changed, dt, x) }
+        case .slip: if viewX != nil { model.slipDrag(d.moved.width, done: false) }
+        case .reorder(let id): if viewX != nil { reorderEvent(id, .changed, d.moved.width, x) }
+        case .box, .nothing: break
+        }
+    }
+
+    /// Mac: the box from an empty spot: every clip it touches is selected.
+    private func boxDragged(_ phase: ClipTile.TrimPhase, start: CGPoint, moved: CGSize, height: CGFloat) {
+        switch phase {
+        case .began:
+            let p = CGPoint(x: start.x + offsetX, y: start.y)
+            box = (p, p)
+            if MacKeys.held.isDisjoint(with: [.command, .shift]) { model.deselectAll() }
+        case .changed:
+            guard let b = box else { return }
+            let to = CGPoint(x: start.x + moved.width + offsetX, y: min(max(start.y + moved.height, LaneLayout.top), height))
+            box = (b.from, to)
+            let lanes = LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane, anim: model.animBandHeight)
+            let row0 = LaneLayout.top + lanes.aboveStrip - min(model.rowScroll.y, rowLimit(height)), row1 = row0 + stripHeight
+            var ids: [UUID] = []
+            if max(b.from.y, to.y) >= row0, min(b.from.y, to.y) <= row1 {
+                let px = max(model.pxPerSec, 0.001)
+                let t0 = Double((min(b.from.x, to.x) - Self.deskLead) / px), t1 = Double((max(b.from.x, to.x) - Self.deskLead) / px)
+                ids = model.project.placedClips.filter { $0.end > t0 && $0.start < t1 }.map(\.clip.id)
+            }
+            if Set(ids) != model.macClipIDs { if ids.isEmpty { model.selectedClipID = nil } else { model.select(clips: ids) } }
+        case .ended:
+            box = nil
         }
     }
 
@@ -1901,6 +2118,8 @@ struct ClipTile: View, Equatable {
                         }
                     }
                 }
+                .lineLimit(1)
+                .fixedSize()
                 .font(.system(size: TimelineRows.label(10), weight: .bold).monospacedDigit())
                 .padding(.horizontal, 4).padding(.vertical, 1)
                 .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 3))
@@ -1953,7 +2172,14 @@ struct ClipTile: View, Equatable {
         .overlay(alignment: .leading) {
             // the handles sit outside the clip, so its first and last frames (and keyframes there) stay in view;
             // rolling, the clip on the other side of the cut is outlined too (it changes as well)
-            if selected || rollEdge != nil {
+            // (Mac: just the frame, the edges are grabbed inside the clip, see `MacTimeline.zone`)
+            if Device.mac {
+                if selected || rollEdge != nil {
+                    RoundedRectangle(cornerRadius: 6).strokeBorder(edgeAtLimit ? Color.red : Theme.accent, lineWidth: 3)
+                        .frame(width: w, height: height)
+                        .allowsHitTesting(false)
+                }
+            } else if selected || rollEdge != nil {
                 let color = edgeAtLimit ? Color.red : Theme.accent
                 HStack(spacing: 0) {
                     if lead && selected { handle(leading: true) } else { Color.clear.frame(width: handleW, height: height).allowsHitTesting(false) }
@@ -2047,7 +2273,8 @@ struct ClipTile: View, Equatable {
             // `selected` turns false as soon as the move starts (no handles while moving), so the hold keeps itself
             // on while it is going: switching it off mid-hold cancelled it without an end, and the move stayed stuck
             // (tester, 1.3: the clip went white, wouldn't move, and the editor froze until the project was reopened)
-            enabled: selected || holding)
+            // Mac: the whole row takes the mouse (`MacRowDrag`)
+            enabled: !Device.mac && (selected || holding))
     }
 
     /// The clip's own sound as a waveform along its bottom edge (AUD-03), like the sound rows draw theirs: it
@@ -2218,6 +2445,7 @@ struct CaptionLane: View {
     @State private var dragStart: (id: UUID, start: Double, end: Double)?
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
     @State private var lift: CGFloat = 0
+    @State private var grab = GrabPoint()
 
     /// Mac: 50 points on the screen, so a caption's words can be read in the timeline.
     static var height: CGFloat { Device.mac ? TimelineRows.row(50) : 18 }
@@ -2290,7 +2518,8 @@ struct CaptionLane: View {
             .opacity(role == .dim ? 0.25 : 1)
             .overlay(alignment: .leading) {
                 // no ends to drag while merging
-                if tapped && model.mergePick == nil {
+                // (Mac: the ends are grabbed inside the line)
+                if tapped && model.mergePick == nil && !Device.mac {
                     HStack(spacing: 0) {
                         edge(cue, leading: true, px: px)
                         Color.clear.frame(width: max(4, CGFloat(cue.end - cue.start) * px - 1)).allowsHitTesting(false)
@@ -2309,21 +2538,23 @@ struct CaptionLane: View {
                         .offset(y: 20)
                 }
             }
-            .contentShape(OutsetX(dx: tapped && model.mergePick == nil ? LaneEdge.width + 8 : 0))
+            .contentShape(OutsetX(dx: tapped && model.mergePick == nil && !Device.mac ? LaneEdge.width + 8 : 0))
+            .modifier(EdgePointer(width: width))
             .macMenu { CaptionContextMenu(model: model, cue: cue, track: track) }
             .onTapGesture {
                 switch role {
-                case .none: model.tapCaption(cue, track: track)
+                case .none: model.selectInPlace { model.tapCaption(cue, track: track) }
                 case .target: model.finishMerge(with: cue.id)
                 case .source, .dim: model.mergePick = nil
                 }
             }
             .gesture(HoldToDrag(
                 onBegan: { x in
-                    guard selected, model.mergePick == nil else { return }
-                    if model.tappedCue != cue.id { model.tapCaption(cue, track: track) }
+                    // Mac: a line can be dragged without selecting the captions first
+                    guard selected || Device.mac, model.mergePick == nil else { return }
+                    if !selected || model.tappedCue != cue.id { model.selectInPlace { model.tapCaption(cue, track: track) } }
                     dragStart = (cue.id, cue.start, cue.end)
-                    active = (cue.id, .move, 0)
+                    active = (cue.id, LaneDragMode.at(grab.x, width: width), 0)
                     lift = 0
                     model.laneDragBegan(x)
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -2336,11 +2567,12 @@ struct CaptionLane: View {
                 },
                 onEnded: { finish() },
                 onVertical: { dy in
-                    guard active?.id == cue.id else { return }
+                    guard active?.id == cue.id, active?.mode == .move else { return }
                     let was = lifted
                     lift = max(0, dy)
                     if was != lifted { UISelectionFeedbackGenerator().selectionChanged() }
-                }))
+                },
+                pressedAt: { grab.x = $0 }))
             .disabledLook(cue.disabled == true)
             .offset(x: CGFloat(cue.start) * px, y: moving ? lift : 0)
             .shadow(color: .black.opacity(moving ? 0.5 : 0), radius: 6, y: 3)
@@ -2541,7 +2773,19 @@ struct LoopMarks: View {
 }
 
 /// What a finger does to a block in a lane.
-enum LaneDragMode { case move, head, tail }
+enum LaneDragMode {
+    case move, head, tail
+
+    /// Mac: what a drag from `x` points into a block `width` wide does (iPhone and iPad: a held block moves).
+    static func at(_ x: CGFloat, width: CGFloat) -> LaneDragMode {
+        guard Device.mac else { return .move }
+        let e = min(MacTimeline.edge, width / 4)
+        return x < e ? .head : x > width - e ? .tail : .move
+    }
+}
+
+/// Where in a block the mouse was pressed (a box: read right after it is set).
+final class GrabPoint { var x: CGFloat = 0 }
 
 /// The edge a dragged block snapped to: a soft lime line down the whole timeline.
 struct SnapLine: View {
@@ -2564,34 +2808,50 @@ struct HoldToDrag: UIGestureRecognizerRepresentable {
     var onVertical: ((_ dy: CGFloat) -> Void)? = nil
     /// Off while picking what to apply settings to (nothing moves meanwhile).
     var enabled = true
+    /// Mac: where in the block the mouse was pressed, just before `onBegan` (near an end: a trim).
+    var pressedAt: ((_ x: CGFloat) -> Void)? = nil
 
     final class Coordinator {
         var startX: CGFloat = 0
         var startY: CGFloat = 0
+        var pressLocal: CGFloat = 0
     }
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
 
-    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
-        let g = UILongPressGestureRecognizer()
-        g.minimumPressDuration = 0.18
-        g.allowableMovement = 10
+    /// iPhone and iPad: hold first, so a swipe still scrolls. Mac: the drag starts as soon as the mouse moves.
+    func makeUIGestureRecognizer(context: Context) -> UIGestureRecognizer {
+        let g: UIGestureRecognizer
+        if Device.mac {
+            g = MouseDragRecognizer()
+        } else {
+            let p = UILongPressGestureRecognizer()
+            p.minimumPressDuration = 0.18
+            p.allowableMovement = 10
+            g = p
+        }
         g.cancelsTouchesInView = false
         g.isEnabled = enabled
         return g
     }
 
-    func updateUIGestureRecognizer(_ g: UILongPressGestureRecognizer, context: Context) {
+    func updateUIGestureRecognizer(_ g: UIGestureRecognizer, context: Context) {
         if g.isEnabled != enabled { g.isEnabled = enabled }
     }
 
-    func handleUIGestureRecognizerAction(_ g: UILongPressGestureRecognizer, context: Context) {
-        let loc = g.location(in: g.view?.window)
+    func handleUIGestureRecognizerAction(_ g: UIGestureRecognizer, context: Context) {
+        let mouse = g as? MouseDragRecognizer
+        // Mac: across the timeline, not the window (its edges are where the strip slides on)
+        let left = mouse == nil ? 0 : TimelineZoom.shared.viewLeft
+        let at = mouse?.here ?? g.location(in: g.view?.window)
+        let loc = CGPoint(x: at.x - left, y: at.y)
         let x = loc.x
         switch g.state {
         case .began:
-            context.coordinator.startX = x
-            context.coordinator.startY = loc.y
+            context.coordinator.startX = mouse.map { $0.press.x - left } ?? x
+            context.coordinator.startY = mouse?.press.y ?? loc.y
+            context.coordinator.pressLocal = context.converter.localLocation.x - (mouse?.moved.width ?? 0)
+            pressedAt?(context.coordinator.pressLocal)
             onBegan(x)
         case .changed:
             onChanged(x - context.coordinator.startX, x)
@@ -2620,6 +2880,7 @@ struct OverlayLane: View {
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
     /// Held block moving up / down: how far, and which row it would land in.
     @State private var lift: (id: UUID, dy: CGFloat)?
+    @State private var grab = GrabPoint()
     /// A finger on an edge handle. Resets by itself when the system cancels the touch (onEnded doesn't run then),
     /// so the trim ends and the editor's touch lock lets go.
     @GestureState private var edgeDown = false
@@ -2807,7 +3068,8 @@ struct OverlayLane: View {
         }
         .overlay(alignment: .leading) { trimGhost(o, px: px) }
         .overlay(alignment: .leading) {
-            if selected {
+            // (Mac: the ends are grabbed inside the block)
+            if selected && !Device.mac {
                 HStack(spacing: 0) {
                     edge(o, leading: true)
                     Color.clear.frame(width: w).allowsHitTesting(false)
@@ -2835,7 +3097,8 @@ struct OverlayLane: View {
             }
         }
         // the edges sit outside the block: its touch area reaches out to them, or they would be cut off
-        .contentShape(OutsetX(dx: selected ? LaneEdge.width + 8 : 0))
+        .contentShape(OutsetX(dx: selected && !Device.mac ? LaneEdge.width + 8 : 0))
+        .modifier(EdgePointer(width: w))
         .overlay(alignment: .topLeading) {
             // a Stack of layers only (iOS 1.5 24): its open / close chip on its first layer
             if model.pick == nil, let st = owner, st.isLayersOnly, model.firstLayer(of: st) == o.id {
@@ -2863,18 +3126,20 @@ struct OverlayLane: View {
             if model.pick != nil { model.togglePick(o.id); return }
             // a closed Stack of layers only: a tap on any of its layers selects the Stack (like its clips would)
             if let st = owner, st.isLayersOnly, !st.open {
-                model.selectStack(model.selectedStackID == st.id ? nil : st.id)
+                model.selectInPlace { model.selectStack(model.selectedStackID == st.id && !Device.mac ? nil : st.id) }
                 return
             }
-            // tap 1 selects, tap 2 deselects
-            if selected { model.selectOverlay(nil) } else { model.selectOverlay(o.id) }
+            // tap 1 selects, tap 2 deselects (Mac: a click only ever selects)
+            if selected { if !Device.mac { model.selectOverlay(nil) } } else { model.selectInPlace { model.selectOverlay(o.id) } }
         }
         .gesture(HoldToDrag(
             onBegan: { x in
-                model.selectOverlay(o.id)
+                model.selectInPlace { model.selectOverlay(o.id) }
                 dragStart = (o.start, o.duration)
-                active = (o.id, .move, 0)
+                let mode = LaneDragMode.at(grab.x, width: w)
+                active = (o.id, mode, 0)
                 model.laneDragBegan(x)
+                if mode != .move { model.laneTrimBegan(o.id, leading: mode == .head) }
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             },
             onChanged: { dx, x in
@@ -2892,14 +3157,15 @@ struct OverlayLane: View {
                     lift = nil
                     if toMain {
                         // Mac (block 28): down into V1, at the cut nearest to where it starts
-                        model.selectOverlay(o.id)
-                        model.moveOverlayToMainTrack()
+                        model.selectInPlace { model.selectOverlay(o.id) }
+                        model.moveOverlayToMainTrack(over: Device.mac)
                     } else if t != row {
                         model.moveOverlayRow(o.id, to: t)
                     }
                 }
             },
             onVertical: { dy in
+                guard active?.id == o.id, active?.mode == .move else { return }
                 let was = lift.map { target($0.dy, from: row, rows: rows) }
                 lift = (o.id, dy)
                 if was != nil, was != target(dy, from: row, rows: rows) { UISelectionFeedbackGenerator().selectionChanged() }
@@ -2910,7 +3176,8 @@ struct OverlayLane: View {
                     UISelectionFeedbackGenerator().selectionChanged()
                 }
             },
-            enabled: model.pick == nil && !locked))
+            enabled: model.pick == nil && !locked,
+            pressedAt: { grab.x = $0 }))
         .disabledLook(o.isOff)
         .offset(x: CGFloat(o.start) * px, y: lift?.id == o.id ? lift!.dy : 0)
         .shadow(color: .black.opacity(lift?.id == o.id ? 0.5 : 0), radius: 6, y: 3)
@@ -3264,9 +3531,9 @@ struct LinkedSoundLane: View {
 
     private func select(_ s: LinkedSound) {
         if s.isClip {
-            if model.selectedClipID != s.id { model.tapClip(s.id) }
+            if model.selectedClipID != s.id { if Device.mac { model.macClick(s.id) } else { model.tapClip(s.id) } }
         } else if model.selectedOverlayID != s.id {
-            model.selectOverlay(s.id)
+            model.selectInPlace { model.selectOverlay(s.id) }
         }
     }
 }
@@ -3310,6 +3577,7 @@ struct AudioLane: View {
     @ObservedObject private var beatCache = BeatCache.shared
     @State private var dragStart: (start: Double, duration: Double, inPoint: Double)?
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
+    @State private var grab = GrabPoint()
 
     static var rowHeight: CGFloat { Device.mac ? TimelineRows.row(44) : 30 }
     static let maxRows = Project.audioMaxRows
@@ -3377,7 +3645,8 @@ struct AudioLane: View {
             }
         }
         .overlay(alignment: .leading) {
-            if selected {
+            // (Mac: the ends are grabbed inside the block)
+            if selected && !Device.mac {
                 HStack(spacing: 0) {
                     edge(a, leading: true, px: px)
                     Color.clear.frame(width: w).allowsHitTesting(false)
@@ -3387,18 +3656,19 @@ struct AudioLane: View {
             }
         }
         .overlay { if let pk = model.pick, pk.kind.forSounds { PickMark(source: pk.source == a.id, picked: pk.picked.contains(a.id)) } }
-        .contentShape(OutsetX(dx: selected ? LaneEdge.width + 8 : 0))
+        .contentShape(OutsetX(dx: selected && !Device.mac ? LaneEdge.width + 8 : 0))
+        .modifier(EdgePointer(width: w))
         .macMenu { AudioContextMenu(model: model, id: a.id) }
         .onTapGesture {
             if model.pick != nil { model.togglePick(a.id); return }
-            // tap 1 selects, tap 2 deselects
-            if selected { model.selectAudio(nil) } else { model.selectAudio(a.id) }
+            // tap 1 selects, tap 2 deselects (Mac: a click only ever selects)
+            if selected { if !Device.mac { model.selectAudio(nil) } } else { model.selectInPlace { model.selectAudio(a.id) } }
         }
         .gesture(HoldToDrag(
             onBegan: { x in
-                model.selectAudio(a.id)
+                model.selectInPlace { model.selectAudio(a.id) }
                 dragStart = (a.start, a.duration, a.inPoint)
-                active = (a.id, .move, 0)
+                active = (a.id, LaneDragMode.at(grab.x, width: w), 0)
                 model.laneDragBegan(x)
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             },
@@ -3409,7 +3679,8 @@ struct AudioLane: View {
                 apply()
             },
             onEnded: { finish(a.id) },
-            enabled: model.pick == nil))
+            enabled: model.pick == nil,
+            pressedAt: { grab.x = $0 }))
         .disabledLook(a.isOff)
         .offset(x: CGFloat(a.start) * px)
         .zIndex(selected ? 1 : 0)
@@ -3547,11 +3818,14 @@ struct CutTransitionButton: View {
     var anchor: Anchor? = nil
     let model: EditorModel
     var action: () -> Void
+    /// Mac: a plain cut shows its button only under the pointer, so the cuts stay clean.
+    @State private var over = false
 
     var body: some View {
         let s = CGFloat(CutButtons.size)
         Group {
             CutBallFace(filled: filled)
+                .opacity(Device.mac && !filled && !over ? 0 : 1)
                 .frame(width: s, height: s)
                 // a half: its flat side on the video's edge (the button's center)
                 .mask(alignment: half == .end ? .leading : .trailing) {
@@ -3562,8 +3836,10 @@ struct CutTransitionButton: View {
                 .helperAnchor(HelperAnchor.editorFadeIn, if: anchor == .fadeIn)
                 .position(x: CGFloat(left), y: height / 2)
                 .frame(width: CGFloat(left + right), height: height)
-                .contentShape(Rectangle())
+                .contentShape(Device.mac ? Path(CGRect(x: 0, y: (height - s) / 2, width: CGFloat(left + right), height: s))
+                              : Path(CGRect(x: 0, y: 0, width: CGFloat(left + right), height: height)))
         }
+        .onHover { over = $0 }
         .gesture(CleanTapGesture(settled: { model.timelineMovedAt }, busy: { model.timelineMoving }, action: action))
         .accessibilityElement()
         .accessibilityAddTraits(.isButton)
@@ -3912,25 +4188,21 @@ enum WheelAction: Equatable {
     }
 }
 
-/// Mac: a click-and-drag with the mouse (or a pressed trackpad) over the timeline. Mac Catalyst doesn't scroll
-/// the strip by dragging, so this moves the playhead instead. Works alongside the timeline's own gestures (tap,
-/// hold to move, trim handles), which win by being already busy when this would start; a straight drag up is
-/// left to lifting a clip into a layer. Reports where the drag started (across the view) and how far it went.
+/// Mac: a click-and-drag with the mouse (or a pressed trackpad) over the timeline: along the ruler it moves the
+/// playhead, from an empty spot it draws a box. Works alongside the timeline's own gestures (tap, a clip or a layer
+/// being dragged), which win by being already busy when this would start. Reports where the drag started (in the view)
+/// and how far it went.
 struct MouseScrub: UIGestureRecognizerRepresentable {
     var enabled = true
     let canStart: () -> Bool
-    let changed: (_ phase: ClipTile.TrimPhase, _ startX: CGFloat, _ dx: CGFloat) -> Void
+    let changed: (_ phase: ClipTile.TrimPhase, _ start: CGPoint, _ moved: CGSize) -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var canStart: () -> Bool = { true }
-        var startX: CGFloat = 0
+        var start = CGPoint.zero
 
         func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
-            guard let p = g as? UIPanGestureRecognizer, canStart() else { return false }
-            let t = p.translation(in: p.view)
-            let v = p.velocity(in: p.view)
-            let straightUp = t.y < 0 && abs(t.y) > abs(t.x) * 2.5 && v.y < 0 && abs(v.y) > abs(v.x) * 3
-            return !straightUp
+            canStart()
         }
 
         func gestureRecognizer(_ g: UIGestureRecognizer,
@@ -3961,14 +4233,16 @@ struct MouseScrub: UIGestureRecognizerRepresentable {
     func handleUIGestureRecognizerAction(_ g: UIPanGestureRecognizer, context: Context) {
         let c = context.coordinator
         let t = g.translation(in: g.view)
+        let moved = CGSize(width: t.x, height: t.y)
         switch g.state {
         case .began:
-            c.startX = context.converter.localLocation.x - t.x
-            changed(.began, c.startX, t.x)
+            let here = context.converter.localLocation
+            c.start = CGPoint(x: here.x - t.x, y: here.y - t.y)
+            changed(.began, c.start, moved)
         case .changed:
-            changed(.changed, c.startX, t.x)
+            changed(.changed, c.start, moved)
         default:
-            changed(.ended, c.startX, t.x)
+            changed(.ended, c.start, moved)
         }
     }
 }
@@ -3976,6 +4250,8 @@ struct MouseScrub: UIGestureRecognizerRepresentable {
 /// A straight swipe up (no more than about 18 degrees off vertical): anything sideways or slanted is left
 /// to the scrolling and the other gestures, so navigating never turns a clip into an overlay by accident.
 struct SwipeUp: UIGestureRecognizerRepresentable {
+    /// Off on the Mac: a drag on the clips' row does it (`MacRowDrag`).
+    var enabled = true
     /// Where it started (in the view, to see what it started on) and how far it went (on screen: the view
     /// itself can move while the lanes change).
     let changed: (_ phase: ClipTile.TrimPhase, _ start: CGPoint, _ moved: CGSize) -> Void
@@ -3999,6 +4275,7 @@ struct SwipeUp: UIGestureRecognizerRepresentable {
         let g = UIPanGestureRecognizer()
         g.maximumNumberOfTouches = 1
         g.delegate = context.coordinator
+        g.isEnabled = enabled
         return g
     }
 
