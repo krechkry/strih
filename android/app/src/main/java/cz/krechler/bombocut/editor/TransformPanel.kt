@@ -210,7 +210,7 @@ fun layerBase(o: Overlay, aspect: Double): Pair<Double, Double> {
 
 // MARK: Typing a value (iOS TransformTyping)
 
-class TransformTyping(val title: String, val unit: String, val value: Double, val commit: (Double) -> Unit) {
+class TransformTyping(val title: String, val unit: String, val value: Double, val note: String = "", val commit: (Double) -> Unit) {
     companion object {
         fun number(s: String): Double? =
             s.replace(',', '.').replace("%", "").replace("°", "").replace("×", "").trim().toDoubleOrNull()?.takeIf { it.isFinite() }
@@ -228,10 +228,13 @@ fun TypeNumber(t: TransformTyping, close: () -> Unit) {
     AlertDialog(onDismissRequest = close, containerColor = Theme.panel2,
         title = { Text(loc(t.title), color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp) },
         text = {
-            OutlinedTextField(draft, { draft = it }, singleLine = true, modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                suffix = { if (t.unit.isNotEmpty()) Text(t.unit) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { done() }))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (t.note.isNotEmpty()) PanelNote(t.note)
+                OutlinedTextField(draft, { draft = it }, singleLine = true, modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    suffix = { if (t.unit.isNotEmpty()) Text(t.unit) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { done() }))
+            }
             LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
         },
         confirmButton = { TextButton(::done) { Text(loc("Done"), color = Theme.accent, fontWeight = FontWeight.Bold) } },

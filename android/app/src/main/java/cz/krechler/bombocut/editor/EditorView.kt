@@ -676,7 +676,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "silence" -> SilenceSheet(model)
                     "captions" -> CaptionsSheet(model, ::scrub)
                     "adjust" -> AdjustSheet(model)
-                    "speed" -> SpeedSheet(model, ::scrub)
+                    "speed" -> SpeedSheet(model, ::scrub, preview.playing, ::togglePlay)
                     "volume" -> VolumeSheet(model)
                     "canvas" -> CanvasSheet(model) { sheet = null }
                     "transform", "picture", "stacktransform" -> TransformPanel(model, ::scrub)
