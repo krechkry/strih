@@ -209,15 +209,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     LaunchedEffect(preview.playing) {
         if (!preview.playing && voiceover?.phase == VoiceoverState.Phase.Recording) stopTake()
     }
-    // remembered like iOS (@AppStorage safeZone / guides / guideFrame)
-    var safeZone by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.safeZoneShown) }
-    var guides by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.guidesShown) }
-    var guideFrame by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.guideFrameShown) }
-    androidx.compose.runtime.LaunchedEffect(safeZone, guides, guideFrame) {
-        cz.krechler.bombocut.model.Defaults.safeZoneShown = safeZone
-        cz.krechler.bombocut.model.Defaults.guideFrameShown = guideFrame
-        cz.krechler.bombocut.model.Defaults.guidesShown = guides
-    }
+    // the social layout and the composition guides on the preview
+    val lines = remember { ViewGuides() }
     var sheet by remember { mutableStateOf<String?>(null) }
     // a keyframe added in the Crop panel folds it down to one row, so the timeline shows (iOS 1.4.1 cropKeys)
     var cropKeys by remember { mutableStateOf(false) }
@@ -310,7 +303,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "silence" -> model.selectedIndex != null || model.project.clips.isNotEmpty()
         // while picking clips for captions the panel steps aside (it comes back with ✓)
         "captions" -> model.captionPick == null
-        "canvas", "guides", "bpm", "background", "automix", "capexport", "translate" -> true
+        "canvas", "guides", "layout", "bpm", "background", "automix", "capexport", "translate" -> true
         "layeranim", "composite", "layervolume", "layerspeed", "overlaytrack" -> model.selectedOverlay != null
         "easing" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null || model.selectedOverlay?.kind?.isVideo == true
@@ -430,26 +423,24 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             } ?: run {
                 if (model.captionsReady) StatusPill(loc("Captions ready"), null, Theme.accent, Modifier.weight(1f), done = true) { model.captionsReady = false; sheet = "captions" }
             }
-            // the social layout on the preview (iOS safeZoneMenu): tap goes through Reels, TikTok, Shorts, Stories, off
+            // the social layout on the preview (iOS safeZoneMenu): tap opens its panel, hold switches it right here
             if (cz.krechler.bombocut.model.SafeZone.fits(model.project.canvas.aspect)) {
-                val on = safeZone != cz.krechler.bombocut.model.SafeZone.off
+                val on = lines.zoneOn
                 // a narrow phone: off shows just the icon (iOS ViewThatFits), on shows the app's short name
                 Row(Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                        .clickable { safeZone = cz.krechler.bombocut.model.SafeZone.entries[(safeZone.ordinal + 1) % cz.krechler.bombocut.model.SafeZone.entries.size] }
+                        .tapOrHold({ preview.player?.pause(); sheet = if (sheet == "layout") null else "layout" }) { lines.zoneOn = !lines.zoneOn }
                         .padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.CropFree, loc("Socials overlay"), tint = if (on) Color.Black else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
-                    if (on) Text(loc(safeZone.short), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
+                    if (on) Text(loc(lines.zone.short), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
                                  modifier = Modifier.padding(start = 4.dp))
                 }
             }
-            // composition guides (iOS guidesMenu): opens the Guides panel; lime while some are on
-            run {
-                val on = guides.isNotEmpty() || guideFrame != cz.krechler.bombocut.model.GuideFrame.off
-                Icon(Icons.Filled.GridOn, loc("Guides"), tint = if (on) Color.Black else Color.White.copy(alpha = 0.85f),
-                     modifier = Modifier.padding(start = 6.dp)
-                         .background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                         .clickable { preview.player?.pause(); sheet = "guides" }.padding(horizontal = 9.dp, vertical = 5.dp).size(18.dp))
-            }
+            // composition guides (iOS guidesMenu): tap opens the Guides panel, hold switches them; lime while on
+            Icon(Icons.Filled.GridOn, loc("Guides"), tint = if (lines.on) Color.Black else Color.White.copy(alpha = 0.85f),
+                 modifier = Modifier.padding(start = 6.dp)
+                     .background(if (lines.on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .tapOrHold({ preview.player?.pause(); sheet = if (sheet == "guides") null else "guides" }) { lines.on = !lines.on }
+                     .padding(horizontal = 9.dp, vertical = 5.dp).size(18.dp))
             if (!pillOn) Spacer(Modifier.weight(1f))
             // undo and redo in one outlined group, the same corner as In / Out (iOS 1.5 20, 22)
             if (!exportOnly) Row(Modifier.padding(end = 8.dp).height(30.dp)
@@ -472,7 +463,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // two rolls plus the preview's own ran out of them (emulator, 5 decoders: "Codec exception")
         if (exporting) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
         else Box(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { previewBottom = it.positionInRoot().y + it.size.height }) {
-          move.safeZone = safeZone
+          move.safeZone = lines.shownZone
           // a layer's AutoZoom being framed: it shows without it (iOS framingClip; clips and Stacks: KeyView.framing)
           val framed = if (sheet == "autozoom" && !preview.playing) model.autoZoomLayer?.id else null
           val picture = remember(model.shown, preview.comparing, framed, model.pinPick) {
@@ -491,7 +482,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              hold = { on -> if (model.project.hasAnyEffects || !on) preview.comparing = on },
                              scrub = { dx, ended -> preview.loop = null; scrubbing.drag(model, dx.toDouble(), stage.canvas.w, ended, ::scrub) },
                              moves = { model.transformTarget.also { if (it) preview.player?.pause() } }, move = move),
-                         safeZone = safeZone, danger = move.danger, guides = guides, guideFrame = guideFrame,
+                         guides = {
+                             if (lines.on) FrameGuidesLayer(lines.guides, lines.frame)
+                             if (lines.zoneOn) PlatformMock(lines.zone, active = move.readout != null, danger = move.danger)
+                         },
                          marks = { PreviewMarks(model, preview, move, sheet) },
                          // what the open panel or a pick draws over the picture (iOS Preview tools), paused only
                          overlay = when {
@@ -661,7 +655,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             } else Box(Modifier.onGloballyPositioned { panelTop = it.positionInRoot().y }) {
                 // gone (closed, or stepped aside while picking): the preview takes its full size back
                 androidx.compose.runtime.DisposableEffect(Unit) { onDispose { panelTop = Float.MAX_VALUE } }
-                Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "stickers" -> 520.dp; "stickercolor" -> 200.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+                Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 440.dp; "layout" -> 270.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "stickers" -> 520.dp; "stickercolor" -> 200.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
@@ -706,7 +700,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     }
                     "layervolume" -> LayerVolumeSheet(model)
                     "layerspeed" -> LayerSpeedSheet(model)
-                    "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
+                    "guides" -> GuidesSheet(lines)
+                    "layout" -> LayoutSheet(lines)
                 }
                 }
             } }

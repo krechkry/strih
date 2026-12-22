@@ -21,14 +21,20 @@ class MemorySettings : SettingsStore {
 object Defaults {
     var store: SettingsStore = MemorySettings()
 
-    /** The social layout on the preview (iOS keys safeZone + safeZoneAlways); off when it is not shown. */
-    var safeZoneShown: SafeZone
-        get() = if (store.bool("safeZoneAlways") == true) SafeZone.entries.firstOrNull { it.name == store.string("safeZone") } ?: SafeZone.reels else SafeZone.off
-        set(v) { if (v != SafeZone.off) store.set("safeZone", v.name); store.set("safeZoneAlways", v != SafeZone.off) }
-    /** The composition guides that are on (iOS keys guides, guidesOn, guideFrame). */
-    var guidesShown: Set<FrameGuide>
-        get() = if (store.bool("guidesOn") == true) (store.string("guides") ?: "thirds").split(",").mapNotNull { n -> FrameGuide.entries.firstOrNull { it.name == n } }.toSet() else emptySet()
-        set(v) { store.set("guides", FrameGuide.entries.filter { it in v }.joinToString(",") { it.name }); store.set("guidesOn", v.isNotEmpty() || guideFrameShown != GuideFrame.off) }
+    /** The social layout for the preview and whether it shows (iOS keys safeZone + safeZoneAlways). */
+    var safeZonePicked: SafeZone
+        get() = SafeZone.entries.firstOrNull { it.name == store.string("safeZone") && it != SafeZone.off } ?: SafeZone.reels
+        set(v) { if (v != SafeZone.off) store.set("safeZone", v.name) }
+    var safeZoneOn: Boolean
+        get() = store.bool("safeZoneAlways") == true
+        set(v) { store.set("safeZoneAlways", v) }
+    /** The picked composition guides and whether they show (iOS keys guides, guidesOn, guideFrame). */
+    var guidesPicked: Set<FrameGuide>
+        get() = (store.string("guides") ?: "thirds").split(",").mapNotNull { n -> FrameGuide.entries.firstOrNull { it.name == n } }.toSet()
+        set(v) { store.set("guides", FrameGuide.entries.filter { it in v }.joinToString(",") { it.name }) }
+    var guidesOn: Boolean
+        get() = store.bool("guidesOn") == true
+        set(v) { store.set("guidesOn", v) }
     var guideFrameShown: GuideFrame
         get() = GuideFrame.entries.firstOrNull { it.name == store.string("guideFrame") } ?: GuideFrame.off
         set(v) { store.set("guideFrame", v.name) }
