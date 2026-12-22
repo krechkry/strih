@@ -477,8 +477,8 @@ final class OverlayRenderer: @unchecked Sendable {
             } else if fx.kind == .vhs {
                 let v = fx.vhsSettings
                 looked = LayerAlpha.apply(own, box: box, pad: box.width * 0.05 + 4,
-                    color: { FXRenderer.vhs($0, v, at: local, size: $1) },
-                    shape: { FXRenderer.vhs($0, v, at: local, size: $1, shapeOnly: true) })
+                    color: { FXRenderer.vhs($0, v, at: local, size: $1, whole: false) },
+                    shape: { FXRenderer.vhs($0, v, at: local, size: $1, shapeOnly: true, whole: false) })
             } else if fx.kind == .dadcam {
                 let d = fx.dadcamSettings
                 looked = LayerAlpha.apply(own, box: box, pad: short * 0.03 + 4,

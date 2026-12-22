@@ -149,18 +149,28 @@ enum VHSText: String, Codable, CaseIterable {
     }
 }
 
-/// EFF-03: the picture as if played from an old VHS tape: scanlines, tape noise, the rolling tracking band,
-/// a shaky picture, colors bleeding sideways, and the VCR's screen text.
+/// EFF-03: the picture as if played from an old VHS tape. iOS 1.5.2 (Krystof 2026-12-22, his VCR references): the
+/// whole chain of a real tape, not lines over a sharp picture: low resolution and soft detail sideways, colors
+/// blurred and running to the right, lines and the whole picture jittering, white dropouts, the tracking band, the
+/// torn strip at the bottom, ragged dark edges, and the VCR's own blocky screen text (`VHSRenderer`).
+/// Projects from before keep their values; what is new falls back to the defaults.
 struct VHSFX: Codable, Hashable {
     var intensity = 0.7      // 0...1 the whole look
-    var scanlines = 0.5      // 0...1 dark lines across
-    var noise = 0.4          // 0...1 tape static
-    var tracking = true      // the noisy band near the bottom
+    var scanlines = 0.2      // 0...1 faint dark lines across
+    var noise = 0.4          // 0...1 tape static (fine gray and blotchy color noise)
+    var tracking = true      // the noisy band rolling near the bottom
     var trackingAmount = 0.5 // 0...1 how big and wild it is
-    var jitter = 0.4         // 0...1 the picture wobbles and tears sideways
-    var bleed = 0.5          // 0...1 colors smear past their edges
-    var text = VHSText.play  // PLAY / REC in the corner
-    var date = true          // a date stamp in the corner
+    var jitter = 0.4         // 0...1 lines and the whole picture shake sideways
+    var bleed = 0.5          // 0...1 colors smear and run past their edges
+    var text = VHSText.play  // PLAY / REC in the corners
+    var date = true          // the date stamp bottom right
+    var softness = 0.6       // 0...1 how little detail the tape keeps (iOS 1.5.2)
+    var dropouts = 0.4       // 0...1 white flecks and streaks where the tape lost its signal
+    var bottomNoise = true   // the torn, noisy strip at the very bottom (head switching)
+    var edges = true         // ragged dark edges left and right
+    var time = true          // the clock under SP, "3:48 PM"
+    var timecode = false     // a running timecode in a black box, "15:48:47:26"
+    var stamp: Double?       // the tape's date and time (seconds since 1970); nil: today, now
 
     init() {}
 
@@ -176,6 +186,13 @@ struct VHSFX: Codable, Hashable {
         bleed = (try? c.decodeIfPresent(Double.self, forKey: .bleed)) ?? base.bleed
         text = (try? c.decodeIfPresent(VHSText.self, forKey: .text)) ?? base.text
         date = (try? c.decodeIfPresent(Bool.self, forKey: .date)) ?? base.date
+        softness = (try? c.decodeIfPresent(Double.self, forKey: .softness)) ?? base.softness
+        dropouts = (try? c.decodeIfPresent(Double.self, forKey: .dropouts)) ?? base.dropouts
+        bottomNoise = (try? c.decodeIfPresent(Bool.self, forKey: .bottomNoise)) ?? base.bottomNoise
+        edges = (try? c.decodeIfPresent(Bool.self, forKey: .edges)) ?? base.edges
+        time = (try? c.decodeIfPresent(Bool.self, forKey: .time)) ?? base.time
+        timecode = (try? c.decodeIfPresent(Bool.self, forKey: .timecode)) ?? base.timecode
+        stamp = try? c.decodeIfPresent(Double.self, forKey: .stamp)
     }
 }
 
