@@ -28,7 +28,8 @@ Na GitHubu to dělá "Native Mac core" (`.github/workflows/mac-core.yml`), jen n
 
 ## Co umí
 
-- **Rozbor složky** (`footage`): čas natočení, den a noc, pohyb, ostrost, tváře, co je na obraze, nejlepší kusy, LOG z kamery, hlasitost, druh zvuku (smích, výkřik, potlesk, hudba, jen hluk), přepis po slovech, kdy někdo mluví do kamery, u písničky tempo, těžká doba a kde se zvedne. Počítá se jednou, podruhé je hned.
+- **Rozbor složky** (`footage`): čas natočení, den a noc, pohyb, ostrost, tváře, co je na obraze, klidné úseky a co v nich dělá kamera (stojí, jede dopředu, dozadu, kolem, do strany, nahoru nebo dolů), nejlepší kusy, LOG z kamery, hlasitost, druh zvuku (smích, výkřik, potlesk, hudba, jen hluk), přepis po slovech, kdy někdo mluví do kamery, u písničky tempo, těžká doba a kde se zvedne. Počítá se jednou, podruhé je hned.
+- **Velké záběry na jiném disku** (`start --link --to SLOŽKA`): záběry se nekopírují, projekt má jen odkazy na ně, a hotová videa jdou jinam než k záběrům. Na disk se nic nezapíše. Projekt hraje, jen když je disk připojený, a záloha projektu záběry neobsahuje. Složka na vstupu může být i jen výběr odkazů.
 - **Víc videí z jedné složky** (`start`): jeden projekt na každé video, k tomu LUT, předvolby titulků a zadání, co leží ve složce. Předvolba i LUT jdou vzít taky z projektu sdíleného z iPhonu (`.bbc`).
 - **Střih**: podle slov, na doby hudby, pořadí, délky, rychlost, výřez. Obraz na šířku ve videu na výšku sám najede na toho, kdo mluví.
 - **Zvuk**: hudba od těžké doby, hlasitost, vyčištění hlasu, `mix` srovná řeč, hudbu a zvuky na pozadí podle sítě a ztlumí hudbu pod řečí.
@@ -44,6 +45,7 @@ Na GitHubu to dělá "Native Mac core" (`.github/workflows/mac-core.yml`), jen n
 |---|---|
 | `Footage/Footage.swift`, `FootageFile.swift` | rozbor složky, uložený výsledek, založení projektů, LUT a předvolby ze složky |
 | `Footage/Watching.swift`, `Listening.swift` | co je vidět, co je slyšet |
+| `Footage/Moving.swift` | pohyb kamery: kde stojí nebo jede rovnoměrně jedním směrem a kde se třese, škube nebo přejíždí |
 | `Footage/Edges.swift` | srovná časy slov podle hlasitosti a najde nejtišší místo pro střih |
 | `Edit/EditCommand.swift`, `LookCommands.swift` | všechny příkazy a jediné místo, kde se projekt mění |
 | `Edit/Touch.swift` | porovná projekt před a po a řekne, čeho se změna dotkla |

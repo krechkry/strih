@@ -12,7 +12,7 @@ enum Review {
         var out = Checks.run(p, spoken: doc.spoken, name: doc.name)
         if let l = length, abs(p.duration - l) > max(1.5, l * 0.04) { out.append("the video is \(p.duration.short) s long, it should be \(l.short) s") }
         let shown = zip(p.clips, p.clipStarts).filter { !$0.0.isOff }
-        var used: [(clip: Clip, name: String)] = []
+        var used: [(clip: Clip, name: String)] = [], noisy: [(String, String)] = []
         for (c, start) in shown {
             let n = doc.name(c.id)
             if !c.still, let u = used.first(where: { $0.clip.mediaFile == c.mediaFile && min($0.clip.outPoint, c.outPoint) - max($0.clip.inPoint, c.inPoint) > 0.3 }) { out.append("\(n) shows a part of the same picture as \(u.name)") }
@@ -25,16 +25,20 @@ enum Review {
             }
             func inside(_ a: Double, _ b: Double) -> Bool { a < c.outPoint - 0.05 && b > c.inPoint + 0.05 }
             let talks = f.words.contains { inside($0.from, $0.to) }, heard = f.sounds.filter { inside($0.from, $0.to) && $0.sure > FootageFile.sure }
-            if c.volume > 0.02, f.hasSound, f.noise(c.inPoint, c.outPoint) { out.append("\(n) is only noise here and it can be heard (volume \(c.volume.short))") }
+            if c.volume > 0.02, f.hasSound, f.noise(c.inPoint, c.outPoint) { noisy.append((n, "\(n) is only noise here and it can be heard (volume \(c.volume.short))")) }
             if c.volume < 0.02, let x = heard.first { out.append("\(n) is muted and there is \(x.name) at \(x.from.short) s of \(s.name) (\(Int(x.sure * 100)) % sure), worth keeping quietly?") }
             if c.volume < 0.02, let g = f.words.first(where: { inside($0.from, $0.to) && FootageFile.greetings.contains(Checks.plain($0.text)) }) { out.append("\(n) is muted and someone calls \"\(g.text)\" at \(g.from.short) s of \(s.name), worth keeping quietly?") }
             // (half a sentence left in the picture by mistake looks like someone talking without a sound)
             if c.volume < 0.02, f.talk.reduce(0.0, { $0 + max(0, min($1.to, c.outPoint) - max($1.from, c.inPoint)) }) > (c.outPoint - c.inPoint) * 0.6 { out.append("\(n) is muted and someone talks to the camera in it") }
             if !talks, !f.good.isEmpty {
-                let good = f.good.reduce(0.0) { $0 + max(0, min($1.to, c.outPoint) - max($1.from, c.inPoint)) }
+                // (any part of a steady stretch is fine, good parts are only the best seconds of it)
+                let calm = f.passes.isEmpty ? f.good.map { ($0.from, $0.to) } : f.passes.map { ($0.from, $0.to) }
+                let good = calm.reduce(0.0) { $0 + max(0, min($1.1, c.outPoint) - max($1.0, c.inPoint)) }
                 if good < (c.outPoint - c.inPoint) * 0.4 { out.append("\(n) (at \(start.short) s) is mostly shaky or blurred, better parts of \(s.name): \(f.good.prefix(3).map { "\($0.from.short)-\($0.to.short)" }.joined(separator: ", "))") }
             }
         }
+        // (a cut that lives from the sound of the place would be a list of this)
+        out += noisy.count > 5 ? ["\(noisy.count) clips are only noise and it can be heard, fine if the sound of the place is wanted: \(noisy.map(\.0).joined(separator: ", "))"] : noisy.map(\.1)
         out += await music(p, doc)
         out += captions(p, doc)
         out += texts(p, doc)

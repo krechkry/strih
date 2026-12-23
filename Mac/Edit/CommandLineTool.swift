@@ -38,6 +38,7 @@ public enum BombocutTool {
       footage FOLDER [--language cs]        what is in a folder of footage: when, how long, what is said, sounds, picture
                                             (each file is measured once, --again measures anew, --json for programs)
       start FOLDER NAME [NAME...]           new projects over that footage, one for each video [--canvas 9:16] [--language cs]
+                                            [--link: footage stays on its disk, isn't copied] [--to FOLDER: for the results]
       library                               caption presets, LUTs, filters, effects and transitions by name
       take FOLDER                           add the LUTs (.cube) and caption presets (.json) of a folder to the app
       list                                  all projects
@@ -131,9 +132,9 @@ public enum BombocutTool {
             return new.isEmpty ? "nothing new in this folder" : "added: " + new.joined(separator: ", ")
 
         case "start":
-            let language = option("language") ?? "cs", canvas = option("canvas")
+            let language = option("language") ?? "cs", canvas = option("canvas"), link = flag("link"), results = option("to").map { URL(fileURLWithPath: $0) }
             try need(2)
-            return try await model.start(URL(fileURLWithPath: rest[0]), Array(rest.dropFirst()), canvas: canvas, language: language, progress: tell)
+            return try await model.start(URL(fileURLWithPath: rest[0]), Array(rest.dropFirst()), canvas: canvas, language: language, link: link, results: results, progress: tell)
 
         case "list":
             let all = store.projects()

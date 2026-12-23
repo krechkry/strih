@@ -38,6 +38,16 @@ struct FootageFile: Codable, Equatable, Sendable {
     /// A stretch of picture good for a short shot, 0 to 100.
     struct Good: Codable, Equatable { var from: Double, to: Double, score: Int }
 
+    /// What the camera does in a shot.
+    enum Move: String, Codable { case still, forward, back, around, pan, tilt }
+
+    /// A stretch where the camera stands or goes one way evenly, 0 to 100.
+    struct Pass: Codable, Equatable {
+        var from: Double, to: Double
+        var move: Move
+        var score: Int
+    }
+
     struct Song: Codable, Equatable {
         var bpm: Double
         /// A bar line (seconds in the file), beats in a bar.
@@ -69,6 +79,8 @@ struct FootageFile: Codable, Equatable, Sendable {
     /// What is in the picture, the surest first ("outdoor", "people", "park").
     var tags: [String] = []
     var good: [Good] = []
+    /// More takes of a move in one file are more of these. People repeat a move until they like it.
+    var passes: [Pass] = []
 
     /// It has a sound track.
     var hasSound = false
@@ -165,6 +177,7 @@ extension FootageFile {
             if people > 0 { p.append("faces up to \(people)") }
             if !tags.isEmpty { p.append(tags.prefix(8).joined(separator: ", ")) }
             if !p.isEmpty { out.append("  picture: " + p.joined(separator: "; ")) }
+            if !passes.isEmpty { out.append("  steady: " + passes.prefix(12).map { "\($0.from.short)-\($0.to.short) \($0.move.rawValue)" }.joined(separator: ", ")) }
             if !good.isEmpty { out.append("  good parts: " + good.prefix(6).map { "\($0.from.short)-\($0.to.short) (\($0.score))" }.joined(separator: ", ")) }
         }
         if let song {

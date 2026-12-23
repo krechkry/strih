@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 @MainActor
 enum Footage {
     /// Goes up when the measuring changes, older results are measured again.
-    nonisolated static let version = 7
+    nonisolated static let version = 8
     nonisolated private static var store: URL { Folders.support.appendingPathComponent("Footage", isDirectory: true) }
 
     /// Where briefs from the phone wait: a folder in iCloud Drive.
@@ -39,7 +39,8 @@ enum Footage {
             let name = u.lastPathComponent
             // (an older system shows a file that is only in iCloud as ".name.icloud")
             if name.hasPrefix("."), name.hasSuffix(".icloud") { url = u.deletingLastPathComponent().appendingPathComponent(String(name.dropFirst().dropLast(7))) } else if name.hasPrefix(".") { continue }
-            if kind(url) != nil { out.append(url) }
+            // (a folder of links is a choice of footage that lies elsewhere)
+            if kind(url) != nil { out.append((try? url.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true ? url.resolvingSymlinksInPath() : url) }
         }
         return Array(Set(out.map(\.standardizedFileURL))).sorted { $0.path < $1.path }
     }
@@ -187,7 +188,10 @@ enum Footage {
         }
         let p = try await picture
         (f.moments, f.tags, f.night) = (p.moments, p.tags, p.night)
-        f.good = Watching.good(p.moments, length: f.length)
+        f.passes = Moving.passes(p.steps, length: f.length)
+        // (a camera that never holds still, someone running with it: what is sharpest and calmest of that)
+        let steady = f.passes.map { x in let b = Moving.best(x); return FootageFile.Good(from: b.from, to: b.to, score: x.score) }.filter { $0.to - $0.from >= 1.2 }
+        f.good = steady.isEmpty ? Watching.good(p.moments, length: f.length) : steady
         f.talk = Watching.talk(p.moments, f.words)
         return (f, levels)
     }
@@ -276,12 +280,14 @@ enum Footage {
     }
 
     /// New projects over the same footage. All of it has a name in each (A1, M1), nothing is on the timeline yet.
-    static func start(_ names: [String], from folder: URL, _ found: [Found], canvas: Canvas, in store: DocStore) throws -> [ProjectDoc] {
+    static func start(_ names: [String], from folder: URL, _ found: [Found], canvas: Canvas, link: Bool = false, results: URL? = nil, in store: DocStore) throws -> [ProjectDoc] {
         try names.map { n in
             var p = Project(name: n)
             p.canvas = canvas
             var d = ProjectDoc(p)
             d.folder = folder.standardizedFileURL.path
+            d.linked = link
+            d.results = results?.standardizedFileURL.path
             d.know(found)
             try store.add(d)
             return d
@@ -298,9 +304,9 @@ enum Footage {
     // MARK: Into a project
 
     /// The file's own copy in the Media folder, the same one for every project (on the same disk it takes no room). The
-    /// original stays as it is.
+    /// original stays as it is. `link`: only a link to it.
     @discardableResult
-    static func copyIn(_ url: URL, key: String) async throws -> String {
+    static func copyIn(_ url: URL, key: String, link: Bool = false) async throws -> String {
         let name = media(url, key: key), to = Paths.mediaURL(name)
         guard !FileManager.default.fileExists(atPath: to.path) else { return name }
         Paths.ensure()
@@ -309,6 +315,10 @@ enum Footage {
         if kind(url) == .photo {
             let made = try await StillVideo.make(fromImageAt: url)
             try FileManager.default.moveItem(at: made, to: part)
+        } else if link {
+            // (a link that leads nowhere is in the way of a new one)
+            if (try? FileManager.default.attributesOfItem(atPath: to.path))?[.type] as? FileAttributeType == .typeSymbolicLink { try FileManager.default.removeItem(at: to) }
+            try FileManager.default.createSymbolicLink(at: part, withDestinationURL: url.resolvingSymlinksInPath())
         } else { try FileManager.default.copyItem(at: url, to: part) }
         // (another program may have been quicker)
         if (try? FileManager.default.moveItem(at: part, to: to)) == nil { try? FileManager.default.removeItem(at: part) }

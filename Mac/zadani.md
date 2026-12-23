@@ -67,6 +67,19 @@ Na skoro nic. Co chybí, rozhodni a napiš do zprávy. Zeptej se jen tehdy, kdy�
 - Záběry, tváře a jména nikdy do gitu, ani jako obrázek v dokumentaci.
 - Zpráva krátce: co je hotové, co jsi rozhodl sám, jaké náhrady jsi použil, a poctivě co na videích není dobré.
 
+## Roughcut bez řeči a hudby (firma, výroba, prostor)
+
+Pravidla jsou z porovnání s ručním střihem Krystofa, na skutečném projektu z výroby.
+
+- **Které záběry:** projdi úplně všechny a z každého podívej se na celou délku, ne na jeden snímek. Ber ty, kde kamera stojí, pomalu objíždí předmět, jede rovně dopředu nebo dozadu, případně lehce panuje, a kde se děje práce. Vyřaď roztřesené, neostré, krátké, s někým, kdo překáží nebo kouká do kamery.
+- **Která část záběru:** klidný úsek z rozboru (`steady`), radši jeho pozdější část, když se kamera usadí. Nikdy přípravu na začátku, škubnutí na konci ani návrat mezi dvěma pokusy. Děj (díl dosedne, vrták vyjede) má skončit v záběru.
+- **Délka:** 2,2 až 8 s, nejčastěji kolem 3,6 s. Ostré střihy, bez zpomalení, zvuk místa nech.
+- **Víc pokusů o jeden záběr:** jeden soubor jen jednou a z pokusů jen jeden. Který by vybral Krystof, z obrazu spolehlivě nejde poznat (poslední je to jen asi v půlce případů), proto ostatní pokusy napiš do seznamu.
+- **Pořadí:** jako práce jde za sebou, celek, pak bližší, pak detail. Celý materiál rozděl na části podle zadání, každá začíná krátkým titulkem na tmavě šedé (fotka jednobarevné plochy a na ní `text`).
+- **Barvy:** jen převod z LOG (`sLog3Neutral` přijde sám), žádný look, dokud ho zadání nechce.
+- **Velké záběry na disku:** `start --link --to "SLOŽKA"`, na disk se nic nezapíše.
+- **K náhledu patří seznam:** použité záběry (soubor, od, do, pohyb, jiné pokusy) a vyřazené s důvodem jedním slovem.
+
 ## Klipy z dlouhého podcastu
 
 1. `footage` a `start` jako výš, jeden projekt pro každý klip. Tvar `--canvas 9:16`, obraz na šířku sám najede na toho, kdo mluví.

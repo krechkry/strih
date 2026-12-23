@@ -113,6 +113,116 @@ final class FootageTests: XCTestCase {
         XCTAssertEqual(Watching.talk((0..<16).map { m(Double($0) / 4) }, words), [])
     }
 
+    /// The camera is set up, goes slowly in, jerks, and is turned to the side. Only the even parts are for use.
+    func testSteadyPartsAndWhatTheCameraDoes() {
+        var shaken = Dice()
+        func shot(_ a: Double, _ b: Double, sharp: Double = 6, _ way: (inout Moving.Step) -> Void) -> [Moving.Step] {
+            stride(from: a, to: b, by: 0.1).map { t in var s = Moving.Step(at: t, sharp: sharp); way(&s); return s }
+        }
+        let steps = shot(0, 2) { $0.x = Double.random(in: -8...8, using: &shaken); $0.y = Double.random(in: -8...8, using: &shaken) }
+            + shot(2, 8) { $0.zoom = 1.5; $0.x = 0.1 }
+            + shot(8, 9) { $0.x = 25 }
+            + shot(9, 14) { $0.x = 1.6; $0.depth = 2.5 }
+        let p = Moving.passes(steps, length: 14)
+        XCTAssertEqual(p.map(\.move), [.forward, .around], "\(p)")
+        XCTAssertEqual(p[0].from, 2.3, accuracy: 0.5)
+        XCTAssertEqual(p[0].to, 7.5, accuracy: 0.6)
+        XCTAssertGreaterThan(p[1].from, 9)
+        XCTAssertEqual(p[1].to, 14, accuracy: 0.01)
+        XCTAssertTrue(p.allSatisfy { (1...100).contains($0.score) })
+        // up to four seconds of it, not its very beginning or end
+        let use = Moving.best(p[0])
+        XCTAssertEqual(use.to - use.from, min(4, p[0].to - p[0].from - 0.8), accuracy: 0.2)
+        XCTAssertTrue(use.from > p[0].from && use.to < p[0].to)
+        let short = Moving.best(.init(from: 1, to: 3, move: .still, score: 90))
+        XCTAssertTrue(short.from > 1 && short.to < 3 && short.to - short.from > 1.5)
+
+        XCTAssertEqual(Moving.move(shot(0, 3) { $0.x = 0.05 }), .still)
+        XCTAssertEqual(Moving.move(shot(0, 3) { $0.zoom = -1 }), .back)
+        XCTAssertEqual(Moving.move(shot(0, 3) { $0.x = -2; $0.depth = 0.2 }), .pan)
+        XCTAssertEqual(Moving.move(shot(0, 3) { $0.y = 2 }), .tilt)
+        // out of focus from the sixth second on
+        let blurred = Moving.passes(shot(0, 6) { _ in } + shot(6, 10, sharp: 3) { _ in }, length: 10)
+        XCTAssertEqual(blurred.count, 1)
+        XCTAssertLessThanOrEqual(blurred[0].to, 6.1)
+        XCTAssertEqual(Moving.passes([], length: 0), [])
+    }
+
+    /// A real picture that gets bigger and one that goes to the side.
+    func testTheFlowBetweenTwoPictures() throws {
+        func picture(_ scale: Double, _ dx: Double) throws -> CVPixelBuffer {
+            var b: CVPixelBuffer?
+            CVPixelBufferCreate(nil, 256, 144, kCVPixelFormatType_OneComponent8, [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &b)
+            let p = try XCTUnwrap(b)
+            CVPixelBufferLockBaseAddress(p, [])
+            defer { CVPixelBufferUnlockBaseAddress(p, []) }
+            let c = try XCTUnwrap(CGContext(data: CVPixelBufferGetBaseAddress(p), width: 256, height: 144, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(p), space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0))
+            c.setFillColor(gray: 0.3, alpha: 1)
+            c.fill(CGRect(x: 0, y: 0, width: 256, height: 144))
+            c.translateBy(x: 128 + dx, y: 72)
+            c.scaleBy(x: scale, y: scale)
+            var dice = Dice()
+            for _ in 0..<160 {
+                c.setFillColor(gray: .random(in: 0...1, using: &dice), alpha: 1)
+                let s = Double.random(in: 8...26, using: &dice)
+                c.fill(CGRect(x: .random(in: -160...140, using: &dice), y: .random(in: -100...80, using: &dice), width: s, height: s))
+            }
+            return p
+        }
+        let first = try picture(1, 0)
+        let nearer = Moving.step(from: first, to: try picture(1.02, 0), at: 1, after: 0.1, sharp: 5)
+        XCTAssertGreaterThan(nearer.zoom, 2)
+        XCTAssertLessThan(abs(nearer.x), nearer.zoom)
+        let aside = Moving.step(from: first, to: try picture(1, 2.56), at: 1, after: 0.1, sharp: 5)
+        // (10 % of the width a second; the flow reads a small shift lower than it is, the borders are set for that)
+        XCTAssertTrue((4...13).contains(abs(aside.x)), "\(aside)")
+        XCTAssertLessThan(abs(aside.zoom), 1.5)
+        XCTAssertLessThan(abs(Moving.step(from: first, to: first, at: 1, after: 0.1, sharp: 5).x), 0.3)
+    }
+
+    /// A folder of links to footage on another disk: nothing is written there, nothing is copied, and the video goes
+    /// where it is told to.
+    func testFootageThatStaysOnItsDisk() async throws {
+        let disk = folder.deletingLastPathComponent().appendingPathComponent("Disk", isDirectory: true), out = folder.deletingLastPathComponent().appendingPathComponent("Ven", isDirectory: true)
+        try FileManager.default.createDirectory(at: disk, withIntermediateDirectories: true)
+        let real = disk.appendingPathComponent("C0002.mov"), here = folder.appendingPathComponent("C0001.mov")
+        try FileManager.default.moveItem(at: here, to: real)
+        try FileManager.default.createSymbolicLink(at: here, withDestinationURL: real)
+        let found = try await Footage.look(at: folder)
+        XCTAssertEqual(found.map(\.file.name), ["C0002.mov"])
+        let name = Footage.media(real, key: found[0].file.key), inside = Paths.mediaURL(name)
+        try? FileManager.default.removeItem(at: inside)
+        defer { try? FileManager.default.removeItem(at: inside) }
+
+        let doc = try Footage.start(["Z disku"], from: folder, found, canvas: Canvas(), link: true, results: out, in: store)[0]
+        XCTAssertTrue(doc.linked)
+        let (d, _) = try await edit(doc, [["do": "insert", "src": "A1", "from": 1.0, "to": 3.0, "after": "start"]])
+        XCTAssertEqual(URL(fileURLWithPath: try FileManager.default.destinationOfSymbolicLink(atPath: inside.path)).resolvingSymlinksInPath().path, real.resolvingSymlinksInPath().path)
+        // both survive a save, and a project saved before these were there opens too
+        let back = try JSONDecoder().decode(ProjectDoc.self, from: JSONEncoder().encode(d))
+        XCTAssertTrue(back.linked)
+        XCTAssertEqual(back.results, out.standardizedFileURL.path)
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(d)) as? [String: Any])
+        old["linked"] = nil
+        old["results"] = nil
+        let older = try JSONDecoder().decode(ProjectDoc.self, from: JSONSerialization.data(withJSONObject: old))
+        XCTAssertFalse(older.linked)
+        XCTAssertNil(older.results)
+
+        let made = try await Delivery.export(d, .preview)
+        XCTAssertEqual(made.url.deletingLastPathComponent().path, out.standardizedFileURL.path)
+        let long = try await AVURLAsset(url: made.url).load(.duration).seconds
+        XCTAssertEqual(long, 2, accuracy: 0.1)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: disk.path), ["C0002.mov"])
+
+        // the disk is somewhere else now: the link that leads nowhere makes room for a new one
+        let moved = folder.deletingLastPathComponent().appendingPathComponent("C0002.mov")
+        try FileManager.default.moveItem(at: real, to: moved)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: inside.path))
+        try await Footage.copyIn(moved, key: found[0].file.key, link: true)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: inside.path))
+    }
+
     /// Two people side by side: the crop goes to the one whose mouth moves, never past the edge of the picture.
     func testAWidePictureFollowsWhoTalks() {
         var f = FootageFile(key: "k", name: "rozhovor.mp4")

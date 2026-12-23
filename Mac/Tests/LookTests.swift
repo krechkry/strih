@@ -199,4 +199,14 @@ final class LookTests: XCTestCase {
         let s = try Patch.apply(["text": ["g": 0]], to: CaptionStyle(), "the style")
         XCTAssertEqual([s.text.r, s.text.g, s.text.b], [1, 0, 1])
     }
+
+    /// A wrong value is named and it says what it looks like, the right ones next to it are not blamed.
+    func testAWrongStyleValueIsNamed() throws {
+        XCTAssertThrowsError(try Patch.apply(["size": 0.05, "stroke": false], to: CaptionStyle(), "the style")) { e in
+            let m = (e as? EditError)?.text ?? "\(e)"
+            XCTAssertTrue(m.contains("\"stroke\", now it is {"), m)
+            XCTAssertFalse(m.contains("size"), m)
+        }
+        XCTAssertEqual(try Patch.apply(["size": 0.05], to: CaptionStyle(), "the style").size, 0.05)
+    }
 }

@@ -18,6 +18,11 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Krok vpřed dělá jen člověk. Co znovu provede, je od té chvíle jeho změna, model ji sám zpátky nevezme.
 - Mac ukládá projekty stejně opatrně jako iPhone 1.5.2: neznámá data zůstanou, projekt pro novější verzi se nikdy nepřepíše.
 
+## 2026-12-23: Výběr záběrů podle pohybu kamery (Mac 2.0 02, větev `mac-native`)
+- Na skutečném projektu z výroby jsem porovnal výběr Claude s ručním střihem Krystofa (49 záběrů ze 118). Bez vzoru sedělo 29 souborů a 32 % sekund, s pravidly a měřením pohybu 31 souborů a 43 % sekund. Pravidla vznikla na stejném dni, takže druhé číslo je horní hranice.
+- Nejlepší kus záběru se teď bere z klidného úseku (kamera stojí nebo jede rovnoměrně jedním směrem), z jeho pozdější části. Část uvnitř souboru pak sedí u 42 ze 49 jeho záběrů, dřív u 33. Slabé místo zůstává volba mezi několika pokusy o stejný záběr, proto se vypisují do seznamu.
+- Záběry z cizího disku můžou zůstat na něm: projekt má jen odkazy a videa jdou do zadané složky. Důvod: 90 GB materiálu se na Mac nevejde a na disk klienta se nic zapisovat nemá.
+
 ## 2026-12-23: Bezpečná synchronizace přes iCloud (iOS 1.5.2 41)
 - Krystof: "co se týče iPhoneu, ano, oprav všechno a meržni to do 1.5.2". Pravidlo nad vším: žádná verze projektu s vlastní prací se nenahradí ani nesmaže dřív, než je uložená jako projekt vedle té, která zůstane. Pořád jen uživatelův iCloud, žádný náš server ani účet.
 - Nevyzkoušené na zařízeních: skutečný iCloud mezi dvěma přístroji nikdo nezkoušel, testy ho hrají obyčejnou složkou (`CloudSyncTests`, `SyncedListsTests`). Postup pro Krystofa je v roadmapě.

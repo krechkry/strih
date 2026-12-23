@@ -32,6 +32,11 @@ struct ProjectDoc: Codable {
     var versionBy: String?
     /// The folder its footage came from. Finished videos go there.
     var folder: String?
+    /// Its footage stays where it is (a disk full of it), the Media folder has only links to it. The project plays only
+    /// with that disk connected.
+    var linked = false
+    /// Where its finished videos go, when it isn't next to the footage.
+    var results: String?
     /// The whole tasks models worked on ("cut the video from the brief"), the newest last.
     private(set) var jobs: [Job] = []
     /// The project as it was at some moment, to come back to. One is made before every job.
@@ -148,7 +153,7 @@ struct ProjectDoc: Codable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, folder, jobs, versions, undoRevs, redoNotes, fileWas
+        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, folder, linked, results, jobs, versions, undoRevs, redoNotes, fileWas
     }
 
     /// (a state saved by an older version misses what was added since, and still opens)
@@ -167,6 +172,8 @@ struct ProjectDoc: Codable {
         versionOf = try c.decodeIfPresent(UUID.self, forKey: .versionOf)
         versionBy = try c.decodeIfPresent(String.self, forKey: .versionBy)
         folder = try c.decodeIfPresent(String.self, forKey: .folder)
+        linked = try get(.linked, false)
+        results = try c.decodeIfPresent(String.self, forKey: .results)
         jobs = try get(.jobs, [])
         versions = try get(.versions, [])
         undoRevs = try get(.undoRevs, [])
