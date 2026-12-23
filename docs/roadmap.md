@@ -53,7 +53,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
 - [ ] Mac (parita): větev `claude/mac-15-parita` má stejný `EditorView` s `.logAsk` pod kartou nahrávání, takže nejspíš stejnou chybu. Při dalším sloučení s `v1.5` opravu převzít (`LogAsk.treat(beforeAsking:)` a `importCardGone`)
 - [x] Android: poznávání LOG záběrů (Apple Log, Sony S-Log3) a dotaz při importu, hotovo 2026-12-23, Android 1.5.2 01
 - [x] LOG video přidané jako vrstva (horní stopa) se ptá na převod a dostane filtr, nepřehratelný formát appka řekne (iOS 1.5.2 40, 2026-12-23, `LogAskTests.testLayerIsTreatedLikeAClip`)
-- [x] Opravy iPhonu (iOS 1.5.2 40, 2026-12-23, Krystof: "oprav všechno a mergni to do 1.5.2"). Ve `v1.5`, v TestFlightu zatím není. Na iPhonu otestovat:
+- [x] Opravy iPhonu (iOS 1.5.2 40, 2026-12-23, Krystof: "oprav všechno a mergni to do 1.5.2"). V TestFlightu 1.5.2 build 2612231047 (2026-12-23). Na iPhonu otestovat:
   - titulky: uříznout začátek řádku i kousek uprostřed řádku, zbylá slova zůstanou (`StackMoveTests`, `FollowFootageTests`)
   - Stack s rychlostí 2x: přidat a odebrat klip přes Vrstvy, titulky a texty za ním zůstanou na místě
   - Pozpátku na klipu se zkráceným začátkem, titulky a vrstvy se nehnou
@@ -90,8 +90,9 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
 - [x] TestFlight 1.5.2 build 2612221940 (INBOX session, 2026-12-22, z `v1.5` bcb3b472): navíc větší hitbox kolečka přechodu (iOS 1.5.2 32), scrubbing a výběr tažením při vybírání klipů, Stacks jen přes Vrstvy (33), GIFy v kategoriích a Základní GIFy (34), panel Odstranit ticho s přepínačem Sloučit do Stacku (35), přesný snapping vrstev na hranu klipu (36). Čeká na test na iPhonu.
 - [x] TestFlight 1.5.2 build 2612222231 (INBOX session, 2026-12-22, z `v1.5` 932da30d): navíc efekt Wiggle a uložené sady efektů v Oblíbených (iOS 1.5.2 37), 16 dalších Základních GIFů bez Spirály (38). Čeká na test na iPhonu.
 - [x] TestFlight 1.5.2 build 2612230040 (INBOX session, 2026-12-23, z `v1.5` 16bd2b2a): navíc Sony S-Log3 (iOS 1.5.2 39). Čeká na test na iPhonu, hlavně jestli iPhone přehraje H.264 4:2:2 10 bitů ze Sony A7 V.
+- [x] TestFlight 1.5.2 build 2612231047 (INBOX session, 2026-12-23, z `v1.5` f167c27e, kód jako 3c32d281): navíc opravy iPhonu (iOS 1.5.2 40) a bezpečný iCloud (iOS 1.5.2 41). Před nahráním prošlo lokálně 942 testů a build na GitHubu, Tests na GitHubu ještě čekaly ve frontě. Na iPhonu ani na dvou zařízeních s iCloudem zatím nezkoušeno
 
-**Bezpečný iCloud** (iOS 1.5.2 41, 2026-12-23, Krystof: "oprav všechno a meržni to do 1.5.2", ve `v1.5`, v TestFlightu zatím není). Rozhodnutí a rizika v [decisions.md](decisions.md):
+**Bezpečný iCloud** (iOS 1.5.2 41, 2026-12-23, Krystof: "oprav všechno a meržni to do 1.5.2", v TestFlightu 1.5.2 build 2612231047). Rozhodnutí a rizika v [decisions.md](decisions.md):
 - [x] Konflikt v iCloudu: obě verze zůstanou, druhá jako projekt se zařízením a časem v názvu (`SyncRules`, `CloudBackup`, `CloudSyncTests`)
 - [x] Neznámá data přežijí otevření, uložení, rozdělení, kopii, Zpět, .bbc i iCloud (`KeepUnknown`, `KeepUnknownTests`, `shared/projects/unknown-fields.json`)
 - [x] Video, na které může odkazovat něco neznámého, se nemaže z disku ani z iCloudu
