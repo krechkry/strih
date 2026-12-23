@@ -63,8 +63,8 @@ struct Fold<Content: View>: View {
                         Spacer(minLength: 0)
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain)
-                if changed, let reset { Button { reset() } label: { Image(systemName: "arrow.counterclockwise").font(.system(size: 11)) }.buttonStyle(Plain(bare: true)).help(L("Back to how it was", "Vrátit na původní")).accessibilityLabel(L("Reset", "Vrátit") + " " + title) }
-                if let remove { Button { remove() } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)) }.buttonStyle(Plain(bare: true)).help(L("Take away", "Odebrat")).accessibilityLabel(L("Take away", "Odebrat") + " " + title) }
+                if changed, let reset { Button { reset() } label: { Image(systemName: "arrow.counterclockwise").font(.system(size: 11)) }.buttonStyle(Plain(bare: true)).help(L("Reset to the original", "Vrátit na původní")).accessibilityLabel(L("Reset", "Vrátit") + " " + title) }
+                if let remove { Button { remove() } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)) }.buttonStyle(Plain(bare: true)).help(L("Remove", "Odebrat")).accessibilityLabel(L("Remove", "Odebrat") + " " + title) }
             }.frame(height: 26)
             if open { content }
         }

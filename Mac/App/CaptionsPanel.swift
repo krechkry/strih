@@ -51,7 +51,7 @@ struct CaptionsPanel: View {
     }
     private func failed(_ why: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(L("No captions this time", "Titulky se nepovedly"), systemImage: "exclamationmark.triangle.fill").font(.head).foregroundStyle(Ink.warn)
+            Label(L("The captions didn't work out", "Titulky se nepovedly"), systemImage: "exclamationmark.triangle.fill").font(.head).foregroundStyle(Ink.warn)
             Text(why).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             LanguageRow(s: s)
             HStack {
@@ -66,7 +66,7 @@ struct CaptionsPanel: View {
     private func list(_ c: Captions) -> some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                Choice(pick: $way, all: [(.fix, L("Fix the text", "Opravit text")), (.cut, L("Cut by the text", "Stříhat podle textu"))], wide: true)
+                Choice(pick: $way, all: [(.fix, L("Fix the text", "Opravit text")), (.cut, L("Edit by text", "Stříhat podle textu"))], wide: true)
                 if way == .fix { about(c) } else {
                     Text(L("Select words and press Delete. They leave the video too.", "Označ slova a zmáčkni Delete. Zmizí i z videa.")).font(.small).foregroundStyle(Ink.soft)
                 }
@@ -83,10 +83,10 @@ struct CaptionsPanel: View {
     private func about(_ c: Captions) -> some View {
         let n = c.cues.reduce(0) { $0 + $1.words.filter(CaptionCue.isUnsure).count }
         return VStack(alignment: .leading, spacing: 1) {
-            Text(L("You fix words, nothing is cut from the video.", "Opravíš slovo, ve videu se nic nestříhá.")).foregroundStyle(Ink.soft)
+            Text(L("Fixing a word doesn't cut anything from the video.", "Opravíš slovo a ve videu se nic nestřihne.")).foregroundStyle(Ink.soft)
             if n > 0 {
                 Button { toUnsure(c) } label: {
-                    (Text(Tongue.count(n, ("word", "words"), ("slovo", "slova", "slov"))).foregroundStyle(Ink.warn) + Text(L(" to check, I'm not sure there.", " zkontroluj, tam si nejsem jistý.")).foregroundStyle(Ink.soft))
+                    (Text(Tongue.count(n, ("word", "words"), ("slovo", "slova", "slov"))).foregroundStyle(Ink.warn) + Text(L(" to check. I wasn't sure there.", " zkontroluj, tam si nejsem jistý.")).foregroundStyle(Ink.soft))
                 }.buttonStyle(.plain).help(L("Go to the next one", "Skočit na další"))
             }
         }.font(.small)
@@ -136,7 +136,7 @@ struct CaptionsPanel: View {
     private func bottom(_ c: Captions) -> some View {
         HStack(spacing: 6) {
             if way == .fix { Button(L("Find and replace", "Najít a nahradit")) { finding.toggle() }.buttonStyle(Plain(on: finding)) }
-            Button(L("Do it again…", "Udělat znovu…")) { again = true }.buttonStyle(Plain())
+            Button(L("Transcribe again…", "Udělat znovu…")) { again = true }.buttonStyle(Plain())
                 .popover(isPresented: $again, arrowEdge: .top) {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(L("New captions from the sound", "Nové titulky ze zvuku")).font(.head)

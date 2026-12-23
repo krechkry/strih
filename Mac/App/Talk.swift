@@ -69,9 +69,9 @@ struct TalkView: View {
                     default:
                         VStack(alignment: .leading, spacing: 14) {
                             if case .failed(let why) = s.words.state { Label(why, systemImage: "exclamationmark.triangle.fill").font(.body13).foregroundStyle(Ink.warn) }
-                            Text(L("First the interview is written down", "Nejdřív se rozhovor přepíše")).font(.system(size: 20, weight: .semibold))
+                            Text(L("First, the interview gets transcribed", "Nejdřív se rozhovor přepíše")).font(.system(size: 20, weight: .semibold))
                             LanguageRow(s: s)
-                            Button(L("Write it down", "Přepsat")) { s.words.begin(s) }.buttonStyle(Main(big: true))
+                            Button(L("Transcribe", "Přepsat")) { s.words.begin(s) }.buttonStyle(Main(big: true))
                         }
                     }
                 }.frame(width: 420)
@@ -111,7 +111,7 @@ struct TalkView: View {
     private var right: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(spacing: 0) {
-                Picture(s: s).frame(height: 252)
+                Picture(s: s).frame(height: 252).overlay { Crop(s: s) }
                 PlayBar(s: s)
             }.overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
             HStack(spacing: 6) {
@@ -138,6 +138,31 @@ struct TalkView: View {
                 }.buttonStyle(Main(big: true, wide: true)).disabled(n == 0 || s.making)
                 Text(L("You'll find them in Projects, the interview stays whole.", "Najdeš je v Projektech, rozhovor zůstane celý.")).font(.small).foregroundStyle(Ink.soft)
             }.padding(18).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
+        }
+    }
+}
+
+/// What a vertical video keeps of the wide picture, while the playhead is in a marked clip.
+private struct Crop: View {
+    let s: Session
+    @State private var middles: [String: Double] = [:]
+    private var here: Pick? { let t = s.stage.time; return s.picks.first { t >= $0.from - 0.05 && t <= $0.to } }
+    private func key(_ k: Pick) -> String { String(format: "%.1f %.1f", k.from, k.to) }
+    var body: some View {
+        let k = s.p.canvas.aspect > 0.6 ? here : nil
+        GeometryReader { g in
+            if let k {
+                let r = Picture.place(s.p, in: g.size), w = r.height * 9 / 16
+                let x = r.minX + min(max(0, (middles[key(k)] ?? 0.5) * r.width - w / 2), r.width - w), keep = CGRect(x: x, y: r.minY, width: w, height: r.height)
+                Path { $0.addRect(r); $0.addRect(keep) }.fill(.black.opacity(0.62), style: FillStyle(eoFill: true))
+                Rectangle().stroke(Ink.lime, lineWidth: 1.5).frame(width: w, height: r.height).offset(x: x, y: r.minY)
+            }
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+        .task(id: k.map(key)) {
+            guard let k, middles[key(k)] == nil, let (c, start) = s.p.clip(at: k.from + 0.01), !c.isGap else { return }
+            let from = c.retime.source(atLocal: k.from - start), to = c.retime.source(atLocal: min(c.duration, k.to - start))
+            if let m = await Face.middle(Paths.mediaURL(c.mediaFile), from: from, to: to) { middles[key(k)] = m }
         }
     }
 }

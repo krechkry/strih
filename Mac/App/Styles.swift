@@ -128,8 +128,7 @@ struct StylesPanel: View {
             StyleEditor(style: c.style, template: styles.named(c.templateID), live: { n in s.preview(still: true) { p in p.captionTracks[index].keepingIDs { $0.setStyle(n) } } }, done: { keep() },
                         save: { save($0) }, update: { t in styles.update(t.id) { $0.style = c.style }; Desk.shared.say(L("Style \(t.name) is saved.", "Styl \(t.name) je uložený.")) }, close: { editing = false })
         } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(L("Caption style", "Styl titulků")).font(.head)
@@ -137,7 +136,14 @@ struct StylesPanel: View {
                         }
                         Spacer()
                         Button(L("Edit", "Upravit")) { s.dropPreview(); editing = true }.buttonStyle(Plain()).disabled(s.captions == nil)
+                    }.padding(.bottom, 4)
+                    if let c = s.captions {
+                        quick(L("Size", "Velikost"), c.style, \.size, 0.02...0.2, 1000, "")
+                        quick(L("Up and down", "Nahoru a dolů"), c.style, \.y, 0.05...0.95, 100, "%")
                     }
+            }.padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 10).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
+            ScrollViewReader { r in ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
                     if !styles.own.isEmpty { group(L("My styles", "Moje styly"), styles.own) }
                     ForEach(MoreStyles.Mood.allCases, id: \.self) { m in
                         group(m.title, MoreStyles.starters.filter { t in MoreStyles.mood(t) == m && !styles.own.contains { $0.id == t.id } })
@@ -146,7 +152,13 @@ struct StylesPanel: View {
             }
             .task(id: s.stage.building) { if !s.stage.building, let i = await s.stage.picture(side: 420) { picture = i } }
             .onHover { if !$0 { s.dropPreview() } }
+            .task(id: s.captions == nil) { try? await Task.sleep(for: .milliseconds(120)); if let id = s.captions?.templateID { r.scrollTo(id, anchor: .center) } }
+            }
         }
+    }
+    /// What people change most, without opening the whole editor of the style.
+    private func quick(_ title: String, _ now: CaptionStyle, _ k: WritableKeyPath<CaptionStyle, Double>, _ range: ClosedRange<Double>, _ times: Double, _ unit: String) -> some View {
+        Dial(title: title, value: now[keyPath: k], range: range, times: times, unit: unit, live: { v in s.preview(still: true) { p in p.captionTracks[index].keepingIDs { var n = $0.style; n[keyPath: k] = v; $0.setStyle(n) } } }, done: { keep() })
     }
     private var index: Int { min(s.track, max(0, s.p.captionTracks.count - 1)) }
     private func group(_ title: String, _ list: [CaptionTemplate]) -> some View {
@@ -158,8 +170,8 @@ struct StylesPanel: View {
                         .onHover { on in on ? show(t) : s.dropPreview() }
                         .contextMenu {
                             if styles.own.contains(where: { $0.id == t.id }) {
-                                if let c = s.captions { Button(L("Update by the captions here", "Přepsat podle titulků tady")) { styles.update(t.id) { $0.style = c.style } } }
-                                Button(MoreStyles.starters.contains { $0.id == t.id } ? L("Back to how it came", "Vrátit na původní") : L("Delete the style", "Smazat styl")) { styles.remove(t.id) }
+                                if let c = s.captions { Button(L("Update to match these captions", "Přepsat podle titulků tady")) { styles.update(t.id) { $0.style = c.style } } }
+                                Button(MoreStyles.starters.contains { $0.id == t.id } ? L("Reset to the original", "Vrátit na původní") : L("Delete the style", "Smazat styl")) { styles.remove(t.id) }
                             }
                         }
                 }
@@ -219,7 +231,7 @@ struct StyleEditor: View {
                     if let close { Button { close() } label: { Label(L("Styles", "Styly"), systemImage: "chevron.left") }.buttonStyle(Plain(bare: true)) }
                     Spacer()
                     if let update, let template, Styles.shared.own.contains(where: { $0.id == template.id }), template.style != style { Button(L("Update \(template.name)", "Přepsat \(template.name)")) { update(template) }.buttonStyle(Plain()) }
-                    if save != nil { Button(L("Save as mine…", "Uložit jako můj…")) { name = Styles.shared.free(L("My style", "Můj styl")); naming = true }.buttonStyle(Main())
+                    if save != nil { Button(L("Save as my style…", "Uložit jako můj…")) { name = Styles.shared.free(L("My style", "Můj styl")); naming = true }.buttonStyle(Main())
                         .popover(isPresented: $naming, arrowEdge: .bottom) {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text(L("Name of the style", "Jméno stylu")).font(.head)
@@ -324,8 +336,8 @@ struct StyleEditor: View {
                 Choice(pick: Binding { style.lines } set: { v in set { $0.lines = v } }, all: [(1, "1"), (2, "2"), (3, "3")])
                 Spacer()
             }.frame(height: 30)
-            Dial(title: L("Letters", "Znaků na řádek"), value: Double(style.maxChars), range: 8...50, times: 1, live: { v in var n = style; n.maxChars = Int(v.rounded()); live(n) }, done: done)
-            dial(L("Up and down", "Výška"), \.y, 0.05...0.95)
+            Dial(title: L("Line length", "Znaků na řádek"), value: Double(style.maxChars), range: 8...50, times: 1, live: { v in var n = style; n.maxChars = Int(v.rounded()); live(n) }, done: done)
+            dial(L("Up and down", "Nahoru a dolů"), \.y, 0.05...0.95)
             dial(L("Sideways", "Do strany"), \.x, -0.4...0.4, zero: 0)
             SwitchRow(title: L("Commas and full stops", "Čárky a tečky"), on: style.punctuation) { v in set { $0.punctuation = v }; CaptionPrefs.remember(punctuation: v) }
         }

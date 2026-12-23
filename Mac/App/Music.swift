@@ -121,7 +121,7 @@ private struct SoundRow: View {
             Button { Listen.shared.toggle(item.id) { try await lib.whole(item) } } label: {
                 ZStack {
                     RoundedRectangle(cornerRadius: 6).fill(plays ? Ink.lime : Ink.control)
-                    Image(systemName: plays ? "stop.fill" : over ? "play.fill" : lib.icon(item)).font(.system(size: 12)).foregroundStyle(plays ? Ink.onLime : Ink.soft)
+                    Image(systemName: plays ? "stop.fill" : "play.fill").font(.system(size: 12)).foregroundStyle(plays ? Ink.onLime : Ink.soft)
                 }.frame(width: 30, height: 30)
             }.buttonStyle(.plain).accessibilityLabel((plays ? L("Stop", "Zastavit") : L("Play", "Pustit")) + " " + item.displayTitle)
             VStack(alignment: .leading, spacing: 1) {
@@ -133,7 +133,7 @@ private struct SoundRow: View {
             if over || lib.isLiked(item) {
                 Button { lib.toggleLike(item) } label: { Image(systemName: lib.isLiked(item) ? "heart.fill" : "heart").foregroundStyle(lib.isLiked(item) ? Ink.pick : Ink.soft) }.buttonStyle(.plain).accessibilityLabel(L("Like", "Oblíbit"))
             }
-            Button { s.add(item) } label: { Image(systemName: "plus") }.buttonStyle(Plain(bare: !over)).help(item.isMusic ? L("Into the video", "Do videa") : L("Into the video at the playhead", "Do videa na playhead")).accessibilityLabel(L("Add", "Přidat") + " " + item.displayTitle)
+            Button { s.add(item) } label: { Image(systemName: "plus") }.buttonStyle(Plain(bare: !over)).help(item.isMusic ? L("Add to the video", "Do videa") : L("Add to the video at the playhead", "Do videa na playhead")).accessibilityLabel(L("Add", "Přidat") + " " + item.displayTitle)
         }
         .padding(.leading, 6).padding(.trailing, 4).frame(height: 40)
         .background(alignment: .leading) {
@@ -155,7 +155,7 @@ private struct LevelBar: View {
     var body: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(s.p.autoMix == nil ? L("Level the sound", "Vyrovnat zvuk") : L("The sound is level", "Zvuk je vyrovnaný")).font(.system(size: 12.5, weight: .medium))
+                Text(s.p.autoMix == nil ? L("Level the sound", "Vyrovnat zvuk") : L("The sound is leveled", "Zvuk je vyrovnaný")).font(.system(size: 12.5, weight: .medium))
                 Text(s.p.autoMix == nil ? L("Voices equally loud, music quieter under them.", "Hlasy stejně nahlas, hudba se pod nimi ztiší.") : L("Music goes down when someone talks.", "Když někdo mluví, hudba se ztiší.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)

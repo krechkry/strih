@@ -8,11 +8,12 @@ struct EditorView: View {
     let s: Session
     @AppStorage("macLeft") private var left = 350.0
     @AppStorage("macRight") private var right = 312.0
-    @AppStorage("macDown") private var down = 330.0
+    /// 0: a part of the window, until the line is dragged
+    @AppStorage("macTimeline") private var down = 0.0
 
     var body: some View {
         GeometryReader { g in
-            let low = min(max(190, down), g.size.height - 52 - 260)
+            let auto = min(330, max(236, g.size.height * 0.36)), low = min(max(190, down == 0 ? auto : down), g.size.height - 52 - 260)
             VStack(spacing: 0) {
                 TopBar(s: s)
                 HStack(spacing: 0) {
@@ -25,7 +26,7 @@ struct EditorView: View {
                     Divide(value: $right, across: true, sign: -1, range: 270...460)
                     Inspector(s: s).frame(width: min(max(270, right), g.size.width * 0.34))
                 }.frame(maxHeight: .infinity)
-                Divide(value: $down, across: false, sign: -1, range: 190...700)
+                Divide(value: Binding { low } set: { down = $0 }, across: false, sign: -1, range: 190...700)
                 TimelineBar(s: s)
                 ZStack {
                     TimelineHost(s: s)
@@ -135,9 +136,10 @@ struct ShapeMenu: View {
 
 struct Picture: View {
     let s: Session
+    static func place(_ p: Project, in size: CGSize) -> CGRect { AVMakeRect(aspectRatio: CGSize(width: p.canvas.aspect, height: 1), insideRect: CGRect(origin: .zero, size: size).insetBy(dx: 18, dy: 14)) }
     var body: some View {
         GeometryReader { g in
-            let r = AVMakeRect(aspectRatio: CGSize(width: s.p.canvas.aspect, height: 1), insideRect: CGRect(origin: .zero, size: g.size).insetBy(dx: 18, dy: 14))
+            let r = Self.place(s.p, in: g.size)
             ZStack(alignment: .topLeading) {
                 Color.clear
                 Rectangle().fill(.black).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY)
@@ -190,7 +192,7 @@ struct PlayBar: View {
     var body: some View {
         ZStack {
             HStack {
-                (Text(s.stage.time.clock).foregroundStyle(Ink.text) + Text(" / " + s.stage.length.clock).foregroundStyle(Ink.faint))
+                (Text(s.stage.time.clock).foregroundStyle(Ink.text) + Text(s.stage.playing ? "" : s.stage.inSecond).foregroundStyle(Ink.soft) + Text(" / " + s.stage.length.clock).foregroundStyle(Ink.faint))
                     .font(.system(size: 12.5, weight: .medium).monospacedDigit())
                 if s.stage.building { ProgressView().controlSize(.mini).padding(.leading, 6) }
                 Spacer()
@@ -257,10 +259,11 @@ struct TimelineBar: View {
     let s: Session
     var body: some View {
         HStack(spacing: 8) {
-            Button { s.split() } label: { Image(systemName: "scissors") }.buttonStyle(Plain()).help("\(Act.split.title) (\(Act.split.keyName))").accessibilityLabel(Act.split.title).disabled(s.p.clips.isEmpty)
+            Button { s.split() } label: { Label(L("Cut", "Rozdělit"), systemImage: "scissors") }.buttonStyle(Plain()).help("\(Act.split.title) (\(Act.split.keyName))").accessibilityLabel(Act.split.title).disabled(s.p.clips.isEmpty)
             Button { s.addText() } label: { Label("Text", systemImage: "textformat") }.buttonStyle(Plain()).help("\(Act.text.title) (\(Act.text.keyName))").accessibilityLabel(Act.text.title)
-            Button { s.snapping.toggle() } label: { Image(systemName: "dot.squareshape.split.2x2").foregroundStyle(s.snapping ? Ink.pick : Ink.soft) }.buttonStyle(Plain())
-                .help(L("Things snap to cuts and to the playhead (N)", "Věci se přichytávají ke střihům a k playheadu (N)")).accessibilityLabel(Act.snap.title)
+            Button { s.snapping.toggle() } label: {
+                HStack(spacing: 7) { Text(Act.snap.title).font(.system(size: 12.5)).foregroundStyle(Ink.soft); Knob(on: s.snapping) }.contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityAddTraits(s.snapping ? .isSelected : []).padding(.leading, 10).help(L("Things snap to cuts and to the playhead (N)", "Věci se přichytávají ke střihům a k playheadu (N)")).accessibilityLabel(Act.snap.title)
             Button { s.closeGaps.toggle() } label: {
                 HStack(spacing: 7) { Text(Act.close.title).font(.system(size: 12.5)).foregroundStyle(Ink.soft); Knob(on: s.closeGaps) }.contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityLabel(Act.close.title).accessibilityAddTraits(s.closeGaps ? .isSelected : []).padding(.leading, 10).help(L("When you delete or shorten something, the rest moves up. Music stays.", "Když něco smažeš nebo zkrátíš, zbytek se dosune. Hudba zůstane stát."))
@@ -272,7 +275,7 @@ struct TimelineBar: View {
             }
             Spacer()
             Slide(value: Binding { s.zoom.level } set: { s.zoom.level = $0 }, range: 0...1).frame(width: 130).accessibilityLabel(L("Zoom", "Přiblížení"))
-            Button(L("All", "Celé")) { s.zoom.fit() }.buttonStyle(Plain(bare: true)).help("\(Act.fit.title) (\(Act.fit.keyName))")
+            Button(L("Fit", "Celé")) { s.zoom.fit() }.buttonStyle(Plain(bare: true)).help("\(Act.fit.title) (\(Act.fit.keyName))")
         }
         .padding(.horizontal, 12).frame(height: 42)
         .overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }

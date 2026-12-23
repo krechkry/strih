@@ -68,21 +68,21 @@ struct SettingsCard: View {
             Text(L("Claude is an AI helper. Tell it what the video should be and it edits right in your project: you see every step and everything can be undone.",
                    "Claude je AI pomocník. Řekneš mu, jaké má video být, a on stříhá přímo v tvém projektu: každý krok vidíš a všechno jde vrátit."))
                 .font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)
-            row(link.isOn ? L("Connected", "Připojený") : link.isKnown ? L("Connected, not running now", "Připojený, teď neběží") : L("The Claude app", "Appka Claude"),
-                link.isOn ? L("Write to it what you want. In a project it is up on the right.", "Napiš mu, co chceš. V projektu ho najdeš vpravo nahoře.") : link.isKnown ? L("Open Claude and it connects by itself.", "Otevři Claude a připojí se sám.") : ClaudeLink.hasClaude ? L("It asks you once whether to add Bombocut.", "Jednou se tě zeptá, jestli má Bombocut přidat.") : L("It isn't on this Mac yet. Get it at claude.com/download.", "Na tomhle Macu ještě není. Stáhneš ji na claude.com/download.")) {
+            row(L("The Claude app", "Appka Claude"),
+                link.isOn ? L("Connected. Write to Claude what you want, in a project it is up on the right.", "Připojeno. Napiš Claude, co chceš. V projektu ho najdeš vpravo nahoře.") : link.isKnown ? L("Connected, just not open now. Open Claude and they find each other.", "Připojeno, jen teď není otevřený. Otevři Claude a spojí se sám.") : ClaudeLink.hasClaude ? L("It asks you once whether to add Bombocut.", "Jednou se tě zeptá, jestli má Bombocut přidat.") : L("It isn't on this Mac yet. Get it at claude.com/download.", "Na tomhle Macu ještě není. Stáhneš ji na claude.com/download.")) {
                 if link.isKnown { Button(L("Connect again", "Připojit znovu")) { link.connect() }.buttonStyle(Plain()).disabled(!ClaudeLink.hasClaude) } else {
                     Button(L("Connect", "Připojit")) { link.connect() }.buttonStyle(Main()).disabled(!ClaudeLink.hasClaude)
                 }
             }
-            row("Claude Code", L("One line for the Terminal.", "Jeden řádek do Terminálu.")) {
+            row("Claude Code", L("If you use Claude in the Terminal: one command connects it.", "Když používáš Claude v Terminálu: připojí ho jeden příkaz.")) {
                 Button(L("Copy the command", "Zkopírovat příkaz")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(ClaudeLink.command, forType: .string)
                     desk.say(L("Copied.", "Zkopírováno."))
                 }.buttonStyle(Plain())
             }
-            row(L("Folders with footage", "Složky se záběry"), L("Claude can start videos from these by itself and saves the finished ones there. It never changes the footage. New ones count from the next time Claude starts.",
-                                                                "Z nich může Claude sám začít videa a hotová ukládá tam. Záběry nemění. Nově přidaná platí, až se Claude příště spustí.")) {
+            row(L("Folders with footage", "Složky se záběry"), L("Claude finds footage in them, can start a video by itself and saves the finished one there. It never changes the footage. It sees a new folder the next time it starts.",
+                                                                "Claude v nich najde záběry, sám z nich začne video a hotové tam uloží. Záběry nikdy nezmění. Novou složku uvidí, až ho příště spustíš.")) {
                 Button { link.addFolder() } label: { Label(L("Add…", "Přidat…"), systemImage: "plus") }.buttonStyle(Plain())
             }
             ForEach(link.folders) { f in

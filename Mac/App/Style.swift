@@ -21,7 +21,7 @@ enum Ink {
     static let nsLine = color(0xFFFFFF, 0x000000, 0.08, 0.10)
     static let nsText = color(0xF3F3F4, 0x1A1A1C)
     static let nsSoft = color(0xA6A6AD, 0x5A5A61)
-    static let nsFaint = color(0x77777F, 0x85858D)
+    static let nsFaint = color(0x8F8F97, 0x6C6C74)
     static let nsLime = color(0xE4FF5A, 0xDDF94C)
     static let nsOnLime = color(0x15160A, 0x15160A)
     /// Lime as a line or a small sign: on white it needs to be darker to be seen.
@@ -60,7 +60,7 @@ struct Plain: ButtonStyle {
             .background(RoundedRectangle(cornerRadius: big ? 9 : 7).fill(c.isPressed ? Ink.raised : over || !bare ? Ink.control : .clear))
             .overlay(RoundedRectangle(cornerRadius: big ? 9 : 7).stroke(bare ? .clear : Ink.line))
             .brightness(over && !bare ? 0.04 : 0)
-            .opacity(enabled ? 1 : 0.35)
+            .opacity(enabled ? 1 : 0.5)
             .contentShape(Rectangle())
             .onHover { over = $0 }
     }
@@ -74,11 +74,10 @@ struct Main: ButtonStyle {
     func makeBody(configuration c: Configuration) -> some View {
         c.label
             .font(.system(size: big ? 14 : 13, weight: .semibold)).lineLimit(1)
-            .foregroundStyle(Ink.onLime)
+            .foregroundStyle(enabled ? Ink.onLime : Ink.faint)
             .padding(.horizontal, big ? 18 : 13).frame(maxWidth: wide ? .infinity : nil).frame(height: big ? 36 : 28)
-            .background(RoundedRectangle(cornerRadius: big ? 9 : 7).fill(Ink.lime))
-            .brightness(c.isPressed ? -0.12 : over ? 0.06 : 0)
-            .opacity(enabled ? 1 : 0.35)
+            .background(RoundedRectangle(cornerRadius: big ? 9 : 7).fill(enabled ? Ink.lime : Ink.control))
+            .brightness(!enabled ? 0 : c.isPressed ? -0.12 : over ? 0.06 : 0)
             .onHover { over = $0 }
     }
 }
@@ -195,5 +194,5 @@ extension Double {
         return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) : String(format: "%d:%02d", t / 60, t % 60)
     }
     /// 4.4 s, in Czech 4,4 s
-    var secs: String { String(format: self < 10 ? "%.1f s" : "%.0f s", locale: Locale(identifier: Tongue.czech ? "cs" : "en"), self) }
+    var secs: String { String(format: self < 59.95 ? "%.1f s" : "%.0f s", locale: Locale(identifier: Tongue.czech ? "cs" : "en"), self) }
 }

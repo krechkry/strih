@@ -256,10 +256,10 @@ struct AskCard: View {
     @State private var picture: NSImage?
     @State private var length: Double = 0
     private var options: [(Start, String, String)] {
-        [(.captions, L("Add captions", "Přidat titulky"), L("They write themselves, you just read them over", "Napíšou se samy, ty je jen projdeš")),
+        [(.captions, L("Add captions", "Přidat titulky"), L("They write themselves, you just check them", "Napíšou se samy, ty je jen projdeš")),
          (.reel, L("Make a reel", "Udělat reelsko"), L("A short vertical video", "Krátké video na výšku")),
-         (.talk, L("Pick clips", "Vybrat klipy"), L("When it is a long interview", "Když je to dlouhý rozhovor")),
-         (.blank, L("Just edit", "Jen stříhat"), L("An empty project with it in", "Prázdný projekt s tímhle uvnitř"))]
+         (.talk, L("Pick clips", "Vybrat klipy"), L("From a long interview", "Když je to dlouhý rozhovor")),
+         (.blank, L("Just edit", "Jen stříhat"), L("An empty project with this in it", "Prázdný projekt s tímhle uvnitř"))]
             .filter { o in urls.count == 1 || o.0 == .reel || o.0 == .blank }
     }
     var body: some View {

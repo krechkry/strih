@@ -44,6 +44,8 @@ final class Stage {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private(set) var built: BuiltComposition?
     @ObservationIgnored private(set) var frame = 1.0 / 30
+    /// Which frame of the second it is, as ":07".
+    var inSecond: String { let t = time + 0.0005; return String(format: ":%02d", Int((t - t.rounded(.down)) / frame)) }
     /// How long the last edit took from the change to its picture (milliseconds), for measuring.
     @ObservationIgnored private(set) var took = 0.0
 

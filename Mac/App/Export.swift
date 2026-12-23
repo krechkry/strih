@@ -173,9 +173,9 @@ struct ExportCard: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(L("Export the video", "Uložit hotové video")).font(.system(size: 20, weight: .bold)).padding(.bottom, 16)
             VStack(spacing: 8) {
-                row(.social, L("For networks", "Na sítě"), L("Instagram, TikTok, YouTube", "Instagram, TikTok, YouTube"))
-                row(.best, L("Best quality", "Nejvyšší kvalita"), L("To keep, for a TV or a big screen", "Do archivu, na televizi nebo plátno"))
-                row(.small, L("Small preview", "Malý náhled"), L("Quick to send for a look", "Rychle poslat někomu na podívání"))
+                row(.social, L("For social media", "Na sítě"), s.p.canvas.aspect > 1.02 ? L("YouTube, Facebook, the web", "YouTube, Facebook, web") : "Instagram, TikTok, YouTube")
+                row(.best, L("Best quality", "Nejvyšší kvalita"), L("To keep, for TV or a big screen", "Do archivu, na televizi nebo plátno"))
+                row(.small, L("Small preview", "Malý náhled"), L("Quick to send to someone", "Rychle poslat někomu na podívání"))
             }
             Button { withAnimation(.easeOut(duration: 0.12)) { more.toggle(); if more { let x = e.settings(s.p.canvas); (e.side, e.fps, e.hevc) = (min(x.width, x.height), 0, x.hevc); e.kind = .own } else if e.kind == .own { e.kind = .social } } } label: {
                 HStack(spacing: 6) { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0)); Text(L("My own settings", "Vlastní nastavení")) }.font(.system(size: 12.5)).foregroundStyle(Ink.soft).contentShape(Rectangle())
@@ -190,7 +190,7 @@ struct ExportCard: View {
             }.padding(.top, 18)
             VStack(spacing: 8) {
                 line(L("Name", "Jméno")) { TextField("", text: $e.name).textFieldStyle(.plain).font(.body13).padding(.horizontal, 9).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line)).accessibilityLabel(L("Name", "Jméno")) }
-                line(L("Where", "Kam")) { Button { if let u = Where.choose() { e.folder = u } } label: { HStack { Image(systemName: "folder"); Text(FileManager.default.displayName(atPath: e.folder.path)); Spacer(minLength: 0) } }.buttonStyle(Plain()); Spacer(minLength: 0) }
+                line(L("Where", "Kam")) { Button { if let u = Where.choose() { e.folder = u } } label: { HStack { Image(systemName: "folder"); Text(FileManager.default.displayName(atPath: e.folder.path)); Spacer(minLength: 0) } }.buttonStyle(Plain()) }
             }.padding(.top, 18)
             if let p = e.problem { Label(p, systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).padding(.top, 12).fixedSize(horizontal: false, vertical: true) }
             else if let free = Exporter.freeSpace(), Double(free) < e.bytes(s) * 1.3 + 300_000_000 { Label(L("There is little free space on the disk for this.", "Na disku je na to málo místa."), systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).padding(.top, 12) }
@@ -210,7 +210,7 @@ struct ExportCard: View {
                 Circle().stroke(on ? Ink.pick : Ink.faint, lineWidth: on ? 5 : 1.5).frame(width: on ? 12 : 15, height: on ? 12 : 15).frame(width: 17)
                 VStack(alignment: .leading, spacing: 1) { Text(title).font(.system(size: 13.5, weight: .semibold)); Text(note).font(.small).foregroundStyle(Ink.soft) }
                 Spacer(minLength: 6)
-                VStack(alignment: .trailing, spacing: 1) { Text(verbatim: "\(x.width) × \(x.height)"); Text("≈ " + Self.size(e.bytes(s, k))) }.font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.soft)
+                VStack(alignment: .trailing, spacing: 1) { Text(verbatim: "\(x.width) × \(x.height), \(Self.rate(e.rate)) fps"); Text((x.hevc ? "HEVC" : "H.264") + ", ≈ " + Self.size(e.bytes(s, k))) }.font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.soft)
             }.padding(.horizontal, 12).frame(height: 54).background(RoundedRectangle(cornerRadius: 10).fill(on ? Ink.raised : Ink.control)).overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Ink.pick : Ink.line, lineWidth: on ? 1.5 : 1)).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }

@@ -125,8 +125,8 @@ struct EffectsPanel: View {
     private var hint: String {
         let n = s.aimed.count
         return switch part {
-        case 1: s.p.clips.filter { !$0.isGap }.count < 2 ? L("Transitions go between two clips.", "Přechody patří mezi dva klipy.") : L("A click puts it on the cut nearest to the playhead, or drag it to a cut.", "Kliknutí ho dá na střih nejblíž playheadu, nebo ho na střih přetáhni.")
-        default: n > 1 ? L("Goes on the \(n) things you selected.", "Použije se na označené (\(n)).") : s.picked.isDisjoint(with: s.aimed) ? L("Goes on the clip under the playhead.", "Použije se na klip pod playheadem.") : L("Goes on the selected clip.", "Použije se na označený klip.")
+        case 1: s.p.clips.filter { !$0.isGap }.count < 2 ? L("Transitions go between two clips.", "Přechody patří mezi dva klipy.") : L("Click to put it on the cut nearest the playhead, or drag it onto a cut.", "Kliknutí ho dá na střih nejblíž playheadu, nebo ho na střih přetáhni.")
+        default: n > 1 ? L("Applies to what is selected (\(n)).", "Použije se na označené (\(n)).") : s.picked.isDisjoint(with: s.aimed) ? L("Applies to the clip under the playhead.", "Použije se na klip pod playheadem.") : L("Applies to the selected clip.", "Použije se na označený klip.")
         }
     }
 

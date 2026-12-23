@@ -319,7 +319,9 @@ extension Project {
             audio.insert(y, at: k + 1)
             any = true
         }
-        if !any { throw EditError(L("Put the playhead where you want the cut.", "Posuň playhead tam, kde chceš střihnout.")) }
+        guard !any else { return }
+        if let (c, start) = clip(at: t), !c.isGap, min(t - start, start + c.duration - t) <= 0.05 { throw EditError(L("There is a cut here already. Move the playhead a little.", "Tady už střih je. Posuň playhead o kousek dál.")) }
+        throw EditError(L("Put the playhead where you want the cut.", "Posuň playhead tam, kde chceš střihnout."))
     }
 
     /// Takes things out. `close`: what comes after moves up, otherwise their places stay empty.

@@ -46,7 +46,7 @@ struct ShotsPanel: View {
         let used = used, n = s.shots.filter { used.contains($0.file) }.count
         VStack(spacing: 0) {
             HStack(spacing: 6) {
-                Text(s.shots.isEmpty ? L("No footage yet", "Zatím žádné záběry") : Tongue.count(s.shots.count, ("shot", "shots"), ("záběr", "záběry", "záběrů")) + L(", \(n) in the video", ", \(n) je ve videu"))
+                Text(s.shots.isEmpty ? L("No footage yet", "Zatím žádné záběry") : Tongue.count(s.shots.count, ("shot", "shots"), ("záběr", "záběry", "záběrů")) + L(", \(n) in the video", ", ve videu \(n)"))
                     .font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.soft).lineLimit(1)
                 Spacer(minLength: 4)
                 if !s.shots.isEmpty {

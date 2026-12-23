@@ -7,6 +7,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
 **Appka** (Mac 2.0 03, 2026-12-23): start, projekty, střih, titulky, hudba, barvy, efekty, export, Claude v okně. Popis a co chybí: [docs/mac-native.md](mac-native.md).
 - [ ] Vyzkoušet na Macu rukou: myš na timeline, přetažení z Finderu, připojení Claude v Nastavení
 - [ ] Zkušební doba a koupě, iCloud mezi iPhonem a Macem
+- [ ] Před iCloudem: iPhone musí poznat prázdné místo z timeline Macu (`Clip.isGap`), jinak ho ukáže jako chybějící soubor
 - [ ] Neúplné soubory z hudební knihovny: Mac je odmítne, iPhone a Android je zatím vezmou (návrh opravy má INBOX)
 
 **Zadání z mobilu, hotová videa zpátky** (Mac 2.0 02, 2026-12-23). Bez okna, jen program a postup. Do `v1.5` ani `main` se neslučuje. Postup pro Claude: [Mac/zadani.md](../Mac/zadani.md), co všechno umí: [Mac/README.md](../Mac/README.md).

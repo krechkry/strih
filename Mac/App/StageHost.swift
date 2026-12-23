@@ -91,8 +91,8 @@ final class StageView: NSView {
     private func grips(_ q: Place) -> [CGPoint] {
         let k = corners(q)
         guard abs(q.turn) < 0.001 else { return k }
-        let r = CGRect(x: k[0].x, y: k[0].y, width: k[2].x - k[0].x, height: k[2].y - k[0].y).intersection(bounds.insetBy(dx: 9, dy: 9))
-        return r.isNull ? k : [CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]
+        let all = CGRect(x: k[0].x, y: k[0].y, width: k[2].x - k[0].x, height: k[2].y - k[0].y), r = all.intersection(picture)
+        return r.isNull || bounds.insetBy(dx: 9, dy: 9).contains(all) ? k : [CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]
     }
     private func covers(_ t: Thing, _ m: CGPoint, margin: CGFloat = 0) -> Bool {
         guard let q = place(t) else { return false }
@@ -138,10 +138,10 @@ final class StageView: NSView {
             zone.fillColor = NSColor(srgbRed: 1, green: 0.35, blue: 0.2, alpha: 0.28).cgColor
         }
         if let t = chosen, let q = place(t) {
-            let k = corners(q), p = CGMutablePath(), d = CGMutablePath()
+            let k = grips(q), p = CGMutablePath(), d = CGMutablePath()
             p.addLines(between: k)
             p.closeSubpath()
-            for c in grips(q) { d.addEllipse(in: CGRect(x: c.x - 4.5, y: c.y - 4.5, width: 9, height: 9)) }
+            for c in k { d.addEllipse(in: CGRect(x: c.x - 4.5, y: c.y - 4.5, width: 9, height: 9)) }
             frameLine.path = p
             dots.path = t == .captions && s.captions?.style.stacked == true ? nil : d
         } else { frameLine.path = nil; dots.path = nil }

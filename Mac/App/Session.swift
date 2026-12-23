@@ -159,6 +159,7 @@ final class Session {
             Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true)
             return false
         }
+        if Desk.shared.says?.bad == true { Desk.shared.says = nil }   // it worked now, the old complaint is over
         after(at) { try $0.change(what, still: still, body) }
         return true
     }

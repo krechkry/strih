@@ -46,10 +46,10 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 4. [x] Titulky, přepis, styly
 5. [x] Hudba, čištění hlasu, barvy, efekty, přechody, export
 6. [x] Claude v okně
-7. [ ] Zkušební appka
+7. [x] Zkušební appka (podepsaná jen pro tenhle Mac, v prodeji ani v TestFlightu nic není)
 
 ## Co vypadlo proti prvnímu plánu
 Soupeření s Resolve a Premiere, předávání do Resolve jako hlavní cesta, desítky stop, scopes, mixážní pult, schvalování každé úpravy od Clauda, třídění stovek záběrů. Nic z toho se teď nestaví.
 
 ## Co chybí a ví se o tom
-Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), ztlumení celé stopy, HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat.
+Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), ztlumení celé stopy, HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.

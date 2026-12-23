@@ -239,7 +239,7 @@ final class TimelineView: NSView {
                 look = .clip(c, name: Files.name(c.mediaFile), head: a - i.start)
             case .sound:
                 guard let o = sounds[i.id] else { continue }
-                look = .sound(o, head: a - i.start, moved: h.map { $0.end - $0.start == i.end - i.start } ?? false)
+                look = .sound(o, head: a - i.start, moved: h.map { $0.end - $0.start == i.end - i.start } ?? false, duck: s.p.autoMix?.duck(for: o.id))
             }
             seen.insert(i.id)
             let box = boxes[i.id] ?? { let n = Box(); boxes[i.id] = n; stuff.addSublayer(n); return n }()
@@ -611,7 +611,7 @@ final class TimelineView: NSView {
         place()
         peek(i, leading: l, by: d)
         let end = most && want > now + 0.01
-        say(end ? L("There is no more of it", "Dál už záběr nemá") : "\(frames(d)), \(L("it is", "má")) \(now.secs)", last)
+        say(end ? L("No more footage here", "Dál už záběr nemá") : "\(frames(d)), \(L("now", "teď")) \(now.secs)", last)
     }
 
     private func frames(_ d: Double) -> String {
@@ -832,23 +832,27 @@ final class Box: CALayer {
         case clip(Clip, name: String, head: Double)
         case layer(Overlay, at: Double, from: Double?)
         case words(String, off: Bool)
-        case sound(AudioItem, head: Double, moved: Bool)
+        /// `duck`: where it goes down under someone's words.
+        case sound(AudioItem, head: Double, moved: Bool, duck: AutoMixDuck?)
     }
     static let still: [String: CAAction] = ["bounds": NSNull(), "position": NSNull(), "contents": NSNull(), "sublayers": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull(),
                                             "borderColor": NSNull(), "borderWidth": NSNull(), "opacity": NSNull(), "frame": NSNull(), "path": NSNull(), "zPosition": NSNull(), "string": NSNull(), "foregroundColor": NSNull()]
-    private let tiles = CALayer(), wave = CAShapeLayer(), fade = CAShapeLayer(), beats = CAShapeLayer(), label = CATextLayer(), ring = CALayer(), grip = CALayer(), grip2 = CALayer()
-    private var waveKey = "", textKey = ""
+    private let tiles = CALayer(), wave = CAShapeLayer(), fade = CAShapeLayer(), beats = CAShapeLayer(), plate = CALayer(), label = CATextLayer(), ring = CALayer(), grip = CALayer(), grip2 = CALayer()
+    private var waveKey = "", textKey = "", textWidth: CGFloat = 0
 
     override init() {
         super.init()
         actions = Self.still
         cornerRadius = 5
-        for l in [tiles, wave, beats, fade, label, ring, grip, grip2] as [CALayer] { l.actions = Self.still; addSublayer(l) }
+        for l in [tiles, wave, beats, fade, plate, label, ring, grip, grip2] as [CALayer] { l.actions = Self.still; addSublayer(l) }
         tiles.masksToBounds = true
         masksToBounds = true
         ring.cornerRadius = 5
         ring.zPosition = 5
         label.zPosition = 4
+        plate.zPosition = 3
+        plate.cornerRadius = 4
+        plate.backgroundColor = NSColor.black.withAlphaComponent(0.5).cgColor
         label.truncationMode = .end
         for g in [grip, grip2] { g.cornerRadius = 4; g.zPosition = 6; g.bounds.size = CGSize(width: 8, height: 8) }
     }
@@ -905,12 +909,13 @@ final class Box: CALayer {
             text = t.replacingOccurrences(of: "\n", with: " ")
             dark = Self.dark
             line = 5
-        case .sound(let a, let head, let moved):
+        case .sound(let a, let head, let moved, let duck):
             tiles.isHidden = true
             backgroundColor = Ink.nsSound.cgColor
             opacity = a.isOff ? 0.35 : 1
             let h = moved ? 0 : head
-            draw(a.file, bounds.insetBy(dx: 0, dy: 3), from, to, "\(a.id)\(a.inPoint)\(a.speed)\(h)", gain: a.volume, color: Ink.nsSoundWave.cgColor, px) { a.inPoint + ($0 + h) * a.speed }
+            draw(a.file, bounds.insetBy(dx: 0, dy: 3), from, to, "\(a.id)\(a.inPoint)\(a.speed)\(h)\(moved ? 0 : duck?.hashValue ?? 0)", gain: a.volume, color: Ink.nsSoundWave.cgColor, px,
+                 quieter: moved ? nil : duck.map { d in let low = pow(10, -abs(d.depthDB) / 20), t0 = a.start + h; return { x in let t = t0 + x; return d.spans.contains { t > $0.start - 0.1 && t < $0.end + 0.3 } ? low : 1 } }) { a.inPoint + ($0 + h) * a.speed }
             text = a.name
             dark = Self.dark
             if a.beatsOn == true {
@@ -949,16 +954,16 @@ final class Box: CALayer {
             label.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
             label.fontSize = 11
             label.foregroundColor = (dark ? NSColor.white : NSColor.black.withAlphaComponent(0.8)).cgColor
-            // over pictures it needs a shadow
-            let film = { if case .clip = w { return true }; if case .layer(let o, _, _) = w { return o.kind.isVideo }; return false }()
-            label.shadowOpacity = film ? 0.8 : 0
-            label.shadowRadius = 2
-            label.shadowOffset = CGSize(width: 0, height: 0.5)
+            textWidth = ceil((text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .semibold)]).width)
         }
+        // over pictures it needs something dark under it
+        let film = { if case .clip = w { return true }; if case .layer(let o, _, _) = w { return o.kind.isVideo }; return false }()
+        plate.isHidden = !film || label.isHidden || text.isEmpty
+        if film { plate.frame = CGRect(x: lx - 4, y: label.frame.minY - 1, width: min(textWidth, label.frame.width) + 8, height: 16) }
     }
 
     private static var dark: Bool { NSAppearance.currentDrawing().bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
-    private func hide() { tiles.isHidden = true; wave.isHidden = true; label.isHidden = true }
+    private func hide() { tiles.isHidden = true; wave.isHidden = true; label.isHidden = true; plate.isHidden = true }
 
     @MainActor
     private func tile(_ file: String, _ r: CGRect, _ aspect: Double, _ seen: ClosedRange<CGFloat>, _ time: (CGFloat) -> Double) {
@@ -985,7 +990,7 @@ final class Box: CALayer {
     }
 
     @MainActor
-    private func draw(_ file: String, _ r: CGRect, _ from: CGFloat, _ to: CGFloat, _ id: String, gain: Double, color: CGColor, _ px: Double, _ time: (Double) -> Double) {
+    private func draw(_ file: String, _ r: CGRect, _ from: CGFloat, _ to: CGFloat, _ id: String, gain: Double, color: CGColor, _ px: Double, quieter: ((Double) -> Double)? = nil, _ time: (Double) -> Double) {
         guard let peaks = WaveformCache.shared.peaks(file), !peaks.isEmpty, to > from else { wave.isHidden = true; waveKey = ""; return }
         wave.isHidden = false
         wave.frame = r
@@ -1003,7 +1008,7 @@ final class Box: CALayer {
             var k = max(0, min(i, j)), stride = max(1, abs(j - i) / 40)
             if stride < 1 { stride = 1 }
             while k < min(peaks.count, max(i, j)) { top = max(top, peaks[k]); k += stride }
-            let h = max(1, min(r.height - 2, CGFloat(Double(top) * gain) * (r.height - 2)))
+            let h = max(1, min(r.height - 2, CGFloat(Double(top) * gain * (quieter?(Double(x) / px) ?? 1)) * (r.height - 2)))
             p.addRect(CGRect(x: x, y: mid - h / 2, width: 2, height: h))
             x += step
         }

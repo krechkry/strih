@@ -17,8 +17,8 @@ enum Start: String, CaseIterable, Identifiable {
     }
     var note: String {
         switch self {
-        case .captions: L("Drop a video in, the captions write themselves", "Pustíš video, titulky se napíšou samy")
-        case .reel: L("A short vertical video, you say how long", "Krátké video na výšku, délku si řekneš")
+        case .captions: L("Drop a video in, the captions write themselves", "Vložíš video, titulky se napíšou samy")
+        case .reel: L("A short vertical video, as long as you say", "Krátké video na výšku, délku si řekneš")
         case .talk: L("A podcast or a long video, you pick the sentences", "Podcast nebo dlouhé video, vybereš věty")
         case .blank: L("Just the timeline", "Jen timeline")
         }
