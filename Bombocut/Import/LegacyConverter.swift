@@ -47,7 +47,9 @@ final class LegacyConverter {
         defer { if cleanup { try? FileManager.default.removeItem(at: copy) } }
 
         do {
-            try await rewrap(video: video, decoder: decoder, to: copy) { progress($0 * share) }
+            let read = try await rewrap(video: video, decoder: decoder, to: copy) { progress($0 * share) }
+            // reading stopped long before the end of the file: a damaged place, the rest is missing (said since 1.5.2)
+            if read < 0.97 { notes.append(String(format: loc("%@: the file is damaged, only the beginning could be read."), name)) }
             if cleanup {
                 try await Self.normalize(copy, to: target, deinterlace: video.interlaced, pixelAspect: video.pixelAspect) {
                     progress(share + $0 * (1 - share))
@@ -65,10 +67,10 @@ final class LegacyConverter {
         return Result(url: target, notes: notes)
     }
 
-    // MARK: Pass 1: copy the pictures into a .mov, decode the sound
+    // MARK: Pass 1: copy the pictures into a .mov, decode the sound (gives back how far the file could be read, 0...1)
 
     private func rewrap(video: LegacyVideoTrack, decoder: LegacyAudioDecoder?, to out: URL,
-                        progress: @escaping (Double) -> Void) async throws {
+                        progress: @escaping (Double) -> Void) async throws -> Double {
         let format = try Self.formatDescription(video)
         let vfeed = VideoFeed(source: try demuxer.videoPackets(), track: video, format: format)
         guard vfeed.prime() else { throw LegacyImportError(String(format: loc("%@: no video inside."), name)) }
@@ -128,6 +130,7 @@ final class LegacyConverter {
         guard writer.status == .completed else {
             throw writer.error ?? LegacyImportError(loc("Couldn't write the converted video."))
         }
+        return vfeed.progress
     }
 
     // MARK: Pass 2: square progressive frames

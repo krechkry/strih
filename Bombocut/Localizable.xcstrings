@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "%@: the file is damaged, only the beginning could be read.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: soubor je poškozený, šel přečíst jen začátek."
+          }
+        }
+      }
+    },
     "Some of the sound couldn't be cleaned up, enhanced or autotuned: it's in the video as it was recorded.": {
       "localizations": {
         "cs": {

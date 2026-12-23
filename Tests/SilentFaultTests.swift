@@ -319,4 +319,13 @@ final class SilentFaultTests: XCTestCase {
             XCTAssertNil(LegacyAudioDecoder.make(for: a), "\(rate) \(channels)")
         }
     }
+
+    /// Damaged in the middle: what is before the damage comes in, and it is said that the rest is missing.
+    func testDamagedOldFileSaysTheRestIsMissing() async throws {
+        let r = try await LegacyVideo.convert(try avi(frames: 30, soundRate: 11_025, damagedAt: 10)) { _ in }
+        made.append(r.url)
+        XCTAssertEqual(r.notes.count, 1, "\(r.notes)")
+        let seconds = try await AVURLAsset(url: r.url).load(.duration).seconds
+        XCTAssertLessThan(seconds, 1)
+    }
 }
