@@ -149,8 +149,27 @@ Skutečný iPhone nikdo z auditu neměl v ruce. Nejdřív tohle:
 10. Zazvonění, přepnutí do jiné appky nebo ztráta internetu uprostřed exportu, importu a stahování.
 11. Nákup a Obnovit nákup přes TestFlight, i po zapnutí internetu při otevřené obrazovce nákupu.
 12. HDR export na displeji telefonu, starý soubor z kamery ze Souborů.
+13. Textura papíru: tři různé papíry najednou na starším iPhonu (plynulost náhledu) a HDR export na displeji telefonu.
 
-Nový efekt Textura papíru je zatím ve vlastní větvi a audit ji neprošel. Až přijde do `v1.5`, je potřeba projít i ji.
+## Wiggle s Držet snímky a Textura papíru
+
+Oba efekty přibyly až během auditu. Wiggle už je ve `v1.5`. Textura papíru je zatím jen ve větvi `ios-152-45-papir` (stav 2437ba4f), prošel jsem ji předem i zkušebně sloučenou s opravami z auditu. Co se v ní změní potom, audit neviděl.
+
+**V pořádku**
+
+- Wiggle: starší projekty a uložené sady zůstanou plynulé. Skoky jsou na stejných místech v náhledu i v exportu na 24, 30 a 60 snímků, i po střihu, při dvojnásobné rychlosti, Pozpátku a spolu se Stop motion.
+- Papír: stejné listy v náhledu i v exportu, v HDR stejně silný jako v náhledu, na průhledných místech nic nepřidá, není vidět roh ani šev.
+- Paměť: 4K snímek se třemi papíry si vzal asi o 13 MB víc než bez nich (měřeno na Macu, grafická paměť v tom být nemusí). Fotky papíru si appka nechává nejvýš v 38 MB.
+- Fotky: licence CC0 ověřená znovu u obou fotek z Wikimedia i u ambientCG, v appce jsou uvedené. Appka naroste o 3,9 MB.
+- Sloučení s opravami z auditu: kolize jen v `docs/decisions.md`. Všechny testy dohromady: 1018 spuštěno, 990 prošlo, 27 přeskočeno, 1 neprošel jen kvůli chybějící domovské obrazovce simulátoru (usínání telefonu, viz Testy).
+
+**Nálezy v Textuře papíru (žádný neblokuje vydání, neopravené, předané session 45)**
+
+| Co se děje | Závažnost |
+|---|---|
+| Držet snímky úplně vlevo slibuje pořád stejný papír, ale za každým střihem (Rozdělit, Odstranit ticho) leží jinak a na střihu viditelně skočí | Rozhodne Krystof, nejlíp před sloučením |
+| Čtyři a víc různých papírů najednou (jiný typ nebo hodně jiná velikost vrstvy): fotky se načítají pořád znovu a náhled se zasekává, v testu s pěti 70 ms na snímek místo 6. Výsledek je správný | Počká do 1.6 |
+| Projekt s papírem otevřený v 1.5.1 na druhém zařízení: papír tam není vidět a po úpravě se z projektu ztratí. Platí to pro všechny nové efekty 1.5.2 a zpětně to opravit nejde, pomůže aktualizace všech zařízení | Jen vědět |
 
 ## Build
 
