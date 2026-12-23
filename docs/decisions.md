@@ -2,6 +2,9 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Barvy textů a vrstev až v 1.6 (INBOX)
+- Texty, podklady, samolepky, obrázky jako vrstva a barva pozadí vycházejí světlejší než zvolená barva. Krystof: opravit "až v 1.6 a jen u nových projektů". Důvod: ve starých projektech by se změnil vzhled titulků, a to ani těsně před vydáním 1.5.2.
+
 ## 2026-12-23: Fotky a GIFy mají barvy originálu (iOS 1.5.2 43)
 - Krystof schválil opravu do 1.5.2 ("ano do 1.5.2").
 - **Příčina:** obrázek se do videa kreslil křivkou 2,4 (`itur_709` v Core Image), ale přehrávače Applu čtou video Rec. 709 křivkou asi 1,96. Rozdíl zesvětlil hlavně tmavá místa, černá a bílá seděly. Kompozitor za to nemůže: čte a zapisuje stejnou křivkou, takže čísla projdou beze změny.
