@@ -45,7 +45,7 @@ enum Judge {
                     way.append(at)
                 }
                 for (i, r) in rest.enumerated() where r != nil { let d = way[i + 1] - way[i]; sumStep += (d * d).sum() }
-                let slow = smooth(way, sigma: 0.25 * fps), quick = smooth(way, sigma: 0.06 * fps)
+                let slow = CameraPath.smooth(way, sigma: 0.25 * fps), quick = CameraPath.smooth(way, sigma: 0.06 * fps)
                 for i in way.indices {
                     let a = way[i] - slow[i], b = way[i] - quick[i]
                     sumAll += (a * a).sum(); sumFast += (b * b).sum(); count += 1
@@ -54,22 +54,6 @@ enum Judge {
         }
         out.all = (sumAll / count).squareRoot(); out.fast = (sumFast / count).squareRoot(); out.perFrame = (sumStep / count).squareRoot()
         return out
-    }
-
-    static func smooth(_ v: [SIMD2<Double>], sigma: Double) -> [SIMD2<Double>] {
-        let r = Int((3 * sigma).rounded(.up))
-        let k = (-r...r).map { exp(-0.5 * Double($0 * $0) / (sigma * sigma)) }
-        return v.indices.map { i in
-            // a straight line fitted under the bell, so that the ends do not lie
-            var s0 = 0.0, s1 = 0.0, s2 = 0.0, a = SIMD2<Double>(), b = SIMD2<Double>()
-            for (j, w) in k.enumerated() {
-                let x = Double(j - r), at = i + j - r
-                guard at >= 0, at < v.count else { continue }
-                s0 += w; s1 += w * x; s2 += w * x * x; a += w * v[at]; b += w * x * v[at]
-            }
-            let det = s0 * s2 - s1 * s1
-            return det > 1e-9 ? (s2 * a - s1 * b) / det : a / s0
-        }
     }
 
     /// Typical miss of single points, for finding the unknown numbers.
@@ -117,14 +101,15 @@ enum Judge {
     static func bias(_ m: SonyMotion, _ pairs: [[Match]], _ o: CameraPath.Options) -> SIMD3<Double> {
         let center = SIMD2(Double(m.width) - 1, Double(m.height) - 1) / 2
         let path = CameraPath(m, o)
-        let rest = leftovers(path, pairs, center: center, every: pairs.count > 800 ? 2 : 1)
+        let rest = leftovers(path, pairs, center: center, every: 1)
         var x: [Double] = [], y: [Double] = [], z: [Double] = []
         for (n, r) in rest.enumerated() {
             guard let r, n + 1 < m.frames.count else { continue }
-            // the same exposure written twice says nothing
-            if m.frames[n + 1].time + m.frames[n + 1].start - m.frames[n].time - m.frames[n].start < 0.5 / m.fps { continue }
+            // the same exposure written twice says nothing, and the next one is then two frames away
+            let apart = m.frames[n + 1].time + m.frames[n + 1].start - m.frames[n].time - m.frames[n].start
+            if apart < 0.5 / m.fps { continue }
             let f = m.focalPixels(m.frames[n], focal: path.focal(n))
-            x.append(r.move.x / f.x * m.fps); y.append(r.move.y / f.y * m.fps); z.append(r.turn * m.fps)
+            x.append(r.move.x / f.x / apart); y.append(r.move.y / f.y / apart); z.append(r.turn / apart)
         }
         // the picture goes (+y, -x, -z) of the gyro
         return o.bias + SIMD3(Regress.median(y), -Regress.median(x), Regress.median(z))

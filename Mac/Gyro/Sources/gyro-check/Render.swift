@@ -40,22 +40,12 @@ enum Render {
 
     struct Plan { var turns: [simd_quatd]; var zoom: Double; var kept: Double }
 
-    static func rowMatrix(_ path: CameraPath, _ n: Int, row: Double) -> simd_double3x3 {
-        let m = path.motion, f = m.frames[n]
-        let t = path.time(frame: n, row: row), (shift, roll) = path.sensor(t)
-        let c = cos(roll), s = sin(roll), k = m.scale(f) / f.pitch, mm = path.focal(n)
-        let half = SIMD2(Double(m.width), Double(m.height)) / 2 - 0.5
-        let toSensor = simd_double3x3(rows: [SIMD3(c * mm, s * mm, -(c * shift.x + s * shift.y)), SIMD3(-s * mm, c * mm, -(-s * shift.x + c * shift.y)), SIMD3(0, 0, 1)])
-        let toPixel = simd_double3x3(rows: [SIMD3(k.x, 0, half.x), SIMD3(0, k.y, half.y), SIMD3(0, 0, 1)])
-        return toPixel * toSensor * simd_double3x3(path.orientation(t).inverse)
-    }
-
     static func plan(_ path: CameraPath, _ s: Settings) -> Plan {
         let m = path.motion, size = SIMD2(Double(m.width), Double(m.height))
         let own = m.frames.indices.map { pictureTurn(path, $0) }
         var border: [SIMD2<Double>] = []
         for i in 0...8 { let k = Double(i) / 8 - 0.5; border += [SIMD2(k, -0.5), SIMD2(k, 0.5), SIMD2(-0.5, k), SIMD2(0.5, k)] }
-        let rows = m.frames.indices.map { n in [0.0, 0.5, 1].map { rowMatrix(path, n, row: $0 * (size.y - 1)) } }
+        let rows = m.frames.indices.map { n in [0.0, 0.5, 1].map { path.toPixel(frame: n, row: $0 * (size.y - 1)) } }
         func fits(_ n: Int, _ q: simd_quatd, _ zoom: Double) -> Bool {
             let f = path.focal(n) / m.frames[n].pitch.x * m.scale(m.frames[n]).x * zoom
             for b in border {
@@ -133,7 +123,7 @@ enum Render {
             let dst = UncheckedBox(CVPixelBufferGetBaseAddress(frame)!.assumingMemoryBound(to: UInt8.self)), dRow = CVPixelBufferGetBytesPerRow(frame)
             // one matrix for every fourth row of the full picture
             let every = 4, count = m.height / every + 1
-            let rows = UncheckedBox((0..<count).map { rowMatrix(path, n, row: Double($0 * every)) })
+            let rows = UncheckedBox((0..<count).map { path.toPixel(frame: n, row: Double($0 * every)) })
             let turn = simd_double3x3(plan.turns[n])
             let f = path.focal(n) / m.frames[n].pitch.x * m.scale(m.frames[n]).x * plan.zoom / Double(m.width) * Double(w)
             let small = Double(sw) / Double(m.width)

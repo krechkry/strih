@@ -31,9 +31,11 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
 - [x] Čtečka pohybu ze Sony a měření proti obrazu, 28 klipů z FX30
 - [x] Stabilizace čipu vypnutá být nemusí, vadí objektiv, který stabilizuje sám a nezapíše to (18-105 G ve Standard)
 - [x] Čtyři ukázky vedle originálu a přesná data pro nový motor z obrazu (iOS / 1.6 / 01), obojí mimo git v `assets/`
-- [ ] Rozhodnout: vlastní výpočet v Swiftu (doporučeno), nebo přibalit Gyroflow ([decisions.md](decisions.md))
+- [x] Rozhodnuto: vlastní výpočet v Swiftu, Gyroflow se nepřibaluje ([decisions.md](decisions.md))
+- [x] Ruční širokáč 9 mm, 59 klipů: funguje ve Standard i v Active, oprava překreslených rohů v Active
+- [x] Doporučení pro appku (`GyroAdvice`): doporučeno / není potřeba / nejde a proč, zkouška na 310 klipech, návrh panelu
 - [ ] Zkušební záběr od Krystofa: stejná chůze vypnuto, Standard, Active (18-105 G, 60 fps, závěrka 1/125)
-- [ ] Zapojit do appky, až bude hotový nový motor (1.6)
+- [ ] Zapojit do appky i s doporučením v panelu Stabilizace, až bude hotový nový motor (1.6)
 
 ## 1.5 (větev `v1.5`)
 

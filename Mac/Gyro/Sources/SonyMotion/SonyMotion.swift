@@ -73,6 +73,18 @@ public struct SonyMotion: Sendable {
         SIMD2(repeating: focal) / frame.pitch * scale(frame)
     }
 
+    public enum SteadyShot: String, Sendable { case off, standard, active, unknown }
+
+    /// The menu setting, as far as the file gives it away. Active takes a slightly smaller part of the sensor (1.12x on FX30).
+    /// Other crops exist for other reasons (fast frame rates, zoom in the camera), so those say "unknown".
+    public var steadyShot: SteadyShot {
+        guard let f = frames.first, let flag = f.stabilizerFlag else { return .unknown }
+        if flag == 1 { return .off }
+        let crop = f.sensor.x / f.cropSize.x
+        if crop < 1.02 { return .standard }
+        return crop > 1.08 && crop < 1.17 ? .active : .unknown
+    }
+
     public enum Problem: Error, CustomStringConvertible {
         case noMotion
         public var description: String { "the file has no movement data from a Sony camera" }

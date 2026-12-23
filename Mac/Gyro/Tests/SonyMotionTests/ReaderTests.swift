@@ -167,6 +167,52 @@ final class CameraPathTests: XCTestCase {
         }
     }
 
+    /// In Active the camera draws a shifted sensor as if the whole camera turned, corners included. In Standard it only shifts.
+    func testActiveDrawsTheShiftAsATurn() throws {
+        var m = made(gyro: SIMD3())
+        for n in m.frames.indices {
+            m.frames[n].readout = 0; m.frames[n].focal = 9
+            m.frames[n].sensorShift = [.init(time: 0, value: SIMD3(n < 5 ? 0 : 0.5, 0, 0))]
+        }
+        let f = m.focalPixels(m.frames[0], focal: 9).x, edge = center + SIMD2(1500, 0), turn = atan(0.5 / 9)
+        func moved(_ active: Bool) throws -> Double {
+            var o = CameraPath.Options(); o.shiftLooksLikeTurn = active
+            return try XCTUnwrap(CameraPath(m, o).follow(edge, from: 2, to: 8, row: edge.y)).x - edge.x
+        }
+        XCTAssertEqual(try moved(false), -0.5 / 9 * f, accuracy: 0.01)
+        XCTAssertEqual(try moved(true), f * tan(atan(1500 / f) - turn) - 1500, accuracy: 0.01)
+
+        XCTAssertNil(CameraPath(m).drawnTurn(frame: 7), "the whole sensor is used, this is Standard")
+        for n in m.frames.indices { m.frames[n].cropSize = SIMD2(6192, 3483) / 1.123 }
+        XCTAssertEqual(try XCTUnwrap(CameraPath(m).drawnTurn(frame: 7)).turn.angle, turn, accuracy: 1e-9)
+    }
+
+    /// The matrix for drawing and the way of a single point must be the same thing, in Active too.
+    func testDrawingMatrixAgreesWithRay() throws {
+        var m = made(gyro: SIMD3(0.3, -0.2, 0.4))
+        for n in m.frames.indices {
+            m.frames[n].sensorShift = [0, 0.02, 0.04].map { .init(time: $0, value: SIMD3(0.3 * sin(Double(n) + $0 * 25), 0.2, 0)) }
+            m.frames[n].sensorRoll = [.init(time: 0, value: SIMD3(0, 0, 0.01))]
+        }
+        for active in [false, true] {
+            var o = CameraPath.Options(); o.shiftLooksLikeTurn = active
+            let path = CameraPath(m, o)
+            for p in [SIMD2(0.0, 0.0), SIMD2(3839, 1500), SIMD2(700, 2159)] {
+                let v = path.toPixel(frame: 6, row: p.y) * path.orientation(path.time(frame: 6, row: p.y)).act(path.ray(p, frame: 6))
+                XCTAssertEqual(simd_distance(SIMD2(v.x, v.y) / v.z, p), 0, accuracy: 1e-6)
+                XCTAssertEqual(simd_distance(try XCTUnwrap(path.pixel(path.ray(p, frame: 6), frame: 6, row: p.y)), p), 0, accuracy: 1e-6)
+            }
+        }
+    }
+
+    func testBendingAndBack() throws {
+        var o = CameraPath.Options(); o.bend = 0.03
+        let path = CameraPath(made(gyro: SIMD3()), o), corner = SIMD2(3839.0, 2159.0)
+        XCTAssertEqual(simd_distance(try XCTUnwrap(path.pixel(path.ray(corner, frame: 1), frame: 1, row: corner.y)), corner), 0, accuracy: 0.1)
+        let straight = CameraPath(made(gyro: SIMD3())).ray(corner, frame: 1), bent = path.ray(corner, frame: 1)
+        XCTAssertGreaterThan(bent.x / bent.z, straight.x / straight.z, "a barrel lens squeezes the corners, so they look further out")
+    }
+
     func testStraighteningMakesTheLensLonger() {
         var f = made(gyro: SIMD3()).frames[0]
         XCTAssertEqual(CameraPath.straightening(f), 1, "no table, nothing to correct")
@@ -185,16 +231,109 @@ final class CameraPathTests: XCTestCase {
         return SonyMotion.Lens(reach: reach, angles: angles)
     }
 
-    /// Ten frames at 25 fps with a 50 mm lens and a gyro that reads the same all the time.
-    private func made(gyro: SIMD3<Double>) -> SonyMotion {
-        let frames = (0..<10).map { n in
-            SonyMotion.Frame(time: Double(n) / 25, start: 0.04, exposure: 0.008, readout: 0.0158, focal: 50,
-                             sensor: SIMD2(6192, 4128), pitch: SIMD2(0.0037, 0.0037), cropOrigin: SIMD2(0, 322), cropSize: SIMD2(6192, 3483), lens: nil,
-                             sensorShift: [], sensorRoll: [], lensShift: [], lensShiftMissing: false,
-                             gyro: Array(repeating: gyro, count: 80), accel: [], gyroRate: 2000, accelRate: 2000,
-                             gyroOffset: 0, accelOffset: 0, stabilizerFlag: 0, iso: 800)
+}
+
+/// 25 fps with a 50 mm lens. The gyro reads the same all the time, or what `turning` says for a second.
+private func made(gyro: SIMD3<Double>, frames: Int = 10, turning: ((Double) -> SIMD3<Double>)? = nil) -> SonyMotion {
+    let frames = (0..<frames).map { n in
+        SonyMotion.Frame(time: Double(n) / 25, start: 0.04, exposure: 0.008, readout: 0.0158, focal: 50,
+                         sensor: SIMD2(6192, 4128), pitch: SIMD2(0.0037, 0.0037), cropOrigin: SIMD2(0, 322), cropSize: SIMD2(6192, 3483), lens: nil,
+                         sensorShift: [], sensorRoll: [], lensShift: [], lensShiftMissing: false,
+                         gyro: (0..<80).map { turning?(Double(n) / 25 + Double($0) / 2000) ?? gyro }, accel: [], gyroRate: 2000, accelRate: 2000,
+                         gyroOffset: 0, accelOffset: 0, stabilizerFlag: 0, iso: 800)
+    }
+    return SonyMotion(width: 3840, height: 2160, fps: 25, frames: frames)
+}
+
+final class AdviceTests: XCTestCase {
+    /// Four seconds from a hand: one degree of tilt there and back, twice a second. The sensor writes its movement down.
+    private func hand() -> SonyMotion {
+        var m = made(gyro: SIMD3(), frames: 100) { t in SIMD3(.pi / 180 * 4 * .pi * cos(4 * .pi * t), 0, 0) }
+        for n in m.frames.indices { m.frames[n].sensorShift = [.init(time: 0, value: SIMD3())] }
+        return m
+    }
+
+    func testSensorStabilizationIsNoReasonToSayNo() {
+        for (crop, mode) in [(1.0, SonyMotion.SteadyShot.standard), (1.123, .active)] {
+            var m = hand()
+            for n in m.frames.indices { m.frames[n].cropSize /= crop }
+            let a = GyroAdvice(m)
+            XCTAssertEqual(a.steadyShot, mode)
+            XCTAssertEqual(a.answer, .recommended); XCTAssertEqual(a.reason, .sensorRecorded); XCTAssertEqual(a.use, .gyro)
+            XCTAssertEqual(a.lens, .still); XCTAssertFalse(a.needsFocal); XCTAssertNil(a.next(.czech))
         }
-        return SonyMotion(width: 3840, height: 2160, fps: 25, frames: frames)
+    }
+
+    func testStabilizationOff() {
+        var m = hand()
+        for n in m.frames.indices { m.frames[n].stabilizerFlag = 1; m.frames[n].sensorShift = [] }
+        let a = GyroAdvice(m)
+        XCTAssertEqual(a.steadyShot, .off); XCTAssertEqual(a.reason, .everythingRecorded); XCTAssertEqual(a.answer, .recommended)
+    }
+
+    /// One silent frame is enough: the lens was working.
+    func testSilentLensSaysNo() {
+        var m = hand()
+        m.frames[60].lensShiftMissing = true
+        let a = GyroAdvice(m)
+        XCTAssertEqual(a.answer, .impossible); XCTAssertEqual(a.reason, .lensSilent); XCTAssertEqual(a.use, .picture); XCTAssertEqual(a.lens, .silent)
+        XCTAssertNil(a.shake, "nobody knows how the picture moved")
+    }
+
+    func testLensThatWritesItsMovement() {
+        var m = hand()
+        for n in m.frames.indices { m.frames[n].lensShift = [.init(time: 0, value: SIMD3())] }
+        XCTAssertEqual(GyroAdvice(m).reason, .lensRecorded)
+    }
+
+    func testSensorThatDoesNotWrite() {
+        var m = hand()
+        for n in m.frames.indices { m.frames[n].sensorShift = [] }
+        let a = GyroAdvice(m)
+        XCTAssertEqual(a.answer, .impossible); XCTAssertEqual(a.reason, .sensorSilent)
+    }
+
+    /// A tripod, and a slow pan on it, with the usual wrong zero of the gyro.
+    func testNothingToFix() {
+        for (m, what) in [(made(gyro: SIMD3(-0.03, 0.02, 0.003), frames: 100), "tripod"), (made(gyro: SIMD3(-0.03, 0.2, 0), frames: 100), "pan")] {
+            var m = m
+            for n in m.frames.indices { m.frames[n].sensorShift = [.init(time: 0, value: SIMD3())] }
+            let a = GyroAdvice(m)
+            XCTAssertEqual(a.answer, .notRecommended, what); XCTAssertEqual(a.reason, .stoodStill, what); XCTAssertEqual(a.use, .none, what)
+        }
+    }
+
+    func testLensWithoutFocalAsksForIt() {
+        var m = hand()
+        for n in m.frames.indices { m.frames[n].focal = nil }
+        let a = GyroAdvice(m)
+        XCTAssertEqual(a.answer, .recommended); XCTAssertTrue(a.needsFocal); XCTAssertNotNil(a.next(.czech))
+        let known = GyroAdvice(m, focal: 9)
+        XCTAssertFalse(known.needsFocal); XCTAssertNil(known.next(.english))
+    }
+
+    func testOtherVideosAreNotAnError() throws {
+        let file = try movie(frames: 2) { _ in Packet.camera() }
+        defer { try? FileManager.default.removeItem(at: file) }
+        let a = try GyroAdvice.of(file)
+        XCTAssertEqual(a.answer, .impossible); XCTAssertEqual(a.reason, .noGyro); XCTAssertEqual(a.use, .picture); XCTAssertEqual(a.lens, .unknown)
+    }
+
+    /// One degree up and down is 0.7 degree of root mean square, and nearly all of it is faster than a second.
+    func testPredictedShake() {
+        let m = hand(), f = m.focalPixels(m.frames[0], focal: 50).x
+        XCTAssertEqual(CameraPath(m).shake() * 3840, f * .pi / 180 / 2.squareRoot(), accuracy: f * .pi / 180 * 0.08)
+    }
+
+    func testSentencesAreShortAndPlain() {
+        var a = GyroAdvice(hand())
+        for reason in [GyroAdvice.Reason.everythingRecorded, .sensorRecorded, .lensRecorded, .lensSilent, .sensorSilent, .noGyro, .stoodStill] {
+            a.reason = reason
+            for text in [a.why(.czech), a.why(.english)] {
+                XCTAssertLessThan(text.count, 85); XCTAssertTrue(text.hasSuffix("."))
+                XCTAssertFalse(text.contains("\u{2014}") || text.contains("\u{2013}"))
+            }
+        }
     }
 }
 

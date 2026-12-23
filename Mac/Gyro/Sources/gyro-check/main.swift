@@ -9,6 +9,10 @@ case "clocks":
     for f in args.dropFirst() { try Peek.clocks(URL(fileURLWithPath: f), frames: 6) }
 case "kind":
     try Kind.run(args.dropFirst().map { URL(fileURLWithPath: $0) })
+case "advice":
+    // gyro-check advice [f=MM] FILES
+    let focal = args.count > 1 && args[1].hasPrefix("f=") ? Double(args[1].dropFirst(2)) : nil
+    Advice.run(args.dropFirst().filter { !$0.hasPrefix("f=") }.map { URL(fileURLWithPath: $0) }, focal: focal)
 case "scan":
     Scan.run(args.dropFirst().map { URL(fileURLWithPath: $0) })
 case "track":
@@ -55,16 +59,83 @@ case "verdict":
         let pairs = try Tracker.load(URL(fileURLWithPath: args[1]).appendingPathComponent(name + ".flow"))
         let v = Judge.verdict(m, pairs, focal: focal), f = m.frames[0]
         print(name, String(format: "%.2f %@ %@ %.0f %.0f%% | %6.1f %6.1f %6.1f = %3.0f%% %3.0f%% | %6.2f %6.2f %6.2f = %3.0f%% %3.0f%% | %.1f | %.2f %.2f %.2f",
-                           m.fps, Export.mode(f), f.lensShiftMissing ? "silent" : "ok", f.focal ?? focal!, v.kept * 100,
+                           m.fps, m.steadyShot.rawValue, f.lensShiftMissing ? "silent" : "ok", f.focal ?? focal!, v.kept * 100,
                            v.raw.all, v.gyro.all, v.all.all, 100 * v.gyro.all / v.raw.all, 100 * v.all.all / v.raw.all,
                            v.raw.fast, v.gyro.fast, v.all.fast, 100 * v.gyro.fast / v.raw.fast, 100 * v.all.fast / v.raw.fast,
                            v.noRoll.all, v.bias.x * 180 / .pi, v.bias.y * 180 / .pi, v.bias.z * 180 / .pi))
         if args[2] != "-" {
             let coder = JSONEncoder()
             coder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-            try coder.encode(Export.clip(m, Judge.asWritten(m, pairs, focal: focal))).write(to: URL(fileURLWithPath: args[2]).appendingPathComponent(name + ".json"))
+            let camera = CameraPath(m, Judge.asWritten(m, pairs, focal: focal)), clip = Export.clip(m, camera.options)
+            try coder.encode(clip).write(to: URL(fileURLWithPath: args[2]).appendingPathComponent(name + ".json"))
+            print("      formula against the program: worst", String(format: "%.3f px", Export.miss(clip, camera)))
         }
     }
+case "split", "splittest":
+    // gyro-check split FLOWFOLDER f=MM [bend=] FILES: what is left, divided into sliding of near things and mistakes of the turning
+    let focal = Double(args[2].dropFirst(2))!, bend = args[3].hasPrefix("bend=") ? Double(args[3].dropFirst(5))! : 0
+    print("clip fps mode | shake px raw, left, mistake, travel, far quarter | % left, mistake, travel, far | fast px raw, left, mistake, far | % left, mistake, far | across px, near slides (widths/s) | travel, straightness, steps g, shake g")
+    for path in args.dropFirst(3) where !path.hasPrefix("bend=") {
+        let url = URL(fileURLWithPath: path), m = try SonyMotion(url: url), name = url.deletingPathExtension().lastPathComponent
+        let pairs = try Tracker.load(URL(fileURLWithPath: args[1]).appendingPathComponent(name + ".flow"))
+        var o = Judge.asWritten(m, pairs, focal: focal); o.bend = bend
+        // TURN=0|1 in the environment tries the other idea about Active
+        if let t = ProcessInfo.processInfo.environment["TURN"] { o.shiftLooksLikeTurn = t == "1" }
+        let camera = CameraPath(m, o)
+        func show(_ title: String, _ s: Parallax.Split) {
+            print(title, String(format: "%.2f %@ | %6.1f %5.1f %5.1f %5.1f %5.1f | %3.0f %3.0f %3.0f %3.0f | %6.2f %5.2f %5.2f %5.2f | %3.0f %3.0f %3.0f | %.2f %.3f", m.fps, m.steadyShot.rawValue,
+                                s.raw.all, s.total.all, s.mistake.all, s.travel.all, s.far.all, 100 * s.total.all / s.raw.all, 100 * s.mistake.all / s.raw.all, 100 * s.travel.all / s.raw.all, 100 * s.far.all / s.raw.all,
+                                s.raw.fast, s.total.fast, s.mistake.fast, s.far.fast, 100 * s.total.fast / s.raw.fast, 100 * s.mistake.fast / s.raw.fast, 100 * s.far.fast / s.raw.fast, s.across, s.speed),
+                  { let w = s.travelled; return String(format: "| %.2f %.2f %.3f %.3f", w.net, w.net / max(w.sum, 1e-9), Kind.steps(m).steps, Kind.steps(m).rate) }())
+        }
+        if args[0] == "split" { show(name, Parallax.split(camera, pairs)) } else {
+            for (what, speed, wrong) in [("stands, right", 0.0, 0.0), ("walks, right", 0.8, 0.0), ("walks, wrong", 0.8, 0.001), ("stands, wrong", 0.0, 0.001)] {
+                let r = Parallax.selfTest(camera, pairs, noise: 0.2, speed: speed, wrong: SIMD3(wrong, wrong, wrong * 0.5))
+                show(name + " made up, " + what, r.0)
+                print(String(format: "      true mistake %.1f px, fast %.2f px", r.truth.all, r.truth.fast))
+            }
+        }
+    }
+case "lens":
+    // gyro-check lens FLOWFOLDER FILES: focal length and bending of a lens without its own numbers, all files are the same lens
+    let focals = stride(from: 8.6, through: 9.81, by: 0.1).map { $0 }, bends = [-0.06, -0.04, -0.02, -0.01, 0, 0.01, 0.02, 0.04, 0.06]
+    var sum = focals.map { _ in bends.map { _ in 0.0 } }, used = 0
+    for path in args.dropFirst(2) {
+        let url = URL(fileURLWithPath: path), m = try SonyMotion(url: url), name = url.deletingPathExtension().lastPathComponent
+        let pairs = try Tracker.load(URL(fileURLWithPath: args[1]).appendingPathComponent(name + ".flow"))
+        let r = Parallax.lensCosts(m, pairs, focals: focals, bends: bends)
+        guard !r.costs.isEmpty else { print(name, "turns too little"); continue }
+        used += 1
+        var best = (Double.infinity, 0, 0), straight = (Double.infinity, 0)
+        for i in focals.indices { for j in bends.indices {
+            sum[i][j] += r.costs[i][j]
+            if r.costs[i][j] < best.0 { best = (r.costs[i][j], i, j) }
+            if bends[j] == 0, r.costs[i][j] < straight.0 { straight = (r.costs[i][j], i) }
+        } }
+        print(name, m.steadyShot.rawValue, String(format: "turn %.2f deg/frame | best f %.1f bend %.2f miss %.3f px | straight f %.1f miss %.3f", r.turning * 180 / .pi, focals[best.1], bends[best.2], best.0, focals[straight.1], straight.0))
+    }
+    print("all together, rows focal, columns bend", bends)
+    for i in focals.indices { print(String(format: "%.1f", focals[i]), sum[i].map { String(format: "%.3f", $0 / Double(max(used, 1))) }.joined(separator: " ")) }
+case "rings":
+    // gyro-check rings FLOWFOLDER f=MM bend=B FILES: is the miss bigger near the edges
+    for path in args.dropFirst(4) {
+        let url = URL(fileURLWithPath: path), m = try SonyMotion(url: url), name = url.deletingPathExtension().lastPathComponent
+        let pairs = try Tracker.load(URL(fileURLWithPath: args[1]).appendingPathComponent(name + ".flow"))
+        var o = Judge.asWritten(m, pairs, focal: Double(args[2].dropFirst(2))!); o.bend = Double(args[3].dropFirst(5))!
+        print(name, Parallax.rings(CameraPath(m, o), pairs).map { String(format: "%.2f", $0) }.joined(separator: " "))
+    }
+case "field":
+    // gyro-check field FLOWFOLDER f=MM FILES: what is left at every place of the picture when the sensor moves by one pixel, a hidden warp would show here
+    for path in args.dropFirst(3) {
+        let url = URL(fileURLWithPath: path), m = try SonyMotion(url: url), name = url.deletingPathExtension().lastPathComponent
+        let pairs = try Tracker.load(URL(fileURLWithPath: args[1]).appendingPathComponent(name + ".flow"))
+        let camera = CameraPath(m, Judge.asWritten(m, pairs, focal: Double(args[2].dropFirst(2))!))
+        print(name, m.steadyShot.rawValue)
+        Parallax.field(camera, pairs)
+    }
+case "ends":
+    // gyro-check ends OUT.jpg FILES: first and last picture of every clip side by side
+    try await Sheet.ends(args.dropFirst(2).map { URL(fileURLWithPath: $0) }, to: URL(fileURLWithPath: args[1]))
 case "render":
     // gyro-check render FLOWFOLDER FILE OUT start= length= smooth= zoom= f= title=
     let url = URL(fileURLWithPath: args[2]), m = try SonyMotion(url: url)
@@ -119,7 +190,7 @@ case "sides":
             }, fps: fps, size: size)
         }
         print(URL(fileURLWithPath: path).lastPathComponent, String(format: "720p px: shake %.2f -> %.2f (%.0f %%), fast %.2f -> %.2f (%.0f %%), unusable %d %d of %d", sides[0].all, sides[1].all, 100 * sides[1].all / sides[0].all,
-              sides[0].fast, sides[1].fast, 100 * sides[1].fast / sides[0].fast, sides[0].bad, sides[1].bad, r.pairs.count))
+              sides[0].fast, sides[1].fast, 100 * sides[1].fast / sides[0].fast, sides[0].bad, sides[1].bad, r.pairs.count), "black borders", try await Sheet.blackBorders(URL(fileURLWithPath: path)))
     }
 case "strip":
     // gyro-check strip VIDEO OUT.jpg COUNT
@@ -133,14 +204,19 @@ default:
     tags FILE [frame]                  all tags of one metadata packet
     clocks FILES                       clocks of the first frames
     kind FILES                         which stabilization was on and whether its movement is recorded
+    advice [f=MM] FILES                is the gyro worth using, why, and how many clips end where
     scan FILES                         table of the material: length, focal length, shutter, movement
     track FOLDER FILES                 movement of points in the picture, saved to FOLDER (slow)
     regress | judge | fit FOLDER FILES [f=MM]      gyro against the tracked picture
     verdict FOLDER JSON|- f=MM FILES   the table of the test, with a folder also the data for the other engine
+    split | splittest FOLDER f=MM FILES             what is left: near things sliding, or a mistake; the test is made up
+    lens FOLDER FILES                  focal length and bending of a lens without its own numbers
+    rings FOLDER f=MM bend=B FILES     the miss from the middle to the edges
+    field FOLDER f=MM FILES            what is left at each place when the sensor moves (a hidden warp shows here)
     render FOLDER FILE OUT [start= length= smooth= zoom= f= title=]     original next to the stabilized picture
     planned FOLDER FILES [zoom=]       what the stabilization would do, without drawing
     sides FILES                        shake of both halves of a finished comparison
-    strip VIDEO OUT.jpg COUNT, sheet OUT.jpg FILES                      stills to look at
+    strip VIDEO OUT.jpg COUNT, sheet | ends OUT.jpg FILES               stills to look at
 
     f=MM is the focal length for a lens that does not talk to the camera.
     """)

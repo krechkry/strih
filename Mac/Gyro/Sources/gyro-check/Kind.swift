@@ -9,17 +9,7 @@ enum Kind {
             let gyro = f.map { $0.gyro.isEmpty ? SIMD3<Double>() : $0.gyro.reduce(SIMD3(), +) / Double($0.gyro.count) }
             var zero = SIMD3<Double>()
             for i in 0..<3 { let s = gyro.map { $0[i] }.sorted(); zero[i] = s[s.count / 2] }
-            let accel = f.map { $0.accel.isEmpty ? 0 : ($0.accel.map { ($0 * $0).sum().squareRoot() }.reduce(0, +) / Double($0.accel.count)) }
-            let mean = accel.reduce(0, +) / Double(accel.count)
-            // how strong is the step rhythm, 1.4 to 2.4 a second
-            var steps = 0.0, rhythm = 0.0
-            for hz in stride(from: 1.4, through: 2.4, by: 0.1) {
-                var c = 0.0, s = 0.0
-                for (i, a) in accel.enumerated() { let p = 2 * .pi * hz * f[i].time; c += (a - mean) * cos(p); s += (a - mean) * sin(p) }
-                let v = 2 * (c * c + s * s).squareRoot() / Double(accel.count)
-                if v > steps { steps = v; rhythm = hz }
-            }
-            let rate = (accel.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(accel.count)).squareRoot()
+            let (steps, rhythm, rate) = steps(m)
             let deg = 180 / Double.pi
             let yaw = gyro.map(\.y).reduce(0, +) / m.fps * deg, pitch = gyro.map(\.x).reduce(0, +) / m.fps * deg
             var fastest = 0.0
@@ -31,5 +21,20 @@ enum Kind {
                                  m.fps, m.duration, f[0].focal ?? 0, f[0].exposure * 1000, f[0].lensShiftMissing ? "SILENT" : "ok", f[0].stabilizerFlag == 1 ? "OFF" : "on",
                                  f[0].sensor.x / f[0].cropSize.x, rate, steps, rhythm, yaw, pitch, fastest))
         }
+    }
+
+    /// Strength (g) and speed of the step rhythm, 1.4 to 2.4 a second, and the whole shake of the accelerometer.
+    static func steps(_ m: SonyMotion) -> (steps: Double, rhythm: Double, rate: Double) {
+        let f = m.frames
+        let accel = f.map { $0.accel.isEmpty ? 0 : ($0.accel.map { ($0 * $0).sum().squareRoot() }.reduce(0, +) / Double($0.accel.count)) }
+        let mean = accel.reduce(0, +) / Double(accel.count)
+        var steps = 0.0, rhythm = 0.0
+        for hz in stride(from: 1.4, through: 2.4, by: 0.1) {
+            var c = 0.0, s = 0.0
+            for (i, a) in accel.enumerated() { let p = 2 * .pi * hz * f[i].time; c += (a - mean) * cos(p); s += (a - mean) * sin(p) }
+            let v = 2 * (c * c + s * s).squareRoot() / Double(accel.count)
+            if v > steps { steps = v; rhythm = hz }
+        }
+        return (steps, rhythm, (accel.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(accel.count)).squareRoot())
     }
 }
