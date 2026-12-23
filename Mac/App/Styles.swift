@@ -142,7 +142,7 @@ struct StylesPanel: View {
                         quick(L("Up and down", "Nahoru a dolů"), c.style, \.y, 0.05...0.95, 100, "%")
                     }
             }.padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 10).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
-            ScrollViewReader { r in ScrollView {
+            ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if !styles.own.isEmpty { group(L("My styles", "Moje styly"), styles.own) }
                     ForEach(MoreStyles.Mood.allCases, id: \.self) { m in
@@ -152,8 +152,6 @@ struct StylesPanel: View {
             }
             .task(id: s.stage.building) { if !s.stage.building, let i = await s.stage.picture(side: 420) { picture = i } }
             .onHover { if !$0 { s.dropPreview() } }
-            .task(id: s.captions == nil) { try? await Task.sleep(for: .milliseconds(120)); if let id = s.captions?.templateID { r.scrollTo(id, anchor: .center) } }
-            }
         }
     }
     /// What people change most, without opening the whole editor of the style.
