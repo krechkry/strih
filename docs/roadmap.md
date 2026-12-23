@@ -76,6 +76,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: knihovna zvuků si nechá jen celý so
 - [x] TestFlight 1.5.2 build 2612230040 (INBOX session, 2026-12-23, z `v1.5` 16bd2b2a): navíc Sony S-Log3 (iOS 1.5.2 39). Čeká na test na iPhonu, hlavně jestli iPhone přehraje H.264 4:2:2 10 bitů ze Sony A7 V.
 - [x] TestFlight 1.5.2 build 2612231047 (INBOX session, 2026-12-23, z `v1.5` f167c27e, kód jako 3c32d281): navíc opravy iPhonu (iOS 1.5.2 40) a bezpečný iCloud (iOS 1.5.2 41). Před nahráním prošlo lokálně 942 testů a build na GitHubu, Tests na GitHubu ještě čekaly ve frontě. Na iPhonu ani na dvou zařízeních s iCloudem zatím nezkoušeno
 - [x] TestFlight 1.5.2 build 2612231350 (iOS 1.5.2 42, 2026-12-23, z `v1.5` bbfae5b8): proti buildu 2612231047 jen oprava Knihovny zvuků. Před nahráním prošlo lokálně 950 testů. Zpracovaný, Co testovat vyplněno. Čeká na test na iPhonu.
+- [ ] Fotky a GIFy vyjdou v hotovém videu světlejší než originál (změřeno na Macu, Krystof 2026-12-23: opravit do 1.5.2). Dělá iOS / 1.5.2 / 43.
 - [x] Knihovna zvuků: prázdný nebo neúplný zvuk se neuloží, zkusí se znovu a staré prázdné soubory z 1.5.1 se stáhnou znovu (iOS 1.5.2 42, 2026-12-23, Krystof: "Ano.", `SoundLibraryTests`). Na iPhonu otestovat: v Knihovně zvuků ťuknout asi na 20 zvuků s mráčkem, každý má hrát, nebo přijde hláška, ať to zkusíš za chvíli. Zvuk, který dřív nehrál, po ťuknutí hraje
 - [ ] Web knihovny zvuků (repo `bombo-library`): část serverů GitHubu má prázdné kopie zvuků. Návrh: pustit nasazení znovu a po každém nasazení nechat zkontrolovat velikost všech souborů. Čeká na Krystofovo ano, nic v tom repu se neměnilo
 - [ ] Android a Mac (parita): stejná oprava stahování podle `SoundLibrary.swift` (`isWhole`, `file`, `fetch`). Android prázdný soubor neuloží, ale nezkusí to znovu a hlásí, že chybí internet. Mac má stejnou chybu jako iPhone 1.5.1
@@ -523,7 +524,7 @@ Průběžně:
 
 ## 1.6
 
-- [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Průzkum a zadání: [stabilizace.md](stabilizace.md). Krystof schválil 2026-12-23, až do 1.6, ne do 1.5.2. Staví se: motor iOS / 1.6 / 01, test gyra Mac / 2.0 / 04
+- [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Průzkum a zadání: [stabilizace.md](stabilizace.md). Krystof schválil 2026-12-23, až do 1.6, ne do 1.5.2. Motor staví iOS / 1.6 / 01. Test gyra je hotový (Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`, nesloučeno)
 - [ ] Upscaler (Krystof 2026-12-23, do 1.6, když bude na mobil moc těžký, tak aspoň Mac). Průzkum: [upscaler.md](upscaler.md). Srovnání modelů na záběrech Krystof schválil 2026-12-23, dělá Mac / 2.0 / 05. Do appky se zatím nic nestaví
 - [ ] Magická maska: připomenout Krystofovi při přípravě 1.6. Kód je ve `v1.5` hotový a vypnutý přepínačem `MagicMask.enabled` (`Bombocut/Engine/MagicMask.swift`). Krystof 2026-12-14: "Není to blízko hotovému." Před zapnutím otestovat na iPhonu (rychlost, kvalita, paměť) a projít body "Později" u Magic Mask v sekci 1.5.
 

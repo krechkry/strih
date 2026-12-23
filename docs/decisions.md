@@ -2,6 +2,10 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Světlejší fotky do 1.5.2, web knihovny znovu, gyro (INBOX)
+- Krystof: světlejší fotky a GIFy opravit ještě do 1.5.2. Web Knihovny zvuků nasadit znovu, protože část serverů GitHubu má prázdné kopie.
+- Gyro z FX30 jde použít i se zapnutou stabilizací čipu. Nejde tam, kde stabilizuje objektiv a pohyb nezapíše (18-105 G v režimu Standard). Podrobně [stabilizace.md](stabilizace.md).
+
 ## 2026-12-23: Nová stabilizace až do 1.6, upscaler se zkoumá (INBOX)
 - Krystof schválil novou stabilizaci: nejdřív motor z obrazu pro iPhone, Mac a Android, pak gyro na Macu ([stabilizace.md](stabilizace.md)). "Nový stabilizer bude až na 1.6", do 1.5.2 se neslučuje.
 - Stabilizace čipu při natáčení nemusí být podle dokumentace Gyroflow vypnutá. Ověřuje se měřením na záběrech z FX30, než se to napíše do appky nebo nápovědy.
