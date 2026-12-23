@@ -8,7 +8,7 @@ Offline, žádný server, licence pro prodávanou appku pod GPLv3, malé do appk
 ## Kandidáti
 | Model | Licence | Velikost | Rychlost (cizí měření) | Verdikt |
 |---|---|---|---|---|
-| PiperSR-2x | CC BY 4.0 (uvést autora) | 0.9 MB | 2x: 720p na 1440p 14 snímků/s, 360p na 720p 44 snímků/s (M2 Max, neurální čip) | hlavní kandidát pro iPhone, má verzi pro video. Málo známý, kvalita se musí ověřit |
+| PiperSR-2x | CC BY 4.0 (uvést autora) | 0.9 MB | 2x: 720p na 1440p 14 snímků/s, 360p na 720p 44 snímků/s (M2 Max, neurální čip) | hlavní kandidát pro iPhone, má verzi pro video. Málo známý, kvalita se musí ověřit. Před přibalením ověřit i licenci vah vedle GPLv3 a App Store, stránka autora to neřeší |
 | Real-ESRGAN general-x4v3 | BSD-3 | asi 5 MB | 4x: 720p na 4K 0.48 s na snímek (M5 Max) | hlavní open source kandidát, umí i odšumit. Jede snímek po snímku, v jednom měření ale blikal míň než Apple |
 | Real-ESRGAN x4plus | BSD-3 | asi 60 MB | 6.4 s na snímek (M5 Max) | moc pomalý, nanejvýš na fotky |
 | Apple Super Resolution (VideoToolbox) | není open source, zdarma v systému | 0 MB v appce, model asi 66 MB stáhne jednou systém od Applu | 4x: 720p na 4K 0.35 s na snímek (M5 Max) | kandidát pro Mac. Bere i předchozí snímek, takže drží v čase |
