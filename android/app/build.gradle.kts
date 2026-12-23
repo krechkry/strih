@@ -27,7 +27,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.5.2"
         // phones (64 and 32 bit ARM) and the x86_64 emulator; the old 32-bit x86 emulator is left out
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
