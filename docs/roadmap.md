@@ -519,6 +519,7 @@ Průběžně:
 
 ## 1.6
 
+- [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Průzkum a zadání: [stabilizace.md](stabilizace.md). Nestaví se, čeká na Krystofovo ano
 - [ ] Magická maska: připomenout Krystofovi při přípravě 1.6. Kód je ve `v1.5` hotový a vypnutý přepínačem `MagicMask.enabled` (`Bombocut/Engine/MagicMask.swift`). Krystof 2026-12-14: "Není to blízko hotovému." Před zapnutím otestovat na iPhonu (rychlost, kvalita, paměť) a projít body "Později" u Magic Mask v sekci 1.5.
 
 ## Android
