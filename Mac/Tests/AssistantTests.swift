@@ -177,6 +177,31 @@ final class AssistantTests: XCTestCase {
         XCTAssertTrue(ClipIdea.waiting(id, store).isEmpty)
     }
 
+    /// The same from the command line, as Mac/zadani.md has it. A model stopped while it waits for the project leaves nothing.
+    func testClipsFromTheCommandLine() async throws {
+        let id = try await project(Access(see: .text, trust: .ask)), short = String(id.uuidString.prefix(8)), store = store!
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("clips-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data(#"[{"from": 1, "to": 2, "name": "První", "why": "Zaujme"}]"#.utf8).write(to: file)
+        func run(_ list: String) async throws -> String { try await BombocutTool.run(["clips", short, "A1", list, "--as", "tester"], store: store, person: false) }
+        let said = try await run("@" + file.path)
+        XCTAssertTrue(said.contains("\"První\""), said)
+        _ = try await run(#"{"from": 2, "to": 2, "name": "Druhý"}"#)
+        let list = ClipIdea.take(id, store)
+        XCTAssertEqual(list.map(\.name), ["První", "Druhý"])
+        XCTAssertEqual(list.map(\.who), ["tester", "tester"])
+        do { _ = try await run("první"); XCTFail("not JSON") } catch { XCTAssertEqual((error as? EditError)?.text, "the clips have to be JSON objects") }
+        var going: Task<String, Error>!
+        try await store.session(id) { _ in
+            going = Task { try await run("@" + file.path) }
+            // (it has looked at what it may do and waits for the project now)
+            try await Task.sleep(for: .milliseconds(300))
+            try store.allow(id, "tester", Access(see: .nothing, trust: .ask))
+        }
+        do { XCTFail(try await going.value) } catch { XCTAssertTrue((error as? EditError)?.text.contains("the person has just changed") == true, "\(error)") }
+        XCTAssertTrue(ClipIdea.waiting(id, store).isEmpty)
+    }
+
     func testNothingIsSeenUntilThePersonAllowsIt() async throws {
         let id = try await project(Access(see: .nothing, trust: .ask)), call = try await connect(), short = String(id.uuidString.prefix(8))
         for (tool, args) in [("look", [:]), ("versions", [:]), ("edit", ["job": "x", "title": "x", "edits": [["do": "delete", "clip": "c1"]]]), ("words", ["src": "A1"]), ("frames", ["at": [1]]), ("check", [:]), ("undo", [:]), ("clips", ["src": "A1", "clips": [["from": 1, "to": 1, "name": "x"]]]),

@@ -59,6 +59,9 @@ public enum BombocutTool {
       write PROJECT srt|vtt|text|transcript...  captions and what is said as files next to the video [--to FOLDER]
                                             description TEXT saves a text for the post
       sentences PROJECT A1 [FROM TO]        what is said, by sentences with word numbers
+      clips PROJECT A1 'JSON' or @FILE.json passages of a talk worth a video of their own, marked in the window for the person
+                                            to choose, the video doesn't change: [{"from": 12, "to": 80, "name": "...", "why": "..."}]
+                                            (from and to: numbers of words)
       proposal PROJECT p1                   a proposal and the timeline with it
       accept PROJECT p1 [e1 e3...]          take a proposal, or only some edits of it
       reject PROJECT p1 [e1 e3...]
@@ -111,6 +114,12 @@ public enum BombocutTool {
         func seconds(_ s: String) throws -> Double {
             guard let d = Double(s), d.isFinite else { throw EditError("\"\(s)\" is not a number of seconds") }
             return d
+        }
+        /// A list written as JSON, or as @FILE.json.
+        func objects(_ s: String, _ what: String) throws -> [[String: Any]] {
+            let text = s.hasPrefix("@") ? try Data(contentsOf: URL(fileURLWithPath: String(s.dropFirst()))) : Data(s.utf8)
+            guard let json = try? JSONSerialization.jsonObject(with: text), let list = json as? [[String: Any]] ?? (json as? [String: Any]).map({ [$0] }) else { throw EditError("the \(what) have to be JSON objects") }
+            return list
         }
 
         switch what {
@@ -236,6 +245,9 @@ public enum BombocutTool {
         case "sentences":
             try need(1)
             return try Papers.sentences(try await store.copy(p.id), rest[0], from: rest.count > 1 ? Int(rest[1]) : nil, to: rest.count > 2 ? Int(rest[2]) : nil)
+        case "clips":
+            try need(2)
+            return try await model.clips(["project": p.id.uuidString, "src": rest[0], "clips": try objects(rest[1], "clips")])
         case "proposal":
             try need(1)
             return try await store.session(p.id) { doc in
@@ -245,8 +257,7 @@ public enum BombocutTool {
         case "edit":
             let title = option("title"), job = option("job"), base = option("base").flatMap(Int.init)
             if rest.isEmpty { throw EditError("the edits are missing: JSON or @FILE.json. help edit lists them all") }
-            let text = rest[0].hasPrefix("@") ? try Data(contentsOf: URL(fileURLWithPath: String(rest[0].dropFirst()))) : Data(rest[0].utf8)
-            guard let json = try? JSONSerialization.jsonObject(with: text), let list = json as? [[String: Any]] ?? (json as? [String: Any]).map({ [$0] }) else { throw EditError("the edits have to be JSON objects") }
+            let list = try objects(rest[0], "edits")
             if !person {
                 var args: [String: Any] = ["project": p.id.uuidString, "edits": list, "title": title ?? "\(list.count) edits"]
                 args["job"] = job
