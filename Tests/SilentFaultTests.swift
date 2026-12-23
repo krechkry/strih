@@ -249,4 +249,74 @@ final class SilentFaultTests: XCTestCase {
         XCTAssertEqual(KeepAwake.jobs, before)
         XCTAssertEqual(UIApplication.shared.isIdleTimerDisabled, before > 0)
     }
+
+    // MARK: Old camera files
+
+    private func le(_ v: Int, _ n: Int) -> [UInt8] { (0..<n).map { UInt8(truncatingIfNeeded: v >> (8 * $0)) } }
+    private func chunk(_ id: String, _ body: [UInt8]) -> [UInt8] {
+        Array(id.utf8) + le(body.count, 4) + body + (body.count & 1 == 1 ? [0] : [])
+    }
+    private func list(_ type: String, _ body: [UInt8]) -> [UInt8] { chunk("LIST", Array(type.utf8) + body) }
+
+    /// An old compact camera's file: Motion JPEG and plain sound. `damagedAt`: after this many frames comes a chunk
+    /// with a broken size.
+    private func avi(frames: Int, soundRate: Int, damagedAt: Int? = nil) throws -> URL {
+        let size = CGSize(width: 160, height: 120)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        func strh(_ kind: String, _ handler: String, scale: Int, rate: Int, length: Int, sample: Int) -> [UInt8] {
+            var b = Array(kind.utf8) + Array(handler.utf8)
+            b += le(0, 4) + le(0, 4) + le(0, 4)
+            b += le(scale, 4) + le(rate, 4) + le(0, 4) + le(length, 4)
+            b += le(0, 4) + le(0, 4) + le(sample, 4) + le(0, 8)
+            return b
+        }
+        let picture = le(40, 4) + le(160, 4) + le(120, 4) + le(1, 2) + le(24, 2) + Array("MJPG".utf8) + le(57_600, 4) + le(0, 16)
+        let sound = le(1, 2) + le(1, 2) + le(soundRate, 4) + le(soundRate, 4) + le(1, 2) + le(8, 2)
+        let header = list("hdrl", chunk("avih", le(0, 56))
+            + list("strl", chunk("strh", strh("vids", "MJPG", scale: 1, rate: 15, length: frames, sample: 0)) + chunk("strf", picture))
+            + list("strl", chunk("strh", strh("auds", "\0\0\0\0", scale: 1, rate: soundRate, length: soundRate, sample: 1)) + chunk("strf", sound)))
+        var movi: [UInt8] = []
+        for k in 0..<frames {
+            if k == damagedAt { movi += Array("00dc".utf8) + le(0x7FFF_FFF0, 4) }
+            let img = UIGraphicsImageRenderer(size: size, format: format).image { c in
+                UIColor(white: CGFloat(k % 10) / 10, alpha: 1).setFill()
+                c.fill(CGRect(origin: .zero, size: size))
+            }
+            movi += chunk("00dc", Array(try XCTUnwrap(img.jpegData(compressionQuality: 0.8))))
+            movi += chunk("01wb", [UInt8](repeating: 128, count: soundRate / 15))
+        }
+        let body = Array("AVI ".utf8) + header + list("movi", movi)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("silent-\(UUID().uuidString).avi")
+        try Data(Array("RIFF".utf8) + le(body.count, 4) + body).write(to: url)
+        made.append(url)
+        return url
+    }
+
+    /// Sound below 8 kHz: the system writer stops the whole app on it. The video comes in without sound, with a note.
+    func testOldFileWithVeryLowSoundRate() async throws {
+        let r = try await LegacyVideo.convert(try avi(frames: 15, soundRate: 6_000)) { _ in }
+        made.append(r.url)
+        XCTAssertEqual(r.notes.count, 1, "\(r.notes)")
+        let seconds = try await AVURLAsset(url: r.url).load(.duration).seconds
+        XCTAssertEqual(seconds, 1, accuracy: 0.1)
+        // and one with ordinary sound says nothing
+        let fine = try await LegacyVideo.convert(try avi(frames: 15, soundRate: 11_025)) { _ in }
+        made.append(fine.url)
+        XCTAssertEqual(fine.notes, [])
+        let sounds = try await AVURLAsset(url: fine.url).loadTracks(withMediaType: .audio)
+        XCTAssertEqual(sounds.count, 1)
+    }
+
+    /// Numbers of a damaged Matroska file that fit nowhere: read as nonsense, never a crash.
+    func testDamagedMatroskaNumbers() {
+        // an element id eight bytes long
+        XCTAssertEqual(EBML.children([0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x81, 0x00][...]).count, 1)
+        XCTAssertGreaterThan(EBML.int(.max), 0)
+        XCTAssertGreaterThan(EBML.int64(.max), 0)
+        for (rate, channels) in [(Double.nan, 2), (1e300, 2), (0, 2), (48_000, 1 << 30), (48_000, 0)] {
+            let a = LegacyAudioTrack(codec: .pcm(bits: 16, bigEndian: false, float: false), timescale: 1, sampleRate: rate, channels: channels)
+            XCTAssertNil(LegacyAudioDecoder.make(for: a), "\(rate) \(channels)")
+        }
+    }
 }
