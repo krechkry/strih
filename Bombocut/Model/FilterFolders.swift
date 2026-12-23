@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where filters sit in the Filters panel's top row: Mine (your saved looks and imported LUTs), Apple Log, and
+/// Where filters sit in the Filters panel's top row: Mine (your saved looks and imported LUTs), LOG, and
 /// categories you make yourself. A filter is in one of them at most (All shows everything, Liked is separate).
 /// Hold a filter and drag it onto a category to move it there; a new LUT asks where it goes.
 /// Both lists follow the Apple ID (`CloudPrefs.keys`).
@@ -39,7 +39,7 @@ enum FilterFolders {
 
     // MARK: Rules
 
-    /// Where a filter starts: your looks and LUTs in Mine, the Apple Log looks in Apple Log, the rest nowhere.
+    /// Where a filter starts: your looks and LUTs in Mine, the log looks in LOG, the rest nowhere.
     static func natural(_ id: String, logIDs: Set<String>) -> String? {
         if id.hasPrefix("my:") || id.hasPrefix("lut:") { return mine }
         return logIDs.contains(id) ? log : nil

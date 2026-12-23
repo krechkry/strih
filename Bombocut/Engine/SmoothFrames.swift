@@ -189,7 +189,7 @@ final class SmoothFrames: @unchecked Sendable {
     /// The color space a source frame is read in (CIImage(video:)): HLG for the HDR pipeline's half-float frames,
     /// Rec. 709 otherwise. The engine's own buffers are written and read back in the source's space.
     private static func space(of src: CVPixelBuffer) -> CGColorSpace {
-        CVPixelBufferGetPixelFormatType(src) == kCVPixelFormatType_64RGBAHalf ? FrameCompositor.hlgSpace : FrameCompositor.videoSpace
+        FrameCompositor.space(of: src)
     }
 
     /// The engine's output, scaled back to the source size so the rest of the pipeline is unchanged.

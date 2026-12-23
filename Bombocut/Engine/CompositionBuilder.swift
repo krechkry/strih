@@ -227,6 +227,16 @@ enum CompositionBuilder {
         var placed: [Placed] = []
         /// Preview: seconds of timeline per source frame rate (the preview plays at the footage's own rate).
         var rateTime: [Int: Double] = [:]
+        /// 10-bit log footage is read in full precision (`DeepFrameCompositor`). Not in the lighter export (half the
+        /// memory matters more there), and in the preview only from the small copy, a 4K original would stutter.
+        var deep = false
+        func look(at formats: [CMFormatDescription]) {
+            guard !hdr, !light, !deep else { return }
+            deep = formats.contains { f in
+                let d = CMVideoFormatDescriptionGetDimensions(f)
+                return CameraVideo(f).deep && (!preview || max(d.width, d.height) <= 2000)
+            }
+        }
 
         /// Puts one clip on the timeline at `at` on lane `l`. Returns where it ended (nil: no video in the file).
         func place(_ clip: Clip, asset: AVURLAsset, at start: CMTime, lane l: Int, cut: CutTransition?,
@@ -239,6 +249,7 @@ enum CompositionBuilder {
             // anamorphic footage whose file says its pixels are wider than tall: the preview's light copy has square
             // pixels already, the original doesn't, so this goes by the file that is actually read
             let pixelAspect = Self.upright(Self.pixelAspect(formats), prefTransform)
+            look(at: formats)
             let fps = nominalFps > 1 ? Double(nominalFps) : 30
             rateTime[Int((fps * 100).rounded()), default: 0] += clip.duration
             let ln = lanes[l]
@@ -443,6 +454,7 @@ enum CompositionBuilder {
             else { continue }
             let (pref, range, formats) = loaded
             let par = Self.pixelAspect(formats)
+            look(at: formats)
             // Stop Motion / Slow Shutter on the layer (iOS 1.4.1): its picture put in as held frames, like a clip's
             let steps = o.shownFXs.steps
             /// One source frame per step, held for the whole step, over the layer's first `len` seconds.
@@ -686,7 +698,7 @@ enum CompositionBuilder {
         if let stills, stills.segments.allSatisfy(\.isEmpty) { comp.removeTrack(stills) }
 
         let vc = AVMutableVideoComposition()
-        vc.customVideoCompositorClass = hdr ? HDRFrameCompositor.self : FrameCompositor.self
+        vc.customVideoCompositorClass = hdr ? HDRFrameCompositor.self : deep ? DeepFrameCompositor.self : FrameCompositor.self
         vc.instructions = instructions
         vc.renderSize = renderSize
         vc.frameDuration = frameTime
