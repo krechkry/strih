@@ -18,6 +18,18 @@ final class FootageTests: XCTestCase {
         try FileManager.default.copyItem(at: Paths.mediaURL(try await AssistantTests.movie()), to: folder.appendingPathComponent("C0001.mov"))
     }
 
+    /// The same noise every time.
+    private struct Dice: RandomNumberGenerator {
+        var s: UInt64 = 7
+        mutating func next() -> UInt64 {
+            s &+= 0x9E37_79B9_7F4A_7C15
+            var z = s
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return z ^ (z >> 31)
+        }
+    }
+
     /// Drums at 120 BPM, the first bar line at 0.5 s.
     private func song(_ bars: Int = 12) throws -> URL {
         let url = folder.appendingPathComponent("hudba/bicí.wav"), rate = 44100.0, n = Int(rate * (Double(bars) * 2 + 1))
@@ -25,12 +37,13 @@ final class FootageTests: XCTestCase {
         buf.frameLength = AVAudioFrameCount(n)
         let x = buf.floatChannelData![0]
         for i in 0..<n { x[i] = 0 }
+        var dice = Dice()
         for b in 0..<bars * 4 {
             let at = Int((0.5 + Double(b) * 0.5) * rate)
             for i in 0..<Int(0.2 * rate) where at + i < n {
                 let t = Double(i) / rate, e = exp(-t * 18)
                 x[at + i] += Float(sin(2 * .pi * (50 * t + 3 * (1 - exp(-t * 30)))) * e * 0.7)
-                if b % 2 == 1 { x[at + i] += Float(sin(Double((i * 7919 + b * 104_729) % 65_537) * 12.9898)) * 0.35 * Float(exp(-t * 25)) }
+                if b % 2 == 1 { x[at + i] += Float.random(in: -0.35...0.35, using: &dice) * Float(exp(-t * 25)) }
                 if b % 4 == 0 { x[at + i] += Float(sin(2 * .pi * 880 * t) * exp(-t * 8) * 0.25) }
             }
         }
