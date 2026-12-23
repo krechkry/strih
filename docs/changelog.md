@@ -101,6 +101,8 @@ EN
 - HDR export works with transitions, layers, photos and standard clips too.
 - Colors, vignette and glow match the iPhone. Blown out skies come back under a vignette or a darker layer. Thin lines and small letters are as crisp as there.
 - Music stays in stereo also when the first clip was filmed with a mono mic.
+- An exported video no longer carries the place and date its footage was filmed at. The gallery shows it under today.
+- Exporting only a part is faster and keeps the quality: the finished video is cut, not rendered a second time.
 
 CS
 - Android kreslí obraz stejně jako iPhone: vrstvy ve správném pořadí, 3D náklon, kotva, roztažení, anamorfní záběry, Spin, titulky nad vrstvami, měkké okraje GIFů a vyříznutých postav, stíny z celého tvaru. Projekt z iPhonu vypadá stejně.
@@ -129,6 +131,8 @@ CS
 - HDR export funguje i s přechody, vrstvami, fotkami a běžnými klipy.
 - Barvy, vinětace a záře sedí s iPhonem. Přepálené nebe se pod vinětací nebo tmavší vrstvou vrátí. Tenké čáry a malá písmena jsou stejně ostré jako tam.
 - Hudba zůstane ve stereu, i když je první klip natočený na mono mikrofon.
+- Exportované video už v sobě nenese místo a datum natočení záběrů. V galerii je pod dnešním dnem.
+- Export jen části je rychlejší a neztrácí kvalitu: hotové video se ustřihne, nevykresluje se podruhé.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 

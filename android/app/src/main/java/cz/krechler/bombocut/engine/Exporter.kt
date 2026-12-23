@@ -238,8 +238,9 @@ object Exporter {
                 .setStartPositionUs((part.first * fd * 1e6).toLong()).build())
             .build()).build()
         val partComp = Composition.Builder(androidx.media3.transformer.EditedMediaItemSequence.Builder(listOf(item)).build())
-            .setHdrMode(HdrExport.mode(settings.hdr && mask == MaskOut.none)).build()
-        val second = transform(context, partComp, cut, hevc, encoders, project.duration, need, trim = true) { p -> progress(0.8 + p * 0.2) }
+            // (the render has its final colors; asking for a conversion would encode all of it again)
+            .setHdrMode(Composition.HDR_MODE_KEEP_HDR).build()
+        val second = transform(context, partComp, cut, hevc, Copying(encoders), project.duration, need, trim = true) { p -> progress(0.8 + p * 0.2) }
         first.file.delete()
         return (if (second is Result.Saved) second.copy(smaller = smaller) else second).withHdr(wantsHdr, cut)
     }
@@ -247,8 +248,31 @@ object Exporter {
     private fun Result.withHdr(wanted: Boolean, out: File): Result =
         if (this is Result.Saved) copy(sdrFallback = HdrExport.fellBack(wanted, HdrExport.transfer(out.path))) else this
 
+    /**
+     * The same encoder, for the part cut out of a finished render: a bitrate asked for makes Media3 encode the whole
+     * video again, here only the bit up to the first key frame is encoded and the rest is copied as it is.
+     */
+    private class Copying(val real: DefaultEncoderFactory) : androidx.media3.transformer.Codec.EncoderFactory {
+        override fun createForAudioEncoding(format: androidx.media3.common.Format, log: android.media.metrics.LogSessionId?) = real.createForAudioEncoding(format, log)
+        override fun createForVideoEncoding(format: androidx.media3.common.Format, log: android.media.metrics.LogSessionId?) = real.createForVideoEncoding(format, log)
+        override fun isVideoFormatSupported(format: androidx.media3.common.Format) = real.isVideoFormatSupported(format)
+        override fun audioNeedsEncoding() = false
+        override fun videoNeedsEncoding() = false
+    }
+
+    /**
+     * What the finished file says about itself: made now, nothing else. Media3 copies the first clip's header over: the
+     * place it was filmed at (anybody who gets the video could read it), the camera and its date (the gallery then
+     * files a new export among old videos). The iPhone writes none of that.
+     */
+    internal fun header(entries: MutableSet<androidx.media3.common.Metadata.Entry>, nowMs: Long) {
+        entries.clear()
+        val t = androidx.media3.container.Mp4TimestampData.unixTimeToMp4TimeSeconds(nowMs)
+        entries += androidx.media3.container.Mp4TimestampData(t, t)
+    }
+
     /** One Transformer run of `comp` into `out`. */
-    private suspend fun transform(context: Context, comp: Composition, out: File, hevc: Boolean, encoders: DefaultEncoderFactory,
+    private suspend fun transform(context: Context, comp: Composition, out: File, hevc: Boolean, encoders: androidx.media3.transformer.Codec.EncoderFactory,
                                   seconds: Double, need: Long, trim: Boolean = false, progress: (Double) -> Unit): Result {
         val holder = ProgressHolder()
         val stall = StallWatch()
@@ -260,11 +284,13 @@ object Exporter {
                 .setVideoMimeType(if (hevc) MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .setEncoderFactory(encoders)
+                .setMuxerFactory(androidx.media3.transformer.InAppMp4Muxer.Factory { header(it, System.currentTimeMillis()) })
                 .experimentalSetTrimOptimizationEnabled(trim)
                 // Media3 gives up after 10 s without a new sample: too soon for heavy frames
                 .setMaxDelayBetweenMuxerSamplesMs((ExportGuard.stallLimit * 1000).toLong())
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        if (trim) android.util.Log.i("Bombocut", "export part: optimization ${exportResult.optimizationResult} (1 = most of it copied)")
                         if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs, written = exportResult.width to exportResult.height))
                     }
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
