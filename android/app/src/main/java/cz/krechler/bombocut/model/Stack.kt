@@ -177,16 +177,12 @@ fun Project.followStacks(old: Project): Project {
     for (s in stacks) {
         if (s.layerIDs.isEmpty()) continue
         val before = old.stacks.firstOrNull { it.id == s.id } ?: continue
+        // (other clips in it that happen to be as long: it didn't move, its layers follow the footage)
+        if (s.isLayersOnly || before.clipIDs != s.clipIDs) continue
         val a = old.stackTime(before) ?: continue
         val b = stackTime(s) ?: continue
         if (abs((a.second - a.first) - (b.second - b.first)) >= 1e-3) continue
-        // other clips in it now (its Layers): the Stack itself didn't go anywhere, only what its clips did counts
-        val stays = if (s.clipIDs == before.clipIDs) null else s.clipIDs.firstNotNullOfOrNull { id ->
-            val now = clips.indexOfFirst { it.id == id }
-            val was = old.clips.indexOfFirst { it.id == id }
-            if (id in before.clipIDs && now >= 0 && was >= 0) clipStarts[now] - old.clipStarts[was] else null
-        }
-        val dt = stays ?: (b.first - a.first)
+        val dt = b.first - a.first
         if (abs(dt) < 1e-9) continue
         out = out.map { o -> if (o.id in s.layerIDs) oldStart[o.id]?.let { o.copy(start = maxOf(0.0, it + dt)) } ?: o else o }
     }

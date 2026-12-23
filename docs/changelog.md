@@ -124,6 +124,7 @@ EN
 - Settings, a short welcome, Basic and Advanced editor, battery saver, light copies of heavy 4K clips for a smooth preview.
 - The welcome (app language, Basic or Advanced, caption languages) also shows once after the update to those who already have projects. Your projects and the whole editor stay as they were until you pick something else.
 - Censor Blur and Censor Bar find far more faces, and faster: small ones, tilted or turned heads, dark or flat LOG footage, and faces cut by the edge of the picture. The bar over the eyes follows the tilt of the head. Everything still happens on your phone, offline.
+- Captions, layers and sounds hold on to the video through a cut like on the iPhone: a line stays with the words that are still said, a cut in its middle no longer ends it, and a text or sound whose start was cut out begins with the first moment that stayed.
 - Export with steps and Share at the end. The screen stays on and Back no longer cancels it. Exports keep every frame.
 - Projects (.bbc) open from e-mail and Files, several at once, with progress and Cancel.
 - Apple Log footage is recognised on import and converted when you want it.
@@ -156,6 +157,7 @@ CS
 - Nastavení, krátké uvítání, Základní a Pokročilý editor, šetřič baterie, lehké kopie těžkých 4K klipů pro plynulý náhled.
 - Uvítání (jazyk appky, Základní nebo Pokročilý, jazyky titulků) se po aktualizaci jednou ukáže i těm, kdo už mají projekty. Projekty i celý editor zůstanou, jak byly, dokud si nevybereš jinak.
 - Cenzura i pruh přes oči najdou mnohem víc obličejů a rychleji: malé, nakloněné i natočené hlavy, tmavé nebo šedé LOG záběry a obličeje uříznuté krajem obrazu. Pruh přes oči se naklání s hlavou. Všechno pořád běží v telefonu, offline.
+- Titulky, vrstvy a zvuky se drží videa i přes střih stejně jako na iPhonu: řádek zůstane se slovy, která jsou pořád slyšet, střih uprostřed ho neukončí, a text nebo zvuk, kterému střih vzal začátek, začne prvním momentem, který zůstal.
 - Export s kroky a na konci Sdílet. Obrazovka nezhasne a Zpět ho nezruší. V exportu nechybí žádný snímek.
 - Projekty (.bbc) jdou otevřít z e-mailu a ze Souborů, víc najednou, s postupem a Zrušit.
 - Záběry v Apple Logu Android pozná při importu a převede je, když chceš.

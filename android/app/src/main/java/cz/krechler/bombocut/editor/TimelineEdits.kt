@@ -354,7 +354,7 @@ fun EditorModel.rollEnded() {
     val changed = s != null && s != project
     if (s != null && changed) {
         pushUndo(s)
-        project = project.copy(overlays = s.overlays).followFootage(s).pinStackLayers(s)
+        project = project.copy(overlays = s.overlays).followFootage(s, trimmed = true)
     }
     trimSnapshot = null
     roll = null
@@ -440,7 +440,7 @@ fun EditorModel.applyPreciseTrim(length: Double) {
     val s = preciseSnapshot
     var next = preciseProject(length)
     if (s == null || next == null) { cancelPreciseTrim(); return }
-    if (!p.layer) next = next.copy(overlays = s.overlays).followFootage(s).pinStackLayers(s)
+    if (!p.layer) next = next.copy(overlays = s.overlays).followFootage(s, trimmed = true)
     closePreciseTrim()
     val changed = next != s
     project = next

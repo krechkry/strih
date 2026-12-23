@@ -231,6 +231,15 @@ data class Project(
         return copy(stacks = out).cleanStacks()
     }
 
+    /** Which clips are in which Stack, and so how fast they play, before anything follows the footage: a clip put into a
+     *  fast Stack plays fast, and everything after it sits elsewhere. [cleanStacks] does the same once more at the end of
+     *  the edit, when the layers have their new places (iOS settleStacks). */
+    fun settleStacks(): Project {
+        if (stacks.isEmpty()) return this
+        val now = cleanStacks().stacks.associate { it.id to it.clipIDs }
+        return copy(stacks = stacks.mapNotNull { s -> if (s.isLayersOnly) s else now[s.id]?.let { if (it == s.clipIDs) s else s.copy(clipIDs = it) } }).syncStackSpeeds()
+    }
+
     fun cleanStacks(): Project {
         if (stacks.isEmpty()) return syncStackSpeeds()
         val index = HashMap<UUID, Int>()

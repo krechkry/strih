@@ -24,10 +24,11 @@ stub = placeholder. - = not started.
 | Model/Models.swift | model/Models.kt + model/Project.kt | ad3827a | 1:1 (parity: timing.json, projects.json) |
 | Model/Look.swift | model/Look.kt | ad3827a | 1:1 data + math (LookState for the compositor comes with the look engine) |
 | Model/Motion.swift | model/Motion.kt | ad3827a | 1:1 |
-| Model/Overlay.swift | model/Overlay.kt + Project.kt (rows) | ad3827a | 1:1 except placeNewOverlay / moveOverlay, remapOverlays (with Captions remap) |
+| Model/Overlay.swift | model/Overlay.kt + Project.kt (rows) | ad3827a | 1:1 except placeNewOverlay / moveOverlay; remapOverlays is in Remap.kt |
 | Model/Anim.swift | model/Anim.kt | ad3827a | 1:1 |
 | Model/Audio.swift | model/Audio.kt | ad3827a | Fade, AudioItem 1:1; extractRetimed / sound engine: rework |
-| Model/Captions.swift | model/Captions.kt + Color.kt | fa38194 | data incl. 1.4 presets (8 looks, same ids), wordColors / shadowColor / boxRadius / wordBox, Bounce and Pop words, unknown animation reads as Fade; preset migration of saved templates not yet; CaptionCutter, split / merge / restyle, locate / timeline / remap: next |
+| Model/Captions.swift | model/Captions.kt + Color.kt | fa38194 | data incl. 1.4 presets (8 looks, same ids), wordColors / shadowColor / boxRadius / wordBox, Bounce and Pop words, unknown animation reads as Fade; preset migration of saved templates not yet; CaptionCutter, split / merge / restyle: next |
+| Model/FollowFootage.swift, Captions / Overlay / Audio remap | model/Remap.kt | a1ec1329 | 1:1, tests with the same numbers (FollowFootageTest), shared/parity/edits.json |
 | Model/Stack.swift + Stack tools | model/Stack.kt + Project.kt, editor/StackEdits.kt, ClipPlacement / LookLut | ad3827a | model 1:1; make (Stack tool, taps, ✓), pick by a tap on its clips, Transform (with keyframes), Filters, Unstack, delete; the Stack's placement and look drawn on top of each clip's (StackTest). Not yet: layers in Stacks, Open stack, Stack speed / crop / mask / AutoZoom / adjust panel, one clip + layer Stacks |
 | Model/Filter.swift | model/Filter.kt + FilterLooks.kt + CubeLUT.kt + engine/LookLut.kt + FiltersSheet | b0b0c78 | stored types 1:1; the 11 built-in looks as formulas (FilterLooksTest) in the clip's LUT after Adjust, strength mix; Filters panel with swatches; the 3 Apple Log looks (bundled .cube) and your own .cube LUTs (Add LUT, kept in files/LUTs, CubeLUTTest); not yet: the filters' grain / vignette / halation, your own saved looks, removing a LUT, filters on layers and Stacks |
 | Model/ChromaKey.swift | model/ChromaKey.kt | ad3827a | 1:1 |

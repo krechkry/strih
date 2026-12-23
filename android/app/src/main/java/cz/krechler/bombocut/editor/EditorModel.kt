@@ -20,7 +20,6 @@ import cz.krechler.bombocut.model.MotionAnim
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.ProjectStore
 import cz.krechler.bombocut.model.followFootage
-import cz.krechler.bombocut.model.followStacks
 import cz.krechler.bombocut.model.pruneStackLayers
 import cz.krechler.bombocut.model.pinStackLayers
 import cz.krechler.bombocut.model.GifLoop
@@ -311,13 +310,13 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     fun mutate(change: (Project) -> Project) = mutate(change, null)
 
     /** `after`: one more change in the same undo step, made after the layers followed their footage (new layers
-     *  placed on the new timeline, like a duplicated Stack's). */
-    fun mutate(change: (Project) -> Project, after: ((Project) -> Project)?) {
+     *  placed on the new timeline, like a duplicated Stack's). `held`: clips played the other way, see `followFootage`. */
+    fun mutate(change: (Project) -> Project, after: ((Project) -> Project)?, held: Set<UUID> = emptySet()) {
         if (locked) return
         if (trying) { tried = change(tried ?: project); return }
         val before = project
         pushUndo(before)
-        project = change(before).followFootage(before).followStacks(before).let { after?.invoke(it) ?: it }
+        project = change(before).followFootage(before, held = held).let { after?.invoke(it) ?: it }
         commit()
     }
 
@@ -495,14 +494,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
 
     /** Clip `k` played the other way: the same place and length, so what sits on it stays where it is (the times of the
      *  turned file mean something else, following them would move the captions and layers of a trimmed clip). */
-    private fun turn(k: Int, to: Clip) {
-        val before = project
-        val c = before.clips[k]
-        val same = before.copy(clips = before.clips.toMutableList().also { it[k] = c.copy(outPoint = c.inPoint + (to.outPoint - to.inPoint)) }).followFootage(before)
-        mutate({ p -> p.copy(clips = p.clips.toMutableList().also { it[k] = to }) }) { p ->
-            p.copy(captionTracks = same.captionTracks, overlays = same.overlays, audio = same.audio)
-        }
-    }
+    private fun turn(k: Int, to: Clip) =
+        mutate({ p -> p.copy(clips = p.clips.toMutableList().also { it[k] = to }) }, null, held = setOf(to.id))
 
     /** Forward again: back to the original footage (one undo step). */
     fun unreverse(id: UUID) {
@@ -672,7 +665,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         if (s != null && s != project) {
             pushUndo(s)
             // a Stack's layers stay on their frames, cut with its footage (iOS followFootage trimmed)
-            project = project.copy(overlays = s.overlays).followFootage(s).pinStackLayers(s)
+            project = project.copy(overlays = s.overlays).followFootage(s, trimmed = true)
         }
         trimSnapshot = null
         trimOriginal = null
