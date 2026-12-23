@@ -1,0 +1,91 @@
+import AVFoundation
+import Foundation
+
+/// Drawing a project (frames, an export) takes turns: the core keeps the looks of one project in shared stores
+/// (docs/mac-native.md, 5). Exports also take turns with other running copies of this program, their temporary files lie
+/// in one folder.
+@MainActor
+enum Drawing {
+    private static var busy = false
+
+    static func turn<T>(_ body: () async throws -> T) async throws -> T {
+        while busy { try await Task.sleep(for: .milliseconds(20)) }
+        busy = true
+        defer { busy = false }
+        return try await body()
+    }
+
+    static func alone<T>(_ body: () async throws -> T) async throws -> T {
+        let fd = open(FileManager.default.temporaryDirectory.appendingPathComponent("bombocut-export.lock").path, O_CREAT | O_RDWR, 0o600)
+        guard fd >= 0 else { throw EditError("the temporary folder can't be written to") }
+        defer { close(fd) }
+        while flock(fd, LOCK_EX | LOCK_NB) != 0 { try await Task.sleep(for: .milliseconds(300)) }
+        defer { flock(fd, LOCK_UN) }
+        return try await turn(body)
+    }
+}
+
+/// Finished files. They go into the folder the footage came from, into its own folder `BOMBOCUT`, and never over a file
+/// that is there. Nothing is ever sent anywhere.
+@MainActor
+enum Delivery {
+    enum Size: String, CaseIterable {
+        /// A small one to look at on the phone.
+        case preview = "720p"
+        case hd = "1080p"
+        /// As big as the footage, up to 4K.
+        case full
+    }
+
+    nonisolated static let folderName = "BOMBOCUT"
+
+    static func folder(of doc: ProjectDoc) -> URL {
+        if let f = doc.folder, FileManager.default.fileExists(atPath: f) { return URL(fileURLWithPath: f, isDirectory: true).appendingPathComponent(folderName, isDirectory: true) }
+        if let home = ProcessInfo.processInfo.environment["BOMBOCUT_HOME"] { return URL(fileURLWithPath: home, isDirectory: true).appendingPathComponent("Exports", isDirectory: true) }
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies", isDirectory: true).appendingPathComponent(folderName, isDirectory: true)
+    }
+
+    static func export(_ doc: ProjectDoc, _ size: Size, to folder: URL? = nil, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> (url: URL, text: String, wrong: [String]) {
+        var p = doc.project
+        guard p.clips.contains(where: { !$0.isOff }) else { throw EditError("the timeline is empty") }
+        if p.missingFiles > 0 { throw EditError("\(p.missingFiles) files of this project are missing") }
+        // the person changed something after the mix: the file gets a fresh one, the project stays as they left it
+        if p.mixIsOld, let m = p.autoMix {
+            let back = Set(m.sources.filter { $0.isClip && $0.category == .effects && $0.guessed != .effects }.map(\.id))
+            try p.apply(.mix(try await Mixing.measure(p, m.settings, background: back)))
+        }
+        let (short, fps) = await footage(of: p)
+        let side = size == .preview ? 720 : size == .hd ? 1080 : min(2160, max(1080, short)), shape = p.canvas.size(shortSide: side)
+        var s = ExportSettings(width: Int(shape.width), height: Int(shape.height), fps: fps, hevc: size == .full && side > 1080)
+        s.bitrateMbps = Exporter.autoBitrate(width: s.width, height: s.height, fps: fps, hevc: s.hevc) * (size == .preview ? 1 : 2)
+        let to = folder ?? Self.folder(of: doc)
+        try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
+        let out = try await Drawing.alone {
+            let made = try await Exporter().export(project: p, settings: s, progress: progress)
+            let name = p.name.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.newlines)).joined(separator: " ") + (size == .preview ? " náhled" : size == .hd ? " 1080p" : "")
+            var out = to.appendingPathComponent(name + ".mp4"), k = 2
+            while FileManager.default.fileExists(atPath: out.path) { out = to.appendingPathComponent("\(name) \(k).mp4"); k += 1 }
+            try FileManager.default.moveItem(at: made, to: out)
+            return out
+        }
+        let mb = Double((try? out.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) / 1_000_000, seen = await Review.file(out, p)
+        return (out, "\(s.width)x\(s.height), \(Int(fps.rounded())) fps, \(p.duration.short) s, \(Int(mb.rounded())) MB\(seen.measured.isEmpty ? "" : ", " + seen.measured)", seen.wrong)
+    }
+
+    /// The shorter side of the biggest footage, and the frame rate most of the video was shot in.
+    private static func footage(of p: Project) async -> (short: Int, fps: Double) {
+        var short = 0, played: [Double: Double] = [:], seen: [String: (Int, Double)] = [:]
+        for c in p.clips where !c.still {
+            if seen[c.mediaFile] == nil {
+                guard let t = try? await AVURLAsset(url: Paths.mediaURL(c.mediaFile)).loadTracks(withMediaType: .video).first, let (s, f) = try? await t.load(.naturalSize, .nominalFrameRate) else { continue }
+                seen[c.mediaFile] = (Int(min(s.width, s.height)), Double(f))
+            }
+            guard let (s, f) = seen[c.mediaFile] else { continue }
+            short = max(short, s)
+            // 50 and 60 fps are there to be slowed down, the video itself runs at half of it
+            let common = [23.976, 24, 25, 29.97, 30].min { abs($0 - f) < abs($1 - f) }!, rate = f > 100 ? (f.truncatingRemainder(dividingBy: 25) < 1 ? 25.0 : 30.0) : f > 40 ? (abs(f - 50) < 2 ? 25.0 : 30.0) : common
+            played[rate, default: 0] += c.duration
+        }
+        return (short == 0 ? 1080 : short, played.max { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value }?.key ?? 30)
+    }
+}

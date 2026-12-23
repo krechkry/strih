@@ -114,6 +114,12 @@ final class LogAsk: ObservableObject {
         }
     }
 
+    /// The same for a video added as a layer (inbox 2026-12-23): the filter that converts it, nil when it stays as it is.
+    func layerFilter(_ url: URL, beforeAsking: () -> Void = {},
+                     detect: ([Clip]) async -> [UUID: LogFootage.Kind] = LogFootage.logClips) async -> LookFilter? {
+        await treat([Clip(mediaFile: url.lastPathComponent, sourceDuration: 1)], beforeAsking: beforeAsking, detect: detect).first?.filter
+    }
+
     private func ask(_ logs: [LogFootage.Kind]) async -> Bool {
         answer(false, remember: false)   // an older question still open: left as it was
         return await withCheckedContinuation { c in

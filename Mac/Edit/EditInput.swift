@@ -1,18 +1,22 @@
+import AVFoundation
 import Foundation
 
 /// Edits as a model writes them: short names, word numbers, seconds in the footage. Turned into `EditCommand`s with
-/// real ids at once, so what the person decides about later can't mean something else by then.
+/// real ids at once, so what the person decides about later can't mean something else by then. What has to be measured
+/// first (beats, loudness) is measured here, the commands only carry the result.
 @MainActor
 struct EditInput {
     let doc: ProjectDoc
-    /// The project after the edits read so far: what has to be measured (beats, loudness) is measured on this.
+    /// The project after the edits read so far.
     private(set) var now: Project
     private(set) var steps: [Step] = []
     /// Names the edits give to what they make themselves ("as": "x").
     private(set) var own: [String: UUID] = [:]
+    /// What the app did on the way that the author should know.
+    private(set) var notes: [String] = []
 
     struct Step {
-        /// Which of the edits as written (from 1).
+        /// Which of the edits as written (from 1, 0: the app's own, it keeps the music and the mix in step).
         var edit: Int
         var why: String
         var command: EditCommand
@@ -25,45 +29,79 @@ struct EditInput {
         now = doc.project
     }
 
+    /// The edges of these words moved to the quietest moment between them and the words next to them. Word times are
+    /// never exact, the loudness is. `out`: the words go, otherwise they come.
+    private static func calm(_ s: Spoken, _ f: Int, _ t: Int, _ r: (from: Double, to: Double), out: Bool) async -> (from: Double, to: Double) {
+        let levels = await Footage.levels(s), a = s.words[f - 1], b = s.words[t - 1]
+        guard !levels.isEmpty else { return r }
+        var (x, y) = r
+        if f > 1 { x = Edges.quiet(levels, near: x, max(s.words[f - 2].to - 0.04, a.from - 0.4), a.from + 0.02) } else if !out { x = Edges.quiet(levels, near: max(0, x), max(0, a.from - 0.3), a.from) }
+        if t < s.words.count { y = Edges.quiet(levels, near: y, b.to - 0.02, min(max(s.words[t].from + 0.03, b.to), b.to + (out ? 60 : 0.4))) } else if !out { y = Edges.quiet(levels, near: y, b.to, b.to + 0.4) }
+        return (x, max(y, x + EditCommand.shortest))
+    }
+
     /// Reads all of them, or says what is wrong with each. `why`: every edit has to say why (the person decides by it).
     static func read(_ list: [[String: Any]], _ doc: ProjectDoc, why: Bool) async throws -> EditInput {
         var input = EditInput(doc), wrong: [String] = []
         for (k, x) in list.enumerated() {
-            do { try await input.add(x, k + 1, why: why) } catch { wrong.append("edit \(k + 1): \((error as? EditError)?.text ?? "\(error)")") }
+            do { try await input.add(x, k + 1, why: why) } catch { wrong.append("edit \(k + 1): \((error as? EditError)?.text ?? error.localizedDescription)") }
         }
         guard wrong.isEmpty else { throw EditError(wrong.joined(separator: "; ")) }
+        if !why { try await input.keepSound() }
         return input
     }
 
     private mutating func add(_ x: [String: Any], _ k: Int, why: Bool) async throws {
-        let commands = try await parse(x)
         let because = (x["why"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let commands = try await parse(x)
         guard !because.isEmpty || !why else { throw EditError("\"why\" is missing, the person decides by it") }
-        for c in commands {
-            var n = now
-            do { try n.apply(c) } catch { if commands.count == 1 { throw error } }
-            now = n
-            steps.append(Step(edit: k, why: because, command: c, loose: commands.count > 1))
-        }
+        for c in commands { try did(c, k, because, loose: commands.count > 1) }
+    }
+
+    private mutating func did(_ c: EditCommand, _ edit: Int, _ why: String, loose: Bool) throws {
+        var n = now
+        do { try n.apply(c); now = n } catch { if !loose { throw error } }
+        steps.append(Step(edit: edit, why: why, command: c, loose: loose))
     }
 
     static let help = """
     Each edit is an object with "do" and, for a proposal, "why" (one short sentence for the person, in their language). \
-    Names (c12, t5, l3, A1) come from look and words. Times are seconds in the footage, not on the timeline. \
+    Names (c12, t5, l3, s1, A1) come from look and words. Times are seconds in the footage, not on the timeline. "as" names \
+    a new thing, so later edits of the same list can use it.
+    CUTTING {"do":"insert","src":"A4","from":3.2,"to":5.0,"after":"c2","as":"x"} puts footage on the timeline ("after":"start": to \
+    the very start); with "beats":4 instead of "to" it lasts so many beats of the song that plays there and ends on a beat; \
+    {"do":"insert_words","src":"A1","from":3,"to":9,"after":"x"} the same by word numbers, with a short breath around; \
     {"do":"cut_words","src":"A1","from":12,"to":15} takes these words out and closes the gap; \
     {"do":"cut","src":"A1","from":3.2,"to":4.1} takes a stretch of footage out (best for silence listed by words); \
-    {"do":"trim","clip":"c3","side":"start|end","to":7.4}; {"do":"split","clip":"c3","at":7.4,"as":"x"}; \
-    {"do":"delete","clip":"c3"}; {"do":"move","clip":"c3","after":"c7"} (after "start": to the very start); \
-    {"do":"insert_words","src":"A1","from":3,"to":9,"after":"c2","as":"y"} puts footage from the project in; \
-    {"do":"volume","clip":"c3","to":0.5}; {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; \
-    {"do":"caption","line":"t5","text":"..."}; {"do":"delete_caption","line":"t5"}; \
-    {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."}; {"do":"delete_layer","layer":"l1"}. \
-    "as" names a new clip, so later edits of the same list can use it. "clip" can also be a list ["c3","c5"] or "all" \
-    for volume, speed, off and on: the same step on many clips, a clip where it can't be done is left out and named.
+    {"do":"trim","clip":"c3","side":"start|end","to":7.4}; {"do":"range","clip":"c3","from":2.0,"to":3.5} another part of the same \
+    footage; {"do":"split","clip":"c3","at":7.4,"as":"y"}; {"do":"delete","clip":"c3"}; {"do":"move","clip":"c3","after":"c7"}; \
+    {"do":"to_beat","clip":["c4","c5"],"every":2} moves the ends of these clips to the beats (each 1st, 2nd, 4th) of the song under them.
+    SOUND {"do":"music","src":"M1","clip":"c2","at":"start|end|seconds","from":32.1,"as":"song"} a song that begins at this clip, played from \
+    this second of the song (moved to the nearest bar line), to the end of the video ("length" for less, "fade_in","fade_out","volume"); \
+    {"do":"sound","sound":"s1","from":40,"length":20,"volume":0.5,"fade_out":2} changes it; {"do":"delete_sound","sound":"s1"}; \
+    {"do":"volume","clip":"c3","to":0} (0 mutes); {"do":"fades","clip":"c3","in":0.2,"out":0.5}; \
+    {"do":"voice","clip":"c1","clean":0.8} cleans the noise from a voice (0 to 1), "restore":0.5 also repairs a bad recording; \
+    {"do":"mix","target":"instagram","background":["c5"],"duck":14} measures all sounds and sets the volumes: speech level and on top, music \
+    down under it, "background" sounds just under the voice, the whole as loud as the platform wants (instagram, tiktok, youtube, facebook, \
+    podcast, tv, none). Mute what is only noise first. Later changes are mixed again by themselves.
+    LOOK {"do":"filter","clip":"all","filter":"sLog3Neutral","strength":1} a filter or an imported LUT by name, or "none"; \
+    {"do":"adjust","clip":"c3","set":{"exposure":0.1,"contrast":0.1,"saturation":0.1,"temperature":0,"highlights":0,"shadows":0,"glow":0.3,"grain":0.1,"vignette":0.2}} \
+    (-1 to 1, only what you name changes); {"do":"effect","clip":"c3","effect":"dadcam","set":{"strength":0.7}}; {"do":"remove_effect","clip":"c3","effect":"dadcam|all"}; \
+    {"do":"copy_look","from":"c3","clip":{"night":true},"what":["filter","adjust","effects"]}; \
+    {"do":"frame","clip":"c3","fill":true,"zoom":1.1,"x":0,"y":0} (x and y: parts of the picture to the right and down); \
+    {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
+    {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}.
+    TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only from these clips); \
+    {"do":"caption_style","preset":"Brainrot","set":{"y":0.7}}; {"do":"caption","line":"t5","text":"..."}; {"do":"delete_caption","line":"t5"}; \
+    {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."}; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}.
+    MANY CLIPS AT ONCE: "clip" can be a name, a list, "all", or what the clips are like, all of it true: \
+    {"src":"A3","night":true,"talk":false,"words":false,"only_noise":true,"log":true,"faces":true,"tag":"forest","shot_after":"18:00","shot_before":"20:30"}. \
+    A clip where it can't be done is left out and named.
     """
 
     private mutating func parse(_ x: [String: Any]) async throws -> [EditCommand] {
         guard let what = x["do"] as? String else { throw EditError("\"do\" is missing") }
+        let own = own, doc = doc, now = now
         func text(_ k: String) throws -> String {
             guard let s = x[k] as? String else { throw EditError("\"\(k)\" is missing in \(what)") }
             return s
@@ -73,180 +111,425 @@ struct EditInput {
             guard let n = x[k] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { throw EditError("\"\(k)\" has to be a number in \(what)") }
             return n.doubleValue
         }
+        func maybe(_ k: String) throws -> Double? { x[k] == nil ? nil : try number(k) }
+        func yes(_ k: String) throws -> Bool? {
+            guard let v = x[k] else { return nil }
+            guard let b = v as? Bool else { throw EditError("\"\(k)\" is true or false in \(what)") }
+            return b
+        }
+        func values() throws -> [String: Any] {
+            guard let v = x["set"] else { return [:] }
+            guard let d = v as? [String: Any] else { throw EditError("\"set\" has to be an object like {\"contrast\":0.1}") }
+            return d
+        }
         func whole(_ k: String) throws -> Int {
             let d = try number(k)
             guard d == d.rounded(), abs(d) < 1e9 else { throw EditError("\"\(k)\" has to be a word number in \(what)") }
             return Int(d)
         }
-        func thing(_ k: String) throws -> UUID {
-            let s = try text(k)
-            return try own[s] ?? doc.id(s)
-        }
-        // one clip, a list of them, or all
-        func clips(_ make: (UUID) throws -> EditCommand) throws -> [EditCommand] {
-            if x["clip"] as? String == "all" { return try now.clips.map { try make($0.id) } }
-            guard let list = x["clip"] as? [String] else { return [try make(try thing("clip"))] }
-            guard !list.isEmpty else { throw EditError("\"clip\" is an empty list in \(what)") }
-            return try list.map { try make(try own[$0] ?? doc.id($0)) }
+        func named(_ s: String) throws -> UUID { try own[s] ?? doc.id(s) }
+        func thing(_ k: String) throws -> UUID { try named(try text(k)) }
+        func clip(_ id: UUID) throws -> Clip {
+            guard let c = now.clips.first(where: { $0.id == id }) else { throw EditError("the clip is not on the timeline any more") }
+            return c
         }
         func place() throws -> UUID? { try text("after") == "start" ? nil : thing("after") }
-        func words() throws -> (Spoken, Double, Double, Double) {
-            let s = try doc.file(try text("src")), length = try length(of: s)
-            let r = try s.range(try whole("from"), try whole("to"), length: length)
-            return (s, r.from, r.to, length)
-        }
-        func newID() throws -> UUID {
-            let id = UUID()
-            if let name = x["as"] as? String {
-                guard own[name] == nil, (try? doc.id(name)) == nil else { throw EditError("the name \(name) is taken") }
-                own[name] = id
+        /// Where something begins on the clip "clip": a second of its footage, its start or its end.
+        func moment() throws -> (UUID, Double) {
+            let id = try thing("clip"), c = try clip(id)
+            switch x["at"] as? String {
+            case "start": return (id, c.inPoint)
+            case "end": return (id, c.outPoint)
+            default: return (id, x["at"] == nil ? c.inPoint : try number("at"))
             }
-            return id
         }
-        let c: EditCommand
+
         switch what {
         case "cut_words":
-            let (s, a, b, _) = try words()
-            c = .cut(media: s.media, from: a, to: b)
-        case "cut": c = .cut(media: try doc.file(try text("src")).media, from: try number("from"), to: try number("to"))
+            let s = try doc.file(try text("src")), (f, t) = (try whole("from"), try whole("to"))
+            let r = await Self.calm(s, f, t, try s.range(f, t, length: try length(of: s)), out: true)
+            return [.cut(media: s.media, from: r.from, to: r.to)]
+        case "cut": return [.cut(media: try doc.file(try text("src")).media, from: try number("from"), to: try number("to"))]
         case "trim":
             guard let side = EditCommand.Side(rawValue: try text("side")) else { throw EditError("\"side\" is start or end") }
-            c = .trim(clip: try thing("clip"), side: side, to: try number("to"))
-        case "split": c = .split(clip: try thing("clip"), at: try number("at"), new: try newID())
-        case "delete": c = .delete(clip: try thing("clip"))
-        case "move": c = .move(clip: try thing("clip"), after: try place())
+            return [.trim(clip: try thing("clip"), side: side, to: try number("to"))]
+        case "range": return [.range(clip: try thing("clip"), from: try number("from"), to: try number("to"))]
+        case "split": return [.split(clip: try thing("clip"), at: try number("at"), new: try newID(x))]
+        case "delete": return try await clips(x).map { .delete(clip: $0) }
+        case "move": return [.move(clip: try thing("clip"), after: try place())]
+
         case "insert_words":
             let s = try doc.file(try text("src")), length = try length(of: s)
             let (f, t) = (try whole("from"), try whole("to"))
-            _ = try s.range(f, t, length: length)
-            // a small breath on both sides, never into the word next to it
-            let a = s.words[f - 1], b = s.words[t - 1]
-            let from = max(f > 1 ? min(s.words[f - 2].to, a.from) : 0, a.from - 0.15), to = min(t < s.words.count ? max(s.words[t].from, b.to) : length, b.to + 0.2)
-            c = .insert(media: s.media, from: from, to: to, length: length, after: try place(), new: try newID())
+            let r = await Self.calm(s, f, t, try s.around(f, t, length: length), out: false)
+            return [.insert(media: s.media, from: r.from, to: r.to, length: length, after: try place(), new: try newID(x), like: try await like(s))]
+        case "insert":
+            let s = try doc.file(try text("src")), length = try length(of: s), after = try place()
+            var from = try number("from"), to: Double
+            if x["beats"] != nil {
+                let n = try number("beats"), start = after.flatMap { id in now.clips.firstIndex { $0.id == id } }.map { now.clipStarts[$0] + now.clips[$0].duration } ?? 0
+                guard n >= 0.5, n <= 64 else { throw EditError("\"beats\" goes from 0.5 to 64") }
+                guard let g = await SongGrid.at(start + 0.01, in: now) else { throw EditError("no song plays at \(start.short) s of the timeline, so there are no beats. Put the music in first, or say \"to\"") }
+                let end = g.nearest(start + n * g.beat, step: n < 1 ? 0.5 : 1), long = end - start
+                guard long <= length else { throw EditError("\(s.name) is \(length.short) s long, that is \(Int(length / g.beat)) beats at most") }
+                if from + long > length { from = length - long }
+                to = from + long
+            } else { to = try number("to") }
+            return [.insert(media: s.media, from: from, to: to, length: length, after: after, new: try newID(x), like: try await like(s))]
+        case "to_beat": return try await toBeat(Set(try await clips(x)), every: Int(try maybe("every") ?? 1), listed: x["clip"] is [String])
+
         case "volume":
             let v = try number("to")
-            return try clips { .volume(clip: $0, to: v) }
+            return try await clips(x).map { .volume(clip: $0, to: v) }
         case "speed":
             let v = try number("to")
-            return try clips { .speed(clip: $0, to: v) }
-        case "off", "on": return try clips { .off(clip: $0, what == "off") }
-        case "caption": c = .caption(line: try thing("line"), text: try text("text"))
-        case "delete_caption": c = .deleteCaption(line: try thing("line"))
-        case "text": c = .addText(new: try newID(), text: try text("text"), clip: try thing("clip"), at: try number("at"), length: try number("length"))
-        case "delete_layer": c = .deleteLayer(try thing("layer"))
+            return try await clips(x).map { .speed(clip: $0, to: v) }
+        case "off", "on": return try await clips(x).map { .off(clip: $0, what == "off") }
+        case "fades":
+            let (a, b) = (try maybe("in"), try maybe("out"))
+            return try await clips(x).map { let c = try clip($0); return .fades(clip: $0, in: a ?? c.fadeIn, out: b ?? c.fadeOut) }
+
+        case "music":
+            let s = try doc.file(try text("src")), url = Paths.mediaURL(try await bring(s)), (id, at) = try moment()
+            let known = try await Footage.measure(url)
+            guard known.length > 0, known.hasSound else { throw EditError("\(s.name) has no sound") }
+            var from = try maybe("from") ?? 0
+            if let song = known.song, song.sure > 0.3 {
+                let bar = 60 / song.bpm * Double(song.beats), near = song.bar + ((from - song.bar) / bar).rounded() * bar
+                let line = near < 0 ? near + bar : near
+                if abs(line - from) > 0.002, line < known.length - 1 { notes.append("the song plays from its bar line at \(line.short)"); from = line }
+            }
+            var a = AudioItem(file: url.lastPathComponent, name: s.title ?? s.name, sourceDuration: known.length, start: 0, duration: try maybe("length") ?? known.length - from)
+            a.id = try newID(x)
+            a.inPoint = from
+            a.volume = try maybe("volume") ?? 1
+            (a.fadeIn, a.fadeOut) = (try maybe("fade_in"), try maybe("fade_out"))
+            return [.addSound(a, clip: id, at: at)]
+        case "sound":
+            let id = try thing("sound")
+            guard let a = now.audio.first(where: { $0.id == id }) else { throw EditError("the sound is not there any more") }
+            return [.sound(id, EditCommand.SoundSet(from: try maybe("from") ?? a.inPoint, length: try maybe("length") ?? a.duration, volume: try maybe("volume") ?? a.volume,
+                                                    fadeIn: try maybe("fade_in") ?? a.fadeIn ?? 0, fadeOut: try maybe("fade_out") ?? a.fadeOut ?? 0))]
+        case "delete_sound": return [.deleteSound(try thing("sound"))]
+        case "voice":
+            let (clean, restore) = (try maybe("clean"), try maybe("restore"))
+            guard clean != nil || restore != nil else { throw EditError("say how much: \"clean\" or \"restore\", 0 to 1") }
+            return try await clips(x).map { id in
+                var fx = try clip(id).speech ?? SpeechFX()
+                fx.denoise = clean ?? fx.denoise
+                fx.restore = restore ?? fx.restore
+                return .voice(clip: id, fx.isActive ? fx : nil)
+            }
+        case "mix":
+            var set = AutoMixSettings()
+            if let t = x["target"] as? String {
+                guard let l = LoudnessTarget(rawValue: t) else { throw EditError("\"target\" is one of \(LoudnessTarget.allCases.map(\.rawValue).joined(separator: ", "))") }
+                set.target = l
+            }
+            set.duckDB = try maybe("duck") ?? 14
+            guard set.duckDB >= 0, set.duckDB <= 40 else { throw EditError("\"duck\" is 0 to 40 dB") }
+            let back = x["background"] == nil ? [] : try await clips(["clip": x["background"]!])
+            return [.mix(try await Mixing.measure(now, set, background: Set(back)))]
+
+        case "filter":
+            let name = try text("filter"), strength = try maybe("strength") ?? 1, f = try Self.filter(name)
+            return try await clips(x).map { .filter(clip: $0, f.map { LookFilter(id: $0, strength: strength) }) }
+        case "adjust":
+            var set = try values()
+            guard !set.isEmpty else { throw EditError("\"set\" is missing, like {\"exposure\":0.1}") }
+            for (a, b) in [("glow", "bloom"), ("glow_size", "bloomSize"), ("glow_threshold", "bloomThreshold")] { if let v = set.removeValue(forKey: a) { set[b] = v } }
+            return try await clips(x).map { .adjust(clip: $0, try Patch.apply(set, to: try clip($0).effects, "the picture")) }
+        case "effect":
+            let name = try text("effect"), set = try values()
+            guard let kind = FXKind.allCases.first(where: { $0.rawValue.lowercased() == name.lowercased() || $0.title.lowercased() == name.lowercased() || "\($0)" == name }) else {
+                throw EditError("there is no effect \"\(name)\", only \(FXKind.allCases.map { "\($0)" }.joined(separator: ", ")); glow is in adjust")
+            }
+            return try await clips(x).map { id in
+                var list = try clip(id).fxs, fx = list.first { $0.kind == kind } ?? ClipFX.factory(kind)
+                if !set.isEmpty { fx = try Self.patched(fx, set, "the effect \(name)") }
+                if let k = list.firstIndex(where: { $0.kind == kind }) { list[k] = fx } else { list.append(fx) }
+                return .effects(clip: id, list)
+            }
+        case "remove_effect":
+            let name = try text("effect").lowercased()
+            return try await clips(x).map { id in .effects(clip: id, name == "all" ? [] : try clip(id).fxs.filter { $0.kind.rawValue.lowercased() != name && "\($0.kind)".lowercased() != name && $0.kind.title.lowercased() != name }) }
+        case "copy_look":
+            let from = try clip(try thing("from")), parts = x["what"] as? [String] ?? ["filter", "adjust", "effects"]
+            guard !parts.isEmpty, Set(parts).isSubset(of: ["filter", "adjust", "effects"]) else { throw EditError("\"what\" is a list of filter, adjust, effects") }
+            return try await clips(x).filter { $0 != from.id }.flatMap { id in
+                parts.map { p -> EditCommand in p == "filter" ? .filter(clip: id, from.filter) : p == "adjust" ? .adjust(clip: id, from.effects) : .effects(clip: id, from.fxs) }
+            }
+        case "frame":
+            let (fill, zoom, dx, dy) = (try yes("fill"), try maybe("zoom"), try maybe("x"), try maybe("y"))
+            return try await clips(x).map { id in
+                let c = try clip(id)
+                var t = c.transform
+                (t.scale, t.x, t.y) = (zoom ?? t.scale, dx ?? t.x, dy ?? t.y)
+                return .frame(clip: id, fill: fill ?? c.fill, t)
+            }
+        case "transition":
+            let kind = try text("kind"), long = try maybe("length") ?? 0.4
+            var cut: CutTransition?
+            if kind != "none" {
+                cut = CutTransition()
+                cut!.duration = long
+                if let k = MotionAnim(rawValue: kind) { cut!.kind = k } else if let k = CutStyleKind(rawValue: kind) { cut!.style = CutStyle(kind: k) } else {
+                    throw EditError("there is no transition \"\(kind)\", only \((MotionAnim.transitions.map(\.rawValue) + CutStyleKind.allCases.map(\.rawValue)).joined(separator: ", "))")
+                }
+            }
+            return try await clips(x).map { .transition(clip: $0, cut) }
+        case "canvas":
+            let p = try text("to").split(separator: ":").compactMap { Double($0) }
+            guard p.count == 2, p[0] > 0, p[1] > 0, p[0] / p[1] < 10, p[1] / p[0] < 10 else { throw EditError("the shape has to be like 9:16") }
+            return [.canvas(Canvas(ratioW: p[0], ratioH: p[1]))]
+
+        case "captions":
+            let t = try Self.preset(x["preset"] as? String), only = x["clip"] == nil ? nil : Set(try await clips(x))
+            let words = Dictionary(doc.spoken.map { ($0.media, $0.words) }, uniquingKeysWith: { a, _ in a }).filter { m, w in !w.isEmpty && now.clips.contains { $0.mediaFile == m } }
+            return [.captions(EditCommand.CaptionPlan(language: x["language"] as? String ?? now.captionTracks.first?.language ?? "cs", style: try Patch.apply(try values(), to: t.style, known: Self.styleKeys, "the caption style"),
+                                                      template: t.id, words: words, clips: only, seed: UUID()))]
+        case "caption_style":
+            let k = Int(try maybe("track") ?? 1) - 1
+            guard now.captionTracks.indices.contains(k) else { throw EditError(now.captionTracks.isEmpty ? "there are no captions yet" : "there are caption tracks 1 to \(now.captionTracks.count)") }
+            let t = try (x["preset"] as? String).map { try Self.preset($0) }
+            return [.captionStyle(track: k, try Patch.apply(try values(), to: t?.style ?? now.captionTracks[k].style, known: Self.styleKeys, "the caption style"), template: t?.id ?? now.captionTracks[k].templateID)]
+        case "text_style":
+            let texts = now.overlays.filter { if case .text = $0.kind { true } else { false } }
+            let ids = x["layer"] as? String == "all" ? texts.map(\.id) : try (x["layer"] as? [String] ?? [try text("layer")]).map { try named($0) }
+            let base: CaptionStyle?
+            if let from = x["like"] as? String {
+                let id = try named(from)
+                guard let o = texts.first(where: { $0.id == id }) else { throw EditError("\(from) is not a text") }
+                base = o.style
+            } else { base = try (x["preset"] as? String).map { try Self.preset($0).style } }
+            let set = try values()
+            return try ids.map { id in
+                guard let o = texts.first(where: { $0.id == id }) else { throw EditError("\(doc.name(id)) is not a text") }
+                return .textStyle(layer: id, try Patch.apply(set, to: base ?? o.style, known: Self.styleKeys, "the text style"))
+            }
+        case "caption": return [.caption(line: try thing("line"), text: try text("text"))]
+        case "delete_caption": return [.deleteCaption(line: try thing("line"))]
+        case "text":
+            let (id, at) = try moment()
+            return [.addText(new: try newID(x), text: try text("text"), clip: id, at: at, length: try number("length"))]
+        case "delete_layer": return [.deleteLayer(try thing("layer"))]
         default: throw EditError("there is no edit \"\(what)\". " + Self.help)
         }
-        return [c]
     }
 
+    private mutating func newID(_ x: [String: Any]) throws -> UUID {
+        let id = UUID()
+        if let name = x["as"] as? String {
+            guard own[name] == nil, (try? doc.id(name)) == nil, (try? doc.file(name)) == nil else { throw EditError("the name \(name) is taken") }
+            own[name] = id
+        }
+        return id
+    }
+
+    // MARK: Footage
+
     private func length(of s: Spoken) throws -> Double {
+        if let l = s.length, l > 0 { return l }
         guard let c = now.clips.first(where: { $0.mediaFile == s.media }) ?? doc.project.clips.first(where: { $0.mediaFile == s.media }) else { throw EditError("\(s.name) is not on the timeline any more") }
         return c.sourceDuration
     }
+
+    /// The file in the Media folder: footage of a folder comes in when it is used the first time.
+    private func bring(_ s: Spoken) async throws -> String {
+        guard !FileManager.default.fileExists(atPath: Paths.mediaURL(s.media).path) else { return s.media }
+        guard let path = s.path, let key = s.key else { throw EditError("the file of \(s.name) is missing") }
+        guard FileManager.default.fileExists(atPath: path) else { throw EditError("\(s.name) is not in its folder any more (\(path))") }
+        return try await Footage.copyIn(URL(fileURLWithPath: path), key: key)
+    }
+
+    /// How a file nobody used yet goes on the timeline: log footage in normal colors, filling the picture.
+    private mutating func like(_ s: Spoken) async throws -> EditCommand.NewClip? {
+        _ = try await bring(s)
+        guard let f = s.key.flatMap(Footage.known), !now.clips.contains(where: { $0.mediaFile == s.media }) else { return nil }
+        guard f.kind != .sound else { throw EditError("\(s.name) is a sound, put it in with music") }
+        if let p = f.problem { throw EditError("\(s.name) can't be used: \(p)") }
+        let aspect = f.height > 0 ? Double(f.width) / Double(f.height) : nil
+        return EditCommand.NewClip(aspect: aspect, still: f.kind == .photo, fill: aspect.map { abs($0 / now.canvas.aspect - 1) > 0.01 } ?? false, filter: f.filter)
+    }
+
+    /// What is known about the footage of a clip.
+    private func facts(_ c: Clip) async -> FootageFile? {
+        if let k = doc.spoken.first(where: { $0.media == c.mediaFile })?.key, let f = Footage.known(k) { return f }
+        return try? await Footage.measure(Paths.mediaURL(c.mediaFile))
+    }
+
+    /// The clips an edit is about, in their order on the timeline: a name, a list, all, or what they are like.
+    private func clips(_ x: [String: Any]) async throws -> [UUID] {
+        if let s = x["clip"] as? String { return s == "all" ? now.clips.map(\.id) : [try own[s] ?? doc.id(s)] }
+        if let list = x["clip"] as? [String] {
+            guard !list.isEmpty else { throw EditError("\"clip\" is an empty list") }
+            return try list.map { try own[$0] ?? doc.id($0) }
+        }
+        guard let like = x["clip"] as? [String: Any], !like.isEmpty else { throw EditError("\"clip\" is missing: a name, a list, \"all\" or what the clips are like") }
+        let known: Set<String> = ["src", "night", "talk", "words", "only_noise", "log", "faces", "tag", "shot_after", "shot_before"]
+        if let no = like.keys.first(where: { !known.contains($0) }) { throw EditError("clips can't be chosen by \"\(no)\", only by \(known.sorted().joined(separator: ", "))") }
+        func minutes(_ k: String) throws -> Int? {
+            guard let v = like[k] else { return nil }
+            let p = (v as? String)?.split(separator: ":").compactMap { Int($0) } ?? []
+            guard p.count == 2, (0..<24).contains(p[0]), (0..<60).contains(p[1]) else { throw EditError("\"\(k)\" is a time like 18:30") }
+            return p[0] * 60 + p[1]
+        }
+        let after = try minutes("shot_after"), before = try minutes("shot_before")
+        let src = try (like["src"] as? [String] ?? (like["src"] as? String).map { [$0] })?.map { try doc.file($0).media }
+        var out: [UUID] = []
+        for c in now.clips {
+            if let src, !src.contains(c.mediaFile) { continue }
+            guard let f = await facts(c) else { continue }
+            func inside(_ a: Double, _ b: Double) -> Bool { a < c.outPoint - 0.05 && b > c.inPoint + 0.05 }
+            let is_: [String: Bool] = [
+                "night": f.night == true, "log": f.log?.contains("Log") == true, "faces": f.moments.contains { $0.faces > 0 && $0.at >= c.inPoint && $0.at <= c.outPoint },
+                "talk": f.talk.contains { inside($0.from, $0.to) }, "words": f.words.contains { inside($0.from, $0.to) },
+                "only_noise": !f.hasSound || !f.words.contains { inside($0.from, $0.to) } && !f.sounds.contains { inside($0.from, $0.to) } && f.song == nil,
+            ]
+            guard is_.allSatisfy({ k, v in (like[k] as? Bool).map { $0 == v } ?? true }) else { continue }
+            if let t = like["tag"] as? String, !f.tags.contains(where: { $0.contains(t.lowercased()) }) { continue }
+            if after != nil || before != nil {
+                guard let d = f.shot else { continue }
+                let t = Calendar.current.component(.hour, from: d) * 60 + Calendar.current.component(.minute, from: d)
+                if let after, t < after { continue }
+                if let before, t >= before { continue }
+            }
+            out.append(c.id)
+        }
+        guard !out.isEmpty else { throw EditError("no clip is like that") }
+        return out
+    }
+
+    // MARK: Looks by name
+
+    /// "none" is nil. An imported LUT goes by the name of its file.
+    static func filter(_ name: String) throws -> String? {
+        if name == "none" { return nil }
+        let n = name.lowercased(), all = FilterLibrary.builtIn + FilterLibrary.appleLog + FilterLibrary.sonyLog, luts = LUTLibrary.files()
+        if let f = all.first(where: { $0.id.lowercased() == n || $0.name.lowercased() == n }) { return f.id }
+        if let l = luts.first(where: { [$0.lowercased(), ($0 as NSString).deletingPathExtension.lowercased(), LUTLibrary.title($0).lowercased(), "lut:" + $0.lowercased()].contains(n) }) { return "lut:" + l }
+        throw EditError("there is no filter or LUT \"\(name)\". Filters: \(all.map(\.id).joined(separator: ", ")). Imported LUTs: \(luts.isEmpty ? "none" : luts.map(LUTLibrary.title).joined(separator: ", "))")
+    }
+
+    static func preset(_ name: String?) throws -> CaptionTemplate {
+        let all = TemplateStore.load() + CaptionTemplate.builtIns
+        guard let name else { return all[0] }
+        guard let t = all.first(where: { $0.name.lowercased() == name.lowercased() }) else {
+            throw EditError("there is no caption preset \"\(name)\", only \(all.map(\.name).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.joined(separator: ", "))")
+        }
+        return t
+    }
+
+    private static let styleKeys = ["fontName", "fontWeight", "wordColors", "shadowColor", "boxRadius", "wordBox", "mixFontName", "mixFontWeight", "boxTight", "activeColors", "boxPadX", "boxPadY", "stacked", "wordBoxSlide", "vhs", "rules"]
+
+    /// An effect with some values changed. Its values lie one level deeper than its kind.
+    private static func patched(_ fx: ClipFX, _ set: [String: Any], _ what: String) throws -> ClipFX {
+        guard let d = try JSONSerialization.jsonObject(with: JSONEncoder().encode(fx)) as? [String: Any], let k = d.keys.first(where: { $0 != "kind" }), let old = d[k] as? [String: Any] else { throw EditError("\(what) has nothing to set") }
+        if let no = set.keys.first(where: { old[$0] == nil }) { throw EditError("\(what) has no \"\(no)\", only \(old.keys.sorted().joined(separator: ", "))") }
+        return try Patch.apply([k: set], to: fx, what)
+    }
+
+    // MARK: Beats and sound
+
+    /// The ends of these clips on the beats of the song under them. Speech is never cut for a beat, unless the clip was
+    /// named.
+    private mutating func toBeat(_ ids: Set<UUID>, every n: Int, listed: Bool) async throws -> [EditCommand] {
+        guard n >= 1, n <= 16 else { throw EditError("\"every\" is 1 to 16 beats") }
+        var p = now, out: [EditCommand] = [], left: [String] = [], met = false
+        for id in now.clips.map(\.id) where ids.contains(id) {
+            guard let i = p.clips.firstIndex(where: { $0.id == id }) else { continue }
+            let c = p.clips[i], start = p.clipStarts[i], end = start + c.duration
+            guard !c.hasCurve, let g = await SongGrid.at(max(start, end - 0.05), in: p) else { continue }
+            met = true
+            if !listed, c.volume > 0.001, let f = await facts(c), f.words.contains(where: { $0.from < c.outPoint && $0.to > c.inPoint }) { continue }
+            var t = g.nearest(end, step: Double(n))
+            if t - start < g.beat * 0.9 { t = g.nearest(start + g.beat * Double(n), step: 1) }
+            var to = c.inPoint + (t - start) * c.rate
+            while to > c.sourceDuration + 0.001, to - c.inPoint > g.beat { to -= g.beat * c.rate }
+            guard to <= c.sourceDuration + 0.001, to - c.inPoint >= 0.1 else { left.append(doc.name(id)); continue }
+            guard abs(to - c.outPoint) > 0.002 else { continue }
+            let e = EditCommand.range(clip: id, from: c.inPoint, to: min(to, c.sourceDuration))
+            try p.apply(e)
+            out.append(e)
+        }
+        guard met else { throw EditError("no song plays under these clips") }
+        if !left.isEmpty { notes.append("no footage left to reach a beat: \(left.joined(separator: ", "))") }
+        if out.isEmpty { notes.append("these clips end on beats already") }
+        return out
+    }
+
+    /// Music goes to the end of the video and not past it, and a mixed project stays mixed.
+    private mutating func keepSound() async throws {
+        guard !steps.isEmpty else { return }
+        let end = now.duration, was = doc.project
+        for a in now.audio where end > a.start + 0.1 && a.reverse == nil {
+            var s = EditCommand.SoundSet(from: a.inPoint, length: a.duration, volume: a.volume, fadeIn: a.fadeIn ?? 0, fadeOut: a.fadeOut ?? 0)
+            let ran = was.audio.first { $0.id == a.id }.map { abs($0.end - was.duration) < 0.05 } ?? false
+            if a.end > end + 0.02 { s.length = end - a.start } else if ran, a.end < end - 0.02 { s.length = min(end - a.start, (a.sourceDuration - a.inPoint) / a.speed) } else { continue }
+            if s.length > 6, s.fadeOut < 0.01 { s.fadeOut = 1.5 }
+            try did(.sound(a.id, s), 0, "", loose: true)
+        }
+        if now.mixIsOld, let m = now.autoMix {
+            let back = Set(m.sources.filter { $0.isClip && $0.category == .effects && $0.guessed != .effects }.map(\.id))
+            try did(.mix(try await Mixing.measure(now, m.settings, background: back)), 0, "", loose: true)
+        }
+    }
 }
 
-/// The project in words: short, exact, the same for every model, readable for a person in a terminal.
-struct DocText {
-    let doc: ProjectDoc
+/// The beats of the song that plays at some moment, in timeline seconds.
+struct SongGrid {
+    let item: AudioItem, song: FootageFile.Song
+    var beat: Double { 60 / song.bpm / item.speed }
 
-    func words(_ media: String, _ from: Double, _ to: Double, most: Int = 14) -> String {
-        guard let s = doc.spoken.first(where: { $0.media == media }), !s.words.isEmpty else { return "" }
-        let w = s.words.enumerated().filter { $0.element.to > from + 0.02 && $0.element.from < to - 0.02 }
-        guard let a = w.first, let b = w.last else { return " (no words)" }
-        let t = w.map(\.element.text)
-        return " w\(a.offset + 1)-\(b.offset + 1) \"" + (t.count > most ? t.prefix(most / 2).joined(separator: " ") + " ... " + t.suffix(most / 2 - 1).joined(separator: " ") : t.joined(separator: " ")) + "\""
+    /// The line nearest to `t`, lines every `step` beats from a bar line.
+    func nearest(_ t: Double, step: Double) -> Double {
+        let bar = item.start + (song.bar - item.inPoint) / item.speed, s = beat * step
+        return bar + ((t - bar) / s).rounded() * s
     }
 
-    func timeline(_ p: Project, captions: Bool = false) -> String {
-        let starts = p.clipStarts
-        var out = ["\(p.canvas.label), \(p.duration.short) s, \(p.clips.count) clips. Clip, place on the timeline, footage and the part of it used, words:"]
-        for (c, s) in zip(p.clips, starts) {
-            let src = doc.spoken.first { $0.media == c.mediaFile }?.name ?? c.mediaFile
-            var l = "\(doc.name(c.id)) \(s.short)-\((s + c.duration).short) \(src) \(c.inPoint.short)-\(c.outPoint.short)"
-            if c.hasCurve { l += " speed curve" } else if c.speed != 1 { l += " speed \(c.speed.short)" }
-            if c.volume != 1 { l += " volume \(c.volume.short)" }
-            if c.isOff { l += " OFF" }
-            if c.still { l += " picture" }
-            if c.cut.map({ $0.kind != .none }) == true { l += " transition in" }
-            if c.reversed == nil, c.stack == nil, !c.still { l += words(c.mediaFile, c.inPoint, c.outPoint) }
-            out.append(l)
+    @MainActor
+    static func at(_ t: Double, in p: Project) async -> SongGrid? {
+        for a in p.audio where !a.isOff && a.reverse == nil && t >= a.start - 0.02 && t < a.start + max(a.duration, (a.sourceDuration - a.inPoint) / a.speed) {
+            if let f = try? await Footage.measure(Paths.mediaURL(a.file)), let s = f.song, s.sure > 0.3 { return SongGrid(item: a, song: s) }
         }
-        for o in p.overlays.sorted(by: { $0.start < $1.start }) {
-            let what: String
-            switch o.kind {
-            case let .text(t): what = "text \"\(t.replacingOccurrences(of: "\n", with: " / "))\""
-            case .image: what = "picture"
-            case .video: what = "video"
-            case .adjustment: what = "adjustment"
-            case .sticker: what = "sticker"
+        return nil
+    }
+}
+
+/// Listens to everything that plays in a project, for the mix.
+@MainActor
+enum Mixing {
+    /// The same part of the same file sounds the same.
+    private static var heard: [String: AutoMixSource] = [:]
+
+    static func measure(_ p: Project, _ settings: AutoMixSettings, background: Set<UUID>) async throws -> AutoMixState {
+        await SpeechCleanup.shared.prepare(p)
+        var sources: [AutoMixSource] = []
+        for i in AutoMixAnalyzer.inputs(p) {
+            let key = "\(i.url.path)|\(i.sourceStart.short)|\(i.sourceEnd.short)|\((i.timelineEnd - i.timelineStart).short)"
+            guard var s = heard[key] else {
+                guard let s = await AutoMixAnalyzer.measure(i) else { continue }
+                heard[key] = s
+                sources.append(sorted(s, i))
+                continue
             }
-            out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)")
+            s.id = i.id
+            sources.append(sorted(s, i))
         }
-        for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \"\(a.name)\" volume \(a.volume.short)") }
-        for (k, t) in p.captionTracks.enumerated() {
-            out.append("caption track \(k + 1): \(t.language), \(t.cues.count) lines")
-            if captions { for q in t.cues { out.append("\(doc.name(q.id)) \(q.start.short)-\(q.end.short) \"\(q.text.replacingOccurrences(of: "\n", with: " / "))\"") } }
+        guard !sources.isEmpty else { throw EditError("there is no sound to mix yet") }
+
+        /// The measured sound at its place now.
+        func sorted(_ s: AutoMixSource, _ i: AutoMixAnalyzer.Input) -> AutoMixSource {
+            var s = s
+            let by = i.timelineStart - s.span.start
+            s.name = i.name
+            s.before = 1
+            s.span = TimeSpan(start: i.timelineStart, end: i.timelineEnd)
+            s.speech = s.speech.map { TimeSpan(start: $0.start + by, end: $0.end + by) }
+            // the person's own word is what they said it is
+            if background.contains(i.id) { s.category = .effects } else if !i.isClip, i.timelineEnd - i.timelineStart > 8, s.category != .dialogue { s.category = .music }
+            return s
         }
-        return out.joined(separator: "\n")
-    }
-
-    func who(_ w: Who) -> String {
-        switch w {
-        case .person: "the person"
-        case let .model(m): m
-        case .elsewhere: "another device"
-        }
-    }
-
-    func touched(_ t: Set<Touch>) -> String {
-        let list = t.compactMap { x -> String? in
-            switch x {
-            case let .clip(id, part): doc.names[id].map { "\($0) \(part.rawValue)" }
-            case let .footage(m, a, b): doc.spoken.first { $0.media == m }.map { "\($0.name) \(a.short)-\(b.short)" }
-            case let .line(id), let .layer(id), let .sound(id): doc.names[id]
-            case .project: "project settings"
-            }
-        }.sorted()
-        return list.prefix(12).joined(separator: ", ") + (list.count > 12 ? " and \(list.count - 12) more" : "")
-    }
-
-    func log(since: Int) -> String {
-        let l = doc.log.filter { $0.rev > since }
-        return l.isEmpty ? "nothing changed" : l.map { "revision \($0.rev), \(who($0.who)): \($0.what)\($0.undone ? " (taken back)" : "") [\(touched($0.touches))]" }.joined(separator: "\n")
-    }
-
-    var versions: String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd HH:mm"
-        return doc.versions.isEmpty ? "no versions yet" : doc.versions.map { "\($0.id)  \(f.string(from: $0.at))  revision \($0.rev)  \($0.name)" }.joined(separator: "\n")
-    }
-
-    func edit(_ e: ProjectDoc.Edit) -> String {
-        "\(e.id) \(e.state.rawValue): \(describe(e.command)) (\(e.why))" + (e.with.isEmpty ? "" : " with \(e.with.joined(separator: ", "))") + (e.open && e.problem != nil ? " PROBLEM: \(e.problem!)" : "")
-    }
-
-    func proposal(_ p: ProjectDoc.Proposal) -> String {
-        "\(p.id) \"\(p.title)\" by \(who(p.by)), made at revision \(p.base)\n" + p.edits.map { "  " + edit($0) }.joined(separator: "\n")
-    }
-
-    func describe(_ c: EditCommand) -> String {
-        func n(_ id: UUID) -> String { doc.name(id) }
-        func f(_ m: String) -> String { doc.spoken.first { $0.media == m }?.name ?? m }
-        switch c {
-        case let .cut(m, a, b): return "cut \(f(m)) \(a.short)-\(b.short)\(words(m, a, b))"
-        case let .split(id, at, new): return "split \(n(id)) at \(at.short), the second part is \(n(new))"
-        case let .trim(id, side, to): return "\(side.rawValue) of \(n(id)) to \(to.short)"
-        case let .delete(id): return "delete \(n(id))"
-        case let .move(id, after): return "move \(n(id)) \(after.map { "after \(n($0))" } ?? "to the start")"
-        case let .insert(m, a, b, _, after, new): return "insert \(f(m)) \(a.short)-\(b.short)\(words(m, a, b)) \(after.map { "after \(n($0))" } ?? "at the start") as \(n(new))"
-        case let .volume(id, v): return "volume of \(n(id)) to \(v.short)"
-        case let .speed(id, v): return "speed of \(n(id)) to \(v.short)"
-        case let .off(id, v): return "\(n(id)) \(v ? "off" : "on")"
-        case let .caption(id, t): return "caption \(n(id)) to \"\(t.replacingOccurrences(of: "\n", with: " / "))\""
-        case let .deleteCaption(id): return "delete caption \(n(id))"
-        case let .addText(new, t, id, at, l): return "text \(n(new)) \"\(t)\" at \(at.short) of \(n(id)) for \(l.short) s"
-        case let .deleteLayer(id): return "delete layer \(n(id))"
-        }
+        return AutoMixState(settings: settings, sources: sources, ducks: [])
     }
 }

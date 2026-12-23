@@ -28,7 +28,7 @@ enum KeyRenderer {
         let r = img.extent
         guard r.width > 1, r.height > 1, !r.isInfinite else { return img }
         let c = cubes(k)
-        let matte = cleaned(lookup(img, c.matte), k, r)
+        let matte = cleaned(lookup(img, c.matte).maskGray, k, r)
         if showMatte { return matte }
         let color = lookup(img, c.color)
         return color.applyingFilter("CIBlendWithMask", parameters: [

@@ -11,12 +11,18 @@ enum Folders {
         guard NSClassFromString("XCTestCase") != nil else { return nil }
         return FileManager.default.temporaryDirectory.appendingPathComponent("bombocut-tests-\(getpid())", isDirectory: true)
     }()
-    static let support = home?.appendingPathComponent("Support", isDirectory: true) ?? own(.applicationSupportDirectory)
-    static let caches = home?.appendingPathComponent("Caches", isDirectory: true) ?? own(.cachesDirectory)
+    static let support = there(home?.appendingPathComponent("Support", isDirectory: true) ?? own(.applicationSupportDirectory))
+    static let caches = there(home?.appendingPathComponent("Caches", isDirectory: true) ?? own(.cachesDirectory))
     static let documents = home?.appendingPathComponent("Documents", isDirectory: true) ?? support.appendingPathComponent("Documents", isDirectory: true)
 
     private static func own(_ d: FileManager.SearchPathDirectory) -> URL {
         FileManager.default.urls(for: d, in: .userDomainMask)[0].appendingPathComponent("BOMBOCUT", isDirectory: true)
+    }
+
+    /// (on the iPhone the system makes these)
+    private static func there(_ u: URL) -> URL {
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
     }
     #else
     static let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

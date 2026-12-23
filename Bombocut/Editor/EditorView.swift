@@ -1019,7 +1019,7 @@ struct EditorView: View {
                 switch await Pasted.load(p) {
                 case .text(let t): model.addText(t)
                 case .image(let url): await model.addMediaOverlay(url: url, isVideo: false)
-                case .video(let url): await model.addMediaOverlay(url: url, isVideo: true)
+                case .video(let url): await addVideoLayer(url)
                 case nil: break
                 }
             }
@@ -1626,7 +1626,7 @@ struct EditorView: View {
         defer { adding = false }
         if item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }),
            let m = try? await item.loadTransferable(type: ImportedMovie.self) {
-            await model.addMediaOverlay(url: m.url, isVideo: true)
+            await addVideoLayer(m.url)
         } else if let data = try? await item.loadTransferable(type: Data.self) {
             Paths.ensure()
             let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
@@ -1662,7 +1662,23 @@ struct EditorView: View {
         defer { adding = false; work = nil }
         guard let url = await Media.load(a, work: w, row: 0) else { return }
         w.done(0)
-        await model.addMediaOverlay(url: url, isVideo: a.mediaType == .video, asset: a.localIdentifier)
+        if a.mediaType == .video {
+            await addVideoLayer(url, asset: a.localIdentifier)
+        } else {
+            await model.addMediaOverlay(url: url, isVideo: false, asset: a.localIdentifier)
+        }
+    }
+
+    /// A video as a layer, treated like a clip on the main track (inbox 2026-12-23): a camera format this iPhone has no
+    /// decoder for is said out loud instead of a black layer, footage shot in LOG gets the same question.
+    private func addVideoLayer(_ url: URL, asset: String? = nil) async {
+        if let why = await CameraVideo.problem(url) {
+            if !PhotosMedia.isShared(url) { try? FileManager.default.removeItem(at: url) }
+            importProblems = why
+            return
+        }
+        let filter = await logAsk.layerFilter(url, beforeAsking: importCardGone)
+        await model.addMediaOverlay(url: url, isVideo: true, asset: asset, filter: filter)
     }
 
     /// Files: clips (copied in, like a new project from Files) or a sound.

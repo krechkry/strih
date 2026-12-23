@@ -152,7 +152,7 @@ enum FXRenderer {
                 "inputPoint1": CIVector(x: 0, y: tip),
                 "inputColor0": CIColor(red: 0.17, green: 0.17, blue: 0.17, alpha: 1),
                 "inputColor1": CIColor(red: 1, green: 1, blue: 1, alpha: 1),
-            ])?.outputImage
+            ])?.outputImage?.maskLevel
             if let ramp {
                 shadow = shadow.applyingFilter("CIMaskedVariableBlur", parameters: [
                     "inputMask": ramp, kCIInputRadiusKey: min(radius, 150)])
@@ -271,7 +271,7 @@ enum FXRenderer {
             m = CIImage(color: .white).cropped(to: r).composited(over: CIImage(color: .black).cropped(to: area))
             if soft > 0.5 { m = m.clampedToExtent().applyingGaussianBlur(sigma: Double(soft) * 0.5).cropped(to: area) }
         }
-        return m.cropped(to: area)
+        return m.maskLevel.cropped(to: area)
     }
 
     // MARK: EFF-03 VHS Overlay
@@ -298,6 +298,7 @@ enum FXRenderer {
             "inputBVector": CIVector(x: 0, y: 0, z: k(v.blue), w: 0),
             "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
             "inputBiasVector": CIVector(x: b(v.red), y: b(v.green), z: b(v.blue), w: 0)])
+            .invertedAroundWhite(r: v.red, g: v.green, b: v.blue)
     }
 
     /// The looks of a whole finished picture, in their order (VHS, Dadcam, Low Quality, Lens Blur, Helios, Gaussian

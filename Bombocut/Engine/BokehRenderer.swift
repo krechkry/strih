@@ -166,7 +166,7 @@ enum BokehRenderer {
                 "inputRadius0": max(0, p.sharp * hdFull),
                 "inputRadius1": (p.sharp + max(p.falloff, 0.01)) * hdFull,
                 "inputColor0": CIColor.white, "inputColor1": CIColor.black,
-            ])?.outputImage?.cropped(to: rect)
+            ])?.outputImage?.maskLevel.cropped(to: rect)
         }
         if let m = mask?.cropped(to: rect) {
             keep = keep.map { $0.applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: m]) } ?? m

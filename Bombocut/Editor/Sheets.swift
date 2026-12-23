@@ -249,7 +249,9 @@ struct ExportSheet: View {
 
     private var isMatched: Bool {
         guard let m = matched else { return false }
-        return m.short == shortSide && m.fps == fps && m.hevc == effectiveHEVC
+        // the codec counts only where it is yours to pick: Basic always writes H.264, HDR and sizes over 4096 px
+        // always HEVC (switching HDR put this out for good, inbox 2026-12-23)
+        return m.short == shortSide && m.fps == fps && (!pro || hdr || tooBigForH264 || m.hevc == hevc)
     }
 
     var body: some View {
@@ -689,7 +691,7 @@ struct ExportSheet: View {
         hevc = isHEVC
         customFPS = ""
         preset = nil
-        matched = (side, fr, effectiveHEVC)
+        matched = (side, fr, isHEVC)
     }
 
     // MARK: Export run

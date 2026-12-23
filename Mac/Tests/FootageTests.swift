@@ -1,0 +1,199 @@
+import AVFoundation
+import XCTest
+@testable import Bombocut
+
+/// A folder of footage: what the app says about it, projects made from it, and the edits that need to know it (beats,
+/// captions, mix), up to the finished file. Everything is made here, nothing filmed.
+@MainActor
+final class FootageTests: XCTestCase {
+    private var folder: URL!, store: DocStore!
+
+    override func setUp() async throws {
+        Footage.transcribes = false
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("footage-" + UUID().uuidString, isDirectory: true)
+        store = DocStore(root: folder.appendingPathComponent("edits-" + UUID().uuidString))
+        for u in Folders.children(of: Paths.projects) { try? FileManager.default.removeItem(at: u) }
+        folder = folder.appendingPathComponent("Klub", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("hudba"), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: Paths.mediaURL(try await AssistantTests.movie()), to: folder.appendingPathComponent("C0001.mov"))
+    }
+
+    /// Drums at 120 BPM, the first bar line at 0.5 s.
+    private func song(_ bars: Int = 12) throws -> URL {
+        let url = folder.appendingPathComponent("hudba/bicí.wav"), rate = 44100.0, n = Int(rate * (Double(bars) * 2 + 1))
+        let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!, buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(n))!
+        buf.frameLength = AVAudioFrameCount(n)
+        let x = buf.floatChannelData![0]
+        for i in 0..<n { x[i] = 0 }
+        for b in 0..<bars * 4 {
+            let at = Int((0.5 + Double(b) * 0.5) * rate)
+            for i in 0..<Int(0.2 * rate) where at + i < n {
+                let t = Double(i) / rate, e = exp(-t * 18)
+                x[at + i] += Float(sin(2 * .pi * (50 * t + 3 * (1 - exp(-t * 30)))) * e * 0.7)
+                if b % 2 == 1 { x[at + i] += Float.random(in: -0.35...0.35) * Float(exp(-t * 25)) }
+                if b % 4 == 0 { x[at + i] += Float(sin(2 * .pi * 880 * t) * exp(-t * 8) * 0.25) }
+            }
+        }
+        try AVAudioFile(forWriting: url, settings: format.settings).write(from: buf)
+        return url
+    }
+
+    private func edit(_ doc: ProjectDoc, _ list: [[String: Any]]) async throws -> (ProjectDoc, EditInput) {
+        var d = doc
+        let i = try await EditInput.read(list, d, why: false)
+        try d.perform(i.steps.map(\.command), what: "x", loose: Set(i.steps.indices.filter { i.steps[$0].loose }))
+        return (d, i)
+    }
+
+    // MARK: Measuring
+
+    func testAFolderIsMeasuredOnceAndOnlyRead() async throws {
+        let made = folder.appendingPathComponent("BOMBOCUT", isDirectory: true)
+        try FileManager.default.createDirectory(at: made, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: folder.appendingPathComponent("C0001.mov"), to: made.appendingPathComponent("hotovo.mov"))
+        try "Krátký střih".write(to: folder.appendingPathComponent("zadání.txt"), atomically: true, encoding: .utf8)
+        let was = try Data(contentsOf: folder.appendingPathComponent("C0001.mov"))
+        let found = try await Footage.look(at: folder)
+        XCTAssertEqual(found.map(\.file.name), ["C0001.mov"])
+        let f = found[0].file
+        XCTAssertEqual(f.length, 8, accuracy: 0.05)
+        XCTAssertEqual([f.width, f.height], [180, 320])
+        XCTAssertEqual(f.fps, 25, accuracy: 0.1)
+        XCTAssertTrue(f.hasSound)
+        XCTAssertNil(f.log)
+        XCTAssertEqual(f.people, 0)
+        XCTAssertGreaterThan(f.moments.count, 25)
+        // the green second is brighter than the blue one
+        XCTAssertGreaterThan(f.moments.first { $0.at > 1.2 }!.light, f.moments.first { $0.at > 2.2 }!.light)
+        XCTAssertEqual(Footage.others(in: folder).notes.map(\.text), ["Krátký střih"])
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("C0001.mov")), was)
+        // known by what is in it, wherever it lies
+        XCTAssertEqual(Footage.known(f.key), f)
+        try FileManager.default.moveItem(at: folder.appendingPathComponent("C0001.mov"), to: folder.appendingPathComponent("jinak.mov"))
+        XCTAssertEqual(try Footage.key(folder.appendingPathComponent("jinak.mov")), f.key)
+    }
+
+    func testSoundsThatStandOut() {
+        func w(_ t: Double, _ s: [String: Double]) -> Listening.Window { .init(from: t, to: t + 1, sure: s) }
+        var levels = [Float](repeating: -60, count: 600)
+        for k in 230..<270 { levels[k] = -12 }
+        let e = Listening.events([w(0, ["wind": 0.9]), w(1.5, ["shout": 0.5]), w(2, ["yell": 0.8]), w(2.25, ["shout": 0.45, "laughter": 0.2]), w(4, ["laughter": 0.7])], levels)
+        XCTAssertEqual(e.map(\.name), ["shout", "laughter"])
+        XCTAssertEqual(e[0].sure, 0.8)
+        // pulled in to where it is loud
+        XCTAssertEqual(e[0].from, 2.25, accuracy: 0.02)
+        XCTAssertEqual(e[0].to, 2.8, accuracy: 0.02)
+    }
+
+    func testGoodPartsAndTalking() {
+        func m(_ t: Double, sharp: Double = 5, shake: Double = 0.2, face: Double = 0, mouth: Double = 0) -> FootageFile.Moment {
+            .init(at: t, light: 0.4, sharp: sharp, shake: shake, pan: 0, move: 0.2, face: face, front: face > 0, mouth: mouth, faces: face > 0 ? 1 : 0)
+        }
+        // blurred for the first two seconds, then a jerk at 5 s
+        let list = (0..<40).map { k in m(Double(k) / 4, sharp: k < 8 ? 1 : 5, shake: k == 20 ? 6 : 0.2) }
+        let g = Watching.good(list, length: 10)
+        XCTAssertFalse(g.isEmpty)
+        XCTAssertTrue(g.allSatisfy { $0.from >= 2 && !($0.from < 5.2 && $0.to > 5.01) }, "\(g)")
+        let words = [Spoken.Word(text: "Ahoj", from: 1, to: 1.4), Spoken.Word(text: "všichni", from: 1.5, to: 2.2)]
+        XCTAssertEqual(Watching.talk((0..<16).map { m(Double($0) / 4, face: 0.3, mouth: $0 % 2 == 0 ? 0.02 : 0.1) }, words), [.init(from: 1, to: 2.2)])
+        XCTAssertEqual(Watching.talk((0..<16).map { m(Double($0) / 4, face: 0.3, mouth: 0.02) }, words), [], "the mouth doesn't move, someone else talks")
+        XCTAssertEqual(Watching.talk((0..<16).map { m(Double($0) / 4) }, words), [])
+    }
+
+    func testBarsOfASong() {
+        let s = FootageFile.Song(bpm: 120, bar: 4.5, beats: 4, sure: 1, bars: [-12, -12, -12, -1, 0, 0, -1, 0, 0, -1], firstBar: 0.5)
+        XCTAssertEqual(s.lift, [6.5])
+        XCTAssertEqual(s.times(from: 0, to: 3, every: 2), [0.5, 1.5, 2.5])
+    }
+
+    // MARK: Projects from a folder
+
+    func testAProjectFromAFolderUpToTheFinishedFile() async throws {
+        _ = try song()
+        let found = try await Footage.look(at: folder)
+        XCTAssertEqual(found.map(\.file.kind), [.video, .sound])
+        let bpm = try XCTUnwrap(found[1].file.song)
+        XCTAssertEqual(bpm.bpm, 120, accuracy: 0.2)
+        // (which beat opens the bar is a matter of taste with a song this plain)
+        XCTAssertEqual(bpm.bar.truncatingRemainder(dividingBy: 0.5), 0.01, accuracy: 0.03)
+
+        let docs = try Footage.start(["Jedna", "Dvě"], from: folder, found, canvas: Canvas(), in: store)
+        XCTAssertEqual(docs.map(\.project.name), ["Jedna", "Dvě"])
+        XCTAssertEqual(docs[0].spoken.map(\.name), ["A1", "M1"])
+        XCTAssertTrue(docs[0].project.clips.isEmpty)
+
+        var (d, i) = try await edit(docs[0], [
+            ["do": "insert", "src": "A1", "from": 0.0, "to": 2.0, "after": "start", "as": "první"],
+            ["do": "music", "src": "M1", "clip": "první", "at": "end", "from": 4.3],
+            ["do": "insert", "src": "A1", "from": 3.1, "beats": 2, "after": "první", "as": "druhý"],
+            ["do": "insert", "src": "A1", "from": 6.0, "beats": 4, "after": "druhý"],
+        ])
+        // the song starts on its bar line, so the cuts are where the beats are, and it ends with the video
+        let p = d.project, s = p.audio[0]
+        XCTAssertEqual((s.inPoint - bpm.bar).truncatingRemainder(dividingBy: 2), 0, accuracy: 0.01)
+        XCTAssertEqual(s.inPoint, 4.3, accuracy: 1.01)
+        XCTAssertEqual(p.clips.map(\.duration)[1], 1, accuracy: 0.03)
+        XCTAssertEqual(p.clips.map(\.duration)[2], 2, accuracy: 0.03)
+        XCTAssertEqual(s.end, p.duration, accuracy: 0.001)
+        XCTAssertEqual(i.notes.count, 1)
+        // the file is in the project's own folder now, once for both projects
+        XCTAssertTrue(FileManager.default.fileExists(atPath: Paths.mediaURL(p.clips[0].mediaFile).path))
+        XCTAssertEqual(Set(p.clips.map(\.mediaFile)).count, 1)
+
+        // off the beat and back on it; the music still ends with the video
+        (d, _) = try await edit(d, [["do": "trim", "clip": "c2", "side": "end", "to": 3.77]])
+        XCTAssertEqual(d.project.audio[0].end, d.project.duration, accuracy: 0.001)
+        (d, _) = try await edit(d, [["do": "to_beat", "clip": ["c2", "c3"]]])
+        XCTAssertEqual(d.project.clips[1].duration, 0.5, accuracy: 0.03)
+        XCTAssertEqual(d.project.clipStarts[2] + d.project.clips[2].duration - d.project.clipStarts[1], 2.5, accuracy: 0.03)
+
+        (d, _) = try await edit(d, [["do": "volume", "clip": ["c3"], "to": 0], ["do": "mix", "target": "tiktok"]])
+        XCTAssertEqual(d.project.autoMix?.settings.target, .tiktok)
+        XCTAssertEqual(d.project.clips[2].volume, 0)
+        XCTAssertFalse(d.project.mixIsOld)
+        (d, i) = try await edit(d, [["do": "trim", "clip": "c1", "side": "end", "to": 1.5]])
+        XCTAssertFalse(d.project.mixIsOld, "a change after the mix is mixed again")
+
+        let one = try await Delivery.export(d, .preview), two = try await Delivery.export(d, .preview)
+        XCTAssertEqual(one.url.deletingLastPathComponent().path, folder.appendingPathComponent("BOMBOCUT").standardizedFileURL.path)
+        XCTAssertEqual([one.url.lastPathComponent, two.url.lastPathComponent], ["Jedna náhled.mp4", "Jedna náhled 2.mp4"])
+        let film = AVURLAsset(url: one.url)
+        let long = try await film.load(.duration).seconds, size = try await film.loadTracks(withMediaType: .video)[0].load(.naturalSize)
+        XCTAssertEqual(long, d.project.duration, accuracy: 0.1)
+        XCTAssertEqual(size, CGSize(width: 720, height: 1280))
+        // what was made is not footage
+        let after = try await Footage.look(at: folder)
+        XCTAssertEqual(after.count, 2)
+    }
+
+    func testAPhotoAndChoosingClips() async throws {
+        let ctx = CGContext(data: nil, width: 90, height: 160, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        ctx.setFillColor(red: 0.9, green: 0.5, blue: 0.1, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: 90, height: 160))
+        let photo = folder.appendingPathComponent("foto.png"), to = CGImageDestinationCreateWithURL(photo as CFURL, "public.png" as CFString, 1, nil)!
+        CGImageDestinationAddImage(to, ctx.makeImage()!, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(to))
+        let found = try await Footage.look(at: folder), doc = try Footage.start(["x"], from: folder, found, canvas: Canvas(), in: store)[0]
+        let (a, b) = (try XCTUnwrap(doc.spoken.first { $0.title == "C0001" }?.name), try XCTUnwrap(doc.spoken.first { $0.title == "foto" }?.name))
+        var (d, _) = try await edit(doc, [["do": "insert", "src": a, "from": 0, "to": 2, "after": "start", "as": "video"], ["do": "insert", "src": b, "from": 0, "to": 1.5, "after": "video"]])
+        XCTAssertEqual(d.project.clips.map(\.still), [false, true])
+        (d, _) = try await edit(d, [["do": "filter", "clip": ["src": b], "filter": "bw"], ["do": "adjust", "clip": "all", "set": ["glow": 0.4, "contrast": 0.1]],
+                                    ["do": "effect", "clip": ["src": a, "faces": false], "effect": "dadcam", "set": ["strength": 0.5]]])
+        XCTAssertEqual(d.project.clips.map { $0.filter?.id }, [nil, "bw"])
+        XCTAssertEqual(d.project.clips.map(\.effects.bloom), [0.4, 0.4])
+        XCTAssertEqual(d.project.clips[0].fxs.map(\.dadcamSettings.strength), [0.5])
+        do { _ = try await edit(d, [["do": "adjust", "clip": "all", "set": ["lesk": 1]]]); XCTFail() } catch { XCTAssertTrue((error as? EditError)?.text.contains("has no \"lesk\"") == true, "\(error)") }
+        do { _ = try await edit(d, [["do": "filter", "clip": ["barva": 1], "filter": "bw"]]); XCTFail() } catch { XCTAssertTrue((error as? EditError)?.text.contains("can't be chosen by") == true, "\(error)") }
+        do { _ = try await edit(d, [["do": "filter", "clip": "all", "filter": "Sunny Look"]]); XCTFail() } catch { XCTAssertTrue((error as? EditError)?.text.contains("no filter or LUT") == true, "\(error)") }
+    }
+
+    /// A model sees only the folders it was given.
+    func testFoldersAModelMayLookInto() async throws {
+        let a = Assistant(store: store, client: "m"), tool = a.tools.first { $0.name == "footage" }!
+        do { _ = try await tool.run(["folder": folder.path]); XCTFail() } catch { XCTAssertTrue((error as? EditError)?.text.contains("has not given you this folder") == true, "\(error)") }
+        a.folders = [folder]
+        guard case let .text(t) = try await tool.run(["folder": folder.path]) else { return XCTFail() }
+        XCTAssertTrue(t.contains("C0001.mov"), t)
+        do { _ = try await tool.run(["folder": folder.path + "/../"]); XCTFail() } catch {}
+    }
+}

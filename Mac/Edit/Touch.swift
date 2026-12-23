@@ -82,7 +82,7 @@ extension Project {
         for id in s1.keys where s0[id] == nil { out.insert(.sound(id)) }
 
         if canvas != old.canvas || background != old.background || captionTracks.map(\.style) != old.captionTracks.map(\.style)
-            || captionTracks.map(\.language) != old.captionTracks.map(\.language) || name != old.name { out.insert(.project) }
+            || captionTracks.map(\.language) != old.captionTracks.map(\.language) || name != old.name || autoMix?.settings != old.autoMix?.settings { out.insert(.project) }
         return out
     }
 
@@ -151,20 +151,27 @@ extension EditCommand {
         case let .trim(c, side, _): [.clip(c, .gone), .clip(c, side == .start ? .start : .end)]
         case let .delete(c): [.clip(c, .gone), .clip(c, .split), .clip(c, .start), .clip(c, .end)]
         case let .move(c, after): Set([.clip(c, .gone), .clip(c, .order), .clip(c, .split)] + (after.map { [.clip($0, .gone), .clip($0, .split)] } ?? []))
-        case let .insert(_, _, _, _, after, _): Set(after.map { [.clip($0, .gone), .clip($0, .split)] } ?? [])
+        case let .insert(_, _, _, _, after, _, _): Set(after.map { [.clip($0, .gone), .clip($0, .split)] } ?? [])
         case let .volume(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .volume)]
         case let .speed(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .speed)]
         case let .off(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .off)]
         case let .caption(l, _), let .deleteCaption(l): [.line(l)]
         case let .addText(_, _, c, _, _): [.clip(c, .gone)]
-        case let .deleteLayer(l): [.layer(l)]
+        case let .deleteLayer(l), let .textStyle(l, _): [.layer(l)]
+        case let .range(c, _, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .start), .clip(c, .end)]
+        case let .filter(c, _), let .adjust(c, _), let .effects(c, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look)]
+        case let .addSound(_, c, _): [.clip(c, .gone)]
+        case let .sound(s, _), let .deleteSound(s): [.sound(s)]
+        case .captions, .captionStyle, .canvas: [.project]
+        case .mix: []
         }
     }
 
     /// The clip or layer this edit makes, if it says so itself (a cut in the middle makes one too, with a made id).
     var makes: UUID? {
         switch self {
-        case let .split(_, _, new), let .insert(_, _, _, _, _, new), let .addText(new, _, _, _, _): new
+        case let .split(_, _, new), let .insert(_, _, _, _, _, new, _), let .addText(new, _, _, _, _): new
+        case let .addSound(a, _, _): a.id
         default: nil
         }
     }
@@ -173,10 +180,12 @@ extension EditCommand {
     var names: Set<UUID> {
         switch self {
         case .cut: []
-        case let .split(c, _, _), let .trim(c, _, _), let .delete(c), let .volume(c, _), let .speed(c, _), let .off(c, _), let .addText(_, _, c, _, _): [c]
+        case let .split(c, _, _), let .trim(c, _, _), let .delete(c), let .volume(c, _), let .speed(c, _), let .off(c, _), let .addText(_, _, c, _, _), let .range(c, _, _), let .filter(c, _), let .adjust(c, _),
+             let .effects(c, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _), let .addSound(_, c, _): [c]
         case let .move(c, after): Set([c] + (after.map { [$0] } ?? []))
-        case let .insert(_, _, _, _, after, _): Set(after.map { [$0] } ?? [])
-        case let .caption(l, _), let .deleteCaption(l), let .deleteLayer(l): [l]
+        case let .insert(_, _, _, _, after, _, _): Set(after.map { [$0] } ?? [])
+        case let .caption(l, _), let .deleteCaption(l), let .deleteLayer(l), let .textStyle(l, _), let .sound(l, _), let .deleteSound(l): [l]
+        case .captions, .captionStyle, .canvas, .mix: []
         }
     }
 }

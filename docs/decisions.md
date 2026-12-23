@@ -15,6 +15,19 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Timeline kreslí vrstvy systému (Core Animation), ne vlastní Metal. Metal byl potřeba pro tisíce klipů, na jednoduché projekty stačí tohle a je to mnohem méně kódu.
 - Texty okna mají angličtinu a češtinu vedle sebe přímo v kódu (`L("Export", "Export")`), překladač tak nedovolí zapomenout jednu z nich.
 
+## 2026-12-23: Opravy iPhonu do 1.5.2 (iOS 1.5.2 40)
+- Krystof: opravit všechny nálezy z iPhonu (seznam od Androidu a Macu) a sloučit do 1.5.2. Každá oprava je vlastní commit s testem.
+- Řádek titulků žije, dokud je slyšet aspoň jedno jeho slovo: začíná prvním a končí posledním slovem, které po střihu zůstalo. Dřív rozhodoval jen začátek řádku. Vrstvy a zvuky taky začínají prvním momentem, který zůstal.
+- Co je nad klipem, jehož video se vymění (Pozpátku), zůstává na svém čase v timeline (`Project.follow(from:trimmed:held:)`). Slova v obráceném klipu stejně neplatí, posouvat je podle nich nemá smysl.
+- Stack s vlastní rychlostí: posun toho, co je za ním, se počítá po zrychlení. U hlasitosti a prolínání Stacku byl nález planý poplach, vrstvy se nehýbaly.
+- HDR: bílá appky je v HLG na 75 %. Když se taková bílá použila jako maska nebo násobek, chyběla čtvrtina. Masky, násobky a negativ proto počítají s bílou 1 (`HDRTone.swift`). Bez HDR se nemění ani bit. Malé rozdíly, které zůstaly: Nízká kvalita o chlup světlejší, výpadky VHS jasnější než bílá.
+- Podržený klip se prohodí se sousedem, až jeho okraj přejede polovinu souseda (`ClipMove.slot`), ne když se potkají středy. U kraje obrazovky posouvá timeline až tah směrem ven, ne to, že tam prst začal (`EdgePush`).
+- "Stejné jako tvůj první klip" v Exportu svítí podle velikosti a fps. Kodek se počítá jen tam, kde si ho člověk vybírá (Pokročilý režim bez HDR). Nález mluvil o HEVC v Základním režimu, tam to svítilo. Zhasínalo to po přepnutí HDR.
+- LOG video jako vrstva: stejný dotaz, stejný filtr, stejná kontrola formátu jako u klipu (dřív odložené "jen když o to Krystof požádá", teď vyžádané).
+- Projekt z Androidu: hýbající se samolepky a GIFy jsou tam obrázkové vrstvy, na iPhonu by stály. Při otevření souboru projektu z nich appka udělá svoje GIF vrstvy (`AndroidGifs`), se stejnou délkou smyčky a rychlostí. Jen u souborů, které zapsal Android: GIF, který byl ve starém iPhone projektu vždycky obrázek, zůstane obrázek.
+- Náhradní obrázek za chybějící klip se před použitím zkusí otevřít. Kontrola podle velikosti souboru nestačila, nedopsaný soubor může mít i většinu dat.
+- Průvodci Bombo: panel, který průvodce sám zavřel, není "nesplněný krok" a během analýzy průvodce čeká. Stejná pravidla jako na Androidu.
+
 ## 2026-12-23: Android na úroveň iOS 1.5.2 (Android 1.5.2 01)
 - Krystof: Android dotáhnout na stejnou úroveň, jakou má iOS teď. Všechny položky parity označené "nestavět" jsou tím odemčené. Magic Mask zůstává schovaná (vrátí se v 1.6), Spiral se nestaví.
 - Obraz: místo řetězu efektů z knihovny Media3 vlastní vykreslovač celého snímku (`Stage`). Řetěz neuměl pořadí vrstev, 3D, masky přes přechod ani Stack jako iOS. Stejný kód kreslí náhled i export.

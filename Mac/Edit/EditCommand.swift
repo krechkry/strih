@@ -25,7 +25,8 @@ enum EditCommand: Codable, Equatable {
     /// After another clip, nil: to the very start.
     case move(clip: UUID, after: UUID?)
     /// A piece of footage already in the project, after a clip (nil: to the very start). `length`: of the whole file.
-    case insert(media: String, from: Double, to: Double, length: Double, after: UUID?, new: UUID)
+    /// `like`: what is known about a file no clip plays yet.
+    case insert(media: String, from: Double, to: Double, length: Double, after: UUID?, new: UUID, like: NewClip? = nil)
     case volume(clip: UUID, to: Double)
     case speed(clip: UUID, to: Double)
     case off(clip: UUID, Bool)
@@ -34,6 +35,55 @@ enum EditCommand: Codable, Equatable {
     /// A text over the picture, from this moment of the clip's footage.
     case addText(new: UUID, text: String, clip: UUID, at: Double, length: Double)
     case deleteLayer(UUID)
+
+    // Below: the look, the sound and the captions (LookCommands.swift). Each says the whole new state of its thing.
+
+    /// Both ends at once: another part of the same footage.
+    case range(clip: UUID, from: Double, to: Double)
+    case filter(clip: UUID, LookFilter?)
+    case adjust(clip: UUID, Effects)
+    case effects(clip: UUID, [ClipFX])
+    case frame(clip: UUID, fill: Bool, ClipTransform)
+    /// Into this clip, from the one before it.
+    case transition(clip: UUID, CutTransition?)
+    case voice(clip: UUID, SpeechFX?)
+    case fades(clip: UUID, in: Double, out: Double)
+    /// A song or a sound, its start at this moment of the clip's footage (its own `start` doesn't count).
+    case addSound(AudioItem, clip: UUID, at: Double)
+    case sound(UUID, SoundSet)
+    case deleteSound(UUID)
+    /// The captions made anew from what is said on the timeline. The first track is replaced.
+    case captions(CaptionPlan)
+    case captionStyle(track: Int, CaptionStyle, template: UUID?)
+    case textStyle(layer: UUID, CaptionStyle)
+    /// Volumes, ducking and the loudness of the whole, as measured.
+    case mix(AutoMixState)
+    case canvas(Canvas)
+
+    struct NewClip: Codable, Equatable {
+        var aspect: Double?
+        var still = false
+        var fill = false
+        var filter: String?
+    }
+
+    /// How a sound plays.
+    struct SoundSet: Codable, Equatable {
+        var from: Double, length: Double, volume: Double
+        var fadeIn: Double, fadeOut: Double
+    }
+
+    struct CaptionPlan: Codable, Equatable {
+        var language: String
+        var style: CaptionStyle
+        var template: UUID?
+        /// What is said in each file.
+        var words: [String: [Spoken.Word]]
+        /// Only what is said in these clips (nil: everything that can be heard).
+        var clips: Set<UUID>?
+        /// The lines get their ids from this one.
+        var seed: UUID
+    }
 
     enum Side: String, Codable { case start, end }
 
@@ -62,10 +112,7 @@ extension Project {
 
     /// Everything that belongs to the footage finds its place again after the clips changed from `old`.
     private mutating func settle(from old: Project, trimmed: Bool) {
-        settleStacks()
-        keepStarts(from: old)
         follow(from: old, trimmed: trimmed)
-        finishLines(since: old)
         normalizeOverlays()
         cleanStacks()
     }
@@ -93,6 +140,7 @@ extension Project {
     }
 
     private mutating func change(_ command: EditCommand) throws {
+        if try changeLook(command) { return }
         func finite(_ v: Double, _ name: String) throws { if !v.isFinite { throw EditError("\(name) is not a number") } }
         switch command {
         case let .cut(media, from, to):
@@ -133,7 +181,7 @@ extension Project {
             clips.insert(c, at: try after.map { try clipAt($0) + 1 } ?? 0)
             leaveStackIfMovedAway(id)
 
-        case let .insert(media, from, to, length, after, new):
+        case let .insert(media, from, to, length, after, new, like):
             try finite(from, "from"); try finite(to, "to"); try finite(length, "length")
             guard !clips.contains(where: { $0.id == new }) else { throw EditError("this insert is already done") }
             guard from >= -1e-6, to <= length + 1e-6, to - from >= 0.1 - 1e-9 else {
@@ -141,6 +189,8 @@ extension Project {
             }
             // it looks like the footage around it: the same fill, color and effects as another clip of the same file
             var c = Clip(mediaFile: media, sourceDuration: length)
+            c.motionBlurOn = false
+            if let l = like { (c.aspect, c.still, c.fill, c.filter) = (l.aspect, l.still, l.fill, l.filter.map { LookFilter(id: $0) }) }
             if let like = clips.first(where: { $0.mediaFile == media && $0.stack == nil }) {
                 c = like
                 c.cut = nil
@@ -148,7 +198,7 @@ extension Project {
                 c.speed = 1
                 c.speedCurve = nil
                 c.disabled = nil
-                (c.fadeIn, c.fadeOut) = (0, 0)
+                (c.fadeIn, c.fadeOut, c.volume) = (0, 0, 1)
                 for k in c.keyframes.indices { c.keyframes[k].id = UUID.made(from: new.uuidString, "key", String(k)) }
             }
             c.id = new
@@ -199,10 +249,12 @@ extension Project {
         case let .deleteLayer(id):
             guard let k = overlays.firstIndex(where: { $0.id == id }) else { throw EditError("the layer is not there any more") }
             overlays.remove(at: k)
+
+        default: throw EditError("this edit is not known")
         }
     }
 
-    private func clipAt(_ id: UUID) throws -> Int {
+    func clipAt(_ id: UUID) throws -> Int {
         guard let i = clips.firstIndex(where: { $0.id == id }) else { throw EditError("the clip is not on the timeline any more") }
         return i
     }
@@ -212,79 +264,6 @@ extension Project {
             if let q = captionTracks[k].cues.firstIndex(where: { $0.id == id }) { return (k, q) }
         }
         throw EditError("the caption line is not there any more")
-    }
-
-    /// Which clips are in which Stack, and so how fast they play, before anything follows the footage: a clip put into
-    /// a fast Stack plays fast, and everything after it sits elsewhere. (`cleanStacks` does the same at the end, when the
-    /// layers have their new places.)
-    private mutating func settleStacks() {
-        guard !stacks.isEmpty else { return }
-        var n = self
-        n.cleanStacks()
-        let now = Dictionary(n.stacks.map { ($0.id, $0.clipIDs) }, uniquingKeysWith: { a, _ in a })
-        stacks.removeAll { !$0.isLayersOnly && now[$0.id] == nil }
-        for k in stacks.indices where !stacks[k].isLayersOnly { stacks[k].clipIDs = now[stacks[k].id]! }
-        syncStackSpeeds()
-    }
-
-    /// The shared code finds the new place of a caption line, a layer or a sound by the footage under its very start.
-    /// When only that start was cut out, it drops the line and puts the others somewhere near. Here they start with the
-    /// first moment under them that stayed.
-    private mutating func keepStarts(from old: Project) {
-        guard timingKey != old.timingKey else { return }
-        let new = self, starts = old.clipStarts
-        func stays(_ t: Double) -> Bool {
-            guard let a = old.locate(t) else { return false }
-            return new.timeline(id: a.id, media: a.media, src: a.src, oldIndex: a.index) != nil
-        }
-        func first(_ from: Double, _ to: Double) -> Double? {
-            guard !stays(from + 0.001) else { return nil }
-            var times: [Double] = []
-            for (c, s) in zip(old.clips, starts) where s < to && s + c.duration > from {
-                times.append(s + 0.001)
-                for n in new.clips where n.mediaFile == c.mediaFile && n.inPoint > c.inPoint && n.inPoint < c.outPoint { times.append(s + c.retime.local(atSource: n.inPoint)) }
-            }
-            return times.filter { $0 > from && $0 < to - 0.05 }.sorted().first(where: stays)
-        }
-        for k in captionTracks.indices {
-            for q in captionTracks[k].cues.indices {
-                let line = captionTracks[k].cues[q]
-                guard !stays(line.start) else { continue }
-                if let t = line.words.isEmpty ? first(line.start, line.end) : line.words.first(where: { stays($0.start) })?.start { captionTracks[k].cues[q].start = t }
-            }
-        }
-        let layers = Set(old.overlays.map(\.id)), sounds = Set(old.audio.map(\.id))
-        for k in overlays.indices where layers.contains(overlays[k].id) {
-            if let t = first(overlays[k].start, overlays[k].end) { overlays[k].start = t }
-        }
-        for k in audio.indices where sounds.contains(audio[k].id) {
-            if let t = first(audio[k].start, audio[k].end) { audio[k].start = t }
-        }
-    }
-
-    /// After following the footage: words that were cut out leave the text of their line too (a line someone rewrote, so
-    /// it no longer matches its words, stays as it is), and a line lasts until its last word, also over a cut inside it.
-    private mutating func finishLines(since old: Project) {
-        guard timingKey != old.timingKey else { return }
-        let was = Dictionary(old.captionTracks.flatMap(\.cues).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        for k in captionTracks.indices {
-            for q in captionTracks[k].cues.indices {
-                let now = captionTracks[k].cues[q]
-                if let end = now.words.map(\.end).max(), end > now.end {
-                    let next = q + 1 < captionTracks[k].cues.count ? captionTracks[k].cues[q + 1].start - 0.02 : duration
-                    captionTracks[k].cues[q].end = max(now.end, min(end, next))
-                }
-                guard let o = was[now.id], now.words.count < o.words.count,
-                      o.text.split(whereSeparator: \.isWhitespace).map(String.init) == o.words.map(\.text) else { continue }
-                var left = now.words.map(\.text)[...], lines: [String] = []
-                for line in o.text.split(separator: "\n") {
-                    var kept: [Substring] = []
-                    for w in line.split(separator: " ") where left.first == String(w) { kept.append(w); left.removeFirst() }
-                    if !kept.isEmpty { lines.append(kept.joined(separator: " ")) }
-                }
-                captionTracks[k].cues[q].text = lines.joined(separator: "\n")
-            }
-        }
     }
 
     /// The clips without this stretch of footage. New edges get a tiny sound fade, so the cut doesn't click.
