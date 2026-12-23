@@ -583,7 +583,8 @@ struct PreviewArea: View {
                 twoFingers = true
                 pinching = true
                 viewGrab = (viewZoom, viewOffset)
-                fingersFrom = p
+                // (the fingers are told in the whole area's points, the zoom counts in the canvas's)
+                fingersFrom = ViewZoom.onCanvas(p, canvas: canvas, area: area)
             },
             changed: { p, spread in
                 // holding the captions (Captions > Layout): the pinch sizes them, the view stays
@@ -592,7 +593,8 @@ struct PreviewArea: View {
                     if pinchSizesCaptions { return }
                 }
                 guard let s = viewGrab else { return }
-                let v = ViewZoom.pinch(zoom0: s.zoom, offset0: s.offset, from: fingersFrom, to: p, spread: spread,
+                let v = ViewZoom.pinch(zoom0: s.zoom, offset0: s.offset, from: fingersFrom,
+                                       to: ViewZoom.onCanvas(p, canvas: canvas, area: area), spread: spread,
                                        canvas: canvas, area: area)
                 viewZoom = v.zoom
                 viewOffset = v.offset

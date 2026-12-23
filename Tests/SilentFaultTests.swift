@@ -187,4 +187,18 @@ final class SilentFaultTests: XCTestCase {
         clean = await SpeechCleanup.shared.leftOut(in: p)
         XCTAssertTrue(clean)
     }
+
+    // MARK: Preview
+
+    /// The fingers' points come in the whole preview area, the zoom counts from the canvas: a wide video on a tall
+    /// screen zoomed somewhere else than between the fingers.
+    func testPinchZoomsBetweenTheFingers() {
+        let area = CGSize(width: 390, height: 600), canvas = CGSize(width: 390, height: 219)
+        XCTAssertEqual(ViewZoom.onCanvas(CGPoint(x: 195, y: 300), canvas: canvas, area: area), CGPoint(x: 195, y: 109.5))
+        // two fingers on the picture's middle, spread: the middle stays the middle
+        let at = ViewZoom.onCanvas(CGPoint(x: 195, y: 300), canvas: canvas, area: area)
+        let v = ViewZoom.pinch(zoom0: 1, offset0: .zero, from: at, to: at, spread: 4, canvas: canvas, area: area)
+        XCTAssertEqual(v.offset.width, 0, accuracy: 1e-6)
+        XCTAssertEqual(v.offset.height, 0, accuracy: 1e-6)
+    }
 }
