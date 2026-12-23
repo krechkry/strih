@@ -38,6 +38,10 @@ NEW IN 1.5.2
 - New filters in Filters, LOG: S-Log3 Neutral, S-Log3 Cinematic, S-Log3 Film and S-Gamut3 Neutral, also for clips that lost the camera's information on the way. The tab used to be called Apple Log.
 - 10-bit camera footage like S-Log3 keeps its 10 bits all the way to the conversion, so skies and skin stay smooth.
 - When your iPhone can't play a camera's video format, BOMBOCUT says so on import and tells you what to set in the camera, instead of a black clip.
+- Safer iCloud sync: when you edit the same project on two devices without internet, both versions stay. The other one shows up next to yours with the device and time in its name.
+- A project made in a newer version of BOMBOCUT opens here to watch, with a short explanation, and you can edit a copy. The original stays untouched, and nothing the newer version added gets lost.
+- Caption styles, text presets, your filters, colors and favorite fonts from all your devices come together one by one, so none of them disappears. A deleted one stays deleted.
+- A project that can't be opened no longer vanishes from the home screen. It says so, and its videos stay.
 
 CS
 NOVĚ V 1.5.2
@@ -71,6 +75,10 @@ NOVĚ V 1.5.2
 - Nové filtry ve Filtrech, LOG: S-Log3 Neutral, S-Log3 Cinematic, S-Log3 Film a S-Gamut3 Neutral, i pro klipy, které cestou ztratily údaje z kamery. Záložka se dřív jmenovala Apple Log.
 - 10bitové záběry z kamery jako S-Log3 si nechají všech 10 bitů až do převodu, takže obloha a pleť zůstanou hladké.
 - Když iPhone neumí přehrát formát videa z kamery, BOMBOCUT to řekne při importu a poradí, co v kameře nastavit, místo černého klipu.
+- Bezpečnější synchronizace přes iCloud: když stejný projekt upravíš na dvou zařízeních bez internetu, zůstanou obě verze. Ta druhá se objeví vedle tvojí a v názvu má zařízení a čas.
+- Projekt z novějšího BOMBOCUTu si tu pustíš s krátkým vysvětlením a upravit můžeš jeho kopii. Originál zůstane, jak je, a nic, co do něj novější verze přidala, se neztratí.
+- Styly titulků, předvolby textu, tvoje filtry, barvy a oblíbená písma ze všech zařízení se skládají po jednom, takže žádný nezmizí. Smazaný zůstane smazaný.
+- Projekt, který nejde otevřít, už z domovské obrazovky nezmizí. Je u něj napsané proč a jeho videa zůstanou.
 
 ## Android 1.5.2: stejné jako iPhone (Android 1.5.2 01, rozpracované na `v1.5`)
 

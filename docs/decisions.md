@@ -2,6 +2,48 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Bezpečná synchronizace přes iCloud (iOS 1.5.2 41)
+- Krystof: "co se týče iPhoneu, ano, oprav všechno a meržni to do 1.5.2". Pravidlo nad vším: žádná verze projektu s vlastní prací se nenahradí ani nesmaže dřív, než je uložená jako projekt vedle té, která zůstane. Pořád jen uživatelův iCloud, žádný náš server ani účet.
+- Nevyzkoušené na zařízeních: skutečný iCloud mezi dvěma přístroji nikdo nezkoušel, testy ho hrají obyčejnou složkou (`CloudSyncTests`, `SyncedListsTests`). Postup pro Krystofa je v roadmapě.
+
+**Konflikty (bod 1)**
+- Dva přístroje pošlou stejný projekt offline: iCloud nechá jednu verzi a druhou odloží stranou. Dřív ji appka nečetla a práce zmizela. Teď ji přečte (`NSFileVersion`), uloží jako projekt "Název (iPad, 17. 11. 10:43)" a teprve pak iCloudu řekne, že ji může zapomenout. Když se nedá uložit (chybí videa, místo), nic se neuzavře a zkusí se to příště.
+- Lístek projektu v iCloudu si pamatuje, na jaké změny navazuje (`history`, nejvýš 400). Přístroj, jehož změna v něm chybí, si nejdřív uloží vlastní kopii. Bez toho by verze, kterou iCloud tiše přepsal, zmizela i z přístroje, kde vznikla.
+- Kopie má číslo spočítané z projektu a času změny, takže dva přístroje, které ji uloží oba, nemají dvě.
+- Čtení, kontrola a zápis lístku jsou jeden krok, nic mezi ně nevklouzne. Rozhodování je zvlášť v `SyncRules` a celé pod testy.
+
+**Neznámá data (bod 2)**
+- Každý uložený typ (projekt, klip, vrstva, slovo, titulek, styl, efekt...) nese `extra`: co tahle verze nezná. Přežije otevření, uložení, rozdělení, kopii, Zpět, .bbc soubor i iCloud (`KeepUnknown.swift`, `shared/projects/unknown-fields.json` má neznámé pole v každém objektu). Známé pole s hodnotou, kterou verze neumí přečíst, se vrátí do souboru, dokud ho tu nikdo nezmění.
+- Obyčejný `JSONDecoder` / `JSONEncoder` funguje dál a dává stejný výstup, proto se sdílené parity soubory nemění. Projekty, lístky, .bbc a předvolby jdou přes `ProjectCoder`. Otevření velkého projektu (3,6 MB) trvá místo 0,12 s 0,25 s.
+- Klip zkopírovaný jako vrstva nebere neznámá pole klipu (vrstva je jiná věc), originál je má dál.
+
+**Mazání videí (bod 3)**
+- Video se maže, jen když ho nejmenuje nic: ani známé pole, ani neznámé pole, ani projekt, který tahle verze neumí otevřít, ani lístek v iCloudu. V iCloudu se uklízí, jen když jsou všechny lístky stažené, srozumitelné a nic nečeká. Cenou je víc obsazeného místa na starším přístroji, dokud se neaktualizuje.
+- Dokud je otevřená střižna, neuklízí se (Zpět může video ještě chtít), úklid počká na zavření.
+- Projekt, který nejde přečíst, se už tiše neztratí z Domů: je tam řádek s názvem a vysvětlením, smazat ho může jen člověk.
+
+**Číslo formátu (bod 4)**
+- Projekt i lístek nesou `format` (1) a `needs` (seznam toho, co přístroj musí umět, zatím vždy prázdný). Číslo se zvedne, až to obsah bude potřebovat. Pravidlo pro další verze: co by starší verze ukázala špatně nebo rozbila, dostane jméno v `ProjectFormat.supported` a `needed(by:)`. Pole navíc, bez kterého projekt vypadá stejně, jméno nepotřebuje.
+- Projekt, který potřebuje něco neznámého (nebo má neznámý druh vrstvy, efektu či přechodu), se otevře jen k prohlížení: přehraje se, vysvětlí proč a nabídne Upravit kopii. Originál se nikdy nezapisuje, v iCloudu ani na disku (jen název a data). Smazat všude jde jen z přístroje s novější verzí, tady se jen odebere.
+- Lístek, kterému verze nerozumí, se nepřepíše, nesmaže ani neuklidí. Projekt dostane červený mráček s vysvětlením.
+
+**Styly a předvolby (bod 5)**
+- V `CloudPrefs` se seznamy slučovaly po jednom jen při prvním připojení, pak se posílaly celé: dva styly uložené offline na dvou přístrojích a jeden zmizel. Teď se vždy slučuje po jednom (`SyncedLists`): styly titulků, předvolby textu, moje filtry, moje barvy, oblíbená písma a filtry, kategorie filtrů a zařazení do nich.
+- U každé položky je v iCloudu vedle seznamu značka, kdy se změnila nebo smazala (`marks.*`). Pozdější změna vyhrává, smazaná se nevrátí. Seznamy samotné mají stejný tvar jako dřív, takže 1.5.1 je čte dál.
+- Co v seznamu z jiného přístroje jen chybí, bez značky smazání, se nemaže. Předvolba, kterou verze neumí přečíst, zůstává v souboru (dřív jedna taková vyprázdnila celý seznam a další uložení ho přepsalo).
+- Nový přístroj už nepřepíše upravený vestavěný styl původním vzhledem a nepřidá zpátky smazaný (příznaky, co už bylo přidáno, jdou taky přes Apple ID).
+- Sady efektů a srdíčka efektů dál zůstávají jen v telefonu (rozhodnutí 2026-12-22).
+
+**Co by mohlo rozbít práci lidem se současnými daty (promyšleno předem)**
+- Projekt z 1.5.1 a starší: nemá `format` ani `needs`, bere se jako 1 a nic. Otevře se a uloží stejně (testy starých projektů beze změny). V historii gitu žádný druh efektu, přechodu ani prolnutí nezmizel, takže se žádný starý projekt nezamkne jen k prohlížení.
+- Projekt z 1.5.2 v 1.5.1: nová pole ignoruje, otevře se. Po uložení v 1.5.1 ale neznámá data dál mizí a konflikty dál neřeší. To zpětně opravit nejde, pomůže jen aktualizace všech přístrojů.
+- Lístky bez `history` (psala je 1.5.1): neví se, na co navazují, chová se jako dřív a nic se zbytečně nekopíruje.
+- První start po aktualizaci: seznamy bez značek se sečtou z obou stran. Styl smazaný v 1.5.1 se tím může jednou vrátit, ztratit se nemůže nic. Stejný styl jiný tady a v iCloudu: platí ten z iCloudu, jako dosud.
+- Dokud je některý přístroj na 1.5.1: styl smazaný tam se vrátí z přístroje s 1.5.2, a to, co se smaže na 1.5.2, na 1.5.1 znovu přidat nejde (platí hlavně pro srdíčka).
+- Stejný styl upravený offline na dvou přístrojích: zůstane pozdější úprava. Kopie se tu nedělají, seznam by se zaplnil.
+- Oživení projektu, který se mezitím na druhém přístroji smazal a tady upravil: platí ten upravený.
+- Přepnutí na jiné Apple ID: značky smazání se zapomenou, aby nesmazaly styly z druhého účtu.
+
 ## 2026-12-23: Android na úroveň iOS 1.5.2 (Android 1.5.2 01)
 - Krystof: Android dotáhnout na stejnou úroveň, jakou má iOS teď. Všechny položky parity označené "nestavět" jsou tím odemčené. Magic Mask zůstává schovaná (vrátí se v 1.6), Spiral se nestaví.
 - Obraz: místo řetězu efektů z knihovny Media3 vlastní vykreslovač celého snímku (`Stage`). Řetěz neuměl pořadí vrstev, 3D, masky přes přechod ani Stack jako iOS. Stejný kód kreslí náhled i export.
