@@ -77,7 +77,7 @@ final class FirstRunTests: XCTestCase {
         XCTAssertEqual(Demo.introSteps("welcome"), [.welcome, .path])
         XCTAssertEqual(Demo.introSteps("paywall"), [.path])
         for mode in ["expired", "home", "uimode", nil] { XCTAssertNil(Demo.introSteps(mode)) }
-        for mode in ["uimode", "firstvideo", "nextvideo", "trialclosed", "trialrunning", "goadvanced"] { XCTAssertNotNil(Demo.ask(mode), mode) }
+        for mode in ["uimode", "firstvideo", "pathfirst", "trialclosed", "trialrunning", "goadvanced"] { XCTAssertNotNil(Demo.ask(mode), mode) }
         XCTAssertNil(Demo.ask("home"))
         XCTAssertNil(Demo.ask(nil))
     }
@@ -115,19 +115,45 @@ final class FirstRunTests: XCTestCase {
         XCTAssertEqual(TrialNote.after(.new, error: "waiting"), .problem("waiting"))
     }
 
-    /// What Apple's rule 3.1.1 wants before the week starts: how long, the price, and what stops without it.
-    /// (The end card is turned off on the export page, it says so there.)
-    func testTheOfferSaysEverything() {
-        for why in [TrialOffer.first, .next, .settings] {
-            let page = TrialNote.offer(why).page(zero: "0 Kč", full: "249 Kč")
-            XCTAssertTrue(page.text.contains("0 Kč"))
-            XCTAssertTrue(page.text.contains("7"))
-            XCTAssertNotNil(page.promise)
-            XCTAssertTrue((page.small ?? "").contains("249 Kč"))
-            XCTAssertEqual(page.second, "Not now")
+    /// Krystof's words, nothing else on the page.
+    func testTheOfferIsOneSentence() {
+        let was = AppLanguage.bundle
+        defer { AppLanguage.bundle = was }
+        use("cs")
+        let page = TrialNote.offer.page
+        XCTAssertEqual(page.title, "Teď se ozve Apple.")
+        XCTAssertEqual(page.text, "Teď začne tvých 7 dní zdarma, nic se automaticky nestrhne ani nezaplatí, tohle je jen potvrzení.")
+        XCTAssertEqual([loc(page.button), loc(page.second ?? "")], ["Rozumím, spustit", "Teď ne"])
+    }
+
+    /// What Apple's rule 3.1.1 wants before the week starts is on the path: how long, the price, and what stops
+    /// without it. (The end card is turned off on the export page, it says so there.)
+    func testThePathSaysEverything() {
+        let was = AppLanguage.bundle
+        defer { AppLanguage.bundle = was }
+        for (language, days, stops) in [("cs", "7 dní", "Bez koupě půjde jen exportovat."), ("en", "7 days", "Without buying you can only export.")] {
+            use(language)
+            let path = PathTexts(zero: "0 Kč", full: "249 Kč").stops
+            XCTAssertTrue(path[1].what.contains(days), path[1].what)
+            XCTAssertTrue(path[2].what.contains(stops), path[2].what)
+            XCTAssertEqual(path[2].price, "249 Kč")
+            for stop in path { XCTAssertFalse(stop.spoken.contains(".."), stop.spoken) }
         }
-        // no made up price before the App Store answers (Apple's window doesn't come up without it either)
-        XCTAssertNil(TrialNote.offer(.first).page(zero: "x", full: nil).small)
+    }
+
+    /// Nobody gets to Apple's window without having seen the path with its price.
+    func testThePathComesFirstWhenItsPriceWasNotSeen() {
+        XCTAssertFalse(PathTold.done(defaults))
+        XCTAssertTrue(TrialNote.pathFirst(.offer, told: PathTold.done(defaults)))
+        // the intro alone (offline, or hurried through) is not enough
+        FirstRun.finish(defaults)
+        XCTAssertTrue(TrialNote.pathFirst(.offer, told: PathTold.done(defaults)))
+        PathTold.mark(defaults)
+        XCTAssertFalse(TrialNote.pathFirst(.offer, told: PathTold.done(defaults)))
+        // what came of it is said right away
+        for note in [TrialNote.closed, .offline, .problem("x"), .running(until: Date()), .usedUp] {
+            XCTAssertFalse(TrialNote.pathFirst(note, told: false))
+        }
     }
 
     // MARK: Basic or Advanced
@@ -245,14 +271,10 @@ final class FirstRunTests: XCTestCase {
         "Hi, welcome to", "Let's go", "App language",
         "Film it.", "Cut it.", "Add effects.", "Done.",
         "No subscription.", "You pay once, or not at all.", "Now", "Edit as long as you like", "After your first video",
-        "7 days with everything, free", "After that", "Pay once and it's yours forever", "Free", "Once", "Start editing",
+        "7 days with everything, free", "After that", "Pay once and it's yours forever. Without buying you can only export.", "Free", "Once", "Start editing",
         "Nothing is ever charged by itself.",
-        "Apple has a word now.", "Your first video is done, now your 7 free days start.",
-        "Your next video starts your 7 free days.", "Your 7 free days can start.",
-        "Apple's window comes up with the price %@, you only confirm the start.",
-        "Nothing is charged now, or after 7 days.",
-        "Then you pay %@ once, or nothing. Without buying you can't edit any more, only export.",
-        "Got it, start", "Start 7 free days", "Not now",
+        "Apple has a word now.", "Your 7 free days start now. Nothing is charged automatically, this is just a confirmation.",
+        "Continue", "Got it, start", "Start 7 free days", "Not now",
         "Nothing happened.",
         "Nothing was charged and nothing started. You can keep editing, only the next video waits for your 7 days to start.",
         "The App Store isn't answering.",
@@ -294,16 +316,11 @@ final class FirstRunTests: XCTestCase {
         var said: [String] = WelcomeArt.words
         for stop in texts.stops { said += [stop.when, stop.what, stop.price] }
         let ends = Date(timeIntervalSince1970: 1_800_000_000)
-        let notes: [TrialNote] = [.offer(.first), .offer(.next), .offer(.settings), .closed, .offline, .problem("Try again"), .running(until: ends), .usedUp]
-        var pages = notes.map { $0.page(zero: "%@", full: "%@") }
-        pages[6].text = "Keep editing"          // has the date in it
+        let notes: [TrialNote] = [.offer, .closed, .offline, .problem("Try again"), .running(until: ends), .usedUp]
+        var pages = notes.map(\.page)
+        pages[4].text = "Keep editing"          // has the date in it
         pages.append(ModeNudge.page)
-        // the offer's text is two sentences put together
-        for i in 0..<3 {
-            XCTAssertTrue(Self.keys.contains { pages[i].text.hasPrefix($0 + " ") }, pages[i].text)
-            pages[i].text = pages[i].text.components(separatedBy: ". ").last ?? ""
-        }
-        for page in pages { said += [page.title, page.text, page.button] + [page.promise, page.small, page.second].compactMap { $0 } }
+        for page in pages { said += [page.title, page.text, page.button] + [page.second].compactMap { $0 } }
         for text in said { XCTAssertTrue(Self.keys.contains(text), text) }
     }
 
@@ -373,6 +390,9 @@ final class FirstRunTests: XCTestCase {
                     let bar: CGFloat = 14 + 56 + 10
                     XCTAssertLessThanOrEqual(height(content, width: w) + bar, h, "\(language) \(full ?? "none") \(w)x\(h)")
                 }
+                // in the offer it's a sheet: lower by what stays visible above it and by its handle
+                let sheet = PathContent(texts: texts, look: .small, moving: false).padding(.horizontal, 22).padding(.top, 14).dynamicTypeSize(.large)
+                XCTAssertLessThanOrEqual(height(sheet, width: 375) + 14 + 56 + 10, 630, "\(language) \(full ?? "none") sheet")
             }
         }
     }
@@ -385,7 +405,7 @@ final class FirstRunTests: XCTestCase {
             use(language)
             let ask = ModeAskContent(look: .small, moving: false).padding(.horizontal, 22).dynamicTypeSize(.large)
             XCTAssertLessThanOrEqual(height(ask, width: 375) + 64, 647, language)
-            let page = TrialNote.offer(.first).page(zero: "0,00\u{a0}Kč", full: "249,00\u{a0}Kč")
+            let page = TrialNote.offer.page
             let offer = VStack(spacing: 0) { AskContent(page: page, moving: false); AskBar(page: page) }.dynamicTypeSize(.large)
             XCTAssertLessThanOrEqual(height(offer, width: 393), 750, language)
         }
@@ -396,8 +416,8 @@ final class FirstRunTests: XCTestCase {
         let sizes = [CGSize(width: 320, height: 568), CGSize(width: 375, height: 667), CGSize(width: 402, height: 874), CGSize(width: 1032, height: 1376), CGSize(width: 1194, height: 834)]
         for size in sizes {
             for text in [DynamicTypeSize.large, .accessibility5] {
-                let pages: [AnyView] = [AnyView(WelcomeView {}), AnyView(WelcomeStage(t: 2)), AnyView(WelcomeStage(t: 9)), AnyView(PathView {}), AnyView(ModeAskView(done: { _ in })),
-                                        AnyView(AskSheet(page: TrialNote.offer(.first).page(zero: "0 Kč", full: "249 Kč"), go: {}, back: {}))]
+                let pages: [AnyView] = [AnyView(WelcomeView {}), AnyView(WelcomeStage(t: 2)), AnyView(WelcomeStage(t: 9)), AnyView(PathView {}), AnyView(PathSheet {}), AnyView(ModeAskView(done: { _ in })),
+                                        AnyView(AskSheet(page: TrialNote.offer.page, go: {}, back: {}))]
                 for page in pages {
                     let c = UIHostingController(rootView: page.dynamicTypeSize(text))
                     c.view.frame = CGRect(origin: .zero, size: size)
@@ -428,7 +448,7 @@ final class FirstRunTests: XCTestCase {
                 try draw(long.frame(width: 375).dynamicTypeSize(size), folder + "/" + language + "-long-" + name + ".png")
                 let words = PathContent(texts: PathTexts(), look: .small, moving: false).padding(.horizontal, 22).padding(.bottom, 20)
                 try draw(words.frame(width: 375).dynamicTypeSize(size), folder + "/" + language + "-offline-" + name + ".png")
-                let offer = AskContent(page: TrialNote.offer(.first).page(zero: texts.free, full: texts.full), moving: false).frame(width: 393)
+                let offer = AskContent(page: TrialNote.offer.page, moving: false).frame(width: 393)
                 try draw(offer.dynamicTypeSize(size), folder + "/" + language + "-offer-" + name + ".png")
                 let ask = ModeAskContent(look: .small, moving: false).padding(.horizontal, 22).frame(width: 393)
                 try draw(ask.dynamicTypeSize(size), folder + "/" + language + "-mode-" + name + ".png")

@@ -120,12 +120,12 @@ NOVĚ V 1.5.2
 - Soubory, které se nepodařilo importovat, appka po importu vyjmenuje, a dva soubory projektů otevřené po sobě přijdou oba.
 - iCloud: projekt, který do iCloudu ještě neodešel, už nejde omylem odebrat, jako by tam byl.
 
-## 1.5.2: nový začátek (iOS 1.5.2 46, na `v1.5`, čeká na TestFlight)
+## 1.5.2: nový začátek (iOS 1.5.2 46, ve větvi `ios-152-46-uvod`, čeká na schválení)
 
 EN
 - The first launch says hello, shows in a few seconds how a video gets made, and then how paying works: three stops, nothing more. Then you're in and you edit. Nothing to set up, nothing to confirm.
 - Your first video is free: edit as long as you like and export it. Only then the 7 free days start.
-- Before Apple's window comes up, BOMBOCUT tells you what it is: a price of zero that only starts the 7 days. Nothing is charged now, or after them. Not now? Keep editing, it comes back before your next video.
+- Before Apple's window comes up, BOMBOCUT tells you what it is: just a confirmation that starts your 7 free days. Nothing is charged automatically. Not now? Keep editing, it comes back before your next video.
 - When you open your first project, BOMBOCUT asks one thing: just starting, or done this before? That picks Basic or Advanced. After ten projects in Basic it may suggest Advanced, once.
 - Caption languages and the speech model come when you open captions for the first time.
 - iCloud sync starts off on a new install. You find it in Settings. If you already use it, nothing changes.
@@ -134,7 +134,7 @@ EN
 CS
 - První spuštění tě přivítá, za pár vteřin ukáže, jak video vzniká, a potom, jak se platí: tři zastávky, nic víc. Pak už stříháš. Nic se nenastavuje a nic se nepotvrzuje.
 - První video je zdarma: stříhej, jak dlouho chceš, a vyexportuj ho. Teprve potom začne 7 dní zdarma.
-- Než se ozve okno Applu, BOMBOCUT řekne, co to je: cena nula, která jen spustí 7 dní. Nic se nestrhne teď ani po nich. Teď ne? Stříhej dál, zeptá se zase před dalším videem.
+- Než se ozve okno Applu, BOMBOCUT řekne, co to je: jen potvrzení, kterým začne 7 dní zdarma. Nic se automaticky nestrhne. Teď ne? Stříhej dál, zeptá se zase před dalším videem.
 - Když otevřeš první projekt, BOMBOCUT se zeptá na jednu věc: úplně začínáš, nebo už něco umíš? Podle toho zapne Základní, nebo Pokročilý. Po deseti projektech v Základním ti může jednou navrhnout Pokročilý.
 - Jazyky titulků a hlasový model přijdou, až poprvé otevřeš titulky.
 - Synchronizace přes iCloud je u nové instalace vypnutá. Najdeš ji v Nastavení. Komu už běží, tomu se nic nemění.

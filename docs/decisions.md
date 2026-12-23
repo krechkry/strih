@@ -2,7 +2,7 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
-## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, schválené, jde do 1.5.2)
+## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, čeká na schválení posledních obrázků, ve `v1.5` ještě není)
 - Krystof: první krok má být pozitivní ("ahoj, vítá tě Bombocut"). Lidé četli jen "7-day free trial" a báli se, že se jim něco strhne.
 - **7 dní až po prvním videu** (Krystof: "free trial dát po prvním exportu", "potvrzení skrz ten Apple Pay, což je ta děsivá část, nechme až po prvním exportu"). Nový člověk stříhá bez omezení a první video vyexportuje bez otázek. Nabídka přijde, až když na hotovém videu ťukne na OK nebo Zpět, takže Sdílet nic nezakryje. "Teď ne" nebo zavřené okno Applu: stříhá dál a stejná obrazovka přijde před dalším videem.
 - **Úvod je jen přivítání a cesta** (Krystof: "dal bych pryč úplně všechny ty nastavení"). Zastávky: Teď / Po prvním videu / Potom.
@@ -15,13 +15,15 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Koupit hned** jde v Nastavení > Tvůj BOMBOCUT (i spustit 7 dní a obnovit nákup). Najde to tam i recenzent Applu, poznámka pro něj je v [app-store.md](app-store.md).
 - **Známé a v pořádku:** kdo appku smaže a nainstaluje znovu bez spuštěných 7 dní, má zase jedno video zdarma. Hlídat by to šlo jen serverem nebo stopou v telefonu.
 - **Slova:** "trial" není nadpis, v češtině není vůbec. "Zkušební verze" zmizela i z domovské obrazovky a z obrazovky koupě ("Zdarma ještě 5 dní").
-- **Pravidlo Applu 3.1.1** plní obrazovka "Teď se ozve Apple": délka, plná cena a co bez koupě přestane jít. Že jde závěrečná karta vypnout, říká stránka Export, kde se vypíná. Okno Applu nepřijde, dokud na obrazovce není cena. Okno se nenapodobuje.
+- **"Teď se ozve Apple" je jen jedna věta** (Krystof 2026-12-23: "dal bych pryč text tmavě šedý", "Dej pryč 'první video máš hotové'"). Text je jeho, doslova: "Teď začne tvých 7 dní zdarma, nic se automaticky nestrhne ani nezaplatí, tohle je jen potvrzení." Stejný po prvním videu, před dalším videem i z Nastavení. Žlutý řádek o tom, že se nic nestrhne, šel pryč taky, věta říká totéž.
+- **Pravidlo Applu 3.1.1** (délka, plná cena a co bez koupě přestane jít, řečené před začátkem 7 dní) plní cesta: k zastávce "Potom" přibylo "Bez koupě půjde jen exportovat." Že jde závěrečná karta vypnout, říká stránka Export, kde se vypíná. Okno se nenapodobuje.
+- **Kdo cestu s cenou neviděl** (App Store v úvodu neodpověděl, nebo ji člověk proťukl dřív, než se dokreslila), tomu se cesta ukáže ještě jednou jako první stránka nabídky, tentokrát s cenou a tlačítkem "Pokračovat". Teprve po ní přijde "Teď se ozve Apple". Appka si pamatuje jen to, že cesta s cenou byla celá vidět (`PathTold`). Bez ceny z App Storu se dál nejde, takže okno Applu nikdy nepřijde dřív, než ji člověk viděl.
 - **Ceny jen z App Storu.** Když neodpoví, jsou tam slova "Zdarma" a "Jednou", žádná vymyšlená částka.
 - Kdo dřív skončil u okna Applu, dostane přivítání a cestu a je uvnitř. Běžících 7 dní, koupě a jejich konec se nemění.
 - 7 dní dál běží přes nákup za 0 u Applu, telefon sám je nepočítá. Neměří se nic: jestli to pomohlo, ukážou jen reporty App Storu.
 - **Druhé kolo kreslení** (Krystof: "je to hrozně nasekaný na sobě, hrozně moc textu a ruzných barev a písem", "nech to dýchat"): přivítání je nejdřív jen "Ahoj, vítá tě BOMBOCUT" na prázdné stránce, pak nápis sjede dolů a na jeho místě se staví jedna časová osa. Popisky čistým písmem bez obrysu, barvy jen černá, bílá a žlutozelená, dole jen tlačítko. Ťuknutí pozdrav přeskočí, s Omezit pohyb se jen prolíná, s VoiceOver je tlačítko hned.
-- **Postavy v úvodu a v otázkách jsou jen Bombo Deadpan a Bombo Jr.** (kulička z průvodců). Výjimka: obrazovka "Teď se ozve Apple" má dál psa s brýlemi, protože se Krystofovi líbí a její vzhled se nemá měnit.
-- **Cesta:** nadpis, tři zastávky, tlačítko "Začít stříhat". Ceny všechny ve stejném obrysu, bez "1x", bez řádků s ikonami. Ze dvou pojetí Krystof vybral **rovnou čáru** s cenami ve sloupci vpravo ("B, rovná") a tím schválil celý úvod. Klikatá cesta je z kódu pryč. Když je cena dlouhá nebo je v telefonu velké písmo, jdou ceny pod text, vždycky všechny tři.
+- **Postavy v úvodu a v otázkách jsou jen Bombo Deadpan a Bombo Jr.** (kulička z průvodců). Výjimka: obrazovka "Teď se ozve Apple" má dál psa s brýlemi, protože se Krystofovi líbí.
+- **Cesta:** nadpis, tři zastávky, tlačítko "Začít stříhat". Ceny všechny ve stejném obrysu, bez "1x", bez řádků s ikonami. Ze dvou pojetí Krystof vybral **rovnou čáru** s cenami ve sloupci vpravo ("B, rovná"). Klikatá cesta je z kódu pryč. Když je cena dlouhá nebo je v telefonu velké písmo, jdou ceny pod text, vždycky všechny tři.
 
 ## 2026-12-23: Zásady soukromí popisují iCloud (INBOX)
 - Krystof schválil text: "BOMBOCUT umí synchronizovat styly, nastavení a projekty přes tvůj vlastní iCloud. V Nastavení to kdykoli zapneš nebo vypneš. My nic z toho nevidíme." Nahradil "žádný cloud" v zásadách (EN i CS), stejné tvrzení zmizelo i ze stránky podpory. Platí pro 1.5.1 i 1.5.2.

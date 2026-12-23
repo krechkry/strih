@@ -12058,16 +12058,6 @@
         }
       }
     },
-    "Nothing is charged now, or after 7 days.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nic se nestrhne teď, ani po 7 dnech."
-          }
-        }
-      }
-    },
     "Nothing happened.": {
       "localizations": {
         "cs": {
@@ -12392,16 +12382,6 @@
         }
       }
     },
-    "Pay once and it's yours forever": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jednou zaplatíš a je navždy tvůj"
-          }
-        }
-      }
-    },
     "Apple has a word now.": {
       "localizations": {
         "cs": {
@@ -12412,62 +12392,32 @@
         }
       }
     },
-    "Apple's window comes up with the price %@, you only confirm the start.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple ukáže okno s cenou %@, jen potvrdíš začátek."
-          }
-        }
-      }
-    },
-    "Your first video is done, now your 7 free days start.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "První video máš hotové, teď začne tvých 7 dní zdarma."
-          }
-        }
-      }
-    },
-    "Your next video starts your 7 free days.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "S dalším videem začne tvých 7 dní zdarma."
-          }
-        }
-      }
-    },
-    "Your 7 free days can start.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tvých 7 dní zdarma může začít."
-          }
-        }
-      }
-    },
-    "Then you pay %@ once, or nothing. Without buying you can't edit any more, only export.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potom zaplatíš jednou %@, nebo nic. Bez koupě už nejde stříhat, jen exportovat."
-          }
-        }
-      }
-    },
     "Got it, start": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Rozumím, spustit"
+          }
+        }
+      }
+    },
+    "Your 7 free days start now. Nothing is charged automatically, this is just a confirmation.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď začne tvých 7 dní zdarma, nic se automaticky nestrhne ani nezaplatí, tohle je jen potvrzení."
+          }
+        }
+      }
+    },
+    "Pay once and it's yours forever. Without buying you can only export.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jednou zaplatíš a je navždy tvůj. Bez koupě půjde jen exportovat."
           }
         }
       }

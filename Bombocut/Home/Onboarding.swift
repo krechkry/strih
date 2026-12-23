@@ -76,8 +76,8 @@ extension Demo {
     @MainActor static func ask(_ mode: String?) -> AnyView? {
         switch mode {
         case "uimode": return AnyView(ModeAskView(done: { _ in }))
-        case "firstvideo": return sheet(TrialOfferView(offer: .first) {})
-        case "nextvideo": return sheet(TrialOfferView(offer: .next) {})
+        case "firstvideo": return sheet(TrialOfferView(offer: .first, told: true) {})
+        case "pathfirst": return sheet(TrialOfferView(offer: .first, told: false) {})
         case "trialclosed": return sheet(TrialOfferView(offer: .first, note: .closed) {})
         case "trialrunning": return sheet(TrialOfferView(offer: .first, note: .running(until: Date().addingTimeInterval(7 * 86400))) {})
         case "goadvanced": return sheet(ModeNudgeView {})

@@ -162,7 +162,7 @@ struct PathTexts: Equatable {
         let price: String
 
         /// How VoiceOver reads the stop.
-        var spoken: String { when + ". " + what + ". " + price }
+        var spoken: String { when + ". " + what + (what.hasSuffix(".") ? " " : ". ") + price }
     }
 
     /// Zero and the full price as the App Store writes them, nil before it answers.
@@ -175,9 +175,21 @@ struct PathTexts: Equatable {
         [
             Stop(id: 0, when: loc("Now"), what: loc("Edit as long as you like"), price: free),
             Stop(id: 1, when: loc("After your first video"), what: loc("7 days with everything, free"), price: free),
-            Stop(id: 2, when: loc("After that"), what: loc("Pay once and it's yours forever"), price: full ?? loc("Once")),
+            Stop(id: 2, when: loc("After that"), what: loc("Pay once and it's yours forever. Without buying you can only export."), price: full ?? loc("Once")),
         ]
     }
+}
+
+/// Apple's rule 3.1.1: how long the free week is, the full price and what stops without buying are said before the week
+/// starts. The path is the page that says it, so it has to have been there whole and with the price. Whoever was
+/// offline then, or hurried through, gets it once more in the offer (`TrialOfferView`).
+enum PathTold {
+    static let key = "pathToldPrice"
+    /// By now the path is all drawn (`PathView`).
+    static let drawn = 2.2
+
+    static func done(_ defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: key) }
+    static func mark(_ defaults: UserDefaults = .standard) { defaults.set(true, forKey: key) }
 }
 
 /// Sizes of the path's drawing. The page takes the biggest one that fits.
@@ -345,6 +357,11 @@ struct PathView: View {
         }
         .onAppear { withAnimation(.easeInOut(duration: 1.8).delay(0.35)) { drawn = 1 } }
         .task { await purchases.fetchPrices() }
+        .task(id: purchases.hasPrices) {
+            guard purchases.hasPrices else { return }
+            try? await Task.sleep(for: .seconds(PathTold.drawn))
+            if !Task.isCancelled { PathTold.mark() }
+        }
         .onChange(of: scenePhase) { _, p in if p == .active { Task { await purchases.fetchPrices() } } }
     }
 }

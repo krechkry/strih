@@ -15,8 +15,8 @@ U tebe se po aktualizaci nesmí změnit nic: Domů hned, stejný režim, iCloud 
 Zbytek uvidí jen Apple účet, který BOMBOCUT nezkoušel (appku nemaž):
 - Pozdrav sjede dolů, pak se skládá časová osa. Ťuknutí ho přeskočí. Potom cesta a rovnou Domů, bez okna Applu.
 - První projekt: otázka na zkušenosti. První titulky: jazyky a model.
-- První export bez otázek, po OK nabídka 7 dní. Teď ne: stříhat jde dál, zeptá se před dalším exportem.
-- Zavři okno Applu, pak ho potvrď. Zkus i v letadle.
+- První export bez otázek, po OK nabídka 7 dní. Teď ne: stříháš dál, zeptá se zase před exportem.
+- Zavři okno Applu, pak ho potvrď. Úvod v letadle: cesta se vrátí i s cenou.
 
 NOVÉ: WIGGLE JAKO STOP MOTION
 - Efekty > Wiggle: obraz skáče asi desetkrát za sekundu, neplyne.
