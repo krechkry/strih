@@ -16,7 +16,7 @@ Poslední aktualizace: 2026-12-23 (Android 1.5.2 01: parita s iOS 1.5.2, tabulka
 - [x] Uložené sady efektů, panel Oblast na vrstvě úprav, Cenzura a Stop motion na vrstvě úprav, Sony S-Log3, HDR export s přechody a vrstvami
 - [x] APK k testu (`backups/Bombocut-Android-1.5.2-01-volby-2026-12-23.apk`)
 - [x] Volby od Krystofa (2026-12-23): úvod po aktualizaci uvidí i ti, kdo už mají projekty, verze 1.5.2, průhlednost vrstvy zůstává na obou místech
-- [ ] Offline model na obličeje pro Cenzuru: čeká na Krystofa. YuNet nejde kvůli datům, na kterých se učil (viz [decisions.md](decisions.md)). Čistá náhrada je BlazeFace (224 KB, Apache 2.0, běží offline), jenže je od Googlu a 2026-12-02 bylo rozhodnuto "nic od Googlu". Bez modelu hledá obličeje dál nástroj telefonu
+- [x] Offline model na obličeje pro Cenzuru: BlazeFace (213 KB, Apache 2.0, schválil Krystof 2026-12-23, viz [decisions.md](decisions.md)). Na 36 obličejích z volných fotek najde všech 36, dřívější nástroj telefonu 14
 - [ ] Chyby, které má Android stejně jako iPhone (sepsané 2026-12-23, neopravené, na iPhonu je řeší iOS 1.5.2 40):
   - Titulky: střih, který vezme obraz pod začátkem řádku, smaže celý řádek, i když další slova zůstala (`Captions.remapped` v `model/Remap.kt`). Oprava: řádek začne prvním slovem, které zbylo. Vyzkoušeno testem
   - Titulky, otázka: když střih vezme konec nebo prostředek řádku, text řádku zůstane celý i se slovem, které už ve videu není

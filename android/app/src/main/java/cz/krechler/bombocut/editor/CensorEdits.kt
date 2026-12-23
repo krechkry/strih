@@ -165,7 +165,9 @@ fun EditorModel.analyzeCensorArea() {
 
 /** The faces and eyes of the footage, looked for in the background (the panel stays alive, Cancel works). */
 private suspend fun facesAndEyes(src: CensorFootage, progress: (Double) -> Unit) =
-    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { CensorAnalysis.facesAndEyes(src.file, src.t0, src.t1, progress = progress) }
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        CensorAnalysis.facesAndEyes(checkNotNull(cz.krechler.bombocut.engine.SubjectMasks.appContext), src.file, src.t0, src.t1, progress = progress)
+    }
 
 /** Finds every face in the footage and follows each of them (the eyes come along, the face finder knows both). */
 fun EditorModel.analyzeCensorFaces(kind: FXKind) = analyzeCensor(kind, "Finding faces") { src, progress ->

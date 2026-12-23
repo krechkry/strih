@@ -178,7 +178,7 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 
 ### Co je na Androidu jinak (a proč)
 - Obraz skládá jeden vlastní vykreslovač v OpenGL (`engine/Stage*.kt`), stejné kroky ve stejném pořadí jako iOS `FrameCompositor`. Srovnané snímek po snímku se stejným projektem vykresleným iOS kódem na Macu: běžný rozdíl do 3 z 255 (dělá ho převod barev videa).
-- Obličeje a oči hledá Android nástrojem telefonu (`android.media.FaceDetector`), Apple Vision tu není. Na jeden snímek se dívá sedmkrát (okraj navíc, náklon, velikosti). Hodně otočený nebo zakrytý obličej může minout, před exportem cenzuru vždy pustit.
+- Obličeje a oči hledá Android přibaleným modelem BlazeFace (`engine/FaceFinder.kt`, 213 KB, běží v telefonu), Apple Vision tu není. Podívá se na celý snímek, na jeho výřezy se zrcadleným okrajem a pak zblízka na každý nález. Změřeno 2026-12-23 na volných fotkách NASA proti Apple Vision, 36 obličejů: dřívější nástroj telefonu našel 14, BlazeFace 36. Nakloněné o 45 stupňů 0 a 32, ztmavené 12 a 32, šedé jako LOG 13 a 36, rozmazané pohybem 9 a 23. Hodně rozostřený nebo zakrytý obličej může minout, před exportem cenzuru vždy pustit.
 - Lidi, hlavní objekt a obličeje pod vrstvou úprav hledá náhled při přehrávání na pozadí, takže maska jde o chvilku pozadu. V pauze a v exportu sedí na snímek.
 - Smooth Cut, plynulé zpomalení a Motion blur klipu: bez optického toku od Applu, míchají se snímky (R-23).
 - Únik světla se počítá ve čtvrtinovém rozlišení (stejný vzhled, rychlejší).

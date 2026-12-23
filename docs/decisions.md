@@ -9,6 +9,8 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Náhled zůstává na 720p, dokud se nevyzkouší na skutečném telefonu.
 - Hýbací obrázky z Android projektu si na svoje GIFy převede iPhone (iOS 1.5.2 40), Android nic nemění.
 - Model na obličeje: YuNet se nepřibalí. Soubor má licenci MIT, ale učil se na popiscích InsightFace a jejich autoři píšou, že modely z nich jsou jen pro nekomerční výzkum. Do prodávané appky to čisté není.
+- Místo něj je v appce BlazeFace (short range) od Googlu, Apache 2.0, podle autorů učený na snímcích se souhlasem lidí. Je to výjimka z rozhodnutí "nic od Googlu" z 2026-12-02, schválená Krystofem 2026-12-23: "Ano, Android smí přibalit Blazeface." Platí jen pro tenhle soubor: běží přes ONNX Runtime, který v appce už byl, bez ML Kitu a bez jakékoli služby Googlu, nic se nestahuje ani neposílá.
+- Soubor je převedený z TensorFlow Lite do ONNX vlastním skriptem (`android/tools/blazeface.py`, stejné vrstvy a váhy, výsledky se od originálu liší nejvýš o 0,0003). Má 213 KB, proto je přímo v gitu. Hledání přes `android.media.FaceDetector` je pryč.
 
 ## 2026-12-23: Android na úroveň iOS 1.5.2 (Android 1.5.2 01)
 - Krystof: Android dotáhnout na stejnou úroveň, jakou má iOS teď. Všechny položky parity označené "nestavět" jsou tím odemčené. Magic Mask zůstává schovaná (vrátí se v 1.6), Spiral se nestaví.
