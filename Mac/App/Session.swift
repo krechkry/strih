@@ -71,6 +71,7 @@ final class Session {
         self.doc = doc
         self.store = store
         id = doc.project.id
+        Files.learn(doc)
         var l = ShotList.load(doc.project.id)
         l.add(missing: doc.project)
         shots = l.shots
@@ -203,6 +204,7 @@ final class Session {
         let doc0 = doc.project
         doc = d
         if other, SelfDrive.on { SelfDrive.differ(theirs, doc0) }
+        Files.learn(d)
         guard other else { return }
         picked.formIntersection(p.ids.union(p.audio.map(\.id)))
         var l = ShotList(shots: shots)
@@ -248,7 +250,7 @@ final class Session {
         Task {
             try? await Task.sleep(for: .milliseconds(120))
             looking = false
-            guard !saving, waiting.isEmpty, let d = try? await store.copy(id), d.rev != doc.rev, waiting.isEmpty else { return }
+            guard !saving, waiting.isEmpty, let d = try? await store.copy(id), d.rev != doc.rev || d.proposals.map(\.open) != doc.proposals.map(\.open), waiting.isEmpty else { return }
             take(d)
         }
     }

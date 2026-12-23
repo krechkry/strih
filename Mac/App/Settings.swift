@@ -69,7 +69,7 @@ struct SettingsCard: View {
                    "Claude je AI pomocník. Řekneš mu, jaké má video být, a on stříhá přímo v tvém projektu: každý krok vidíš a všechno jde vrátit."))
                 .font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)
             row(link.isOn ? L("Connected", "Připojený") : link.isKnown ? L("Connected, not running now", "Připojený, teď neběží") : L("The Claude app", "Appka Claude"),
-                link.isKnown ? L("Open Claude and it connects by itself.", "Otevři Claude a připojí se sám.") : ClaudeLink.hasClaude ? L("It asks you once whether to add Bombocut.", "Jednou se tě zeptá, jestli má Bombocut přidat.") : L("It isn't on this Mac yet. Get it at claude.com/download.", "Na tomhle Macu ještě není. Stáhneš ji na claude.com/download.")) {
+                link.isOn ? L("Write to it what you want. In a project it is up on the right.", "Napiš mu, co chceš. V projektu ho najdeš vpravo nahoře.") : link.isKnown ? L("Open Claude and it connects by itself.", "Otevři Claude a připojí se sám.") : ClaudeLink.hasClaude ? L("It asks you once whether to add Bombocut.", "Jednou se tě zeptá, jestli má Bombocut přidat.") : L("It isn't on this Mac yet. Get it at claude.com/download.", "Na tomhle Macu ještě není. Stáhneš ji na claude.com/download.")) {
                 if link.isKnown { Button(L("Connect again", "Připojit znovu")) { link.connect() }.buttonStyle(Plain()).disabled(!ClaudeLink.hasClaude) } else {
                     Button(L("Connect", "Připojit")) { link.connect() }.buttonStyle(Main()).disabled(!ClaudeLink.hasClaude)
                 }

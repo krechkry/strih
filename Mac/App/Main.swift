@@ -198,9 +198,9 @@ private struct SayLine: View {
             Image(systemName: say.bad ? "exclamationmark.triangle.fill" : "checkmark.circle.fill").foregroundStyle(say.bad ? Ink.warn : Ink.pick)
             Text(say.text).font(.body13).foregroundStyle(Ink.text).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 16).padding(.vertical, 11).frame(maxWidth: 560)
+        .padding(.horizontal, 16).padding(.vertical, 11)
         .background(RoundedRectangle(cornerRadius: 11).fill(Ink.control)).overlay(RoundedRectangle(cornerRadius: 11).stroke(Ink.line)).onTop("says")
-        .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
+        .shadow(color: .black.opacity(0.25), radius: 14, y: 6).frame(maxWidth: 560)
         .onTapGesture { withAnimation { Desk.shared.says = nil } }
     }
 }

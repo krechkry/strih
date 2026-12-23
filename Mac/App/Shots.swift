@@ -89,8 +89,12 @@ enum Files {
         try? JSONEncoder().encode(known).write(to: store, options: .atomic)
     }
 
+    /// Names of files Claude took from a folder: the project knows them.
+    private static var titles: [String: String] = [:]
+    static func learn(_ d: ProjectDoc) { for s in d.spoken { if let t = s.title { titles[s.media] = t } } }
+
     /// The name the file came with.
-    static func name(_ file: String) -> String { known[file]?.name ?? (file as NSString).deletingPathExtension }
+    static func name(_ file: String) -> String { known[file]?.name ?? titles[file] ?? (file as NSString).deletingPathExtension }
     static func rename(_ file: String, _ name: String) { known[file, default: Known(name: name)].name = name; keep() }
 
     static func isHere(_ file: String) -> Bool { FileManager.default.fileExists(atPath: Paths.mediaURL(file).path) }

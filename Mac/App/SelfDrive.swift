@@ -94,9 +94,10 @@ enum SelfDrive {
             guard t.performDragOperation(f) else { throw EditError("it was not taken") }
             t.draggingEnded(f)
             await wait(0.4)
+        case "folder": ClaudeLink.shared.letIn(URL(fileURLWithPath: rest))
         case "claude":   // "claude edit {...}": what Claude would do, through the same line. PROJECT is the open one. "claude quit" hangs up.
             let i = rest.firstIndex(of: " ") ?? rest.endIndex
-            try await claude(String(rest[..<i]), rest[i...].trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "PROJECT", with: (desk.session?.id ?? desk.projects.first?.id)?.uuidString ?? ""))
+            try await claude(String(rest[..<i]), rest[i...].trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "PROJECT", with: (desk.session?.id ?? desk.projects.first?.id)?.uuidString ?? "").replacingOccurrences(of: "REV", with: String(desk.session?.doc.rev ?? 0)))
         case "home": desk.goHome(); await wait(0.5)
         case "settled":
             for _ in 0..<400 where desk.bringing != nil { await wait(0.05) }

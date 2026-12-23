@@ -236,7 +236,7 @@ private struct ProjectCard: View {
                 Text("\(p.duration.clock), \(when)").font(.small).foregroundStyle(Ink.soft)
             }.padding(.horizontal, 3)
         }
-        .onAppear { Posters.shared.want(p) }
+        .onChange(of: p.clips.isEmpty, initial: true) { Posters.shared.want(p) }
         .contextMenu {
             Button(L("Open", "Otevřít")) { desk.open(p.id) }
             Button(L("Rename", "Přejmenovat")) { rename() }

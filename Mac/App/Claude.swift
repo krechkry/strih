@@ -13,7 +13,10 @@ final class ClaudeLink {
     /// A folder the person let Claude into.
     struct Folder: Codable, Identifiable { var path: String; var mark: Data; var id: String { path }; var name: String { (path as NSString).lastPathComponent } }
 
-    private(set) var line: Line?
+    /// The lines that are or were open: the Claude app and Claude Code can be here at once.
+    private(set) var lines: [Line] = []
+    /// Claude has a line open now.
+    private(set) var isOn = false
     /// What models did last, the newest first.
     private(set) var acts: [Activity] = []
     private(set) var folders: [Folder] = []
@@ -21,10 +24,8 @@ final class ClaudeLink {
     @ObservationIgnored private var again: Task<Void, Never>?
     @ObservationIgnored private var inHand: InHand?
 
-    /// Claude has the line open now.
-    var isOn: Bool { line.map { Running.is($0.pid) } ?? false }
     /// It was here at least once, so the window has a place for it.
-    var isKnown: Bool { line != nil || !acts.isEmpty }
+    var isKnown: Bool { !lines.isEmpty || !acts.isEmpty }
 
     private static let lineURL = Folders.support.appendingPathComponent("claude.json")
     private static let foldersURL = Folders.support.appendingPathComponent("claude-folders.json")
@@ -63,19 +64,28 @@ final class ClaudeLink {
     }
 
     private func refresh() {
-        line = try? JSONDecoder().decode(Line.self, from: Data(contentsOf: Self.lineURL))
+        lines = Self.written()
+        look()
         acts = Activity.all(Desk.shared.store)
         // between two steps it thinks: it still works, until it is quiet for a while
-        if acts.contains(where: Self.recent) { Task { try? await Task.sleep(for: .seconds(5)); refresh() } }
+        if acts.contains(where: recent) { Task { try? await Task.sleep(for: .seconds(5)); refresh() } }
     }
 
-    private static func recent(_ a: Activity) -> Bool { a.isRunning || (a.ended.map { Date().timeIntervalSince($0) < 12 } ?? false) }
+    /// Nobody tells when Claude is closed.
+    private func look() {
+        let on = lines.contains { Running.is($0.pid) }
+        if on != isOn { isOn = on }
+    }
+    private static func written() -> [Line] { (try? JSONDecoder().decode([Line].self, from: Data(contentsOf: lineURL))) ?? [] }
+
+    private func recent(_ a: Activity) -> Bool { a.isRunning || isOn && (a.ended.map { Date().timeIntervalSince($0) < 12 } ?? false) }
 
     /// What it does in this project (or with footage, before there is any project).
-    func work(_ id: UUID?) -> Activity? { acts.first { Self.recent($0) && $0.project == id && (id == nil || Desk.shared.store.access(id!, $0.who).see != .nothing) } }
+    func work(_ id: UUID?) -> Activity? { acts.first { recent($0) && $0.project == id && (id == nil || Desk.shared.store.access(id!, $0.who).see != .nothing) } }
 
     /// What the person has open and picked, so "make it like this one" works.
     private func tell() {
+        look()
         let store = Desk.shared.store
         guard let s = Desk.shared.session else {
             if inHand != nil { inHand = nil; try? FileManager.default.removeItem(at: InHand.url(store)) }
@@ -101,7 +111,10 @@ final class ClaudeLink {
         o.canChooseDirectories = true
         o.message = L("Claude will be able to look into this folder and save finished videos there.", "Claude se bude moct dívat do téhle složky a ukládat do ní hotová videa.")
         o.prompt = L("Let in", "Pustit")
-        guard o.runModal() == .OK, let u = o.url, let m = try? u.bookmarkData(options: .withSecurityScope) else { return }
+        if o.runModal() == .OK, let u = o.url { letIn(u) }
+    }
+    func letIn(_ u: URL) {
+        guard let m = try? u.bookmarkData(options: .withSecurityScope) else { return }
         folders.removeAll { $0.path == u.path }
         folders.append(Folder(path: u.path, mark: m))
         keep()
@@ -123,6 +136,7 @@ final class ClaudeLink {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             try Self.bundle().write(to: u, options: .atomic)
             guard let claude = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.claudeApp) else { throw EditError(L("The Claude app isn't on this Mac.", "Na tomhle Macu není appka Claude.")) }
+            if SelfDrive.on { return }
             NSWorkspace.shared.open([u], withApplicationAt: claude, configuration: .init()) { _, e in
                 if let e { Task { @MainActor in Desk.shared.say(e.localizedDescription, bad: true) } }
             }
@@ -143,7 +157,7 @@ final class ClaudeLink {
         let script = """
         #!/bin/sh
         # Bombocut itself is the program, this only finds it.
-        app="\(app.replacingOccurrences(of: "\"", with: "\\\""))"
+        app='\(app.replacingOccurrences(of: "'", with: "'\\''"))'
         [ -x "$app" ] || app="$(mdfind "kMDItemCFBundleIdentifier == '\(Bundle.main.bundleIdentifier ?? "")'" | head -n 1)/Contents/MacOS/Bombocut"
         exec "$app" mcp
 
@@ -165,7 +179,7 @@ final class ClaudeLink {
     /// `Bombocut mcp`: the program Claude starts. No window, no icon in the Dock.
     static func serve() async {
         Files.guest = true
-        try? JSONEncoder().encode(Line(pid: getpid())).write(to: lineURL, options: .atomic)
+        try? JSONEncoder().encode(written().filter { Running.is($0.pid) } + [Line(pid: getpid())]).write(to: lineURL, options: .atomic)
         let store = DocStore()
         /// The files of all projects can be read here too, also of those that come later.
         let reach = Task {
@@ -241,9 +255,15 @@ extension Session {
 
     /// What Claude did here and still holds, the newest first.
     var done: [Done] {
+        // what came after a version the person went back to isn't in the video any more
+        var log: [ProjectDoc.LogLine] = []
+        for l in doc.log where !l.undone {
+            if l.what.hasPrefix("back to "), let v = doc.versions.first(where: { l.what.hasPrefix("back to \($0.id),") }) { log.removeAll { $0.rev > v.rev } }
+            log.append(l)
+        }
         let last = doc.undoStack.last.flatMap { u in doc.log.last { $0.rev == u.rev } }?.job
         return doc.jobs.reversed().compactMap { j in
-            let l = doc.log.filter { $0.job == j.id && !$0.undone }
+            let l = log.filter { $0.job == j.id }
             guard let at = l.last?.at else { return nil }
             var parts: [String] = []
             for x in l where x.what != j.title && !parts.contains(x.what) { parts.append(x.what) }
@@ -272,6 +292,7 @@ extension Session {
         step { d in
             if yes { _ = try d.accept(p.id) } else { try d.reject(p.id) }
         }
+        if yes { Desk.shared.say(L("Done. ⌘Z takes it back.", "Použito. ⌘Z to vrátí.")) }
     }
 
     /// Whether models may see and change this project.
@@ -280,6 +301,14 @@ extension Session {
         for who in Set(["claude", Access.everyone] + ClaudeLink.shared.acts.map(\.who)) { try? store.allow(id, who, a) }
         allowed += 1
     } }
+}
+
+extension ProjectDoc.Proposal {
+    /// Why it wants it, in its words, or at least how much it is.
+    var whys: [String] {
+        let w = edits.filter(\.open).compactMap(\.why).filter { !$0.isEmpty }
+        return w.isEmpty ? [Tongue.count(edits.filter(\.open).count, ("change", "changes"), ("změna", "změny", "změn"))] : w
+    }
 }
 
 extension Date {
@@ -360,7 +389,7 @@ struct ClaudePanel: View {
                     if !open.isEmpty {
                         title(L("It suggests", "Navrhuje"))
                         ForEach(open, id: \.id) { p in
-                            row(p.title, [Tongue.count(p.edits.filter(\.open).count, ("change", "changes"), ("změna", "změny", "změn"))], nil) {
+                            row(p.title, p.whys, nil) {
                                 Button(L("No", "Zahodit")) { s.decide(p, false) }.buttonStyle(Plain(bare: true))
                                 Button(L("Do it", "Použít")) { s.decide(p, true) }.buttonStyle(Plain())
                             }

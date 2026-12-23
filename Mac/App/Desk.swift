@@ -272,9 +272,10 @@ final class Posters {
     private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".jpg") }
 
     func want(_ p: Project) {
-        guard images[p.id] == nil, asked.insert(p.id).inserted else { return }
+        guard images[p.id] == nil, !asked.contains(p.id) else { return }
         if let i = NSImage(contentsOf: Self.url(p.id)) { images[p.id] = i; return }
         guard let c = p.clips.first(where: { !$0.isOff }) else { return }
+        asked.insert(p.id)
         Task {
             let g = AVAssetImageGenerator(asset: AVURLAsset(url: Paths.mediaURL(c.mediaFile)))
             g.appliesPreferredTrackTransform = true
