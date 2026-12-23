@@ -491,6 +491,57 @@ final class SteadyTests: XCTestCase {
         return jerk(moves, nil, aspect: Double(w) / Double(h))
     }
 
+    /// The modes in the panel: on subject and the camera modes take turns, each change is one step back.
+    @MainActor
+    func testModesInThePanel() throws {
+        var p = Project(name: "Modes")
+        var c = Clip(mediaFile: "none.mov", sourceDuration: 4)
+        c.aspect = 16.0 / 9
+        c.stabilization = Stabilization(motion(shake(90)))
+        p.clips = [c]
+        let model = EditorModel(project: p, store: ProjectStore(persist: false))
+        defer { model.tearDown() }
+        model.selectedClipID = c.id
+
+        XCTAssertTrue(model.setStabWay(.flat))
+        XCTAssertEqual(model.editedStabilization?.way, .flat)
+        XCTAssertFalse(model.holdsSubject)
+        // nothing tracked yet: the subject is picked on the preview first, nothing changes until then
+        XCTAssertFalse(model.setStabWay(.subject))
+        XCTAssertTrue(model.stabilizeOnSubject)
+        XCTAssertEqual(model.editedStabilization?.way, .flat)
+        model.trackPick = false
+        model.stabilizeOnSubject = false
+
+        // a tracked clip that follows some other way: on subject holds it in place and fills the canvas
+        let samples = (0..<90).map { TrackSample(t: Double($0) / 30, x: 0.4, y: 0.5, w: 0.2, h: 0.3) }
+        model.mutateLook { $0.clips[0].tracking = Tracking(samples: samples, mode: .center, smooth: 0.5) }
+        XCTAssertTrue(model.setStabWay(.subject))
+        XCTAssertTrue(model.holdsSubject)
+        XCTAssertEqual(model.editedTracking?.mode, .inPlace)
+        XCTAssertNil(model.editedStabilization?.curve(), "the camera's own correction rests")
+        // back to the camera: the tracking stays measured, only off
+        XCTAssertTrue(model.setStabWay(.auto))
+        XCTAssertFalse(model.holdsSubject)
+        XCTAssertEqual(model.editedTracking?.mode, .off)
+        XCTAssertEqual(model.editedTracking?.samples.count, 90)
+        XCTAssertNotNil(model.editedStabilization?.curve())
+        model.undo()
+        XCTAssertTrue(model.holdsSubject)
+        // removing the tracking brings the camera modes back
+        model.removeTracking()
+        XCTAssertNil(model.editedTracking)
+        XCTAssertEqual(model.editedStabilization?.way, .auto)
+
+        // a record from before 1.6 is only switched off and on
+        let old = Stabilization(strength: 0.7, path: (0..<60).map { PathSample(t: Double($0) / 30, x: 0.01 * sin(Double($0)), y: 0) }, mode: .locked)
+        var use = old
+        use.use(.subject)
+        XCTAssertNil(use.curve())
+        use.use(.auto)
+        XCTAssertEqual(use, old)
+    }
+
     /// All of it together: a shaky file is measured, corrected and drawn, as a clip (also a turned one), a Stack and a layer.
     @MainActor
     func testFromAShakyFileToACalmPicture() async throws {
@@ -517,6 +568,31 @@ final class SteadyTests: XCTestCase {
             let old = try await shake(p, size: size)
             XCTAssertLessThan(old, before * 0.75, "1.5 with the same project, turned \(turned)")
             guard !turned else { continue }
+
+            // in slow motion with made-up frames in between
+            for smooth in [false, true] {
+                p.clips[0].speed = 0.5
+                p.clips[0].smoothSlowMo = smooth
+                p.clips[0].stabilization = nil
+                let shaky = try await shake(p, size: size)
+                p.clips[0].stabilization = Stabilization(motion)
+                let calm = try await shake(p, size: size)
+                XCTAssertLessThan(calm, shaky * 0.3, "slow motion, frames made up \(smooth)")
+            }
+            p.clips[0].speed = 1
+            p.clips[0].smoothSlowMo = false
+
+            // as a layer over the whole picture
+            var layer = Overlay(kind: .video(file: file, sourceDuration: 2.5, inPoint: c.inPoint), start: 0, duration: c.outPoint - c.inPoint)
+            layer.aspect = c.aspect
+            layer.transform.scale = Double(1 / layer.baseFraction(canvasAspect: 16.0 / 9).width)
+            layer.stabilization = Stabilization(motion)
+            var over = p
+            over.clips[0].stabilization = nil
+            over.overlays = [layer]
+            let layered = try await shake(over, size: size)
+            XCTAssertLessThan(layered, before * 0.2, "a layer")
+            OverlayStore.shared.update(Project(name: "none"))
 
             // a Stack of two pieces of it: measured on the composed picture, on Stack time
             p.clips[0].stabilization = nil

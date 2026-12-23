@@ -192,12 +192,12 @@
         }
       }
     },
-    "Zoomed in %lld %%. The shake is bigger than that hides: more Max zoom makes it calmer." : {
+    "Zoomed in %lld %%, all that Max zoom allows. With more of it this shot would be calmer." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přiblíženo o %lld %%. Otřes je větší, než kolik to schová: vyšší Max. přiblížení ho uklidní víc."
+            "value" : "Přiblíženo o %lld %%, víc Max. přiblížení nedovolí. S vyšším by byl tenhle záběr klidnější."
           }
         }
       }

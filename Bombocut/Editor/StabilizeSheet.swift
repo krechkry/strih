@@ -232,7 +232,7 @@ private struct SteadyNote: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: loc(set.way.hint) + (set.way == .auto && way != nil ? " " + String(format: loc("Now: %@."), loc(way!.title)) : ""))
             if let zoom {
-                Text(String(format: loc(short ? "Zoomed in %lld %%. The shake is bigger than that hides: more Max zoom makes it calmer."
+                Text(String(format: loc(short ? "Zoomed in %lld %%, all that Max zoom allows. With more of it this shot would be calmer."
                                               : "Zoomed in %lld %% to hide the moving edges."), Int((zoom * 100).rounded())))
                     .foregroundStyle(short ? .orange : Theme.muted)
             }
