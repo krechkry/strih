@@ -2614,7 +2614,11 @@ final class EditorModel: ObservableObject {
     /// What to do now, while picking a subject.
     var pickHint: String {
         switch pickPhase {
-        case .select: return pinPickOverlay != nil ? "Tap or box the spot the overlay sticks to" : "Tap or roughly box the subject"
+        case .select:
+            guard let o = pinPickOverlay else { return "Tap or roughly box the subject" }
+            // Track on an adjustment layer moves its drawn area
+            return project.overlays.first { $0.id == o }?.isAdjustment == true
+                ? "Tap or box the spot the area should follow" : "Tap or box the spot the overlay sticks to"
         case .detecting: return "Finding it…"
         case .adjust:
             return trackFix != nil ? "Subject lost. Select it again (step frame by frame if needed), then Continue"
@@ -2924,7 +2928,7 @@ final class EditorModel: ObservableObject {
         pause()
         if currentTime < o.start || currentTime >= o.end { scrub(to: onFrame(min(o.start + 0.01, o.end - 0.01))) }
         guard let hit = project.clipIndex(at: currentTime), !project.clips[hit.index].still else {
-            showNote(loc("Put the overlay over a video clip to track it"))
+            showNote(loc(o.isAdjustment ? "Put the adjustment layer over a video clip to track it" : "Put the overlay over a video clip to track it"))
             return
         }
         pinPickOverlay = o.id
