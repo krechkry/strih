@@ -5,6 +5,7 @@ import XCTest
 
 /// The new stabilizer (iOS 1.6 01): its math, the camera's new path, measuring from the picture, drawing, and how it is
 /// kept in a project. Made-up footage only.
+/// (Sums are in small steps with their types written out: GitHub's older compiler gives up on longer ones.)
 final class SteadyTests: XCTestCase {
     private var made: [String] = []
 
@@ -18,7 +19,8 @@ final class SteadyTests: XCTestCase {
         var s: UInt64 = 88172645463325252
         mutating func roll() -> Double {
             s ^= s << 13; s ^= s >> 7; s ^= s << 17
-            return Double(s % 2_000_001) / 1_000_000 - 1
+            let part = Double(s % 2_000_001)
+            return part / 1_000_000 - 1
         }
     }
 
@@ -49,29 +51,46 @@ final class SteadyTests: XCTestCase {
             v[0] += pan * t
             return v
         }
-        return (0..<n).map { i in i == 0 ? StabVec() : at(Double(i) / fps).minus(at(Double(i - 1) / fps)) }
+        var moves = [StabVec](repeating: StabVec(), count: n)
+        for i in 1..<max(n, 1) {
+            let now: Double = Double(i) / fps, before: Double = Double(i - 1) / fps
+            moves[i] = at(now).minus(at(before))
+        }
+        return moves
+    }
+
+    /// When `n` frames are, at `fps`.
+    private func when(_ n: Int, _ fps: Double) -> [Double] {
+        var t: [Double] = []
+        for i in 0..<n { t.append(Double(i) / fps) }
+        return t
     }
 
     private func motion(_ moves: [StabVec], fps: Double = 30, aspect: Double = 16.0 / 9, cuts: [Int] = [], readout: [Double] = [0, 0]) -> StabMotion {
-        StabMotion(aspect: aspect, t: moves.indices.map { Double($0) / fps }, moves: moves, sure: moves.map { _ in 1 }, cuts: cuts, readout: readout)
+        StabMotion(aspect: aspect, t: when(moves.count, fps), moves: moves, sure: [Double](repeating: 1, count: moves.count), cuts: cuts, readout: readout)
     }
 
     /// Average second difference of where the middle and two corners of the picture go (what the eye sees as shake).
     private func jerk(_ moves: [StabVec], _ c: SteadyCurve?, aspect: Double = 16.0 / 9) -> Double {
         let basis = StabBasis(aspect: aspect)
         var sum = 0.0, count = 0.0
-        for start in [(0.0, 0.0), (0.4, 0.25), (-0.5, -0.3)] {
+        let starts: [(Double, Double)] = [(0, 0), (0.4, 0.25), (-0.5, -0.3)]
+        for start in starts {
             // a point of the scene followed for a while
             for from in stride(from: 1, to: moves.count - 20, by: 20) {
-                var p = start, seen: [(x: Double, y: Double)] = []
+                var p: (x: Double, y: Double) = (start.0, start.1), seen: [(x: Double, y: Double)] = []
                 for i in from..<(from + 20) {
-                    if i > from { p = basis.move(moves[i]).apply(p.0, p.1) }
-                    seen.append(c.map { $0.warp(at: $0.t[i] + 0.001).target(p.0, p.1) } ?? (p.0, p.1))
+                    if i > from { p = basis.move(moves[i]).apply(p.x, p.y) }
+                    if let c {
+                        let t: Double = c.t[i] + 0.001
+                        seen.append(c.warp(at: t).target(p.x, p.y))
+                    } else { seen.append(p) }
                 }
                 for i in 2..<seen.count {
-                    let ax: Double = seen[i].x - 2 * seen[i - 1].x + seen[i - 2].x
-                    let ay: Double = seen[i].y - 2 * seen[i - 1].y + seen[i - 2].y
-                    sum += pow(ax, 2) + pow(ay, 2)
+                    let a = seen[i - 2], b = seen[i - 1], c = seen[i]
+                    let ax: Double = c.x - 2 * b.x + a.x
+                    let ay: Double = c.y - 2 * b.y + a.y
+                    sum += ax * ax + ay * ay
                     count += 1
                 }
             }
@@ -83,12 +102,16 @@ final class SteadyTests: XCTestCase {
 
     func testMovesAndStrengthsGoBothWays() {
         var dice = Dice()
-        for aspect in [16.0 / 9, 9.0 / 16, 1, 2.39] {
+        let aspects: [Double] = [16.0 / 9, 9.0 / 16, 1, 2.39]
+        for aspect in aspects {
             for lens in [0.0, 0.7] {
                 let b = StabBasis(aspect: aspect, lens: lens)
                 for _ in 0..<20 {
                     var v = StabVec()
-                    for j in 0..<8 { v[j] = dice.roll() * (j < 4 ? 0.2 : 0.03) }
+                    for j in 0..<8 {
+                        let big: Double = j < 4 ? 0.2 : 0.03
+                        v[j] = dice.roll() * big
+                    }
                     let back = b.strengths(ofMove: b.move(v))
                     for j in 0..<8 { XCTAssertEqual(back[j], v[j], accuracy: 1e-9) }
                     // the plain sum of the ways is the move, as long as it is small
@@ -107,9 +130,11 @@ final class SteadyTests: XCTestCase {
         f.zoom = 1.12
         f.speed = StabVec([0.6, -0.4, 0.3, 0.1])
         f.bend = StabVec([4, 6, -3, 0])
-        for r in [(x: 0.0, y: 0.0), (x: 0.0, y: -0.016), (x: 0.01, y: 0.0)] {
+        let readouts: [(x: Double, y: Double)] = [(x: 0, y: 0), (x: 0, y: -0.016), (x: 0.01, y: 0)]
+        for r in readouts {
             let w = SteadyWarp(basis: b, camera: b, frame: f, readout: r)
-            for (x, y) in [(0.0, 0.0), (0.7, 0.4), (-0.8, 0.3), (0.5, -0.45)] {
+            let places: [(Double, Double)] = [(0, 0), (0.7, 0.4), (-0.8, 0.3), (0.5, -0.45)]
+            for (x, y) in places {
                 let p = w.source(x, y), q = w.target(p.x, p.y)
                 XCTAssertEqual(q.x, x, accuracy: 2e-4)
                 XCTAssertEqual(q.y, y, accuracy: 2e-4)
@@ -122,7 +147,8 @@ final class SteadyTests: XCTestCase {
             let size = CGSize(width: 1600, height: 900)
             for p in [CGPoint(x: 800, y: 450), CGPoint(x: 300, y: 200), CGPoint(x: 1500, y: 800)] {
                 let q = p.applying(w.plain(size)), e = w.moved(p, size)
-                XCTAssertLessThan(hypot(q.x - e.x, q.y - e.y), 14, "\(p)")
+                let dx: CGFloat = q.x - e.x, dy: CGFloat = q.y - e.y
+                XCTAssertLessThan(hypot(dx, dy), 14, "\(p)")
             }
         }
     }
@@ -130,7 +156,10 @@ final class SteadyTests: XCTestCase {
     // MARK: The new path
 
     func testTakesOutTheShakeAndNeverShowsTheEdge() throws {
-        for (aspect, size, pan) in [(16.0 / 9, 1.0, 0.0), (9.0 / 16, 1.0, 0.0), (16.0 / 9, 1.0, 0.25), (16.0 / 9, 4.0, 0.0)] {
+        let wide: Double = 16.0 / 9, tall: Double = 9.0 / 16
+        let shots: [(Double, Double, Double)] = [(wide, 1, 0), (tall, 1, 0), (wide, 1, 0.25), (wide, 4, 0)]
+        let corners: [(Double, Double)] = [(-1, -1), (1, -1), (1, 1), (-1, 1), (0, 1), (1, 0)]
+        for (aspect, size, pan) in shots {
             let moves = shake(240, size: size, pan: pan)
             let m = motion(moves, aspect: aspect, readout: [0, -0.012])
             for way in StabWay.allCases where way != .subject {
@@ -139,18 +168,24 @@ final class SteadyTests: XCTestCase {
                     set.movingZoom = moving
                     let c = try XCTUnwrap(m.curve(set))
                     let name = "\(way) aspect \(aspect) shake \(size) pan \(pan) moving \(moving)"
-                    XCTAssertLessThanOrEqual(c.zoom, 1 + set.maxZoom + 0.021, name)
+                    let most: Double = 1 + set.maxZoom + 0.021
+                    XCTAssertLessThanOrEqual(c.zoom, most, name)
                     var worst = 0.0
                     for i in c.frames.indices {
                         let w = c.warp(at: c.t[i])
-                        for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0), (0.0, 1.0), (1.0, 0.0)] {
-                            let p = w.source(x * aspect / 2, y / 2)
-                            worst = max(worst, abs(p.x) - aspect / 2, abs(p.y) - 0.5)
+                        for (x, y) in corners {
+                            let cx: Double = x * aspect / 2, cy: Double = y / 2
+                            let p = w.source(cx, cy)
+                            let overX: Double = abs(p.x) - aspect / 2
+                            let overY: Double = abs(p.y) - 0.5
+                            worst = max(worst, max(overX, overY))
                         }
                     }
                     XCTAssertLessThan(worst, 0.004, "no edge shows: \(name)")
                     if way != .shift && way != .flat {
-                        XCTAssertLessThan(jerk(moves, c, aspect: aspect), jerk(moves, nil, aspect: aspect) * (size > 2 ? 0.35 : 0.12), name)
+                        let left: Double = size > 2 ? 0.35 : 0.12
+                        let raw: Double = jerk(moves, nil, aspect: aspect)
+                        XCTAssertLessThan(jerk(moves, c, aspect: aspect), raw * left, name)
                     }
                 }
             }
@@ -181,12 +216,15 @@ final class SteadyTests: XCTestCase {
         // a moving zoom is never bigger than the constant one
         let moving = try zoom { $0.movingZoom = true }
         XCTAssertTrue(moving.frames.allSatisfy { $0.zoom <= full.zoom + 0.002 })
-        XCTAssertLessThan(moving.frames.reduce(0) { $0 + $1.zoom }, full.frames.reduce(0) { $0 + $1.zoom })
+        var zoomMoving = 0.0, zoomFull = 0.0
+        for f in moving.frames { zoomMoving += f.zoom }
+        for f in full.frames { zoomFull += f.zoom }
+        XCTAssertLessThan(zoomMoving, zoomFull)
         // only shift: nothing turns or leans
         let shift = try zoom { $0.way = .shift }
-        XCTAssertTrue(shift.frames.allSatisfy { f in (2..<8).allSatisfy { f.c[$0] == 0 } })
+        for f in shift.frames { for j in 2..<8 { XCTAssertEqual(f.c[j], 0) } }
         let flat = try zoom { $0.way = .flat }
-        XCTAssertTrue(flat.frames.allSatisfy { f in (4..<8).allSatisfy { f.c[$0] == 0 } })
+        for f in flat.frames { for j in 4..<8 { XCTAssertEqual(f.c[j], 0) } }
     }
 
     func testTripodStandsStill() throws {
@@ -226,12 +264,14 @@ final class SteadyTests: XCTestCase {
         let real = shake(150), readout = -0.016
         var moves: [StabVec] = []
         for v in real { moves.append(v); moves.append(StabVec()) }
-        let n = moves.count, t = (0..<n).map { Double($0) / 60 }
-        let twice = StabMotion.speeds(moves, t: t, shots: [0..<n]).speed
-        let once = StabMotion.speeds(real, t: (0..<150).map { Double($0) / 30 }, shots: [0..<150]).speed
+        let n = moves.count
+        let twice = StabMotion.speeds(moves, t: when(n, 60), shots: [0..<n]).speed
+        let once = StabMotion.speeds(real, t: when(150, 30), shots: [0..<150]).speed
         for i in 10..<140 {
-            XCTAssertLessThan(twice[i * 2].minus(once[i]).size, 0.02 * max(0.05, once[i].size), "\(i)")
-            XCTAssertLessThan(twice[i * 2 + 1].minus(twice[i * 2]).size, 1e-12)
+            let first = twice[i * 2], second = twice[i * 2 + 1]
+            let near: Double = 0.02 * max(0.05, once[i].size)
+            XCTAssertLessThan(first.minus(once[i]).size, near, "\(i)")
+            XCTAssertLessThan(second.minus(first).size, 1e-12)
         }
         XCTAssertFalse(StabMotion.repeated(real, [0..<150]).contains(true), "an ordinary clip has none")
         let c = try XCTUnwrap(motion(moves, fps: 60, readout: [0, readout]).curve(SteadySettings(way: .perspective)))
@@ -266,18 +306,21 @@ final class SteadyTests: XCTestCase {
         // a picture whose colors tell where in it they are
         let frame = CGRect(origin: .zero, size: size)
         func ramp(_ to: CGPoint, _ c: CIColor) -> CIImage {
-            CIFilter(name: "CILinearGradient", parameters: ["inputPoint0": CIVector(x: 0, y: 0), "inputPoint1": CIVector(cgPoint: to),
-                                                            "inputColor0": CIColor.black, "inputColor1": c])!.outputImage!.cropped(to: frame)
+            let set: [String: Any] = ["inputPoint0": CIVector(x: 0, y: 0), "inputPoint1": CIVector(cgPoint: to), "inputColor0": CIColor.black, "inputColor1": c]
+            return CIFilter(name: "CILinearGradient", parameters: set)!.outputImage!.cropped(to: frame)
         }
-        let img = ramp(CGPoint(x: size.width, y: 0), CIColor(red: 1, green: 0, blue: 0))
-            .applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: ramp(CGPoint(x: 0, y: size.height), CIColor(red: 0, green: 1, blue: 0))])
+        let across = ramp(CGPoint(x: size.width, y: 0), CIColor(red: 1, green: 0, blue: 0))
+        let up = ramp(CGPoint(x: 0, y: size.height), CIColor(red: 0, green: 1, blue: 0))
+        let img = across.applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: up])
         var f = SteadyFrame()
         f.c = StabVec([0.02, -0.015, 0.02, 0.01, 0.003, -0.002, 0.006, 0.004])
         f.zoom = 1.2
         f.speed = StabVec([0.8, -0.5, 0.4, 0.1])
         f.bend = StabVec([5, 8, -4, 0])
-        let ctx = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .workingFormat: CIFormat.RGBAf])
-        for r in [(x: 0.0, y: 0.0), (x: 0.0, y: -0.02)] {
+        let plain: [CIContextOption: Any] = [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .workingFormat: CIFormat.RGBAf]
+        let ctx = CIContext(options: plain)
+        let readouts: [(x: Double, y: Double)] = [(x: 0, y: 0), (x: 0, y: -0.02)]
+        for r in readouts {
             let w = SteadyWarp(basis: b, camera: b, frame: f, readout: r)
             let out = SteadyRenderer.render(img, w, size: size)
             XCTAssertEqual(out.extent, frame)
@@ -288,8 +331,10 @@ final class SteadyTests: XCTestCase {
                 let i = ((179 - y) * 320 + x) * 4
                 let sx: Double = (Double(x) + 0.5 - 160) / 180, sy: Double = (Double(y) + 0.5 - 90) / 180
                 let p = w.source(sx, sy)
-                XCTAssertEqual(Double(px[i]) * 320, p.x * 180 + 160, accuracy: 0.25, "\(x), \(y)")
-                XCTAssertEqual(Double(px[i + 1]) * 180, p.y * 180 + 90, accuracy: 0.25, "\(x), \(y)")
+                let gotX: Double = Double(px[i]) * 320, gotY: Double = Double(px[i + 1]) * 180
+                let wantX: Double = p.x * 180 + 160, wantY: Double = p.y * 180 + 90
+                XCTAssertEqual(gotX, wantX, accuracy: 0.25, "\(x), \(y)")
+                XCTAssertEqual(gotY, wantY, accuracy: 0.25, "\(x), \(y)")
                 XCTAssertEqual(px[i + 3], 1, accuracy: 0.001)
             }
         }
@@ -324,8 +369,9 @@ final class SteadyTests: XCTestCase {
         XCTAssertGreaterThan(pose.crop, 1)
         // the measured shift of the picture's middle, put back
         let p = StabBasis(aspect: 16.0 / 9).move(moves[1]).apply(0, 0), q = StabBasis(aspect: 16.0 / 9).move(moves[2]).apply(0, 0)
-        XCTAssertEqual(s.path[1].x, -(p.x + q.x) * 9 / 16, accuracy: 1e-4)
-        XCTAssertEqual(s.path[1].y, -(p.y + q.y), accuracy: 1e-4)
+        let backX: Double = -(p.x + q.x) * 9 / 16, backY: Double = -(p.y + q.y)
+        XCTAssertEqual(s.path[1].x, backX, accuracy: 1e-4)
+        XCTAssertEqual(s.path[1].y, backY, accuracy: 1e-4)
         // tripod is their Locked
         s.steady.way = .tripod
         XCTAssertEqual(s.mode, .locked)
@@ -364,7 +410,11 @@ final class SteadyTests: XCTestCase {
         XCTAssertNotNil(a.ready)
         XCTAssertFalse(a === SteadyJob.of(m, SteadySettings(calm: 0.1)))
         // many at once from many places
-        let jobs = (0..<20).map { SteadyJob.of(m, SteadySettings(calm: Double($0) / 40)) }
+        var jobs: [SteadyJob] = []
+        for i in 0..<20 {
+            let calm: Double = Double(i) / 40
+            jobs.append(SteadyJob.of(m, SteadySettings(calm: calm)))
+        }
         DispatchQueue.concurrentPerform(iterations: 60) { i in XCTAssertNotNil(jobs[i % 20].curve) }
     }
 
@@ -435,16 +485,21 @@ final class SteadyTests: XCTestCase {
             // the frame's number in eight black and white bars
             let file = try await movie(n, 256, 64, step: step) { k, px, row in
                 for y in 0..<64 { for x in 0..<256 {
-                    let v: UInt8 = (k >> (x / 32)) & 1 == 1 ? 235 : 16
+                    let bit: Int = (k >> (x / 32)) & 1
+                    let v: UInt8 = bit == 1 ? 235 : 16
                     for c in 0..<3 { px[y * row + x * 4 + c] = v }
                     px[y * row + x * 4 + 3] = 255
                 } }
             }
             let dt = step.seconds, length = dt * Double(n)
-            let curve = try XCTUnwrap(StabMotion(aspect: 4, t: (0..<n).map { CMTimeMultiply(step, multiplier: Int32($0)).seconds },
+            var t: [Double] = []
+            for k in 0..<n { t.append(CMTimeMultiply(step, multiplier: Int32(k)).seconds) }
+            let curve = try XCTUnwrap(StabMotion(aspect: 4, t: t,
                                                  moves: [StabVec](repeating: StabVec(), count: n), sure: [Double](repeating: 1, count: n),
                                                  cuts: [], readout: [0, 0]).curve(SteadySettings()))
-            for (start, speed) in [(0.0, 1.0), (dt * 7, 1), (dt * 7.4, 1), (dt * 13, 0.37), (dt * 5, 1.7), (dt * 11, 0.5)] {
+            let cases: [(Double, Double)] = [(0, 1), (7, 1), (7.4, 1), (13, 0.37), (5, 1.7), (11, 0.5)]
+            for (frame, speed) in cases {
+                let start: Double = dt * frame
                 var p = Project(name: "Steady")
                 var c = Clip(mediaFile: file, sourceDuration: length)
                 c.aspect = 4
@@ -458,13 +513,20 @@ final class SteadyTests: XCTestCase {
                 try await frames(p, size: CGSize(width: 256, height: 64), fps: 30) { t, px in
                     let base = CVPixelBufferGetBaseAddress(px)!.assumingMemoryBound(to: UInt8.self), row = CVPixelBufferGetBytesPerRow(px)
                     var k = 0
-                    for b in 0..<8 where base[32 * row + (b * 32 + 16) * 4] > 125 { k |= 1 << b }
+                    for b in 0..<8 {
+                        let at: Int = 32 * row + (b * 32 + 16) * 4
+                        if base[at] > 125 { k |= 1 << b }
+                    }
                     let s = retime.source(atLocal: t), i = curve.index(at: StabCurve.shown(s))
                     count += 1
-                    if i != k { wrong.append(String(format: "%.4f s: frame %d, correction %d (%.3f of a frame)", t, k, i, s / dt - Double(k))) }
+                    if i != k {
+                        let off: Double = s / dt - Double(k)
+                        wrong.append(String(format: "%.4f s: frame %d, correction %d (%.3f of a frame)", t, k, i, off))
+                    }
                 }
                 XCTAssertGreaterThan(count, 50)
-                XCTAssertTrue(wrong.isEmpty, "\(1 / dt) fps from \(start / dt) at \(speed): \(wrong.count) of \(count): \(wrong.prefix(4))")
+                let fps: Double = 1 / dt
+                XCTAssertTrue(wrong.isEmpty, "\(fps) fps from \(frame) at \(speed): \(wrong.count) of \(count): \(wrong.prefix(4))")
             }
         }
     }
@@ -474,7 +536,9 @@ final class SteadyTests: XCTestCase {
         let side = 512
         var dice = Dice(), wall = [Float](repeating: 0, count: side * side)
         for (cell, weight) in [(6, 60), (14, 50), (40, 30)] as [(Int, Float)] {
-            let g = side / cell + 2, dots = (0..<(g * g)).map { _ in Float(dice.roll()) }
+            let g = side / cell + 2
+            var dots: [Float] = []
+            for _ in 0..<(g * g) { dots.append(Float(dice.roll())) }
             for y in 0..<side { for x in 0..<side {
                 let fx: Float = Float(x) / Float(cell), fy: Float = Float(y) / Float(cell)
                 let i = Int(fx), j = Int(fy)
@@ -488,8 +552,8 @@ final class SteadyTests: XCTestCase {
         }
         return try await movie(n, 384, 216, step: CMTime(value: 1, timescale: 30), turned: turned) { k, px, row in
             let t = Double(k) / 30
-            let dx: Double = 7 * sin(t * 13) + 4 * sin(t * 23 + 1)
-            let dy: Double = 6 * cos(t * 11) + 3 * sin(t * 19)
+            let x1: Double = 7 * sin(t * 13), x2: Double = 4 * sin(t * 23 + 1), dx: Double = x1 + x2
+            let y1: Double = 6 * cos(t * 11), y2: Double = 3 * sin(t * 19), dy: Double = y1 + y2
             let a: Double = 0.012 * sin(t * 9 + 2)
             let c = Float(cos(a)), s = Float(sin(a)), ox = Float(dx) + 256, oy = Float(dy) + 256
             wall.withUnsafeBufferPointer { w in
@@ -544,7 +608,7 @@ final class SteadyTests: XCTestCase {
         model.stabilizeOnSubject = false
 
         // a tracked clip that follows some other way: on subject holds it in place and fills the canvas
-        let samples = (0..<90).map { TrackSample(t: Double($0) / 30, x: 0.4, y: 0.5, w: 0.2, h: 0.3) }
+        let samples = when(90, 30).map { (t: Double) -> TrackSample in TrackSample(t: t, x: 0.4, y: 0.5, w: 0.2, h: 0.3) }
         model.mutateLook { $0.clips[0].tracking = Tracking(samples: samples, mode: .center, smooth: 0.5) }
         XCTAssertTrue(model.setStabWay(.subject))
         XCTAssertTrue(model.holdsSubject)
@@ -564,7 +628,12 @@ final class SteadyTests: XCTestCase {
         XCTAssertEqual(model.editedStabilization?.way, .auto)
 
         // a record from before 1.6 is only switched off and on
-        let old = Stabilization(strength: 0.7, path: (0..<60).map { PathSample(t: Double($0) / 30, x: 0.01 * sin(Double($0)), y: 0) }, mode: .locked)
+        var path: [PathSample] = []
+        for i in 0..<60 {
+            let t: Double = Double(i) / 30, x: Double = 0.01 * sin(Double(i))
+            path.append(PathSample(t: t, x: x, y: 0))
+        }
+        let old = Stabilization(strength: 0.7, path: path, mode: .locked)
         var use = old
         use.use(.subject)
         XCTAssertNil(use.curve())
