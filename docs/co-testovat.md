@@ -2,56 +2,52 @@
 
 1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové: Sony S-Log3, efekty (i Wiggle), uložené sady efektů, Vrstva úprav, VHS, maska kreslená prstem, zoom náhledu, výběr klipů tažením, Stacks přes Vrstvy, GIFy v kategoriích, panel Odstranit ticho a přesný snapping vrstev.
 
-NOVÉ V TOMHLE BUILDU: WIGGLE JAKO STOP MOTION
-- Efekty > Wiggle na klip: obraz skáče asi desetkrát za sekundu, neplyne. Stejně to ukazuje i dlaždice efektu.
-- Úpravy > Držet snímky: 1 skáče nejrychleji, 12 stojí nejdéle. Úplně vlevo "Plynule" se vlní jako dřív a objeví se posuvník Rychlost.
-- Přidej na stejný klip i Stop motion (třeba 8 snímků): oba efekty skáčou ve stejný okamžik.
-- Wiggle na textu, GIFu, vyříznuté postavě, Stacku a vrstvě úprav.
-- Klip s Wiggle rozstřihni, zrychli na 2x a dej Pozpátku: skáče pořád stejně rychle.
-- Export na 24 a 60 fps: skoky ve stejných místech jako v náhledu.
-- Projekt nebo uložená sada, kde už Wiggle byl, zůstane plynulý.
+NOVÉ: WIGGLE JAKO STOP MOTION
+- Efekty > Wiggle: obraz skáče asi desetkrát za sekundu, neplyne.
+- Úpravy > Držet snímky: 1 skáče nejrychleji, 12 stojí nejdéle. Úplně vlevo plyne jako dřív a objeví se Rychlost.
+- Spolu se Stop motion skáčou naráz. Po střihu, zrychlení i Pozpátku stejně.
+- Export na 24 a 60 fps: skoky jako v náhledu.
+- Projekt nebo sada, kde už Wiggle byl, zůstane plynulý.
 
-NOVÉ V TOMHLE BUILDU: BARVY FOTEK A GIFŮ
-Fotky a GIFy vycházely světlejší než originál. Platí pro nově přidané, ve starých projektech zůstanou, jak jsou.
-- Přidej fotku s tmavými místy a pletí, exportuj a ve Fotkách přejížděj mezi originálem a videem. Mají vypadat stejně, i v náhledu.
-- Totéž s fotkou z iPhonu, screenshotem a GIFem (i průhledným přes video). Fotka z iPhonu může mít ve Fotkách jasnější světla (HDR), to je v pořádku.
-- Zmrazit uprostřed klipu: obraz nesmí na střihu zesvětlat ani ztmavnout. Zkus obyčejné video, HDR z iPhonu a LOG s převodem.
-- Stejná fotka jako vrstva přes video je zatím pořád světlejší, to víme.
+NOVÉ: BARVY FOTEK A GIFŮ
+Platí pro nově přidané, ve starých projektech zůstanou, jak jsou.
+- Přidej fotku s tmavými místy a pletí, exportuj a ve Fotkách porovnej s originálem. Mají vypadat stejně, i v náhledu. Totéž screenshot a GIF.
+- Zmrazit uprostřed klipu (obyčejné video, HDR z iPhonu, LOG s převodem): obraz na střihu nesmí zesvětlat ani ztmavnout.
+- Stejná fotka jako vrstva je zatím světlejší, to víme.
 
-KNIHOVNA ZVUKŮ (BUILD 2612231350)
-- Ťukni asi na 20 zvuků s mráčkem. Každý má hrát, někdy až po pár sekundách. I ten, který ti dřív nehrál.
-- Když to nejde, má přijít "Zvuk se teď nepodařilo stáhnout. Zkus to za chvíli." V režimu letadlo řekne, ať se připojíš k internetu.
-- Dej zvuk do videa a exportuj. Starší projekt se zvukem hraje jako dřív.
+KNIHOVNA ZVUKŮ
+- Ťukni asi na 20 zvuků s mráčkem. Každý má hrát, někdy až po pár sekundách.
+- V režimu letadlo řekne, ať se připojíš k internetu.
+- Dej zvuk do videa a exportuj.
 
-TITULKY A STŘIH (BUILD 2612231047)
-- Uřízni začátek řádku titulků nebo vystřihni kousek uprostřed: řádek zůstane se slovy, která jsou pořád slyšet.
+TITULKY A STŘIH
+- Uřízni začátek řádku titulků nebo kousek uprostřed: zůstanou slova, která jsou pořád slyšet.
 - Stack s rychlostí 2x: přidej a odeber klip přes Vrstvy. Titulky, texty a zvuky za ním zůstanou na místě.
-- Pozpátku na klipu se zkráceným začátkem: titulky a vrstvy nad ním se nepohnou.
-- Podrž klip vedle stejně dlouhého a jen trochu pohni: nesmí se hned prohodit. Chyť okraj klipu u kraje obrazovky.
+- Pozpátku na zkráceném klipu: titulky a vrstvy nad ním se nepohnou.
+- Podrž klip vedle stejně dlouhého a jen trochu pohni: nesmí se hned prohodit.
 
 HDR EXPORT (má vypadat jako náhled)
 - Chroma Key, VHS, měkký ořez, vyříznutá postava, Převrátit barvy.
 - Přepni HDR: dlaždice "Stejné jako tvůj první klip" svítí dál.
 
 OSTATNÍ OPRAVY
-- Oříznout > Křivka bod po bodu na klipu s keyframy ořezu.
-- Moje: importuj fotku, zavři appku a otevři. Fotka tam zůstane.
-- LOG video (iPhone i Sony) přidané jako vrstva: stejný dotaz jako u klipu.
-- Vrstva úprav: Oblast je v liště vedle Tracku.
+- Oříznout > Křivka na klipu s keyframy ořezu.
+- Moje: importuj fotku, zavři appku a otevři. Zůstane.
+- LOG video jako vrstva: stejný dotaz jako u klipu.
+- Vrstva úprav: Oblast je vedle Tracku.
 - Bombo: průvodci Přechody a Tracking až do konce.
 - Projekt z Androidu se samolepkou nebo GIFem: hýbe se, i v exportu.
 
-BEZPEČNĚJŠÍ ICLOUD (DVĚ ZAŘÍZENÍ SE STEJNÝM BUILDEM)
-- Uprav stejný projekt v režimu letadlo na obou, pak je po jednom připoj. Mají zůstat obě verze, jedna s názvem zařízení a časem.
+ICLOUD (DVĚ ZAŘÍZENÍ SE STEJNÝM BUILDEM)
+- Uprav stejný projekt v letadle na obou, pak je po jednom připoj. Mají zůstat obě verze, jedna s názvem zařízení a časem.
 - V letadle ulož na každém jiný styl titulků. Po připojení mají být na obou oba.
-- Špatně je: chybí verze, projekt zmizel, klip hlásí, že chybí, nebo se kopie množí. Pošli screenshot Domů z obou.
+- Chybí verze, projekt nebo klip, nebo se kopie množí? Pošli screenshot Domů z obou.
 
 SONY S-LOG3 (JEŠTĚ NEVYZKOUŠENÉ)
 - Přidej ze Souborů původní záběr z kamery. Appka má poznat S-Log3 a nabídnout převod.
-- HLAVNÍ OTÁZKA: přehraje tvůj iPhone záběr z A7 V (H.264, 4:2:2, 10 bitů)? Když ne, má přijít zpráva s důvodem, ne černý klip. Napiš, co se stalo, a jaký máš iPhone.
-- Po převodu přirozená pleť, světla bez přepalů, obloha bez pruhů. Export jako náhled.
+- HLAVNÍ OTÁZKA: přehraje iPhone záběr z A7 V (H.264, 4:2:2, 10 bitů)? Když ne, má přijít zpráva, ne černý klip. Napiš, co se stalo, a jaký máš iPhone.
+- Po převodu přirozená pleť, světla bez přepalů, obloha bez pruhů.
 
-Z PŘEDCHOZÍCH BUILDŮ 1.5.2 (KRÁTCE)
-- Efekty > Pořadí > Uložit do oblíbených: sada efektů na jeden dotyk.
-- GIFy > Základní: paprsky, rámeček, podtržení, fajfka, srdíčko a další.
+Z PŘEDCHOZÍCH BUILDŮ 1.5.2
+- Efekty > Pořadí > Uložit do oblíbených. GIFy > Základní.
 - Kolečko přechodu, výběr klipů tažením, Odstranit ticho, maska prstem, zoom náhledu.
