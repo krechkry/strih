@@ -235,4 +235,18 @@ final class SilentFaultTests: XCTestCase {
         model.silenceLevels[EditorModel.silenceKey(p.clips[1])] = []
         XCTAssertTrue(model.silenceRead(p.clips), "read, with nothing in it")
     }
+
+    // MARK: The phone stays awake
+
+    @MainActor
+    func testThePhoneStaysAwakeUntilTheLastJobEnds() {
+        let before = KeepAwake.jobs
+        KeepAwake.begin()   // an export
+        KeepAwake.begin()   // captions
+        KeepAwake.end()     // the captions are done
+        XCTAssertTrue(UIApplication.shared.isIdleTimerDisabled, "the export is still running")
+        KeepAwake.end()
+        XCTAssertEqual(KeepAwake.jobs, before)
+        XCTAssertEqual(UIApplication.shared.isIdleTimerDisabled, before > 0)
+    }
 }

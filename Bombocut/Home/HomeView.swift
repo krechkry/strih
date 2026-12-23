@@ -568,7 +568,9 @@ struct HomeView: View {
         importing = true
         let w = Media.importSteps(picked, title: "Importing media")
         work = w
-        defer { finished(w) }
+        // (converting old camera files takes minutes)
+        KeepAwake.begin()
+        defer { finished(w); KeepAwake.end() }
         let r = await Media.importFiles(picked, work: w)
         await create(from: r.urls, problems: r.problems, rows: r.rows, work: w)
     }

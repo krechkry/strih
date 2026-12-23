@@ -1743,7 +1743,9 @@ struct EditorView: View {
     private func importPickedFiles(_ picked: [URL]) async {
         adding = true
         work = Media.importSteps(picked)
-        defer { adding = false; convertStatus = nil; work = nil }
+        // (converting old camera files takes minutes)
+        KeepAwake.begin()
+        defer { adding = false; convertStatus = nil; work = nil; KeepAwake.end() }
         let steps = work
         let r = await Media.importFiles(picked, work: steps)
         let (clips, _) = await Media.makeClips(from: r.urls, work: steps, rows: r.rows)

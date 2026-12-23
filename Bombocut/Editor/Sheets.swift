@@ -711,9 +711,9 @@ struct ExportSheet: View {
         work = w
         let frames = Int((outLength + (withCard ? EndCard.length : 0)) * fps)
         phase = .exporting(0)
-        UIApplication.shared.isIdleTimerDisabled = true
+        KeepAwake.begin()
         task = Task {
-            defer { UIApplication.shared.isIdleTimerDisabled = false }
+            defer { KeepAwake.end() }
             do {
                 let url = try await exp.export(project: project, settings: settings, endCard: withCard, light: light,
                                                hdr: hdr, keepRobo: keepRobo, range: range, work: w) { p in
@@ -763,7 +763,6 @@ struct ExportSheet: View {
         exporter.cancel()
         task?.cancel()
         task = nil
-        UIApplication.shared.isIdleTimerDisabled = false
         phase = .setup
     }
 

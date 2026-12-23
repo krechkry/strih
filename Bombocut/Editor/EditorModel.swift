@@ -1976,9 +1976,9 @@ final class EditorModel: ObservableObject {
             guard let a = rs.map(\.lowerBound).min(), let b = rs.map(\.upperBound).max(), b > a else { return nil }
             return a...b
         }
-        UIApplication.shared.isIdleTimerDisabled = true
+        KeepAwake.begin()
         captionTask = Task {
-            defer { UIApplication.shared.isIdleTimerDisabled = false }
+            defer { KeepAwake.end() }
             do {
                 var words = try await Transcriber.run(project: heard, language: language, names: names,
                                                      accurate: accurate, range: span) { p in
@@ -2045,11 +2045,11 @@ final class EditorModel: ObservableObject {
         let lo = max(0, cue.start - 0.6)
         let hi = min(max(snapshot.duration, cue.end), cue.end + 0.6)
         let names = UserDefaults.standard.string(forKey: "captionNames") ?? ""
-        UIApplication.shared.isIdleTimerDisabled = true
+        KeepAwake.begin()
         Task {
             defer {
                 regeneratingCue = nil
-                UIApplication.shared.isIdleTimerDisabled = false
+                KeepAwake.end()
             }
             do {
                 let heard = try await Transcriber.run(project: snapshot, language: caps.language, names: names,
@@ -2093,8 +2093,8 @@ final class EditorModel: ObservableObject {
         let protected = sentences.map { CaptionTranslate.protect($0.text, hints: hints) }
         let job = TranslateJob(progress: 0)
         translateJob = job
-        UIApplication.shared.isIdleTimerDisabled = true
-        defer { UIApplication.shared.isIdleTimerDisabled = false }
+        KeepAwake.begin()
+        defer { KeepAwake.end() }
         do {
             let raw = try await engine(protected.map(\.text)) { [weak self] p in self?.translateJob?.progress = p }
             // Cancel came while it was being translated: the captions stay as they are (they were translated anyway)
@@ -2175,7 +2175,6 @@ final class EditorModel: ObservableObject {
         captionTask = nil
         captionJob = nil
         captionsReady = false
-        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     /// Tap on a caption in the timeline: go there and open the caption settings.
