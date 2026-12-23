@@ -372,14 +372,16 @@ struct FXPreview: View {
                     soft.addFilter(.blur(radius: 0.5 + 3.5 * (0.5 - 0.5 * cos(t * .pi * 2))))
                     MiniScene.draw(soft, r, MiniScene.a)
                 case .wiggle:
-                    // the little scene drawn in thin slices, each pushed sideways by its own slow wave
+                    // the little scene drawn in thin slices, each pushed sideways by its own wave, a new drawing
+                    // ten times a second (stop motion, as a new Wiggle starts)
                     let n = 14
+                    let drawing = (t * 16).rounded(.down)
                     for k in 0..<n {
                         let y0 = r.minY + r.height * Double(k) / Double(n)
                         var slice = ctx
                         slice.clip(to: Path(CGRect(x: r.minX, y: y0, width: r.width, height: r.height / Double(n) + 0.5)))
-                        let wave = sin(Double(k) * 0.9 + t * .pi * 2) * 0.6 + sin(Double(k) * 2.3 - t * .pi * 4) * 0.4
-                        MiniScene.draw(slice, r, MiniScene.a, dx: 0.018 * wave, scale: 1.05)
+                        let wave = sin(Double(k) * 0.9 + drawing * 2.4) * 0.6 + sin(Double(k) * 2.3 - drawing * 4.1) * 0.4
+                        MiniScene.draw(slice, r, MiniScene.a, dx: 0.022 * wave, scale: 1.05)
                     }
                 case .invertColor:
                     // the little scene flipping to its negative and back

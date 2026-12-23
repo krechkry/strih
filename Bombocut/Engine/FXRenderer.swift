@@ -312,7 +312,7 @@ enum FXRenderer {
             case .lowQuality: image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size)
             case .gaussianBlur: image = gaussian(image, f.gaussianSettings, size: size)
             case .invertColor: image = invert(image, f.invertSettings)
-            case .wiggle: image = WiggleRenderer.render(image, f.wiggleSettings, at: local, size: size, key: memo ?? "")
+            case .wiggle: image = WiggleRenderer.render(image, f.wiggleSettings, at: local, size: size, key: memo ?? "", steps: fxs.steps)
             default:
                 if let b = f.bokeh {
                     image = BokehRenderer.render(image, b, size: size, preview: preview, saving: PowerSaver.on,

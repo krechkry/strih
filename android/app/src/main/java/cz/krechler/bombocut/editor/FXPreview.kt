@@ -185,12 +185,14 @@ private object FXPictures {
             // the little scene going soft and sharp again
             FXKind.gaussianBlur -> soft(r, a, 0.5 + 3.5 * (0.5 - 0.5 * cos(turn)))
             FXKind.wiggle -> {
-                // the little scene drawn in thin slices, each pushed sideways by its own slow wave
+                // the little scene drawn in thin slices, each pushed sideways by its own wave, a new drawing ten times a
+                // second (stop motion, as a new Wiggle starts)
                 val n = 14
+                val drawing = floor(t * 16)
                 for (k in 0 until n) {
                     val y0 = r.top + h * k / n
-                    val wave = sin(k * 0.9 + turn) * 0.6 + sin(k * 2.3 - turn * 2) * 0.4
-                    clipRect(r.left, y0.toFloat(), r.right, (y0 + h / n + 0.5).toFloat()) { scene(r, a, dx = 0.018 * wave, scale = 1.05) }
+                    val wave = sin(k * 0.9 + drawing * 2.4) * 0.6 + sin(k * 2.3 - drawing * 4.1) * 0.4
+                    clipRect(r.left, y0.toFloat(), r.right, (y0 + h / n + 0.5).toFloat()) { scene(r, a, dx = 0.022 * wave, scale = 1.05) }
                 }
             }
             // the little scene flipping to its negative and back

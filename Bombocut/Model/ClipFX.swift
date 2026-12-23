@@ -440,7 +440,7 @@ struct ClipFX: Codable, Hashable {
         case .helios: fx.helios = FXMemory.load(HeliosFX.self, kind) ?? HeliosFX()
         case .gaussianBlur: fx.gaussian = FXMemory.load(GaussianBlurFX.self, kind) ?? GaussianBlurFX()
         case .invertColor: fx.invert = FXMemory.load(InvertColorFX.self, kind) ?? InvertColorFX()
-        case .wiggle: fx.wiggle = FXMemory.load(WiggleFX.self, kind) ?? WiggleFX()
+        case .wiggle: fx.wiggle = WiggleFX.last ?? WiggleFX()
         }
         return fx
     }
@@ -503,7 +503,7 @@ struct ClipFX: Codable, Hashable {
     var heliosSettings: HeliosFX { helios ?? HeliosFX() }
     var gaussianSettings: GaussianBlurFX { gaussian ?? GaussianBlurFX() }
     var invertSettings: InvertColorFX { invert ?? InvertColorFX() }
-    var wiggleSettings: WiggleFX { wiggle ?? WiggleFX() }
+    var wiggleSettings: WiggleFX { wiggle ?? WiggleFX(hold: 0) }   // (none saved: as before Hold frames)
 
     /// Lens Blur and Helios: what the bokeh renderer draws; nil for the other effects.
     var bokeh: BokehParams? {
@@ -612,6 +612,14 @@ enum FXMemory {
     static func load<T: Decodable>(_ type: T.Type, _ kind: FXKind) -> T? {
         guard let d = UserDefaults.standard.data(forKey: key(kind)) else { return nil }
         return try? JSONDecoder().decode(T.self, from: d)
+    }
+
+    /// Whether the settings kept for this effect say anything about `field` (ones from an older version don't know
+    /// a newer slider).
+    static func has(_ field: String, _ kind: FXKind) -> Bool {
+        guard let d = UserDefaults.standard.data(forKey: key(kind)),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return false }
+        return o[field] != nil
     }
 
     static func save<T: Encodable>(_ value: T, _ kind: FXKind) {
