@@ -212,6 +212,10 @@ class StageStore {
     private var context: EGLContext? = null
     private var users = 0
     private var tools: Tools? = null
+    private var ticks: FrameTicks? = null
+
+    /** The export's row of frames, one for all the clips. */
+    fun ticks(fps: Double): FrameTicks = ticks ?: FrameTicks(fps).also { ticks = it }
 
     class Tools(ctx: Context, val hdr: Boolean) {
         val gl = GlPasses(hdr)

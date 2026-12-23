@@ -496,9 +496,7 @@ object CompositionBuilder {
         }
         val b = Composition.Builder(video + listOfNotNull(speechSequence(project)) + soundSequences(project))
         if (blends) b.setVideoCompositorSettings(Steps)
-        // export: the frame rate asked for (the preview plays the footage's own), before the frames are drawn
-        val whole = listOfNotNull(fps?.let { androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(it.toFloat()) },
-                                  Stage(project, placed, width, height, livePreview, mask, store, fps))
+        val whole = listOf(Stage(project, placed, width, height, livePreview, mask, store, fps, blends))
         // export with Auto Mix: the master stage brings the mix to the platform's loudness (not in the preview, like iOS)
         val master = if (livePreview) null else MasterStage.of(project)
         b.setEffects(Effects(listOfNotNull(master), whole))

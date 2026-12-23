@@ -48,25 +48,36 @@ import kotlin.math.min
 internal typealias Tex = GlPasses.Target
 
 class Stage(private val fixed: Project, private val placed: List<CompositionBuilder.Placed>, private val W: Int, private val H: Int,
-            private val live: Boolean, private val mask: MaskOut, private val store: StageStore, private val fps: Double? = null) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(context, useHdr)
+            private val live: Boolean, private val mask: MaskOut, private val store: StageStore, private val fps: Double? = null,
+            /** Two rolls and video layers (one stream of frames), or the clips one after another (a stream each). */
+            private val blends: Boolean = true) : GlEffect {
+    /** The preview draws every frame that comes; an export draws its own even row of frames (FrameGrid). */
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
+        if (live || fps == null) Program(context, useHdr)
+        else FrameGrid(W, H, useHdr, fps, store, { us -> endOf(us) }) { us -> draw(context, useHdr, us) }
+
+    /** Where the frames that came by `us` run out: at the end of the video, on one roll at the end of the clip playing. */
+    private fun endOf(us: Long): Double {
+        val all = placed.maxOf { it.end }
+        return if (blends) all else placed.firstOrNull { it.end > us / 1e6 + 0.001 }?.end ?: all
+    }
+
+    /** One frame into whatever framebuffer is bound. */
+    private fun draw(context: Context, hdr: Boolean, us: Long) {
+        val tools = store.tools(context, hdr)
+        val r = tools.renderer(W, H, live) { StageRenderer(tools, store.taps, W, H, live, context) }
+        val out = tools.gl.bound()
+        r.frameTime = 1 / (fps ?: 30.0).coerceAtLeast(1.0)
+        val img = r.frame(fixed, if (live) LiveLayers.project ?: fixed else fixed, placed, us, mask)
+        tools.gl.focus(out, W, H)
+        tools.gl.pass(GlPasses.COPY, img.tex, null)
+        r.frameDone()
+    }
 
     private inner class Program(private val context: Context, private val hdr: Boolean) : BaseGlShaderProgram(hdr, 1) {
         init { store.enter() }
-
         override fun configure(inputWidth: Int, inputHeight: Int) = Size(W, H)
-
-        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
-            val tools = store.tools(context, hdr)
-            val r = tools.renderer(W, H, live) { StageRenderer(tools, store.taps, W, H, live, context) }
-            val out = tools.gl.bound()
-            r.frameTime = 1 / (fps ?: 30.0).coerceAtLeast(1.0)
-            val img = r.frame(fixed, if (live) LiveLayers.project ?: fixed else fixed, placed, presentationTimeUs, mask)
-            tools.gl.focus(out, W, H)
-            tools.gl.pass(GlPasses.COPY, img.tex, null)
-            r.frameDone()
-        }
-
+        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) = draw(context, hdr, presentationTimeUs)
         override fun release() { super.release(); store.leave() }
     }
 }
@@ -95,8 +106,12 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
     private var maskOut = MaskOut.none
     private var last: Project? = null
 
+    /** The iPhone's clock: times are whole 600ths of a second, and so are the ends of the clips. The very same number
+     *  decides the same way at an exact moment (the middle of a cut, the frame of a glitch). */
+    private fun tick(x: Double): Double { val k = Math.round(x * 600); return if (abs(x * 600 - k) < 0.02) k / 600.0 else x }
+
     fun frame(fixed: Project, now: Project, placed: List<CompositionBuilder.Placed>, us: Long, out: MaskOut): Tex {
-        this.us = us; t = us / 1_000_000.0; p = now; maskOut = out
+        this.us = us; t = tick(us / 1_000_000.0); p = now; maskOut = out
         if (last !== now) { layers.projectChanged(); last = now }
         shown.clear(); masked = false
         var img = clips(placed)
@@ -140,7 +155,8 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
     }
 
     private fun transition(cut: CutTransition, out: Tex, into: Tex, q: CompositionBuilder.Placed): Tex {
-        val local = t - q.start; val length = q.window
+        val from = Math.round(q.start * 600)
+        val local = t - from / 600.0; val length = (Math.round((q.start + q.window) * 600) - from) / 600.0
         cut.style?.let { return cuts.draw(it, out, into, local, length, q) }
         if (cut.moves && cut.shutterAngle > 1) {
             val times = Place.shutterTimes(local, cut.shutterAngle, live) { a, b ->
@@ -381,15 +397,18 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
         val shutter = 1.0 / 60
         val rx = dx * W * shutter; val ry = dy * H * shutter
         val r = hypot(rx, ry); val z = abs(zoom) * shutter * hypot(W.toDouble(), H.toDouble()) / 2
-        if (r <= 0.75 && z <= 0.75) return img
-        val k = if (r > 0.75) min(r, 140.0) / r else 0.0
-        val out = d.canvas()
-        gl.pass(StageShaders.SMEAR, img.tex, out) { g ->
-            g.setFloatsUniform("uSize", floatArrayOf(W.toFloat(), H.toFloat()))
-            // Core Image's motion blur radius is where its weight has nearly gone: two sigmas
-            g.setFloatsUniform("uMove", floatArrayOf((rx * k / 2).toFloat(), (-ry * k / 2).toFloat(), (if (z > 0.75) min(z, 120.0) else 0.0).toFloat(), 0f))
+        var out = img
+        if (r > 0.75) {
+            val k = min(r, 140.0) / r
+            val to = d.canvas()
+            gl.pass(StageShaders.SMEAR, out.tex, to) { it.setFloatsUniform("uSigma", floatArrayOf((rx * k / W).toFloat(), (-ry * k / H).toFloat())) }
+            d.done(out); out = to
         }
-        d.done(img)
+        if (z > 0.75) {
+            val to = d.canvas()
+            gl.pass(StageShaders.ZOOM_SMEAR, out.tex, to) { it.setFloatUniform("uReach", (1 - kotlin.math.exp(-0.02 * min(z, 120.0))).toFloat()) }
+            d.done(out); out = to
+        }
         return out
     }
 

@@ -99,9 +99,9 @@ class LowQualityEffect(private val q: LowQualityFX, private val start: Double = 
               c = mix(vec3(l), c, uLoss.y);
               c = (c - 0.5) * uLoss.z + 0.5;
               c = c * (1.0 - uLoss.w) + uLoss.w;
-              float n = max(uLevels, 2.0);
-              c = floor(clamp(c, 0.0, 1.0) * n) / (n - 1.0);
-              c = clamp(c, 0.0, 1.0);
+              // (measured: CIColorPosterize rounds to the nearest of its whole number of steps)
+              float n = max(floor(uLevels), 2.0) - 1.0;
+              c = floor(clamp(c, 0.0, 1.0) * n + 0.5) / n;
               gl_FragColor = vec4(c * p.a, p.a);
             }"""
 

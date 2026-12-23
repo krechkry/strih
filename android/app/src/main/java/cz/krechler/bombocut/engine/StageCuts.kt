@@ -95,6 +95,9 @@ class StageCuts(private val r: StageRenderer) {
         return d.mix(x, y, b.size.toDouble() / times.size).also { d.done(x, y) }
     }
 
+    /** Core Image reads a drawn color as sRGB and works in Rec. 709 with a gamma of 2.4: dark colors come out brighter. */
+    private fun light(x: Double): Float = if (x <= 0) 0f else (if (x <= 0.04045) x / 12.92 else ((x + 0.055) / 1.055).pow(2.4)).pow(1 / 2.4).toFloat()
+
     private fun leak(l: LeakCut, out: Tex, into: Tex, p: Double): Tex {
         // the clips swap quickly under the brightest moment
         val x = unit((p - 0.44) / 0.12); val swap = x * x * (3 - 2 * x)
@@ -113,7 +116,8 @@ class StageCuts(private val r: StageRenderer) {
             if (rnd(5) > 0.7) f = 1 - f
             val c = colors[i % colors.size]; val b = k * (0.55 + 0.45 * rnd(6))
             ps[4 * i] = (-bw / 2 + (w + bw) * f).toFloat(); ps[4 * i + 1] = (h * rnd(2)).toFloat(); ps[4 * i + 2] = bw.toFloat(); ps[4 * i + 3] = bh.toFloat()
-            cs[4 * i] = (c.r * b).toFloat(); cs[4 * i + 1] = (c.g * b).toFloat(); cs[4 * i + 2] = (c.b * b).toFloat()
+            // half as bright, so two patches on each other are not cut off before the blur
+            cs[4 * i] = light(c.r * b) / 2; cs[4 * i + 1] = light(c.g * b) / 2; cs[4 * i + 2] = light(c.b * b) / 2
         }
         // the light is soft: a quarter of the pixels is plenty
         val lw = max(2, r.W / 4); val lh = max(2, r.H / 4)
@@ -126,7 +130,7 @@ class StageCuts(private val r: StageRenderer) {
         val to = d.canvas()
         gl.pass(StageShaders.SCREEN, img.tex, to) { g ->
             g.setSamplerTexIdUniform("uB", soft, 1)
-            g.setFloatsUniform("uWash", floatArrayOf((colors[0].r * ww).toFloat(), (colors[0].g * ww).toFloat(), (colors[0].b * ww).toFloat()))
+            g.setFloatsUniform("uWash", floatArrayOf(light(colors[0].r * ww), light(colors[0].g * ww), light(colors[0].b * ww)))
         }
         d.done(light); if (img !== out && img !== into) d.done(img)
         return to
@@ -137,7 +141,7 @@ class StageCuts(private val r: StageRenderer) {
         // 0 at both ends, 1 at the switch: the picture breaks up into it and builds back after it
         val chaos = CutStyleCurve.chaos(p)
         if (chaos <= 0.02) return d.copy(src)
-        val frame = floor(local * 30 + 1e-6).toInt()
+        val frame = floor(local * 30).toInt()
         val block = max(2.0, w * (0.02 + 0.1 * unit(g.blockSize)) * (ceil(chaos * 5) / 5))
         val rnd = unit(g.randomness)
         val rows = min(12, (2 + 10 * rnd * chaos).toInt())

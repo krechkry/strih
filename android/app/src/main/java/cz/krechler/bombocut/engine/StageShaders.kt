@@ -273,25 +273,33 @@ object StageShaders {
           gl_FragColor = vec4(mix(m, 1.0 - m, uInvert));
         }"""
 
-    /** Motion blur along a move and out from the middle (iOS CIMotionBlur, CIZoomBlur), edges held. */
+    /** CIMotionBlur as measured: a Gaussian along the move, its radius the sigma. */
     const val SMEAR = """
         precision highp float;
         uniform sampler2D uTex;
-        uniform vec2 uSize;
-        uniform vec4 uMove;      // sigma along x, y (pixels, y up), zoom amount (pixels at the corner)
+        uniform vec2 uSigma;     // along the move, in the picture's own fractions
         varying vec2 vUv;
         void main() {
           vec4 acc = vec4(0.0); float ws = 0.0;
-          vec2 fromMid = (vUv - 0.5) * uSize;
-          float zoom = uMove.z / max(length(uSize) * 0.5, 1.0);
-          for (int i = -16; i <= 16; i++) {
-            float x = float(i) / 16.0;
-            float w = exp(-2.0 * x * x);
-            vec2 o = uMove.xy * x * 2.0 + fromMid * zoom * x;
-            acc += texture2D(uTex, clamp(vUv + o / uSize, 0.0, 1.0)) * w;
+          for (int i = -32; i <= 32; i++) {
+            float x = float(i) / 32.0 * 2.6;
+            float w = exp(-0.5 * x * x);
+            acc += texture2D(uTex, clamp(vUv + uSigma * x, 0.0, 1.0)) * w;
             ws += w;
           }
           gl_FragColor = acc / ws;
+        }"""
+
+    /** CIZoomBlur as measured: the mean of the picture on the way from here toward the middle, `uReach` of the way. */
+    const val ZOOM_SMEAR = """
+        precision highp float;
+        uniform sampler2D uTex;
+        uniform float uReach;
+        varying vec2 vUv;
+        void main() {
+          vec4 acc = vec4(0.0);
+          for (int i = 0; i < 64; i++) acc += texture2D(uTex, clamp(0.5 + (vUv - 0.5) * (1.0 - uReach * (float(i) + 0.5) / 64.0), 0.0, 1.0));
+          gl_FragColor = acc / 64.0;
         }"""
 
     // MARK: Transition looks (CutStyleRenderer)
@@ -333,7 +341,7 @@ object StageShaders {
         uniform vec3 uWash;
         varying vec2 vUv;
         void main() {
-          vec3 l = clamp(texture2D(uB, vUv).rgb + uWash, 0.0, 1.0);
+          vec3 l = clamp(texture2D(uB, vUv).rgb * 2.0 + uWash, 0.0, 1.0);
           vec3 c = clamp(texture2D(uTex, vUv).rgb, 0.0, 1.0);
           gl_FragColor = vec4(1.0 - (1.0 - c) * (1.0 - l), 1.0);
         }"""
