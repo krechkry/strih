@@ -30,11 +30,37 @@ enum Drawing {
 @MainActor
 enum Delivery {
     enum Size: String, CaseIterable {
-        /// A small one to look at on the phone.
+        /// A small one to look at.
         case preview = "720p"
+        /// One that goes through where files are limited to 30 MB (messages, a chat with a model on the phone).
+        case mobile
         case hd = "1080p"
         /// As big as the footage, up to 4K.
         case full
+
+        static var names: String { allCases.map(\.rawValue).joined(separator: ", ") }
+        var suffix: String {
+            switch self {
+            case .preview: " náhled"
+            case .mobile: " náhled do mobilu"
+            case .hd: " 1080p"
+            case .full: ""
+            }
+        }
+    }
+
+    /// What a `mobile` file may have, with something left for the box around the picture and sound.
+    nonisolated static let mobileBytes = 29_000_000.0
+
+    /// The biggest picture that still looks decent at the data rate that is left for it: (shorter side, Mbps).
+    nonisolated static func fit(_ seconds: Double, bytes: Double = mobileBytes, shape: Canvas, fps: Double) throws -> (side: Int, mbps: Double) {
+        let room = bytes * 8 * 0.95 / max(1, seconds) / 1_000_000 - 0.192
+        for side in [720, 540, 360] {
+            let z = shape.size(shortSide: side), good = Exporter.autoBitrate(width: Int(z.width), height: Int(z.height), fps: fps, hevc: true)
+            // (a third of the usual rate is where it begins to fall apart)
+            if room >= good / 3 { return (side, min(room, good * 1.5)) }
+        }
+        throw EditError("\(Int((seconds / 60).rounded())) minutes don't fit into 30 MB, make it in parts")
     }
 
     nonisolated static let folderName = "BOMBOCUT"
@@ -66,14 +92,23 @@ enum Delivery {
             try p.apply(.mix(try await Mixing.measure(p, m.settings, background: back, spoken: doc.spoken)))
         }
         let (short, fps) = await footage(of: p)
-        let side = size == .preview ? 720 : size == .hd ? 1080 : min(2160, max(1080, short)), shape = p.canvas.size(shortSide: side)
-        var s = ExportSettings(width: Int(shape.width), height: Int(shape.height), fps: fps, hevc: size == .full && side > 1080)
-        s.bitrateMbps = Exporter.autoBitrate(width: s.width, height: s.height, fps: fps, hevc: s.hevc) * (size == .preview ? 1 : 2)
+        let small = size == .mobile ? try fit(p.duration, shape: p.canvas, fps: fps) : nil
+        let side = small?.side ?? (size == .preview ? 720 : size == .hd ? 1080 : min(2160, max(1080, short))), shape = p.canvas.size(shortSide: side)
+        var s = ExportSettings(width: Int(shape.width), height: Int(shape.height), fps: fps, hevc: small != nil || (size == .full && side > 1080))
+        s.bitrateMbps = small?.mbps ?? Exporter.autoBitrate(width: s.width, height: s.height, fps: fps, hevc: s.hevc) * (size == .preview ? 1 : 2)
         let to = folder ?? Self.folder(of: doc)
         try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
         let out = try await Drawing.alone {
-            let made = try await Exporter().export(project: p, settings: s, progress: progress)
-            let out = free(p.name + (size == .preview ? " náhled" : size == .hd ? " 1080p" : ""), "mp4", in: to)
+            var made = try await Exporter().export(project: p, settings: s, progress: progress)
+            // (the rate is only a wish to the encoder: grain and trees can take more)
+            for _ in 0..<2 where size == .mobile {
+                let bytes = Double((try? made.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+                guard bytes > mobileBytes else { break }
+                try? FileManager.default.removeItem(at: made)
+                s.bitrateMbps *= mobileBytes / bytes * 0.92
+                made = try await Exporter().export(project: p, settings: s, progress: progress)
+            }
+            let out = free(p.name + size.suffix, "mp4", in: to)
             try FileManager.default.moveItem(at: made, to: out)
             return out
         }

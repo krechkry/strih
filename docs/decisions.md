@@ -38,6 +38,10 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 ## 2026-12-23: Výběr záběrů podle pohybu kamery (Mac 2.0 02, větev `mac-native`)
 - Na skutečném projektu z výroby jsem porovnal výběr Claude s ručním střihem Krystofa (49 záběrů ze 118). Bez vzoru sedělo 29 souborů a 32 % sekund, s pravidly a měřením pohybu 31 souborů a 43 % sekund. Pravidla vznikla na stejném dni, takže druhé číslo je horní hranice.
 - Nejlepší kus záběru se teď bere z klidného úseku (kamera stojí nebo jede rovnoměrně jedním směrem), z jeho pozdější části. Část uvnitř souboru pak sedí u 42 ze 49 jeho záběrů, dřív u 33. Slabé místo zůstává volba mezi několika pokusy o stejný záběr, proto se vypisují do seznamu.
+- Titulek na jednobarevné ploše umí program sám (`card`), nikdo nemusí shánět šedou fotku. Podmínky pro záběry se karet netýkají.
+- Po třetí zkoušce naslepo: ve videu pro klienta nemají být slyšet řeči štábu, roughcut bez hudby zůstává tichý, oteplovat od 0,05.
+- Do mobilu projde nejvíc 30 MB na soubor, proto má export velikost `mobile`: HEVC, podle délky 720p, 540p nebo 360p. Dlouhé video radši po částech.
+- Co smí model, se kontroluje dvakrát: na začátku a těsně před zápisem. Důvod: člověk ho může zastavit, když úprava už běží.
 - Záběry z cizího disku můžou zůstat na něm: projekt má jen odkazy a videa jdou do zadané složky. Důvod: 90 GB materiálu se na Mac nevejde a na disk klienta se nic zapisovat nemá.
 
 ## 2026-12-23: Bezpečná synchronizace přes iCloud (iOS 1.5.2 41)

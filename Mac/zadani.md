@@ -41,8 +41,10 @@ Vypiš si: kolik videí, jak dlouhá, tvar (když chybí, tak podle záběrů), 
 | LUT na záběry z kamery v LOG | LUT nahradí převod z LOG (klip má jen jeden filtr). Po nasazení se podívej na snímky: když je obraz šedý nebo přepálený, je LUT dělaná na jiný materiál a patří jen na ty druhé klipy |
 | to samé jen na některé klipy | podmínka místo jména klipu: `{"night":true}`, `{"log":true}`, `{"src":["A3"]}`, `{"tag":"park"}`, `{"shot_after":"..."}` |
 | styl jednoho textu na všechny | `text_style` nebo `caption_style` s `"like"`. Mezi textem a titulky se přenese vzhled, velikost, místo a řádky každému zůstanou |
+| úvodní nebo závěrečný titulek, předěl mezi částmi | `card` s `"text"`: jednobarevná plocha s textem, tmavě šedá, jinou barvu dá `"color"`. Další karty ve stejném stylu přes `text_style` a `"like"` |
+| záběry s lidmi nebo bez lidí | `"faces"` je jen tvář, která je vidět. Člověk zezadu nebo samotné ruce tvář nemají, proto si záběry prohlédni a vyjmenuj je |
 | větší text, menší titulky | `"scale":1.3` (1,3krát větší). Jakou velikost a místo mají teď, ukáže `look` |
-| teplo, trocha záře | `adjust` s `temperature` 0,1 až 0,3 a `glow` od 0,6 (pod tím záře skoro není vidět) |
+| teplo, trocha záře | `adjust` s `temperature` od 0,05 a `glow` od 0,6 (pod tím záře skoro není vidět). Po oteplení se podívej na lampy a bílé stěny: kde je světlo už teplé, zežloutnou při 0,1, venku ve dne snese obraz i 0,2 až 0,3 |
 
 ## 3. Na co se ptát
 
@@ -57,7 +59,7 @@ Na skoro nic. Co chybí, rozhodni a napiš do zprávy. Zeptej se jen tehdy, kdy�
 5. **Střih:** celý seznam úprav do souboru a `edit PROJEKT @soubor.json --job "Název zadání"`. Všechno se stejným `--job` je pro Krystofa jeden krok zpět. Pořadí: slova, hudba, záběry, ztlumení, hlas, barvy, `mix`, `captions`. Příklad celého seznamu je dole.
 6. **Oprav titulky:** nejdřív vzhled (`caption_style`), protože jiná předvolba může řádky rozdělit jinak a dát jim nová jména, a až v dalším volání texty. Přepis komolí jména a slang. Projdi řádky v `look` a oprav je příkazem `caption` podle smyslu a obrazu. Hovorovou češtinu nech. Čím si nejsi jistý, napiš do zprávy.
 7. **Kontrola:** `check PROJEKT --length 90` a pak `frames PROJEKT obrazek.jpg 0.5 3 6 ...` a na obrázek se opravdu podívej. Nálezy jsou otázky, ne rozkazy: oprav je, nebo věz, proč zůstávají.
-8. **Export:** `export PROJEKT --size 720p`. Hotový soubor se sám změří a řekne, co je špatně. Plnou kvalitu (`--size full`) až když ji zadání chce nebo když Krystof náhled schválí.
+8. **Export:** náhled `export PROJEKT --size 720p`. Když má jít do mobilu, udělej místo něj `--size mobile` (HEVC pod 30 MB, větší soubor do konverzace neprojde). Hotový soubor se sám změří a řekne, co je špatně. Video nad pár minut tím ztratí na kvalitě, radši ho pošli po částech. Plnou kvalitu (`--size full`) až když ji zadání chce nebo když Krystof náhled schválí.
 
 ## 5. Odevzdání
 
@@ -65,6 +67,7 @@ Na skoro nic. Co chybí, rozhodni a napiš do zprávy. Zeptej se jen tehdy, kdy�
 - iCloud má omezené místo. Do iCloud složky dávej jen náhledy, plnou kvalitu nech na Macu (`--to`).
 - Nic nezveřejňuj a nikam neposílej. Náhledy pošli jen Krystofovi do téhle konverzace nebo tam, kam zadání řekne.
 - Záběry, tváře a jména nikdy do gitu, ani jako obrázek v dokumentaci.
+- Když se video po poznámkách změní, pošli s ním i nový seznam záběrů, pokud k němu patřil.
 - Zpráva krátce: co je hotové, co jsi rozhodl sám, jaké náhrady jsi použil, a poctivě co na videích není dobré.
 
 ## Roughcut bez řeči a hudby (firma, výroba, prostor)
@@ -72,13 +75,15 @@ Na skoro nic. Co chybí, rozhodni a napiš do zprávy. Zeptej se jen tehdy, kdy�
 Pravidla jsou z porovnání s ručním střihem Krystofa, na skutečném projektu z výroby.
 
 - **Které záběry:** projdi úplně všechny a z každého podívej se na celou délku, ne na jeden snímek. Ber ty, kde kamera stojí, pomalu objíždí předmět, jede rovně dopředu nebo dozadu, případně lehce panuje, a kde se děje práce. Vyřaď roztřesené, neostré, krátké, s někým, kdo překáží nebo kouká do kamery.
-- **Která část záběru:** klidný úsek z rozboru (`steady`), radši jeho pozdější část, když se kamera usadí. Nikdy přípravu na začátku, škubnutí na konci ani návrat mezi dvěma pokusy. Děj (díl dosedne, vrták vyjede) má skončit v záběru.
+- **Která část záběru:** klidný úsek z rozboru (`steady`), radši jeho pozdější část, když se kamera usadí. Nikdy přípravu na začátku, škubnutí na konci ani návrat mezi dvěma pokusy. Když klip `steady` nemá, je celý z ruky a `good parts` v něm může mít škubnutí: podívej se na vybraný úsek po půl vteřinách (`raw PROJEKT obrazek.jpg A1@7.5 A1@8 A1@8.5`), nebo klip vynech. Děj (díl dosedne, vrták vyjede) má skončit v záběru.
 - **Délka:** 2,2 až 8 s, nejčastěji kolem 3,6 s. Ostré střihy, bez zpomalení, zvuk místa nech.
+- **Řeči štábu:** u záběrů se slovy (`look` je vypíše) si přečti, co se říká. Soukromé řeči a sprostá slova do videa pro klienta nepatří: vezmi úsek beze slov, nebo klip ztlum na 0,1 až 0,2. Co necháš, napiš do seznamu.
+- **Hlasitost:** bez hudby a řeči vyjde video tiché (kolem -30 LUFS). Nech to tak a napiš to. `mix` by zesílil hlavně řeči štábu.
 - **Víc pokusů o jeden záběr:** jeden soubor jen jednou a z pokusů jen jeden. Který by vybral Krystof, z obrazu spolehlivě nejde poznat (poslední je to jen asi v půlce případů), proto ostatní pokusy napiš do seznamu.
-- **Pořadí:** jako práce jde za sebou, celek, pak bližší, pak detail. Celý materiál rozděl na části podle zadání, každá začíná krátkým titulkem na tmavě šedé (fotka jednobarevné plochy a na ní `text`).
+- **Pořadí:** jako práce jde za sebou, celek, pak bližší, pak detail. Celý materiál rozděl na části podle zadání, každá začíná krátkým titulkem na tmavě šedé (`card`).
 - **Barvy:** jen převod z LOG (`sLog3Neutral` přijde sám), žádný look, dokud ho zadání nechce.
 - **Velké záběry na disku:** `start --link --to "SLOŽKA"`, na disk se nic nezapíše.
-- **K náhledu patří seznam:** použité záběry (soubor, od, do, pohyb, jiné pokusy) a vyřazené s důvodem jedním slovem.
+- **K náhledu patří seznam:** použité záběry (soubor, od, do, pohyb, jiné pokusy) a vyřazené s důvodem jedním slovem. Zvlášť napiš vyřazené, které ve videu nic nenahrazuje (námět v něm úplně chybí), a záběry, u kterých není jasné, do které části patří. Na to se Krystof ptá nejdřív.
 
 ## Klipy z dlouhého podcastu
 

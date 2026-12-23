@@ -41,10 +41,10 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 - **Střih**: podle slov, na doby hudby, pořadí, délky, rychlost, výřez. Obraz na šířku ve videu na výšku sám najede na toho, kdo mluví.
 - **Zvuk**: hudba od těžké doby, hlasitost, vyčištění hlasu, `mix` srovná řeč, hudbu a zvuky na pozadí podle sítě a ztlumí hudbu pod řečí.
 - **Obraz**: filtry a LUT, S-Log3 a Apple Log, úpravy barev, Glow, zrno, efekty, přechody.
-- **Titulky a texty**: z předvolby, styl jednoho na všechny, soubory SRT a VTT, čistý text, přepis, popis k videu.
+- **Titulky a texty**: karta s titulkem na jednobarevné ploše (`card`), titulky z předvolby, styl jednoho na všechny, soubory SRT a VTT, čistý text, přepis, popis k videu.
 - **Hromadně podle podmínky**: noční záběry, jen hluk, LOG, tváře, co je na obraze, čas natočení.
 - **Kontrola** (`check`): střih ve slově, titulky přes obličej, pod tlačítky Reels nebo mimo obraz, řeč bez titulků, slyšitelný hluk, ztlumený pozdrav, text přes obličej, LOG bez filtru, stejný záběr dvakrát, střih mimo dobu, rozmazaný záběr, délka proti zadání.
-- **Export** (`export`): náhled 720p, 1080p, plná kvalita. Do podsložky `BOMBOCUT` u záběrů, nikdy nic nepřepíše. Hotový soubor si program sám pustí a změří: černý nebo stojící obraz, hlasitost, ticho, kolika slovům z titulků je rozumět a jestli u střihu nezůstal kus vystřiženého slova.
+- **Export** (`export`): náhled 720p, `mobile` (náhled do 30 MB, který projde do mobilu), 1080p, plná kvalita. Do podsložky `BOMBOCUT` u záběrů, nikdy nic nepřepíše. Hotový soubor si program sám pustí a změří: černý nebo stojící obraz, hlasitost, ticho, kolika slovům z titulků je rozumět a jestli u střihu nezůstal kus vystřiženého slova.
 
 ## Soubory
 
