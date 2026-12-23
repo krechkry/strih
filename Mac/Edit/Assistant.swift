@@ -13,7 +13,12 @@ final class Assistant {
 
     /// The folders with footage a model may look into: where briefs from the phone wait, and what the person gave it.
     /// (Set by who runs it: just looking at iCloud Drive can bring up the system's question, and nobody may be there.)
-    var folders: [URL] = []
+    var folders: [URL] {
+        get { given() }
+        set { given = { newValue } }
+    }
+    /// Asked for on every call, so a folder the person adds or takes away counts at once.
+    var given: () -> [URL] = { [] }
 
     init(store: DocStore, client: String = "unknown") { (self.store, self.client) = (store, client) }
 
@@ -87,6 +92,30 @@ final class Assistant {
     }
 
     private func access(_ p: Project) -> Access { store.access(p.id, client) }
+
+    /// A change to a project. What the person allows is looked at once more right before it is written: reading and
+    /// measuring takes time, and they may have stopped the model meanwhile. Then nothing is written.
+    private func change<T>(_ id: UUID, _ a: Access, _ body: (inout ProjectDoc) async throws -> T) async throws -> T {
+        let was = seen[id]
+        do {
+            return try await store.session(id) { doc in
+                let out = try await body(&doc)
+                try still(id, a)
+                return out
+            }
+        } catch {
+            // (a revision that was never written)
+            seen[id] = was
+            throw error
+        }
+    }
+
+    private func still(_ id: UUID, _ a: Access) throws {
+        let now = store.access(id, client)
+        guard now.see >= .text, now.trust == a.trust || now.trust == .direct else {
+            throw EditError("nothing was done: the person has just changed what \(client) may do in this project (see: \(now.see.rawValue), edits: \(now.trust.rawValue)). Stop and ask them")
+        }
+    }
 
     var tools: [BomboTool] {
         let project = Self.prop("string", "Project id (its first characters are enough) or exact name, from projects.")
@@ -176,10 +205,10 @@ final class Assistant {
                 return .text(Self.list(await Review.timeline(try (args["proposal"] as? String).map { try doc.result(of: $0).project } ?? doc.project, doc, length: (args["length"] as? NSNumber)?.doubleValue)))
             },
             BomboTool(name: "export", title: "Make the video file",
-                      description: "Writes the finished video into the folder the footage came from (its folder BOMBOCUT), never over another file, and says where it is. 720p: a small one for the phone, full: as big as the footage. Run check and look at frames first. The finished file is measured too (black or frozen picture, loudness, silence, whether the words are understood). Nothing is published.",
+                      description: "Writes the finished video into the folder the footage came from (its folder BOMBOCUT), never over another file, and says where it is. 720p: to look at, mobile: under 30 MB, to send to a phone, full: as big as the footage. Run check and look at frames first. The finished file is measured too (black or frozen picture, loudness, silence, whether the words are understood). Nothing is published.",
                       schema: Self.object(["project": project, "size": ["type": "string", "enum": Delivery.Size.allCases.map(\.rawValue), "description": "Default 720p."]], required: ["project"]), readOnly: false) { [self] args in
                 let size = args["size"] as? String ?? "720p"
-                guard let s = Delivery.Size(rawValue: size) else { throw EditError("\"size\" is 720p, 1080p or full") }
+                guard let s = Delivery.Size(rawValue: size) else { throw EditError("\"size\" is \(Delivery.Size.names)") }
                 let doc = try await copy(args, see: .frames), made = try await export(doc, s)
                 return .text("\(made.url.path)\n\(made.text)\n\(Self.list(made.wrong))")
             },
@@ -209,7 +238,7 @@ final class Assistant {
     }
 
     /// Projects over a folder's footage, and the footage by its names in them.
-    func start(_ folder: URL, _ names: [String], canvas: String? = nil, language: String = "cs", link: Bool = false, results: URL? = nil, progress: @escaping (String) -> Void = { _ in }) async throws -> String {
+    func start(_ folder: URL, _ names: [String], canvas: String? = nil, language: String = "cs", link: Bool = false, results: URL? = nil, short: Bool = false, progress: @escaping (String) -> Void = { _ in }) async throws -> String {
         guard !names.isEmpty, names.count <= 20, names.allSatisfy({ !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else { throw EditError("\"names\" is a list of 1 to 20 names") }
         let found = try await Footage.look(at: folder, language: language, progress: progress), added = try await Footage.takeLooks(from: folder)
         guard found.contains(where: { $0.file.kind != .sound && $0.file.problem == nil }) else { throw EditError("there is no usable video or photo in this folder") }
@@ -222,7 +251,11 @@ final class Assistant {
         let docs = try Footage.start(names, from: folder, found, canvas: shape, link: link, results: results, in: store)
         for d in docs { seen[d.project.id] = d.rev }
         return docs.map { "\($0.project.id.uuidString.prefix(8)) \"\($0.project.name)\", \($0.project.canvas.label), revision \($0.rev)" }.joined(separator: "\n") + (added.isEmpty ? "" : "\nadded: " + added.joined(separator: ", "))
-            + "\n" + found.map { x in x.file.text(docs[0].spoken.first { $0.key == x.file.key }?.name) }.joined(separator: "\n")
+            + "\n" + found.map { x in
+                let name = docs[0].spoken.first { $0.key == x.file.key }?.name
+                // (the command line has just read all about them from `footage`)
+                return short && x.file.problem == nil ? [name ?? "", x.file.name].joined(separator: " ") : x.file.text(name)
+            }.joined(separator: "\n")
     }
 
     /// Pictures of footage that needn't be on the timeline.
@@ -274,7 +307,7 @@ final class Assistant {
 
         if waits, !(doc.versionBy == client && a.trust == .version) {
             let edits = input.steps.map { (why: $0.why, command: $0.command) }
-            return try await store.session(id) { doc in
+            return try await change(id, a) { doc in
                 let p = try doc.propose(title, base: base, edits, by: me)
                 var note = ""
                 if a.trust == .clear, !propose {
@@ -301,15 +334,16 @@ final class Assistant {
         if a.trust == .version, doc.versionBy != client {
             var mine = doc.version(by: client, name: "\(doc.project.name) (\(client))")
             let said = try perform(&mine)
+            try still(id, a)
             try store.add(mine)
             return "The original stays as it is. Your edits are in a new version, project \(mine.project.id.uuidString.prefix(8)). Go on there. " + said
         }
-        return try await store.session(id) { "done, " + (try perform(&$0)) }
+        return try await change(id, a) { "done, " + (try perform(&$0)) }
     }
 
     func undo(_ args: [String: Any]) async throws -> String {
-        let id = try find(args, see: .text).0.id
-        return try await store.session(id) { doc in
+        let (p, a) = try find(args, see: .text)
+        return try await change(p.id, a) { doc in
             if let id = args["proposal"] as? String {
                 try doc.withdraw(id, by: me)
                 return "\(id) is withdrawn, the timeline is as it was (revision \(doc.rev))"
@@ -322,7 +356,7 @@ final class Assistant {
 
     func versions(_ args: [String: Any]) async throws -> String {
         let (p, a) = try find(args, see: .text)
-        return try await store.session(p.id) { doc in
+        return try await change(p.id, a) { doc in
             if let name = args["keep"] as? String { return "kept as \(doc.keep(name).id)" }
             if let v = args["back"] as? String {
                 guard a.trust == .direct || doc.versionBy == client else { throw EditError("this project is set to \(a.trust.rawValue), only the person can go back to a version") }

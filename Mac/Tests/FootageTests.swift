@@ -223,6 +223,17 @@ final class FootageTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: inside.path))
     }
 
+    /// Whatever its length, it fits into 30 MB, or it says it can't.
+    func testHowBigAPictureFitsAPhone() throws {
+        let wide = Canvas(ratioW: 16, ratioH: 9)
+        for (seconds, side) in [(20.0, 720), (180, 720), (300, 540), (500, 360)] {
+            let f = try Delivery.fit(seconds, shape: wide, fps: 30)
+            XCTAssertEqual(f.side, side, "\(seconds)")
+            XCTAssertLessThan((f.mbps + 0.192) * seconds / 8, 29)
+        }
+        XCTAssertThrowsError(try Delivery.fit(3600, shape: wide, fps: 30))
+    }
+
     /// Two people side by side: the crop goes to the one whose mouth moves, never past the edge of the picture.
     func testAWidePictureFollowsWhoTalks() {
         var f = FootageFile(key: "k", name: "rozhovor.mp4")
@@ -350,9 +361,41 @@ final class FootageTests: XCTestCase {
         let long = try await film.load(.duration).seconds, size = try await film.loadTracks(withMediaType: .video)[0].load(.naturalSize)
         XCTAssertEqual(long, d.project.duration, accuracy: 0.1)
         XCTAssertEqual(size, CGSize(width: 720, height: 1280))
+        // and one that goes through to a phone
+        let small = try await Delivery.export(d, .mobile), codec = try await AVURLAsset(url: small.url).loadTracks(withMediaType: .video)[0].load(.formatDescriptions)[0].mediaSubType
+        XCTAssertEqual(small.url.lastPathComponent, "Jedna náhled do mobilu.mp4")
+        XCTAssertEqual(codec, .hevc)
         // what was made is not footage
         let after = try await Footage.look(at: folder)
         XCTAssertEqual(after.count, 2)
+    }
+
+    /// Title cards are made by the program: a plain picture, a title over all of it, and no condition about footage means them.
+    func testTitleCards() async throws {
+        let found = try await Footage.look(at: folder), doc = try Footage.start(["Karty"], from: folder, found, canvas: Canvas(ratioW: 16, ratioH: 9), in: store)[0]
+        let (d, i) = try await edit(doc, [
+            ["do": "card", "text": "Kuchyň", "after": "start", "as": "k"],
+            ["do": "insert", "src": "A1", "from": 0.0, "to": 2.0, "after": "k", "as": "z"],
+            ["do": "card", "text": "Konec", "length": 1.5, "after": "z", "as": "e"],
+            ["do": "text_style", "layer": "k text", "set": ["size": 0.09]],
+            ["do": "text_style", "layer": "e text", "like": "k text"],
+            ["do": "adjust", "clip": ["night": false], "set": ["contrast": 0.1]],
+            ["do": "adjust", "clip": ["night": true], "set": ["contrast": 0.1]],
+        ])
+        let p = d.project
+        XCTAssertEqual(p.clips.map(\.duration), [2.5, 2, 1.5])
+        XCTAssertEqual(p.clips.map(\.still), [true, false, true])
+        XCTAssertEqual(p.clips[0].mediaFile, p.clips[2].mediaFile)
+        XCTAssertEqual(p.clips.map(\.effects.contrast), [0, 0.1, 0], "\(i.notes)")
+        XCTAssertEqual(p.overlays.map(\.style.size), [0.09, 0.09])
+        XCTAssertEqual(p.overlays.map(\.start), [0, 4.5])
+        XCTAssertEqual(p.overlays.map(\.duration), [2.5, 1.5])
+        let gen = AVAssetImageGenerator(asset: AVURLAsset(url: Paths.mediaURL(p.clips[0].mediaFile)))
+        let picture = try await gen.image(at: CMTime(seconds: 1, preferredTimescale: 600)).image
+        XCTAssertEqual(Double(picture.width) / Double(picture.height), 16.0 / 9, accuracy: 0.01)
+        for bad: [String: Any] in [["color": "red"], ["length": 90], ["length": 0]] {
+            do { _ = try await edit(doc, [["do": "card", "after": "start"].merging(bad) { a, _ in a }]); XCTFail("\(bad)") } catch { XCTAssertTrue(error is EditError, "\(error)") }
+        }
     }
 
     /// A model changes many things at once by what they are like, through the same line it really uses, while the person
@@ -430,5 +473,11 @@ final class FootageTests: XCTestCase {
         guard case let .text(t) = try await tool.run(["folder": folder.path]) else { return XCTFail() }
         XCTAssertTrue(t.contains("C0001.mov"), t)
         do { _ = try await tool.run(["folder": folder.path + "/../"]); XCTFail() } catch {}
+        // added and taken away while the model is connected
+        var now: [URL] = []
+        a.given = { now }
+        do { _ = try await tool.run(["folder": folder.path]); XCTFail() } catch {}
+        now = [folder]
+        _ = try await tool.run(["folder": folder.path])
     }
 }

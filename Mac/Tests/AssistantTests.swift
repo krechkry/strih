@@ -163,6 +163,29 @@ final class AssistantTests: XCTestCase {
         XCTAssertEqual(store.access(id, "tester"), Access(see: .text, trust: .ask))
     }
 
+    /// The person says stop while the model's edit is on its way: it isn't written.
+    func testStoppedInTheMiddleOfAnEdit() async throws {
+        let id = try await project(Access()), call = try await connect(), short = String(id.uuidString.prefix(8)), store = store!
+        for (tool, args) in [("edit", ["job": "x", "title": "x", "edits": [["do": "volume", "clip": "c1", "to": 0]]]), ("versions", ["keep": "x"])] as [(String, [String: Any])] {
+            for a in [Access(see: .nothing, trust: .direct), Access(see: .frames, trust: .ask)] {
+                try store.allow(id, "tester", Access(see: .frames, trust: .direct))
+                let was = try await store.copy(id).rev
+                var going: Task<(text: String, image: Data?, error: Bool), Error>!
+                _ = try await store.session(id) { _ in
+                    going = Task { try await call(tool, args.merging(["project": short]) { x, _ in x }) }
+                    // (it has looked at what it may do and waits for the project now)
+                    try await Task.sleep(for: .milliseconds(300))
+                    try store.allow(id, "tester", a)
+                }
+                let r = try await going.value, now = try await store.copy(id)
+                XCTAssertTrue(r.error && r.text.contains("the person has just changed"), "\(tool): \(r.text)")
+                XCTAssertEqual(now.rev, was)
+                XCTAssertEqual(now.project.clips[0].volume, 1)
+                XCTAssertFalse(now.versions.contains { $0.name == "x" })
+            }
+        }
+    }
+
     /// A project nobody said anything about: the model edits in it by itself, the job is one step back, a version is kept.
     func testAModelEditsByItself() async throws {
         let id = try await project(Access()), call = try await connect(), short = String(id.uuidString.prefix(8)), job = "Sestřih"

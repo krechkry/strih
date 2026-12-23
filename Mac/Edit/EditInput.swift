@@ -80,6 +80,8 @@ struct EditInput {
     a new thing, so later edits of the same list can use it.
     CUTTING {"do":"insert","src":"A4","from":3.2,"to":5.0,"after":"c2","as":"x"} puts footage on the timeline ("after":"start": to \
     the very start; a photo the same way from 0); with "beats":4 instead of "to" it lasts so many beats of the song that plays there and ends on a beat; \
+    {"do":"card","text":"Kitchen","length":2.5,"after":"c2","color":"#222222","as":"k"} a plain picture with a title, for the start, the end or between parts \
+    ("text" may be missing; the title is called "k text" in the same list); \
     {"do":"insert_words","src":"A1","from":3,"to":9,"after":"x"} the same by word numbers, with a short breath around; \
     {"do":"cut_words","src":"A1","from":12,"to":15} takes these words out and closes the gap; \
     {"do":"cut","src":"A1","from":3.2,"to":4.1} takes a stretch of footage out (best for silence listed by words); \
@@ -111,7 +113,8 @@ struct EditInput {
     Rows are cut anew when lines, maxChars or punctuation change. A text that is too long gets smaller, break it into rows.
     MANY CLIPS AT ONCE: "clip" can be a name, a list, "all", or what the clips are like, all of it true: \
     {"src":"A3","night":true,"talk":false,"words":false,"only_noise":true,"log":true,"faces":true,"tag":"forest","shot_after":"18:00","shot_before":"20:30"}. \
-    A clip where it can't be done is left out and named.
+    "faces" are faces that can be seen: someone from behind, or only their hands, has none, so for clips with or without people look at them and list them. \
+    Cards are never meant by what clips are like. A clip where it can't be done is left out and named.
     """
 
     private mutating func parse(_ x: [String: Any]) async throws -> [EditCommand] {
@@ -196,6 +199,17 @@ struct EditInput {
             let here = after.flatMap { id in now.clips.firstIndex { $0.id == id } }.map { now.clipStarts[$0] + now.clips[$0].duration } ?? 0
             let songs = now.audio.filter { abs($0.start - here) < 0.02 && $0.duration > 8 }.map { EditCommand.moveSound($0.id, clip: new, at: from) }
             return [put] + reframe(new, s, from, to, after: put) + songs
+        case "card":
+            // a plain picture made here, so nobody has to look for one or put it next to the footage
+            let after = try place(), length = try maybe("length") ?? 2.5
+            guard length >= 0.3, length <= StillVideo.length else { throw EditError("a card lasts 0.3 to \(Int(StillVideo.length)) s") }
+            let media = try await Footage.card(x["color"] as? String ?? "#222222", shape: now.canvas), new = try newID(x)
+            var label = x
+            label["as"] = (x["as"] as? String).map { $0 + " text" }
+            let here = after.flatMap { id in now.clips.firstIndex { $0.id == id } }.map { now.clipStarts[$0] + now.clips[$0].duration } ?? 0
+            let songs = now.audio.filter { abs($0.start - here) < 0.02 && $0.duration > 8 }.map { EditCommand.moveSound($0.id, clip: new, at: 0) }
+            let put = EditCommand.insert(media: media, from: 0, to: length, length: StillVideo.length, after: after, new: new, like: EditCommand.NewClip(aspect: now.canvas.aspect, still: true, fill: true))
+            return [put] + (x["text"] == nil ? [] : [.addText(new: try newID(label), text: Self.rows(try text("text")), clip: new, at: 0, length: length)]) + songs
         case "to_beat": return try await toBeat(Set(try await clips(x)), every: Int(try maybe("every") ?? 1), listed: x["clip"] is [String])
 
         case "volume":
@@ -470,6 +484,8 @@ struct EditInput {
         func name(_ id: UUID) -> String { own.first { $0.value == id }?.key ?? doc.name(id) }
         for c in now.clips {
             if let src, !src.contains(c.mediaFile) { continue }
+            // (a plain card is no footage: "without faces" doesn't mean it)
+            if src == nil, c.mediaFile.hasPrefix(Footage.cardName) { continue }
             guard let f = await facts(c) else { continue }
             func inside(_ a: Double, _ b: Double) -> Bool { a < c.outPoint - 0.05 && b > c.inPoint + 0.05 }
             let is_: [String: Bool] = [

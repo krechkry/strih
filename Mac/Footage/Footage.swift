@@ -325,6 +325,27 @@ enum Footage {
         return name
     }
 
+    nonisolated static let cardName = "card-"
+
+    /// A picture of one color, as a short film like every photo. The same color and shape is made once.
+    static func card(_ color: String, shape: Canvas) async throws -> String {
+        let hex = color.hasPrefix("#") ? String(color.dropFirst()) : color
+        guard hex.count == 6, let v = Int(hex, radix: 16) else { throw EditError("\"color\" is like #222222") }
+        let size = shape.size(shortSide: 1080), name = "\(cardName)\(hex.lowercased())-\(Int(size.width))x\(Int(size.height)).mov", to = Paths.mediaURL(name)
+        guard !FileManager.default.fileExists(atPath: to.path) else { return name }
+        Paths.ensure()
+        // (in the space video is drawn in, so that the numbers come out as they were given)
+        guard let c = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0, space: FrameCompositor.videoSpace, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
+              let ink = CGColor(colorSpace: FrameCompositor.videoSpace, components: [CGFloat(v >> 16) / 255, CGFloat(v >> 8 & 255) / 255, CGFloat(v & 255) / 255, 1]) else { throw EditError("the card can't be made") }
+        c.setFillColor(ink)
+        c.fill(CGRect(origin: .zero, size: size))
+        guard let picture = c.makeImage() else { throw EditError("the card can't be made") }
+        let part = to.deletingLastPathComponent().appendingPathComponent("part-\(UUID().uuidString.prefix(8)).mov")
+        _ = try await StillVideo.make(from: picture, to: part)
+        if (try? FileManager.default.moveItem(at: part, to: to)) == nil { try? FileManager.default.removeItem(at: part) }
+        return name
+    }
+
     nonisolated static func media(_ url: URL, key: String) -> String { "f-\(key).\(kind(url) == .photo ? "mov" : url.pathExtension.lowercased())" }
 }
 

@@ -52,9 +52,9 @@ public enum BombocutTool {
       frames VIDEO.mp4 FILE.jpg SECONDS...  pictures from a finished video as it really is
       raw PROJECT FILE.jpg A1[@SECOND]...   pictures of footage, of its best moment or this second
       check PROJECT [--length 90]           what the app measures, also against the length from the brief
-      edit PROJECT 'JSON' or @FILE.json     edits, all or none [--job NAME] [--title TEXT] [--base REVISION]
+      edit PROJECT 'JSON' or @FILE.json     edits, all or none [--job NAME] [--title TEXT] [--base REVISION]  (base: the revision you looked at, what the person changed since stays)
       help edit                             every edit and how it is written
-      export PROJECT [--size 720p|1080p|full] [--to FOLDER]
+      export PROJECT [--size 720p|mobile|1080p|full] [--to FOLDER]  (mobile: under 30 MB, to send to a phone)
                                             the finished video, into the folder of its footage (never over another file)
       write PROJECT srt|vtt|text|transcript...  captions and what is said as files next to the video [--to FOLDER]
                                             description TEXT saves a text for the post
@@ -134,7 +134,7 @@ public enum BombocutTool {
         case "start":
             let language = option("language") ?? "cs", canvas = option("canvas"), link = flag("link"), results = option("to").map { URL(fileURLWithPath: $0) }
             try need(2)
-            return try await model.start(URL(fileURLWithPath: rest[0]), Array(rest.dropFirst()), canvas: canvas, language: language, link: link, results: results, progress: tell)
+            return try await model.start(URL(fileURLWithPath: rest[0]), Array(rest.dropFirst()), canvas: canvas, language: language, link: link, results: results, short: true, progress: tell)
 
         case "list":
             let all = store.projects()
@@ -224,7 +224,7 @@ public enum BombocutTool {
             return rest[0]
         case "export":
             let size = option("size") ?? "720p", to = option("to").map { URL(fileURLWithPath: $0, isDirectory: true) }
-            guard let s = Delivery.Size(rawValue: size) else { throw EditError("--size is 720p, 1080p or full") }
+            guard let s = Delivery.Size(rawValue: size) else { throw EditError("--size is \(Delivery.Size.names)") }
             let made = try await model.export(try await store.copy(p.id), s, to: to)
             return "\(made.url.path)\n\(made.text)\n\(Assistant.list(made.wrong))"
         case "write":
@@ -325,12 +325,13 @@ public enum BombocutTool {
     /// One JSON message a line on stdin, answers on stdout: the program is started by the model's app, so there is no
     /// port to guard and no password. (The window will need both, a second program then talks to a running app.)
     @MainActor
-    static func serve(_ store: DocStore, folders: [URL] = []) async {
+    /// `folders` is worked out anew on every call of a tool.
+    static func serve(_ store: DocStore, folders: @autoclosure @escaping () -> [URL] = []) async {
         // stray prints from the engine must not land between the messages
         let out = FileHandle(fileDescriptor: dup(STDOUT_FILENO), closeOnDealloc: false)
         dup2(STDERR_FILENO, STDOUT_FILENO)
         let assistant = Assistant(store: store), server = assistant.server()
-        assistant.folders = [Footage.briefs] + folders
+        assistant.given = { [Footage.briefs] + folders() }
         do {
             for try await line in FileHandle.standardInput.bytes.lines where !line.isEmpty {
                 if let reply = await server.handle(Data(line.utf8)) { try out.write(contentsOf: reply + [0x0A]) }

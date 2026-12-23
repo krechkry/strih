@@ -168,7 +168,8 @@ enum Review {
             let nothing = Float(min(-55, (ear.loudness ?? -15) - 40))
             for k in 0...ear.levels.count {
                 if k < ear.levels.count, ear.levels[k] < nothing { since = since ?? k; continue }
-                if let a = since, k - a > 100 { out.append("nothing is heard at \((Double(a) / 100).short)-\((Double(k) / 100).short) s") }
+                // (under a title card nothing is meant to be heard)
+                if let a = since, k - a > 100, !stills.contains(where: { $0.0 <= Double(a) / 100 && $0.1 >= Double(k) / 100 - 0.05 }) { out.append("nothing is heard at \((Double(a) / 100).short)-\((Double(k) / 100).short) s") }
                 since = nil
             }
         } else if p.clips.contains(where: { $0.volume > 0.02 && !$0.still }) { out.append("the file has no sound") }
