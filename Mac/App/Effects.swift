@@ -346,7 +346,7 @@ extension Session {
                 do {
                     if k == .censorBar { eyes[c.id] = try await Task.detached { try await CensorAnalysis.eyes(file: c.mediaFile, from: c.inPoint, to: c.outPoint, progress: told, isCancelled: { false }) }.value }
                     else { faces[c.id] = try await Task.detached { try await CensorAnalysis.faces(file: c.mediaFile, from: c.inPoint, to: c.outPoint, progress: told, isCancelled: { false }) }.value }
-                } catch { Desk.shared.say(error.localizedDescription, bad: true) }
+                } catch { Desk.shared.say(inWords(error), bad: true) }
             }
             if faces.values.allSatisfy(\.faces.isEmpty) && eyes.values.allSatisfy(\.eyes.isEmpty) { Desk.shared.say(L("I found no face in it.", "Žádnou tvář jsem v tom nenašel."), bad: true) }
             let (f, e) = (faces, eyes)

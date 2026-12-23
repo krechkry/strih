@@ -172,7 +172,7 @@ final class Desk {
             var l = ShotList()
             l.shots = shots
             l.save(p.id)
-        } catch { return say(error.localizedDescription, bad: true) }
+        } catch { return say(inWords(error), bad: true) }
         open(p.id, start: start)
     }
 
@@ -195,7 +195,7 @@ final class Desk {
                 if start == .talk { s.talk = true }
                 withAnimation(.easeOut(duration: 0.2)) { place = s.talk ? .talk(s) : .edit(s) }
                 s.began(start)
-            } catch { say(error.localizedDescription, bad: true) }
+            } catch { say(inWords(error), bad: true) }
         }
     }
 
@@ -235,7 +235,7 @@ final class Desk {
         q.modified = Date()
         q.name = p.name + L(" copy", " kopie")
         ShotList.load(p.id).save(q.id)
-        do { try store.add(ProjectDoc(q)) } catch { say(error.localizedDescription, bad: true) }
+        do { try store.add(ProjectDoc(q)) } catch { say(inWords(error), bad: true) }
         refresh()
     }
 

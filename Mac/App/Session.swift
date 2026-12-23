@@ -156,7 +156,7 @@ final class Session {
         let body: (inout Project) throws -> Void = { q in let was = q; try body(&q); q.musicToEnd(from: was) }
         do { try doc.change(what, still: still, body) } catch {
             stage.show(played(p))
-            Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true)
+            Desk.shared.say(inWords(error), bad: true)
             return false
         }
         if Desk.shared.says?.bad == true { Desk.shared.says = nil }   // it worked now, the old complaint is over
@@ -183,12 +183,12 @@ final class Session {
                 waiting = []
                 do {
                     let d = try await store.session(id) { d in
-                        for c in now { do { try c(&d) } catch { Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) } }
+                        for c in now { do { try c(&d) } catch { Desk.shared.say(inWords(error), bad: true) } }
                         return d
                     }
                     if waiting.isEmpty { take(d) }
                 } catch {
-                    Desk.shared.say(L("The project can't be saved: ", "Projekt nejde uložit: ") + ((error as? EditError)?.text ?? error.localizedDescription), bad: true)
+                    Desk.shared.say(L("The project can't be saved: ", "Projekt nejde uložit: ") + inWords(error), bad: true)
                 }
             }
             saving = false
@@ -228,7 +228,7 @@ final class Session {
     func step(_ go: @escaping Change) {
         guard export == nil else { return }
         draft = nil
-        do { try go(&doc); after(nil, go) } catch { Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
+        do { try go(&doc); after(nil, go) } catch { Desk.shared.say(inWords(error), bad: true) }
     }
 
     // MARK: Someone else's changes (Claude, the phone)
@@ -308,7 +308,7 @@ final class Session {
         o.message = L("Where is \(Files.name(file)) now?", "Kde je teď \(Files.name(file))?")
         o.allowedContentTypes = [.movie, .video, .image, .audio]
         guard o.runModal() == .OK, let u = o.url else { return }
-        do { try Files.relink(file, to: u) } catch { return Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
+        do { try Files.relink(file, to: u) } catch { return Desk.shared.say(inWords(error), bad: true) }
         ThumbnailCache.shared.request(file)
         stage.show(played(p))
     }

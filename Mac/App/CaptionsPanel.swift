@@ -446,7 +446,7 @@ extension Session {
         do {
             try (srt ? CaptionExport.srt(c, duration: p.duration) : CaptionExport.plainText(c)).write(to: u, atomically: true, encoding: .utf8)
             Desk.shared.say(L("Saved: \(u.lastPathComponent)", "Uloženo: \(u.lastPathComponent)"))
-        } catch { Desk.shared.say(error.localizedDescription, bad: true) }
+        } catch { Desk.shared.say(inWords(error), bad: true) }
     }
     func loadSRT() {
         let o = NSOpenPanel()
@@ -465,6 +465,6 @@ extension Session {
                 if old != nil { p.captionTracks[k] = c } else { p.captionTracks.append(c) }
             }
             if ok { tab = .captions; Desk.shared.say(L("Loaded \(Tongue.count(lines.count, ("line", "lines"), ("", "", ""))).", "Nahráno: \(Tongue.count(lines.count, ("", ""), ("titulek", "titulky", "titulků"))).")) }
-        } catch { Desk.shared.say(error.localizedDescription, bad: true) }
+        } catch { Desk.shared.say(inWords(error), bad: true) }
     }
 }

@@ -315,7 +315,7 @@ extension Session {
                     try store.add(ProjectDoc(q))
                     ShotList(shots: shots.filter { q.mediaFiles.contains($0.file) }).save(q.id)
                     made[k.id] = q.id
-                } catch { Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
+                } catch { Desk.shared.say(inWords(error), bad: true) }
             }
             for (k, id) in made { update(k) { $0.made = id } }
             making = false

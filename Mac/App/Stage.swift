@@ -197,7 +197,7 @@ final class Stage {
                 old.replaceCurrentItem(with: nil)
                 if !playing, abs(time - min(time, last)) > 0.0001 { place(last) }
             } catch {
-                if !Task.isCancelled { building = false; key = nil; problem = (error as? EditError)?.text ?? error.localizedDescription }
+                if !Task.isCancelled { building = false; key = nil; problem = inWords(error) }
             }
         }
     }

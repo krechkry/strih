@@ -54,7 +54,7 @@ final class WordsJob {
                 state = .none
                 task = nil
             } catch {
-                if !Task.isCancelled { state = .failed(error.localizedDescription); task = nil }
+                if !Task.isCancelled { state = .failed(inWords(error)); task = nil }
             }
         }
     }

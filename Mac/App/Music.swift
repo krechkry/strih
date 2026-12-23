@@ -27,7 +27,7 @@ final class Listen: NSObject, AVAudioPlayerDelegate {
                 clock = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
                     MainActor.assumeIsolated { if let self, let p = self.player { self.part = p.currentTime / max(0.01, p.duration) } }
                 }
-            } catch { stop(); Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
+            } catch { stop(); Desk.shared.say(inWords(error), bad: true) }
         }
     }
     func stop() {
@@ -184,7 +184,7 @@ extension Session {
         Listen.shared.stop()
         Task {
             do { try await addSound(try await SoundLibrary.shared.whole(item), name: item.displayTitle, music: item.isMusic, at: at) }
-            catch { Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
+            catch { Desk.shared.say(inWords(error), bad: true) }
         }
     }
 
@@ -193,7 +193,7 @@ extension Session {
         o.allowedContentTypes = [.audio, .movie]
         o.prompt = L("Add", "Přidat")
         guard o.runModal() == .OK, let u = o.url else { return }
-        Task { do { try await addSound(u, name: u.deletingPathExtension().lastPathComponent, music: nil) } catch { Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) } }
+        Task { do { try await addSound(u, name: u.deletingPathExtension().lastPathComponent, music: nil) } catch { Desk.shared.say(inWords(error), bad: true) } }
     }
 
     /// Music goes under the whole video, a sound to the playhead. `music` nil: by its length.
@@ -226,7 +226,7 @@ extension Session {
             do {
                 let m = try await Mixing.measure(p, how ?? p.autoMix?.settings ?? AutoMixSettings(), background: Self.behind(p), spoken: doc.spoken)
                 change(L("Level the sound", "Vyrovnat zvuk"), still: true) { try $0.apply(.mix(m)) }
-            } catch { Desk.shared.say(error is EditError ? L("There is no sound to level yet.", "Zatím tu není zvuk, který by šel vyrovnat.") : error.localizedDescription, bad: true) }
+            } catch { Desk.shared.say(error is EditError ? L("There is no sound to level yet.", "Zatím tu není zvuk, který by šel vyrovnat.") : inWords(error), bad: true) }
         }
     }
 

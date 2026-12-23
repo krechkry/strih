@@ -219,7 +219,7 @@ final class Bringing {
             part = nil
             let open = u.startAccessingSecurityScopedResource()
             do { out.append(try await one(u, name)) } catch {
-                problems.append("\(u.lastPathComponent): \((error as? EditError)?.text ?? error.localizedDescription)")
+                problems.append("\(u.lastPathComponent): \(inWords(error))")
             }
             _ = open   // stays open while the app runs: the file may be a link
             done += 1

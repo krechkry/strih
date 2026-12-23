@@ -138,9 +138,9 @@ final class ClaudeLink {
             guard let claude = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.claudeApp) else { throw EditError(L("The Claude app isn't on this Mac.", "Na tomhle Macu není appka Claude.")) }
             if SelfDrive.on { return }
             NSWorkspace.shared.open([u], withApplicationAt: claude, configuration: .init()) { _, e in
-                if let e { Task { @MainActor in Desk.shared.say(e.localizedDescription, bad: true) } }
+                if let e { Task { @MainActor in Desk.shared.say(inWords(e), bad: true) } }
             }
-        } catch { Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
+        } catch { Desk.shared.say(inWords(error), bad: true) }
     }
 
     /// The extension: what the program is called and how to start it. The program is this app, wherever it lies.

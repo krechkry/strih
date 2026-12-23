@@ -93,7 +93,7 @@ final class ExportJob {
                 done = 1
                 if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) }
             } catch {
-                if !stopped { problem = (error as? EditError)?.text ?? error.localizedDescription }
+                if !stopped { problem = inWords(error) }
             }
         }
     }
