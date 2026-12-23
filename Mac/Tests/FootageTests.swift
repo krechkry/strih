@@ -30,7 +30,7 @@ final class FootageTests: XCTestCase {
             for i in 0..<Int(0.2 * rate) where at + i < n {
                 let t = Double(i) / rate, e = exp(-t * 18)
                 x[at + i] += Float(sin(2 * .pi * (50 * t + 3 * (1 - exp(-t * 30)))) * e * 0.7)
-                if b % 2 == 1 { x[at + i] += Float.random(in: -0.35...0.35) * Float(exp(-t * 25)) }
+                if b % 2 == 1 { x[at + i] += Float(sin(Double((i * 7919 + b * 104_729) % 65_537) * 12.9898)) * 0.35 * Float(exp(-t * 25)) }
                 if b % 4 == 0 { x[at + i] += Float(sin(2 * .pi * 880 * t) * exp(-t * 8) * 0.25) }
             }
         }
@@ -134,7 +134,7 @@ final class FootageTests: XCTestCase {
         let bpm = try XCTUnwrap(found[1].file.song)
         XCTAssertEqual(bpm.bpm, 120, accuracy: 0.2)
         // (which beat opens the bar is a matter of taste with a song this plain)
-        XCTAssertEqual(bpm.bar.truncatingRemainder(dividingBy: 0.5), 0.01, accuracy: 0.03)
+        XCTAssertEqual(remainder(bpm.bar, 0.5), 0, accuracy: 0.03)
 
         let docs = try Footage.start(["Jedna", "Dvě"], from: folder, found, canvas: Canvas(), in: store)
         XCTAssertEqual(docs.map(\.project.name), ["Jedna", "Dvě"])
@@ -149,7 +149,7 @@ final class FootageTests: XCTestCase {
         ])
         // the song starts on its bar line, so the cuts are where the beats are, and it ends with the video
         let p = d.project, s = p.audio[0]
-        XCTAssertEqual((s.inPoint - bpm.bar).truncatingRemainder(dividingBy: 2), 0, accuracy: 0.01)
+        XCTAssertEqual(abs(remainder(s.inPoint - bpm.bar, 2)), 0, accuracy: 0.01)
         XCTAssertEqual(s.inPoint, 4.3, accuracy: 1.01)
         XCTAssertEqual(p.clips.map(\.duration)[1], 1, accuracy: 0.03)
         XCTAssertEqual(p.clips.map(\.duration)[2], 2, accuracy: 0.03)
