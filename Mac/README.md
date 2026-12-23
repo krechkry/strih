@@ -64,6 +64,7 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 | `Edit/Review.swift` | sebekontrola: timeline proti záběrům a zadání, pak hotový soubor |
 | `Edit/Delivery.swift` | export, velikosti, kam se ukládá, kreslí se jeden projekt najednou |
 | `Edit/Papers.swift` | SRT, VTT, text, přepis, popis a čtení dlouhého rozhovoru po větách |
+| `Edit/Clips.swift` | klipy z rozhovoru, které model navrhne (nástroj `clips`): okno je označí v textu, video se nezmění |
 | `Edit/FrameMaker.swift` | snímky z timeline v jednom obrázku |
 | `Edit/DocStore.swift` | ukládání a povolení |
 | `Edit/Together.swift` | co má člověk v okně v ruce a co model právě dělá |

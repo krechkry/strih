@@ -32,6 +32,18 @@ final class CutsTests: XCTestCase {
         XCTAssertEqual(shape(d.project), ["a0.00+10.00", "a10.00+10.00"])
     }
 
+    /// A transcript made in the window is there for a model too.
+    func testWordsMadeInTheWindowCanBeReadByAModel() throws {
+        var p = start().0.project
+        let caps = p.captionTracks
+        p.captionTracks = []
+        var d = ProjectDoc(p)
+        XCTAssertTrue(d.spoken.allSatisfy(\.words.isEmpty))
+        try d.change("x") { $0.captionTracks = caps }
+        XCTAssertFalse(d.spoken.allSatisfy(\.words.isEmpty))
+        XCTAssertEqual(d.spoken.map(\.words.count), ProjectDoc(d.project).spoken.map(\.words.count))
+    }
+
     func testTrimLeavesOrCloses() throws {
         var (d, c) = start()
         try d.change("x") { $0.trim(c[0], leading: false, toLength: 6, close: true) }

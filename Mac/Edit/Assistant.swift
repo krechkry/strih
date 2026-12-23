@@ -221,6 +221,16 @@ final class Assistant {
                 let doc = try await copy(args)
                 return .text(try Papers.save(doc, args["what"] as? [String] ?? [], text: args["text"] as? String).map(\.path).joined(separator: "\n"))
             },
+            BomboTool(name: "clips", title: "Suggest clips from a talk",
+                      description: "Marks passages of an interview or a podcast that are worth a video of their own, for the person to see in the text. Nothing in the video changes: the person makes vertical videos from them, moves their edges or throws them away. Use it when they want suggestions, or have the page with the text of an interview open; when they want finished videos, use start and edit. Read all of it with words (sentences) first. A good clip makes sense by itself: the first sentence catches, the last one closes the thought, 15 to 60 seconds. What the person has marked stays.",
+                      schema: Self.object(["project": project, "src": Self.prop("string", "Footage name from look (A1)."),
+                                           "clips": ["type": "array", "items": ["type": "object", "properties": ["from": Self.prop("integer", "Number of the first word."), "to": Self.prop("integer", "Number of the last word."),
+                                                                                                               "name": Self.prop("string", "A short name, in the person's language."), "why": Self.prop("string", "Why this one, one short sentence in the person's language.")],
+                                                                                "required": ["from", "to", "name"]], "description": "The passages."]], required: ["project", "src", "clips"]), readOnly: false) { [self] args in
+                let doc = try await copy(args), list = try ClipIdea.read(args["clips"] as? [[String: Any]] ?? [], args["src"] as? String ?? "", doc, who: client)
+                try ClipIdea.save(list, doc.project.id, store)
+                return .text("marked for the person, the video is as it was:\n" + ClipIdea.text(list))
+            },
             BomboTool(name: "undo", title: "Take your own edit back",
                       description: "Takes back your last edit, if nobody changed anything after it (whole: your whole job). With proposal: withdraws what is still open in your proposal.",
                       schema: Self.object(["project": project, "whole": Self.prop("boolean", "Take the whole job back."), "proposal": Self.prop("string", "Proposal id (p1).")], required: ["project"]), readOnly: false) { [self] args in

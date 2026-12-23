@@ -12,7 +12,15 @@ struct Pick: Codable, Hashable, Identifiable {
     var name: String
     /// The project made from it.
     var made: UUID?
+    /// The model that suggested it, until the person changes something on it.
+    var by: String?
+    var why: String?
     var length: Double { to - from }
+}
+
+extension Pick {
+    /// Nobody has touched it since Claude suggested it.
+    var isIdea: Bool { by != nil && made == nil }
 }
 
 /// An interview as text: a selected passage becomes a vertical video with captions.
@@ -117,9 +125,15 @@ struct TalkView: View {
             HStack(spacing: 6) {
                 Text(L("Clips", "Klipy")).font(.system(size: 17, weight: .bold))
                 Text("\(s.picks.count)").font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.faint)
+                Spacer()
+                if s.picks.contains(where: \.isIdea) { Button(L("Drop the suggested", "Zahodit návrhy")) { s.dropIdeas() }.buttonStyle(Plain(bare: true)).help(L("What you marked or changed stays", "Co máš označené nebo upravené, zůstane")) }
             }.padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 10)
             if s.picks.isEmpty {
                 Text(L("Nothing marked yet. Good clips have one thought and 15 to 60 seconds.", "Zatím nic označeného. Dobrý klip má jednu myšlenku a 15 až 60 sekund.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 18)
+                if ClaudeLink.shared.isKnown, s.claudeMay, !s.spokenWords.isEmpty {
+                    Button { ClaudeLink.shared.hand(L("Read the whole interview and suggest clips from it, mark them in the text.", "Přečti celý rozhovor a navrhni z něj klipy, označ je v textu."), s.p.name) } label: { Label(L("Let Claude suggest some", "Ať je navrhne Claude"), systemImage: "sparkles") }
+                        .buttonStyle(Plain()).help(L("Copies the request and opens Claude", "Zkopíruje prosbu a otevře Claude")).padding(.horizontal, 18).padding(.top, 12)
+                }
                 Spacer()
             } else {
                 ScrollView { LazyVStack(spacing: 10) { ForEach(s.picks) { PickCard(s: s, k: $0) } }.padding(.horizontal, 18).padding(.bottom, 12) }
@@ -176,16 +190,18 @@ private struct PickCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 TextField("", text: $name).textFieldStyle(.plain).font(.system(size: 14, weight: .semibold)).focused($typing)
-                    .onSubmit { typing = false }.onChange(of: typing) { _, on in if !on { s.update(k.id) { if !name.trimmingCharacters(in: .whitespaces).isEmpty { $0.name = name } } } }
+                    .onSubmit { typing = false }.onChange(of: typing) { _, on in if !on { s.update(k.id) { if !name.trimmingCharacters(in: .whitespaces).isEmpty, $0.name != name { $0.name = name; $0.by = nil } } } }
                     .accessibilityLabel(L("Name of the clip", "Jméno klipu"))
                 Button { s.stage.play(from: k.from, to: k.to) } label: { Image(systemName: "play.fill").font(.system(size: 11)) }.buttonStyle(Plain(bare: true)).help(L("Play the clip", "Přehrát klip")).accessibilityLabel(L("Play the clip", "Přehrát klip"))
                 Button { s.drop(k.id) } label: { Image(systemName: "xmark").font(.system(size: 11)) }.buttonStyle(Plain(bare: true)).help(L("Not this one", "Tenhle ne")).accessibilityLabel(L("Remove the clip", "Zrušit klip"))
             }
+            if let w = k.why { Text(w).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
             PickWave(s: s, k: k)
             HStack {
                 Text("\(k.from.clock) \(L("to", "až")) \(k.to.clock), \(k.length.secs)").font(.small.monospacedDigit()).foregroundStyle(k.length > 90 ? Ink.warn : Ink.soft)
                 if k.length > 90 { Text(L("long for a reel", "na reelsko dlouhé")).font(.small).foregroundStyle(Ink.warn) }
                 Spacer()
+                if k.isIdea { Label(L("Suggested by Claude", "Navrhl Claude"), systemImage: "sparkles").font(.small).foregroundStyle(Ink.soft) }
                 if let m = k.made { Button(L("Open", "Otevřít")) { Desk.shared.swap(to: m) }.buttonStyle(Plain(bare: true)); Image(systemName: "checkmark.circle.fill").foregroundStyle(Ink.pick) }
             }
         }
@@ -244,7 +260,7 @@ private struct PickWave: View {
                 s.stage.pause()
                 s.stage.seek(leading ? t : max(0, t - 0.04))
             }.onEnded { _ in
-                if let q = held { s.update(k.id) { if q.leading { $0.from = q.value } else { $0.to = q.value }; $0.made = nil } }
+                if let q = held { s.update(k.id) { if q.leading { $0.from = q.value } else { $0.to = q.value }; $0.made = nil; $0.by = nil } }
                 held = nil
             })
             .accessibilityElement().accessibilityLabel(leading ? L("Start of the clip", "Začátek klipu") : L("End of the clip", "Konec klipu"))
@@ -288,6 +304,30 @@ extension Session {
         keepShots()
     }
     func drop(_ id: UUID) { picks.removeAll { $0.id == id }; keepShots() }
+    func dropIdeas() { picks.removeAll(where: \.isIdea); keepShots() }
+
+    /// What Claude suggested since the last time. Where the person has a mark already, theirs stays.
+    func takeIdeas() {
+        let list = ClipIdea.take(id, store), w = spokenWords
+        guard !list.isEmpty else { return }
+        var n = 0
+        for i in list {
+            var r = min(i.from, i.to)...max(i.from, i.to)
+            let some = w.indices.filter { let m = (w[$0].start + w[$0].end) / 2; return m > r.lowerBound && m < r.upperBound }
+            if let a = some.first, let b = some.last { r = Self.stretch(w, a...b, end: p.duration) }
+            let same = picks.filter { min($0.to, r.upperBound) - max($0.from, r.lowerBound) > 0.5 * min($0.length, r.upperBound - r.lowerBound) }
+            guard same.allSatisfy(\.isIdea) else { continue }
+            picks.removeAll { same.contains($0) }
+            picks.append(Pick(from: r.lowerBound, to: r.upperBound, name: i.name, by: i.who, why: i.why))
+            n += 1
+        }
+        guard n > 0 else { return }
+        picks.sort { $0.from < $1.from }
+        keepShots()
+        let some = Tongue.count(n, ("clip", "clips"), ("klip", "klipy", "klipů"))
+        Desk.shared.say(talk ? L("Claude suggested \(some), marked in the text.", "Claude navrhl \(some). V textu \(n == 1 ? "je označený" : "jsou označené").")
+                        : L("Claude suggested \(some) from the interview. The Claude button shows them.", "Claude navrhl \(some) z rozhovoru. \(n == 1 ? "Najdeš ho" : "Najdeš je") pod tlačítkem Claude."))
+    }
 
     /// A project of its own from every picked passage: vertical, the speaker in the middle, captions on.
     func makePicks(_ t: CaptionTemplate) {

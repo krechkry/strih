@@ -36,7 +36,7 @@ final class ClaudeLink {
         refresh()
         folders = Self.saved()
         let acts = Desk.shared.store.root.appendingPathComponent("activity", isDirectory: true)
-        for u in [Folders.support, acts, Paths.projects] {
+        for u in [Folders.support, acts, ClipIdea.folder(Desk.shared.store), Paths.projects] {
             try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
             let fd = Darwin.open(u.path, O_EVTONLY)
             guard fd >= 0 else { continue }
@@ -67,6 +67,7 @@ final class ClaudeLink {
         lines = Self.written()
         look()
         acts = Activity.all(Desk.shared.store)
+        Desk.shared.session?.takeIdeas()
         // between two steps it thinks: it still works, until it is quiet for a while
         if acts.contains(where: recent) { Task { try? await Task.sleep(for: .seconds(5)); refresh() } }
     }
@@ -372,6 +373,8 @@ struct ClaudePanel: View {
     @State private var text = ""
     var body: some View {
         let done = s.done, w = link.work(s.id), open = s.doc.proposals.filter(\.open)
+        // (on the page with the text they are right there)
+        let clips = s.talk ? 0 : s.picks.filter(\.isIdea).count
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -393,8 +396,13 @@ struct ClaudePanel: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !open.isEmpty {
+                    if !open.isEmpty || clips > 0 {
                         title(L("It suggests", "Navrhuje"))
+                        if clips > 0 {
+                            row(L("\(Tongue.count(clips, ("clip", "clips"), ("", "", ""))) from the interview", "\(Tongue.count(clips, ("", ""), ("klip", "klipy", "klipů"))) z rozhovoru"), [], nil) {
+                                Button(L("Show", "Ukázat")) { s.showsClaude = false; Desk.shared.talkInstead() }.buttonStyle(Plain())
+                            }
+                        }
                         ForEach(open, id: \.id) { p in
                             row(p.title, p.whys, nil) {
                                 Button(L("No", "Zahodit")) { s.decide(p, false) }.buttonStyle(Plain(bare: true))
@@ -410,7 +418,7 @@ struct ClaudePanel: View {
                             }
                         }
                     }
-                    if done.isEmpty, open.isEmpty, w == nil {
+                    if done.isEmpty, open.isEmpty, clips == 0, w == nil {
                         Text(L("Nothing here yet. Tell Claude what the video should be, and it shows here what it did. Everything can be undone.",
                                "Zatím nic. Řekni Claude, jaké má video být, a tady uvidíš, co udělal. Všechno jde vrátit."))
                             .font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.bottom, 14)

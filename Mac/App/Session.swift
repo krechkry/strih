@@ -78,7 +78,8 @@ final class Session {
         l.add(missing: doc.project)
         shots = l.shots
         picks = l.picks ?? []
-        talk = l.talk == true
+        // (clips somebody suggested are on the page with the text)
+        talk = l.talk == true || !ClipIdea.waiting(doc.project.id, store).isEmpty
     }
 
     static func open(_ id: UUID, store: DocStore) async throws -> Session {

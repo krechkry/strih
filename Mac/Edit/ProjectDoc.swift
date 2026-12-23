@@ -221,7 +221,10 @@ struct ProjectDoc: Codable {
         try p.edit(still: still, body)
         guard p != project else { return }
         if let l = lock(brokenBy: nil, from: project, to: p) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
+        let heard = project.captionTracks.map(\.words.count)
         commit(p, LogLine(rev: 0, who: who, what: what))
+        // transcribed in the window: a model can read it from now on
+        if project.captionTracks.map(\.words.count) != heard { listen() }
     }
 
     /// The last change by someone else since `base` that meets what an edit stands on.

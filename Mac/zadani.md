@@ -94,6 +94,8 @@ Pravidla jsou z porovnání s ručním střihem Krystofa, na skutečném projekt
 4. `insert_words` od první do poslední věty, výplň a odbočky vynech dalším `insert_words`. Zbytek stejně.
 5. `write PROJEKT srt vtt text transcript` uloží titulky a přepis, `write PROJEKT description "..."` popis k videu, který napíšeš ty.
 
+Když má Krystof rozhovor otevřený v appce a chce si klipy vybrat sám, nestříhej. Nástroj `clips` označí navržená místa v textu (čísla prvního a posledního slova, jméno a proč), on je pak upraví, smaže nebo z nich udělá videa.
+
 ## Co vědět předem
 
 - Neslyšíš. Co je slyšet, víš jen z rozboru. Zvuky pod 60 % jistoty ber jako tip, ne jako jistotu.

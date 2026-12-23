@@ -142,9 +142,36 @@ final class AssistantTests: XCTestCase {
         XCTAssertFalse(Assistant(store: store).tools.contains { t in ["accept", "allow", "lock", "publish", "delete"].contains { t.name.contains($0) } })
     }
 
+    /// Clips suggested from a talk wait for the window, the project stays as it was.
+    func testClipsSuggestedFromATalk() async throws {
+        let id = try await project(Access(see: .text, trust: .ask)), call = try await connect(), short = String(id.uuidString.prefix(8))
+        let was = try await store.copy(id), s = try was.file("A1"), n = s.words.count
+        var r = try await call("clips", ["project": short, "src": "A1", "clips": [["from": 1, "to": 2, "name": " První ", "why": "Zaujme"], ["from": 2, "to": n, "name": "Druhý"]]])
+        XCTAssertFalse(r.error, r.text)
+        let after = try await store.copy(id)
+        XCTAssertEqual(after.rev, was.rev)
+        XCTAssertEqual(after.project, was.project)
+        let list = ClipIdea.take(id, store)
+        XCTAssertEqual(list.map(\.name), ["První", "Druhý"])
+        XCTAssertEqual(list.map(\.why), ["Zaujme", nil])
+        XCTAssertEqual(list.map(\.who), ["tester", "tester"])
+        let c = was.project.clips[0]
+        XCTAssertEqual(list[0].from, c.retime.local(atSource: max(c.inPoint, s.words[0].from)), accuracy: 0.001)
+        XCTAssertEqual(list[0].to, c.retime.local(atSource: s.words[1].to), accuracy: 0.001)
+        XCTAssertTrue(ClipIdea.take(id, store).isEmpty, "taken once")
+        // all of them or none, and another project's stay where they are
+        for bad in [[["from": 1, "to": n + 1, "name": "x"]], [["from": 2, "to": 1, "name": "x"]], [["from": 1, "to": 2, "name": " "]], [["from": 1, "to": 2, "name": "x"], ["to": 2, "name": "x"]], []] as [[[String: Any]]] {
+            r = try await call("clips", ["project": short, "src": "A1", "clips": bad])
+            XCTAssertTrue(r.error, r.text)
+        }
+        XCTAssertTrue(ClipIdea.waiting(id, store).isEmpty)
+        try ClipIdea.save(list, UUID(), store)
+        XCTAssertTrue(ClipIdea.waiting(id, store).isEmpty)
+    }
+
     func testNothingIsSeenUntilThePersonAllowsIt() async throws {
         let id = try await project(Access(see: .nothing, trust: .ask)), call = try await connect(), short = String(id.uuidString.prefix(8))
-        for (tool, args) in [("look", [:]), ("versions", [:]), ("edit", ["job": "x", "title": "x", "edits": [["do": "delete", "clip": "c1"]]]), ("words", ["src": "A1"]), ("frames", ["at": [1]]), ("check", [:]), ("undo", [:]),
+        for (tool, args) in [("look", [:]), ("versions", [:]), ("edit", ["job": "x", "title": "x", "edits": [["do": "delete", "clip": "c1"]]]), ("words", ["src": "A1"]), ("frames", ["at": [1]]), ("check", [:]), ("undo", [:]), ("clips", ["src": "A1", "clips": [["from": 1, "to": 1, "name": "x"]]]),
                              ("propose", ["base": 1, "title": "x", "edits": [["do": "delete", "clip": "c1", "why": "x"]]])] as [(String, [String: Any])] {
             let r = try await call(tool, args.merging(["project": short]) { a, _ in a })
             XCTAssertTrue(r.error && r.text.contains("the person has not let tester see"), "\(tool): \(r.text)")
