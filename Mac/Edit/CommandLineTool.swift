@@ -47,7 +47,8 @@ public enum BombocutTool {
       look PROJECT                          the timeline as text
       log PROJECT                           who changed what
       words PROJECT A1                      the transcript of one piece of footage
-      frames PROJECT FILE.jpg SECONDS...    pictures from the timeline [--proposal p1]
+      frames PROJECT FILE.jpg SECONDS...    pictures from the timeline, 20 at most [--proposal p1]
+      frames VIDEO.mp4 FILE.jpg SECONDS...  pictures from a finished video as it really is
       raw PROJECT FILE.jpg A1[@SECOND]...   pictures of footage, of its best moment or this second
       check PROJECT [--length 90]           what the app measures, also against the length from the brief
       edit PROJECT 'JSON' or @FILE.json     edits, all or none [--job NAME] [--title TEXT] [--base REVISION]
@@ -163,6 +164,11 @@ public enum BombocutTool {
         }
 
         try need(1)
+        // a finished video, looked at as it is
+        if what == "frames", rest.count > 2, rest[0].contains("."), FileManager.default.fileExists(atPath: rest[0]) {
+            try await FrameMaker.film(URL(fileURLWithPath: rest[0]), at: try rest.dropFirst(2).map(seconds), longSide: 960).write(to: URL(fileURLWithPath: rest[1]))
+            return rest[1]
+        }
         let p = try store.find(rest.removeFirst())
         switch what {
         case "look": return try await store.session(p.id) { doc in

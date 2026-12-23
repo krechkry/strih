@@ -24,10 +24,12 @@ enum Review {
                 out.append("the video opens on a blurred or moving picture (\(n)), and that is what people see first: start a bit later or put a calm shot in front")
             }
             func inside(_ a: Double, _ b: Double) -> Bool { a < c.outPoint - 0.05 && b > c.inPoint + 0.05 }
-            let talks = f.words.contains { inside($0.from, $0.to) }, heard = f.sounds.filter { inside($0.from, $0.to) && $0.sure > 0.6 }
-            if c.volume > 0.02, f.hasSound, !talks, heard.isEmpty { out.append("\(n) is only noise here and it can be heard (volume \(c.volume.short))") }
+            let talks = f.words.contains { inside($0.from, $0.to) }, heard = f.sounds.filter { inside($0.from, $0.to) && $0.sure > FootageFile.sure }
+            if c.volume > 0.02, f.hasSound, f.noise(c.inPoint, c.outPoint) { out.append("\(n) is only noise here and it can be heard (volume \(c.volume.short))") }
             if c.volume < 0.02, let x = heard.first { out.append("\(n) is muted and there is \(x.name) at \(x.from.short) s of \(s.name) (\(Int(x.sure * 100)) % sure), worth keeping quietly?") }
             if c.volume < 0.02, let g = f.words.first(where: { inside($0.from, $0.to) && FootageFile.greetings.contains(Checks.plain($0.text)) }) { out.append("\(n) is muted and someone calls \"\(g.text)\" at \(g.from.short) s of \(s.name), worth keeping quietly?") }
+            // (half a sentence left in the picture by mistake looks like someone talking without a sound)
+            if c.volume < 0.02, f.talk.reduce(0.0, { $0 + max(0, min($1.to, c.outPoint) - max($1.from, c.inPoint)) }) > (c.outPoint - c.inPoint) * 0.6 { out.append("\(n) is muted and someone talks to the camera in it") }
             if !talks, !f.good.isEmpty {
                 let good = f.good.reduce(0.0) { $0 + max(0, min($1.to, c.outPoint) - max($1.from, c.inPoint)) }
                 if good < (c.outPoint - c.inPoint) * 0.4 { out.append("\(n) (at \(start.short) s) is mostly shaky or blurred, better parts of \(s.name): \(f.good.prefix(3).map { "\($0.from.short)-\($0.to.short)" }.joined(separator: ", "))") }
@@ -35,6 +37,7 @@ enum Review {
         }
         out += await music(p, doc)
         out += captions(p, doc)
+        out += texts(p, doc)
         return out
     }
 
@@ -82,8 +85,8 @@ enum Review {
         if !over.isEmpty {
             // (under the chin of most of them, never under the buttons)
             // (a face that fills the picture leaves no better place)
-            let y = min(0.78, chins.sorted()[chins.count * 3 / 4] + tall / 2 + 0.02)
-            out.append("over a face: caption \(over.prefix(5).joined(separator: ", "))\(over.count > 5 ? " and \(over.count - 5) more" : "")" + (tracks[0].style.y >= y - 0.01 ? ", the face reaches down there, a smaller or moved picture (frame) would help" : ", lower is better, caption_style with \"y\" about \(y.short)"))
+            let y = chins.sorted()[chins.count * 3 / 4] + tall / 2 + 0.02
+            out.append("over a face: caption \(over.prefix(5).joined(separator: ", "))\(over.count > 5 ? " and \(over.count - 5) more" : "")" + (y > 0.78 ? ", the face reaches too low for captions under it: move the picture up or make it smaller (frame with \"y\" or \"zoom\"), captions at \"y\" 0.78 at most" : ", lower is better, caption_style with \"y\" about \(y.short)"))
         }
         var silent: [String] = []
         for (c, start) in zip(p.clips, p.clipStarts) where !c.isOff && c.volume > 0.2 && !c.still && (p.autoMix?.sources.first { $0.id == c.id }?.category ?? .dialogue) == .dialogue {
@@ -97,6 +100,19 @@ enum Review {
         }
         if !silent.isEmpty { out.append("said without a caption: \(silent.joined(separator: ", "))") }
         return out
+    }
+
+    /// Titles that cover a face or run out of the picture.
+    static func texts(_ p: Project, _ doc: ProjectDoc) -> [String] {
+        let full = p.canvas.size(shortSide: 360), ctx = CIContext(options: [.cacheIntermediates: false])
+        return p.overlays.filter { $0.disabled != true && $0.keys.isEmpty }.compactMap { o in
+            guard case let .text(t) = o.kind, let img = CaptionRenderer.shared.textImage(t, style: o.style, canvas: full), let box = drawn(img, around: full, ctx) else { return nil }
+            let w = box.width / full.width * o.transform.scale, h = box.height / full.height * o.transform.scale
+            let r = CGRect(x: 0.5 + o.transform.x - w / 2, y: 0.5 + o.transform.y - h / 2, width: w, height: h)
+            if r.minX < -0.01 || r.maxX > 1.01 || r.minY < -0.01 || r.maxY > 1.01 { return "text \(doc.name(o.id)) \"\(t.prefix(30))\" runs out of the picture" }
+            let over = [0.1, 0.5, 0.9].contains { k in face(p, doc, at: o.start + o.duration * k).map { $0.insetBy(dx: $0.width * 0.12, dy: $0.height * 0.12).intersects(r) } ?? false }
+            return over ? "text \(doc.name(o.id)) is over a face, text_style with \"y\" moves it" : nil
+        }
     }
 
     /// The biggest face in the picture at this moment of the video, in parts of the picture from the left top.
@@ -155,12 +171,13 @@ enum Review {
         if let said = await understood(url, p, language: language) {
             facts.append("\(said.share) % of the captioned words are understood")
             if said.share < 80 { out.append("hard to understand in the finished sound: \(said.lost.prefix(8).joined(separator: ", "))") }
+            if !said.left.isEmpty { out.append("heard at a cut but not in the captions, maybe a word that was cut out only by half: \(said.left.prefix(8).joined(separator: ", "))") }
         }
         return (out, facts.joined(separator: ", "))
     }
 
     /// The finished sound is listened to once more: are the words of the captions still heard under the music?
-    private static func understood(_ url: URL, _ p: Project, language: String?) async -> (share: Int, lost: [String])? {
+    private static func understood(_ url: URL, _ p: Project, language: String?) async -> (share: Int, lost: [String], left: [String])? {
         guard Footage.transcribes, let t = p.captionTracks.first(where: { !$0.isOff && $0.words.count >= 5 }), SpeechModels.complete(.parakeet),
               let heard = try? await Listening.words(url, length: p.duration, language: language ?? t.language) else { return nil }
         let there = heard.map { (Checks.plain($0.text).folding(options: .diacriticInsensitive, locale: nil), $0.from) }
@@ -170,7 +187,19 @@ enum Review {
             if n.count > 2, !there.contains(where: { abs($0.1 - w.start) < 1 && alike($0.0, n) }) { lost.append("\"\(w.text)\" at \(w.start.short)") }
         }
         let all = t.words.filter { Checks.plain($0.text).count > 2 }.count
-        return all == 0 ? nil : (100 - lost.count * 100 / all, lost)
+        let talks = zip(p.clips, p.clipStarts).filter { c, _ in !c.isOff && !c.still && c.volume > 0.2 && (p.autoMix?.sources.first { $0.id == c.id }?.category ?? .dialogue) == .dialogue }
+        return all == 0 ? nil : (100 - lost.count * 100 / all, lost, leftovers(heard, t.words, talks.map { ($0.1, $0.1 + $0.0.duration) }))
+    }
+
+    /// Words heard in a clip before its first captioned word or after its last one.
+    nonisolated static func leftovers(_ heard: [Spoken.Word], _ captioned: [CaptionWord], _ clips: [(from: Double, to: Double)]) -> [String] {
+        func plain(_ s: String) -> String { Checks.plain(s).folding(options: .diacriticInsensitive, locale: nil) }
+        return clips.flatMap { c -> [String] in
+            let h = heard.filter { ($0.from + $0.to) / 2 > c.from - 0.05 && ($0.from + $0.to) / 2 < c.to + 0.05 }, w = captioned.filter { ($0.start + $0.end) / 2 > c.from && ($0.start + $0.end) / 2 < c.to }
+            func at(_ x: CaptionWord?) -> Int? { x.flatMap { x in h.indices.filter { abs(h[$0].from - x.start) < 1 && alike(plain(h[$0].text), plain(x.text)) }.min { abs(h[$0].from - x.start) < abs(h[$1].from - x.start) } } }
+            let early = at(w.first).map { h[..<$0] } ?? [], late = at(w.last).map { h[($0 + 1)...] } ?? []
+            return (early + late).filter { plain($0.text).count > 2 }.map { "\"\($0.text)\" at \($0.from.short)" }
+        }
     }
 
     /// The same word but for a letter or its ending.

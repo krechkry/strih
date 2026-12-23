@@ -143,7 +143,7 @@ final class Assistant {
                 return .text(args["sentences"] as? Bool == true ? try Papers.sentences(doc, src, from: a, to: b) : try await Self.words(doc, src, from: a, to: b))
             },
             BomboTool(name: "frames", title: "Look at the picture",
-                      description: "One image with up to 12 frames of the video at these timeline times, as it would be exported, with captions and effects. With proposal: as it would be with it. With src: raw footage instead, up to 24 pictures, from one file at these seconds of it, or one from the best moment of each file. Look at both sides of a cut, and at footage before you use it.",
+                      description: "One image with up to 20 frames of the video at these timeline times, as it would be exported, with captions and effects. With proposal: as it would be with it. With src: raw footage instead, up to 24 pictures, from one file at these seconds of it, or one from the best moment of each file. Look at both sides of a cut, and at footage before you use it.",
                       schema: Self.object(["project": project, "at": ["type": "array", "items": ["type": "number"], "description": "Seconds on the timeline (with src: in the footage)."],
                                            "src": ["type": "array", "items": ["type": "string"], "description": "Footage names (A1)."],
                                            "proposal": Self.prop("string", "Proposal id (p1).")], required: ["project"]), readOnly: true) { [self] args in
@@ -342,7 +342,7 @@ final class Assistant {
     }
 
     static func list(_ c: [String], new: Bool = false) -> String {
-        c.isEmpty ? "The app measured nothing \(new ? "new that is " : "")wrong." : "The app measured:\n" + c.prefix(40).map { "- " + $0 }.joined(separator: "\n") + (c.count > 40 ? "\n- and \(c.count - 40) more" : "")
+        c.isEmpty ? (new ? "No new mistake in the cut itself. Noise, faces, blur, beat and length: check." : "The app measured nothing wrong.") : "The app measured:\n" + c.prefix(40).map { "- " + $0 }.joined(separator: "\n") + (c.count > 40 ? "\n- and \(c.count - 40) more" : "")
     }
 
     static func object(_ props: [String: [String: Any]], required: [String] = []) -> [String: Any] {

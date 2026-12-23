@@ -146,8 +146,49 @@ final class LookTests: XCTestCase {
         try await edit([["do": "text_style", "layer": l[0], "set": ["y": 0.31, "size": 0.09]]])
         try await edit([["do": "text_style", "layer": "all", "like": l[0]], ["do": "caption_style", "track": "all", "like": l[0], "set": ["y": 0.7]]])
         XCTAssertEqual(d.project.overlays.map(\.style.size), [0.09, 0.09, 0.09])
-        XCTAssertEqual(d.project.captionTracks[0].style.size, 0.09)
         XCTAssertEqual(d.project.captionTracks[0].style.y, 0.7)
+        // the place of a text is its own, the first one was moved up
+        XCTAssertEqual(d.project.overlays.map { ($0.transform.y * 100).rounded() }, [-19, 0, 0])
+    }
+
+    /// Captions dressed like a title keep their size and rows, "bigger" is a number of times, nonsense is refused, and a
+    /// row is written the way look shows it.
+    @MainActor
+    func testSizesOfTexts() async throws {
+        var d = EditTests.doc()
+        func edit(_ list: [[String: Any]]) async throws { try d.perform(try await EditInput.read(list, d, why: false).steps.map(\.command), what: "x") }
+        let l = d.name(d.project.overlays[0].id), was = d.project.captionTracks[0]
+        try await edit([["do": "text_style", "layer": l, "set": ["size": 0.1, "fontName": "Anton-Regular", "caps": true]], ["do": "caption_style", "like": l]])
+        let now = d.project.captionTracks[0]
+        XCTAssertEqual([now.style.size, now.style.y, Double(now.style.lines), Double(now.style.maxChars)], [was.style.size, was.style.y, Double(was.style.lines), Double(was.style.maxChars)])
+        XCTAssertEqual(now.style.fontName, "Anton-Regular")
+        XCTAssertTrue(now.style.caps)
+        XCTAssertEqual(now.cues.map(\.id), was.cues.map(\.id), "the same rows, the same names")
+
+        try await edit([["do": "text_style", "layer": "all", "scale": 1.5], ["do": "caption_style", "scale": 2]])
+        XCTAssertEqual(d.project.overlays[0].style.size, 0.15, accuracy: 1e-9)
+        XCTAssertEqual(d.project.captionTracks[0].style.size, was.style.size * 2, accuracy: 1e-9)
+        for bad: [String: Any] in [["set": ["size": 50]], ["set": ["size": 1.4]], ["scale": 9], ["set": ["lines": 40]], ["set": ["maxChars": 1]]] {
+            do { try await edit([bad.merging(["do": "text_style", "layer": l]) { a, _ in a }]); XCTFail("\(bad)") } catch { XCTAssertTrue((error as? EditError)?.text.contains("can't be right") == true, "\(error)") }
+        }
+        do { try await edit([["do": "text_style", "layer": l, "set": ["y": 3]]]); XCTFail() } catch { XCTAssertTrue("\(error)".contains("y goes from"), "\(error)") }
+
+        XCTAssertEqual(Review.texts(d.project, d), [])
+        try await edit([["do": "text_style", "layer": l, "set": ["x": 0.95]]])
+        XCTAssertTrue(Review.texts(d.project, d).first?.contains("runs out of the picture") == true, "\(Review.texts(d.project, d))")
+        try await edit([["do": "text_style", "layer": l, "set": ["x": 0.5]]])
+
+        let line = d.name(d.project.captionTracks[0].cues[0].id)
+        try await edit([["do": "caption", "line": line, "text": "jeden / druhý"]])
+        XCTAssertEqual(d.project.captionTracks[0].cues[0].text, "jeden\ndruhý")
+        let text = DocText(doc: d).timeline(d.project, captions: true)
+        XCTAssertTrue(text.contains("size 0.150 at x 0.50 y 0.50") && text.contains("\"jeden / druhý\""), text)
+    }
+
+    func testAdjustedIsSaidInNumbers() {
+        var e = Effects()
+        (e.temperature, e.bloom) = (0.3, 0.45)
+        XCTAssertEqual(DocText.changed(e), "glow 0.45, temperature 0.30")
     }
 
     func testPatches() throws {

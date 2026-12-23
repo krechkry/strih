@@ -13,6 +13,8 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Předvolba titulků a LUT z iPhonu se na Mac dostanou přes projekt sdílený do složky se záběry (`Sketchers.bbc`). Důvod: Mac appka zatím nemá iCloud a vlastní server nikdy nebude.
 - Program pro model smí číst jen složku `Bombocut zadání` na iCloud Drive a to, co mu člověk výslovně otevře.
 - Postup pro Claude je v repu (`Mac/zadani.md`), aby ho zvládla každá nová session.
+- Styl přenesený z textu na titulky (a zpátky) nese jen vzhled. Velikost, místo a dělení řádků každému zůstanou.
+- Zvukům, kterými si rozpoznávač není jistý aspoň na 60 %, se při ztlumení hluku nevěří. Program je jen vyjmenuje.
 - Krok vpřed dělá jen člověk. Co znovu provede, je od té chvíle jeho změna, model ji sám zpátky nevezme.
 - Mac ukládá projekty stejně opatrně jako iPhone 1.5.2: neznámá data zůstanou, projekt pro novější verzi se nikdy nepřepíše.
 

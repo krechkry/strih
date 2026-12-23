@@ -231,6 +231,11 @@ final class FootageTests: XCTestCase {
         let one = try await Delivery.export(d, .preview), two = try await Delivery.export(d, .preview)
         XCTAssertEqual(one.url.deletingLastPathComponent().path, folder.appendingPathComponent("BOMBOCUT").standardizedFileURL.path)
         XCTAssertEqual([one.url.lastPathComponent, two.url.lastPathComponent], ["Jedna náhled.mp4", "Jedna náhled 2.mp4"])
+        // the finished file can be looked at as it is
+        let look = folder.appendingPathComponent("hotovo.jpg")
+        _ = try await BombocutTool.run(["frames", one.url.path, look.path, "0.5", "2"], store: store, person: false)
+        XCTAssertNotNil(NSImage(contentsOf: look))
+        try FileManager.default.removeItem(at: look)
         let film = AVURLAsset(url: one.url)
         let long = try await film.load(.duration).seconds, size = try await film.loadTracks(withMediaType: .video)[0].load(.naturalSize)
         XCTAssertEqual(long, d.project.duration, accuracy: 0.1)
@@ -272,6 +277,7 @@ final class FootageTests: XCTestCase {
         XCTAssertEqual(d.project.clips.map(\.effects.contrast), [0.2, 0], out)
         XCTAssertEqual(d.project.overlays.map(\.style.size), [0.09, 0.09, 0.2], out)
         XCTAssertTrue(out.contains("barva") && out.contains("velký text"), out)
+        XCTAssertTrue(out.contains("note: filter with faces false: c1, c2"), out)
 
         // the same when only one clip is like that: it is left out, the rest of the list is done
         try await window.session(id) { d in

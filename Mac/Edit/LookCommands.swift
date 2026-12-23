@@ -100,6 +100,13 @@ extension Project {
             guard case .text = overlays[k].kind else { throw EditError("this layer is not a text") }
             overlays[k].style = style
 
+        case let .placeText(id, x, y):
+            guard let k = overlays.firstIndex(where: { $0.id == id }) else { throw EditError("the layer is not there any more") }
+            guard case .text = overlays[k].kind else { throw EditError("this layer is not a text") }
+            guard overlays[k].keys.isEmpty else { throw EditError("this text moves by keyframes, those stay as they are") }
+            try between(x, 0, 1, "x"); try between(y, 0, 1, "y")
+            (overlays[k].transform.x, overlays[k].transform.y) = (x - 0.5, y - 0.5)
+
         case let .mix(state): mix(state)
         case let .canvas(c):
             guard c.ratioW > 0, c.ratioH > 0 else { throw EditError("the shape has to be like 9:16") }

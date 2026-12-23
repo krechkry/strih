@@ -40,7 +40,9 @@ Vypiš si: kolik videí, jak dlouhá, tvar (když chybí, tak podle záběrů), 
 | color grade, power grade, LUT | `filter` se jménem LUT |
 | LUT na záběry z kamery v LOG | LUT nahradí převod z LOG (klip má jen jeden filtr). Po nasazení se podívej na snímky: když je obraz šedý nebo přepálený, je LUT dělaná na jiný materiál a patří jen na ty druhé klipy |
 | to samé jen na některé klipy | podmínka místo jména klipu: `{"night":true}`, `{"log":true}`, `{"src":["A3"]}`, `{"tag":"park"}`, `{"shot_after":"..."}` |
-| styl jednoho textu na všechny | `text_style` nebo `caption_style` s `"like"` |
+| styl jednoho textu na všechny | `text_style` nebo `caption_style` s `"like"`. Mezi textem a titulky se přenese vzhled, velikost, místo a řádky každému zůstanou |
+| větší text, menší titulky | `"scale":1.3` (1,3krát větší). Jakou velikost a místo mají teď, ukáže `look` |
+| teplo, trocha záře | `adjust` s `temperature` 0,1 až 0,3 a `glow` od 0,6 (pod tím záře skoro není vidět) |
 
 ## 3. Na co se ptát
 
@@ -78,6 +80,10 @@ Na skoro nic. Co chybí, rozhodni a napiš do zprávy. Zeptej se jen tehdy, kdy�
 - Neslyšíš. Co je slyšet, víš jen z rozboru. Zvuky pod 60 % jistoty ber jako tip, ne jako jistotu.
 - Čas slova je v půlce případů do 0,04 s, v desetině přes 0,11 s. Příkazy se slovy si proto místo řezu hledají samy podle hlasitosti. Časy v sekundách kolem řeči nepiš ručně.
 - Po každé změně délky se hudba a hlasitosti srovnají samy. `captions` znovu přepíše ručně opravené řádky, opravuj je proto až nakonec. S `"clip"` se přepíšou jen řádky u těch klipů.
+- Po každé úpravě program hlásí jen chyby ve střihu samotném. Hluk, tváře, rozmazané záběry, doby a délku hledá až `check`.
+- U podmínky (`only_noise`, `night`...) odpověď vyjmenuje, kterých klipů se týkala. Projdi to, než půjdeš dál.
+- Nový řádek v textu se píše ` / `, stejně ho ukazuje `look`. Moc dlouhý text se sám zmenší, radši ho rozděl.
+- Na hotový soubor se podíváš přes `frames "video.mp4" obrazek.jpg 0.5 3 6`. Když export řekne, že je u střihu slyšet slovo, které není v titulcích, posuň začátek nebo konec klipu.
 - První obrázek videa vidí lidé jako první. Podívej se na něj zvlášť (`frames PROJEKT obrazek.jpg 0.05`).
 - Když Krystof zároveň stříhá, platí jeho verze. Program řekne, co se kvůli tomu neprovedlo.
 

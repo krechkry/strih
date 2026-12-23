@@ -258,7 +258,7 @@ final class AssistantTests: XCTestCase {
             let r = try await call("propose", ["project": short, "base": 1, "title": "x", "edits": edits])
             XCTAssertTrue(r.error && r.text.contains(says), r.text)
         }
-        for (tool, args) in [("propose", ["edits": "x"]), ("frames", ["at": []]), ("frames", ["at": Array(repeating: 1, count: 13)]), ("look", ["proposal": "p9"]), ("look", ["project": "nic"])] as [(String, [String: Any])] {
+        for (tool, args) in [("propose", ["edits": "x"]), ("frames", ["at": []]), ("frames", ["at": Array(repeating: 1, count: 21)]), ("look", ["proposal": "p9"]), ("look", ["project": "nic"])] as [(String, [String: Any])] {
             let r = try await call(tool, ["project": short].merging(args) { _, b in b })
             XCTAssertTrue(r.error, tool)
         }

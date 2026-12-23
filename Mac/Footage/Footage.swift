@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 @MainActor
 enum Footage {
     /// Goes up when the measuring changes, older results are measured again.
-    nonisolated static let version = 6
+    nonisolated static let version = 7
     nonisolated private static var store: URL { Folders.support.appendingPathComponent("Footage", isDirectory: true) }
 
     /// Where briefs from the phone wait: a folder in iCloud Drive.

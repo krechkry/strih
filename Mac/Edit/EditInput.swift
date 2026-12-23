@@ -79,7 +79,7 @@ struct EditInput {
     Names (c12, t5, l3, s1, A1) come from look and words. Times are seconds in the footage, not on the timeline. "as" names \
     a new thing, so later edits of the same list can use it.
     CUTTING {"do":"insert","src":"A4","from":3.2,"to":5.0,"after":"c2","as":"x"} puts footage on the timeline ("after":"start": to \
-    the very start); with "beats":4 instead of "to" it lasts so many beats of the song that plays there and ends on a beat; \
+    the very start; a photo the same way from 0); with "beats":4 instead of "to" it lasts so many beats of the song that plays there and ends on a beat; \
     {"do":"insert_words","src":"A1","from":3,"to":9,"after":"x"} the same by word numbers, with a short breath around; \
     {"do":"cut_words","src":"A1","from":12,"to":15} takes these words out and closes the gap; \
     {"do":"cut","src":"A1","from":3.2,"to":4.1} takes a stretch of footage out (best for silence listed by words); \
@@ -92,19 +92,23 @@ struct EditInput {
     {"do":"volume","clip":"c3","to":0} (0 mutes); {"do":"fades","clip":"c3","in":0.2,"out":0.5}; \
     {"do":"voice","clip":"c1","clean":0.8} cleans the noise from a voice (0 to 1), "restore":0.5 also repairs a bad recording; \
     {"do":"mix","target":"instagram","background":["c5"],"duck":14} measures all sounds and sets the volumes: speech level and on top, music \
-    down under it, "background" sounds just under the voice, the whole as loud as the platform wants (instagram, tiktok, youtube, facebook, \
+    down under it ("duck" in dB), "background" sounds just under the voice, the whole as loud as the platform wants (instagram, tiktok, youtube, facebook, \
     podcast, tv, none). Mute what is only noise first. Later changes are mixed again by themselves.
     LOOK {"do":"filter","clip":"all","filter":"sLog3Neutral","strength":1} a filter or an imported LUT by name, or "none"; \
     {"do":"adjust","clip":"c3","set":{"exposure":0.1,"contrast":0.1,"saturation":0.1,"temperature":0,"highlights":0,"shadows":0,"glow":0.3,"grain":0.1,"vignette":0.2}} \
-    (-1 to 1, only what you name changes); {"do":"effect","clip":"c3","effect":"dadcam","set":{"strength":0.7}}; {"do":"remove_effect","clip":"c3","effect":"dadcam|all"}; \
+    (-1 to 1, only what you name changes; a glow is easy to see from 0.6 up); {"do":"effect","clip":"c3","effect":"dadcam","set":{"strength":0.7}}; {"do":"remove_effect","clip":"c3","effect":"dadcam|all"}; \
     {"do":"copy_look","from":"c3","clip":{"night":true},"what":["filter","adjust","effects"]}; \
     {"do":"frame","clip":"c3","fill":true,"zoom":1.1,"x":0,"y":0} (x and y: parts of the picture to the right and down), \
     {"do":"frame","clip":"c3","on":"face"} a wide picture in a tall video goes to the one who talks (new clips do it by themselves); \
     {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}.
     TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only in these clips, the other lines stay); \
-    {"do":"caption_style","preset":"Brainrot","set":{"y":0.7}}; {"do":"caption","line":"t5","text":"..."}; {"do":"delete_caption","line":"t5"}; \
-    {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."}; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}.
+    {"do":"caption_style","preset":"Brainrot","set":{"y":0.7}}; {"do":"caption","line":"t5","text":"one row / another row"}; {"do":"delete_caption","line":"t5"}; \
+    {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."} in the middle of the picture; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}. \
+    Both styles take "scale":1.3 (1.3 times bigger) and in "set": size (a part of the shorter side of the picture, usually 0.05 to 0.12), y (0 top, 1 bottom, the middle of the text), x, \
+    fontName, fontWeight (100 to 900), text, highlight and boxColor ({"r":1,"g":0.9,"b":0,"a":1}), box, stroke and strokeWidth, shadow, caps, lines (rows at most), maxChars (letters in a row), \
+    punctuation. look says the size and place they have now. "like" between a text and "captions" takes the look and leaves size, place and rows. \
+    Rows are cut anew when lines, maxChars or punctuation change. A text that is too long gets smaller, break it into rows.
     MANY CLIPS AT ONCE: "clip" can be a name, a list, "all", or what the clips are like, all of it true: \
     {"src":"A3","night":true,"talk":false,"words":false,"only_noise":true,"log":true,"faces":true,"tag":"forest","shot_after":"18:00","shot_before":"20:30"}. \
     A clip where it can't be done is left out and named.
@@ -314,9 +318,9 @@ struct EditInput {
         case "caption_style":
             let all = x["track"] as? String == "all", k = all ? 0 : Int(try maybe("track") ?? 1) - 1
             guard now.captionTracks.indices.contains(k) else { throw EditError(now.captionTracks.isEmpty ? "there are no captions yet" : "there are caption tracks 1 to \(now.captionTracks.count)") }
-            let t = try (x["preset"] as? String).map { try Self.preset($0) }, like = try (x["like"] as? String).map { try style(of: $0) }, set = try values()
+            let t = try (x["preset"] as? String).map { try Self.preset($0) }, like = try (x["like"] as? String).map { try style(of: $0) }, set = try values(), scale = try maybe("scale")
             return try (all ? Array(now.captionTracks.indices) : [k]).map { k in
-                let c = now.captionTracks[k], new = try Patch.apply(set, to: like ?? t?.style ?? c.style, known: Self.styleKeys, "the caption style")
+                let c = now.captionTracks[k], new = try Self.look(set, scale, on: like.map { Self.dressed(c.style, as: $0) } ?? t?.style ?? c.style, "the caption style")
                 if (c.style.lines, c.style.maxChars, c.style.punctuation, c.style.naturalBreaks) != (new.lines, new.maxChars, new.punctuation, new.naturalBreaks) {
                     notes.append("this look has other lines, so they were cut anew and have new names: read them with look before you correct texts, in another call")
                 }
@@ -325,20 +329,55 @@ struct EditInput {
         case "text_style":
             let texts = now.overlays.filter { if case .text = $0.kind { true } else { false } }
             let ids = x["layer"] as? String == "all" ? texts.map(\.id) : try (x["layer"] as? [String] ?? [try text("layer")]).map { try named($0) }
-            let base = try (x["like"] as? String).map { try style(of: $0) } ?? (x["preset"] as? String).map { try Self.preset($0).style }
-            let set = try values()
-            return try ids.map { id in
+            let like = x["like"] as? String, base = try like.map { try style(of: $0) } ?? (x["preset"] as? String).map { try Self.preset($0).style }
+            var set = try values()
+            // (a text has its place on the layer, not in its look)
+            let place = (x: set.removeValue(forKey: "x"), y: set.removeValue(forKey: "y")), scale = try maybe("scale"), look = set
+            for v in [place.x, place.y] where v != nil && !(v is NSNumber) { throw EditError("\"x\" and \"y\" are parts of the picture from the left top, 0.5 is the middle") }
+            return try ids.flatMap { id -> [EditCommand] in
                 guard let o = texts.first(where: { $0.id == id }) else { throw EditError("\(doc.name(id)) is not a text") }
-                return .textStyle(layer: id, try Patch.apply(set, to: base ?? o.style, known: Self.styleKeys, "the text style"))
+                let new = try Self.look(look, scale, on: base.map { like == "captions" ? Self.dressed(o.style, as: $0) : $0 } ?? o.style, "the text style")
+                let (px, py) = ((place.x as? NSNumber)?.doubleValue, (place.y as? NSNumber)?.doubleValue)
+                return (new == o.style && (px != nil || py != nil) ? [] : [.textStyle(layer: id, new)]) + (px == nil && py == nil ? [] : [.placeText(layer: id, x: px ?? o.transform.x + 0.5, y: py ?? o.transform.y + 0.5)])
             }
-        case "caption": return [.caption(line: try thing("line"), text: try text("text"))]
+        case "caption": return [.caption(line: try thing("line"), text: Self.rows(try text("text")))]
         case "delete_caption": return [.deleteCaption(line: try thing("line"))]
         case "text":
             let (id, at) = try moment()
-            return [.addText(new: try newID(x), text: try text("text"), clip: id, at: at, length: try number("length"))]
+            return [.addText(new: try newID(x), text: Self.rows(try text("text")), clip: id, at: at, length: try number("length"))]
         case "delete_layer": return [.deleteLayer(try thing("layer"))]
         default: throw EditError("there is no edit \"\(what)\". " + Self.help)
         }
+    }
+
+    /// The way look shows a new row (" / ") means one here too.
+    private static func rows(_ s: String) -> String { s.replacingOccurrences(of: " / ", with: "\n") }
+
+    /// Dressed like another text, and still the size, the place and the rows it had: a title over the picture and a
+    /// line under it wear the same thing, they don't become each other.
+    private static func dressed(_ s: CaptionStyle, as other: CaptionStyle) -> CaptionStyle {
+        var n = other
+        (n.size, n.x, n.y, n.rotation) = (s.size, s.x, s.y, s.rotation)
+        (n.lines, n.maxChars, n.punctuation, n.naturalBreaks, n.anim) = (s.lines, s.maxChars, s.punctuation, s.naturalBreaks, s.anim)
+        return n
+    }
+
+    /// Some values of a text's look changed, and nonsense refused: a size of 50 was once taken as it was and nobody saw it.
+    private static func look(_ set: [String: Any], _ scale: Double?, on s: CaptionStyle, _ what: String) throws -> CaptionStyle {
+        var n = try Patch.apply(set, to: s, known: styleKeys, what)
+        if let scale {
+            guard scale > 0.1, scale < 10 else { throw EditError("\"scale\" is how many times bigger, like 1.3") }
+            n.size *= scale
+        }
+        func within(_ key: String, _ v: Double, _ a: Double, _ b: Double, _ why: String) throws {
+            guard set[key] == nil && (key != "size" || scale == nil) || (v >= a && v <= b) else { throw EditError("\"\(key)\" of \(v.short3) can't be right: it is \(why)") }
+        }
+        try within("size", n.size, 0.015, 0.3, "a part of the shorter side of the picture, usually 0.05 to 0.12 (now \(s.size.short3)). \"scale\":1.3 next to \"set\" makes it 1.3 times bigger")
+        try within("y", n.y, 0, 1, "0 at the top, 1 at the bottom")
+        try within("x", n.x, -1, 1, "how far from the middle, a part of the width")
+        try within("lines", Double(n.lines), 1, 6, "how many rows at most")
+        try within("maxChars", Double(n.maxChars), 4, 80, "how many letters in a row at most")
+        return n
     }
 
     /// The look of a text, or of the captions.
@@ -427,7 +466,8 @@ struct EditInput {
         }
         let after = try minutes("shot_after"), before = try minutes("shot_before")
         let src = try (like["src"] as? [String] ?? (like["src"] as? String).map { [$0] })?.map { try doc.file($0).media }
-        var out: [UUID] = []
+        var out: [UUID] = [], tips: [String] = []
+        func name(_ id: UUID) -> String { own.first { $0.value == id }?.key ?? doc.name(id) }
         for c in now.clips {
             if let src, !src.contains(c.mediaFile) { continue }
             guard let f = await facts(c) else { continue }
@@ -435,7 +475,7 @@ struct EditInput {
             let is_: [String: Bool] = [
                 "night": f.night == true, "log": f.log?.contains("Log") == true, "faces": f.moments.contains { $0.faces > 0 && $0.at >= c.inPoint && $0.at <= c.outPoint },
                 "talk": f.talk.contains { inside($0.from, $0.to) }, "words": f.words.contains { inside($0.from, $0.to) },
-                "only_noise": !f.hasSound || !f.words.contains { inside($0.from, $0.to) } && !f.sounds.contains { inside($0.from, $0.to) } && f.song == nil,
+                "only_noise": !f.hasSound || f.noise(c.inPoint, c.outPoint),
             ]
             if let odd = is_.keys.first(where: { like[$0] != nil && !(like[$0] is Bool) }) { throw EditError("\"\(odd)\" is true or false") }
             guard is_.allSatisfy({ k, v in (like[k] as? Bool).map { $0 == v } ?? true }) else { continue }
@@ -447,9 +487,11 @@ struct EditInput {
                 if let before, t >= before { continue }
             }
             out.append(c.id)
+            if like["only_noise"] as? Bool == true, let s = f.sounds.first(where: { inside($0.from, $0.to) }) { tips.append("\(name(c.id)) may have \(s.name) in it (\(Int(s.sure * 100)) % sure)") }
         }
         // (nothing to mute is no reason to refuse the rest of the job)
-        if out.isEmpty { notes.append("no clip is like \(like.keys.sorted().map { "\($0) \(like[$0]!)" }.joined(separator: ", ")), so nothing was done with \"\(x["do"] as? String ?? "")\"") }
+        let said = like.keys.sorted().map { k in "\(k) \((like[k] as? Bool).map { "\($0)" } ?? "\(like[k]!)")" }.joined(separator: ", "), what = x["do"] as? String ?? ""
+        notes.append(out.isEmpty ? "no clip is like \(said), so nothing was done with \"\(what)\"" : "\(what) with \(said): \(out.map(name).joined(separator: ", "))\(tips.isEmpty ? "" : ". " + tips.joined(separator: ", "))")
         return out
     }
 

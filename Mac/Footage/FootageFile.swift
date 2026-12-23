@@ -83,6 +83,15 @@ struct FootageFile: Codable, Equatable, Sendable {
     var talk: [Span] = []
     var song: Song?
 
+    /// From here on the ear is believed. Below it a sound is only a tip.
+    static let sure = 0.6
+
+    /// Nothing worth keeping is heard in this part: no words, no shout the ear is sure about, no music.
+    func noise(_ from: Double, _ to: Double) -> Bool {
+        func inside(_ a: Double, _ b: Double) -> Bool { a < to - 0.05 && b > from + 0.05 }
+        return song == nil && !words.contains { inside($0.from, $0.to) } && !sounds.contains { $0.sure > Self.sure && inside($0.from, $0.to) }
+    }
+
     /// Nothing in the sound is worth keeping: no words, no shout, no music.
     var onlyNoise: Bool { hasSound && words.isEmpty && sounds.isEmpty && song == nil }
 }

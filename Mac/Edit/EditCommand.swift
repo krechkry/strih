@@ -58,6 +58,8 @@ enum EditCommand: Codable, Equatable {
     case captions(CaptionPlan)
     case captionStyle(track: Int, CaptionStyle, template: UUID?)
     case textStyle(layer: UUID, CaptionStyle)
+    /// Where the middle of a text is, in parts of the picture from the left top.
+    case placeText(layer: UUID, x: Double, y: Double)
     /// Volumes, ducking and the loudness of the whole, as measured.
     case mix(AutoMixState)
     case canvas(Canvas)
@@ -322,4 +324,5 @@ extension Clip {
 extension Double {
     /// Two decimals, for messages and for what a model reads.
     var short: String { String(format: "%.2f", self) }
+    var short3: String { String(format: "%.3f", self) }
 }
