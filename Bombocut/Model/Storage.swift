@@ -19,6 +19,25 @@ enum Paths {
     static func mediaURL(_ name: String) -> URL { media.appendingPathComponent(name) }
 }
 
+/// Says once that changes can't be saved (and again only when it happens anew).
+struct UnsavedAlert: ViewModifier {
+    @ObservedObject var store: ProjectStore
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: store.unsaved.isEmpty) { _, fine in shown = !fine }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                store.saveUnsaved()
+            }
+            .alert("Your last changes aren't saved", isPresented: $shown) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("This device is out of space. Free up some, then come back here without closing BOMBOCUT: it saves them by itself.")
+            }
+    }
+}
+
 /// Keeps every project as a JSON file in Documents/Projects.
 @MainActor
 final class ProjectStore: ObservableObject {
@@ -72,6 +91,15 @@ final class ProjectStore: ObservableObject {
         unreadable = bad.sorted { $0.id < $1.id }
     }
 
+    /// Projects whose last changes are only in memory: the phone is full. Said out loud (`UnsavedAlert`), they used
+    /// to be gone without a word the next time the app started (audit 1.5.2).
+    @Published private(set) var unsaved: Set<UUID> = []
+
+    /// Tries them again (the app came back, maybe from making room).
+    func saveUnsaved() {
+        for p in projects where unsaved.contains(p.id) { save(p) }
+    }
+
     /// False when it couldn't be written (the project is then only in memory).
     @discardableResult
     func save(_ p: Project) -> Bool {
@@ -79,6 +107,9 @@ final class ProjectStore: ObservableObject {
         if persist, let data = try? ProjectCoder.encode(p) {
             keepUnreadable(p.id)
             written = (try? data.write(to: file(p.id), options: .atomic)) != nil
+        }
+        if written != !unsaved.contains(p.id) {
+            if written { unsaved.remove(p.id) } else { unsaved.insert(p.id) }
         }
         if let i = projects.firstIndex(where: { $0.id == p.id }) { projects[i] = p } else { projects.insert(p, at: 0) }
         projects.sort { $0.modified > $1.modified }
@@ -108,6 +139,7 @@ final class ProjectStore: ObservableObject {
         guard persist else { projects.removeAll { $0.id == p.id }; return }
         try? FileManager.default.removeItem(at: file(p.id))
         projects.removeAll { $0.id == p.id }
+        unsaved.remove(p.id)
         cleanupMedia()
     }
 

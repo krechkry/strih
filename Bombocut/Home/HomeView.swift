@@ -50,6 +50,7 @@ struct HomeView: View {
 
     var body: some View {
         deleteDialogs(dialogs(stack))
+            .modifier(UnsavedAlert(store: store))
             .modifier(ProjectTransferLayer(transfer: transfer, store: store) { openProject = $0 })
     }
 

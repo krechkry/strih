@@ -2,6 +2,26 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "This device is out of space. Free up some, then come back here without closing BOMBOCUT: it saves them by itself.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V zařízení došlo místo. Uvolni trochu a vrať se sem, aniž bys BOMBOCUT zavřel: změny se uloží samy."
+          }
+        }
+      }
+    },
+    "Your last changes aren't saved": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslední změny nejsou uložené"
+          }
+        }
+      }
+    },
     "Made in a newer BOMBOCUT" : {
       "localizations" : {
         "cs" : {

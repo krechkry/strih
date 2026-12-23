@@ -388,6 +388,24 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertEqual(CloudBackup.readNote(b.notes.appendingPathComponent(id.uuidString + ".json")).note?.holdsProject, true)
     }
 
+    // MARK: Audit 1.5.2
+
+    /// No room on the device: the project is on the screen, but only in memory. That is said, and it is tried again.
+    func testAFailedSaveIsKnownAndTriedAgain() throws {
+        let d = try Device("iPhone", Ether(), on: false)
+        let p = project()
+        let fm = FileManager.default
+        try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: d.folder.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: d.folder.path) }
+        XCTAssertFalse(d.store.save(p))
+        XCTAssertEqual(d.store.unsaved, [p.id])
+        XCTAssertNotNil(d.project(p.id), "still there to work on")
+        try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: d.folder.path)
+        d.store.saveUnsaved()
+        XCTAssertEqual(d.store.unsaved, [])
+        XCTAssertEqual(ProjectStore(folder: d.folder, media: d.media, cloud: d.sync).projects.map(\.id), [p.id])
+    }
+
     // MARK: Files on the device
 
     private func put(_ d: Device, _ names: [String]) throws {
