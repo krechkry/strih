@@ -528,7 +528,9 @@ Průběžně:
 
 - [x] Android parita s iOS 1.5 24 (2026-12-16 noc, ve `v1.5`): pořadí lišty, Přidat do skupiny, čisté přesunutí klipu do jiné skupiny, skupina jen z vrstev, Kopírovat na mezi druhy. Vybrat napříč druhy hotové. Nově z iOS (2026-12-16): starý Stack s jedinou věcí a bez vzhledu se po přesunu rozpustí (`Project.putStack`), na Androidu hotové 2026-12-16 ráno. Export části má zase kartu za částí a druhý krok trvá zlomek sekundy. Zbývá: export části pořád kóduje začátek před částí, ale klipy víc než 3 s před ní hraje jako malé černé video (nedekódují se ani nepočítají efekty), pád dekodéru koncové karty v emulátoru ověřit na telefonu. Hotové 2026-12-16 ráno: Track a Maska u fotky v hlavní stopě, Upravit u textu, Rozpustit u klipu se starou vnořenou skupinou, Efekty a AutoZoom u skupiny jen z vrstev (efekty přes celou skupinu jako iOS, a už neukazuje Zapnout, jako by byla vypnutá), lehčí Rozmazání objektivu při přehrávání (HeavyFX)
 
-## 1.6
+## 1.6 (větev `v1.6`)
+
+Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou dál na `v1.5` a odtud se slučují sem, opačně nic.
 
 - [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Zadání, jak to funguje, čísla a slabá místa: [stabilizace.md](stabilizace.md)
   - [x] Nový motor z obrazu a panel s režimy na iPhonu (iOS 1.6 01, 2026-12-23, na `v1.6`). Šest srovnávacích videí je v `assets/nahledy/stabilizace-2026-12/` (mimo git)
