@@ -44,12 +44,17 @@ fun LibraryShelfView(library: LibraryShelf.Library, categories: List<LibraryCate
                      /** Chips before Favorites (GIFs: Mine), whether there is an All chip, and the shelf when there is
                       *  nothing to go back to and no favorites. */
                      leading: List<LibraryCategory> = emptyList(), showsAll: Boolean = true, fallback: String = LibraryShelf.ALL,
+                     /** Favorites has something besides the hearted tiles (the saved effect stacks, iOS 1.5.2 37): it
+                      *  opens there and shows no "no favorites yet" note. */
+                     moreFavorites: Boolean = false,
                      content: @Composable (shelf: String, favorites: List<String>, toggle: (String) -> Unit) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { cz.krechler.bombocut.app.PrefsSettings(context) }
     var favRaw by remember { mutableStateOf(prefs.string(library.favoritesKey) ?: "") }
     val favorites = LibraryShelf.decode(favRaw)
-    var shelf by remember { mutableStateOf(LibraryShelf.opening(prefs.string(library.shelfKey) ?: "", favorites, (leading + categories).map { it.id }, fallback)) }
+    // the saved stacks count as one more
+    val anyFavorites = if (moreFavorites) favorites + "saved" else favorites
+    var shelf by remember { mutableStateOf(LibraryShelf.opening(prefs.string(library.shelfKey) ?: "", anyFavorites, (leading + categories).map { it.id }, fallback)) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             @Composable fun chip(id: String, label: String, heart: Boolean = false) {
@@ -71,7 +76,7 @@ fun LibraryShelfView(library: LibraryShelf.Library, categories: List<LibraryCate
             favRaw = LibraryShelf.encode(LibraryShelf.toggling(id, LibraryShelf.decode(favRaw)))
             prefs.set(library.favoritesKey, favRaw)
         }
-        if (shelf == LibraryShelf.FAVORITES && favorites.isEmpty())
+        if (shelf == LibraryShelf.FAVORITES && anyFavorites.isEmpty())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.FavoriteBorder, null, tint = Theme.muted, modifier = Modifier.padding(top = 1.dp).size(15.dp))
                 Text(loc(emptyHint), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 17.sp)

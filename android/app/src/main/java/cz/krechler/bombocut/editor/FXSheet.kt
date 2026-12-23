@@ -1,9 +1,11 @@
 // The Effects panel (iOS FXSheet.swift): what it works on, the library of effects and every effect's settings.
 package cz.krechler.bombocut.editor
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -26,7 +29,11 @@ import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Cyclone
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FlipToBack
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.IndeterminateCheckBox
@@ -40,8 +47,13 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Waves
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,6 +65,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -65,6 +80,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -80,12 +96,14 @@ import cz.krechler.bombocut.model.ContactShadowFX
 import cz.krechler.bombocut.model.CopyProp
 import cz.krechler.bombocut.model.DadcamColor
 import cz.krechler.bombocut.model.DadcamResolution
+import cz.krechler.bombocut.model.FXFavoriteStacks
 import cz.krechler.bombocut.model.FXKind
 import cz.krechler.bombocut.model.FXStack
 import cz.krechler.bombocut.model.GaussianBlurFX
 import cz.krechler.bombocut.model.LibraryShelf
 import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.RGBA
+import cz.krechler.bombocut.model.SavedFXStack
 import cz.krechler.bombocut.model.ShakeStyle
 import cz.krechler.bombocut.model.StopMotionFX
 import cz.krechler.bombocut.model.VHSText
@@ -146,6 +164,19 @@ fun EditorModel.toggleFX(kind: FXKind) {
     setFXs(all)
 }
 
+/**
+ * A saved stack of effects (iOS 1.5.2 37): its effects instead of the ones on, in its order with its settings, one undo
+ * step (a preset: tapped twice it stays the same). The ones that don't work here are left out (a text takes no VHS, a
+ * Stack no Censor), with a short note.
+ */
+fun EditorModel.applyFXStack(s: SavedFXStack) {
+    if (!canFX) return
+    val fitting = s.fitting { fxFits(it) }
+    if (fitting.isEmpty()) { toast(loc("None of these effects work here.")); return }
+    setFXs(fitting)
+    if (fitting.size < s.effects.size) toast(loc("Some effects of this stack don't work here and were left out."))
+}
+
 /** The effect's little sign in the Order list (iOS FXKind.icon). */
 val FXKind.icon: ImageVector get() = when (this) {
     FXKind.cameraShake -> Icons.Filled.Vibration
@@ -196,9 +227,19 @@ fun FXSheet(model: EditorModel) {
         }
     }
     val offered = LibraryShelf.fxLibrary.filter { model.fxFits(it) }
+    // the saved stacks with something that works on what is picked, first in Favorites
+    val stacks = FXFavoriteStacks.shared.all.filter { st -> st.fitting { model.fxFits(it) }.isNotEmpty() }
+    var renaming by remember { mutableStateOf<SavedFXStack?>(null) }
+    renaming?.let { RenameStack(it) { renaming = null } }
     // Favorites, All and the categories on top (iOS 1.4 31)
     LibraryShelfView(LibraryShelf.Library.effects, LibraryShelf.used(LibraryShelf.fxCategories, offered.map { LibraryShelf.categories(it) }),
-                     "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle ->
+                     "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.",
+                     moreFavorites = stacks.isNotEmpty()) { shelf, favorites, toggle ->
+        if (shelf == LibraryShelf.FAVORITES && stacks.isNotEmpty()) LibraryGrid(stacks) { st, mod ->
+            FXStackCard(st, st.matches(on), mod, rename = { renaming = st }, delete = { FXFavoriteStacks.shared.delete(st.id) }) {
+                model.applyFXStack(st); haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            }
+        }
         val kinds = LibraryShelf.filter(offered, shelf, favorites, { LibraryShelf.favoriteID(it) }, { LibraryShelf.categories(it) })
         LibraryGrid(kinds) { k, mod ->
             val n = on.indexOfFirst { it.kind == k }.takeIf { it >= 0 }
@@ -318,6 +359,11 @@ private fun FXOrderList(model: EditorModel, done: () -> Unit) {
         Text(loc("Drag to change the order. The top one goes on last, on top of the others."), color = Theme.muted, fontWeight = FontWeight.SemiBold,
              fontSize = 13.sp, lineHeight = 17.sp)
         OrderRows(all.reversed()) { model.setFXs(it.reversed()) }
+        // the whole stack, in this order with every setting, under the effects' names (hold it in Favorites to rename it)
+        val saved = FXFavoriteStacks.shared.all.any { it.matches(all) }
+        FXButton(if (saved) "In Favorites" else "Save to Favorites", if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, on = saved, enabled = !saved) {
+            if (FXFavoriteStacks.shared.add(all) { loc(it.title) } != null) model.toast(loc("Saved to Favorites in Effects"))
+        }
         FXNote("The order changes how the picture looks mix (VHS, Dadcam) and the two shadows. Censor, Camera Shake, Stop Motion and Slow Shutter always work at their own step.")
         FXStack.warning(all)?.let { WarningNote(it) }
     }
@@ -364,6 +410,62 @@ private fun OrderRows(shown: List<ClipFX>, set: (List<ClipFX>) -> Unit) {
                     Icon(Icons.Filled.DragHandle, null, tint = Theme.muted, modifier = Modifier.size(22.dp))
                 }
             }
+        }
+    }
+}
+
+// MARK: Saved stacks
+
+/** A saved stack's new name (iOS: the Rename alert). */
+@Composable
+private fun RenameStack(st: SavedFXStack, close: () -> Unit) {
+    var name by remember(st.id) { mutableStateOf(st.name) }
+    AlertDialog(close, title = { Text(loc("Rename")) },
+        text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(loc("Name")) }) },
+        confirmButton = { TextButton({ FXFavoriteStacks.shared.rename(st.id, name); close() }) { Text(loc("Save")) } },
+        dismissButton = { TextButton(close) { Text(loc("Cancel")) } })
+}
+
+/**
+ * A saved stack of effects in Favorites (iOS 1.5.2 37): its effect cards lying on each other like a little deck (the
+ * first effect on top, at most three shown, "+2" for more), still pictures, its name under it. Tap puts it on; a lime
+ * frame when it is what is on; holding it offers Rename and Delete.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FXStackCard(stack: SavedFXStack, on: Boolean, modifier: Modifier, rename: () -> Unit, delete: () -> Unit, apply: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
+    val shown = stack.effects.take(3)
+    val more = stack.effects.size - shown.size
+    val red = Color(0xFFF2453F)
+    Box(modifier) {
+        Column(Modifier.fillMaxWidth().background(Theme.panel2, shape).border(2.5.dp, if (on) Theme.accent else Color.Transparent, shape)
+                   .combinedClickable(onClickLabel = loc("Saved stack of effects"), onLongClick = { menu = true }, onClick = apply).semantics { selected = on }.padding(6.dp),
+               horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(Modifier.fillMaxWidth().height(78.dp)) {
+                Box(Modifier.align(Alignment.Center).offset((-6).dp, 6.dp), contentAlignment = Alignment.Center) {
+                    // back to front: the last shown card lies at the back, turned and moved up a little
+                    for ((k, f) in shown.withIndex().reversed()) Column(
+                        Modifier.offset((9 * k).dp, (-6 * k).dp).rotate(6f * k).width(74.dp).shadow(3.dp, RoundedCornerShape(9.dp))
+                            .background(Theme.bg, RoundedCornerShape(9.dp)).border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(9.dp)).padding(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        FXPreview(f.kind, Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(6.dp)), still = 0.3)
+                        FitText(loc(f.kind.title), Color.White.copy(alpha = 0.85f), 8.sp)
+                    }
+                }
+                if (more > 0) Box(Modifier.align(Alignment.TopEnd).height(18.dp).background(Theme.accent, CircleShape).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                    Text("+$more", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 11.sp, lineHeight = 13.sp)
+                }
+            }
+            Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) {
+                Text(stack.name, color = if (on) Theme.accent else Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 13.sp,
+                     letterSpacing = 0.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+        }
+        DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem({ Text(loc("Rename")) }, { menu = false; rename() }, leadingIcon = { Icon(Icons.Filled.Edit, null) })
+            DropdownMenuItem({ Text(loc("Delete"), color = red) }, { menu = false; delete() }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = red) })
         }
     }
 }
