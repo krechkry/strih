@@ -256,7 +256,6 @@ object StageShaders {
     /** A drawn area (rectangle or ellipse, turned, a soft edge) as a mask. */
     const val AREA = """
         precision highp float;
-        uniform sampler2D uTex;
         uniform vec2 uSize;
         uniform vec4 uBox;       // middle x, y (y down), half width, half height
         uniform vec4 uHow;       // cos, sin of the turn, softness, ellipse

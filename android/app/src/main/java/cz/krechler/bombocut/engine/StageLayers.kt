@@ -339,7 +339,7 @@ class StageLayers(private val r: StageRenderer) {
         if (a.shape.drawn) {
             val b = AdjustArea.box(r.p.shownPose(o, r.t).first, W.toDouble(), H.toDouble())
             val to = d.canvas()
-            r.gl.pass(StageShaders.AREA, under.tex, to) { g ->
+            r.gl.pass(StageShaders.AREA, null, to) { g ->
                 g.setFloatsUniform("uSize", floatArrayOf(W.toFloat(), H.toFloat()))
                 g.setFloatsUniform("uBox", floatArrayOf(b[0].toFloat(), b[1].toFloat(), (b[2] / 2).toFloat(), (b[3] / 2).toFloat()))
                 g.setFloatsUniform("uHow", floatArrayOf(kotlin.math.cos(b[4]).toFloat(), kotlin.math.sin(b[4]).toFloat(), (2 * a.softness(d.short)).toFloat(),
