@@ -59,7 +59,7 @@ class StageDraw(private val tools: StageStore.Tools, val W: Int, val H: Int) {
             g.setFloatsUniform("uArea", floatArrayOf(x.toFloat(), y.toFloat(), aw.toFloat(), ah.toFloat()))
             g.setFloatsUniform("uStep", floatArrayOf((aw / to.w).toFloat(), (ah / to.h).toFloat()))
             g.setFloatsUniform("uTexSize", floatArrayOf(pic.t.w.toFloat(), pic.t.h.toFloat()))
-            g.setFloatUniform("uFine", if (inv.size == 1) 4f else 2f)
+            g.setFloatUniform("uFine", if (inv.size == 1) 8f else 2f)
         }
         if (inv.size == 1) {
             gl.pass(StageShaders.PLACE1, pic.t.tex, to) { g ->

@@ -165,7 +165,8 @@ class BokehEffect(private val p: BokehParams, private val preview: Boolean,
             val lw = maxOf(8, (w * s).roundToInt()); val lh = maxOf(8, (h * s).roundToInt())
             val rWork = R * s
             val m = e.found?.invoke() ?: e.mask?.let { (track, at) -> masks.at(track, at(presentationTimeUs)) }
-            val low = gl.shrink(inputTexId, w, h, lw, lh, "bk.low")
+            // (playing: made by halving, the export: Lanczos, like iOS fastShrink)
+            val low = if (e.preview || s >= 0.999) gl.shrink(inputTexId, w, h, lw, lh, "bk.low") else gl.lanczos(inputTexId, w, h, lw, lh, "bk.low")
             // a hair of softening fills the gaps between the samples of the outer rings
             val spacing = rWork / maxOf(rings, 1)
             val work = if (spacing > 0.8) gl.blur(low.tex, lw, lh, (spacing * 0.45).toFloat(), "bk.soft") else low

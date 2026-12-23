@@ -38,7 +38,7 @@ class LowQualityEffect(private val q: LowQualityFX, private val start: Double = 
             val sy = lh.toDouble() / h
             val lowShort = canvasShort * sy
             // 1. shrink
-            val a = gl.shrink(inputTexId, w, h, lw, lh, "lq.low")
+            val a = if (s < 0.999) gl.lanczos(inputTexId, w, h, lw, lh, "lq.low") else gl.shrink(inputTexId, w, h, lw, lh, "lq.low")
             // 2. sharpness loss
             val b = gl.blur(a.tex, lw, lh, (LowQualityLook.blurRadius(q.blur, canvasShort) * sy).toFloat(), "lq.soft")
             // 3. color loss: the color smeared a little past the edges, then washed out, milky blacks, banding

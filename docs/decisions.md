@@ -15,6 +15,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Export drží pevnou řadu snímků jako iPhone, žádný nevypadne.
 - Kreslené barvy (pozadí, texty, fotky, stíny) se převádějí ze sRGB do čísel videa stejně jako v Core Image (změřeno). Předtím byly až o 12 z 255 tmavší.
 - Efekty vzhledu (textura, clarity, chroma, vinětace, halace, záře, zrno) jdou po sobě, každý z hotového obrazu předchozího. Dohromady v jednom kroku záře rozsvítila rohy, které vinětace ztmavila.
+- Zmenšování záběrů a obrázků podle Core Image (změřeno): do 45 % obyčejné čtení s vyhlazením, pod tím nejdřív půlení. Android dřív zprůměroval obraz na přesnou velikost a pak ho četl znovu, takže byl měkčí a tenké čáry a písmena slabší. Dadcam, Nízká kvalita, VHS a export Rozmazání objektivu zmenšují filtrem Lanczos jako iOS.
 - HDR export: Media3 1.11.1 odmítá v HDR víc řad obrazu a běžné záběry. Čtyři místa v knihovně se proto při sestavení appky upraví (`Media3Patch` v `android/app/build.gradle.kts`, `engine/Media3Hooks.kt`), nic se nestahuje a jiná videa jedou beze změny. Když se po aktualizaci Media3 místo nenajde, sestavení spadne a řekne to. Výsledek je vždy HLG jako na iPhonu, bílá na 75 %.
 - HDR se od iPhonu liší jen tam, kde má iPhone chybu: klíčovaný klip je tam v HDR exportu ze čtvrtiny průhledný a VHS o čtvrtinu tmavší než v náhledu. Android drží vzhled z náhledu.
 - 10bitové záběry S-Log3 zpracuje Android v half float (stejná úprava), v náhledu jen do 2000 px, ve 4K exportu jen s víc než 7 GB paměti. Lehká kopie pro náhled je osmibitová.

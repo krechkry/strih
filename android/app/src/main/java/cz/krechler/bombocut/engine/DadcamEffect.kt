@@ -57,7 +57,7 @@ class DadcamEffect(private val d: DadcamFX, private val start: Double = 0.0, pri
             val lw = max(2, (w * s).roundToInt()); val lh = max(2, (h * s).roundToInt())
             val px = min(lw, lh) / 480.0     // sizes are set for 480 lines
             // 1. the camcorder's few lines
-            val low = gl.shrink(inputTexId, w, h, lw, lh, "dc.low")
+            val low = if (s < 0.999) gl.lanczos(inputTexId, w, h, lw, lh, "dc.low") else gl.shrink(inputTexId, w, h, lw, lh, "dc.low")
             var img = low
             if (!shapeOnly) {
                 // 2. color, the deepest shadows crushed

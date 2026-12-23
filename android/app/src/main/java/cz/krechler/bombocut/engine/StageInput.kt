@@ -31,22 +31,29 @@ class SourceSize { @Volatile var w = 0; @Volatile var h = 0 }
 /** How many canvas pixels one of a picture's (w x h) covers at most: how many of them are worth keeping. */
 typealias Shown = (Int, Int) -> Double
 
-/** The preview reads big footage smaller from the start: as many pixels as it can show. */
+/** The preview reads big footage at half its size from the start when it shows no more of it (once; TapEffect goes on). */
 class EarlyShrink(private val note: SourceSize, private val shown: Shown) : MatrixTransformation {
     private val same = Matrix()
     override fun getMatrix(presentationTimeUs: Long): Matrix = same
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
         note.w = inputWidth; note.h = inputHeight
-        return need(inputWidth, inputHeight, shown)
+        return if (halvings(inputWidth, inputHeight, shown) > 0) half(inputWidth, inputHeight, 1) else Size(inputWidth, inputHeight)
     }
 
     companion object {
-        /** The size worth keeping (all of it when that is hardly less). */
-        fun need(w: Int, h: Int, shown: Shown): Size {
-            val k = shown(w, h)
-            if (k > 0.85 || k.isNaN()) return Size(w, h)
-            return Size(max(2, (w * k / 2).roundToInt() * 2), max(2, (h * k / 2).roundToInt() * 2))
+        /** How many times the footage is halved before it is put aside: while no more than half of it shows. The rest of
+         *  the way down is the placement's, in one step like on iOS (StageShaders.ONE), so nothing is softened twice. */
+        fun halvings(w: Int, h: Int, shown: Shown): Int {
+            var k = shown(w, h) / MARGIN
+            if (!k.isFinite() || k <= 0) return 0
+            var n = 0
+            while (k <= 0.5005 && n < 6 && min(w, h) shr (n + 1) >= 8) { k *= 2; n++ }
+            return n
         }
+        fun half(w: Int, h: Int, times: Int): Size = Size(max(2, (w + (1 shl times) - 1) shr times), max(2, (h + (1 shl times) - 1) shr times))
+
+        /** The size worth keeping. */
+        fun need(w: Int, h: Int, shown: Shown): Size = half(w, h, halvings(w, h, shown))
 
         private const val MARGIN = 1.1   // the shake's and an anamorphic bit
 

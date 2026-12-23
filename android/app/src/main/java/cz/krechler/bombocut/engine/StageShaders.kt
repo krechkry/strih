@@ -19,11 +19,15 @@ object StageShaders {
     /** Moments of an open shutter drawn in one pass. */
     const val MAPS = 16
 
-    /** A picture's point under a canvas point through its map (canvas -> picture 0..1): smooth where it is shrunk, its
-     *  edge soft by a pixel. */
+    /**
+     * A picture's point under a canvas point through its map (canvas -> picture 0..1), its edge soft by a pixel. Shrunk the
+     * way Core Image does it (measured): down to 0.45 plain bilinear, thin lines and small letters stay crisp; under that
+     * the same from the picture halved as many times as it takes. A halved pixel is one sample between four, a quartered
+     * one is four of them, from an eighth on a part of what it covers.
+     */
     private const val ONE = """
         uniform vec2 uTexSize;
-        uniform float uFine;
+        uniform float uFine;     // the most it is halved: 2 once, 8 three times
         vec4 one(vec2 p, vec2 stp, vec3 r0, vec3 r1, vec3 r2) {
           vec3 q = r0 * p.x + r1 * p.y + r2;
           if (q.z <= 0.0) return vec4(0.0);
@@ -35,19 +39,26 @@ object StageShaders {
           float cov = cv.x * cv.y;
           if (cov <= 0.0) return vec4(0.0);
           float foot = max(length(dx * uTexSize), length(dy * uTexSize));
-          float n = clamp(ceil(foot * 0.5), 1.0, uFine);
           vec2 e = 0.5 / uTexSize;
+          float n = min(foot > 8.88 ? 8.0 : foot > 4.44 ? 4.0 : foot > 2.22 ? 2.0 : 1.0, uFine);
           if (n < 1.5) return texture2D(uTex, clamp(uv, e, 1.0 - e)) * cov;
+          vec2 g = uv * uTexSize / n - 0.5;
+          vec2 b = floor(g);
+          vec2 f = g - b;
           vec4 acc = vec4(0.0);
           for (int i = 0; i < 4; i++) {
-            if (float(i) >= n) break;
+            vec2 c = vec2(mod(float(i), 2.0), floor(float(i) * 0.5));
+            vec2 k = mix(1.0 - f, f, c);
+            vec2 at = (b + c + 0.5) * n / uTexSize;
+            if (n < 3.0) { acc += texture2D(uTex, clamp(at, e, 1.0 - e)) * k.x * k.y; continue; }
+            vec4 four = vec4(0.0);
             for (int j = 0; j < 4; j++) {
-              if (float(j) >= n) break;
-              vec2 o = ((float(i) + 0.5) / n - 0.5) * dx + ((float(j) + 0.5) / n - 0.5) * dy;
-              acc += texture2D(uTex, clamp(uv + o, e, 1.0 - e));
+              vec2 o = (vec2(mod(float(j), 2.0), floor(float(j) * 0.5)) - 0.5) * 0.5 * n / uTexSize;
+              four += texture2D(uTex, clamp(at + o, e, 1.0 - e));
             }
+            acc += four * 0.25 * k.x * k.y;
           }
-          return acc / (n * n) * cov;
+          return acc * cov;
         }"""
 
     /** A picture on (a part of) the canvas; `uM`: 16 maps of 3 rows, averaged (an open shutter). */

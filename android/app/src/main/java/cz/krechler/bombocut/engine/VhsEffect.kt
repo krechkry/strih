@@ -64,9 +64,9 @@ class VhsEffect(private val v: VHSFX, private val start: Double, private val sha
             val v = e.v
             val n = Vhs.numbers(v, t, tw, th, e.whole)
             val out = gl.bound()
-            // 1. down to tape size, in the signal's curve
-            val low = gl.shrink(inputTexId, w, h, tw, th, "vhs.low")
-            val signal = if (e.shapeOnly) low else gl.target("vhs.signal", tw, th).also { gl.pass(ENCODE, low.tex, it) }
+            // 1. into the signal's curve, down to tape size
+            val full = if (e.shapeOnly) inputTexId else gl.target("vhs.full", w, h).also { gl.pass(ENCODE, inputTexId, it) }.tex
+            val signal = if (tw < w && th < h) gl.lanczos(full, w, h, tw, th, "vhs.low") else gl.shrink(full, w, h, tw, th, "vhs.low")
             // 2. the tape
             val tape = gl.target("vhs.tape", tw, th)
             gl.pass(TAPE, signal.tex, tape) { g ->
