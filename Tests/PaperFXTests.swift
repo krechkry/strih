@@ -320,6 +320,25 @@ final class PaperFXTests: XCTestCase {
         XCTAssertGreaterThan(darker, 100)
     }
 
+    /// Many papers at once (other kinds, layers of other sizes) don't push each other's photos out: every photo is
+    /// read from its file once.
+    func testPhotosStayReady() throws {
+        let sides: [Double] = [100, 200, 400, 800, 4400]
+        var first: [CIImage] = []
+        for round in 0..<2 {
+            var n = 0
+            for kind in PaperKind.allCases {
+                for k in 0..<PaperKind.sheets {
+                    for side in sides {
+                        let photo = try XCTUnwrap(PaperRenderer.photo(kind, k, side: side))
+                        if round == 0 { first.append(photo.image) } else { XCTAssertTrue(photo.image === first[n], "\(kind) \(k) \(side)") }
+                        n += 1
+                    }
+                }
+            }
+        }
+    }
+
     /// A layer that grows from nothing (keyframes) has the grain of its full size, not a few pixels of it blown up.
     func testLayerGrowsTogetherWithItsPaper() throws {
         var o = Overlay(kind: .video(file: "paper.mov", sourceDuration: 10, inPoint: 0), start: 0, duration: 4)

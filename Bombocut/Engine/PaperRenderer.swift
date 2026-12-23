@@ -77,8 +77,7 @@ enum PaperRenderer {
         defer { lock.unlock() }
         if let hit = photos[key] { return hit }
         guard let made = load(name, size) else { return nil }
-        if photos.count >= 9 { photos.removeAll() }     // (a full one takes 4 MB)
-        photos[key] = made
+        photos[key] = made      // kept: all nine in all five sizes take 50 MB (a full one 4 MB, each smaller a quarter)
         return made
     }
 
