@@ -79,28 +79,31 @@ enum ProjectFile {
 
     /// What goes into a project's file: its media, the imported fonts and LUTs it uses, and their size.
     /// Light: videos that are in iCloud Photos stay out (`photos`).
+    /// `mentioned`: every text in the project. A file one of them names goes along too, also from a part this
+    /// version doesn't know.
     static func contents(of p: Project, light: Bool = false)
-        -> (media: [URL], fonts: [URL], luts: [URL], bytes: Int64, photos: [PhotosRef], reversed: [ReverseRef]) {
+        -> (media: [URL], fonts: [URL], luts: [URL], bytes: Int64, photos: [PhotosRef], reversed: [ReverseRef], mentioned: Set<String>) {
         let fm = FileManager.default
         var refs = light ? inICloudPhotos(p) : [:]
         // videos this device is still waiting for from iCloud Photos: passed on, so the file stays complete
-        let used = p.mediaFiles
+        let mentioned = (try? ProjectCoder.encode(p)).flatMap(Mentions.texts) ?? []
+        let here = (try? fm.contentsOfDirectory(atPath: Paths.media.path)) ?? []
+        let used = p.mediaFiles.union(Mentions.files(here.filter(safeName), in: mentioned, loosely: p.isSealed))
         for r in p.cloudPhotos ?? [] where refs[r.file] == nil && used.contains(r.file)
             && !fm.fileExists(atPath: Paths.mediaURL(r.file).path) {
             refs[r.file] = r
         }
         let remade = reversedClips(p)
-        let media = p.mediaFiles.subtracting(refs.keys).subtracting(remade.map(\.file)).sorted()
+        let media = used.subtracting(refs.keys).subtracting(remade.map(\.file)).sorted()
             .map(Paths.mediaURL).filter { fm.fileExists(atPath: $0.path) }
-        // fonts and LUTs are found by name in the project's JSON, so every place that names one counts
-        let json = (try? JSONEncoder().encode(p)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        // fonts and LUTs are found by name among the project's texts, so every place that names one counts
         let fonts = FontLibrary.storedFiles().filter { url in
-            FontLibrary.faces(in: url).contains { json.contains("\"" + $0.face.ps + "\"") }
+            FontLibrary.faces(in: url).contains { mentioned.contains($0.face.ps) }
         }
-        let luts = LUTLibrary.files().filter { json.contains("\"" + FilterLibrary.lutID($0) + "\"") }
+        let luts = LUTLibrary.files().filter { mentioned.contains(FilterLibrary.lutID($0)) }
             .map { LUTLibrary.folder.appendingPathComponent($0) }
         let bytes = (media + fonts + luts).reduce(Int64(0)) { $0 + size($1) }
-        return (media, fonts, luts, bytes, refs.values.sorted { $0.file < $1.file }, remade)
+        return (media, fonts, luts, bytes, refs.values.sorted { $0.file < $1.file }, remade, mentioned)
     }
 
     /// The project's reversed clips whose original is on this device (so it travels, or comes from iCloud Photos):
@@ -281,7 +284,7 @@ enum ProjectFile {
             let enc = JSONEncoder()
             enc.outputFormatting = [.prettyPrinted, .sortedKeys]
             try add(try enc.encode(manifest), "bombocut.json", archive)
-            try add(try JSONEncoder().encode(p), "project.json", archive)
+            try add(try ProjectCoder.encode(p), "project.json", archive)
             progress.totalUnitCount = max(1, parts.bytes)
             for (dir, files) in [("Media", parts.media), ("Fonts", parts.fonts), ("LUTs", parts.luts)] {
                 for file in files {
@@ -316,7 +319,12 @@ enum ProjectFile {
               let head = archive["bombocut.json"], let body = archive["project.json"] else { throw Failure.notAProject }
         guard let manifest = try? JSONDecoder().decode(Manifest.self, from: try data(head, archive)) else { throw Failure.notAProject }
         if manifest.format > format { throw Failure.newerFormat }
-        guard let project = try? JSONDecoder().decode(Project.self, from: try data(body, archive)) else { throw Failure.notAProject }
+        let json = try data(body, archive)
+        guard let project = try? ProjectCoder.decode(Project.self, from: json) else {
+            // a project all right, but nothing this version can make sense of
+            throw Mentions.texts(in: json)?.contains("needs") == true ? Failure.newerFormat : Failure.notAProject
+        }
+        let mentioned = Mentions.texts(in: json) ?? []
 
         Paths.ensure()
         let temp = fm.temporaryDirectory.appendingPathComponent("Unpack-" + UUID().uuidString, isDirectory: true)
@@ -332,7 +340,7 @@ enum ProjectFile {
             let name = parts[1]
             let dest: URL
             switch parts[0] {
-            case "Media" where used.contains(name): dest = Paths.mediaURL(name)
+            case "Media" where used.contains(name) || !Mentions.files([name], in: mentioned, loosely: project.isSealed).isEmpty: dest = Paths.mediaURL(name)
             case "Fonts": dest = temp.appendingPathComponent(name)
             case "LUTs": dest = LUTLibrary.folder.appendingPathComponent(name)
             default: continue
