@@ -14,8 +14,8 @@ Poslední aktualizace: 2026-12-23 (Android 1.5.2 01: parita s iOS 1.5.2, tabulka
 **Android 1.5.2** (Android 1.5.2 01, 2026-12-22 a 23, Krystof: na stejnou úroveň jako iOS): stav řádek po řádku je v tabulce v [android.md](android.md).
 - [x] Projekt z iPhonu bez ztrát, nový vykreslovač obrazu, náhled bez zamrzání, timeline, panely, zvuk, GIFy, domů, nastavení, Bombo (sloučeno do `v1.5`)
 - [x] Uložené sady efektů, panel Oblast na vrstvě úprav, Cenzura a Stop motion na vrstvě úprav, Sony S-Log3, HDR export s přechody a vrstvami
-- [x] APK k testu (`backups/Bombocut-Android-1.5.2-01-parita-2026-12-23.apk`) a seznam na telefon (18 bodů v [android.md](android.md))
-- [ ] Na Android telefonu: plynulost náhledu s přechody a video vrstvami, dva prsty, haptika, rychlost exportu
+- [x] APK k testu (`backups/Bombocut-Android-1.5.2-01-parita-2026-12-23.apk`)
+- [ ] Zkouška na skutečném Android telefonu (Krystof zatím žádný nemá): jediný seznam, 31 bodů, je v [android.md](android.md), část Potřebuje skutečný telefon. Nic z něj není ověřené: rychlost exportu, přehrávání pod zátěží, dva prsty, haptika, HDR a LOG ze skutečné kamery
 
 **1.5.2** (rozpracovaná na `v1.5`, 2026-12-21, opravy z inboxu):
 - [x] Vržený stín z celého tvaru vrstvy i klipu, i z části mimo obraz (iOS 1.5.2 27, `ContactShadowTests.testShapeOutsideTheFrameStillCasts`). Na iPhonu otestovat: GIF s Vrženým stínem posouvat nahoru z obrazu
@@ -118,9 +118,8 @@ Sloučeno do `v1.4`.
 - [ ] Mac: kopie jako overlay ztlumená, texty a tip podle iPhonu (parita)
 
 ### Android 1.4.1 část 1, parita (větev `claude/android-141-01-parita-af5add`, 2026-12-12)
-Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na telefonu. Kroky k testu: [android.md](android.md).
+Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na telefonu (jediný seznam v [android.md](android.md), Potřebuje skutečný telefon).
 - [x] Použít na, titulky klipu, Duplikovat projekt, crop, přechody, efekty na vrstvách a hotfixy z iOS 1.4.1
-- [ ] Ověřit na skutečném telefonu (náhled s přechody emulátor neukáže)
 
 ### 1.4.1 část 9, Použít na všechny / vybrané (větev `claude/ios-141-09-pouzit-na-4c672a`, 2026-12-12)
 Sloučeno do `v1.4`.
@@ -357,16 +356,12 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 
 - [x] Bombova simulace (iOS 1.5 21, 2026-12-15, Krystof): interaktivní průvodci běží v Bombově cvičném projektu (opona dovnitř a ven, měkká limetková linka), projekt uživatele se nemění. Bombo sedí v hlavičce panelu. Bublina nezakrývá, o čem Bombo mluví (každý krok každého průvodce vyfocený v CI na 16 Pro a SE, 3 kola s kritikem v CI a 4. kolo 2026-12-16 v simulátoru iPhone 17). 2026-12-16 podle feedbacku z TestFlightu: průvodci jdou dovnitř funkcí (noví Keyframy a Tracking, Přechody, Úpravy, Rychlost a Titulky s Bombovou řečí). Krystof otestuje v dalším buildu. Android a Mac Bomba nemají
 - [x] Android noční test a titulky podle iOS (Android 1.5 02, 2026-12-16, Krystof 2026-12-15, poznámky `docs/android-test-2026-12-16.md`): posuvníky s kuličkou, titulky (mezera za čárkou, čísla, beam search, vynechaná řeč v jiném jazyce poslechnutá znovu, kontrola písma), Slova nahoru, nová stopa jako iOS (1 řádek na výšku, pamatované přepínače), stránka titulků jako iOS, upozornění na menší export. Sloučeno do `v1.5`
-  - [ ] Na Android telefonu: titulky na skutečné řeči (čeština s angličtinou), rychlost beam search, export videa z iPhonu (v emulátoru 16 fps kvůli jeho dekodéru, se softwarovým 30, viz decisions.md)
   - [ ] iOS: rozdělení klipu zkrátí řádek titulků přes místo střihu na 0,04 s (`Captions.remapped`, konec řádku se
     nepřenese do druhého kousku). Android opraveno 2026-12-16 (`model/Remap.kt`, `SplitKeepsCaptionsTest`)
   - [ ] iOS: stejná chyba s vynechanou větou v jiném jazyce (česko-anglický klip: anglická věta chybí). Oprava jako na Androidu (`Transcriber.missed`). Krystof rozhodne
   - [x] Android: pilulka s průběhem titulků nahoře, zastavení přehrávání při generování, barvy, Písmo, Překlad kolečkem, export titulků menu, tah titulků v náhledu (2026-12-16 noc)
   - [x] Android noc 2: titulky čtou zvuk přímo z klipů (2x rychlejší), playhead na bližší okraj při výběru (iOS nearestEdge), dlouhé bloky na timeline v plné délce, ukázka animace In / Out (iOS playOnce), 59 případů z historie chyb iOS a 10 postupů (výsledky v poznámkách)
-  - [ ] Na Android telefonu ověřit: zamrzání náhledu s přechody nebo videovrstvou (v emulátoru dekodér goldfish), zpoždění zvuku ~45 ms u zrychlených klipů, export se Stackem
   - [x] Android ráno 16. 12.: panely jako iOS (nejvýš půl obrazovky, video nad nimi, při psaní malý panel nad klávesnicí), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků, nový text rovnou s klávesnicí, posuvníky a barvy textu živě bez čísla
-  - [ ] Na Android telefonu projít: otevřít různé panely (Rychlost, Ořez, Titulky, Text) a psaní do titulku, video musí zůstat celé nad panelem a nic nesmí být useknuté
-  - [ ] Na Android telefonu: pinch zoom timeline za přehrávání (v emulátoru nejde nasimulovat); Stack ze dvou klipů s Dadcamem jen na druhém, Dadcam smí být jen na druhém (emulátor ho v náhledu ukazoval i na prvním)
   - [x] Android: Stack má úchyty na zkrácení začátku a konce i zavřený, hotovo 2026-12-23, Android 1.5.2 01
   - [ ] iOS: titulky na useknutém kousku slova vymyslí slovo ("Tinha" na 0,8 s z "Přijel"), Android nenapíše nic. Krystof rozhodne
 
@@ -375,7 +370,7 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
   - [ ] Zbývá na kontrolu na iPhonu: horní odsazení panelů se liší (Překrytí 8, Filtry 18, Beaty 4, Překlad 12, ostatní 20), velká / malá písmena malých tlačítek v hlavičkách
 - [x] Rozmazání objektivu a Helios (iOS 1.5 16, 2026-12-15, větev `claude/ios-15-16-lensblur-helios`, sloučeno do `v1.5`): dva nové efekty v Efektech (kategorie Kamera, Helios i Retro). Skutečné bokeh (světla se rozevřou do tvaru clony), lamely Kulatá / 5 až 9, Nedokonalosti, Světla, Použít subjekt (Lidé / Hlavní objekt zůstane ostrý). Helios: ostrý střed, ovály kolem středu, Vír, Ostrá oblast, subjekt ostrý (zapnuto). Klipy i obrázky / videa ve vrstvách, ne texty. Helios předělaný po testu na TF 2612151118 (2026-12-15): kulatý bokeh, jen kroužky se ke krajům mění v kočičí oči podél kruhů, silnější, obraz se nerozmazává do boku. Krystof otestuje v dalším buildu
   - [ ] Na iPhonu otestovat (TestFlight): plynulost náhledu na iPhonu 13 až 15 s Použít subjekt, vzhled na skutečných záběrech se světly
-  - [x] Android: Rozmazání objektivu a Helios (GLSL kernel podle iOS, Použít subjekt přes masku lidí / hlavního objektu, 2026-12-15 noc, Android 1.5 parita, ve `v1.5`). Na telefonu ověřit rychlost
+  - [x] Android: Rozmazání objektivu a Helios (GLSL kernel podle iOS, Použít subjekt přes masku lidí / hlavního objektu, 2026-12-15 noc, Android 1.5 parita, ve `v1.5`)
   - [ ] Mac: Rozmazání objektivu a Helios (parita, Core Image kernel jde použít beze změny). Nestavět, dokud o to Krystof nepožádá
 - [x] Animace titulků Slova nahoru / Word rise (iOS 1.5 19, 2026-12-15, Krystof: "Word by Word slide up ... subtle motion blur, dynamic ease in, each word masked with a rectangle with a soft edge"). Každé slovo vyjede ve svůj čas zpod neviditelné měkké hrany pod řádkem, křivka podle DaVinci (prudký začátek, dlouhé usazení, 0,6 s), jemný svislý motion blur jen v rychlé části. Sloučeno do `v1.5`
   - [ ] Na iPhonu otestovat (TestFlight): vzhled a rychlost na skutečných titulcích, s obrysem, boxem, stínem, rotací, VHS a Za subjektem
