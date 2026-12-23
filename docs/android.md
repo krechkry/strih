@@ -189,6 +189,39 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - Lehká kopie 10bitového záběru pro náhled je osmibitová (na iOS desetibitová), export jede z originálu.
 - Import videí je přes systémový výběr (H-07), iCloud věci nejsou (H-13), HDR klipy nedostávají lehkou kopii.
 
+## Co vyzkoušet na telefonu: Android 1.5.2 (2026-12-23)
+Všechno níž prošlo na emulátoru (sestavení, testy, ovládání appky, srovnání obrazu s iPhonem). Tohle umí ověřit jen skutečný telefon.
+
+**Nejdřív (nejdůležitější)**
+1. Projekt z iPhonu: na iPhonu pošli .bbc (vrstvy, přechod, efekty, titulky), na Androidu ho otevři. Vypadá stejně, nic nechybí.
+2. Přehrávání: 5 a víc klipů s přechody a jednou video vrstvou, Play od začátku do konce. Náhled nezamrzne, zvuk sedí, obraz je plynulý. Totéž se 4K záběry (poprvé se udělá lehká kopie).
+3. Export v 1080p a ve 4K: jak dlouho trvá, video má všechny snímky, zvuk sedí. Ve 4K hlídej, jestli appka nespadne na paměť.
+4. Prst na timeline: obraz jde za prstem. Posuvník v Úpravách, Efektech a Transformu: obraz se mění, zatímco táhneš.
+
+**Prsty a haptika**
+5. Na náhledu dvěma prsty zvětši a otoč klip, vrstvu, skupinu a titulky, čáry na přichycení. Dva prsty mimo výběr = zoom, dvojťuk = celá obrazovka, otočení telefonu v ní.
+6. Timeline s 15 a víc klipy: posouvání, zoom dvěma prsty, podržení a přesun, výběr přejetím, posun střihu, slip. Cvaknutí při přichycení cítíš.
+7. Spin s poslechem hudby, posun videa pod prstem v Transformu, trackball.
+
+**Kamera a barvy**
+8. HDR záběr z telefonu: v náhledu normální barvy. Export HDR: na HDR displeji svítí světla. Zkus HDR záběr sám, s přechodem, s běžným klipem a s textem. Když telefon HDR neumí, export to napíše.
+9. Sony S-Log3 (HEVC 4:2:0 10 bitů): po importu přijde dotaz, Převést dá normální barvy, na obloze nejsou schody. XAVC S 4:2:2: buď hraje, nebo ho import vynechá a napíše proč.
+10. LOG záběr z iPhonu (Apple Log) ve stejném importu se Sony: jeden dotaz pro oba.
+
+**Cenzura, sledování, masky**
+11. Cenzura 1, Cenzurovat obličeje: dvě tváře v pohybu, otočená hlava, tvář na kraji. Jak dlouho hledání trvá, Zrušit funguje. Před exportem vždy pustit celé.
+12. Vrstva úprav: Oblast, elipsa, Track na věc, která se hýbe. Oblast Lidé a Cenzura obličejů na vrstvě úprav při přehrávání (maska jde o chvilku pozadu, v exportu sedí).
+13. Vytvořit vlastní GIF z videa: jak dlouho to trvá a jestli se telefon nehřeje.
+
+**Zvuk a hlas**
+14. Voiceover se skutečným hlasem, ve sluchátkách i bez, příchozí hovor uprostřed.
+15. Auto Mix, Beaty z hudby, Knihovna zvuků poslechem.
+16. Bombo hlasem (Android 12 a novější), průvodci na malém displeji.
+
+**Systém**
+17. Vložit obrázek z Fotek a z jiné appky, sdílení projektu .bbc e-mailem, Spotify na pozadí při otevření appky.
+18. Šetřič baterie, telefon s málo pamětí (pod 6,5 GB má šetřič zapnutý od začátku).
+
 ## Noční test 2026-12-16 (Android 1.5 02, `v1.5`)
 Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Ráno 16. 12.: panely jako iOS (video celé nad panelem, malý panel při psaní), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků. Titulky srovnané se stejným iOS modelem na Macu.
 - Posuvníky: jeden `editor/RoundSlider.kt` (kopie iOS BSlider), nové posuvníky jen přes `BSlider` nebo `RoundSlider`.
