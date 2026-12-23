@@ -49,4 +49,21 @@ final class MyGifsTests: XCTestCase {
         XCTAssertEqual(MyGifs(folder: folder).items.count, 1)
         XCTAssertTrue(FileManager.default.fileExists(atPath: media!.path))
     }
+
+    /// A photo picked from Photos (JPEG, HEIC) is there the next time too.
+    func testPhotosStay() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mygifs-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let lib = MyGifs(folder: folder)
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40)).image { ctx in
+            UIColor.red.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 40, height: 40))
+        }
+        XCTAssertNotNil(lib.add(data: try XCTUnwrap(img.jpegData(compressionQuality: 0.9))))
+        var kept = 1
+        if let heic = img.heicData(), lib.add(data: heic) != nil { kept += 1 }
+        // something else in the folder isn't one
+        try Data("x".utf8).write(to: folder.appendingPathComponent("note.txt"))
+        XCTAssertEqual(MyGifs(folder: folder).items.count, kept)
+    }
 }

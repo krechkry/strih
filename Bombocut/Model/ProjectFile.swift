@@ -42,6 +42,9 @@ enum ProjectFile {
         var photos: [PhotosRef]? = nil
         /// Reversed clips left out: made again from their original on the device that opens the file.
         var reversed: [ReverseRef]? = nil
+
+        /// Written by BOMBOCUT for Android (an iPhone writes its version number here).
+        var fromAndroid: Bool { app == "BOMBOCUT Android" }
     }
 
     /// A reversed copy of a clip (`file`), remade from `source` between `from` and `to` (the clip's ReverseOrigin).
@@ -304,6 +307,7 @@ enum ProjectFile {
         var temp: URL
         var photos: [PhotosRef] = []
         var reversed: [ReverseRef] = []
+        var fromAndroid = false
     }
 
     /// Reads a .bbc file: media and LUTs go straight into the app (files already there are kept),
@@ -364,7 +368,8 @@ enum ProjectFile {
         }
         let fonts = jobs.map(\.dest).filter { $0.deletingLastPathComponent().standardizedFileURL == temp.standardizedFileURL }
         let reversed = (manifest.reversed ?? []).filter { used.contains($0.file) }
-        return Unpacked(project: project, fonts: fonts, temp: temp, photos: photos, reversed: reversed)
+        return Unpacked(project: project, fonts: fonts, temp: temp, photos: photos, reversed: reversed,
+                        fromAndroid: manifest.fromAndroid)
     }
 
     // MARK: - Helpers

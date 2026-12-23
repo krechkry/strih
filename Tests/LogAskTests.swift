@@ -90,4 +90,43 @@ final class LogAskTests: XCTestCase {
         XCTAssertEqual(out.map { $0.filter?.id }, ["sLog3Neutral", nil, "logNeutral", "sGamut3Neutral"])
         for c in out { if let f = c.filter { XCTAssertNotNil(FilterLibrary.def(f.id)) } }
     }
+
+    /// A video added as a layer is asked about too, and gets the filter made for its own log (inbox 2026-12-23).
+    func testLayerIsTreatedLikeAClip() async throws {
+        let file = Paths.mediaURL("layer.mov")
+        let ask = LogAsk()
+        var cardUp = true
+        let job = Task { @MainActor in
+            await ask.layerFilter(file, beforeAsking: { cardUp = false },
+                                  detect: { c in
+                                      XCTAssertEqual(c.map(\.mediaFile), ["layer.mov"])
+                                      return [c[0].id: .sLog3(.cine)]
+                                  })
+        }
+        for _ in 0..<200 where ask.asking == nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(ask.asking, [.sLog3(.cine)])
+        XCTAssertFalse(cardUp)
+        ask.answer(true, remember: false)
+        let filter = await job.value
+        XCTAssertEqual(filter?.id, "sLog3Neutral")
+        // footage in normal colors: no question, no filter
+        let none = await LogAsk().layerFilter(file, detect: { _ in [:] })
+        XCTAssertNil(none)
+
+        // the filter lands on the layer
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 160, height: 90)).image { ctx in
+            UIColor.gray.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 160, height: 90))
+        }
+        let url = try await StillVideo.make(from: try XCTUnwrap(img.cgImage))
+        defer { try? FileManager.default.removeItem(at: url) }
+        var p = Project(name: "layer")
+        var c = Clip(mediaFile: url.lastPathComponent, sourceDuration: 60)
+        c.outPoint = 4
+        p.clips = [c]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        await model.addMediaOverlay(url: url, isVideo: true, filter: filter)
+        XCTAssertEqual(model.project.overlays.first?.filter?.id, "sLog3Neutral")
+    }
 }

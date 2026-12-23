@@ -223,11 +223,7 @@ final class ParityFixtures: XCTestCase {
         let before = p
         var q = p
         change(&q)
-        if before.timingKey != q.timingKey {
-            q.captionTracks = q.captionTracks.map { $0.remapped(from: before, to: q) }
-            if !q.overlays.isEmpty { q.overlays = Captions.remapOverlays(q.overlays, from: before, to: q) }
-            if !q.audio.isEmpty { q.audio = Captions.remapAudio(q.audio, from: before, to: q) }
-        }
+        q.follow(from: before)
         q.normalizeOverlays()
         q.cleanStacks()
         return q

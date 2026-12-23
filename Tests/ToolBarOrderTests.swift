@@ -23,7 +23,7 @@ final class ToolBarOrderTests: XCTestCase {
         "captions": ["Split", "Merge", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Import SRT", "Export",
                      "Reset", "Disable"],
         "sound": ["Split", "Volume", "Fades", "Speed", "Speech", "Beats", "Slip", "Reverse", "Duplicate", "Disable"],
-        "adjustment layer": ["Split", "Adjust", "Filters", "Transition", "Opacity", "Duplicate", "Disable"],
+        "adjustment layer": ["Split", "Adjust", "Filters", "Effects", "Area", "Track", "Transition", "Opacity", "Duplicate", "Disable"],
     ]
 
     func testEveryStateKeepsEachColorTogetherInOneOrder() {
@@ -59,6 +59,7 @@ final class ToolBarOrderTests: XCTestCase {
     /// Tools that aren't plain ToolButtons, and the ones coming next, are in their color group.
     func testGroupsOfTheOddOnes() {
         XCTAssertEqual(ToolGroup.of("Import SRT"), .text)
+        XCTAssertEqual(ToolGroup.of("Area"), .frame)       // next to Track, which moves it
         XCTAssertEqual(ToolGroup.of("Export"), .text)
         XCTAssertEqual(ToolGroup.of("Add sound"), .sound)
         XCTAssertEqual(ToolGroup.of("Autotune"), .sound)   // session 29 adds it: it lands with the sounds

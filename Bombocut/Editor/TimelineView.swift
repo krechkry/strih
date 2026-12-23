@@ -812,17 +812,10 @@ struct TimelineView: View {
             guard var r = reorder, r.id == id else { return }
             r.dragX = dx
             r.fingerX = fingerX
-            // which slot does the block's middle fall into?
-            let others = clips.filter { !r.ids.contains($0.id) }
-            let mid = slotX(clips, r.from) + r.dragX + r.scrolled + blockWidth(clips, r.ids) / 2
             // a closed Stack is one unit here: the block goes before or after it, never between its clips
-            var to = 0
-            var x: CGFloat = 0
-            for unit in reorderUnits(others) {
-                let w: CGFloat = unit.reduce(0) { $0 + width($1) }
-                if mid > x + w / 2 { to += unit.count }
-                x += w
-            }
+            let others = clips.filter { !r.ids.contains($0.id) }
+            let to = ClipMove.slot(left: slotX(clips, r.from) + r.dragX + r.scrolled,
+                                   units: reorderUnits(others).map { u in (u.count, u.reduce(0) { $0 + width($1) }) })
             if to != r.to { UISelectionFeedbackGenerator().selectionChanged() }
             r.to = to
             reorder = r
@@ -875,11 +868,11 @@ struct TimelineView: View {
     /// Finger near the left or right edge while trimming: keep trimming that way and slide the strip along,
     /// so the edge stays under the finger.
     private func trimScroll() async {
+        var side = EdgePush()
         while !Task.isCancelled, model.edgeEditing {
             let limit = model.roll?.atLimit ?? model.trim?.atLimit ?? false
             if let f = trimFinger, !limit {
-                let zone: CGFloat = 50
-                let push: CGFloat = f.x < zone ? -(zone - f.x) / zone : (f.x > screenW - zone ? (f.x - (screenW - zone)) / zone : 0)
+                let push = side.push(f.x, width: screenW)
                 if push != 0 {
                     let step = push * 9
                     let next = offsetX + step
@@ -902,9 +895,9 @@ struct TimelineView: View {
     /// Finger near the left or right edge while moving or trimming a text, picture, sound or caption: the strip
     /// slides that way and the block keeps going with it (the lanes add `laneAuto` to the finger's movement).
     private func laneScroll() async {
+        var side = EdgePush()
         while !Task.isCancelled, let x = model.laneFinger {
-            let zone: CGFloat = 50
-            let push: CGFloat = x < zone ? -(zone - x) / zone : (x > screenW - zone ? (x - (screenW - zone)) / zone : 0)
+            let push = side.push(x, width: screenW)
             if push != 0 {
                 let maxX = max(0, CGFloat(model.duration) * model.pxPerSec)
                 let next = min(max(offsetX + push * 9, 0), maxX)
@@ -922,9 +915,9 @@ struct TimelineView: View {
     /// Picking clips with a held finger near the left or right edge: the strip slides that way and the clips that
     /// come under the finger get picked (`PaintSelect` follows `offsetX`).
     private func pickScroll() async {
+        var side = EdgePush()
         while !Task.isCancelled, let x = pickFinger {
-            let zone: CGFloat = 50
-            let push: CGFloat = x < zone ? -(zone - x) / zone : (x > screenW - zone ? (x - (screenW - zone)) / zone : 0)
+            let push = side.push(x, width: screenW)
             if push != 0 {
                 let maxX = max(0, CGFloat(model.duration) * model.pxPerSec)
                 let next = min(max(offsetX + push * 9, 0), maxX)
@@ -939,9 +932,11 @@ struct TimelineView: View {
 
     /// Finger near the left or right edge while dragging a clip: slide the strip that way.
     private func autoScroll() async {
+        var side = EdgePush()
         while !Task.isCancelled, reorder != nil {
             if var r = reorder {
-                let edge: CGFloat = r.fingerX < 56 ? -1 : (r.fingerX > screenW - 56 ? 1 : 0)
+                let push = side.push(r.fingerX, width: screenW, zone: 56)
+                let edge: CGFloat = push < 0 ? -1 : push > 0 ? 1 : 0
                 if edge != 0 {
                     let maxX = slotX(model.project.clips, model.project.clips.count)
                     let next = min(max(r.scrollX + edge * 7, 0), maxX)

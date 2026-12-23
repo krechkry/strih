@@ -157,6 +157,9 @@ final class ProjectTransfer: ObservableObject {
             }
         }
 
+        // stickers and GIFs that move on Android are pictures there: made into this app's looping GIF layers
+        if got.fromAndroid { project = await AndroidGifs.moving(project) }
+
         if store.projects.contains(where: { $0.id == project.id }) {
             // already here: added as a copy, a project of its own
             project.id = UUID()

@@ -164,4 +164,57 @@ final class StackMoveTests: XCTestCase {
         XCTAssertEqual(model.project.stacks[0].clipIDs, p.clips[1...2].map(\.id))
         XCTAssertEqual(model.project.stacks[0].layerIDs, [late.id])
     }
+
+    /// A Stack with its own speed that gets another clip in front, or gives one up at an end and takes one at the
+    /// other: its keyframes and layers stay on their moments, and so does everything after it.
+    func testMembersOfAFastStackKeepTheirPlace() {
+        var p = Project(name: "fast")
+        p.clips = (0..<4).map { Clip(mediaFile: "\($0).mov", sourceDuration: 4) }
+        var st = ClipStack(clipIDs: [p.clips[2].id])
+        st.speed = 2
+        st.keyframes = [Keyframe(t: 0.5, look: Look())]                    // 1 s into the third clip
+        let mine = Overlay(kind: .text("A"), start: 9.6, duration: 0.4)   // 3.2 s into the third clip
+        let after = Overlay(kind: .text("B"), start: 11, duration: 1)     // 1 s into the fourth
+        p.overlays = [mine, after]
+        st.layerIDs = [mine.id]
+        p.stacks = [st]
+        p.cleanStacks()
+        func start(_ q: Project, _ o: Overlay) -> Double { q.overlays.first { $0.id == o.id }!.start }
+        XCTAssertEqual(p.clipStarts, [0, 4, 8, 10])
+
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        model.setStackMembers(st.id, [p.clips[1].id, p.clips[2].id, mine.id])
+        XCTAssertEqual(model.project.clipStarts, [0, 4, 6, 8])
+        XCTAssertEqual(model.project.stacks[0].keyframes[0].t, 2.5, accuracy: 1e-6)
+        XCTAssertEqual(model.project.stacks[0].layerIDs, [mine.id])
+        XCTAssertEqual(start(model.project, mine), 7.6, accuracy: 0.01)
+        XCTAssertEqual(start(model.project, after), 9, accuracy: 0.01)
+
+        // the second clip out, the fourth in: as long as before, but not the same Stack moved
+        model.setStackMembers(st.id, [p.clips[2].id, p.clips[3].id, mine.id])
+        XCTAssertEqual(model.project.clipStarts, [0, 4, 8, 10])
+        XCTAssertEqual(model.project.stacks[0].keyframes[0].t, 0.5, accuracy: 1e-6)
+        XCTAssertEqual(model.project.stacks[0].layerIDs, [mine.id])
+        XCTAssertEqual(start(model.project, mine), 9.6, accuracy: 0.01)
+        XCTAssertEqual(start(model.project, after), 10.5, accuracy: 0.01)
+    }
+
+    /// Its own volume and fades change no times: nothing moves.
+    func testMembersOfAQuietStackMoveNothing() {
+        var p = Project(name: "quiet")
+        p.clips = (0..<4).map { Clip(mediaFile: "\($0).mov", sourceDuration: 4) }
+        var st = ClipStack(clipIDs: [p.clips[1].id, p.clips[2].id])
+        st.volume = 0.5
+        st.fadeIn = 1
+        let mine = Overlay(kind: .text("A"), start: 8.5, duration: 1)
+        p.overlays = [mine]
+        st.layerIDs = [mine.id]
+        p.stacks = [st]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        model.setStackMembers(st.id, [p.clips[2].id, p.clips[3].id, mine.id])
+        XCTAssertEqual(model.project.overlays[0].start, 8.5, accuracy: 1e-6)
+        XCTAssertEqual(model.project.stacks[0].layerIDs, [mine.id])
+    }
 }

@@ -766,35 +766,12 @@ final class EditorModel: ObservableObject {
 
     // MARK: Edits with undo
 
-    func mutate(_ change: (inout Project) -> Void) {
+    func mutate(held: Set<UUID> = [], _ change: (inout Project) -> Void) {
         let before = project
         pushUndo(project)
         change(&project)
-        followFootage(from: before)
+        project.follow(from: before, held: held)
         commit()
-    }
-
-    /// Captions and overlays stick to the footage they belong to.
-    /// `trimmed`: a trim or roll of a clip's edge, a Stack's layers are cut with its footage (`pinStackLayers`).
-    private func followFootage(from before: Project, trimmed: Bool = false) {
-        guard before.timingKey != project.timingKey else { return }
-        project.captionTracks = project.captionTracks.map { $0.remapped(from: before, to: project) }
-        if !project.overlays.isEmpty {
-            // (one added in this same edit was placed on the new timeline already: it stays)
-            let known = Set(before.overlays.map(\.id))
-            var moved: [UUID: Overlay] = [:]
-            for o in Captions.remapOverlays(project.overlays.filter { known.contains($0.id) }, from: before, to: project) {
-                moved[o.id] = o
-            }
-            project.overlays = project.overlays.compactMap { known.contains($0.id) ? moved[$0.id] : $0 }
-            // a Stack's own layers keep their place against it when it only moved
-            project.followStacks(from: before)
-            // trimmed: they stay on their frames, cut with the footage
-            if trimmed { project.pinStackLayers(from: before) }
-        }
-        if !project.audio.isEmpty {
-            project.audio = Captions.remapAudio(project.audio, from: before, to: project)
-        }
     }
 
     private func pushUndo(_ p: Project) {
@@ -1056,7 +1033,7 @@ final class EditorModel: ObservableObject {
         guard let i = selectedIndex, reversing == nil else { return }
         let c = project.clips[i]
         if c.reversed != nil {
-            mutate { $0.clips[i] = c.unreversed() }
+            mutate(held: [c.id]) { $0.clips[i] = c.unreversed() }
             return
         }
         pause()
@@ -1070,7 +1047,7 @@ final class EditorModel: ObservableObject {
                 }
                 let length = (try? await Media.probe(out).duration) ?? (c.outPoint - c.inPoint)
                 guard let k = project.clips.firstIndex(where: { $0.id == c.id }) else { return }
-                mutate { $0.clips[k] = $0.clips[k].reversing(to: out.lastPathComponent, length: length) }
+                mutate(held: [c.id]) { $0.clips[k] = $0.clips[k].reversing(to: out.lastPathComponent, length: length) }
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             } catch is CancellationError {
             } catch {
@@ -2483,7 +2460,7 @@ final class EditorModel: ObservableObject {
         cutEditBefore = nil
         guard before != project else { return }
         pushUndo(before)
-        followFootage(from: before)
+        project.follow(from: before)
         commit()
     }
 
@@ -2637,7 +2614,11 @@ final class EditorModel: ObservableObject {
     /// What to do now, while picking a subject.
     var pickHint: String {
         switch pickPhase {
-        case .select: return pinPickOverlay != nil ? "Tap or box the spot the overlay sticks to" : "Tap or roughly box the subject"
+        case .select:
+            guard let o = pinPickOverlay else { return "Tap or roughly box the subject" }
+            // Track on an adjustment layer moves its drawn area
+            return project.overlays.first { $0.id == o }?.isAdjustment == true
+                ? "Tap or box the spot the area should follow" : "Tap or box the spot the overlay sticks to"
         case .detecting: return "Finding it…"
         case .adjust:
             return trackFix != nil ? "Subject lost. Select it again (step frame by frame if needed), then Continue"
@@ -2947,7 +2928,7 @@ final class EditorModel: ObservableObject {
         pause()
         if currentTime < o.start || currentTime >= o.end { scrub(to: onFrame(min(o.start + 0.01, o.end - 0.01))) }
         guard let hit = project.clipIndex(at: currentTime), !project.clips[hit.index].still else {
-            showNote(loc("Put the overlay over a video clip to track it"))
+            showNote(loc(o.isAdjustment ? "Put the adjustment layer over a video clip to track it" : "Put the overlay over a video clip to track it"))
             return
         }
         pinPickOverlay = o.id
@@ -3492,7 +3473,7 @@ final class EditorModel: ObservableObject {
             pushUndo(s)
             // the Stack's layers were moved live while dragging: the final remap starts from where they were
             project.overlays = s.overlays
-            followFootage(from: s, trimmed: true)
+            project.follow(from: s, trimmed: true)
         }
         trimSnapshot = nil
         trimOriginal = nil
@@ -3570,7 +3551,7 @@ final class EditorModel: ObservableObject {
         project = next
         if s != project {
             pushUndo(s)
-            followFootage(from: s, trimmed: true)
+            project.follow(from: s, trimmed: true)
         }
         closePreciseTrim()
         trimView = nil
@@ -3757,7 +3738,7 @@ final class EditorModel: ObservableObject {
         let rightID = roll?.rightID
         if let s = trimSnapshot, s != project {
             pushUndo(s)
-            followFootage(from: s, trimmed: true)
+            project.follow(from: s, trimmed: true)
         }
         trimSnapshot = nil
         rollOriginal = nil
@@ -4886,9 +4867,9 @@ final class EditorModel: ObservableObject {
         selectOverlay(o.id)
     }
 
-    /// Picture or video from Photos, placed at the playhead.
+    /// Picture or video from Photos, placed at the playhead. `filter`: the conversion of a video shot in LOG.
     func addMediaOverlay(url: URL, isVideo: Bool, at time: Double? = nil, fitCanvas: Bool = false,
-                         blend: BlendMode = .normal, asset: String? = nil) async {
+                         blend: BlendMode = .normal, asset: String? = nil, filter: LookFilter? = nil) async {
         let start = onFrame(min(time ?? currentTime, max(0, duration - 0.5)))
         var o: Overlay
         if isVideo {
@@ -4899,6 +4880,7 @@ final class EditorModel: ObservableObject {
             if fitCanvas { o.transform.scale = 1 / 0.7 }   // same size as a fitted clip
             o.blend = blend
             o.asset = asset
+            o.filter = filter
             let new = o
             mutate { p in var n = new; p.placeNewOverlay(&n); p.overlays.append(n) }     // video needs its own track: rebuild
         } else if GifVideo.isAnimated(url) {
@@ -6349,7 +6331,7 @@ extension EditorModel {
         slipLast.reset()
         if apply && snap != project {
             pushUndo(snap)
-            if snap.clips != project.clips { followFootage(from: snap) }
+            if snap.clips != project.clips { project.follow(from: snap) }
             commit()
         } else {
             project = snap
