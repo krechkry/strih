@@ -20,12 +20,22 @@ object ThumbnailCache {
     fun mayTry(key: String, now: Long): Boolean = misses[key]?.let { (n, at) -> n < 4 && now >= at } ?: true
     fun missed(key: String, now: Long) { val n = (misses[key]?.first ?: 0) + 1; misses[key] = n to now + n * 5_000L }
 
+    // (each frame opens a decoder of its own and a phone has only a few: two at a time, or they fail and the preview waits)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val readers = Dispatchers.IO.limitedParallelism(2)
+
+    /** `image`, tried again a few times when the phone was too busy to read it. */
+    suspend fun patient(file: String, seconds: Double, maxSide: Int): Bitmap? {
+        repeat(4) { n -> image(file, seconds, maxSide)?.let { return it }; kotlinx.coroutines.delay((n + 1) * 5_000L + 100) }
+        return null
+    }
+
     /** A small frame of `file` at `seconds` (cached), null when it can't be read. */
     suspend fun image(file: String, seconds: Double, maxSide: Int = 240): Bitmap? {
         val key = "$file@${(seconds * 10).toInt()}@$maxSide"
         cache.get(key)?.let { return it }
         if (!mayTry(key, System.currentTimeMillis())) return null
-        return withContext(Dispatchers.IO) {
+        return withContext(readers) {
             val got = runCatching {
                 val r = MediaMetadataRetriever()
                 try {

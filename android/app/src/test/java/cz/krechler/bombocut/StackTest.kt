@@ -29,10 +29,12 @@ class StackTest {
         // a and c: b between them joins
         assertTrue(m.stackClips(setOf(a.id, c.id)))
         assertEquals(listOf(a.id, b.id, c.id), m.selectedStack!!.clipIDs)
-        // a tap on a stacked clip picks the Stack, again lets go
+        // a tap on a stacked clip picks the Stack, the next one opens its quick menu, the third lets go
         m.selectedStackID = null
         m.tapClip(b.id)
         assertEquals(m.project.stacks[0].id, m.selectedStackID)
+        m.tapClip(b.id)
+        assertEquals(m.project.stacks[0].id, m.quickMenu)
         m.tapClip(b.id)
         assertEquals(null, m.selectedStackID)
         // while choosing a Stack, taps add and take away

@@ -7,16 +7,20 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Tapping clips in the timeline: pick, let go, pick another. After a split the second half is picked; tapping
- *  it lets go, tapping it again picks it (2026-12-02: it could not be picked again). */
+/** Tapping clips in the timeline: pick, its quick menu, let go, pick another (iOS tapClip). After a split the second half
+ *  is picked and can be let go and picked again (2026-12-02: it could not be picked again). */
 class ClipSelectTest {
     @Test fun tapPicksAndLetsGo() {
         val a = Clip(mediaFile = "a.mp4", sourceDuration = 4.0)
         val b = Clip(mediaFile = "b.mp4", sourceDuration = 4.0)
         val m = EditorModel(Project(name = "t", clips = listOf(a, b)), null)
-        m.tapClip(a.id); assertEquals(a.id, m.selectedClipID)
-        m.tapClip(a.id); assertNull(m.selectedClipID)
-        m.tapClip(a.id); m.tapClip(b.id); assertEquals(b.id, m.selectedClipID)
+        m.tapClip(a.id); assertEquals(a.id, m.selectedClipID); assertNull(m.quickMenu)
+        m.tapClip(a.id); assertEquals(a.id, m.selectedClipID); assertEquals(a.id, m.quickMenu)
+        m.tapClip(a.id); assertNull(m.selectedClipID); assertNull(m.quickMenu)
+        m.tapClip(a.id); m.tapClip(a.id); m.tapClip(b.id); assertEquals(b.id, m.selectedClipID); assertNull(m.quickMenu)
+        // only exporting (the free week is over): no menu
+        m.locked = true
+        m.tapClip(b.id); assertNull(m.selectedClipID)
     }
 
     @Test fun secondHalfAfterSplit() {
@@ -25,7 +29,7 @@ class ClipSelectTest {
         m.split()
         val half = m.selectedClipID!!
         assertEquals(m.project.clips[1].id, half)
-        m.tapClip(half); assertNull(m.selectedClipID)
+        m.tapClip(half); m.tapClip(half); assertNull(m.selectedClipID)
         m.tapClip(half); assertEquals(half, m.selectedClipID)
     }
 }
@@ -94,5 +98,23 @@ class ReverseTest {
         m.unreverse(a.id)
         assertEquals("a.mp4", m.project.clips[0].mediaFile)
         assertEquals(1.0, m.project.clips[0].inPoint, 1e-9)
+    }
+
+    /** A trimmed clip turned round: what sits on it stays where it is (it moved by the trimmed start before). */
+    @org.junit.Test fun layersAndSoundsStay() {
+        val a = Clip(mediaFile = "a.mp4", sourceDuration = 12.0, inPoint = 2.0, outPoint = 8.0)
+        val b = Clip(mediaFile = "b.mp4", sourceDuration = 10.0)
+        fun text(at: Double) = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Text("x"), start = at, duration = 1.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(a, b), overlays = listOf(text(1.0), text(5.0), text(7.0)),
+                                    audio = listOf(cz.krechler.bombocut.model.AudioItem(file = "s.m4a", name = "s", sourceDuration = 9.0, start = 2.0, duration = 3.0))), null)
+        fun starts() = m.project.overlays.map { it.start }
+        m.setReversed(a.id, "r.mp4", 6.0)
+        assertEquals(listOf(1.0, 5.0, 7.0), starts())
+        assertEquals(2.0, m.project.audio[0].start, 1e-9)
+        m.unreverse(a.id)
+        assertEquals(listOf(1.0, 5.0, 7.0), starts())
+        // the turned file came out a bit shorter: what sits on the next clip goes with it
+        m.setReversed(a.id, "r.mp4", 5.9)
+        starts().zip(listOf(1.0, 5.0, 6.9)).forEach { (x, y) -> assertEquals(y, x, 1e-6) }
     }
 }

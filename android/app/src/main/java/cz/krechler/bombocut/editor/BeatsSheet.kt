@@ -72,7 +72,7 @@ import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.engine.BeatCache
 import cz.krechler.bombocut.engine.BeatGrid
-import cz.krechler.bombocut.engine.WaveformCache
+import cz.krechler.bombocut.engine.Waveforms
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.ProjectTempo
 import cz.krechler.bombocut.model.TapTempo
@@ -304,7 +304,7 @@ private fun ProjectTempoPart(model: EditorModel) {
 @Composable
 private fun BeatStrip(model: EditorModel, a: AudioItem) {
     val beats = BeatCache.beats(a.file).takeIf { a.beatsOn == true } ?: BeatCache.known(a.file) ?: emptyList()
-    val peaks = WaveformCache.peaks(a.file)
+    val peaks = Waveforms.peaks(a.file)
     val now = model.currentTime
     val sp = max(a.speed, 0.01)
     // where the playhead is in the file (the sound's start when the playhead is outside it)
@@ -315,7 +315,7 @@ private fun BeatStrip(model: EditorModel, a: AudioItem) {
         Canvas(Modifier.fillMaxSize()) {
             if (peaks != null) {
                 val shape = wave[0]?.takeIf { it.first == size }
-                    ?: (size to WaveformCache.path(peaks, from, length, size, 1.5f * density, 0.5f * density)).also { wave[0] = it }
+                    ?: (size to beatWave(peaks, from, length, size, 1.5f * density, 0.5f * density)).also { wave[0] = it }
                 drawPath(shape.second, Color.Black.copy(alpha = 0.55f))
             }
             val px = (size.width / (length / sp)).toFloat()
@@ -327,6 +327,20 @@ private fun BeatStrip(model: EditorModel, a: AudioItem) {
         }
         if (a.beatsOn == true && BeatCache.beats(a.file) == null) CircularProgressIndicator(color = Color.Black, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
     }
+}
+
+/** The stretch as one solid shape rising from the bottom edge (`step`: pixels per column, `least`: the thinnest line). */
+private fun beatWave(peaks: ByteArray, from: Double, length: Double, size: Size, step: Float, least: Float): androidx.compose.ui.graphics.Path {
+    val p = androidx.compose.ui.graphics.Path()
+    val top = Waveforms.loudest(peaks, from, from + length)
+    if (size.width <= 1 || top <= 0.0001) return p
+    val n = max(1, (size.width / step).toInt())
+    val cols = Waveforms.columns(peaks, n, 0.0, 1.0, 0.0, 0.0, top) { u -> from + u * length }
+    p.moveTo(0f, size.height)
+    for (k in cols.indices) p.lineTo((k + 0.5f) * step, size.height - max(least, size.height * 0.66f * cols[k]))
+    p.lineTo(n * step, size.height)
+    p.close()
+    return p
 }
 
 /** What the strip shows: (from, how long) in file seconds, 4 bars from the bar at or before `here`. */
