@@ -434,6 +434,21 @@ fun ApplyAllButton(title: String, action: () -> Unit) {
 /** The picked item for copying anywhere: a layer, a Stack or a clip. */
 val EditorModel.crossSource: java.util.UUID? get() = selectedOverlayID ?: selectedStackID ?: selectedClipID
 
+/** Everything of the picked item's own kind, itself too: clips, Stacks, adjustment layers or the other layers. */
+fun EditorModel.crossOwnKind(): List<java.util.UUID> {
+    val src = crossSource ?: return emptyList()
+    val me = CrossCopy.ref(src, project) ?: return emptyList()
+    fun adjusts(id: java.util.UUID) = project.overlays.firstOrNull { it.id == id }?.isAdjustment
+    return CrossCopy.all(project).filter { it.sameType(me) && adjusts(it.id) == adjusts(src) }.map { it.id }
+}
+
+/** Apply to > All (iOS applyToAll): the picked item's setting on everything of its own kind that takes it; one undo step. */
+fun EditorModel.applyCrossAll(prop: CopyProp): ApplyOutcome? {
+    val src = crossSource ?: return null
+    val takers = CrossCopy.takers(prop, src, project, currentTime).map { it.id }.toSet()
+    return runApply(ApplyPick(src, crossOwnKind().filter { it != src }.toSet(), target = PickTarget.any, can = { it in takers }, cross = prop))
+}
+
 /**
  * "Apply to" for a setting that goes between clips, layers and Stacks (iOS ApplyRow with a copyProp): All of the picked
  * item's own kind, and Pick for any of them that can take it. Shown when something else can.
@@ -443,15 +458,12 @@ fun AnyApplyRow(model: EditorModel, prop: CopyProp) {
     val src = model.crossSource ?: return
     val p = model.project
     val me = CrossCopy.ref(src, p) ?: return
-    val takers = CrossCopy.takers(prop, src, p, model.currentTime).map { it.id }.toSet()
-    if (takers.isEmpty()) return
-    // adjustment layers and the other layers are two kinds here
-    fun adjusts(id: java.util.UUID) = p.overlays.firstOrNull { it.id == id }?.isAdjustment
-    val mine = CrossCopy.all(p).filter { it.sameType(me) && adjusts(it.id) == adjusts(src) }.map { it.id }
+    if (CrossCopy.takers(prop, src, p, model.currentTime).isEmpty()) return
+    val mine = model.crossOwnKind()
     val all = when (me) {
         is ItemRef.OfClip -> "All clips"
         is ItemRef.OfStack -> "All stacks"
-        is ItemRef.OfOverlay -> if (adjusts(src) == true) "All adjustment layers" else "All overlays"
+        is ItemRef.OfOverlay -> if (model.selectedOverlay?.isAdjustment == true) "All adjustment layers" else "All overlays"
     }
     val close = LocalClosePanel.current
     androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -464,10 +476,7 @@ fun AnyApplyRow(model: EditorModel, prop: CopyProp) {
                     androidx.compose.material3.Icon(icon, null, tint = Color.White, modifier = Modifier.size(17.dp))
                     FitText(loc(title), Color.White, 15.sp)
                 }
-            if (mine.size > 1) button(all, Icons.Filled.Layers) {
-                val can = { id: java.util.UUID -> id in takers }
-                model.runApply(ApplyPick(src, mine.filter { it != src }.toSet(), target = PickTarget.any, can = can, cross = prop))
-            }
+            if (mine.size > 1) button(all, Icons.Filled.Layers) { model.applyCrossAll(prop) }
             button("Pick", Icons.Filled.TouchApp) { model.startCrossPick(prop); close() }
         }
     }
