@@ -1386,7 +1386,8 @@ fun EditorModel.slipTo(newIn: Double) {
     if (kotlin.math.abs(shift) < 1e-6) return
     mutate { p ->
         p.copy(clips = p.clips.toMutableList().also {
-            it[i] = c.copy(inPoint = n, outPoint = n + len, keyframes = c.keyframes.map { k -> k.copy(t = k.t + shift) })
+            val moved = c.copy(inPoint = n, outPoint = n + len, keyframes = c.keyframes.map { k -> k.copy(t = k.t + shift) })
+            it[i] = if (c.hasCurve && c.sticksCurve) moved.copy(speedCurve = moved.stuckCurve(c)) else moved
         })
     }
 }
@@ -1406,7 +1407,16 @@ fun SlipSheet(model: EditorModel) {
         Text(loc("Slip"), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
         Text(cz.krechler.bombocut.app.fmt("%.1f s", v), color = Color.White, fontWeight = FontWeight.Bold)
     }
-    BSlider(v, 0.0..maxOf(most, 0.01), { v = it }, { model.slipTo(v) })
+    // the preview shows the new first and last frame while the finger is on it (iOS SlipTwoUp)
+    val layer = model.selectedOverlay
+    BSlider(v, 0.0..maxOf(most, 0.01), {
+        v = it
+        val c = if (a == null && layer == null) model.project.clips[i ?: return@BSlider] else null
+        val f = (layer?.kind as? cz.krechler.bombocut.model.OverlayKind.Video)?.file
+        if (c != null) TrimView.slip(c.mediaFile, v, v + c.outPoint - c.inPoint, v - inPoint)
+        else if (f != null) TrimView.slip(f, v, v + layer.duration * layer.speed, v - inPoint)
+    }, { TrimView.end(); model.slipTo(v) })
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { TrimView.end() } }
 }
 
 

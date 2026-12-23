@@ -587,6 +587,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     fun laneDragEnded() {
         val s = laneSnapshot ?: return
         laneSnapshot = null
+        TrimView.end()
         if (s != project) { pushUndo(s); commit() }
     }
 

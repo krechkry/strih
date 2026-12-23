@@ -40,6 +40,8 @@ import cz.krechler.bombocut.app.Fmt
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.engine.ThumbnailCache
+import cz.krechler.bombocut.model.Overlay
+import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Paths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.conflate
@@ -72,6 +74,20 @@ object TrimView {
     fun show(delta: Double, left: Pair<String, Double>? = null, right: Pair<String, Double>? = null) {
         now = now?.copy(delta = delta) ?: return
         frames = TrimFrames(left, right)
+    }
+
+    /** A video layer's edge under the finger: its own frame there (iOS laneTrimBegan, showLayerEdge). */
+    fun layer(o: Overlay, was: Overlay, leading: Boolean) {
+        val v = o.kind as? OverlayKind.Video ?: return
+        if (now?.leading != leading) begin(leading)
+        val at = v.file to o.sourceTime(if (leading) o.start else maxOf(o.start, o.end - 1.0 / 30))
+        show(o.duration - was.duration, left = at.takeIf { !leading }, right = at.takeIf { leading })
+    }
+
+    /** The footage slid inside a clip or a video layer: `file` plays from `from` to `to` now (iOS slipView). */
+    fun slip(file: String, from: Double, to: Double, delta: Double) {
+        if (now?.slip != true) begin(leading = false, slip = true)
+        show(delta, left = file to maxOf(from, to - 0.04), right = file to from)
     }
 
     internal fun got(side: Boolean, b: Bitmap) { now = now?.let { if (side) it.copy(right = b) else it.copy(left = b) } }

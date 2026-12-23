@@ -399,8 +399,11 @@ fun TextSheet(model: EditorModel) {
           androidx.compose.runtime.DisposableEffect(o.id) {
               onDispose { if (text.isBlank()) { type(loc("Text")); model.laneDragEnded() } }
           }
+          // focused from outside the cursor goes to the end, not in front of the text
+          var field by remember(o.id) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(text.length))) }
+          if (field.text != text) field = androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(text.length))
           OutlinedTextField(
-            text, { t -> type(t) },
+            field, { f -> field = f; if (f.text != text) type(f.text) },
             Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f ->
                 if (f.isFocused == typing) return@onFocusChanged
                 typing = f.isFocused
@@ -570,6 +573,7 @@ fun EditorModel.dragOverlay(id: UUID, mode: LaneDrag, dt: Double, reach: Double 
         }
         LaneDrag.tail -> o.copy(duration = (snapped(o.end + dt, reach, id) - o.start).coerceIn(0.2, maxOf(0.2, total - o.start)))
     }
+    if (mode != LaneDrag.move) TrimView.layer(n, o, mode == LaneDrag.head)
     p.copy(overlays = p.overlays.toMutableList().also { it[i] = n })
 }
 
