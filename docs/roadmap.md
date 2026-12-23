@@ -13,7 +13,7 @@ Poslední aktualizace: 2026-12-23 (Android 1.5.2 01: parita s iOS 1.5.2, tabulka
 
 **Android 1.5.2** (Android 1.5.2 01, 2026-12-22 a 23, Krystof: na stejnou úroveň jako iOS): stav řádek po řádku je v tabulce v [android.md](android.md). Řádky níž s "Android (parita, nestavět...)" jsou tím odemčené a platí pro ně tabulka.
 - [x] Projekt z iPhonu bez ztrát, nový vykreslovač obrazu, náhled bez zamrzání, timeline, panely, zvuk, GIFy, domů, nastavení, Bombo (sloučeno do `v1.5`)
-- [ ] Uložené sady efektů, panel Oblast na vrstvě úprav, Sony S-Log3, HDR export
+- [x] Uložené sady efektů, panel Oblast na vrstvě úprav, Cenzura a Stop motion na vrstvě úprav, Sony S-Log3, HDR export s přechody a vrstvami
 - [ ] APK k testu a seznam na telefon
 - [ ] Na Android telefonu: plynulost náhledu s přechody a video vrstvami, dva prsty, haptika, rychlost exportu
 

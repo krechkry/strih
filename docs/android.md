@@ -41,9 +41,9 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 | N-04 | Nové VHS (páska, písmo, datum natočení záběru) | Engine/VHSRenderer.swift, VHSFont, RecordedDate | starý vzhled | L | hotovo |
 | N-05 | Efekty na vrstvách s průhledností bez okrajů | Engine/LayerAlpha.swift | tmavý lem, jiný výpočet na procesoru | L | hotovo |
 | N-06 | Stín na zemi z celé vrstvy i mimo obraz | Engine/FXRenderer.swift | jen z viditelné části | M | hotovo |
-| N-07 | Uložené skupiny efektů v Oblíbených | Model/FXFavoriteStacks.swift | - | M | část |
-| N-08 | Vrstva úprav: oblast (obdélník, elipsa, lidé, subjekt), okraj, obrátit, Track | Model/AdjustArea.swift, Engine/AdjustmentFX.swift, Editor/AdjustAreaSheet.swift | - | L | část |
-| N-09 | Vrstva úprav: Cenzura 1 a 2, Stop motion, Dlouhá závěrka | Engine/AdjustmentFX.swift | nic se nekreslí, tvář je vidět | L | část |
+| N-07 | Uložené skupiny efektů v Oblíbených | Model/FXFavoriteStacks.swift | - | M | hotovo |
+| N-08 | Vrstva úprav: oblast (obdélník, elipsa, lidé, subjekt), okraj, obrátit, Track | Model/AdjustArea.swift, Engine/AdjustmentFX.swift, Editor/AdjustAreaSheet.swift | - | L | hotovo |
+| N-09 | Vrstva úprav: Cenzura 1 a 2, Stop motion, Dlouhá závěrka | Engine/AdjustmentFX.swift | nic se nekreslí, tvář je vidět | L | hotovo |
 | N-10 | Křivková maska: kreslení, body, zavření, bod na čáru, dvojťuk odebere | Model/CurveMask.swift, Editor/CropSheet.swift | kreslení se zavře po zvednutí, táhnou se body | M | hotovo |
 | N-11 | Lupa v náhledu kolem prstů, posun dvěma prsty | Editor/ViewZoom.swift | - | M | hotovo |
 | N-12 | Základní GIFy kreslené v kódu (`basic.*`) | Engine/BasicGifs.swift | vrstva se vůbec nekreslí | L | hotovo |
@@ -184,6 +184,9 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - Únik světla se počítá ve čtvrtinovém rozlišení (stejný vzhled, rychlejší).
 - Výchozí písmo je písmo telefonu (R-24).
 - Bombo nemá volné odpovědi (B-02), průvodce přeskočí krok, jehož ovládání Android nemá.
+- Cenzura hledá obličeje a oči jedním průchodem, uloží obojí najednou. "Hlavní objekt" hledá vlastní model Androidu, výřez se může od iPhonu lišit.
+- HDR export: na iPhonu je v HDR klíčovaný klip ze čtvrtiny průhledný a VHS o čtvrtinu tmavší než v náhledu (chyba iOS), Android drží vzhled z náhledu.
+- Lehká kopie 10bitového záběru pro náhled je osmibitová (na iOS desetibitová), export jede z originálu.
 - Import videí je přes systémový výběr (H-07), iCloud věci nejsou (H-13), HDR klipy nedostávají lehkou kopii.
 
 ## Noční test 2026-12-16 (Android 1.5 02, `v1.5`)

@@ -92,6 +92,10 @@ EN
 - Projects (.bbc) open from e-mail and Files, several at once, with progress and Cancel.
 - Apple Log footage is recognised on import and converted when you want it.
 - Censoring finds faces far more often, also when a face is cut by the edge of the picture.
+- Save a group of effects to Favorites and use it on any clip or layer with one tap. Hold it to rename or delete it.
+- The Effects panel looks and works like on the iPhone, and the picture changes while you move a slider, even during playback.
+- Adjustment layers have an Area tool: change only a rectangle, an ellipse, people or the main subject, with a soft edge or inverted. The area takes keyframes and can follow something in the video.
+- Censor Blur, Censor Bar, Stop Motion and Slow Shutter work on adjustment layers. The censored area moves and sizes right on the picture.
 - Sony S-Log3 clips are recognised on import and converted, together with iPhone log clips in one question. New LOG filters: S-Log3 Neutral, Cinematic, Film and S-Gamut3 Neutral.
 - A camera format the phone can't play is left out on import and the app says why.
 - HDR export works with transitions, layers, photos and standard clips too.
@@ -116,6 +120,10 @@ CS
 - Projekty (.bbc) jdou otevřít z e-mailu a ze Souborů, víc najednou, s postupem a Zrušit.
 - Záběry v Apple Logu Android pozná při importu a převede je, když chceš.
 - Cenzura najde obličej mnohem častěji, i když ho uřízne okraj obrazu.
+- Skupinu efektů uložíš do Oblíbených a jedním ťuknutím ji dáš na jiný klip nebo vrstvu. Podržením ji přejmenuješ nebo smažeš.
+- Panel Efekty vypadá a funguje jako na iPhonu a obraz se mění, zatímco hýbeš posuvníkem, i při přehrávání.
+- Vrstva úprav má nástroj Oblast: změníš jen obdélník, elipsu, lidi nebo hlavní objekt, s měkkým okrajem nebo obráceně. Oblast umí keyframy a sledování.
+- Cenzura, Cenzura očí, Stop motion a Dlouhá závěrka fungují i na vrstvě úprav. Cenzurovanou oblast posuneš a zvětšíš přímo na obraze.
 - Záběry v Sony S-Log3 Android pozná při importu a převede je, dohromady se záběry z iPhonu v jednom dotazu. Nové LOG filtry: S-Log3 Neutral, Cinematic, Film a S-Gamut3 Neutral.
 - Formát z kamery, který telefon neumí přehrát, import vynechá a napíše proč.
 - HDR export funguje i s přechody, vrstvami, fotkami a běžnými klipy.
