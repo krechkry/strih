@@ -367,4 +367,38 @@ final class SilentFaultTests: XCTestCase {
         XCTAssertEqual(Set(used.map { $0.replacingOccurrences(of: "NSPrivacyAccessedAPICategory", with: "") }),
                        ["UserDefaults", "FileTimestamp", "DiskSpace", "SystemBootTime"])
     }
+
+    // MARK: Timeline
+
+    private func line(_ text: String, _ start: Double, language: String = "en") -> Captions {
+        let w = [CaptionWord(text: text, start: start, end: start + 1)]
+        return Captions(language: language, words: w, cues: [CaptionCue(start: start, end: start + 1, text: text, words: w)],
+                        style: CaptionStyle())
+    }
+
+    /// A translation (or captions) is being made and another caption track is tapped meanwhile: the result goes into
+    /// the track it was started for, the tapped one stays as it was.
+    @MainActor
+    func testFinishedCaptionsGoIntoTheirOwnTrack() async {
+        var p = Project(name: "Tracks")
+        p.clips = [Clip(mediaFile: "nowhere.mov", sourceDuration: 5)]
+        p.captionTracks = [line("Hello.", 0), line("Hallo.", 0, language: "de")]
+        p.activeCaption = 0
+        let model = EditorModel(project: p, store: ProjectStore(persist: false))
+        defer { model.tearDown() }
+        await model.translateCaptions(to: "cs") { texts, _ in
+            await MainActor.run { model.project.activeCaption = 1 }
+            return texts.map { _ in "Ahoj." }
+        }
+        XCTAssertEqual(model.project.captionTracks.map(\.language), ["cs", "de"])
+        XCTAssertEqual(model.project.captionTracks[1].cues.first?.text, "Hallo.")
+        XCTAssertEqual(model.project.activeCaption, 1, "what you work on stays active")
+
+        // its track was deleted meanwhile: nothing is overwritten
+        let home = EditorModel.CaptionHome({ var q = model.project; q.activeCaption = 0; return q }())
+        model.project.captionTracks.remove(at: 0)
+        model.project.activeCaption = 0
+        model.setCaptions(line("New.", 0), on: home)
+        XCTAssertEqual(model.project.captionTracks.map { $0.cues.first?.text }, ["Hallo.", "New."])
+    }
 }

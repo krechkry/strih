@@ -1961,6 +1961,7 @@ final class EditorModel: ObservableObject {
         let newTrack = captionsNewTrack && project.captions != nil
         captionsNewTrack = false
         let old = newTrack ? nil : project.captions
+        let home = newTrack ? nil : CaptionHome(project)
         let fresh = newTrack ? Self.newTrackTemplate(project) : CaptionTemplate.builtIns[0]
         var style = (newTrack ? nil : project.captions?.style)
             ?? CaptionPrefs.forNewTrack(fresh.style, canvas: project.canvas)
@@ -1994,12 +1995,16 @@ final class EditorModel: ObservableObject {
                     captionJob = CaptionJob(phase: .preparingAudio, error: "No speech found.")
                     return
                 }
-                var caps = Captions(language: language, words: words, cues: [], style: style, templateID: tid)
+                // the track they are for as it is now: its look and its lines may have been changed meanwhile
+                let now = home?.track(in: project).map { project.captionTracks[$0] }
+                let still = snapshot.timingKey == project.timingKey
+                var caps = Captions(language: language, words: words, cues: [], style: now?.style ?? style,
+                                    templateID: now.map(\.templateID) ?? tid)
                 caps.recut()
                 // the lines end with their clips (the readable tail used to run past a short clip's end)
                 if let ranges { caps.cues = CaptionFit.cues(caps.cues, into: ranges) }
                 // picked clips only: the captions on the other clips stay as they were (with your edits)
-                if let ranges, let old {
+                if let ranges, let old = (still ? now : nil) ?? old {
                     let outside: (Double, Double) -> Bool = { a, b in !ranges.contains { $0.overlaps(a...max(a, b)) } }
                     caps.words = (old.words.filter { outside($0.start, $0.end) } + caps.words).sorted { $0.start < $1.start }
                     caps.cues = (old.cues.filter { outside($0.start, $0.end) } + caps.cues).sorted { $0.start < $1.start }
@@ -2013,7 +2018,7 @@ final class EditorModel: ObservableObject {
                         p.activeCaption = p.captionTracks.count - 1
                     }
                 } else {
-                    setCaptions(caps)
+                    setCaptions(caps, on: home)
                 }
                 captionJob = nil
                 captionsReady = true
@@ -2088,6 +2093,7 @@ final class EditorModel: ObservableObject {
         // hint words kept as they are) and shared back out over the same lines: both languages come and go together
         caps.absorbEdits()
         let snapshot = project
+        let home = CaptionHome(project)
         let sentences = CaptionTranslate.sentences(caps.words)
         let hints = CaptionTranslate.hints(UserDefaults.standard.string(forKey: "captionNames") ?? "")
         let protected = sentences.map { CaptionTranslate.protect($0.text, hints: hints) }
@@ -2124,7 +2130,7 @@ final class EditorModel: ObservableObject {
                     p.activeCaption = p.captionTracks.count - 1
                 }
             } else {
-                setCaptions(c)
+                setCaptions(c, on: home)
             }
             translateJob = nil
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -2560,6 +2566,42 @@ final class EditorModel: ObservableObject {
 
     func setCaptions(_ c: Captions?) {
         mutateLook { $0.captions = c }
+    }
+
+    /// The caption track a longer job (captions, a translation) was started for, found again when the job ends.
+    /// A tap on another caption lane makes that one the active track, and the result used to replace it without a
+    /// word (audit 1.5.2).
+    struct CaptionHome {
+        private let index: Int, tracks: Int
+        private let cues: Set<UUID>
+
+        /// Nil: there are no captions yet.
+        init?(_ p: Project) {
+            guard let c = p.captions else { return nil }
+            index = p.captionTracks.indices.contains(p.activeCaption) ? p.activeCaption : 0
+            tracks = p.captionTracks.count
+            cues = Set(c.cues.map(\.id))
+        }
+
+        /// Where it is now: the track with its lines, or (cut into new lines meanwhile) the one in its place.
+        /// Nil when it was deleted.
+        func track(in p: Project) -> Int? {
+            let same = p.captionTracks.map { t in t.cues.filter { cues.contains($0.id) }.count }
+            if let most = same.max(), most > 0 { return same.indices.contains(index) && same[index] == most ? index : same.firstIndex(of: most) }
+            return p.captionTracks.count == tracks && p.captionTracks.indices.contains(index) ? index : nil
+        }
+    }
+
+    /// What a job made goes into the track it was started for; when that one is gone, it becomes a new track.
+    func setCaptions(_ c: Captions, on home: CaptionHome?) {
+        mutateLook { p in
+            if let k = home?.track(in: p) {
+                p.captionTracks[k] = c
+            } else {
+                p.captionTracks.append(c)
+                p.activeCaption = p.captionTracks.count - 1
+            }
+        }
     }
 
     /// Live edit (typing, sliders): one undo step for the whole gesture.
