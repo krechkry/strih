@@ -18,6 +18,9 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Hudba, která končila s videem, končí s ním i po zkrácení nebo prodloužení. Hudba položená jinak se nehne.
 - Prázdný nebo neúplný soubor z hudební knihovny appka nevezme, smaže ho a řekne, ať to člověk zkusí za chvíli.
 - Hotová appka prošla ještě třetím nezávislým kritikem, který ji viděl poprvé. Podle něj: tlačítka nad timeline mají nápisy, velikost a výška titulků jsou hned nad styly, u rozhovoru je vidět, co z obrazu zbyde na výšku, 100 % velikosti znamená celý záběr i u obrazu přes video, a hudba se na timeline kreslí tak tiše, jak bude pod řečí znít.
+- Hudba: server knihovny občas pošle prázdný soubor místo celého seznamu. Mac si o seznam řekne sám ještě třikrát po novém spojení a teprve potom napíše, že na zbytek nedosáhne. Úprava je jen v okně Macu, společný kód iPhonu zůstal.
+- Appka se musí přeložit i starším Xcode, které má CI (26.3), ne jen tím na Mac Studiu.
+- Limit rychlosti HSL v testech iPhonu zůstává. V CI jednou spadl na pomalém stroji, přímé měření `v1.5` proti `mac-native` vyšlo nastejno.
 
 ## 2026-12-23: Zadání z mobilu, hotová videa zpátky (Mac 2.0 02, větev `mac-native`)
 - Krystof: Claude stříhá sám, bez schvalování. Úpravy platí hned, celý úkol je jeden krok zpět a před ním vznikne verze. Návrhy zůstaly jako možnost. Model nic nezveřejňuje, originály jen čte.

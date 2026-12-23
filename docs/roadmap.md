@@ -72,6 +72,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
   - LOG video jako vrstva z Fotek, průvodci Bombo Přechody a Tracking do konce
   - projekt z Androidu s tancem a GIFem: hýbou se (`AndroidGifsTests`)
 - [x] Android (parita, hotovo 2026-12-23, Android 1.5.2 01): Oblast v liště a nápověda při výběru bodu, LOG video jako vrstva, dlouhý klip vedle kratšího, titulky, vrstvy a zvuky po střihu
+- [ ] iPhone: seznam hudební knihovny se po prázdné odpovědi serveru nezkouší znovu, při první návštěvě je pak vidět jen pár skladeb (našel Mac 2.0 03, na Macu opravené v okně)
 - [ ] Mac (parita): opravy iOS 1.5.2 40 převzít při dalším sloučení s `v1.5` (`mac-native` má vlastní `FollowFootage.swift`, bude konflikt)
 - [x] Tlačítko přechodu na střihu jde trefit (iOS 1.5.2 32, 2026-12-22, inbox `1.5.2-prechod-kolecko-hitbox.png`, `CutButtonTests`): plocha celá výška klipu a až 60 bodů do šířky, sousedé si ji dělí, půlky na krajích sahají ven, čisté ťuknutí s tolerancí 12 bodů a 0,5 s a prst ležící na timeline už se nepočítá jako scroll. Ve `v1.5`, v TestFlightu zatím není. Na iPhonu otestovat: přizoomovaná i oddálená timeline, ťuknout na kolečko i kousek nad a pod ním, půlky na začátku a konci, výběr klipu kousek od střihu, a že scroll, zastavení dojíždění a pinch přechod neotevřou
 - [x] Android (parita, hotovo 2026-12-23, Android 1.5.2 01): kruhový terč 38 dp (`CutButtons.hitSize`, `TimelineView.kt` `CutTransitionButton`), stejně zvětšit podle `CutButtons.reach`
