@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.transformer.CompositionPlayer
+import androidx.media3.transformer.prewarming
 import cz.krechler.bombocut.engine.CompositionBuilder
 import cz.krechler.bombocut.model.Project
 import kotlinx.coroutines.delay
@@ -47,10 +48,31 @@ class PreviewState {
     /** The player was swapped for another while it played (a first transition added): the new one carries on. */
     internal var resume = false
 
-    fun toggle() { val p = player ?: return; if (p.isPlaying) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0); p.play() } }
+    fun toggle() { val p = player ?: return; if (p.isPlaying) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0) else land(); p.play() } }
     /** The time first: a player that is being built again (the project just changed, e.g. a transition added on a
      *  cut) has no composition yet and Media3 throws on a seek; it then starts from `time` (setComposition). */
-    fun seek(t: Double) { time = t; runCatching { player?.seekTo((t * 1000).toLong()) } }
+    fun seek(t: Double) { time = t; wanted = t; jump() }
+
+    // a jump throws away what the decoders have started, so under a dragging finger the next one waits until the last
+    // one is there: the picture follows the finger instead of standing still until it lifts
+    private var wanted: Double? = null
+    private var jumped = 0L
+    private var jumping = false
+    private fun jump() {
+        val t = wanted ?: return
+        val p = player ?: return
+        val now = android.os.SystemClock.uptimeMillis()
+        if (jumping && now - jumped < SLOW_JUMP) return
+        wanted = null; jumping = true; jumped = now
+        runCatching { p.seekTo((t * 1000).toLong()) }
+        // (one that never says it is there doesn't hold up the others)
+        later.postDelayed({ jump() }, SLOW_JUMP + 10)
+    }
+    /** The player is where it was sent (or won't get there): on to where the finger is now. */
+    internal fun arrived() { jumping = false; jump() }
+    /** Before playing: from where the playhead is, not from the last jump that was done. */
+    internal fun land() { val t = wanted ?: return; wanted = null; runCatching { player?.seekTo((t * 1000).toLong()) } }
+    private val later = android.os.Handler(android.os.Looper.getMainLooper())
 
     internal var surface: SurfaceView? = null
 
@@ -77,6 +99,8 @@ class PreviewState {
     }
 
     companion object {
+        private const val SLOW_JUMP = 600L
+
         /** The mean of ARGB pixels as a color (0...1). */
         fun averageColor(px: IntArray): cz.krechler.bombocut.model.RGBA {
             var r = 0.0; var g = 0.0; var b = 0.0
@@ -111,21 +135,29 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     // Crop panel makes room for the handles) left the player drawing for the old size, shifted down
     DisposableEffect(w, h) { surface.holder.setFixedSize(w, h); onDispose {} }
 
-    // transitions are two rolls blended by the compositor: that player needs the multiple-input video graph
-    val blends = CompositionBuilder.blends(project)
+    val graph = remember { cz.krechler.bombocut.engine.PreviewGraph.Factory() }
     // a player error (the media services restarted) builds a new player too: the old one can't run again
-    DisposableEffect(blends, state.rebuild) {
+    DisposableEffect(state.rebuild) {
         val b = cz.krechler.bombocut.engine.AudioMix.apply(CompositionPlayer.Builder(context))
-        if (blends) b.setVideoGraphFactory(androidx.media3.effect.MultipleInputVideoGraph.Factory())
+        b.setVideoGraphFactory(graph)
+        // the next clip's decoder started ahead on a stand-in surface never came back to a graph with several inputs
+        // (the rows work ahead of the screen instead, PreviewSteps.AHEAD)
+        b.prewarming(false)
         val p = b.build()
         p.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 state.playing = isPlaying
+                val quality = cz.krechler.bombocut.engine.HeavyFX.setPlaying(isPlaying)
+                if (isPlaying || p.playbackState != Player.STATE_READY) return
+                // a phone that couldn't keep up stopped on an older picture: the one under the playhead
+                val at = p.currentPosition
+                if ((graph.shown ?: 0) / 1000 < at - 100) state.seek(at / 1000.0)
                 // paused right after a heavy effect played lighter: the frame again at full quality (iOS HeavyFX)
-                if (cz.krechler.bombocut.engine.HeavyFX.setPlaying(isPlaying)) p.seekTo(p.currentPosition)
+                else if (quality) graph.redraw()
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 android.util.Log.i("Bombocut", "preview state $playbackState, player duration ${p.duration} ms, project ${state.length} s, at ${p.currentPosition} ms")
+                if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) state.arrived()
                 if (playbackState == Player.STATE_ENDED) state.time = state.length
                 // playing again after an error it came back from: the message goes, the next error may retry again
                 if (playbackState == Player.STATE_READY) {
@@ -161,7 +193,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     }
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
     // (layers and captions are read live by the Stage: changing them only redraws the frame)
-    LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, blends,
+    LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, cz.krechler.bombocut.engine.CompositionBuilder.blends(project),
                     cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made,
                     cz.krechler.bombocut.engine.KeyView.bypass, cz.krechler.bombocut.engine.KeyView.matte,
                     cz.krechler.bombocut.engine.KeyView.framing, cz.krechler.bombocut.engine.KeyView.cropping, state.rebuild) {
@@ -182,6 +214,13 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         p.prepare()
         if (state.resume) { state.resume = false; p.play() }
     }
+    // leaving the app stops the playback, like on the iPhone
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val on = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) state.player?.pause() }
+        owner.lifecycle.addObserver(on)
+        onDispose { owner.lifecycle.removeObserver(on) }
+    }
     val shown = remember { arrayOf<Any?>(null) }
     LaunchedEffect(project.overlays, project.captionTracks) {
         LiveLayers.project = project
@@ -193,8 +232,9 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         if (shown[0] == null) { shown[0] = key; return@LaunchedEffect }
         val videosChanged = shown[0] != key
         shown[0] = key
-        // paused: a seek doesn't draw the paused frame again, so the composition is set again once typing pauses
         val p = state.player ?: return@LaunchedEffect
+        // paused: the frame on the screen is drawn again with the layers as they are now
+        if (!videosChanged && graph.redraw()) return@LaunchedEffect
         // playing: layers are read live, but a video layer's sound and speed are baked into the composition, so a
         // change there (Apply to while it plays) builds it again
         if (p.isPlaying && !videosChanged) return@LaunchedEffect

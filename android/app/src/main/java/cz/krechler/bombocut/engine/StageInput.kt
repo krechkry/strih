@@ -70,8 +70,30 @@ class EarlyShrink(private val note: SourceSize, private val shown: Shown) : Matr
     }
 }
 
-/** Puts the finished source frame aside under `key`. */
-class TapEffect(private val store: StageStore, private val key: Any, private val note: SourceSize?, private val shown: Shown) : GlEffect {
+/**
+ * The preview's picture rows only: a clip almost never starts on a key frame, and Media3's player then ends the whole row
+ * before it goes on with the next clip. With several rows that never comes (as soon as playback is a little late): the
+ * compositor holds the row's last frames until the next clip's first one, and the picture stood still from the first
+ * transition on. So the player is told every clip starts on a key frame, and the frames before the cut end here.
+ */
+class LeadIn(start: Double) : GlEffect {
+    private val from = CompositionBuilder.us(start) - 1_000
+
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = object : androidx.media3.effect.PassthroughShaderProgram() {
+        override fun queueInputFrame(glObjectsProvider: androidx.media3.common.GlObjectsProvider, inputTexture: androidx.media3.common.GlTextureInfo, presentationTimeUs: Long) {
+            if (presentationTimeUs >= from) return super.queueInputFrame(glObjectsProvider, inputTexture, presentationTimeUs)
+            inputListener.onInputFrameProcessed(inputTexture)
+            inputListener.onReadyToAcceptInputFrame()
+        }
+    }
+}
+
+/** Puts the finished source frame aside under `key`. `footage`: the file the frames come from (a video). */
+class TapEffect(private val store: StageStore, private val key: Any, private val note: SourceSize?, private val shown: Shown,
+                private val footage: java.io.File? = null) : GlEffect {
+    /** How big the footage's frames are as they are shown upright, null when it isn't a video or can't be read. */
+    fun frameSize(): Size? = footage?.let { f -> sizes.getOrPut(f.path) { read(f) } }?.takeIf { it.width > 0 }
+
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr)
 
     private inner class Program(private val hdr: Boolean) : BaseGlShaderProgram(hdr, 1) {
@@ -100,6 +122,17 @@ class TapEffect(private val store: StageStore, private val key: Any, private val
     }
 
     companion object {
+        private val sizes = java.util.concurrent.ConcurrentHashMap<String, Size>()
+        private fun read(f: java.io.File): Size = runCatching {
+            val r = android.media.MediaMetadataRetriever()
+            try {
+                r.setDataSource(f.path)
+                fun n(k: Int) = r.extractMetadata(k)?.toIntOrNull() ?: 0
+                val w = n(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH); val h = n(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                if (n(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 != 0) Size(h, w) else Size(w, h)
+            } finally { r.release() }
+        }.getOrDefault(Size(0, 0))
+
         /** The blank picture's side: every input has it, all the time (a change of size rebuilds Media3's textures). */
         const val SIDE = 64
 

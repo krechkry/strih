@@ -88,6 +88,19 @@ class Taps {
         }
     }
 
+    /** Only what the moment on the screen (`shown`, it may be drawn again) and the moments from `next` on can use stays. */
+    fun trim(shown: Long?, next: Long?) {
+        if (next == null) return
+        for ((_, mine) in slots.groupBy { it.key }) {
+            val now = shown?.let { pick(mine, it) { s -> s.us } }
+            val from = pick(mine, next) { it.us } ?: continue
+            mine.filter { it.us < from.us && it !== now }.forEach(::free)
+        }
+    }
+
+    /** A jump in time: nothing kept is of any use. */
+    fun clear() { slots.toList().forEach(::free); lastDrawn = Long.MIN_VALUE }
+
     /** Lets go of everything but `keys` (what still plays at or after the moment drawn). */
     fun keepOnly(keys: (Any) -> Boolean) { slots.filter { !keys(it.key) }.forEach(::free) }
 
@@ -97,7 +110,7 @@ class Taps {
     fun forget() { slots.clear(); idle.clear(); lastDrawn = Long.MIN_VALUE }
 
     companion object {
-        const val CAP = 6
+        const val CAP = PreviewSteps.AHEAD + 3
         /** Two rolls round the same moment a little differently: a frame up to this much later still counts as begun. */
         const val SLACK = 6_000L
 

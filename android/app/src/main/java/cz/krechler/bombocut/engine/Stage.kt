@@ -48,7 +48,7 @@ import kotlin.math.min
 internal typealias Tex = GlPasses.Target
 
 class Stage(private val fixed: Project, private val placed: List<CompositionBuilder.Placed>, private val W: Int, private val H: Int,
-            private val live: Boolean, private val mask: MaskOut, private val store: StageStore, private val fps: Double? = null,
+            private val live: Boolean, private val mask: MaskOut, val store: StageStore, private val fps: Double? = null,
             /** Two rolls and video layers (one stream of frames), or the clips one after another (a stream each). */
             private val blends: Boolean = true) : GlEffect {
     /** The preview draws every frame that comes; an export draws its own even row of frames (FrameGrid). */
@@ -62,14 +62,24 @@ class Stage(private val fixed: Project, private val placed: List<CompositionBuil
         return if (blends) all else placed.firstOrNull { it.end > us / 1e6 + 0.001 }?.end ?: all
     }
 
+    // the preview (PreviewGraph): the rows it has (the rolls, then the video layers), whose frames lead at a moment
+    val width get() = W
+    val height get() = H
+    private val rolls = placed.map { it.roll }.distinct().sorted()
+    val rows = rolls.size + if (blends) CompositionBuilder.videoLayers(fixed).size else 0
+    fun leads(us: Long): Int = rolls.indexOf((placed.firstOrNull { it.end > us / 1e6 + 0.001 } ?: placed.last()).roll)
+
+    /** The moment `us` onto the bound surface of w x h. */
+    fun drawNow(context: Context, us: Long, w: Int, h: Int) = draw(context, false, us, w, h)
+
     /** One frame into whatever framebuffer is bound. */
-    private fun draw(context: Context, hdr: Boolean, us: Long) {
+    private fun draw(context: Context, hdr: Boolean, us: Long, w: Int = W, h: Int = H) {
         val tools = store.tools(context, hdr)
         val r = tools.renderer(W, H, live) { StageRenderer(tools, store.taps, W, H, live, context) }
         val out = tools.gl.bound()
         r.frameTime = 1 / (fps ?: 30.0).coerceAtLeast(1.0)
         val img = r.frame(fixed, if (live) LiveLayers.project ?: fixed else fixed, placed, us, mask)
-        tools.gl.focus(out, W, H)
+        tools.gl.focus(out, w, h)
         tools.gl.pass(GlPasses.COPY, img.tex, null)
         r.frameDone()
     }
