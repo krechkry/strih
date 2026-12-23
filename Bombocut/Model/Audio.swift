@@ -212,10 +212,10 @@ enum AudioExtract {
 
 extension Captions {
     /// Sound follows the footage it starts on, like overlays.
-    static func remapAudio(_ list: [AudioItem], from old: Project, to new: Project) -> [AudioItem] {
+    static func remapAudio(_ list: [AudioItem], from old: Project, to new: Project, held: Set<UUID> = []) -> [AudioItem] {
         list.compactMap { a in
-            guard let at = old.locate(min(a.start + 0.001, max(old.duration - 0.001, 0))),
-                  let n = new.timeline(id: at.id, media: at.media, src: at.src, oldIndex: at.index) else {
+            let from = old.firstKept(a.start, a.end, in: new, held: held) ?? a.start
+            guard let n = old.moved(min(from + 0.001, max(old.duration - 0.001, 0)), to: new, held: held) else {
                 return a.start < new.duration - 0.05 ? a : nil
             }
             var m = a

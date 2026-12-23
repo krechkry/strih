@@ -10248,6 +10248,16 @@
         }
       }
     },
+    "Put the adjustment layer over a video clip to track it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na tracking musí být vrstva úprav nad videoklipem"
+          }
+        }
+      }
+    },
     "Put the overlay over a video clip to track it": {
       "localizations": {
         "cs": {
@@ -12254,6 +12264,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klepni na místo, kterého se překrytí bude držet, nebo ho orámuj"
+          }
+        }
+      }
+    },
+    "Tap or box the spot the area should follow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni na místo, které má oblast sledovat, nebo ho orámuj"
           }
         }
       }

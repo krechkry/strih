@@ -41,8 +41,9 @@ enum GifVideo {
 
     /// The looping movie for the GIF at `url` (a new file in Media). `exactLoop`: the loop's true length in seconds
     /// when it is known better than the file's frame delays can say (Bombo dances: 4 beats at 132 BPM = 20/11 s);
-    /// the frames are then spread over exactly that, on a fine clock, so the loops stay on the beat.
-    static func make(from url: URL, exactLoop: Double? = nil) async throws -> Made {
+    /// the frames are then spread over exactly that, on a fine clock, so the loops stay on the beat. `atLeast`: seconds
+    /// the movie has to cover, when that is more than the usual minute.
+    static func make(from url: URL, exactLoop: Double? = nil, atLeast: Double = 0) async throws -> Made {
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(src) > 1,
               let first = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
             throw NSError(domain: "Bombocut", code: 3, userInfo: [NSLocalizedDescriptionKey: loc("This picture can't be opened.")])
@@ -71,7 +72,7 @@ enum GifVideo {
         let w0 = CGFloat(first.width), h0 = CGFloat(first.height)
         let k = min(1, maxSide / max(w0, h0))
         let w = max(2, Int((w0 * k / 2).rounded()) * 2), h = max(2, Int((h0 * k / 2).rounded()) * 2)
-        let repeats = GifLoop.repeats(loop: loop, frames: delays.count)
+        let repeats = max(GifLoop.repeats(loop: loop, frames: delays.count), Int((atLeast / max(loop, 0.01)).rounded(.up)))
         Paths.ensure()
         let out = Paths.mediaURL("gif-" + UUID().uuidString + ".mov")
         do {

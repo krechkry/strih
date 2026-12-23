@@ -38,6 +38,19 @@ NEW IN 1.5.2
 - New filters in Filters, LOG: S-Log3 Neutral, S-Log3 Cinematic, S-Log3 Film and S-Gamut3 Neutral, also for clips that lost the camera's information on the way. The tab used to be called Apple Log.
 - 10-bit camera footage like S-Log3 keeps its 10 bits all the way to the conversion, so skies and skin stay smooth.
 - When your iPhone can't play a camera's video format, BOMBOCUT says so on import and tells you what to set in the camera, instead of a black clip.
+- Captions survive cuts: when a cut takes the start of a line, the line stays with the words that are still said, and a cut in the middle of a line no longer ends it there.
+- Captions, texts and sounds after a Stack with its own speed stay where they belong when you add a clip to it or take one out, and the Stack's keyframes and layers stay on their moments.
+- Reverse on a trimmed clip leaves the captions, layers and sounds over it where they are.
+- HDR export looks like the preview: a clip with Chroma Key, a soft or shaped crop or a cut-out is no longer partly see-through, VHS is no longer darker, and Invert Color turns white to real black.
+- A held clip no longer swaps places with its neighbour at the slightest move, and an edge you grab near the side of the screen no longer runs away.
+- Crop > Curve can be tapped together point by point on a clip with crop keyframes too.
+- A photo you imported to Mine in the GIFs panel is still there after you open the app again.
+- A LOG video added as a layer gets the same question as a clip, and a format your iPhone can't play is said out loud there too.
+- Export: Same as your first clip stays lit when you switch HDR.
+- The Area tool on adjustment layers sits next to Track.
+- Bombo's Transitions and Tracking guides no longer jump back a few steps.
+- A project with a missing clip opens even when its stand-in picture was left unfinished.
+- Projects from Android: their moving stickers and GIFs move on the iPhone too.
 - Safer iCloud sync: when you edit the same project on two devices without internet, both versions stay. The other one shows up next to yours with the device and time in its name.
 - A project made in a newer version of BOMBOCUT opens here to watch, with a short explanation, and you can edit a copy. The original stays untouched, and nothing the newer version added gets lost.
 - Caption styles, text presets, your filters, colors and favorite fonts from all your devices come together one by one, so none of them disappears. A deleted one stays deleted.
@@ -75,6 +88,19 @@ NOVĚ V 1.5.2
 - Nové filtry ve Filtrech, LOG: S-Log3 Neutral, S-Log3 Cinematic, S-Log3 Film a S-Gamut3 Neutral, i pro klipy, které cestou ztratily údaje z kamery. Záložka se dřív jmenovala Apple Log.
 - 10bitové záběry z kamery jako S-Log3 si nechají všech 10 bitů až do převodu, takže obloha a pleť zůstanou hladké.
 - Když iPhone neumí přehrát formát videa z kamery, BOMBOCUT to řekne při importu a poradí, co v kameře nastavit, místo černého klipu.
+- Titulky přežijí střih: když střih vezme začátek řádku, řádek zůstane se slovy, která jsou pořád slyšet, a střih uprostřed řádku ho už neukončí.
+- Titulky, texty a zvuky za Stackem s vlastní rychlostí zůstanou na svém místě, když do něj přidáš klip nebo ho odebereš, a keyframy i vrstvy Stacku zůstanou na svých momentech.
+- Pozpátku na zkráceném klipu nechá titulky, vrstvy a zvuky nad ním tam, kde jsou.
+- HDR export vypadá jako náhled: klip s Chroma Key, měkkým nebo tvarovaným ořezem nebo vyříznutou postavou už není zčásti průhledný, VHS už není tmavší a Převrátit barvy udělá z bílé opravdu černou.
+- Podržený klip se už neprohodí se sousedem při sebemenším pohybu a okraj chycený u kraje obrazovky už neuteče.
+- Oříznout > Křivka jde naklikat bod po bodu i na klipu s keyframy ořezu.
+- Fotka importovaná do Moje v panelu GIFů tam zůstane i po dalším otevření appky.
+- LOG video přidané jako vrstva dostane stejný dotaz jako klip a i tady appka řekne, když iPhone formát neumí přehrát.
+- Export: Stejné jako tvůj první klip zůstane svítit, i když přepneš HDR.
+- Nástroj Oblast na vrstvě úprav sedí vedle Tracku.
+- Bombovi průvodci Přechody a Tracking už neskáčou o pár kroků zpátky.
+- Projekt s chybějícím klipem se otevře, i když jeho náhradní obrázek zůstal nedodělaný.
+- Projekty z Androidu: jejich hýbající se samolepky a GIFy se hýbou i na iPhonu.
 - Bezpečnější synchronizace přes iCloud: když stejný projekt upravíš na dvou zařízeních bez internetu, zůstanou obě verze. Ta druhá se objeví vedle tvojí a v názvu má zařízení a čas.
 - Projekt z novějšího BOMBOCUTu si tu pustíš s krátkým vysvětlením a upravit můžeš jeho kopii. Originál zůstane, jak je, a nic, co do něj novější verze přidala, se neztratí.
 - Styly titulků, předvolby textu, tvoje filtry, barvy a oblíbená písma ze všech zařízení se skládají po jednom, takže žádný nezmizí. Smazaný zůstane smazaný.

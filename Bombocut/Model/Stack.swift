@@ -358,7 +358,32 @@ extension Project {
         }
         out.append(st)
         stacks = out
-        cleanStacks()
+        // (layers let go only at the end of the edit, when they have followed their footage)
+        settleStacks()
+    }
+
+    /// Which clips are in which Stack, and so how fast they play, before anything follows the footage: a clip put into
+    /// a fast Stack plays fast, and everything after it sits elsewhere. `cleanStacks` does the same once more at the
+    /// end of the edit, when the layers have their new places.
+    mutating func settleStacks() {
+        guard !stacks.isEmpty else { return }
+        var n = self
+        n.cleanStacks()
+        let now = Dictionary(n.stacks.map { ($0.id, $0.clipIDs) }, uniquingKeysWith: { a, _ in a })
+        stacks.removeAll { !$0.isLayersOnly && now[$0.id] == nil }
+        for k in stacks.indices where !stacks[k].isLayersOnly { stacks[k].clipIDs = now[stacks[k].id] ?? [] }
+        syncStackSpeeds()
+    }
+
+    /// Where the start of a Stack was on the Stack's time before its clips changed (`old` is the project before):
+    /// what runs on its time moves by this much to stay on the same moments of the footage.
+    func stackStartMoved(_ id: UUID, from old: Project) -> Double {
+        guard let a = old.stacks.first(where: { $0.id == id }), let b = stacks.first(where: { $0.id == id }),
+              let ta = old.stackTime(a), let tb = stackTime(b) else { return 0 }
+        // measured on a clip that was in it and still is: the speed of the Stack changes where the others sit
+        guard let c = a.clipIDs.first(where: { b.clipIDs.contains($0) }), let i = old.clips.firstIndex(where: { $0.id == c }),
+              let j = clips.firstIndex(where: { $0.id == c }) else { return ta.start - tb.start }
+        return (clipStarts[j] - tb.start) - (old.clipStarts[i] - ta.start)
     }
 
     /// One frame: a layer joins a Stack only when it overlaps the Stack's clips at least this long.
@@ -400,7 +425,8 @@ extension Project {
         var oldStart: [UUID: Double] = [:]
         for o in old.overlays { oldStart[o.id] = o.start }
         for s in stacks where !s.layerIDs.isEmpty && !s.isLayersOnly {
-            guard let before = old.stacks.first(where: { $0.id == s.id }), let a = old.stackTime(before),
+            // (other clips in it that happen to be as long: it didn't move, its layers follow the footage)
+            guard let before = old.stacks.first(where: { $0.id == s.id }), before.clipIDs == s.clipIDs, let a = old.stackTime(before),
                   let b = stackTime(s), abs((a.end - a.start) - (b.end - b.start)) < 1e-3 else { continue }
             let dt = b.start - a.start
             for id in s.layerIDs {

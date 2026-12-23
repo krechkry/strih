@@ -143,6 +143,21 @@ final class AdjustmentAreaTests: XCTestCase {
     // MARK: Time effects
 
     /// Stop Motion at 10 a second: three frames show the first one, the fourth starts the next step.
+    /// Track on an adjustment layer moves its area: the hint says so, not "overlay" (inbox 2026-12-23).
+    @MainActor
+    func testPickHintNamesTheArea() {
+        var p = Project(name: "hint")
+        let adj = Overlay(kind: .adjustment, start: 0, duration: 3), text = Overlay(kind: .text("hi"), start: 0, duration: 3)
+        p.overlays = [adj, text]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        XCTAssertEqual(model.pickHint, "Tap or roughly box the subject")
+        model.pinPickOverlay = text.id
+        XCTAssertTrue(model.pickHint.contains("overlay"))
+        model.pinPickOverlay = adj.id
+        XCTAssertTrue(model.pickHint.contains("area"))
+    }
+
     func testStopMotionHoldsTheWholeFrame() {
         var adj = Overlay(kind: .adjustment, start: 0, duration: 2)
         var fx = ClipFX.factory(.stopMotion)

@@ -308,7 +308,8 @@ struct LookState: Hashable {
             f = a.ease.apply(min(max(f, 0), 1), a.easeDir ?? .both)
             out = CropRect.lerp(value(a), value(b), f)
         }
-        return out.isEmpty ? nil : out
+        // (a curve with too few points yet still is what the Crop panel shows and adds to, inbox 2026-12-23)
+        return out == CropRect() ? nil : out
     }
 }
 

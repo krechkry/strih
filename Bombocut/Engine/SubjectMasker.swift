@@ -83,7 +83,7 @@ final class SubjectMasker: @unchecked Sendable {
             .clampedToExtent()
             .applyingGaussianBlur(sigma: 1.5)
             .cropped(to: frame)
-        return mask
+        return mask.maskGray
     }
 
     /// Screenshots only: the simulator has no Vision models, and the store footage's figure is the one lime thing

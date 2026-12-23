@@ -444,6 +444,35 @@ final class HelperTests: XCTestCase {
         XCTAssertEqual(HelperFlow.check(steps, at: 2, sees: selected.contains, tapped: false, pointable: false), .stay)
     }
 
+    /// A panel the guide closed itself, or the keyframe it moved off, isn't undone: the last step of Transitions went
+    /// back to the round button when the half button was out of view (inbox 2026-12-23).
+    func testClosingAPanelIsNotUndone() {
+        let steps = guide("transitions").steps
+        let here: Set<String> = [HelperAnchor.editorTimeline, "tool.Text"]
+        XCTAssertEqual(HelperFlow.check(steps, at: steps.count - 1, sees: here.contains, tapped: false, pointable: false), .stay)
+        // a control the open panel doesn't have never sends the guide back
+        let keys = guide("keyframes").steps
+        let diamond = keys.firstIndex { $0.anchor == HelperAnchor.panelKeys }!
+        let panel: Set<String> = [HelperAnchor.editorTimeline, HelperAnchor.editorPanel, "tool.Filters"]
+        XCTAssertEqual(HelperFlow.check(keys, at: diamond, sees: panel.contains, tapped: false, pointable: false), .stay)
+        // the panel closed too early on "Tap a transition": back to the round button
+        let pick = steps.firstIndex { $0.until == HelperAnchor.panelTransitionOn }!
+        XCTAssertEqual(HelperFlow.check(steps, at: pick, sees: here.contains, tapped: false, pointable: false), .back(pick - 1))
+    }
+
+    /// While the clip is being tracked the panel is gone, but the subject was picked: the guide waits.
+    func testTrackingWaitsWhileItTracks() {
+        let steps = guide("tracking").steps
+        let clip: Set<String> = [HelperAnchor.editorTimeline, HelperAnchor.editorPreview, "tool.Filters", "tool.Track"]
+        for i in steps.indices where steps[i].anchor == HelperAnchor.panelTrackStart {
+            let bar = steps[i].until == HelperAnchor.panelPinFollow ? clip.union(["tool.Composite"]) : clip
+            XCTAssertEqual(HelperFlow.check(steps, at: i, sees: bar.union([HelperAnchor.editorWorking]).contains, tapped: false,
+                                            pointable: false), .stay, "step \(i)")
+            // picking was cancelled: back to drawing the box (on a text to Select point)
+            XCTAssertEqual(HelperFlow.check(steps, at: i, sees: bar.contains, tapped: false, pointable: false), .back(i - 2), "step \(i)")
+        }
+    }
+
     func testScrolledToolBarDoesNotUndoTheSelection() {
         // Krystof 2026-12-04: in Cutting and trimming the tool bar scrolled to Duplicate (Filters out of view) sent
         // the guide back to "tap a clip" and round and round. A tool only scrolled away still counts.
