@@ -478,6 +478,22 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertTrue(a.sync.isUp(try XCTUnwrap(a.project(p.id))))
     }
 
+    /// A file just copied in for a project being added carries the date of the original: a clean up running meanwhile
+    /// took it for an old one nobody uses.
+    func testCleanUpLeavesAFileThatJustCame() throws {
+        let original = FileManager.default.temporaryDirectory.appendingPathComponent("old-\(UUID().uuidString).mov")
+        try Data([1]).write(to: original)
+        defer { try? FileManager.default.removeItem(at: original) }
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -30 * 86400)], ofItemAtPath: original.path)
+        let copy = try Media.copyIn(original)
+        defer { try? FileManager.default.removeItem(at: copy) }
+        let d = try Device("iPhone", Ether(), on: false)
+        let inside = d.media.appendingPathComponent(copy.lastPathComponent)
+        try FileManager.default.copyItem(at: copy, to: inside)   // (copying keeps its date)
+        d.store.cleanupMedia()
+        XCTAssertEqual(left(d), [copy.lastPathComponent])
+    }
+
     // MARK: Files on the device
 
     private func put(_ d: Device, _ names: [String]) throws {

@@ -255,7 +255,14 @@ enum Media {
         let ext = src.pathExtension.isEmpty ? "mov" : src.pathExtension.lowercased()
         let dest = Paths.mediaURL(UUID().uuidString + "." + ext)
         try FileManager.default.copyItem(at: src, to: dest)
+        justCame(dest)
         return dest
+    }
+
+    /// A copied or unpacked file keeps the date of the original. Dated now, a clean up that runs while a project is
+    /// still coming in knows the file is new and leaves it (it used to delete it, audit 1.5.2).
+    static func justCame(_ url: URL) {
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path)
     }
 
     /// Duration of the video track and its displayed (rotated) size.
