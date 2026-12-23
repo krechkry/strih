@@ -2,6 +2,15 @@
 
 1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové: Sony S-Log3, efekty (i Wiggle), uložené sady efektů, Vrstva úprav, VHS, maska kreslená prstem, zoom náhledu, výběr klipů tažením, Stacks přes Vrstvy, GIFy v kategoriích, panel Odstranit ticho a přesný snapping vrstev.
 
+NOVÉ V TOMHLE BUILDU: WIGGLE JAKO STOP MOTION
+- Efekty > Wiggle na klip: obraz skáče asi desetkrát za sekundu, neplyne. Stejně to ukazuje i dlaždice efektu.
+- Úpravy > Držet snímky: 1 skáče nejrychleji, 12 stojí nejdéle. Úplně vlevo "Plynule" se vlní jako dřív a objeví se posuvník Rychlost.
+- Přidej na stejný klip i Stop motion (třeba 8 snímků): oba efekty skáčou ve stejný okamžik.
+- Wiggle na textu, GIFu, vyříznuté postavě, Stacku a vrstvě úprav.
+- Klip s Wiggle rozstřihni, zrychli na 2x a dej Pozpátku: skáče pořád stejně rychle.
+- Export na 24 a 60 fps: skoky ve stejných místech jako v náhledu.
+- Projekt nebo uložená sada, kde už Wiggle byl, zůstane plynulý.
+
 NOVÉ V TOMHLE BUILDU: BARVY FOTEK A GIFŮ
 Fotky a GIFy vycházely světlejší než originál. Platí pro nově přidané, ve starých projektech zůstanou, jak jsou.
 - Přidej fotku s tmavými místy a pletí, exportuj a ve Fotkách přejížděj mezi originálem a videem. Mají vypadat stejně, i v náhledu.
@@ -43,6 +52,6 @@ SONY S-LOG3 (JEŠTĚ NEVYZKOUŠENÉ)
 - Po převodu přirozená pleť, světla bez přepalů, obloha bez pruhů. Export jako náhled.
 
 Z PŘEDCHOZÍCH BUILDŮ 1.5.2 (KRÁTCE)
-- Wiggle na klipu, GIFu, vyříznuté postavě a textu. Pořadí > Uložit do oblíbených.
+- Efekty > Pořadí > Uložit do oblíbených: sada efektů na jeden dotyk.
 - GIFy > Základní: paprsky, rámeček, podtržení, fajfka, srdíčko a další.
 - Kolečko přechodu, výběr klipů tažením, Odstranit ticho, maska prstem, zoom náhledu.

@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Wiggle jako stop motion (iOS 1.5.2 45)
+- Krystof: Wiggle má být "spíš jako stopmotion než tohle plynulé". Nový posuvník Hold frames (Držet snímky) 1 až 12, výchozí 3 snímky = 10 kreseb za sekundu. Každá kresba je jiné místo šumu daleko od předchozího, takže nový tvar bez prolínání.
+- Úplně vlevo je "Plynule", tedy dnešní pohyb. Rychlost je vidět jen tam: u skoků by říkala totéž co Držet snímky.
+- **Snímek = 1/30 sekundy od začátku klipu** (střih běží vždy na 30). Skok je tedy okamžik klipu, ne pořadí snímku v souboru, proto padne stejně v náhledu i v exportu na 24, 25, 50 a 60 fps. Po rozstřižení začíná každá půlka od své první kresby, při změně rychlosti a Pozpátku se počítá hotový čas, ne čas záběru.
+- **Se Stop Motion** na stejném klipu nebo vrstvě se kresba mění jen na jeho skocích: Držet snímky se zaokrouhlí na celé skoky (při 12 obrazech za sekundu a výchozích 3 snímcích je nová kresba s každým obrazem).
+- **Stará data:** Wiggle bez pole `hold` (projekty, uložené sady, 1.5.2 v TestFlightu) zůstane plynulý. Nově přidaný Wiggle je stop motion, i když si telefon pamatuje poslední nastavení z doby před Držet snímky.
+- Společný výpočet `Model/HoldFrames.swift` (Android `model/HoldFrames.kt`), stejný použije Paper texture. Parity fixtures `shared/parity/holds.json`.
+
 ## 2026-12-23: Upscaler jen PiperSR, Paper texture do 1.5.2 (INBOX)
 - Upscaler v 1.6: jen PiperSR. Krystof: Real-ESRGAN "nepoužívat vůbec", ani jako volbu "Vyčistit" (dělá plastovou pleť a překresluje oči a písmena). Model Applu ne (3 až 7 GB paměti).
 - Wiggle je primárně stop motion s posuvníkem Hold frames, plynulý pohyb zůstává jako možnost.
