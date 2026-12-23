@@ -1,12 +1,12 @@
 # Audit iPhone verze 1.5.2 před App Store
 
-iOS / 1.5.2 / 44, 2026-12-23. Větev `claude/ios-152-44-audit-6fd3ed`, zatím nesloučená do `v1.5`.
+iOS / 1.5.2 / 44, 2026-12-23. Opravy jsou od 2026-12-23 ve `v1.5` (Krystof: "Ano, sloučit").
 
-**Zatím ne, protože 1.5.2 má pět chyb, které kazí barvy nebo export, případně ztratí práci. Opravené jsou, ale čekají na tvoje ano, nový build a zkoušku na skutečném iPhonu.**
+**Zatím ne, protože opravy pěti vážných chyb (barvy, export, ztráta práce) ještě nikdo nezkoušel na skutečném iPhonu a build s nimi v TestFlightu zatím není.**
 
-Čtyři z těch pěti už jsou i v 1.5.1, která je v App Store. Nová v 1.5.2 je jen ta první.
+Čtyři z těch pěti jsou i v 1.5.1, která je v App Store. Nová v 1.5.2 byla jen ta první.
 
-## Blokuje vydání (všech pět opraveno ve větvi)
+## Blokuje vydání (všech pět opraveno ve `v1.5`)
 
 | Co se dělo | Od kdy | Oprava |
 |---|---|---|
@@ -18,7 +18,7 @@ iOS / 1.5.2 / 44, 2026-12-23. Větev `claude/ios-152-44-audit-6fd3ed`, zatím ne
 
 U druhé chyby má oprava cenu: když projekt mezitím znovu otevřeš nebo změníš, výsledek práce, která doběhne pozdě, se zahodí (třeba titulky spustíš znovu). Úpravy mají přednost.
 
-## Opravit teď (opraveno ve větvi)
+## Opravit teď (opraveno ve `v1.5`)
 
 **Ukládání, iCloud, import**
 
@@ -168,13 +168,13 @@ Oba efekty přibyly až během auditu. Wiggle už je ve `v1.5`. Textura papíru 
 
 | Co se děje | Stav |
 |---|---|
-| Držet snímky úplně vlevo slibuje pořád stejný papír, ale za každým střihem (Rozdělit, Odstranit ticho) leží jinak a na střihu viditelně skočí | Neopravené, rozhodne Krystof, nejlíp před sloučením |
-| Čtyři a víc různých papírů najednou (jiný typ nebo hodně jiná velikost vrstvy): fotky se načítaly pořád znovu a náhled by se zasekával, v testu s pěti 70 ms na snímek | Opravila session 45 v téže větvi (6fb6e584), po opravě změřeno 8 ms |
+| Držet snímky úplně vlevo slibuje pořád stejný papír, ale za každým střihem (Rozdělit, Odstranit ticho) leží jinak a na střihu viditelně skočí | Upravuje session 45: má zůstat stejný i za střihem |
+| Čtyři a víc různých papírů najednou (jiný typ nebo hodně jiná velikost vrstvy): fotky se načítaly pořád znovu a náhled by se zasekával, v testu s pěti 70 ms na snímek | Opravila session 45 ve větvi s papírem (6fb6e584), po opravě změřeno 8 ms |
 | Projekt s papírem otevřený v 1.5.1 na druhém zařízení: papír tam není vidět a po úpravě se z projektu ztratí. Platí to pro všechny nové efekty 1.5.2 a zpětně to opravit nejde, pomůže aktualizace všech zařízení | Jen vědět |
 
 ## Build
 
-- `v1.5` se během auditu pohnula (Wiggle s Držet snímky a oprava jeho testů, do 0e4a2edc). Rozdíl jsem prošel, nic špatného v něm není a ve větvi už je.
+- `v1.5` se během auditu pohnula (Wiggle s Držet snímky a oprava jeho testů, do 0e4a2edc). Rozdíl jsem prošel, nic špatného v něm není.
 - iPhone build na GitHubu se všemi opravami i s novým Wiggle (b08f3ab1): zelený, na druhý pokus (poprvé GitHub neměl volný Mac).
 - Testy na GitHubu na opravách i s novým Wiggle (b08f3ab1): zelené, prošlo všech 1004, i 16 testů starých kamer.
 - Do TestFlightu ani Applu nic neodešlo.

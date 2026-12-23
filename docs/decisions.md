@@ -3,7 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-23: Audit 1.5.2 před App Store (iOS 1.5.2 44)
-- Zadání od Krystofa: "auditem Opus 5.6 a kontrolou tichých vad a skrytých chyb". Celé hlášení je v [audit-1.5.2.md](audit-1.5.2.md). Opravy čekají ve větvi `claude/ios-152-44-audit-6fd3ed`, do `v1.5` až po Krystofově ano.
+- Zadání od Krystofa: "auditem Opus 5.6 a kontrolou tichých vad a skrytých chyb". Celé hlášení je v [audit-1.5.2.md](audit-1.5.2.md). Opravy jsou ve `v1.5`, Krystof sloučení schválil 2026-12-23 ("Ano, sloučit").
 - **Export je zamčený na stav, ve kterém začal** (`ExportHold`): co v editoru doběhne během něj, se kreslí až potom. Dřív četl export stejné úložiště jako náhled.
 - **Zavřený editor smí do projektu jen doplnit výsledek své práce**, a jen když projekt mezitím nikdo nezměnil, nesmazal ani znovu neotevřel. Jinak se výsledek zahodí, novější verze má vždycky přednost.
 - **Neuložená změna se říká nahlas** a zkouší se znovu. Synchronizace nebere za uloženou verzi, která je jen v paměti.
