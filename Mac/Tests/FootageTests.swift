@@ -1,4 +1,5 @@
 import AVFoundation
+import Vision
 import XCTest
 @testable import Bombocut
 
@@ -148,6 +149,18 @@ final class FootageTests: XCTestCase {
         XCTAssertEqual(Moving.passes([], length: 0), [])
     }
 
+    /// Vision itself, without our sums: a shifted picture has to give some flow.
+    private static func canFlow(_ a: CVPixelBuffer, _ b: CVPixelBuffer) -> Bool {
+        let ask = VNGenerateOpticalFlowRequest(targetedCVPixelBuffer: b)
+        ask.outputPixelFormat = kCVPixelFormatType_TwoComponent32Float
+        guard (try? VNImageRequestHandler(cvPixelBuffer: a).perform([ask])) != nil, let f = ask.results?.first?.pixelBuffer else { return false }
+        CVPixelBufferLockBaseAddress(f, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(f, .readOnly) }
+        guard let p = CVPixelBufferGetBaseAddress(f)?.assumingMemoryBound(to: Float.self) else { return false }
+        let n = CVPixelBufferGetBytesPerRow(f) / 4 * CVPixelBufferGetHeight(f)
+        return stride(from: 0, to: n, by: 7).contains { abs(p[$0]) > 0.01 }
+    }
+
     /// A real picture that gets bigger and one that goes to the side.
     func testTheFlowBetweenTwoPictures() throws {
         func picture(_ scale: Double, _ dx: Double) throws -> CVPixelBuffer {
@@ -170,6 +183,7 @@ final class FootageTests: XCTestCase {
             return p
         }
         let first = try picture(1, 0)
+        try XCTSkipUnless(Self.canFlow(first, try picture(1, 2.56)), "Vision measures no flow on this machine (the virtual ones in CI)")
         let nearer = Moving.step(from: first, to: try picture(1.02, 0), at: 1, after: 0.1, sharp: 5)
         XCTAssertGreaterThan(nearer.zoom, 2)
         XCTAssertLessThan(abs(nearer.x), nearer.zoom)
