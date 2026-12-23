@@ -773,12 +773,14 @@ fun FiltersSheet(model: EditorModel) {
                 card("None", null, cur == null)
                 for (f in cz.krechler.bombocut.model.FilterLibrary.builtIn) card(f.name, f.id, cur?.id == f.id)
             }
-            // the Apple Log looks (for log footage), pictures too (iOS gallery tab Log)
-            Text(loc("Apple Log"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            // the looks for log footage, Apple Log and Sony S-Log3, pictures too (iOS gallery tab LOG)
+            Text("LOG", color = Theme.muted, fontWeight = FontWeight.Bold)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                for (f in cz.krechler.bombocut.model.LUTLibrary.appleLog) card(f.name, f.id, cur?.id == f.id)
+                for (f in cz.krechler.bombocut.model.FilterLibrary.log) card(f.name, f.id, cur?.id == f.id)
             }
+            Text(loc("Log filters are for iPhone clips shot in ProRes Log (Apple Log). S-Log3 filters are for Sony cameras: the first three for S-Log3 with S-Gamut3.Cine, S-Gamut3 Neutral for S-Log3 with S-Gamut3. They turn the flat log picture into a finished one, on other clips they look too dark and contrasty."),
+                 color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
     // your own looks, saved from Adjust (iOS Mine): a copy of the look travels with the clip
