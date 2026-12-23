@@ -641,6 +641,16 @@
           }
         }
       }
+    },
+    "This phone can't play %@ video. Convert the file to H.264 on a computer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle telefon neumí přehrát video %@. Převeď soubor na počítači do H.264."
+          }
+        }
+      }
     }
   }
 }

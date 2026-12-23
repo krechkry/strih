@@ -2,8 +2,9 @@
 // 8 bits per channel (Apple Log and other 10-bit footage), gets a light 1080p H.264 copy, made once in the background (one
 // at a time) and kept in the cache. Only the editor's preview plays them; exports, masks and captions read the originals.
 // Settings > Playback > Smooth playback (on by default) turns them off.
-// Android differences: HDR clips (HLG, PQ) stay as they are, an 8-bit copy would show their colors differently from the
-// other clips; ProRes has no decoder here; the copies have two key frames a second, so moving the playhead is quick.
+// Android differences: the copy of a log clip has 8 bits like any other (the iPhone keeps 10 for it, here the preview draws
+// with 8 anyway); HDR clips (HLG, PQ) stay as they are, an 8-bit copy would show their colors differently from the other
+// clips; ProRes has no decoder here; the copies have two key frames a second, so moving the playhead is quick.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -148,7 +149,8 @@ object Proxies {
 
     private val hdrProfiles = setOf(MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10, MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10Plus)
 
-    /** 10-bit footage that doesn't say how it is to be shown counts as HDR (left alone), unless it is Apple Log. */
+    /** 10-bit footage that doesn't say how it is to be shown counts as HDR (left alone), unless it is log (Apple Log, Sony
+     *  S-Log3): that is a flat picture in plain colors. */
     fun read(file: File): Video? {
         val ex = MediaExtractor()
         return try {
@@ -157,7 +159,8 @@ object Proxies {
             fun int(key: String) = if (f.containsKey(key)) runCatching { f.getInteger(key) }.getOrNull() else null
             val profile = int(MediaFormat.KEY_PROFILE)
             val mime = f.getString(MediaFormat.KEY_MIME)
-            val tenBit = when (mime) {
+            // (Android has no name for some camera formats, HEVC 4:2:2 for one: the file's own settings say it)
+            val tenBit = (CameraVideo.read(file)?.bits ?: 8) > 8 || when (mime) {
                 MimeTypes.VIDEO_H265 -> profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 || profile in hdrProfiles
                 MimeTypes.VIDEO_H264 -> profile == MediaCodecInfo.CodecProfileLevel.AVCProfileHigh10 || profile == MediaCodecInfo.CodecProfileLevel.AVCProfileHigh422
                 MimeTypes.VIDEO_DOLBY_VISION -> true
@@ -165,7 +168,7 @@ object Proxies {
             }
             val transfer = int(MediaFormat.KEY_COLOR_TRANSFER)
             val hdr = transfer == MediaFormat.COLOR_TRANSFER_HLG || transfer == MediaFormat.COLOR_TRANSFER_ST2084 || profile in hdrProfiles && mime == MimeTypes.VIDEO_H265 ||
-                mime == MimeTypes.VIDEO_DOLBY_VISION || tenBit && transfer != MediaFormat.COLOR_TRANSFER_SDR_VIDEO && !LogFootage.isAppleLog(file)
+                mime == MimeTypes.VIDEO_DOLBY_VISION || tenBit && transfer != MediaFormat.COLOR_TRANSFER_SDR_VIDEO && LogFootage.kind(file) == null
             Video(int(MediaFormat.KEY_WIDTH) ?: return null, int(MediaFormat.KEY_HEIGHT) ?: return null,
                   int(MediaFormat.KEY_FRAME_RATE)?.toDouble() ?: 24.0, (if (f.containsKey(MediaFormat.KEY_DURATION)) f.getLong(MediaFormat.KEY_DURATION) else 0L) / 1e6,
                   if (tenBit) 10 else 8, hdr)
