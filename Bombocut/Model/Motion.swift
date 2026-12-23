@@ -38,8 +38,15 @@ struct Stabilization: Codable, Hashable {
     var path: [PathSample]
     var mode = StabMode.smooth  // Locked: as if on a tripod, as far as the zoom allows
     var maxZoom = 0.15          // most it may zoom in to hide the moving edges
+    // The new stabilizer (iOS 1.6 01). nil on everything analyzed before it: that is drawn exactly as it was until it
+    // is analyzed again. The fields above stay filled for 1.5 and Android (`steady` keeps the two together).
+    var motion: StabMotion?     // what the camera did, every frame
+    var way: StabWay?           // nil: automatic
+    var power: Double?          // 0...1, how much of the shake goes
+    var movingZoom: Bool?       // the zoom changes through the clip instead of one for all of it
+    var fixWobble: Bool?        // straightens the wobble of the line by line readout
 
-    enum CodingKeys: String, CodingKey { case extra, strength, path, mode, maxZoom }
+    enum CodingKeys: String, CodingKey { case extra, strength, path, mode, maxZoom, motion, way, power, movingZoom, fixWobble }
 
     init(strength: Double, path: [PathSample], mode: StabMode = .smooth, maxZoom: Double = 0.15) {
         self.strength = strength
@@ -54,12 +61,23 @@ struct Stabilization: Codable, Hashable {
         path = try c.decodeIfPresent([PathSample].self, forKey: .path) ?? []
         mode = (try? c.decodeIfPresent(StabMode.self, forKey: .mode)) ?? .smooth
         maxZoom = try c.decodeIfPresent(Double.self, forKey: .maxZoom) ?? 0.15
+        motion = try? c.decodeIfPresent(StabMotion.self, forKey: .motion)
+        way = try? c.decodeIfPresent(StabWay.self, forKey: .way)
+        power = try? c.decodeIfPresent(Double.self, forKey: .power)
+        movingZoom = try? c.decodeIfPresent(Bool.self, forKey: .movingZoom)
+        fixWobble = try? c.decodeIfPresent(Bool.self, forKey: .fixWobble)
         extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// Per-frame corrections (shake and roll removed, intended moves kept, never more than the zoom allows)
     /// and the one zoom for the whole clip that hides the edges. `aspect`: frame width / height.
     func curve(aspect: Double = 16.0 / 9) -> StabCurve? {
+        if let motion, isNew {
+            // worked out beside; the path's ends tell where on the clip's (or the Stack's) time it belongs
+            var c = StabCurve(t: path.count > 1 ? [path[0].t, path[path.count - 1].t] : [], x: [], y: [], a: [], z: [], crop: 1)
+            c.steady = SteadyJob.of(motion, steady)
+            return c
+        }
         guard path.count > 2 else { return nil }
         let n = path.count
         let dt = max((path[n - 1].t - path[0].t) / Double(n - 1), 1.0 / 120)
@@ -148,6 +166,8 @@ struct StabPose: Hashable {
     var a: Double
     var z: Double
     var crop: Double
+    /// The new stabilizer's correction (perspective, line by line), instead of all the above.
+    var warp: SteadyWarp? = nil
 
     func scaled(_ f: Double) -> StabPose { StabPose(x: x * f, y: y * f, a: a * f, z: z * f, crop: crop) }
 }
@@ -159,8 +179,15 @@ struct StabCurve: Hashable {
     var a: [Double]
     var z: [Double]
     var crop: Double
+    /// The new stabilizer's corrections; `t` is then only where the first and the last frame of the analysis are.
+    var steady: SteadyJob? = nil
 
-    func pose(at s: Double) -> StabPose {
+    /// `between`: the picture isn't a frame of the footage but one made between two (smooth slow motion, a Stack).
+    func pose(at s: Double, between: Bool = false) -> StabPose {
+        if let steady {
+            guard let c = steady.curve else { return StabPose(x: 0, y: 0, a: 0, z: 0, crop: 1) }
+            return StabPose(x: 0, y: 0, a: 0, z: 0, crop: 1, warp: c.warp(at: Self.shown(measured(s, c)), between: between))
+        }
         guard let first = t.first, let last = t.last else { return StabPose(x: 0, y: 0, a: 0, z: 0, crop: crop) }
         func at(_ i: Int) -> StabPose { StabPose(x: x[i], y: y[i], a: a[i], z: z[i], crop: crop) }
         if s <= first { return at(0) }
@@ -173,6 +200,20 @@ struct StabCurve: Hashable {
         let f = (s - t[lo]) / max(t[hi] - t[lo], 1e-9)
         func mix(_ v: [Double]) -> Double { v[lo] + (v[hi] - v[lo]) * f }
         return StabPose(x: mix(x), y: mix(y), a: mix(a), z: mix(z), crop: crop)
+    }
+}
+
+extension StabCurve {
+    /// Times in a composition are whole ticks (`CompositionBuilder.timescale`): a clip starting right on a frame can begin
+    /// a hair before it, and then the frame before is the one on screen. The correction has to be that one's.
+    static func shown(_ s: Double) -> Double { (s * 60000 - 0.001).rounded() / 60000 }
+
+    /// The time of the analysis at time s: the same, unless the record was moved or stretched since (a Stack trimmed at
+    /// its start, or its speed changed).
+    private func measured(_ s: Double, _ c: SteadyCurve) -> Double {
+        guard t.count == 2, let a = c.t.first, let b = c.t.last, t[1] - t[0] > 1e-6 else { return s }
+        if abs(a - t[0]) < 1e-6 && abs(b - t[1]) < 1e-6 { return s }
+        return a + (s - t[0]) * (b - a) / (t[1] - t[0])
     }
 }
 

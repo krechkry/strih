@@ -15,5 +15,5 @@ mkdir -p "$OUT"
 swiftc -O -swift-version 5 -o "$OUT/stabbench" main.swift Synth.swift Score.swift Clips.swift Truth.swift Blind.swift "$OUT/Before.swift" \
   $ROOT/Bombocut/Model/KeepUnknown.swift $ROOT/Bombocut/Model/SteadyMath.swift $ROOT/Bombocut/Model/SteadyPath.swift \
   $ROOT/Bombocut/Model/SteadyCurve.swift $ROOT/Bombocut/Engine/SteadyTracker.swift $ROOT/Bombocut/Engine/SteadyReader.swift \
-  $ROOT/Bombocut/Engine/SteadyRenderer.swift
+  $ROOT/Bombocut/Engine/SteadyRenderer.swift $ROOT/Bombocut/Model/SteadyJob.swift
 echo "$OUT/stabbench"

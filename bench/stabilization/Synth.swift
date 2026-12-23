@@ -47,6 +47,10 @@ struct SynthShot {
 
     var frames: Int { Int((seconds * fps).rounded()) }
     func time(_ i: Int) -> Double { Double(i) / fps }
+    /// How many frames a second the camera took, when some of them are in the footage twice.
+    var taken: Double?
+    /// The moment frame `i` was taken at.
+    func moment(_ i: Int) -> Double { taken.map { floor(time(i) * $0 + 1e-6) / $0 } ?? time(i) }
 
     /// When the line at height y (up) is read, seconds after the middle one (top line first).
     func line(_ y: Double) -> Double { -y * readout }
@@ -157,7 +161,7 @@ final class Painter {
     }
 
     func draw(_ i: Int, into out: UnsafeMutablePointer<Float>) {
-        let t = shot.time(i)
+        let t = shot.moment(i)
         let blur = shot.shutter > 0 ? 5 : 1
         let o = UncheckedBox(out)
         DispatchQueue.concurrentPerform(iterations: h) { [self] row in
@@ -211,6 +215,8 @@ enum Shots {
         }, readout: 0.016))
         out.append(SynthShot(name: "lide pres pul obrazu", camera: { t in let h = hand(t); return (h.0, h.1, h.2, 0) }, readout: 0.01, people: 3, personSize: 0.62))
         out.append(SynthShot(name: "60 fps", seconds: 6, fps: 60, camera: { t in let h = hand(t); return (h.0, h.1, h.2, 0) }, readout: 0.008, shutter: 0.005))
+        out.append(SynthShot(name: "24 v 30", fps: 30, camera: { t in let h = hand(t); return (h.0, h.1, h.2, 0) }, readout: 0.016, taken: 24))
+        out.append(SynthShot(name: "kazdy snimek dvakrat", seconds: 6, fps: 60, camera: { t in let h = hand(t); return (h.0, h.1, h.2, 0) }, readout: 0.016, taken: 30))
         out.append(SynthShot(name: "tele, rychly tres", camera: { t in let h = hard(t); return (h.0 * 0.35, h.1 * 0.35, h.2 * 0.6, 0) }, focal: 3.5, readout: 0.016))
         return out
     }()

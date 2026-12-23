@@ -30,6 +30,13 @@ struct StabMotion: Codable, Hashable {
         self.readout = readout
     }
 
+    // (the packed parts are long: their ends tell two analyses apart well enough for a hash)
+    func hash(into h: inout Hasher) {
+        h.combine(aspect); h.combine(cuts); h.combine(readout)
+        h.combine(times.utf8.count); h.combine(moves.utf8.count)
+        for c in moves.utf8.suffix(48) { h.combine(c) }
+    }
+
     /// Unpacked; nil when the parts don't fit together.
     var frames: (t: [Double], moves: [StabVec], sure: [Double])? {
         guard let a = Data(base64Encoded: times), let b = Data(base64Encoded: moves), a.count % 8 == 0 else { return nil }
@@ -117,17 +124,12 @@ struct SteadyCurve: Hashable {
     func index(at s: Double) -> Int {
         guard let first = t.first, s > first else { return 0 }
         var lo = 0, hi = t.count - 1
-        // a hair early still counts: the player's clock rounds
-        let x = s + slack
+        let x = s + 1e-7
         while lo < hi {
             let mid = (lo + hi + 1) / 2
             if t[mid] <= x { lo = mid } else { hi = mid - 1 }
         }
         return lo
-    }
-
-    private var slack: Double {
-        t.count > 1 ? min(0.003, 0.3 * (t[t.count - 1] - t[0]) / Double(t.count - 1)) : 0
     }
 
     /// `between`: the picture is a new one made between two frames (smooth slow motion), not a frame of the footage.
@@ -158,6 +160,14 @@ struct SteadyWarp: Hashable {
     let terms: [Mat3]
     /// Which moment a place of the footage is read at: lx · x + ly · y.
     let lx: Double, ly: Double
+
+    init(aspect: Double, forward: Mat3, terms: [Mat3], lx: Double, ly: Double) {
+        self.aspect = aspect
+        self.forward = forward
+        self.terms = terms
+        self.lx = lx
+        self.ly = ly
+    }
 
     /// From matrices worked out elsewhere (a gyro): corrected picture -> footage at evenly spaced moments of the
     /// readout, the first line to the last.
@@ -241,6 +251,47 @@ extension StabMotion {
     /// How fast the picture moves on each frame (a second) and how that changes, worked out from many frames around:
     /// a quick tremble is much faster in the moment than two neighbouring frames tell.
     static func speeds(_ moves: [StabVec], t: [Double], shots: [Range<Int>]) -> (speed: [StabVec], bend: [StabVec]) {
+        let twice = repeated(moves, shots)
+        guard twice.contains(true) else { return evenSpeeds(moves, t: t, shots: shots) }
+        // worked out on the frames the camera really took, evenly spaced as it took them; a repeated one looks the same
+        // as the one before it
+        let kept = twice.indices.filter { !twice[$0] }
+        var time = [Double](repeating: 0, count: kept.count), parts: [Range<Int>] = [], first = 0
+        for shot in shots {
+            let m = twice[shot].reduce(0) { $0 + ($1 ? 0 : 1) }
+            let dt = (t[shot.upperBound - 1] - t[shot.lowerBound]) / Double(max(shot.count - 1, 1)) * Double(shot.count) / Double(max(m, 1))
+            for i in 0..<m { time[first + i] = Double(i) * dt }
+            parts.append(first..<(first + m))
+            first += m
+        }
+        let s = evenSpeeds(kept.map { moves[$0] }, t: time, shots: parts)
+        var speed = [StabVec](repeating: StabVec(), count: moves.count), bend = speed, k = -1
+        for i in moves.indices {
+            if !twice[i] { k += 1 }
+            speed[i] = s.speed[k]
+            bend[i] = s.bend[k]
+        }
+        return (speed, bend)
+    }
+
+    /// Frames that show the same picture as the one before (24 frames a second kept as 30, a slow shutter at a high
+    /// frame rate): the picture stops on them although it moves on both sides. Only when the clip is full of them.
+    static func repeated(_ moves: [StabVec], _ shots: [Range<Int>]) -> [Bool] {
+        var out = [Bool](repeating: false, count: moves.count), still = 0, moving = 0
+        for shot in shots where shot.count > 4 {
+            let sizes = shot.map { $0 == shot.lowerBound ? 0 : moves[$0].size }
+            for i in 1..<shot.count {
+                let around = sizes[max(1, i - 3)...min(shot.count - 1, i + 3)].max() ?? 0
+                // (well above what is only noise)
+                guard around > 0.0006 else { continue }
+                moving += 1
+                if sizes[i] < around * 0.08 { out[shot.lowerBound + i] = true; still += 1 }
+            }
+        }
+        return still * 8 > moving && still > 5 ? out : [Bool](repeating: false, count: moves.count)
+    }
+
+    private static func evenSpeeds(_ moves: [StabVec], t: [Double], shots: [Range<Int>]) -> (speed: [StabVec], bend: [StabVec]) {
         let n = moves.count, reach = 6
         var speed = [StabVec](repeating: StabVec(), count: n), bend = speed
         // the slope and the bend of the smoothest curve through evenly spaced points (a windowed sinc)

@@ -5,9 +5,9 @@ import Foundation
 /// The same for the preview and the export (`FrameCompositor.place`).
 enum SteadyRenderer {
     /// `img`: the upright picture, its corner at 0, 0. The result has the same size.
-    static func render(_ img: CIImage, _ w: SteadyWarp, size: CGSize) -> CIImage {
-        let frame = CGRect(origin: .zero, size: size)
-        guard let kernel, size.width > 1, size.height > 1 else { return img }
+    static func render(_ img: CIImage, _ warp: SteadyWarp, size: CGSize) -> CIImage {
+        let frame = CGRect(origin: .zero, size: size), w = warp.on(size)
+        guard let kernel, size.width > 1, size.height > 1 else { return img.transformed(by: w.plain(size)).cropped(to: frame) }
         // (one term: the others are nothing)
         let t = w.terms + [Mat3](repeating: .zero, count: 4 - w.terms.count)
         var args: [Any] = [img.clampedToExtent(), CIVector(x: size.width, y: size.height, z: w.lx, w: w.ly)]
@@ -56,6 +56,8 @@ enum SteadyRenderer {
         o += sample(src, samplerTransform(src, vec2(x0.x, x3.y))) * w0.x * w3.y;
         o += sample(src, samplerTransform(src, vec2(x12.x, x3.y))) * w12.x * w3.y;
         o += sample(src, samplerTransform(src, vec2(x3.x, x3.y))) * w3.x * w3.y;
+        // (the sharpening goes a little past see-through and solid)
+        o.a = clamp(o.a, 0.0, 1.0);
         return o;
     }
     """)

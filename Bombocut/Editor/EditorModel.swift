@@ -2559,19 +2559,18 @@ final class EditorModel: ObservableObject {
         pause()
         let c = project.clips[i]
         let id = c.id
-        let strength = c.stabilization?.strength ?? 0.6
         analysis = AnalysisState(title: "Analyzing shake", progress: 0)
         analysisTask = Task {
             let flag = CancelFlag()
             await withTaskCancellationHandler {
                 do {
-                    let path = try await Task.detached(priority: .userInitiated) {
-                        try await Analyzer.cameraPath(file: c.mediaFile, from: c.inPoint, to: c.outPoint, progress: { f in
+                    let motion = try await Task.detached(priority: .userInitiated) {
+                        try await Analyzer.cameraMotion(.file(c.mediaFile), from: c.inPoint, to: c.outPoint, progress: { f in
                             Task { @MainActor in self.analysis?.progress = f }
                         }, isCancelled: { flag.isSet })
                     }.value
                     guard let j = project.clips.firstIndex(where: { $0.id == id }) else { return }
-                    mutateLook { $0.clips[j].stabilization = Stabilization(strength: strength, path: path) }
+                    mutateLook { $0.clips[j].stabilization = Stabilization(motion, like: c.stabilization) }
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                 } catch {
                     if !(error is CancellationError) { showNote(error.localizedDescription) }

@@ -93,7 +93,7 @@ extension EditorModel {
         let layer = st.clipIDs.first.flatMap { StackStore.shared.layer($0) }
         let src = CGSize(width: 1000 * project.canvas.aspect, height: 1000)
         let p = FrameCompositor.placement(source: src, fill: false, transform: tr,
-                                          stab: layer?.stab.map { $0.pose(at: local) },
+                                          stab: layer?.stab.map { $0.pose(at: local, between: true) },
                                           follow: layer?.track.map { $0.follow(at: local) },
                                           flip: st.crop.flipScale,
                                           in: canvas)
@@ -187,7 +187,6 @@ extension EditorModel {
         pause()
         let st = project.stacks[k]
         let id = st.id
-        let strength = st.stabilization?.strength ?? 0.6
         let length = t.end - t.start
         let snapshot = project
         let cuts = Analyzer.stackCuts(project, id)
@@ -196,13 +195,13 @@ extension EditorModel {
             let flag = CancelFlag()
             await withTaskCancellationHandler {
                 do {
-                    let path = try await Task.detached(priority: .userInitiated) {
-                        try await Analyzer.cameraPath(.stack(snapshot, id), from: 0, to: length, cuts: cuts, progress: { f in
+                    let motion = try await Task.detached(priority: .userInitiated) {
+                        try await Analyzer.cameraMotion(.stack(snapshot, id), from: 0, to: length, cuts: cuts, progress: { f in
                             Task { @MainActor in self.analysis?.progress = f }
                         }, isCancelled: { flag.isSet })
                     }.value
                     guard let j = project.stacks.firstIndex(where: { $0.id == id }) else { return }
-                    mutateLook { $0.stacks[j].stabilization = Stabilization(strength: strength, path: path) }
+                    mutateLook { $0.stacks[j].stabilization = Stabilization(motion, like: st.stabilization) }
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                 } catch {
                     if !(error is CancellationError) { showNote(error.localizedDescription) }
