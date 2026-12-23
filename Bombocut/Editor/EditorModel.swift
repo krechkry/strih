@@ -1087,8 +1087,12 @@ final class EditorModel: ObservableObject {
                     Task { @MainActor in if self.reversing != nil { self.reversing = f } }
                 }
                 let length = (try? await Media.probe(out).duration) ?? (c.outPoint - c.inPoint)
-                guard let k = project.clips.firstIndex(where: { $0.id == c.id }) else { return }
-                mutate(held: [c.id]) { $0.clips[k] = $0.clips[k].reversing(to: out.lastPathComponent, length: length) }
+                // (trimmed or split meanwhile: it plays its own part of the copy)
+                guard let k = project.clips.firstIndex(where: { $0.id == c.id }), case let now = project.clips[k],
+                      now.mediaFile == c.mediaFile, min(now.outPoint, c.outPoint) - max(now.inPoint, c.inPoint) > 0.02 else { return }
+                mutate(held: [c.id]) {
+                    $0.clips[k] = now.reversing(to: out.lastPathComponent, length: length, made: c.inPoint...c.outPoint)
+                }
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             } catch is CancellationError {
             } catch {

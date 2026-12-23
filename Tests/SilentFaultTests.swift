@@ -83,4 +83,29 @@ final class SilentFaultTests: XCTestCase {
         XCTAssertEqual(l.count, r.count)
         XCTAssertLessThan(Date().timeIntervalSince(start), 6)
     }
+
+    // MARK: Reverse
+
+    /// Trimmed while its reversed copy was being made: it plays its own part of the footage, backwards.
+    func testReverseOfAClipTrimmedMeanwhile() {
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 20)
+        c.inPoint = 4; c.outPoint = 8
+        // the copy was made when the clip was still 2...10
+        let r = c.reversing(to: "r.mov", length: 8, made: 2...10)
+        XCTAssertEqual(r.inPoint, 2, accuracy: 1e-9)
+        XCTAssertEqual(r.outPoint, 6, accuracy: 1e-9)
+        let back = r.unreversed()
+        XCTAssertEqual(back.mediaFile, "a.mov")
+        XCTAssertEqual(back.inPoint, 4, accuracy: 1e-9)
+        XCTAssertEqual(back.outPoint, 8, accuracy: 1e-9)
+        // not touched meanwhile: as before
+        let whole = c.reversing(to: "r.mov", length: 4)
+        XCTAssertEqual(whole.inPoint, 0)
+        XCTAssertEqual(whole.outPoint, 4)
+        // made longer meanwhile: as much as the copy has
+        c.inPoint = 0; c.outPoint = 12
+        let long = c.reversing(to: "r.mov", length: 8, made: 2...10)
+        XCTAssertEqual(long.inPoint, 0)
+        XCTAssertEqual(long.outPoint, 8)
+    }
 }
