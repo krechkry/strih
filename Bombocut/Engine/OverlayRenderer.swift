@@ -398,16 +398,19 @@ final class OverlayRenderer: @unchecked Sendable {
         let src = CGSize(width: w, height: h)
         // Censor Blur (iOS 1.5 09): on the layer's own upright picture, before it is reframed, cropped or placed,
         // so its areas stay on the footage (a layer that tracks moves its picture; the censor stays on the face)
+        // what was done to the picture before its look: part of the kept look's key (`finished`)
+        var keyTag = ""
         for c in Self.effects(o, preview: preview).compactMap(\.censorRendered) {
             img = FrameCompositor.censorUpright(img, c, at: o.sourceTime(at: t), file: o.kind.mediaFile,
                                                 preview: preview).cropped(to: CGRect(origin: .zero, size: src))
+            // a picture with a filter kept its look from before the censor, faces and all (audit 1.5.2)
+            keyTag += "censor \(c.hashValue)|\(preview)|"
         }
         // chroma key first, on the untouched picture (the eyedropper picking a key color turns it off)
-        var keyTag = ""
         if o.isMedia, let k = LookStore.shared.key(o.key, preview: preview) {
             let showMatte = preview && LookStore.shared.keyMatte == o.id
             img = KeyRenderer.apply(img, k, showMatte: showMatte)
-            keyTag = "\(k.hashValue)|\(showMatte)"
+            keyTag += "\(k.hashValue)|\(showMatte)"
         }
         // a video copied from a clip: its stabilization and subject tracking baked into its picture first,
         // so the crop and the mask go on the reframed picture (and the layer itself stays where it is placed / pinned)
