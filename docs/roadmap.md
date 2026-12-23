@@ -15,6 +15,14 @@ Poslední aktualizace: 2026-12-23 (Android 1.5.2 01: parita s iOS 1.5.2, tabulka
 - [x] Projekt z iPhonu bez ztrát, nový vykreslovač obrazu, náhled bez zamrzání, timeline, panely, zvuk, GIFy, domů, nastavení, Bombo (sloučeno do `v1.5`)
 - [x] Uložené sady efektů, panel Oblast na vrstvě úprav, Cenzura a Stop motion na vrstvě úprav, Sony S-Log3, HDR export s přechody a vrstvami
 - [x] APK k testu (`backups/Bombocut-Android-1.5.2-01-parita-2026-12-23.apk`)
+- [x] Volby od Krystofa (2026-12-23): úvod po aktualizaci uvidí i ti, kdo už mají projekty, verze 1.5.2, průhlednost vrstvy zůstává na obou místech
+- [ ] Chyby, které má Android stejně jako iPhone (sepsané 2026-12-23, neopravené, na iPhonu je řeší iOS 1.5.2 40):
+  - Titulky: střih, který vezme obraz pod začátkem řádku, smaže celý řádek, i když další slova zůstala (`Captions.remapped` v `model/Remap.kt`). Oprava: řádek začne prvním slovem, které zbylo. Vyzkoušeno testem
+  - Titulky, otázka: když střih vezme konec nebo prostředek řádku, text řádku zůstane celý i se slovem, které už ve videu není
+  - Nástroj Oblast nemá barvu skupiny a stojí na konci lišty (`ToolGroup.of`), nápověda při výběru místa mluví o vrstvě místo o oblasti
+  - Video přidané jako vrstva se neptá na LOG a nekontroluje, jestli ho telefon umí přehrát
+  - "4 klipů" místo "4 klipy" na kartě projektu (text je společný, chybí množné tvary)
+- [ ] Jen Android: slovo zvětšené ťuknutím (Stacked emphasis) to po střihu, posunu nebo změně rychlosti zapomene (`Remap.kt` nepřenáší `big`)
 - [ ] Zkouška na skutečném Android telefonu (Krystof zatím žádný nemá): jediný seznam, 31 bodů, je v [android.md](android.md), část Potřebuje skutečný telefon. Nic z něj není ověřené: rychlost exportu, přehrávání pod zátěží, dva prsty, haptika, HDR a LOG ze skutečné kamery
 
 **1.5.2** (rozpracovaná na `v1.5`, 2026-12-21, opravy z inboxu):
