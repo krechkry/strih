@@ -2,7 +2,8 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
-## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, čeká na schválení posledních obrázků, ve `v1.5` ještě není)
+## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, schválené, ve `v1.5`)
+- **Krystof schválil celý úvod do 1.5.2** po videu s novým tělem Bomba ("tak to je strop bracho"). Android a Mac ho převezmou později.
 - Krystof: první krok má být pozitivní ("ahoj, vítá tě Bombocut"). Lidé četli jen "7-day free trial" a báli se, že se jim něco strhne.
 - **7 dní až po prvním videu** (Krystof: "free trial dát po prvním exportu", "potvrzení skrz ten Apple Pay, což je ta děsivá část, nechme až po prvním exportu"). Nový člověk stříhá bez omezení a první video vyexportuje bez otázek. Nabídka přijde, až když na hotovém videu ťukne na OK nebo Zpět, takže Sdílet nic nezakryje. "Teď ne" nebo zavřené okno Applu: stříhá dál a stejná obrazovka přijde před dalším videem.
 - **Úvod je jen přivítání a cesta** (Krystof: "dal bych pryč úplně všechny ty nastavení"). Zastávky: Teď / Po prvním videu / Potom.

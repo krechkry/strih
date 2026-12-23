@@ -179,7 +179,7 @@ Promo text (limit 170 znaků):
 
 > První video zdarma, potom 7 dní se vším. Žádné předplatné, žádné reklamy. Zaplatíš jednou, nebo vůbec.
 
-Web podpory (`docs/index.html`) je přepsaný ve větvi. Na web jde sám, až se 1.5.2 sloučí do `main`. Název nákupu "7-day Free Trial" v App Store Connect zůstává, tak ho Apple chce.
+Web podpory (`docs/index.html`) je přepsaný ve `v1.5`. Na web jde sám, až se 1.5.2 sloučí do `main`. Název nákupu "7-day Free Trial" v App Store Connect zůstává, tak ho Apple chce.
 
 ## Privacy policy page
 

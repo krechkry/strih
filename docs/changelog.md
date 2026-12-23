@@ -120,7 +120,7 @@ NOVĚ V 1.5.2
 - Soubory, které se nepodařilo importovat, appka po importu vyjmenuje, a dva soubory projektů otevřené po sobě přijdou oba.
 - iCloud: projekt, který do iCloudu ještě neodešel, už nejde omylem odebrat, jako by tam byl.
 
-## 1.5.2: nový začátek (iOS 1.5.2 46, ve větvi `ios-152-46-uvod`, čeká na schválení)
+## 1.5.2: nový začátek (iOS 1.5.2 46, na `v1.5`)
 
 EN
 - The first launch says hello, Bombo Jr. hops a whole video together on a small timeline, and then you see how paying works: three stops, nothing more. Then you're in and you edit. Nothing to set up, nothing to confirm.
