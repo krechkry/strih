@@ -4867,9 +4867,9 @@ final class EditorModel: ObservableObject {
         selectOverlay(o.id)
     }
 
-    /// Picture or video from Photos, placed at the playhead.
+    /// Picture or video from Photos, placed at the playhead. `filter`: the conversion of a video shot in LOG.
     func addMediaOverlay(url: URL, isVideo: Bool, at time: Double? = nil, fitCanvas: Bool = false,
-                         blend: BlendMode = .normal, asset: String? = nil) async {
+                         blend: BlendMode = .normal, asset: String? = nil, filter: LookFilter? = nil) async {
         let start = onFrame(min(time ?? currentTime, max(0, duration - 0.5)))
         var o: Overlay
         if isVideo {
@@ -4880,6 +4880,7 @@ final class EditorModel: ObservableObject {
             if fitCanvas { o.transform.scale = 1 / 0.7 }   // same size as a fitted clip
             o.blend = blend
             o.asset = asset
+            o.filter = filter
             let new = o
             mutate { p in var n = new; p.placeNewOverlay(&n); p.overlays.append(n) }     // video needs its own track: rebuild
         } else if GifVideo.isAnimated(url) {
