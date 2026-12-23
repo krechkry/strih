@@ -42,7 +42,7 @@ struct SynthShot {
         let rx = Mat3(a: 1, b: 0, c: 0, d: 0, e: cx, f: -sx, g: 0, h: sx, i: cx)
         let rz = Mat3(a: cz, b: sz, c: 0, d: -sz, e: cz, f: 0, g: 0, h: 0, i: 1)
         let k = f * exp(c.zoom)
-        return (Mat3(a: k, e: k, i: 1) * rz * rx * ry * Mat3(a: 1 / f, e: 1 / f, i: 1)).normalized
+        return Mat3(a: k, e: k, i: 1).times(rz).times(rx).times(ry).times(Mat3(a: 1 / f, e: 1 / f, i: 1)).normalized
     }
 
     var frames: Int { Int((seconds * fps).rounded()) }

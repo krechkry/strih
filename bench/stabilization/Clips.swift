@@ -94,10 +94,10 @@ func measured(_ m: StabMotion) -> (Int, (x: Double, y: Double)) -> (x: Double, y
         if cuts.contains(i) { return p }
         // off the lines of the frame before, across, onto the lines of this one
         let a = rx * p.x + ry * p.y
-        let q = cam.move(s.speed[i - 1] * -a + s.bend[i - 1] * (-a * a / 2)).apply(p.x, p.y)
+        let q = cam.move(s.speed[i - 1].times(-a).plus(s.bend[i - 1].times(-a * a / 2))).apply(p.x, p.y)
         let r = step[i].apply(q.x, q.y)
         let b = rx * r.x + ry * r.y
-        return cam.move(s.speed[i] * b + s.bend[i] * (b * b / 2)).apply(r.x, r.y)
+        return cam.move(s.speed[i].times(b).plus(s.bend[i].times(b * b / 2))).apply(r.x, r.y)
     }
 }
 
@@ -109,7 +109,7 @@ func against(_ c: Clip, _ g: Truth) -> String {
     let cam = StabBasis(aspect: A, lens: StabMotion.lens(raw, sure: sure, shots: shots, basis: plain))
     let s = StabMotion.straightened(raw.map { cam.strengths(plain.matrix($0)) }, t: t, shots: shots, basis: cam, readout: (c.motion.readout[0], c.motion.readout[1]))
     var e = [StabVec](repeating: StabVec(), count: n)
-    for i in 1..<n { if let T = g.step(i) { e[i] = plain.strengths(ofMove: cam.move(s.moves[i]) * T.inverse) } }
+    for i in 1..<n { if let T = g.step(i) { e[i] = plain.strengths(ofMove: cam.move(s.moves[i]).times(T.inverse)) } }
     func rms(_ k: Range<Int>) -> Double {
         let v = e.dropFirst().map { x in k.reduce(0.0) { $0 + x[$1] * x[$1] } }.sorted()
         return (v.reduce(0, +) / Double(v.count)).squareRoot() * 1080
@@ -287,7 +287,7 @@ func frames(_ c: Clip, _ g: Truth) {
     let plain = StabBasis(aspect: c.motion.aspect)
     for i in 1..<t.count {
         guard let T = g.step(i) else { continue }
-        let q = plain.strengths(ofMove: T), e = plain.strengths(ofMove: plain.move(raw[i]) * T.inverse)
+        let q = plain.strengths(ofMove: T), e = plain.strengths(ofMove: plain.move(raw[i]).times(T.inverse))
         print(String(format: "%4d %6.2f jistota %.2f  opravdu %6.1f %6.1f  mereno %6.1f %6.1f  chyba %5.1f %5.1f %5.1f %5.1f | %5.1f %5.1f %5.1f %5.1f%@", i, t[i], sure[i], q[0] * 1080, q[1] * 1080, raw[i][0] * 1080, raw[i][1] * 1080,
                      e[0] * 1080, e[1] * 1080, e[2] * 1080, e[3] * 1080, e[4] * 1080, e[5] * 1080, e[6] * 1080, e[7] * 1080, g.same(i) ? " stejny" : ""))
     }
@@ -313,7 +313,7 @@ func seen(_ n: Int, _ A: Double, _ follow: (Int, (x: Double, y: Double)) -> (x: 
                 }
             } }
             guard let x = SteadyTracker.solve8(&M, &r) else { break }
-            m = b.move(StabVec(x)) * m
+            m = b.move(StabVec(x)).times(m)
         }
         return b.strengths(ofMove: m)
     }
@@ -345,7 +345,7 @@ func missed(_ c: Clip, _ g: Truth, _ r: (x: Double, y: Double)) -> Double {
     let plain = StabBasis(aspect: A), shots = c.motion.shots(t.count)
     let cam = StabBasis(aspect: A, lens: StabMotion.lens(raw, sure: sure, shots: shots, basis: plain))
     let s = StabMotion.straightened(raw.map { cam.strengths(plain.matrix($0)) }, t: t, shots: shots, basis: cam, readout: r)
-    let e = (1..<t.count).compactMap { i in g.step(i).map { pow(plain.strengths(ofMove: cam.move(s.moves[i]) * $0.inverse).size, 2) } }
+    let e = (1..<t.count).compactMap { i in g.step(i).map { pow(plain.strengths(ofMove: cam.move(s.moves[i]).times($0.inverse)).size, 2) } }
     return (e.reduce(0, +) / Double(max(e.count, 1))).squareRoot() * 1080
 }
 
@@ -355,7 +355,7 @@ func missedWays(_ c: Clip, _ g: Truth, _ r: (x: Double, y: Double)) -> String {
     let plain = StabBasis(aspect: A), shots = c.motion.shots(t.count)
     let cam = StabBasis(aspect: A, lens: StabMotion.lens(raw, sure: sure, shots: shots, basis: plain))
     let s = StabMotion.straightened(raw.map { cam.strengths(plain.matrix($0)) }, t: t, shots: shots, basis: cam, readout: r)
-    let e = (1..<t.count).compactMap { i in g.step(i).map { plain.strengths(ofMove: cam.move(s.moves[i]) * $0.inverse) } }
+    let e = (1..<t.count).compactMap { i in g.step(i).map { plain.strengths(ofMove: cam.move(s.moves[i]).times($0.inverse)) } }
     return (0..<8).map { j in
         let v = e.map { $0[j] * $0[j] }.sorted()
         return String(format: "%6.3f/%5.3f", (v.reduce(0, +) / Double(v.count)).squareRoot() * 1080, v[v.count / 2].squareRoot() * 1080)

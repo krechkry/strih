@@ -1973,8 +1973,13 @@ struct EditorView: View {
             model.scrub(to: model.project.clipStarts[2] + 1.5)
             if mode == "stabilize" {
                 let times = Array(stride(from: c.inPoint, to: c.outPoint, by: 1.0 / 30))
-                let at = times.map { t in StabVec([0.02 * Foundation.sin(t * 9.0) + 0.01 * t, 0.015 * Foundation.cos(t * 13.0), 0.008 * Foundation.sin(t * 7.0)]) }
-                let motion = StabMotion(aspect: c.aspect ?? 16.0 / 9, t: times, moves: at.indices.map { $0 == 0 ? StabVec() : at[$0] - at[$0 - 1] },
+                let at = times.map { (t: Double) -> StabVec in
+                    let x: Double = 0.02 * Foundation.sin(t * 9.0) + 0.01 * t
+                    let y: Double = 0.015 * Foundation.cos(t * 13.0)
+                    let turn: Double = 0.008 * Foundation.sin(t * 7.0)
+                    return StabVec([x, y, turn])
+                }
+                let motion = StabMotion(aspect: c.aspect ?? 16.0 / 9, t: times, moves: at.indices.map { $0 == 0 ? StabVec() : at[$0].minus(at[$0 - 1]) },
                                         sure: times.map { _ in 1 }, cuts: [], readout: [0, -0.012])
                 model.mutateLook { p in p.clips[2].stabilization = Stabilization(motion) }
                 try? await Task.sleep(for: .seconds(0.6))

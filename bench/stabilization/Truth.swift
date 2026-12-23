@@ -78,7 +78,7 @@ final class Truth {
         let H = f.height, W = f.width
         // pixels <- picture heights
         let P = Mat3(a: H, b: 0, c: W / 2 - 0.5, d: 0, e: -H, f: H / 2 - 0.5)
-        return (P.inverse * Mat3(a: n[0], b: n[1], c: n[2], d: n[3], e: n[4], f: n[5], g: n[6], h: n[7], i: n[8]) * P).normalized
+        return P.inverse.times(Mat3(a: n[0], b: n[1], c: n[2], d: n[3], e: n[4], f: n[5], g: n[6], h: n[7], i: n[8])).times(P).normalized
     }
 
     func same(_ i: Int) -> Bool { let k = i + start; return k < f.frames.count && f.frames[k].same == true }

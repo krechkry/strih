@@ -148,10 +148,10 @@ struct SteadyCurve: Hashable {
         if between, i + 1 < frames.count, t[i + 1] > t[i] {
             let k = min(max((s - t[i]) / (t[i + 1] - t[i]), 0), 1)
             let q = frames[i + 1]
-            f.c = f.c * (1 - k) + q.c * k
+            f.c = f.c.times(1 - k).plus(q.c.times(k))
             f.zoom += (q.zoom - f.zoom) * k
-            f.speed = f.speed * (1 - k) + q.speed * k
-            f.bend = f.bend * (1 - k) + q.bend * k
+            f.speed = f.speed.times(1 - k).plus(q.speed.times(k))
+            f.bend = f.bend.times(1 - k).plus(q.bend.times(k))
         }
         return SteadyWarp(basis: StabBasis(aspect: aspect, lens: lens), camera: StabBasis(aspect: aspect, lens: camera), frame: f,
                           readout: readout)
@@ -189,14 +189,14 @@ struct SteadyWarp: Hashable {
     }
 
     init(basis: StabBasis, camera: StabBasis, frame f: SteadyFrame, readout r: (x: Double, y: Double)) {
-        let forward = Mat3.scale(f.zoom) * basis.move(f.c)
+        let forward = Mat3.scale(f.zoom).times(basis.move(f.c))
         let back = forward.inverse
         // the longest it is before or after the middle: at a corner
         let most = abs(r.x) * basis.aspect / 2 + abs(r.y) / 2
         if most > 1e-6 && (f.speed.size > 1e-6 || f.bend.size > 1e-6) {
             let lines = (0..<7).map { k -> Mat3 in
                 let tau = most * (Double(k) / 3 - 1)
-                return camera.move(f.speed * tau + f.bend * (tau * tau / 2)) * back
+                return camera.move(f.speed.times(tau).plus(f.bend.times(tau * tau / 2))).times(back)
             }
             self.init(aspect: basis.aspect, lines: lines, lx: r.x / most, ly: r.y / most)
         } else {
@@ -214,7 +214,7 @@ struct SteadyWarp: Hashable {
             let p = (0..<d).map { pow(x, Double($0)) }
             for r in 0..<d {
                 for c in 0..<d { a[r][c] += p[r] * p[c] }
-                b[r] = b[r] + m.times(p[r])
+                b[r] = b[r].plus(m.times(p[r]))
             }
         }
         for i in 0..<d {
@@ -224,7 +224,7 @@ struct SteadyWarp: Hashable {
             for r in 0..<d where r != i {
                 let q = a[r][i]
                 for c in 0..<d { a[r][c] -= q * a[i][c] }
-                b[r] = b[r] + b[i].times(-q)
+                b[r] = b[r].plus(b[i].times(-q))
             }
         }
         return b
@@ -235,7 +235,7 @@ struct SteadyWarp: Hashable {
         guard terms.count > 1 else { return terms[0] }
         let x = min(max(m, -1), 1)
         var out = terms[terms.count - 1]
-        for k in stride(from: terms.count - 2, through: 0, by: -1) { out = terms[k] + out.times(x) }
+        for k in stride(from: terms.count - 2, through: 0, by: -1) { out = terms[k].plus(out.times(x)) }
         return out
     }
 
@@ -317,23 +317,23 @@ extension StabMotion {
             let m = shot.count, o = shot.lowerBound
             let dt = max((t[shot.upperBound - 1] - t[o]) / Double(m - 1), 1e-4)
             var path = [StabVec](repeating: StabVec(), count: m)
-            for i in 1..<m { path[i] = path[i - 1] + moves[o + i].first(4) }
+            for i in 1..<m { path[i] = path[i - 1].plus(moves[o + i].first(4)) }
             func at(_ i: Int) -> StabVec {
                 // past the ends it goes on the way it came, mirrored
-                if i < 0 { return path[0] * 2 - path[min(-i, m - 1)] }
-                if i >= m { return path[m - 1] * 2 - path[max(2 * m - 2 - i, 0)] }
+                if i < 0 { return path[0].times(2).minus(path[min(-i, m - 1)]) }
+                if i >= m { return path[m - 1].times(2).minus(path[max(2 * m - 2 - i, 0)]) }
                 return path[i]
             }
             for i in 0..<m {
                 var a = StabVec(), b = StabVec()
-                let mid = path[i] * 2
+                let mid = path[i].times(2)
                 for k in 1...reach {
                     let l = at(i - k), r = at(i + k)
-                    a = a + (r - l) * k1[k]
-                    b = b + (r + l - mid) * k2[k]
+                    a = a.plus(r.minus(l).times(k1[k]))
+                    b = b.plus(r.plus(l).minus(mid).times(k2[k]))
                 }
-                speed[o + i] = a * (1 / dt)
-                bend[o + i] = b * (1 / (dt * dt))
+                speed[o + i] = a.times(1 / dt)
+                bend[o + i] = b.times(1 / (dt * dt))
             }
         }
         return (speed, bend)
@@ -354,7 +354,7 @@ extension StabMotion {
             var before = lines.adds(speed: speed[shot.lowerBound], bend: bend[shot.lowerBound])
             for i in (shot.lowerBound + 1)..<shot.upperBound {
                 let now = lines.adds(speed: speed[i], bend: bend[i])
-                out[i] = moves[i] - (now - before)
+                out[i] = moves[i].minus(now.minus(before))
                 before = now
             }
         }
@@ -457,7 +457,7 @@ extension StabMotion {
             var w0 = basis.move(c[0])
             for i in 1..<n {
                 let w1 = basis.move(c[i])
-                flat[i] = basis.strengths(ofMove: w1 * step[i] * w0.inverse) - c[i] + c[i - 1]
+                flat[i] = basis.strengths(ofMove: w1.times(step[i]).times(w0.inverse)).minus(c[i]).plus(c[i - 1])
                 w0 = w1
             }
             func solve(_ ways: Range<Int>, limits: SteadyLimits, looser: [Double]? = nil) -> [StabVec]? {
@@ -507,7 +507,7 @@ extension StabMotion {
             var change = 0.0
             for i in 0..<n {
                 for j in 0..<k { next[i][j] = turned[i][j] }
-                change = max(change, (next[i] - c[i]).size)
+                change = max(change, next[i].minus(c[i]).size)
             }
             c = next
             if round > 0 && change < 2e-4 { break }
@@ -516,7 +516,7 @@ extension StabMotion {
         let power = min(max(set.power, 0), 1)
         var need = [Double](repeating: 1, count: n)
         for i in 0..<n {
-            frames[o + i].c = c[i] * power
+            frames[o + i].c = c[i].times(power)
             need[i] = zoomNeeded(frames[o + i], basis: basis, camera: camera, readout: r)
         }
         let most = min(need.max() ?? 1, limit / own + 0.02)
@@ -572,7 +572,7 @@ extension StabMotion {
         let rows = 8
         var out = SteadyLimits(frames: n, rows: rows, d: d)
         for i in 0..<n {
-            let back = basis.move(c[i] * -1)
+            let back = basis.move(c[i].times(-1))
             var row = 0
             for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
                 let q = back.apply(sx * A / 2 / limit, sy * 0.5 / limit)
@@ -599,14 +599,14 @@ extension StabMotion {
                                                   _ r: (x: Double, y: Double)) -> (x: Double, y: Double) {
         guard r.x != 0 || r.y != 0 else { return q }
         let tau = r.x * q.x + r.y * q.y
-        let m = basis.shift(f.speed * tau + f.bend * (tau * tau / 2), q.x, q.y)
+        let m = basis.shift(f.speed.times(tau).plus(f.bend.times(tau * tau / 2)), q.x, q.y)
         return (q.x + m.x, q.y + m.y)
     }
 
     /// How much a corrected frame has to be zoomed so none of its edges shows (1: not at all).
     static func zoomNeeded(_ f: SteadyFrame, basis: StabBasis, camera: StabBasis, readout r: (x: Double, y: Double)) -> Double {
         let A = basis.aspect
-        let back = basis.move(f.c * -1)
+        let back = basis.move(f.c.times(-1))
         func fits(_ z: Double) -> Bool {
             for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0), (0.0, 1.0), (0.0, -1.0), (1.0, 0.0), (-1.0, 0.0)] {
                 let p = footage(back.apply(sx * A / 2 / z, sy * 0.5 / z), f, camera, r)
@@ -651,16 +651,16 @@ extension StabMotion {
         for shot in shots where shot.count > 2 {
             // where the camera went, without the tremble
             var at = Mat3.identity, path: [StabVec] = []
-            for i in shot { if i > shot.lowerBound { at = basis.move(moves[i]) * at }; path.append(basis.strengths(ofMove: at)) }
+            for i in shot { if i > shot.lowerBound { at = basis.move(moves[i]).times(at) }; path.append(basis.strengths(ofMove: at)) }
             let dt = max((t[shot.upperBound - 1] - t[shot.lowerBound]) / Double(shot.count - 1), 1e-3)
             let reach = max(1, Int(0.4 / dt))
             var low = path[0], high = path[0]
             for i in stride(from: 0, to: path.count, by: max(1, reach / 4)) {
                 let k = max(0, i - reach)..<min(path.count, i + reach + 1)
-                let mid = k.reduce(StabVec()) { $0 + path[$1] } * (1 / Double(k.count))
+                let mid = k.reduce(StabVec()) { $0.plus(path[$1]) }.times(1 / Double(k.count))
                 for j in 0..<8 { low[j] = min(low[j], mid[j]); high[j] = max(high[j], mid[j]) }
             }
-            if (high - low).size > min(0.04, set.maxZoom * 0.2) { return .perspective }
+            if high.minus(low).size > min(0.04, set.maxZoom * 0.2) { return .perspective }
         }
         return .tripod
     }

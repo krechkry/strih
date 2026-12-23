@@ -49,7 +49,7 @@ final class SteadyTests: XCTestCase {
             v[0] += pan * t
             return v
         }
-        return (0..<n).map { i in i == 0 ? StabVec() : at(Double(i) / fps) - at(Double(i - 1) / fps) }
+        return (0..<n).map { i in i == 0 ? StabVec() : at(Double(i) / fps).minus(at(Double(i - 1) / fps)) }
     }
 
     private func motion(_ moves: [StabVec], fps: Double = 30, aspect: Double = 16.0 / 9, cuts: [Int] = [], readout: [Double] = [0, 0]) -> StabMotion {
@@ -69,7 +69,9 @@ final class SteadyTests: XCTestCase {
                     seen.append(c.map { $0.warp(at: $0.t[i] + 0.001).target(p.0, p.1) } ?? (p.0, p.1))
                 }
                 for i in 2..<seen.count {
-                    sum += pow(seen[i].x - 2 * seen[i - 1].x + seen[i - 2].x, 2) + pow(seen[i].y - 2 * seen[i - 1].y + seen[i - 2].y, 2)
+                    let ax: Double = seen[i].x - 2 * seen[i - 1].x + seen[i - 2].x
+                    let ay: Double = seen[i].y - 2 * seen[i - 1].y + seen[i - 2].y
+                    sum += pow(ax, 2) + pow(ay, 2)
                     count += 1
                 }
             }
@@ -90,7 +92,7 @@ final class SteadyTests: XCTestCase {
                     let back = b.strengths(ofMove: b.move(v))
                     for j in 0..<8 { XCTAssertEqual(back[j], v[j], accuracy: 1e-9) }
                     // the plain sum of the ways is the move, as long as it is small
-                    let small = b.move(v * 0.001).apply(0.3, -0.2), sum = b.shift(v * 0.001, 0.3, -0.2)
+                    let small = b.move(v.times(0.001)).apply(0.3, -0.2), sum = b.shift(v.times(0.001), 0.3, -0.2)
                     XCTAssertEqual(small.x - 0.3, sum.x, accuracy: 1e-6)
                     XCTAssertEqual(small.y + 0.2, sum.y, accuracy: 1e-6)
                 }
@@ -216,7 +218,7 @@ final class SteadyTests: XCTestCase {
         moves[100] = StabVec([0.4, 0.3, 0.2])   // whatever was "measured" across the cut
         let m = motion(moves, cuts: [100]), c = try XCTUnwrap(m.curve(SteadySettings()))
         let left = motion(Array(moves[..<100])), alone = try XCTUnwrap(left.curve(SteadySettings(way: c.way)))
-        for i in 0..<100 { XCTAssertLessThan((c.frames[i].c - alone.frames[i].c).size, 1e-3) }
+        for i in 0..<100 { XCTAssertLessThan(c.frames[i].c.minus(alone.frames[i].c).size, 1e-3) }
     }
 
     func testCountsAFrameKeptTwiceOnce() throws {
@@ -228,8 +230,8 @@ final class SteadyTests: XCTestCase {
         let twice = StabMotion.speeds(moves, t: t, shots: [0..<n]).speed
         let once = StabMotion.speeds(real, t: (0..<150).map { Double($0) / 30 }, shots: [0..<150]).speed
         for i in 10..<140 {
-            XCTAssertLessThan((twice[i * 2] - once[i]).size, 0.02 * max(0.05, once[i].size), "\(i)")
-            XCTAssertLessThan((twice[i * 2 + 1] - twice[i * 2]).size, 1e-12)
+            XCTAssertLessThan(twice[i * 2].minus(once[i]).size, 0.02 * max(0.05, once[i].size), "\(i)")
+            XCTAssertLessThan(twice[i * 2 + 1].minus(twice[i * 2]).size, 1e-12)
         }
         XCTAssertFalse(StabMotion.repeated(real, [0..<150]).contains(true), "an ordinary clip has none")
         let c = try XCTUnwrap(motion(moves, fps: 60, readout: [0, readout]).curve(SteadySettings(way: .perspective)))
@@ -284,7 +286,8 @@ final class SteadyTests: XCTestCase {
             for (x, y) in [(20, 20), (160, 90), (300, 30), (40, 160), (290, 150)] {
                 // (row 0 of the bitmap is the top)
                 let i = ((179 - y) * 320 + x) * 4
-                let p = w.source((Double(x) + 0.5 - 160) / 180, (Double(y) + 0.5 - 90) / 180)
+                let sx: Double = (Double(x) + 0.5 - 160) / 180, sy: Double = (Double(y) + 0.5 - 90) / 180
+                let p = w.source(sx, sy)
                 XCTAssertEqual(Double(px[i]) * 320, p.x * 180 + 160, accuracy: 0.25, "\(x), \(y)")
                 XCTAssertEqual(Double(px[i + 1]) * 180, p.y * 180 + 90, accuracy: 0.25, "\(x), \(y)")
                 XCTAssertEqual(px[i + 3], 1, accuracy: 0.001)
@@ -473,21 +476,32 @@ final class SteadyTests: XCTestCase {
         for (cell, weight) in [(6, 60), (14, 50), (40, 30)] as [(Int, Float)] {
             let g = side / cell + 2, dots = (0..<(g * g)).map { _ in Float(dice.roll()) }
             for y in 0..<side { for x in 0..<side {
-                let fx = Float(x) / Float(cell), fy = Float(y) / Float(cell), i = Int(fx), j = Int(fy), u = fx - Float(i), v = fy - Float(j)
-                let a = dots[j * g + i] * (1 - u) + dots[j * g + i + 1] * u, b = dots[(j + 1) * g + i] * (1 - u) + dots[(j + 1) * g + i + 1] * u
-                wall[y * side + x] += weight * (a * (1 - v) + b * v)
+                let fx: Float = Float(x) / Float(cell), fy: Float = Float(y) / Float(cell)
+                let i = Int(fx), j = Int(fy)
+                let u: Float = fx - Float(i), v: Float = fy - Float(j)
+                let up = j * g + i, down = up + g
+                let a: Float = dots[up] * (1 - u) + dots[up + 1] * u
+                let b: Float = dots[down] * (1 - u) + dots[down + 1] * u
+                let both: Float = a * (1 - v) + b * v
+                wall[y * side + x] += weight * both
             } }
         }
         return try await movie(n, 384, 216, step: CMTime(value: 1, timescale: 30), turned: turned) { k, px, row in
             let t = Double(k) / 30
-            let dx = 7 * sin(t * 13) + 4 * sin(t * 23 + 1), dy = 6 * cos(t * 11) + 3 * sin(t * 19), a = 0.012 * sin(t * 9 + 2)
+            let dx: Double = 7 * sin(t * 13) + 4 * sin(t * 23 + 1)
+            let dy: Double = 6 * cos(t * 11) + 3 * sin(t * 19)
+            let a: Double = 0.012 * sin(t * 9 + 2)
             let c = Float(cos(a)), s = Float(sin(a)), ox = Float(dx) + 256, oy = Float(dy) + 256
             wall.withUnsafeBufferPointer { w in
                 for y in 0..<216 { for x in 0..<384 {
                     let u = Float(x - 192), v = Float(y - 108)
-                    let X = c * u - s * v + ox, Y = s * u + c * v + oy, i = Int(X), j = Int(Y), fx = X - Float(i), fy = Y - Float(j)
+                    let X: Float = c * u - s * v + ox, Y: Float = s * u + c * v + oy
+                    let i = Int(X), j = Int(Y)
+                    let fx: Float = X - Float(i), fy: Float = Y - Float(j)
                     let o = j * side + i
-                    let q = (w[o] * (1 - fx) + w[o + 1] * fx) * (1 - fy) + (w[o + side] * (1 - fx) + w[o + side + 1] * fx) * fy
+                    let top: Float = w[o] * (1 - fx) + w[o + 1] * fx
+                    let low: Float = w[o + side] * (1 - fx) + w[o + side + 1] * fx
+                    let q: Float = top * (1 - fy) + low * fy
                     let b = UInt8(min(max(q + 125, 0), 255)), p = px + y * row + x * 4
                     p[0] = b; p[1] = b; p[2] = b; p[3] = 255
                 } }

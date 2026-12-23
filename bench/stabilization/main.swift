@@ -77,12 +77,12 @@ func synth(_ only: String?, _ list: [SynthShot] = Shots.all) {
         var e = 0.0, far = 0.0
         var P = Mat3.identity
         for i in 1..<n {
-            let truth = s.view(s.moment(i)) * s.view(s.moment(i - 1)).inverse
-            let d = basis.strengths(ofMove: basis.move(clean[i]) * truth.inverse)
+            let truth = s.view(s.moment(i)).times(s.view(s.moment(i - 1)).inverse)
+            let d = basis.strengths(ofMove: basis.move(clean[i]).times(truth.inverse))
             e += pow(d.size, 2)
-            P = basis.move(clean[i]) * P
-            let T = s.view(s.moment(i)) * s.view(s.moment(0)).inverse
-            far = max(far, basis.strengths(ofMove: P * T.inverse).first(4).size)
+            P = basis.move(clean[i]).times(P)
+            let T = s.view(s.moment(i)).times(s.view(s.moment(0)).inverse)
+            far = max(far, basis.strengths(ofMove: P.times(T.inverse)).first(4).size)
         }
         print(String(format: "   chyba mereni %.3f px na snimek, ujeti za cely klip %.2f px (z 1080)", (e / Double(n - 1)).squareRoot() * 1080, far * 1080))
         do {

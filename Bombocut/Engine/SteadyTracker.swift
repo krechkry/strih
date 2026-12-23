@@ -164,14 +164,14 @@ final class SteadyTracker {
         }
 
         // 2. exactly, against the key
-        let guess = rough.move * fromKey
+        let guess = rough.move.times(fromKey)
         let found = findKeyPoints(cur, guess)
         let fit = fitMove(found, guess)
         var move = rough.move
         var sure = rough.sure * 0.6
         var renew = true
         if let f = fit, f.count >= 14 {
-            move = f.move * fromKey.inverse
+            move = f.move.times(fromKey.inverse)
             sure = min(1, Double(f.count) / 60) * min(1, 0.35 + f.share)
             fromKey = f.move
             // the key wears out: too few of its points left, or they no longer move as one (the camera went elsewhere)
@@ -639,8 +639,8 @@ final class SteadyTracker {
             }
             guard let x = Self.solve8(&A, &b) else { return nil }
             let step = StabVec(x)
-            m = (basis.move(step) * m).normalized
-            gone = gone + step
+            m = basis.move(step).times(m).normalized
+            gone = gone.plus(step)
             if turn >= 1 {
                 // how far the agreeing half is off, and from then on that decides who agrees
                 let half = off.sorted()[p.count / 3]
@@ -769,9 +769,9 @@ final class SteadyMeasure {
             for k in i..<j {
                 let f = Double(k - i + 1) / Double(j - i + 1)
                 switch (a, b) {
-                case (let a?, let b?): m[k] = a * (1 - f) + b * f
-                case (let a?, nil): m[k] = a * (1 - f)
-                case (nil, let b?): m[k] = b * f
+                case (let a?, let b?): m[k] = a.times(1 - f).plus(b.times(f))
+                case (let a?, nil): m[k] = a.times(1 - f)
+                case (nil, let b?): m[k] = b.times(f)
                 default: m[k] = StabVec()
                 }
             }

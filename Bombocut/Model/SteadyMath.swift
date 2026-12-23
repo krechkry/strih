@@ -14,14 +14,20 @@ struct Mat3: Hashable, Sendable {
     static let identity = Mat3()
     static let zero = Mat3(a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0, h: 0, i: 0)
 
-    @inline(__always) static func * (l: Mat3, r: Mat3) -> Mat3 {
-        Mat3(a: l.a * r.a + l.b * r.d + l.c * r.g, b: l.a * r.b + l.b * r.e + l.c * r.h, c: l.a * r.c + l.b * r.f + l.c * r.i,
+    // (named, not + - *: every operator of its own makes the compiler try more on every sum in the whole app, and the
+    // older one on GitHub then gives up on long ones)
+
+    /// The moves one after another: first `r`, then this one.
+    @inline(__always) func times(_ r: Mat3) -> Mat3 {
+        let l = self
+        return Mat3(a: l.a * r.a + l.b * r.d + l.c * r.g, b: l.a * r.b + l.b * r.e + l.c * r.h, c: l.a * r.c + l.b * r.f + l.c * r.i,
              d: l.d * r.a + l.e * r.d + l.f * r.g, e: l.d * r.b + l.e * r.e + l.f * r.h, f: l.d * r.c + l.e * r.f + l.f * r.i,
              g: l.g * r.a + l.h * r.d + l.i * r.g, h: l.g * r.b + l.h * r.e + l.i * r.h, i: l.g * r.c + l.h * r.f + l.i * r.i)
     }
 
-    @inline(__always) static func + (l: Mat3, r: Mat3) -> Mat3 {
-        Mat3(a: l.a + r.a, b: l.b + r.b, c: l.c + r.c, d: l.d + r.d, e: l.e + r.e, f: l.f + r.f,
+    @inline(__always) func plus(_ r: Mat3) -> Mat3 {
+        let l = self
+        return Mat3(a: l.a + r.a, b: l.b + r.b, c: l.c + r.c, d: l.d + r.d, e: l.e + r.e, f: l.f + r.f,
              g: l.g + r.g, h: l.h + r.h, i: l.i + r.i)
     }
 
@@ -70,10 +76,10 @@ struct Mat3: Hashable, Sendable {
         while m.largest > 0.25 && halvings < 30 { m = m.times(0.5); halvings += 1 }
         var out = Mat3.identity, term = Mat3.identity
         for k in 1...9 {
-            term = (term * m).times(1 / Double(k))
-            out = out + term
+            term = term.times(m).times(1 / Double(k))
+            out = out.plus(term)
         }
-        for _ in 0..<halvings { out = out * out }
+        for _ in 0..<halvings { out = out.times(out) }
         return out
     }
 
@@ -82,20 +88,20 @@ struct Mat3: Hashable, Sendable {
         let q = det
         guard q > 1e-9 else { return .zero }
         let m = times(1 / cbrt(q))
-        var l = m + Mat3.identity.times(-1)
+        var l = m.plus(Mat3.identity.times(-1))
         if l.largest > 0.6 {
             // a big move: through its square root
             var y = m, z = Mat3.identity
             for _ in 0..<20 {
                 let yi = y.inverse, zi = z.inverse
-                y = (y + zi).times(0.5)
-                z = (z + yi).times(0.5)
+                y = y.plus(zi).times(0.5)
+                z = z.plus(yi).times(0.5)
             }
             return y.log.times(2)
         }
         for _ in 0..<8 {
-            let e = l.times(-1).exp * m + Mat3.identity.times(-1)
-            l = l + e
+            let e = l.times(-1).exp.times(m).plus(Mat3.identity.times(-1))
+            l = l.plus(e)
             if e.largest < 1e-13 { break }
         }
         return l
@@ -225,14 +231,14 @@ struct StabReadout {
                     }
                 }
             }
-            bySpeed.append(s * (1 / Double(n * n)))
-            byBend.append(b * (1 / Double(n * n)))
+            bySpeed.append(s.times(1 / Double(n * n)))
+            byBend.append(b.times(1 / Double(n * n)))
         }
     }
 
     func adds(speed: StabVec, bend: StabVec) -> StabVec {
         var out = StabVec()
-        for j in 0..<4 { out = out + bySpeed[j] * speed[j] + byBend[j] * bend[j] }
+        for j in 0..<4 { out = out.plus(bySpeed[j].times(speed[j])).plus(byBend[j].times(bend[j])) }
         return out
     }
 }
@@ -256,9 +262,9 @@ struct StabVec: Hashable, Sendable {
 
     var array: [Double] { (0..<8).map { self[$0] } }
 
-    static func + (l: StabVec, r: StabVec) -> StabVec { var o = l; for j in 0..<8 { o[j] += r[j] }; return o }
-    static func - (l: StabVec, r: StabVec) -> StabVec { var o = l; for j in 0..<8 { o[j] -= r[j] }; return o }
-    static func * (l: StabVec, s: Double) -> StabVec { var o = l; for j in 0..<8 { o[j] *= s }; return o }
+    func plus(_ r: StabVec) -> StabVec { var o = self; for j in 0..<8 { o[j] += r[j] }; return o }
+    func minus(_ r: StabVec) -> StabVec { var o = self; for j in 0..<8 { o[j] -= r[j] }; return o }
+    func times(_ s: Double) -> StabVec { var o = self; for j in 0..<8 { o[j] *= s }; return o }
 
     /// Only the first `d` ways.
     func first(_ d: Int) -> StabVec { var o = self; for j in d..<max(d, 8) { o[j] = 0 }; return o }

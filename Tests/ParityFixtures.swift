@@ -514,8 +514,13 @@ final class ParityFixtures: XCTestCase {
     private func stabCamera(_ t: Double, pan: Double, shake: Double) -> StabVec {
         var v = StabVec()
         for j in 0..<8 {
-            let a = (j < 3 ? 0.011 : 0.0014) * shake
-            for k in 0..<3 { v[j] += a / Double(k + 1) * sin(2 * .pi * (1.3 + 1.7 * Double(k) + 0.13 * Double(j)) * t + Double(j * 3 + k)) }
+            let a: Double = (j < 3 ? 0.011 : 0.0014) * shake
+            for k in 0..<3 {
+                // (in small typed steps for the older compiler on GitHub)
+                let often: Double = 1.3 + 1.7 * Double(k) + 0.13 * Double(j)
+                let turn: Double = 2 * Double.pi * often * t + Double(j * 3 + k)
+                v[j] += a / Double(k + 1) * sin(turn)
+            }
         }
         v[0] += pan * t
         return v
@@ -524,8 +529,12 @@ final class ParityFixtures: XCTestCase {
     /// The scene the measuring looks at: brightness (0...1) at a place, in picture heights from the middle, Y up.
     private func stabPicture(_ x: Double, _ y: Double) -> Double {
         var v = 0.5
-        for (k, (fx, fy, p)) in [(7.0, 3.0, 0.4), (-4.0, 9.0, 1.1), (15.0, -6.0, 2.0), (11.0, 17.0, 0.2), (-23.0, 12.0, 2.6), (19.0, 29.0, 1.7)].enumerated() {
-            v += 0.16 / (1 + Double(k) * 0.35) * sin(fx * x + fy * y + p + sin(2.3 * x - 1.7 * y) * 1.5)
+        let waves: [(Double, Double, Double)] = [(7.0, 3.0, 0.4), (-4.0, 9.0, 1.1), (15.0, -6.0, 2.0), (11.0, 17.0, 0.2), (-23.0, 12.0, 2.6), (19.0, 29.0, 1.7)]
+        let bent: Double = sin(2.3 * x - 1.7 * y) * 1.5
+        for (k, (fx, fy, p)) in waves.enumerated() {
+            let turn: Double = fx * x + fy * y + p + bent
+            let strong: Double = 0.16 / (1 + Double(k) * 0.35)
+            v += strong * sin(turn)
         }
         return min(max(v, 0), 1)
     }
@@ -548,7 +557,7 @@ final class ParityFixtures: XCTestCase {
         func shot(_ n: Int, fps: Double, aspect: Double, pan: Double, shake: Double, readout: [Double], cuts: [Int] = [], unsure: Range<Int>? = nil,
                   shown: (Int) -> Int = { $0 }) -> StabMotion {
             let at = (0..<n).map { stabCamera(Double(shown($0)) / fps, pan: pan, shake: shake) }
-            return StabMotion(aspect: aspect, t: (0..<n).map { Double($0) / fps }, moves: (0..<n).map { $0 == 0 || cuts.contains($0) ? StabVec() : at[$0] - at[$0 - 1] },
+            return StabMotion(aspect: aspect, t: (0..<n).map { Double($0) / fps }, moves: (0..<n).map { $0 == 0 || cuts.contains($0) ? StabVec() : at[$0].minus(at[$0 - 1]) },
                               sure: (0..<n).map { unsure?.contains($0) == true ? 0.2 : 0.95 }, cuts: cuts, readout: readout)
         }
         let motions = [shot(90, fps: 30, aspect: 16.0 / 9, pan: 0.12, shake: 1, readout: [0, -0.015], unsure: 40..<44),
@@ -601,25 +610,27 @@ final class ParityFixtures: XCTestCase {
         try add("stood, with a cut", 1, SteadySettings())
         try add("24 in 30", 2, SteadySettings())
 
-        let shownIn = [0, 1.0 / 30, 0.5, 1.8666666, 2.0666667, 7.4, 1001.0 / 24000 * 31, 1001.0 / 60000 * 77]
+        let shownIn: [Double] = [0, 1.0 / 30, 0.5, 1.8666666, 2.0666667, 7.4, 1001.0 / 24000 * 31, 1001.0 / 60000 * 77]
 
         let w = 320, h = 180, b = StabBasis(aspect: 16.0 / 9), measure = SteadyMeasure(w: w, h: h)
         let at = (0..<14).map { stabCamera(Double($0) / 30, pan: 0.1, shake: 0.8) }
         var place = Mat3.identity
         for i in at.indices {
-            if i > 0 { place = b.move(at[i] - at[i - 1]) * place }
+            if i > 0 { place = b.move(at[i].minus(at[i - 1])).times(place) }
             let back = place.inverse
             measure.add(Double(i) / 30) { out in
                 for y in 0..<h { for x in 0..<w {
-                    let p = back.apply((Double(x) + 0.5 - Double(w) / 2) / Double(h), (Double(h) / 2 - Double(y) - 0.5) / Double(h))
+                    let px: Double = (Double(x) + 0.5 - Double(w) / 2) / Double(h)
+                    let py: Double = (Double(h) / 2 - Double(y) - 0.5) / Double(h)
+                    let p = back.apply(px, py)
                     out[y * w + x] = Float((stabPicture(p.x, p.y) * 255).rounded())
                 } }
             }
         }
         let got = try XCTUnwrap(measure.finish(lines: false).frames)
-        for i in 1..<at.count { XCTAssertLessThan((got.moves[i] - (at[i] - at[i - 1])).size, 0.002, "frame \(i)") }
+        for i in 1..<at.count { XCTAssertLessThan(got.moves[i].minus(at[i].minus(at[i - 1])).size, 0.002, "frame \(i)") }
         try write(StabFixture(math: math, motions: motionCases, paths: paths, curves: curves, shownIn: shownIn, shown: shownIn.map { StabCurve.shown($0) },
-                              measure: StabMeasureCase(w: w, h: h, moves: at.indices.map { $0 == 0 ? list(StabVec()) : list(at[$0] - at[$0 - 1]) },
+                              measure: StabMeasureCase(w: w, h: h, moves: at.indices.map { $0 == 0 ? list(StabVec()) : list(at[$0].minus(at[$0 - 1])) },
                                                        measured: got.moves.map(list), sure: got.sure)), "stabilizer.json")
     }
 }
