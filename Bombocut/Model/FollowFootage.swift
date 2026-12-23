@@ -24,17 +24,4 @@ extension Project {
             audio = Captions.remapAudio(audio, from: before, to: self)
         }
     }
-
-    /// Which clips are in which Stack, and so how fast they play, before anything follows the footage: a clip put into
-    /// a fast Stack plays fast, and everything after it sits elsewhere. (`cleanStacks` does the same once more at the
-    /// end, when the layers have their new places.)
-    private mutating func settleStacks() {
-        guard !stacks.isEmpty else { return }
-        var n = self
-        n.cleanStacks()
-        let now = Dictionary(n.stacks.map { ($0.id, $0.clipIDs) }, uniquingKeysWith: { a, _ in a })
-        stacks.removeAll { !$0.isLayersOnly && now[$0.id] == nil }
-        for k in stacks.indices where !stacks[k].isLayersOnly { stacks[k].clipIDs = now[stacks[k].id] ?? [] }
-        syncStackSpeeds()
-    }
 }
