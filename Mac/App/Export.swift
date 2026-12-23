@@ -63,7 +63,7 @@ final class ExportJob {
             defer { ProcessInfo.processInfo.endActivity(awake); s.stage.release(); running = false; exporter = nil }
             do {
                 var q = await Session.leveled(s.p, spoken: s.doc.spoken)
-                let missing = q.mediaFiles.filter { !Files.isHere($0) }
+                let missing = q.lost
                 if let f = missing.first { throw EditError(L("\(Files.name(f)) is missing. Connect the disk it is on, or find it in Footage.", "Chybí \(Files.name(f)). Připoj disk, na kterém je, nebo ho najdi v Záběrech.")) }
                 let track = s.captions
                 if !captions { for k in q.captionTracks.indices { q.captionTracks[k].disabled = true } }

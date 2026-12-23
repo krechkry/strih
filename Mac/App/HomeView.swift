@@ -35,7 +35,7 @@ struct HomeView: View {
                     .font(.system(size: 15)).foregroundStyle(Ink.soft).padding(.top, 8).padding(.bottom, 34)
                 HStack(spacing: 20) {
                     ForEach([Start.captions, .reel, .talk]) { StartCard(start: $0, width: card) { desk.choose(for: $0) } }
-                }
+                }.fixedSize(horizontal: false, vertical: true)   // all as high as the one with the longest words
                 HStack(spacing: 18) {
                     Button(L("Choose files…", "Vybrat soubory…")) { desk.chooseAny() }.buttonStyle(Plain(big: true))
                     Button(L("or start with an empty project", "nebo začít s prázdným projektem")) { desk.begin(.blank, []) }
@@ -103,7 +103,7 @@ private struct StartCard: View {
                     Text(start.note).font(.body13).foregroundStyle(Ink.soft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }.padding(.horizontal, 18).padding(.vertical, 15)
             }
-            .frame(width: width, alignment: .leading)
+            .frame(width: width, alignment: .leading).frame(maxHeight: .infinity, alignment: .top)
             .background(Ink.panel).clipShape(RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(over ? Ink.pick : Ink.line, lineWidth: over ? 1.5 : 1))
             .contentShape(Rectangle())
@@ -182,7 +182,7 @@ private struct ProjectCard: View {
     @FocusState private var typing: Bool
 
     private var missing: String? {
-        guard let f = p.mediaFiles.first(where: { !Files.isHere($0) }) else { return nil }
+        guard let f = p.lost.first else { return nil }
         return Files.volume(f).map { L("The disk \($0) isn't connected", "Disk \($0) není připojený") } ?? L("Some footage is missing", "Chybí část záběrů")
     }
     private var when: String {

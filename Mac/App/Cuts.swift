@@ -10,8 +10,6 @@ import Foundation
 // name things by their id and a piece they make gets the same id both times.
 
 extension Clip {
-    /// The name a gap has instead of a media file.
-    static let gapFile = "gap"
     /// How long a gap can be at most (seconds).
     static let gapLength = 36_000.0
 
@@ -23,8 +21,6 @@ extension Clip {
         c.volume = 0
         return c
     }
-
-    var isGap: Bool { mediaFile == Self.gapFile }
 
     /// The part of the clip between two times on the timeline counted from its start (`from` and `to` inside it).
     /// Its look, curve and keyframes stay on their frames. nil: shorter than a gap worth keeping.
@@ -323,7 +319,7 @@ extension Project {
             audio.insert(y, at: k + 1)
             any = true
         }
-        if !any { throw EditError(L("There is nothing to cut here.", "Tady není co rozdělit.")) }
+        if !any { throw EditError(L("Put the playhead where you want the cut.", "Posuň playhead tam, kde chceš střihnout.")) }
     }
 
     /// Takes things out. `close`: what comes after moves up, otherwise their places stay empty.

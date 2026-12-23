@@ -118,6 +118,7 @@ struct EffectsPanel: View {
                 bottom
             }
         }
+        .onChange(of: s.lutsAdded) { luts = LUTLibrary.files() }
         .task(id: "\(part)\(clip?.id.uuidString ?? "")") { await load() }
     }
 
@@ -186,7 +187,6 @@ struct EffectsPanel: View {
         o.prompt = L("Add", "Přidat")
         guard o.runModal() == .OK else { return }
         s.addLUTs(o.urls)
-        luts = LUTLibrary.files()
     }
 
     // MARK: Transitions
@@ -299,6 +299,7 @@ extension Session {
 
     func addLUTs(_ urls: [URL]) {
         let n = LUTLibrary.add(urls)
+        if n > 0 { UserDefaults.standard.set(0, forKey: "macEffects"); lutsAdded += 1 }
         Desk.shared.say(n == 0 ? L("This LUT can't be read. It has to be a .cube file.", "Tenhle LUT nejde přečíst. Musí to být soubor .cube.") : Tongue.count(n, ("LUT is", "LUTs are"), ("LUT je", "LUTy jsou", "LUTů je")) + L(" in My LUTs and looks.", " v Moje LUTy a looky."), bad: n == 0)
     }
 

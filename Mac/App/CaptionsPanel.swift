@@ -455,6 +455,7 @@ extension Session {
         loadSRT(u)
     }
     func loadSRT(_ u: URL) {
+        guard p.duration > 0.1 else { return Desk.shared.say(L("Put the footage into the video first, then the captions.", "Nejdřív dej do videa záběr, potom titulky."), bad: true) }
         do {
             let lines = try CaptionImport.read(u), t = Styles.last, language = CaptionImport.guessLanguage(lines) ?? words.language, k = track, seed = UUID()
             let ok = change(L("Captions from a file", "Titulky ze souboru"), still: true) { p in

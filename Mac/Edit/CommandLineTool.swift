@@ -158,7 +158,7 @@ public enum BombocutTool {
             // an own copy: the project of the same id that may be here already stays
             if store.projects().contains(where: { $0.id == p.id }) { p.id = UUID() }
             try store.add(ProjectDoc(p))
-            return "\(p.id.uuidString.prefix(8))  \(p.name)" + (p.missingFiles > 0 ? "  (\(p.missingFiles) files missing)" : "")
+            return "\(p.id.uuidString.prefix(8))  \(p.name)" + (!p.lost.isEmpty ? "  (\(p.lost.count) files missing)" : "")
 
         default: break
         }

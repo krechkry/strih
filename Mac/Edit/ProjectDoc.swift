@@ -560,7 +560,7 @@ struct ProjectDoc: Codable {
         for q in p.captionTracks.flatMap(\.cues) { give(q.id, "t") }
         for o in p.overlays { give(o.id, "l") }
         for a in p.audio { give(a.id, "s") }
-        for m in p.clips.map(\.mediaFile) where !spoken.contains(where: { $0.media == m }) {
+        for m in p.clips.map(\.mediaFile) where m != Clip.gapFile && !spoken.contains(where: { $0.media == m }) {
             spoken.append(Spoken(name: "A\((spoken.compactMap { $0.name.hasPrefix("A") ? Int($0.name.dropFirst()) : nil }.max() ?? 0) + 1)", media: m, words: []))
         }
     }
@@ -692,4 +692,17 @@ struct Spoken: Codable, Equatable {
     }
 
     func text(_ from: Int, _ to: Int) -> String { words[(from - 1)...(to - 1)].map(\.text).joined(separator: " ") }
+}
+
+/// An empty place on the timeline (the Mac window makes them, see Mac/App/Cuts.swift): a clip that is switched off, with
+/// no file behind it.
+extension Clip {
+    /// The name it has instead of a media file.
+    static let gapFile = "gap"
+    var isGap: Bool { mediaFile == Self.gapFile }
+}
+
+extension Project {
+    /// Footage that isn't on this Mac. An empty place misses nothing.
+    var lost: [String] { mediaFiles.filter { $0 != Clip.gapFile && !FileManager.default.fileExists(atPath: Paths.mediaURL($0).path) }.sorted() }
 }

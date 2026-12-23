@@ -16,6 +16,7 @@ struct DocText {
         let starts = p.clipStarts
         var out = ["\(p.canvas.label), \(p.duration.short) s, \(p.clips.count) clips. Clip, place on the timeline, footage and the part of it used, words:"]
         for (c, s) in zip(p.clips, starts) {
+            if c.isGap { out.append("\(doc.name(c.id)) \(s.short)-\((s + c.duration).short) EMPTY, black and silent (delete closes it)"); continue }
             let src = doc.spoken.first { $0.media == c.mediaFile }?.name ?? c.mediaFile
             var l = "\(doc.name(c.id)) \(s.short)-\((s + c.duration).short) \(src) \(c.inPoint.short)-\(c.outPoint.short)"
             if c.hasCurve { l += " speed curve" } else if c.speed != 1 { l += " speed \(c.speed.short)" }

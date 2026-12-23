@@ -58,7 +58,7 @@ enum Delivery {
     static func export(_ doc: ProjectDoc, _ size: Size, to folder: URL? = nil, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> (url: URL, text: String, wrong: [String]) {
         var p = doc.project
         guard p.clips.contains(where: { !$0.isOff }) else { throw EditError("the timeline is empty") }
-        if p.missingFiles > 0 { throw EditError("\(p.missingFiles) files of this project are missing") }
+        if !p.lost.isEmpty { throw EditError("\(p.lost.count) files of this project are missing") }
         // the person changed something after the mix: the file gets a fresh one, the project stays as they left it
         if p.mixIsOld, let m = p.autoMix {
             let back = Set(m.sources.filter { $0.isClip && $0.category == .effects && $0.guessed != .effects }.map(\.id))

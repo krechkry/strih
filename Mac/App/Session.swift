@@ -17,6 +17,8 @@ final class Session {
     private(set) var draft: Project?
     private(set) var shots: [Shot]
 
+    /// LUT files came in: the panel lists them again.
+    var lutsAdded = 0
     var tab = Tab.shots {
         didSet {
             guard tab != oldValue else { return }
@@ -274,6 +276,12 @@ final class Session {
 
     /// Files dropped on the panel (`at` nil) or straight on the timeline.
     func bring(_ urls: [URL], at: Double? = nil, how: Put = .insert) {
+        // captions and LUTs go where they belong
+        let ends = { (u: URL, list: [String]) in list.contains(u.pathExtension.lowercased()) }
+        let words = urls.filter { ends($0, ["srt", "vtt"]) }, luts = urls.filter { ends($0, ["cube"]) }, urls = urls.filter { !ends($0, ["srt", "vtt", "cube"]) }
+        if let u = words.first { loadSRT(u) }
+        if !luts.isEmpty { addLUTs(luts); tab = .effects }
+        guard !urls.isEmpty || words.isEmpty && luts.isEmpty else { return }
         let files = Bringing.files(urls)
         guard !files.isEmpty else { return Desk.shared.say(L("There is nothing in it I can put into a video.", "Nic z toho do videa dát nejde."), bad: true) }
         Task {
