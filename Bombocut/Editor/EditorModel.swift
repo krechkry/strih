@@ -6491,7 +6491,7 @@ extension EditorModel {
         }
         st.layerIDs = fits.map(\.id)
         // clips (and layers) that were in another Stack move over to this one, cleanly (`Project.putStack`)
-        mutateLook { $0.putStack(st) }
+        if leavesSound(st) { mutate { $0.putStack(st) } } else { mutateLook { $0.putStack(st) } }
         selectStack(st.id)
         if fits.count < picked.count { showNote(loc("Only a layer over the Stack's clips can join it.")) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)

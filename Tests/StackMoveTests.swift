@@ -44,6 +44,39 @@ final class StackMoveTests: XCTestCase {
         XCTAssertEqual(p.stacks[0].clipIDs, p.clips.map(\.id))
     }
 
+    /// A clip out of a Stack at 2x is long again: what comes after it moves with its footage (audit 1.5.2: a text and
+    /// the captions stayed behind, in the export too).
+    func testLeavingASpedUpStackMovesWhatFollows() {
+        func start() -> (Project, ClipStack, ClipStack) {
+            var p = Project(name: "sped up")
+            p.clips = (0..<5).map { Clip(mediaFile: "\($0).mov", sourceDuration: 4) }
+            var a = ClipStack(clipIDs: [p.clips[1].id, p.clips[2].id])
+            a.speed = 2
+            let b = ClipStack(clipIDs: [p.clips[3].id, p.clips[4].id])
+            p.stacks = [a, b]
+            p.syncStackSpeeds()
+            p.overlays = [Overlay(kind: .text("Hi"), start: 13, duration: 1)]
+            return (p, a, b)
+        }
+        // through the Stack's Layers
+        var (p, a, b) = start()
+        XCTAssertEqual(p.clipStarts[4], 12, accuracy: 1e-6)
+        var model = EditorModel(project: p, store: ProjectStore(persist: false))
+        model.setStackMembers(b.id, [p.clips[2].id, p.clips[3].id, p.clips[4].id])
+        XCTAssertEqual(model.project.clipStarts[4], 14, accuracy: 1e-6)
+        XCTAssertEqual(model.project.overlays[0].start, 15, accuracy: 0.01, "a second into the last clip, as before")
+        model.undo()
+        XCTAssertEqual(model.project.overlays[0].start, 13, accuracy: 1e-6, "one undo step")
+        model.tearDown()
+        // and by a new Stack
+        (p, a, b) = start()
+        model = EditorModel(project: p, store: ProjectStore(persist: false))
+        model.stackClips([p.clips[2].id, p.clips[3].id])
+        XCTAssertEqual(model.project.overlays[0].start, 15, accuracy: 0.01)
+        model.tearDown()
+        _ = a
+    }
+
     /// Before 1.5 24 the old Stack took the clip back and the new one vanished; now it moves, one undo step.
     func testStackingAClipFromAnotherStackMovesIt() {
         var p = Project(name: "stack again")
