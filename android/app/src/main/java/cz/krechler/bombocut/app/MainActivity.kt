@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
         cz.krechler.bombocut.engine.TranslationPacks.init(this)
         cz.krechler.bombocut.engine.SpeechDownload.watch(this)
         cz.krechler.bombocut.engine.PowerSaver.init(this)
+        cz.krechler.bombocut.engine.Proxies.init(this)
         cz.krechler.bombocut.engine.Fonts.assets = assets
         cz.krechler.bombocut.model.LUTLibrary.assets = assets
         // your own fonts (iOS FontLibrary), read once at start
@@ -54,7 +55,7 @@ class MainActivity : ComponentActivity() {
         PrefsSettings(this).let { st -> cz.krechler.bombocut.model.FXMemory.read = { st.string(it) }; cz.krechler.bombocut.model.FXMemory.write = { k, v -> st.set(k, v) } }
         val store = ProjectStore()
         val cache = cacheDir
-        kotlin.concurrent.thread(priority = Thread.MIN_PRIORITY) { cz.krechler.bombocut.home.StorageReport.tidyTemp(cache) }
+        kotlin.concurrent.thread(priority = Thread.MIN_PRIORITY) { cz.krechler.bombocut.home.StorageReport.tidyTemp(cache); cz.krechler.bombocut.engine.Proxies.tidy() }
         // debug builds (CI's emulator) skip the paywall unless started with --ez paywall true
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         Purchases.debugUnlocked = debuggable && !intent.getBooleanExtra("paywall", false)

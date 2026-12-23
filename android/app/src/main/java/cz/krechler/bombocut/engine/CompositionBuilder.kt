@@ -132,7 +132,7 @@ object CompositionBuilder {
         val length = rt.outDuration - h - t
         android.util.Log.i("Bombocut", "clip ${c.id}: source ${from}..${end}, plays ${length} s (head $h, tail $t)")
         val media = MediaItem.Builder()
-            .setUri(Uri.fromFile(audioFile ?: Paths.mediaFile(c.mediaFile)))
+            .setUri(Uri.fromFile(audioFile ?: Proxies.file(c.mediaFile, live && !removeVideo)))
             .setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
                     .setStartPositionUs(us(from))
@@ -465,7 +465,7 @@ object CompositionBuilder {
                           stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0,
                           cut: ((Double) -> StackCutEffect.Cut?)? = null): EditedMediaItem {
         val media = MediaItem.Builder()
-            .setUri(Uri.fromFile(Paths.mediaFile(file)))
+            .setUri(Uri.fromFile(Proxies.file(file, live)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
             .build()
         val audio = gain(volume, 0.0 to 0.0, length)

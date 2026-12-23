@@ -50,6 +50,7 @@ import cz.krechler.bombocut.editor.TwoSideToggle
 import cz.krechler.bombocut.engine.AudioMix
 import cz.krechler.bombocut.engine.LogFootage
 import cz.krechler.bombocut.engine.PowerSaver
+import cz.krechler.bombocut.engine.Proxies
 import cz.krechler.bombocut.model.CaptionLanguage
 import cz.krechler.bombocut.model.Defaults
 import kotlin.math.round
@@ -72,7 +73,10 @@ fun SettingsView(done: () -> Unit) {
         PageGroup("Defaults") { DefaultsSettings() }
         // Quick menu: QuickMenuSettings() of the timeline goes here (iOS order: after Defaults)
         PageGroup("Playback") {
+            var smooth by remember { mutableStateOf(Proxies.enabled) }
             var saver by remember { mutableStateOf(PowerSaver.setting) }
+            Card { Spaced { OnOffRow("Smooth playback", "4K, 10-bit (S-Log) and ProRes clips play from a light HD copy while you edit, made once in the background. Exports always use your originals.",
+                                     smooth) { smooth = it; Proxies.enabled = it } } }
             Card { Spaced { OnOffRow("Battery saver", "A lighter preview: 720p, and smooth slow motion and motion blur show only in the export. Less heat, longer battery. It also turns on by itself when the phone is hot or in Low Power Mode. Exports are always full quality.",
                                      saver) { saver = it; PowerSaver.setting = it } } }
         }

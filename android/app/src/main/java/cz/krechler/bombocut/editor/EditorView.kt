@@ -650,6 +650,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         }
     }
     if (exporting) ExportSheet(model.project) { exporting = false }
+    EditorProxies(model, preview)
     EditorAwake(model, preview, busy = reversing != null || reversingAudio != null || mixing != null || freezing || voiceover != null)
     cz.krechler.bombocut.home.ImportLayer(importClips)
     }
