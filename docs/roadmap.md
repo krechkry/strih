@@ -401,7 +401,12 @@ Krystof 2026-12-22: místo iPad verze v okně samostatná nativní Mac appka. Pl
 
 - [x] Plán, rešerše, obrázky okna a pokusy na zahození (2026-12-23, Mac / 2.0 / 01, větev `claude/mac-20-01-plan-b82403`)
 - [ ] **Krystof: projít 10 rozhodnutí v plánu.** Bez toho se nestaví okno ani zbytek etapy 0
-- [ ] Základy (povolené 2026-12-22): společný kód pro nativní Mac a vrstva příkazů, větev `mac-native`, nic se neslučuje
+- [x] Základy (povolené 2026-12-22, hotové 2026-12-23), větev `mac-native`, nic se neslučuje, návod `Mac/README.md` tamtéž:
+  - společný kód iPhonu se překládá i jako nativní Mac, iPhone appka se chová stejně (jen se přestěhovaly kousky kódu mezi soubory)
+  - vrstva příkazů: úprava jde celá nebo vůbec, krok zpět, návrhy vedle timeline, zámky, povolení pro model, kontrola od appky, snímky, MCP bez portu, program `bombocut-edit` bez okna
+  - ještě ne: trim klipu s křivkou, krok vpřed, barvy, efekty, přechody a zvukové stopy, přijetí návrhu jinde než v Terminálu
+- [ ] iPhone, nález ze základů (malá oprava, ukázal test): když se střihne záběr pod začátkem titulku, zmizí celý řádek, i když se zbytek pořád říká. Když se střihne uvnitř řádku, titulek skončí už na střihu. Vrstva příkazů to má opravené (`keepStarts`, `finishLines`), iPhone ne
+- [ ] iPhone, prověřit (jen přečtené v kódu, `EditorModel.mutate`): klip vložený do Stacku s rychlostí může posunout titulky a texty za ním, protože se rychlost Stacku srovná až po nich
 - [ ] iPhone, bezpečnější synchronizace (rozhodnutí 6, co nejdřív, i bez Macu, 2 až 3 bloky): neznámá data jako součást klipu, číslo formátu v iCloud záznamu a nepřepsat záznam, který nejde přečíst, kopie i při konfliktu bez internetu (`NSFileVersion`), presety slučovat po jednom
 - [ ] Etapa 0: Claude stříhá bez okna (společný model, návrhy, přesné časy slov, předání do Resolve)
 - [ ] Etapa 1: střih rukama, zkouška "pokračovat, nebo couvnout"
