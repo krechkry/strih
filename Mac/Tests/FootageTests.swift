@@ -140,6 +140,34 @@ final class FootageTests: XCTestCase {
 
     // MARK: Projects from a folder
 
+    /// A project shared from the iPhone brings its LUT and the look of its captions, called like the file.
+    func testLooksFromASharedProject() async throws {
+        let name = "Zkouska \(UUID().uuidString.prefix(6))", cube = FileManager.default.temporaryDirectory.appendingPathComponent("\(name) LUT.cube")
+        try ("TITLE \"x\"\nLUT_3D_SIZE 2\n" + ["0 0 0", "1 0 0", "0 1 0", "1 1 0", "0 0 1", "1 0 1", "0 1 1", "1 1 1"].joined(separator: "\n") + "\n").write(to: cube, atomically: true, encoding: .utf8)
+        XCTAssertEqual(LUTLibrary.add([cube]), 1)
+        let lut = try XCTUnwrap(LUTLibrary.files().first { $0.contains(name) }), there = LUTLibrary.folder.appendingPathComponent(lut)
+        defer { try? FileManager.default.removeItem(at: there); try? FileManager.default.removeItem(at: cube) }
+
+        var p = EditTests.doc().project
+        for k in p.clips.indices { p.clips[k].filter = LookFilter(id: FilterLibrary.lutID(lut), strength: 1) }
+        var style = CaptionTemplate.builtIns[1].style
+        style.y = 0.61
+        p.captionTracks = [Captions(language: "cs", words: [], cues: [CaptionCue(start: 0, end: 1, text: "Ahoj", words: [])], style: style)]
+        _ = try ProjectFile.pack(p, into: folder, name: name, progress: Progress(totalUnitCount: 1))
+        try FileManager.default.removeItem(at: there)
+
+        let new = try await Footage.takeLooks(from: folder)
+        XCTAssertTrue(new.contains("caption preset \(name)"), "\(new)")
+        XCTAssertTrue(new.contains { $0.hasPrefix("LUT ") }, "\(new)")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: there.path))
+        let mine = TemplateStore.load()
+        XCTAssertEqual(mine.first { $0.name == name }?.style.y, 0.61)
+        // once is enough
+        let again = try await Footage.takeLooks(from: folder)
+        XCTAssertEqual(again, [])
+        TemplateStore.save(mine.filter { $0.name != name })
+    }
+
     func testAProjectFromAFolderUpToTheFinishedFile() async throws {
         _ = try song()
         let found = try await Footage.look(at: folder)
