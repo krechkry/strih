@@ -1,0 +1,311 @@
+import AVFoundation
+import XCTest
+@testable import Bombocut
+
+/// Saving, permissions and the line for a model, with a real video made here (nothing filmed): a second of each color,
+/// a tone from 0 to 2 s, 3 to 5 s and 6 to 8 s, quiet noise between.
+@MainActor
+final class AssistantTests: XCTestCase {
+    private var store: DocStore!
+    private static var movie: String?
+    private static let colors: [(r: Double, g: Double, b: Double)] = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (0, 1, 1), (1, 0, 1), (1, 1, 1), (0.5, 0.5, 0.5)]
+
+    override func setUp() async throws {
+        store = DocStore(root: FileManager.default.temporaryDirectory.appendingPathComponent("edits-" + UUID().uuidString))
+        for u in Folders.children(of: Paths.projects) { try? FileManager.default.removeItem(at: u) }
+    }
+
+    private func movie() async throws -> String {
+        if let m = Self.movie { return m }
+        Paths.ensure()
+        let name = "assistant-test.mov", url = Paths.mediaURL(name)
+        try? FileManager.default.removeItem(at: url)
+        let w = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let v = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 180, AVVideoHeightKey: 320])
+        let into = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: v, sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: 180, kCVPixelBufferHeightKey as String: 320])
+        let rate = 48000.0, a = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false])
+        for i in [v, a] { i.expectsMediaDataInRealTime = false; w.add(i) }
+        XCTAssertTrue(w.startWriting())
+        w.startSession(atSourceTime: .zero)
+        let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: rate, channels: 1, interleaved: true)!
+        // (picture and sound side by side: the writer wants them in step, one waiting for the other would never end)
+        let picture = Task { @MainActor in for k in 0..<200 {
+            let c = Self.colors[k / 25]
+            var pb: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, into.pixelBufferPool!, &pb)
+            CVPixelBufferLockBaseAddress(pb!, [])
+            let base = CVPixelBufferGetBaseAddress(pb!)!.assumingMemoryBound(to: UInt8.self), row = CVPixelBufferGetBytesPerRow(pb!)
+            for y in 0..<320 { for x in 0..<180 { let o = y * row + x * 4; (base[o], base[o + 1], base[o + 2], base[o + 3]) = (UInt8(c.b * 235), UInt8(c.g * 235), UInt8(c.r * 235), 255) } }
+            CVPixelBufferUnlockBaseAddress(pb!, [])
+            while !v.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(2)) }
+            XCTAssertTrue(into.append(pb!, withPresentationTime: CMTime(value: CMTimeValue(k), timescale: 25)))
+        }
+        v.markAsFinished() }
+        for k in 0..<200 {
+            let n = Int(rate / 25), buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(n))!
+            buf.frameLength = AVAudioFrameCount(n)
+            for i in 0..<n {
+                let t = Double(k * n + i) / rate, loud = t < 2 || (t >= 3 && t < 5) || t >= 6
+                buf.int16ChannelData![0][i] = Int16(loud ? sin(t * 2 * .pi * 300) * 9000 : Double.random(in: -20...20))
+            }
+            while !a.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(2)) }
+            var sb: CMSampleBuffer?, timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: Int32(rate)), presentationTimeStamp: CMTime(value: CMTimeValue(k * n), timescale: Int32(rate)), decodeTimeStamp: .invalid)
+            CMSampleBufferCreate(allocator: nil, dataBuffer: nil, dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: format.formatDescription, sampleCount: n, sampleTimingEntryCount: 1, sampleTimingArray: &timing, sampleSizeEntryCount: 0, sampleSizeArray: nil, sampleBufferOut: &sb)
+            CMSampleBufferSetDataBufferFromAudioBufferList(sb!, blockBufferAllocator: nil, blockBufferMemoryAllocator: nil, flags: 0, bufferList: buf.audioBufferList)
+            XCTAssertTrue(a.append(sb!))
+        }
+        a.markAsFinished()
+        try await picture.value
+        await w.finishWriting()
+        XCTAssertEqual(w.status, .completed, "\(String(describing: w.error))")
+        Self.movie = name
+        return name
+    }
+
+    /// The project: the whole movie, five words said over the tones.
+    private func project(_ access: Access) async throws -> UUID {
+        var p = Project(name: "Zkouška")
+        p.clips = [Clip(mediaFile: try await movie(), sourceDuration: 8)]
+        p.clips[0].fill = true
+        var d = ProjectDoc(p)
+        try d.heard([("ahoj", 0.2, 0.9), ("ehm", 1.2, 1.8), ("tohle", 3.1, 3.9), ("je", 4.0, 4.8), ("konec", 6.2, 7.5)].map { Spoken.Word(text: $0.0, from: $0.1, to: $0.2) }, in: p.clips[0].mediaFile)
+        try store.add(d)
+        try store.allow(p.id, "tester", access)
+        return p.id
+    }
+
+    /// One connection of a model called `tester`.
+    private func connect() async throws -> (String, [String: Any]) async throws -> (text: String, image: Data?, error: Bool) {
+        let a = Assistant(store: store), s = a.server()
+        var n = 0
+        func send(_ m: String, _ params: [String: Any]) async throws -> [String: Any] {
+            n += 1
+            let line = try JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": n, "method": m, "params": params])
+            let r = await s.handle(line)
+            return try JSONSerialization.jsonObject(with: XCTUnwrap(r)) as! [String: Any]
+        }
+        _ = try await send("initialize", ["protocolVersion": "2025-06-18", "clientInfo": ["name": "tester", "version": "1"]])
+        return { tool, args in
+            _ = a   // (the server only knows it weakly)
+            let r = try await send("tools/call", ["name": tool, "arguments": args])
+            let result = try XCTUnwrap(r["result"] as? [String: Any], "\(r)"), content = result["content"] as! [[String: Any]]
+            return (content.compactMap { $0["text"] as? String }.joined(), (content.first { $0["type"] as? String == "image" }?["data"] as? String).flatMap { Data(base64Encoded: $0) }, result["isError"] as! Bool)
+        }
+    }
+
+    /// The mean color of each picture on a sheet of one row.
+    private func colors(_ jpg: Data, _ count: Int) throws -> [(r: Double, g: Double, b: Double)] {
+        let rep = try XCTUnwrap(NSBitmapImageRep(data: jpg))
+        return (0..<count).map { k in
+            let w = rep.pixelsWide / count, c = rep.colorAt(x: k * w + w / 2, y: rep.pixelsHigh / 2)!.usingColorSpace(.sRGB)!
+            return (c.redComponent, c.greenComponent, c.blueComponent)
+        }
+    }
+
+    private func isColor(_ c: (r: Double, g: Double, b: Double), _ second: Int, _ line: UInt = #line) {
+        let w = Self.colors[second]
+        XCTAssertTrue(abs(c.r - w.r) < 0.2 && abs(c.g - w.g) < 0.2 && abs(c.b - w.b) < 0.2, "\(c) is not the color of second \(second)", line: line)
+    }
+
+    // MARK: The line for a model
+
+    /// Read the project, make an edit, check it on rendered frames, take it back: the whole round a model does.
+    func testLookProposeSeeAndTakeBack() async throws {
+        let id = try await project(Access(see: .frames, trust: .ask)), call = try await connect(), short = String(id.uuidString.prefix(8))
+        let list = try await call("projects", [:])
+        XCTAssertTrue(list.text.contains("\(short) \"Zkouška\" 8.00 s, you see: frames, edits: ask"), list.text)
+        let look = try await call("look", ["project": short])
+        XCTAssertTrue(look.text.contains("c1 0.00-8.00 A1 0.00-8.00 w1-5 \"ahoj ehm tohle je konec\""), look.text)
+        let words = try await call("words", ["project": short, "src": "A1"])
+        XCTAssertTrue(words.text.contains("3@3.10 tohle"), words.text)
+
+        let p = try await call("propose", ["project": short, "base": 1, "title": "Bez ehm", "edits": [["do": "cut_words", "src": "A1", "from": 2, "to": 2, "why": "Vycpávka."]]])
+        XCTAssertFalse(p.error, p.text)
+        XCTAssertTrue(p.text.contains("They wait for the person"), p.text)
+        // 0.9 + 0.12 to 3.1 - 0.12: the blue second (2 to 3) is gone but for its very end
+        var shot = try await call("frames", ["project": short, "at": [0.5, 1.2, 2.5], "proposal": "p1"])
+        for (c, s) in zip(try colors(try XCTUnwrap(shot.image), 3), [0, 3, 4]) { isColor(c, s) }
+        // the project itself didn't move
+        shot = try await call("frames", ["project": short, "at": [0.5, 1.2, 2.5]])
+        for (c, s) in zip(try colors(try XCTUnwrap(shot.image), 3), [0, 1, 2]) { isColor(c, s) }
+        let checked = try await call("check", ["project": short, "proposal": "p1"]), now = try await call("check", ["project": short])
+        XCTAssertFalse(checked.text.contains("ehm"), checked.text)
+        XCTAssertTrue(now.text.contains("filler \"ehm\" (A1 word 2)"), now.text)
+
+        let back = try await call("undo", ["project": short, "proposal": "p1"])
+        XCTAssertFalse(back.error, back.text)
+        let after = try await call("look", ["project": short])
+        XCTAssertEqual(after.text, look.text)
+        // nothing of its own to take back, and no tool to say yes
+        let no = try await call("undo", ["project": short])
+        XCTAssertTrue(no.error)
+        XCTAssertFalse(Assistant(store: store).tools.contains { t in ["accept", "allow", "lock", "export", "delete"].contains { t.name.contains($0) } })
+    }
+
+    func testNothingIsSeenUntilThePersonAllowsIt() async throws {
+        let id = try await project(Access()), call = try await connect(), short = String(id.uuidString.prefix(8))
+        for (tool, args) in [("look", [:]), ("words", ["src": "A1"]), ("frames", ["at": [1]]), ("check", [:]), ("undo", [:]),
+                             ("propose", ["base": 1, "title": "x", "edits": [["do": "delete", "clip": "c1", "why": "x"]]])] as [(String, [String: Any])] {
+            let r = try await call(tool, args.merging(["project": short]) { a, _ in a })
+            XCTAssertTrue(r.error && r.text.contains("the person has not let tester see"), "\(tool): \(r.text)")
+            XCTAssertFalse(r.text.contains("ahoj"))
+        }
+        // text only: words yes, pictures no
+        try store.allow(id, "tester", Access(see: .text, trust: .ask))
+        var r = try await call("look", ["project": short])
+        XCTAssertFalse(r.error)
+        r = try await call("frames", ["project": short, "at": [1]])
+        XCTAssertTrue(r.error)
+        // another program got nothing by it
+        XCTAssertEqual(store.access(id, "other"), Access())
+    }
+
+    func testAVersionOfItsOwn() async throws {
+        let id = try await project(Access(see: .text, trust: .version)), call = try await connect(), short = String(id.uuidString.prefix(8))
+        let r = try await call("propose", ["project": short, "base": 1, "title": "Sestřih", "edits": [["do": "cut", "src": "A1", "from": 2.2, "to": 2.9, "why": "Ticho."]]])
+        XCTAssertFalse(r.error, r.text)
+        let versions = store.projects().filter { $0.name == "Zkouška (tester)" }
+        XCTAssertEqual(versions.count, 1)
+        XCTAssertEqual(versions[0].duration, 7.3, accuracy: 0.001)
+        let original = try store.find(short)
+        XCTAssertEqual(original.duration, 8)
+        let v = String(versions[0].id.uuidString.prefix(8))
+        let more = try await call("propose", ["project": v, "base": 2, "title": "Hlasitost", "edits": [["do": "volume", "clip": "c1", "to": 0.5, "why": "Tišeji."]]])
+        XCTAssertTrue(more.text.contains("done in your version, revision 3"), more.text)
+        let back = try await call("undo", ["project": v])
+        XCTAssertFalse(back.error, back.text)
+        XCTAssertEqual(try store.find(v).clips.map(\.volume), [1, 1])
+    }
+
+    /// Only silence the app measured itself goes by itself. A word, or a cut the model only calls silence, waits.
+    func testClearMeansMeasuredSilence() async throws {
+        let id = try await project(Access(see: .text, trust: .clear)), call = try await connect(), short = String(id.uuidString.prefix(8))
+        let words = try await call("words", ["project": short, "src": "A1"])
+        XCTAssertTrue(words.text.contains("silence that can go: 2.15-2.90, 5.15-5.90"), words.text)
+        let r = try await call("propose", ["project": short, "base": 1, "title": "Ticho", "edits": [
+            ["do": "cut", "src": "A1", "from": 2.15, "to": 2.9, "why": "Ticho."], ["do": "cut", "src": "A1", "from": 4.9, "to": 5.9, "why": "Prý ticho."],
+            ["do": "cut_words", "src": "A1", "from": 2, "to": 2, "why": "Vycpávka."]]])
+        // the third overlaps the first, so it is in the way: take it out and try again
+        XCTAssertTrue(r.text.contains("done at once as measured silence: e1,"), r.text)
+        XCTAssertEqual(try store.find(short).duration, 7.25, accuracy: 0.001)
+        let back = try await call("undo", ["project": short])
+        XCTAssertFalse(back.error, back.text)
+        XCTAssertEqual(try store.find(short).duration, 8, accuracy: 0.001)
+    }
+
+    func testBadCallsGetAReason() async throws {
+        let id = try await project(Access(see: .frames, trust: .ask)), call = try await connect(), short = String(id.uuidString.prefix(8))
+        for (edits, says) in [([["do": "fly", "why": "x"]], "there is no edit \"fly\""), ([["do": "delete", "clip": "c1"]], "\"why\" is missing"), ([["do": "delete", "clip": "c9", "why": "x"]], "there is no c9"),
+                              ([["do": "cut_words", "src": "A1", "from": 4, "to": 9, "why": "x"]], "A1 has words 1 to 5"), ([["do": "volume", "clip": "c1", "to": true, "why": "x"]], "has to be a number"),
+                              ([["do": "volume", "clip": "c1", "to": 1e300, "why": "x"]], "the volume goes from"), ([["do": "cut_words", "src": "A1", "from": 1e30, "to": 2, "why": "x"]], "word number"),
+                              ([["do": "cut", "src": "../../etc/passwd", "from": 0, "to": 1, "why": "x"]], "there is no footage")] as [([[String: Any]], String)] {
+            let r = try await call("propose", ["project": short, "base": 1, "title": "x", "edits": edits])
+            XCTAssertTrue(r.error && r.text.contains(says), r.text)
+        }
+        for (tool, args) in [("propose", ["edits": "x"]), ("frames", ["at": []]), ("frames", ["at": Array(repeating: 1, count: 13)]), ("look", ["proposal": "p9"]), ("look", ["project": "nic"])] as [(String, [String: Any])] {
+            let r = try await call(tool, ["project": short].merging(args) { _, b in b })
+            XCTAssertTrue(r.error, tool)
+        }
+        XCTAssertEqual(try store.find(short).duration, 8)
+    }
+
+    // MARK: Saving
+
+    func testEverythingComesBackFromDisk() async throws {
+        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json")
+        let file = try Data(contentsOf: url)
+        // looking doesn't rewrite the project's file
+        _ = try await store.session(id) { $0.rev }
+        XCTAssertEqual(try Data(contentsOf: url), file)
+        let m = try await movie()
+        try await store.session(id) { d in
+            try d.perform([.cut(media: m, from: 2.2, to: 2.9)], what: "ticho")
+            _ = try d.propose("x", base: d.rev, [("proč", .cut(media: m, from: 5.2, to: 5.9))], by: .model("m"))
+            try d.lock(m, 3, 4, why: "vtip")
+        }
+        // the iPhone's own way of reading sees the edit
+        XCTAssertEqual(ProjectStore().projects.first { $0.id == id }?.duration ?? 0, 7.3, accuracy: 0.001)
+        // another process: the same names, proposal, lock, and undo to the first state
+        let other = DocStore(root: store.root)
+        try await other.session(id) { d in
+            XCTAssertEqual(d.rev, 2)
+            XCTAssertEqual(d.locks.map(\.why), ["vtip"])
+            XCTAssertEqual(d.project.clips.map { d.name($0.id) }, ["c1", "c2"])
+            try d.accept("p1")
+            try d.undo()
+            try d.undo()
+            XCTAssertEqual(d.project.duration, 8)
+        }
+        // a failed session leaves everything as it was
+        let was = try Data(contentsOf: url)
+        do { try await store.session(id) { d in try d.perform([.cut(media: m, from: 6.5, to: 7)], what: "x"); throw EditError("ne") } } catch {}
+        XCTAssertEqual(try Data(contentsOf: url), was)
+    }
+
+    func testThePhoneChangedItMeanwhile() async throws {
+        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await movie()
+        try await store.session(id) { d in try d.perform([.cut(media: m, from: 2.2, to: 2.9)], what: "ticho") }
+        var p = try JSONDecoder().decode(Project.self, from: Data(contentsOf: url))
+        p.clips[0].volume = 0.3
+        p.modified = Date()
+        try JSONEncoder().encode(p).write(to: url)
+        try await store.session(id) { d in
+            XCTAssertEqual(d.log.last?.who, .elsewhere)
+            XCTAssertEqual(d.project.clips[0].volume, 0.3)
+            try d.undo()
+            XCTAssertEqual(d.project.clips[0].volume, 1)
+            XCTAssertEqual(d.project.clips.count, 2)
+        }
+    }
+
+    /// The app died after writing the edit and before writing the project: the edit isn't lost.
+    func testDyingHalfway() async throws {
+        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await movie()
+        _ = try await store.session(id) { $0.rev }
+        let before = try Data(contentsOf: url)
+        try await store.session(id) { d in try d.perform([.cut(media: m, from: 2.2, to: 2.9)], what: "ticho") }
+        try before.write(to: url)
+        try await store.session(id) { d in
+            XCTAssertEqual(d.project.clips.count, 2)
+            XCTAssertEqual(d.log.map(\.who), [.person])
+            try d.perform([.cut(media: m, from: 5.2, to: 5.9)], what: "dál")
+        }
+        XCTAssertEqual(try store.find("Zkouška").clips.count, 3)
+        // and a history that can't be read stops everything instead of starting over
+        try Data("{}".utf8).write(to: store.root.appendingPathComponent(id.uuidString).appendingPathComponent("state.json"))
+        do { _ = try await store.session(id) { $0.rev }; XCTFail("opened") } catch { XCTAssertEqual((error as? EditError)?.text.contains("can't be read"), true) }
+    }
+
+    func testTwoAtOnceWait() async throws {
+        let id = try await project(Access()), m = try await movie(), a = store!, b = DocStore(root: store.root)
+        async let x: Void = a.session(id) { d in try await Task.sleep(for: .milliseconds(200)); try d.perform([.cut(media: m, from: 2.2, to: 2.9)], what: "a") }
+        async let y: Void = b.session(id) { d in try await Task.sleep(for: .milliseconds(50)); try d.perform([.cut(media: m, from: 5.2, to: 5.9)], what: "b") }
+        _ = try await (x, y)
+        XCTAssertEqual(try store.find("Zkouška").duration, 6.6, accuracy: 0.001)
+    }
+
+    // MARK: The person's commands
+
+    func testTheCommandLine() async throws {
+        let id = try await project(Access()), short = String(id.uuidString.prefix(8))
+        func run(_ a: String..., person: Bool = true) async throws -> String { try await BombocutTool.run(a, store: store, person: person) }
+        for a in [["accept", short, "p1"], ["allow", short, "tester", "see=frames"], ["undo", short], ["edit", short, "[]"], ["unlock", short, "k1"]] {
+            do { _ = try await BombocutTool.run(a, store: store, person: false); XCTFail("\(a)") } catch { XCTAssertEqual((error as? EditError)?.text, "only the person can do this, in a terminal window") }
+        }
+        var out = try await run("allow", short, "tester", "see=text", "edits=ask")
+        XCTAssertEqual(store.access(id, "tester"), Access(see: .text, trust: .ask))
+        let call = try await connect()
+        _ = try await call("propose", ["project": short, "base": 1, "title": "Ticho", "edits": [["do": "cut", "src": "A1", "from": 2.2, "to": 2.9, "why": "Ticho."], ["do": "cut", "src": "A1", "from": 5.2, "to": 5.9, "why": "Ticho."]]])
+        out = try await run("accept", short, "p1", "e2")
+        XCTAssertEqual(out, "accepted e2, revision 2, 7.30 s")
+        out = try await run("edit", short, #"{"do":"volume","clip":"c1","to":0.5}"#)
+        XCTAssertEqual(out, "revision 3, 7.30 s")
+        out = try await run("log", short)
+        XCTAssertTrue(out.contains("revision 2, the person: Ticho (1 of 2)"), out)
+        out = try await run("undo", short)
+        XCTAssertTrue(out.hasPrefix("taken back: volume of c1 to 0.50"), out)
+        // the model reads what happened meanwhile
+        let since = try await call("look", ["project": short, "since": 1])
+        XCTAssertTrue(since.text.contains("(taken back)"), since.text)
+    }
+}
