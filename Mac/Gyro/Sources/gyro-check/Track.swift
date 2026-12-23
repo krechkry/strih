@@ -140,11 +140,12 @@ enum Tracker {
         }
     }
 
-    static func run(_ url: URL, limit: Int = .max) async throws -> (size: SIMD2<Double>, pairs: [[Match]]) {
+    /// `shrink` 2 measures on a half size copy, which is enough for 4K. 1 for a small finished video.
+    static func run(_ url: URL, limit: Int = .max, shrink: Int = 2) async throws -> (size: SIMD2<Double>, pairs: [[Match]]) {
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { return (SIMD2(), []) }
         let size = try await track.load(.naturalSize)
-        let w = Int(size.width) / 2, h = Int(size.height) / 2
+        let w = Int(size.width) / shrink, h = Int(size.height) / shrink, back = Float(shrink), middle = (back - 1) / 2
         let reader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
@@ -171,16 +172,16 @@ enum Tracker {
                     let slots = UncheckedBox(slots)
                     DispatchQueue.concurrentPerform(iterations: points.count) { i in
                         guard let there = follow(points[i], last, now, guess: start),
-                              let back = follow(there, now, last, guess: points[i] - there) else { return }
-                        let miss = back - points[i]
+                              let again = follow(there, now, last, guess: points[i] - there) else { return }
+                        let miss = again - points[i]
                         guard miss.x * miss.x + miss.y * miss.y < 0.15 * 0.15 else { return }
                         // to pixels of the full picture
-                        slots.value[i] = Match(from: points[i] * 2 + 0.5, to: there * 2 + 0.5)
+                        slots.value[i] = Match(from: points[i] * back + middle, to: there * back + middle)
                     }
                 }
                 let good = found.compactMap { $0 }
                 if good.count > 8 {
-                    let xs = good.map { ($0.to.x - $0.from.x) / 2 }.sorted(), ys = good.map { ($0.to.y - $0.from.y) / 2 }.sorted()
+                    let xs = good.map { ($0.to.x - $0.from.x) / back }.sorted(), ys = good.map { ($0.to.y - $0.from.y) / back }.sorted()
                     guess = SIMD2(xs[xs.count / 2], ys[ys.count / 2])
                 }
                 pairs.append(good)

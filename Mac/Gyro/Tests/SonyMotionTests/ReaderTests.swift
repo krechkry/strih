@@ -152,6 +152,47 @@ final class CameraPathTests: XCTestCase {
         }
     }
 
+    /// The table of the lens belongs only to a picture the camera did not straighten. When the file does not say, nothing changes.
+    func testLensTableFollowsTheCamerasOwnCorrection() {
+        var m = made(gyro: SIMD3())
+        for n in m.frames.indices { m.frames[n].lens = table(reach: 14, focal: 50) { 1 + 0.0002 * $0 * $0 } }
+        func ray(_ straightened: Bool?, _ table: Bool?) -> SIMD3<Double> {
+            for n in m.frames.indices { m.frames[n].straightened = straightened }
+            var o = CameraPath.Options(); o.lensTable = table
+            return CameraPath(m, o).ray(SIMD2(300, 200), frame: 4)
+        }
+        let bent = ray(nil, true), flat = ray(nil, false)
+        XCTAssertGreaterThan(simd_distance(bent, flat), 1e-4)
+        XCTAssertEqual(simd_distance(ray(false, nil), bent), 0, accuracy: 1e-12)
+        XCTAssertEqual(simd_distance(ray(true, nil), flat), 0, accuracy: 1e-12)
+        XCTAssertEqual(simd_distance(ray(nil, nil), flat), 0, accuracy: 1e-12)
+    }
+
+    /// A matrix cannot bend, so for drawing the picture gets the one focal length that fits it best, whatever the camera did.
+    func testMatrixDoesNotChangeWithTheLensTable() {
+        var m = made(gyro: SIMD3(0.2, -0.3, 0.5))
+        for n in m.frames.indices { m.frames[n].lens = table(reach: 14, focal: 50) { 1 + 0.0002 * $0 * $0 } }
+        for n in m.frames.indices { m.frames[n].straightened = true }
+        let flat = CameraPath(m).homography(from: 2, to: 6)
+        for n in m.frames.indices { m.frames[n].straightened = false }
+        let bent = CameraPath(m).homography(from: 2, to: 6)
+        for i in 0..<3 { XCTAssertEqual(simd_distance(flat[i], bent[i]), 0, accuracy: 1e-9) }
+    }
+
+    /// The comparison with another program puts its turning and its lens into our path.
+    func testTurningAndLensOfSomebodyElse() throws {
+        let path = CameraPath(made(gyro: SIMD3(0.2, -0.3, 0.5)))
+        let times = stride(from: 0.0, through: 0.3, by: 0.001).map { $0 }
+        let same = path.turning(times.map { path.orientation($0) }, at: times)
+        for t in [0.01, 0.1234, 0.29] { XCTAssertEqual((same.orientation(t).inverse * path.orientation(t)).angle, 0, accuracy: 1e-6) }
+        var bent = path
+        bent.options.bend = 0.12; bent.options.bendMore = SIMD2(-0.19, 0.12)
+        for p in [SIMD2(0.0, 0.0), SIMD2(3839, 100), SIMD2(1200, 2000)] {
+            let back = try XCTUnwrap(bent.pixel(bent.ray(p, frame: 4), frame: 4, row: p.y))
+            XCTAssertEqual(simd_distance(back, p), 0, accuracy: 0.05)
+        }
+    }
+
     /// The matrix for the picture engine has to say the same as following a point, on the row it was made for.
     func testHomographyAgreesWithFollow() throws {
         var m = made(gyro: SIMD3(0.2, -0.3, 0.5))

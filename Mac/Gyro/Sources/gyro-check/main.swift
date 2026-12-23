@@ -133,6 +133,105 @@ case "field":
         print(name, m.steadyShot.rawValue)
         Parallax.field(camera, pairs)
     }
+case "maps":
+    // gyro-check maps FILE PROJECT.json f=MM MAPS: does our idea of what Gyroflow does agree with the maps it saved
+    Versus.checkMaps(try SonyMotion(url: URL(fileURLWithPath: args[1])), try Versus.Project.load(URL(fileURLWithPath: args[2])), args.dropFirst(4).map { URL(fileURLWithPath: $0) }, focal: Double(args[3].dropFirst(2)))
+case "made":
+    // gyro-check made FILE PROJECT.json f=MM MADE.mp4 every=N middle=1.0 [MAP]: does our idea of Gyroflow agree with the picture it made
+    do {
+        let m = try SonyMotion(url: URL(fileURLWithPath: args[1])), project = try Versus.Project.load(URL(fileURLWithPath: args[2])), focal = Double(args[3].dropFirst(2)), middle = Double(args[6].dropFirst(7))!
+        let k = args.count > 7 ? Versus.lens(m, Versus.theirs(m, project, focal: focal, lens: SIMD3()), Versus.read(m, [URL(fileURLWithPath: args[7])])) : SIMD3()
+        try await Versus.checkRender(m, project, Versus.theirs(m, project, focal: focal, lens: k, middle: middle), middle: middle, source: URL(fileURLWithPath: args[1]), made: URL(fileURLWithPath: args[4]), every: Int(args[5].dropFirst(6))!)
+    }
+case "finish":
+    // gyro-check finish FILE FLOW PROJECT.json f=MM middle=1.0 OUT.mp4: our finished video with the calm camera and the crop of Gyroflow
+    do {
+        let url = URL(fileURLWithPath: args[1]), m = try SonyMotion(url: url), pairs = try Tracker.load(URL(fileURLWithPath: args[2])), project = try Versus.Project.load(URL(fileURLWithPath: args[3]))
+        let path = CameraPath(m, Judge.asWritten(m, pairs, focal: Double(args[4].dropFirst(2))))
+        try await Versus.finish(Versus.Calm(path, project, middle: Double(args[5].dropFirst(7))!), source: url, out: URL(fileURLWithPath: args[6]))
+    }
+case "finished":
+    // gyro-check finished FILE FLOW PROJECT.json f=MM middle=1.0 OURS.mp4 GYROFLOW.mp4 [MORE.mp4]: what is wrong in the finished videos
+    do {
+        let m = try SonyMotion(url: URL(fileURLWithPath: args[1])), pairs = try Tracker.load(URL(fileURLWithPath: args[2])), project = try Versus.Project.load(URL(fileURLWithPath: args[3]))
+        let focal = Double(args[4].dropFirst(2)), middle = Double(args[5].dropFirst(7))!
+        let ours = Versus.Calm(CameraPath(m, Judge.asWritten(m, pairs, focal: focal)), project, middle: middle)
+        let theirs = Versus.Calm(Versus.theirs(m, project, focal: focal, lens: SIMD3(), middle: middle), project, middle: middle)
+        let zooms = m.frames.indices.map { ours.zoom($0) }
+        print(m.file, String(format: "crop: enlarged %.2f to %.2f times, usually %.2f", zooms.min()!, zooms.max()!, Regress.median(zooms)))
+        let files = args.dropFirst(6).map { URL(fileURLWithPath: $0) }, both = try await Versus.follow(files)
+        let all = files.enumerated().map { i, url in (url.deletingPathExtension().lastPathComponent, i == 0 ? ours : theirs, both.pairs[i]) }
+        // the same moment in the first two videos, put on each other as a whole: what stays different is the shape of the picture, how the difference changes is the movement
+        let center = SIMD2(Double(Versus.Frames.w), Double(Versus.Frames.h)) / 2 - 0.5, apart = both.apart.map { Regress.whole($0, center: center) }
+        if apart.contains(where: { $0 != nil }) {
+            var step: [Double] = []
+            for (a, b) in zip(apart, apart.dropFirst()) { if let a, let b { let d = b.move - a.move; step.append((d * d).sum().squareRoot() * 2) } }
+            print(m.file, String(format: "the two videos against each other: from frame to frame %.2f px typically, %.2f px at most in 95 %% of frames", Regress.median(step), step.sorted()[step.count * 95 / 100]))
+        }
+        let seen = all.map { Versus.judge($0.1, $0.2).seen }, count = seen.map(\.count).min()!
+        let good = (0..<count).map { n in seen.allSatisfy { $0[n] } }
+        for a in all {
+            let r = Versus.judge(a.1, Array(a.2.prefix(count)), good: good)
+            print(m.file, "|", a.0, String(format: "| all %.2f | fast %.2f | inside %.3f | rows %.3f | edges %.3f | frames %d", r.shake.all, r.shake.fast, r.inside, r.rows, r.edges, good.filter { $0 }.count))
+        }
+    }
+case "together":
+    // gyro-check together fps= start= length= rate=MBIT OUT.mp4 TITLE FILE [TITLE FILE ...]: finished videos next to each other
+    do {
+        func number(_ i: Int) -> Double { Double(args[i].split(separator: "=")[1])! }
+        let files = stride(from: 6, to: args.count - 1, by: 2).map { (args[$0], URL(fileURLWithPath: args[$0 + 1])) }
+        try await Versus.together(files, fps: number(1), start: number(2), length: number(3), out: URL(fileURLWithPath: args[5]), rate: Int(number(4) * 1_000_000))
+    }
+case "empty":
+    // gyro-check empty VIDEOS: frames with an empty (black) edge and the deepest one, pixels of 1080p
+    for path in args.dropFirst() {
+        let v = try await Versus.Frames(URL(fileURLWithPath: path)), w = Versus.Frames.w, h = Versus.Frames.h
+        var n = 0, bad: [Int] = [], deep = 0, at = 0
+        while let luma = v.next() {
+            // S-Log3 never goes this low, only what nobody drew
+            func none(_ x: Int, _ y: Int) -> Bool { luma[y * w + x] < 3 }
+            var most = 0
+            for x in stride(from: 60, to: w - 60, by: 40) { var d = 0; while d < h / 2, none(x, d) { d += 1 }; var e = 0; while e < h / 2, none(x, h - 1 - e) { e += 1 }; most = max(most, d, e) }
+            for y in stride(from: 60, to: h - 60, by: 40) { var d = 0; while d < w / 2, none(d, y) { d += 1 }; var e = 0; while e < w / 2, none(w - 1 - e, y) { e += 1 }; most = max(most, d, e) }
+            if most > 1 { bad.append(n) }
+            if most > deep { deep = most; at = n }
+            n += 1
+        }
+        print(URL(fileURLWithPath: path).lastPathComponent, "frames", n, "with an empty edge", bad.count, "deepest", deep, "px at frame", at, bad.prefix(20))
+    }
+case "tables":
+    // gyro-check tables FLOWFOLDER FILES: one focal length against the table of the lens, and what the file says about the camera's own correction
+    for path in args.dropFirst(2) {
+        let url = URL(fileURLWithPath: path), m = try SonyMotion(url: url), name = url.deletingPathExtension().lastPathComponent
+        guard m.frames[0].lens != nil else { continue }
+        let pairs = try Tracker.load(URL(fileURLWithPath: args[1]).appendingPathComponent(name + ".flow"))
+        let list = [false, true].map { table -> (String, CameraPath?) in
+            var o = CameraPath.Options(); o.lensTable = table
+            for _ in 0..<3 { o.bias = Judge.bias(m, pairs, o) }
+            return (table ? "table" : "one focal", CameraPath(m, o))
+        }
+        let out = Versus.movement(m, pairs, [("raw", nil)] + list), f = m.frames[0]
+        print(name, f.lensShiftMissing ? "silent" : "ok", m.steadyShot.rawValue, String(format: "%.1f mm", f.focal ?? 0), "straightened", f.straightened.map { $0 ? "yes" : "no" } ?? "?", String(format: "factor %.3f", CameraPath.straightening(f)), "|",
+              out.map { String(format: "%@ %.2f / %.2f / %.3f", $0.name, $0.shake.all, $0.shake.fast, $0.inside) }.joined(separator: " | "))
+    }
+case "versus":
+    // gyro-check versus FILE FLOW PROJECT.json f=MM middle=1.0 [MAP]: what is left of the shake after our movement and after Gyroflow's
+    do {
+        let m = try SonyMotion(url: URL(fileURLWithPath: args[1])), pairs = try Tracker.load(URL(fileURLWithPath: args[2])), project = try Versus.Project.load(URL(fileURLWithPath: args[3]))
+        let focal = Double(args[4].dropFirst(2)), middle = Double(args[5].dropFirst(7))!
+        let k = args.count > 6 ? Versus.lens(m, Versus.theirs(m, project, focal: focal, lens: SIMD3()), Versus.read(m, [URL(fileURLWithPath: args[6])])) : SIMD3()
+        let o = Judge.asWritten(m, pairs, focal: focal)
+        var plain = o; plain.bias = SIMD3()
+        let theirs = Versus.theirs(m, project, focal: focal, lens: k, middle: middle)
+        var late = theirs; late.options.delay = 0
+        var turned = theirs; turned.options.shiftLooksLikeTurn = nil
+        var list: [(String, CameraPath?)] = [("raw", nil), ("ours", CameraPath(m, o)), ("ours, no zero", CameraPath(m, plain)), ("gyroflow", theirs), ("gyroflow, no offset", late), ("gyroflow, drawn turn", turned)]
+        if m.frames[0].lens != nil {
+            for table in [true, false] { var t = o; t.lensTable = table; t.bias = SIMD3(); for _ in 0..<3 { t.bias = Judge.bias(m, pairs, t) }; list.append((table ? "ours, lens table" : "ours, one focal", CameraPath(m, t))) }
+        }
+        let out = Versus.movement(m, pairs, list)
+        for l in out { print(m.file, "|", l.name, String(format: "| all %.2f | fast %.2f | left %.1f %% | inside %.3f | frames %d", l.shake.all, l.shake.fast, l.shake.all / max(out[0].shake.all, 1e-9) * 100, l.inside, pairs.count - l.shake.bad)) }
+    }
 case "ends":
     // gyro-check ends OUT.jpg FILES: first and last picture of every clip side by side
     try await Sheet.ends(args.dropFirst(2).map { URL(fileURLWithPath: $0) }, to: URL(fileURLWithPath: args[1]))
@@ -216,6 +315,9 @@ default:
     render FOLDER FILE OUT [start= length= smooth= zoom= f= title=]     original next to the stabilized picture
     planned FOLDER FILES [zoom=]       what the stabilization would do, without drawing
     sides FILES                        shake of both halves of a finished comparison
+    versus | maps | made | finish | finished | tables                    comparison with Gyroflow, usage at each command in main.swift
+    together fps= start= length= rate= OUT.mp4 TITLE FILE [TITLE FILE ...]       videos next to each other, 720p each
+    empty VIDEOS                       frames where the stabilized picture does not reach the edge
     strip VIDEO OUT.jpg COUNT, sheet | ends OUT.jpg FILES               stills to look at
 
     f=MM is the focal length for a lens that does not talk to the camera.

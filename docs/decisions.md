@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Náš výpočet gyra proti Gyroflow (Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`)
+- Krystof se ptal, jestli je vlastní výpočet stejně dobrý jako Gyroflow, nebo kompromis ("Ano, stáhni Gyroflow a porovnej to"). Změřeno na 21 klipech z FX30: **je stejný.** Z otřesu zbude u nás 10,3 %, u Gyroflow 10,7 %, hotová videa se liší o desetiny pixelu 4K obrazu.
+- **Vlastní výpočet zůstává, Gyroflow se nepřibaluje.** Kvalitu by nepřidal, objektiv, který svůj pohyb nezapíše, neumí ani on.
+- Navíc má dorovnání zbytku podle obrazu. Na širokáči pomáhá (rychlé chvění asi o třetinu méně, 2 klipy), na dlouhém ohnisku skoro ne. U nás to půjde složit z gyra a motoru z obrazu, až bude motor hotový. Zapsané v roadmap jako nápad.
+- Ze srovnání vzešla jedna oprava u nás: když kamera zkreslení objektivu sama neopravila, bere se celá tabulka objektivu.
+- Z kódu Gyroflow nic převzaté ani čtené není. Čísla a nastavení: `Mac/Gyro/README.md`.
+
 ## 2026-12-23: Gyro na ručním širokáči a kdy ho doporučit (Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`)
 - Krystof čekal, že s ručním 9 mm bude gyro fungovat ve Standard a v Active ne. Změřeno na všech 59 klipech: **funguje v obojím.** Zbude 20 % otřesu ve Standard a 23 % v Active, z toho chyba výpočtu 5 a 9 %, zbytek je posun blízkých věcí při chůzi. Pohyb čipu je totiž v obou režimech zapsaný.
 - V Active kamera obraz navíc překresluje v rozích a nikam to nenapíše. Výpočet to teď opravuje sám, bez opravy by byla chyba na širokáči dvojnásobná.

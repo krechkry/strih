@@ -33,6 +33,8 @@ public struct SonyMotion: Sendable {
         public var cropOrigin: SIMD2<Double>
         public var cropSize: SIMD2<Double>
         public var lens: Lens?
+        /// The camera took the bending of the lens out of the picture itself (distortion compensation). Nil = the file does not say.
+        public var straightened: Bool?
         /// Movement of the sensor (IBIS): x, y in millimetres, z is roll in radians. Times as written, from the frame's own zero.
         public var sensorShift: [Reading]
         public var sensorRoll: [Reading]
@@ -181,7 +183,7 @@ public struct SonyMotion: Sendable {
         return Frame(time: time, start: micro(0xE40C), exposure: micro(0xE40D), readout: micro(0xE40E),
                      focal: tags.i32(0xE410, 2).flatMap { $0 > 0 ? Double($0) / 1_000_000 : nil }, sensor: sensor,
                      pitch: SIMD2(Double(pitchX), Double(pitchY)) / pitchUnit,
-                     cropOrigin: origin, cropSize: size, lens: lens,
+                     cropOrigin: origin, cropSize: size, lens: lens, straightened: tags.u8(0xE420).map { $0 != 0 },
                      sensorShift: shift(0xE40F, shiftClock), sensorRoll: roll, lensShift: shift(0xE416, lensClock),
                      lensShiftMissing: tags.u32(0xE416) == 0xFFFF_FFFF,
                      gyro: imu(0xE43B, scale: 0xE439, zero: 0xE43D, info: 0xE43E, unit: gyroUnit),

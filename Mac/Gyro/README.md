@@ -2,7 +2,7 @@
 
 Malý samostatný balíček (Mac / 2.0 / 04, 2026-12-23). Přečte z MP4 od Sony, jak se kamera hýbala, řekne, jestli má smysl klip podle toho stabilizovat, a změří, jak dobře to sedí na obraz. **Do appky zapojený není**, nic z něj se nepřibaluje.
 
-Gyro v Bombocutu bude na tomhle vlastním výpočtu, Gyroflow se nepřibaluje. Schválil Krystof 2026-12-23 (`docs/decisions.md`).
+Gyro v Bombocutu bude na tomhle vlastním výpočtu, Gyroflow se nepřibaluje. Schválil Krystof 2026-12-23 (`docs/decisions.md`). Přímé srovnání s Gyroflow vyšlo nastejno, je níž.
 
 - `Sources/SonyMotion/` čtečka a výpočet, tohle jednou použije appka. Žádné závislosti.
 - `Sources/gyro-check/` měření, tabulky a ukázky, jen pro nás.
@@ -58,6 +58,53 @@ Zbytek po narovnání se dá rozdělit na dvě věci: posun blízkých věcí pr
 - Ohnisko z obrazu vychází 9,1 až 9,2 mm. Zkreslení objektivu je v rohu 0 až 2 %, na krajích je chyba stejná jako uprostřed. Žádná tabulka objektivu není potřeba.
 - Rozdělení na chůzi a jízdu je podle kroků v akcelerometru, na místě podle prvního a posledního snímku. Rozdělení zbytku platí jen pro širokáč, na dlouhém ohnisku se posun a natočení nedají rozeznat.
 
+## Srovnání s Gyroflow 1.7.1
+**Vychází to stejně.** Z otřesu zbude u nás 10,3 %, u Gyroflow 10,7 %. Hotová videa se od sebe mezi dvěma snímky liší typicky o desetinu pixelu 4K obrazu, na dlouhém ohnisku o půl pixelu. Okem to nejde poznat.
+
+21 klipů z FX30, stejné snímky a stejné body v obraze pro oba. Kolik otřesu zbude po odečtení vypočteného pohybu (prostřední klip, v závorce rychlé chvění, méně je lépe):
+
+| | Klipů | Náš výpočet | Gyroflow |
+|---|---|---|---|
+| Ruční 9 mm, Standard | 7 | 13,6 % (9,1) | 13,7 % (9,3) |
+| Ruční 9 mm, Active | 4 | 11,1 % (9,5) | 10,8 % (10,8) |
+| 16,5 mm, Standard | 1 | 8,5 % (8,3) | 8,4 % (8,0) |
+| 18-105 G, Active | 6 | 7,2 % (7,1) | 7,6 % (7,8) |
+| 18-105 G na 95 mm, vypnuto | 1 | 10,0 % (6,0) | 11,3 % (8,6) |
+| **Dohromady bez mlčícího objektivu** | **19** | **10,3 % (8,2)** | **10,7 % (8,7)** |
+| 18-105 G, Standard (objektiv mlčí) | 2 | 110 % (108) | 114 % (110) |
+
+Hotové video, 19 klipů, stejná klidná dráha a stejný ořez (1,05 až 1,50krát, obvykle 1,16), pixely 4K obrazu:
+
+| | Náš výpočet | Gyroflow |
+|---|---|---|
+| Zbylé chvění | 2,79 | 2,91 |
+| Z toho rychlé | 0,82 | 0,82 |
+| Vlnění řádků | 0,25 | 0,33 |
+| Zkreslení na krajích | 0,50 | 0,54 |
+
+- Rozdíly pod 0,1 px v hotovém videu nic neznamenají, tolik udělá i jedno uložení do H.265 navíc.
+- V Active sedí náš výpočet na krajích o něco líp (0,24 až 0,41 proti 0,31 až 0,54 px), protože opravuje, jak kamera obraz překresluje. Gyroflow bere posun čipu jako obyčejný posun.
+- **Malá výhoda domácího hřiště:** čísla 1,09 a 9,2 mm máme ze záběrů stejné kamery, část z nich je i v tomhle srovnání. Gyroflow dostal stejné ohnisko a profil 9 mm objektivu od nás.
+- Mlčící objektiv neumí ani jeden. Data v souboru nejsou.
+- Vlastní hledání klidné dráhy se neporovnávalo, to dělá až motor. Naše video proto převzalo dráhu a ořez od Gyroflow. U 10 z 21 klipů má část snímků prázdný proužek na kraji (do 19 px z 1080p, nejhorší klip v 64 snímcích z 360), protože ořez byl spočítaný na jeho geometrii. Hotová funkce si ořez počítá sama.
+
+### Co má Gyroflow navíc
+- **Dorovnání podle obrazu** (Optical correction). Po gyru dočistí zbytek sledováním obrazu. Zkoušené na 7 klipech. Širokáč ve Standard: chvění 8,5 na 6,6 px. Active: rychlé chvění 0,49 na 0,33 px. Dlouhé ohnisko: rychlé chvění 0,53 na 0,43 px, pomalejší o trochu hůř. 16,5 mm a vypnutá stabilizace: stejně nebo hůř. Mlčící objektiv: proti samotnému gyru ubere asi 40 %, z otřesu originálu ale pořád zbudou zhruba dvě třetiny, takže platí, že takový klip patří motoru z obrazu. To samé půjde u nás složit z gyra a motoru z obrazu, až bude hotový.
+- **Nulu gyra** z akcelerometru, takže na ni nepotřebuje obraz. My ji bereme z obrazu a vychází o trochu líp (18-105 G v Active: 7,2 proti 7,6 %). Bez obrazu bychom byli horší (9,1 %).
+- Desítky dalších kamer, databázi objektivů, vyrovnání horizontu.
+- Hotový profil 9 mm objektivu v databázi sedí ve Standard stejně jako náš. V Active s ním Gyroflow nepočítá s užším obrazem, ohnisko se musí zadat ručně (zbylo by 6,7 px místo 5,2). Náš výpočet to pozná sám.
+
+### Co jsme se z toho naučili
+Kamera píše, jestli zkreslení objektivu opravila sama (`e420`). Když ne, musí se použít celá tabulka objektivu, ne jedno ohnisko. Výpočet to teď dělá sám (`Options.lensTable = nil`). V materiálu je takový jeden klip, 16,5 mm, a zbytek otřesu u něj klesl o 5 %.
+
+### Jak byl Gyroflow nastavený
+Oficiální balíček z GitHubu autorů, podpis i notářské ověření Applu v pořádku, běžel bez internetu a na kopiích klipů. Z jeho kódu nic není převzaté ani čtené, všechno je zjištěné z uložených projektů a hotových videí.
+- Gyro, pohyb čipu, hodiny a čtení řádků (15,83 ms) ze souboru, výchozí způsob integrace (číslo 2), synchronizace není potřeba, protože Sony píše přesné časy.
+- Objektivy Sony: data objektivu ze souboru. Ruční 9 mm: vlastní profil, 1579 px ve Standard a 1773 px v Active na šířku 3840.
+- Vyhlazení Default 0,5, dynamický ořez 4 s, nejvíc 130 %, korekce objektivu 100 %, Lanczos4, H.265 10 bitů, 1920 x 1080.
+- Dorovnání podle obrazu na souborech H.264 4:2:2 z FX30 nešlo spustit ("GPU decoding failed"). Zkoušené je na kopiích v HEVC. Kopie ztratí hodiny, proto se musely zadat ručně (posun a čtení řádků), bez toho vyjde hůř než bez dorovnání.
+- Že výpočtu Gyroflow rozumíme správně, je ověřené na jeho hotovém videu: 0,1 až 0,3 px na širokáči, 1 až 3,5 px na dlouhém ohnisku.
+
 ## Doporučení pro appku
 `GyroAdvice.of(soubor)` vrátí odpověď, důvod jednou větou česky a anglicky, čím klip stabilizovat, režim SteadyShot a co dělal objektiv. Rozhoduje, co je v souboru zapsané, ne název režimu.
 
@@ -106,4 +153,4 @@ Popis značek je z `telemetry-parser` (MIT / Apache 2.0). Kód Gyroflow (GPLv3) 
 - Jak přesně kamera v Active obraz překresluje, je odvozené z obrazu na jednom objektivu. S jakým ohniskem počítá, se přesně zjistit nedá (sedí 8 až 9,2 mm).
 - Vypnutá stabilizace je v materiálu jen u jednoho klipu, navíc z ruky a zblízka. Stejná chůze vypnuto / Standard / Active natočená není.
 - Objektiv, který svůj pohyb zapisuje: žádný v materiálu není, směr posunu (`lensShift`) je proto jen odhad.
-- Jiné kamery, 120 fps, S&Q, Dynamic Active, vypnutá korekce zkreslení, vyrovnání horizontu z akcelerometru.
+- Jiné kamery, 120 fps, S&Q, Dynamic Active, vyrovnání horizontu z akcelerometru. Vypnutá korekce zkreslení je vyzkoušená jen na jednom klipu.

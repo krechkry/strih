@@ -34,6 +34,8 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
 - [x] Rozhodnuto: vlastní výpočet v Swiftu, Gyroflow se nepřibaluje ([decisions.md](decisions.md))
 - [x] Ruční širokáč 9 mm, 59 klipů: funguje ve Standard i v Active, oprava překreslených rohů v Active
 - [x] Doporučení pro appku (`GyroAdvice`): doporučeno / není potřeba / nejde a proč, zkouška na 310 klipech, návrh panelu
+- [x] Srovnání s Gyroflow 1.7.1 na 21 klipech: výsledek je stejný (zbude 10,3 % proti 10,7 % otřesu), vlastní výpočet zůstává
+- [ ] Nápad ze srovnání, až bude hotový nový motor: po gyru dočistit zbytek podle obrazu. Na širokáči to ubere asi třetinu rychlého chvění
 - [ ] Zkušební záběr od Krystofa: stejná chůze vypnuto, Standard, Active (18-105 G, 60 fps, závěrka 1/125)
 - [ ] Zapojit do appky i s doporučením v panelu Stabilizace, až bude hotový nový motor (1.6)
 
