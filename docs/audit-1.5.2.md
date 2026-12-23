@@ -154,6 +154,7 @@ Nový efekt Textura papíru je zatím ve vlastní větvi a audit ji neprošel. A
 
 ## Build
 
-- iPhone build na GitHubu se všemi opravami appky (c997f5d3): zelený. Po sloučení s novým Wiggle prošel build na Macu, na GitHubu ještě čeká ve frontě.
-- Testy na GitHubu: na opravách ještě neběžely, GitHub nemá volné Macy a první pokus zrušil sám. Do sloučení mají být zelené, hlavně kvůli 16 testům starých kamer, které na Macu běžet nemůžou.
+- `v1.5` se během auditu pohnula (Wiggle s Držet snímky a oprava jeho testů, do 0e4a2edc). Rozdíl jsem prošel, nic špatného v něm není a ve větvi už je.
+- iPhone build na GitHubu se všemi opravami appky (c997f5d3): zelený. Po sloučení s novým Wiggle prošel zatím jen build na Macu, na GitHubu čeká ve frontě.
+- Testy na GitHubu na opravách ještě neběžely, GitHub nemá volné Macy a první pokus zrušil sám. Před sloučením do `v1.5` mají být zelené, hlavně kvůli 16 testům starých kamer, které na tomhle Macu běžet nemůžou.
 - Do TestFlightu ani Applu nic neodešlo.
