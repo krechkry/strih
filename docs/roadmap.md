@@ -14,7 +14,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
 **Android 1.5.2** (Android 1.5.2 01, 2026-12-22 a 23, Krystof: na stejnou úroveň jako iOS): stav řádek po řádku je v tabulce v [android.md](android.md).
 - [x] Projekt z iPhonu bez ztrát, nový vykreslovač obrazu, náhled bez zamrzání, timeline, panely, zvuk, GIFy, domů, nastavení, Bombo (sloučeno do `v1.5`)
 - [x] Uložené sady efektů, panel Oblast na vrstvě úprav, Cenzura a Stop motion na vrstvě úprav, Sony S-Log3, HDR export s přechody a vrstvami
-- [x] APK k testu (`backups/Bombocut-Android-1.5.2-01-volby-2026-12-23.apk`)
+- [x] APK k testu (`backups/Bombocut-Android-1.5.2-01-opravy-2026-12-23.apk`)
 - [x] Volby od Krystofa (2026-12-23): úvod po aktualizaci uvidí i ti, kdo už mají projekty, verze 1.5.2, průhlednost vrstvy zůstává na obou místech
 - [x] Offline model na obličeje pro Cenzuru: BlazeFace (213 KB, Apache 2.0, schválil Krystof 2026-12-23, viz [decisions.md](decisions.md)). Na 36 obličejích z volných fotek najde všech 36, dřívější nástroj telefonu 14
 - [x] Chyby, které měl Android stejně jako iPhone, opravené podle iOS 1.5.2 40 (2026-12-23): Oblast v liště a nápověda, LOG a formát u videa ve vrstvě, "4 klipy" (jen Android), keyframy rychlého Stacku, prohození dlouhého klipu vedle kratšího

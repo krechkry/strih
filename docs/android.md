@@ -205,7 +205,7 @@ Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulát
 
 Proč emulátor nestačí: obraz mu počítá Mac (o rychlosti a zahřívání nic neřekne), nemá HDR ani desetibitové video, nemá haptiku, dva prsty jen těžko, B-snímky řadí špatně a HEVC umí zapsat jen malé.
 
-**Instalace**: `Bombocut-Android-1.5.2-01-volby-2026-12-23.apk` (složka `backups/` vedle repa). Když telefon hlásí, že aplikaci nejde nainstalovat, má v sobě verzi podepsanou jiným klíčem: nejdřív z ní ulož projekty (Sdílet .bbc), pak ji odinstaluj a nainstaluj novou. Odinstalace projekty smaže.
+**Instalace**: `Bombocut-Android-1.5.2-01-opravy-2026-12-23.apk` (složka `backups/` vedle repa). Když telefon hlásí, že aplikaci nejde nainstalovat, má v sobě verzi podepsanou jiným klíčem: nejdřív z ní ulož projekty (Sdílet .bbc), pak ji odinstaluj a nainstaluj novou. Odinstalace projekty smaže.
 
 **Jaký telefon**: hlavní Google Pixel 8 (stačí z druhé ruky): natáčí desetibitové HDR, má 8 GB paměti a dlouho dostává nový Android. K němu si půjčit levný Samsung Galaxy A (třída A16 / A17): nejprodávanější Android telefon roku 2025, ukáže přehrávání a export na slabém telefonu. Sony S-Log3 a Apple Log telefon nenatočí, stačí do něj zkopírovat záběr z kamery a z iPhonu.
 
