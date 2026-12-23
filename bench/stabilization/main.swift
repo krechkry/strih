@@ -4,8 +4,11 @@ import AVFoundation
 
 // Bombocut stabilizer bench (docs/stabilizace.md).
 //   stabbench synth [part of a name]      made-up shots with a known shake
-//   stabbench clip FILE [from] [to]       a real clip, measured by itself (or against --truth FILE.json)
-//   stabbench video FILE OUT [from] [to]  original, before, new next to each other
+//   stabbench clip FILE --from S --to S   a real clip, measured by itself. --truth FOLDER: against the camera's gyro,
+//                                         --blind: from the finished picture, --brief: one line, --cache FOLDER: keeps
+//                                         the measured motion for the next run
+//   stabbench video FILE OUT --from S --to S   original, before and new next to each other
+// Footage and numbers of a client's clips never go to git.
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let args = Array(CommandLine.arguments.dropFirst())
