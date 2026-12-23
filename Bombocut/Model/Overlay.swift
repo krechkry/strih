@@ -375,11 +375,12 @@ struct Overlay: Codable, Hashable, Identifiable {
 }
 
 extension Captions {
-    /// Same remapping for overlays: each one follows the footage it starts on.
-    static func remapOverlays(_ list: [Overlay], from old: Project, to new: Project) -> [Overlay] {
+    /// Same remapping for overlays: each one follows the footage it starts on, or the first moment under it that
+    /// stayed when that start was cut out.
+    static func remapOverlays(_ list: [Overlay], from old: Project, to new: Project, held: Set<UUID> = []) -> [Overlay] {
         list.compactMap { o in
-            guard let a = old.locate(min(o.start + 0.001, max(old.duration - 0.001, 0))),
-                  let n = new.timeline(id: a.id, media: a.media, src: a.src, oldIndex: a.index) else {
+            let from = old.firstKept(o.start, o.end, in: new, held: held) ?? o.start
+            guard let n = old.moved(min(from + 0.001, max(old.duration - 0.001, 0)), to: new, held: held) else {
                 // its footage is gone: keep it where it was, if the timeline still reaches there
                 return o.start < new.duration - 0.05 ? o : nil
             }
