@@ -192,7 +192,7 @@ class StageDraw(private val tools: StageStore.Tools, val W: Int, val H: Int) {
             l = Lut(made, table(l?.tex, LookLut.texels(n, table), n), n, frame).also { luts[key] = it }
         }
         l.last = frame
-        gl.pass(StageShaders.GRADE_TABLE, img.tex, to) { g ->
+        gl.pass(if (tools.hdr) StageShaders.GRADE_TABLE_HDR else StageShaders.GRADE_TABLE, img.tex, to) { g ->
             matrix(g)
             g.setSamplerTexIdUniform("uLut", l.tex, 1); g.setFloatUniform("uN", l.n.toFloat()); g.setFloatUniform("uMix", plan.mix.toFloat())
         }

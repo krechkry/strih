@@ -183,9 +183,7 @@ object StageShaders {
           gl_FragColor = vec4(max(vec3(dot(uR, c), dot(uG, c), dot(uB, c)), 0.0) * src.a, src.a);
         }"""
 
-    /** The same, then a table of colors (a 3D table laid flat) at `uMix`. */
-    const val GRADE_TABLE = """
-        precision highp float;
+    private const val TABLE = """
         uniform sampler2D uTex, uLut;
         uniform vec4 uR, uG, uB;
         uniform float uN, uMix;
@@ -197,12 +195,18 @@ object StageShaders {
           vec4 src = texture2D(uTex, vUv);
           vec4 q = vec4(src.a > 0.0001 ? src.rgb / src.a : vec3(0.0), 1.0);
           vec3 p = max(vec3(dot(uR, q), dot(uG, q), dot(uB, q)), 0.0);
-          vec3 c = min(p, 1.0);
+          vec3 c = min(to709(p), 1.0);
           float bz = c.b * (uN - 1.0);
           float b0 = floor(bz);
           vec3 o = mix(slice(b0, c), slice(min(b0 + 1.0, uN - 1.0), c), bz - b0);
-          gl_FragColor = vec4(mix(p, o, uMix) * src.a, src.a);
+          gl_FragColor = vec4(mix(p, from709(o), uMix) * src.a, src.a);
         }"""
+    /** The same, then a table of colors (a 3D table laid flat) at `uMix`. The table is one of Rec. 709 colors. */
+    const val GRADE_TABLE = """
+        precision highp float;
+        vec3 to709(vec3 v) { return v; }
+        vec3 from709(vec3 v) { return v; }""" + TABLE
+    const val GRADE_TABLE_HDR = "precision highp float;" + Ink.TABLES + TABLE
 
     /** The picture over its shadow; `uShape`: the picture's shape on a bigger, softer canvas (its alpha). */
     const val SHADOW = """

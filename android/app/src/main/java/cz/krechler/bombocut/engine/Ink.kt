@@ -53,10 +53,60 @@ object Ink {
         }
     """
 
+    /** Color tables, filters and the chroma key are made for Rec. 709 numbers: the way there from HLG and back (iOS: Core
+     *  Image's cubes in a color space of their own; what is brighter than plain white is cut off there too). */
+    const val TABLES = HLG + """
+        vec3 to709(vec3 v) {
+          vec3 s = eotf(v);
+          float m = 0.5 * (dot(s, vec3(0.2627, 0.6780, 0.0593)) + max(s.r, max(s.g, s.b)));
+          vec3 o = m > 0.0 ? s / (0.26496 * pow(pow(m / 0.26496, 1.2), 1.0 / 1.2 - 1.0)) : vec3(0.0);
+          return pow(max(vec3(dot(o, vec3(1.660491, -0.587641, -0.072850)), dot(o, vec3(-0.124550, 1.132900, -0.008349)), dot(o, vec3(-0.018151, -0.100579, 1.118730))), 0.0), vec3(1.0 / 2.4));
+        }
+        vec3 from709(vec3 v) { return hlg(pow(max(v, 0.0), vec3(2.4))); }
+    """
+
     private const val HEAD = """
         precision highp float;
         uniform sampler2D uTex;
         varying vec2 vUv;"""
+    // MARK: an HDR export: Media3 works with light (BT.2020), the Stage with the HLG signal
+
+    /** A frame of standard footage (Rec. 709 light by Media3's curve): plain white at 75 % like on iOS. */
+    private const val FROM_709 = HEAD + HLG + """
+        void main() {
+          vec4 c = texture2D(uTex, vUv);
+          vec3 x = clamp(c.rgb, 0.0, 1.0);
+          vec3 v = mix(1.099 * pow(max(x, 0.0001), vec3(0.45)) - 0.099, x * 4.5, step(x, vec3(0.018)));
+          gl_FragColor = vec4(hlg(pow(max(v, 0.0), vec3(2.4))), c.a);
+        }"""
+    private const val FROM_HLG = HEAD + HLG + """
+        void main() { vec4 c = texture2D(uTex, vUv); gl_FragColor = vec4(oetf(c.rgb), c.a); }"""
+    /** HDR10 (1 = 10 000 nits): how it looks on a 1000 nit screen, back to HLG's scene. */
+    private const val FROM_PQ = HEAD + HLG + """
+        void main() {
+          vec4 c = texture2D(uTex, vUv);
+          vec3 x = clamp(c.rgb * 10.0, 0.0, 1.0);
+          float y = dot(x, vec3(0.2627, 0.6780, 0.0593));
+          gl_FragColor = vec4(oetf(x * (y > 0.0 ? pow(y, 1.0 / 1.2 - 1.0) : 0.0)), c.a);
+        }"""
+
+    /** The shader for footage with this color transfer (HdrExport.transfer). */
+    fun fromLight(transfer: Int?): String = when (transfer) {
+        android.media.MediaFormat.COLOR_TRANSFER_HLG -> FROM_HLG
+        android.media.MediaFormat.COLOR_TRANSFER_ST2084 -> FROM_PQ
+        else -> FROM_709
+    }
+
+    /** The finished frame back into light for the encoder's side. */
+    const val TO_LIGHT = HEAD + HLG + """
+        void main() { vec4 c = texture2D(uTex, vUv); gl_FragColor = vec4(min(eotf(c.rgb), 1.0), 1.0); }"""
+
+    /** A frame of the Stage in Rec. 709 numbers and back, its shape kept (for an effect that thinks in colors). */
+    const val AS_709 = HEAD + TABLES + """
+        void main() { vec4 c = texture2D(uTex, vUv); gl_FragColor = vec4((c.a > 0.0001 ? to709(c.rgb / c.a) : vec3(0.0)) * c.a, c.a); }"""
+    const val AS_HLG = HEAD + TABLES + """
+        void main() { vec4 c = texture2D(uTex, vUv); gl_FragColor = vec4((c.a > 0.0001 ? from709(c.rgb / c.a) : vec3(0.0)) * c.a, c.a); }"""
+
     private const val SRGB = """
         vec3 lin(vec3 v) { return mix(pow((max(v, 0.0) + 0.055) / 1.055, vec3(2.4)), v / 12.92, step(v, vec3(0.04045))); }"""
 

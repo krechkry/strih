@@ -58,6 +58,11 @@ data class CameraVideo(val codec: String? = null, val bits: Int = 8, val chroma:
             e["avcC"]?.let(::avc) ?: e["hvcC"]?.let(::hevc) ?: if (e.codec in proRes) CameraVideo("ProRes") else null
         }
 
+        private val depths = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+        /** More than 8 bits in plain colors (Sony S-Log3), worth working on in half floats (iOS CameraVideo.deep). HDR
+         *  footage isn't meant: Media3 reads that in half floats itself. */
+        fun deep(file: File): Boolean = depths.getOrPut(file.path) { (read(file)?.bits ?: 8) > 8 && !HdrExport.isHdr(HdrExport.transferOf(file)) }
+
         private val proRes = setOf("apco", "apcs", "apcn", "apch", "ap4h", "ap4x")
 
         /** The H.264 settings (avcC): the profile, and for the High ones the chroma and bit depth after the parameter

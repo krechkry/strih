@@ -45,9 +45,10 @@ data class ExportSettings(val width: Int, val height: Int, val fps: Double, val 
                           /** Only this part of the timeline (iOS 1.5 08 In / Out); null: the whole video. */
                           val range: cz.krechler.bombocut.model.ExportRange? = null)
 
-/** HDR export (iOS ExportSheet hdrGroup, Exporter hdr). iOS writes 10-bit HEVC in HLG. Android: Media3 keeps HDR
- *  footage HDR (HLG or HDR10, as it was filmed) in 10-bit HEVC when the phone can encode it; SDR footage stays SDR.
- *  Off, HDR footage is turned into standard color (like iOS, which converts iPhone HDR to Rec.709). */
+/** HDR export (iOS ExportSheet hdrGroup, Exporter hdr): 10-bit HEVC in HLG. HDR footage keeps its highlights, standard
+ *  footage, pictures and texts sit in it at 75 % (plain white), like on iOS. Media3 can't do that on its own with
+ *  transitions, layers or standard footage: Media3Hooks. A phone without an HDR encoder writes standard color (Media3
+ *  falls back, the export page says so). Off, HDR footage is turned into standard color (iOS: iPhone HDR to Rec.709). */
 object HdrExport {
     /** What Media3 does with HDR footage. */
     fun mode(hdr: Boolean): Int =
@@ -57,8 +58,8 @@ object HdrExport {
     /** A color transfer that is HDR (MediaFormat KEY_COLOR_TRANSFER: HLG or PQ / HDR10). */
     fun isHdr(transfer: Int?): Boolean =
         transfer == android.media.MediaFormat.COLOR_TRANSFER_HLG || transfer == android.media.MediaFormat.COLOR_TRANSFER_ST2084
-    /** HDR wanted, there was HDR footage, but the file came out SDR: the phone has no HDR encoder (Media3 falls back). */
-    fun fellBack(hdr: Boolean, sourceHdr: Boolean, outTransfer: Int?): Boolean = hdr && sourceHdr && !isHdr(outTransfer)
+    /** HDR wanted, but the file came out SDR: the phone has no HDR encoder (Media3 falls back). */
+    fun fellBack(hdr: Boolean, outTransfer: Int?): Boolean = hdr && !isHdr(outTransfer)
 
     /** The color transfer of a file's video track, null when it doesn't say. */
     fun transfer(path: String): Int? {
@@ -72,10 +73,9 @@ object HdrExport {
         } catch (e: Exception) { null } finally { ex.release() }
     }
 
-    /** Is any video in the project filmed in HDR (clips and video layers). */
-    fun projectHasHdr(project: Project): Boolean =
-        (project.clips.filter { !it.still }.map { it.mediaFile } + project.overlays.mapNotNull { (it.kind as? cz.krechler.bombocut.model.OverlayKind.Video)?.file })
-            .distinct().any { isHdr(transfer(cz.krechler.bombocut.model.Paths.mediaFile(it).path)) }
+    private val transfers = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    /** The same, remembered. */
+    fun transferOf(f: File): Int = transfers.getOrPut(f.path) { transfer(f.path) ?: 0 }
 }
 
 /** The sums behind the export page (iOS ExportSheet / Exporter.autoBitrate). */
@@ -141,7 +141,7 @@ object ExportMath {
 
 object Exporter {
     sealed class Result {
-        /** `sdrFallback`: HDR was asked for, the footage is HDR, but this phone could only write SDR. */
+        /** `sdrFallback`: HDR was asked for, but this phone could only write SDR. */
         data class Saved(val file: File, val durationMs: Long, val sdrFallback: Boolean = false,
                          /** The size the encoder wrote (width, height). */
                          val written: Pair<Int, Int>? = null,
@@ -167,11 +167,13 @@ object Exporter {
         var saved: File? = null
         if (mask == MaskOut.none) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ExportGuard.removeOld(context) }
         return try {
+            Media3Hooks.hdr = settings.hdr && mask == MaskOut.none
             work?.working(0, cz.krechler.bombocut.app.loc("Checking clips and sound…"))
             renderAll(context, whole, settings, mask, work, made, progress).also { saved = (it as? Result.Saved)?.file }
         } catch (e: OutOfMemoryError) {
             ExportGuard.heavy
         } finally {
+            Media3Hooks.hdr = false
             // cancelled or failed: nothing half written stays
             made.forEach { if (it != saved) it.delete() }
         }
@@ -213,7 +215,7 @@ object Exporter {
         work?.working(1, cz.krechler.bombocut.app.locf("%lld clips, effects, captions and sound", whole.clips.size))
         val comp = CompositionBuilder.build(project, w, h, settings.fps, mask = mask,
                                             hdrMode = HdrExport.mode(settings.hdr && mask == MaskOut.none)) ?: return Result.Failed("Nothing to export")
-        val sourceHdr = settings.hdr && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { HdrExport.projectHasHdr(project) }
+        val wantsHdr = settings.hdr && mask == MaskOut.none
         work?.done(1)
         // a mask's file is used as a layer afterwards: named so the next export doesn't take it for an old video
         val out = File(context.cacheDir, (if (mask == MaskOut.none) "export-" else "mask-") + "${System.currentTimeMillis()}.mp4").also { made += it }
@@ -225,7 +227,7 @@ object Exporter {
         // 1080x1920 export); iOS always writes the size asked for, so it is said
         val smaller = (first as? Result.Saved)?.written?.takeIf { (gw, gh) -> maxOf(gw, gh) in 1 until maxOf(w, h) - 16 }   // encoders may round a side to 16 px
         if (first is Result.Saved) first = first.copy(smaller = smaller)
-        if (first !is Result.Saved || part == null) return first.withHdr(sourceHdr, out)
+        if (first !is Result.Saved || part == null) return first.withHdr(wantsHdr, out)
         // export part (iOS 1.5 08 ExportPlan): the part and the end card straight after it, read from the first render.
         // One clipped piece, so Media3 re-encodes only up to the first key frame and copies the rest (no slow second
         // render, no second decode of a big file)
@@ -239,11 +241,11 @@ object Exporter {
             .setHdrMode(HdrExport.mode(settings.hdr && mask == MaskOut.none)).build()
         val second = transform(context, partComp, cut, hevc, encoders, project.duration, need, trim = true) { p -> progress(0.8 + p * 0.2) }
         first.file.delete()
-        return (if (second is Result.Saved) second.copy(smaller = smaller) else second).withHdr(sourceHdr, cut)
+        return (if (second is Result.Saved) second.copy(smaller = smaller) else second).withHdr(wantsHdr, cut)
     }
 
-    private fun Result.withHdr(sourceHdr: Boolean, out: File): Result =
-        if (this is Result.Saved) copy(sdrFallback = sourceHdr && HdrExport.fellBack(true, true, HdrExport.transfer(out.path))) else this
+    private fun Result.withHdr(wanted: Boolean, out: File): Result =
+        if (this is Result.Saved) copy(sdrFallback = HdrExport.fellBack(wanted, HdrExport.transfer(out.path))) else this
 
     /** One Transformer run of `comp` into `out`. */
     private suspend fun transform(context: Context, comp: Composition, out: File, hevc: Boolean, encoders: DefaultEncoderFactory,

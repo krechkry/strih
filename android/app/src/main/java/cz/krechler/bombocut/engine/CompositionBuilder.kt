@@ -538,6 +538,11 @@ object CompositionBuilder {
         if (asked.clips.isEmpty()) return null
         val project = prepared(asked, livePreview)
         live = livePreview
+        // 10-bit S-Log3 is worked on in full precision: in the preview only small footage (or its light copy), like iOS
+        val footage = (project.clips.filter { !it.still }.map { it.mediaFile } + videoLayers(project).map { (it.kind as OverlayKind.Video).file }).distinct()
+        Media3Hooks.deep = (!livePreview || !PowerSaver.on) && footage.map { Proxies.file(it, livePreview) }.any { f ->
+            CameraVideo.deep(f) && TapEffect.sizeOf(f).let { maxOf(it.width, it.height) }.let { it <= 2000 || !livePreview && PowerSaver.memory > 7_000_000_000 }
+        }
         val store = StageStore()
         val placed = placeRolls(project)
         val video: List<EditedMediaItemSequence>

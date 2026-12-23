@@ -1,3 +1,12 @@
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
 import java.util.zip.ZipFile
 import java.net.URI
 import java.security.MessageDigest
@@ -48,6 +57,57 @@ android {
 
 kotlin {
     jvmToolchain(17)
+}
+
+/** Puts the calls of engine/Media3Hooks.kt into four spots of Media3 (what for: see there). A spot that isn't found, after
+ *  an update of the library, stops the build. */
+abstract class Media3Patch : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    override fun isInstrumentable(classData: ClassData) = classData.className in classes
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor {
+        val name = classContext.currentClassData.className
+        return object : ClassVisitor(Opcodes.ASM9, nextClassVisitor) {
+            var done = 0
+            override fun visitMethod(access: Int, method: String, desc: String, signature: String?, exceptions: Array<out String>?): MethodVisitor? {
+                val next = super.visitMethod(access, method, desc, signature, exceptions) ?: return null
+                return object : MethodVisitor(Opcodes.ASM9, next) {
+                    fun hook(what: String, d: String) { super.visitMethodInsn(Opcodes.INVOKESTATIC, "cz/krechler/bombocut/engine/Media3Hooks", what, d, false); done++ }
+                    override fun visitCode() {
+                        super.visitCode()
+                        if (name == EXPORTER && method == "<init>") {
+                            super.visitVarInsn(Opcodes.ALOAD, 2)
+                            hook("output", "(Landroidx/media3/common/Format;)Landroidx/media3/common/Format;")
+                            super.visitVarInsn(Opcodes.ASTORE, 2)
+                        }
+                    }
+                    override fun visitMethodInsn(op: Int, owner: String, m: String, d: String, itf: Boolean) {
+                        if (name == SHADER && method == "createWithSampler" && m == "<init>" && owner == SHADER.replace('.', '/')) hook("half", "(Z)Z")
+                        super.visitMethodInsn(op, owner, m, d, itf)
+                        if (name == ROWS && method == "queueInputTexture" && m == "isTransferHdr") hook("refused", "(Z)Z")
+                        if (name == PROCESSOR && method == "checkColors" && m == "isSupportedToneMapping") hook("allowed", "(Z)Z")
+                    }
+                }
+            }
+            override fun visitEnd() {
+                check(done == 1) { "Media3Patch: $name changed in this version of Media3, $done spots found" }
+                super.visitEnd()
+            }
+        }
+    }
+
+    companion object {
+        const val EXPORTER = "androidx.media3.transformer.VideoSampleExporter"
+        const val ROWS = "androidx.media3.effect.DefaultVideoCompositor"
+        const val PROCESSOR = "androidx.media3.effect.DefaultVideoFrameProcessor"
+        const val SHADER = "androidx.media3.effect.DefaultShaderProgram"
+        val classes = setOf(EXPORTER, ROWS, PROCESSOR, SHADER)
+    }
+}
+androidComponents {
+    onVariants { v ->
+        v.instrumentation.transformClassesWith(Media3Patch::class.java, InstrumentationScope.ALL) {}
+        v.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COPY_FRAMES)
+    }
 }
 
 /** Copies Bombocut/Localizable.xcstrings from the iOS app into the assets (read by `loc`). */

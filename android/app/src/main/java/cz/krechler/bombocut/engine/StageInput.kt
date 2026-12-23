@@ -112,7 +112,7 @@ class LeadIn(start: Double) : GlEffect {
 class TapEffect(private val store: StageStore, private val key: Any, private val note: SourceSize?, private val shown: Shown,
                 private val footage: java.io.File? = null) : GlEffect {
     /** How big the footage's frames are as they are shown upright, null when it isn't a video or can't be read. */
-    fun frameSize(): Size? = footage?.let { f -> sizes.getOrPut(f.path) { read(f) } }?.takeIf { it.width > 0 }
+    fun frameSize(): Size? = footage?.let(::sizeOf)?.takeIf { it.width > 0 }
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr)
 
@@ -120,6 +120,9 @@ class TapEffect(private val store: StageStore, private val key: Any, private val
         private val gl = GlPasses(hdr)
         private var w = 0; private var h = 0
         private var size = Size(0, 0)
+        // Media3 hands over light in an HDR export; the Stage works with the video's numbers
+        private val numbers = if (hdr) Ink.fromLight(footage?.let { HdrExport.transferOf(it) }) else GlPasses.COPY
+        private val deep = Media3Hooks.deep && footage != null && CameraVideo.deep(footage)
 
         init { store.enter() }
 
@@ -132,9 +135,9 @@ class TapEffect(private val store: StageStore, private val key: Any, private val
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             val out = gl.bound()
             val sw = note?.w?.takeIf { it > 0 } ?: w; val sh = note?.h?.takeIf { it > 0 } ?: h
-            val t = store.taps.write(key, presentationTimeUs, size.width, size.height, sw, sh, hdr)
+            val t = store.taps.write(key, presentationTimeUs, size.width, size.height, sw, sh, hdr || deep)
             val src = if (size.width == w && size.height == h) inputTexId else gl.shrink(inputTexId, w, h, size.width, size.height, "tap").tex
-            gl.pass(GlPasses.COPY, src, t)
+            gl.pass(numbers, src, t)
             blank(gl, out)
         }
 
@@ -143,6 +146,8 @@ class TapEffect(private val store: StageStore, private val key: Any, private val
 
     companion object {
         private val sizes = java.util.concurrent.ConcurrentHashMap<String, Size>()
+        /** The size of a video's frames upright (0 x 0: it can't be read). */
+        fun sizeOf(f: java.io.File): Size = sizes.getOrPut(f.path) { read(f) }
         private fun read(f: java.io.File): Size = runCatching {
             val r = android.media.MediaMetadataRetriever()
             try {

@@ -82,7 +82,7 @@ class Stage(private val fixed: Project, private val placed: List<CompositionBuil
         val (now, clips) = if (live) LiveLayers.on(fixed, placed) else fixed to placed
         val img = r.frame(fixed, now, clips, us, mask)
         tools.gl.focus(out, w, h)
-        tools.gl.pass(GlPasses.COPY, img.tex, null)
+        tools.gl.pass(if (hdr) Ink.TO_LIGHT else GlPasses.COPY, img.tex, null)
         r.frameDone()
     }
 
@@ -424,7 +424,10 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
     fun key(img: Tex, k0: ChromaKey?, id: UUID): Tex {
         val k = KeyView.key(k0, live) ?: return img
         val matte = KeyView.showMatte(id, live)
-        return host(img, "key$id", k to matte, us) { ChromaKeyEffect(k, matte) }
+        if (!tools.hdr) return host(img, "key$id", k to matte, us) { ChromaKeyEffect(k, matte) }
+        val plain = tools.pool.get(img.w, img.h).also { gl.pass(Ink.AS_709, img.tex, it); d.done(img) }
+        val keyed = host(plain, "key$id", k to matte, us) { ChromaKeyEffect(k, matte) }
+        return tools.pool.get(img.w, img.h).also { gl.pass(Ink.AS_HLG, keyed.tex, it); d.done(keyed) }
     }
 
     fun grade(img: Tex, e: Effects, f: cz.krechler.bombocut.model.LookFilter?, who: Any): Tex {
