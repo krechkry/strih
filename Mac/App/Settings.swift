@@ -1,0 +1,101 @@
+import SwiftUI
+@testable import Bombocut
+
+/// The few things worth setting. Everything else the app decides by itself.
+struct SettingsCard: View {
+    let desk: Desk
+    enum Page: Hashable { case app, claude }
+    @ObservedObject private var speech = SpeechModels.shared
+    @State private var look = Look.current
+    private let link = ClaudeLink.shared
+
+    var body: some View {
+        Card(width: 620) { desk.settings = nil } content: {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack {
+                    Text(L("Settings", "Nastavení")).font(.system(size: 20, weight: .bold)).foregroundStyle(Ink.text)
+                    Spacer()
+                    Choice(pick: Binding { desk.settings ?? .app } set: { desk.settings = $0 }, all: [(.app, L("General", "Obecné")), (.claude, "Claude")])
+                    Button { desk.settings = nil } label: { Image(systemName: "xmark") }.buttonStyle(Plain(bare: true)).accessibilityLabel(L("Close", "Zavřít"))
+                }
+                if desk.settings == .claude { claude } else { app }
+            }.padding(28)
+        }
+    }
+
+    private func row(_ title: String, _ note: String? = nil, @ViewBuilder _ what: () -> some View) -> some View {
+        HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Ink.text)
+                if let note { Text(note).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
+            }
+            Spacer(minLength: 0)
+            what()
+        }.padding(.vertical, 12).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
+    }
+
+    private var app: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            row(L("Language", "Jazyk")) {
+                Choice(pick: Binding { Tongue.czech ? "cs" : "en" } set: { App.delegate.speak($0) }, all: [("cs", "Čeština"), ("en", "English")])
+            }
+            row(L("Appearance", "Vzhled")) {
+                Choice(pick: Binding { look } set: { look = $0; Look.current = $0 }, all: Look.allCases.map { ($0, $0.title) })
+            }
+            row(L("Writing captions from speech", "Přepis řeči na titulky"), L("25 languages, all on this Mac, without the internet.", "25 jazyků, všechno na tomhle Macu, bez internetu.")) {
+                switch speech.state(.parakeet) {
+                case .ready:
+                    Text(L("Ready", "Připravený")).font(.body13).foregroundStyle(Ink.soft)
+                    Button(L("Delete (650 MB)", "Smazat (650 MB)")) { speech.delete(.parakeet) }.buttonStyle(Plain())
+                case .downloading(let d):
+                    Bar(part: d).frame(width: 110)
+                    Text("\(Int(d * 100)) %").font(.small.monospacedDigit()).foregroundStyle(Ink.soft)
+                default:
+                    Button(L("Download (650 MB)", "Stáhnout (650 MB)")) { speech.startDownload(.parakeet) }.buttonStyle(Plain())
+                }
+            }
+            row(L("Keyboard shortcuts", "Klávesové zkratky")) { Button(L("Show", "Ukázat")) { desk.settings = nil; desk.showsKeys = true }.buttonStyle(Plain()) }
+            HStack(alignment: .top) {
+                Text(L("Your footage is never changed. Projects are only on this Mac.", "Tvoje záběry se nikdy nepřepíšou. Projekty jsou jen na tomhle Macu."))
+                Spacer()
+                Text("Bombocut " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
+            }.font(.small).foregroundStyle(Ink.faint).padding(.top, 16)
+        }
+    }
+
+    private var claude: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("Claude is an AI helper. Tell it what the video should be and it edits right in your project: you see every step and everything can be undone.",
+                   "Claude je AI pomocník. Řekneš mu, jaké má video být, a on stříhá přímo v tvém projektu: každý krok vidíš a všechno jde vrátit."))
+                .font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)
+            row(link.isOn ? L("Connected", "Připojený") : link.isKnown ? L("Connected, not running now", "Připojený, teď neběží") : L("The Claude app", "Appka Claude"),
+                link.isKnown ? L("Open Claude and it connects by itself.", "Otevři Claude a připojí se sám.") : ClaudeLink.hasClaude ? L("It asks you once whether to add Bombocut.", "Jednou se tě zeptá, jestli má Bombocut přidat.") : L("It isn't on this Mac yet. Get it at claude.com/download.", "Na tomhle Macu ještě není. Stáhneš ji na claude.com/download.")) {
+                if link.isKnown { Button(L("Connect again", "Připojit znovu")) { link.connect() }.buttonStyle(Plain()).disabled(!ClaudeLink.hasClaude) } else {
+                    Button(L("Connect", "Připojit")) { link.connect() }.buttonStyle(Main()).disabled(!ClaudeLink.hasClaude)
+                }
+            }
+            row("Claude Code", L("One line for the Terminal.", "Jeden řádek do Terminálu.")) {
+                Button(L("Copy the command", "Zkopírovat příkaz")) {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(ClaudeLink.command, forType: .string)
+                    desk.say(L("Copied.", "Zkopírováno."))
+                }.buttonStyle(Plain())
+            }
+            row(L("Folders with footage", "Složky se záběry"), L("Claude can start videos from these by itself and saves the finished ones there. It never changes the footage. New ones count from the next time Claude starts.",
+                                                                "Z nich může Claude sám začít videa a hotová ukládá tam. Záběry nemění. Nově přidaná platí, až se Claude příště spustí.")) {
+                Button { link.addFolder() } label: { Label(L("Add…", "Přidat…"), systemImage: "plus") }.buttonStyle(Plain())
+            }
+            ForEach(link.folders) { f in
+                HStack(spacing: 8) {
+                    Image(systemName: "folder").foregroundStyle(Ink.soft)
+                    Text(f.name).font(.body13).foregroundStyle(Ink.text).lineLimit(1).help(f.path)
+                    Spacer()
+                    Button { link.dropFolder(f) } label: { Image(systemName: "xmark").font(.system(size: 11)) }.buttonStyle(Plain(bare: true)).accessibilityLabel(L("Remove", "Odebrat") + " " + f.name)
+                }.padding(.vertical, 5).padding(.leading, 4)
+            }
+            Text(L("Your videos stay on this Mac. What Claude looks at goes to it over the internet: the words that are said and single pictures. You can stop it in any project.",
+                   "Videa zůstávají na tomhle Macu. Přes internet jde ke Claude jen to, na co se dívá: přepis řeči a jednotlivé snímky. V každém projektu ho můžeš zastavit."))
+                .font(.small).foregroundStyle(Ink.faint).fixedSize(horizontal: false, vertical: true).padding(.top, 16)
+        }
+    }
+}

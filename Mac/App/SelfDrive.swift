@@ -94,6 +94,9 @@ enum SelfDrive {
             guard t.performDragOperation(f) else { throw EditError("it was not taken") }
             t.draggingEnded(f)
             await wait(0.4)
+        case "claude":   // "claude edit {...}": what Claude would do, through the same line. PROJECT is the open one. "claude quit" hangs up.
+            let i = rest.firstIndex(of: " ") ?? rest.endIndex
+            try await claude(String(rest[..<i]), rest[i...].trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "PROJECT", with: (desk.session?.id ?? desk.projects.first?.id)?.uuidString ?? ""))
         case "home": desk.goHome(); await wait(0.5)
         case "settled":
             for _ in 0..<400 where desk.bringing != nil { await wait(0.05) }
@@ -310,12 +313,15 @@ enum SelfDrive {
             if let i = plain.cgImage { c.draw(i, in: CGRect(origin: .zero, size: v.bounds.size)) }
             c.restoreGState()
         }
-        if let t = Desk.shared.says?.text, Desk.shared.session != nil, let f = find(t).first?.frame, let plain = v.bitmapImageRepForCachingDisplay(in: v.bounds) {   // and so does what the app says
+        if !above.isEmpty, Desk.shared.session != nil, let plain = v.bitmapImageRepForCachingDisplay(in: v.bounds) {   // and so do small panels
             v.cacheDisplay(in: v.bounds, to: plain)
-            c.saveGState()
-            c.clip(to: CGRect(x: f.minX - 44, y: high - f.maxY - 12, width: f.width + 62, height: f.height + 24))
-            if let i = plain.cgImage { c.draw(i, in: CGRect(origin: .zero, size: v.bounds.size)) }
-            c.restoreGState()
+            for f in above.values {
+                c.saveGState()
+                c.addPath(CGPath(roundedRect: CGRect(x: f.minX, y: high - f.maxY, width: f.width, height: f.height), cornerWidth: 11, cornerHeight: 11, transform: nil))
+                c.clip()
+                if let i = plain.cgImage { c.draw(i, in: CGRect(origin: .zero, size: v.bounds.size)) }
+                c.restoreGState()
+            }
         }
         NSGraphicsContext.restoreGraphicsState()
         try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent(name + ".png"))
@@ -329,6 +335,32 @@ enum SelfDrive {
         log("  someone else changed: " + d.map { "\($0.trimmingCharacters(in: .whitespaces)) <> \($1.trimmingCharacters(in: .whitespaces))" }.joined(separator: "; "))
     }
 
+    /// Small panels over the picture and the timeline.
+    static var above: [String: CGRect] = [:]
+    private static var line: (run: Process, to: FileHandle, from: FileHandle)?
+    private static func claude(_ tool: String, _ args: String) async throws {
+        if tool == "quit" { try? line?.to.close(); line = nil; await wait(0.6); return }
+        func ask(_ s: String, answer: Bool = true) async throws -> String {
+            try line!.to.write(contentsOf: Data((s + "\n").utf8))
+            guard answer else { return "" }
+            let from = line!.from
+            return await Task.detached { var d = Data(); while let b = try? from.read(upToCount: 1), !b.isEmpty, b != Data([10]) { d += b }; return String(data: d, encoding: .utf8) ?? "" }.value
+        }
+        if line == nil {
+            let r = Process(), i = Pipe(), o = Pipe()
+            r.executableURL = Bundle.main.executableURL
+            r.arguments = ["mcp"]
+            (r.standardInput, r.standardOutput, r.standardError) = (i, o, FileHandle.nullDevice)
+            r.environment = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("BOMBOCUT_DRIVE") && !$0.key.hasPrefix("BOMBOCUT_SHOTS") }
+            try r.run()
+            line = (r, i.fileHandleForWriting, o.fileHandleForReading)
+            _ = try await ask(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"claude-ai","version":"1"}}}"#)
+            _ = try await ask(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#, answer: false)
+        }
+        let a = try await ask(#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"\#(tool)","arguments":\#(args.isEmpty ? "{}" : args)}}"#)
+        log("  claude \(tool): " + a.prefix(700))
+        await wait(0.5)
+    }
     private static func say() { log("  says: " + (Desk.shared.says?.text ?? "nothing")) }
 
     private static func state(_ note: String) {

@@ -42,8 +42,11 @@ struct HomeView: View {
                         .buttonStyle(.plain).font(.system(size: 14)).foregroundStyle(Ink.soft)
                 }.padding(.top, 32)
                 Spacer(minLength: 20)
-                Text(L("Your files stay on this Mac and are never changed.", "Tvoje soubory zůstávají na tomhle Macu a nikdy se nepřepíšou."))
-                    .font(.body13).foregroundStyle(Ink.faint).padding(.bottom, 26)
+                HStack {
+                    Text(L("Your files stay on this Mac and are never changed.", "Tvoje soubory zůstávají na tomhle Macu a nikdy se nepřepíšou."))
+                    Spacer()
+                    ClaudeLine(desk: desk)
+                }.font(.body13).foregroundStyle(Ink.faint).padding(.bottom, 26)
             }
             .frame(width: w, alignment: .leading).frame(maxWidth: .infinity)
         }
@@ -54,7 +57,11 @@ struct HomeView: View {
     private var shelf: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text(L("New project", "Nový projekt")).font(.head).foregroundStyle(Ink.text).padding(.bottom, 12)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(L("New project", "Nový projekt")).font(.head).foregroundStyle(Ink.text)
+                    Spacer()
+                    ClaudeLine(desk: desk).font(.body13)
+                }.padding(.bottom, 12)
                 HStack(spacing: 20) {
                     ForEach(Start.allCases) { s in SmallStart(start: s) { desk.choose(for: s) } }
                 }
@@ -66,6 +73,20 @@ struct HomeView: View {
             .padding(.top, 18).padding(.bottom, 40)
             .frame(maxWidth: 1216).padding(.horizontal, 60).frame(maxWidth: .infinity)
         }
+    }
+}
+
+/// Quiet, one line: a way to connect Claude, or what it is doing before there is a project.
+private struct ClaudeLine: View {
+    let desk: Desk
+    private let link = ClaudeLink.shared
+    var body: some View {
+        Button { desk.settings = .claude } label: {
+            HStack(spacing: 7) {
+                if link.isOn { Circle().fill(link.acts.contains { $0.isRunning } ? Ink.lime : Ink.soft).frame(width: 7, height: 7) } else { Image(systemName: "sparkles") }
+                Text(link.isOn ? link.work(nil).map { "Claude: " + $0.says + ($0.note.map { ", " + $0 } ?? "") } ?? L("Claude is connected", "Claude je připojený") : link.isKnown ? "Claude" : L("Claude can edit for you", "Claude umí stříhat za tebe")).lineLimit(1)
+            }.foregroundStyle(Ink.soft).contentShape(Rectangle())
+        }.buttonStyle(.plain)
     }
 }
 
@@ -188,7 +209,16 @@ private struct ProjectCard: View {
                         Label(missing, systemImage: "externaldrive.badge.xmark").font(.body13).foregroundStyle(.white).padding()
                     }
                 }
-                .aspectRatio(16.0 / 9, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 14))
+                .aspectRatio(16.0 / 9, contentMode: .fit)
+                .overlay(alignment: .bottomLeading) {
+                    if let w = ClaudeLink.shared.work(p.id) {
+                        HStack(spacing: 7) {
+                            Circle().fill(Ink.lime).frame(width: 7, height: 7)
+                            Text("Claude: " + w.says).font(.system(size: 12, weight: .medium)).foregroundStyle(.white).lineLimit(1)
+                        }.padding(.horizontal, 10).frame(height: 26).background(Capsule().fill(.black.opacity(0.72))).padding(10)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(over ? Ink.pick : Ink.line, lineWidth: over ? 1.5 : 1))
                 .contentShape(Rectangle())
             }

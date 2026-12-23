@@ -144,6 +144,13 @@ struct Card<Content: View>: View {
     }
 }
 
+extension View {
+    /// Lies over the picture and the timeline (the walk-through has to know, it draws those by itself).
+    func onTop(_ name: String) -> some View {
+        background { if SelfDrive.on { GeometryReader { g in Color.clear.onChange(of: g.frame(in: .global), initial: true) { _, f in SelfDrive.above[name] = f }.onDisappear { SelfDrive.above[name] = nil } } } }
+    }
+}
+
 struct Bar: View {
     /// nil: it runs, nobody knows how long
     var part: Double?

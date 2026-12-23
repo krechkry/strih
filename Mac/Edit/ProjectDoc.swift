@@ -597,6 +597,20 @@ struct ProjectDoc: Codable {
         }
     }
 
+    /// Files the person has in the window's list, on the timeline or not: a model can use them all.
+    mutating func know(_ list: [(media: String, title: String, length: Double, sound: Bool)]) {
+        for x in list where !spoken.contains(where: { $0.media == x.media }) {
+            let letter = x.sound ? "M" : "A", n = spoken.compactMap { $0.name.hasPrefix(letter) ? Int($0.name.dropFirst()) : nil }.max() ?? 0
+            spoken.append(Spoken(name: letter + String(n + 1), media: x.media, words: [], length: x.length, title: x.title))
+        }
+    }
+
+    /// Footage that isn't in the video (yet).
+    var unused: [Spoken] {
+        let used = project.mediaFiles
+        return spoken.filter { !used.contains($0.media) }
+    }
+
     /// The words of a file from a speech model.
     mutating func heard(_ words: [Spoken.Word], in media: String) throws {
         guard let k = spoken.firstIndex(where: { $0.media == media }) else { throw EditError("the project doesn't use this file") }

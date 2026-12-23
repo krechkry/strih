@@ -47,6 +47,7 @@ final class Desk {
     /// One sentence at the bottom of the window (what went wrong, what just happened).
     var says: Say?
     var showsKeys = false
+    var settings: SettingsCard.Page?
     struct Say: Equatable { var text: String; var bad = false; var id = UUID() }
 
     @ObservationIgnored let store = DocStore()

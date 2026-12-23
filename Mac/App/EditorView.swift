@@ -37,6 +37,7 @@ struct EditorView: View {
             }
         }
         .background(Ink.panel, ignoresSafeAreaEdges: [])
+        .overlay(alignment: .topTrailing) { if s.showsClaude { ClaudePanel(s: s).padding(.top, 58).padding(.trailing, 14).transition(.opacity) } }
         .overlay { if s.fullPicture { FullPicture(s: s) } }
         .overlay { if let e = s.export { ExportCard(s: s, e: e) } }
     }
@@ -260,10 +261,9 @@ struct TimelineBar: View {
             Button { s.addText() } label: { Label("Text", systemImage: "textformat") }.buttonStyle(Plain()).help("\(Act.text.title) (\(Act.text.keyName))").accessibilityLabel(Act.text.title)
             Button { s.snapping.toggle() } label: { Image(systemName: "dot.squareshape.split.2x2").foregroundStyle(s.snapping ? Ink.pick : Ink.soft) }.buttonStyle(Plain())
                 .help(L("Things snap to cuts and to the playhead (N)", "Věci se přichytávají ke střihům a k playheadu (N)")).accessibilityLabel(Act.snap.title)
-            HStack(spacing: 7) {
-                Text(Act.close.title).font(.system(size: 12.5)).foregroundStyle(Ink.soft)
-                Toggle("", isOn: Binding { s.closeGaps } set: { s.closeGaps = $0 }).toggleStyle(Flip()).labelsHidden()
-            }.padding(.leading, 10).help(L("When you delete or shorten something, the rest moves up. Music stays.", "Když něco smažeš nebo zkrátíš, zbytek se dosune. Hudba zůstane stát."))
+            Button { s.closeGaps.toggle() } label: {
+                HStack(spacing: 7) { Text(Act.close.title).font(.system(size: 12.5)).foregroundStyle(Ink.soft); Knob(on: s.closeGaps) }.contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityLabel(Act.close.title).accessibilityAddTraits(s.closeGaps ? .isSelected : []).padding(.leading, 10).help(L("When you delete or shorten something, the rest moves up. Music stays.", "Když něco smažeš nebo zkrátíš, zbytek se dosune. Hudba zůstane stát."))
             if s.range != nil {
                 HStack(spacing: 6) {
                     Text(L("Marked \(((s.range!.upperBound - s.range!.lowerBound)).secs)", "Označeno \(((s.range!.upperBound - s.range!.lowerBound)).secs)")).font(.system(size: 12.5)).foregroundStyle(Ink.soft)

@@ -6,6 +6,11 @@ import SwiftUI
 enum App {
     @MainActor static let delegate = AppDelegate()
     @MainActor static func main() {
+        // Claude starts the same program without a window
+        if CommandLine.arguments.dropFirst().first == "mcp" {
+            Task { await ClaudeLink.serve(); exit(0) }
+            RunLoop.main.run()
+        }
         let app = NSApplication.shared
         app.delegate = delegate
         app.setActivationPolicy(SelfDrive.on ? .accessory : .regular)
@@ -38,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         FontCatalog.register()
         Desk.shared.refresh()
         Menus.build()
+        ClaudeLink.shared.begin()
         window = MainWindow()
         window.delegate = self
         window.makeKeyAndOrderFront(nil)
@@ -152,6 +158,7 @@ struct Root: View {
             if let r = desk.reel { ReelCard(desk: desk, shots: r) }
             if let b = desk.bringing { BringCard(b: b) }
             if desk.showsKeys { KeysCard(desk: desk) }
+            if desk.settings != nil { SettingsCard(desk: desk) }
             if let s = desk.says { SayLine(say: s).padding(.bottom, 26).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .ignoresSafeArea()
@@ -192,7 +199,7 @@ private struct SayLine: View {
             Text(say.text).font(.body13).foregroundStyle(Ink.text).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16).padding(.vertical, 11).frame(maxWidth: 560)
-        .background(RoundedRectangle(cornerRadius: 11).fill(Ink.control)).overlay(RoundedRectangle(cornerRadius: 11).stroke(Ink.line))
+        .background(RoundedRectangle(cornerRadius: 11).fill(Ink.control)).overlay(RoundedRectangle(cornerRadius: 11).stroke(Ink.line)).onTop("says")
         .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
         .onTapGesture { withAnimation { Desk.shared.says = nil } }
     }

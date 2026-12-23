@@ -185,7 +185,7 @@ enum Act: String, CaseIterable {
         case .new: if desk.session != nil { desk.goHome() }; desk.begin(.blank, []); return
         case .open: desk.chooseAny(); return
         case .keys: desk.showsKeys.toggle(); return
-        case .settings: SettingsWindow.show(); return
+        case .settings: desk.settings = desk.settings == nil ? .app : nil; return
         case .projects: desk.goHome(); return
         case .undo: desk.session?.undo(); return
         case .redo: desk.session?.redo(); return
@@ -250,6 +250,8 @@ enum Keys {
         let desk = Desk.shared
         if e.keyCode == 53 {   // Esc: whatever is on top goes
             if desk.showsKeys { desk.showsKeys = false; return true }
+            if desk.settings != nil { desk.settings = nil; return true }
+            if let s = desk.session, s.showsClaude { withAnimation { s.showsClaude = false }; return true }
             if typing { return false }
             if desk.asked != nil || desk.reel != nil { desk.asked = nil; desk.reel = nil; return true }
             if let s = desk.session {
@@ -261,7 +263,7 @@ enum Keys {
             return false
         }
         // with Cmd it comes through the menu
-        guard !typing, !mods.contains(.command), !mods.contains(.control), desk.session?.export == nil, !desk.showsKeys else { return false }
+        guard !typing, !mods.contains(.command), !mods.contains(.control), desk.session?.export == nil, !desk.showsKeys, desk.settings == nil else { return false }
         guard var c = e.charactersIgnoringModifiers?.lowercased() else { return false }
         // the same physical keys on a Czech keyboard, where they write something else
         switch e.keyCode { case 33: c = "["; case 30: c = "]"; case 43: c = ","; case 47: c = "."; case 51: c = "\u{8}"; case 117: c = "\u{8}"; default: break }

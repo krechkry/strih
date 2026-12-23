@@ -75,11 +75,16 @@ enum Files {
         var path: String?
         var volume: String?
     }
-    private static let store = Folders.support.appendingPathComponent("files.json")
+    static let store = Folders.support.appendingPathComponent("files.json")
+    /// Another program over the same projects (the line to Claude): it reads this list and leaves it as it is.
+    static var guest = false
+    /// What the window wrote since.
+    static func again() { if let k = try? JSONDecoder().decode([String: Known].self, from: Data(contentsOf: store)) { known = k } }
     private static var known: [String: Known] = (try? JSONDecoder().decode([String: Known].self, from: Data(contentsOf: store))) ?? [:]
     private static var open: Set<String> = []
 
     private static func keep() {
+        guard !guest else { return }
         try? FileManager.default.createDirectory(at: Folders.support, withIntermediateDirectories: true)
         try? JSONEncoder().encode(known).write(to: store, options: .atomic)
     }
@@ -101,8 +106,8 @@ enum Files {
             guard let u = try? URL(resolvingBookmarkData: mark, options: [.withSecurityScope, .withoutUI, .withoutMounting], bookmarkDataIsStale: &stale) else { continue }
             _ = u.startAccessingSecurityScopedResource()
             open.insert(f)
-            if u.path != known[f]?.path { link(f, to: u) }
-            if stale, let new = try? u.bookmarkData(options: .withSecurityScope) { known[f]?.bookmark = new; keep() }
+            if u.path != known[f]?.path, !guest { link(f, to: u) }
+            if stale, !guest, let new = try? u.bookmarkData(options: .withSecurityScope) { known[f]?.bookmark = new; keep() }
         }
     }
 

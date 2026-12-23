@@ -130,6 +130,8 @@ final class Assistant {
                         + r.problems.sorted { $0.key < $1.key }.map { "\nleft out \($0.key): \($0.value)" }.joined())
                 }
                 var out = (InHand.now(doc.project.id, store).map { $0.text(doc) + "\n" } ?? "") + "\"\(doc.project.name)\" revision \(doc.rev), " + t.timeline(doc.project, captions: args["captions"] as? Bool == true)
+                let rest = doc.unused
+                if !rest.isEmpty { out += "\nfootage not in the video: " + rest.map { "\($0.name)\($0.title.map { " \"\($0)\"" } ?? "")\($0.length.map { " \($0.short) s" } ?? "")" }.joined(separator: ", ") }
                 for l in doc.locks { out += "\nLOCKED \(doc.spoken.first { $0.media == l.media }?.name ?? l.media) \(l.from.short)-\(l.to.short): \(l.why)" }
                 for p in doc.proposals where p.open { out += "\nproposal " + t.proposal(p) }
                 return .text(out)

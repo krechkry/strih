@@ -49,6 +49,9 @@ final class Session {
     /// The page with the text is the one it opens on.
     @ObservationIgnored var talk = false { didSet { if talk != oldValue { keepShots() } } }
     var export: ExportJob?
+    var showsClaude = false
+    /// Goes up when the person lets a model in or stops it.
+    var allowed = 0
     /// The sound is being measured.
     var leveling = false
     /// Where the music goes down when things moved since the sound was leveled.
@@ -90,6 +93,7 @@ final class Session {
         stage.show(played(p))
         wantCopies()
         watch()
+        if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() }
         if start == .captions || (start == nil && p.captions != nil && !p.captions!.cues.isEmpty) { tab = .captions }
         if start == .captions || start == .talk { words.begin(self) }
     }
@@ -216,7 +220,7 @@ final class Session {
 
     func undo() { step { _ = try $0.undo() } }
     func redo() { step { _ = try $0.redo() } }
-    private func step(_ go: @escaping Change) {
+    func step(_ go: @escaping Change) {
         guard export == nil else { return }
         draft = nil
         do { try go(&doc); after(nil, go) } catch { Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
@@ -251,11 +255,19 @@ final class Session {
 
     // MARK: The files
 
+    /// Claude can use everything that is in the list.
+    private func tellShots() {
+        let list = shots.map { (media: $0.file, title: $0.name, length: $0.length, sound: $0.kind == .sound) }
+        waiting.append { $0.know(list) }
+        save()
+    }
+
     func keepShots() { ShotList(shots: shots, picks: picks.isEmpty ? nil : picks, talk: talk ? true : nil).save(id) }
 
     func add(_ new: [Shot]) {
         for s in new where !shots.contains(where: { $0.file == s.file }) { shots.append(s) }
         keepShots()
+        tellShots()
     }
 
     /// Files dropped on the panel (`at` nil) or straight on the timeline.
