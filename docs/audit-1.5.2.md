@@ -175,6 +175,6 @@ Oba efekty přibyly až během auditu. Wiggle už je ve `v1.5`. Textura papíru 
 ## Build
 
 - `v1.5` se během auditu pohnula (Wiggle s Držet snímky a oprava jeho testů, do 0e4a2edc). Rozdíl jsem prošel, nic špatného v něm není a ve větvi už je.
-- iPhone build na GitHubu se všemi opravami appky (c997f5d3): zelený. Po sloučení s novým Wiggle prošel build na Macu, na GitHubu čeká ve frontě (tam se appka zatím přeložila jen pro testy).
+- iPhone build na GitHubu se všemi opravami i s novým Wiggle (b08f3ab1): zelený, na druhý pokus (poprvé GitHub neměl volný Mac).
 - Testy na GitHubu na opravách i s novým Wiggle (b08f3ab1): zelené, prošlo všech 1004, i 16 testů starých kamer.
 - Do TestFlightu ani Applu nic neodešlo.
