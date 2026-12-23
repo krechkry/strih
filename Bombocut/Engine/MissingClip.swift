@@ -28,7 +28,7 @@ enum MissingClip {
         let tag = text.unicodeScalars.map { String($0.value, radix: 16) }.joined().prefix(48)
         let out = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("missing-v1-\(tag).mov")
-        if usable(out) { return out }
+        if await usable(out) { return out }
         guard let image = await picture(text) else { return nil }
         // written under another name and moved when it is whole: a file left half written (the app quit meanwhile)
         // was taken for the finished one ever after, and no project that needed it opened again
@@ -44,9 +44,10 @@ enum MissingClip {
         }
     }
 
-    /// There and not an empty leftover.
-    private static func usable(_ u: URL) -> Bool {
-        ((try? FileManager.default.attributesOfItem(atPath: u.path))?[.size] as? Int ?? 0) > 1000
+    /// There and whole: a leftover from an older build can be most of the file and still not open.
+    private static func usable(_ u: URL) async -> Bool {
+        guard FileManager.default.fileExists(atPath: u.path) else { return false }
+        return (try? await AVURLAsset(url: u).loadTracks(withMediaType: .video))?.isEmpty == false
     }
 
     /// Whether this clip's video is missing on this device.
