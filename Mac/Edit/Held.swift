@@ -11,7 +11,7 @@ struct Held {
         var look: Clip          // the clip without its timing
         var stack: ClipStack?
         var cuts: [CutTransition] = []
-        var running: [Double]   // how far its zoom, animations, fades and transitions are, -1: not running
+        var running: [Double]   // its speed, and how far its zoom, animations, fades and transitions are (-1: not running)
     }
     private struct Over { var layer: Overlay? = nil, sound: AudioItem? = nil, words = "", times: [Double] }
     private struct Run { var first: Double, last: Double, start: Double, end: Double, clip: Int, moments: [Moment] = [], over: [Over] = [] }
@@ -43,6 +43,7 @@ struct Held {
                 let l = rt.local(atSource: s), t = starts[i] + l
                 var m = Moment(at: t - runs[runs.count - 1].start, look: look, stack: stack, running: [])
                 func running(_ on: Bool, _ v: Double) { m.running.append(on ? v : -1) }
+                running(true, rt.speed(atLocal: l))
                 running(c.autoZoom != nil, l / max(d, 0.001))
                 running(c.anim.inAnim != .none && l < c.anim.inDur, l)
                 running(c.anim.outAnim != .none && d - l < c.anim.outDur, d - l)

@@ -29,6 +29,7 @@ Na GitHubu to dělá "Native Mac core" (`.github/workflows/mac-core.yml`), jen n
 | `EditCommand.swift` | všechny příkazy a jediné místo, kde se projekt mění |
 | `Touch.swift` | porovná projekt před a po a řekne, čeho se změna dotkla |
 | `ProjectDoc.swift` | verze, krok zpět, návrhy, zámky, deník |
+| `Held.swift` | co přesně hraje na zamčeném místě. Zámek to porovná před úpravou a po ní |
 | `EditInput.swift` | příkazy tak, jak je píše model (c3, A1, čísla slov), a projekt převedený na text |
 | `Checks.swift` | co změří appka: střih ve slově, věta dvakrát, vycpávky, dlouhé pauzy, a co je opravdu ticho |
 | `FrameMaker.swift` | snímky z timeline v jednom obrázku |
@@ -56,5 +57,6 @@ Pak v Terminálu povolit projekt: `bombocut-edit allow "Název" claude-code see=
 - Trim klipu s rychlostní křivkou, krok vpřed, úpravy barev, efektů, přechodů a zvukových stop.
 - Přijímat návrh jde jen v Terminálu. Kontrola, že píše člověk, je plot, ne zámek: program, který smí na Macu všechno, ho obejde.
 - "Ehm" samo nezmizí, dokud neprojdou zkouškou časy slov. Samo se smí provést jen změřené ticho.
+- Zámek platí pro úpravy na tomhle Macu. Změnu, která přijde z iPhonu, odmítnout nejde, jen se ukáže v deníku a jde vzít zpět.
 - Neznámá data z novější appky se při uložení ztratí, stejně jako na iPhonu (rozhodnutí 6 v plánu).
 - Kreslit jde jen jeden projekt najednou (vzhled leží ve společných úložištích, plán kapitola 5).
