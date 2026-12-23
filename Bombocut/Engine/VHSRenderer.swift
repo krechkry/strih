@@ -97,7 +97,7 @@ enum VHSRenderer {
 
         if !shapeOnly {
             // 3. the VCR's screen text
-            pic = osd(v, at: t, clock: clock, work: work, u: u).composited(over: pic).cropped(to: work)
+            pic = osd(v, at: t, clock: clock, work: work, u: u).tapeInk.composited(over: pic).cropped(to: work)
             // 4. the TV
             if let tv = Self.tv {
                 let fringe = u * (0.5 + 2 * bleed) * kk
@@ -131,7 +131,7 @@ enum VHSRenderer {
                 "inputWidth": pair / 2,
                 "inputSharpness": 0.25,
             ])?.outputImage?.transformed(by: CGAffineTransform(rotationAngle: .pi / 2)).cropped(to: rect) {
-                out = lines.applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: out]).cropped(to: rect)
+                out = lines.maskGray.applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: out]).cropped(to: rect)
             }
         }
         return out
