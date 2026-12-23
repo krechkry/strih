@@ -736,7 +736,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0.03,
           "fill" : true,
-          "id" : "40168727-895C-4C8D-9B45-0F2BF52B7635",
+          "id" : "DFED440B-1C3A-4FDC-A680-7C712195E9CE",
           "inPoint" : 3.7,
           "keyframes" : [
             {
@@ -1048,7 +1048,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0,
           "fill" : true,
-          "id" : "F6E6771E-BBC5-4A13-BD9A-8B3FEAF7E521",
+          "id" : "2131CDAF-CF20-41BF-95C3-3A2954D10115",
           "inPoint" : 5.199999999999999,
           "keyframes" : [
             {
@@ -2028,7 +2028,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0.03,
           "fill" : false,
-          "id" : "57CDA3EF-B4DA-4A5F-9EC0-BA14CABA0D06",
+          "id" : "0EB55DD4-8BA9-4D73-99E9-2B7CEB83AA83",
           "inPoint" : 5.7,
           "keyframes" : [
 
@@ -2169,7 +2169,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0,
           "fill" : false,
-          "id" : "C5E93847-1697-4566-966D-67CA02D6E5C2",
+          "id" : "C73FA6EB-1F4D-4341-8C53-1B885313CC70",
           "inPoint" : 7.199999999999999,
           "keyframes" : [
 
@@ -2733,7 +2733,7 @@
             "id" : "bw",
             "strength" : 0.8
           },
-          "id" : "5C89987A-63B8-480B-98CC-68393FA8E437",
+          "id" : "2F866644-6C4F-43AC-BE46-573280D0F988",
           "inPoint" : 1.8,
           "key" : {
             "color" : {
@@ -2861,7 +2861,7 @@
             "id" : "bw",
             "strength" : 0.8
           },
-          "id" : "B546460C-53B9-4123-9431-8616DFAD930C",
+          "id" : "9D75A1D0-BFE3-4E1A-A376-D7DEA322DBEC",
           "inPoint" : 2.8,
           "key" : {
             "color" : {
@@ -3377,7 +3377,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0.03,
           "fill" : false,
-          "id" : "A3798E4C-CC6D-46C6-ACF9-2D7743F9AAED",
+          "id" : "EE5C25D6-DDE1-4FB4-8643-2C1DD585717B",
           "inPoint" : 2.7,
           "keyframes" : [
 
@@ -3487,7 +3487,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0,
           "fill" : false,
-          "id" : "83A142EC-A842-4508-8BBC-1CA5B8304269",
+          "id" : "DAE27C68-C637-470B-B046-7750D6339EDB",
           "inPoint" : 4.199999999999999,
           "keyframes" : [
 
