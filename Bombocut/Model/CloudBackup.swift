@@ -806,9 +806,11 @@ final class CloudBackup: ObservableObject {
             }
         }
 
-        // only in iCloud: added here (not the ones removed from this device)
+        // only in iCloud: added here (not the ones removed from this device). With the switch on also one whose sync was
+        // stopped before it got to any device that has it: its note is the only place that holds it (audit 1.5.2)
+        let on = on
         for n in notes.values.sorted(by: { $0.modified < $1.modified })
-        where n.live && !held.contains(n.id) && !removed.contains(n.id.uuidString) && n.id != editing
+        where (n.live || on && n.deleted == nil && n.stopped != nil && !n.foreign && n.holdsProject) && !held.contains(n.id) && !removed.contains(n.id.uuidString) && n.id != editing
             && !store.projects.contains(where: { $0.id == n.id }) {
             await bringDown(n, root: root, instead: nil)
         }

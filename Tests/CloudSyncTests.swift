@@ -448,6 +448,22 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertNotNil(a.project(id))
     }
 
+    /// Sync turned off before everything came down, then on again: the project comes (it was never seen again).
+    func testSyncOnAgainBringsWhatHadNotComeYet() async throws {
+        let (e, a, b) = try pair()
+        let p = project()
+        a.store.save(p)
+        try await a.look(); e.pass(a); e.pass(b)
+        b.defaults.set(false, forKey: CloudBackup.enabledKey)
+        b.sync.stopSyncing([])
+        try await b.rest()
+        XCTAssertNil(b.project(p.id))
+        b.defaults.set(true, forKey: CloudBackup.enabledKey)
+        try await b.look()
+        try await b.look()
+        XCTAssertNotNil(b.project(p.id))
+    }
+
     // MARK: Files on the device
 
     private func put(_ d: Device, _ names: [String]) throws {
