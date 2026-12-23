@@ -55,10 +55,15 @@ struct EditInput {
         let because = (x["why"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let commands = try await parse(x)
         guard !because.isEmpty || !why else { throw EditError("\"why\" is missing, the person decides by it") }
+        // (what clips are like can fit a single one: it is still a step on many)
+        let many = commands.count > 1 || x["clip"] is [String: Any] || ["clip", "layer", "track"].contains { x[$0] as? String == "all" }
         for c in commands {
             // (of many clips the ones that can't be changed are left out, but what was asked to be put in has to be there)
-            var loose = commands.count > 1
-            if case .insert = c { loose = false }
+            var loose = many
+            switch c {
+            case .insert, .captions: loose = false
+            default: break
+            }
             try did(c, k, because, loose: loose)
         }
     }

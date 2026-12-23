@@ -240,6 +240,51 @@ final class FootageTests: XCTestCase {
         XCTAssertEqual(after.count, 2)
     }
 
+    /// A model changes many things at once by what they are like, through the same line it really uses, while the person
+    /// edits in the window (another process with the same files). What the person touched since stays as they left it.
+    func testManyThingsAtOnceWhileThePersonEdits() async throws {
+        let found = try await Footage.look(at: folder), doc = try Footage.start(["Spolu"], from: folder, found, canvas: Canvas(), in: store)[0]
+        let id = doc.project.id, short = String(id.uuidString.prefix(8)), window = DocStore(root: store.root)
+        let model = Assistant(store: store, client: "tester")
+        func ask(_ list: [[String: Any]]) async throws -> String { try await model.edit(["project": short, "job": "Vzhled", "edits": list]) }
+        func now() async throws -> ProjectDoc { try await window.copy(id) }
+        _ = try await ask([["do": "insert", "src": "A1", "from": 0, "to": 2, "after": "start", "as": "a"], ["do": "insert", "src": "A1", "from": 3, "to": 5, "after": "a", "as": "b"],
+                           ["do": "insert", "src": "A1", "from": 6, "to": 8, "after": "b"], ["do": "text", "clip": "a", "at": 0.2, "length": 1, "text": "První"],
+                           ["do": "text", "clip": "b", "at": 3.2, "length": 1, "text": "Druhý"], ["do": "text", "clip": "b", "at": 4.0, "length": 0.5, "text": "Třetí"]])
+        var d = try await now()
+        let c = d.project.clips.map(\.id), t = d.project.overlays.map(\.id), l = t.map { d.name($0) }
+        _ = try await ask([["do": "text_style", "layer": l[0], "set": ["size": 0.09]]])
+
+        // the person: a color on the second clip, a size of the third text, the last clip gone
+        var big = d.project.overlays[2].style
+        big.size = 0.2
+        try await window.session(id) { [big] d in
+            try d.perform([.filter(clip: c[1], LookFilter(id: "retro"))], what: "barva")
+            try d.perform([.textStyle(layer: t[2], big)], what: "velký text")
+            try d.perform([.delete(clip: c[2])], what: "pryč")
+        }
+        let out = try await ask([["do": "filter", "clip": ["faces": false], "filter": "bw"], ["do": "adjust", "clip": ["src": ["A1"]], "set": ["contrast": 0.2]],
+                                 ["do": "text_style", "layer": "all", "like": l[0]]])
+        d = try await now()
+        XCTAssertEqual(d.project.clips.map(\.id), [c[0], c[1]])
+        XCTAssertEqual(d.project.clips.map { $0.filter?.id }, ["bw", "retro"], out)
+        // (a clip the person graded keeps its whole look, not only the filter)
+        XCTAssertEqual(d.project.clips.map(\.effects.contrast), [0.2, 0], out)
+        XCTAssertEqual(d.project.overlays.map(\.style.size), [0.09, 0.09, 0.2], out)
+        XCTAssertTrue(out.contains("barva") && out.contains("velký text"), out)
+
+        // the same when only one clip is like that: it is left out, the rest of the list is done
+        try await window.session(id) { d in
+            try d.perform([.delete(clip: c[0])], what: "pryč")
+            try d.perform([.filter(clip: c[1], LookFilter(id: "retro", strength: 0.4))], what: "slaběji")
+        }
+        let one = try await ask([["do": "filter", "clip": ["faces": false], "filter": "bw"], ["do": "volume", "clip": "all", "to": 0.5]])
+        d = try await now()
+        XCTAssertEqual(d.project.clips.map { $0.filter?.strength }, [0.4], one)
+        XCTAssertEqual(d.project.clips.map(\.volume), [0.5], one)
+        XCTAssertTrue(one.contains("slaběji"), one)
+    }
+
     func testAPhotoAndChoosingClips() async throws {
         let ctx = CGContext(data: nil, width: 90, height: 160, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
         ctx.setFillColor(red: 0.9, green: 0.5, blue: 0.1, alpha: 1)
