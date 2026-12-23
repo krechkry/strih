@@ -2,6 +2,17 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, větev `ios-152-46-uvod`)
+- Krystof: první krok má být pozitivní ("ahoj, vítá tě Bombocut"), pak má být na obrázku vidět cesta: teď začne 7 dní zdarma, potom jednou zaplatíš a už nikdy nic. Lidé četli jen "7-day free trial" a báli se, že se jim něco strhne.
+- **Pořadí:** přivítání (o penězích ani slovo), nastavení jako dřív (Basic/Advanced, iCloud, jazyky titulků), cesta se třemi zastávkami, krátké upozornění, okno Applu.
+- **Slova:** "trial" ani "7-day free trial" nejsou nadpis, v češtině nejsou vůbec. Nejsilnější věta je "Žádné předplatné."
+- **Pravidlo Applu 3.1.1** plní cesta sama: délka a plná cena jsou zastávky, pod nimi tři krátké řádky (samo se nic nestrhne, po 7 dnech se nedá upravovat, ale projekty jdou dál exportovat, závěrečná karta BOMBOCUT se vypíná u každého exportu).
+- **Okno Applu se nenapodobuje.** Těsně před ním řekne list vlastními slovy, že cena je 0 a potvrzením jen začne 7 dní. Po zavření okna klidně řekne, že se nic nestalo.
+- **Ceny jen z App Storu.** Když neodpoví, jsou tam slova "Zdarma" a "Jednou", žádná vymyšlená částka.
+- **Kdo co uvidí, rozhoduje jedno místo:** `FirstRun` v `Home/Intro.swift`. Kdo dřív prošel nastavením a skončil u okna Applu, dostane přivítání a cestu bez nastavení. Běžící týden, koupě a konec týdne se nemění. Osm bodů a karta autora zůstaly jen na obrazovkách koupě.
+- 7 dní dál běží přes nákup za 0 u Applu, telefon sám je nepočítá. Neměří se nic: jestli to pomohlo, ukážou jen reporty App Storu.
+- **Čeká na Krystofa:** a) pustit lidi rovnou dovnitř a 7 dní začít až u prvního exportu (doporučeno), b) Basic/Advanced, iCloud a jazyky titulků vyndat z úvodu, c) do 1.5.2, nebo až do další verze, d) kresba cesty A (postavičky na cestě, postavená), nebo B (timeline).
+
 ## 2026-12-23: Wiggle jako stop motion (iOS 1.5.2 45)
 - Krystof: Wiggle má být "spíš jako stopmotion než tohle plynulé". Nový posuvník Hold frames (Držet snímky) 1 až 12, výchozí 3 snímky = 10 kreseb za sekundu. Každá kresba je jiné místo šumu daleko od předchozího, takže nový tvar bez prolínání.
 - Úplně vlevo je "Plynule", tedy dnešní pohyb. Rychlost je vidět jen tam: u skoků by říkala totéž co Držet snímky.

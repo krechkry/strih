@@ -112,6 +112,22 @@ NOVĚ V 1.5.2
 - Fotky a GIFy si drží barvy: obrázek na timeline vypadá stejně jako ve Fotkách, v náhledu i v hotovém videu. Dřív vycházel o něco světlejší, nejvíc v tmavých místech. Platí pro obrázky a GIFy, které přidáš teď, ty v hotových projektech zůstanou, jak jsou.
 - Zmrazit přesně navazuje na video vedle: zastavený snímek už nezesvětlá, ani u HDR videa z iPhonu. Nechá si i filtr klipu, takže zmrazený LOG klip už není plochý.
 
+## Nové první spuštění (iOS 1.5.2 46, větev `ios-152-46-uvod`, čeká na Krystofovo rozhodnutí, do které verze půjde)
+
+EN
+- The first launch says hello: a living picture with the green guy, one sentence and one button. The app language is a small switch in the corner.
+- How paying works is a picture now: today, 7 days, after that. No subscription, nothing is ever charged by itself, you pay once or not at all.
+- Before Apple's window comes up, BOMBOCUT tells you what it is: Apple asks you to confirm a price of zero, and confirming only starts the 7 days.
+- If you close Apple's window, nothing happened. The app says so and you can try again whenever you want.
+- If you once stopped at this screen, you get the new hello and the picture, without going through the setup again.
+
+CS
+- První spuštění tě přivítá: živý obrázek se zeleným týpkem, jedna věta a jedno tlačítko. Jazyk appky je malý přepínač v rohu.
+- Jak se platí, je teď obrázek: dnes, 7 dní, potom. Žádné předplatné, samo se nic nestrhne, zaplatíš jednou, nebo vůbec.
+- Než se ozve okno Applu, BOMBOCUT řekne, co to bude: Apple chce potvrdit cenu nula a potvrzením jen začne 7 dní.
+- Když okno Applu zavřeš, nic se nestalo. Appka to řekne a můžeš to zkusit, kdy chceš.
+- Kdo na téhle obrazovce kdysi skončil, uvidí nové přivítání a obrázek a nastavením znovu neprochází.
+
 ## Android 1.5.2: stejné jako iPhone (Android 1.5.2 01, rozpracované na `v1.5`)
 
 EN
