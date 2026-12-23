@@ -81,8 +81,8 @@ struct SettingsCard: View {
                     desk.say(L("Copied.", "Zkopírováno."))
                 }.buttonStyle(Plain())
             }
-            row(L("Folders with footage", "Složky se záběry"), L("Claude finds footage in them, can start a video by itself and saves the finished one there. It never changes the footage. It sees a new folder the next time it starts.",
-                                                                "Claude v nich najde záběry, sám z nich začne video a hotové tam uloží. Záběry nikdy nezmění. Novou složku uvidí, až ho příště spustíš.")) {
+            row(L("Folders with footage", "Složky se záběry"), L("Claude finds footage in them, can start a video by itself and saves the finished one there. It never changes the footage.",
+                                                                "Claude v nich najde záběry, sám z nich začne video a hotové tam uloží. Záběry nikdy nezmění.")) {
                 Button { link.addFolder() } label: { Label(L("Add…", "Přidat…"), systemImage: "plus") }.buttonStyle(Plain())
             }
             ForEach(link.folders) { f in

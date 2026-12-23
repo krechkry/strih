@@ -101,7 +101,7 @@ Claude Code může i rovnou spouštět příkazy. Z okna Terminálu je to člov�
 Appka je sama i program pro model: `Bombocut.app/Contents/MacOS/Bombocut mcp`. Běží bez okna, ve stejném sandboxu a nad stejnými projekty, mluví přes vstup a výstup, žádný port. Nástroje jsou stejné jako u `bombocut-edit` (`BombocutTool.serve`), program bez okna ale do sandboxu appky nevidí a naopak.
 
 - Nastavení > Claude > Připojit vyrobí rozšíření `Bombocut.mcpb` a otevře ho v appce Claude. Pro Claude Code je tam příkaz ke zkopírování.
-- Složky se záběry, do kterých smí, vybere člověk tamtéž. Nová platí, až se Claude příště spustí.
+- Složky se záběry, do kterých smí, vybere člověk tamtéž. Nová i odebraná platí hned.
 - Okno píše do `Edits/window.json`, co je otevřené, označené a kde stojí hlava, `look` to modelu řekne.
 
 ### Appka se umí projít sama

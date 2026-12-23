@@ -11,7 +11,7 @@ final class ClaudeLink {
     /// A line that is or was open: written by the program Claude started.
     struct Line: Codable { var pid: Int32; var since = Date() }
     /// A folder the person let Claude into.
-    struct Folder: Codable, Identifiable { var path: String; var mark: Data; var id: String { path }; var name: String { (path as NSString).lastPathComponent } }
+    struct Folder: Codable, Hashable, Identifiable { var path: String; var mark: Data; var id: String { path }; var name: String { (path as NSString).lastPathComponent } }
 
     /// The lines that are or were open: the Claude app and Claude Code can be here at once.
     private(set) var lines: [Line] = []
@@ -194,13 +194,20 @@ final class ClaudeLink {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
-        let given = saved().compactMap { f -> URL? in
-            var stale = false
-            guard let u = try? URL(resolvingBookmarkData: f.mark, options: [.withSecurityScope, .withoutUI, .withoutMounting], bookmarkDataIsStale: &stale) else { return nil }
-            _ = u.startAccessingSecurityScopedResource()
-            return u
-        }
-        await BombocutTool.serve(store, folders: given)
+        // looked up on every call, so what the person adds or takes away in Settings counts at once
+        var open: [Folder: URL] = [:]
+        await BombocutTool.serve(store, folders: {
+            let now = saved()
+            for (f, u) in open where !now.contains(f) { u.stopAccessingSecurityScopedResource(); open[f] = nil }
+            return now.compactMap { f in
+                if let u = open[f] { return u }
+                var stale = false
+                guard let u = try? URL(resolvingBookmarkData: f.mark, options: [.withSecurityScope, .withoutUI, .withoutMounting], bookmarkDataIsStale: &stale) else { return nil }
+                _ = u.startAccessingSecurityScopedResource()
+                open[f] = u
+                return u
+            }
+        }())
         reach.cancel()
     }
 }
