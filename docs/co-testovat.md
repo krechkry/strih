@@ -1,26 +1,39 @@
 # Co testovat
 
-1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové: Sony S-Log3, efekty (i Wiggle), uložené sady efektů, Vrstva úprav, VHS, maska kreslená prstem, zoom náhledu, výběr klipů tažením, Stacks přes Vrstvy, GIFy v kategoriích, panel Odstranit ticho a přesný snapping vrstev. Všechno ostatní je stejné jako v 1.5.1.
+1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové: Sony S-Log3, efekty (i Wiggle), uložené sady efektů, Vrstva úprav, VHS, maska kreslená prstem, zoom náhledu, výběr klipů tažením, Stacks přes Vrstvy, GIFy v kategoriích, panel Odstranit ticho a přesný snapping vrstev.
 
-NOVÉ V TOMHLE BUILDU (PO TESTU 2612222231)
+NOVÉ V TOMHLE BUILDU: SAMÉ OPRAVY (PO BUILDU 2612230040)
 
-SONY S-LOG3
-- Přidej záběr ze Sony natočený v S-Log3 přímo ze Souborů, původní soubor z kamery. Appka má říct, že je to S-Log3, a nabídnout převod.
-- HLAVNÍ OTÁZKA: přehraje tvůj iPhone záběr z A7 V (H.264, 4:2:2, 10 bitů)? Když ne, klip se nesmí přidat černý, má přijít zpráva s důvodem a radou. Napiš, co se stalo, a jaký máš iPhone.
-- Po převodu přirozená pleť a barvy, světla bez ostrých přepalů, obloha bez pruhů. Export vypadá jako náhled.
-- Filtry > LOG: S-Log3 Neutral, Cinematic, Film a S-Gamut3 Neutral jdou dát i ručně.
-- Přidej najednou záběr ze Sony a záběr z iPhonu v Apple Logu: jeden dotaz, každý klip dostane svůj převod.
-- Obyčejné video bez logu: žádný dotaz.
+TITULKY A STŘIH
+- Uřízni začátek řádku titulků nebo vystřihni kousek uprostřed: řádek zůstane se slovy, která jsou pořád slyšet.
+- Stack s rychlostí 2x: přidej a odeber klip přes Vrstvy. Titulky, texty a zvuky za ním zůstanou na místě.
+- Pozpátku na klipu se zkráceným začátkem: titulky a vrstvy nad ním se nepohnou.
+- Podrž klip vedle stejně dlouhého a jen trochu pohni: nesmí se hned prohodit. Chyť okraj klipu u kraje obrazovky.
 
-JEŠTĚ NEVYZKOUŠENÉ Z MINULÉHO BUILDU
-- Efekt Wiggle (Efekty > Stylizace) na klipu, GIFu, vyříznuté postavě a textu. Rychlost 0 vlnění zastaví.
-- Pořadí > Uložit do oblíbených, pak Efekty > Oblíbené: karta sady jako balíček efektů. Ťuknutí nahradí efekty na klipu, jedno Zpět je vrátí. Podržení: Přejmenovat, Smazat.
-- GIFy > Základní: paprsky, rámeček, podtržení, zvýrazňovač, fajfka, křížek, srdíčko, bublina a další. Barva, otočení, export.
+HDR EXPORT (má vypadat jako náhled)
+- Chroma Key, VHS, měkký ořez, vyříznutá postava, Převrátit barvy.
+- Přepni HDR: dlaždice "Stejné jako tvůj první klip" svítí dál.
+
+OSTATNÍ OPRAVY
+- Oříznout > Křivka bod po bodu na klipu s keyframy ořezu.
+- Moje: importuj fotku, zavři appku a otevři. Fotka tam zůstane.
+- LOG video (iPhone i Sony) přidané jako vrstva: stejný dotaz jako u klipu.
+- Vrstva úprav: Oblast je v liště vedle Tracku.
+- Bombo: průvodci Přechody a Tracking až do konce.
+- Projekt z Androidu s hýbající se samolepkou nebo GIFem: hýbe se, i v exportu.
+
+BEZPEČNĚJŠÍ ICLOUD (POTŘEBUJE DVĚ ZAŘÍZENÍ SE STEJNÝM BUILDEM)
+- Uprav stejný projekt v režimu letadlo na obou, pak je po jednom připoj. Mají zůstat obě verze, jedna s názvem zařízení a časem.
+- V letadle ulož na každém jiný styl titulků. Po připojení mají být na obou oba.
+- Špatně je: chybí verze, projekt zmizel, klip hlásí, že chybí, nebo se kopie množí. Stačí screenshot Domů z obou.
+
+SONY S-LOG3 (JEŠTĚ NEVYZKOUŠENÉ)
+- Přidej ze Souborů původní záběr z kamery. Appka má poznat S-Log3 a nabídnout převod.
+- HLAVNÍ OTÁZKA: přehraje tvůj iPhone záběr z A7 V (H.264, 4:2:2, 10 bitů)? Když ne, má přijít zpráva s důvodem, ne černý klip. Napiš, co se stalo, a jaký máš iPhone.
+- Po převodu přirozená pleť, světla bez přepalů, obloha bez pruhů. Export vypadá jako náhled.
 
 Z PŘEDCHOZÍCH BUILDŮ 1.5.2 (KRÁTCE)
-- Kolečko přechodu se otevře napoprvé, i kousek nad a pod ním.
-- Výběr klipů: tažení posouvá timeline, podržení a tažení vybere všechny klipy pod prstem.
-- Stacks: klipy a vrstvy se přidávají i ubírají jen přes Vrstvy.
-- Odstranit ticho: nastavení na jednom řádku, přepínač Sloučit do Stacku.
-- Vrstvy dosednou přesně na hranu klipu.
-- Maska kreslená prstem, zoom náhledu dvěma prsty, VHS, Vrstva úprav, Stín na zemi, Rozmazání, Převrátit barvy.
+- Efekt Wiggle na klipu, GIFu, vyříznuté postavě a textu.
+- Pořadí > Uložit do oblíbených, pak Efekty > Oblíbené.
+- GIFy > Základní: paprsky, rámeček, podtržení, fajfka, srdíčko a další.
+- Kolečko přechodu, výběr klipů tažením, Odstranit ticho, maska kreslená prstem, zoom náhledu.
