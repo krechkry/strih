@@ -192,6 +192,8 @@ enum HelperAnchor {
     /// the video's start (the way in from black).
     static let editorCut = "editor.cut"
     static let editorFadeIn = "editor.fadeIn"
+    /// Something is being worked out over the video (tracking): the guide waits.
+    static let editorWorking = "editor.working"
     /// Inside screens that open over the app: Settings, Storage, Export.
     static let settingsMode = "settings.mode"
     static let settingsLanguage = "settings.language"

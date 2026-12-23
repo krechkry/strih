@@ -183,6 +183,7 @@ struct PreviewArea: View {
             layer(canvas) {
                 if let b = model.trackLiveBox { trackingLive(a, box: b) } else { analysisOverlay(a) }
             }
+            .helperAnchor(HelperAnchor.editorWorking)
         }
         if let r = model.scrubRange { layer(canvas) { scrubBar(r, canvas) } }
     }

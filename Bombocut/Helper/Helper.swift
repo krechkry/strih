@@ -713,6 +713,8 @@ final class Helper: ObservableObject {
         case .covered:
             return loc("First close this panel: tap the check.")
         case .hidden, .missing:
+            // it's being tracked: no card asking to open a panel that comes back by itself
+            if has(HelperAnchor.editorWorking) { return nil }
             // only scrolled out of view: the list is on its way to it
             if let a = s.anchor, has(a), ["tool.", "settings.", "storage."].contains(where: { a.hasPrefix($0) }),
                !HelperAnchor.onSheet(a) || HelperScreen.sheetOnTop(appWindow) { return nil }
