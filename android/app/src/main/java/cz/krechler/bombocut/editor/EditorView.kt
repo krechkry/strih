@@ -7,6 +7,7 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import kotlinx.coroutines.flow.first
+import cz.krechler.bombocut.model.AdjustArea
 import cz.krechler.bombocut.model.stack
 
 import kotlinx.coroutines.launch
@@ -132,6 +133,7 @@ import cz.krechler.bombocut.helper.HelperButton
 import cz.krechler.bombocut.helper.HelperGo
 import cz.krechler.bombocut.helper.HelperSandbox
 import cz.krechler.bombocut.helper.helperAnchor
+import cz.krechler.bombocut.model.hasDrawnArea
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.ProjectStore
 
@@ -234,8 +236,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         androidx.compose.runtime.snapshotFlow { preview.time to preview.playing }.collect { (t, on) -> if (on) model.followPlayer(t) }
     }
 
-    // a finger on an Adjust slider: the preview stops so the change is seen on a still frame (iOS lookEditBegan)
-    LaunchedEffect(model.draft != null) { if (model.draft != null && !model.cutHeld) preview.player?.pause() }
+    // a finger on an Adjust slider: the preview stops so the change is seen on a still frame (iOS lookEditBegan); an
+    // effect's slider changes the picture while it plays (iOS liveEditBegan)
+    LaunchedEffect(model.draft != null) { if (model.draft != null && !model.draftPlays) preview.player?.pause() }
     // a clip being swiped up: the picture stands still under its copy (iOS)
     LaunchedEffect(model.clipLift != null) { if (model.clipLift != null) preview.player?.pause() }
     // Mask > Custom: painting stops the player; leaving the Mask panel or picking something else ends it (iOS)
@@ -276,6 +279,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "stabilize", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
         "adjust" -> model.hasAdjustTarget
         "fx" -> model.canFX
+        // a part of the picture for an adjustment layer (iOS 1.5.2 28)
+        "area" -> model.selectedAdjustment != null
         "stickers" -> true
         "stickercolor" -> model.selectedOverlay?.sticker != null
         "filters" -> model.hasFilterTarget
@@ -581,6 +586,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                                  "crop" -> if (model.editedCrop?.kind != cz.krechler.bombocut.model.CropKind.curve) { { CropEditor(model) } } else null
                                  // Censor: the area drawn on the picture while its settings are open (iOS 1.5 09)
                                  "fx" -> if (CensorView.editing == cz.krechler.bombocut.model.FXKind.censor) { { CensorBoxEditor(model) } } else null
+                                 // an adjustment layer's drawn area (iOS 1.5.2 28)
+                                 "area" -> { { AreaEditor(model) } }
                                  else -> null
                              }
                          },
@@ -615,8 +622,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             IconButton({ togglePlay() }, Modifier.size(44.dp).helperAnchor(HelperAnchor.editorPlay)) {
                 Icon(if (preview.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (preview.playing) "Pause" else "Play", tint = Color.White)
             }
-            // the diamond and Easing: a clip, a Stack or a picture / video / text layer (iOS)
-            val keyed = cz.krechler.bombocut.app.UIMode.isPro && (model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isAdjustment == false)
+            // the diamond and Easing: a clip, a Stack or a layer (iOS)
+            val keyed = cz.krechler.bombocut.app.UIMode.isPro && (model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay != null)
             if (keyed) KeyButtons(model, easing = sheet == "easing", key = { preview.player?.pause(); model.toggleKeyframe() }) { preview.player?.pause(); sheet = "easing" }
             // export part (iOS 1.5 08): start and end marks when nothing is selected
             val ranged = !keyed && !exportOnly && model.showsRangeButtons
@@ -683,7 +690,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 androidx.compose.runtime.DisposableEffect(Unit) { onDispose { panelTop = Float.MAX_VALUE } }
                 // undo / redo for what was done in this panel (Speed has its own, for the curve)
                 if (open != "speed") PanelUndoBar(model, Modifier.align(Alignment.TopEnd).offset(y = (-52).dp).padding(end = 14.dp))
-                Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 600.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 440.dp; "layout" -> 270.dp; "bpm" -> 520.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 330.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "stickers" -> 520.dp; "stickercolor" -> 200.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+                Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 600.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 440.dp; "layout" -> 270.dp; "bpm" -> 520.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 330.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "stickers" -> 520.dp; "stickercolor" -> 200.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "area" -> 440.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }, LocalEditor provides model) {
                 when (open) {
                     "text" -> TextSheet(model)
@@ -702,6 +709,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "background" -> BackgroundSheet(model)
                     "filters" -> FiltersSheet(model)
                     "fx" -> FXSheet(model)
+                    "area" -> AreaSheet(model)
                     "capexport" -> CaptionExportSheet(model)
                     "stackspeed" -> StackSpeedSheet(model)
                     "automix" -> AutoMixSheet(model, mixing, ::runAutoMix) { mixJob?.cancel(); mixing = null }
@@ -878,7 +886,7 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
                 ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
                 // iOS 1.5 24: effects on the Stack's picture
-                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (stack.shownFXs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
+                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (stack.shownFXs.isNotEmpty()) Theme.accent else Color.White) { model.playheadIntoSelected(); open("fx") }
                 ToolButton(Icons.Filled.Speed, "Speed", tint = if (kotlin.math.abs(stack.speed - 1) > 1e-6) Theme.accent else Color.White) { open("stackspeed") }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
@@ -934,7 +942,7 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
                 // Adjust on texts too (iOS 1.5), Filters only on pictures and videos
                 if (overlay.takesFilter || overlay.isText) ToolButton(Icons.Filled.Tune, "Adjust", tint = if (overlay.effects.hasColor) Theme.accent else Color.White) { open("adjust") }
                 if (overlay.takesFilter) ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (overlay.filter != null) Theme.accent else Color.White) { open("filters") }
-                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (overlay.shownFXs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
+                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (overlay.shownFXs.isNotEmpty()) Theme.accent else Color.White) { model.playheadIntoSelected(); open("fx") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.Crop, "Crop", tint = if (overlay.crop != null || overlay.cropMoves) Theme.accent else Color.White) { open("crop") }
                 // Transform for texts and stickers too (iOS: every layer but an adjustment layer)
                 if (!overlay.isAdjustment) ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
@@ -942,7 +950,18 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
                 if (!overlay.isAdjustment) ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (overlay.autoZoom != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("autozoom") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (overlay.mask != null) Theme.accent else Color.White) { open("mask") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.Contrast, "Chroma Key", tint = if (overlay.key != null) Theme.accent else Color.White) { open("key") }
-                if (!overlay.isAdjustment) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
+                // an adjustment layer: a part of the picture only, followed, keyframed (iOS 1.5.2 28)
+                if (overlay.isAdjustment) {
+                    ToolButton((overlay.area?.shape ?: AdjustArea.Shape.rect).icon, "Area", tint = if (overlay.area != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("area") }
+                }
+                ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) {
+                    if (overlay.isAdjustment) {
+                        model.playheadIntoSelected()
+                        // Track moves a drawn area: one is made first
+                        if (!overlay.hasDrawnArea) { model.setAreaShape(AdjustArea.Shape.rect); model.toast(loc("Place the area, then pick the point it should follow.")) }
+                    }
+                    open("overlaytrack")
+                }
                 // a picture, video or GIF over the whole frame, like Fill on a clip (iOS 1.5 26)
                 if (overlay.isMedia && overlay.sticker == null) ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fillOverlay() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
@@ -981,7 +1000,7 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
                 if (!clip.still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(clip.id)?.let(open) }
                 ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (clip.filter != null) Theme.accent else Color.White) { open("filters") }
-                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fxs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
+                ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fxs.isNotEmpty()) Theme.accent else Color.White) { model.playheadIntoSelected(); open("fx") }
                 // a clip holding an old-style Stack inside it: its clips back on the timeline (iOS)
                 if (!clip.stack.isNullOrEmpty()) ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
                 ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }

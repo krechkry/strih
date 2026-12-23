@@ -10,20 +10,30 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.Clip
+import cz.krechler.bombocut.model.CopyProp
+import cz.krechler.bombocut.model.CrossCopy
+import cz.krechler.bombocut.model.ItemRef
 import cz.krechler.bombocut.model.Overlay
+import cz.krechler.bombocut.model.fxCopy
 
 enum class ApplyKind { speed, volume, animation, crop, filter, mask, motionBlur, autoZoom, speech, fx }
 
@@ -241,11 +251,17 @@ fun EditorModel.runApply(a: ApplyPick): ApplyOutcome {
     var changed = 0
     fun <T> give(x: T, id: java.util.UUID, f: (T) -> T): T = if (id !in ids) x else f(x).also { if (it != x) changed++ }
     if (a.target == PickTarget.any && a.cross != null) {
-        val (n, skipped) = cz.krechler.bombocut.model.CrossCopy.copy(a.cross, a.source, ids, project, currentTime)
-        val changedAny = n != project
-        if (changedAny) mutate { n.cleanStacks() }
-        val out = ApplyOutcome(if (changedAny) ids.size else 0, ids.size)
-        toast(if (skipped > 0) loc("Done. Effects that don't fit there were left out.") else out.message(a.target))
+        val (n, skipped) = CrossCopy.copy(a.cross, a.source, ids, project, currentTime)
+        val out = ApplyOutcome(ids.count { CrossCopy.differs(it, project, n) }, ids.size)
+        val refs = ids.mapNotNull { CrossCopy.ref(it, project) }
+        if (out.changed > 0) mutate { n.cleanStacks() }
+        val done = if (out.changed == 0) out.message(a.target) else locf(when {
+            refs.any { !it.sameType(refs[0]) } -> "Applied to %lld items"
+            refs[0] is ItemRef.OfStack -> "Applied to %lld stacks"
+            refs[0] is ItemRef.OfOverlay -> "Applied to %lld overlays"
+            else -> "Applied to %lld clips"
+        }, out.changed)
+        toast(if (skipped > 0 && out.changed > 0) done + ". " + loc("Effects that don't fit there were left out.") else done)
         return out
     }
     val n = when (a.target) {
@@ -415,14 +431,56 @@ fun ApplyAllButton(title: String, action: () -> Unit) {
          modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(50)).clickable(onClick = action).padding(vertical = 10.dp))
 }
 
-/** The whole effects stack for another clip or layer (iOS 1.5 13): a Censor's analyses only go with the same footage. */
-fun fxCopy(all: List<cz.krechler.bombocut.model.ClipFX>, from: String?, to: String?): List<cz.krechler.bombocut.model.ClipFX> =
-    if (from != null && from == to) all else all.map { f ->
-        f.censor?.let { c -> f.copy(censor = c.copy(areaTrack = null, faceTrack = null, eyeTrack = null)) } ?: f
-    }
-
 /** The picked item for copying anywhere: a layer, a Stack or a clip. */
 val EditorModel.crossSource: java.util.UUID? get() = selectedOverlayID ?: selectedStackID ?: selectedClipID
+
+/** Everything of the picked item's own kind, itself too: clips, Stacks, adjustment layers or the other layers. */
+fun EditorModel.crossOwnKind(): List<java.util.UUID> {
+    val src = crossSource ?: return emptyList()
+    val me = CrossCopy.ref(src, project) ?: return emptyList()
+    fun adjusts(id: java.util.UUID) = project.overlays.firstOrNull { it.id == id }?.isAdjustment
+    return CrossCopy.all(project).filter { it.sameType(me) && adjusts(it.id) == adjusts(src) }.map { it.id }
+}
+
+/** Apply to > All (iOS applyToAll): the picked item's setting on everything of its own kind that takes it; one undo step. */
+fun EditorModel.applyCrossAll(prop: CopyProp): ApplyOutcome? {
+    val src = crossSource ?: return null
+    val takers = CrossCopy.takers(prop, src, project, currentTime).map { it.id }.toSet()
+    return runApply(ApplyPick(src, crossOwnKind().filter { it != src }.toSet(), target = PickTarget.any, can = { it in takers }, cross = prop))
+}
+
+/**
+ * "Apply to" for a setting that goes between clips, layers and Stacks (iOS ApplyRow with a copyProp): All of the picked
+ * item's own kind, and Pick for any of them that can take it. Shown when something else can.
+ */
+@Composable
+fun AnyApplyRow(model: EditorModel, prop: CopyProp) {
+    val src = model.crossSource ?: return
+    val p = model.project
+    val me = CrossCopy.ref(src, p) ?: return
+    if (CrossCopy.takers(prop, src, p, model.currentTime).isEmpty()) return
+    val mine = model.crossOwnKind()
+    val all = when (me) {
+        is ItemRef.OfClip -> "All clips"
+        is ItemRef.OfStack -> "All stacks"
+        is ItemRef.OfOverlay -> if (model.selectedOverlay?.isAdjustment == true) "All adjustment layers" else "All overlays"
+    }
+    val close = LocalClosePanel.current
+    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(loc("Apply to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            @Composable fun button(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tap: () -> Unit) =
+                Row(Modifier.weight(1f).height(38.dp).background(Theme.panel2, RoundedCornerShape(50)).clickable(onClick = tap).padding(horizontal = 10.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, androidx.compose.ui.Alignment.CenterHorizontally)) {
+                    androidx.compose.material3.Icon(icon, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                    FitText(loc(title), Color.White, 15.sp)
+                }
+            if (mine.size > 1) button(all, Icons.Filled.Layers) { model.applyCrossAll(prop) }
+            button("Pick", Icons.Filled.TouchApp) { model.startCrossPick(prop); close() }
+        }
+    }
+}
 
 /**
  * Copy to other kinds (iOS 1.5 24 CopyAnywhere): the picked item's setting on every clip, layer, adjustment layer or

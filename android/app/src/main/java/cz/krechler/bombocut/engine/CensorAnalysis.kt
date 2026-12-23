@@ -54,7 +54,8 @@ object CensorAnalysis {
      *  with a mirrored border around it, straight and tilted, in several sizes. What at least two looks agree on is a face. */
     fun find(img: RgbImage): Pair<List<TrackSample>, List<EyeSample>> {
         if (img.w < 8 || img.h < 8) return emptyList<TrackSample>() to emptyList()
-        val src = Bitmap.createBitmap(img.px, img.w, img.h, Bitmap.Config.ARGB_8888)
+        // the frames read from a file have no alpha (0xRRGGBB): without it the bitmap is black
+        val src = Bitmap.createBitmap(IntArray(img.px.size) { img.px[it] or (0xFF shl 24) }, img.w, img.h, Bitmap.Config.ARGB_8888)
         val seen = ArrayList<FaceVotes.Eyes>()
         for ((tilt, side) in LOOKS) look(src, tilt, side, seen)
         src.recycle()

@@ -156,7 +156,7 @@ internal fun EditorKeyHandler(model: EditorModel, tl: TimelineState, enabled: Bo
                     model.selectedIndex != null -> model.duplicateSelected()
                 }
                 EditorKey.Delete -> if (editing) delete?.invoke()
-                EditorKey.Keyframe -> if (editing && (model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isAdjustment == false)) model.toggleKeyframe()
+                EditorKey.Keyframe -> if (editing && (model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay != null)) model.toggleKeyframe()
                 EditorKey.Done -> out(true)
                 EditorKey.Close -> out(false)
                 // around the playhead, the same range as pinching
