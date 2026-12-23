@@ -203,6 +203,200 @@ final class SoundLibraryTests: XCTestCase {
         try? FileManager.default.removeItem(at: Paths.mediaURL(a.file))
     }
 
+    // MARK: Whole files only (the site sometimes sends an empty copy, 2026-12-23)
+
+    /// A pretend site: gives its answers one by one (the last one again and again) and remembers what was asked.
+    private final class Site {
+        enum Answer { case file(Data), status(Int), fail(URLError.Code) }
+        var answers: [Answer]
+        var asked: [(encoding: String?, again: Bool)] = []
+        var left: [URL] = []
+
+        init(_ answers: [Answer]) { self.answers = answers }
+
+        func get(_ r: URLRequest, _ again: Bool) throws -> (URL, URLResponse) {
+            asked.append((r.value(forHTTPHeaderField: "Accept-Encoding"), again))
+            let a = answers.count > 1 ? answers.removeFirst() : answers[0]
+            var status = 200, data = Data()
+            switch a {
+            case .file(let d): data = d
+            case .status(let s): status = s; data = Data("<html>no</html>".utf8)
+            case .fail(let code): throw URLError(code)
+            }
+            let u = FileManager.default.temporaryDirectory.appendingPathComponent("site-\(UUID().uuidString).tmp")
+            try data.write(to: u)
+            left.append(u)
+            return (u, HTTPURLResponse(url: r.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    /// A real sound of the library, from the starter set.
+    private func realSound() throws -> Data {
+        let dir = try XCTUnwrap(Bundle.main.url(forResource: "BomboLibrary", withExtension: nil))
+        let list = try LibraryManifest.read(try Data(contentsOf: dir.appendingPathComponent("manifest.json")))
+        let i = try XCTUnwrap(list.filter { !$0.isMusic && $0.duration > 0.5 }.min { ($0.bytes ?? .max) < ($1.bytes ?? .max) })
+        return try Data(contentsOf: dir.appendingPathComponent(i.file))
+    }
+
+    /// A library with one sound, "a", that isn't on the phone yet. `bytes`: its size in the list.
+    private func library(_ site: Site, bytes: Int?, folder: URL? = nil) throws -> (lib: SoundLibrary, item: Bombocut.LibraryItem, kept: URL) {
+        let folder = folder ?? tempFolder()
+        var i = item("a")
+        if let bytes { i["bytes"] = bytes }
+        try manifest([i], categories: []).write(to: folder.appendingPathComponent("manifest-v2.json"))
+        let lib = SoundLibrary(folder: folder, bundled: nil, defaults: suite(), waits: [0, 0, 0, 0, 0], download: site.get)
+        return (lib, try XCTUnwrap(lib.items.first), folder.appendingPathComponent("audio/a.m4a"))
+    }
+
+    private func assertNotNow(_ lib: SoundLibrary, _ item: Bombocut.LibraryItem, line: UInt = #line) async {
+        do {
+            _ = try await lib.file(item)
+            XCTFail("a broken file was taken", line: line)
+        } catch {
+            guard case LibraryError.notNow = error else { return XCTFail("\(error)", line: line) }
+            XCTAssertNotEqual(error.localizedDescription, LibraryError.offline.localizedDescription, line: line)
+        }
+        XCTAssertNil(lib.localFile(item), line: line)
+        XCTAssertTrue(lib.downloading.isEmpty, line: line)
+    }
+
+    func testEmptyFileIsNotKept() async throws {
+        for bytes in [2384, nil] {
+            let site = Site([.file(Data())])
+            let (lib, item, kept) = try library(site, bytes: bytes)
+            await assertNotNow(lib, item)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: kept.path))
+            XCTAssertEqual(site.asked.count, 5)
+            XCTAssertFalse(site.left.contains { FileManager.default.fileExists(atPath: $0.path) })   // nothing left behind
+        }
+    }
+
+    func testHalfAFileIsNotKept() async throws {
+        let sound = try realSound()
+        for bytes in [sound.count, nil] {
+            for part in [sound.prefix(sound.count / 2), sound.dropLast(), sound.prefix(6), Data("<html>Sorry</html>".utf8)] {
+                let (lib, item, kept) = try library(Site([.file(Data(part))]), bytes: bytes)
+                await assertNotNow(lib, item)
+                XCTAssertFalse(FileManager.default.fileExists(atPath: kept.path))
+            }
+        }
+    }
+
+    /// The second try gets the good copy. It goes over a new connection and asks for the other encoding, else the
+    /// same server sends the same empty copy again.
+    func testSecondTryGetsTheSound() async throws {
+        let sound = try realSound()
+        for first in [Site.Answer.file(Data()), .file(sound.dropLast(100)), .status(503), .fail(.networkConnectionLost)] {
+            let site = Site([first, .file(sound)])
+            let (lib, item, kept) = try library(site, bytes: sound.count)
+            let u = try await lib.file(item)
+            XCTAssertEqual(u.path, kept.path)
+            XCTAssertEqual(try Data(contentsOf: u), sound)
+            XCTAssertNoThrow(try AVAudioPlayer(contentsOf: u))
+            XCTAssertEqual(site.asked.map(\.again), [false, true])
+            XCTAssertNotEqual(site.asked[0].encoding, site.asked[1].encoding)
+            XCTAssertFalse(site.left.contains { FileManager.default.fileExists(atPath: $0.path) })
+            // kept: the next time nothing is downloaded
+            _ = try await lib.file(item)
+            XCTAssertEqual(site.asked.count, 2)
+        }
+    }
+
+    /// Only a phone with no internet is told so, right away. A sound the site doesn't have isn't asked for again.
+    func testOfflineAndMissingAreNotTriedAgain() async throws {
+        let off = Site([.fail(.notConnectedToInternet)])
+        let (lib, item, _) = try library(off, bytes: 100)
+        do {
+            _ = try await lib.file(item)
+            XCTFail("there is no internet")
+        } catch {
+            guard case LibraryError.offline = error else { return XCTFail("\(error)") }
+        }
+        XCTAssertEqual(off.asked.count, 1)
+        let missing = Site([.status(404)])
+        let (lib2, item2, _) = try library(missing, bytes: 100)
+        await assertNotNow(lib2, item2)
+        XCTAssertEqual(missing.asked.count, 1)
+    }
+
+    /// 1.5.1 kept empty files: they count as not downloaded and the next tap gets the sound.
+    func testBrokenFileFromAnOlderVersionIsDownloadedAgain() async throws {
+        let sound = try realSound()
+        for leftover in [Data(), sound.prefix(sound.count / 2)] {
+            let site = Site([.file(sound)])
+            let (lib, item, kept) = try library(site, bytes: sound.count)
+            try Data(leftover).write(to: kept)
+            XCTAssertNil(lib.localFile(item))
+            let u = try await lib.file(item)
+            XCTAssertEqual(try Data(contentsOf: u), sound)
+            XCTAssertEqual(lib.localFile(item)?.path, kept.path)
+        }
+    }
+
+    /// The library got a new version of a sound (another size in the list): the one on the phone is whole, so it
+    /// stays and works offline. The same when a phone with an older list downloads the new version.
+    func testAnotherVersionOfASoundIsStillWhole() async throws {
+        let sound = try realSound()
+        let folder = tempFolder()
+        let site = Site([.fail(.notConnectedToInternet)])
+        var (lib, item, kept) = try library(site, bytes: sound.count, folder: folder)
+        try sound.write(to: kept)
+        XCTAssertNotNil(lib.localFile(item))
+        (lib, item, kept) = try library(site, bytes: sound.count + 777, folder: folder)
+        XCTAssertEqual(lib.localFile(item)?.path, kept.path)
+        _ = try await lib.file(item)
+        XCTAssertTrue(site.asked.isEmpty)
+        let (lib2, item2, _) = try library(Site([.file(sound)]), bytes: sound.count + 777)
+        _ = try await lib2.file(item2)
+        XCTAssertNotNil(lib2.localFile(item2))
+    }
+
+    /// A project has its own copy of every library sound: whatever happens to the library's file or its list, the
+    /// sound stays in the project. An empty file never got into one (1.5.1 said no as well).
+    func testProjectsKeepTheirSound() async throws {
+        let sound = try realSound()
+        let folder = tempFolder()
+        let site = Site([.file(sound)])
+        var (lib, item, kept) = try library(site, bytes: sound.count, folder: folder)
+        let model = EditorModel(project: Project(name: "Library"), store: ProjectStore())
+        defer { model.tearDown() }
+        try Data().write(to: kept)   // as 1.5.1 kept it
+        await model.addAudioFile(kept, name: "Swish")
+        XCTAssertNotNil(model.audioError)
+        XCTAssertTrue(model.project.audio.isEmpty)
+        model.audioError = nil
+        // downloaded again: it goes in and plays
+        await model.addAudioFile(try await lib.file(item), name: "Swish")
+        XCTAssertNil(model.audioError)
+        let a = try XCTUnwrap(model.project.audio.first)
+        let mine = Paths.mediaURL(a.file)
+        defer { try? FileManager.default.removeItem(at: mine) }
+        XCTAssertGreaterThan(a.sourceDuration, 0.4)
+        // the list changes, then the library's file breaks
+        (lib, item, kept) = try library(site, bytes: sound.count + 777, folder: folder)
+        XCTAssertNotNil(lib.localFile(item))
+        try Data().write(to: kept)
+        XCTAssertNil(lib.localFile(item))
+        let opened = try JSONDecoder().decode(Project.self, from: try JSONEncoder().encode(model.project))
+        XCTAssertEqual(opened.audio.map(\.file), [a.file])
+        XCTAssertEqual(try Data(contentsOf: mine), sound)
+        XCTAssertNoThrow(try AVAudioPlayer(contentsOf: mine))
+    }
+
+    /// Every sound in the app says by itself that it is whole, and cut short it doesn't (no size needed).
+    func testWholeFilesAreRecognised() throws {
+        let dir = try XCTUnwrap(Bundle.main.url(forResource: "BomboLibrary", withExtension: nil))
+        for i in try LibraryManifest.read(try Data(contentsOf: dir.appendingPathComponent("manifest.json"))) {
+            let u = dir.appendingPathComponent(i.file)
+            XCTAssertTrue(SoundLibrary.isWhole(u, bytes: nil), i.file)
+            XCTAssertTrue(SoundLibrary.isWhole(u, bytes: i.bytes), i.file)
+            let cut = tempFolder().appendingPathComponent("cut.m4a")
+            try Data(contentsOf: u).dropLast(1).write(to: cut)
+            XCTAssertFalse(SoundLibrary.isWhole(cut, bytes: i.bytes), i.file)
+        }
+        XCTAssertFalse(SoundLibrary.isWhole(tempFolder().appendingPathComponent("nothing.m4a"), bytes: nil))
+    }
+
     // MARK: Helpers
 
     private func tempFolder() -> URL {

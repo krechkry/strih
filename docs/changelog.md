@@ -55,6 +55,7 @@ NEW IN 1.5.2
 - A project made in a newer version of BOMBOCUT opens here to watch, with a short explanation, and you can edit a copy. The original stays untouched, and nothing the newer version added gets lost.
 - Caption styles, text presets, your filters, colors and favorite fonts from all your devices come together one by one, so none of them disappears. A deleted one stays deleted.
 - A project that can't be opened no longer vanishes from the home screen. It says so, and its videos stay.
+- Sound library: only a whole sound is kept. When a download comes empty or cut short, BOMBOCUT tries again by itself, and a sound that stayed silent since 1.5.1 downloads again when you tap it. If it still can't be downloaded, the app says so instead of asking you to connect to the internet.
 
 CS
 NOVĚ V 1.5.2
@@ -105,6 +106,7 @@ NOVĚ V 1.5.2
 - Projekt z novějšího BOMBOCUTu si tu pustíš s krátkým vysvětlením a upravit můžeš jeho kopii. Originál zůstane, jak je, a nic, co do něj novější verze přidala, se neztratí.
 - Styly titulků, předvolby textu, tvoje filtry, barvy a oblíbená písma ze všech zařízení se skládají po jednom, takže žádný nezmizí. Smazaný zůstane smazaný.
 - Projekt, který nejde otevřít, už z domovské obrazovky nezmizí. Je u něj napsané proč a jeho videa zůstanou.
+- Knihovna zvuků: uloží se jen celý zvuk. Když se stáhne prázdný nebo kus chybí, appka to sama zkusí znovu, a zvuk, který od 1.5.1 zůstal němý, se po ťuknutí stáhne znovu. Když to pořád nejde, appka to řekne a nechce po tobě připojení k internetu.
 
 ## Android 1.5.2: stejné jako iPhone (Android 1.5.2 01, rozpracované na `v1.5`)
 

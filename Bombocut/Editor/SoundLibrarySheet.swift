@@ -354,6 +354,7 @@ struct SoundLibrarySheet: View {
                 playingID = item.id
             } catch is CancellationError {
             } catch {
+                guard loadingID == item.id else { return }
                 self.error = error.localizedDescription
             }
         }

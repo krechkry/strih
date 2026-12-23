@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Knihovna zvuků si nechá jen celý soubor (iOS 1.5.2 42)
+- Krystof na otázku, jestli to na iPhonu opravit a nahrát nový build 1.5.2: "Ano."
+- **Příčina je na GitHub Pages, ne v knihovně.** Nasazený balík z 2026-12-13 měl 490 MB a všechny zvuky mají dohromady 497 MB, takže byl celý (s prázdnými soubory by měl nejvýš asi 250 MB). Část serverů GitHubu má ale u některých zvuků prázdnou kopii (značka souboru končí `-0`, datum je z nasazení) a posílá ji s kódem 200. Který server odpoví, je náhoda, proto počet kolísá. Od kdy to tak je, nevíme.
+- **Celý soubor** = má velikost z manifestu. Když nesedí nebo v seznamu chybí, rozhodne stavba souboru .m4a (řada částí s délkami, poslední musí skončit přesně na konci souboru). Díky tomu se po novém sestavení knihovny, kdy se velikosti změní, nezahodí zvuky, které už lidé v telefonu mají, a stáhnou se i na telefonu se starším seznamem.
+- **Opakování:** nejvýš 5 pokusů za asi 5 sekund. Každý další jde novým spojením, protože na stejném spojení odpovídá pořád stejný server se stejnou prázdnou kopií (drží ji 10 minut). Každý druhý si řekne o jiné kódování, protože pro něj má web zvláštní kopii. Změřeno na všech 314 zvucích: napoprvé nepřišlo 96, po pěti pokusech ve stejné podobě chybělo 27, se střídáním 8.
+- **Hláška:** "Připoj se k internetu" jen když telefon opravdu není připojený. Jinak "Zvuk se teď nepodařilo stáhnout. Zkus to za chvíli."
+- **Prázdné soubory z 1.5.1** se berou jako nestažené a po ťuknutí se stáhnou znovu. V projektech být nemůžou: projekt má vlastní kopii zvuku a prázdný soubor do něj nešel přidat ani v 1.5.1 (`SoundLibraryTests.testProjectsKeepTheirSound`).
+
 ## 2026-12-23: Android převzal opravy iOS 1.5.2 40 a 41 (Android 1.5.2 01, přes INBOX)
 - INBOX: opravy iPhonu jsou hotové a v TestFlightu, Android je má převzít, aby zůstal na stejné úrovni. Tím padlo dřívější omezení "chyby iPhonu jen sepsat" (dal ho INBOX, ne Krystof). iCloud ani nic podobného Android nedostane, žádný server.
 - **Pravidlo střihu, prohození klipů, rychlý Stack:** stejný kód a stejná čísla v testech jako na iPhonu. `shared/parity/edits.json` píše jen iPhone.

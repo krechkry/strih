@@ -1292,6 +1292,16 @@
         }
       }
     },
+    "This sound couldn't be downloaded right now. Try again in a moment.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk se teď nepodařilo stáhnout. Zkus to za chvíli."
+          }
+        }
+      }
+    },
     "UI": {
       "localizations": {
         "cs": {

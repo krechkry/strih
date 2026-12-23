@@ -2,7 +2,15 @@
 
 1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové: Sony S-Log3, efekty (i Wiggle), uložené sady efektů, Vrstva úprav, VHS, maska kreslená prstem, zoom náhledu, výběr klipů tažením, Stacks přes Vrstvy, GIFy v kategoriích, panel Odstranit ticho a přesný snapping vrstev.
 
-NOVÉ V TOMHLE BUILDU: SAMÉ OPRAVY (PO BUILDU 2612230040)
+NOVÉ V TOMHLE BUILDU: KNIHOVNA ZVUKŮ
+Web se zvuky teď u některých posílá prázdný soubor. Dřív si ho appka nechala a zvuk už nikdy nehrál.
+- Otevři Knihovnu zvuků a ťukni asi na 20 zvuků s mráčkem. Každý má hrát, někdy až po pár sekundách.
+- Zvuk, který ti dřív nehrál, zkus znovu: má se stáhnout a hrát.
+- Když se zvuk ani tak nestáhne, má přijít "Zvuk se teď nepodařilo stáhnout. Zkus to za chvíli." Za deset minut to zkus znovu.
+- Zapni režim letadlo a ťukni na zvuk s mráčkem: appka řekne, ať se připojíš k internetu. Stažené zvuky hrají dál.
+- Dej zvuk přes + do videa a exportuj. Starší projekt se zvukem z knihovny otevři: zvuk hraje jako dřív.
+
+OPRAVY Z MINULÉHO BUILDU (2612231047), JESTLI JSI JE JEŠTĚ NEZKOUŠEL
 
 TITULKY A STŘIH
 - Uřízni začátek řádku titulků nebo vystřihni kousek uprostřed: řádek zůstane se slovy, která jsou pořád slyšet.
