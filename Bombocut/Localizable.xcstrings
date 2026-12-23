@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "H.264 plays everywhere. HEVC is about 40% smaller at the same quality.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "H.264 jde přehrát všude. HEVC má při stejné kvalitě asi o 40 % menší soubor."
+          }
+        }
+      }
+    },
     "%@: the file is damaged, only the beginning could be read.": {
       "localizations": {
         "cs": {
