@@ -44,6 +44,16 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Oživení projektu, který se mezitím na druhém přístroji smazal a tady upravil: platí ten upravený.
 - Přepnutí na jiné Apple ID: značky smazání se zapomenou, aby nesmazaly styly z druhého účtu.
 
+## 2026-12-23: Volby pro Android 1.5.2 (Krystof přes INBOX)
+- Úvod po aktualizaci uvidí jednou i lidé, kteří už mají projekty. Kdo nikdy nevybíral mezi Základním a Pokročilým, má předvybraný Pokročilý (celý editor měl i předtím), jen nováček začíná v Základním.
+- Verze appky na Androidu je 1.5.2 (dřív 0.1), stejně jako na iPhonu. Číslo buildu zůstává 1, do obchodu se zatím nic nenahrálo.
+- Krytí vrstvy zůstává na Androidu na dvou místech, v Transform i v Composite (iPhone ho má jen v Composite). Nic se neměnilo.
+- Náhled zůstává na 720p, dokud se nevyzkouší na skutečném telefonu.
+- Hýbací obrázky z Android projektu si na svoje GIFy převede iPhone (iOS 1.5.2 40), Android nic nemění.
+- Model na obličeje: YuNet se nepřibalí. Soubor má licenci MIT, ale učil se na popiscích InsightFace a jejich autoři píšou, že modely z nich jsou jen pro nekomerční výzkum. Do prodávané appky to čisté není.
+- Místo něj je v appce BlazeFace (short range) od Googlu, Apache 2.0, podle autorů učený na snímcích se souhlasem lidí. Je to výjimka z rozhodnutí "nic od Googlu" z 2026-12-02, schválená Krystofem 2026-12-23: "Ano, Android smí přibalit Blazeface." Platí jen pro tenhle soubor: běží přes ONNX Runtime, který v appce už byl, bez ML Kitu a bez jakékoli služby Googlu, nic se nestahuje ani neposílá.
+- Soubor je převedený z TensorFlow Lite do ONNX vlastním skriptem (`android/tools/blazeface.py`, stejné vrstvy a váhy, výsledky se od originálu liší nejvýš o 0,0003). Má 213 KB, proto je přímo v gitu. Hledání přes `android.media.FaceDetector` je pryč.
+
 ## 2026-12-23: Opravy iPhonu do 1.5.2 (iOS 1.5.2 40)
 - Krystof: opravit všechny nálezy z iPhonu (seznam od Androidu a Macu) a sloučit do 1.5.2. Každá oprava je vlastní commit s testem.
 - Řádek titulků žije, dokud je slyšet aspoň jedno jeho slovo: začíná prvním a končí posledním slovem, které po střihu zůstalo. Dřív rozhodoval jen začátek řádku. Vrstvy a zvuky taky začínají prvním momentem, který zůstal.
@@ -888,7 +898,6 @@ Verze 1.4.1 s buildem 2612102158 (hotfix části 1 až 4 a efekty na overlayích
   - **Nově "Záznam obrazovky" a "Soubor s písničkou"** v obrazovce Poslouchej: video z Fotek (zkopíruje se do temp a hned po přečtení smaže) nebo zvuk či video ze Souborů (jen se přečte na místě). Celá písnička se přečte rychleji, než hraje (Beat This! po 30 s kusech), ShazamKit z 12 s ze středu řekne, odkud záznam je; od 20 s délky platí celý rozbor s velkými momenty (`ListenAnalysis.apply`), kratší jako rychlý poslech. Zvuk se nikam neukládá ani neexportuje, zůstane jen mapa.
   - **Měření (simulátor, ukázky z Deezeru a iTunes, `ShazamMeasureTests.testQuickListenOnThePreviews`):** místo ze Shazamu z krátkých kusů proti celé ukázce: většinou do 10 ms (často 0 až 3 ms), ale u 8 z 60 kusů úplně vedle (Levels o 15,2 s a 30,4 s, tj. o 8 a 16 taktů, Get Lucky +16,5 s, Shape of You +69,8 s, Happy -1,8 s, Another One Bites The Dust -0,72 s, Shake It Off +0,78 s, Billie Jean +0,32 s). Rychlý poslech 9 s (bez pojistky dvou odpovědí) proti mřížce celé ukázky: doby do 50 ms u 7 z 10 (Blinding Lights +5, Get Lucky -36, Billie Jean +13, bad guy -17, Levitating -11, Happy +28, Shape of You +14 ms), vedle Levels (+140 ms, v tom kusu skoro nejsou bicí) a Another One Bites The Dust (-137 ms, Shazam vedle), Shake It Off nepoznal. Tempo ze dvou míst se zapnulo jen u Levels (47 s od iTunes ukázky, 126,45 místo 125,97, tam iTunes a Deezer zřejmě nejsou stejná verze); u ostatních byly ukázky moc blízko sebe (5 až 14 s), u Shape of You je iTunes remix.
   - **Proč:** od hledání po robo stopu celé písničky do zhruba 10 s. Přesnější cesta je záznam obrazovky nebo soubor (celá písnička, delší otisk pro Shazam). Na skutečném mikrofonu změřit na iPhonu.
-
 
 - **Music jde do 1.4, výjimka z offline (Krystof, 2. 12.):** Music (robo písničky) půjde do 1.4. Jediná výjimka z "offline, žádný cloud" je hledání písniček: Deezer, iTunes Search a LRCLIB. Ven jde jen hledaný text a údaje o vybrané písničce, nic o uživateli a jeho videích. Všechno ostatní zůstává offline.
 - **Název: "Music" (EN) / "Hudba" (CS)** v menu Zvuk i v nadpisu obrazovky (dřív "Music library" / "Hudební knihovna", interně dál Robo*, aby byl merge se session 10 malý).

@@ -27,10 +27,11 @@ interface Matter : AutoCloseable {
 
         internal val env: OrtEnvironment by lazy { OrtEnvironment.getEnvironment() }
 
-        internal fun session(context: Context, asset: String): OrtSession {
+        internal fun session(context: Context, asset: String,
+                             threads: Int = maxOf(1, minOf(4, Runtime.getRuntime().availableProcessors() - 1))): OrtSession {
             val bytes = context.assets.open(asset).use { it.readBytes() }
             val o = OrtSession.SessionOptions().apply {
-                setIntraOpNumThreads(maxOf(1, minOf(4, Runtime.getRuntime().availableProcessors() - 1)))
+                setIntraOpNumThreads(threads)
             }
             return env.createSession(bytes, o)
         }

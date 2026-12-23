@@ -35,6 +35,16 @@ time into app/libs from their authors' releases (checked by SHA-256), not kept i
 - ONNX Runtime Java API and JNI bridge 1.28.0 by Microsoft (MIT), from Maven Central
   (com.microsoft.onnxruntime:onnxruntime-android). The runtime library itself is the one sherpa-onnx ships (1.28.2).
 
+## Faces and eyes (Censor Blur, Censor Bar, assets/faces)
+
+BlazeFace (short range) by Google (MediaPipe), Apache License 2.0, 213 KB, run on the phone with ONNX Runtime. No ML Kit, no
+Google service, nothing is downloaded or sent.
+- Model page and card: https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range (revision 1ab2d032),
+  paper: https://arxiv.org/abs/1907.05047. The card says the pictures it learned from were taken with consent.
+- Changed for Bombocut: the file is rewritten from TensorFlow Lite to ONNX, the same layers and weights
+  (`android/tools/blazeface.py`, both files are checked by SHA-256). The result is small, so it is in git.
+- The license text ships in the app next to the model: `assets/faces/LICENSE.txt`.
+
 ## Caption translation (Translate)
 
 - bergamot-translator by Mozilla and the Bergamot project (WebAssembly build, the same files as the iPhone app,

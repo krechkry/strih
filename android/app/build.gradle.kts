@@ -27,7 +27,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.5.2"
         // phones (64 and 32 bit ARM) and the x86_64 emulator; the old 32-bit x86 emulator is left out
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
@@ -323,4 +323,7 @@ dependencies {
 // CI log: every unit test with its result (a parity test that skipped for want of fixtures shows as SKIPPED)
 tasks.withType<Test>().configureEach {
     testLogging { events("passed", "skipped", "failed") }
+    // the tests read these straight from the repo: without this line a change only there (new parity fixtures) ran no test at all
+    inputs.files(listOf("shared", "BomboLibrary", "Bombocut/Fonts", "Bombocut/Resources", "Bombocut/Localizable.xcstrings", "Bombocut/Helper/Knowledge.json",
+        "Bombocut/Editor/CaptionsSheet.swift", "android/app/src/main/assets/strings-android.json").map { rootProject.file("../$it") }).withPropertyName("repoFiles").withPathSensitivity(PathSensitivity.RELATIVE)
 }
