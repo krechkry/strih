@@ -221,7 +221,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { importClips.files(it) }
     // Overlay: a picture or a video as a layer (iOS addMediaOverlay)
     val picturePicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) importClips.one("Adding a layer", uri, "None of the picked files could be opened as video or picture.") { PictureImport.add(context, uri, model).also { if (it) sheet = "picture" } }
+        if (uri != null) importClips.one("Adding a layer", uri, "None of the picked files could be opened as video or picture.") { PictureImport.add(context, uri, model, importClips).also { if (it) sheet = "picture" } }
     }
     // short messages (what Apply to did): the newest one replaces the one before
     val toastShown = remember { arrayOfNulls<android.widget.Toast>(1) }
@@ -659,7 +659,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
         else if (model.voiceover != null) VoiceoverBar(model.voiceover!!, voice)
         else if (model.isPickingTrack) TrackPickBar(model) { sheet = "cliptrack" }
-        else ToolRow(model, { askCaptions = true }, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) },
+        else ToolRow(model, importClips, { askCaptions = true }, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) },
                      soundOut = { preview.player?.pause(); scope.launch { model.takeSoundOut(context) } },
                      addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
                      soundLibrary = { preview.player?.pause(); showLibrary = true },
@@ -817,7 +817,7 @@ private fun DeleteCaptions(model: EditorModel, close: () -> Unit) {
 }
 
 @Composable
-private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -> Unit = {}, soundOut: () -> Unit = {}, addSound: () -> Unit, addSoundVideo: () -> Unit = {}, soundLibrary: () -> Unit = {}, addPicture: () -> Unit, freeze: () -> Unit = {},
+private fun ToolRow(model: EditorModel, flow: cz.krechler.bombocut.home.ImportFlow, askCaptions: () -> Unit, voiceover: () -> Unit = {}, soundOut: () -> Unit = {}, addSound: () -> Unit, addSoundVideo: () -> Unit = {}, soundLibrary: () -> Unit = {}, addPicture: () -> Unit, freeze: () -> Unit = {},
                     reverse: () -> Unit = {}, reversing: Double? = null,
                     reverseAudio: () -> Unit = {}, reversingAudio: Double? = null, open: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -1085,7 +1085,7 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
             contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Delete, loc("Delete"), tint = Color.White, modifier = Modifier.size(22.dp))
         }
-    } else if (nothingPicked) PasteButton(model)
+    } else if (nothingPicked) PasteButton(model, flow)
     }
 }
 

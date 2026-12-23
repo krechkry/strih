@@ -1,5 +1,7 @@
 package cz.krechler.bombocut
 
+import cz.krechler.bombocut.editor.EditorModel
+import cz.krechler.bombocut.editor.addVideoLayer
 import cz.krechler.bombocut.engine.LogFootage
 import cz.krechler.bombocut.engine.LogFootage.Kind
 import cz.krechler.bombocut.engine.LogTag
@@ -9,6 +11,7 @@ import cz.krechler.bombocut.model.Defaults
 import cz.krechler.bombocut.model.FilterLibrary
 import cz.krechler.bombocut.model.LUTLibrary
 import cz.krechler.bombocut.model.MemorySettings
+import cz.krechler.bombocut.model.Project
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -70,6 +73,28 @@ class LogAskTest {
     private fun run2(c: LogFootage.Choice, check: (List<Clip>) -> Unit) {
         LogFootage.choice = c
         check(runBlocking { LogAsk().treat(listOf(log, normal)) { mapOf(log.id to Kind.appleLog) } })
+    }
+
+    /** A video added as a layer is asked about too, and gets the filter made for its own log (iOS 1.5.2 40). */
+    @Test fun layerIsTreatedLikeAClip() = runBlocking {
+        val ask = LogAsk()
+        var cardUp = true
+        val job = async(Dispatchers.Unconfined) { ask.layerFilter("layer.mov", { cardUp = false }) { c ->
+            assertEquals(listOf("layer.mov"), c.map { it.mediaFile })
+            mapOf(c[0].id to Kind.sLog3Cine)
+        } }
+        repeat(100) { if (ask.asking == null) yield() }
+        assertEquals(listOf(Kind.sLog3Cine), ask.asking)
+        assertFalse(cardUp)
+        ask.answer(true, remember = false)
+        val filter = job.await()
+        assertEquals("sLog3Neutral", filter?.id)
+        // footage in normal colors: no question, no filter
+        assertNull(LogAsk().layerFilter("layer.mov") { emptyMap() })
+        // the filter lands on the layer
+        val m = EditorModel(Project(name = "layer", clips = listOf(normal)), null)
+        m.addVideoLayer("layer.mov", 3.0, 16.0 / 9, filter)
+        assertEquals("sLog3Neutral", m.project.overlays.single().filter?.id)
     }
 
     @Test fun noLogClipsNoQuestion() {
