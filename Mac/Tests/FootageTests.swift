@@ -18,6 +18,18 @@ final class FootageTests: XCTestCase {
         try FileManager.default.copyItem(at: Paths.mediaURL(try await AssistantTests.movie()), to: folder.appendingPathComponent("C0001.mov"))
     }
 
+    /// The same noise every time.
+    private struct Dice: RandomNumberGenerator {
+        var s: UInt64 = 7
+        mutating func next() -> UInt64 {
+            s &+= 0x9E37_79B9_7F4A_7C15
+            var z = s
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return z ^ (z >> 31)
+        }
+    }
+
     /// Drums at 120 BPM, the first bar line at 0.5 s.
     private func song(_ bars: Int = 12) throws -> URL {
         let url = folder.appendingPathComponent("hudba/bicí.wav"), rate = 44100.0, n = Int(rate * (Double(bars) * 2 + 1))
@@ -25,12 +37,13 @@ final class FootageTests: XCTestCase {
         buf.frameLength = AVAudioFrameCount(n)
         let x = buf.floatChannelData![0]
         for i in 0..<n { x[i] = 0 }
+        var dice = Dice()
         for b in 0..<bars * 4 {
             let at = Int((0.5 + Double(b) * 0.5) * rate)
             for i in 0..<Int(0.2 * rate) where at + i < n {
                 let t = Double(i) / rate, e = exp(-t * 18)
                 x[at + i] += Float(sin(2 * .pi * (50 * t + 3 * (1 - exp(-t * 30)))) * e * 0.7)
-                if b % 2 == 1 { x[at + i] += Float.random(in: -0.35...0.35) * Float(exp(-t * 25)) }
+                if b % 2 == 1 { x[at + i] += Float.random(in: -0.35...0.35, using: &dice) * Float(exp(-t * 25)) }
                 if b % 4 == 0 { x[at + i] += Float(sin(2 * .pi * 880 * t) * exp(-t * 8) * 0.25) }
             }
         }
@@ -100,6 +113,25 @@ final class FootageTests: XCTestCase {
         XCTAssertEqual(Watching.talk((0..<16).map { m(Double($0) / 4) }, words), [])
     }
 
+    /// Two people side by side: the crop goes to the one whose mouth moves, never past the edge of the picture.
+    func testAWidePictureFollowsWhoTalks() {
+        var f = FootageFile(key: "k", name: "rozhovor.mp4")
+        (f.width, f.height, f.length) = (1920, 1080, 20)
+        f.moments = (0..<80).map { k in
+            var m = FootageFile.Moment(at: Double(k) / 4, light: 0.4, sharp: 5, shake: 0, pan: 0, move: 0.1)
+            let left = k < 40
+            m.who = [.init(x: 0.3, y: 0.4, size: 0.3, mouth: left && k % 2 == 0 ? 0.12 : 0.02), .init(x: 0.95, y: 0.4, size: 0.35, mouth: !left && k % 2 == 0 ? 0.12 : 0.02)]
+            return m
+        }
+        XCTAssertEqual(f.speaker(0, 9), 0.3)
+        XCTAssertEqual(f.speaker(11, 19), 0.95)
+        let wide = 16.0 / 9 / (9.0 / 16)
+        XCTAssertEqual(EditInput.onSpeaker(f, 0, 9, zoom: 1, canvas: 9.0 / 16)!, 0.2 * wide, accuracy: 0.001)
+        XCTAssertEqual(EditInput.onSpeaker(f, 11, 19, zoom: 1, canvas: 9.0 / 16)!, -(wide - 1) / 2, accuracy: 0.001)
+        f.moments = f.moments.map { var m = $0; m.who = nil; return m }
+        XCTAssertNil(f.speaker(0, 9))
+    }
+
     func testBarsOfASong() {
         let s = FootageFile.Song(bpm: 120, bar: 4.5, beats: 4, sure: 1, bars: [-12, -12, -12, -1, 0, 0, -1, 0, 0, -1], firstBar: 0.5)
         XCTAssertEqual(s.lift, [6.5])
@@ -108,6 +140,34 @@ final class FootageTests: XCTestCase {
 
     // MARK: Projects from a folder
 
+    /// A project shared from the iPhone brings its LUT and the look of its captions, called like the file.
+    func testLooksFromASharedProject() async throws {
+        let name = "Zkouska \(UUID().uuidString.prefix(6))", cube = FileManager.default.temporaryDirectory.appendingPathComponent("\(name) LUT.cube")
+        try ("TITLE \"x\"\nLUT_3D_SIZE 2\n" + ["0 0 0", "1 0 0", "0 1 0", "1 1 0", "0 0 1", "1 0 1", "0 1 1", "1 1 1"].joined(separator: "\n") + "\n").write(to: cube, atomically: true, encoding: .utf8)
+        XCTAssertEqual(LUTLibrary.add([cube]), 1)
+        let lut = try XCTUnwrap(LUTLibrary.files().first { $0.contains(name) }), there = LUTLibrary.folder.appendingPathComponent(lut)
+        defer { try? FileManager.default.removeItem(at: there); try? FileManager.default.removeItem(at: cube) }
+
+        var p = EditTests.doc().project
+        for k in p.clips.indices { p.clips[k].filter = LookFilter(id: FilterLibrary.lutID(lut), strength: 1) }
+        var style = CaptionTemplate.builtIns[1].style
+        style.y = 0.61
+        p.captionTracks = [Captions(language: "cs", words: [], cues: [CaptionCue(start: 0, end: 1, text: "Ahoj", words: [])], style: style)]
+        _ = try ProjectFile.pack(p, into: folder, name: name, progress: Progress(totalUnitCount: 1))
+        try FileManager.default.removeItem(at: there)
+
+        let new = try await Footage.takeLooks(from: folder)
+        XCTAssertTrue(new.contains("caption preset \(name)"), "\(new)")
+        XCTAssertTrue(new.contains { $0.hasPrefix("LUT ") }, "\(new)")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: there.path))
+        let mine = TemplateStore.load()
+        XCTAssertEqual(mine.first { $0.name == name }?.style.y, 0.61)
+        // once is enough
+        let again = try await Footage.takeLooks(from: folder)
+        XCTAssertEqual(again, [])
+        TemplateStore.save(mine.filter { $0.name != name })
+    }
+
     func testAProjectFromAFolderUpToTheFinishedFile() async throws {
         _ = try song()
         let found = try await Footage.look(at: folder)
@@ -115,7 +175,7 @@ final class FootageTests: XCTestCase {
         let bpm = try XCTUnwrap(found[1].file.song)
         XCTAssertEqual(bpm.bpm, 120, accuracy: 0.2)
         // (which beat opens the bar is a matter of taste with a song this plain)
-        XCTAssertEqual(bpm.bar.truncatingRemainder(dividingBy: 0.5), 0.01, accuracy: 0.03)
+        XCTAssertEqual(remainder(bpm.bar, 0.5), 0, accuracy: 0.03)
 
         let docs = try Footage.start(["Jedna", "Dvě"], from: folder, found, canvas: Canvas(), in: store)
         XCTAssertEqual(docs.map(\.project.name), ["Jedna", "Dvě"])
@@ -130,7 +190,7 @@ final class FootageTests: XCTestCase {
         ])
         // the song starts on its bar line, so the cuts are where the beats are, and it ends with the video
         let p = d.project, s = p.audio[0]
-        XCTAssertEqual((s.inPoint - bpm.bar).truncatingRemainder(dividingBy: 2), 0, accuracy: 0.01)
+        XCTAssertEqual(abs(remainder(s.inPoint - bpm.bar, 2)), 0, accuracy: 0.01)
         XCTAssertEqual(s.inPoint, 4.3, accuracy: 1.01)
         XCTAssertEqual(p.clips.map(\.duration)[1], 1, accuracy: 0.03)
         XCTAssertEqual(p.clips.map(\.duration)[2], 2, accuracy: 0.03)
@@ -139,6 +199,20 @@ final class FootageTests: XCTestCase {
         // the file is in the project's own folder now, once for both projects
         XCTAssertTrue(FileManager.default.fileExists(atPath: Paths.mediaURL(p.clips[0].mediaFile).path))
         XCTAssertEqual(Set(p.clips.map(\.mediaFile)).count, 1)
+
+        // the goodbye was put in before the shots: they come under the song that begins there, they don't push it to the end
+        let (late, _) = try await edit(docs[1], [
+            ["do": "insert", "src": "A1", "from": 0.0, "to": 2.0, "after": "start", "as": "úvod"],
+            ["do": "insert", "src": "A1", "from": 7.0, "to": 8.0, "after": "úvod", "as": "konec"],
+            ["do": "music", "src": "M1", "clip": "úvod", "at": "end", "from": 4.3, "as": "hudba"],
+            ["do": "insert", "src": "A1", "from": 3.1, "beats": 2, "after": "úvod", "as": "a"],
+            ["do": "insert", "src": "A1", "from": 5.0, "beats": 2, "after": "a"],
+        ])
+        XCTAssertEqual(late.project.audio[0].start, 2, accuracy: 0.001)
+        XCTAssertEqual(late.project.audio[0].end, late.project.duration, accuracy: 0.001)
+        // and it can be moved by hand
+        let (moved, _) = try await edit(late, [["do": "sound", "sound": "s1", "clip": "c2", "at": "start"]])
+        XCTAssertEqual(moved.project.audio[0].start, moved.project.clipStarts[moved.project.clips.firstIndex { moved.name($0.id) == "c2" }!], accuracy: 0.001)
 
         // off the beat and back on it; the music still ends with the video
         (d, _) = try await edit(d, [["do": "trim", "clip": "c2", "side": "end", "to": 3.77]])
@@ -157,6 +231,11 @@ final class FootageTests: XCTestCase {
         let one = try await Delivery.export(d, .preview), two = try await Delivery.export(d, .preview)
         XCTAssertEqual(one.url.deletingLastPathComponent().path, folder.appendingPathComponent("BOMBOCUT").standardizedFileURL.path)
         XCTAssertEqual([one.url.lastPathComponent, two.url.lastPathComponent], ["Jedna náhled.mp4", "Jedna náhled 2.mp4"])
+        // the finished file can be looked at as it is
+        let look = folder.appendingPathComponent("hotovo.jpg")
+        _ = try await BombocutTool.run(["frames", one.url.path, look.path, "0.5", "2"], store: store, person: false)
+        XCTAssertNotNil(NSImage(contentsOf: look))
+        try FileManager.default.removeItem(at: look)
         let film = AVURLAsset(url: one.url)
         let long = try await film.load(.duration).seconds, size = try await film.loadTracks(withMediaType: .video)[0].load(.naturalSize)
         XCTAssertEqual(long, d.project.duration, accuracy: 0.1)
@@ -164,6 +243,52 @@ final class FootageTests: XCTestCase {
         // what was made is not footage
         let after = try await Footage.look(at: folder)
         XCTAssertEqual(after.count, 2)
+    }
+
+    /// A model changes many things at once by what they are like, through the same line it really uses, while the person
+    /// edits in the window (another process with the same files). What the person touched since stays as they left it.
+    func testManyThingsAtOnceWhileThePersonEdits() async throws {
+        let found = try await Footage.look(at: folder), doc = try Footage.start(["Spolu"], from: folder, found, canvas: Canvas(), in: store)[0]
+        let id = doc.project.id, short = String(id.uuidString.prefix(8)), window = DocStore(root: store.root)
+        let model = Assistant(store: store, client: "tester")
+        func ask(_ list: [[String: Any]]) async throws -> String { try await model.edit(["project": short, "job": "Vzhled", "edits": list]) }
+        func now() async throws -> ProjectDoc { try await window.copy(id) }
+        _ = try await ask([["do": "insert", "src": "A1", "from": 0, "to": 2, "after": "start", "as": "a"], ["do": "insert", "src": "A1", "from": 3, "to": 5, "after": "a", "as": "b"],
+                           ["do": "insert", "src": "A1", "from": 6, "to": 8, "after": "b"], ["do": "text", "clip": "a", "at": 0.2, "length": 1, "text": "První"],
+                           ["do": "text", "clip": "b", "at": 3.2, "length": 1, "text": "Druhý"], ["do": "text", "clip": "b", "at": 4.0, "length": 0.5, "text": "Třetí"]])
+        var d = try await now()
+        let c = d.project.clips.map(\.id), t = d.project.overlays.map(\.id), l = t.map { d.name($0) }
+        _ = try await ask([["do": "text_style", "layer": l[0], "set": ["size": 0.09]]])
+
+        // the person: a color on the second clip, a size of the third text, the last clip gone
+        var big = d.project.overlays[2].style
+        big.size = 0.2
+        try await window.session(id) { [big] d in
+            try d.perform([.filter(clip: c[1], LookFilter(id: "retro"))], what: "barva")
+            try d.perform([.textStyle(layer: t[2], big)], what: "velký text")
+            try d.perform([.delete(clip: c[2])], what: "pryč")
+        }
+        let out = try await ask([["do": "filter", "clip": ["faces": false], "filter": "bw"], ["do": "adjust", "clip": ["src": ["A1"]], "set": ["contrast": 0.2]],
+                                 ["do": "text_style", "layer": "all", "like": l[0]]])
+        d = try await now()
+        XCTAssertEqual(d.project.clips.map(\.id), [c[0], c[1]])
+        XCTAssertEqual(d.project.clips.map { $0.filter?.id }, ["bw", "retro"], out)
+        // (a clip the person graded keeps its whole look, not only the filter)
+        XCTAssertEqual(d.project.clips.map(\.effects.contrast), [0.2, 0], out)
+        XCTAssertEqual(d.project.overlays.map(\.style.size), [0.09, 0.09, 0.2], out)
+        XCTAssertTrue(out.contains("barva") && out.contains("velký text"), out)
+        XCTAssertTrue(out.contains("note: filter with faces false: c1, c2"), out)
+
+        // the same when only one clip is like that: it is left out, the rest of the list is done
+        try await window.session(id) { d in
+            try d.perform([.delete(clip: c[0])], what: "pryč")
+            try d.perform([.filter(clip: c[1], LookFilter(id: "retro", strength: 0.4))], what: "slaběji")
+        }
+        let one = try await ask([["do": "filter", "clip": ["faces": false], "filter": "bw"], ["do": "volume", "clip": "all", "to": 0.5]])
+        d = try await now()
+        XCTAssertEqual(d.project.clips.map { $0.filter?.strength }, [0.4], one)
+        XCTAssertEqual(d.project.clips.map(\.volume), [0.5], one)
+        XCTAssertTrue(one.contains("slaběji"), one)
     }
 
     func testAPhotoAndChoosingClips() async throws {

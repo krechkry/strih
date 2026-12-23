@@ -29,6 +29,7 @@ enum BokehSubject: String, Codable, CaseIterable {
 
 /// Lens Blur's settings.
 struct LensBlurFX: Codable, Hashable {
+    var extra = Extra()
     var amount = 0.5          // 0...1 how big the blur (and the bokeh discs) get
     var blades = BokehBlades.six
     var imperfections = 0.3   // 0...1 cat eye toward the edges, onion rings, color fringes, a brighter rim
@@ -47,6 +48,7 @@ struct LensBlurFX: Codable, Hashable {
         highlights = (try? c.decodeIfPresent(Double.self, forKey: .highlights)) ?? base.highlights
         useSubject = (try? c.decodeIfPresent(Bool.self, forKey: .useSubject)) ?? base.useSubject
         subject = (try? c.decodeIfPresent(BokehSubject.self, forKey: .subject)) ?? base.subject
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     var params: BokehParams {
@@ -67,6 +69,7 @@ struct LensBlurFX: Codable, Hashable {
 
 /// Helios's settings.
 struct HeliosFX: Codable, Hashable {
+    var extra = Extra()
     var amount = 0.6          // 0...1 how blurred the outside gets
     var swirl = 0.6           // 0...1 how much the discs turn into cat's eyes along circles around the center
     var sharpArea = 0.35      // 0...1 how big the sharp middle is
@@ -85,6 +88,7 @@ struct HeliosFX: Codable, Hashable {
         highlights = (try? c.decodeIfPresent(Double.self, forKey: .highlights)) ?? base.highlights
         useSubject = (try? c.decodeIfPresent(Bool.self, forKey: .useSubject)) ?? base.useSubject
         subject = (try? c.decodeIfPresent(BokehSubject.self, forKey: .subject)) ?? base.subject
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     var params: BokehParams {

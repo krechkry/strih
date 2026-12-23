@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 @MainActor
 enum Footage {
     /// Goes up when the measuring changes, older results are measured again.
-    nonisolated static let version = 4
+    nonisolated static let version = 7
     nonisolated private static var store: URL { Folders.support.appendingPathComponent("Footage", isDirectory: true) }
 
     /// Where briefs from the phone wait: a folder in iCloud Drive.
@@ -229,7 +229,7 @@ enum Footage {
 
     // MARK: What else lies in the folder
 
-    /// Notes (the brief), LUTs and caption presets.
+    /// Notes (the brief), LUTs and caption presets (also inside a project shared from the iPhone).
     static func others(in folder: URL) -> (notes: [(name: String, text: String)], luts: [URL], presets: [URL]) {
         let all = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).sorted { $0.path < $1.path }
         func some(_ ext: Set<String>) -> [URL] { all.filter { ext.contains($0.pathExtension.lowercased()) && !$0.lastPathComponent.hasPrefix(".") } }
@@ -237,7 +237,7 @@ enum Footage {
             let text = u.pathExtension.lowercased() == "rtf" ? try? NSAttributedString(url: u, options: [:], documentAttributes: nil).string : try? String(contentsOf: u, encoding: .utf8)
             return text.map { (u.lastPathComponent, String($0.prefix(6000))) }
         }
-        return (notes, some(["cube"]), some(["json"]))
+        return (notes, some(["cube"]), some(["json"]) + all.filter(ProjectFile.isProjectFile))
     }
 
     /// LUTs and caption presets from the folder go among the app's own, each once. What was added.
@@ -253,6 +253,18 @@ enum Footage {
         }
         var mine = TemplateStore.load()
         for u in o.presets {
+            if ProjectFile.isProjectFile(u) {
+                // a project shared from the iPhone brings its LUTs and fonts, and the look of its captions becomes a
+                // preset called like the file ("Sketchers.bbc")
+                let name = u.deletingPathExtension().lastPathComponent, had = LUTLibrary.files()
+                guard !mine.contains(where: { $0.name == name }), let p = try? ProjectFile.unpack(u, progress: Progress(totalUnitCount: 1)).project else { continue }
+                out += LUTLibrary.files().filter { !had.contains($0) }.map { "LUT \(LUTLibrary.title($0))" }
+                if let c = p.captionTracks.first {
+                    mine.append(CaptionTemplate(name: name, style: c.style))
+                    out.append("caption preset \(name)")
+                }
+                continue
+            }
             guard let d = try? Data(contentsOf: u) else { continue }
             for t in (try? JSONDecoder().decode([CaptionTemplate].self, from: d)) ?? (try? JSONDecoder().decode(CaptionTemplate.self, from: d)).map({ [$0] }) ?? [] where !mine.contains(where: { $0.name == t.name || $0.id == t.id }) {
                 mine.append(t)

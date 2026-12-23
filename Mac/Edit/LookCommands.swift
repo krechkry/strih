@@ -55,20 +55,33 @@ extension Project {
 
         case let .addSound(item, clip, at):
             guard !audio.contains(where: { $0.id == item.id }) else { throw EditError("this sound is already there") }
-            let i = try clipAt(clip)
-            guard at >= clips[i].inPoint - 0.001, at <= clips[i].outPoint + 0.001 else { throw EditError("the clip plays \(clips[i].span), not \(at.short)") }
             var a = item
-            a.start = clipStarts[i] + (at >= clips[i].outPoint - 0.001 ? clips[i].duration : clips[i].retime.local(atSource: at))
+            a.start = try moment(clip, at)
             audio.append(a)
             try settle(audio.count - 1, EditCommand.SoundSet(from: a.inPoint, length: a.duration, volume: a.volume, fadeIn: a.fadeIn ?? 0, fadeOut: a.fadeOut ?? 0))
 
+        case let .moveSound(id, clip, at): audio[try soundAt(id)].start = try moment(clip, at)
         case let .sound(id, s): try settle(try soundAt(id), s)
         case let .deleteSound(id): audio.remove(at: try soundAt(id))
 
         case let .captions(plan):
+            // only some clips: the lines of the others stay, and the new ones look like them
+            let spans = plan.clips.map { only in zip(clips, clipStarts).filter { only.contains($0.0.id) }.map { ($0.1, $0.1 + $0.0.duration) } } ?? [(0, .infinity)]
+            func stays(_ a: Double, _ b: Double) -> Bool { !spans.contains { (a + b) / 2 >= $0.0 && (a + b) / 2 < $0.1 } }
+            let old = captionTracks.first, kept = old?.cues.filter { stays($0.start, $0.end) } ?? []
+            var plan = plan
+            if !kept.isEmpty, let old { (plan.style, plan.template) = (old.style, old.templateID) }
             var made = plan.track(for: self)
             guard !made.cues.isEmpty else { throw EditError("nothing is said in these clips, so there is nothing to caption") }
-            if let old = captionTracks.first { made.disabled = old.disabled; captionTracks[0] = made } else { captionTracks = [made] }
+            made.disabled = old?.disabled
+            if !kept.isEmpty, let old {
+                let (words, cues, cuts) = (made.words, made.cues, made.cuts ?? [])
+                made = old
+                made.words = (old.words.filter { stays($0.start, $0.end) } + words).sorted { $0.start < $1.start }
+                made.cues = (kept + cues).sorted { $0.start < $1.start }
+                made.cuts = Set((old.cuts ?? []) + cuts).sorted()
+            }
+            if captionTracks.isEmpty { captionTracks = [made] } else { captionTracks[0] = made }
             activeCaption = 0
 
         case let .captionStyle(track, style, template):
@@ -87,6 +100,13 @@ extension Project {
             guard case .text = overlays[k].kind else { throw EditError("this layer is not a text") }
             overlays[k].style = style
 
+        case let .placeText(id, x, y):
+            guard let k = overlays.firstIndex(where: { $0.id == id }) else { throw EditError("the layer is not there any more") }
+            guard case .text = overlays[k].kind else { throw EditError("this layer is not a text") }
+            guard overlays[k].keys.isEmpty else { throw EditError("this text moves by keyframes, those stay as they are") }
+            try between(x, 0, 1, "x"); try between(y, 0, 1, "y")
+            (overlays[k].transform.x, overlays[k].transform.y) = (x - 0.5, y - 0.5)
+
         case let .mix(state): mix(state)
         case let .canvas(c):
             guard c.ratioW > 0, c.ratioH > 0 else { throw EditError("the shape has to be like 9:16") }
@@ -100,6 +120,13 @@ extension Project {
     private func soundAt(_ id: UUID) throws -> Int {
         guard let i = audio.firstIndex(where: { $0.id == id }) else { throw EditError("the sound is not there any more") }
         return i
+    }
+
+    /// This second of a clip's footage on the timeline.
+    private func moment(_ clip: UUID, _ at: Double) throws -> Double {
+        let i = try clipAt(clip), c = clips[i]
+        guard at >= c.inPoint - 0.001, at <= c.outPoint + 0.001 else { throw EditError("the clip plays \(c.span), not \(at.short)") }
+        return clipStarts[i] + (at >= c.outPoint - 0.001 ? c.duration : c.retime.local(atSource: at))
     }
 
     private mutating func settle(_ k: Int, _ s: EditCommand.SoundSet) throws {
@@ -163,7 +190,7 @@ extension EditCommand.CaptionPlan {
             }
         }
         said.sort { $0.start < $1.start }
-        var t = Captions(language: language, words: said, cues: CaptionCutter.cues(from: said, style: style, cuts: cuts), style: style, templateID: template)
+        var t = Captions(language: language, words: said, cues: CaptionCutter.cues(from: said, style: style, cuts: cuts), style: style, templateID: template, cuts: cuts)
         for k in t.cues.indices {
             t.cues[k].id = UUID.made(from: seed.uuidString, "line", String(k))
             t.cues[k].end = min(t.cues[k].end, p.duration)
@@ -176,11 +203,11 @@ extension EditCommand.CaptionPlan {
 /// with the names there are.
 enum Patch {
     static func apply<T: Codable>(_ values: [String: Any], to thing: T, known: [String]? = nil, _ what: String) throws -> T {
-        guard var d = try JSONSerialization.jsonObject(with: JSONEncoder().encode(thing)) as? [String: Any] else { throw EditError("\(what) can't be changed") }
+        guard var d = try JSONSerialization.jsonObject(with: ProjectCoder.encode(thing)) as? [String: Any] else { throw EditError("\(what) can't be changed") }
         for (k, v) in values {
             guard d[k] != nil || known?.contains(k) == true else { throw EditError("\(what) has no \"\(k)\", only \(Set(d.keys).union(known ?? []).sorted().joined(separator: ", "))") }
             if let new = v as? [String: Any], let old = d[k] as? [String: Any] { d[k] = old.merging(new) { $1 } } else { d[k] = v }
         }
-        do { return try JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: d)) } catch { throw EditError("a value of \(what) is not right (\(values.keys.sorted().joined(separator: ", ")))") }
+        do { return try ProjectCoder.decode(T.self, from: JSONSerialization.data(withJSONObject: d)) } catch { throw EditError("a value of \(what) is not right (\(values.keys.sorted().joined(separator: ", ")))") }
     }
 }

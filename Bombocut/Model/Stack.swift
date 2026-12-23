@@ -8,6 +8,7 @@ import Foundation
 /// the Stack still holds them (and keeps its layer).
 /// Keyframes, tracking and stabilization run on Stack time: seconds from the Stack's start on the timeline.
 struct ClipStack: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var clipIDs: [UUID]            // in timeline order, always neighbours
     /// Texts, pictures, videos and adjustment layers that belong to the Stack (each overlaps its clips by at least
@@ -94,7 +95,7 @@ struct ClipStack: Codable, Hashable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, clipIDs, layerIDs, open, transform, opacity, effects, keyframes, crop, autoZoom, volume, filter, anim, speed, mask
+        case extra, id, clipIDs, layerIDs, open, transform, opacity, effects, keyframes, crop, autoZoom, volume, filter, anim, speed, mask
         case motionBlur, motionBlurOn, blurDirection, stabilization, tracking, fadeIn, fadeOut, key, spinTrigger
         case fx, moreFX
     }
@@ -128,11 +129,13 @@ struct ClipStack: Codable, Hashable, Identifiable {
         fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
         moreFX = FXStack.decodeMore(c, forKey: .moreFX)
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// Like the built-in encoding, but `layerIDs` only when there are some (older files and Android stay as they were).
     func encode(to e: Encoder) throws {
         var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(extra, forKey: .extra)
         try c.encode(id, forKey: .id)
         try c.encode(clipIDs, forKey: .clipIDs)
         if !layerIDs.isEmpty { try c.encode(layerIDs, forKey: .layerIDs) }

@@ -5,6 +5,7 @@ import Foundation
 /// B (all on at first), so only some of them can be turned. Only the colors: on a layer with see-through parts (a
 /// GIF, a cut-out, a text) the see-through parts stay as they are.
 struct InvertColorFX: Codable, Hashable {
+    var extra = Extra()
     var red = true
     var green = true
     var blue = true
@@ -18,6 +19,7 @@ struct InvertColorFX: Codable, Hashable {
         red = (try? c.decodeIfPresent(Bool.self, forKey: .red)) ?? true
         green = (try? c.decodeIfPresent(Bool.self, forKey: .green)) ?? true
         blue = (try? c.decodeIfPresent(Bool.self, forKey: .blue)) ?? true
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     var any: Bool { red || green || blue }

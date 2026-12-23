@@ -8,6 +8,7 @@ import Combine
 /// to one clip only (Censor's tracking and found faces / eyes) is left out, like when an effect remembers its
 /// settings (`CensorFX.remembered`).
 struct SavedFXStack: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var name: String
     var effects: [ClipFX]
@@ -18,7 +19,7 @@ struct SavedFXStack: Codable, Hashable, Identifiable {
         self.effects = Self.cleaned(effects)
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, effects }
+    enum CodingKeys: String, CodingKey { case extra, id, name, effects }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -26,6 +27,7 @@ struct SavedFXStack: Codable, Hashable, Identifiable {
         name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
         // an effect this app doesn't know (saved by a newer one) is left out, the rest still opens
         effects = FXStack.joined(nil, FXStack.decodeMore(c, forKey: .effects))
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// One of each kind, in order, without what belongs to one clip (Censor's tracking and analyses).
@@ -55,12 +57,15 @@ final class FXFavoriteStacks: ObservableObject {
     static let fileName = "effect-stacks.json"
 
     @Published private(set) var all: [SavedFXStack]
-    private let url: URL?
+    private let file: String
+    private let lists: SyncedLists?
 
     /// `url` nil: kept in memory only (tests).
     init(url: URL? = Paths.docs.appendingPathComponent(FXFavoriteStacks.fileName)) {
-        self.url = url
-        all = url.flatMap { try? Data(contentsOf: $0) }.flatMap(Self.decode) ?? []
+        // read and saved one by one: a stack this version can't read stays in the file (iOS 1.5.2 41)
+        file = url?.lastPathComponent ?? Self.fileName
+        lists = url.map { SyncedLists(cloud: NSUbiquitousKeyValueStore.default, defaults: .standard, folder: $0.deletingLastPathComponent()) }
+        all = lists?.load(SavedFXStack.self, file).filter { !$0.effects.isEmpty } ?? []
     }
 
     static func decode(_ data: Data) -> [SavedFXStack]? {
@@ -90,11 +95,8 @@ final class FXFavoriteStacks: ObservableObject {
 
     func delete(_ id: UUID) {
         all.removeAll { $0.id == id }
-        save()
+        lists?.delete([id.uuidString], file)
     }
 
-    private func save() {
-        guard let url, let data = Self.encode(all) else { return }
-        try? data.write(to: url, options: .atomic)
-    }
+    private func save() { lists?.save(all, file) }
 }

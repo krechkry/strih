@@ -25,6 +25,7 @@ Střihač videa pro iPhone (SwiftUI, iOS 18+), offline titulky ve 25 jazycích, 
 - `project.yml` definice projektu pro XcodeGen (`Bombocut.xcodeproj` se generuje, není v gitu)
 - `.github/workflows/` CI: `build.yml` (iPhone build + .ipa), `tests.yml`, `android.yml`, `parity.yml` a další
 - `docs/index.html`, `docs/privacy.html` web podpory a privacy policy (GitHub Pages, nemazat)
+- `Mac/` nativní Mac bez okna (větev `mac-native`): `Mac/README.md`. **Složka se záběry a zadání, chce se hotové video: `Mac/zadani.md`**
 - `docs/roadmap.md` aktuální stav a otevřené úkoly (začni tady)
 - `docs/1.4-backlog.md` podrobné zadání funkcí 1.4 (kódy CAP-01, EFF-02...) a technické poznámky k hotovým
 - `docs/decisions.md` rozhodnutí s datem

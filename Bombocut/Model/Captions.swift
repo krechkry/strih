@@ -2,6 +2,7 @@ import Foundation
 import CoreGraphics
 
 struct CaptionWord: Codable, Hashable {
+    var extra = Extra()
     var text: String
     var start: Double   // timeline seconds
     var end: Double
@@ -11,6 +12,7 @@ struct CaptionWord: Codable, Hashable {
 }
 
 struct CaptionCue: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var start: Double
     var end: Double
@@ -35,6 +37,7 @@ struct CaptionCue: Codable, Hashable, Identifiable {
 }
 
 struct RGBA: Codable, Hashable {
+    var extra = Extra()
     var r: Double, g: Double, b: Double, a: Double = 1
     static let white = RGBA(r: 1, g: 1, b: 1)
     static let black = RGBA(r: 0, g: 0, b: 0)
@@ -92,6 +95,7 @@ enum CaptionAnim: String, Codable, CaseIterable {
 }
 
 struct CaptionStyle: Codable, Hashable {
+    var extra = Extra()
     var font: CaptionFont = .heavy
     /// A font that comes with the app (FontCatalog), by PostScript name; when set it is used instead of `font`.
     var fontName: String?
@@ -158,7 +162,7 @@ struct CaptionStyle: Codable, Hashable {
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case font, size, text, highlight, stroke, strokeWidth, strokeOutside, tracking, lineSpacing, box, boxColor, boxOpacity
+        case extra, font, size, text, highlight, stroke, strokeWidth, strokeOutside, tracking, lineSpacing, box, boxColor, boxOpacity
         case shadow, shadowOpacity, shadowBlur, shadowAngle, shadowDistance, caps, y, x, rotation, lines, maxChars, anim, punctuation
         case behindSubject, fontName, fontWeight, naturalBreaks, wordColors, shadowColor, boxRadius, wordBox
         case mixFontName, mixFontWeight, boxTight, activeColors
@@ -213,6 +217,7 @@ struct CaptionStyle: Codable, Hashable {
         wordBoxSlide = try? c.decodeIfPresent(Bool.self, forKey: .wordBoxSlide)
         vhs = try? c.decodeIfPresent(Bool.self, forKey: .vhs)
         rules = try? c.decodeIfPresent(RGBA.self, forKey: .rules)
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// Colorful words (the Color section): mostly white, every other word purple or yellow.
@@ -338,6 +343,7 @@ enum CaptionPrefs {
 }
 
 struct CaptionTemplate: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var name: String
     var style: CaptionStyle
@@ -595,6 +601,7 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
 }
 
 struct Captions: Codable, Hashable {
+    var extra = Extra()
     var language: String           // "cs", "sk", "en"
     var words: [CaptionWord]
     var cues: [CaptionCue]
@@ -991,7 +998,7 @@ enum CaptionCutter {
 
 /// Your own caption templates, shared by all projects.
 enum TemplateStore {
-    private static var url: URL { Paths.docs.appendingPathComponent("caption-templates.json") }
+    private static let file = "caption-templates.json"
 
     private static let seededKey = "presetsSeeded"
     private static let seeded14Key = "presetsSeeded14"
@@ -1011,36 +1018,39 @@ enum TemplateStore {
     /// Your presets, the starting ones included: they are copied in once, so they can be updated and deleted like
     /// your own (same ids, so captions that use them stay linked).
     static func load() -> [CaptionTemplate] {
-        var list: [CaptionTemplate] = []
-        if let data = try? Data(contentsOf: url) {
-            list = (try? JSONDecoder().decode([CaptionTemplate].self, from: data)) ?? []
-        }
+        let lists = SyncedLists.shared
+        var list = lists.load(CaptionTemplate.self, file)
         let d = UserDefaults.standard
+        func store(_ new: [CaptionTemplate], _ how: SyncedLists.How) {
+            // one deleted here or on another device doesn't come back; a look you changed isn't touched
+            list = new.filter { !lists.isDeleted($0.id.uuidString, file) }
+            lists.save(list, file, how)
+            CloudPrefs.fileSaved()
+        }
+        func untouchedOnly(_ new: [CaptionTemplate]) -> [CaptionTemplate] {
+            zip(list, new).map { lists.isMarked($0.id.uuidString, file) ? $0 : $1 }
+        }
         if !d.bool(forKey: seeded14Key) {
-            list = seed(list, hadOldSet: d.bool(forKey: seededKey))
-            save(list)
+            store(seed(list, hadOldSet: d.bool(forKey: seededKey)), .seeded)
             d.set(true, forKey: seededKey)
             d.set(true, forKey: seeded14Key)
             d.set(true, forKey: looks2Key)
             d.set(true, forKey: looks3Key)
         } else if !d.bool(forKey: looks2Key) {
-            list = refreshLooks(list)
-            save(list)
+            store(untouchedOnly(refreshLooks(list)), .seeded)
             d.set(true, forKey: looks2Key)
             d.set(true, forKey: looks3Key)
         } else if !d.bool(forKey: looks3Key) {
-            list = refreshLooks(list, only: looks3IDs)
-            save(list)
+            store(untouchedOnly(refreshLooks(list, only: looks3IDs)), .seeded)
             d.set(true, forKey: looks3Key)
         }
         for p in laterPresets where !d.bool(forKey: p.key) {
-            list = addPreset(list, named: p.name)
-            save(list)
+            store(addPreset(list, named: p.name), .added)
             d.set(true, forKey: p.key)
         }
         if !d.bool(forKey: subs24Key) {
             let more = addMissing(list, ids: subs24IDs)
-            if more != list { list = more; save(list) }
+            if more != list { store(more, .added) }
             d.set(true, forKey: subs24Key)
         }
         return list
@@ -1105,8 +1115,27 @@ enum TemplateStore {
         return adds + kept
     }
 
+    /// What was put in once is remembered for the Apple ID, so a new device doesn't put back what you deleted.
+    static var seedKeys: [String] { [looks2Key, looks3Key, subs24Key] + laterPresets.map(\.key) }
+
+    /// The starting presets as they come with the app, the ones `done` (a key above) says were already put in.
+    static func untouched(_ done: (String) -> Bool) -> Set<String> {
+        let later = Set(laterPresets.filter { !done($0.key) }.map(\.name))
+        return Set(CaptionTemplate.builtIns.compactMap { t -> String? in
+            guard done(seeded14Key), !later.contains(t.name), done(subs24Key) || !subs24IDs.contains(t.id) else { return nil }
+            var c = t
+            c.builtIn = false
+            return SyncedLists.tree(c).map(MergeList.print)
+        })
+    }
+
     static func save(_ t: [CaptionTemplate]) {
-        if let data = try? JSONEncoder().encode(t) { try? data.write(to: url, options: .atomic) }
+        SyncedLists.shared.save(t, file)
+        CloudPrefs.fileSaved()
+    }
+
+    static func delete(_ id: UUID) {
+        SyncedLists.shared.delete([id.uuidString], file)
         CloudPrefs.fileSaved()
     }
 }
@@ -1194,7 +1223,7 @@ extension Captions {
             return (ns.time, max(ne, ns.time + 0.04), ns.clip)
         }
         var c = self
-        c.words = words.compactMap { w in map(w.start, w.end).map { CaptionWord(text: w.text, start: $0.0, end: $0.1, big: w.big) } }
+        c.words = words.compactMap { w in map(w.start, w.end).map { CaptionWord(extra: w.extra, text: w.text, start: $0.0, end: $0.1, big: w.big) } }
             .sorted { $0.start < $1.start }
         var cues: [CaptionCue] = []
         for q in self.cues {
@@ -1210,7 +1239,7 @@ extension Captions {
             var n = q
             n.start = r.0
             n.end = r.1
-            n.words = kept.map { CaptionWord(text: q.words[$0].text, start: places[$0]!.0, end: places[$0]!.1, big: q.words[$0].big) }
+            n.words = kept.map { CaptionWord(extra: q.words[$0].extra, text: q.words[$0].text, start: places[$0]!.0, end: places[$0]!.1, big: q.words[$0].big) }
             n.text = q.text(keeping: kept)
             // on to its last word, clip after clip, as long as nothing else got in between
             var at = (old: from, new: r.0, clip: r.clip), whole = true

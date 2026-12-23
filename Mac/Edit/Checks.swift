@@ -11,7 +11,8 @@ enum Checks {
         var said: [(text: String, at: String)] = []
         for c in p.clips where !c.isOff {
             if c.duration < 0.15 { out.append("\(name(c.id)) is only \(c.duration.short) s long") }
-            guard let s = spoken.first(where: { $0.media == c.mediaFile }), !c.still else { continue }
+            // (nobody hears a muted clip)
+            guard c.volume > 0.02, !c.still, let s = spoken.first(where: { $0.media == c.mediaFile }) else { continue }
             for (k, w) in s.words.enumerated() {
                 for (edge, what) in [(c.inPoint, "starts"), (c.outPoint, "ends")] where edge > w.from + 0.02 && edge < w.to - 0.02 {
                     out.append("\(name(c.id)) \(what) inside the word \"\(w.text)\" (\(s.name) word \(k + 1))")

@@ -3,6 +3,7 @@ import CoreGraphics
 
 /// Color + finishing effects for a clip. Every field is keyframable.
 struct Effects: Codable, Hashable {
+    var extra = Extra()
     var exposure = 0.0      // -1...1  (±2 EV)
     var contrast = 0.0      // -1...1
     var saturation = 0.0    // -1...1
@@ -83,11 +84,12 @@ struct Effects: Codable, Hashable {
         e.hslHue = ms(a.hslHue, b.hslHue)
         e.hslSat = ms(a.hslSat, b.hslSat)
         e.hslLum = ms(a.hslLum, b.hslLum)
+        e.extra = f < 0.5 ? a.extra : b.extra
         return e
     }
 
     enum CodingKeys: String, CodingKey {
-        case exposure, contrast, saturation, temperature, tint, highlights, shadows, vignette, aberration, grain, grainSize
+        case extra, exposure, contrast, saturation, temperature, tint, highlights, shadows, vignette, aberration, grain, grainSize
         case motionBlur, bloom, halation, clarity, texture, curve, curveR, curveG, curveB, hslHue, hslSat, hslLum
         case bloomSize, bloomThreshold, halationSize, halationThreshold
     }
@@ -132,11 +134,13 @@ struct Effects: Codable, Hashable {
         hslHue = arr(.hslHue, Self.flatHSL)
         hslSat = arr(.hslSat, Self.flatHSL)
         hslLum = arr(.hslLum, Self.flatHSL)
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
 /// Everything about how a clip looks at one moment: placement, opacity, effects.
 struct Look: Codable, Hashable {
+    var extra = Extra()
     var transform = ClipTransform()
     var opacity = 1.0
     var effects = Effects()
@@ -146,6 +150,7 @@ struct Look: Codable, Hashable {
         l.transform = ClipTransform.lerp(a.transform, b.transform, f)
         l.opacity = a.opacity + (b.opacity - a.opacity) * f
         l.effects = Effects.lerp(a.effects, b.effects, f)
+        l.extra = f < 0.5 ? a.extra : b.extra
         return l
     }
 }
@@ -239,6 +244,7 @@ enum EaseDir: String, Codable, Hashable, CaseIterable {
 }
 
 struct Keyframe: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var t: Double           // source time in seconds, so trims and speed changes keep it on the same frame
     var look: Look
@@ -551,10 +557,12 @@ enum ToneCurve {
 /// AutoZoom (like Dynamic Zoom in DaVinci): the clip slowly zooms in or out from its first frame to its last.
 /// It works like two keyframes sitting on the clip's ends, so it follows when the clip is trimmed or sped up.
 struct AutoZoom: Codable, Hashable {
+    var extra = Extra()
     /// One framing: how close (1 = the clip as placed) and where the view is centered, as canvas fractions from the
     /// clip's middle (+ = right / down). The clip goes from the start framing on its first frame to the end framing
     /// on its last.
     struct Framing: Codable, Hashable {
+        var extra = Extra()
         var zoom = 1.0
         var x = 0.0
         var y = 0.0
@@ -565,7 +573,7 @@ struct AutoZoom: Codable, Hashable {
     var ease = Ease.linear
     var easeDir: EaseDir?      // nil = both
 
-    enum CodingKeys: String, CodingKey { case start, end, ease, easeDir, zoomIn, amount, focusX, focusY }
+    enum CodingKeys: String, CodingKey { case extra, start, end, ease, easeDir, zoomIn, amount, focusX, focusY }
 
     init() {}
 
@@ -587,10 +595,12 @@ struct AutoZoom: Codable, Hashable {
             start = zoomIn ? Framing() : tight
             end = zoomIn ? tight : Framing()
         }
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     func encode(to e: Encoder) throws {
         var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(extra, forKey: .extra)
         try c.encode(start, forKey: .start)
         try c.encode(end, forKey: .end)
         try c.encode(ease, forKey: .ease)
@@ -630,6 +640,7 @@ struct AutoZoom: Codable, Hashable {
 /// Crop of a clip's own picture (upright, before stabilization, tracking and masks): how much goes from each side
 /// (fractions of the width / height), a soft edge and rounded corners. Outside it the clip is see-through.
 struct CropRect: Codable, Hashable {
+    var extra = Extra()
     var left = 0.0
     var top = 0.0
     var right = 0.0
@@ -684,7 +695,7 @@ struct CropRect: Codable, Hashable {
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case left, top, right, bottom, softness, radius, kind, ellipse, points, feather, invert, choppy, closed, flipX, flipY }
+    enum CodingKeys: String, CodingKey { case extra, left, top, right, bottom, softness, radius, kind, ellipse, points, feather, invert, choppy, closed, flipX, flipY }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -705,6 +716,7 @@ struct CropRect: Codable, Hashable {
         closed = (try? c.decodeIfPresent(Bool.self, forKey: .closed)) ?? (points.count >= 3)
         flipX = (try? c.decodeIfPresent(Bool.self, forKey: .flipX)) ?? false
         flipY = (try? c.decodeIfPresent(Bool.self, forKey: .flipY)) ?? false
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
@@ -725,10 +737,10 @@ extension CropRect {
         c.radius = mix(a.radius, b.radius)
         c.feather = mix(a.feather, b.feather)
         if let ea = a.ellipse ?? b.ellipse, let eb = b.ellipse ?? a.ellipse {
-            c.ellipse = CropEllipse(cx: mix(ea.cx, eb.cx), cy: mix(ea.cy, eb.cy), rx: mix(ea.rx, eb.rx), ry: mix(ea.ry, eb.ry))
+            c.ellipse = CropEllipse(extra: ea.extra, cx: mix(ea.cx, eb.cx), cy: mix(ea.cy, eb.cy), rx: mix(ea.rx, eb.rx), ry: mix(ea.ry, eb.ry))
         }
         if a.points.count == b.points.count {
-            c.points = zip(a.points, b.points).map { CropPoint(x: mix($0.x, $1.x), y: mix($0.y, $1.y)) }
+            c.points = zip(a.points, b.points).map { CropPoint(extra: $0.extra, x: mix($0.x, $1.x), y: mix($0.y, $1.y)) }
         }
         return c
     }
@@ -763,6 +775,7 @@ enum CropKind: String, Codable, CaseIterable {
 
 /// An ellipse on the picture: its middle and its radii, as parts of the picture's width and height (top-left origin).
 struct CropEllipse: Codable, Hashable {
+    var extra = Extra()
     var cx = 0.5
     var cy = 0.5
     var rx = 0.3
@@ -771,6 +784,7 @@ struct CropEllipse: Codable, Hashable {
 
 /// A point of a drawn curve, as parts of the picture's width and height (top-left origin).
 struct CropPoint: Codable, Hashable {
+    var extra = Extra()
     var x: Double
     var y: Double
 }

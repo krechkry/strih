@@ -24,7 +24,7 @@ struct DocText {
             if c.still { l += " picture" }
             if let t = c.cut, t.kind != .none || t.style != nil { l += " transition \(t.style?.kind.rawValue ?? t.kind.rawValue)" }
             if let f = c.filter { l += " filter \(f.id)\(f.strength < 1 ? " \(f.strength.short)" : "")" }
-            if c.effects != Effects() { l += " adjusted" }
+            if c.effects != Effects() { l += " adjusted (\(Self.changed(c.effects)))" }
             if !c.fxs.isEmpty { l += " effects \(c.fxs.map { "\($0.kind)" }.joined(separator: "+"))" }
             if let v = c.speech, v.isActive { l += " voice cleaned" }
             if c.reversed == nil, c.stack == nil, !c.still { l += words(c.mediaFile, c.inPoint, c.outPoint) }
@@ -39,15 +39,27 @@ struct DocText {
             case .adjustment: what = "adjustment"
             case .sticker: what = "sticker"
             }
-            out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)")
+            var place = ""
+            if case .text = o.kind { place = ", size \(o.style.size.short3)" + (o.keys.isEmpty ? " at x \((o.transform.x + 0.5).short) y \((o.transform.y + 0.5).short)" : ", moves") }
+            out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)\(place)")
         }
         for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short)") }
-        if let m = p.autoMix { out.append("mixed for \(m.settings.target.rawValue)\(p.mixIsOld ? " (the sound changed since)" : "")") }
+        if let m = p.autoMix {
+            let behind = m.sources.filter { $0.isClip && $0.category == .effects }.map { doc.name($0.id) }
+            out.append("mixed for \(m.settings.target.rawValue)\(m.ducks.first.map { ", music \($0.depthDB.short) dB lower under speech" } ?? "")\(behind.isEmpty ? "" : ", in the background \(behind.joined(separator: ", "))")\(p.mixIsOld ? " (the sound changed since)" : "")")
+        }
         for (k, t) in p.captionTracks.enumerated() {
-            out.append("caption track \(k + 1): \(t.language), \(t.cues.count) lines")
+            out.append("caption track \(k + 1): \(t.language), \(t.cues.count) lines, size \(t.style.size.short3), y \(t.style.y.short), up to \(t.style.lines) rows of \(t.style.maxChars) letters. \" / \" is a new row")
             if captions { for q in t.cues { out.append("\(doc.name(q.id)) \(q.start.short)-\(q.end.short) \"\(q.text.replacingOccurrences(of: "\n", with: " / "))\"") } }
         }
         return out.joined(separator: "\n")
+    }
+
+    /// Only what differs from an untouched picture, by the names "adjust" takes.
+    static func changed(_ e: Effects) -> String {
+        func values(_ e: Effects) -> [String: NSObject] { (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(e))) as? [String: NSObject] ?? [:] }
+        let was = values(Effects()), names = ["bloom": "glow", "bloomSize": "glow_size", "bloomThreshold": "glow_threshold"]
+        return values(e).filter { was[$0.key] != $0.value }.sorted { $0.key < $1.key }.map { k, v in (names[k] ?? k) + ((v as? NSNumber).map { " " + $0.doubleValue.short } ?? "") }.joined(separator: ", ")
     }
 
     func who(_ w: Who) -> String {
@@ -116,11 +128,13 @@ struct DocText {
         case let .voice(id, v): return "voice of \(n(id)): \(v == nil ? "as recorded" : "cleaned")"
         case let .fades(id, a, b): return "sound of \(n(id)) fades \(a.short) in, \(b.short) out"
         case let .addSound(a, id, at): return "\(n(a.id)) \"\(a.name)\" from \(a.inPoint.short) at \(at.short) of \(n(id))"
+        case let .moveSound(id, c, at): return "\(n(id)) begins at \(at.short) of \(n(c))"
         case let .sound(id, s): return "\(n(id)) from \(s.from.short) for \(s.length.short) s, volume \(s.volume.short)"
         case let .deleteSound(id): return "delete sound \(n(id))"
         case let .captions(p): return "captions (\(p.language))"
         case let .captionStyle(t, _, _): return "style of caption track \(t + 1)"
         case let .textStyle(id, _): return "style of \(n(id))"
+        case let .placeText(id, x, y): return "\(n(id)) at x \(x.short), y \(y.short)"
         case let .mix(m): return "mix for \(m.settings.target.rawValue)"
         case let .canvas(c): return "canvas \(c.label)"
         }

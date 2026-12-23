@@ -5,6 +5,7 @@ import CoreMedia
 /// older projects), undoable. Times are timeline seconds; the end is where the export stops (its last frame is the
 /// one just before it).
 struct ExportRange: Codable, Hashable {
+    var extra = Extra()
     var start: Double
     var end: Double
 

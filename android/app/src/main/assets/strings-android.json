@@ -532,6 +532,16 @@
         }
       }
     },
+    "Google. Finds faces and eyes for the censors. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google. Hledá obličeje a oči pro cenzuru. Licence: Apache 2.0."
+          }
+        }
+      }
+    },
     "Hermit Dave, from OpenSubtitles. Czech words for captions. License: CC BY-SA 4.0.": {
       "localizations": {
         "cs": {

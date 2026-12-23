@@ -64,7 +64,7 @@ struct HomeView: View {
                             .helperAnchor(HelperAnchor.homeNew)
                     }
                     IncomingRows()
-                    if !store.projects.isEmpty {
+                    if !store.projects.isEmpty || !store.unreadable.isEmpty {
                         projectsHeader
                         LazyVStack(spacing: 10) {
                             ForEach(sort.sorted(store.projects)) { p in
@@ -75,7 +75,7 @@ struct HomeView: View {
                                     .onTapGesture {
                                         if selecting {
                                             if selected.contains(p.id) { selected.remove(p.id) } else { selected.insert(p.id) }
-                                        } else if exportOnly {
+                                        } else if exportOnly && !p.isSealed {
                                             exporting = p
                                         } else {
                                             open(p)
@@ -87,7 +87,10 @@ struct HomeView: View {
                                             Button("Select", systemImage: "checkmark.circle") {
                                                 withAnimation(.snappy) { selecting = true; selected = [p.id] }
                                             }
-                                            Button("Rename", systemImage: "pencil") { renameText = p.name; renaming = p }
+                                            // (one from a newer version is never changed here, its copy is)
+                                            if !p.isSealed {
+                                                Button("Rename", systemImage: "pencil") { renameText = p.name; renaming = p }
+                                            }
                                             Button("Duplicate", systemImage: "plus.square.on.square") {
                                                 withAnimation(.snappy) { _ = store.duplicate(p) }
                                             }
@@ -97,6 +100,7 @@ struct HomeView: View {
                                         }
                                     }
                             }
+                            UnreadableRows()
                         }
                         .helperAnchor(HelperAnchor.homeProjects)
                     }
@@ -153,8 +157,13 @@ struct HomeView: View {
                 if Demo.mode == "storage" { showStorage = true }
             }
             .navigationDestination(item: $openProject) { p in
-                EditorView(project: p, store: store) { openProject = nil }
-                    .toolbar(.hidden, for: .navigationBar)
+                if p.isSealed {
+                    NewerProjectView(project: p, editCopy: exportOnly ? nil : { editCopy(p) }) { openProject = nil }
+                        .toolbar(.hidden, for: .navigationBar)
+                } else {
+                    EditorView(project: p, store: store) { openProject = nil }
+                        .toolbar(.hidden, for: .navigationBar)
+                }
             }
             .task { await runDemoIfRequested() }
             // the first time (and once after the update that brought the Helper): the home screen tour
@@ -364,10 +373,14 @@ struct HomeView: View {
                             isPresented: Binding(get: { deleting.map { sync.isSynced($0.id) } ?? false }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible, presenting: deleting) { p in
             Button("Remove from this device") { CloudBackup.shared.removeHere(p, store: store) }
-            Button("Delete everywhere", role: .destructive) { CloudBackup.shared.deleteEverywhere(p, store: store) }
+            if sync.canDeleteEverywhere(p) {
+                Button("Delete everywhere", role: .destructive) { CloudBackup.shared.deleteEverywhere(p, store: store) }
+            }
             Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("Remove from this device keeps it in iCloud and on your other devices. Delete everywhere removes it from all your devices; you can still get it back for 30 days in Settings > iCloud > Recently deleted.")
+        } message: { p in
+            Text(!sync.canDeleteEverywhere(p)
+                 ? "It was made in a newer BOMBOCUT, so this version only takes it off this device. Delete it everywhere on the device with the newer one."
+                 : "Remove from this device keeps it in iCloud and on your other devices. Delete everywhere removes it from all your devices; you can still get it back for 30 days in Settings > iCloud > Recently deleted.")
         }
         .confirmationDialog(String.localizedStringWithFormat(loc("Delete %lld projects?"), selected.count),
                             isPresented: Binding(get: { confirmDeleteSelected && anySelectedSynced },
@@ -608,6 +621,13 @@ struct HomeView: View {
         }
     }
 
+    /// A project from a newer version: a copy with everything this version knows, open to edit.
+    private func editCopy(_ p: Project) {
+        guard let c = p.editableCopy(name: String.localizedStringWithFormat(loc("%@ copy"), p.name)) else { return }
+        store.save(c)
+        openProject = c
+    }
+
     private func openNamed(_ custom: Bool) {
         guard var p = naming else { return }
         let n = newName.trimmingCharacters(in: .whitespaces)
@@ -668,6 +688,7 @@ private struct ProjectRow: View {
     private var detail: Text {
         let base = Text(verbatim: String(format: loc(project.clips.count == 1 ? "%lld clip" : "%lld clips"), project.clips.count) + " · " + size)
             .foregroundStyle(Theme.muted)
+        if project.isSealed { return base + Text(verbatim: " · " + loc("View only")).foregroundStyle(Theme.accent) }
         let missing = project.missingFiles
         guard missing > 0 else { return base }
         return base + Text(verbatim: " · " + String(format: loc("Missing: %lld"), missing)).foregroundStyle(.orange)

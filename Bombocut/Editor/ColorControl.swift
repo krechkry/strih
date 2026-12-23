@@ -67,7 +67,8 @@ enum FavoriteColors {
         raw.split(separator: ";").compactMap { RGBA(hex: String($0)) }
     }
 
-    static func encode(_ colors: [RGBA]) -> String { colors.prefix(most).map(\.hex).joined(separator: ";") }
+    /// `had`: how many there were (two devices' colors together can be over the limit, those stay).
+    static func encode(_ colors: [RGBA], had: Int = 0) -> String { colors.prefix(max(most, had)).map(\.hex).joined(separator: ";") }
 }
 
 /// Every color control in the app: the color you have as a bubble (tap it for the color menu), the eyedropper,
@@ -274,12 +275,12 @@ struct ColorMenu: View {
         var f = favorites
         f.removeAll { $0.near(current) }
         f.insert(current, at: 0)
-        favoritesRaw = FavoriteColors.encode(f)
+        favoritesRaw = FavoriteColors.encode(f, had: favorites.count)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     private func remove(_ c: RGBA) {
-        favoritesRaw = FavoriteColors.encode(favorites.filter { !$0.near(c) })
+        favoritesRaw = FavoriteColors.encode(favorites.filter { !$0.near(c) }, had: favorites.count)
     }
 
     /// The app's own slider, its track showing the color each position gives.

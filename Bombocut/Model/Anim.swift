@@ -44,6 +44,7 @@ enum MotionAnim: String, Codable, CaseIterable, Hashable {
 
 /// An animation in and an animation out, with their lengths.
 struct AnimPair: Codable, Hashable {
+    var extra = Extra()
     /// Only fades kept (adjustment layers have no picture to slide or zoom): any other way in / out becomes a fade.
     var fadesOnly: AnimPair {
         var a = self
@@ -58,7 +59,7 @@ struct AnimPair: Codable, Hashable {
 
     var isNone: Bool { inAnim == .none && outAnim == .none }
 
-    enum CodingKeys: String, CodingKey { case inAnim, outAnim, inDur, outDur }
+    enum CodingKeys: String, CodingKey { case extra, inAnim, outAnim, inDur, outDur }
 
     init() {}
 
@@ -68,6 +69,7 @@ struct AnimPair: Codable, Hashable {
         outAnim = (try? c.decodeIfPresent(MotionAnim.self, forKey: .outAnim)) ?? .none
         inDur = (try? c.decodeIfPresent(Double.self, forKey: .inDur)) ?? 0.4
         outDur = (try? c.decodeIfPresent(Double.self, forKey: .outDur)) ?? 0.4
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// Extra offset (fractions of the canvas, + = right / down), scale and opacity `local` seconds into
@@ -110,6 +112,7 @@ struct AnimPair: Codable, Hashable {
 /// transition plays over that, centered on the cut, and nothing is cut away; only what the handles can't
 /// cover makes the clips overlap (and the video shorter). See `Project.cutShape`.
 struct CutTransition: Codable, Hashable {
+    var extra = Extra()
     var kind: MotionAnim = .fade
     var duration = 0.5
     /// Uses the footage past the clips' ends. Nil in projects made before this (they keep overlapping, so

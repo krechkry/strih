@@ -12,6 +12,7 @@ import CoreGraphics
 
 /// Where an adjustment layer works. nil on the layer: the whole frame, as before.
 struct AdjustArea: Codable, Hashable {
+    var extra = Extra()
     enum Shape: String, Codable, CaseIterable {
         case rect, ellipse, people, subject
 
@@ -53,6 +54,7 @@ struct AdjustArea: Codable, Hashable {
         shape = (try? c.decodeIfPresent(Shape.self, forKey: .shape)) ?? base.shape
         feather = (try? c.decodeIfPresent(Double.self, forKey: .feather)) ?? base.feather
         invert = (try? c.decodeIfPresent(Bool.self, forKey: .invert)) ?? base.invert
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// Where a new rectangle or ellipse starts: in the middle, half the canvas each way.

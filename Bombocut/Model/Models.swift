@@ -5,6 +5,7 @@ import CoreGraphics
 /// the anchor point (the pivot for scale and turns) and the 3D turn of the whole picture as a card.
 /// Every value is keyframable (`lerp`). Old projects decode with the new values at their defaults.
 struct ClipTransform: Codable, Hashable {
+    var extra = Extra()
     var x: Double = 0          // offset as a fraction of canvas width, + = right
     var y: Double = 0          // offset as a fraction of canvas height, + = down
     var scale: Double = 1
@@ -115,11 +116,12 @@ struct ClipTransform: Codable, Hashable {
         t.perspective = m(a.perspective, b.perspective)
         t.depth = m(a.depth, b.depth)
         t.hideBack = f < 0.5 ? a.hideBack : b.hideBack
+        t.extra = f < 0.5 ? a.extra : b.extra
         return t
     }
 
     enum CodingKeys: String, CodingKey {
-        case x, y, scale, rotation, stretchX, stretchY, anchorX, anchorY, tiltX, tiltY, roll, perspective, depth, hideBack
+        case extra, x, y, scale, rotation, stretchX, stretchY, anchorX, anchorY, tiltX, tiltY, roll, perspective, depth, hideBack
     }
 }
 
@@ -138,11 +140,13 @@ extension ClipTransform {
         perspective = v(.perspective, 0.5)
         depth = v(.depth, 0)
         hideBack = (try? c.decodeIfPresent(Bool.self, forKey: .hideBack)) ?? false
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// Old projects stay small: the 1.3.1 values are written only when they are set.
     func encode(to e: Encoder) throws {
         var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(extra, forKey: .extra)
         try c.encode(x, forKey: .x)
         try c.encode(y, forKey: .y)
         try c.encode(scale, forKey: .scale)
@@ -162,6 +166,7 @@ extension ClipTransform {
 
 /// One point of a custom speed curve.
 struct SpeedPoint: Codable, Hashable {
+    var extra = Extra()
     var t: Double   // 0...1 along the clip's source range
     var v: Double   // speed multiplier
 }
@@ -339,6 +344,7 @@ struct Retime {
 /// One piece of source media placed on the timeline.
 /// Decoding is tolerant (decodeIfPresent with defaults) so older projects keep opening.
 struct Clip: Identifiable, Codable, Hashable {
+    var extra = Extra()
     var id = UUID()
     var mediaFile: String          // file name inside Documents/Media
     var sourceDuration: Double     // full length of the source video track
@@ -489,7 +495,7 @@ struct Clip: Identifiable, Codable, Hashable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, mediaFile, sourceDuration, inPoint, outPoint, volume, fill, speed
+        case extra, id, mediaFile, sourceDuration, inPoint, outPoint, volume, fill, speed
         case curveSticks
         case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
@@ -552,6 +558,7 @@ struct Clip: Identifiable, Codable, Hashable {
         // projects from before the switch: on when an amount was set
         motionBlurOn = savedOn ?? (motionBlur > 0.001)
         if motionBlur < 0.001 { motionBlur = 0.5 }
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// Needs the neighbouring source frames while rendering (motion blur or smooth slow motion).
@@ -656,6 +663,7 @@ struct Clip: Identifiable, Codable, Hashable {
 
 /// Where a reversed clip came from: the original file and the part of it that was reversed.
 struct ReverseOrigin: Codable, Hashable {
+    var extra = Extra()
     var mediaFile: String
     var sourceDuration: Double
     var inPoint: Double
@@ -712,6 +720,7 @@ extension Clip {
 
 /// Output frame shape. Stored as a ratio, real pixel size is picked at export.
 struct Canvas: Codable, Hashable {
+    var extra = Extra()
     var ratioW: Double = 9
     var ratioH: Double = 16
 
@@ -737,6 +746,9 @@ struct Canvas: Codable, Hashable {
 }
 
 struct Project: Identifiable, Codable, Hashable {
+    var extra = Extra()
+    /// Set when this version can't edit the project (made in a newer one): what the file said (see ProjectFormat).
+    var sealed: Sealed?
     var id = UUID()
     var name: String
     var created = Date()
@@ -832,12 +844,30 @@ struct Project: Identifiable, Codable, Hashable {
     init(name: String) { self.name = name }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
+        case extra, id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
         case layerRows, stacks, background, cloudPhotos, autoMix, tempo, exportRange
+        case format, needs
     }
 
     func encode(to e: Encoder) throws {
+        if case .object(let all)? = sealed?.raw {
+            // not ours to rewrite: back into the file as it was, only what every version understands follows
+            var c = e.container(keyedBy: AnyKey.self)
+            for (k, v) in all { try c.encode(v, forKey: AnyKey(k)) }
+            try c.encode(id, forKey: AnyKey("id"))
+            try c.encode(name, forKey: AnyKey("name"))
+            try c.encode(created, forKey: AnyKey("created"))
+            try c.encode(modified, forKey: AnyKey("modified"))
+            return
+        }
         var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(extra, forKey: .extra)
+        // (the plain encoder leaves out "format 1, needs nothing", which is what a file without them means)
+        let need = ProjectFormat.needed(by: self)
+        if e.userInfo[ProjectCoder.wholeFile] != nil || need.format > 1 || !need.needs.isEmpty {
+            try c.encode(need.format, forKey: .format)
+            try c.encode(need.needs, forKey: .needs)
+        }
         try c.encode(id, forKey: .id)
         try c.encode(name, forKey: .name)
         try c.encode(created, forKey: .created)
@@ -859,30 +889,46 @@ struct Project: Identifiable, Codable, Hashable {
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
+        // read through ProjectCoder: a part this version can't read is left out and noted (the project is sealed then)
+        let log = ReadLog.of(d), missedBefore = log?.missed ?? 0
+        func soft<T>(_ read: () throws -> T?) throws -> T? {
+            do { return try read() } catch {
+                guard let log else { throw error }
+                log.miss()
+                return nil
+            }
+        }
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
-        name = try c.decodeIfPresent(String.self, forKey: .name) ?? "Project"
-        created = try c.decodeIfPresent(Date.self, forKey: .created) ?? Date()
-        modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? Date()
-        canvas = try c.decodeIfPresent(Canvas.self, forKey: .canvas) ?? Canvas()
-        clips = try c.decodeIfPresent([Clip].self, forKey: .clips) ?? []
-        if let tracks = try c.decodeIfPresent([Captions].self, forKey: .captionTracks) {
+        name = try soft { try c.decodeIfPresent(String.self, forKey: .name) } ?? "Project"
+        created = try soft { try c.decodeIfPresent(Date.self, forKey: .created) } ?? Date()
+        modified = try soft { try c.decodeIfPresent(Date.self, forKey: .modified) } ?? Date()
+        canvas = try soft { try c.decodeIfPresent(Canvas.self, forKey: .canvas) } ?? Canvas()
+        clips = try ProjectCoder.items(Clip.self, c, .clips, log) ?? []
+        if let tracks = try ProjectCoder.items(Captions.self, c, .captionTracks, log) {
             captionTracks = tracks
-        } else if let one = try c.decodeIfPresent(Captions.self, forKey: .captions) {
+        } else if let one = try soft({ try c.decodeIfPresent(Captions.self, forKey: .captions) }) {
             captionTracks = [one]   // projects from before caption tracks
         }
-        activeCaption = min(max(0, try c.decodeIfPresent(Int.self, forKey: .activeCaption) ?? 0), max(0, captionTracks.count - 1))
-        overlays = try c.decodeIfPresent([Overlay].self, forKey: .overlays) ?? []
-        audio = (try? c.decodeIfPresent([AudioItem].self, forKey: .audio)) ?? []
+        activeCaption = min(max(0, try soft { try c.decodeIfPresent(Int.self, forKey: .activeCaption) } ?? 0), max(0, captionTracks.count - 1))
+        overlays = try ProjectCoder.items(Overlay.self, c, .overlays, log) ?? []
+        audio = (try? ProjectCoder.items(AudioItem.self, c, .audio, log)) ?? []
         migrateCutTransitions()
         // texts and pictures share layer rows now
         if (try? c.decodeIfPresent(Bool.self, forKey: .layerRows)) != true { mergeOverlayLanes() }
-        stacks = (try? c.decodeIfPresent([ClipStack].self, forKey: .stacks)) ?? []
+        stacks = (try? ProjectCoder.items(ClipStack.self, c, .stacks, log)) ?? []
         syncStackSpeeds()
         if let b = try? c.decodeIfPresent([Double].self, forKey: .background), b.count == 3 { background = b }
         cloudPhotos = try? c.decodeIfPresent([ProjectFile.PhotosRef].self, forKey: .cloudPhotos)
         autoMix = try? c.decodeIfPresent(AutoMixState.self, forKey: .autoMix)
         tempo = try? c.decodeIfPresent(ProjectTempo.self, forKey: .tempo)
         exportRange = try? c.decodeIfPresent(ExportRange.self, forKey: .exportRange)
+        extra = try c.decode(Extra.self, forKey: .extra)
+        // something this version can't do: only to look at, and saved back exactly as it was
+        let format = c.contains(.format) ? ((try? c.decode(Int.self, forKey: .format)) ?? ProjectFormat.current + 1) : 1
+        let needs = c.contains(.needs) ? ((try? c.decode([String].self, forKey: .needs)) ?? ["?"]) : []
+        if log?.seals != false, !ProjectFormat.fits(format: format, needs: needs) || (log?.missed ?? 0) > missedBefore {
+            sealed = Sealed(raw: try d.singleValueContainer().decode(JSONValue.self), format: format, needs: needs)
+        }
     }
 
     /// Earlier versions made a transition by fading the clip before out and the clip after in (through

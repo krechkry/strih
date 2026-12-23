@@ -32,6 +32,20 @@ enum Edges {
                 since = nil
             }
         }
+        // The first word after a silence is sometimes stamped inside it. Nothing is heard there, but something is heard
+        // before the next word begins: that is it. (Cutting the word out by its first time left it in the video.)
+        for k in out.indices {
+            let w = out[k], next = k + 1 < out.count ? out[k + 1] : nil
+            guard let p = pauses.first(where: { long($0) && $0.from <= w.from + 0.03 && $0.to >= w.to - 0.08 && $0.to < w.to + 0.5 }), p.to < Double(levels.count) * step - 0.1, next.map({ $0.from - p.to >= 0.1 }) ?? true else { continue }
+            out[k].from = p.to
+            out[k].to = p.to + (w.to - w.from)
+            guard let next, next.from - p.to < 0.6 else { continue }
+            // the two share the sound by their length, parted where it is quietest
+            let (a, b) = (Double(max(1, w.text.count)), Double(max(1, next.text.count)))
+            let part = quiet(levels, near: p.to + (next.to - p.to) * a / (a + b), p.to + 0.1, max(p.to + 0.1, next.to - 0.1))
+            out[k + 1].from = max(next.from, part)
+            out[k].to = min(out[k].to, out[k + 1].from)
+        }
         for k in out.indices {
             let w = out[k], before = k > 0 ? out[k - 1].from + 0.05 : -1, long = { (p: (from: Double, to: Double)) in p.to - p.from >= 0.15 }
             // a short pause has to be near, it may be the closed lips of a "p"

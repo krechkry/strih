@@ -6,6 +6,7 @@ import Foundation
 /// changes while offline and sends them later. Without iCloud it simply stays on the device.
 /// Imported fonts and LUTs are files and stay on the device: a preset using one falls back to a bundled font.
 /// Every local change is pushed right away, so once a device has joined, the cloud's values win at launch.
+/// Lists (presets, my colors, liked fonts and filters, categories) are merged item by item, see `SyncedLists`.
 final class CloudPrefs {
     static let shared = CloudPrefs()
     static let enabledKey = "icloud.prefs"
@@ -17,22 +18,17 @@ final class CloudPrefs {
     /// subtitle languages: each needs its model downloaded on the device) and panel tabs. The iCloud switches
     /// themselves follow the Apple ID even with this off (`CloudSwitches`).
     static let keys: [String] = [
-        UIMode.key, FavoriteColors.key, FontPicking.likedKey, "likedFilters", FilterFolders.mapKey, FilterFolders.namesKey, AppLanguage.key, AudioMix.key,
+        UIMode.key, AppLanguage.key, AudioMix.key,
         "safeZone", "safeZoneAlways", "guides", "guidesOn", "guideFrame",
         "export.autoBitrate", "export.bitrate", "export.customW", "export.customH", "export.endCard",
         "defTransition", "defStill", "defLayer", "defFill", "quickActions",
         "translateTarget", "translateAsNewTrack", "presetsSeeded", "presetsSeeded14", "captionPunctuation", "captionNaturalBreaks",
-    ]
-    /// Preset files in Documents, each kept whole under its key.
-    static let files: [String: String] = [
-        "file.captionPresets": "caption-templates.json",
-        "file.textPresets": "text-presets.json",
-        "file.myFilters": MyFilterStore.fileName,
-    ]
+    ] + TemplateStore.seedKeys
     /// Presets changed on another device (views that list them can reload).
     static let presetsChanged = Notification.Name("CloudPrefs.presetsChanged")
 
     private let kv = NSUbiquitousKeyValueStore.default
+    private let lists = SyncedLists.shared
     private var observers: [NSObjectProtocol] = []
     private var pushPending = false
     private var running: Bool { !observers.isEmpty }
@@ -63,7 +59,7 @@ final class CloudPrefs {
 
     /// A preset file was just saved on this device.
     static func fileSaved() {
-        DispatchQueue.main.async { if shared.running { shared.pushFiles() } }
+        DispatchQueue.main.async { if shared.running { shared.syncLists { $0.hasPrefix("file.") } } }
     }
 
     // MARK: - Merging
@@ -82,58 +78,34 @@ final class CloudPrefs {
                 kv.set(l, forKey: key)
             }
         }
-        for (key, name) in Self.files {
-            let url = Paths.docs.appendingPathComponent(name)
-            let local = try? Data(contentsOf: url)
-            let merged = Self.merge(cloud: kv.data(forKey: key), local: local)
-            if let merged, merged != local { try? merged.write(to: url, options: .atomic) }
-            if let merged, merged.count < Self.maxFile { kv.set(merged, forKey: key) }
-        }
         ud.set(true, forKey: Self.joinedKey)
-        NotificationCenter.default.post(name: Self.presetsChanged, object: nil)
+        syncLists()
     }
 
-    /// Two preset lists (JSON arrays of objects with an "id") as one: the cloud's first, then the ones only
-    /// this device had. Nil when neither side has anything.
-    static func merge(cloud: Data?, local: Data?) -> Data? {
-        func list(_ d: Data?) -> [[String: Any]]? {
-            d.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] }
-        }
-        guard let c = list(cloud) else { return local }
-        guard let l = list(local) else { return cloud }
-        let ids = Set(c.compactMap { $0["id"] as? String })
-        let mine = l.filter { item in
-            guard let id = item["id"] as? String else { return false }
-            return !ids.contains(id)
-        }
-        return try? JSONSerialization.data(withJSONObject: c + mine)
+    /// The lists merged with the cloud's, item by item, both ways (all of them, or the ones picked).
+    private func syncLists(_ which: (String) -> Bool = { _ in true }) {
+        let changed = SyncedLists.kinds.keys.sorted().filter { which($0) && lists.sync($0) }
+        if changed.contains(where: { $0.hasPrefix("file.") }) { NotificationCenter.default.post(name: Self.presetsChanged, object: nil) }
     }
-
-    private static let maxFile = 400_000
 
     /// The cloud's values into this device (launch, after the first join).
     private func pullAll() {
         Self.keys.forEach(apply)
-        var presets = false
-        for key in Self.files.keys where applyFile(key) { presets = true }
-        if presets { NotificationCenter.default.post(name: Self.presetsChanged, object: nil) }
+        syncLists()
     }
 
     private func external(_ n: Notification) {
         let reason = n.userInfo?[NSUbiquitousKeyValueStoreChangeReasonKey] as? Int
         if reason == NSUbiquitousKeyValueStoreAccountChange {
             // another Apple ID: merge again
+            lists.forgetMarks()
             join()
             return
         }
         if reason == NSUbiquitousKeyValueStoreQuotaViolationChange { return }
         let changed = n.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String] ?? []
-        var presets = false
-        for key in changed {
-            if Self.keys.contains(key) { apply(key) }
-            if Self.files[key] != nil, applyFile(key) { presets = true }
-        }
-        if presets { NotificationCenter.default.post(name: Self.presetsChanged, object: nil) }
+        for key in changed where Self.keys.contains(key) { apply(key) }
+        syncLists { changed.contains($0) || changed.contains("marks." + $0) }
     }
 
     private func apply(_ key: String) {
@@ -146,15 +118,6 @@ final class CloudPrefs {
     private static func took(_ key: String, _ value: Any) {
         if key == AppLanguage.key, let code = value as? String { AppLanguage.set(code) }
         if key == AudioMix.key { AudioMix.apply() }
-    }
-
-    /// Writes the cloud's preset file here when it differs; true if it did.
-    private func applyFile(_ key: String) -> Bool {
-        guard let name = Self.files[key], let c = kv.data(forKey: key) else { return false }
-        let url = Paths.docs.appendingPathComponent(name)
-        guard c != (try? Data(contentsOf: url)) else { return false }
-        try? c.write(to: url, options: .atomic)
-        return true
     }
 
     // MARK: - Pushing
@@ -171,14 +134,7 @@ final class CloudPrefs {
                     self.kv.set(l, forKey: key)
                 }
             }
-        }
-    }
-
-    private func pushFiles() {
-        for (key, name) in Self.files {
-            guard let d = try? Data(contentsOf: Paths.docs.appendingPathComponent(name)),
-                  d.count < Self.maxFile, d != kv.data(forKey: key) else { continue }
-            kv.set(d, forKey: key)
+            self.syncLists { !$0.hasPrefix("file.") }
         }
     }
 

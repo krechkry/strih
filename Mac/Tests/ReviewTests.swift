@@ -28,6 +28,33 @@ final class ReviewTests: XCTestCase {
         XCTAssertTrue(zip(noisy, noisy.dropFirst()).allSatisfy { $0.to <= $1.from + 0.001 })
     }
 
+    /// The first word after a silence stamped inside it (that is how "Ahoj" once stayed in a video it was cut from).
+    func testAWordStampedInTheSilenceBeforeIt() {
+        var l = levels([(1.66, 2.33), (2.6, 3)], 4)
+        for k in 199...201 { l[k] = -45 }
+        let w = [Spoken.Word(text: "Ahoj,", from: 1.12, to: 1.52), .init(text: "zdravíme", from: 1.76, to: 2.24), .init(text: "vás", from: 2.5, to: 2.9)]
+        let s = Edges.settle(w, l)
+        XCTAssertEqual(s[0].from, 1.66, accuracy: 0.011)
+        XCTAssertEqual(s[0].to, 2.0, accuracy: 0.03)
+        XCTAssertEqual(s[1].from, 2.0, accuracy: 0.03)
+        XCTAssertEqual(s[1].to, 2.33, accuracy: 0.011)
+        XCTAssertEqual(s[2].from, 2.6, accuracy: 0.011)
+        // nothing is heard between the silence and the next word: a quiet word stays where the model heard it
+        let quiet = Edges.settle([w[0], .init(text: "zdravíme", from: 1.6, to: 2.24)], l)
+        XCTAssertLessThan(quiet[0].from, 1.3)
+    }
+
+    /// A word cut out by half is still heard, and the captions don't have it.
+    func testAWordLeftAtACut() {
+        func heard(_ s: String, _ from: Double) -> [Spoken.Word] { s.split(separator: " ").enumerated().map { .init(text: String($0.element), from: from + Double($0.offset) * 0.4, to: from + Double($0.offset) * 0.4 + 0.35) } }
+        func lines(_ s: String, _ from: Double) -> [CaptionWord] { s.split(separator: " ").enumerated().map { .init(text: String($0.element), start: from + Double($0.offset) * 0.4, end: from + Double($0.offset) * 0.4 + 0.35) } }
+        let clips = [(from: 0.0, to: 2.0), (from: 2.0, to: 4.0)]
+        XCTAssertEqual(Review.leftovers(heard("Ahoj, zdravíme vás", 0) + heard("jdeme běhat spolu", 2.1), lines("zdravíme vás", 0.4) + lines("jdeme běhat", 2.1), clips), ["\"Ahoj,\" at 0.00", "\"spolu\" at 2.90"])
+        // a name heard in another way is not a word too many
+        XCTAssertEqual(Review.leftovers(heard("s Lovem běháme", 0), lines("Sloven běháme", 0.2), clips), [])
+        XCTAssertEqual(Review.leftovers([], lines("Sloven běháme", 0.2), clips), [])
+    }
+
     func testACutGoesToTheQuietestMoment() {
         var l = levels([(0, 4)], 4)
         l[203] = -40; l[204] = -42; l[205] = -40

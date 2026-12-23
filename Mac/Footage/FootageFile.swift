@@ -29,7 +29,11 @@ struct FootageFile: Codable, Equatable, Sendable {
         /// The biggest face: its height in the picture, whether it looks at the camera, how open the mouth is.
         var face = 0.0, front = false, mouth = 0.0
         var faces = 0
+        /// The biggest faces from the left (up to four): where their middle is (0, 0 is the left top), height, mouth.
+        var who: [Face]?
     }
+
+    struct Face: Codable, Equatable { var x: Double, y: Double, size: Double, mouth: Double }
 
     /// A stretch of picture good for a short shot, 0 to 100.
     struct Good: Codable, Equatable { var from: Double, to: Double, score: Int }
@@ -79,6 +83,15 @@ struct FootageFile: Codable, Equatable, Sendable {
     var talk: [Span] = []
     var song: Song?
 
+    /// From here on the ear is believed. Below it a sound is only a tip.
+    static let sure = 0.6
+
+    /// Nothing worth keeping is heard in this part: no words, no shout the ear is sure about, no music.
+    func noise(_ from: Double, _ to: Double) -> Bool {
+        func inside(_ a: Double, _ b: Double) -> Bool { a < to - 0.05 && b > from + 0.05 }
+        return song == nil && !words.contains { inside($0.from, $0.to) } && !sounds.contains { $0.sure > Self.sure && inside($0.from, $0.to) }
+    }
+
     /// Nothing in the sound is worth keeping: no words, no shout, no music.
     var onlyNoise: Bool { hasSound && words.isEmpty && sounds.isEmpty && song == nil }
 }
@@ -111,6 +124,25 @@ extension FootageFile {
     }
 
     var people: Int { moments.map(\.faces).max() ?? 0 }
+
+    /// Where across the picture (0 left, 1 right) the one who talks is between these times: of more people the one
+    /// whose mouth moves most, otherwise the biggest. Nil without faces.
+    func speaker(_ from: Double, _ to: Double) -> Double? {
+        let here = moments.filter { $0.at >= from - 0.15 && $0.at <= to + 0.15 }
+        var groups: [(x: [Double], size: Double, moved: Double, last: Double)] = []
+        for f in here.flatMap({ $0.who ?? [] }) {
+            if let k = groups.indices.min(by: { abs(groups[$0].x.last! - f.x) < abs(groups[$1].x.last! - f.x) }), abs(groups[k].x.last! - f.x) < 0.12 {
+                groups[k].x.append(f.x)
+                groups[k].size += f.size
+                groups[k].moved += abs(f.mouth - groups[k].last)
+                groups[k].last = f.mouth
+            } else { groups.append(([f.x], f.size, 0, f.mouth)) }
+        }
+        // (someone passing by is not a person of this clip)
+        groups.removeAll { $0.x.count * 4 < here.count }
+        guard let best = groups.max(by: { ($0.moved, $0.size) < ($1.moved, $1.size) }) else { return nil }
+        return median(best.x)
+    }
 
     private func median(_ v: [Double]) -> Double { v.isEmpty ? 0 : v.sorted()[v.count / 2] }
 

@@ -3,6 +3,7 @@ import Foundation
 /// A filter on a clip, a Stack or a picture / video layer: one look from the library (built in or an imported
 /// LUT) and how strong it is. Applied after Adjust, the same in the preview and the export.
 struct LookFilter: Codable, Hashable {
+    var extra = Extra()
     /// `FilterLibrary` key: a built-in id ("bw", "orangeTeal"...) or "lut:<file>" for an imported LUT.
     var id: String
     var strength = 1.0          // 0...1
@@ -21,7 +22,7 @@ struct LookFilter: Codable, Hashable {
         self.own = own
     }
 
-    enum CodingKeys: String, CodingKey { case id, strength, fx, own, tweaks }
+    enum CodingKeys: String, CodingKey { case extra, id, strength, fx, own, tweaks }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -30,6 +31,7 @@ struct LookFilter: Codable, Hashable {
         fx = try? c.decodeIfPresent(FilterFX.self, forKey: .fx)
         own = try? c.decodeIfPresent(MyFilter.self, forKey: .own)
         tweaks = try? c.decodeIfPresent([String: Double].self, forKey: .tweaks)
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// The film effects this filter draws (at full strength): your changes, or the filter's own.
@@ -58,6 +60,7 @@ struct LookFilter: Codable, Hashable {
 /// A look you saved from Adjust as a filter: everything changed there (light and color, curves, HSL and the
 /// effects) plus which of its sliders you can still move when you use it (strength is always there).
 struct MyFilter: Codable, Hashable, Identifiable {
+    var extra = Extra()
     /// "my:" + a UUID, the `LookFilter` id.
     var id: String
     var name: String
@@ -88,22 +91,21 @@ struct MyFilter: Codable, Hashable, Identifiable {
 /// Your saved filters, shared by all projects and synced with the presets (Settings > iCloud).
 enum MyFilterStore {
     static let fileName = "my-filters.json"
-    private static var url: URL { Paths.docs.appendingPathComponent(fileName) }
 
-    static func load() -> [MyFilter] {
-        guard let data = try? Data(contentsOf: url) else { return [] }
-        return (try? JSONDecoder().decode([MyFilter].self, from: data)) ?? []
-    }
+    static func load() -> [MyFilter] { SyncedLists.shared.load(MyFilter.self, fileName) }
 
     static func save(_ list: [MyFilter]) {
-        if let data = try? JSONEncoder().encode(list) { try? data.write(to: url, options: .atomic) }
+        SyncedLists.shared.save(list, fileName)
         CloudPrefs.fileSaved()
     }
 
     /// Newest first.
     static func add(_ f: MyFilter) { save([f] + load().filter { $0.id != f.id }) }
 
-    static func remove(_ id: String) { save(load().filter { $0.id != id }) }
+    static func remove(_ id: String) {
+        SyncedLists.shared.delete([id], fileName)
+        CloudPrefs.fileSaved()
+    }
 
     static func filter(_ id: String) -> MyFilter? { load().first { $0.id == id } }
 }

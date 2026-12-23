@@ -67,6 +67,7 @@ private val credits = listOf(
     "Robust Video Matting" to "Peter Lin and ByteDance. Finds people in the picture. License: GPL 3.0.",
     "U2-Net" to "Xuebin Qin and others. Finds the main subject. License: Apache 2.0.",
     "EfficientSAM" to "Meta Platforms, Inc. Masks of painted objects. License: Apache 2.0.",
+    "BlazeFace" to "Google. Finds faces and eyes for the censors. License: Apache 2.0.",
     "FrequencyWords" to "Hermit Dave, from OpenSubtitles. Czech words for captions. License: CC BY-SA 4.0.",
     "Firefox Translations" to "Mozilla. Caption translation models, downloaded per language. License: MPL 2.0.",
     "bergamot-translator" to "Mozilla and the Bergamot project. The offline translation engine. License: MPL 2.0.",

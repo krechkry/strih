@@ -29,9 +29,32 @@ final class Assistant {
 
     /// The server a connection talks to.
     func server() -> MCPServer {
-        let s = MCPServer(tools: tools, instructions: Self.instructions)
+        let s = MCPServer(tools: tools.map(shown), instructions: Self.instructions)
         s.onClient = { [weak self] in self?.client = $0 }
         return s
+    }
+
+    /// How far the tool that runs now is, for the window.
+    private var at: @Sendable (Double?, String?) -> Void = { _, _ in }
+    /// Files as they are measured: "3/12 C0004.MP4".
+    func files(_ line: String) {
+        let p = line.split(separator: " ", maxSplits: 1), n = (p.first ?? "").split(separator: "/").compactMap { Double($0) }
+        if n.count == 2, n[1] > 0, p.count == 2 { at(n[0] / n[1], String(p[1])) } else { at(nil, line) }
+    }
+
+    /// The same tool, and the window sees it at work.
+    private func shown(_ t: BomboTool) -> BomboTool {
+        BomboTool(name: t.name, title: t.title, description: t.description, schema: t.schema, readOnly: t.readOnly) { [self] args in
+            try await working(t.name, on: (args["project"] as? String).flatMap { try? store.find($0).id }, (args["job"] ?? args["title"]) as? String) { try await t.run(args) }
+        }
+    }
+
+    func working<T>(_ tool: String, on project: UUID?, _ what: String? = nil, _ body: () async throws -> T) async throws -> T {
+        try await Activity.during(Activity(who: client, project: project, tool: tool, what: what), store) { at in
+            self.at = at
+            defer { self.at = { _, _ in } }
+            return try await body()
+        }
     }
 
     static let instructions = """
@@ -81,17 +104,20 @@ final class Assistant {
                       description: "Every video, photo and song of a folder, measured by the app: when it was shot, how long, what is said and whether to the camera, sounds that stand out (a shout, laughter), only noise or not, sharp and calm parts good for a short shot, day or night, log, the beat of songs. Notes in the folder too. Measured once, the first time takes minutes. Files only in iCloud are downloaded. Originals are only read.",
                       schema: Self.object(["folder": Self.prop("string", "The folder's path, or the name of a folder with a brief from the phone."),
                                            "language": Self.prop("string", "What is spoken (cs, en...). Default cs.")], required: ["folder"]), readOnly: true) { [self] args in
-                let u = try folder(args), found = try await Footage.look(at: u, language: args["language"] as? String ?? "cs"), o = Footage.others(in: u)
+                let u = try folder(args), found = try await Footage.look(at: u, language: args["language"] as? String ?? "cs", progress: files), o = Footage.others(in: u)
                 return .text((found.map { $0.file.text() } + o.notes.map { "note \($0.name):\n\($0.text)" } + (o.luts + o.presets).map { "also here: \($0.lastPathComponent)" }).joined(separator: "\n"))
             },
             BomboTool(name: "start", title: "Start projects from a folder",
                       description: "New empty projects over the footage of a folder, one for every name (several videos from one folder). In each the footage is called A1, A2 in the order it was shot, songs M1, M2. LUTs and caption presets in the folder are added to the app. Then build the video with edit: insert.",
                       schema: Self.object(["folder": Self.prop("string", "The folder's path or name."), "names": ["type": "array", "items": ["type": "string"], "description": "Names of the videos, in the person's language."],
                                            "canvas": Self.prop("string", "Shape like 9:16 (default: as most of the footage).")], required: ["folder", "names"]), readOnly: false) { [self] args in
-                .text(try await start(try folder(args), args["names"] as? [String] ?? [], canvas: args["canvas"] as? String))
+                .text(try await start(try folder(args), args["names"] as? [String] ?? [], canvas: args["canvas"] as? String, progress: files))
             },
+            BomboTool(name: "library", title: "Presets, LUTs, filters and effects",
+                      description: "Names for edits: the person's own caption presets and imported LUTs first, then those of the app. When the brief names one that is not here, take the nearest one and say so.",
+                      schema: Self.object([:]), readOnly: true) { _ in .text(EditInput.library()) },
             BomboTool(name: "look", title: "Look at the timeline",
-                      description: "The project as text: its revision, clips with their words, texts, sounds, locked parts and open proposals. With since: only what changed after that revision and who did it. With proposal: the timeline as it would be with it.",
+                      description: "The project as text: what the person has selected in the window right now (when they say \"this\", it is that), its revision, clips with their words, texts, sounds, locked parts and open proposals. With since: only what changed after that revision and who did it. With proposal: the timeline as it would be with it.",
                       schema: Self.object(["project": project, "since": Self.prop("integer", "A revision you know."),
                                            "proposal": Self.prop("string", "Proposal id (p1)."),
                                            "captions": Self.prop("boolean", "Also list every caption line.")], required: ["project"]), readOnly: true) { [self] args in
@@ -103,7 +129,7 @@ final class Assistant {
                     return .text(t.proposal(try doc.proposal(id)) + "\nThe timeline with its open edits: " + t.timeline(r.project, captions: args["captions"] as? Bool == true)
                         + r.problems.sorted { $0.key < $1.key }.map { "\nleft out \($0.key): \($0.value)" }.joined())
                 }
-                var out = "\"\(doc.project.name)\" revision \(doc.rev), " + t.timeline(doc.project, captions: args["captions"] as? Bool == true)
+                var out = (InHand.now(doc.project.id, store).map { $0.text(doc) + "\n" } ?? "") + "\"\(doc.project.name)\" revision \(doc.rev), " + t.timeline(doc.project, captions: args["captions"] as? Bool == true)
                 for l in doc.locks { out += "\nLOCKED \(doc.spoken.first { $0.media == l.media }?.name ?? l.media) \(l.from.short)-\(l.to.short): \(l.why)" }
                 for p in doc.proposals where p.open { out += "\nproposal " + t.proposal(p) }
                 return .text(out)
@@ -111,11 +137,13 @@ final class Assistant {
             BomboTool(name: "words", title: "Read what is said",
                       description: "The transcript of one piece of footage (A1): numbered words with their times in the footage, longer pauses, and the measured silence that can be cut without hurting a word. Word times are off by a few frames, silence is exact.",
                       schema: Self.object(["project": project, "src": Self.prop("string", "Footage name from look (A1)."),
-                                           "from": Self.prop("integer", "First word (default 1)."), "to": Self.prop("integer", "Last word (default: 600 words).")], required: ["project", "src"]), readOnly: true) { [self] args in
-                .text(try await Self.words(try await copy(args), args["src"] as? String ?? "", from: args["from"] as? Int, to: args["to"] as? Int))
+                                           "from": Self.prop("integer", "First word (default 1)."), "to": Self.prop("integer", "Last word (default: 600 words, 3000 with sentences)."),
+                                           "sentences": Self.prop("boolean", "Whole sentences with word numbers and times, laughter and applause between them. For long footage: read all of it like this first, then the words around the places you want.")], required: ["project", "src"]), readOnly: true) { [self] args in
+                let doc = try await copy(args), src = args["src"] as? String ?? "", (a, b) = (args["from"] as? Int, args["to"] as? Int)
+                return .text(args["sentences"] as? Bool == true ? try Papers.sentences(doc, src, from: a, to: b) : try await Self.words(doc, src, from: a, to: b))
             },
             BomboTool(name: "frames", title: "Look at the picture",
-                      description: "One image with up to 12 frames of the video at these timeline times, as it would be exported, with captions and effects. With proposal: as it would be with it. With src: raw footage instead, up to 24 pictures, from one file at these seconds of it, or one from the best moment of each file. Look at both sides of a cut, and at footage before you use it.",
+                      description: "One image with up to 20 frames of the video at these timeline times, as it would be exported, with captions and effects. With proposal: as it would be with it. With src: raw footage instead, up to 24 pictures, from one file at these seconds of it, or one from the best moment of each file. Look at both sides of a cut, and at footage before you use it.",
                       schema: Self.object(["project": project, "at": ["type": "array", "items": ["type": "number"], "description": "Seconds on the timeline (with src: in the footage)."],
                                            "src": ["type": "array", "items": ["type": "string"], "description": "Footage names (A1)."],
                                            "proposal": Self.prop("string", "Proposal id (p1).")], required: ["project"]), readOnly: true) { [self] args in
@@ -151,8 +179,15 @@ final class Assistant {
                       schema: Self.object(["project": project, "size": ["type": "string", "enum": Delivery.Size.allCases.map(\.rawValue), "description": "Default 720p."]], required: ["project"]), readOnly: false) { [self] args in
                 let size = args["size"] as? String ?? "720p"
                 guard let s = Delivery.Size(rawValue: size) else { throw EditError("\"size\" is 720p, 1080p or full") }
-                let doc = try await copy(args, see: .frames), made = try await Delivery.export(doc, s)
+                let doc = try await copy(args, see: .frames), made = try await export(doc, s)
                 return .text("\(made.url.path)\n\(made.text)\n\(Self.list(made.wrong))")
+            },
+            BomboTool(name: "write", title: "Save captions and texts as files",
+                      description: "Next to the finished video, never over another file: srt and vtt (captions with times, for YouTube and others), text (what is said, to paste), transcript (paragraphs with times), description (your text for the post or under the video, in \"text\"). Nothing is published.",
+                      schema: Self.object(["project": project, "what": ["type": "array", "items": ["type": "string", "enum": Papers.Kind.allCases.map(\.rawValue)]],
+                                           "text": Self.prop("string", "The description you wrote.")], required: ["project", "what"]), readOnly: false) { [self] args in
+                let doc = try await copy(args)
+                return .text(try Papers.save(doc, args["what"] as? [String] ?? [], text: args["text"] as? String).map(\.path).joined(separator: "\n"))
             },
             BomboTool(name: "undo", title: "Take your own edit back",
                       description: "Takes back your last edit, if nobody changed anything after it (whole: your whole job). With proposal: withdraws what is still open in your proposal.",
@@ -165,6 +200,11 @@ final class Assistant {
                 .text(try await versions(args))
             },
         ]
+    }
+
+    func export(_ doc: ProjectDoc, _ size: Delivery.Size, to folder: URL? = nil) async throws -> (url: URL, text: String, wrong: [String]) {
+        let at = at
+        return try await Delivery.export(doc, size, to: folder) { at($0, nil) }
     }
 
     /// Projects over a folder's footage, and the footage by its names in them.
@@ -302,7 +342,7 @@ final class Assistant {
     }
 
     static func list(_ c: [String], new: Bool = false) -> String {
-        c.isEmpty ? "The app measured nothing \(new ? "new that is " : "")wrong." : "The app measured:\n" + c.prefix(40).map { "- " + $0 }.joined(separator: "\n") + (c.count > 40 ? "\n- and \(c.count - 40) more" : "")
+        c.isEmpty ? (new ? "No new mistake in the cut itself. Noise, faces, blur, beat and length: check." : "The app measured nothing wrong.") : "The app measured:\n" + c.prefix(40).map { "- " + $0 }.joined(separator: "\n") + (c.count > 40 ? "\n- and \(c.count - 40) more" : "")
     }
 
     static func object(_ props: [String: [String: Any]], required: [String] = []) -> [String: Any] {

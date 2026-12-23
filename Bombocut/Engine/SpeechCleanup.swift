@@ -10,6 +10,7 @@ import Cinematic
 /// for videos recorded with spatial audio on iPhone 16 and newer), noise removal (DeepFilterNet3, bundled, on the
 /// Neural Engine), then Restore voice (Sidon, an optional download, see `VoiceRestore`).
 struct SpeechFX: Codable, Hashable {
+    var extra = Extra()
     var denoise = 0.0              // 0 = off, up to 1 = only the cleaned voice
     var restore = 0.0              // Restore voice: 0 = off, up to 1 = only the restored voice
     var mix: SpatialMixStyle?      // Apple Audio Mix (spatial audio recordings only)
@@ -33,7 +34,7 @@ struct SpeechFX: Codable, Hashable {
     }
 
     /// `enhance` is the old voice enhancer (EQ and compression, removed 2026-11-21): read as Restore voice.
-    enum CodingKeys: String, CodingKey { case denoise, restore, enhance, mix, mixIntensity, autotune }
+    enum CodingKeys: String, CodingKey { case extra, denoise, restore, enhance, mix, mixIntensity, autotune }
 
     init() {}
 
@@ -45,10 +46,12 @@ struct SpeechFX: Codable, Hashable {
         mix = try? c.decodeIfPresent(SpatialMixStyle.self, forKey: .mix)
         mixIntensity = (try? c.decodeIfPresent(Double.self, forKey: .mixIntensity)) ?? 0.6
         autotune = try? c.decodeIfPresent(AutotuneFX.self, forKey: .autotune)
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     func encode(to e: Encoder) throws {
         var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(extra, forKey: .extra)
         try c.encode(denoise, forKey: .denoise)
         if restore > 0.001 { try c.encode(restore, forKey: .restore) }
         try c.encodeIfPresent(mix, forKey: .mix)

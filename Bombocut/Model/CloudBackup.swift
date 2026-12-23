@@ -25,8 +25,15 @@ import AppKit
 /// project only once it's complete (a replaced one stays as it was until then). A project open in the editor is
 /// never swapped. Both devices changed it since the last sync: this device keeps its version, the other one is
 /// added next to it as "Name (iPad, 17. 11. 10:43)" (when it was changed there). Nothing is lost.
-/// Clean up: a file in ProjectMedia that no note needs (deleted ones count for their 30 days) leaves iCloud once
-/// it's been unneeded for a day (`orphans`), and only when every note is on this device.
+/// Both sent it while offline: iCloud keeps one version and puts the other aside (`AsideVersions`). The one put
+/// aside is saved as a project of its own the same way, and only then may iCloud forget it. A note also says which
+/// changes it was made on top of (`history`), so a device whose change isn't among them saves its own version
+/// first. The deciding itself is in `SyncRules`.
+/// Newer versions: a note says what a device has to know (`format`, `needs`, see ProjectFormat). One this version
+/// doesn't understand is never written or removed from here, its project comes down to look at only. Fields of a
+/// note it doesn't know go back into it.
+/// Clean up: a file in ProjectMedia that no note mentions anywhere (deleted ones count for their 30 days) leaves
+/// iCloud once it's been unneeded for a day (`orphans`), and only when every note is on this device and understood.
 /// This device remembers each project's `modified` at its last sync (`done`): changed here = it's different now,
 /// changed elsewhere = the note says something else.
 /// Which projects sync: all of them while Sync projects (`enabled`, "automatic") is on. With it off, only the ones
@@ -39,6 +46,24 @@ final class CloudBackup: ObservableObject {
     static let enabledKey = "icloud.projects"
     nonisolated static let containerID = "iCloud.cz.krechler.bombocut"
     static var enabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
+
+    /// What this device remembers, where its iCloud folder is and which versions iCloud put aside (tests put two
+    /// "devices" over one plain folder).
+    private let defaults: UserDefaults
+    private let findRoot: @Sendable () -> URL?
+    private let aside: AsideVersions
+    /// "iPhone", "iPad".
+    private let device: String
+    private var on: Bool { defaults.bool(forKey: Self.enabledKey) }
+
+    init(defaults: UserDefaults = .standard, device: String? = nil, aside: AsideVersions = .icloud,
+         root: @escaping @Sendable () -> URL? = { CloudBackup.root() }) {
+        self.defaults = defaults
+        self.device = device ?? UIDevice.current.model
+        self.aside = aside
+        findRoot = root
+        last = defaults.object(forKey: Self.lastKey) as? Date
+    }
 
     /// Project id → its `modified` (seconds since 1970) at the last sync (up or down).
     private static let doneKey = "icloud.backedUp"
@@ -58,7 +83,7 @@ final class CloudBackup: ObservableObject {
 
     @Published private(set) var working = false
     @Published private(set) var problem: String?
-    @Published private(set) var last: Date? = UserDefaults.standard.object(forKey: lastKey) as? Date
+    @Published private(set) var last: Date?
     /// Projects coming down from iCloud right now (Home shows them until they're complete).
     @Published private(set) var incoming: [Incoming] = []
     /// Projects deleted everywhere in the last 30 days (Settings > iCloud > Recently deleted).
@@ -75,6 +100,8 @@ final class CloudBackup: ObservableObject {
     /// Why a project couldn't go up: sending it failed here, or iCloud refused it (full).
     @Published private(set) var pushFailed: [UUID: String] = [:]
     @Published private(set) var cloudFailed: [UUID: String] = [:]
+    /// Projects whose note only a newer BOMBOCUT can read: they wait until this one is updated.
+    @Published private(set) var tooNew: Set<UUID> = []
     /// iCloud refuses files (full): said in Settings > iCloud.
     @Published private(set) var cloudProblem: String?
     /// No iCloud account / iCloud Drive off while something should sync.
@@ -93,13 +120,16 @@ final class CloudBackup: ObservableObject {
     /// Why the project's red cloud is red.
     func failure(_ id: UUID) -> String? {
         if accountMissing { return loc("Sign in to iCloud and turn on iCloud Drive to sync projects.") }
+        if tooNew.contains(id) {
+            return loc("This project was changed in a newer BOMBOCUT. Update the app here and it syncs again. Your version stays on this device.")
+        }
         return cloudFailed[id] ?? pushFailed[id]
     }
 
     /// Whether this project syncs: every one with the switch on, the picked ones with it off (synced before and
     /// not stopped since, or picked here and on its way up).
     func isSynced(_ id: UUID) -> Bool {
-        Self.enabled || synced.contains(id) || Self.done[id.uuidString] != nil || Self.wanted.contains(id.uuidString)
+        on || synced.contains(id) || done[id.uuidString] != nil || wanted.contains(id.uuidString)
     }
 
     struct Incoming: Identifiable, Equatable {
@@ -110,7 +140,10 @@ final class CloudBackup: ObservableObject {
     }
 
     /// The project open in the editor (never replaced or removed while it's open).
-    var editing: UUID?
+    var editing: UUID? {
+        // closed: videos nobody needs that waited for it can go
+        didSet { if editing == nil, oldValue != nil { Task { store?.cleanupIfLeft() } } }
+    }
 
     private weak var store: ProjectStore?
     private struct Job: Equatable {
@@ -134,6 +167,8 @@ final class CloudBackup: ObservableObject {
 
     /// The note kept in Projects/<id>.json.
     struct Note: Codable, Identifiable {
+        /// What a newer version wrote into it that this one doesn't know: goes back with every change.
+        var extra = Extra()
         var id: UUID
         var name: String
         var modified: Date
@@ -142,7 +177,7 @@ final class CloudBackup: ObservableObject {
         /// Deleted everywhere (the note and the project stay 30 days for Recently deleted).
         var deleted: Date?
         var project: Project
-        /// Files in ProjectMedia it needs, with their sizes (for the free space check).
+        /// Files in ProjectMedia it needs, with their sizes (for the free space check; 0 = not known).
         var media: [String: Int64]
         var fonts: [String]
         var luts: [String]
@@ -152,8 +187,20 @@ final class CloudBackup: ObservableObject {
         var stopped: Date? = nil
         /// Deleted for good from Recently deleted: the note keeps nothing else, so every device knows.
         var purged: Date? = nil
+        /// What a device has to know to write this note and edit its project (missing: format 1, nothing).
+        var format: Int? = nil
+        var needs: [String]? = nil
+        /// The changes this one was made on top of (`SyncRules.history`; missing: written by 1.5.1 or older).
+        var history: [Double]? = nil
 
         var live: Bool { deleted == nil && stopped == nil }
+
+        /// Made by a newer BOMBOCUT with something this one doesn't know: never written from here.
+        var foreign: Bool { project.isSealed || !ProjectFormat.fits(format: format ?? 1, needs: needs ?? []) }
+
+        var side: SyncRules.Side {
+            .init(modified: modified, live: live, deleted: deleted != nil, history: history, foreign: foreign)
+        }
 
         /// Only what every device needs to know: the files it held can leave iCloud.
         mutating func slim() {
@@ -166,12 +213,30 @@ final class CloudBackup: ObservableObject {
             luts = []
             reversed = []
         }
+
+        /// Stopped, and still holding the project because the device that stopped it didn't have it.
+        var holdsProject: Bool { !project.clips.isEmpty || !project.overlays.isEmpty || !project.audio.isEmpty }
+    }
+
+    /// A note as it was found.
+    enum Found {
+        case none
+        case note(Note)
+        /// It's there, but this version can't read it at all (or it's damaged): hands off.
+        case strange
+
+        var note: Note? { if case .note(let n) = self { return n } else { return nil } }
     }
 
     private func refreshBusy() {
         var b = Set(queue.map(\.id))
         if let current { b.insert(current) }
         if b != busy { busy = b }
+    }
+
+    private func findCloud() async -> URL? {
+        let find = findRoot
+        return await Task.detached(operation: { find() }).value
     }
 
     // MARK: - Starting, switching
@@ -188,11 +253,11 @@ final class CloudBackup: ObservableObject {
     /// each keeps its own copy).
     func setEnabled(_ on: Bool, store: ProjectStore) {
         self.store = store
-        let was = Self.enabled
+        let was = self.on
         setEnabled(on)
         if on { stopEverything = false }
         if was && !on {
-            UserDefaults.standard.removeObject(forKey: Self.wantedKey)
+            defaults.removeObject(forKey: Self.wantedKey)
             queue = []
             changedIDs = []
             soon?.cancel()
@@ -203,7 +268,7 @@ final class CloudBackup: ObservableObject {
 
     /// Turned on or off here or on another device (`CloudSwitches`).
     func setEnabled(_ on: Bool) {
-        UserDefaults.standard.set(on, forKey: Self.enabledKey)
+        defaults.set(on, forKey: Self.enabledKey)
         CloudSwitches.chosen(Self.enabledKey, on)
         problem = nil
         watch()
@@ -221,9 +286,9 @@ final class CloudBackup: ObservableObject {
 
     /// Hold a project on Home: Sync. It goes up, and shows up on the other devices.
     func startSyncing(_ ids: [UUID]) {
-        var w = Self.wanted
+        var w = wanted
         for id in ids { w.insert(id.uuidString) }
-        UserDefaults.standard.set(Array(w), forKey: Self.wantedKey)
+        defaults.set(Array(w), forKey: Self.wantedKey)
         stops.subtract(ids)
         objectWillChange.send()
         enqueue(ids.map { Job(id: $0, force: true) })
@@ -231,9 +296,9 @@ final class CloudBackup: ObservableObject {
 
     /// Hold a project on Home: Stop syncing. It stops on every device first, each keeps its own copy.
     func stopSyncing(_ ids: [UUID]) {
-        var w = Self.wanted
+        var w = wanted
         for id in ids { w.remove(id.uuidString) }
-        UserDefaults.standard.set(Array(w), forKey: Self.wantedKey)
+        defaults.set(Array(w), forKey: Self.wantedKey)
         queue.removeAll { ids.contains($0.id) }
         changedIDs.subtract(ids)
         for id in ids { forget(id) }
@@ -243,17 +308,17 @@ final class CloudBackup: ObservableObject {
 
     /// This device stops treating the project as synced (its copy stays as it is).
     private func forget(_ id: UUID) {
-        var d = Self.done
+        var d = done
         d.removeValue(forKey: id.uuidString)
-        UserDefaults.standard.set(d, forKey: Self.doneKey)
+        defaults.set(d, forKey: Self.doneKey)
         synced.remove(id)
         inFlight.remove(id)
         pushFailed.removeValue(forKey: id)
         cloudFailed.removeValue(forKey: id)
     }
 
-    private static var wanted: Set<String> {
-        Set(UserDefaults.standard.stringArray(forKey: wantedKey) ?? [])
+    private var wanted: Set<String> {
+        Set(defaults.stringArray(forKey: Self.wantedKey) ?? [])
     }
 
     /// The app goes to the background: what changed goes up now (iOS gives it a little time).
@@ -338,7 +403,7 @@ final class CloudBackup: ObservableObject {
     }
 
     private func needsUpload(_ p: Project) -> Bool {
-        guard let base = Self.done[p.id.uuidString] else { return true }
+        guard let base = done[p.id.uuidString] else { return true }
         return !Self.same(p.modified.timeIntervalSince1970, base)
     }
 
@@ -364,7 +429,7 @@ final class CloudBackup: ObservableObject {
     /// A project still waiting for clips from iCloud Photos (opened from a light .bbc file) tries again quietly.
     func retryMissing() {
         guard let store else { return }
-        let waiting = store.projects.filter { !($0.cloudPhotos ?? []).isEmpty && $0.id != editing }
+        let waiting = store.projects.filter { !($0.cloudPhotos ?? []).isEmpty && !$0.isSealed && $0.id != editing }
         guard !waiting.isEmpty else { return }
         Task {
             for p in waiting {
@@ -380,41 +445,50 @@ final class CloudBackup: ObservableObject {
     /// Right before a project opens (sync on): a quick look at its note, so a project deleted or changed on another
     /// device isn't opened as it was. Nil = deleted everywhere (removed here too, unless it was changed here since).
     /// Newer on another device with every file already here: that version opens. Waits a few seconds at most
-    /// (offline: what's here opens, the sync sorts it out later).
+    /// (offline: what's here opens, the sync sorts it out later). What comes back counts as open from now on
+    /// (`editing`), so the sync can't swap it before the editor is up.
     func beforeOpening(_ p: Project) async -> Project? {
         guard isSynced(p.id), let store else { return p }
-        guard let root = await Task.detached(operation: { Self.root() }).value,
-              let n = await Task.detached(priority: .userInitiated, operation: { Self.quickNote(p.id, root: root) }).value
-        else { return p }
-        let base = Self.done[p.id.uuidString]
-        let changedHere = base.map { !Self.same(p.modified.timeIntervalSince1970, $0) } ?? true
-        if n.stopped != nil, n.deleted == nil { return p }
-        if n.deleted != nil {
-            guard !changedHere else { return p }
-            store.delete(p)
+        let aside = aside
+        guard let root = await findCloud(),
+              let n = await Task.detached(priority: .userInitiated, operation: { Self.quickNote(p.id, root: root, aside: aside) }).value,
+              let now = store.projects.first(where: { $0.id == p.id })
+        else {
+            editing = p.id
+            return store.projects.first { $0.id == p.id } ?? p
+        }
+        switch SyncRules.step(mine: now.modified, base: done[p.id.uuidString], note: n.side, wanted: on || wanted.contains(p.id.uuidString)) {
+        case .delete:
+            store.delete(now)
             sync()
             return nil
-        }
-        guard !changedHere, !Self.same(n.modified, p.modified) else { return p }
-        // newer elsewhere: taken now if nothing has to download, otherwise the sync brings it
-        let fm = FileManager.default
-        let complete = n.media.keys.allSatisfy { fm.fileExists(atPath: Paths.mediaURL($0).path) }
-            && n.reversed.allSatisfy { fm.fileExists(atPath: Paths.mediaURL($0.file).path) }
-            && n.fonts.allSatisfy { fm.fileExists(atPath: FontLibrary.folder.appendingPathComponent($0).path) }
-            && n.luts.allSatisfy { fm.fileExists(atPath: LUTLibrary.folder.appendingPathComponent($0).path) }
-        guard complete else {
+        case .take:
+            // newer elsewhere: taken now if nothing has to download, otherwise the sync brings it
+            let fm = FileManager.default
+            let complete = n.media.keys.allSatisfy { fm.fileExists(atPath: Paths.mediaURL($0).path) }
+                && n.reversed.allSatisfy { fm.fileExists(atPath: Paths.mediaURL($0.file).path) }
+                && n.fonts.allSatisfy { fm.fileExists(atPath: FontLibrary.folder.appendingPathComponent($0).path) }
+                && n.luts.allSatisfy { fm.fileExists(atPath: LUTLibrary.folder.appendingPathComponent($0).path) }
+            var q = n.project
+            q.cloudPhotos = nil
+            editing = p.id
+            if complete, store.save(q) {
+                markBackedUp(q)
+                return q
+            }
             sync()
-            return p
+            return now
+        default:
+            // anything to sort out (both changed, a version put aside) waits for the sync, nothing is lost by opening
+            sync()
+            editing = p.id
+            return now
         }
-        var q = n.project
-        q.cloudPhotos = nil
-        store.save(q)
-        markBackedUp(q)
-        return q
     }
 
-    /// The project's note, fresh from iCloud (waits up to 3 s for it). Nil when there's none or it didn't come.
-    nonisolated private static func quickNote(_ id: UUID, root: URL) -> Note? {
+    /// The project's note, fresh from iCloud (waits up to 3 s for it). Nil when there's none, it didn't come, this
+    /// version can't read it, or iCloud put another version aside (the sync looks at those first).
+    nonisolated private static func quickNote(_ id: UUID, root: URL, aside: AsideVersions) -> Note? {
         let dir = notesDir(root)
         let url = dir.appendingPathComponent(id.uuidString + ".json")
         let fm = FileManager.default
@@ -425,40 +499,48 @@ final class CloudBackup: ObservableObject {
             if Date().timeIntervalSince(start) > 3 { return nil }
             Thread.sleep(forTimeInterval: 0.15)
         }
-        return readNote(url)
+        guard aside.of(url).isEmpty else { return nil }
+        return readNote(url).note
     }
 
     // MARK: - Deleting
 
     /// Remove from this device: the project stays in iCloud and on the other devices, and isn't added here again.
     func removeHere(_ p: Project, store: ProjectStore) {
-        var r = Self.removed
+        var r = removed
         r.insert(p.id.uuidString)
-        UserDefaults.standard.set(Array(r), forKey: Self.removedKey)
+        defaults.set(Array(r), forKey: Self.removedKey)
         store.delete(p)
     }
 
     /// Delete everywhere: gone here, the other devices remove it when they next look, and the note keeps it 30 days
     /// (Settings > iCloud > Recently deleted). Its media leaves iCloud after that.
     func deleteEverywhere(_ p: Project, store: ProjectStore) {
+        guard canDeleteEverywhere(p) else {
+            removeHere(p, store: store)
+            return
+        }
         store.delete(p)
         queue.removeAll { $0.id == p.id }
         changedIDs.remove(p.id)
         Task {
-            guard let root = await Task.detached(operation: { Self.root() }).value else { return }
+            guard let root = await findCloud() else { return }
             await Task.detached(priority: .utility) { Self.mark(p.id, deleted: Date(), root: root) }.value
             sync()
         }
     }
 
+    /// A project only a newer BOMBOCUT understands is deleted everywhere from there: its note is never written here.
+    func canDeleteEverywhere(_ p: Project) -> Bool { !p.isSealed && !tooNew.contains(p.id) }
+
     /// Back from Recently deleted: the note stops saying deleted, and every device takes the project again.
     func bringBack(_ note: Note) {
-        var r = Self.removed
+        var r = removed
         r.remove(note.id.uuidString)
-        UserDefaults.standard.set(Array(r), forKey: Self.removedKey)
+        defaults.set(Array(r), forKey: Self.removedKey)
         recentlyDeleted.removeAll { $0.id == note.id }
         Task {
-            guard let root = await Task.detached(operation: { Self.root() }).value else { return }
+            guard let root = await findCloud() else { return }
             await Task.detached(priority: .utility) { Self.mark(note.id, deleted: nil, root: root) }.value
             sync()
         }
@@ -468,12 +550,12 @@ final class CloudBackup: ObservableObject {
     /// and its clips leave iCloud with the next clean up.
     func deleteForGood(_ notes: [Note]) {
         let ids = Set(notes.map(\.id))
-        var r = Self.removed
+        var r = removed
         for id in ids { r.remove(id.uuidString) }
-        UserDefaults.standard.set(Array(r), forKey: Self.removedKey)
+        defaults.set(Array(r), forKey: Self.removedKey)
         recentlyDeleted.removeAll { ids.contains($0.id) }
         Task {
-            guard let root = await Task.detached(operation: { Self.root() }).value else { return }
+            guard let root = await findCloud() else { return }
             await Task.detached(priority: .utility) {
                 for id in ids { Self.purge(id, root: root) }
             }.value
@@ -483,24 +565,21 @@ final class CloudBackup: ObservableObject {
 
     /// The project's `modified` at its last sync is this.
     func markBackedUp(_ p: Project) {
-        var d = Self.done
+        var d = done
         d[p.id.uuidString] = p.modified.timeIntervalSince1970
-        UserDefaults.standard.set(d, forKey: Self.doneKey)
+        defaults.set(d, forKey: Self.doneKey)
     }
 
-    private static var done: [String: Double] {
-        UserDefaults.standard.dictionary(forKey: doneKey) as? [String: Double] ?? [:]
+    private var done: [String: Double] {
+        defaults.dictionary(forKey: Self.doneKey) as? [String: Double] ?? [:]
     }
 
-    private static var removed: Set<String> {
-        Set(UserDefaults.standard.stringArray(forKey: removedKey) ?? [])
+    private var removed: Set<String> {
+        Set(defaults.stringArray(forKey: Self.removedKey) ?? [])
     }
 
     nonisolated static func same(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.001 }
     nonisolated static func same(_ a: Date, _ b: Date) -> Bool { same(a.timeIntervalSince1970, b.timeIntervalSince1970) }
-
-    /// "iPhone", "iPad".
-    private static var device: String { UIDevice.current.model }
 
     // MARK: - The worker (one thing at a time)
 
@@ -517,12 +596,15 @@ final class CloudBackup: ObservableObject {
         }
     }
 
+    /// Nothing going on or waiting (tests).
+    var idle: Bool { worker == nil && !wantSync && queue.isEmpty && stops.isEmpty && !stopEverything }
+
     private func work() async {
         working = true
         defer { working = false }
-        guard let root = await Task.detached(operation: { Self.root() }).value else {
+        guard let root = await findCloud() else {
             // nothing to sync without iCloud: only a problem when something should
-            let should = Self.enabled || !Self.wanted.isEmpty || !synced.isEmpty
+            let should = on || !wanted.isEmpty || !synced.isEmpty
             accountMissing = should
             problem = should ? loc("Sign in to iCloud and turn on iCloud Drive to sync projects.") : nil
             queue = []
@@ -534,17 +616,18 @@ final class CloudBackup: ObservableObject {
         accountMissing = false
         problem = nil
         // once: the backups of the first 1.2 test builds (light .bbc files) make way for this layout
-        if UserDefaults.standard.integer(forKey: Self.layoutKey) < 2 {
+        if defaults.integer(forKey: Self.layoutKey) < 2 {
             await Task.detached(priority: .utility) { Self.leaveOldLayout(root) }.value
-            UserDefaults.standard.removeObject(forKey: Self.doneKey)
-            UserDefaults.standard.set(2, forKey: Self.layoutKey)
+            defaults.removeObject(forKey: Self.doneKey)
+            defaults.set(2, forKey: Self.layoutKey)
             wantSync = true
         }
         while true {
             if stopEverything {
                 stopEverything = false
-                await Task.detached(priority: .utility) { Self.stopAll(root) }.value
-                UserDefaults.standard.removeObject(forKey: Self.doneKey)
+                let here = Set(store?.projects.map(\.id) ?? [])
+                await Task.detached(priority: .utility) { Self.stopAll(root, here: here) }.value
+                defaults.removeObject(forKey: Self.doneKey)
                 synced = []
                 inFlight = []
                 pushFailed = [:]
@@ -555,12 +638,7 @@ final class CloudBackup: ObservableObject {
                 stops = []
                 await Task.detached(priority: .utility) {
                     for id in ids {
-                        Self.edit(id, root: root) { n in
-                            guard n.live else { return false }
-                            n.stopped = Date()
-                            n.slim()
-                            return true
-                        }
+                        Self.stop(id, root: root, here: true)
                     }
                 }.value
             } else if wantSync {
@@ -575,17 +653,17 @@ final class CloudBackup: ObservableObject {
     }
 
     private func upload(_ job: Job, root: URL) async {
-        guard let store, let p = store.projects.first(where: { $0.id == job.id }), isSynced(p.id) else { return }
+        guard let store, let p = store.projects.first(where: { $0.id == job.id }), isSynced(p.id), !tooNew.contains(p.id) else { return }
         guard job.force || needsUpload(p) else { return }
-        let base = Self.done[p.id.uuidString]
-        let device = Self.device
+        let base = done[p.id.uuidString]
+        let device = device, aside = aside
         // a new note only with the switch on or picked here; otherwise only a live one is updated
-        let create = Self.enabled || Self.wanted.contains(p.id.uuidString)
+        let create = on || wanted.contains(p.id.uuidString), force = job.force
         current = p.id
         defer { current = nil }
         do {
             let result = try await Task.detached(priority: .utility) {
-                try Self.push(p, root: root, base: base, device: device, create: create)
+                try Self.push(p, root: root, base: base, device: device, create: create, force: force, aside: aside)
             }.value
             switch result {
             case .done:
@@ -593,14 +671,16 @@ final class CloudBackup: ObservableObject {
                 synced.insert(p.id)
                 inFlight.insert(p.id)
                 pushFailed.removeValue(forKey: p.id)
-                var w = Self.wanted
-                if w.remove(p.id.uuidString) != nil { UserDefaults.standard.set(Array(w), forKey: Self.wantedKey) }
+                var w = wanted
+                if w.remove(p.id.uuidString) != nil { defaults.set(Array(w), forKey: Self.wantedKey) }
                 last = Date()
-                UserDefaults.standard.set(last, forKey: Self.lastKey)
+                defaults.set(last, forKey: Self.lastKey)
                 checkSoon(1)
             case .stopped:
                 // stopped on another device meanwhile
                 forget(p.id)
+            case .tooNew:
+                tooNew.insert(p.id)
             case .compare:
                 // iCloud holds a change this device hasn't seen (or its note isn't here yet): compare first
                 Task { [weak self] in
@@ -641,7 +721,7 @@ final class CloudBackup: ObservableObject {
 
     private func checkUploads() async {
         guard let store, UIApplication.shared.applicationState != .background,
-              let root = await Task.detached(operation: { Self.root() }).value else { return }
+              let root = await findCloud() else { return }
         let items = store.projects.filter { synced.contains($0.id) && !busy.contains($0.id) }
             .map { (id: $0.id, files: Array($0.mediaFiles)) }
         let found = await Task.detached(priority: .utility) {
@@ -682,85 +762,171 @@ final class CloudBackup: ObservableObject {
 
     private func reconcile(_ root: URL) async {
         guard let store else { return }
-        let read = await Task.detached(priority: .utility) { Self.readNotes(root) }.value
+        let aside = aside
+        let read = await Task.detached(priority: .utility) { Self.readNotes(root, aside: aside) }.value
         let notes = read.notes
-        let removed = Self.removed
-        recentlyDeleted = notes.values.filter { $0.deleted != nil && $0.purged == nil }
+        recentlyDeleted = notes.values.filter { $0.deleted != nil && $0.purged == nil && !$0.foreign }
             .sorted { ($0.deleted ?? .distantPast) > ($1.deleted ?? .distantPast) }
         var sizes: [String: Int64] = [:]
         for n in notes.values { sizes.merge(n.media) { max($0, $1) } }
         cloudBytes = sizes.values.reduce(0, +)
         let live = Set(notes.values.filter(\.live).map(\.id))
         cloudProjects = live.count
-        synced = live.union(synced.intersection(read.unknown))
-        let auto = Self.enabled
-        let wanted = Self.wanted
+        tooNew = read.strange
+        synced = live.union(synced.intersection(read.unknown)).union(read.strange)
 
-        for p in store.projects where p.id != editing && !read.unknown.contains(p.id) {
-            let base = Self.done[p.id.uuidString]
-            let mine = auto || wanted.contains(p.id.uuidString)
-            guard let n = notes[p.id], n.deleted != nil || n.stopped == nil else {
-                // no note, or a stopped one: goes up when it should sync, otherwise this device lets it go too
-                if mine { enqueue([Job(id: p.id, force: true)]) } else if base != nil { forget(p.id) }
-                continue
-            }
-            if n.deleted != nil {
-                // deleted on another device: goes here too, unless it was changed here since
-                if let base, Self.same(p.modified.timeIntervalSince1970, base) {
-                    store.delete(p)
-                } else if mine || base != nil {
-                    enqueue([Job(id: p.id, force: true)])
-                }
-                continue
-            }
-            if Self.same(p.modified, n.modified) {
-                if base.map({ !Self.same(p.modified.timeIntervalSince1970, $0) }) ?? true { markBackedUp(p) }
-                continue
-            }
-            let here = base.map { !Self.same(p.modified.timeIntervalSince1970, $0) } ?? true
-            let there = base.map { !Self.same(n.modified.timeIntervalSince1970, $0) } ?? true
-            if here, !there {
-                enqueue([Job(id: p.id)])
-            } else if there, !here {
-                await bringDown(n, root: root, copyNextTo: nil)
-            } else {
-                // both changed: the other version comes as a copy next to this one, then this one goes up
-                if await bringDown(n, root: root, copyNextTo: p) {
-                    var d = Self.done
-                    d[p.id.uuidString] = n.modified.timeIntervalSince1970
-                    UserDefaults.standard.set(d, forKey: Self.doneKey)
-                    enqueue([Job(id: p.id, force: true)])
+        // versions iCloud put aside first: their work is saved before anything else moves
+        var held = Set<UUID>()
+        for (id, versions) in read.aside where !(await saveAside(id, versions, winner: notes[id], notes: notes, root: root)) {
+            held.insert(id)
+        }
+
+        // (every project as it is when its turn comes: files coming down take time, and you go on working)
+        for id in store.projects.map(\.id) where !read.unknown.contains(id) && !read.strange.contains(id) && !held.contains(id) {
+            guard id != editing, let p = store.projects.first(where: { $0.id == id }) else { continue }
+            let mine = on || wanted.contains(id.uuidString)
+            let n = notes[id]
+            switch SyncRules.step(mine: p.modified, base: done[id.uuidString], note: n?.side, wanted: mine) {
+            case .nothing: break
+            case .synced:
+                if needsUpload(p) { markBackedUp(p) }
+            case .send(let force): enqueue([Job(id: id, force: force)])
+            case .forget: forget(id)
+            case .delete: store.delete(p)
+            case .take:
+                if let n { await bringDown(n, root: root, instead: p) }
+            case .copyMineThenTake:
+                if let n, saveMine(p) { await bringDown(n, root: root, instead: p) }
+            case .copyMineThenDelete:
+                if saveMine(p) { store.delete(p) }
+            case .copyTheirsThenSend:
+                // the other version comes as a copy next to this one, then this one goes up
+                if let n, await bringCopy(n, notes: notes, root: root) {
+                    var d = done
+                    d[id.uuidString] = n.modified.timeIntervalSince1970
+                    defaults.set(d, forKey: Self.doneKey)
+                    enqueue([Job(id: id, force: true)])
                 }
             }
         }
 
         // only in iCloud: added here (not the ones removed from this device)
-        let onDevice = Set(store.projects.map(\.id))
         for n in notes.values.sorted(by: { $0.modified < $1.modified })
-        where n.live && !onDevice.contains(n.id) && !removed.contains(n.id.uuidString) && n.id != editing {
-            await bringDown(n, root: root, copyNextTo: nil)
+        where n.live && !held.contains(n.id) && !removed.contains(n.id.uuidString) && n.id != editing
+            && !store.projects.contains(where: { $0.id == n.id }) {
+            await bringDown(n, root: root, instead: nil)
         }
+        await fetchLate(root, notes: notes)
         checkSoon(0.5)
 
-        // files no note needs leave iCloud (only when every note is here: one not downloaded may need them)
-        if read.unknown.isEmpty {
-            let orphans = UserDefaults.standard.dictionary(forKey: Self.orphansKey) as? [String: Double] ?? [:]
-            let needed = Set(notes.values.flatMap { Array($0.media.keys) })
-            let fonts = Set(notes.values.flatMap(\.fonts))
-            let luts = Set(notes.values.flatMap(\.luts))
-            let next = await Task.detached(priority: .utility) {
-                Self.cleanUp(root, needed: needed, fonts: fonts, luts: luts, orphans: orphans)
-            }.value
-            UserDefaults.standard.set(next, forKey: Self.orphansKey)
+        // files no note mentions leave iCloud. Only when every note is here and understood: one still on its way, or
+        // from a newer version, may need them
+        if read.complete, held.isEmpty, !store.projects.contains(where: { $0.isSealed && isSynced($0.id) }) {
+            let orphans = defaults.dictionary(forKey: Self.orphansKey) as? [String: Double] ?? [:]
+            var needed = read.mentioned
+            // (and what a project still on its way up mentions)
+            for p in store.projects where isSynced(p.id) && needsUpload(p) {
+                needed.formUnion(p.mediaFiles)
+                needed.formUnion((try? ProjectCoder.encode(p)).flatMap(Mentions.texts) ?? [])
+            }
+            let keep = needed
+            let next = await Task.detached(priority: .utility) { Self.cleanUp(root, needed: keep, orphans: orphans) }.value
+            defaults.set(next, forKey: Self.orphansKey)
         }
     }
 
-    /// Brings a project down: every file it needs, then the project (added, replacing the one here, or, both
-    /// changed, as a copy named after the device it came from). False when it couldn't (yet).
-    @discardableResult
-    private func bringDown(_ n: Note, root: URL, copyNextTo local: Project?) async -> Bool {
+    /// Versions of a note iCloud put aside when two devices sent it at once: each with work the one iCloud kept
+    /// doesn't have becomes a project of its own, and only then iCloud may forget it. False when one has to wait
+    /// (its files are still coming, or this version can't read it): the project is left alone until then.
+    private func saveAside(_ id: UUID, _ versions: [AsideVersions.Version], winner: Note?, notes: [UUID: Note], root: URL) async -> Bool {
+        var all = true
+        for v in versions {
+            guard let n = v.data.flatMap({ try? ProjectCoder.decode(Note.self, from: $0) }), n.id == id else {
+                if v.data != nil { tooNew.insert(id) }
+                all = false
+                continue
+            }
+            var safe = !SyncRules.needsCopy(n.side, winner: winner?.side)
+            if !safe { safe = await bringCopy(n, notes: notes, root: root) }
+            guard safe else {
+                all = false
+                continue
+            }
+            await Task.detached(priority: .utility) { v.settle() }.value
+        }
+        return all
+    }
+
+    /// This device's version of a project becomes a project of its own, before another one replaces it.
+    private func saveMine(_ p: Project) -> Bool {
+        saveCopy(p, of: p.id, name: p.name, device: device)
+    }
+
+    /// The project in a note becomes a project of its own here, with every file it needs. True when it is (or was
+    /// already: another device may have been first).
+    private func bringCopy(_ n: Note, notes: [UUID: Note], root: URL) async -> Bool {
         guard let store else { return false }
-        let need = n.media.filter {
+        let id = SyncRules.copyID(of: n.id, modified: n.modified)
+        if notes[id] != nil || store.projects.contains(where: { $0.id == id }) { return true }
+        guard await bringFiles(n, root: root) else { return false }
+        let name = store.projects.first { $0.id == n.id }?.name ?? notes[n.id]?.name ?? n.name
+        return saveCopy(n.project, of: n.id, name: name, device: n.device)
+    }
+
+    private func saveCopy(_ p: Project, of id: UUID, name: String, device: String) -> Bool {
+        guard let store else { return false }
+        var c = p
+        c.id = SyncRules.copyID(of: id, modified: p.modified)
+        if store.projects.contains(where: { $0.id == c.id }) { return true }
+        c.name = SyncRules.copyName(name, device: device, modified: p.modified)
+        c.cloudPhotos = p.isSealed ? p.cloudPhotos : nil
+        guard store.save(c) else {
+            problem = loc("Not enough space on this device to sync.")
+            return false
+        }
+        // it syncs like the project it comes from
+        if isSynced(id) {
+            if !on {
+                var w = wanted
+                w.insert(c.id.uuidString)
+                defaults.set(Array(w), forKey: Self.wantedKey)
+            }
+            enqueue([Job(id: c.id, force: true)])
+        }
+        return true
+    }
+
+    /// Brings a project down: every file it needs, then the project (added, or replacing the one here). `instead`:
+    /// the version it was decided to replace; when it changed meanwhile, nothing happens and the next look decides
+    /// again. False when it couldn't (yet).
+    @discardableResult
+    private func bringDown(_ n: Note, root: URL, instead old: Project?) async -> Bool {
+        guard let store, await bringFiles(n, root: root) else { return false }
+        let now = store.projects.first { $0.id == n.id }
+        // the editor opened it meanwhile, or it changed here
+        guard editing != n.id, now?.modified == old?.modified else {
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                self?.sync()
+            }
+            return false
+        }
+        var project = n.project
+        if !project.isSealed { project.cloudPhotos = nil }
+        guard store.save(project) else {
+            problem = loc("Not enough space on this device to sync.")
+            return false
+        }
+        markBackedUp(project)
+        synced.insert(project.id)
+        store.cleanupMedia()
+        return true
+    }
+
+    /// Every file a project in iCloud needs, onto this device. False when one is still on its way.
+    private func bringFiles(_ n: Note, root: URL) async -> Bool {
+        let files = await Task.detached(priority: .utility) { Self.files(of: n, root: root) }.value
+        let need = files.filter {
             ProjectFile.safeName($0.key) && !FileManager.default.fileExists(atPath: Paths.mediaURL($0.key).path)
         }
         let bytes = need.values.reduce(Int64(0), +)
@@ -776,7 +942,7 @@ final class CloudBackup: ObservableObject {
             let ok = await Task.detached(priority: .utility) { Self.fetch(name, root: root) }.value
             if !ok {
                 // still on its way (or iCloud had a hiccup): next time. A file iCloud doesn't have at all can't
-                // be waited for: the project still comes (it plays that clip as missing)
+                // be waited for: the project still comes (it plays that clip as missing, `fetchLate` gets it later)
                 let there = await Task.detached(priority: .utility) { Self.exists(name, root: root) }.value
                 if there { return false }
             }
@@ -791,26 +957,23 @@ final class CloudBackup: ObservableObject {
         let luts = n.luts
         await Task.detached(priority: .utility) { Self.fetchLUTs(luts, root: root) }.value
         if !n.reversed.isEmpty { _ = await ProjectFile.remakeReversed(n.reversed, progress: Progress()) }
-
-        var project = n.project
-        project.cloudPhotos = nil
-        if let local {
-            project.id = UUID()
-            // "Name (iPad, 17. 11. 10:43)": which device, and when it was changed there
-            let df = DateFormatter()
-            df.dateFormat = "d. M. HH:mm"
-            project.name = local.name + " (" + n.device + ", " + df.string(from: n.modified) + ")"
-            project.modified = Date()
-            store.save(project)
-        } else {
-            // the editor opened it meanwhile
-            if editing == n.id { return false }
-            store.save(project)
-            markBackedUp(project)
-            synced.insert(project.id)
-            store.cleanupMedia()
-        }
         return true
+    }
+
+    /// Videos of synced projects that weren't in iCloud yet when the project came down: they come once they are.
+    private func fetchLate(_ root: URL, notes: [UUID: Note]) async {
+        guard let store else { return }
+        let missing = Set(store.projects.filter { notes[$0.id]?.live == true && $0.id != editing }.flatMap(\.mediaFiles))
+            .filter { ProjectFile.safeName($0) && !FileManager.default.fileExists(atPath: Paths.mediaURL($0).path) }
+        guard !missing.isEmpty else { return }
+        let got = await Task.detached(priority: .utility) { () -> Int in
+            let there = Self.names(Self.mediaDir(root)).intersection(missing)
+            return there.sorted().reduce(0) { n, name in
+                if let free = Self.freeSpace(), free < ProjectFile.size(Self.mediaDir(root).appendingPathComponent(name)) + 300_000_000 { return n }
+                return n + (Self.fetch(name, root: root) ? 1 : 0)
+            }
+        }.value
+        if got > 0 { store.objectWillChange.send() }
     }
 
     private func show(_ i: Incoming) {
@@ -853,15 +1016,15 @@ final class CloudBackup: ObservableObject {
 
     // MARK: - Files (off the main thread)
 
-    enum Wrote { case done, compare, stopped }
+    enum Wrote { case done, compare, stopped, tooNew }
 
     /// The app's iCloud container. Nil without iCloud Drive.
     nonisolated static func root() -> URL? {
         FileManager.default.url(forUbiquityContainerIdentifier: containerID)
     }
 
-    nonisolated private static func notesDir(_ root: URL) -> URL { root.appendingPathComponent("Projects", isDirectory: true) }
-    nonisolated private static func mediaDir(_ root: URL) -> URL { root.appendingPathComponent("ProjectMedia", isDirectory: true) }
+    nonisolated static func notesDir(_ root: URL) -> URL { root.appendingPathComponent("Projects", isDirectory: true) }
+    nonisolated static func mediaDir(_ root: URL) -> URL { root.appendingPathComponent("ProjectMedia", isDirectory: true) }
     nonisolated private static func fontsDir(_ root: URL) -> URL { mediaDir(root).appendingPathComponent("Fonts", isDirectory: true) }
     nonisolated private static func lutsDir(_ root: URL) -> URL { mediaDir(root).appendingPathComponent("LUTs", isDirectory: true) }
 
@@ -892,7 +1055,7 @@ final class CloudBackup: ObservableObject {
     }
 
     /// The file names in a cloud folder (also the ones not downloaded here; no folders).
-    nonisolated private static func names(_ dir: URL) -> Set<String> {
+    nonisolated static func names(_ dir: URL) -> Set<String> {
         let all = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
         return Set(all.map(cleanName).filter { ProjectFile.safeName($0) && $0 != "Fonts" && $0 != "LUTs" && !$0.hasPrefix(".") })
     }
@@ -912,51 +1075,94 @@ final class CloudBackup: ObservableObject {
         return false
     }
 
-    /// The notes, and the ids whose note isn't on this device yet (left alone this time). Notes deleted more than
-    /// 30 days ago go for good here.
-    nonisolated static func readNotes(_ root: URL) -> (notes: [UUID: Note], unknown: Set<UUID>) {
+    /// Everything in the notes folder.
+    struct Notes {
+        var notes: [UUID: Note] = [:]
+        /// Not on this device yet: left alone this time.
+        var unknown = Set<UUID>()
+        /// Here, but only a newer version can read them (or damaged): never touched.
+        var strange = Set<UUID>()
+        /// Versions iCloud put aside.
+        var aside: [UUID: [AsideVersions.Version]] = [:]
+        /// Every text in every note: the files they need are among them.
+        var mentioned = Set<String>()
+
+        /// Every note is here, understood and the only version: what none of them mentions really isn't needed.
+        var complete: Bool { unknown.isEmpty && strange.isEmpty && !notes.values.contains(where: \.foreign) }
+    }
+
+    /// Reads the notes. Ones deleted or stopped more than 30 days ago go for good here (not one this version
+    /// doesn't understand, nor one that is the last place holding its project).
+    nonisolated static func readNotes(_ root: URL, aside: AsideVersions) -> Notes {
         let fm = FileManager.default
         let dir = notesDir(root)
-        var notes: [UUID: Note] = [:]
-        var unknown = Set<UUID>()
+        var out = Notes()
         for n in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] {
             let name = cleanName(n)
             guard name.hasSuffix(".json"), let id = UUID(uuidString: String(name.dropLast(5))) else { continue }
             let url = dir.appendingPathComponent(name)
-            guard n == name, isCurrent(url), let note = readNote(url), note.id == id else {
+            guard n == name, isCurrent(url), let data = readData(url) else {
                 try? fm.startDownloadingUbiquitousItem(at: url)
-                unknown.insert(id)
+                out.unknown.insert(id)
                 continue
             }
-            if let d = note.deleted ?? note.stopped, Date().timeIntervalSince(d) > keepDeleted {
+            let versions = aside.of(url)
+            if !versions.isEmpty { out.aside[id] = versions }
+            guard let note = try? ProjectCoder.decode(Note.self, from: data), note.id == id, let texts = Mentions.texts(in: data) else {
+                out.strange.insert(id)
+                continue
+            }
+            if let d = note.deleted ?? note.stopped, Date().timeIntervalSince(d) > keepDeleted, versions.isEmpty, !note.foreign,
+               note.deleted != nil || !note.holdsProject {
                 remove(url)
                 continue
             }
-            notes[id] = note
-        }
-        return (notes, unknown)
-    }
-
-    nonisolated private static func readNote(_ url: URL) -> Note? {
-        var out: Note?
-        var err: NSError?
-        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &err) { u in
-            out = (try? Data(contentsOf: u)).flatMap { try? JSONDecoder().decode(Note.self, from: $0) }
+            out.notes[id] = note
+            out.mentioned.formUnion(texts)
         }
         return out
     }
 
-    nonisolated private static func writeNote(_ n: Note, root: URL) throws {
+    nonisolated private static func readData(_ url: URL) -> Data? {
+        var out: Data?
+        var err: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &err) { out = try? Data(contentsOf: $0) }
+        return out
+    }
+
+    nonisolated static func readNote(_ url: URL) -> Found {
+        guard FileManager.default.fileExists(atPath: url.path) else { return .none }
+        guard let d = readData(url), let n = try? ProjectCoder.decode(Note.self, from: d) else { return .strange }
+        return .note(n)
+    }
+
+    /// Changes the project's note in one go: nothing can come from another device between reading and writing it.
+    /// `change` gets the note as it is now (nil: there's none) and returns the new one, or nil to leave it.
+    nonisolated private static func rewrite(_ id: UUID, root: URL, _ change: (Found) throws -> Note?) throws {
         let dir = notesDir(root)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent(n.id.uuidString + ".json")
-        let data = try JSONEncoder().encode(n)
+        let url = dir.appendingPathComponent(id.uuidString + ".json")
         var err: NSError?
         var inner: Error?
-        NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &err) { u in
-            do { try data.write(to: u, options: .atomic) } catch { inner = error }
+        NSFileCoordinator().coordinate(writingItemAt: url, options: .forMerging, error: &err) { u in
+            do {
+                var found = Found.none
+                if FileManager.default.fileExists(atPath: u.path) {
+                    found = (try? ProjectCoder.decode(Note.self, from: Data(contentsOf: u))).map(Found.note) ?? .strange
+                }
+                guard let n = try change(found) else { return }
+                try ProjectCoder.encode(n).write(to: u, options: .atomic)
+            } catch { inner = error }
         }
         if let e = err ?? inner { throw e }
+    }
+
+    /// The files a project in iCloud needs: what its note lists, and what anything else in it names.
+    nonisolated private static func files(of n: Note, root: URL) -> [String: Int64] {
+        guard let data = try? ProjectCoder.encode(n.project), let texts = Mentions.texts(in: data) else { return n.media }
+        let remade = Set(n.reversed.map(\.file))
+        let named = Mentions.files(names(mediaDir(root)), in: texts, loosely: n.foreign).subtracting(remade)
+        return n.media.merging(named.map { ($0, Int64(0)) }) { a, _ in a }
     }
 
     nonisolated private static func remove(_ url: URL) {
@@ -982,59 +1188,87 @@ final class CloudBackup: ObservableObject {
     }
 
     /// Sends the project: the media / fonts / LUTs iCloud doesn't have yet, then its note. Unless iCloud holds a
-    /// change this device hasn't seen (`compare`).
+    /// change this device hasn't seen (`compare`) or a note this version doesn't understand (`tooNew`).
     /// `create`: may start syncing it (switch on, or picked here); otherwise only a live note is updated.
-    nonisolated private static func push(_ p: Project, root: URL, base: Double?, device: String, create: Bool) throws -> Wrote {
+    /// `force`: also over a deleted or stopped note.
+    nonisolated static func push(_ p: Project, root: URL, base: Double?, device: String, create: Bool, force: Bool,
+                                 aside: AsideVersions) throws -> Wrote {
         let fm = FileManager.default
         let dir = notesDir(root)
         let noteURL = dir.appendingPathComponent(p.id.uuidString + ".json")
         let placeholder = dir.appendingPathComponent("." + p.id.uuidString + ".json.icloud")
-        if fm.fileExists(atPath: noteURL.path) || fm.fileExists(atPath: placeholder.path) {
-            guard isCurrent(noteURL) else { return .compare }
-            if let n = readNote(noteURL) {
+        /// What the note there says about sending ours over it. Nil: go.
+        func stands(_ found: Found) -> Wrote? {
+            switch found {
+            case .none: return create ? nil : .stopped
+            case .strange: return .tooNew
+            case .note(let n):
+                if n.foreign { return .compare }
                 if n.deleted == nil, n.stopped != nil, !create { return .stopped }
-                if n.live, !same(n.modified, p.modified), !(base.map { same(n.modified.timeIntervalSince1970, $0) } ?? false) {
-                    return .compare
-                }
+                let seen = SyncRules.same(n.modified.timeIntervalSince1970, p.modified.timeIntervalSince1970)
+                    || (base.map { SyncRules.same(n.modified.timeIntervalSince1970, $0) } ?? false)
+                if n.live, !seen { return .compare }
+                if n.deleted != nil, !force { return .compare }
+                return nil
             }
-        } else if !create {
-            return .stopped
         }
+        if fm.fileExists(atPath: noteURL.path) || fm.fileExists(atPath: placeholder.path) {
+            guard isCurrent(noteURL), aside.of(noteURL).isEmpty else { return .compare }
+        }
+        if let no = stands(readNote(noteURL)) { return no }
+
         let parts = ProjectFile.contents(of: p)
         let remade = Set(parts.reversed.map(\.file))
-        // every file it needs is named in the note; what iCloud doesn't have yet goes up now, once
+        // every file it needs is named in the note, also one that is neither here nor there yet (nobody may clean it
+        // up when it comes); what iCloud doesn't have yet goes up now, once
         let have = names(mediaDir(root))
         var media: [String: Int64] = [:]
-        for name in p.mediaFiles.subtracting(remade) where ProjectFile.safeName(name) {
+        let named = p.mediaFiles.union(parts.media.map(\.lastPathComponent)).union(have.intersection(parts.mentioned))
+        for name in named.subtracting(remade) where ProjectFile.safeName(name) {
             let url = Paths.mediaURL(name)
             let local = fm.fileExists(atPath: url.path)
             if local, !have.contains(name) { try put(url, into: mediaDir(root)) }
-            if local || have.contains(name) { media[name] = local ? ProjectFile.size(url) : 0 }
+            media[name] = local ? ProjectFile.size(url) : 0
         }
         let haveFonts = names(fontsDir(root))
         for f in parts.fonts where !haveFonts.contains(f.lastPathComponent) { try put(f, into: fontsDir(root)) }
         let haveLUTs = names(lutsDir(root))
         for l in parts.luts where !haveLUTs.contains(l.lastPathComponent) { try put(l, into: lutsDir(root)) }
         var project = p
-        project.cloudPhotos = nil
-        try writeNote(Note(id: p.id, name: p.name, modified: p.modified, device: device, deleted: nil, project: project,
-                           media: media, fonts: parts.fonts.map(\.lastPathComponent),
-                           luts: parts.luts.map(\.lastPathComponent), reversed: parts.reversed),
-                      root: root)
-        return .done
+        if !p.isSealed { project.cloudPhotos = nil }
+        let need = p.sealed.map { ($0.format, $0.needs) } ?? ProjectFormat.needed(by: p)
+
+        var out = Wrote.done
+        // the files took a while: the note is looked at again right as it is written
+        guard isCurrent(noteURL) else { return .compare }
+        try rewrite(p.id, root: root) { found in
+            if let no = stands(found) { out = no; return nil }
+            let was = found.note
+            var n = Note(id: p.id, name: p.name, modified: p.modified, device: device, deleted: nil, project: project, media: media,
+                         fonts: parts.fonts.map(\.lastPathComponent), luts: parts.luts.map(\.lastPathComponent), reversed: parts.reversed)
+            n.extra = was?.extra ?? Extra()
+            n.format = need.0
+            n.needs = need.1
+            n.history = SyncRules.history(after: was?.side, base: base, now: p.modified)
+            return n
+        }
+        return out
     }
 
     /// Deleted everywhere (date) or back (nil): the note says so.
-    nonisolated private static func mark(_ id: UUID, deleted: Date?, root: URL) {
+    nonisolated static func mark(_ id: UUID, deleted: Date?, root: URL) {
         edit(id, root: root) { $0.deleted = deleted; return true }
     }
 
-    /// Changes a note in iCloud (waits for it to be here first).
+    /// Changes a note in iCloud (waits for it to be here first; never one this version doesn't understand).
     /// `change` says whether it changed anything (nothing is written otherwise).
     nonisolated private static func edit(_ id: UUID, root: URL, _ change: (inout Note) -> Bool) {
         let url = notesDir(root).appendingPathComponent(id.uuidString + ".json")
-        guard (try? wait(url)) != nil, var n = readNote(url), change(&n) else { return }
-        try? writeNote(n, root: root)
+        guard (try? wait(url)) != nil else { return }
+        try? rewrite(id, root: root) { found in
+            guard var n = found.note, !n.foreign, change(&n) else { return nil }
+            return n
+        }
     }
 
     /// Deleted for good: the note keeps only that.
@@ -1047,18 +1281,24 @@ final class CloudBackup: ObservableObject {
         }
     }
 
+    /// Not synced any more. `here`: this device has the project, so the note can let go of it (otherwise the note may
+    /// be the only place that still holds it, and keeps it).
+    nonisolated private static func stop(_ id: UUID, root: URL, here: Bool) {
+        edit(id, root: root) { n in
+            guard n.live else { return false }
+            n.stopped = Date()
+            if here { n.slim() }
+            return true
+        }
+    }
+
     /// The switch went off: every live note becomes a stopped one.
-    nonisolated private static func stopAll(_ root: URL) {
+    nonisolated private static func stopAll(_ root: URL, here: Set<UUID>) {
         let dir = notesDir(root)
         for n in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] {
             let name = cleanName(n)
             guard name.hasSuffix(".json"), let id = UUID(uuidString: String(name.dropLast(5))) else { continue }
-            edit(id, root: root) { note in
-                guard note.live else { return false }
-                note.stopped = Date()
-                note.slim()
-                return true
-            }
+            stop(id, root: root, here: here.contains(id))
         }
     }
 
@@ -1126,15 +1366,12 @@ final class CloudBackup: ObservableObject {
     }
 
     /// Cloud files no note needs: noted the first time, removed once they've been unneeded for a day.
-    nonisolated private static func cleanUp(_ root: URL, needed: Set<String>, fonts: Set<String>, luts: Set<String>,
-                                            orphans: [String: Double]) -> [String: Double] {
+    nonisolated static func cleanUp(_ root: URL, needed: Set<String>, orphans: [String: Double]) -> [String: Double] {
         let now = Date().timeIntervalSince1970
         var next: [String: Double] = [:]
-        let folders: [(dir: URL, keep: Set<String>, kind: String)] = [
-            (mediaDir(root), needed, "m"), (fontsDir(root), fonts, "f"), (lutsDir(root), luts, "l"),
-        ]
+        let folders: [(dir: URL, kind: String)] = [(mediaDir(root), "m"), (fontsDir(root), "f"), (lutsDir(root), "l")]
         for f in folders {
-            for name in names(f.dir) where !f.keep.contains(name) {
+            for name in names(f.dir) where !needed.contains(name) {
                 let key = f.kind + "/" + name
                 let since = orphans[key] ?? now
                 if now - since > orphanGrace {
@@ -1161,6 +1398,7 @@ final class CloudBackup: ObservableObject {
 
     /// Waits until an iCloud file is on this device (gives up after ten minutes).
     nonisolated private static func wait(_ url: URL) throws {
+        if FileManager.default.fileExists(atPath: url.path), isCurrent(url) { return }
         try FileManager.default.startDownloadingUbiquitousItem(at: url)
         let start = Date()
         while true {

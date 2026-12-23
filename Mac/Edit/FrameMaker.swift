@@ -7,7 +7,7 @@ enum FrameMaker {
     /// One JPEG with a picture for each time (seconds on the timeline), the time written under it.
     static func sheet(_ p: Project, at times: [Double], longSide: Int = 480) async throws -> Data {
         guard !p.clips.isEmpty else { throw EditError("the timeline is empty") }
-        guard !times.isEmpty, times.count <= 12 else { throw EditError("1 to 12 pictures at a time") }
+        try few(times)
         return try await Drawing.turn {
             LookStore.shared.update(p.clips)
             CutLive.shared.update(p.clips)
@@ -28,6 +28,26 @@ enum FrameMaker {
             }
             return try lay(pictures.map { ($0.0, $0.1.short + " s") }, size)
         }
+    }
+
+    /// The same out of a finished video.
+    static func film(_ url: URL, at times: [Double], longSide: Int = 480) async throws -> Data {
+        try few(times)
+        let asset = AVURLAsset(url: url), gen = AVAssetImageGenerator(asset: asset)
+        guard let track = try? await asset.loadTracks(withMediaType: .video).first, let shape = try? await track.load(.naturalSize), let length = try? await asset.load(.duration).seconds else { throw EditError("\(url.lastPathComponent) is not a video that opens") }
+        let k = Double(longSide) / max(shape.width, shape.height), size = CGSize(width: Canvas.even(shape.width * k), height: Canvas.even(shape.height * k))
+        gen.maximumSize = size
+        (gen.requestedTimeToleranceBefore, gen.requestedTimeToleranceAfter) = (.zero, .zero)
+        var pictures: [(image: CGImage, text: String)] = []
+        for t in times {
+            let at = min(max(0, t), max(0, length - 0.05))
+            pictures.append((try await gen.image(at: CMTime(seconds: at, preferredTimescale: 600)).image, at.short + " s"))
+        }
+        return try lay(pictures, size)
+    }
+
+    private static func few(_ times: [Double]) throws {
+        guard !times.isEmpty, times.count <= 20 else { throw EditError("1 to 20 pictures at a time") }
     }
 
     /// Pictures side by side as one JPEG, a line of text under each.

@@ -5,6 +5,7 @@ import Foundation
 /// so it ends exactly where it was. The spins are worked out while drawing (no keyframes are added), so turning
 /// the trigger off takes them all away again. Each spin's turns come from `seed`, so preview and export match.
 struct SpinTrigger: Codable, Hashable {
+    var extra = Extra()
     /// When each spin starts, in the owner's own time: a clip's source seconds (they stay on the same words
     /// through trims and speed changes), a layer's or Stack's seconds from its start.
     var times: [Double] = []

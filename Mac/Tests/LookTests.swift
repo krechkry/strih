@@ -68,7 +68,8 @@ final class LookTests: XCTestCase {
 
     func testCaptionsFromWhatIsHeard() throws {
         var d = EditTests.doc()
-        let c = d.project.clips.map(\.id), words = said(d), seed = UUID()
+        let c = d.project.clips.map(\.id), words = said(d)
+        var seed = UUID()
         func plan(_ only: Set<UUID>? = nil) -> EditCommand { .captions(.init(language: "cs", style: CaptionTemplate.builtIns[1].style, template: nil, words: words, clips: only, seed: seed)) }
         try d.perform([.volume(clip: c[1], to: 0), plan()], what: "titulky")
         let t = d.project.captionTracks[0]
@@ -82,8 +83,14 @@ final class LookTests: XCTestCase {
         var again = d.project
         try again.apply(plan())
         XCTAssertEqual(again.captionTracks, d.project.captionTracks)
+        // only some clips: the lines of the others stay as they are, also a corrected one
+        let first = d.project.captionTracks[0].cues[0].id
+        try d.perform([.caption(line: first, text: "Opraveno")], what: "oprava")
+        seed = UUID()
         try d.perform([plan([c[2]])], what: "jen konec")
-        XCTAssertEqual(d.project.captionTracks[0].words.count, 10)
+        XCTAssertEqual(d.project.captionTracks[0].words.count, 20)
+        XCTAssertEqual(d.project.captionTracks[0].cues.first { $0.id == first }?.text, "Opraveno")
+        XCTAssertEqual(Set(d.project.captionTracks[0].cues.map(\.id)).count, d.project.captionTracks[0].cues.count)
         XCTAssertThrowsError(try d.perform([plan([c[1]])], what: "x")) { XCTAssertTrue("\($0)".contains("nothing is said"), "\($0)") }
 
         var style = d.project.captionTracks[0].style
@@ -95,6 +102,19 @@ final class LookTests: XCTestCase {
         let o = d.project.overlays[0].id
         try d.perform([.textStyle(layer: o, style)], what: "text")
         XCTAssertEqual(d.project.overlays[0].style.y, 0.5)
+    }
+
+    /// A short sentence was heard as a noise, so it got no captions. The words in it decide.
+    @MainActor
+    func testWordsDecideWhatIsSpeech() {
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 10)
+        (c.inPoint, c.outPoint) = (2, 4)
+        func word(_ a: Double, _ b: Double) -> Spoken.Word { .init(text: "x", from: a, to: b) }
+        func talk(_ w: [Spoken.Word]) -> [TimeSpan]? { Mixing.talk(c, [Spoken(name: "A1", media: "a.mov", words: w)], share: 0.3) }
+        XCTAssertEqual(talk([word(2.2, 2.6), word(2.6, 3.2)])?.first?.start ?? -1, 0.2, accuracy: 0.001)
+        XCTAssertNil(talk([word(2.2, 2.3), word(2.4, 2.5)]), "two short words in a long noise")
+        XCTAssertNil(talk([word(2.2, 3.8)]), "one word may be a shout")
+        XCTAssertNil(talk([word(5, 6), word(6, 7)]), "said elsewhere in the footage")
     }
 
     /// Music that plays alone for most of its time is as loud as the voice there, and goes deep under it.
@@ -114,6 +134,61 @@ final class LookTests: XCTestCase {
         XCTAssertEqual(q.clips[2].volume, 0)
         XCTAssertEqual(q.autoMix?.ducks.first?.depthDB, 14)
         XCTAssertLessThanOrEqual(q.clips.map(\.volume).max()!, 1)
+    }
+
+    @MainActor
+    func testTheLookOfOneTextOnAllOfThem() async throws {
+        var d = EditTests.doc()
+        let clip = d.project.clips[0].id
+        for (k, t) in ["Druhý", "Třetí"].enumerated() { try d.perform([.addText(new: UUID(), text: t, clip: clip, at: Double(k + 1), length: 1)], what: "text") }
+        let l = d.project.overlays.map { d.name($0.id) }
+        func edit(_ list: [[String: Any]]) async throws { try d.perform(try await EditInput.read(list, d, why: false).steps.map(\.command), what: "x") }
+        try await edit([["do": "text_style", "layer": l[0], "set": ["y": 0.31, "size": 0.09]]])
+        try await edit([["do": "text_style", "layer": "all", "like": l[0]], ["do": "caption_style", "track": "all", "like": l[0], "set": ["y": 0.7]]])
+        XCTAssertEqual(d.project.overlays.map(\.style.size), [0.09, 0.09, 0.09])
+        XCTAssertEqual(d.project.captionTracks[0].style.y, 0.7)
+        // the place of a text is its own, the first one was moved up
+        XCTAssertEqual(d.project.overlays.map { ($0.transform.y * 100).rounded() }, [-19, 0, 0])
+    }
+
+    /// Captions dressed like a title keep their size and rows, "bigger" is a number of times, nonsense is refused, and a
+    /// row is written the way look shows it.
+    @MainActor
+    func testSizesOfTexts() async throws {
+        var d = EditTests.doc()
+        func edit(_ list: [[String: Any]]) async throws { try d.perform(try await EditInput.read(list, d, why: false).steps.map(\.command), what: "x") }
+        let l = d.name(d.project.overlays[0].id), was = d.project.captionTracks[0]
+        try await edit([["do": "text_style", "layer": l, "set": ["size": 0.1, "fontName": "Anton-Regular", "caps": true]], ["do": "caption_style", "like": l]])
+        let now = d.project.captionTracks[0]
+        XCTAssertEqual([now.style.size, now.style.y, Double(now.style.lines), Double(now.style.maxChars)], [was.style.size, was.style.y, Double(was.style.lines), Double(was.style.maxChars)])
+        XCTAssertEqual(now.style.fontName, "Anton-Regular")
+        XCTAssertTrue(now.style.caps)
+        XCTAssertEqual(now.cues.map(\.id), was.cues.map(\.id), "the same rows, the same names")
+
+        try await edit([["do": "text_style", "layer": "all", "scale": 1.5], ["do": "caption_style", "scale": 2]])
+        XCTAssertEqual(d.project.overlays[0].style.size, 0.15, accuracy: 1e-9)
+        XCTAssertEqual(d.project.captionTracks[0].style.size, was.style.size * 2, accuracy: 1e-9)
+        for bad: [String: Any] in [["set": ["size": 50]], ["set": ["size": 1.4]], ["scale": 9], ["set": ["lines": 40]], ["set": ["maxChars": 1]]] {
+            do { try await edit([bad.merging(["do": "text_style", "layer": l]) { a, _ in a }]); XCTFail("\(bad)") } catch { XCTAssertTrue((error as? EditError)?.text.contains("can't be right") == true, "\(error)") }
+        }
+        do { try await edit([["do": "text_style", "layer": l, "set": ["y": 3]]]); XCTFail() } catch { XCTAssertTrue("\(error)".contains("y goes from"), "\(error)") }
+
+        XCTAssertEqual(Review.texts(d.project, d), [])
+        try await edit([["do": "text_style", "layer": l, "set": ["x": 0.95]]])
+        XCTAssertTrue(Review.texts(d.project, d).first?.contains("runs out of the picture") == true, "\(Review.texts(d.project, d))")
+        try await edit([["do": "text_style", "layer": l, "set": ["x": 0.5]]])
+
+        let line = d.name(d.project.captionTracks[0].cues[0].id)
+        try await edit([["do": "caption", "line": line, "text": "jeden / druhý"]])
+        XCTAssertEqual(d.project.captionTracks[0].cues[0].text, "jeden\ndruhý")
+        let text = DocText(doc: d).timeline(d.project, captions: true)
+        XCTAssertTrue(text.contains("size 0.150 at x 0.50 y 0.50") && text.contains("\"jeden / druhý\""), text)
+    }
+
+    func testAdjustedIsSaidInNumbers() {
+        var e = Effects()
+        (e.temperature, e.bloom) = (0.3, 0.45)
+        XCTAssertEqual(DocText.changed(e), "glow 0.45, temperature 0.30")
     }
 
     func testPatches() throws {

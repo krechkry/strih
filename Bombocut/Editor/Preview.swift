@@ -1298,7 +1298,7 @@ struct PreviewArea: View {
                 let sy = Self.cropSnap([(y0, 0), (y1, 1), ((y0 + y1) / 2, 0.5)], reach: reach.y)
                 if let at = sy.line { dy += sy.shift; lines.append(CropSnapLine(vertical: false, at: at)) }
                 showCropGuides(lines)
-                model.editCrop { n in n.points = g.points.map { CropPoint(x: $0.x + dx, y: $0.y + dy) } }
+                model.editCrop { n in n.points = g.points.map { CropPoint(extra: $0.extra, x: $0.x + dx, y: $0.y + dy) } }
             }
             .onEnded { _ in
                 if cropGrab != nil { cropGrab = nil; cropGuides = []; model.liveEditEnded() }
@@ -1330,7 +1330,7 @@ struct PreviewArea: View {
                     guard let g = cropGrab, k < g.points.count else { return }
                     let q = source(v.location), a = source(v.startLocation)
                     let p0 = g.points[k]
-                    model.editCrop { if k < $0.points.count { $0.points[k] = CropPoint(x: p0.x + q.x - a.x, y: p0.y + q.y - a.y) } }
+                    model.editCrop { if k < $0.points.count { $0.points[k] = CropPoint(extra: p0.extra, x: p0.x + q.x - a.x, y: p0.y + q.y - a.y) } }
                 }
                 .onEnded { _ in if cropGrab != nil { cropGrab = nil; model.liveEditEnded() } }
         }

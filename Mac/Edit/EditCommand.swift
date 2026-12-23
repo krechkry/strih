@@ -50,12 +50,16 @@ enum EditCommand: Codable, Equatable {
     case fades(clip: UUID, in: Double, out: Double)
     /// A song or a sound, its start at this moment of the clip's footage (its own `start` doesn't count).
     case addSound(AudioItem, clip: UUID, at: Double)
+    /// The sound begins at this second of the clip's footage.
+    case moveSound(UUID, clip: UUID, at: Double)
     case sound(UUID, SoundSet)
     case deleteSound(UUID)
     /// The captions made anew from what is said on the timeline. The first track is replaced.
     case captions(CaptionPlan)
     case captionStyle(track: Int, CaptionStyle, template: UUID?)
     case textStyle(layer: UUID, CaptionStyle)
+    /// Where the middle of a text is, in parts of the picture from the left top.
+    case placeText(layer: UUID, x: Double, y: Double)
     /// Volumes, ducking and the loudness of the whole, as measured.
     case mix(AutoMixState)
     case canvas(Canvas)
@@ -347,4 +351,5 @@ extension Clip {
 extension Double {
     /// Two decimals, for messages and for what a model reads.
     var short: String { String(format: "%.2f", self) }
+    var short3: String { String(format: "%.3f", self) }
 }
