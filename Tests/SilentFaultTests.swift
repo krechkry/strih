@@ -164,4 +164,27 @@ final class SilentFaultTests: XCTestCase {
             XCTFail("exported without a word")
         } catch {}
     }
+
+    // MARK: Export
+
+    /// Enhance voice without its model on the phone: the export goes out with the sound as recorded, and says so.
+    /// A clip that has no sound anyway misses nothing.
+    @MainActor
+    func testExportSaysWhenAVoiceCouldNotBeCleaned() async throws {
+        try XCTSkipIf(VoiceRestore.available, "the voice model is here")
+        let sound = try tone(seconds: 1), silent = try await video(frames: 10)
+        var p = Project(name: "Voice")
+        p.clips = [Clip(mediaFile: silent.lastPathComponent, sourceDuration: 0.3)]
+        p.audio = [AudioItem(file: sound.lastPathComponent, name: "Tone", sourceDuration: 1, start: 0, duration: 1)]
+        var clean = await SpeechCleanup.shared.leftOut(in: p)
+        XCTAssertFalse(clean, "nothing set")
+        var fx = SpeechFX()
+        fx.restore = 1
+        p.clips[0].speech = fx
+        clean = await SpeechCleanup.shared.leftOut(in: p)
+        XCTAssertFalse(clean, "no sound in the video")
+        p.audio[0].speech = fx
+        clean = await SpeechCleanup.shared.leftOut(in: p)
+        XCTAssertTrue(clean)
+    }
 }

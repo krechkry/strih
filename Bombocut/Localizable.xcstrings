@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Some of the sound couldn't be cleaned up, enhanced or autotuned: it's in the video as it was recorded.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Část zvuku se nepodařilo vyčistit, vylepšit nebo doladit Autotunem: ve videu je tak, jak byl nahraný."
+          }
+        }
+      }
+    },
     "This device is out of space. Free up some, then come back here without closing BOMBOCUT: it saves them by itself.": {
       "localizations": {
         "cs": {
