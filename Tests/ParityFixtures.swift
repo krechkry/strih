@@ -102,7 +102,11 @@ final class ParityFixtures: XCTestCase {
             for rate in [0.0] + StopMotionFX.rates {
                 for (lead, fps) in [(0.0, 30.0), (0.4, 24000.0 / 1001)] {
                     let steps = rate > 0 ? FrameSteps(fps: rate) : nil
-                    let ts = (0..<60).map { Double($0) / fps - lead }.map { t in steps.map { $0.held(t + lead) - lead } ?? t }
+                    let ts: [Double] = (0..<60).map { (n: Int) -> Double in
+                        let t: Double = Double(n) / fps - lead
+                        guard let steps else { return t }
+                        return steps.held(t + lead) - lead
+                    }
                     let w = WiggleFX(hold: hold)
                     cases.append(HoldCase(hold: hold, stopMotion: rate, lead: lead, locals: ts,
                                           drawings: ts.map { HoldFrames.index($0, hold: hold, steps: steps, lead: lead) },
