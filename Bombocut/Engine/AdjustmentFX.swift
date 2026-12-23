@@ -21,7 +21,7 @@ extension OverlayRenderer {
         let black = CIImage(color: .black).cropped(to: frame)
         // nothing found in this frame: the area is empty (inverted: everything)
         guard let raw = SubjectMasker.shared.mask(for: under, frame: frame, kind: m.kind, accurate: !preview) else {
-            return area.invert ? CIImage(color: .white).cropped(to: frame) : black
+            return area.invert ? CIImage(color: .white).cropped(to: frame).maskLevel : black
         }
         return SubjectMasker.refine(raw.composited(over: black).cropped(to: frame), m, frame: frame)
     }
