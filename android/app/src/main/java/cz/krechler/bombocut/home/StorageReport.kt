@@ -26,7 +26,7 @@ data class StorageReport(val temp: Long = 0, val caches: Long = 0, val unused: L
         }
 
         // Android has one folder for temporary files and caches: the temporary ones go by their names
-        private val tempNames = listOf("export-", "mask-", "Unpack-", "gif-", "still-", "captions-", "proxy-")
+        private val tempNames = listOf("export-", "mask-", "Unpack-", "gif-", "still-", "captions-", "proxy-", "sound-", "mix-")
         fun isTemp(name: String) = name == "share" || tempNames.any { name.startsWith(it) }
 
         /** Exports, caption audio, imports in progress, files being shared. */
