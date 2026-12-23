@@ -156,6 +156,20 @@ extension Project {
         return out
     }
 
+    /// Stretches of the timeline out and the rest closed up.
+    mutating func cutOut(_ list: [ClosedRange<Double>]) {
+        for r in list.sorted(by: { $0.lowerBound > $1.lowerBound }) {
+            setPlaced(Self.carved(placedClips, r))
+            if let g = zip(clips, clipStarts).first(where: { $0.isGap && $1 < r.upperBound - 1e-6 && $1 + $0.duration > r.lowerBound + 1e-6 }) { clips.removeAll { $0.id == g.0.id } }
+        }
+    }
+    /// Only this part of the timeline stays.
+    mutating func leave(only r: ClosedRange<Double>) {
+        let end = duration
+        cutOut([(r.upperBound, end), (0, r.lowerBound)].filter { $0.0 < $0.1 - Self.gapMin }.map { $0.0...$0.1 })
+        clips.first.map { if $0.cut != nil { clips[0].cut = nil } }
+    }
+
     /// The clips put `by` seconds later (earlier when negative) over whatever is there; the places they came from
     /// stay empty. They never start before 0. Returns how far they really went.
     @discardableResult

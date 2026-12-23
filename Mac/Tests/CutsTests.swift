@@ -67,7 +67,7 @@ final class CutsTests: XCTestCase {
         XCTAssertEqual(d.project.clips.map(\.id), c)
         // over the rest: what is under it is cut away, its old place stays empty
         try d.change("x", still: true) { $0.moveOver([c[2]], by: -5) }
-        XCTAssertEqual(shape(d.project), ["a0.00+10.00", "b10.00+5.00", "a15.00+10.00"])
+        XCTAssertEqual(shape(d.project), ["a0.00+10.00", "b10.00+5.00", "a15.00+10.00", "gap25.00+5.00"], "the music plays on to the end")
         _ = try d.undo()
         var n = Clip(mediaFile: "n.mov", sourceDuration: 4); n.outPoint = 4
         try d.change("x") { $0.insert([n], at: 5) }

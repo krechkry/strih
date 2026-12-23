@@ -191,7 +191,8 @@ final class Desk {
         Task {
             do {
                 let s = try await Session.open(id, store: store)
-                withAnimation(.easeOut(duration: 0.2)) { place = start == .talk ? .talk(s) : .edit(s) }
+                if start == .talk { s.talk = true }
+                withAnimation(.easeOut(duration: 0.2)) { place = s.talk ? .talk(s) : .edit(s) }
                 s.began(start)
             } catch { say(error.localizedDescription, bad: true) }
         }
@@ -204,9 +205,16 @@ final class Desk {
         refresh()
     }
 
+    /// Straight from one project to another.
+    func swap(to id: UUID) {
+        session?.close()
+        open(id)
+        refresh()
+    }
+
     /// The interview's clips are picked, or the person wants its timeline.
-    func editInstead() { if case .talk(let s) = place { withAnimation { place = .edit(s) } } }
-    func talkInstead() { if case .edit(let s) = place { s.stage.pause(); withAnimation { place = .talk(s) } } }
+    func editInstead() { if case .talk(let s) = place { s.talk = false; withAnimation { place = .edit(s) } } }
+    func talkInstead() { if case .edit(let s) = place { s.stage.pause(); s.talk = true; withAnimation { place = .talk(s) } } }
 
     // MARK: Projects
 

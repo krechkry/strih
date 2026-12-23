@@ -122,6 +122,7 @@ final class MainWindow: NSWindow {
     func fill() {
         let v = NSHostingView(rootView: Root())
         v.sizingOptions = []
+        v.safeAreaRegions = []   // the title bar is ours: a list must not reach under it and take its clicks
         contentView = v
     }
 

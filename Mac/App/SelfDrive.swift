@@ -96,6 +96,14 @@ enum SelfDrive {
             for _ in 0..<Int((n.first ?? 60) * 5) { if !find(rest.drop { $0.isNumber || $0 == " " }.description).isEmpty { return }; await wait(0.2) }
             throw EditError("never came: \(rest)")
         case "say": say()
+        case "scroll":   // "scroll x y down"
+            let v = w.contentView!.hitTest(CGPoint(x: n[0], y: w.contentView!.bounds.height - n[1]))
+            guard let q = v as? NSScrollView ?? v?.enclosingScrollView else { throw EditError("nothing scrolls there") }
+            q.contentView.scroll(to: CGPoint(x: q.contentView.bounds.minX, y: q.contentView.bounds.minY + n[2]))
+            q.reflectScrolledClipView(q.contentView)
+            await wait(0.3)
+        case "who": log("  writes in: \(w.firstResponder.map { String(describing: $0).prefix(60) } ?? "nobody")" + (n.count < 2 ? "" : ", under the mouse: " + String(describing: w.contentView!.hitTest(CGPoint(x: n[0], y: w.contentView!.bounds.height - n[1])) as Any).prefix(90)))
+        case "lines": for t in desk.session?.p.captionTracks ?? [] { log("  \(t.style.fontName ?? "system") lines \(t.style.lines)x\(t.style.maxChars): " + t.cues.map { String(format: "%.2f-%.2f ", $0.start, $0.end) + $0.text.replacingOccurrences(of: "\n", with: "/") + ($0.disabled == true ? " (off)" : "") }.joined(separator: " | ")) }
         case "state": state(rest)
         case "expect": try expect(rest)
         case "seek": desk.session?.stage.seek(n[0]); await wait(0.25)
@@ -141,7 +149,19 @@ enum SelfDrive {
         }
         let w0 = t.split(separator: " ").map(String.init), n = w0.compactMap { Double($0) }
         guard let first = w0.first else { throw EditError("no place") }
+        if first == "pic", let s = Desk.shared.session {   // a part of the picture, 0 to 1
+            func stage(_ v0: NSView) -> StageView? { if let x = v0 as? StageView { return x }; for q in v0.subviews { if let x = stage(q) { return x } }; return nil }
+            guard let st = stage(w.contentView!) else { throw EditError("no picture") }
+            _ = s
+            let p = st.convert(CGPoint(x: st.picture.minX + n[0] * st.picture.width, y: st.picture.minY + n[1] * st.picture.height), to: nil)
+            return CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y)
+        }
         if Double(first) != nil, n.count >= 2 { return CGPoint(x: n[0], y: n[1]) }
+        if first == "word" {   // the n-th word of a transcript
+            func text(_ v: NSView) -> TranscriptScroll? { if let x = v as? TranscriptScroll { return x }; for q in v.subviews { if let x = text(q) { return x } }; return nil }
+            guard let p = text(w.contentView!)?.place(Int(n[0]) - 1) else { throw EditError("no such word") }
+            return CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y)
+        }
         guard let s = Desk.shared.session, let v = s.zoom.view else { throw EditError("no timeline") }
         let o = v.convert(CGPoint.zero, to: w.contentView), top = CGPoint(x: o.x, y: w.contentView!.isFlipped ? o.y : w.contentView!.bounds.height - o.y)
         func spot(_ time: Double, _ y: CGFloat, _ dx: CGFloat = 0) -> CGPoint { CGPoint(x: top.x + TimelineView.head + CGFloat(time * v.px) - v.ox + dx, y: top.y + y) }
@@ -176,7 +196,7 @@ enum SelfDrive {
         await wait(0.05)
         if right {
             // a menu would wait for a hand: its items are only listed
-            let v = w.contentView!.hitTest(CGPoint(x: p.x, y: w.contentView!.isFlipped ? p.y : w.contentView!.bounds.height - p.y))
+            let v = w.contentView!.hitTest(CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y))
             let e = NSEvent.mouseEvent(with: .rightMouseDown, location: CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y), modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
             log("  menu: " + (v?.menu(for: e)?.items.map { $0.isSeparatorItem ? "-" : $0.title }.joined(separator: " | ") ?? "none"))
             return
@@ -260,6 +280,12 @@ enum SelfDrive {
             if s.peek == nil, s.export == nil, let st = stage(v), let i = await s.stage.picture(side: 1400) {
                 let f = st.convert(st.picture, to: v)
                 c.draw(i, in: CGRect(x: f.minX, y: v.isFlipped ? high - f.maxY : f.minY, width: f.width, height: f.height))
+                let b = st.convert(st.bounds, to: v)
+                c.saveGState()
+                c.translateBy(x: b.minX, y: (v.isFlipped ? high - b.maxY : b.minY) + b.height)
+                c.scaleBy(x: 1, y: -1)
+                st.marks.render(in: c)
+                c.restoreGState()
             }
         }
         c.restoreGState()

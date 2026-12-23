@@ -38,6 +38,10 @@ struct Shot: Codable, Hashable, Identifiable {
 /// The files of a project: kept next to it, the project's own format only knows what is on the timeline.
 struct ShotList: Codable {
     var shots: [Shot] = []
+    /// Passages picked from an interview.
+    var picks: [Pick]?
+    /// It opens on the page with the text.
+    var talk: Bool?
 
     private static let folder = Folders.support.appendingPathComponent("Shots", isDirectory: true)
     private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }

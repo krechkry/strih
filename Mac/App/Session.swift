@@ -36,7 +36,14 @@ final class Session {
     var guides = false
     /// The caption track in the panel.
     var track = 0
+    /// Passages of an interview that will be videos.
+    var picks: [Pick] = []
+    var making = false
+    /// The page with the text is the one it opens on.
+    @ObservationIgnored var talk = false { didSet { if talk != oldValue { keepShots() } } }
     var export: ExportJob?
+    /// What it was opened for.
+    @ObservationIgnored private(set) var start: Start?
 
     /// The project as it shows now.
     var p: Project { draft ?? doc.project }
@@ -48,6 +55,8 @@ final class Session {
         var l = ShotList.load(doc.project.id)
         l.add(missing: doc.project)
         shots = l.shots
+        picks = l.picks ?? []
+        talk = l.talk == true
     }
 
     static func open(_ id: UUID, store: DocStore) async throws -> Session {
@@ -59,6 +68,7 @@ final class Session {
 
     /// The window shows it for the first time.
     func began(_ start: Start?) {
+        self.start = start
         Proxies.shared.changed = { [weak self] in self?.stage.refresh() }
         SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in s.p.clips.compactMap { SpeechCleanup.key($0) } + s.p.audio.compactMap { SpeechCleanup.key($0) } } ?? []) }
         stage.show(p)
@@ -104,9 +114,9 @@ final class Session {
     }
     /// The preview becomes a change.
     @discardableResult
-    func keepPreview(_ what: String) -> Bool {
+    func keepPreview(_ what: String, still: Bool = false) -> Bool {
         guard let d = draft else { return false }
-        return change(what) { q in
+        return change(what, still: still) { q in
             let id = q.id
             q = d
             q.id = id
@@ -238,7 +248,7 @@ final class Session {
 
     // MARK: The files
 
-    private func keepShots() { ShotList(shots: shots).save(id) }
+    func keepShots() { ShotList(shots: shots, picks: picks.isEmpty ? nil : picks, talk: talk ? true : nil).save(id) }
 
     func add(_ new: [Shot]) {
         for s in new where !shots.contains(where: { $0.file == s.file }) { shots.append(s) }
