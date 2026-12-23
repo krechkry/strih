@@ -45,6 +45,16 @@ enum Delivery {
         return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies", isDirectory: true).appendingPathComponent(folderName, isDirectory: true)
     }
 
+    /// A name nothing has yet: "Klub.mp4", "Klub 2.mp4".
+    static func free(_ name: String, _ ext: String, in folder: URL) -> URL {
+        var clean = name.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.newlines).union(.controlCharacters)).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        while clean.hasPrefix(".") { clean.removeFirst() }
+        if clean.isEmpty { clean = "Video" }
+        var out = folder.appendingPathComponent("\(clean).\(ext)"), k = 2
+        while FileManager.default.fileExists(atPath: out.path) { out = folder.appendingPathComponent("\(clean) \(k).\(ext)"); k += 1 }
+        return out
+    }
+
     static func export(_ doc: ProjectDoc, _ size: Size, to folder: URL? = nil, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> (url: URL, text: String, wrong: [String]) {
         var p = doc.project
         guard p.clips.contains(where: { !$0.isOff }) else { throw EditError("the timeline is empty") }
@@ -62,9 +72,7 @@ enum Delivery {
         try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
         let out = try await Drawing.alone {
             let made = try await Exporter().export(project: p, settings: s, progress: progress)
-            let name = p.name.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.newlines)).joined(separator: " ") + (size == .preview ? " náhled" : size == .hd ? " 1080p" : "")
-            var out = to.appendingPathComponent(name + ".mp4"), k = 2
-            while FileManager.default.fileExists(atPath: out.path) { out = to.appendingPathComponent("\(name) \(k).mp4"); k += 1 }
+            let out = free(p.name + (size == .preview ? " náhled" : size == .hd ? " 1080p" : ""), "mp4", in: to)
             try FileManager.default.moveItem(at: made, to: out)
             return out
         }

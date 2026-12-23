@@ -40,6 +40,9 @@ public enum BombocutTool {
       edit PROJECT 'JSON' or @FILE.json     edits, all or none [--job NAME] [--title TEXT] [--base REVISION]
       export PROJECT [--size 720p|1080p|full] [--to FOLDER]
                                             the finished video, into the folder of its footage (never over another file)
+      write PROJECT srt|vtt|text|transcript...  captions and what is said as files next to the video [--to FOLDER]
+                                            description TEXT saves a text for the post
+      sentences PROJECT A1 [FROM TO]        what is said, by sentences with word numbers
       proposal PROJECT p1                   a proposal and the timeline with it
       accept PROJECT p1 [e1 e3...]          take a proposal, or only some edits of it
       reject PROJECT p1 [e1 e3...]
@@ -179,6 +182,15 @@ public enum BombocutTool {
             guard let s = Delivery.Size(rawValue: size) else { throw EditError("--size is 720p, 1080p or full") }
             let made = try await Delivery.export(try await store.copy(p.id), s, to: to)
             return "\(made.url.path)\n\(made.text)\n\(Assistant.list(made.wrong))"
+        case "write":
+            let to = option("to").map { URL(fileURLWithPath: $0, isDirectory: true) }
+            try need(1)
+            let own = rest[0] == "description"
+            if own { try need(2) }
+            return try Papers.save(try await store.copy(p.id), own ? ["description"] : rest, text: own ? rest.dropFirst().joined(separator: " ") : nil, to: to).map(\.path).joined(separator: "\n")
+        case "sentences":
+            try need(1)
+            return try Papers.sentences(try await store.copy(p.id), rest[0], from: rest.count > 1 ? Int(rest[1]) : nil, to: rest.count > 2 ? Int(rest[2]) : nil)
         case "proposal":
             try need(1)
             return try await store.session(p.id) { doc in

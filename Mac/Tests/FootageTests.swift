@@ -100,6 +100,25 @@ final class FootageTests: XCTestCase {
         XCTAssertEqual(Watching.talk((0..<16).map { m(Double($0) / 4) }, words), [])
     }
 
+    /// Two people side by side: the crop goes to the one whose mouth moves, never past the edge of the picture.
+    func testAWidePictureFollowsWhoTalks() {
+        var f = FootageFile(key: "k", name: "rozhovor.mp4")
+        (f.width, f.height, f.length) = (1920, 1080, 20)
+        f.moments = (0..<80).map { k in
+            var m = FootageFile.Moment(at: Double(k) / 4, light: 0.4, sharp: 5, shake: 0, pan: 0, move: 0.1)
+            let left = k < 40
+            m.who = [.init(x: 0.3, y: 0.4, size: 0.3, mouth: left && k % 2 == 0 ? 0.12 : 0.02), .init(x: 0.95, y: 0.4, size: 0.35, mouth: !left && k % 2 == 0 ? 0.12 : 0.02)]
+            return m
+        }
+        XCTAssertEqual(f.speaker(0, 9), 0.3)
+        XCTAssertEqual(f.speaker(11, 19), 0.95)
+        let wide = 16.0 / 9 / (9.0 / 16)
+        XCTAssertEqual(EditInput.onSpeaker(f, 0, 9, zoom: 1, canvas: 9.0 / 16)!, 0.2 * wide, accuracy: 0.001)
+        XCTAssertEqual(EditInput.onSpeaker(f, 11, 19, zoom: 1, canvas: 9.0 / 16)!, -(wide - 1) / 2, accuracy: 0.001)
+        f.moments = f.moments.map { var m = $0; m.who = nil; return m }
+        XCTAssertNil(f.speaker(0, 9))
+    }
+
     func testBarsOfASong() {
         let s = FootageFile.Song(bpm: 120, bar: 4.5, beats: 4, sure: 1, bars: [-12, -12, -12, -1, 0, 0, -1, 0, 0, -1], firstBar: 0.5)
         XCTAssertEqual(s.lift, [6.5])

@@ -55,7 +55,12 @@ struct EditInput {
         let because = (x["why"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let commands = try await parse(x)
         guard !because.isEmpty || !why else { throw EditError("\"why\" is missing, the person decides by it") }
-        for c in commands { try did(c, k, because, loose: commands.count > 1) }
+        for c in commands {
+            // (of many clips the ones that can't be changed are left out, but what was asked to be put in has to be there)
+            var loose = commands.count > 1
+            if case .insert = c { loose = false }
+            try did(c, k, because, loose: loose)
+        }
     }
 
     private mutating func did(_ c: EditCommand, _ edit: Int, _ why: String, loose: Bool) throws {
@@ -88,7 +93,8 @@ struct EditInput {
     {"do":"adjust","clip":"c3","set":{"exposure":0.1,"contrast":0.1,"saturation":0.1,"temperature":0,"highlights":0,"shadows":0,"glow":0.3,"grain":0.1,"vignette":0.2}} \
     (-1 to 1, only what you name changes); {"do":"effect","clip":"c3","effect":"dadcam","set":{"strength":0.7}}; {"do":"remove_effect","clip":"c3","effect":"dadcam|all"}; \
     {"do":"copy_look","from":"c3","clip":{"night":true},"what":["filter","adjust","effects"]}; \
-    {"do":"frame","clip":"c3","fill":true,"zoom":1.1,"x":0,"y":0} (x and y: parts of the picture to the right and down); \
+    {"do":"frame","clip":"c3","fill":true,"zoom":1.1,"x":0,"y":0} (x and y: parts of the picture to the right and down), \
+    {"do":"frame","clip":"c3","on":"face"} a wide picture in a tall video goes to the one who talks (new clips do it by themselves); \
     {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}.
     TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only from these clips); \
@@ -162,7 +168,8 @@ struct EditInput {
             let s = try doc.file(try text("src")), length = try length(of: s)
             let (f, t) = (try whole("from"), try whole("to"))
             let r = await Self.calm(s, f, t, try s.around(f, t, length: length), out: false)
-            return [.insert(media: s.media, from: r.from, to: r.to, length: length, after: try place(), new: try newID(x), like: try await like(s))]
+            let new = try newID(x), put = EditCommand.insert(media: s.media, from: r.from, to: r.to, length: length, after: try place(), new: new, like: try await like(s))
+            return [put] + reframe(new, s, r.from, r.to, after: put)
         case "insert":
             let s = try doc.file(try text("src")), length = try length(of: s), after = try place()
             var from = try number("from"), to: Double
@@ -175,7 +182,8 @@ struct EditInput {
                 if from + long > length { from = length - long }
                 to = from + long
             } else { to = try number("to") }
-            return [.insert(media: s.media, from: from, to: to, length: length, after: after, new: try newID(x), like: try await like(s))]
+            let new = try newID(x), put = EditCommand.insert(media: s.media, from: from, to: to, length: length, after: after, new: new, like: try await like(s))
+            return [put] + reframe(new, s, from, to, after: put)
         case "to_beat": return try await toBeat(Set(try await clips(x)), every: Int(try maybe("every") ?? 1), listed: x["clip"] is [String])
 
         case "volume":
@@ -261,12 +269,17 @@ struct EditInput {
             }
         case "frame":
             let (fill, zoom, dx, dy) = (try yes("fill"), try maybe("zoom"), try maybe("x"), try maybe("y"))
-            return try await clips(x).map { id in
+            let face = x["on"] as? String == "face"
+            if x["on"] != nil, !face { throw EditError("\"on\" is face") }
+            var out: [EditCommand] = []
+            for id in try await clips(x) {
                 let c = try clip(id)
                 var t = c.transform
                 (t.scale, t.x, t.y) = (zoom ?? t.scale, dx ?? t.x, dy ?? t.y)
-                return .frame(clip: id, fill: fill ?? c.fill, t)
+                if face { t.x = await facts(c).flatMap { Self.onSpeaker($0, c.inPoint, c.outPoint, zoom: t.scale, canvas: now.canvas.aspect) } ?? t.x }
+                out.append(.frame(clip: id, fill: face ? true : fill ?? c.fill, t))
             }
+            return out
         case "transition":
             let kind = try text("kind"), long = try maybe("length") ?? 0.4
             var cut: CutTransition?
@@ -289,19 +302,17 @@ struct EditInput {
             return [.captions(EditCommand.CaptionPlan(language: x["language"] as? String ?? now.captionTracks.first?.language ?? "cs", style: try Patch.apply(try values(), to: t.style, known: Self.styleKeys, "the caption style"),
                                                       template: t.id, words: words, clips: only, seed: UUID()))]
         case "caption_style":
-            let k = Int(try maybe("track") ?? 1) - 1
+            let all = x["track"] as? String == "all", k = all ? 0 : Int(try maybe("track") ?? 1) - 1
             guard now.captionTracks.indices.contains(k) else { throw EditError(now.captionTracks.isEmpty ? "there are no captions yet" : "there are caption tracks 1 to \(now.captionTracks.count)") }
-            let t = try (x["preset"] as? String).map { try Self.preset($0) }
-            return [.captionStyle(track: k, try Patch.apply(try values(), to: t?.style ?? now.captionTracks[k].style, known: Self.styleKeys, "the caption style"), template: t?.id ?? now.captionTracks[k].templateID)]
+            let t = try (x["preset"] as? String).map { try Self.preset($0) }, like = try (x["like"] as? String).map { try style(of: $0) }, set = try values()
+            return try (all ? Array(now.captionTracks.indices) : [k]).map { k in
+                let c = now.captionTracks[k]
+                return .captionStyle(track: k, try Patch.apply(set, to: like ?? t?.style ?? c.style, known: Self.styleKeys, "the caption style"), template: like != nil ? nil : t?.id ?? c.templateID)
+            }
         case "text_style":
             let texts = now.overlays.filter { if case .text = $0.kind { true } else { false } }
             let ids = x["layer"] as? String == "all" ? texts.map(\.id) : try (x["layer"] as? [String] ?? [try text("layer")]).map { try named($0) }
-            let base: CaptionStyle?
-            if let from = x["like"] as? String {
-                let id = try named(from)
-                guard let o = texts.first(where: { $0.id == id }) else { throw EditError("\(from) is not a text") }
-                base = o.style
-            } else { base = try (x["preset"] as? String).map { try Self.preset($0).style } }
+            let base = try (x["like"] as? String).map { try style(of: $0) } ?? (x["preset"] as? String).map { try Self.preset($0).style }
             let set = try values()
             return try ids.map { id in
                 guard let o = texts.first(where: { $0.id == id }) else { throw EditError("\(doc.name(id)) is not a text") }
@@ -315,6 +326,17 @@ struct EditInput {
         case "delete_layer": return [.deleteLayer(try thing("layer"))]
         default: throw EditError("there is no edit \"\(what)\". " + Self.help)
         }
+    }
+
+    /// The look of a text, or of the captions.
+    private func style(of name: String) throws -> CaptionStyle {
+        if name == "captions" {
+            guard let c = now.captionTracks.first else { throw EditError("there are no captions yet") }
+            return c.style
+        }
+        let id = try own[name] ?? doc.id(name)
+        guard let o = now.overlays.first(where: { $0.id == id }), case .text = o.kind else { throw EditError("\(name) is not a text") }
+        return o.style
     }
 
     private mutating func newID(_ x: [String: Any]) throws -> UUID {
@@ -350,6 +372,22 @@ struct EditInput {
         if let p = f.problem { throw EditError("\(s.name) can't be used: \(p)") }
         let aspect = f.height > 0 ? Double(f.width) / Double(f.height) : nil
         return EditCommand.NewClip(aspect: aspect, still: f.kind == .photo, fill: aspect.map { abs($0 / now.canvas.aspect - 1) > 0.01 } ?? false, filter: f.filter)
+    }
+
+    /// A wide picture in a tall video follows the one who talks: how far to the side it has to go.
+    static func onSpeaker(_ f: FootageFile, _ from: Double, _ to: Double, zoom: Double, canvas: Double) -> Double? {
+        guard f.height > 0, let x = f.speaker(from, to) else { return nil }
+        let wide = max(1, Double(f.width) / Double(f.height) / canvas) * zoom
+        // (never past the edge of the picture)
+        return min(max((0.5 - x) * wide, -(wide - 1) / 2), (wide - 1) / 2)
+    }
+
+    private func reframe(_ id: UUID, _ s: Spoken, _ from: Double, _ to: Double, after put: EditCommand) -> [EditCommand] {
+        var p = now
+        guard let f = s.key.flatMap(Footage.known), f.height > 0, Double(f.width) / Double(f.height) > now.canvas.aspect * 1.2, (try? p.apply(put)) != nil,
+              let c = p.clips.first(where: { $0.id == id }), c.fill, var t = Optional(c.transform), let x = Self.onSpeaker(f, from, to, zoom: t.scale, canvas: p.canvas.aspect), abs(x - t.x) > 0.01 else { return [] }
+        t.x = x
+        return [.frame(clip: id, fill: true, t)]
     }
 
     /// What is known about the footage of a clip.

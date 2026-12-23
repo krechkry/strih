@@ -56,7 +56,7 @@ enum Review {
     static func captions(_ p: Project, _ doc: ProjectDoc) -> [String] {
         let tracks = p.captionTracks.filter { !$0.isOff }
         guard !tracks.isEmpty else { return [] }
-        var out: [String] = [], low: [String] = []
+        var out: [String] = [], low: [String] = [], over: [String] = [], chins: [Double] = [], tall = 0.0
         let full = p.canvas.size(shortSide: 360), ctx = CIContext(options: [.cacheIntermediates: false])
         for t in tracks {
             let r = CaptionRenderer()
@@ -66,9 +66,20 @@ enum Review {
                 if box.minX < -1 || box.maxX > full.width + 1 || box.minY < -1 || box.maxY > full.height + 1 { out.append("caption \(n) \"\(q.text.prefix(30))\" runs out of the picture") }
                 // (Core Image counts from the bottom; the lowest sixth of a tall video is under the name and the text)
                 else if full.height > full.width, box.minY < full.height * 0.15 { low.append(n) }
+                let top = CGRect(x: box.minX / full.width, y: 1 - box.maxY / full.height, width: box.width / full.width, height: box.height / full.height)
+                if let f = face(p, doc, at: (q.start + q.end) / 2), f.insetBy(dx: f.width * 0.12, dy: f.height * 0.12).intersects(top) {
+                    over.append(n)
+                    chins.append(f.maxY)
+                    tall = max(tall, top.height)
+                }
             }
         }
         if !low.isEmpty { out.append("under the buttons and the text of Reels: caption \(low.prefix(5).joined(separator: ", "))\(low.count > 5 ? " and \(low.count - 5) more" : "")") }
+        if !over.isEmpty {
+            // (under the chin of most of them, never under the buttons)
+            let y = min(0.78, chins.sorted()[chins.count * 3 / 4] + tall / 2 + 0.02)
+            out.append("over a face: caption \(over.prefix(5).joined(separator: ", "))\(over.count > 5 ? " and \(over.count - 5) more" : "")" + ", lower is better, caption_style with \"y\" about \(y.short)")
+        }
         var silent: [String] = []
         for (c, start) in zip(p.clips, p.clipStarts) where !c.isOff && c.volume > 0.2 && !c.still && (p.autoMix?.sources.first { $0.id == c.id }?.category ?? .dialogue) == .dialogue {
             guard let s = doc.spoken.first(where: { $0.media == c.mediaFile }) else { continue }
@@ -81,6 +92,18 @@ enum Review {
         }
         if !silent.isEmpty { out.append("said without a caption: \(silent.joined(separator: ", "))") }
         return out
+    }
+
+    /// The biggest face in the picture at this moment of the video, in parts of the picture from the left top.
+    private static func face(_ p: Project, _ doc: ProjectDoc, at t: Double) -> CGRect? {
+        guard let l = p.locate(t), let f = doc.spoken.first(where: { $0.media == l.media })?.key.flatMap(Footage.known), f.height > 0,
+              let m = f.moments.min(by: { abs($0.at - l.src) < abs($1.at - l.src) }), abs(m.at - l.src) < 0.5, let who = m.who?.max(by: { $0.size < $1.size }) else { return nil }
+        let c = p.clips[l.index], ratio = Double(f.width) / Double(f.height) / p.canvas.aspect
+        // the picture against the video: filling it, or whole inside it
+        let (w, h) = (ratio > 1) == c.fill ? (ratio, 1.0) : (1.0, 1 / ratio), z = c.transform.scale
+        let size = who.size * h * z, across = who.size * z * w / (Double(f.width) / Double(f.height)) * 0.8
+        let x = 0.5 + c.transform.x + (who.x - 0.5) * w * z, y = 0.5 + c.transform.y + (who.y - 0.5) * h * z
+        return CGRect(x: x - across / 2, y: y - size / 2, width: across, height: size)
     }
 
     /// Where anything is really drawn, in the picture's points. Looks a third of the picture around it too.
@@ -117,8 +140,9 @@ enum Review {
                 if let want = p.autoMix?.settings.target.lufs, abs(l - want) > 2 { out.append("loudness \(l.short) LUFS, it should be about \(Int(want))") }
             }
             var since: Int?
+            let nothing = Float(min(-55, (ear.loudness ?? -15) - 40))
             for k in 0...ear.levels.count {
-                if k < ear.levels.count, ear.levels[k] < -55 { since = since ?? k; continue }
+                if k < ear.levels.count, ear.levels[k] < nothing { since = since ?? k; continue }
                 if let a = since, k - a > 100 { out.append("nothing is heard at \((Double(a) / 100).short)-\((Double(k) / 100).short) s") }
                 since = nil
             }

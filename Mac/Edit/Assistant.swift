@@ -111,8 +111,10 @@ final class Assistant {
             BomboTool(name: "words", title: "Read what is said",
                       description: "The transcript of one piece of footage (A1): numbered words with their times in the footage, longer pauses, and the measured silence that can be cut without hurting a word. Word times are off by a few frames, silence is exact.",
                       schema: Self.object(["project": project, "src": Self.prop("string", "Footage name from look (A1)."),
-                                           "from": Self.prop("integer", "First word (default 1)."), "to": Self.prop("integer", "Last word (default: 600 words).")], required: ["project", "src"]), readOnly: true) { [self] args in
-                .text(try await Self.words(try await copy(args), args["src"] as? String ?? "", from: args["from"] as? Int, to: args["to"] as? Int))
+                                           "from": Self.prop("integer", "First word (default 1)."), "to": Self.prop("integer", "Last word (default: 600 words, 3000 with sentences)."),
+                                           "sentences": Self.prop("boolean", "Whole sentences with word numbers and times, laughter and applause between them. For long footage: read all of it like this first, then the words around the places you want.")], required: ["project", "src"]), readOnly: true) { [self] args in
+                let doc = try await copy(args), src = args["src"] as? String ?? "", (a, b) = (args["from"] as? Int, args["to"] as? Int)
+                return .text(args["sentences"] as? Bool == true ? try Papers.sentences(doc, src, from: a, to: b) : try await Self.words(doc, src, from: a, to: b))
             },
             BomboTool(name: "frames", title: "Look at the picture",
                       description: "One image with up to 12 frames of the video at these timeline times, as it would be exported, with captions and effects. With proposal: as it would be with it. With src: raw footage instead, up to 24 pictures, from one file at these seconds of it, or one from the best moment of each file. Look at both sides of a cut, and at footage before you use it.",
@@ -153,6 +155,13 @@ final class Assistant {
                 guard let s = Delivery.Size(rawValue: size) else { throw EditError("\"size\" is 720p, 1080p or full") }
                 let doc = try await copy(args, see: .frames), made = try await Delivery.export(doc, s)
                 return .text("\(made.url.path)\n\(made.text)\n\(Self.list(made.wrong))")
+            },
+            BomboTool(name: "write", title: "Save captions and texts as files",
+                      description: "Next to the finished video, never over another file: srt and vtt (captions with times, for YouTube and others), text (what is said, to paste), transcript (paragraphs with times), description (your text for the post or under the video, in \"text\"). Nothing is published.",
+                      schema: Self.object(["project": project, "what": ["type": "array", "items": ["type": "string", "enum": Papers.Kind.allCases.map(\.rawValue)]],
+                                           "text": Self.prop("string", "The description you wrote.")], required: ["project", "what"]), readOnly: false) { [self] args in
+                let doc = try await copy(args)
+                return .text(try Papers.save(doc, args["what"] as? [String] ?? [], text: args["text"] as? String).map(\.path).joined(separator: "\n"))
             },
             BomboTool(name: "undo", title: "Take your own edit back",
                       description: "Takes back your last edit, if nobody changed anything after it (whole: your whole job). With proposal: withdraws what is still open in your proposal.",

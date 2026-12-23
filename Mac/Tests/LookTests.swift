@@ -116,6 +116,20 @@ final class LookTests: XCTestCase {
         XCTAssertLessThanOrEqual(q.clips.map(\.volume).max()!, 1)
     }
 
+    @MainActor
+    func testTheLookOfOneTextOnAllOfThem() async throws {
+        var d = EditTests.doc()
+        let clip = d.project.clips[0].id
+        for (k, t) in ["Druhý", "Třetí"].enumerated() { try d.perform([.addText(new: UUID(), text: t, clip: clip, at: Double(k + 1), length: 1)], what: "text") }
+        let l = d.project.overlays.map { d.name($0.id) }
+        func edit(_ list: [[String: Any]]) async throws { try d.perform(try await EditInput.read(list, d, why: false).steps.map(\.command), what: "x") }
+        try await edit([["do": "text_style", "layer": l[0], "set": ["y": 0.31, "size": 0.09]]])
+        try await edit([["do": "text_style", "layer": "all", "like": l[0]], ["do": "caption_style", "track": "all", "like": l[0], "set": ["y": 0.7]]])
+        XCTAssertEqual(d.project.overlays.map(\.style.size), [0.09, 0.09, 0.09])
+        XCTAssertEqual(d.project.captionTracks[0].style.size, 0.09)
+        XCTAssertEqual(d.project.captionTracks[0].style.y, 0.7)
+    }
+
     func testPatches() throws {
         let e = try Patch.apply(["contrast": 0.3], to: Effects(), "the picture")
         XCTAssertEqual(e.contrast, 0.3)

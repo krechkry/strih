@@ -136,6 +136,12 @@ enum Watching {
             try? VNImageRequestHandler(cgImage: cg, orientation: up).perform(ask)
             let found = (faces.results ?? []).filter { $0.confidence > 0.5 }
             m.faces = found.count
+            if !found.isEmpty {
+                m.who = found.sorted { $0.boundingBox.height > $1.boundingBox.height }.prefix(4).map { f in
+                    let ys = f.landmarks?.innerLips?.normalizedPoints.map(\.y) ?? []
+                    return FootageFile.Face(x: round3(f.boundingBox.midX), y: round3(1 - f.boundingBox.midY), size: round3(f.boundingBox.height), mouth: round3(Double((ys.max() ?? 0) - (ys.min() ?? 0))))
+                }.sorted { $0.x < $1.x }
+            }
             if let f = found.max(by: { $0.boundingBox.height < $1.boundingBox.height }) {
                 m.face = round3(f.boundingBox.height)
                 m.front = abs(f.yaw?.doubleValue ?? 0) < 0.45 && abs(f.pitch?.doubleValue ?? 0) < 0.5
