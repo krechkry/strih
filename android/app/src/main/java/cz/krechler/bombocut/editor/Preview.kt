@@ -313,9 +313,19 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     // leaving the app stops the playback, like on the iPhone
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(owner) {
-        val on = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) state.player?.pause() }
+        var left = false
+        val on = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) { left = true; state.player?.pause() } }
+        // back again: the new surface gets whatever pictures the decoders had ready, a few frames past the playhead
+        val back = object : android.view.SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: android.view.SurfaceHolder) {
+                if (left) surface.post { left = false; if (!state.isRunning) state.seek(state.time) }
+            }
+            override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) {}
+            override fun surfaceDestroyed(holder: android.view.SurfaceHolder) {}
+        }
         owner.lifecycle.addObserver(on)
-        onDispose { owner.lifecycle.removeObserver(on) }
+        surface.holder.addCallback(back)
+        onDispose { owner.lifecycle.removeObserver(on); surface.holder.removeCallback(back) }
     }
     LaunchedEffect(Unit) {
         while (true) {
