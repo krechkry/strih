@@ -2,8 +2,55 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Upscaler v 1.6 bude jen PiperSR (Mac 2.0 05)
+- Krystof vybral po srovnání tří modelů na skutečných záběrech: do 1.6 jen PiperSR. Real-ESRGAN vůbec, ani jako volba "Vyčistit". Model Applu taky ne.
+- **Co to znamená:** PiperSR je ze tří nejvěrnější, nevymýšlí si a má 0,9 MB, ale neodšumí a kostičky z komprese nechá. Upscaler tedy obraz zvětší, nevyčistí.
+- Jestli bude i na iPhonu, se rozhodne až po měření v telefonu. Čísla, obrázky a licence: [upscaler.md](upscaler.md).
+
+## 2026-12-23: Nová stabilizace, motor z obrazu (iOS 1.6 01)
+- Krystof schválil slovem "Ano" a "nový stabilizer bude až na 1.6". Podrobně v [stabilizace.md](stabilizace.md), část Motor A.
+- **Postup:** tuhá struna v tunelu (kvadratická úloha se dvěma členy), ne patentovaný "L1 optimal camera paths". Taky žádná směs homografií po řádcích a žádné vybírání zoomu zkoušením několika ořezů. Rozbor patentů je v stabilizace.md, není to právní rada, před vydáním 1.6 ověřit.
+- **Staré projekty se nemění.** Nový záznam poznáme podle pole `motion`. Bez něj kreslí starý kód. Analyzovat znovu nechá Zamčeno jako Stativ a ručně změněný Max zoom, ostatní dostane nové výchozí hodnoty.
+- **Projekt z 1.6 ve starší verzi:** stará dráha a pole `strength`, `mode`, `maxZoom` se dál vyplňují, takže 1.5.2 a Android stabilizují postaru. Nová pole přežijí uložení (`KeepUnknownTests` a stejný test na Androidu).
+- **Výchozí:** Automaticky, Síla 100, Hladkost 50, Max zoom 25 % (dřív 15), stálý zoom, Opravit vlnění zapnuto. Víc zoomu proto, že dlouhé sklo z ruky se do 15 % nevejde.
+- **Stálý zoom platí pro celý změřený kus**, ne pro dnešní ořez klipu, jinak by po rozdělení skočil na střihu.
+- **Na objekt je režim v panelu**, ale dělá ho tracking (Držet na místě, vyplnit bez okrajů). Přepnutí zpátky na režim kamery tracking jen vypne, nesmaže.
+- **Upozornění "víc zoomu by pomohlo"** se ukáže, když je oprava na hraně zoomu víc než 3 % času. Na záběrech z měření mají ty, co vyšly klidné, nejvýš 2 %, ty s viditelným zbytkem 4 až 15 %.
+- **Stack** se měří z hotového složeného obrazu a bez rovnání vlnění, protože každý klip v něm má jinou kameru.
+## 2026-12-23: Barvy textů a vrstev až v 1.6 (INBOX)
+- Texty, podklady, samolepky, obrázky jako vrstva a barva pozadí vycházejí světlejší než zvolená barva. Krystof: opravit "až v 1.6 a jen u nových projektů". Důvod: ve starých projektech by se změnil vzhled titulků, a to ani těsně před vydáním 1.5.2.
+
+## 2026-12-23: Fotky a GIFy mají barvy originálu (iOS 1.5.2 43)
+- Krystof schválil opravu do 1.5.2 ("ano do 1.5.2").
+- **Příčina:** obrázek se do videa kreslil křivkou 2,4 (`itur_709` v Core Image), ale přehrávače Applu čtou video Rec. 709 křivkou asi 1,96. Rozdíl zesvětlil hlavně tmavá místa, černá a bílá seděly. Kompozitor za to nemůže: čte a zapisuje stejnou křivkou, takže čísla projdou beze změny.
+- **Oprava na jednom místě:** `StillVideo.space` = `coreMedia709`, to je přesně ta křivka, kterou systém takové video čte. Bere si ji fotka, GIF, APNG i zmrazený snímek. `FrameCompositor.videoSpace` zůstal, proto se video z kamery, HDR export ani LOG nepohnuly.
+- **Proč ne křivka sRGB:** prohlížeč Chrome by pak ukázal přesná čísla, ale přehrávače Applu by z 34 udělaly 38 a z 128 139, a hlavně by zmrazený snímek nenavazoval na video vedle sebe. S `coreMedia709` se fotka chová v každém přehrávači stejně jako video z kamery.
+
+Co ukáže přehrávač (simulátor i Mac stejně, na 2 body, náhled = export):
+
+| | originál | dřív | teď |
+|---|---|---|---|
+| Fotka, šedé | 0, 16, 34, 64, 128, 200, 255 | 0, 30, 52, 84, 146, 209, 255 | 0, 15, 34, 64, 129, 200, 255 |
+| Fotka, pleť světlá | 224, 172, 146 | 230, 185, 161 | 225, 172, 145 |
+| Fotka, pleť tmavá | 80, 50, 38 | 101, 70, 56 | 80, 50, 38 |
+| Fotka, červená | 230, 30, 30 | 234, 49, 49 | 230, 30, 30 |
+| HEIC v Display P3, pleť | 234, 170, 141 | 238, 185, 158 | 234, 171, 140 |
+| GIF a APNG, šedé | 0, 16, 34, 64, 128, 200, 255 | 0, 30, 52, 84, 146, 209, 255 | 0, 15, 34, 64, 129, 201, 255 |
+| GIF a APNG, pleť světlá | 224, 172, 146 | 231, 186, 162 | 224, 173, 146 |
+
+- Čísla přímo v souboru (šedé): dřív 0, 28, 47, 75, 135, 203, 255, teď 0, 17, 31, 56, 118, 193, 255. Chrome ukazuje tahle čísla bez převodu, takže fotku vidí o kousek tmavší, stejně jako každé video z kamery.
+- Průhlednost: plná místa přesně, poloprůhledná do 4 bodů, průhledná nechají video beze změny.
+- **Zmrazený snímek** (čísla v hotovém obraze, video vedle / snímek): obyčejné video dřív 34 / 49 a 128 / 146, teď stejné. HDR z iPhonu dřív vedle až o 13, teď do 4. P3, BT.2020 a SD do 2, S-Log3 do 1. U HDR se snímek bere přes stejný převod jako ve střihu (`StillVideo.frame`), jinak by byl o 12 tmavší.
+- Zmrazený snímek si nově nechá filtr klipu. Bez toho byl LOG klip s převodem vedle zmrazeného snímku o 85 bodů jiný. Efekty, klíčování a ořez dál nepřebírá (nebylo v zadání).
+- **Hotové projekty se nemění.** Jejich fotky jsou uložené jako hotová videa a střih na nich může být vyladěný. Jde nabídnout ruční "Opravit barvy fotky" u klipu, které udělá nový soubor vedle starého. Nepostaveno.
+- **Stejnou chybu má všechno, co se kreslí rovnou do obrazu** (`OverlayRenderer`): texty, jejich podklad, samolepky, Základní GIFy, obrázek jako vrstva a barva pozadí. 34 vyjde 52, 128 vyjde 146, černá a bílá sedí. Neopraveno schválně: změnilo by to barvy titulků i ve starých projektech, rozhodne Krystof. Do té doby je fotka jako klip přesná a stejná fotka jako vrstva světlejší.
+- **Android** (jen přečteno, neměřeno): fotky, GIFy a zmrazený snímek jako klip jdou přes Media3 bez převodu, velkou chybu nemají (34 zůstane 34, na iPhonu by se ukázalo jako 38). Texty, vrstvy a GIFy jako vrstva se kreslí křivkou 2,4, tedy světleji, stejně jako vrstvy na iPhonu.
+- **Neměřeno na skutečném iPhonu.** Měřilo se čtení videa na Macu a v simulátoru (přehrávač, Safari, Chrome). Na iPhonu to čeká na Krystofovu zkoušku.
+- Testy: `PictureColorTests` (fotky, GIF, APNG, průhlednost, zmrazený snímek na SDR, HDR, P3, BT.2020, SD a LOG), `ColorRoundTripTests` beze změny.
+
 ## 2026-12-23: Světlejší fotky do 1.5.2, web knihovny znovu, gyro (INBOX)
 - Krystof: světlejší fotky a GIFy opravit ještě do 1.5.2. Web Knihovny zvuků nasadit znovu, protože část serverů GitHubu má prázdné kopie.
+- Gyro na Macu bude na vlastním výpočtu, Gyroflow se nepřibaluje. Appka ho doporučí, jen když u klipu dává smysl, a řekne proč.
 - Gyro z FX30 jde použít i se zapnutou stabilizací čipu. Nejde tam, kde stabilizuje objektiv a pohyb nezapíše (18-105 G v režimu Standard). Podrobně [stabilizace.md](stabilizace.md).
 
 ## 2026-12-23: Nová stabilizace až do 1.6, upscaler se zkoumá (INBOX)

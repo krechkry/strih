@@ -209,8 +209,9 @@ struct PinPath {
         let length = max(c.duration, 0.01)
         var tr = state.look(atSource: s).transform
         if let zoom = state.autoZoom { tr = zoom.apply(tr, at: min(max(local / length, 0), 1)) }
+        let stab = state.stab.map { $0.pose(at: s) }
         let m = FrameCompositor.placement(source: src, fill: state.fill, transform: tr,
-                                          stab: state.stab.map { $0.pose(at: s) },
+                                          stab: stab,
                                           follow: state.track.map { $0.follow(at: s) },
                                           flip: state.crop(atSource: s).flipScale,
                                           in: canvas)
@@ -218,7 +219,8 @@ struct PinPath {
         let a = FrameCompositor.anchorInSource(src, tr, flip: state.crop(atSource: s).flipScale).applying(m.place)
         let card = Card3D(tr, anchor: CGPoint(x: a.x, y: canvas.height - a.y), canvas: canvas)
         func onCanvas(_ u: Double, _ v: Double) -> CGPoint {
-            let q = CGPoint(x: u * src.width, y: (1 - v) * src.height).applying(m.stab).applying(m.place)
+            let raw = CGPoint(x: u * src.width, y: (1 - v) * src.height)
+            let q = (stab?.moved(raw, src) ?? raw).applying(m.place)
             let flat = CGPoint(x: q.x, y: canvas.height - q.y)
             return card.map { $0.apply(flat) } ?? flat
         }

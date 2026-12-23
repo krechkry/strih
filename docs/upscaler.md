@@ -2,7 +2,7 @@
 
 Krystof 2026-12-23: "do 1.6 bych rád měl přímo v bombocutu upscaler", open source modely použitelné v naší appce, když to bude na mobil moc těžké, tak aspoň na Mac.
 
-**Stav 2026-12-23: tři modely jsou vyzkoušené na skutečných záběrech na Macu, čeká se na Krystofův výběr. V appce není nic, modely nejsou v gitu.** Nástroj: [bench/upscaler](../bench/upscaler/README.md). Obrázky vedle sebe, videa a čísla jsou mimo git v `assets/nahledy/upscaler-2026-12/`.
+**Stav 2026-12-23: tři modely jsou vyzkoušené na skutečných záběrech na Macu a Krystof vybral: do 1.6 jen PiperSR. Real-ESRGAN se nepoužije vůbec, model Applu taky ne. V appce zatím není nic, modely nejsou v gitu.** Nástroj: [bench/upscaler](../bench/upscaler/README.md). Obrázky vedle sebe, videa a čísla jsou mimo git v `assets/nahledy/upscaler-2026-12/`.
 
 ## Výsledek srovnání (změřeno u nás)
 Mac Studio M2 Ultra 64 GB, macOS 27.0.1. Měřeno ve 3 až 4 kolech, pokaždé v novém procesu. **Mac byl při tom vytížený jinou prací** (zátěž 4 až 61), časy se ale mezi koly lišily nejvýš o pár procent.
@@ -61,16 +61,17 @@ Viditelně nebliká žádný. Apple přidává do každého snímku jiné velmi 
 ### Pozor
 Autorova verze PiperSR pro video (`PiperSR_2x_video_720p`) je jiná síť než verze pro fotky, je o 2 až 5 dB horší a posouvá barvy. Používáme váhy z verze pro fotky, složené do modelu na celý snímek (`convert_pipersr.py`).
 
-## Doporučení (rozhodne Krystof)
-- **Mac:** PiperSR jako výchozí na grafice. Real-ESRGAN jako druhá volba "Vyčistit" pro malá, zašuměná a hodně komprimovaná videa a obrázky, s posuvníkem Síla (míchání s originálem, to jsme ještě nezkoušeli). Apple nebrat: jen macOS 26, jen 4x, 3 až 7 GB paměti, není rychlejší ani věrnější.
-- **iPhone:** jen PiperSR, 2x, na fotky a krátké klipy. Rozhodnout až po měření v telefonu.
-- Odšumit zvlášť: k Real-ESRGAN existuje druhý soubor (`realesr-general-wdn-x4v3`), kterým se síla odšumění nastavuje. Nestahoval se.
+## Rozhodnutí a doporučení
+Krystof 2026-12-23: **do 1.6 jen PiperSR.** Real-ESRGAN nepoužívat vůbec, ani jako volbu "Vyčistit". Model Applu taky ne.
+
+- **Mac:** PiperSR na grafice, 2x. Na 4x jede dvakrát.
+- **iPhone:** PiperSR, 2x, na fotky a krátké klipy. Jestli tam bude, se rozhodne až po měření v telefonu.
+- **S čím počítat:** PiperSR neodšumí a kostičky z komprese nechá, hrany kostiček trochu zvýrazní. U malých a hodně komprimovaných videí proto čekat ostřejší obraz, ne čistší. V appce to neslibovat.
+- **Proč ne ostatní:** Real-ESRGAN dělá plastovou pleť, překresluje oči a nečitelná písmena a posouvá barvy. Apple chce macOS 26, umí jen 4x, bere 3 až 7 GB paměti a není rychlejší ani věrnější.
 
 ## iPhone: jen odhad, neověřeno
 - PiperSR na neurálním čipu Macu: 84 ms na snímek 720p a 188 ms na 1080p. Neurální čip iPhonu 13 až 14 má podle tabulek stejný výkon jako ten v M2 (15,8 bilionu operací za sekundu, [M2](https://www.apple.com/newsroom/2022/06/apple-unveils-m2-with-breakthrough-performance-and-capabilities/), [A15](https://en.wikipedia.org/wiki/Apple_A15)), iPhone 15 Pro a novější asi dvojnásobný, u toho ale nevíme, jestli se projeví. M2 Ultra má čipy dva a předpokládáme, že jeden model používá jeden.
 - Z toho **1080p na 4K asi 0,2 až 0,4 s na snímek, tedy 1 až 2 minuty na 10 s klipu**, 720p na 1440p asi polovina. Horní hranice počítá se zpomalením, když se telefon zahřeje.
-- Real-ESRGAN by na neurálním čipu vyšel přes 5 minut na 10 s klipu 1080p, proto ho na telefon nedoporučujeme.
-- Apple na iOS bere video nejvýš 1440x1080, chce iOS 26 a gigabajty paměti.
 - **Jak to změřit nejjednodušeji:** testovací build s jedním skrytým tlačítkem, které zvětší přibalený umělý klip (10 s, 1080p) a ukáže čas na snímek, čas na konci proti začátku (zahřívání) a paměť. Krystof ťukne a pošle screenshot. Druhá možnost bez kódu: iPhone kabelem k Macu a v Xcode u souboru modelu záložka Performance.
 
 ## Licence (ověřeno ze zdrojů, není to právní rada)
@@ -81,11 +82,11 @@ Autorova verze PiperSR pro video (`PiperSR_2x_video_720p`) je jiná síť než v
 - Licence zakazuje přidat technickou ochranu, která by lidem bránila váhy dál používat ([CC BY 4.0, oddíl 2a5B](https://creativecommons.org/licenses/by/4.0/legalcode.en)). App Store appky balí do ochrany, proto dát stejné váhy volně i do našeho veřejného repa a odkázat na ně. Jestli to stačí, žádný zdroj výslovně neříká.
 - **Kód PiperSR je pod AGPL-3.0, ten nepoužívat.** Náš převod a spouštění jsou vlastní.
 
-**Real-ESRGAN, BSD-3-Clause: přibalit jde, u vah je jedna nejasnost.**
+**Real-ESRGAN, BSD-3-Clause: nepoužíváme, zůstává jen pro záznam.** Přibalit by šel, u vah je jedna nejasnost.
 - BSD-3 je s GPL slučitelná (stejný seznam FSF, "Modified BSD"). Uvést "Copyright (c) 2021, Xintao Wang" a celý text licence, nepoužívat jejich jméno k propagaci ([LICENSE](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE)).
 - Licence je u celého repa, o hotových vahách zvlášť nemluví. Lidé se na to ptají ([677](https://github.com/xinntao/Real-ESRGAN/issues/677), [1016](https://github.com/xinntao/Real-ESRGAN/issues/1016), [1018](https://github.com/xinntao/Real-ESRGAN/issues/1018)), odpověď autora jsme nenašli. Qualcomm model vydává jako BSD-3 ([stránka](https://huggingface.co/qualcomm/Real-ESRGAN-General-x4v3)).
 
-**Společné riziko:** oba modely se učily na obrázcích, které jejich vydavatelé dávají jen pro akademický výzkum: PiperSR na LSDIR a DIV2K, Real-ESRGAN podle svého návodu na DIV2K, Flickr2K a OST ([DIV2K](https://data.vision.ee.ethz.ch/cvl/DIV2K/), [LSDIR](https://ofsoundof.github.io/lsdir-data/), [návod](https://github.com/xinntao/Real-ESRGAN/blob/master/docs/Training.md)). Jestli se to přenáší na hotové váhy, autoři neřeší a nikde to není rozhodnuté.
+**Společné riziko:** oba modely se učily na obrázcích, které jejich vydavatelé dávají jen pro akademický výzkum: PiperSR na LSDIR a DIV2K, Real-ESRGAN podle svého návodu na DIV2K, Flickr2K a OST ([DIV2K](https://data.vision.ee.ethz.ch/cvl/DIV2K/), [LSDIR](https://ofsoundof.github.io/lsdir-data/), [návod](https://github.com/xinntao/Real-ESRGAN/blob/master/docs/Training.md)). Jestli se to přenáší na hotové váhy, autoři neřeší a nikde to není rozhodnuté. U PiperSR tahle nejistota zůstává i po výběru.
 
 ## Co se nepodařilo ověřit
 - Rychlost, zahřívání a paměť na iPhonu.
@@ -95,7 +96,7 @@ Autorova verze PiperSR pro video (`PiperSR_2x_video_720p`) je jiná síť než v
 ---
 
 # Původní průzkum
-Čísla v téhle části jsou z cizích stránek, pokud není napsáno jinak. Kde se liší od měření výš, platí měření.
+Čísla v téhle části jsou z cizích stránek, pokud není napsáno jinak. Kde se liší od měření nebo rozhodnutí výš, platí to nahoře.
 
 ### Podmínky pro nás
 Offline, žádný server, licence pro prodávanou appku pod GPLv3, malé do appky, nevymýšlet si věci v obličejích a textu, neblikat mezi snímky, zvládnout to na iPhonu.
@@ -122,11 +123,11 @@ SPAN (Apache 2.0) je malý model na fotky, licence hotových vah není uvedená,
 - Pomůže u starých videí, 720p a 1080p záběrů ve 4K projektu, silných výřezů a GIFů. U dobrého záběru je rozdíl malý (v jednom měření jen o 7 až 16 % víc jemných detailů než obyčejné zvětšení). Neostrý nebo rozmazaný záběr neopraví.
 
 ### Návrh
-- Nástroj **Zvětšit rozlišení** na klipu, vrstvě a fotce: 2x nebo 4x, posuvník Síla (míchání s originálem) a Odšumit. Počítá se jednou na pozadí a uloží se jako nový soubor, jako Pozpátku. Originál zůstává. Předem ukázka na jednom snímku a odhad času.
+- Nástroj **Zvětšit rozlišení** na klipu, vrstvě a fotce: 2x nebo 4x, posuvník Síla (míchání s originálem, zatím nezkoušené). Odšumit odpadá, PiperSR to neumí. Počítá se jednou na pozadí a uloží se jako nový soubor, jako Pozpátku. Originál zůstává. Předem ukázka na jednom snímku a odhad času.
 - **iPhone:** malý přibalený model, jen vybraný kousek klipu. Když měření ukáže, že se telefon přehřívá nebo je to moc pomalé, zůstane na fotkách a krátkých klipech, nebo jen na Macu.
-- **Mac:** Real-ESRGAN vždycky, Apple jako rychlejší volba na macOS 26 a novějším.
+- **Mac:** PiperSR (původní návrh byl Real-ESRGAN a Apple, Krystof je 2026-12-23 vyřadil).
 - **Android:** až podle výsledku na iPhonu, stejný model přes ONNX.
-- LOG a HDR: modely čekají běžný obraz, takže buď zvětšovat jen jas, nebo po převodu. Vyzkoušet.
+- LOG: nejdřív převést na běžný obraz, pak zvětšit (vyzkoušeno). HDR se ještě musí vyzkoušet.
 
 ### Zdroje původního průzkumu
 - Měření Apple, Real-ESRGAN a dalších na Macu: https://github.com/tsonubin/metafx-upscale

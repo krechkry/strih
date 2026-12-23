@@ -1,6 +1,8 @@
 # Srovnání upscalerů
 
-Malý program pro Mac, který stejné záběry zvětší obyčejně (Lanczos) a třemi modely (PiperSR, Real-ESRGAN, Apple Super Resolution), změří je a složí obrázky vedle sebe. Není součástí appky. Výsledky a doporučení: [docs/upscaler.md](../../docs/upscaler.md).
+Malý program pro Mac, který stejné záběry zvětší obyčejně (Lanczos) a třemi modely (PiperSR, Real-ESRGAN, Apple Super Resolution), změří je a složí obrázky vedle sebe. Není součástí appky. Výsledky a rozhodnutí: [docs/upscaler.md](../../docs/upscaler.md).
+
+**Do appky půjde jen PiperSR** (Krystof 2026-12-23). Real-ESRGAN a Apple jsou tu jen kvůli srovnání.
 
 V gitu je jen kód. Modely, záběry, obrázky a videa patří do `assets/` vedle repa.
 
@@ -8,7 +10,7 @@ V gitu je jen kód. Modely, záběry, obrázky a videa patří do `assets/` vedl
 - macOS 26 nebo novější, Xcode. Nic dalšího se neinstaluje.
 - Složka s modely (`MODELY`):
   - `pipersr/PiperSR_2x_256.mlpackage` z https://huggingface.co/ModelPiper/PiperSR-2x
-  - `realesrgan/realesr-general-x4v3.pth` z https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0
+  - jen pro zopakování srovnání: `realesrgan/realesr-general-x4v3.pth` z https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0
 - Převod do Core ML (Python s `torch`, `coremltools` a `numpy`, stačí jednou):
   - `python -I convert_pipersr.py MODELY/pipersr MODELY/pipersr-coreml`
   - `python -I convert_realesrgan.py MODELY/realesrgan/realesr-general-x4v3.pth MODELY/realesrgan-coreml`
@@ -25,7 +27,7 @@ swift build -c release
 swift test
 UPSCALER_MODELS=MODELY swift test
 ```
-Testy kreslí umělé obrázky. Bez `UPSCALER_MODELS` se testy modelů přeskočí.
+Testy kreslí umělé obrázky. Bez `UPSCALER_MODELS` se testy modelů přeskočí, a který model ve složce chybí, ten se netestuje.
 
 `ZABERY.json` je seznam záběrů (`Shot` v `Compare.swift`): soubor, čas, výřez, `shrink` (zmenšit, aby byl originál k porovnání), `kbps` (navíc zkomprimovat), `scale` (2 nebo 4), `log` (S-Log3), `views` (co ukázat na 100 %), `video` (udělat i video).
 

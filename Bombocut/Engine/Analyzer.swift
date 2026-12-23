@@ -38,17 +38,7 @@ enum Analyzer {
             orientation = FrameCompositor.orientation(for: pref)
         case .stack(let project, let id):
             guard let sub = stackProject(project, id) else { throw CompositionBuilder.err("Could not read the stack.") }
-            let a = max(project.canvas.aspect, 0.01)
-            let size = CGSize(width: Canvas.even(a >= 1 ? Double(maxSide) : Double(maxSide) * a),
-                              height: Canvas.even(a >= 1 ? Double(maxSide) / a : Double(maxSide)))
-            let built = try await CompositionBuilder.build(project: sub, renderSize: size, fps: 30, light: true, bare: true)
-            reader = try AVAssetReader(asset: built.composition)
-            let tracks = try await built.composition.loadTracks(withMediaType: .video)
-            let v = AVAssetReaderVideoCompositionOutput(videoTracks: tracks, videoSettings: [
-                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            ])
-            v.videoComposition = built.videoComposition
-            out = v
+            (reader, out) = try await stackReader(sub, maxSide: maxSide, fps: 30)
         }
         reader.timeRange = CMTimeRange(start: CMTime(seconds: t0, preferredTimescale: 600),
                                        end: CMTime(seconds: t1, preferredTimescale: 600))
@@ -105,37 +95,62 @@ enum Analyzer {
         return got
     }
 
-    /// Cumulative camera path: how each frame must shift, turn and zoom to line up with the first one.
-    static func cameraPath(file: String, from t0: Double, to t1: Double,
-                           progress: @escaping @Sendable (Double) -> Void,
-                           isCancelled: @escaping @Sendable () -> Bool) async throws -> [PathSample] {
-        try await cameraPath(.file(file), from: t0, to: t1, progress: progress, isCancelled: isCancelled)
+    /// What the camera did on every frame, for the stabilizer (iOS 1.6 01). `cuts`: times where the picture cuts to
+    /// another shot (nothing is measured across them).
+    static func cameraMotion(_ source: Source, from t0: Double, to t1: Double, cuts: [Double] = [],
+                             progress: @escaping @Sendable (Double) -> Void,
+                             isCancelled: @escaping @Sendable () -> Bool) async throws -> StabMotion {
+        let reader: AVAssetReader, out: AVAssetReaderOutput
+        var orientation = CGImagePropertyOrientation.up, camera = true
+        // a bit more on both sides: the clip may start in the middle of a frame
+        var from = max(0, t0 - 0.1), to = t1 + 0.1
+        switch source {
+        case .file(let file):
+            let asset = AVURLAsset(url: Paths.mediaURL(file))
+            guard let track = try await asset.loadTracks(withMediaType: .video).first else {
+                throw CompositionBuilder.err("No video in this clip.")
+            }
+            let (pref, formats) = try await track.load(.preferredTransform, .formatDescriptions)
+            reader = try AVAssetReader(asset: asset)
+            out = AVAssetReaderTrackOutput(track: track, outputSettings: SteadyReader.settings(deep: formats.contains(where: SteadyReader.isDeep)))
+            orientation = FrameCompositor.orientation(for: pref)
+        case .stack(let project, let id):
+            guard let sub = stackProject(project, id) else { throw CompositionBuilder.err("Could not read the stack.") }
+            // as the preview and a usual export show it; twice as often when there is quicker footage in it
+            var quick = false
+            for file in Set(sub.clips.map(\.mediaFile)) where !quick {
+                let track = try? await AVURLAsset(url: Paths.mediaURL(file)).loadTracks(withMediaType: .video).first
+                quick = ((try? await track?.load(.nominalFrameRate)) ?? 0) > 35
+            }
+            let (r, v) = try await stackReader(sub, maxSide: CGFloat(SteadyReader.side), fps: quick ? 60 : 30)
+            reader = r
+            out = v
+            (from, to) = (t0, t1)
+            // several shots, zoomed and turned: no single camera reading its lines out
+            camera = false
+        }
+        reader.timeRange = CMTimeRange(start: CMTime(seconds: from, preferredTimescale: 60000),
+                                       end: CMTime(seconds: to, preferredTimescale: 60000))
+        reader.add(out)
+        guard let m = try SteadyReader.measure(reader, out, orientation: orientation, lines: camera, cuts: cuts, from: from, to: to,
+                                               progress: progress, isCancelled: isCancelled), m.readable else {
+            throw CompositionBuilder.err("Could not read the clip.")
+        }
+        return m
     }
 
-    /// `cuts`: times where the picture cuts to another shot (no motion is measured across them).
-    static func cameraPath(_ source: Source, from t0: Double, to t1: Double, cuts: [Double] = [],
-                           progress: @escaping @Sendable (Double) -> Void,
-                           isCancelled: @escaping @Sendable () -> Bool) async throws -> [PathSample] {
-        var prev: CGImage?
-        var prevT = -Double.infinity
-        var acc = PathSample(t: 0, x: 0, y: 0)
-        var out: [PathSample] = []
-        try await readFrames(source, from: t0, to: t1, maxSide: 480, rate: 30, isCancelled: isCancelled) { t, cg in
-            if cuts.contains(where: { $0 > prevT + 1e-4 && $0 <= t + 1e-4 }) { prev = nil }
-            prevT = t
-            if let prev, let m = CameraMotion.estimate(from: prev, to: cg) {
-                // the picture moved by m: the alignment moves it back
-                acc.x -= m.dx / Double(cg.width)
-                acc.y -= m.dy / Double(cg.height)
-                acc.a -= m.angle
-                acc.z -= m.logScale
-            }
-            acc.t = t
-            out.append(acc)
-            prev = cg
-            progress(min(1, (t - t0) / max(t1 - t0, 0.01)))
-        }
-        return out
+    /// A reader of a Stack's own picture (its clips as they play), composed small.
+    private static func stackReader(_ sub: Project, maxSide: CGFloat, fps: Double) async throws -> (AVAssetReader, AVAssetReaderOutput) {
+        let a = max(sub.canvas.aspect, 0.01)
+        let size = CGSize(width: Canvas.even(a >= 1 ? Double(maxSide) : Double(maxSide) * a),
+                          height: Canvas.even(a >= 1 ? Double(maxSide) / a : Double(maxSide)))
+        let built = try await CompositionBuilder.build(project: sub, renderSize: size, fps: fps, light: true, bare: true)
+        let reader = try AVAssetReader(asset: built.composition)
+        let v = AVAssetReaderVideoCompositionOutput(videoTracks: try await built.composition.loadTracks(withMediaType: .video), videoSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+        ])
+        v.videoComposition = built.videoComposition
+        return (reader, v)
     }
 
     // MARK: Subject detection

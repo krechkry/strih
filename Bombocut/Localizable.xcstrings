@@ -2,6 +2,216 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Calmness" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hladkost"
+          }
+        }
+      }
+    },
+    "Constant zoom" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stálý zoom"
+          }
+        }
+      }
+    },
+    "Moving zoom" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plynulý zoom"
+          }
+        }
+      }
+    },
+    "Fix wobble" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opravit vlnění"
+          }
+        }
+      }
+    },
+    "Straightens the jelly look of quick moves" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narovná rosolovitý obraz při rychlých pohybech"
+          }
+        }
+      }
+    },
+    "No wobble found in this shot" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V tomhle záběru se žádné vlnění nenašlo"
+          }
+        }
+      }
+    },
+    "Hold a subject in place" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Držet objekt na místě"
+          }
+        }
+      }
+    },
+    "The picked subject stays where it is, the rest of the picture moves around it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybraný objekt zůstane na místě a zbytek obrazu se hýbe kolem něj."
+          }
+        }
+      }
+    },
+    "Analyzed by an older version. Analyze again for the new stabilizer: calmer, without jerks and wobble, with more modes." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analyzováno starší verzí. Nová stabilizace je klidnější, bez cukání a vlnění a má víc režimů: dej Analyzovat znovu."
+          }
+        }
+      }
+    },
+    "No perspective" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bez perspektivy"
+          }
+        }
+      }
+    },
+    "Shift only" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jen posun"
+          }
+        }
+      }
+    },
+    "Tripod" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stativ"
+          }
+        }
+      }
+    },
+    "On subject" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na objekt"
+          }
+        }
+      }
+    },
+    "Picks the mode by how the camera moved." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybere režim podle toho, jak se kamera hýbala."
+          }
+        }
+      }
+    },
+    "Evens out shift, turn, zoom and perspective. The best one for most handheld shots." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyrovná posun, natočení, zoom i perspektivu. Pro většinu záběrů z ruky nejlepší."
+          }
+        }
+      }
+    },
+    "Evens out shift, turn and zoom. Try it when the picture leans or bends with Perspective." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyrovná posun, natočení a zoom. Zkus ho, když se obraz s Perspektivou naklání nebo ohýbá."
+          }
+        }
+      }
+    },
+    "Only moves the picture, never turns or bends it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obraz jen posouvá, nikdy ho nenatáčí ani neohýbá."
+          }
+        }
+      }
+    },
+    "Stands still as if on a tripod. For a camera that stayed in one place: in a walking shot the picture would lean." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stojí jako na stativu. Pro kameru, která zůstala na místě: při chůzi by se obraz nakláněl."
+          }
+        }
+      }
+    },
+    "Now: %@." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď: %@."
+          }
+        }
+      }
+    },
+    "Zoomed in %lld %%, all that Max zoom allows. With more of it this shot would be calmer." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přiblíženo o %lld %%, víc Max. přiblížení nedovolí. S vyšším by byl tenhle záběr klidnější."
+          }
+        }
+      }
+    },
+    "Zoomed in %lld %% to hide the moving edges." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přiblíženo o %lld %%, aby nebyly vidět okraje."
+          }
+        }
+      }
+    },
     "Made in a newer BOMBOCUT" : {
       "localizations" : {
         "cs" : {

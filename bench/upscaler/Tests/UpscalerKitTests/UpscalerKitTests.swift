@@ -5,7 +5,7 @@ import XCTest
 private typealias Picture = UpscalerKit.Picture
 
 /// Only drawn pictures here, never real footage. Tests with models need UPSCALER_MODELS (the folder with the
-/// downloaded models) and are skipped without it.
+/// downloaded models) and are skipped without it, or when their model is not in the folder.
 final class UpscalerKitTests: XCTestCase {
     /// Smooth waves with hard edges and a colour on each side: easy to see a seam, a shift or swapped colours.
     private func drawn(_ w: Int, _ h: Int) -> Picture {
@@ -32,7 +32,9 @@ final class UpscalerKitTests: XCTestCase {
 
     private func model(_ path: String) throws -> URL {
         guard let root = ProcessInfo.processInfo.environment["UPSCALER_MODELS"] else { throw XCTSkip("bez modelů") }
-        return URL(fileURLWithPath: root).appendingPathComponent(path)
+        let url = URL(fileURLWithPath: root).appendingPathComponent(path)
+        guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("chybí \(path)") }
+        return url
     }
 
     func testResizeKeepsPlace() {
@@ -104,11 +106,14 @@ final class UpscalerKitTests: XCTestCase {
             let a = 0.5 + 0.3 * sin(Float(x) * 0.12) * cos(Float(y) * 0.09)
             return (a, a * 0.6 + 0.1, 0.7 - a * 0.4)
         }
-        let list: [Upscaler] = [
+        var list: [Upscaler] = [
             try Network(name: "PiperSR", package: model("pipersr-coreml/PiperSR_2x_frame_640x360.mlpackage"), factor: 2, tile: (640, 360), border: 14, units: .cpuAndNeuralEngine),
-            try Network(name: "Real-ESRGAN", package: model("realesrgan-coreml/RealESRGAN_general_x4v3_512x512.mlpackage"), factor: 4, tile: (512, 512), border: 34, units: .cpuAndGPU),
             AppleScaler(), AppleScaler(still: true),
         ]
+        // only PiperSR goes into the app, Real-ESRGAN does not have to be there
+        if let esrgan = try? model("realesrgan-coreml/RealESRGAN_general_x4v3_512x512.mlpackage") {
+            list.append(try Network(name: "Real-ESRGAN", package: esrgan, factor: 4, tile: (512, 512), border: 34, units: .cpuAndGPU))
+        }
         let plain = p.resized(w: 1280, h: 960)
         for u in list {
             let big = try u.enlarge(p, scale: 4, fresh: true)
