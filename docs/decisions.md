@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Nová stabilizace, motor z obrazu (iOS 1.6 01)
+- Krystof schválil slovem "Ano" a "nový stabilizer bude až na 1.6". Podrobně v [stabilizace.md](stabilizace.md), část Motor A.
+- **Postup:** tuhá struna v tunelu (kvadratická úloha se dvěma členy), ne patentovaný "L1 optimal camera paths". Taky žádná směs homografií po řádcích a žádné vybírání zoomu zkoušením několika ořezů. Rozbor patentů je v stabilizace.md, není to právní rada, před vydáním 1.6 ověřit.
+- **Staré projekty se nemění.** Nový záznam poznáme podle pole `motion`. Bez něj kreslí starý kód. Analyzovat znovu nechá Zamčeno jako Stativ a ručně změněný Max zoom, ostatní dostane nové výchozí hodnoty.
+- **Projekt z 1.6 ve starší verzi:** stará dráha a pole `strength`, `mode`, `maxZoom` se dál vyplňují, takže 1.5.2 a Android stabilizují postaru. Nová pole přežijí uložení (`KeepUnknownTests` a stejný test na Androidu).
+- **Výchozí:** Automaticky, Síla 100, Hladkost 50, Max zoom 25 % (dřív 15), stálý zoom, Opravit vlnění zapnuto. Víc zoomu proto, že dlouhé sklo z ruky se do 15 % nevejde.
+- **Stálý zoom platí pro celý změřený kus**, ne pro dnešní ořez klipu, jinak by po rozdělení skočil na střihu.
+- **Na objekt je režim v panelu**, ale dělá ho tracking (Držet na místě, vyplnit bez okrajů). Přepnutí zpátky na režim kamery tracking jen vypne, nesmaže.
+- **Upozornění "víc zoomu by pomohlo"** se ukáže, když je oprava na hraně zoomu víc než 3 % času. Na záběrech z měření mají ty, co vyšly klidné, nejvýš 2 %, ty s viditelným zbytkem 4 až 15 %.
+- **Stack** se měří z hotového složeného obrazu a bez rovnání vlnění, protože každý klip v něm má jinou kameru.
 ## 2026-12-23: Barvy textů a vrstev až v 1.6 (INBOX)
 - Texty, podklady, samolepky, obrázky jako vrstva a barva pozadí vycházejí světlejší než zvolená barva. Krystof: opravit "až v 1.6 a jen u nových projektů". Důvod: ve starých projektech by se změnil vzhled titulků, a to ani těsně před vydáním 1.5.2.
 

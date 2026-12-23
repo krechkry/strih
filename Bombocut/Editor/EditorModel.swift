@@ -2556,19 +2556,22 @@ final class EditorModel: ObservableObject {
         pause()
         let c = project.clips[i]
         let id = c.id
-        let strength = c.stabilization?.strength ?? 0.6
+        let held = holdsSubject
         analysis = AnalysisState(title: "Analyzing shake", progress: 0)
         analysisTask = Task {
             let flag = CancelFlag()
             await withTaskCancellationHandler {
                 do {
-                    let path = try await Task.detached(priority: .userInitiated) {
-                        try await Analyzer.cameraPath(file: c.mediaFile, from: c.inPoint, to: c.outPoint, progress: { f in
+                    let motion = try await Task.detached(priority: .userInitiated) {
+                        try await Analyzer.cameraMotion(.file(c.mediaFile), from: c.inPoint, to: c.outPoint, progress: { f in
                             Task { @MainActor in self.analysis?.progress = f }
                         }, isCancelled: { flag.isSet })
                     }.value
                     guard let j = project.clips.firstIndex(where: { $0.id == id }) else { return }
-                    mutateLook { $0.clips[j].stabilization = Stabilization(strength: strength, path: path) }
+                    mutateLook {
+                        $0.clips[j].stabilization = Stabilization(motion, like: c.stabilization)
+                        if held { $0.clips[j].tracking?.mode = .off }
+                    }
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                 } catch {
                     if !(error is CancellationError) { showNote(error.localizedDescription) }
@@ -2753,10 +2756,49 @@ final class EditorModel: ObservableObject {
         startTrackPick()
     }
 
+    /// The Stabilize panel is on a subject: the tracking holds it in its place and fills the canvas.
+    var holdsSubject: Bool {
+        guard let tr = editedTracking, tr.mode == .inPlace, tr.noBorders == true else { return false }
+        return editedStabilization.map { $0.way == .subject } ?? true
+    }
+
+    /// Changes the stabilization and the tracking of what is edited (a clip or a Stack) as one step.
+    private func mutateMotion(_ change: (inout Stabilization?, inout Tracking?) -> Void) {
+        var st = editedStabilization, tr = editedTracking
+        change(&st, &tr)
+        if let k = selectedStackIndex {
+            mutateLook { $0.stacks[k].stabilization = st; $0.stacks[k].tracking = tr }
+        } else if let i = selectedIndex {
+            mutateLook { $0.clips[i].stabilization = st; $0.clips[i].tracking = tr }
+        }
+    }
+
+    /// A mode in the Stabilize panel. False: a subject has to be picked on the preview first.
+    func setStabWay(_ way: StabWay) -> Bool {
+        let held = holdsSubject
+        guard way == .subject else {
+            mutateMotion { st, tr in
+                st?.use(way)
+                if held { tr?.mode = .off }
+            }
+            return true
+        }
+        guard editedTracking != nil else { startSubjectStabilization(); return false }
+        mutateMotion { st, tr in
+            st?.use(.subject)
+            tr?.mode = .inPlace
+            tr?.noBorders = true
+            tr?.retain = nil
+        }
+        return true
+    }
+
+    /// The tracking goes. When it held a subject for the Stabilize panel, the camera stabilization, if there is one, works again.
     func removeSubjectStabilization() {
-        if let k = selectedStackIndex { mutateLook { $0.stacks[k].tracking = nil }; return }
-        guard let i = selectedIndex else { return }
-        mutateLook { $0.clips[i].tracking = nil }
+        mutateMotion { st, tr in
+            tr = nil
+            if st?.way == .subject { st?.use(.auto) }
+        }
     }
 
     /// The (adjusted) box on the preview, in canvas points: track forward and backward from here.
@@ -2840,6 +2882,7 @@ final class EditorModel: ObservableObject {
                             p.clips[j].tracking = Tracking(samples: all, mode: settings.mode == .off ? .center : settings.mode,
                                                            smooth: settings.smooth, anchor: anchor,
                                                            noBorders: settings.forStab ? true : nil)
+                            if settings.forStab { p.clips[j].stabilization?.use(.subject) }
                         }
                     }
                     let lost = runs.compactMap { r in r.1.lostAt.map { TrackFix.Lost(t: $0, forward: r.0) } } + skipped + pending
@@ -3272,11 +3315,7 @@ final class EditorModel: ObservableObject {
         }
     }
 
-    func removeTracking() {
-        if let k = selectedStackIndex { mutateLook { $0.stacks[k].tracking = nil }; return }
-        guard let i = selectedIndex else { return }
-        mutateLook { $0.clips[i].tracking = nil }
-    }
+    func removeTracking() { removeSubjectStabilization() }
 
     // MARK: Speed
 

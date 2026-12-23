@@ -10,6 +10,9 @@ enum FullProject {
         p.name = "Everything"
         var c = p.clips[1]
         c.stabilization = Stabilization(strength: 0.4, path: [PathSample(t: 0, x: 0, y: 0), PathSample(t: 1, x: 0.1, y: 0.2)])
+        c.stabilization?.motion = StabMotion(aspect: 16.0 / 9, t: [0, 0.5, 1], moves: [StabVec(), StabVec([0.1, 0.2]), StabVec()], sure: [1, 1, 1],
+                                             cuts: [2], readout: [0, -0.01])
+        c.stabilization?.steady = SteadySettings(way: .perspective, power: 0.9, calm: 0.4, maxZoom: 0.15, movingZoom: true, fixWobble: false)
         c.tracking = Tracking(samples: [TrackSample(t: 0, x: 0.5, y: 0.5, w: 0.2, h: 0.2), TrackSample(t: 1, x: 0.6, y: 0.5, w: 0.2, h: 0.2)])
         c.mask = {
             var m = SubjectMask(kind: .magic, blur: 0.4)
@@ -98,7 +101,7 @@ enum FullProject {
     /// Every type a project is saved from, `extra` holders all (the test fails when one is missing in `make`).
     static let types: Set<String> = [
         "Project", "Canvas", "Clip", "ClipTransform", "SpeedPoint", "Effects", "Look", "Keyframe", "AutoZoom", "Framing", "CropRect", "CropEllipse",
-        "CropPoint", "LookFilter", "ChromaKey", "RGBA", "SpinTrigger", "SpeechFX", "AutotuneFX", "MusicKey", "Stabilization", "PathSample", "Tracking",
+        "CropPoint", "LookFilter", "ChromaKey", "RGBA", "SpinTrigger", "SpeechFX", "AutotuneFX", "MusicKey", "Stabilization", "StabMotion", "PathSample", "Tracking",
         "TrackSample", "SubjectMask", "MaskPicks", "MaskStroke", "PickSample", "MagicTrack", "ReverseOrigin", "AnimPair", "CutTransition", "CutStyle",
         "FlashCut", "ShakeCut", "LeakCut", "GlitchCut", "FlashMaskCut", "InvertCut", "SlideInCut", "ClipFX", "CameraShakeFX", "VHSFX", "DropShadowFX",
         "ContactShadowFX", "StopMotionFX", "SlowShutterFX", "CensorFX", "CensorBox", "CensorAreaTrack", "CensorFaceTrack", "CensorEyeTrack", "EyeSample",

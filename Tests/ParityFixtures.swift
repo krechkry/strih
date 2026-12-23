@@ -489,4 +489,137 @@ final class ParityFixtures: XCTestCase {
         }
         try write(TransitionFixture(minNegativeSeconds: InvertCut.minSeconds, inverts: inverts, slides: slides), "transitions.json")
     }
+
+    // MARK: Stabilizer (iOS 1.6 01): the math, the saved record, the paths of every mode, the warp, the measuring
+
+    struct StabMathCase: Codable { var aspect: Double, lens: Double, strengths: [Double], move: [Double], back: [Double], size: Double, points: [Double] }
+    struct StabWarpCase: Codable { var t: Double, forward: [Double], terms: [[Double]], lx: Double, ly: Double, places: [Double], source: [Double], target: [Double], plain: [Double] }
+    struct StabCurveCase: Codable {
+        var name: String, motion: Int, way: String, power: Double, calm: Double, maxZoom: Double, movingZoom: Bool, fixWobble: Bool
+        var picked: String, lens: Double, camera: Double, zoom: Double, pressed: Double
+        /// Every fifth frame: its eight strengths and its zoom.
+        var c: [[Double]], zooms: [Double]
+        var warps: [StabWarpCase]
+    }
+    struct StabMotionCase: Codable { var record: StabMotion, t: [Double], first: [[Double]], sure: [Double], path: [PathSample], repeated: [Bool] }
+    struct StabPathCase: Codable { var moved: [Double], dt: Double, loose: [Double], tension: [Double], stiffness: [Double], g: [Double], h: [Double], rows: Int, x: [Double] }
+    /// Pictures made by `stabPicture`, `w` x `h`, moved by `moves`; what was measured (compare loosely: 0.002).
+    struct StabMeasureCase: Codable { var w: Int, h: Int, moves: [[Double]], measured: [[Double]], sure: [Double] }
+    struct StabFixture: Codable {
+        var math: [StabMathCase], motions: [StabMotionCase], paths: [StabPathCase], curves: [StabCurveCase]
+        var shownIn: [Double], shown: [Double], measure: StabMeasureCase
+    }
+
+    /// Eight strengths of a hand-held camera at t seconds: a slow move and a tremble.
+    private func stabCamera(_ t: Double, pan: Double, shake: Double) -> StabVec {
+        var v = StabVec()
+        for j in 0..<8 {
+            let a = (j < 3 ? 0.011 : 0.0014) * shake
+            for k in 0..<3 { v[j] += a / Double(k + 1) * sin(2 * .pi * (1.3 + 1.7 * Double(k) + 0.13 * Double(j)) * t + Double(j * 3 + k)) }
+        }
+        v[0] += pan * t
+        return v
+    }
+
+    /// The scene the measuring looks at: brightness (0...1) at a place, in picture heights from the middle, Y up.
+    private func stabPicture(_ x: Double, _ y: Double) -> Double {
+        var v = 0.5
+        for (k, (fx, fy, p)) in [(7.0, 3.0, 0.4), (-4.0, 9.0, 1.1), (15.0, -6.0, 2.0), (11.0, 17.0, 0.2), (-23.0, 12.0, 2.6), (19.0, 29.0, 1.7)].enumerated() {
+            v += 0.16 / (1 + Double(k) * 0.35) * sin(fx * x + fy * y + p + sin(2.3 * x - 1.7 * y) * 1.5)
+        }
+        return min(max(v, 0), 1)
+    }
+
+    func testWriteStabilizer() throws {
+        func list(_ v: StabVec) -> [Double] { (0..<8).map { v[$0] } }
+        var math: [StabMathCase] = []
+        for aspect in [16.0 / 9, 9.0 / 16, 1.0] {
+            for lens in [0.0, 0.6] {
+                for q in [0.3, 1.7] {
+                    let b = StabBasis(aspect: aspect, lens: lens), v = stabCamera(q, pan: 0.05, shake: 4), m = b.move(v)
+                    let p = m.apply(0.4, 0.3), r = m.apply(-0.2, -0.45)
+                    math.append(StabMathCase(aspect: aspect, lens: lens, strengths: list(v), move: m.values, back: list(b.strengths(ofMove: m)),
+                                             size: m.size, points: [p.x, p.y, r.x, r.y]))
+                }
+            }
+        }
+
+        // the footage: a hand-held pan with wobbling lines, a camera that stood (a cut in it), 24 frames shown as 30
+        func shot(_ n: Int, fps: Double, aspect: Double, pan: Double, shake: Double, readout: [Double], cuts: [Int] = [], unsure: Range<Int>? = nil,
+                  shown: (Int) -> Int = { $0 }) -> StabMotion {
+            let at = (0..<n).map { stabCamera(Double(shown($0)) / fps, pan: pan, shake: shake) }
+            return StabMotion(aspect: aspect, t: (0..<n).map { Double($0) / fps }, moves: (0..<n).map { $0 == 0 || cuts.contains($0) ? StabVec() : at[$0] - at[$0 - 1] },
+                              sure: (0..<n).map { unsure?.contains($0) == true ? 0.2 : 0.95 }, cuts: cuts, readout: readout)
+        }
+        let motions = [shot(90, fps: 30, aspect: 16.0 / 9, pan: 0.12, shake: 1, readout: [0, -0.015], unsure: 40..<44),
+                       shot(80, fps: 25, aspect: 9.0 / 16, pan: 0, shake: 0.35, readout: [0, 0], cuts: [45]),
+                       shot(90, fps: 30, aspect: 16.0 / 9, pan: 0.1, shake: 1, readout: [0, 0], shown: { $0 * 4 / 5 })]
+        let motionCases = try motions.map { m -> StabMotionCase in
+            let f = try XCTUnwrap(m.frames)
+            return StabMotionCase(record: m, t: f.t, first: f.moves.prefix(12).map(list), sure: f.sure, path: m.plainPath(),
+                                  repeated: StabMotion.repeated(f.moves, m.shots(f.t.count)))
+        }
+
+        var paths: [StabPathCase] = []
+        for half in [1.0, 0.012] {
+            let n = 60, moved = (0..<n).flatMap { i -> [Double] in
+                let a = stabCamera(Double(i) / 30, pan: 0.1, shake: 1), b = stabCamera(Double(max(i, 1) - 1) / 30, pan: 0.1, shake: 1)
+                return i == 0 ? [0, 0] : [a[0] - b[0], a[1] - b[1]]
+            }
+            var lim = SteadyLimits(frames: n, rows: 4, d: 2)
+            for i in 0..<n {
+                for (r, g) in [[1.0, 0], [-1, 0], [0, 1], [0, -1]].enumerated() {
+                    lim.g[(i * 4 + r) * 2] = g[0]; lim.g[(i * 4 + r) * 2 + 1] = g[1]
+                    lim.h[i * 4 + r] = half
+                }
+            }
+            let w = SteadyPath.Weights(loose: [1, 1], tension: [0.4, 0.4], stiffness: [2, 2])
+            paths.append(StabPathCase(moved: moved, dt: 1.0 / 30, loose: w.loose, tension: w.tension, stiffness: w.stiffness, g: lim.g, h: lim.h, rows: 4,
+                                      x: SteadyPath.solve(moved: moved, d: 2, dt: 1.0 / 30, weights: w, limits: lim)))
+        }
+
+        var curves: [StabCurveCase] = []
+        func add(_ name: String, _ k: Int, _ set: SteadySettings) throws {
+            let c = try XCTUnwrap(motions[k].curve(set)), size = CGSize(width: 1920, height: 1920 / motions[k].aspect)
+            let picks = Array(stride(from: 0, to: c.t.count, by: 5)), places = [(0.0, 0.0), (0.25, 0.4), (-0.27, -0.3)]
+            let warps = [c.t[7], c.t[33] + 0.01].map { t -> StabWarpCase in
+                let w = c.warp(at: t), a = w.plain(size)
+                return StabWarpCase(t: t, forward: w.forward.values, terms: w.terms.map(\.values), lx: w.lx, ly: w.ly, places: places.flatMap { [$0.0, $0.1] },
+                                    source: places.flatMap { p in let q = w.source(p.0, p.1); return [q.x, q.y] },
+                                    target: places.flatMap { p in let q = w.target(p.0, p.1); return [q.x, q.y] },
+                                    plain: [a.a, a.b, a.c, a.d, a.tx, a.ty].map { Double($0) })
+            }
+            curves.append(StabCurveCase(name: name, motion: k, way: set.way.rawValue, power: set.power, calm: set.calm, maxZoom: set.maxZoom,
+                                        movingZoom: set.movingZoom, fixWobble: set.fixWobble, picked: c.way.rawValue, lens: c.lens, camera: c.camera,
+                                        zoom: c.zoom, pressed: c.pressed, c: picks.map { list(c.frames[$0].c) }, zooms: picks.map { c.frames[$0].zoom }, warps: warps))
+        }
+        try add("as it comes", 0, SteadySettings())
+        for way in [StabWay.perspective, .flat, .shift, .tripod] { try add(way.rawValue, 0, SteadySettings(way: way)) }
+        try add("the calmest", 0, SteadySettings(way: .perspective, calm: 1))
+        try add("half of it, zoom that moves, no lines", 0, SteadySettings(way: .perspective, power: 0.5, calm: 0.2, movingZoom: true, fixWobble: false))
+        try add("little room", 0, SteadySettings(way: .perspective, maxZoom: 0.03))
+        try add("stood, with a cut", 1, SteadySettings())
+        try add("24 in 30", 2, SteadySettings())
+
+        let shownIn = [0, 1.0 / 30, 0.5, 1.8666666, 2.0666667, 7.4, 1001.0 / 24000 * 31, 1001.0 / 60000 * 77]
+
+        let w = 320, h = 180, b = StabBasis(aspect: 16.0 / 9), measure = SteadyMeasure(w: w, h: h)
+        let at = (0..<14).map { stabCamera(Double($0) / 30, pan: 0.1, shake: 0.8) }
+        var place = Mat3.identity
+        for i in at.indices {
+            if i > 0 { place = b.move(at[i] - at[i - 1]) * place }
+            let back = place.inverse
+            measure.add(Double(i) / 30) { out in
+                for y in 0..<h { for x in 0..<w {
+                    let p = back.apply((Double(x) + 0.5 - Double(w) / 2) / Double(h), (Double(h) / 2 - Double(y) - 0.5) / Double(h))
+                    out[y * w + x] = Float((stabPicture(p.x, p.y) * 255).rounded())
+                } }
+            }
+        }
+        let got = try XCTUnwrap(measure.finish(lines: false).frames)
+        for i in 1..<at.count { XCTAssertLessThan((got.moves[i] - (at[i] - at[i - 1])).size, 0.002, "frame \(i)") }
+        try write(StabFixture(math: math, motions: motionCases, paths: paths, curves: curves, shownIn: shownIn, shown: shownIn.map { StabCurve.shown($0) },
+                              measure: StabMeasureCase(w: w, h: h, moves: at.indices.map { $0 == 0 ? list(StabVec()) : list(at[$0] - at[$0 - 1]) },
+                                                       measured: got.moves.map(list), sure: got.sure)), "stabilizer.json")
+    }
 }
