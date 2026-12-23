@@ -150,7 +150,7 @@ class GlHost(private val context: Context, private val hdr: Boolean) {
 }
 
 /** Bitmaps (texts, pictures, stickers, captions) and masks as textures, the bottom row first like every frame here. */
-class GlBitmaps(private val gl: GlPasses, private val hdr: Boolean) {
+class GlBitmaps(private val gl: GlPasses, private val deep: Boolean, private val hdr: Boolean) {
     private class Entry(val t: GlPasses.Target, var last: Long)
     private val map = HashMap<Any, Entry>()
     private var frame = 0L
@@ -176,7 +176,7 @@ class GlBitmaps(private val gl: GlPasses, private val hdr: Boolean) {
         val b = make() ?: return null
         val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
         val src = upload { GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, soft, 0) }
-        return put(key, src, b.width, b.height, StageShaders.FLIP)
+        return put(key, src, b.width, b.height, if (hdr) Ink.BITMAP_HDR else Ink.BITMAP, deep = hdr && deep)
     }
 
     /** A mask 0...1 (row 0 at the top) as red, green, blue and alpha alike. */
@@ -193,8 +193,8 @@ class GlBitmaps(private val gl: GlPasses, private val hdr: Boolean) {
         return put(key, src, w, h, StageShaders.FLIP_MASK)
     }
 
-    private fun put(key: Any, src: Int, w: Int, h: Int, fragment: String): GlPasses.Target {
-        val t = GlPasses.make(w, h, false)
+    private fun put(key: Any, src: Int, w: Int, h: Int, fragment: String, deep: Boolean = false): GlPasses.Target {
+        val t = GlPasses.make(w, h, deep)
         gl.pass(fragment, src, t)
         map[key] = Entry(t, frame)
         return t
@@ -230,11 +230,14 @@ class StageStore {
     /** The export's row of frames, one for all the clips. */
     fun ticks(fps: Double): FrameTicks = ticks ?: FrameTicks(fps).also { ticks = it }
 
-    class Tools(ctx: Context, val hdr: Boolean) {
-        val gl = GlPasses(hdr)
-        val pool = GlPool(hdr)
-        val host = GlHost(ctx, hdr)
-        val bitmaps = GlBitmaps(gl, hdr)
+    /** `deep`: work textures of half floats, like Core Image's: whiter than white survives until the last step (a
+     *  vignette or a darker layer brings it back) and dark gradients stay smooth. `hdr`: the picture is in HLG (Ink). */
+    class Tools(ctx: Context, val asked: Boolean, val hdr: Boolean) {
+        val deep = asked && GlPasses.canBeDeep()
+        val gl = GlPasses(deep)
+        val pool = GlPool(deep)
+        val host = GlHost(ctx, deep)
+        val bitmaps = GlBitmaps(gl, deep, hdr)
         private var renderer: StageRenderer? = null
         /** The one that draws frames of this size (kept over the cuts of a one-roll project). */
         fun renderer(w: Int, h: Int, live: Boolean, make: () -> StageRenderer): StageRenderer =
@@ -261,7 +264,7 @@ class StageStore {
         if (users <= 0) synchronized(waiting) { if (this !in waiting) waiting.add(this); while (waiting.size > 4) waiting.removeAt(0) }
     }
 
-    fun tools(ctx: Context, hdr: Boolean): Tools = tools?.takeIf { it.hdr == hdr } ?: Tools(ctx, hdr).also { tools?.release(); tools = it }
+    fun tools(ctx: Context, deep: Boolean, hdr: Boolean): Tools = tools?.takeIf { it.asked == deep && it.hdr == hdr } ?: Tools(ctx, deep, hdr).also { tools?.release(); tools = it }
 
     private fun letGo() { taps.release(); tools?.release(); tools = null; context = null }
 

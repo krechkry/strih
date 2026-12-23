@@ -99,8 +99,10 @@ object StageShaders {
           vec4 top = texture2D(uTop, vUv) * uAlpha;
           if (uMode == 0) { gl_FragColor = top + under * (1.0 - top.a); return; }
           if (top.a < 0.002) { gl_FragColor = under; return; }
-          vec3 s = clamp(top.rgb / top.a, 0.0, 1.0);
-          vec3 b = under.a > 0.002 ? clamp(under.rgb / under.a, 0.0, 1.0) : vec3(0.0);
+          // measured: Core Image's modes start from colors cut at white, only Multiply keeps what is over it
+          float white = uMode == 2 ? 64.0 : 1.0;
+          vec3 s = clamp(top.rgb / top.a, 0.0, white);
+          vec3 b = under.a > 0.002 ? clamp(under.rgb / under.a, 0.0, white) : vec3(0.0);
           vec3 c = s;
           if (uMode == 1) c = 1.0 - (1.0 - b) * (1.0 - s);
           else if (uMode == 2) c = b * s;
@@ -164,7 +166,7 @@ object StageShaders {
         void main() {
           vec4 c = texture2D(uTex, vUv);
           c.rgb = mix(vec3(dot(c.rgb, vec3(0.2125, 0.7154, 0.0721))), c.rgb, uSat);
-          if (uDim > 0.001) c.rgb = clamp((c.rgb - 0.6 * uDim - 0.5) * (1.0 - 0.3 * uDim) + 0.5, 0.0, 1.0);
+          if (uDim > 0.001) c.rgb = max((c.rgb - 0.6 * uDim - 0.5) * (1.0 - 0.3 * uDim) + 0.5, 0.0);
           if (uDim > 0.95) c.rgb = vec3(0.0);
           gl_FragColor = c;
         }"""
@@ -172,19 +174,34 @@ object StageShaders {
     /** Colors through a look table (blue slices side by side), straight colors, the shape kept. */
     const val GRADE = """
         precision highp float;
+        uniform sampler2D uTex;
+        uniform vec4 uR, uG, uB;
+        varying vec2 vUv;
+        void main() {
+          vec4 src = texture2D(uTex, vUv);
+          vec4 c = vec4(src.a > 0.0001 ? src.rgb / src.a : vec3(0.0), 1.0);
+          gl_FragColor = vec4(max(vec3(dot(uR, c), dot(uG, c), dot(uB, c)), 0.0) * src.a, src.a);
+        }"""
+
+    /** The same, then a table of colors (a 3D table laid flat) at `uMix`. */
+    const val GRADE_TABLE = """
+        precision highp float;
         uniform sampler2D uTex, uLut;
-        uniform float uN;
+        uniform vec4 uR, uG, uB;
+        uniform float uN, uMix;
         varying vec2 vUv;
         vec3 slice(float b, vec3 c) {
           return texture2D(uLut, vec2((b * uN + c.r * (uN - 1.0) + 0.5) / (uN * uN), (c.g * (uN - 1.0) + 0.5) / uN)).rgb;
         }
         void main() {
           vec4 src = texture2D(uTex, vUv);
-          vec3 c = src.a > 0.0001 ? clamp(src.rgb / src.a, 0.0, 1.0) : vec3(0.0);
+          vec4 q = vec4(src.a > 0.0001 ? src.rgb / src.a : vec3(0.0), 1.0);
+          vec3 p = max(vec3(dot(uR, q), dot(uG, q), dot(uB, q)), 0.0);
+          vec3 c = min(p, 1.0);
           float bz = c.b * (uN - 1.0);
           float b0 = floor(bz);
           vec3 o = mix(slice(b0, c), slice(min(b0 + 1.0, uN - 1.0), c), bz - b0);
-          gl_FragColor = vec4(o * src.a, src.a);
+          gl_FragColor = vec4(mix(p, o, uMix) * src.a, src.a);
         }"""
 
     /** The picture over its shadow; `uShape`: the picture's shape on a bigger, softer canvas (its alpha). */
@@ -233,7 +250,7 @@ object StageShaders {
         void main() {
           vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uSize;
           float t = clamp((p.y - uSpan.x) / (uSpan.z - uSpan.x), 0.0, 1.0);
-          float r = uLay.w * mix(0.17, 1.0, t);
+          float r = uLay.w * mix(0.2133, 1.0, t);
           float a = 0.0;
           float lo = min(uSpan.x, uSpan.z) - r; float hi = max(uSpan.x, uSpan.z) + r;
           if (p.y < lo || p.y > hi) { gl_FragColor = vec4(0.0); return; }
@@ -256,7 +273,6 @@ object StageShaders {
     /** A drawn area (rectangle or ellipse, turned, a soft edge) as a mask. */
     const val AREA = """
         precision highp float;
-        uniform sampler2D uTex;
         uniform vec2 uSize;
         uniform vec4 uBox;       // middle x, y (y down), half width, half height
         uniform vec4 uHow;       // cos, sin of the turn, softness, ellipse

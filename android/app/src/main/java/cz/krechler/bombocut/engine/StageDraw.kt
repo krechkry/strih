@@ -157,18 +157,28 @@ class StageDraw(private val tools: StageStore.Tools, val W: Int, val H: Int) {
 
     private class Lut(val key: Any, val tex: Int, val n: Int, var last: Long)
     private val luts = HashMap<Any, Lut>()
+    private val plans = HashMap<Any, Pair<Any, LookLut.Plan>>()
     private var frame = 0L
 
     /**
      * Adjust and a filter on a picture (then an outer look: nothing here, each step of the iPhone's order is its own
-     * pass). `who`: whose colors; when they change from frame to frame (keyframes) a smaller table is worked out.
+     * pass). `who`: whose colors; when their table changes from frame to frame (keyframes) a smaller one is worked out.
      */
     fun grade(img: Tex, e: Effects, filter: LookFilter?, who: Any): Tex? {
-        val f = filter?.takeIf { it.strength > 0.001 && LookLut.usable(it) }
-        if (!e.hasColor && f == null) return null
+        val f = filter?.takeIf { it.strength > 0.001 }
         val what = e.colorsOnly to f
+        val plan = plans[who]?.takeIf { it.first == what }?.second ?: (LookLut.plan(e, f) ?: return null).also { plans[who] = what to it }
+        fun matrix(g: androidx.media3.common.util.GlProgram) {
+            for ((i, n) in listOf("uR", "uG", "uB").withIndex()) g.setFloatsUniform(n, FloatArray(4) { plan.plain[i * 4 + it].toFloat() })
+        }
+        val to = pool.get(img.w, img.h)
+        val table = plan.table
+        if (table == null) { gl.pass(StageShaders.GRADE, img.tex, to) { matrix(it) }; return to }
+        // what the table is made of (the matrix and the mix may move without it)
+        val made = (if (LookMath.needsTable(e)) e.colorsOnly.copy(exposure = 0.0, contrast = 0.0, saturation = 0.0, temperature = 0.0, tint = 0.0) to f
+                    else null to f?.copy(strength = 1.0))
         var l = luts[who]
-        if (l == null || l.key != what) {
+        if (l == null || l.key != made) {
             val n = if (l == null || frame - l.last > 1) 33 else AnimatedLook.N
             val tex = l?.tex ?: IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
@@ -176,15 +186,24 @@ class StageDraw(private val tools: StageStore.Tools, val W: Int, val H: Int) {
             for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
-            val bytes = AnimatedLook.pack(LookLut.cube(e, n, f))
-            val b = ByteBuffer.allocateDirect(bytes.size).put(bytes).also { it.position(0) }
             GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
-            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, n * n, n, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, b)
-            l = Lut(what, tex, n, frame).also { luts[who] = it }
+            val px = LookLut.texels(n, table)
+            if (tools.deep) {
+                val b = ByteBuffer.allocateDirect(px.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(px).also { it.position(0) }
+                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, android.opengl.GLES30.GL_RGBA16F, n * n, n, 0, GLES20.GL_RGBA, GLES20.GL_FLOAT, b)
+            } else {
+                val b = ByteBuffer.allocateDirect(px.size)
+                for (v in px) b.put((v.coerceIn(0f, 1f) * 255 + 0.5f).toInt().toByte())
+                b.position(0)
+                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, n * n, n, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, b)
+            }
+            l = Lut(made, tex, n, frame).also { luts[who] = it }
         }
         l.last = frame
-        val to = pool.get(img.w, img.h)
-        gl.pass(StageShaders.GRADE, img.tex, to) { g -> g.setSamplerTexIdUniform("uLut", l.tex, 1); g.setFloatUniform("uN", l.n.toFloat()) }
+        gl.pass(StageShaders.GRADE_TABLE, img.tex, to) { g ->
+            matrix(g)
+            g.setSamplerTexIdUniform("uLut", l.tex, 1); g.setFloatUniform("uN", l.n.toFloat()); g.setFloatUniform("uMix", plan.mix.toFloat())
+        }
         return to
     }
 
@@ -220,7 +239,7 @@ class StageDraw(private val tools: StageStore.Tools, val W: Int, val H: Int) {
             g.setFloatsUniform("uArea", floatArrayOf(x0.toFloat(), y0.toFloat(), (x1 - x0).toFloat(), (y1 - y0).toFloat()))
             g.setFloatsUniform("uSize", floatArrayOf(W.toFloat(), H.toFloat()))
             g.setFloatsUniform("uOff", floatArrayOf(dx.toFloat(), dy.toFloat()))
-            g.setFloatsUniform("uColor", floatArrayOf(s.color.r.toFloat(), s.color.g.toFloat(), s.color.b.toFloat(), a.toFloat()))
+            g.setFloatsUniform("uColor", Ink.rgb(s.color.r, s.color.g, s.color.b, tools.hdr) + a.toFloat())
         }
         done(shape, img)
         return out
@@ -306,6 +325,7 @@ class StageDraw(private val tools: StageStore.Tools, val W: Int, val H: Int) {
     fun frameDone() {
         frame++
         val old = luts.filterValues { frame - it.last > 60 }.keys
+        if (plans.size > 200) plans.clear()
         for (k in old) luts.remove(k)?.let { GLES20.glDeleteTextures(1, intArrayOf(it.tex), 0) }
         GlTidy.others()
     }

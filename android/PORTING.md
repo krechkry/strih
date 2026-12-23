@@ -103,6 +103,22 @@ leaves out on purpose stay out. A .bbc opened or shared on Android keeps them to
 iOS reads many nested values with `try?` (a broken value becomes nil, the project still opens). kotlinx.serialization
 fails the whole project on a broken nested value. Fine for files iOS wrote; revisit if a real project fails to open.
 
+## Android 1.5.2 / 01 (2026-12-22 and 23, iOS 1.5.2 at c31d2448)
+The rows and what is different: the parity table in `docs/android.md`.
+| iOS | Android | State |
+|---|---|---|
+| Engine/FrameCompositor.swift, OverlayRenderer, CutStyleRenderer, AdjustmentFX, FXRenderer (shadows, shake) | engine/Stage.kt (clips, Stacks), StageLayers.kt (layers, adjustment layers), StageCuts.kt (transitions), StageDraw.kt + StageShaders.kt (the steps), StageStore.kt (textures), StageInput.kt (TapEffect hands the footage over) | 1:1 steps in GL, compared frame by frame with the iOS render |
+| Engine/EffectsRenderer.swift, FilterRenderer.swift | engine/LookMath.kt (matrix + tones), LookLut.kt (plan of a grade), CanvasFX.kt | 1:1, parity: colors.json |
+| Engine/WiggleRenderer, VHSRenderer, VHSFont, DadcamRenderer | engine/FrameLooks.kt, VhsEffect.kt, DadcamEffect.kt | 1:1 math in GLSL |
+| Engine/LayerAlpha.swift | engine/LayerLooks.kt | 1:1 |
+| Engine/BasicGifs.swift | engine/BasicGifs.kt | 1:1, fixture from the Swift code |
+| Engine/GifMaker.swift, Model/MyGifs.swift, GifLibrary.swift | engine/GifMaker.kt, model/MyGifs.kt, GifLibrary.kt | rework (own APNG writer) |
+| Editor/Preview.swift | editor/Preview.kt, PreviewTouch.kt, PreviewMove.kt, PreviewTools.kt, ViewZoom.kt, FullscreenPlayer.kt; engine/PreviewGraph.kt | rework: own video graph, a new player for every composition |
+| Editor/TimelineView.swift | editor/TimelineView.kt, TimelineTouch.kt, TimelineBlocks.kt, TimelineMarks.kt, TimelineKeys.kt, TimelineMap.kt | rework for Compose, same rules |
+| Editor/TransformSheet, ThreeDSheet, TransformEdits, CropSheet, SpeedSheet | editor/TransformPanel.kt, Trackball.kt, CropPanel.kt, SpeedPanel.kt | 1:1 |
+| Helper/ | helper/ | 1:1 without free-form answers (HelperAsk) |
+| Home/ (settings, onboarding, import, storage) | home/ | rework, no iCloud and no own gallery |
+
 ## Android 1.5 efekty (2026-12-15 noc, branch android-15-parita, merged into v1.5)
 - model: `ClipFX.kt` (FXKind with censor = "mosaic", censorBar, contactShadow, lowQuality, lensBlur, helios; FXStack, FXMemory, MoreFXSerializer), `CensorFX.kt`, `BokehFX.kt`, `LowQualityFX.kt`, `ExportRange.kt`; Clip / Overlay / ClipStack `fx` + `moreFX`
 - engine: `GlPasses.kt` (offscreen passes, shrink, blur, mask texture), `LowQualityEffect.kt`, `BokehEffect.kt` (iOS BokehRenderer kernel in GLSL), `CensorEffect.kt`, `ContactShadowEffect.kt`, `CensorAnalysis.kt` (Analyzer.pin, android.media.FaceDetector), `FXChain.kt` (order, masks, TimedFX, ShakeFrame, WholeFrame), `CpuFX.kt` (pictures and texts)
