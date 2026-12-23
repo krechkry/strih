@@ -47,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -93,7 +92,6 @@ import cz.krechler.bombocut.model.edgeButtons
 import cz.krechler.bombocut.model.footageOrigin
 import cz.krechler.bombocut.model.gifLoop
 import cz.krechler.bombocut.model.stack
-import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -203,7 +201,7 @@ private fun ClipBlock(c: Clip, start: Double, px: Float, stripY: Dp, seen: Close
     val speed = c.speedLabel
     val label = Fmt.duration(c.duration) + (if (speed != null) "  $speed" else "")
     Box(modifier.unclamped().offset(x = ((start + piece.a) * px).dp, y = stripY).size(width.dp, LaneLayout.strip).lifted(alpha, held)
-            .semantics { contentDescription = loc("Clip") + " " + label }
+            .semantics { contentDescription = loc("Video") + " " + label }
             .clip(RoundedCornerShape(6.dp)).background(remember(c.mediaFile) { Marks.tint(c.mediaFile) })) {
         // the frames sit on a grid tied to the footage, not to the clip's left edge: a trimmed head reveals or hides frames
         // while the rest stay where they are
