@@ -92,8 +92,9 @@ final class PaperFXTests: XCTestCase {
         XCTAssertEqual(Set(a.map(\.photo)), Set(0..<PaperKind.sheets))
         XCTAssertEqual(Set(a).count, a.count)                                                 // and never lying the same way
         XCTAssertTrue(a.allSatisfy { abs($0.angle) <= 45 * .pi / 180 && (0..<1).contains($0.x) && (0..<1).contains($0.y) })
-        XCTAssertGreaterThan(a.map(\.angle).max()!, 35 * .pi / 180)
-        XCTAssertLessThan(a.map(\.angle).min()!, -35 * .pi / 180)
+        let far: Double = 35 * Double.pi / 180
+        XCTAssertGreaterThan(a.map(\.angle).max()!, far)
+        XCTAssertLessThan(a.map(\.angle).min()!, -far)
         XCTAssertTrue((120...300).contains(a.filter(\.mirrored).count))
         // Random rotation 0: only moved and mirrored
         XCTAssertTrue((0..<50).allSatisfy { PaperFX(rotation: 0).sheet($0, seed: seed).angle == 0 })
@@ -145,14 +146,27 @@ final class PaperFXTests: XCTestCase {
                 var count = [Int](repeating: 0, count: 256)
                 px.withUnsafeBufferPointer { p in for v in p { count[Int(v)] += 1 } }
                 XCTAssertGreaterThan(count[241...].reduce(0, +), n * n / 10, "\(name): the paper itself isn't white")
-                let avg = Double(count.enumerated().reduce(0) { $0 + $1.offset * $1.element }) / Double(n * n) / 255
+                var light = 0
+                for (v, many) in count.enumerated() { light += v * many }
+                let avg: Double = Double(light) / Double(n * n * 255)
                 XCTAssertGreaterThan(avg, kind == .dirty ? 0.75 : 0.85, "\(name): darkens the whole picture")
                 darkness[kind, default: 0] += 1 - avg
                 // a step over the edge is no bigger than a step anywhere inside
-                func step(_ i: (Int) -> (Int, Int)) -> Double { (0..<n).reduce(0.0) { let (a, b) = i($1); return $0 + abs(Double(px[a]) - Double(px[b])) } / Double(n) }
-                let across = max(step { ($0 * n, $0 * n + n - 1) }, step { ($0, (n - 1) * n + $0) })
-                let inside = stride(from: 100, to: n - 100, by: 97).map { x in max(step { ($0 * n + x, $0 * n + x + 1) }, step { (x * n + $0, (x + 1) * n + $0) }) }
-                XCTAssertLessThan(across, inside.max()! * 1.6 + 1, "\(name): a seam")
+                // (between two columns, and between two rows)
+                func columns(_ a: Int, _ b: Int) -> Double {
+                    var sum = 0
+                    for y in 0..<n { sum += abs(Int(px[y * n + a]) - Int(px[y * n + b])) }
+                    return Double(sum) / Double(n)
+                }
+                func rows(_ a: Int, _ b: Int) -> Double {
+                    var sum = 0
+                    for x in 0..<n { sum += abs(Int(px[a * n + x]) - Int(px[b * n + x])) }
+                    return Double(sum) / Double(n)
+                }
+                let across = max(columns(0, n - 1), rows(0, n - 1))
+                var inside = 0.0
+                for k in stride(from: 100, to: n - 100, by: 97) { inside = max(inside, columns(k, k + 1), rows(k, k + 1)) }
+                XCTAssertLessThan(across, inside * 1.6 + 1, "\(name): a seam")
             }
         }
         XCTAssertLessThan(bytes, 6_000_000)
@@ -211,7 +225,12 @@ final class PaperFXTests: XCTestCase {
 
     /// Paper that is a smooth wave (the same at both edges): smooth on the picture too, also where it repeats.
     func testNoSeamWhereItRepeats() throws {
-        try withPhotos({ x, y in UInt8(150 + 50 * sin(Double(x) / 1024 * .pi) + 50 * cos(Double(y) / 1024 * .pi)) }) {
+        func wave(_ x: Int, _ y: Int) -> UInt8 {
+            let a: Double = Double(x) / 1024 * Double.pi, b: Double = Double(y) / 1024 * Double.pi
+            let v: Double = 150 + 50 * sin(a) + 50 * cos(b)
+            return UInt8(v)
+        }
+        try withPhotos(wave) {
             let size = CGSize(width: 180, height: 320)
             for (deg, x) in [(0.0, 0.5), (0, 0.997), (33, 0.5), (-118, 0.2)] {
                 let sheet = PaperSheet(photo: 0, angle: deg * .pi / 180, x: x, y: 0.5, mirrored: deg < 0)
@@ -236,7 +255,8 @@ final class PaperFXTests: XCTestCase {
                 let white = red(out(plain(1, 1, 1, size)))
                 XCTAssertLessThan(white.min()!, kind == .clean ? 0.97 : 0.85, "\(kind): nothing to see")
                 XCTAssertLessThanOrEqual(white.max()!, 1.0001)
-                XCTAssertGreaterThan(mean(white), (kind == .dirty ? 0.8 : 0.88) - Float(amount - 0.5) * 0.3, "\(kind) \(amount): too dark")
+                let least: Float = kind == .dirty ? 0.8 : 0.88, more = Float(amount - 0.5) * 0.3
+                XCTAssertGreaterThan(mean(white), least - more, "\(kind) \(amount): too dark")
                 XCTAssertEqual(red(out(plain(0, 0, 0, size))).max()!, 0, accuracy: 1e-5)
                 let c = out(plain(0.8, 0.4, 0.2, size))
                 for i in stride(from: 0, to: white.count, by: 97) {
@@ -376,7 +396,11 @@ final class PaperFXTests: XCTestCase {
         return all
     }
 
-    private func apart(_ a: [Int], _ b: [Int]) -> Double { Double(zip(a, b).map { abs($0 - $1) }.reduce(0, +)) / Double(max(a.count, 1)) }
+    private func apart(_ a: [Int], _ b: [Int]) -> Double {
+        var sum = 0
+        for (x, y) in zip(a, b) { sum += abs(x - y) }
+        return Double(sum) / Double(max(a.count, 1))
+    }
 
     /// On a clip, a layer, a Stack and an adjustment layer: a new sheet every 5 frames, the same ones in the preview
     /// and in exports at 24 and 60 fps, and between them nothing moves.
