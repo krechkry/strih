@@ -138,7 +138,8 @@ fun OverlayTrackSheet(model: EditorModel, pick: () -> Unit) {
             chip("Rotation", pin.rotation) { model.setPinFollows(rotation = !pin.rotation) }
             chip("Scale", pin.scale) { model.setPinFollows(scale = !pin.scale) }
         }
-        Text(loc("Move, turn or scale the overlay on the preview any time: it keeps sticking to the point."),
+        Text(loc(if (o.isAdjustment) "Move, turn or size the area on the preview any time: it keeps following the point."
+                 else "Move, turn or scale the overlay on the preview any time: it keeps sticking to the point."),
              color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             chip("Pick again", false, pick)
@@ -147,7 +148,8 @@ fun OverlayTrackSheet(model: EditorModel, pick: () -> Unit) {
                      .padding(horizontal = 14.dp, vertical = 9.dp))
         }
     } else {
-        Text(loc("Place the overlay where it should sit, then tap Select point and tap or roughly box the spot in the video it should stick to. BOMBOCUT follows that spot through the clip, with its turn and size."),
+        Text(loc(if (o.isAdjustment) "Place the area where it should be (Area tool), then tap Select point and tap or roughly box the spot in the video it should follow. BOMBOCUT follows that spot through the clip, with its turn and size."
+                 else "Place the overlay where it should sit, then tap Select point and tap or roughly box the spot in the video it should stick to. BOMBOCUT follows that spot through the clip, with its turn and size."),
              color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         Text(loc("Select point"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 17.sp, textAlign = TextAlign.Center,
              modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).helperAnchor(HelperAnchor.panelPinSelect).background(Theme.accent, RoundedCornerShape(16.dp))

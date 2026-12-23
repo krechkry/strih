@@ -251,7 +251,7 @@ fun PreviewMarks(model: EditorModel, preview: PreviewState, move: PreviewMove, s
                 val (bw, bh) = model.placeBase(w, h)
                 outline(quad(t.corners(bw, bh, w, h)), 1.5f)
             }
-            p.overlays.firstOrNull { it.id == model.selectedOverlayID }?.takeIf { it.showsAt(now) && (!it.isAdjustment || it.hasDrawnArea) }?.let { o ->
+            p.overlays.firstOrNull { it.id == model.selectedOverlayID }?.takeIf { it.showsAt(now) && (!it.isAdjustment || it.hasDrawnArea && sheet != "area") }?.let { o ->
                 val (fw, fh) = if (o.isAdjustment) 1.0 to 1.0 else layerBase(o, p.canvas.aspect)
                 val t = p.pinnedTransform(o, now)
                 val dash = dash(5f, 3f)

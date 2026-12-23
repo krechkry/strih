@@ -739,7 +739,7 @@ class HelperAnchorTest {
     /** Not in the app: iCloud (no cloud on Android), the Track panel's Fast / Precise and Start. */
     private val missing = setOf("settings.icloud", "panel.trackMethod", "panel.trackStart")
     /** Tools Bombo knows about that have no button in the bar yet ("Show me" goes past them). */
-    private val missingTools = setOf("tool.Area")
+    private val missingTools = emptySet<String>()
 
     /** Ids of numbered controls (tabs) without the number. */
     private fun bare(id: String) = id.trimEnd { it.isDigit() }
