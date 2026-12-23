@@ -53,6 +53,7 @@ import cz.krechler.bombocut.engine.PowerSaver
 import cz.krechler.bombocut.engine.Proxies
 import cz.krechler.bombocut.model.CaptionLanguage
 import cz.krechler.bombocut.model.Defaults
+import cz.krechler.bombocut.model.ProjectStore
 import kotlin.math.round
 
 /** Basic | Advanced as one sliding switch, the way Captions > Translate picks Add as a new track | Replace. */
@@ -62,8 +63,10 @@ fun UIModeSwitch() = TwoSideToggle("Basic" to Icons.Filled.GridView, "Advanced" 
 }
 
 @Composable
-fun SettingsView(done: () -> Unit) {
+fun SettingsView(store: ProjectStore, done: () -> Unit) {
     var languages by remember { mutableStateOf(false) }
+    var storage by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }
     FullPage("Settings", done) {
         PageGroup("Interface") {
             UIModeSwitch()
@@ -87,20 +90,29 @@ fun SettingsView(done: () -> Unit) {
         }
         PageGroup("Subtitles") {
             val mine = remember(languages) { CaptionLanguage.mine(Defaults.store) }
-            Card(Modifier.clickable { languages = true }) {
-                Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(loc("Subtitle languages"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        Text(mine.sorted().joinToString(", ") { CaptionLanguage.name(it) }, color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                             maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Theme.muted)
-                }
-            }
+            Card { NavRow("Subtitle languages", mine.sorted().joinToString(", ") { CaptionLanguage.name(it) }) { languages = true } }
+        }
+        Card {
+            NavRow("Storage") { storage = true }
+            CardLine()
+            NavRow("About") { about = true }
         }
     }
+    if (storage) StorageView(store) { storage = false }
+    if (about) AboutView { about = false }
     if (languages) LanguageSetupPage { languages = false }
 }
+
+/** A row that opens another page. */
+@Composable
+private fun NavRow(title: String, detail: String? = null, open: () -> Unit) =
+    Row(Modifier.clickable(onClick = open).heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(loc(title), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            detail?.let { Text(it, color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Theme.muted)
+    }
 
 /** How new transitions, photos, texts and clips start out (iOS DefaultsSettings). */
 @Composable

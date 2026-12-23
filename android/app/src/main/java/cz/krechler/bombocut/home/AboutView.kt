@@ -94,7 +94,7 @@ fun AboutView(done: () -> Unit) {
             Text(loc("Bought. Thank you!"), color = Theme.accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Block("Privacy", "Everything runs offline on your phone, using its battery and chip. No cloud, no account, no analytics, no data collection. Your videos, captions and projects never leave your phone. The internet is used only to download the speech model once (from Hugging Face), caption translation models for the languages you pick (from Mozilla), and to check your purchase with Google Play.")
+            Block("Privacy", "Everything runs offline on your phone, using its battery and chip. No cloud, no account, no analytics, no data collection. Your videos, captions and projects never leave your phone. The internet is used only to download the speech model once (from GitHub or Hugging Face), caption translation models for the languages you pick (from Mozilla), and to check your purchase with Google Play.")
             Pill("Privacy policy", Icons.Filled.PanTool) { Support.open(context, Uri.parse(Support.privacy)) }
         }
         PageGroup("Credits") {

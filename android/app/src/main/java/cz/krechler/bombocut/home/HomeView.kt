@@ -214,7 +214,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
         )
     }
     if (showStorage) StorageView(store) { showStorage = false }
-    if (showSettings) SettingsView { showSettings = false }
+    if (showSettings) SettingsView(store) { showSettings = false }
     if (showAbout) AboutView { showAbout = false }
     renaming?.let { p ->
         var text by remember(p.id) { mutableStateOf(p.name) }
