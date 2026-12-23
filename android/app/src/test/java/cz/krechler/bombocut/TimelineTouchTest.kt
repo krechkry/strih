@@ -20,6 +20,7 @@ import cz.krechler.bombocut.editor.pickAll
 import cz.krechler.bombocut.editor.pickedIDs
 import cz.krechler.bombocut.editor.reorderBlock
 import cz.krechler.bombocut.editor.reorderEnded
+import cz.krechler.bombocut.editor.ClipMove
 import cz.krechler.bombocut.editor.reorderTarget
 import cz.krechler.bombocut.editor.reordered
 import cz.krechler.bombocut.editor.rollBegan
@@ -86,18 +87,40 @@ class TimelineTouchTest {
         val q = p.copy(stacks = listOf(st))
         assertEquals(listOf(clips[1].id, clips[2].id), q.reorderBlock(clips[2].id))
         assertEquals(listOf(clips[0].id), q.reorderBlock(clips[0].id))
-        // the finger over the Stack: only its two sides
+        // wherever it is held, only the Stack's two sides
         val ways = (0..160).map { q.reordered(listOf(clips[0].id), q.reorderTarget(listOf(clips[0].id), it / 10.0)).map { c -> c.mediaFile } }.toSet()
         assertEquals(setOf(listOf("c0.mp4", "c1.mp4", "c2.mp4", "c3.mp4"), listOf("c1.mp4", "c2.mp4", "c0.mp4", "c3.mp4"), listOf("c1.mp4", "c2.mp4", "c3.mp4", "c0.mp4")), ways)
         // the whole Stack to the end
         val m = EditorModel(q, null)
-        val to = q.reorderTarget(q.reorderBlock(clips[1].id), 15.0)
+        val to = q.reorderTarget(q.reorderBlock(clips[1].id), 11.0)
         m.reorderEnded(q.reorderBlock(clips[1].id), clips[1].id, 1, to)
         assertEquals(listOf("c0.mp4", "c3.mp4", "c1.mp4", "c2.mp4"), m.project.clips.map { it.mediaFile })
         assertEquals(st.id, m.selectedStackID)
         assertEquals(8.0, m.currentTime, 1e-9)
         m.undo()
         assertEquals(clips.map { it.id }, m.project.clips.map { it.id })
+    }
+
+    /** Where the first, second or third of clips this wide lands after moving by `dx` (iOS TimelineMovesTests). */
+    private fun slot(widths: List<Double>, held: Int, dx: Double) =
+        ClipMove.slot(widths.take(held).sum() + dx, widths.filterIndexed { k, _ -> k != held }.map { 1 to it })
+
+    @Test fun aHeldClipSwapsAtTheNeighboursMiddle() {
+        for (widths in listOf(listOf(100.0, 100.0, 100.0), listOf(300.0, 40.0, 100.0), listOf(40.0, 300.0, 40.0))) for (k in 0..2) {
+            // held still or trembling: it stays
+            for (dx in listOf(-3.0, 0.0, 3.0)) assertEquals("$widths $k $dx", k, slot(widths, k, dx))
+            if (k < 2) {
+                assertEquals(k, slot(widths, k, widths[k + 1] / 2 - 1))
+                assertEquals(k + 1, slot(widths, k, widths[k + 1] / 2 + 1))
+            }
+            if (k > 0) {
+                assertEquals(k, slot(widths, k, -widths[k - 1] / 2 + 1))
+                assertEquals(k - 1, slot(widths, k, -widths[k - 1] / 2 - 1))
+            }
+        }
+        // a closed Stack of two is passed as one
+        val units = listOf(2 to 200.0, 1 to 100.0)
+        assertEquals(listOf(0, 2, 3), listOf(90.0, 110.0, 260.0).map { ClipMove.slot(it, units) })
     }
 
     @Test fun rollingMovesTheCutOnly() {
