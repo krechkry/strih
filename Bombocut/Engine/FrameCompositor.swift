@@ -734,7 +734,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // the looks of the whole picture (VHS, Dadcam, Low Quality, Lens Blur, Helios), in their order
         if showMatte { return image }
         let looked = FXRenderer.frameLooks(image, fxs, at: local, size: size, preview: preview, memo: "stack \(l.id)", t: t)
-        guard transparent, !fxs.isEmpty else { return looked }
+        // only the looks made for whole pictures fill the see-through parts. Cutting the others to the layers' shape
+        // took every soft edge and half opacity twice and cut a blur off at the old outline (audit 1.5.2)
+        guard transparent, fxs.contains(where: \.fillsFrame) else { return looked }
         // layers only: the looks stay where the layers are, the rest stays see-through
         return looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
             kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: frame),

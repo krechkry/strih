@@ -116,6 +116,40 @@ final class LayerStackTests: XCTestCase {
         XCTAssertEqual(blues(looked), blues(out), accuracy: n0 / 10)
     }
 
+    /// A Stack at half opacity keeps it with an effect on: an effect that does nothing here (a still Camera Shake)
+    /// made it a quarter, and Gaussian Blur was cut off at the layers' old outline.
+    func testEffectsKeepTheSeeThroughParts() throws {
+        let file = try redPicture()
+        var a = Overlay(kind: .image(file: file), start: 0, duration: 3)
+        a.aspect = 1
+        a.transform.scale = 0.5
+        var b = a
+        b.id = UUID()
+        var p = Project(name: "half")
+        p.overlays = [a, b]
+        var st = ClipStack(clipIDs: [])
+        st.layerIDs = [a.id, b.id]
+        st.opacity = 0.5
+        p.stacks = [st]
+        let blue = CIImage(color: CIColor(red: 0, green: 0, blue: 1)).cropped(to: CGRect(origin: .zero, size: size))
+        func shown(_ fx: ClipFX?) -> CIImage {
+            p.stacks[0].fx = fx
+            OverlayStore.shared.update(p)
+            OverlayStore.shared.update(p.overlays, canvasAspect: 1)
+            return OverlayRenderer.shared.draw(on: blue, at: 1, size: size) { _ in nil }
+        }
+        let plain = pixel(shown(nil), 50, 50)
+        XCTAssertGreaterThan(Int(plain[0]), 100)
+        var shake = ClipFX.factory(.cameraShake)
+        shake.shake?.intensity = 0
+        let still = pixel(shown(shake), 50, 50)
+        for (x, y) in zip(plain, still) { XCTAssertEqual(Int(x), Int(y), accuracy: 2, "\(still), without it \(plain)") }
+        // just outside the layers (their edge is at 25): the blur reaches there
+        var blur = ClipFX.factory(.gaussianBlur)
+        blur.gaussian?.amount = 0.5
+        XCTAssertGreaterThan(Int(pixel(shown(blur), 22, 50)[0]), 30)
+    }
+
     private func pixels(_ img: CIImage) -> [UInt8] {
         var px = [UInt8](repeating: 0, count: 100 * 100 * 4)
         ctx.render(img, toBitmap: &px, rowBytes: 400, bounds: CGRect(origin: .zero, size: size), format: .RGBA8,
