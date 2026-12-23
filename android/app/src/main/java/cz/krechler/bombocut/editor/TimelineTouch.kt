@@ -558,6 +558,8 @@ internal class TimelineTouch(private val model: EditorModel, private val tl: Tim
         val last = i + ids.size - 1
         val at = map.place.starts[i]
         val length = map.place.starts[last] + map.place.lengths[last] - at
+        // (the clips in a row, one after another)
+        val left = p.clips.take(i).sumOf { it.duration }
         model.quickMenu = null
         model.pauseAsk += 1
         model.tick(Tick.medium)
@@ -575,8 +577,7 @@ internal class TimelineTouch(private val model: EditorModel, private val tl: Tim
         fun apply() {
             val r = tl.reorder ?: return
             val dt = dx / tl.pxPerSec + (view() - seen)
-            // (barely moved: it stays. The middle of a clip as long as its neighbour sits right on the border)
-            val to = if (abs(dt) * tl.pxPerSec < 6) i else p.reorderTarget(ids, r.start + dt + length / 2)
+            val to = p.reorderTarget(ids, left + dt)
             if (to != r.to) model.tick(Tick.select)
             tl.reorder = r.copy(dt = dt, to = to)
         }

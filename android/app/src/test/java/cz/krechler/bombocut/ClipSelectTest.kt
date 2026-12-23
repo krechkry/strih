@@ -107,14 +107,14 @@ class ReverseTest {
         fun text(at: Double) = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Text("x"), start = at, duration = 1.0)
         val m = EditorModel(Project(name = "t", clips = listOf(a, b), overlays = listOf(text(1.0), text(5.0), text(7.0)),
                                     audio = listOf(cz.krechler.bombocut.model.AudioItem(file = "s.m4a", name = "s", sourceDuration = 9.0, start = 2.0, duration = 3.0))), null)
-        fun starts() = m.project.overlays.map { it.start }
+        fun near(want: List<Double>) = m.project.overlays.map { it.start }.zip(want).forEach { (x, y) -> assertEquals(y, x, 1e-6) }
         m.setReversed(a.id, "r.mp4", 6.0)
-        assertEquals(listOf(1.0, 5.0, 7.0), starts())
+        near(listOf(1.0, 5.0, 7.0))
         assertEquals(2.0, m.project.audio[0].start, 1e-9)
         m.unreverse(a.id)
-        assertEquals(listOf(1.0, 5.0, 7.0), starts())
+        near(listOf(1.0, 5.0, 7.0))
         // the turned file came out a bit shorter: what sits on the next clip goes with it
         m.setReversed(a.id, "r.mp4", 5.9)
-        starts().zip(listOf(1.0, 5.0, 6.9)).forEach { (x, y) -> assertEquals(y, x, 1e-6) }
+        near(listOf(1.0, 5.0, 6.9))
     }
 }

@@ -25,6 +25,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.onWholeMs
 import androidx.media3.transformer.Effects
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.Clip
@@ -42,6 +43,10 @@ object CompositionBuilder {
     private const val BLENDS = true
 
     fun us(seconds: Double): Long = (seconds * 1_000_000).roundToLong()
+
+    /** The preview's cuts are on whole milliseconds (onWholeMs): a clip's first frame comes up to this much before the
+     *  clip starts (seconds, a bit more for what the lengths were rounded by). */
+    const val EARLY = 0.0015
 
     /**
      * The clip's Retime as a Media3 SpeedProvider. Media3 asks with media time measured from the clip's in point
@@ -146,7 +151,8 @@ object CompositionBuilder {
             return b.build()
         }
         // only its sound is wanted
-        val video = (if (picture) listOf(LeadIn(start)) else emptyList()) + (if (store == null) emptyList() else clipEffects(c, width, height, start, stack, store))
+        val at = if (live) start - EARLY else start
+        val video = (if (picture) listOf(LeadIn(at)) else emptyList()) + (if (store == null) emptyList() else clipEffects(c, width, height, at, stack, store))
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(maxOf(c.sourceDuration, end)))
         speedProvider(rt, from)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
@@ -406,7 +412,7 @@ object CompositionBuilder {
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(s.from)).setEndPositionUs(us(s.to)).setStartsAtKeyFrame(picture).build())
             .build()
         val b = EditedMediaItem.Builder(media).setDurationUs(us(maxOf(v.sourceDuration, s.to)))
-            .setEffects(Effects(sound(o.volume, 0.0 to 0.0, s.length), if (picture) listOf(LeadIn(s.at)) + video else video))
+            .setEffects(Effects(sound(o.volume, 0.0 to 0.0, s.length), if (picture) listOf(LeadIn(s.at - EARLY)) + video else video))
         s.speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         if (sound) b.setRemoveVideo(true) else if (picture) b.setRemoveAudio(true)
         return b.build()
@@ -426,7 +432,7 @@ object CompositionBuilder {
         // only its frames: the Stage does everything else, so moving or changing the layer needs no new composition
         val shown = EarlyShrink.layer(o, stack, width, height)
         val size = if (live) SourceSize() else null
-        val video = listOfNotNull(size?.let { EarlyShrink(it, shown) }, o.shownFXs.steps?.let { FrameHold(it, o.start) }, TapEffect(store, o.id, size, shown, Proxies.file(v.file, live)))
+        val video = listOfNotNull(size?.let { EarlyShrink(it, shown) }, o.shownFXs.steps?.let { FrameHold(it, if (live) o.start - EARLY else o.start) }, TapEffect(store, o.id, size, shown, Proxies.file(v.file, live)))
         val s = layerSpan(o, total)
         fill(b, s.at)
         b.addItem(layerItem(o, s, video))
@@ -559,7 +565,8 @@ object CompositionBuilder {
             video = listOf(EditedMediaItemSequence.Builder(items).experimentalSetForceAudioTrack(true).build())
         }
         val own = if (livePreview) livePictureSound(project, placed) else emptyList()
-        val b = Composition.Builder(video + own + listOfNotNull(speechSequence(project)) + soundSequences(project))
+        val all = video + own + listOfNotNull(speechSequence(project)) + soundSequences(project)
+        val b = Composition.Builder(if (livePreview) all.map { r -> r.onWholeMs { m -> m.localConfiguration?.uri == Paths.filler?.let(Uri::fromFile) } } else all)
         if (blends) b.setVideoCompositorSettings(Steps)
         val whole = listOf(Stage(project, placed, width, height, livePreview, mask, store, fps, blends))
         // export with Auto Mix: the master stage brings the mix to the platform's loudness (not in the preview, like iOS)

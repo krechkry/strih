@@ -47,9 +47,45 @@ class StorageTest {
         for (n in listOf("used.mp4", "unused.mp4", "damaged.mp4")) file(Paths.media, n, hoursOld = 1)
         file(Paths.media, "justnow.mp4")
         store.save(Project(name = "a", clips = listOf(Clip(mediaFile = "used.mp4", sourceDuration = 5.0, outPoint = 5.0))))
-        // a project file that can't be read keeps its videos
-        File(Paths.projects, "X.json").writeText("""{"clips": [{"mediaFile": "damaged.mp4", "fromTheFuture" """)
+        // a project file that isn't even JSON could need any of them: nothing goes
+        val x = File(Paths.projects, "X.json")
+        x.writeText("""{"clips": [{"mediaFile": "damaged.mp4", "fromTheFuture" """)
         store.cleanupMedia(keepRecent = false)
+        assertEquals(listOf("damaged.mp4", "justnow.mp4", "unused.mp4", "used.mp4"), Paths.media.list()!!.sorted())
+        // one that this version can't open keeps the videos it mentions, also only by their name without the ending
+        x.writeText("""{"id": 5, "name": "Later", "reels": {"damaged": 1}}""")
+        val again = ProjectStore()
+        assertEquals(listOf("a"), again.projects.value.map { it.name }); assertEquals(listOf("Later"), again.unreadable.value.map { it.name })
+        again.cleanupMedia(keepRecent = false)
         assertEquals(listOf("damaged.mp4", "justnow.mp4", "used.mp4"), Paths.media.list()!!.sorted())
+        // it can go when you say so, and its videos with it
+        again.deleteUnreadable(again.unreadable.value[0])
+        assertFalse(x.exists()); assertEquals(listOf("justnow.mp4", "used.mp4"), Paths.media.list()!!.sorted())
+    }
+
+    /** A video that only a part this version doesn't know names stays; one a sealed project names loosely too. */
+    @Test fun mentionedVideosStay() {
+        Paths.docs = tmp.newFolder("docs"); Paths.ensure()
+        for (n in listOf("board.mp4", "loose.mp4", "gone.mp4")) file(Paths.media, n, hoursOld = 1)
+        fun write(n: Int, more: String) = File(Paths.projects, "AAAAAAAA-0000-0000-0000-00000000000$n.json")
+            .writeText("""{"id":"AAAAAAAA-0000-0000-0000-00000000000$n","name":"p$n","clips":[],$more}""")
+        write(1, """"storyboard":[{"clip":"board.mp4"}],"note":"file://gone"""")
+        write(2, """"needs":["reel.2"],"reel":"media:/loose?from=1"""")
+        val store = ProjectStore()
+        store.cleanupMedia(keepRecent = false)
+        assertEquals(listOf("board.mp4", "loose.mp4"), Paths.media.list()!!.sorted())
+    }
+
+    /** Saving where a file this version can't read is: that one steps aside and stays. */
+    @Test fun anUnreadableFileStepsAside() {
+        Paths.docs = tmp.newFolder("docs"); Paths.ensure()
+        val p = Project(name = "Mine")
+        val f = File(Paths.projects, p.id.toString().uppercase() + ".json")
+        f.writeText("""{"id": 5, "name": "Later"}""")
+        val store = ProjectStore()
+        store.save(p)
+        val u = store.unreadable.value.single()
+        assertTrue(u.file.name != f.name); assertEquals("""{"id": 5, "name": "Later"}""", u.file.readText())
+        assertEquals("Mine", ProjectStore().projects.value.single().name)
     }
 }

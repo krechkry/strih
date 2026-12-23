@@ -64,6 +64,10 @@ class LogAsk {
         return clips.map { c -> logs[c.id]?.let { c.copy(filter = LookFilter(it.filter)) } ?: c }
     }
 
+    /** The same for a video added as a layer (iOS 1.5.2 40): the filter that converts it, null when it stays as it is. */
+    suspend fun layerFilter(file: String, beforeAsking: () -> Unit = {}, detect: suspend (List<Clip>) -> Map<UUID, LogFootage.Kind> = LogFootage::logClips): LookFilter? =
+        treat(listOf(Clip(mediaFile = file, sourceDuration = 1.0)), beforeAsking, detect).first().filter
+
     private suspend fun ask(logs: List<LogFootage.Kind>): Boolean {
         answer(false, remember = false)   // an older question still open: left as it was
         val w = CompletableDeferred<Boolean>()

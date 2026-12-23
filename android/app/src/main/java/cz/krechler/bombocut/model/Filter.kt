@@ -2,12 +2,13 @@
 // FilterFX). The filter library (FilterDef, FilterLibrary, the LUT formulas) comes with the look engine.
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 /** A filter on a clip, a Stack or a layer: one look from the library and how strong it is. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = LookFilterKeep::class)
 data class LookFilter(
     /** A built-in id ("bw", "orangeTeal"...), "lut:<file>" for an imported LUT, "my:<uuid>" for your own. */
     val id: String,
@@ -18,7 +19,8 @@ data class LookFilter(
     val own: MyFilter? = null,
     /** Its sliders moved here (LookParam name → value), on top of the saved look. */
     val tweaks: Map<String, Double>? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** A saved filter's look at full strength, with the sliders moved here (nil for library filters). */
     val ownEffects: Effects?
         get() {
@@ -40,8 +42,8 @@ data class LookFilter(
 }
 
 /** A look you saved from Adjust as a filter, and which of its sliders stay movable. */
-@Serializable
-data class MyFilter(val id: String, val name: String, val effects: Effects, val sliders: List<String>) {
+@KeepGeneratedSerializer @Serializable(with = MyFilterKeep::class)
+data class MyFilter(val id: String, val name: String, val effects: Effects, val sliders: List<String>, override val extra: Extra? = null) : Keeps {
     val params: List<LookParam> get() = sliders.mapNotNull { s -> LookParam.entries.firstOrNull { it.name == s } }
 
     companion object {
@@ -52,8 +54,8 @@ data class MyFilter(val id: String, val name: String, val effects: Effects, val 
 }
 
 /** The film effects a filter adds on top of its colors (at full strength). */
-@Serializable
-data class FilterFX(val grain: Double = 0.0, val grainSize: Double = 0.4, val vignette: Double = 0.0, val halation: Double = 0.0) {
+@KeepGeneratedSerializer @Serializable(with = FilterFXKeep::class)
+data class FilterFX(val grain: Double = 0.0, val grainSize: Double = 0.4, val vignette: Double = 0.0, val halation: Double = 0.0, override val extra: Extra? = null) : Keeps {
     val isEmpty: Boolean get() = grain < 0.001 && vignette < 0.001 && halation < 0.001
     /** Which effects the filter comes with, so its Adjust menu shows a slider for each (and only those). */
     val usesGrain: Boolean get() = grain > 0.001
@@ -94,14 +96,11 @@ object MyFilterStore {
     /** Goes up on every change (the Filters panel reads it). */
     var version by androidx.compose.runtime.mutableIntStateOf(0)
 
-    fun load(): List<MyFilter> = runCatching {
-        BomboJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(MyFilter.serializer()), file.readText())
-    }.getOrDefault(emptyList())
+    private val kept = PresetList(MyFilter.serializer(), { it.id })
 
-    fun save(list: List<MyFilter>) {
-        runCatching { file.writeText(BomboJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(MyFilter.serializer()), list)) }
-        version++
-    }
+    fun load(): List<MyFilter> = kept.load(file)
+
+    fun save(list: List<MyFilter>) { kept.save(list, file); version++ }
 
     fun add(f: MyFilter) = save(listOf(f) + load().filter { it.id != f.id })
     fun remove(id: String) = save(load().filter { it.id != id })

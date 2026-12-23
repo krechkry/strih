@@ -331,12 +331,13 @@ enum Footage {
     static func card(_ color: String, shape: Canvas) async throws -> String {
         let hex = color.hasPrefix("#") ? String(color.dropFirst()) : color
         guard hex.count == 6, let v = Int(hex, radix: 16) else { throw EditError("\"color\" is like #222222") }
-        let size = shape.size(shortSide: 1080), name = "\(cardName)\(hex.lowercased())-\(Int(size.width))x\(Int(size.height)).mov", to = Paths.mediaURL(name)
+        let size = shape.size(shortSide: 1080), name = "\(cardName)2-\(hex.lowercased())-\(Int(size.width))x\(Int(size.height)).mov", to = Paths.mediaURL(name)
         guard !FileManager.default.fileExists(atPath: to.path) else { return name }
         Paths.ensure()
-        // (in the space video is drawn in, so that the numbers come out as they were given)
-        guard let c = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0, space: FrameCompositor.videoSpace, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
-              let ink = CGColor(colorSpace: FrameCompositor.videoSpace, components: [CGFloat(v >> 16) / 255, CGFloat(v >> 8 & 255) / 255, CGFloat(v & 255) / 255, 1]) else { throw EditError("the card can't be made") }
+        // (sRGB like any picture, `StillVideo` takes care that a player shows the same color; the 2 in the name: cards made
+        // before that were drawn differently and may still lie in Media)
+        guard let srgb = CGColorSpace(name: CGColorSpace.sRGB), let c = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0, space: srgb, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
+              let ink = CGColor(colorSpace: srgb, components: [CGFloat(v >> 16) / 255, CGFloat(v >> 8 & 255) / 255, CGFloat(v & 255) / 255, 1]) else { throw EditError("the card can't be made") }
         c.setFillColor(ink)
         c.fill(CGRect(origin: .zero, size: size))
         guard let picture = c.makeImage() else { throw EditError("the card can't be made") }

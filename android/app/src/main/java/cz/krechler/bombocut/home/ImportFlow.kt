@@ -80,10 +80,17 @@ class ImportFlow(private val context: Context, private val scope: CoroutineScope
             val w = WorkSteps(title, listOf(ClipImport.look(context, listOf(uri)).first().let { ClipImport.title(it, 0, gallery = it.name.isEmpty()) }))
             single = true; work = w
             w.working(0, loc("Copying into BOMBOCUT…"))
-            val ok = try { job() } finally { if (work === w) work = null; single = false }
-            if (!ok) trouble = loc("Import failed") to loc(failed)
+            val why = try { if (job()) null else loc(failed) } catch (e: Unplayable) { e.message }
+                      finally { if (work === w) { work = null; single = false } }
+            if (why != null) trouble = loc("Import failed") to why
         }
     }
+
+    /** A file that came in, but this phone can't show it; the message says why. */
+    class Unplayable(why: String) : Exception(why)
+
+    /** `one`'s card goes before its job is done: a question comes over the screen. */
+    fun cardGone() { work = null; single = false }
     var single by mutableStateOf(false)
         private set
 

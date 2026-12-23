@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.home.ImportFlow
 import cz.krechler.bombocut.model.Defaults
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -144,13 +145,18 @@ object ClipboardWatch {
     fun used(context: Context) { context.getSystemService(ClipboardManager::class.java)?.primaryClipDescription?.let { Defaults.pastedAt = it.timestamp } }
 
     /** Everything on it as layers at the playhead: videos and pictures from their files, text as a text (iOS paste). */
-    suspend fun paste(context: Context, model: EditorModel): Boolean {
+    suspend fun paste(context: Context, model: EditorModel, flow: ImportFlow): Boolean {
         val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip ?: return false
         var any = false
         for (i in 0 until clip.itemCount) {
             val it = clip.getItemAt(i)
             val type = it.uri?.let { u -> runCatching { context.contentResolver.getType(u) }.getOrNull() }.orEmpty()
-            if (type.startsWith("image/") || type.startsWith("video/")) { if (PictureImport.add(context, it.uri, model)) { any = true; continue } }
+            if (type.startsWith("image/") || type.startsWith("video/")) {
+                val came = try { PictureImport.add(context, it.uri, model, flow) } catch (e: ImportFlow.Unplayable) {
+                    flow.trouble = loc("Import failed") to (e.message ?: ""); continue
+                }
+                if (came) { any = true; continue }
+            }
             val text = withContext(Dispatchers.IO) { runCatching { (it.text ?: it.coerceToText(context))?.toString() }.getOrNull() }?.trim()?.take(1000)
             if (!text.isNullOrEmpty()) { model.addText(text); any = true }
         }
@@ -160,7 +166,7 @@ object ClipboardWatch {
 
 /** The lime round Paste button at the end of the toolbar, only while there is something just copied. */
 @Composable
-fun PasteButton(model: EditorModel) {
+fun PasteButton(model: EditorModel, flow: ImportFlow) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var on by remember { mutableStateOf(false) }
@@ -181,7 +187,7 @@ fun PasteButton(model: EditorModel) {
     }
     if (!on || model.project.clips.isEmpty()) return
     Box(Modifier.padding(start = 6.dp, end = 14.dp).size(44.dp).background(Theme.accent, CircleShape)
-            .clickable { on = false; model.pauseAsk++; scope.launch { ClipboardWatch.paste(context, model); ClipboardWatch.used(context) } }, contentAlignment = Alignment.Center) {
+            .clickable { on = false; model.pauseAsk++; scope.launch { ClipboardWatch.paste(context, model, flow); ClipboardWatch.used(context) } }, contentAlignment = Alignment.Center) {
         Icon(Icons.Filled.ContentPaste, loc("Paste"), tint = Color.Black, modifier = Modifier.size(20.dp))
     }
 }

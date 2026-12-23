@@ -2,18 +2,20 @@
 // and on every layer (texts too), the blocks measured on the canvas so a text over the clip gets the same damage.
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlin.math.pow
 
 /** Low Quality's settings. Each one at 0 is off; the factory ones are a cheap camera look. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = LowQualityFXKeep::class)
 data class LowQualityFX(
     val pixelation: Double = 0.45,
     val colorLoss: Double = 0.4,
     val blur: Double = 0.25,
     val sharpen: Double = 0.5,
     val noise: Double = 0.2,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** Nothing to do (every control at 0). */
     val isOff: Boolean get() = listOf(pixelation, colorLoss, blur, sharpen, noise).all { LowQualityLook.unit(it) < 0.01 }
 }

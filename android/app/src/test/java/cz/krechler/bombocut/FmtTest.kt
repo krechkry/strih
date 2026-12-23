@@ -53,4 +53,14 @@ class FmtTest {
         assertEquals("Too heavy for this phone", cz.krechler.bombocut.app.phoneWords("Too heavy for this iPhone"))
         assertEquals("Runs on your phone, offline.", cz.krechler.bombocut.app.phoneWords("Runs on your iPhone, offline."))
     }
+
+    /** Czech counts the iPhone's texts have in one form only (Android's own strings win over them). */
+    @Test fun czechCountsOfClips() {
+        fun table(f: String) = Strings.fromXcstrings(File(f).readText(), "cs")
+        val cs = table("../../Bombocut/Localizable.xcstrings") + table("src/main/assets/strings-android.json")
+        assertEquals(listOf("%lld klip", "%lld klipy", "%lld klipy", "%lld klipů", "%lld klipů"), listOf(1L, 2L, 4L, 5L, 22L).map { cs.translate("%lld clips", it) })
+        assertEquals("%lld klipy, efekty, titulky a zvuk", cs.translate("%lld clips, effects, captions and sound", 3))
+        assertEquals("%lld videa v souboru nebyla.", cs.translate("%lld videos weren't in the file.", 2))
+        assertEquals("%lld snímky", cs.translate("%lld frames", 2))
+    }
 }

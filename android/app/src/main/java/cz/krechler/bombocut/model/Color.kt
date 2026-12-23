@@ -1,11 +1,12 @@
 // Ported from Bombocut/Model/Captions.swift (RGBA).
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
-@Serializable
-data class RGBA(val r: Double, val g: Double, val b: Double, val a: Double = 1.0) {
+@KeepGeneratedSerializer @Serializable(with = RGBAKeep::class)
+data class RGBA(val r: Double, val g: Double, val b: Double, val a: Double = 1.0, override val extra: Extra? = null) : Keeps {
     fun near(o: RGBA) = abs(r - o.r) < 0.01 && abs(g - o.g) < 0.01 && abs(b - o.b) < 0.01
 
     companion object {

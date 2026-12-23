@@ -26,5 +26,12 @@ class ToolBarOrderTest {
                             "Remove silence", "Freeze", "Reverse", "Copy as overlay", "Disable"), ToolGroup.sorted(written))
     }
 
+    /** Area sits next to Track, which moves it (iOS 1.5.2 40). */
+    @Test fun anAdjustmentLayer() {
+        val written = listOf("Split", "Adjust", "Filters", "Effects", "Area", "Track", "Transition", "Opacity", "Duplicate", "Disable")
+        assertEquals(listOf("Split", "Duplicate", "Area", "Track", "Adjust", "Filters", "Effects", "Transition", "Opacity", "Disable"), ToolGroup.sorted(written))
+        assertEquals(ToolGroup.FRAME, ToolGroup.of("Area"))
+    }
+
     @Test fun soundLibraryIsOn() = assertTrue(SoundLibraryFeature.on)
 }

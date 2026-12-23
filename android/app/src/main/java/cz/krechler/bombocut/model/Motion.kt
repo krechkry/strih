@@ -3,6 +3,7 @@
 package cz.krechler.bombocut.model
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -15,19 +16,20 @@ import kotlin.math.ln
 import kotlin.math.sin
 
 /** Camera path measured from the footage (shift as frame fractions, Core Image y-up; turn; log zoom). */
-@Serializable
-data class PathSample(val t: Double, val x: Double, val y: Double, val a: Double = 0.0, val z: Double = 0.0)
+@KeepGeneratedSerializer @Serializable(with = PathSampleKeep::class)
+data class PathSample(val t: Double, val x: Double, val y: Double, val a: Double = 0.0, val z: Double = 0.0, override val extra: Extra? = null) : Keeps
 
 @Serializable
 enum class StabMode { smooth, locked; val title: String get() = if (this == smooth) "Smooth" else "Locked" }
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = StabilizationKeep::class)
 data class Stabilization(
     val strength: Double = 0.6,
     val path: List<PathSample> = emptyList(),
     val mode: StabMode = StabMode.smooth,
     val maxZoom: Double = 0.15,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** Per-frame corrections and the one zoom for the whole clip that hides the edges. */
     fun curve(aspect: Double = 16.0 / 9): StabCurve? {
         if (path.size <= 2) return null
@@ -124,8 +126,8 @@ data class StabCurve(val t: List<Double>, val x: List<Double>, val y: List<Doubl
 }
 
 /** Where the tracked subject is (normalized source coordinates, top-left origin). */
-@Serializable
-data class TrackSample(val t: Double, val x: Double, val y: Double, val w: Double, val h: Double)
+@KeepGeneratedSerializer @Serializable(with = TrackSampleKeep::class)
+data class TrackSample(val t: Double, val x: Double, val y: Double, val w: Double, val h: Double, override val extra: Extra? = null) : Keeps
 
 @Serializable
 enum class FollowMode {
@@ -133,7 +135,7 @@ enum class FollowMode {
     val title: String get() = when (this) { off -> "Off"; center -> "Keep centered"; inPlace -> "Keep in place" }
 }
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = TrackingKeep::class)
 data class Tracking(
     val samples: List<TrackSample>,
     val mode: FollowMode = FollowMode.center,
@@ -141,7 +143,8 @@ data class Tracking(
     val anchor: Double? = null,
     val noBorders: Boolean? = null,
     val retain: Double? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** Smoothed subject centers, ready for the compositor. */
     fun curve(): TrackCurve? {
         if (mode == FollowMode.off || samples.size <= 1) return null
@@ -245,7 +248,8 @@ data class SubjectMask(
     val picks: MaskPicks? = null,
     /** Magic Mask's analysis as iOS stored it. */
     val magic: kotlinx.serialization.json.JsonObject? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     @Serializable
     enum class Kind {
         /** `magic`: iOS Magic Mask (its analysis is on the iPhone): the project keeps it, Android offers and draws nothing. */
@@ -260,32 +264,35 @@ private data class SubjectMaskStored(
     val kind: SubjectMask.Kind? = null, val blur: Double? = null, val dim: Double? = null,
     val desaturate: Double? = null, val feather: Double? = null, val grow: Double? = null,
     val invert: Boolean? = null, val picks: MaskPicks? = null, val magic: kotlinx.serialization.json.JsonObject? = null,
+    val extra: Extra? = null,
 )
 
-object SubjectMaskSerializer : KSerializer<SubjectMask> {
-    private val stored = SubjectMaskStored.serializer()
+object SubjectMaskSerializer : KeepingSerializer<SubjectMask>({ SubjectMaskPlain }, only("kind", "picks", "magic"), { SubjectMaskPlain.stored })
+
+private object SubjectMaskPlain : KSerializer<SubjectMask> {
+    val stored = SubjectMaskStored.serializer()
     override val descriptor: SerialDescriptor = stored.descriptor
     override fun deserialize(decoder: Decoder): SubjectMask {
         val s = decoder.decodeSerializableValue(stored)
         // a stored mask without a feather got 0.15 (Swift's init(from:)); a new one starts at 0
         return SubjectMask(s.kind ?: SubjectMask.Kind.person, s.blur ?: 0.0, s.dim ?: 0.0, s.desaturate ?: 0.0,
-                           s.feather ?: 0.15, s.grow ?: 0.0, s.invert ?: false, s.picks, s.magic)
+                           s.feather ?: 0.15, s.grow ?: 0.0, s.invert ?: false, s.picks, s.magic, s.extra)
     }
     override fun serialize(encoder: Encoder, value: SubjectMask) {
         val v = value
-        encoder.encodeSerializableValue(stored, SubjectMaskStored(v.kind, v.blur, v.dim, v.desaturate, v.feather, v.grow, v.invert, v.picks, v.magic))
+        encoder.encodeSerializableValue(stored, SubjectMaskStored(v.kind, v.blur, v.dim, v.desaturate, v.feather, v.grow, v.invert, v.picks, v.magic, v.extra))
     }
 }
 
 /** One brush stroke of a custom mask (flat x0, y0, x1, y1, … on the upright source picture). */
-@Serializable data class MaskStroke(val add: Boolean, val xy: List<Double>)
+@KeepGeneratedSerializer @Serializable(with = MaskStrokeKeep::class) data class MaskStroke(val add: Boolean, val xy: List<Double>, override val extra: Extra? = null) : Keeps
 
 /** Where the picked objects are at one moment. */
-@Serializable data class PickSample(val t: Double, val keep: List<Double>, val drop: List<Double>)
+@KeepGeneratedSerializer @Serializable(with = PickSampleKeep::class) data class PickSample(val t: Double, val keep: List<Double>, val drop: List<Double>, override val extra: Extra? = null) : Keeps
 
 /** Custom mask: objects picked by painting on one frame. */
-@Serializable
-data class MaskPicks(val anchor: Double, val strokes: List<MaskStroke> = emptyList(), val samples: List<PickSample> = emptyList()) {
+@KeepGeneratedSerializer @Serializable(with = MaskPicksKeep::class)
+data class MaskPicks(val anchor: Double, val strokes: List<MaskStroke> = emptyList(), val samples: List<PickSample> = emptyList(), override val extra: Extra? = null) : Keeps {
     val followed: Boolean get() = samples.isNotEmpty()
     val isEmpty: Boolean get() = strokes.all { !it.add }
 

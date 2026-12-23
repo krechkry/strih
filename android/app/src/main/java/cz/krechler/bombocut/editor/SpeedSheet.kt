@@ -122,7 +122,7 @@ object SpeedLength {
             val d = c.copy(speedCurve = pts).duration
             if (d <= 0 || abs(d - length) <= 1e-4) return pts
             val k = d / length
-            pts = pts.map { SpeedPoint(it.t, (it.v * k).coerceIn(SpeedCurve.minV, SpeedCurve.maxV)) }
+            pts = pts.map { it.copy(v = (it.v * k).coerceIn(SpeedCurve.minV, SpeedCurve.maxV)) }
         }
         return pts
     }

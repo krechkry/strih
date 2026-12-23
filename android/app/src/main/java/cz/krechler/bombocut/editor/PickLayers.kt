@@ -163,7 +163,11 @@ val EditorModel.isPickingTrack: Boolean get() = pinPick != null || trackPick != 
 val EditorModel.trackPickHint: String
     get() = if (TrackPick.fix != null) "Subject lost. Select it again (step frame by frame if needed), then Continue"
             else if (TrackPick.rect != null && !TrackPick.drawing) "Drag the box to fix it, then Track"
-            else if (pinPick != null) "Tap or box the spot the overlay sticks to" else "Tap or roughly box the subject"
+            else if (pinPick != null) {
+                // Track on an adjustment layer moves its drawn area
+                if (project.overlays.firstOrNull { it.id == pinPick }?.isAdjustment == true) "Tap or box the spot the area should follow"
+                else "Tap or box the spot the overlay sticks to"
+            } else "Tap or roughly box the subject"
 
 fun EditorModel.cancelTrackPick() { pinPick = null; trackPick = null; stackTrackPick = null; TrackPick.fix = null; TrackPick.again() }
 

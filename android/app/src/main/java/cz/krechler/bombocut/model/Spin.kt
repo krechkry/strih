@@ -3,12 +3,13 @@
 // worked out while drawing, their turns come from the seed, so preview, export and the iPhone show the same ones.
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlin.math.PI
 
 /** When each spin starts, in the owner's own time (a clip's source seconds, a layer's or Stack's seconds from its start). */
-@Serializable
-data class SpinTrigger(val times: List<Double> = emptyList(), val seed: ULong = newSeed()) {
+@KeepGeneratedSerializer @Serializable(with = SpinTriggerKeep::class)
+data class SpinTrigger(val times: List<Double> = emptyList(), val seed: ULong = newSeed(), override val extra: Extra? = null) : Keeps {
     companion object {
         const val length = 1.0
         fun newSeed(): ULong = kotlin.random.Random.nextLong().toULong().coerceAtLeast(1uL)

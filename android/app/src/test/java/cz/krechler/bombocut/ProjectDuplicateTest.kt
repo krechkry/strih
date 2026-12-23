@@ -18,13 +18,14 @@ class ProjectDuplicateTest {
         Paths.docs = tmp.root; Paths.ensure()
         val video = Paths.mediaFile("a.mp4").also { it.writeText("video"); it.setLastModified(1_000_000) }
         val lost = Paths.mediaFile("lost.mp4").also { it.writeText("x"); it.setLastModified(1_000_000) }
-        val store = ProjectStore()
+        val first = ProjectStore()
         val p = Project(name = "Výlet", clips = listOf(Clip(mediaFile = "a.mp4", sourceDuration = 3.0)), modified = 5.0)
-        store.save(p)
+        first.save(p)
         // something only the iPhone knows stays in the copy too
         val file = File(Paths.projects, p.id.toString().uppercase() + ".json")
         file.writeText(file.readText().replaceFirst("{", "{\"onlyOnIPhone\":7,"))
-        val c = store.duplicate(p)
+        val store = ProjectStore()
+        val c = store.duplicate(store.project(p.id)!!)
         assertNotEquals(p.id, c.id)
         assertTrue(c.name != p.name && c.name.contains("Výlet"))
         assertEquals(p.clips, c.clips)

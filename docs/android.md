@@ -9,7 +9,7 @@ Kód je ve složce `android/` (Kotlin, Media3), sdílené testovací fixtures v 
 
 Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.md`) jsou v claude.ai Projektu. Až budou v `project-docs/`, shrnout sem.
 
-## Parita s iOS 1.5.2: soupis rozdílů (2026-12-22, `v1.5` 8b9bb69e)
+## Parita s iOS 1.5.2: soupis rozdílů (2026-12-22, `v1.5` 8b9bb69e, doplněno 2026-12-23 o iOS 1.5.2 40 a 41)
 Zdroj: porovnání skutečného kódu obou appek, `docs/changelog.md` a předávacích poznámek iOS 1.5 až 1.5.2. Cesty iOS jsou pod `Bombocut/`, Android pod `android/app/src/main/java/cz/krechler/bombocut/`.
 Velikost: S = do hodiny, M = půl dne, L = den a víc lidské práce. Stav: `chybí`, `část` (něco je), `hotovo` (postavené a zkoušené testy nebo na emulátoru, ne na telefonu), `jinak` (na Androidu jinou cestou, důvod je v řádku).
 Pořadí stavby: M (projekt z iPhonu se otevře špatně nebo ztratí data), N (novinky 1.5.2), pak R, V, T, E, H, Z, C, B.
@@ -21,7 +21,7 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 |---|---|---|---|---|---|
 | M-01 | Efekty Gaussian Blur, Invert Color, Wiggle a nová pole VHS v uloženém projektu | Model/ClipFX.swift | efekt se při uložení smazal ze souboru | S | hotovo |
 | M-02 | Roztažení, kotva a 3D mezi klíčovými snímky | Model/Models.swift, Look.swift | `Look.lerp` nese jen x, y, zoom, rotaci, nový klíčový snímek zbytek ztratí | S | hotovo |
-| M-03 | De-squeeze, Spin, Area, nota u beatů přežijí rozdělení a duplikaci | struktury se kopírují celé | nové id = neznámá pole pryč (`JsonKeep`) | S | hotovo |
+| M-03 | De-squeeze, Spin, Area, nota u beatů přežijí rozdělení a duplikaci | struktury se kopírují celé | nové id = neznámá pole pryč | S | hotovo |
 | M-04 | Maska typu Magic Mask zůstane v souboru (nástroj je do 1.6 skrytý) | Model/Motion.swift | při uložení se přepíše na Osobu | S | hotovo |
 | M-05 | Neznámá pole v seznamu dalších efektů | - | párují se podle pořadí, po změně pořadí skončí jinde | S | hotovo |
 | M-06 | Ořez začátku a konce videa ve vrstvě | Editor/EditorModel.swift overlayTimingCore | záběr se posune, klíčové snímky ujedou, konec jde za délku záběru | S | hotovo |
@@ -31,6 +31,10 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 | M-10 | Staré robo skladby se nehrají (iOS je při otevření odebere) | Engine/MusicFeature.swift | hrají | S | hotovo |
 | M-11 | Zavřený Stack se při přesunu nerozpadne | Editor/TimelineView.swift | klip ze Stacku vypadne | M | hotovo |
 | M-12 | Klip s křivkou, Fill, ztlumení a rychlost v posuvnících vrstvy píšou do klíčového snímku | Editor/TransformEdits.swift | Opacity a Scale vrstvy píšou mimo klíčový snímek, nic se nezmění | S | hotovo |
+| M-13 | Projekt z novější verze: jen k prohlížení, nebo Upravit kopii, originál se nikdy nepřepíše. Projekt nese `format` a `needs` | Model/ProjectFormat.swift, Home/NewerProject.swift | upravoval se a neznámé věci zmizely | L | hotovo |
+| M-14 | Neznámá pole v každém objektu (i slova, styly, keyframy, efekty) přežijí otevření, střih, kopii, Zpět, uložení i .bbc. Známé pole s neznámou hodnotou se vrátí do souboru | Model/KeepUnknown.swift | jen klipy, vrstvy, zvuky a Stacky | L | hotovo |
+| M-15 | Video, které projekt jmenuje kdekoli (i v neznámém poli), se nesmaže. Projekt, který nejde přečíst, je vidět na Domů | Model/Storage.swift, Model/ProjectFile.swift | úklid ho mohl smazat, projekt ze seznamu zmizel | M | hotovo |
+| M-16 | Styly titulků, texty, filtry a sady efektů se čtou po jedné, nečitelná zůstane v souboru | Model/SyncedLists.swift | jedna nečitelná vyprázdnila celý seznam | S | hotovo |
 
 ### N: novinky 1.5.2
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
@@ -56,6 +60,7 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 | N-19 | Velká plocha tlačítka přechodu | Editor/TimelineView.swift CutButtons | 38 dp | S | hotovo |
 | N-20 | LOG při importu: rozpoznat a zeptat se | Home/LogFootage.swift | - | M | hotovo |
 | N-21 | Sony S-Log3: poznat při importu, převod podle Sony, filtry v záložce LOG, formát kamery, který telefon neumí | Import/SonyLog.swift, Model/SLog3.swift, Import/CameraVideo.swift | - | M | hotovo |
+| N-22 | LOG a kontrola formátu i u videa přidaného jako vrstva nebo vloženého ze schránky | Home/LogFootage.swift | jen u klipů | S | hotovo |
 
 ### R: vykreslování
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
@@ -99,6 +104,7 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 | V-09 | Track: úprava rámečku, Znovu, oprava ztraceného | Editor/EditorView.swift | začne hned po ťuknutí | M | hotovo |
 | V-10 | Rozložení sociálních sítí a vodítka: vypínač, podržet | Editor/EditorView.swift | jen přepínání | S | hotovo |
 | V-11 | Prohlížeč ořezu (snímek hrany v náhledu) | Editor/Preview.swift | - | M | hotovo |
+| V-12 | Obraz po Rozdělit a po smazání ukazuje čas přehrávací hlavy | na iPhonu chyba není | obraz ze špatného místa, někdy o vteřiny dál, nebo jen barva pozadí | M | hotovo |
 
 ### T: timeline
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
@@ -118,6 +124,9 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 | T-13 | Slip přímo na pásu | Editor/TimelineView.swift | posuvník v panelu | S | hotovo |
 | T-14 | Ťuk na kosočtverec skočí na klíčový snímek, značka vypnutého, beaty | Editor/TimelineView.swift | - | S | hotovo |
 | T-15 | Klávesové zkratky a myš | Editor/EditorView.swift | - | M | hotovo |
+| T-16 | Titulky, vrstvy a zvuky drží po střihu na svém záběru, zvětšené slovo zůstane zvětšené | Model/FollowFootage.swift | řádek končil střihem, zvětšení se ztratilo | M | hotovo |
+| T-17 | Dlouhý klip se s kratším sousedem prohodí až za jeho půlkou | Editor/TimelineMoves.swift | hned po podržení | S | hotovo |
+| T-18 | Rychlý Stack: keyframy, Track a stabilizace samotného Stacku zůstanou na svých momentech, když klip přibude nebo odejde | Editor/StackEdits.swift | posunuly se | S | hotovo |
 
 ### E: panely
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
@@ -133,6 +142,7 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 | E-09 | Lišta výběru: Vše, počet, "This one can't take it." | Editor/EditorView.swift | část | S | hotovo |
 | E-10 | Zrušit Pozpátku, mazání titulků řádek nebo stopa, podržet + Overlay | Editor/EditorView.swift | - | S | hotovo |
 | E-11 | Basic a Advanced | Home/UIMode.swift | vždy vše | M | hotovo |
+| E-12 | Oblast v liště vedle Track a v jeho barvě, nápověda při výběru místa mluví o oblasti | Editor/ToolGroups.swift | na konci bez barvy | S | hotovo |
 
 ### H: domů, nastavení, import, export
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
@@ -150,6 +160,7 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 | H-11 | Úložiště: Vyčistit vše, nepoužitá videa, úklid po startu | Home/StorageView.swift | část | M | hotovo |
 | H-12 | Lehké přehrávací kopie, šetřič baterie, hudba z jiných appek | Home/UIMode.swift | - | L | hotovo |
 | H-13 | iCloud, světlé .bbc z iCloud Photos, Nedávno smazané | - | - | - | jinak: jen Apple |
+| H-14 | České tvary počtů (4 klipy, 5 klipů) | na iPhonu zatím chybí | "4 klipů" | S | hotovo, jen Android |
 
 ### Z: zvuk
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
@@ -194,7 +205,7 @@ Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulát
 
 Proč emulátor nestačí: obraz mu počítá Mac (o rychlosti a zahřívání nic neřekne), nemá HDR ani desetibitové video, nemá haptiku, dva prsty jen těžko, B-snímky řadí špatně a HEVC umí zapsat jen malé.
 
-**Instalace**: `Bombocut-Android-1.5.2-01-volby-2026-12-23.apk` (složka `backups/` vedle repa). Když telefon hlásí, že aplikaci nejde nainstalovat, má v sobě verzi podepsanou jiným klíčem: nejdřív z ní ulož projekty (Sdílet .bbc), pak ji odinstaluj a nainstaluj novou. Odinstalace projekty smaže.
+**Instalace**: `Bombocut-Android-1.5.2-01-opravy-2026-12-23.apk` (složka `backups/` vedle repa). Když telefon hlásí, že aplikaci nejde nainstalovat, má v sobě verzi podepsanou jiným klíčem: nejdřív z ní ulož projekty (Sdílet .bbc), pak ji odinstaluj a nainstaluj novou. Odinstalace projekty smaže.
 
 **Jaký telefon**: hlavní Google Pixel 8 (stačí z druhé ruky): natáčí desetibitové HDR, má 8 GB paměti a dlouho dostává nový Android. K němu si půjčit levný Samsung Galaxy A (třída A16 / A17): nejprodávanější Android telefon roku 2025, ukáže přehrávání a export na slabém telefonu. Sony S-Log3 a Apple Log telefon nenatočí, stačí do něj zkopírovat záběr z kamery a z iPhonu.
 
@@ -212,7 +223,7 @@ Proč emulátor nestačí: obraz mu počítá Mac (o rychlosti a zahřívání n
 
 **Dva prsty a dotyk**
 - [ ] 9. Na náhledu dvěma prsty zvětši a otoč klip, vrstvu, skupinu a titulky, čáry na přichycení. Dva prsty mimo výběr = zoom, dvojťuk = celá obrazovka, otočení telefonu v ní.
-- [ ] 10. Timeline s 15 a víc klipy: zoom dvěma prsty (i za přehrávání), posouvání, podržení a přesun, výběr přejetím, posun střihu, slip.
+- [ ] 10. Timeline s 15 a víc klipy: zoom dvěma prsty (i za přehrávání), posouvání, podržení a přesun (dlouhý klip vedle krátkého), výběr přejetím, posun střihu, slip.
 - [ ] 11. Malování masky prstem (tah, ťuk = tečka), posun videa pod prstem v Transformu, trackball, Spin s poslechem hudby.
 
 **Haptika**
@@ -220,9 +231,9 @@ Proč emulátor nestačí: obraz mu počítá Mac (o rychlosti a zahřívání n
 
 **HDR a LOG ze skutečné kamery**
 - [ ] 13. HDR záběr z telefonu: v náhledu i v běžném exportu normální barvy, ne vybledlé.
-- [ ] 14. Export HDR: na HDR displeji svítí světla. HDR záběr sám, s přechodem, s běžným klipem a s textem. Když telefon HDR neumí, export to napíše.
+- [ ] 14. Export HDR: na HDR displeji svítí světla. HDR záběr sám, s přechodem, s běžným klipem a s textem. Klíčování, VHS, měkký ořez, vyříznutá postava a Převrátit barvy vypadají v HDR exportu stejně jako v náhledu. Když telefon HDR neumí, export to napíše.
 - [ ] 15. Sony S-Log3 (HEVC 4:2:0 10 bitů): po importu přijde dotaz, Převést dá normální barvy, na obloze nejsou schody. XAVC S 4:2:2: buď hraje, nebo ho import vynechá a napíše proč.
-- [ ] 16. LOG záběr z iPhonu (Apple Log) ve stejném importu se Sony: jeden dotaz pro oba.
+- [ ] 16. LOG záběr z iPhonu (Apple Log) ve stejném importu se Sony: jeden dotaz pro oba. Totéž video přidané jako vrstva: stejný dotaz, Převést dá filtr vrstvě.
 
 **Cenzura, sledování, masky (rychlost a skutečné záběry)**
 - [ ] 17. Cenzura 1, Cenzurovat obličeje, a Cenzura 2 na oči: dvě tváře v pohybu, otočená hlava, tvář na kraji. Jak dlouho hledání trvá, Zrušit funguje. Před exportem vždy pustit celé.
@@ -238,13 +249,13 @@ Proč emulátor nestačí: obraz mu počítá Mac (o rychlosti a zahřívání n
 - [ ] 25. Auto Mix, Beaty z hudby, Knihovna zvuků poslechem. Bombo hlasem (Android 12 a novější).
 
 **Systém a displej**
-- [ ] 26. Projekt .bbc poslaný z iPhonu (vrstvy, přechod, efekty, titulky): otevře se ťuknutím, vypadá stejně, nic nechybí. Sdílení .bbc zpátky.
+- [ ] 26. Projekt .bbc poslaný z iPhonu (vrstvy, přechod, efekty, titulky): otevře se ťuknutím, vypadá stejně, nic nechybí. Sdílení .bbc zpátky. Projekt z novější verze appky (až nějaká bude): jen k prohlížení, Upravit kopii, originál beze změny.
 - [ ] 27. Malý displej: panely Rychlost, Ořez, Titulky a Text, psaní do titulku. Video zůstane celé nad panelem, nic není useknuté. Bombovi průvodci.
 - [ ] 28. Vložit obrázek z Fotek a z jiné appky, Spotify na pozadí při otevření appky.
 - [ ] 29. Nákup a zkušební doba přes Google Play (až bude appka v testu na Play).
 
 **Starší nálezy z emulátoru, kde náhled stál (dnešní vykreslovač je nový, potvrdit)**
-- [ ] 30. Obraz po rozdělení klipu ukazuje čas přehrávací hlavy. Dadcam jen na druhém klipu skupiny je jen na něm. Video vrstva zčásti mimo obraz má správnou velikost.
+- [ ] 30. Obraz po rozdělení klipu a po smazání kousku ukazuje čas přehrávací hlavy, i u zrychlených a zpomalených klipů a u 24, 25 a 60 snímků (příčina opravena 2026-12-23, na emulátoru 9 z 9). Play přes takový střih: zvuk nepraskne a sedí. Dadcam jen na druhém klipu skupiny je jen na něm. Video vrstva zčásti mimo obraz má správnou velikost.
 - [ ] 31. V náhledu: presety a animace titulků, přechod Maska osoby, zrcadlená skupina s textem a video vrstvou, ořez skupiny při pohybu, průhlednost textu a klipu.
 
 ## Noční test 2026-12-16 (Android 1.5 02, `v1.5`)
@@ -324,7 +335,7 @@ Funguje:
 Chyby:
 - [x] České titulky nejdou vůbec (Android při balení rozbalí `.gz` asset a slovník se nenašel). Opraveno: `cs-words.dat` + test.
 - [x] Výběr klipu klepnutím po splitu. Opraveno: `EditorModel.tapClip` čte výběr v okamžiku klepnutí + test.
-- [ ] Náhled videa po splitu ukazoval jiný snímek, než je čas přehrávací hlavy. Bez přechodu se později choval správně. S přechodem náhled v emulátoru stojí (emulátor má jen 5 dekodérů videa, přechod potřebuje dva klipy naráz). Bod 30 (v seznamu [Potřebuje skutečný telefon](#potřebuje-skutečný-telefon-jediný-seznam-2026-12-23)).
+- [x] Náhled videa po splitu ukazoval jiný snímek, než je čas přehrávací hlavy. Příčina nalezena a opravena 2026-12-23 (V-12). Na telefonu potvrdit, bod 30 (v seznamu [Potřebuje skutečný telefon](#potřebuje-skutečný-telefon-jediný-seznam-2026-12-23)).
 - [x] Export měl jen asi 16 snímků za sekundu a export s přechodem padal ("Codec exception"). Příčina: náhled držel dekodéry i během exportu. Opraveno: náhled se při exportu uvolní, export s přechodem projde, ~26 fps v emulátoru.
 - [x] Uříznuté popisky v liště akcí. Opraveno (celá šířka tlačítka, dva řádky jako iOS).
 

@@ -4,7 +4,18 @@
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.nullable
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -52,7 +63,7 @@ import kotlin.math.sin
 @Serializable enum class VHSText(val title: String) { off("Off"), play("PLAY"), rec("REC") }
 
 /** EFF-02: the picture shakes like a handheld camera, a hit or an earthquake. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = CameraShakeFXKeep::class)
 data class CameraShakeFX(
     val style: ShakeStyle = ShakeStyle.handheld,
     val intensity: Double = 0.4,
@@ -61,11 +72,12 @@ data class CameraShakeFX(
     val shutter: Double = 180.0,
     val seed: Int = 1,
     val autoZoom: Boolean = true,
-)
+    override val extra: Extra? = null,
+) : Keeps
 
 
 /** EFF-03: the picture as if played from an old VHS tape (the whole chain of a real one since iOS 1.5.2, VhsEffect). */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = VHSFXKeep::class)
 data class VHSFX(
     val intensity: Double = 0.7,       // 0...1 the whole look
     val scanlines: Double = 0.2,       // faint dark lines across
@@ -82,17 +94,19 @@ data class VHSFX(
     val edges: Boolean = true,         // ragged dark edges left and right
     val time: Boolean = true,          // the clock under SP, "3:48 PM"
     val timecode: Boolean = false,     // a running timecode in a black box
-)
+    override val extra: Extra? = null,
+) : Keeps
 
 /** EFF-06 Drop Shadow: a shadow behind the clip's picture, following its shape after the crop. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = DropShadowFXKeep::class)
 data class DropShadowFX(
     val opacity: Double = 0.7,
     val blur: Double = 0.4,       // up to 6 % of the picture's short side
     val distance: Double = 0.3,   // up to 8 % of the picture's short side
     val angle: Double = 45.0,     // degrees: 0 = right, 90 = straight down
     val color: RGBA = RGBA.black,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** The shadow in canvas pixels for a picture drawn at `scale` on a canvas w x h: offset (y down) and blur radius. */
     fun geometry(w: Double, h: Double, scale: Double): Triple<Double, Double, Double> {
         val side = minOf(w, h) * scale.coerceIn(0.05, 8.0)
@@ -104,7 +118,7 @@ data class DropShadowFX(
 
 /** iOS 1.5 07 Contact Shadow: the picture's bottom edge stands on a floor; its shape flipped down (or laid back),
  *  squashed to `length`, leaned by `angle`, black, faded and blurred more the farther from the contact. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = ContactShadowFXKeep::class)
 data class ContactShadowFX(
     val opacity: Double = 0.5,
     val blur: Double = 0.4,
@@ -112,7 +126,8 @@ data class ContactShadowFX(
     val angle: Double = 20.0,
     val behind: Boolean = false,
     val fade: Double = 0.6,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     private fun unit(v: Double) = v.coerceIn(0.0, 1.0)
     /** The shadow's height for each unit of the object's height (0.05...1.5). */
     val stretch: Double get() = 0.05 + 1.45 * unit(length)
@@ -127,12 +142,12 @@ data class ContactShadowFX(
 }
 
 /** EFF-07 Stop Motion: the clip held at a low frame rate (its keyframes too). */
-@Serializable data class StopMotionFX(val fps: Double = 12.0) {
+@KeepGeneratedSerializer @Serializable(with = StopMotionFXKeep::class) data class StopMotionFX(val fps: Double = 12.0, override val extra: Extra? = null) : Keeps {
     companion object { val rates = listOf(4.0, 6.0, 8.0, 12.0, 15.0) }
 }
 
 /** EFF-08 Slow Shutter: a long exposure per held frame, then held like stop motion. */
-@Serializable data class SlowShutterFX(val fps: Double = 8.0, val shutter: Double = 0.75)
+@KeepGeneratedSerializer @Serializable(with = SlowShutterFXKeep::class) data class SlowShutterFX(val fps: Double = 8.0, val shutter: Double = 0.75, override val extra: Extra? = null) : Keeps
 
 /** How many lines the camcorder has (iOS stores the number: 144 to 720, a slider since iOS 1.5 18). */
 @Serializable(with = DadcamResolutionSerializer::class)
@@ -154,7 +169,7 @@ object DadcamResolutionSerializer : kotlinx.serialization.KSerializer<DadcamReso
     override val descriptor = kotlinx.serialization.descriptors.PrimitiveSerialDescriptor("DadcamResolution", kotlinx.serialization.descriptors.PrimitiveKind.INT)
     override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): DadcamResolution {
         val n = decoder.decodeInt()
-        return DadcamResolution.entries.firstOrNull { it.lines == n } ?: DadcamResolution.r360
+        return DadcamResolution.entries.firstOrNull { it.lines == n } ?: throw kotlinx.serialization.SerializationException("DadcamResolution $n")
     }
     override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: DadcamResolution) = encoder.encodeInt(value.lines)
 }
@@ -162,7 +177,7 @@ object DadcamResolutionSerializer : kotlinx.serialization.KSerializer<DadcamReso
 @Serializable enum class DadcamColor(val title: String) { warm("Warm"), neutral("Neutral") }
 
 /** EFF-05 Dadcam: home video from an early 2000s camcorder. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = DadcamFXKeep::class)
 data class DadcamFX(
     val strength: Double = 1.0,
     // the factory settings are gentle (iOS 22b, Krystof 2026-12-05 after TestFlight): glow, stars and dirt to turn up
@@ -172,7 +187,8 @@ data class DadcamFX(
     val dirt: Double = 0.0,
     val sharpen: Double = 0.4,
     val color: DadcamColor = DadcamColor.warm,
-)
+    override val extra: Extra? = null,
+) : Keeps
 
 /** The numbers behind the Dadcam look (iOS DadcamLook). */
 object DadcamLook {
@@ -205,7 +221,7 @@ data class FrameSteps(private val rawFps: Double, private val rawOpen: Double = 
 }
 
 /** One effect on a clip or layer. Only `kind` plays; the settings of the other kinds are not kept. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = ClipFXSerializer::class)
 data class ClipFX(
     val kind: FXKind, val shake: CameraShakeFX? = null,
     @kotlinx.serialization.SerialName("mosaic") val censor: CensorFX? = null, val vhs: VHSFX? = null,
@@ -213,7 +229,8 @@ data class ClipFX(
     val dadcam: DadcamFX? = null, val contact: ContactShadowFX? = null, val lowQuality: LowQualityFX? = null,
     val lens: LensBlurFX? = null, val helios: HeliosFX? = null,
     val gaussian: GaussianBlurFX? = null, val invert: InvertColorFX? = null, val wiggle: WiggleFX? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     val shakeSettings: CameraShakeFX get() = shake ?: CameraShakeFX()
     val censorSettings: CensorFX get() = censor ?: if (kind == FXKind.censorBar) CensorFX().asBar else CensorFX()
     /** What the renderers cover: Censor Blur as set, Censor Bar as the bar alone; null for the other effects. */
@@ -280,9 +297,6 @@ data class ClipFX(
 
         /** A new effect with the settings last used for it (or the factory ones). */
         fun remembered(kind: FXKind): ClipFX = FXMemory.load(kind) ?: factory(kind)
-
-        /** iOS ClipFX.init(from:): a Censor Blur from build 1.5 2612140646 that was only the bar is the Censor Bar now. */
-        fun fixed(f: ClipFX): ClipFX = if (f.kind == FXKind.censor && f.censor?.onlyBar == true) f.copy(kind = FXKind.censorBar) else f
     }
 }
 
@@ -292,7 +306,7 @@ object FXMemory {
     var write: ((String, String) -> Unit)? = null
 
     fun load(kind: FXKind): ClipFX? = runCatching {
-        read?.invoke("fxLast." + kind.raw)?.let { ClipFX.fixed(BomboJson.decodeFromString(ClipFX.serializer(), it)) }
+        read?.invoke("fxLast." + kind.raw)?.let { BomboJson.decodeFromString(ClipFX.serializer(), it) }
     }.getOrNull()?.takeIf { it.kind == kind }
 
     fun save(f: ClipFX) {
@@ -345,37 +359,34 @@ val List<ClipFX>.steps: FrameSteps? get() = firstNotNullOfOrNull { it.steps }
 /** Camera Shake's settings when it is on. */
 val List<ClipFX>.shake: CameraShakeFX? get() = first(FXKind.cameraShake)?.shakeSettings
 
-/** A list of effects as read from a project: one this app doesn't know is left out, the rest still open (iOS decodeMore). */
-object MoreFXSerializer : kotlinx.serialization.KSerializer<List<ClipFX>?> {
-    private val list = kotlinx.serialization.builtins.ListSerializer(ClipFX.serializer())
-    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-    override val descriptor = kotlinx.serialization.descriptors.SerialDescriptor("MoreFX", list.descriptor)
-    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): List<ClipFX>? {
-        val json = decoder as kotlinx.serialization.json.JsonDecoder
-        val e = json.decodeJsonElement() as? kotlinx.serialization.json.JsonArray ?: return null
-        val out = e.mapNotNull { item ->
-            if (item !is kotlinx.serialization.json.JsonObject || !SafeKinds.known<FXKind>(item, "mosaic")) null
-            else runCatching { ClipFX.fixed(json.json.decodeFromJsonElement(ClipFX.serializer(), item)) }.getOrNull()
-        }
-        return out.ifEmpty { null }
-    }
-    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: List<ClipFX>?) {
-        if (value != null) encoder.encodeSerializableValue(list, value) else @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) encoder.encodeNull()
+object ClipFXSerializer : KeepingSerializer<ClipFX>({ ClipFX.generatedSerializer() }, only("lowQuality", "gaussian", "invert", "wiggle")) {
+    private val kinds by lazy { FXKind.serializer().descriptor.let { d -> List(d.elementsCount) { d.getElementName(it) }.toSet() } }
+
+    /** iOS ClipFX.init(from:): a Censor Blur from build 1.5 2612140646 that was only the bar is the Censor Bar now. */
+    override fun before(o: JsonObject): JsonObject {
+        val kind = (o["kind"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (kind !in kinds) ReadLog.now.miss()   // an effect from a newer version: the project opens to look at only
+        if (kind != "mosaic") return o
+        val c = try { BomboJson.decodeFromJsonElement(CensorFX.serializer(), o["mosaic"] ?: return o) } catch (e: IllegalArgumentException) { return o }
+        return if (c.onlyBar) JsonObject(o + ("kind" to JsonPrimitive("censorBar"))) else o
     }
 }
 
-/** A layer's effect as read from a project: a kind from a newer app this one doesn't know is left out (iOS `try?`). */
-object LayerFXSerializer : kotlinx.serialization.KSerializer<ClipFX?> {
-    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-    override val descriptor = kotlinx.serialization.descriptors.SerialDescriptor("LayerFX", ClipFX.serializer().descriptor)
-    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): ClipFX? {
-        val json = decoder as kotlinx.serialization.json.JsonDecoder
-        val e = json.decodeJsonElement()
-        if (e !is kotlinx.serialization.json.JsonObject || !SafeKinds.known<FXKind>(e, "mosaic")) return null
-        return runCatching { ClipFX.fixed(json.json.decodeFromJsonElement(ClipFX.serializer(), e)) }.getOrNull()
+/** The rest of the effects as read from a project: one this app can't read is left out, the others still open. The whole
+ *  list stays in the file as it was until the effects are changed here (iOS FXStack.decodeMore). */
+object MoreFXSerializer : KSerializer<List<ClipFX>?> {
+    private val list = ListSerializer(ClipFXSerializer)
+    override val descriptor = SerialDescriptor("MoreFX", list.descriptor).nullable
+    override fun deserialize(decoder: Decoder): List<ClipFX>? {
+        val json = decoder as JsonDecoder
+        val all = json.decodeJsonElement() as? JsonArray ?: return null
+        val out = all.mapNotNull { e ->
+            try { json.json.decodeFromJsonElement(ClipFXSerializer, e) } catch (x: IllegalArgumentException) { ReadLog.now.run { miss(); partly += 1 }; null }
+        }
+        return out.ifEmpty { null }
     }
-    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: ClipFX?) {
-        if (value != null) encoder.encodeSerializableValue(ClipFX.serializer(), value) else @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) encoder.encodeNull()
+    override fun serialize(encoder: Encoder, value: List<ClipFX>?) {
+        if (value != null) encoder.encodeSerializableValue(list, value) else encoder.encodeNull()
     }
 }
 

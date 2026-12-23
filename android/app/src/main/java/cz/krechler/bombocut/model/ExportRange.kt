@@ -3,6 +3,7 @@
 // project (key `exportRange`), undoable. Times are timeline seconds; the end is where the export stops.
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
@@ -51,8 +52,8 @@ fun Project.blankBefore(t: Double, blank: String, blankLength: Double, margin: D
     return if (s2.indices.all { abs(s2[it] - starts[it]) < 1e-6 } && abs(p.duration - duration) < 1e-6) p else this
 }
 
-@Serializable
-data class ExportRange(val start: Double, val end: Double) {
+@KeepGeneratedSerializer @Serializable(with = ExportRangeKeep::class)
+data class ExportRange(val start: Double, val end: Double, override val extra: Extra? = null) : Keeps {
     val length: Double get() = end - start
 
     /** The range inside a video `duration` long: null when too little of it is left. */

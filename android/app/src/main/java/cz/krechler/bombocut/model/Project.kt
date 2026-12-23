@@ -3,15 +3,21 @@
 package cz.krechler.bombocut.model
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.util.UUID
 
 /** A video left out of a light .bbc file, to fetch from iCloud Photos (iPhone only; kept and passed on). */
-@Serializable
-data class PhotosRef(val file: String, val cloud: String, val size: Long)
+@KeepGeneratedSerializer @Serializable(with = PhotosRefKeep::class)
+data class PhotosRef(val file: String, val cloud: String, val size: Long, override val extra: Extra? = null) : Keeps
 
 /** A cut's shape: seconds the clips overlap, the clip before plays on (tail), clip k starts early (head). */
 data class CutShape(val shrink: Double, val tail: Double, val head: Double) {
@@ -40,7 +46,10 @@ data class Project(
     val autoMix: AutoMixState? = null,
     /** Export part of the timeline (iOS 1.5 08): In and Out; null exports the whole video. */
     val exportRange: ExportRange? = null,
-) {
+    override val extra: Extra? = null,
+    /** Set when this version can't edit the project (ProjectFormat): what was in its file, saved back as it was. */
+    val sealed: Sealed? = null,
+) : Keeps {
     /** The part to export when one is set and still inside the video. */
     val exportPart: ExportRange? get() = exportRange?.clamped(duration)
 
@@ -228,7 +237,31 @@ data class Project(
         // look stays, so nothing it did to the picture is lost
         out.removeAll { s -> s.id in touched && s.clipIDs.size + s.layerIDs.size <= 1 && !s.hasLayer }
         out.add(st)
-        return copy(stacks = out).cleanStacks()
+        // (layers let go only at the end of the edit, when they have followed their footage)
+        return copy(stacks = out).settleStacks()
+    }
+
+    /** Where the start of a Stack was on the Stack's time before its clips changed (`old` is the project before): what
+     *  runs on its time moves by this much to stay on the same moments of the footage (iOS stackStartMoved). */
+    fun stackStartMoved(id: UUID, old: Project): Double {
+        val a = old.stacks.firstOrNull { it.id == id } ?: return 0.0
+        val b = stacks.firstOrNull { it.id == id } ?: return 0.0
+        val ta = old.stackTime(a) ?: return 0.0
+        val tb = stackTime(b) ?: return 0.0
+        // measured on a clip that was in it and still is: the speed of the Stack changes where the others sit
+        val c = a.clipIDs.firstOrNull { it in b.clipIDs } ?: return ta.first - tb.first
+        val i = old.clips.indexOfFirst { it.id == c }; val j = clips.indexOfFirst { it.id == c }
+        if (i < 0 || j < 0) return ta.first - tb.first
+        return (clipStarts[j] - tb.first) - (old.clipStarts[i] - ta.first)
+    }
+
+    /** Which clips are in which Stack, and so how fast they play, before anything follows the footage: a clip put into a
+     *  fast Stack plays fast, and everything after it sits elsewhere. [cleanStacks] does the same once more at the end of
+     *  the edit, when the layers have their new places (iOS settleStacks). */
+    fun settleStacks(): Project {
+        if (stacks.isEmpty()) return this
+        val now = cleanStacks().stacks.associate { it.id to it.clipIDs }
+        return copy(stacks = stacks.mapNotNull { s -> if (s.isLayersOnly) s else now[s.id]?.let { if (it == s.clipIDs) s else s.copy(clipIDs = it) } }).syncStackSpeeds()
     }
 
     fun cleanStacks(): Project {
@@ -319,55 +352,77 @@ data class Project(
 }
 
 /** Project as stored, every key optional (Swift's init(from:) / encode(to:)). */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = ProjectStoredKeep::class)
 private data class ProjectStored(
     @Serializable(with = UUIDSerializer::class) val id: UUID? = null,
     val name: String? = null,
     val created: Double? = null,
     val modified: Double? = null,
     val canvas: Canvas? = null,
-    val clips: List<Clip>? = null,
+    @Serializable(with = ClipsSerializer::class) val clips: List<Clip> = emptyList(),
     val captions: Captions? = null,              // projects from before caption tracks
-    val captionTracks: List<Captions>? = null,
+    @Serializable(with = TracksSerializer::class) val captionTracks: List<Captions>? = null,
     val activeCaption: Int? = null,
-    val overlays: List<Overlay>? = null,
-    @Serializable(with = AudioListSerializer::class) val audio: List<AudioItem>? = null,
+    @Serializable(with = OverlaysSerializer::class) val overlays: List<Overlay> = emptyList(),
+    @Serializable(with = AudioListSerializer::class) val audio: List<AudioItem> = emptyList(),
     val layerRows: Boolean? = null,
     @Serializable(with = StackListSerializer::class) val stacks: List<ClipStack>? = null,
     val background: List<Double>? = null,
-    @Serializable(with = CloudPhotosSerializer::class) val cloudPhotos: List<PhotosRef>? = null,
-    @Serializable(with = TempoSerializer::class) val tempo: ProjectTempo? = null,
-    @Serializable(with = AutoMixSerializer::class) val autoMix: AutoMixState? = null,
-    @Serializable(with = ExportRangeSerializer::class) val exportRange: ExportRange? = null,
-)
+    val cloudPhotos: List<PhotosRef>? = null,
+    val tempo: ProjectTempo? = null,
+    val autoMix: AutoMixState? = null,
+    val exportRange: ExportRange? = null,
+    override val extra: Extra? = null,
+) : Keeps
+
+private object ProjectStoredKeep : KeepingSerializer<ProjectStored>({ ProjectStored.generatedSerializer() }, but("id"))
 
 object ProjectSerializer : KSerializer<Project> {
     private val stored = ProjectStored.serializer()
     override val descriptor: SerialDescriptor = stored.descriptor
+    /** Without these it isn't the same project: when one can't be read, the project is only to look at. */
+    private val main = setOf("name", "created", "modified", "canvas", "captions", "activeCaption")
 
     override fun deserialize(decoder: Decoder): Project {
-        val s = decoder.decodeSerializableValue(stored)
+        val coder = decoder as JsonDecoder
+        val raw = coder.decodeJsonElement() as? JsonObject ?: throw SerializationException("not a project")
+        // `format` and `needs` say who can edit it (ProjectFormat), the rest is the project
+        val (s, missed, seals) = ReadLog.reading(ReadLog.now.keepsUnread) { log ->
+            val s = coder.json.decodeFromJsonElement(stored, JsonObject(raw - "format" - "needs"))
+            if (KeepingSerializer.unreadKeys(s.extra).any { it in main }) log.miss()
+            Triple(s, log.missed > 0, log.keepsUnread)
+        }
         val tracks = s.captionTracks ?: s.captions?.let { listOf(it) } ?: emptyList()
         var p = Project(
             id = s.id ?: UUID.randomUUID(), name = s.name ?: "Project",
             created = s.created ?: AppleDate.now(), modified = s.modified ?: AppleDate.now(),
-            canvas = s.canvas ?: Canvas(), clips = s.clips ?: emptyList(), captionTracks = tracks,
+            canvas = s.canvas ?: Canvas(), clips = s.clips, captionTracks = tracks,
             activeCaption = (s.activeCaption ?: 0).coerceIn(0, maxOf(0, tracks.size - 1)),
-            overlays = s.overlays ?: emptyList(), audio = s.audio ?: emptyList(),
+            overlays = s.overlays, audio = s.audio, extra = s.extra,
         ).migrateCutTransitions()
         if (s.layerRows != true) p = p.mergeOverlayLanes()
         p = p.copy(stacks = (s.stacks ?: emptyList()).map { it.normalized() }).syncStackSpeeds()
         s.background?.takeIf { it.size == 3 }?.let { p = p.copy(background = it) }
-        return p.copy(cloudPhotos = s.cloudPhotos, tempo = s.tempo, autoMix = s.autoMix, exportRange = s.exportRange)
+        p = p.copy(cloudPhotos = s.cloudPhotos, tempo = s.tempo, autoMix = s.autoMix, exportRange = s.exportRange)
+        // something this version can't do: only to look at, and saved back exactly as it was
+        val format = ProjectFormat.format(raw)
+        val needs = ProjectFormat.needs(raw)
+        return if (seals && (missed || !ProjectFormat.fits(format, needs))) p.copy(sealed = Sealed(raw, format, needs)) else p
     }
 
     override fun serialize(encoder: Encoder, value: Project) {
         val p = value
+        p.sealed?.let { was ->
+            // only its name, dates and which copy it is ever change
+            (encoder as JsonEncoder).encodeJsonElement(JsonObject(was.raw + mapOf("id" to JsonPrimitive(p.id.toString().uppercase()),
+                "name" to JsonPrimitive(p.name), "created" to JsonPrimitive(p.created), "modified" to JsonPrimitive(p.modified))))
+            return
+        }
         encoder.encodeSerializableValue(stored, ProjectStored(
             id = p.id, name = p.name, created = p.created, modified = p.modified, canvas = p.canvas, clips = p.clips,
             captions = null, captionTracks = p.captionTracks, activeCaption = p.activeCaption, overlays = p.overlays,
             audio = p.audio, layerRows = true, stacks = p.stacks.ifEmpty { null }, background = p.background,
-            cloudPhotos = p.cloudPhotos?.ifEmpty { null }, tempo = p.tempo, autoMix = p.autoMix, exportRange = p.exportRange,
+            cloudPhotos = p.cloudPhotos?.ifEmpty { null }, tempo = p.tempo, autoMix = p.autoMix, exportRange = p.exportRange, extra = p.extra,
         ))
     }
 }

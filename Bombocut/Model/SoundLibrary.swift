@@ -149,9 +149,18 @@ final class SoundLibrary: ObservableObject {
         return URLSession(configuration: c)
     }()
 
-    /// `folder`: downloaded files and the cached manifest. `bundled`: the starter set's folder.
+    /// One try at a sound file: the temporary file and the server's answer. `again`: not the first try.
+    typealias Download = (_ request: URLRequest, _ again: Bool) async throws -> (URL, URLResponse)
+    private let download: Download?
+    /// Seconds to wait before each try at a file (their count is how many tries there are).
+    private let waits: [Double]
+
+    /// `folder`: downloaded files and the cached manifest. `bundled`: the starter set's folder. `download`: tests
+    /// put their own server here (nil: our site).
     init(folder: URL? = nil, bundled: URL? = Bundle.bombocut.url(forResource: "BomboLibrary", withExtension: nil),
-         defaults: UserDefaults = .standard) {
+         defaults: UserDefaults = .standard, waits: [Double] = [0, 0.3, 0.8, 1.5, 2.5], download: Download? = nil) {
+        self.waits = waits
+        self.download = download
         let support = Folders.support
         self.folder = folder ?? support.appendingPathComponent("BomboLibrary", isDirectory: true)
         self.bundled = bundled
@@ -244,38 +253,98 @@ final class SoundLibrary: ObservableObject {
 
     // MARK: Files
 
-    /// The file on this device: in the app (starter set) or downloaded before. Nil: needs a download.
+    /// The file on this device: in the app (starter set) or downloaded before. Nil: needs a download, also when
+    /// what is here is empty or cut short (1.5.1 and older kept such files, see `file`).
     func localFile(_ item: LibraryItem) -> URL? {
         if let b = bundled {
             let u = b.appendingPathComponent(item.file)
             if FileManager.default.fileExists(atPath: u.path) { return u }
         }
         let u = downloaded(item)
-        return FileManager.default.fileExists(atPath: u.path) ? u : nil
+        return Self.isWhole(u, bytes: item.bytes) ? u : nil
+    }
+
+    /// Is all of the sound in this file? Yes when it has the size the list says. When it doesn't (no size in the
+    /// list, or the library has another version of the sound by now), the .m4a itself tells.
+    nonisolated static func isWhole(_ url: URL, bytes: Int?) -> Bool {
+        guard let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int, size > 0 else { return false }
+        return size == bytes || boxesFit(url, size: size)
+    }
+
+    /// An .m4a is a row of boxes, each starting with its length and name. In a whole file the last one ends right
+    /// where the file does, and both the index (moov) and the sound (mdat) are there.
+    private nonisolated static func boxesFit(_ url: URL, size: Int) -> Bool {
+        guard let f = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? f.close() }
+        var at = 0
+        var names = Set<String>()
+        while at < size {
+            guard (try? f.seek(toOffset: UInt64(at))) != nil, let head = try? f.read(upToCount: 16), head.count >= 8 else { return false }
+            func number(_ r: Range<Int>) -> Int? { Int(exactly: head[r].reduce(UInt64(0)) { $0 << 8 | UInt64($1) }) }
+            guard var length = number(0..<4) else { return false }
+            if length == 0 { length = size - at }   // "to the end of the file"
+            if length == 1 {   // too long for four bytes: the length comes after the name
+                guard head.count == 16, let long = number(8..<16) else { return false }
+                length = long
+            }
+            guard length >= 8, length <= size - at else { return false }
+            names.insert(String(decoding: head[4..<8], as: UTF8.self))
+            at += length
+        }
+        return names.isSuperset(of: ["moov", "mdat"])
     }
 
     private func downloaded(_ item: LibraryItem) -> URL {
         folder.appendingPathComponent("audio").appendingPathComponent(item.id + ".m4a")
     }
 
-    /// The file, downloaded once and kept (works offline afterwards).
+    /// The file, downloaded once and kept (works offline afterwards). Only a whole file is kept: some of the
+    /// servers behind our site can have an empty copy of a sound and send it as if all was well (2026-12-23, about
+    /// a third of the sounds). Another try often gets the good copy, see `fetch`.
     func file(_ item: LibraryItem) async throws -> URL {
         if let u = localFile(item) { return u }
-        guard let remote = URL(string: item.file, relativeTo: Self.base)?.absoluteURL else { throw LibraryError.offline }
+        guard let remote = URL(string: item.file, relativeTo: Self.base)?.absoluteURL else { throw LibraryError.notNow }
         downloading.insert(item.id)
         defer { downloading.remove(item.id) }
-        do {
-            let (tmp, r) = try await session.download(from: remote)
-            guard (r as? HTTPURLResponse)?.statusCode ?? 200 < 400 else { throw LibraryError.offline }
-            let dst = downloaded(item)
-            try? FileManager.default.removeItem(at: dst)
-            try FileManager.default.moveItem(at: tmp, to: dst)
-            return dst
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            throw LibraryError.offline
+        let dst = downloaded(item)
+        tries: for (n, wait) in waits.enumerated() {
+            if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
+            var request = URLRequest(url: remote)
+            // the site keeps a separate copy for each encoding, so every other try asks for the other one
+            if n % 2 == 1 { request.setValue("identity", forHTTPHeaderField: "Accept-Encoding") }
+            do {
+                let (tmp, r) = try await fetch(request, again: n > 0)
+                defer { try? FileManager.default.removeItem(at: tmp) }
+                let status = (r as? HTTPURLResponse)?.statusCode ?? 200
+                if (400..<500).contains(status) { break tries }   // not there: asking again won't help
+                guard status < 400, Self.isWhole(tmp, bytes: item.bytes) else { continue tries }
+                try? FileManager.default.removeItem(at: dst)
+                try FileManager.default.moveItem(at: tmp, to: dst)
+                return dst
+            } catch let e as URLError {
+                switch e.code {
+                case .cancelled: throw CancellationError()
+                case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff: throw LibraryError.offline
+                case .networkConnectionLost: continue tries
+                default: break tries
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                break tries
+            }
         }
+        throw LibraryError.notNow
+    }
+
+    /// One try. Another try goes over a new connection: the old one leads to the same server, which keeps sending
+    /// the same empty copy for ten minutes.
+    private func fetch(_ request: URLRequest, again: Bool) async throws -> (URL, URLResponse) {
+        if let download { return try await download(request, again) }
+        guard again else { return try await session.download(for: request) }
+        let fresh = URLSession(configuration: session.configuration)
+        defer { fresh.finishTasksAndInvalidate() }
+        return try await fresh.download(for: request)
     }
 
     // MARK: Lists for the screen
@@ -376,6 +445,15 @@ final class SoundLibrary: ObservableObject {
 }
 
 enum LibraryError: LocalizedError {
+    /// No internet.
     case offline
-    var errorDescription: String? { loc("This sound isn't downloaded yet. Connect to the internet and try again.") }
+    /// The internet is there, but the whole file didn't come.
+    case notNow
+
+    var errorDescription: String? {
+        switch self {
+        case .offline: loc("This sound isn't downloaded yet. Connect to the internet and try again.")
+        case .notNow: loc("This sound couldn't be downloaded right now. Try again in a moment.")
+        }
+    }
 }

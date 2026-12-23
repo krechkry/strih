@@ -61,7 +61,11 @@ import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.splitCue
 import cz.krechler.bombocut.model.mergeCue
 import cz.krechler.bombocut.model.Defaults
+import cz.krechler.bombocut.engine.CameraVideo
+import cz.krechler.bombocut.home.ImportFlow
 import cz.krechler.bombocut.model.Media
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Paths
@@ -264,19 +268,20 @@ fun EditorModel.addPicture(file: String, aspect: Double) {
     selectOverlay(o.id)
 }
 
-/** A video layer at the playhead, as long as the video (or the rest of the project), iOS addMediaOverlay(isVideo). */
-fun EditorModel.addVideoLayer(file: String, sourceDuration: Double, aspect: Double) {
+/** A video layer at the playhead, as long as the video (or the rest of the project), iOS addMediaOverlay(isVideo).
+ *  `filter`: the conversion of a video shot in LOG. */
+fun EditorModel.addVideoLayer(file: String, sourceDuration: Double, aspect: Double, filter: cz.krechler.bombocut.model.LookFilter? = null) {
     val start = minOf(currentTime, maxOf(0.0, duration - 0.5))
     val o = Overlay(kind = OverlayKind.Video(file, sourceDuration, 0.0), start = start,
-                    duration = minOf(sourceDuration, maxOf(0.5, duration - start)), aspect = aspect)
+                    duration = minOf(sourceDuration, maxOf(0.5, duration - start)), aspect = aspect, filter = filter)
     mutate { p -> p.copy(overlays = p.overlays + o) }
     selectOverlay(o.id)
 }
 
 object PictureImport {
     /** Copies the picked picture or video in and adds it at the playhead as a layer; false when it can't be read. */
-    suspend fun add(context: Context, uri: Uri, model: EditorModel): Boolean {
-        if (context.contentResolver.getType(uri)?.startsWith("video/") == true) return addVideo(context, uri, model)
+    suspend fun add(context: Context, uri: Uri, model: EditorModel, flow: ImportFlow): Boolean {
+        if (context.contentResolver.getType(uri)?.startsWith("video/") == true) return addVideo(context, uri, model, flow)
         val f = Media.copyIn(context, uri) ?: return false
         val (w, h) = cz.krechler.bombocut.engine.Pictures.size(f)
         if (w <= 0 || h <= 0) { f.delete(); return false }
@@ -284,20 +289,15 @@ object PictureImport {
         return true
     }
 
-    private suspend fun addVideo(context: Context, uri: Uri, model: EditorModel): Boolean {
+    /** Treated like a clip on the main track (iOS 1.5.2 40): a camera format this phone has no decoder for is said out
+     *  loud instead of a black layer, footage shot in LOG gets the same question. */
+    private suspend fun addVideo(context: Context, uri: Uri, model: EditorModel, flow: ImportFlow): Boolean {
         val f = Media.copyIn(context, uri) ?: return false
-        val r = android.media.MediaMetadataRetriever()
-        val info = try {
-            r.setDataSource(f.path)
-            val d = (r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toDoubleOrNull() ?: 0.0) / 1000
-            var w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toDoubleOrNull() ?: 0.0
-            var h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toDoubleOrNull() ?: 0.0
-            val rot = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
-            if (rot % 180 != 0) { val t = w; w = h; h = t }
-            Triple(d, w, h)
-        } catch (e: Exception) { null } finally { r.release() }
-        if (info == null || info.first <= 0.05 || info.third <= 0) { f.delete(); return false }
-        model.addVideoLayer(f.name, info.first, info.second / info.third)
+        withContext(Dispatchers.IO) { CameraVideo.problem(f) }?.let { f.delete(); throw ImportFlow.Unplayable(it) }
+        val info = withContext(Dispatchers.IO) { Media.probe(f) }
+        if (info == null || info.duration <= 0.05 || info.height <= 0) { f.delete(); return false }
+        val filter = flow.logAsk.layerFilter(f.name, beforeAsking = flow::cardGone)
+        model.addVideoLayer(f.name, info.duration, info.width.toDouble() / info.height, filter)
         return true
     }
 }

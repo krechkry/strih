@@ -407,6 +407,11 @@ final class FootageTests: XCTestCase {
         let gen = AVAssetImageGenerator(asset: AVURLAsset(url: Paths.mediaURL(p.clips[0].mediaFile)))
         let picture = try await gen.image(at: CMTime(seconds: 1, preferredTimescale: 600)).image
         XCTAssertEqual(Double(picture.width) / Double(picture.height), 16.0 / 9, accuracy: 0.01)
+        // a player shows the color that was asked for
+        let c = try XCTUnwrap(CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        c.draw(picture, in: CGRect(x: 0, y: 0, width: 8, height: 8))
+        let px = try XCTUnwrap(c.data).assumingMemoryBound(to: UInt8.self)
+        for k in 0..<3 { XCTAssertEqual(Double(px[4 * 32 + 16 + k]), 0x22, accuracy: 2) }
         for bad: [String: Any] in [["color": "red"], ["length": 90], ["length": 0]] {
             do { _ = try await edit(doc, [["do": "card", "after": "start"].merging(bad) { a, _ in a }]); XCTFail("\(bad)") } catch { XCTAssertTrue(error is EditError, "\(error)") }
         }

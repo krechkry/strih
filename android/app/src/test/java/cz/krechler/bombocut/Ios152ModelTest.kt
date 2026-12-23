@@ -26,8 +26,7 @@ class Ios152ModelTest {
         "overlays":[{"id":"$layerID","kind":{"adjustment":{}},"start":0,"duration":2$layer}],"captionTracks":[]}"""
 
     private fun read(s: String) = BomboJson.decodeFromString(Project.serializer(), s)
-    private fun save(p: Project, old: String): JsonObject =
-        JsonKeep.merge(BomboJson.encodeToJsonElement(Project.serializer(), p), BomboJson.parseToJsonElement(old), Project.serializer().descriptor).jsonObject
+    private fun save(p: Project): JsonObject = BomboJson.encodeToJsonElement(Project.serializer(), p).jsonObject
 
     @Test fun placementBetweenKeyframesCarriesEverything() {
         val a = ClipTransform(scale = 1.0, stretchX = 1.0, anchorX = 0.0, tiltX = 0.0, depth = 0.0)
@@ -49,7 +48,7 @@ class Ios152ModelTest {
         assertEquals(listOf(1.5, 0.25), p.clips[0].spinTrigger!!.times); assertEquals(ULong.MAX_VALUE, p.clips[0].spinTrigger!!.seed)
         assertEquals(1.33, p.clips[0].desqueeze!!, 0.0)
         assertEquals(AdjustArea(AdjustArea.Shape.ellipse, 0.4, true), p.overlays[0].area)
-        val out = save(p, s)
+        val out = save(p)
         assertEquals("18446744073709551615", out["clips"]!!.jsonArray[0].jsonObject["spinTrigger"]!!.jsonObject["seed"].toString())
         assertEquals(p, read(out.toString()))
         // a shape from a newer app: no area, the project still opens
@@ -81,7 +80,7 @@ class Ios152ModelTest {
         // a duplicate and the second half of a cut have new ids
         val c = p.clips[0].copy(id = UUID.randomUUID(), inPoint = 1.0)
         val o = p.overlays[0].copy(id = UUID.randomUUID())
-        val out = save(p.copy(clips = p.clips + c, overlays = p.overlays + o), s)
+        val out = save(p.copy(clips = p.clips + c, overlays = p.overlays + o))
         for (x in out["clips"]!!.jsonArray) { assertTrue(x.jsonObject.containsKey("glow3000")); assertFalse(x.jsonObject.containsKey("extra")) }
         for (x in out["overlays"]!!.jsonArray) assertEquals(JsonPrimitive(true), x.jsonObject["hologram"])
     }
@@ -91,7 +90,7 @@ class Ios152ModelTest {
         val p = read(s)
         assertEquals(listOf(FXKind.vhs, FXKind.wiggle), p.clips[0].fxs.map { it.kind })
         // the other order, and one more in front
-        val out = save(p.copy(clips = listOf(p.clips[0].withFXs(listOf(ClipFX.factory(FXKind.invertColor)) + p.clips[0].fxs.reversed()))), s)
+        val out = save(p.copy(clips = listOf(p.clips[0].withFXs(listOf(ClipFX.factory(FXKind.invertColor)) + p.clips[0].fxs.reversed()))))
         val more = out["clips"]!!.jsonArray[0].jsonObject["moreFX"]!!.jsonArray
         assertEquals("1", more[0].jsonObject["wiggle"]!!.jsonObject["swirl"].toString())
         assertEquals("0.3", more[1].jsonObject["vhs"]!!.jsonObject["ghosts"].toString())
@@ -103,7 +102,7 @@ class Ios152ModelTest {
         val p = read(s)
         assertEquals(SubjectMask.Kind.magic, p.clips[0].mask!!.kind)
         assertFalse(SubjectMask.Kind.magic in SubjectMask.Kind.offered)
-        val m = save(p.copy(name = "edited"), s)["clips"]!!.jsonArray[0].jsonObject["mask"]!!.jsonObject
+        val m = save(p.copy(name = "edited"))["clips"]!!.jsonArray[0].jsonObject["mask"]!!.jsonObject
         assertEquals("\"magic\"", m["kind"].toString()); assertEquals("12", m["magic"]!!.jsonObject["frames"].toString())
     }
 

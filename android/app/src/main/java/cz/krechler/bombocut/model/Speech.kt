@@ -2,6 +2,7 @@
 package cz.krechler.bombocut.model
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -22,7 +23,8 @@ data class SpeechFX(
     val mixIntensity: Double = 0.6,
     /** Autotune (iOS 29, AUD-01): the voice snapped to the notes of a key, made last (engine/Autotune.kt). */
     val autotune: AutotuneFX? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** Something is set (iOS SpeechFX.isActive, Autotune counts since iOS 29). */
     val isActive: Boolean get() = denoise > 0.001 || restore > 0.001 || mix != null || autotune != null
 
@@ -34,8 +36,8 @@ data class SpeechFX(
 }
 
 /** A musical key: its tonic (0 = C ... 11 = B) and major / minor (iOS MusicKey). */
-@Serializable
-data class MusicKey(val tonic: Int, val minor: Boolean) {
+@KeepGeneratedSerializer @Serializable(with = MusicKeyKeep::class)
+data class MusicKey(val tonic: Int, val minor: Boolean, override val extra: Extra? = null) : Keeps {
     /** The notes of its scale (natural minor), as pitch classes. */
     val notes: List<Int> get() = (if (minor) listOf(0, 2, 3, 5, 7, 8, 10) else listOf(0, 2, 4, 5, 7, 9, 11)).map { (it + tonic) % 12 }
 
@@ -59,11 +61,12 @@ data class MusicKey(val tonic: Int, val minor: Boolean) {
  * iOS AutotuneFX (29c): the pitch snaps to the key's notes at once (0 ms, always since 2026-12-06), Vocoder and Robo
  * (0 to 1) add more. `strength` and `speed` are kept so older projects open and save the same.
  */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = AutotuneFXKeep::class)
 data class AutotuneFX(
     val strength: Double = 1.0, val speed: Double = 1.0, val key: MusicKey? = null, val found: MusicKey? = null,
     val vocoder: Double = 0.0, val robo: Double = 0.0,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** Retune speed in milliseconds (iOS 29b): speed 1 = 0 ms (the autotune effect), 0 = 400 ms (natural). */
     val retuneMs: Double get() = (1 - speed.coerceIn(0.0, 1.0)) * slowestRetuneMs
     /** The key the voice is tuned to (null: found from the voice while it is made). */
@@ -76,16 +79,19 @@ data class AutotuneFX(
 private data class SpeechFXStored(
     val denoise: Double? = null, val restore: Double? = null, val enhance: Boolean? = null,
     val mix: SpatialMixStyle? = null, val mixIntensity: Double? = null, val autotune: AutotuneFX? = null,
+    val extra: Extra? = null,
 )
 
-object SpeechFXSerializer : KSerializer<SpeechFX> {
-    private val stored = SpeechFXStored.serializer()
+object SpeechFXSerializer : KeepingSerializer<SpeechFX>({ SpeechFXPlain }, all, { SpeechFXPlain.stored })
+
+private object SpeechFXPlain : KSerializer<SpeechFX> {
+    val stored = SpeechFXStored.serializer()
     override val descriptor: SerialDescriptor = stored.descriptor
     override fun deserialize(decoder: Decoder): SpeechFX {
         val s = decoder.decodeSerializableValue(stored)
         // `enhance` is the old voice enhancer: read as Restore voice
-        return SpeechFX(s.denoise ?: 0.0, s.restore ?: (if (s.enhance == true) 1.0 else 0.0), s.mix, s.mixIntensity ?: 0.6, s.autotune)
+        return SpeechFX(s.denoise ?: 0.0, s.restore ?: (if (s.enhance == true) 1.0 else 0.0), s.mix, s.mixIntensity ?: 0.6, s.autotune, s.extra)
     }
     override fun serialize(encoder: Encoder, value: SpeechFX) = encoder.encodeSerializableValue(stored,
-        SpeechFXStored(value.denoise, if (value.restore > 0.001) value.restore else null, null, value.mix, value.mixIntensity, value.autotune))
+        SpeechFXStored(value.denoise, if (value.restore > 0.001) value.restore else null, null, value.mix, value.mixIntensity, value.autotune, value.extra))
 }

@@ -1,6 +1,9 @@
 // Ported from Bombocut/Model/Audio.swift (iOS ad3827a). Part 1: Fade. AudioItem follows.
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
+import kotlinx.serialization.Serializable
+
 /** Fade in / out lengths that fit a stretch of `length` seconds (each at most half of it). */
 object Fade {
     const val most = 5.0
@@ -21,13 +24,11 @@ object Fade {
 }
 
 /** The forward sound a reversed sound item was made from. */
-@kotlinx.serialization.Serializable
-data class AudioReverse(val file: String, val sourceDuration: Double)
+@KeepGeneratedSerializer @Serializable(with = AudioReverseKeep::class)
+data class AudioReverse(val file: String, val sourceDuration: Double, override val extra: Extra? = null) : Keeps
 
 /** A piece of sound on its own lane under the clips: music from Files, or sound taken out of a video. */
-@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-@kotlinx.serialization.KeepGeneratedSerializer
-@kotlinx.serialization.Serializable(with = AudioItemSerializer::class)
+@KeepGeneratedSerializer @Serializable(with = AudioItemSerializer::class)
 data class AudioItem(
     @kotlinx.serialization.Serializable(with = UUIDSerializer::class) val id: java.util.UUID = java.util.UUID.randomUUID(),
     val file: String,
@@ -48,11 +49,10 @@ data class AudioItem(
     val beatNote: Int? = null,
     /** Disable: silent, kept on its lane (iOS isOff). */
     val disabled: Boolean? = null,
-    /** What a newer iPhone app stored on it (JsonExtra): copies and halves keep it too. */
-    val extra: kotlinx.serialization.json.JsonObject? = null,
+    override val extra: Extra? = null,
     /** A robo song's map of the song (iOS SongMap, kept as it is): only to cut to, never played here (MusicFeature). */
     val robo: kotlinx.serialization.json.JsonElement? = null,
-) {
+) : Keeps {
     val isRobo: Boolean get() = robo != null
     val isOff: Boolean get() = disabled == true
     val end: Double get() = start + duration

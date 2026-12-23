@@ -1052,15 +1052,12 @@ final class EditorModel: ObservableObject {
         freezing = true
         Task {
             defer { freezing = false }
-            let gen = AVAssetImageGenerator(asset: AVURLAsset(url: Paths.mediaURL(c.mediaFile)))
-            gen.appliesPreferredTrackTransform = true
-            gen.requestedTimeToleranceBefore = .zero
-            gen.requestedTimeToleranceAfter = .zero
-            guard let frame = try? await gen.image(at: CMTime(seconds: src, preferredTimescale: 600)).image,
+            guard let frame = try? await StillVideo.frame(of: Paths.mediaURL(c.mediaFile), at: src),
                   let video = try? await StillVideo.make(from: frame) else { return }
             var still = StillVideo.clip(video, size: CGSize(width: frame.width, height: frame.height), duration: StillVideo.defaultDuration)
             // it looks like the frame it came from
             still.staticLook = c.look(atSource: src)
+            still.filter = c.filter
             still.fill = c.fill
             still.mask = c.mask
             still.volume = 0

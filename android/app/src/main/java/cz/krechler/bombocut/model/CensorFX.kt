@@ -5,6 +5,7 @@
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -22,8 +23,8 @@ import kotlin.math.sqrt
 }
 
 /** A box on the upright source picture, normalized, top-left origin (x, y: its top-left corner). */
-@Serializable
-data class CensorBox(val x: Double = 0.35, val y: Double = 0.2, val w: Double = 0.3, val h: Double = 0.35) {
+@KeepGeneratedSerializer @Serializable(with = CensorBoxKeep::class)
+data class CensorBox(val x: Double = 0.35, val y: Double = 0.2, val w: Double = 0.3, val h: Double = 0.35, override val extra: Extra? = null) : Keeps {
     val rect: NRect get() = NRect(x, y, w, h)
     /** Kept on the picture, at least 2 % each way. */
     val tidy: CensorBox get() {
@@ -43,16 +44,16 @@ data class NRect(val x: Double, val y: Double, val w: Double, val h: Double) {
 data class CensorRegion(val rect: NRect, val ellipse: Boolean)
 
 /** The drawn area followed through the clip, kept with the effect for the footage it was made on. */
-@Serializable
-data class CensorAreaTrack(val file: String, val t0: Double, val t1: Double, val anchor: Double, val box: CensorBox, val samples: List<TrackSample>)
+@KeepGeneratedSerializer @Serializable(with = CensorAreaTrackKeep::class)
+data class CensorAreaTrack(val file: String, val t0: Double, val t1: Double, val anchor: Double, val box: CensorBox, val samples: List<TrackSample>, override val extra: Extra? = null) : Keeps
 
 /** Every face found in the clip, each with its own path (source time, normalized upright source boxes). */
-@Serializable
-data class CensorFaceTrack(val file: String, val t0: Double, val t1: Double, val faces: List<List<TrackSample>>)
+@KeepGeneratedSerializer @Serializable(with = CensorFaceTrackKeep::class)
+data class CensorFaceTrack(val file: String, val t0: Double, val t1: Double, val faces: List<List<TrackSample>>, override val extra: Extra? = null) : Keeps
 
 /** Where two eyes are at a moment (normalized upright source, top-left origin). */
-@Serializable
-data class EyeSample(val t: Double, val lx: Double, val ly: Double, val rx: Double, val ry: Double) {
+@KeepGeneratedSerializer @Serializable(with = EyeSampleKeep::class)
+data class EyeSample(val t: Double, val lx: Double, val ly: Double, val rx: Double, val ry: Double, override val extra: Extra? = null) : Keeps {
     val x: Double get() = (lx + rx) / 2
     val y: Double get() = (ly + ry) / 2
     val size: Double get() = maxOf(hypot(rx - lx, ry - ly), 0.005)
@@ -64,15 +65,15 @@ data class EyeSample(val t: Double, val lx: Double, val ly: Double, val rx: Doub
 }
 
 /** Every pair of eyes found in the clip, one path each. */
-@Serializable
-data class CensorEyeTrack(val file: String, val t0: Double, val t1: Double, val eyes: List<List<EyeSample>>)
+@KeepGeneratedSerializer @Serializable(with = CensorEyeTrackKeep::class)
+data class CensorEyeTrack(val file: String, val t0: Double, val t1: Double, val eyes: List<List<EyeSample>>, override val extra: Extra? = null) : Keeps
 
 /** One bar over a pair of eyes in pixels of the picture, top-left origin (y down): middle, length, thickness, turn. */
 data class EyeBar(val cx: Double, val cy: Double, val length: Double, val thickness: Double, val angle: Double)
 
 enum class CensorTrackState { none, ready, stale }
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = CensorFXKeep::class)
 data class CensorFX(
     val blockSize: Double = 0.3,
     val style: CensorStyle = CensorStyle.pixels,
@@ -94,7 +95,8 @@ data class CensorFX(
     val areaTrack: CensorAreaTrack? = null,
     val faceTrack: CensorFaceTrack? = null,
     val eyeTrack: CensorEyeTrack? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** The settings to remember for next time (the analyses belong to one clip). */
     val remembered: CensorFX get() = copy(areaTrack = null, faceTrack = null, eyeTrack = null, eyes = false, eyeBlur = false,
         track = false, target = null, boxAt = null, faces = false, people = false, area = if (area.drawn) area else CensorArea.whole)

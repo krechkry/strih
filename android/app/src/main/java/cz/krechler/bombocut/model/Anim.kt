@@ -2,7 +2,10 @@
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.pow
@@ -32,13 +35,14 @@ enum class MotionAnim {
 data class Pose(val dx: Double = 0.0, val dy: Double = 0.0, val scale: Double = 1.0, val opacity: Double = 1.0)
 
 /** An animation in and an animation out, with their lengths. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = AnimPairKeep::class)
 data class AnimPair(
     val inAnim: MotionAnim = MotionAnim.none,
     val outAnim: MotionAnim = MotionAnim.none,
     val inDur: Double = 0.4,
     val outDur: Double = 0.4,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** Only fades kept (adjustment layers have no picture to slide or zoom). */
     val fadesOnly: AnimPair
         get() = copy(inAnim = if (inAnim != MotionAnim.none) MotionAnim.fade else MotionAnim.none,
@@ -79,9 +83,7 @@ data class AnimPair(
 }
 
 /** A transition between two clips (see Anim.swift and `Project.cutShape`). */
-@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-@kotlinx.serialization.KeepGeneratedSerializer
-@Serializable(with = CutTransitionSerializer::class)
+@KeepGeneratedSerializer @Serializable(with = CutTransitionSerializer::class)
 data class CutTransition(
     val kind: MotionAnim = MotionAnim.fade,
     val duration: Double = 0.5,
@@ -93,7 +95,8 @@ data class CutTransition(
     val snap: Double? = null,
     /** Their motion blur as a shutter angle in degrees (0 = none, 180 = a normal camera). Null: the default. */
     val shutter: Double? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     val snapAmount: Double get() = (snap ?: defaultSnap).coerceIn(0.0, 1.0)
     val shutterAngle: Double get() = (shutter ?: defaultShutter).coerceIn(0.0, 360.0)
 
@@ -196,20 +199,6 @@ data class CutTransition(
  * Swift's `var handles: Bool? = true` reads a missing key as nil (an old transition that overlaps), while a new
  * transition starts at true. kotlinx would fill in the default, so a missing key is made an explicit null first.
  */
-object CutTransitionSerializer : kotlinx.serialization.json.JsonTransformingSerializer<CutTransition>(CutTransition.generatedSerializer()) {
-    override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
-        var o = element as? kotlinx.serialization.json.JsonObject ?: return element
-        // a transition look from a newer iPhone app this Android does not know: a plain cut of the same kind
-        if (!SafeKinds.known<CutStyleKind>(o["style"], CutStyleKind.legacySubjectSlide)) o = kotlinx.serialization.json.JsonObject(o - "style")
-        return if (o.containsKey("handles")) o else kotlinx.serialization.json.JsonObject(o + ("handles" to kotlinx.serialization.json.JsonNull))
-    }
-}
-
-/** Reading looks and effects from a newer iPhone app: an unknown `kind` is left out (never a crash, never a lost project). */
-object SafeKinds {
-    inline fun <reified E : Enum<E>> known(e: kotlinx.serialization.json.JsonElement?, vararg old: String): Boolean {
-        val o = e as? kotlinx.serialization.json.JsonObject ?: return true
-        val k = (o["kind"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content ?: return false
-        return k in old || enumValues<E>().any { it.name == k }
-    }
+object CutTransitionSerializer : KeepingSerializer<CutTransition>({ CutTransition.generatedSerializer() }, all) {
+    override fun before(o: JsonObject) = if (o.containsKey("handles")) o else JsonObject(o + ("handles" to JsonNull))
 }

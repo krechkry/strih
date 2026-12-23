@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, čeká na zkoušku na dvou zařízeních. 1.5.2: opravy iPhonu, iOS 1.5.2 40: titulky a střih, Stacky s rychlostí, HDR export, Pozpátku, timeline, LOG u vrstev, projekty z Androidu. Android 1.5.2 01: parita s iOS 1.5.2, tabulka v [android.md](android.md). 1.5.2: Sony S-Log3 při importu a filtry v záložce LOG. 1.5.2: dalších 16 Základních GIFů (paprsky, podtržení, značky). 1.5.2: nový efekt Wiggle a uložené sady efektů v Oblíbených. 1.5.2: vrstvy se přichytí přesně na okraj klipu. 1.5.2: GIFy v kategoriích a Základní GIFy (kruhy, šipky). 1.5.2: vrstva úprav s oblastí, sledováním, keyframy a dalšími efekty, sloučeno do `v1.5`. 1.5.2 rozpracovaná na `v1.5`: Vržený stín z celého tvaru, efekty na vrstvě s alfou bez lemu, nové efekty Rozmazání a Převrátit barvy. 1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají barvy originálu, iOS 1.5.2 43, čeká na nový build. 1.5.2: knihovna zvuků si nechá jen celý soubor, iOS 1.5.2 42. 1.5.2: bezpečný iCloud, iOS 1.5.2 41, čeká na zkoušku na dvou zařízeních. 1.5.2: opravy iPhonu, iOS 1.5.2 40: titulky a střih, Stacky s rychlostí, HDR export, Pozpátku, timeline, LOG u vrstev, projekty z Androidu. Android 1.5.2 01: parita s iOS 1.5.2, tabulka v [android.md](android.md). 1.5.2: Sony S-Log3 při importu a filtry v záložce LOG. 1.5.2: dalších 16 Základních GIFů (paprsky, podtržení, značky). 1.5.2: nový efekt Wiggle a uložené sady efektů v Oblíbených. 1.5.2: vrstvy se přichytí přesně na okraj klipu. 1.5.2: GIFy v kategoriích a Základní GIFy (kruhy, šipky). 1.5.2: vrstva úprav s oblastí, sledováním, keyframy a dalšími efekty, sloučeno do `v1.5`. 1.5.2 rozpracovaná na `v1.5`: Vržený stín z celého tvaru, efekty na vrstvě s alfou bez lemu, nové efekty Rozmazání a Převrátit barvy. 1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## Mac 2.0 (větev `mac-native`)
 
@@ -39,16 +39,13 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
 **Android 1.5.2** (Android 1.5.2 01, 2026-12-22 a 23, Krystof: na stejnou úroveň jako iOS): stav řádek po řádku je v tabulce v [android.md](android.md).
 - [x] Projekt z iPhonu bez ztrát, nový vykreslovač obrazu, náhled bez zamrzání, timeline, panely, zvuk, GIFy, domů, nastavení, Bombo (sloučeno do `v1.5`)
 - [x] Uložené sady efektů, panel Oblast na vrstvě úprav, Cenzura a Stop motion na vrstvě úprav, Sony S-Log3, HDR export s přechody a vrstvami
-- [x] APK k testu (`backups/Bombocut-Android-1.5.2-01-volby-2026-12-23.apk`)
+- [x] APK k testu (`backups/Bombocut-Android-1.5.2-01-opravy-2026-12-23.apk`)
 - [x] Volby od Krystofa (2026-12-23): úvod po aktualizaci uvidí i ti, kdo už mají projekty, verze 1.5.2, průhlednost vrstvy zůstává na obou místech
 - [x] Offline model na obličeje pro Cenzuru: BlazeFace (213 KB, Apache 2.0, schválil Krystof 2026-12-23, viz [decisions.md](decisions.md)). Na 36 obličejích z volných fotek najde všech 36, dřívější nástroj telefonu 14
-- [ ] Chyby, které má Android stejně jako iPhone (sepsané 2026-12-23, neopravené, na iPhonu je řeší iOS 1.5.2 40):
-  - Titulky: střih, který vezme obraz pod začátkem řádku, smaže celý řádek, i když další slova zůstala (`Captions.remapped` v `model/Remap.kt`). Oprava: řádek začne prvním slovem, které zbylo. Vyzkoušeno testem
-  - Titulky, otázka: když střih vezme konec nebo prostředek řádku, text řádku zůstane celý i se slovem, které už ve videu není
-  - Nástroj Oblast nemá barvu skupiny a stojí na konci lišty (`ToolGroup.of`), nápověda při výběru místa mluví o vrstvě místo o oblasti
-  - Video přidané jako vrstva se neptá na LOG a nekontroluje, jestli ho telefon umí přehrát
-  - "4 klipů" místo "4 klipy" na kartě projektu (text je společný, chybí množné tvary)
-- [ ] Jen Android: slovo zvětšené ťuknutím (Stacked emphasis) to po střihu, posunu nebo změně rychlosti zapomene (`Remap.kt` nepřenáší `big`)
+- [x] Chyby, které měl Android stejně jako iPhone, opravené podle iOS 1.5.2 40 (2026-12-23): Oblast v liště a nápověda, LOG a formát u videa ve vrstvě, "4 klipy" (jen Android), keyframy rychlého Stacku, prohození dlouhého klipu vedle kratšího
+- [x] Projekt z novější verze jen k prohlížení nebo jako kopie, neznámá data přežijí všude i přes Zpět, videa a předvolby se neztratí (podle iOS 1.5.2 41, 2026-12-23, `KeepUnknownTest`, `StorageTest`, `PresetListTest`, zkoušené i na emulátoru)
+- [x] Obraz po Rozdělit a po smazání kousku (chyba jen na Androidu, `PlayerClockTest`, na emulátoru 9 střihů z 9)
+- [x] Titulky, vrstvy a zvuky drží po střihu stejně jako na iPhonu (2026-12-23, `model/Remap.kt`, `FollowFootageTest`): řádek přežije střih na začátku i uprostřed, slovo zvětšené ťuknutím si to pamatuje, klip vložený do rychlého Stacku neposune nic za ním, Pozpátku nic neposune
 - [ ] Zkouška na skutečném Android telefonu (Krystof zatím žádný nemá): jediný seznam, 31 bodů, je v [android.md](android.md), část Potřebuje skutečný telefon. Nic z něj není ověřené: rychlost exportu, přehrávání pod zátěží, dva prsty, haptika, HDR a LOG ze skutečné kamery
 
 **1.5.2** (rozpracovaná na `v1.5`, 2026-12-21, opravy z inboxu):
@@ -74,7 +71,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
   - Oříznout > Křivka po bodech na klipu s keyframy ořezu, fotka v Moje po novém spuštění, Export a přepnutí HDR
   - LOG video jako vrstva z Fotek, průvodci Bombo Přechody a Tracking do konce
   - projekt z Androidu s tancem a GIFem: hýbou se (`AndroidGifsTests`)
-- [ ] Android (parita, nestavět, dokud o to Krystof nepožádá): titulky při střihu (`Remap.kt`), Oblast v liště a nápověda při výběru bodu, LOG video jako vrstva, dlouhý klip vedle kratšího se prohodí moc brzy (`reorderTarget`), titulky za Stackem s rychlostí prověřit. `EditParityTest` bude červený, dokud nepřevezme nové `edits.json`
+- [x] Android (parita, hotovo 2026-12-23, Android 1.5.2 01): Oblast v liště a nápověda při výběru bodu, LOG video jako vrstva, dlouhý klip vedle kratšího, titulky, vrstvy a zvuky po střihu
 - [ ] Mac (parita): opravy iOS 1.5.2 40 převzít při dalším sloučení s `v1.5` (`mac-native` má vlastní `FollowFootage.swift`, bude konflikt)
 - [x] Tlačítko přechodu na střihu jde trefit (iOS 1.5.2 32, 2026-12-22, inbox `1.5.2-prechod-kolecko-hitbox.png`, `CutButtonTests`): plocha celá výška klipu a až 60 bodů do šířky, sousedé si ji dělí, půlky na krajích sahají ven, čisté ťuknutí s tolerancí 12 bodů a 0,5 s a prst ležící na timeline už se nepočítá jako scroll. Ve `v1.5`, v TestFlightu zatím není. Na iPhonu otestovat: přizoomovaná i oddálená timeline, ťuknout na kolečko i kousek nad a pod ním, půlky na začátku a konci, výběr klipu kousek od střihu, a že scroll, zastavení dojíždění a pinch přechod neotevřou
 - [x] Android (parita, hotovo 2026-12-23, Android 1.5.2 01): kruhový terč 38 dp (`CutButtons.hitSize`, `TimelineView.kt` `CutTransitionButton`), stejně zvětšit podle `CutButtons.reach`
@@ -103,6 +100,16 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
 - [x] TestFlight 1.5.2 build 2612222231 (INBOX session, 2026-12-22, z `v1.5` 932da30d): navíc efekt Wiggle a uložené sady efektů v Oblíbených (iOS 1.5.2 37), 16 dalších Základních GIFů bez Spirály (38). Čeká na test na iPhonu.
 - [x] TestFlight 1.5.2 build 2612230040 (INBOX session, 2026-12-23, z `v1.5` 16bd2b2a): navíc Sony S-Log3 (iOS 1.5.2 39). Čeká na test na iPhonu, hlavně jestli iPhone přehraje H.264 4:2:2 10 bitů ze Sony A7 V.
 - [x] TestFlight 1.5.2 build 2612231047 (INBOX session, 2026-12-23, z `v1.5` f167c27e, kód jako 3c32d281): navíc opravy iPhonu (iOS 1.5.2 40) a bezpečný iCloud (iOS 1.5.2 41). Před nahráním prošlo lokálně 942 testů a build na GitHubu, Tests na GitHubu ještě čekaly ve frontě. Na iPhonu ani na dvou zařízeních s iCloudem zatím nezkoušeno
+- [x] TestFlight 1.5.2 build 2612231350 (iOS 1.5.2 42, 2026-12-23, z `v1.5` bbfae5b8): proti buildu 2612231047 jen oprava Knihovny zvuků. Před nahráním prošlo lokálně 950 testů. Zpracovaný, Co testovat vyplněno. Čeká na test na iPhonu.
+- [x] Fotky, GIFy a zmrazený snímek mají barvy originálu (iOS 1.5.2 43, 2026-12-23, Krystof: "ano do 1.5.2", `PictureColorTests`, čísla v [decisions.md](decisions.md)). Ve `v1.5`, v TestFlightu zatím není. Platí pro nově přidané. Na iPhonu otestovat: exportovat video s fotkou a ve Fotkách ho porovnat s originálem (tmavá místa a pleť), totéž s GIFem, Zmrazit na obyčejném videu, na HDR z iPhonu a na LOG klipu s filtrem: na střihu se obraz nesmí změnit
+- [ ] Rozhodnutí pro Krystofa: texty, jejich podklad, samolepky, Základní GIFy, obrázek jako vrstva a barva pozadí vycházejí pořád světlejší (34 jako 52, 128 jako 146, černá a bílá sedí). Oprava by změnila barvy titulků i ve starých projektech
+- [ ] Nápad, nestavět bez Krystofa: "Opravit barvy fotky" u klipu ze starého projektu (udělá nový soubor, starý nechá)
+- [ ] Zmrazený snímek nepřebírá efekty, Chroma Key a ořez klipu (bylo to tak vždycky, jen zjištěno)
+- [ ] Mac 2.0 (`mac-native`) po sloučení s `v1.5`: titulkové karty v `Mac/Footage/Footage.swift` (`card`) kreslit v sRGB místo `FrameCompositor.videoSpace` a změnit název souboru, jinak budou tmavší než zadaná barva. Schválně ztmavené PNG (20) vrátit na původní hodnotu
+- [ ] Android: zmrazený snímek nepřebírá filtr klipu (`insertFreeze`), kreslené vrstvy a texty jsou světlejší stejně jako na iPhonu. Jen přečteno v kódu, neměřeno
+- [x] Knihovna zvuků: prázdný nebo neúplný zvuk se neuloží, zkusí se znovu a staré prázdné soubory z 1.5.1 se stáhnou znovu (iOS 1.5.2 42, 2026-12-23, Krystof: "Ano.", `SoundLibraryTests`). Na iPhonu otestovat: v Knihovně zvuků ťuknout asi na 20 zvuků s mráčkem, každý má hrát, nebo přijde hláška, ať to zkusíš za chvíli. Zvuk, který dřív nehrál, po ťuknutí hraje
+- [ ] Web knihovny zvuků (repo `bombo-library`): část serverů GitHubu má prázdné kopie zvuků. Návrh: pustit nasazení znovu a po každém nasazení nechat zkontrolovat velikost všech souborů. Čeká na Krystofovo ano, nic v tom repu se neměnilo
+- [ ] Android a Mac (parita): stejná oprava stahování podle `SoundLibrary.swift` (`isWhole`, `file`, `fetch`). Android prázdný soubor neuloží, ale nezkusí to znovu a hlásí, že chybí internet. Mac má stejnou chybu jako iPhone 1.5.1
 
 **Bezpečný iCloud** (iOS 1.5.2 41, 2026-12-23, Krystof: "oprav všechno a meržni to do 1.5.2", v TestFlightu 1.5.2 build 2612231047). Rozhodnutí a rizika v [decisions.md](decisions.md):
 - [x] Konflikt v iCloudu: obě verze zůstanou, druhá jako projekt se zařízením a časem v názvu (`SyncRules`, `CloudBackup`, `CloudSyncTests`)
@@ -119,7 +126,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
   6. Totéž se styly: v letadle ulož na každém jiný styl titulků a na prvním jeden starší styl smaž. Po připojení (může to trvat pár minut, appku zavři a otevři) mají být na obou oba nové styly a smazaný nikde.
   7. Smazání proti úpravě: na prvním dej v letadle projekt Smazat všude, na druhém ho v letadle uprav. Po připojení má upravený projekt zůstat na obou (může tam být i jeho kopie s názvem zařízení).
   - Špatně je: chybí jedna z verzí, projekt zmizel, klip hlásí, že chybí, nebo se kopie množí. Stačí screenshot Domů z obou zařízení.
-- [ ] Android (nestavět, dokud o to Krystof nepožádá): číst `format` a `needs` a projekt, který neumí, otevřít jen k prohlížení nebo jako kopii, nést neznámá pole i v titulcích, slovech, stylech a keyframech při rozdělení, kopii a Zpět, nemazat média zmíněná v neznámých polích, nevyprázdnit seznam předvoleb kvůli jedné nečitelné. Testy ze `shared/projects/unknown-fields.json` a `newer-app.json`
+- [x] Android (hotovo 2026-12-23, Android 1.5.2 01): číst `format` a `needs` a projekt, který neumí, otevřít jen k prohlížení nebo jako kopii, nést neznámá pole i v titulcích, slovech, stylech a keyframech při rozdělení, kopii a Zpět, nemazat média zmíněná v neznámých polích, nevyprázdnit seznam předvoleb kvůli jedné nečitelné. Testy ze `shared/projects/unknown-fields.json` a `newer-app.json`
 - [ ] Mac: nová appka má číst stejné lístky (`format`, `needs`, `history`, neznámá pole) a značky `marks.*` u předvoleb. Vlastní složku v iCloudu, pokud ji Mac bude mít, 1.5.2 nečte
 - [ ] Návrh: projekt odebraný jen z tohohle zařízení nejde z iCloudu vrátit zpátky tlačítkem (zůstává na ostatních zařízeních a v iCloudu)
 
@@ -547,6 +554,8 @@ Průběžně:
 
 ## 1.6
 
+- [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Průzkum a zadání: [stabilizace.md](stabilizace.md). Krystof schválil 2026-12-23, až do 1.6, ne do 1.5.2. Motor staví iOS / 1.6 / 01. Test gyra je hotový (Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`, nesloučeno)
+- [ ] Upscaler (Krystof 2026-12-23, do 1.6, když bude na mobil moc těžký, tak aspoň Mac). Průzkum: [upscaler.md](upscaler.md). Srovnání modelů na záběrech Krystof schválil 2026-12-23, dělá Mac / 2.0 / 05. Do appky se zatím nic nestaví
 - [ ] Magická maska: připomenout Krystofovi při přípravě 1.6. Kód je ve `v1.5` hotový a vypnutý přepínačem `MagicMask.enabled` (`Bombocut/Engine/MagicMask.swift`). Krystof 2026-12-14: "Není to blízko hotovému." Před zapnutím otestovat na iPhonu (rychlost, kvalita, paměť) a projít body "Později" u Magic Mask v sekci 1.5.
 
 ## Android

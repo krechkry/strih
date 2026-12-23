@@ -3,7 +3,11 @@
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -47,24 +51,23 @@ enum class LeakPalette(val title: String) {
     }
 }
 
-@Serializable data class FlashCut(val color: RGBA = RGBA.white, val intensity: Double = 0.9, val glow: Double = 0.5, val peak: Double = 0.5)
-@Serializable data class ShakeCut(val intensity: Double = 0.6, val frequency: Double = 0.5, val rotation: Double = 0.4, val shutter: Double = 180.0, val seed: Int = 1)
-@Serializable data class LeakCut(val intensity: Double = 0.8, val speed: Double = 0.6, val count: Int = 3, val palette: LeakPalette = LeakPalette.warm, val seed: Int = 1)
-@Serializable data class GlitchCut(val blockSize: Double = 0.4, val randomness: Double = 0.6, val rgbSplit: Double = 0.5, val flash: Boolean = true, val seed: Int = 1)
+@KeepGeneratedSerializer @Serializable(with = FlashCutKeep::class) data class FlashCut(val color: RGBA = RGBA.white, val intensity: Double = 0.9, val glow: Double = 0.5, val peak: Double = 0.5, override val extra: Extra? = null) : Keeps
+@KeepGeneratedSerializer @Serializable(with = ShakeCutKeep::class) data class ShakeCut(val intensity: Double = 0.6, val frequency: Double = 0.5, val rotation: Double = 0.4, val shutter: Double = 180.0, val seed: Int = 1, override val extra: Extra? = null) : Keeps
+@KeepGeneratedSerializer @Serializable(with = LeakCutKeep::class) data class LeakCut(val intensity: Double = 0.8, val speed: Double = 0.6, val count: Int = 3, val palette: LeakPalette = LeakPalette.warm, val seed: Int = 1, override val extra: Extra? = null) : Keeps
+@KeepGeneratedSerializer @Serializable(with = GlitchCutKeep::class) data class GlitchCut(val blockSize: Double = 0.4, val randomness: Double = 0.6, val rgbSplit: Double = 0.5, val flash: Boolean = true, val seed: Int = 1, override val extra: Extra? = null) : Keeps
 
 /**
  * TRANS-05 (iOS FlashMaskCut): the person (or main subject) of the clip coming in, frozen as it is when the
  * transition starts, lights up as a glowing silhouette over the clip going out; then a hard cut to the new clip,
  * which flashes. `hold`: 0.2...0.85 of the transition before the cut, `flashLength`: 0.1...1 of the time after it.
  */
-@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-@kotlinx.serialization.KeepGeneratedSerializer
-@Serializable(with = FlashMaskCutSerializer::class) data class FlashMaskCut(val color: RGBA = RGBA.white, val glow: Double = 0.6, val hold: Double = 0.6,
+@KeepGeneratedSerializer @Serializable(with = FlashMaskCutSerializer::class) data class FlashMaskCut(val color: RGBA = RGBA.white, val glow: Double = 0.6, val hold: Double = 0.6,
                                       /** 0...1 part of the hold time the silhouette takes to light up (0: it is just there). */
                                       val fadeIn: Double = 0.6, val pop: Boolean = true,
                                       val flash: Double = 0.8, val flashLength: Double = 0.6,
                                       /** New transitions start on the main subject (iOS 25b, Krystof 2026-12-05); older saves: people. */
-                                      val subject: SubjectMask.Kind = SubjectMask.Kind.subject) {
+                                      val subject: SubjectMask.Kind = SubjectMask.Kind.subject,
+                                      override val extra: Extra? = null) : Keeps {
     /** Where the hard cut is (part of the transition). */
     val cut: Double get() = hold.coerceIn(0.2, 0.85)
 
@@ -85,8 +88,8 @@ enum class LeakPalette(val title: String) {
  * TRANS-08 (iOS InvertCut): a quick look at the negative of the clip coming in, then the cut to it. The negative sits in
  * the middle of the transition and shows once: at least `minSeconds` long, with soft edges if asked.
  */
-@Serializable
-data class InvertCut(val hold: Double = 0.5, val soft: Double = 0.2, val tint: RGBA = RGBA.cyan, val tintAmount: Double = 0.0) {
+@KeepGeneratedSerializer @Serializable(with = InvertCutKeep::class)
+data class InvertCut(val hold: Double = 0.5, val soft: Double = 0.2, val tint: RGBA = RGBA.cyan, val tintAmount: Double = 0.0, override val extra: Extra? = null) : Keeps {
     /** When the negative shows, seconds into a transition `length` long. */
     fun window(length: Double): Pair<Double, Double> {
         val len = maxOf(length, 0.0)
@@ -143,30 +146,26 @@ enum class SlideEdge(val title: String, val dx: Double, val dy: Double) {
 }
 
 /** A mask transition saved before the subject default changed (no `subject` key): people, as before (iOS 25b). */
-object FlashMaskCutSerializer : kotlinx.serialization.json.JsonTransformingSerializer<FlashMaskCut>(FlashMaskCut.generatedSerializer()) {
-    override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement) = oldSubjectIsPerson(element)
+object FlashMaskCutSerializer : KeepingSerializer<FlashMaskCut>({ FlashMaskCut.generatedSerializer() }, all) {
+    override fun before(o: JsonObject) = oldSubjectIsPerson(o)
 }
 
-object SlideInCutSerializer : kotlinx.serialization.json.JsonTransformingSerializer<SlideInCut>(SlideInCut.generatedSerializer()) {
-    override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement) = oldSubjectIsPerson(element)
+object SlideInCutSerializer : KeepingSerializer<SlideInCut>({ SlideInCut.generatedSerializer() }, all) {
+    override fun before(o: JsonObject) = oldSubjectIsPerson(o)
 }
 
-fun oldSubjectIsPerson(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
-    val o = element as? kotlinx.serialization.json.JsonObject ?: return element
-    return if (o.containsKey("subject")) o else kotlinx.serialization.json.JsonObject(o + ("subject" to kotlinx.serialization.json.JsonPrimitive("person")))
-}
+fun oldSubjectIsPerson(o: JsonObject): JsonObject = if (o.containsKey("subject")) o else JsonObject(o + ("subject" to JsonPrimitive("person")))
 
 /** TRANS-09 (iOS SlideInCut): the subject of the clip coming in slides in from an edge, then the rest fills in. */
-@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-@kotlinx.serialization.KeepGeneratedSerializer
-@Serializable(with = SlideInCutSerializer::class)
+@KeepGeneratedSerializer @Serializable(with = SlideInCutSerializer::class)
 data class SlideInCut(
     val from: SlideEdge = SlideEdge.right,
     val slide: Double = 0.6,
     val snap: Double = CutTransition.defaultSnap,
     val shutter: Double = CutTransition.defaultShutter,
     val subject: SubjectMask.Kind = SubjectMask.Kind.subject,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     data class Pose(val dx: Double, val dy: Double, val fill: Double)
 
     /** `p` (0...1) into the transition: the subject's offset (canvas fractions) and how much of the rest shows. */
@@ -183,34 +182,33 @@ data class SlideInCut(
  * The four Subject Slide In directions are saved the 1.4 way (one kind, the edge in its settings), like iOS 1.4.1, so 1.4
  * still plays them going the right way; read back, the one kind becomes the one of the four going that way.
  */
-object CutStyleSerializer : kotlinx.serialization.json.JsonTransformingSerializer<CutStyle>(CutStyle.generatedSerializer()) {
-    private fun str(e: kotlinx.serialization.json.JsonElement?) = (e as? kotlinx.serialization.json.JsonPrimitive)?.content
+object CutStyleSerializer : KeepingSerializer<CutStyle>({ CutStyle.generatedSerializer() }) {
+    private fun str(e: JsonElement?) = (e as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-    override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
-        val o = element as? kotlinx.serialization.json.JsonObject ?: return element
-        if (str(o["kind"]) != CutStyleKind.legacySubjectSlide) return o
-        val from = str((o["slideIn"] as? kotlinx.serialization.json.JsonObject)?.get("from"))
+    override fun before(o: JsonObject): JsonObject {
+        val kind = str(o["kind"])
+        if (kind != CutStyleKind.legacySubjectSlide) {
+            if (CutStyleKind.entries.none { it.name == kind }) ReadLog.now.miss()   // a transition from a newer version
+            return o
+        }
+        val from = str((o["slideIn"] as? JsonObject)?.get("from"))
         val edge = SlideEdge.entries.firstOrNull { it.name == from } ?: SlideInCut().from
-        return kotlinx.serialization.json.JsonObject(o + ("kind" to kotlinx.serialization.json.JsonPrimitive(CutStyleKind.subjectSlide(edge).name)))
+        return JsonObject(o + ("kind" to JsonPrimitive(CutStyleKind.subjectSlide(edge).name)))
     }
 
-    override fun transformSerialize(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
-        val o = element as? kotlinx.serialization.json.JsonObject ?: return element
+    override val changes get() = true
+    override fun after(o: JsonObject): JsonObject {
         val edge = CutStyleKind.entries.firstOrNull { it.name == str(o["kind"]) }?.slideEdge ?: return o
-        val sl = (o["slideIn"] as? kotlinx.serialization.json.JsonObject)
-            ?: BomboJson.encodeToJsonElement(SlideInCut.serializer(), SlideInCut()) as kotlinx.serialization.json.JsonObject
-        return kotlinx.serialization.json.JsonObject(o + mapOf("kind" to kotlinx.serialization.json.JsonPrimitive(CutStyleKind.legacySubjectSlide),
-            "slideIn" to kotlinx.serialization.json.JsonObject(sl + ("from" to kotlinx.serialization.json.JsonPrimitive(edge.name)))))
+        val sl = (o["slideIn"] as? JsonObject) ?: BomboJson.encodeToJsonElement(SlideInCut.serializer(), SlideInCut()) as JsonObject
+        return JsonObject(o + mapOf("kind" to JsonPrimitive(CutStyleKind.legacySubjectSlide), "slideIn" to JsonObject(sl + ("from" to JsonPrimitive(edge.name)))))
     }
 }
 
 /** The look of a transition. Only `kind` plays. */
-@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-@kotlinx.serialization.KeepGeneratedSerializer
-@Serializable(with = CutStyleSerializer::class)
+@KeepGeneratedSerializer @Serializable(with = CutStyleSerializer::class)
 data class CutStyle(val kind: CutStyleKind, val flash: FlashCut? = null, val shake: ShakeCut? = null,
                     val leak: LeakCut? = null, val glitch: GlitchCut? = null, val flashMask: FlashMaskCut? = null,
-                    val invert: InvertCut? = null, val slideIn: SlideInCut? = null) {
+                    val invert: InvertCut? = null, val slideIn: SlideInCut? = null, override val extra: Extra? = null) : Keeps {
     val flashSettings get() = flash ?: FlashCut()
     val shakeSettings get() = shake ?: ShakeCut()
     val leakSettings get() = leak ?: LeakCut()

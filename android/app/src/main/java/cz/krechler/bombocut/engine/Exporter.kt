@@ -122,6 +122,11 @@ object ExportMath {
         } catch (e: Exception) { null } finally { ex.release() }
     }
 
+    /** The export is what the first clip is. The codec counts only where it is yours to pick (`picksCodec`): Basic always
+     *  writes H.264, HDR and sizes over 4096 px always HEVC (iOS isMatched). */
+    fun isMatched(m: Match?, short: Int, fps: Double, hevc: Boolean, picksCodec: Boolean): Boolean =
+        m != null && m.shortSide == short && m.fps == fps && (!picksCodec || m.hevc == hevc)
+
     /** "1080p · 30 fps" for the first clip tile. */
     fun detail(m: Match): String = (sizes.firstOrNull { it.second == m.shortSide }?.first ?: "${m.shortSide}p") +
         " · " + cz.krechler.bombocut.app.Fmt.g(m.fps) + " fps"

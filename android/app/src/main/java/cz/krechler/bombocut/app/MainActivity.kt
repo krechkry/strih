@@ -20,6 +20,8 @@ import cz.krechler.bombocut.home.Paywall
 import cz.krechler.bombocut.home.PaywallMode
 import cz.krechler.bombocut.model.Defaults
 import cz.krechler.bombocut.model.Paths
+import cz.krechler.bombocut.model.editableCopy
+import cz.krechler.bombocut.model.isSealed
 import cz.krechler.bombocut.model.ProjectStore
 
 class MainActivity : ComponentActivity() {
@@ -72,6 +74,10 @@ class MainActivity : ComponentActivity() {
                     onboarding -> cz.krechler.bombocut.home.OnboardingView()
                     // first launch: the free week (or buy right away)
                     access == Purchases.Access.New -> Paywall(PaywallMode.start)
+                    // made in a newer BOMBOCUT: only to look at, or a copy without the new parts
+                    p != null && p.isSealed -> cz.krechler.bombocut.home.NewerProjectView(p, editCopy = if (expired) null else { {
+                        p.editableCopy(locf("%@ copy", p.name))?.let { store.save(it); open = it.id.toString() }
+                    } }) { open = null; exportOnly = false }
                     // after the week: buy, or open the project only to export it as it is
                     p != null && expired && !exportOnly -> {
                         androidx.activity.compose.BackHandler { open = null }

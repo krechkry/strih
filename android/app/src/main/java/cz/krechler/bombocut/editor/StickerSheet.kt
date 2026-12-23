@@ -107,7 +107,7 @@ fun EditorModel.addSticker(id: String) {
 fun EditorModel.setStickerColor(c: RGBA) {
     val o = selectedOverlay ?: return
     val (id, _) = o.sticker ?: return
-    changeOverlay(o.id) { it.copy(kind = OverlayKind.Unknown(Stickers.kind(id, c))) }
+    changeOverlay(o.id) { it.copy(kind = OverlayKind.Unknown(Stickers.recolored((it.kind as? OverlayKind.Unknown)?.raw, id, c))) }
 }
 
 /** Putting a GIF on the video goes on after the panel closed. */

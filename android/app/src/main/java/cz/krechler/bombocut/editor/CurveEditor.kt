@@ -145,7 +145,7 @@ fun CurveEditor(model: EditorModel, stage: PreviewStage) {
                     ch.consume()
                     val q = source(ch.position)
                     when {
-                        k != null -> live(g.copy(points = g.points.mapIndexed { i, p -> if (i == k) CropPoint(p.x + q.x - a.x, p.y + q.y - a.y) else p }))
+                        k != null -> live(g.copy(points = g.points.mapIndexed { i, p -> if (i == k) p.copy(x = p.x + q.x - a.x, y = p.y + q.y - a.y) else p }))
                         draws -> stroke.add(ch.position)
                         else -> {
                             // the shape's sides and middle stick to the picture's edges and middle

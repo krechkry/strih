@@ -38,11 +38,67 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 ## 2026-12-23: Výběr záběrů podle pohybu kamery (Mac 2.0 02, větev `mac-native`)
 - Na skutečném projektu z výroby jsem porovnal výběr Claude s ručním střihem Krystofa (49 záběrů ze 118). Bez vzoru sedělo 29 souborů a 32 % sekund, s pravidly a měřením pohybu 31 souborů a 43 % sekund. Pravidla vznikla na stejném dni, takže druhé číslo je horní hranice.
 - Nejlepší kus záběru se teď bere z klidného úseku (kamera stojí nebo jede rovnoměrně jedním směrem), z jeho pozdější části. Část uvnitř souboru pak sedí u 42 ze 49 jeho záběrů, dřív u 33. Slabé místo zůstává volba mezi několika pokusy o stejný záběr, proto se vypisují do seznamu.
-- Titulek na jednobarevné ploše umí program sám (`card`), nikdo nemusí shánět šedou fotku. Podmínky pro záběry se karet netýkají.
+- Titulek na jednobarevné ploše umí program sám (`card`), nikdo nemusí shánět šedou fotku. Podmínky pro záběry se karet netýkají. Barva karty je přesně ta zadaná (`#222222` vypadá v přehrávači jako #222222), stejně jako fotky od 1.5.2 43. Obejití s tmavší šedou fotkou už není potřeba.
 - Po třetí zkoušce naslepo: ve videu pro klienta nemají být slyšet řeči štábu, roughcut bez hudby zůstává tichý, oteplovat od 0,05.
 - Do mobilu projde nejvíc 30 MB na soubor, proto má export velikost `mobile`: HEVC, podle délky 720p, 540p nebo 360p. Dlouhé video radši po částech.
 - Co smí model, se kontroluje dvakrát: na začátku a těsně před zápisem. Důvod: člověk ho může zastavit, když úprava už běží.
 - Záběry z cizího disku můžou zůstat na něm: projekt má jen odkazy a videa jdou do zadané složky. Důvod: 90 GB materiálu se na Mac nevejde a na disk klienta se nic zapisovat nemá.
+
+## 2026-12-23: Fotky a GIFy mají barvy originálu (iOS 1.5.2 43)
+- Krystof schválil opravu do 1.5.2 ("ano do 1.5.2").
+- **Příčina:** obrázek se do videa kreslil křivkou 2,4 (`itur_709` v Core Image), ale přehrávače Applu čtou video Rec. 709 křivkou asi 1,96. Rozdíl zesvětlil hlavně tmavá místa, černá a bílá seděly. Kompozitor za to nemůže: čte a zapisuje stejnou křivkou, takže čísla projdou beze změny.
+- **Oprava na jednom místě:** `StillVideo.space` = `coreMedia709`, to je přesně ta křivka, kterou systém takové video čte. Bere si ji fotka, GIF, APNG i zmrazený snímek. `FrameCompositor.videoSpace` zůstal, proto se video z kamery, HDR export ani LOG nepohnuly.
+- **Proč ne křivka sRGB:** prohlížeč Chrome by pak ukázal přesná čísla, ale přehrávače Applu by z 34 udělaly 38 a z 128 139, a hlavně by zmrazený snímek nenavazoval na video vedle sebe. S `coreMedia709` se fotka chová v každém přehrávači stejně jako video z kamery.
+
+Co ukáže přehrávač (simulátor i Mac stejně, na 2 body, náhled = export):
+
+| | originál | dřív | teď |
+|---|---|---|---|
+| Fotka, šedé | 0, 16, 34, 64, 128, 200, 255 | 0, 30, 52, 84, 146, 209, 255 | 0, 15, 34, 64, 129, 200, 255 |
+| Fotka, pleť světlá | 224, 172, 146 | 230, 185, 161 | 225, 172, 145 |
+| Fotka, pleť tmavá | 80, 50, 38 | 101, 70, 56 | 80, 50, 38 |
+| Fotka, červená | 230, 30, 30 | 234, 49, 49 | 230, 30, 30 |
+| HEIC v Display P3, pleť | 234, 170, 141 | 238, 185, 158 | 234, 171, 140 |
+| GIF a APNG, šedé | 0, 16, 34, 64, 128, 200, 255 | 0, 30, 52, 84, 146, 209, 255 | 0, 15, 34, 64, 129, 201, 255 |
+| GIF a APNG, pleť světlá | 224, 172, 146 | 231, 186, 162 | 224, 173, 146 |
+
+- Čísla přímo v souboru (šedé): dřív 0, 28, 47, 75, 135, 203, 255, teď 0, 17, 31, 56, 118, 193, 255. Chrome ukazuje tahle čísla bez převodu, takže fotku vidí o kousek tmavší, stejně jako každé video z kamery.
+- Průhlednost: plná místa přesně, poloprůhledná do 4 bodů, průhledná nechají video beze změny.
+- **Zmrazený snímek** (čísla v hotovém obraze, video vedle / snímek): obyčejné video dřív 34 / 49 a 128 / 146, teď stejné. HDR z iPhonu dřív vedle až o 13, teď do 4. P3, BT.2020 a SD do 2, S-Log3 do 1. U HDR se snímek bere přes stejný převod jako ve střihu (`StillVideo.frame`), jinak by byl o 12 tmavší.
+- Zmrazený snímek si nově nechá filtr klipu. Bez toho byl LOG klip s převodem vedle zmrazeného snímku o 85 bodů jiný. Efekty, klíčování a ořez dál nepřebírá (nebylo v zadání).
+- **Hotové projekty se nemění.** Jejich fotky jsou uložené jako hotová videa a střih na nich může být vyladěný. Jde nabídnout ruční "Opravit barvy fotky" u klipu, které udělá nový soubor vedle starého. Nepostaveno.
+- **Stejnou chybu má všechno, co se kreslí rovnou do obrazu** (`OverlayRenderer`): texty, jejich podklad, samolepky, Základní GIFy, obrázek jako vrstva a barva pozadí. 34 vyjde 52, 128 vyjde 146, černá a bílá sedí. Neopraveno schválně: změnilo by to barvy titulků i ve starých projektech, rozhodne Krystof. Do té doby je fotka jako klip přesná a stejná fotka jako vrstva světlejší.
+- **Android** (jen přečteno, neměřeno): fotky, GIFy a zmrazený snímek jako klip jdou přes Media3 bez převodu, velkou chybu nemají (34 zůstane 34, na iPhonu by se ukázalo jako 38). Texty, vrstvy a GIFy jako vrstva se kreslí křivkou 2,4, tedy světleji, stejně jako vrstvy na iPhonu.
+- **Neměřeno na skutečném iPhonu.** Měřilo se čtení videa na Macu a v simulátoru (přehrávač, Safari, Chrome). Na iPhonu to čeká na Krystofovu zkoušku.
+- Testy: `PictureColorTests` (fotky, GIF, APNG, průhlednost, zmrazený snímek na SDR, HDR, P3, BT.2020, SD a LOG), `ColorRoundTripTests` beze změny.
+
+## 2026-12-23: Světlejší fotky do 1.5.2, web knihovny znovu, gyro (INBOX)
+- Krystof: světlejší fotky a GIFy opravit ještě do 1.5.2. Web Knihovny zvuků nasadit znovu, protože část serverů GitHubu má prázdné kopie.
+- Gyro na Macu bude na vlastním výpočtu, Gyroflow se nepřibaluje. Appka ho doporučí, jen když u klipu dává smysl, a řekne proč.
+- Gyro z FX30 jde použít i se zapnutou stabilizací čipu. Nejde tam, kde stabilizuje objektiv a pohyb nezapíše (18-105 G v režimu Standard). Podrobně [stabilizace.md](stabilizace.md).
+
+## 2026-12-23: Nová stabilizace až do 1.6, upscaler se zkoumá (INBOX)
+- Krystof schválil novou stabilizaci: nejdřív motor z obrazu pro iPhone, Mac a Android, pak gyro na Macu ([stabilizace.md](stabilizace.md)). "Nový stabilizer bude až na 1.6", do 1.5.2 se neslučuje.
+- Stabilizace čipu při natáčení nemusí být podle dokumentace Gyroflow vypnutá. Ověřuje se měřením na záběrech z FX30, než se to napíše do appky nebo nápovědy.
+- Do 1.6 chce Krystof i upscaler, když bude na mobil moc těžký, tak aspoň na Mac. Průzkum je v [upscaler.md](upscaler.md), o modelu rozhodne srovnání na záběrech.
+
+## 2026-12-23: Knihovna zvuků si nechá jen celý soubor (iOS 1.5.2 42)
+- Krystof na otázku, jestli to na iPhonu opravit a nahrát nový build 1.5.2: "Ano."
+- **Příčina je na GitHub Pages, ne v knihovně.** Nasazený balík z 2026-12-13 měl 490 MB a všechny zvuky mají dohromady 497 MB, takže byl celý (s prázdnými soubory by měl nejvýš asi 250 MB). Část serverů GitHubu má ale u některých zvuků prázdnou kopii (značka souboru končí `-0`, datum je z nasazení) a posílá ji s kódem 200. Který server odpoví, je náhoda, proto počet kolísá. Od kdy to tak je, nevíme.
+- **Celý soubor** = má velikost z manifestu. Když nesedí nebo v seznamu chybí, rozhodne stavba souboru .m4a (řada částí s délkami, poslední musí skončit přesně na konci souboru). Díky tomu se po novém sestavení knihovny, kdy se velikosti změní, nezahodí zvuky, které už lidé v telefonu mají, a stáhnou se i na telefonu se starším seznamem.
+- **Opakování:** nejvýš 5 pokusů za asi 5 sekund. Každý další jde novým spojením, protože na stejném spojení odpovídá pořád stejný server se stejnou prázdnou kopií (drží ji 10 minut). Každý druhý si řekne o jiné kódování, protože pro něj má web zvláštní kopii. Změřeno na všech 314 zvucích: napoprvé nepřišlo 96, po pěti pokusech ve stejné podobě chybělo 27, se střídáním 8.
+- **Hláška:** "Připoj se k internetu" jen když telefon opravdu není připojený. Jinak "Zvuk se teď nepodařilo stáhnout. Zkus to za chvíli."
+- **Prázdné soubory z 1.5.1** se berou jako nestažené a po ťuknutí se stáhnou znovu. V projektech být nemůžou: projekt má vlastní kopii zvuku a prázdný soubor do něj nešel přidat ani v 1.5.1 (`SoundLibraryTests.testProjectsKeepTheirSound`).
+
+## 2026-12-23: Android převzal opravy iOS 1.5.2 40 a 41 (Android 1.5.2 01, přes INBOX)
+- INBOX: opravy iPhonu jsou hotové a v TestFlightu, Android je má převzít, aby zůstal na stejné úrovni. Tím padlo dřívější omezení "chyby iPhonu jen sepsat" (dal ho INBOX, ne Krystof). iCloud ani nic podobného Android nedostane, žádný server.
+- **Pravidlo střihu, prohození klipů, rychlý Stack:** stejný kód a stejná čísla v testech jako na iPhonu. `shared/parity/edits.json` píše jen iPhone.
+- **Neznámá data:** každý uložený typ nese `extra` (`model/KeepUnknown.kt`), stejně jako iPhone. Dřívější řešení (`JsonKeep`: při uložení se soubor porovnal s tím na disku) je pryč, protože nevidělo do titulků, slov a stylů a neumělo Zpět. Velký projekt (480 klipů, 4 MB) se na Macu přečte za 0,08 s a uloží za 0,24 s.
+- **Projekt z novější verze** se otevře jen k prohlížení a uloží se přesně tak, jak byl. Po zkušební době Upravit kopii není, stejně jako na iPhonu.
+- **Když jeden soubor projektu vůbec nejde přečíst, nesmaže se žádné video**, protože nejde zjistit, která potřebuje. Stojí to místo v telefonu, dokud ho člověk nesmaže nebo appku neaktualizuje.
+- **Předvolby** (`model/PresetList.kt`): nečitelná zůstane v souboru na svém místě. Soubor, který není ani seznam, se odloží stranou jako `unreadable-...`, nepřepíše se.
+- **Obraz po Rozdělit (chyba jen na Androidu, od prosince známá, příčina teprve teď):** přehrávač (Media3 1.11.1) počítá délky klipů nejdřív v celých milisekundách a teprve po otevření souborů přesně. Střih u přehrávací hlavy skoro nikdy na celé milisekundě není, takže náhled začal v dalším klipu, a to tak daleko, jak daleko byl střih od začátku videa. Náhled má proto střihy na celých milisekundách a klip začne ve svém záběru o stejný zlomek dřív, takže obraz i zvuk drží čas (`WholeRow.kt`, `PlayerClock`). Exportu se to netýká, ten běží jinou cestou a beze změny.
+- **Množné tvary** ("4 klipy") jsou jen v textech Androidu. Na iPhonu je pořád "4 klipů", to je věc iPhonu.
 
 ## 2026-12-23: Bezpečná synchronizace přes iCloud (iOS 1.5.2 41)
 - Krystof: "co se týče iPhoneu, ano, oprav všechno a meržni to do 1.5.2". Pravidlo nad vším: žádná verze projektu s vlastní prací se nenahradí ani nesmaže dřív, než je uložená jako projekt vedle té, která zůstane. Pořád jen uživatelův iCloud, žádný náš server ani účet.
@@ -92,6 +148,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Krytí vrstvy zůstává na Androidu na dvou místech, v Transform i v Composite (iPhone ho má jen v Composite). Nic se neměnilo.
 - Náhled zůstává na 720p, dokud se nevyzkouší na skutečném telefonu.
 - Hýbací obrázky z Android projektu si na svoje GIFy převede iPhone (iOS 1.5.2 40), Android nic nemění.
+- Pravidlo, jak titulky, vrstvy a zvuky drží po střihu, převzal Android z iPhonu (iOS 1.5.2 40) beze změny, včetně testů se stejnými čísly. Rozhodl INBOX, ne Krystof: ostatní nálezy z iPhonu se na Androidu zatím jen sepisují.
 - Model na obličeje: YuNet se nepřibalí. Soubor má licenci MIT, ale učil se na popiscích InsightFace a jejich autoři píšou, že modely z nich jsou jen pro nekomerční výzkum. Do prodávané appky to čisté není.
 - Místo něj je v appce BlazeFace (short range) od Googlu, Apache 2.0, podle autorů učený na snímcích se souhlasem lidí. Je to výjimka z rozhodnutí "nic od Googlu" z 2026-12-02, schválená Krystofem 2026-12-23: "Ano, Android smí přibalit Blazeface." Platí jen pro tenhle soubor: běží přes ONNX Runtime, který v appce už byl, bez ML Kitu a bez jakékoli služby Googlu, nic se nestahuje ani neposílá.
 - Soubor je převedený z TensorFlow Lite do ONNX vlastním skriptem (`android/tools/blazeface.py`, stejné vrstvy a váhy, výsledky se od originálu liší nejvýš o 0,0003). Má 213 KB, proto je přímo v gitu. Hledání přes `android.media.FaceDetector` je pryč.

@@ -354,7 +354,7 @@ fun EditorModel.rollEnded() {
     val changed = s != null && s != project
     if (s != null && changed) {
         pushUndo(s)
-        project = project.copy(overlays = s.overlays).followFootage(s).pinStackLayers(s)
+        project = project.copy(overlays = s.overlays).followFootage(s, trimmed = true)
     }
     trimSnapshot = null
     roll = null
@@ -440,7 +440,7 @@ fun EditorModel.applyPreciseTrim(length: Double) {
     val s = preciseSnapshot
     var next = preciseProject(length)
     if (s == null || next == null) { cancelPreciseTrim(); return }
-    if (!p.layer) next = next.copy(overlays = s.overlays).followFootage(s).pinStackLayers(s)
+    if (!p.layer) next = next.copy(overlays = s.overlays).followFootage(s, trimmed = true)
     closePreciseTrim()
     val changed = next != s
     project = next
@@ -486,18 +486,27 @@ fun Project.reorderUnits(moving: Collection<UUID>): List<List<Clip>> {
     return units
 }
 
-/** Among the other clips, the place whose neighbours' middles are around `mid` (seconds, the other clips in a row): a
- *  closed Stack is one unit, so the block goes before or after it, never between its clips. */
-fun Project.reorderTarget(moving: Collection<UUID>, mid: Double): Int {
-    var to = 0
-    var x = 0.0
-    for (unit in reorderUnits(moving)) {
-        val w = unit.sumOf { it.duration }
-        if (mid > x + w / 2) to += unit.size
-        x += w
+/** Moving clips in the timeline (iOS ClipMove). */
+object ClipMove {
+    /** Where a held block lands among the others: `left` is the block's left edge, `units` the others in a row without
+     *  it (a closed Stack is one unit, how many clips and how wide). It passes a neighbour once its edge is over the
+     *  neighbour's middle, on both sides alike: a block that hasn't moved stays where it is. (Its middle was compared
+     *  before: a long clip next to a shorter one swapped with it right after the first few points.) */
+    fun slot(left: Double, units: List<Pair<Int, Double>>): Int {
+        var to = 0
+        var x = 0.0
+        for ((count, width) in units) {
+            if (left > x + width / 2) to += count
+            x += width
+        }
+        return to
     }
-    return to
 }
+
+/** Among the other clips, the place for a block held with its left edge at `left` (seconds, the clips in a row): a
+ *  closed Stack is one unit, so the block goes before or after it, never between its clips. */
+fun Project.reorderTarget(moving: Collection<UUID>, left: Double): Int =
+    ClipMove.slot(left, reorderUnits(moving).map { u -> u.size to u.sumOf { it.duration } })
 
 /** The clips with the block standing at place `to` among the others. */
 fun Project.reordered(moving: Collection<UUID>, to: Int): List<Clip> {

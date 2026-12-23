@@ -6,16 +6,13 @@ import java.util.UUID
 import kotlin.math.abs
 
 /** A Stack: neighbouring clips held together and treated as one, with a layer of its own on top (Stack time). */
-@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-@kotlinx.serialization.KeepGeneratedSerializer
-@Serializable(with = StackSerializer::class)
+@kotlinx.serialization.KeepGeneratedSerializer @Serializable(with = StackSerializer::class)
 data class ClipStack(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val clipIDs: List<@Serializable(with = UUIDSerializer::class) UUID> = emptyList(),
     /** Texts, pictures and videos over its clips that belong to it (iOS 1.4): they move, duplicate and delete with
      *  it and sit under its layer (its placement and opacity go over them too, like a compound clip). Written only
      *  when there are some, like iOS. */
-    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val layerIDs: List<@Serializable(with = UUIDSerializer::class) UUID> = emptyList(),
     val open: Boolean = false,
@@ -39,13 +36,12 @@ data class ClipStack(
     val fadeOut: Double = 0.0,
     val key: ChromaKey? = null,
     /** Spin-That-Shit trigger (Stack seconds). */
-    @Serializable(with = SpinSerializer::class) val spinTrigger: SpinTrigger? = null,
+    val spinTrigger: SpinTrigger? = null,
     /** Effects on the Stack's picture (iOS 1.5 24), saved like on a clip: the first in `fx`, the rest in `moreFX`. */
-    @Serializable(with = LayerFXSerializer::class) val fx: ClipFX? = null,
+    val fx: ClipFX? = null,
     @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
-    /** What a newer iPhone app stored on it (JsonExtra): copies and halves keep it too. */
-    val extra: kotlinx.serialization.json.JsonObject? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     val spinPlan: SpinPlan? get() = spinTrigger?.let { SpinPlan(it) }
     val fxs: List<ClipFX> get() = FXStack.joined(fx, moreFX)
     /** Only the kinds that fit a Stack play. */
@@ -177,16 +173,12 @@ fun Project.followStacks(old: Project): Project {
     for (s in stacks) {
         if (s.layerIDs.isEmpty()) continue
         val before = old.stacks.firstOrNull { it.id == s.id } ?: continue
+        // (other clips in it that happen to be as long: it didn't move, its layers follow the footage)
+        if (s.isLayersOnly || before.clipIDs != s.clipIDs) continue
         val a = old.stackTime(before) ?: continue
         val b = stackTime(s) ?: continue
         if (abs((a.second - a.first) - (b.second - b.first)) >= 1e-3) continue
-        // other clips in it now (its Layers): the Stack itself didn't go anywhere, only what its clips did counts
-        val stays = if (s.clipIDs == before.clipIDs) null else s.clipIDs.firstNotNullOfOrNull { id ->
-            val now = clips.indexOfFirst { it.id == id }
-            val was = old.clips.indexOfFirst { it.id == id }
-            if (id in before.clipIDs && now >= 0 && was >= 0) clipStarts[now] - old.clipStarts[was] else null
-        }
-        val dt = stays ?: (b.first - a.first)
+        val dt = b.first - a.first
         if (abs(dt) < 1e-9) continue
         out = out.map { o -> if (o.id in s.layerIDs) oldStart[o.id]?.let { o.copy(start = maxOf(0.0, it + dt)) } ?: o else o }
     }

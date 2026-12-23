@@ -24,10 +24,11 @@ stub = placeholder. - = not started.
 | Model/Models.swift | model/Models.kt + model/Project.kt | ad3827a | 1:1 (parity: timing.json, projects.json) |
 | Model/Look.swift | model/Look.kt | ad3827a | 1:1 data + math (LookState for the compositor comes with the look engine) |
 | Model/Motion.swift | model/Motion.kt | ad3827a | 1:1 |
-| Model/Overlay.swift | model/Overlay.kt + Project.kt (rows) | ad3827a | 1:1 except placeNewOverlay / moveOverlay, remapOverlays (with Captions remap) |
+| Model/Overlay.swift | model/Overlay.kt + Project.kt (rows) | ad3827a | 1:1 except placeNewOverlay / moveOverlay; remapOverlays is in Remap.kt |
 | Model/Anim.swift | model/Anim.kt | ad3827a | 1:1 |
 | Model/Audio.swift | model/Audio.kt | ad3827a | Fade, AudioItem 1:1; extractRetimed / sound engine: rework |
-| Model/Captions.swift | model/Captions.kt + Color.kt | fa38194 | data incl. 1.4 presets (8 looks, same ids), wordColors / shadowColor / boxRadius / wordBox, Bounce and Pop words, unknown animation reads as Fade; preset migration of saved templates not yet; CaptionCutter, split / merge / restyle, locate / timeline / remap: next |
+| Model/Captions.swift | model/Captions.kt + Color.kt | fa38194 | data incl. 1.4 presets (8 looks, same ids), wordColors / shadowColor / boxRadius / wordBox, Bounce and Pop words, unknown animation reads as Fade; preset migration of saved templates not yet; CaptionCutter, split / merge / restyle: next |
+| Model/FollowFootage.swift, Captions / Overlay / Audio remap | model/Remap.kt | a1ec1329 | 1:1, tests with the same numbers (FollowFootageTest), shared/parity/edits.json |
 | Model/Stack.swift + Stack tools | model/Stack.kt + Project.kt, editor/StackEdits.kt, ClipPlacement / LookLut | ad3827a | model 1:1; make (Stack tool, taps, ✓), pick by a tap on its clips, Transform (with keyframes), Filters, Unstack, delete; the Stack's placement and look drawn on top of each clip's (StackTest). Not yet: layers in Stacks, Open stack, Stack speed / crop / mask / AutoZoom / adjust panel, one clip + layer Stacks |
 | Model/Filter.swift | model/Filter.kt + FilterLooks.kt + CubeLUT.kt + engine/LookLut.kt + FiltersSheet | b0b0c78 | stored types 1:1; the 11 built-in looks as formulas (FilterLooksTest) in the clip's LUT after Adjust, strength mix; Filters panel with swatches; the 3 Apple Log looks (bundled .cube) and your own .cube LUTs (Add LUT, kept in files/LUTs, CubeLUTTest); not yet: the filters' grain / vignette / halation, your own saved looks, removing a LUT, filters on layers and Stacks |
 | Model/ChromaKey.swift | model/ChromaKey.kt | ad3827a | 1:1 |
@@ -93,15 +94,30 @@ stub = placeholder. - = not started.
 - Decoding is tolerant on iOS (missing keys get defaults): Kotlin uses `ignoreUnknownKeys` and default values the same way.
 - Swift `String(format:)` always writes a dot: Kotlin uses `fmt(...)` (Locale.ROOT), never plain `String.format`.
 
-## Values Android doesn't know yet (JsonKeep, 2026-12-02)
-Android reads with `ignoreUnknownKeys`. So a save on Android doesn't drop what iOS stored for features Android has
-no field for yet (masks, crop, effects, newer options), `ProjectStore.save` puts those keys back from the file as it
-was on disk (`model/JsonKeep.kt`, matched by the model's own field names; lists by `id`). Keys Android knows and
-leaves out on purpose stay out. A .bbc opened or shared on Android keeps them too.
+## Values Android doesn't know yet (KeepUnknown, 2026-12-23)
+Same as the iPhone's `KeepUnknown.swift`: every saved type implements `Keeps` and carries `extra`, the keys and values
+this version can't read. They are read by the type's `KeepingSerializer` (`model/KeepUnknown.kt`), survive every `copy`
+(split, duplicate, undo) and are written back where they were. A known field with a value this version can't read is
+kept the same way until something here changes it.
+- A new saved type: last parameter `override val extra: Extra? = null`, `: Keeps`, `@KeepGeneratedSerializer
+  @Serializable(with = XKeep::class)` and its `XKeep` object. `KeepUnknownTest` fails for a type that has none.
+- A value built from two others (a `lerp`) passes `extra` on by hand.
+- Whole project files go through `ProjectCoder` (`model/ProjectFormat.kt`): it writes `format` and `needs`, and seals a
+  project this version can't edit (`isSealed`: shown by `home/NewerProject.kt`, saved back exactly as it was,
+  `editableCopy` for a copy). Plain `BomboJson` leaves `format` and `needs` out, like the iPhone's plain coder.
+- Lists (clips, layers, sounds, tracks, Stacks) are read item by item, presets by `model/PresetList.kt`.
+- Tests: `shared/projects/unknown-fields.json` and `newer-app.json`, both written for the two apps.
 
-## Decode tolerance (known difference)
-iOS reads many nested values with `try?` (a broken value becomes nil, the project still opens). kotlinx.serialization
-fails the whole project on a broken nested value. Fine for files iOS wrote; revisit if a real project fails to open.
+## Decode tolerance
+What the iPhone reads with `try?` is `soft` in the type's `XKeep` object: a broken value becomes the default and stays in
+`extra`. Anything else that can't be read takes its clip, layer or sound out of the timeline and seals the project.
+
+## The preview's clock (2026-12-23)
+Media3's player (1.11.1) counts a row's items in whole milliseconds until their files are open, then in microseconds. A
+start in between fell into the next item with the wrong offset. The preview's rows are cut on whole milliseconds
+(`onWholeMs` in `androidx/media3/transformer/WholeRow.kt`), the player is sent to a moment through `PlayerClock`
+(`editor/Preview.kt`) and the Stage counts a frame up to 1.5 ms early to the clip it starts (`CompositionBuilder.EARLY`).
+Exports aren't touched.
 
 ## Android 1.5.2 / 01 (2026-12-22 and 23, iOS 1.5.2 at c31d2448)
 The rows and what is different: the parity table in `docs/android.md`.

@@ -78,13 +78,27 @@ class PreviewState {
         setAt = android.os.SystemClock.uptimeMillis()
         volume?.let { p.volume = it }
         // (Media3 throws on a piece it can't place: a message, never a crash)
-        try { p.setComposition(comp, (time * 1000).toLong()) } catch (e: IllegalArgumentException) {
+        clock = PlayerClock(comp.sequences.map { s -> s.editedMediaItems.map { it.presentationDurationUs } },
+                            comp.effects.videoEffects.filterIsInstance<cz.krechler.bombocut.engine.Stage>().firstOrNull()?.clipRows ?: 1)
+        val at = clock.ms(time)
+        try { p.setComposition(comp, at) } catch (e: IllegalArgumentException) {
             android.util.Log.e("Bombocut", "preview", e); error = e.message ?: e.toString(); p.release(); return
         }
         wanted = null; jumping = false
+        started = at
         player = p
         p.prepare()
         if (resume) { resume = false; p.play() }
+    }
+
+    /** Where the last composition was started (ms), until the player is ready there. */
+    private var started: Long? = null
+    private var clock = PlayerClock()
+    /** Ready for the first time: somewhere else than it was started, it is sent there again. */
+    internal fun landed(p: Player) {
+        val at = started ?: return
+        started = null
+        if (kotlin.math.abs(p.currentPosition - at) > (if (running(p)) 100 else 5)) { android.util.Log.w("Bombocut", "preview started at ${p.currentPosition} instead of $at ms"); seek(time) }
     }
 
     /** The player is let go: it says nothing any more, the next one takes over. */
@@ -124,7 +138,7 @@ class PreviewState {
     /** At the end of the looped stretch: back to its start. */
     internal fun loopIfNeeded(p: Player) {
         val (a, b) = loop ?: return
-        if (p.playbackState == Player.STATE_ENDED || time >= b - 0.04 || time < a - 0.1) { time = a; p.seekTo((a * 1000).toLong()); p.play() }
+        if (p.playbackState == Player.STATE_ENDED || time >= b - 0.04 || time < a - 0.1) { time = a; p.seekTo(clock.ms(a)); p.play() }
     }
     /** The time first: a player that is being built again (the project just changed, e.g. a transition added on a
      *  cut) has no composition yet and Media3 throws on a seek; it then starts from `time` (setComposition). */
@@ -141,14 +155,14 @@ class PreviewState {
         val now = android.os.SystemClock.uptimeMillis()
         if (jumping && now - jumped < SLOW_JUMP) return
         wanted = null; jumping = true; jumped = now
-        runCatching { p.seekTo((t * 1000).toLong()) }
+        runCatching { p.seekTo(clock.ms(t)) }
         // (one that never says it is there doesn't hold up the others)
         later.postDelayed({ jump() }, SLOW_JUMP + 10)
     }
     /** The player is where it was sent (or won't get there): on to where the finger is now. */
     internal fun arrived() { jumping = false; jump() }
     /** Before playing: from where the playhead is, not from the last jump that was done. */
-    internal fun land() { val t = wanted ?: return; wanted = null; runCatching { player?.seekTo((t * 1000).toLong()) } }
+    internal fun land() { val t = wanted ?: return; wanted = null; runCatching { player?.seekTo(clock.ms(t)) } }
     private val later = android.os.Handler(android.os.Looper.getMainLooper())
 
     internal var surface: SurfaceView? = null
@@ -185,6 +199,31 @@ class PreviewState {
             val n = maxOf(1, px.size) * 255.0
             return cz.krechler.bombocut.model.RGBA(r / n, g / n, b / n)
         }
+    }
+}
+
+/** Where the player is sent for a moment of the video. Its cuts are on whole milliseconds, rounded down (onWholeMs), so the
+ *  frame of that moment can be a fraction earlier: a millisecond before it is asked for, but never before a cut the
+ *  playhead is on (there the next clip shows). */
+class PlayerClock(
+    /** The lengths of each row's items in microseconds. */
+    private val rows: List<List<Long>> = emptyList(),
+    /** How many of the rows are the clips. */
+    clipRows: Int = 0) {
+    private val cuts = rows.take(clipRows).flatMap { r -> r.runningFold(0L) { a, d -> a + d }.map { (it + 999) / 1000 } }.toSortedSet()
+
+    fun ms(seconds: Double): Long {
+        val at = (seconds * 1000 + 1e-6).toLong()
+        var p = maxOf(at - 1, cuts.headSet(at + 1).lastOrNull() ?: 0, 0)
+        // a cut that couldn't be put on a whole millisecond: not in the fraction before it
+        for (row in rows) {
+            var counted = 0L; var real = 0L
+            for (d in row.dropLast(1)) {
+                counted += d / 1000; real += d
+                if (p >= counted && p * 1000 < real) p = (real + 999) / 1000
+            }
+        }
+        return p
     }
 }
 
@@ -242,6 +281,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 if (state.player !== p) return
                 playing()
                 android.util.Log.i("Bombocut", "preview state $playbackState, player duration ${p.duration} ms, project ${state.length} s, at ${p.currentPosition} ms")
+                if (playbackState == Player.STATE_READY) state.landed(p)
                 if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) state.arrived()
                 if (playbackState == Player.STATE_ENDED) { state.time = state.length; if (state.loop != null) state.loopIfNeeded(p) }
                 // playing again after an error it came back from: the message goes, the next error may retry again

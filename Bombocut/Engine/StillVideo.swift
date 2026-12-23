@@ -15,6 +15,19 @@ enum StillVideo {
     static let defaultDuration = 2.0
     private static let maxSide: CGFloat = 3840
 
+    /// The colors of every movie made from a picture (photos, freeze frames, GIFs in `GifVideo`): drawn in `space`,
+    /// tagged with `colorTags`. `space` is the one the system itself reads a movie with these tags in, so the picture
+    /// is shown just as it was. It was `FrameCompositor.videoSpace` (`itur_709`, gamma 2.4) before iOS 1.5.2 43, and
+    /// players read Rec. 709 video with about 1.96: photos and freeze frames came out lighter (dark gray 34 as 52).
+    /// Measured in decisions 2026-12-23. The compositor keeps `videoSpace`: it reads and writes with the same curve,
+    /// so the numbers of a frame, these pictures' too, go through it unchanged.
+    static let space = CGColorSpace(name: CGColorSpace.coreMedia709)!
+    static let colorTags: [String: Any] = [
+        AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+        AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+        AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+    ]
+
     static func isImage(_ url: URL) -> Bool {
         guard let t = UTType(filenameExtension: url.pathExtension.lowercased()) else { return false }
         return t.conforms(to: .image)
@@ -47,13 +60,7 @@ enum StillVideo {
                 AVVideoMaxKeyFrameIntervalKey: 5,
                 AVVideoAllowFrameReorderingKey: false,
             ],
-            // tagged and drawn in Rec. 709, the space the compositor reads video frames in, so the picture
-            // keeps its exact colors
-            AVVideoColorPropertiesKey: [
-                AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
-                AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
-                AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
-            ],
+            AVVideoColorPropertiesKey: colorTags,
         ])
         input.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
@@ -70,7 +77,7 @@ enum StillVideo {
         CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buf)
         guard let pb = buf else { throw CocoaError(.fileWriteUnknown) }
         let ci = CIImage(cgImage: image).transformed(by: CGAffineTransform(scaleX: CGFloat(w) / w0, y: CGFloat(h) / h0))
-        CIContext().render(ci, to: pb, bounds: CGRect(x: 0, y: 0, width: w, height: h), colorSpace: FrameCompositor.videoSpace)
+        CIContext().render(ci, to: pb, bounds: CGRect(x: 0, y: 0, width: w, height: h), colorSpace: space)
 
         let frames = Int(length)
         for i in 0...frames {
@@ -85,6 +92,30 @@ enum StillVideo {
             throw writer.error ?? CocoaError(.fileWriteUnknown)
         }
         return out
+    }
+
+    /// The frame of a video at `seconds` of its footage, the right way up, in the colors the edit shows it in (a
+    /// freeze frame sits right next to its video).
+    static func frame(of url: URL, at seconds: Double) async throws -> CGImage {
+        let asset = AVURLAsset(url: url)
+        let gen = AVAssetImageGenerator(asset: asset)
+        gen.appliesPreferredTrackTransform = true
+        gen.requestedTimeToleranceBefore = .zero
+        gen.requestedTimeToleranceAfter = .zero
+        // iPhone HDR: brought to Rec. 709 the way the edit does it (`CompositionBuilder`). A single frame comes out of
+        // the generator in HDR's own colors, and turning those into Rec. 709 is up to 12 of 255 darker (1.5.2 43).
+        if let track = try await asset.loadTracks(withMediaType: .video).first,
+           try await track.load(.mediaCharacteristics).contains(.containsHDRVideo) {
+            let vc = try await AVMutableVideoComposition.videoComposition(withPropertiesOf: asset)
+            vc.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
+            vc.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2
+            vc.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
+            // the very moment asked for, not the nearest frame of a 30 fps clock
+            vc.sourceTrackIDForFrameTiming = kCMPersistentTrackID_Invalid
+            vc.frameDuration = CMTime(value: 1, timescale: 600)
+            gen.videoComposition = vc
+        }
+        return try await gen.image(at: CMTime(seconds: seconds, preferredTimescale: 600)).image
     }
 
     /// The image as pixels the right way up (photos carry their rotation as a flag).
