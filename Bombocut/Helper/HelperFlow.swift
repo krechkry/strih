@@ -149,13 +149,23 @@ enum HelperFlow {
         // there): it counts as done
         if !pointable, !aheadAtStart, i + 1 < steps.count, let u = steps[i + 1].until,
            present(u, sees: sees, has: has) { return .done }
-        if !pointable {
+        // in an open panel the user is where the step wants them, whatever is missing there
+        let inOpenPanel = s.anchor?.hasPrefix("panel.") == true && sees(HelperAnchor.editorPanel)
+        // while a clip is being tracked the picking is over: nothing came undone (inbox 2026-12-23)
+        let working = has?(HelperAnchor.editorWorking) ?? sees(HelperAnchor.editorWorking)
+        if !pointable, !inOpenPanel, !working {
             // something done earlier on this same screen came undone (the clip isn't selected any more, the
             // editor closed): back to that step. Steps of other screens (Storage, closed long ago) don't count.
             // the latest such step, and the ones right before it that came undone too (left the editor: back
             // to opening a project, not only to selecting a clip)
+            // what a later step closed on purpose (the panel's check, moving off a keyframe) isn't undone: the last
+            // step of Transitions went back to the round button (inbox 2026-12-23)
+            func closedLater(_ j: Int, _ u: String) -> Bool {
+                steps[(j + 1)..<i].contains { $0.untilGone == u || ($0.untilGone == HelperAnchor.editorPanel && u.hasPrefix("panel.")) }
+            }
             func undone(_ j: Int) -> Bool {
-                guard !steps[j].optional, let u = steps[j].until else { return false }
+                // a swipe or pinch did the step, with or without its `until`
+                guard !steps[j].optional, !steps[j].gestureAction, let u = steps[j].until, !closedLater(j, u) else { return false }
                 return !present(u, sees: sees, has: has) && HelperPlace.of(u) == s.place
             }
             if var j = (0..<i).last(where: undone) {

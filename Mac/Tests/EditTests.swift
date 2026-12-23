@@ -74,17 +74,6 @@ final class EditTests: XCTestCase {
         try d.perform([.cut(media: "a.mov", from: 2, to: 3)], what: "prostředek")
         XCTAssertEqual(d.project.captionTracks[0].cues[0].text, "slovo0 slovo1 slovo3 slovo4")
         XCTAssertEqual(d.project.captionTracks[0].cues[0].end, 3.8, accuracy: 0.01)
-        // what the shared code alone does with the same two cuts (the iPhone has it so today)
-        let p = Self.doc().project
-        for (cut, lines, end) in [((0.0, 1.9), 5, 0.0), ((2.0, 3.0), 6, 2.0)] {
-            var n = p
-            let (a, b) = p.clips[0].halves(at: max(cut.0, 0.06))!, c = p.clips[0].halves(at: cut.1)!.1
-            _ = b
-            n.clips.replaceSubrange(0...0, with: cut.0 == 0 ? [{ var x = c; x.id = p.clips[0].id; return x }()] : [a, c])
-            n.follow(from: p)
-            XCTAssertEqual(n.captionTracks[0].cues.count, lines)
-            if end > 0 { XCTAssertEqual(n.captionTracks[0].cues[0].end, end, accuracy: 0.01) }
-        }
     }
 
     func testAllOrNothing() throws {

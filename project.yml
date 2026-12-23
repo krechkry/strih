@@ -183,6 +183,7 @@ targets:
           - AdjustTests.swift
           - AdjustmentAreaTests.swift
           - AdjustmentLayerTests.swift
+          - AndroidGifsTests.swift
           - AnamorphicTests.swift
           - AppleLogFilterTests.swift
           - AutoMixTests.swift
@@ -229,6 +230,7 @@ targets:
           - LegacyImportTests.swift
           - LibraryShelfTests.swift
           - LowQualityTests.swift
+          - MissingClipTests.swift
           - MagicMaskTests.swift
           - MirrorTests.swift
           - MyGifsTests.swift

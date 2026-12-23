@@ -1114,16 +1114,20 @@ enum TemplateStore {
 // MARK: Captions follow their footage
 
 extension Project {
-    /// What is on screen at timeline time t: which clip, and which moment of its source.
-    func locate(_ t: Double) -> (index: Int, id: UUID, media: String, src: Double)? {
+    /// What is on screen at timeline time t: which clip, and which moment of its source. For a `held` clip (its video
+    /// was swapped for another one, played backwards) the moment is its time on the timeline, not in its source.
+    func locate(_ t: Double, held: Set<UUID> = []) -> (index: Int, id: UUID, media: String, src: Double)? {
         guard t >= 0, t <= duration + 0.05, let hit = clipIndex(at: min(t, max(0, duration - 1e-4))) else { return nil }
         let c = clips[hit.index]
-        return (hit.index, c.id, c.mediaFile, c.retime.source(atLocal: t - hit.start))
+        return (hit.index, c.id, c.mediaFile, held.contains(c.id) ? t - hit.start : c.retime.source(atLocal: t - hit.start))
     }
 
     /// Where that moment of footage now sits on the timeline (same clip, or a piece of it after a split).
-    func timeline(id: UUID, media: String, src: Double, oldIndex: Int) -> (time: Double, clip: Int)? {
+    func timeline(id: UUID, media: String, src: Double, oldIndex: Int, held: Set<UUID> = []) -> (time: Double, clip: Int)? {
         let starts = clipStarts
+        if held.contains(id), let i = clips.firstIndex(where: { $0.id == id }) {
+            return (starts[i] + min(max(src, 0), clips[i].duration), i)
+        }
         func fits(_ c: Clip) -> Bool { src >= c.inPoint - 0.02 && src <= c.outPoint + 0.02 }
         var pick = clips.firstIndex { $0.id == id && fits($0) }
         if pick == nil {
@@ -1134,6 +1138,28 @@ extension Project {
         let c = clips[i]
         let s = min(max(src, c.inPoint), c.outPoint)
         return (starts[i] + c.retime.local(atSource: s), i)
+    }
+
+    /// Where the moment under timeline time `t` sits in `new` (this project after an edit), nil when it was cut out.
+    func moved(_ t: Double, to new: Project, held: Set<UUID> = []) -> (time: Double, clip: Int)? {
+        locate(t, held: held).flatMap { new.timeline(id: $0.id, media: $0.media, src: $0.src, oldIndex: $0.index, held: held) }
+    }
+
+    /// Something that starts at `from` and lasts until `to` lost the footage under its very start: the first moment
+    /// under it that is still on the timeline of `new`. Nil when its start is still there, or nothing under it is.
+    func firstKept(_ from: Double, _ to: Double, in new: Project, held: Set<UUID> = []) -> Double? {
+        func stays(_ t: Double) -> Bool { moved(t + 0.001, to: new, held: held) != nil }
+        guard !stays(from) else { return nil }
+        let starts = clipStarts
+        var times: [Double] = []
+        for (k, c) in clips.enumerated() where starts[k] < to && starts[k] + c.duration > from {
+            // (in a transition the clip before counts until the middle of it, like in `clipIndex`)
+            times.append(k == 0 ? 0 : starts[k] + (starts[k - 1] + clips[k - 1].duration - starts[k]) / 2)
+            for n in new.clips where n.mediaFile == c.mediaFile && n.inPoint > c.inPoint && n.inPoint < c.outPoint {
+                times.append(starts[k] + c.retime.local(atSource: n.inPoint))
+            }
+        }
+        return times.filter { $0 > from && $0 < to - 0.05 }.sorted().first(where: stays)
     }
 
     /// Fingerprint of everything that decides where clips sit in time.
@@ -1148,33 +1174,58 @@ extension Project {
 extension Captions {
     /// Moves words and cues along with the footage they belong to after clips were moved, trimmed,
     /// split, sped up or deleted. Speech whose footage is gone is dropped. Manual text edits are kept.
-    func remapped(from old: Project, to new: Project) -> Captions {
-        func map(_ s: Double, _ e: Double) -> (Double, Double)? {
+    ///
+    /// A line stays as long as one of its words is still said: it starts with the first of them, lasts until the last
+    /// one (also over a cut inside it), and the words that were cut out leave its text.
+    func remapped(from old: Project, to new: Project, held: Set<UUID> = []) -> Captions {
+        func map(_ s: Double, _ e: Double) -> (Double, Double, clip: Int)? {
             let mid = (s + e) / 2
-            guard let a = old.locate(min(max(s, 0), mid)), let ns = new.timeline(id: a.id, media: a.media, src: a.src, oldIndex: a.index)
-            else { return nil }
+            guard let a = old.locate(min(max(s, 0), mid), held: held),
+                  let ns = new.timeline(id: a.id, media: a.media, src: a.src, oldIndex: a.index, held: held) else { return nil }
             // end: same clip, so a speed change stretches it the same way
             var ne = ns.time + (e - s)
-            if let b = old.locate(e - 1e-4), b.id == a.id, let t = new.timeline(id: a.id, media: a.media, src: b.src, oldIndex: a.index),
-               t.clip == ns.clip {
+            if let b = old.locate(e - 1e-4, held: held), b.id == a.id,
+               let t = new.timeline(id: a.id, media: a.media, src: b.src, oldIndex: a.index, held: held), t.clip == ns.clip {
                 ne = t.time
             } else {
                 let c = new.clips[ns.clip]
                 ne = min(ne, new.clipStarts[ns.clip] + c.duration)
             }
-            return (ns.time, max(ne, ns.time + 0.04))
+            return (ns.time, max(ne, ns.time + 0.04), ns.clip)
         }
         var c = self
         c.words = words.compactMap { w in map(w.start, w.end).map { CaptionWord(text: w.text, start: $0.0, end: $0.1, big: w.big) } }
             .sorted { $0.start < $1.start }
         var cues: [CaptionCue] = []
         for q in self.cues {
-            guard let r = map(q.start, q.end) else { continue }
+            let places = q.words.map { map($0.start, $0.end) }
+            let kept = places.indices.filter { places[$0] != nil }
+            if kept.isEmpty && !q.words.isEmpty { continue }
+            var from = max(q.start, 0)
+            if old.moved(from, to: new, held: held) == nil {
+                guard let t = q.words.isEmpty ? old.firstKept(q.start, q.end, in: new, held: held).map({ $0 + 0.001 }) : q.words[kept[0]].start else { continue }
+                from = t
+            }
+            guard let r = map(from, q.end) else { continue }
             var n = q
             n.start = r.0
             n.end = r.1
-            n.words = q.words.compactMap { w in map(w.start, w.end).map { CaptionWord(text: w.text, start: $0.0, end: $0.1, big: w.big) } }
-            if n.words.isEmpty && !q.words.isEmpty { continue }
+            n.words = kept.map { CaptionWord(text: q.words[$0].text, start: places[$0]!.0, end: places[$0]!.1, big: q.words[$0].big) }
+            n.text = q.text(keeping: kept)
+            // on to its last word, clip after clip, as long as nothing else got in between
+            var at = (old: from, new: r.0, clip: r.clip), whole = true
+            func reach(_ was: Double, _ now: Double, _ clip: Int) -> Bool {
+                guard now >= at.new - 0.001, clip == at.clip || clip == at.clip + 1 || now - at.new <= was - at.old + 0.05 else { return false }
+                at = (was, now, clip)
+                return true
+            }
+            for k in kept where q.words[k].start >= from {
+                let m = places[k]!
+                guard reach(q.words[k].start, m.0, m.clip) else { whole = false; break }
+                n.end = max(n.end, m.1)
+            }
+            // and to its own end, when that is still there (a line stays a moment longer than its last word)
+            if whole, let e = old.moved(q.end - 1e-4, to: new, held: held), reach(q.end, e.time, e.clip) { n.end = max(n.end, e.time) }
             cues.append(n)
         }
         cues.sort { $0.start < $1.start }
@@ -1184,6 +1235,23 @@ extension Captions {
         c.cues = cues
         c.cuts = cuts?.compactMap { t in map(t - 0.01, t + 0.01).map { $0.0 + 0.01 } }
         return c
+    }
+}
+
+extension CaptionCue {
+    /// The text with only these of its words (a cut took the others). A line someone rewrote, so that it no longer
+    /// goes word by word, stays as it is.
+    func text(keeping kept: [Int]) -> String {
+        guard kept.count < words.count else { return text }
+        func plain(_ w: String) -> String { CaptionCutter.stripPunctuation(w).lowercased() }
+        let lines = text.split(separator: "\n").map { $0.split(separator: " ").map(String.init) }
+        let all = lines.flatMap { $0 }
+        guard all.count == words.count, zip(all, words).allSatisfy({ plain($0) == plain($1.text) }) else { return text }
+        var k = 0
+        return lines.compactMap { line -> String? in
+            let left = line.filter { _ in defer { k += 1 }; return kept.contains(k) }
+            return left.isEmpty ? nil : left.joined(separator: " ")
+        }.joined(separator: "\n")
     }
 }
 

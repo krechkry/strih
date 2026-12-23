@@ -866,7 +866,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             gen.setValue(CIColor.white, forKey: "inputColor")
             if let m = gen.outputImage { mask = m }
         }
-        mask = mask.composited(over: CIImage(color: .black).cropped(to: full))
+        mask = mask.composited(over: CIImage(color: .black).cropped(to: full)).maskLevel
         if c.softness > 0.001 {
             // the soft edge grows inwards, so the outer line stays where the crop is
             let sigma = c.softness * Double(min(size.width, size.height)) * 0.04
@@ -1054,7 +1054,7 @@ enum CropShapeMask {
         g.setValue(CIColor.black, forKey: "inputColor1")
         guard let out = g.outputImage else { return nil }
         let rx = max(0.001, e.rx) * size.width / 100, ry = max(0.001, e.ry) * size.height / 100
-        return out.transformed(by: CGAffineTransform(scaleX: rx, y: ry)
+        return out.maskLevel.transformed(by: CGAffineTransform(scaleX: rx, y: ry)
             .concatenating(CGAffineTransform(translationX: e.cx * size.width, y: (1 - e.cy) * size.height)))
     }
 
@@ -1078,7 +1078,7 @@ enum CropShapeMask {
         ctx.fillPath()
         guard let cg = ctx.makeImage() else { return nil }
         let full = CGRect(origin: .zero, size: size)
-        var img = CIImage(cgImage: cg).transformed(by: CGAffineTransform(scaleX: size.width / CGFloat(w), y: size.height / CGFloat(h)))
+        var img = CIImage(cgImage: cg).maskGray.transformed(by: CGAffineTransform(scaleX: size.width / CGFloat(w), y: size.height / CGFloat(h)))
         if feather > 0.001 {
             let sigma = feather * Double(min(size.width, size.height)) * 0.05
             img = img.clampedToExtent().applyingGaussianBlur(sigma: sigma).cropped(to: full)

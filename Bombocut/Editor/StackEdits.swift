@@ -290,8 +290,8 @@ extension EditorModel {
         guard st.clipIDs != old.clipIDs || st.layerIDs != old.layerIDs else { selectStack(stackID); return }
         // the Stack starts somewhere else now: what runs on its time stays on the same moments
         var probe = project
-        if let k = probe.stacks.firstIndex(where: { $0.id == stackID }) { probe.stacks[k] = st }
-        if let o = project.stackTime(old), let n = probe.stackTime(st) { st.shiftTime(o.start - n.start) }
+        probe.putStack(st)
+        st.shiftTime(probe.stackStartMoved(stackID, from: project))
         let pickedClips = project.clips.filter { ids.contains($0.id) }.count
         let change: (inout Project) -> Void = { $0.putStack(st) }
         // other clips under the Stack's speed or sound: the video is built again

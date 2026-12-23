@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 @MainActor
 enum Footage {
     /// Goes up when the measuring changes, older results are measured again.
-    nonisolated static let version = 2
+    nonisolated static let version = 3
     nonisolated private static var store: URL { Folders.support.appendingPathComponent("Footage", isDirectory: true) }
 
     /// Where briefs from the phone wait: a folder in iCloud Drive.
@@ -106,8 +106,9 @@ enum Footage {
             f.name = url.lastPathComponent
             return f
         }
-        let f = try await fresh(url, key: key, language: language)
+        let (f, levels) = try await fresh(url, key: key, language: language)
         try? FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)
+        try? Data(levels.map { UInt8(min(200, max(0, ($0 + 100) * 2))) }).write(to: store.appendingPathComponent(key + ".levels"), options: .atomic)
         try? JSONEncoder().encode(Saved(version: version, language: language, file: f)).write(to: at, options: .atomic)
         return f
     }
@@ -117,7 +118,20 @@ enum Footage {
         (try? Data(contentsOf: store.appendingPathComponent(key + ".json"))).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }?.file
     }
 
-    private static func fresh(_ url: URL, key: String, language: String) async throws -> FootageFile {
+    private static var heard: [String: [Float]] = [:]
+
+    /// How loud the sound of a file is every 10 ms, for the edges of words. Of footage that was measured, or of a file
+    /// in the Media folder.
+    static func levels(_ s: Spoken) async -> [Float] {
+        if let l = heard[s.media] { return l }
+        var l: [Float] = []
+        if let k = s.key, let d = try? Data(contentsOf: store.appendingPathComponent(k + ".levels")) { l = d.map { Float($0) / 2 - 100 } }
+        else if FileManager.default.fileExists(atPath: Paths.mediaURL(s.media).path) { l = (await Listening.listen(Paths.mediaURL(s.media)))?.levels ?? [] }
+        heard[s.media] = l
+        return l
+    }
+
+    private static func fresh(_ url: URL, key: String, language: String) async throws -> (FootageFile, [Float]) {
         var f = FootageFile(key: key, name: url.lastPathComponent, kind: kind(url) ?? .video)
         let camera = await Task.detached { RecordedDate.shot(url) ?? MovieDate.of(url) }.value
         f.shot = camera ?? (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate
@@ -129,18 +143,18 @@ enum Footage {
             }
             let r = await Task.detached { Watching.watch(photo: url) }.value
             (f.moments, f.tags, f.night) = (r.moments, r.tags, r.night)
-            return f
+            return (f, [])
         }
         let asset = AVURLAsset(url: url)
         if f.kind == .video {
             guard let info = try? await Media.probe(url), let track = try? await asset.loadTracks(withMediaType: .video).first else {
                 f.problem = "it doesn't open as a video"
-                return f
+                return (f, [])
             }
             (f.length, f.width, f.height) = (info.duration, Int(info.size.width.rounded()), Int(info.size.height.rounded()))
             f.fps = Double((try? await track.load(.nominalFrameRate)) ?? 0)
             f.problem = await CameraVideo.problem(url)
-            if f.problem != nil { return f }
+            if f.problem != nil { return (f, []) }
             if let log = await LogFootage.kind(url) {
                 f.filter = log.filter
                 switch log {
@@ -151,22 +165,24 @@ enum Footage {
             } else if (try? await track.load(.mediaCharacteristics))?.contains(.containsHDRVideo) == true { f.log = "HDR" }
         } else {
             f.length = ((try? await asset.load(.duration))?.seconds) ?? 0
-            guard f.length > 0 else { f.problem = "it doesn't open as a sound"; return f }
+            guard f.length > 0 else { f.problem = "it doesn't open as a sound"; return (f, []) }
         }
 
+        var levels: [Float] = []
         let filter = f.filter, video = f.kind == .video
         async let picture = video ? Watching.watch(url, filter: filter) : Watching.Result()
         if let s = await Listening.listen(url) {
             f.hasSound = true
+            levels = s.levels
             (f.loudness, f.floor, f.sounds, f.noise) = (s.loudness.map(round1), s.floor.map(round1), s.sounds, s.noise)
             if !video, s.music > 0.3 { f.song = await Listening.song(url) }
-            if s.voice, f.song == nil, transcribes { f.words = try await Listening.words(url, length: f.length, language: language) }
+            if s.voice, f.song == nil, transcribes { f.words = Edges.settle(try await Listening.words(url, length: f.length, language: language), s.levels) }
         }
         let p = try await picture
         (f.moments, f.tags, f.night) = (p.moments, p.tags, p.night)
         f.good = Watching.good(p.moments, length: f.length)
         f.talk = Watching.talk(p.moments, f.words)
-        return f
+        return (f, levels)
     }
 
     nonisolated private static func round1(_ v: Double) -> Double { (v * 10).rounded() / 10 }

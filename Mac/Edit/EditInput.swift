@@ -29,6 +29,17 @@ struct EditInput {
         now = doc.project
     }
 
+    /// The edges of these words moved to the quietest moment between them and the words next to them. Word times are
+    /// never exact, the loudness is. `out`: the words go, otherwise they come.
+    private static func calm(_ s: Spoken, _ f: Int, _ t: Int, _ r: (from: Double, to: Double), out: Bool) async -> (from: Double, to: Double) {
+        let levels = await Footage.levels(s), a = s.words[f - 1], b = s.words[t - 1]
+        guard !levels.isEmpty else { return r }
+        var (x, y) = r
+        if f > 1 { x = Edges.quiet(levels, near: x, max(s.words[f - 2].to - 0.04, a.from - 0.4), a.from + 0.02) } else if !out { x = Edges.quiet(levels, near: max(0, x), max(0, a.from - 0.3), a.from) }
+        if t < s.words.count { y = Edges.quiet(levels, near: y, b.to - 0.02, min(max(s.words[t].from + 0.03, b.to), b.to + (out ? 60 : 0.4))) } else if !out { y = Edges.quiet(levels, near: y, b.to, b.to + 0.4) }
+        return (x, max(y, x + EditCommand.shortest))
+    }
+
     /// Reads all of them, or says what is wrong with each. `why`: every edit has to say why (the person decides by it).
     static func read(_ list: [[String: Any]], _ doc: ProjectDoc, why: Bool) async throws -> EditInput {
         var input = EditInput(doc), wrong: [String] = []
@@ -135,7 +146,8 @@ struct EditInput {
 
         switch what {
         case "cut_words":
-            let s = try doc.file(try text("src")), r = try s.range(try whole("from"), try whole("to"), length: try length(of: s))
+            let s = try doc.file(try text("src")), (f, t) = (try whole("from"), try whole("to"))
+            let r = await Self.calm(s, f, t, try s.range(f, t, length: try length(of: s)), out: true)
             return [.cut(media: s.media, from: r.from, to: r.to)]
         case "cut": return [.cut(media: try doc.file(try text("src")).media, from: try number("from"), to: try number("to"))]
         case "trim":
@@ -149,7 +161,7 @@ struct EditInput {
         case "insert_words":
             let s = try doc.file(try text("src")), length = try length(of: s)
             let (f, t) = (try whole("from"), try whole("to"))
-            let r = try s.around(f, t, length: length)
+            let r = await Self.calm(s, f, t, try s.around(f, t, length: length), out: false)
             return [.insert(media: s.media, from: r.from, to: r.to, length: length, after: try place(), new: try newID(x), like: try await like(s))]
         case "insert":
             let s = try doc.file(try text("src")), length = try length(of: s), after = try place()

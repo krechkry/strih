@@ -106,10 +106,7 @@ extension Project {
     mutating func apply(_ command: EditCommand) throws {
         var p = self
         try p.change(command)
-        p.settleStacks()
-        p.keepStarts(from: self)
         p.follow(from: self, trimmed: { if case .trim = command { return true } else { return false } }())
-        p.finishLines(since: self)
         p.normalizeOverlays()
         p.cleanStacks()
         self = p
@@ -240,79 +237,6 @@ extension Project {
             if let q = captionTracks[k].cues.firstIndex(where: { $0.id == id }) { return (k, q) }
         }
         throw EditError("the caption line is not there any more")
-    }
-
-    /// Which clips are in which Stack, and so how fast they play, before anything follows the footage: a clip put into
-    /// a fast Stack plays fast, and everything after it sits elsewhere. (`cleanStacks` does the same at the end, when the
-    /// layers have their new places.)
-    private mutating func settleStacks() {
-        guard !stacks.isEmpty else { return }
-        var n = self
-        n.cleanStacks()
-        let now = Dictionary(n.stacks.map { ($0.id, $0.clipIDs) }, uniquingKeysWith: { a, _ in a })
-        stacks.removeAll { !$0.isLayersOnly && now[$0.id] == nil }
-        for k in stacks.indices where !stacks[k].isLayersOnly { stacks[k].clipIDs = now[stacks[k].id]! }
-        syncStackSpeeds()
-    }
-
-    /// The shared code finds the new place of a caption line, a layer or a sound by the footage under its very start.
-    /// When only that start was cut out, it drops the line and puts the others somewhere near. Here they start with the
-    /// first moment under them that stayed.
-    private mutating func keepStarts(from old: Project) {
-        guard timingKey != old.timingKey else { return }
-        let new = self, starts = old.clipStarts
-        func stays(_ t: Double) -> Bool {
-            guard let a = old.locate(t) else { return false }
-            return new.timeline(id: a.id, media: a.media, src: a.src, oldIndex: a.index) != nil
-        }
-        func first(_ from: Double, _ to: Double) -> Double? {
-            guard !stays(from + 0.001) else { return nil }
-            var times: [Double] = []
-            for (c, s) in zip(old.clips, starts) where s < to && s + c.duration > from {
-                times.append(s + 0.001)
-                for n in new.clips where n.mediaFile == c.mediaFile && n.inPoint > c.inPoint && n.inPoint < c.outPoint { times.append(s + c.retime.local(atSource: n.inPoint)) }
-            }
-            return times.filter { $0 > from && $0 < to - 0.05 }.sorted().first(where: stays)
-        }
-        for k in captionTracks.indices {
-            for q in captionTracks[k].cues.indices {
-                let line = captionTracks[k].cues[q]
-                guard !stays(line.start) else { continue }
-                if let t = line.words.isEmpty ? first(line.start, line.end) : line.words.first(where: { stays($0.start) })?.start { captionTracks[k].cues[q].start = t }
-            }
-        }
-        let layers = Set(old.overlays.map(\.id)), sounds = Set(old.audio.map(\.id))
-        for k in overlays.indices where layers.contains(overlays[k].id) {
-            if let t = first(overlays[k].start, overlays[k].end) { overlays[k].start = t }
-        }
-        for k in audio.indices where sounds.contains(audio[k].id) {
-            if let t = first(audio[k].start, audio[k].end) { audio[k].start = t }
-        }
-    }
-
-    /// After following the footage: words that were cut out leave the text of their line too (a line someone rewrote, so
-    /// it no longer matches its words, stays as it is), and a line lasts until its last word, also over a cut inside it.
-    private mutating func finishLines(since old: Project) {
-        guard timingKey != old.timingKey else { return }
-        let was = Dictionary(old.captionTracks.flatMap(\.cues).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        for k in captionTracks.indices {
-            for q in captionTracks[k].cues.indices {
-                let now = captionTracks[k].cues[q]
-                if let end = now.words.map(\.end).max(), end > now.end {
-                    let next = q + 1 < captionTracks[k].cues.count ? captionTracks[k].cues[q + 1].start - 0.02 : duration
-                    captionTracks[k].cues[q].end = max(now.end, min(end, next))
-                }
-                guard let o = was[now.id], now.words.count < o.words.count,
-                      o.text.split(whereSeparator: \.isWhitespace).map(String.init) == o.words.map(\.text) else { continue }
-                var left = now.words.map(\.text)[...], lines: [String] = []
-                for line in o.text.split(separator: "\n") {
-                    var kept: [Substring] = []
-                    for w in line.split(separator: " ") where left.first == String(w) { kept.append(w); left.removeFirst() }
-                    if !kept.isEmpty { lines.append(kept.joined(separator: " ")) }
-                }
-                captionTracks[k].cues[q].text = lines.joined(separator: "\n")
-            }
-        }
     }
 
     /// The clips without this stretch of footage. New edges get a tiny sound fade, so the cut doesn't click.
