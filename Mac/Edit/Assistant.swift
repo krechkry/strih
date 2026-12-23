@@ -90,6 +90,9 @@ final class Assistant {
                                            "canvas": Self.prop("string", "Shape like 9:16 (default: as most of the footage).")], required: ["folder", "names"]), readOnly: false) { [self] args in
                 .text(try await start(try folder(args), args["names"] as? [String] ?? [], canvas: args["canvas"] as? String))
             },
+            BomboTool(name: "library", title: "Presets, LUTs, filters and effects",
+                      description: "Names for edits: the person's own caption presets and imported LUTs first, then those of the app. When the brief names one that is not here, take the nearest one and say so.",
+                      schema: Self.object([:]), readOnly: true) { _ in .text(EditInput.library()) },
             BomboTool(name: "look", title: "Look at the timeline",
                       description: "The project as text: its revision, clips with their words, texts, sounds, locked parts and open proposals. With since: only what changed after that revision and who did it. With proposal: the timeline as it would be with it.",
                       schema: Self.object(["project": project, "since": Self.prop("integer", "A revision you know."),

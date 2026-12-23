@@ -35,8 +35,8 @@ struct EditInput {
         let levels = await Footage.levels(s), a = s.words[f - 1], b = s.words[t - 1]
         guard !levels.isEmpty else { return r }
         var (x, y) = r
-        if f > 1 { x = Edges.quiet(levels, near: x, max(s.words[f - 2].to - 0.04, a.from - 0.4), a.from + 0.02) } else if !out { x = Edges.quiet(levels, near: max(0, x), max(0, a.from - 0.3), a.from) }
-        if t < s.words.count { y = Edges.quiet(levels, near: y, b.to - 0.02, min(max(s.words[t].from + 0.03, b.to), b.to + (out ? 60 : 0.4))) } else if !out { y = Edges.quiet(levels, near: y, b.to, b.to + 0.4) }
+        if f > 1 { x = Edges.quiet(levels, near: x, max(s.words[f - 2].to - 0.015, a.from - 0.4), a.from + 0.015) } else if !out { x = Edges.quiet(levels, near: max(0, x), max(0, a.from - 0.3), a.from) }
+        if t < s.words.count { y = Edges.quiet(levels, near: y, b.to - 0.015, min(max(s.words[t].from + 0.015, b.to), b.to + (out ? 60 : 0.4))) } else if !out { y = Edges.quiet(levels, near: y, b.to, b.to + 0.4) }
         return (x, max(y, x + EditCommand.shortest))
     }
 
@@ -236,7 +236,7 @@ struct EditInput {
             }
             set.duckDB = try maybe("duck") ?? 14
             guard set.duckDB >= 0, set.duckDB <= 40 else { throw EditError("\"duck\" is 0 to 40 dB") }
-            let back = x["background"] == nil ? [] : try await clips(["clip": x["background"]!])
+            let back = x["background"] == nil || (x["background"] as? [Any])?.isEmpty == true ? [] : try await clips(["clip": x["background"]!])
             return [.mix(try await Mixing.measure(now, set, background: Set(back)))]
 
         case "filter":
@@ -397,7 +397,7 @@ struct EditInput {
     }
 
     /// The clips an edit is about, in their order on the timeline: a name, a list, all, or what they are like.
-    private func clips(_ x: [String: Any]) async throws -> [UUID] {
+    private mutating func clips(_ x: [String: Any]) async throws -> [UUID] {
         if let s = x["clip"] as? String { return s == "all" ? now.clips.map(\.id) : [try own[s] ?? doc.id(s)] }
         if let list = x["clip"] as? [String] {
             guard !list.isEmpty else { throw EditError("\"clip\" is an empty list") }
@@ -424,6 +424,7 @@ struct EditInput {
                 "talk": f.talk.contains { inside($0.from, $0.to) }, "words": f.words.contains { inside($0.from, $0.to) },
                 "only_noise": !f.hasSound || !f.words.contains { inside($0.from, $0.to) } && !f.sounds.contains { inside($0.from, $0.to) } && f.song == nil,
             ]
+            if let odd = is_.keys.first(where: { like[$0] != nil && !(like[$0] is Bool) }) { throw EditError("\"\(odd)\" is true or false") }
             guard is_.allSatisfy({ k, v in (like[k] as? Bool).map { $0 == v } ?? true }) else { continue }
             if let t = like["tag"] as? String, !f.tags.contains(where: { $0.contains(t.lowercased()) }) { continue }
             if after != nil || before != nil {
@@ -434,7 +435,8 @@ struct EditInput {
             }
             out.append(c.id)
         }
-        guard !out.isEmpty else { throw EditError("no clip is like that") }
+        // (nothing to mute is no reason to refuse the rest of the job)
+        if out.isEmpty { notes.append("no clip is like \(like.keys.sorted().map { "\($0) \(like[$0]!)" }.joined(separator: ", ")), so nothing was done with \"\(x["do"] as? String ?? "")\"") }
         return out
     }
 
@@ -447,6 +449,20 @@ struct EditInput {
         if let f = all.first(where: { $0.id.lowercased() == n || $0.name.lowercased() == n }) { return f.id }
         if let l = luts.first(where: { [$0.lowercased(), ($0 as NSString).deletingPathExtension.lowercased(), LUTLibrary.title($0).lowercased(), "lut:" + $0.lowercased()].contains(n) }) { return "lut:" + l }
         throw EditError("there is no filter or LUT \"\(name)\". Filters: \(all.map(\.id).joined(separator: ", ")). Imported LUTs: \(luts.isEmpty ? "none" : luts.map(LUTLibrary.title).joined(separator: ", "))")
+    }
+
+    /// Everything that can be named: the person's own first.
+    static func library() -> String {
+        let own = Set(CaptionTemplate.builtIns.map(\.name)), mine = TemplateStore.load().filter { !own.contains($0.name) }, luts = LUTLibrary.files().map(LUTLibrary.title)
+        return """
+        caption presets of the person: \(mine.isEmpty ? "none" : mine.map(\.name).joined(separator: ", "))
+        caption presets of the app: \(CaptionTemplate.builtIns.map(\.name).joined(separator: ", "))
+        imported LUTs: \(luts.isEmpty ? "none" : luts.joined(separator: ", "))
+        filters: \(FilterLibrary.builtIn.map { "\($0.id) (\($0.name))" }.joined(separator: ", "))
+        log to normal colors: \((FilterLibrary.appleLog + FilterLibrary.sonyLog).map(\.id).joined(separator: ", "))
+        effects: \(FXKind.allCases.map { "\($0)" }.joined(separator: ", ")) (glow, halation, grain, vignette are in adjust)
+        transitions: \((MotionAnim.transitions.map(\.rawValue) + CutStyleKind.allCases.map(\.rawValue)).joined(separator: ", "))
+        """
     }
 
     static func preset(_ name: String?) throws -> CaptionTemplate {

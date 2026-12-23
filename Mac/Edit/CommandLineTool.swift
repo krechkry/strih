@@ -27,6 +27,8 @@ public enum BombocutTool {
       footage FOLDER [--language cs]        what is in a folder of footage: when, how long, what is said, sounds, picture
                                             (each file is measured once, --again measures anew, --json for programs)
       start FOLDER NAME [NAME...]           new projects over that footage, one for each video [--canvas 9:16] [--language cs]
+      library                               caption presets, LUTs, filters, effects and transitions by name
+      take FOLDER                           add the LUTs (.cube) and caption presets (.json) of a folder to the app
       list                                  all projects
       new NAME VIDEO...                     a new project from videos (they are copied, the originals stay as they are)
       open FILE.bbc                         a project from the iPhone or Android
@@ -90,6 +92,12 @@ public enum BombocutTool {
                 return String(decoding: try e.encode(found.map(\.file)), as: UTF8.self)
             }
             return found.isEmpty ? "no video, photo or sound in this folder" : found.map { $0.file.text() }.joined(separator: "\n")
+
+        case "library": return EditInput.library()
+        case "take":
+            try need(1)
+            let new = try await Footage.takeLooks(from: URL(fileURLWithPath: rest[0], isDirectory: true))
+            return new.isEmpty ? "nothing new in this folder" : "added: " + new.joined(separator: ", ")
 
         case "start":
             let language = option("language") ?? "cs", canvas = option("canvas")
