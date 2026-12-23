@@ -231,7 +231,7 @@ Proč emulátor nestačí: obraz mu počítá Mac (o rychlosti a zahřívání n
 
 **HDR a LOG ze skutečné kamery**
 - [ ] 13. HDR záběr z telefonu: v náhledu i v běžném exportu normální barvy, ne vybledlé.
-- [ ] 14. Export HDR: na HDR displeji svítí světla. HDR záběr sám, s přechodem, s běžným klipem a s textem. Když telefon HDR neumí, export to napíše.
+- [ ] 14. Export HDR: na HDR displeji svítí světla. HDR záběr sám, s přechodem, s běžným klipem a s textem. Klíčování, VHS, měkký ořez, vyříznutá postava a Převrátit barvy vypadají v HDR exportu stejně jako v náhledu. Když telefon HDR neumí, export to napíše.
 - [ ] 15. Sony S-Log3 (HEVC 4:2:0 10 bitů): po importu přijde dotaz, Převést dá normální barvy, na obloze nejsou schody. XAVC S 4:2:2: buď hraje, nebo ho import vynechá a napíše proč.
 - [ ] 16. LOG záběr z iPhonu (Apple Log) ve stejném importu se Sony: jeden dotaz pro oba. Totéž video přidané jako vrstva: stejný dotaz, Převést dá filtr vrstvě.
 
