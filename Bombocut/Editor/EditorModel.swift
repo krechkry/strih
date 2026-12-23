@@ -1070,7 +1070,8 @@ final class EditorModel: ObservableObject {
         Task {
             defer { freezing = false }
             guard let frame = try? await StillVideo.frame(of: Paths.mediaURL(c.mediaFile), at: src),
-                  let video = try? await StillVideo.make(from: frame) else { return }
+                  let video = try? await StillVideo.make(from: frame, shot: await RecordedDate.found(in: Paths.mediaURL(c.mediaFile))?
+                      .addingTimeInterval(src)) else { return }
             var still = StillVideo.clip(video, size: CGSize(width: frame.width, height: frame.height), duration: StillVideo.defaultDuration)
             // it looks like the frame it came from
             still.staticLook = c.look(atSource: src)
