@@ -58,6 +58,10 @@ NEW IN 1.5.2
 - Sound library: only a whole sound is kept. When a download comes empty or cut short, BOMBOCUT tries again by itself, and a sound that stayed silent since 1.5.1 downloads again when you tap it. If it still can't be downloaded, the app says so instead of asking you to connect to the internet.
 - Photos and GIFs keep their colors: a picture you put on the timeline looks the same as in Photos, in the preview and in the finished video. They used to come out a little lighter, most in the dark parts. Works for pictures and GIFs you add from now on, the ones already in your projects stay as they are.
 - Freeze matches the video next to it: the held frame no longer gets lighter, on iPhone HDR footage too. It also keeps the clip's filter, so a frozen LOG clip is no longer flat.
+- Your work is safer: captions, translation or anything else that finishes after you closed a project no longer replaces newer edits, and typing is saved even when you leave the app with the keyboard open. When your phone is full, BOMBOCUT says that a change could not be saved and tries again.
+- An export stays the way you started it: captions or a translation finishing meanwhile no longer show up in the middle of the video.
+- Files that could not be imported are named after the import, and two project files opened one after another both come in.
+- iCloud: a project that has not reached iCloud yet can no longer be removed by mistake as if it were there.
 
 CS
 NOVĚ V 1.5.2
@@ -111,6 +115,10 @@ NOVĚ V 1.5.2
 - Knihovna zvuků: uloží se jen celý zvuk. Když se stáhne prázdný nebo kus chybí, appka to sama zkusí znovu, a zvuk, který od 1.5.1 zůstal němý, se po ťuknutí stáhne znovu. Když to pořád nejde, appka to řekne a nechce po tobě připojení k internetu.
 - Fotky a GIFy si drží barvy: obrázek na timeline vypadá stejně jako ve Fotkách, v náhledu i v hotovém videu. Dřív vycházel o něco světlejší, nejvíc v tmavých místech. Platí pro obrázky a GIFy, které přidáš teď, ty v hotových projektech zůstanou, jak jsou.
 - Zmrazit přesně navazuje na video vedle: zastavený snímek už nezesvětlá, ani u HDR videa z iPhonu. Nechá si i filtr klipu, takže zmrazený LOG klip už není plochý.
+- Tvoje práce je víc v bezpečí: titulky, překlad nebo cokoli, co doběhne až po zavření projektu, už nepřepíše novější úpravy, a rozepsaný text se uloží, i když z appky odejdeš s otevřenou klávesnicí. Když je telefon plný, appka řekne, že se změna neuložila, a zkusí to znovu.
+- Export zůstane takový, jaký jsi ho spustil: titulky nebo překlad, které mezitím doběhnou, se už neobjeví uprostřed videa.
+- Soubory, které se nepodařilo importovat, appka po importu vyjmenuje, a dva soubory projektů otevřené po sobě přijdou oba.
+- iCloud: projekt, který do iCloudu ještě neodešel, už nejde omylem odebrat, jako by tam byl.
 
 ## 1.5.2: nový začátek (iOS 1.5.2 46, na `v1.5`, čeká na TestFlight)
 

@@ -23,6 +23,19 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Postavy v úvodu a v otázkách jsou jen Bombo Deadpan a Bombo Jr.** (kulička z průvodců). Výjimka: obrazovka "Teď se ozve Apple" má dál psa s brýlemi, protože se Krystofovi líbí a její vzhled se nemá měnit.
 - **Cesta:** nadpis, tři zastávky, tlačítko "Začít stříhat". Ceny všechny ve stejném obrysu, bez "1x", bez řádků s ikonami. Ze dvou pojetí Krystof vybral **rovnou čáru** s cenami ve sloupci vpravo ("B, rovná") a tím schválil celý úvod. Klikatá cesta je z kódu pryč. Když je cena dlouhá nebo je v telefonu velké písmo, jdou ceny pod text, vždycky všechny tři.
 
+## 2026-12-23: Zásady soukromí popisují iCloud (INBOX)
+- Krystof schválil text: "BOMBOCUT umí synchronizovat styly, nastavení a projekty přes tvůj vlastní iCloud. V Nastavení to kdykoli zapneš nebo vypneš. My nic z toho nevidíme." Nahradil "žádný cloud" v zásadách (EN i CS), stejné tvrzení zmizelo i ze stránky podpory. Platí pro 1.5.1 i 1.5.2.
+- Na webu (`main`) od 2026-12-23. Odstavec o Knihovně zvuků je zatím jen ve `v1.5`, na webu chybí.
+
+## 2026-12-23: Audit 1.5.2 před App Store (iOS 1.5.2 44)
+- Zadání od Krystofa: "auditem Opus 5.6 a kontrolou tichých vad a skrytých chyb". Celé hlášení je v [audit-1.5.2.md](audit-1.5.2.md). Opravy jsou ve `v1.5`, Krystof sloučení schválil 2026-12-23 ("Ano, sloučit").
+- **Export je zamčený na stav, ve kterém začal** (`ExportHold`): co v editoru doběhne během něj, se kreslí až potom. Dřív četl export stejné úložiště jako náhled.
+- **Zavřený editor smí do projektu jen doplnit výsledek své práce**, a jen když projekt mezitím nikdo nezměnil, nesmazal ani znovu neotevřel. Jinak se výsledek zahodí, novější verze má vždycky přednost.
+- **Neuložená změna se říká nahlas** a zkouší se znovu. Synchronizace nebere za uloženou verzi, která je jen v paměti.
+- Stop motion a Dlouhá závěrka na Vrstvě úprav počítají ve stejných barvách jako zbytek obrazu (`FrameCompositor.videoSpace`). V TestFlightu 1.5.2 byly tmavší, projekty se nemění, jen se začnou kreslit správně.
+- Titulky se ukládají do stopy, pro kterou se začaly dělat (`CaptionHome`), ne do té, která je zrovna vybraná.
+- Poškozené video u Pozpátku a vyříznuté postavy nemá test: systém chybu hlásí jen někdy, test by padal náhodně.
+
 ## 2026-12-23: Wiggle jako stop motion (iOS 1.5.2 45)
 - Krystof: Wiggle má být "spíš jako stopmotion než tohle plynulé". Nový posuvník Hold frames (Držet snímky) 1 až 12, výchozí 3 snímky = 10 kreseb za sekundu. Každá kresba je jiné místo šumu daleko od předchozího, takže nový tvar bez prolínání.
 - Úplně vlevo je "Plynule", tedy dnešní pohyb. Rychlost je vidět jen tam: u skoků by říkala totéž co Držet snímky.

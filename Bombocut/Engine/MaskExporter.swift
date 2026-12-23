@@ -170,6 +170,13 @@ final class MaskExporter: @unchecked Sendable {
             if !ok && current == nil { break }
             progress(min(1, Double(n + 1) / Double(max(total, 1))))
         }
+        // the clip can't be read on: its last frame would stand there to the end
+        if reader.status == .failed {
+            let why = reader.error
+            writer.cancelSafely()
+            try? FileManager.default.removeItem(at: url)
+            throw why ?? err("Could not read the clip.")
+        }
         reader.cancelReading()
         input.finish(in: writer)
         await writer.finishSafely()

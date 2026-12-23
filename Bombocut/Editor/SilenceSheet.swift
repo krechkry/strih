@@ -74,8 +74,8 @@ struct SilenceSheet: View {
                     .contentShape(RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
-            .disabled(totals.pauses == 0)
-            .opacity(totals.pauses == 0 ? 0.4 : 1)
+            .disabled(!canRemove)
+            .opacity(canRemove ? 1 : 0.4)
         }
         .padding(.horizontal, 20)
         .padding(.top, compact ? 8 : 10)
@@ -95,9 +95,13 @@ struct SilenceSheet: View {
         return w?.safeAreaInsets.bottom ?? 0
     }
 
+    /// Something to cut, and every clip is read: tapped earlier with All clips on, only the clips read so far were
+    /// cut and the rest kept their pauses, without a word (audit 1.5.2).
+    private var canRemove: Bool { totals.pauses > 0 && model.silenceRead(targets) }
+
     /// The pauses go (one undo step) and the panel closes.
     private func remove() {
-        guard totals.pauses > 0 else { return }
+        guard canRemove else { return }
         model.removeSilence(targets, s, stack: mergeStack)
         close()
     }

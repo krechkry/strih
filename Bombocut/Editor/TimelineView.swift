@@ -915,13 +915,17 @@ struct TimelineView: View {
     /// Picking clips with a held finger near the left or right edge: the strip slides that way and the clips that
     /// come under the finger get picked (`PaintSelect` follows `offsetX`).
     private func pickScroll() async {
-        var side = EdgePush()
+        var side = EdgePush(), slid = false
+        // the finger is up: the playhead is where its line stands now, like after sliding the strip by hand (Split or
+        // a new text landed where it had been before the picking)
+        defer { if slid { model.scrubFrame(to: Double(max(0, offsetX) / model.pxPerSec)) } }
         while !Task.isCancelled, let x = pickFinger {
             let push = side.push(x, width: screenW)
             if push != 0 {
                 let maxX = max(0, CGFloat(model.duration) * model.pxPerSec)
                 let next = min(max(offsetX + push * 9, 0), maxX)
                 if abs(next - offsetX) > 0.01 {
+                    slid = true
                     scrollPos.scrollTo(x: next)
                     offsetX = next
                 }

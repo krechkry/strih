@@ -18,6 +18,11 @@ enum ViewZoom {
         return CGPoint(x: (p.x - cx - offset.width) / zoom + cx, y: (p.y - cy - offset.height) / zoom + cy)
     }
 
+    /// A point in the whole preview area to canvas points (the canvas stands in its middle).
+    static func onCanvas(_ p: CGPoint, canvas: CGSize, area: CGSize) -> CGPoint {
+        CGPoint(x: p.x - (area.width - canvas.width) / 2, y: p.y - (area.height - canvas.height) / 2)
+    }
+
     /// The shift kept within the picture's edges: a zoomed picture moves until its edge reaches the preview's
     /// edge, never further (no empty space past the picture); a picture that fits stays in the middle.
     static func clamp(_ o: CGSize, zoom: CGFloat, canvas: CGSize, area: CGSize) -> CGSize {

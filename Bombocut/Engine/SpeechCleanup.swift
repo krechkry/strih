@@ -269,6 +269,18 @@ final class SpeechCleanup: ObservableObject {
         calls.forEach { $0() }
     }
 
+    /// Whether the export has a sound with cleaning, Enhance voice or Autotune set that couldn't be made (the phone is
+    /// full, the voice model isn't on this device): it goes out as it was recorded, and the done screen says so (it
+    /// used to say nothing, audit 1.5.2). A video without sound misses nothing.
+    func leftOut(in p: Project) async -> Bool {
+        let waits = (p.clips.map { ($0.mediaFile, $0.speech) } + p.audio.map { ($0.file, $0.speech) })
+            .filter { f in f.1.map { $0.restore > 0.001 && !$0.restoreRuns } ?? false }.map(\.0)
+        let broken = (p.clips.map(\.speechSource) + p.audio.map(\.speechSource)).compactMap { $0 }
+            .filter { s in Self.readyURL(s) == nil && Self.key(s).map { failed.contains($0) } ?? false }.map(\.file)
+        for f in Set(waits + broken) where await AudioPick.track(AVURLAsset(url: Paths.mediaURL(f))) != nil { return true }
+        return false
+    }
+
     /// Export: makes everything the project needs and waits for it.
     func prepare(_ project: Project) async {
         let todo = missing(in: project)
@@ -389,8 +401,8 @@ final class SpeechCleanup: ObservableObject {
                     _ = CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: bytes, destination: raw.baseAddress!)
                 }
                 let frames = data.count / 2
-                l.reserveCapacity(l.count + frames)
-                r.reserveCapacity(r.count + frames)
+                // (no reserveCapacity here: an exact one for every little buffer copied the whole sound each time, so a
+                // 6 minute video took half a minute and gigabytes of memory, audit 1.5.2)
                 for i in 0..<frames {
                     l.append(data[2 * i])
                     r.append(data[2 * i + 1])

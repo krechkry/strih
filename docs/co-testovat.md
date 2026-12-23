@@ -2,14 +2,20 @@
 
 1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové: Sony S-Log3, efekty (i Wiggle), uložené sady efektů, Vrstva úprav, VHS, maska kreslená prstem, zoom náhledu, výběr klipů tažením, Stacks přes Vrstvy, GIFy v kategoriích, panel Odstranit ticho a přesný snapping vrstev.
 
+OPRAVY Z AUDITU (HLAVNÍ)
+- Spusť titulky na delším videu, zavři projekt, otevři ho a něco uprav. Úpravy zůstanou, i když titulky doběhnou.
+- Exportuj, zatímco běží titulky. Video je celé stejné.
+- Vrstva úprav se Stop motion a s Dlouhou závěrkou: barvy pod ní se nezmění, i v exportu.
+- Napiš text a s otevřenou klávesnicí appku zavři. Text zůstane.
+- Zvětši náhled a dej Track: sleduje, na co jsi ťukl.
+
 NOVÉ: ZAČÁTEK
 U tebe se po aktualizaci nesmí změnit nic: Domů hned, stejný režim, iCloud přepínače, jak byly.
 - Nastavení > Tvůj BOMBOCUT: Koupeno, nebo koupit a obnovit.
-Zbytek uvidí jen Apple účet, který BOMBOCUT ještě nezkoušel (appku kvůli tomu nemaž):
+Zbytek uvidí jen Apple účet, který BOMBOCUT nezkoušel (appku nemaž):
 - Pozdrav sjede dolů, pak se skládá časová osa. Ťuknutí ho přeskočí. Potom cesta a rovnou Domů, bez okna Applu.
-- První projekt: jedna otázka, začátečník, nebo ne.
-- První titulky: jazyky a stažení modelu.
-- První export bez otázek. Po OK nabídka 7 dní. Teď ne: stříhat jde dál, zeptá se před dalším exportem.
+- První projekt: otázka na zkušenosti. První titulky: jazyky a model.
+- První export bez otázek, po OK nabídka 7 dní. Teď ne: stříhat jde dál, zeptá se před dalším exportem.
 - Zavři okno Applu, pak ho potvrď. Zkus i v letadle.
 
 NOVÉ: WIGGLE JAKO STOP MOTION

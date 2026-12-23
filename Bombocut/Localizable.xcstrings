@@ -2,6 +2,56 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "H.264 plays everywhere. HEVC is about 40% smaller at the same quality.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "H.264 jde přehrát všude. HEVC má při stejné kvalitě asi o 40 % menší soubor."
+          }
+        }
+      }
+    },
+    "%@: the file is damaged, only the beginning could be read.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: soubor je poškozený, šel přečíst jen začátek."
+          }
+        }
+      }
+    },
+    "Some of the sound couldn't be cleaned up, enhanced or autotuned: it's in the video as it was recorded.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Část zvuku se nepodařilo vyčistit, vylepšit nebo doladit Autotunem: ve videu je tak, jak byl nahraný."
+          }
+        }
+      }
+    },
+    "This device is out of space. Free up some, then come back here without closing BOMBOCUT: it saves them by itself.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V zařízení došlo místo. Uvolni trochu a vrať se sem, aniž bys BOMBOCUT zavřel: změny se uloží samy."
+          }
+        }
+      }
+    },
+    "Your last changes aren't saved": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslední změny nejsou uložené"
+          }
+        }
+      }
+    },
     "Made in a newer BOMBOCUT" : {
       "localizations" : {
         "cs" : {
