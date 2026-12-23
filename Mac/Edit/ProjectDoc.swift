@@ -200,7 +200,8 @@ struct ProjectDoc: Codable {
     /// Someone else changed what this edit stands on, since its author looked.
     private func conflict(_ e: Edit, base: Int, proposal: String) -> String? {
         let needs = e.command.needs
-        for l in log where l.rev > base && !l.undone && l.undoes == nil && l.proposal != proposal {
+        // (a change taken back since then cancels out; taking back one its author still saw is a change like any other)
+        for l in log where l.rev > base && !l.undone && (l.undoes ?? 0) <= base && l.proposal != proposal {
             if l.touches.contains(where: { t in needs.contains { $0.meets(t) } }) { return "changed since revision \(base): \(l.what)" }
         }
         return nil
