@@ -146,7 +146,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         if (mixing != null) return
         preview.player?.pause()
         val inputs = cz.krechler.bombocut.engine.AutoMixAnalyzer.inputs(model.project)
-        if (inputs.isEmpty()) { android.widget.Toast.makeText(context, loc("There's no sound to mix yet."), android.widget.Toast.LENGTH_LONG).show(); return }
+        if (inputs.isEmpty()) { model.toast(loc("There's no sound to mix yet.")); return }
         mixing = 0.0
         mixJob = scope.launch {
             val found = mutableListOf<cz.krechler.bombocut.model.AutoMixSource>()
@@ -155,58 +155,17 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 mixing = (n + 1.0) / inputs.size
             }
             mixing = null
-            if (found.isEmpty()) android.widget.Toast.makeText(context, loc("There's no sound to mix yet."), android.widget.Toast.LENGTH_LONG).show()
-            else { model.mixed(found, target); android.widget.Toast.makeText(context, loc("Mixed"), android.widget.Toast.LENGTH_SHORT).show() }
+            if (found.isEmpty()) model.toast(loc("There's no sound to mix yet."))
+            else { model.mixed(found, target); model.toast(loc("Mixed")) }
         }
     }
     // Voiceover mode (iOS AUD-02): the bar replaces the tools until ✕
-    var voiceover by remember { mutableStateOf<VoiceoverState?>(null) }
-    val recorder = remember { arrayOfNulls<VoiceRecorder>(1) }
-    var countdownJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val view = androidx.compose.ui.platform.LocalView.current
+    val voice = remember(model, preview) { VoiceoverControl(context, view, model, preview, scope) }
+    VoiceoverWatch(voice, preview)
     val micAsk = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) { model.selectedClipID = null; model.selectOverlay(null); model.selectAudio(null); model.selectedCue = null; voiceover = VoiceoverState() }
-        else android.widget.Toast.makeText(context, loc("BOMBOCUT can't use the microphone. Allow it in Settings."), android.widget.Toast.LENGTH_LONG).show()
-    }
-    fun stopTake() {
-        val vo = voiceover ?: return
-        val rec = recorder[0] ?: return
-        recorder[0] = null
-        val len = rec.stop()
-        preview.player?.pause(); preview.player?.volume = 1f
-        voiceover = vo.copy(phase = VoiceoverState.Phase.Ready)
-        if (len != null) model.addVoiceTake(rec.file.name, vo.from, len) else rec.file.delete()
-    }
-    fun startTake() {
-        val vo = voiceover ?: return
-        val rec = runCatching { VoiceRecorder(context).also { it.start() } }.getOrNull()
-        if (rec == null) {
-            android.widget.Toast.makeText(context, loc("Could not start the microphone."), android.widget.Toast.LENGTH_LONG).show()
-            voiceover = vo.copy(phase = VoiceoverState.Phase.Ready); return
-        }
-        recorder[0] = rec
-        preview.player?.volume = if (vo.muteSound) 0f else 1f
-        voiceover = vo.copy(phase = VoiceoverState.Phase.Recording, from = model.currentTime)
-        preview.player?.play()
-    }
-    fun toggleRecord() {
-        val vo = voiceover ?: return
-        when (vo.phase) {
-            VoiceoverState.Phase.Recording -> stopTake()
-            is VoiceoverState.Phase.Countdown -> { countdownJob?.cancel(); voiceover = vo.copy(phase = VoiceoverState.Phase.Ready) }
-            VoiceoverState.Phase.Ready -> {
-                preview.player?.pause()
-                if (!vo.countdownOn) startTake()
-                else countdownJob = scope.launch {
-                    for (n in 3 downTo 1) { voiceover = voiceover?.copy(phase = VoiceoverState.Phase.Countdown(n)); kotlinx.coroutines.delay(1000) }
-                    startTake()
-                }
-            }
-        }
-    }
-    // the video ended while recording: the take ends with it
-    LaunchedEffect(preview.playing) {
-        if (!preview.playing && voiceover?.phase == VoiceoverState.Phase.Recording) stopTake()
+        if (ok) voice.open() else model.toast(loc("BOMBOCUT can't use the microphone. Allow it in Settings."))
     }
     // remembered like iOS (@AppStorage safeZone / guides / guideFrame)
     var safeZone by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.safeZoneShown) }
@@ -494,8 +453,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
-        else if (voiceover != null) VoiceoverBar(voiceover!!, close = { voiceover = null }, record = ::toggleRecord, set = { voiceover = it })
-        else ToolRow(model, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
+        else if (model.voiceover != null) VoiceoverBar(model.voiceover!!, voice)
+        else ToolRow(model, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) },
+                     soundOut = { preview.player?.pause(); scope.launch { model.takeSoundOut(context) } },
+                     addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
                      soundLibrary = { preview.player?.pause(); showLibrary = true },
                      addSoundVideo = { preview.player?.pause(); soundVideoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) },
                      addPicture = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
@@ -606,7 +567,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             } else Box(Modifier.onGloballyPositioned { panelTop = it.positionInRoot().y }) {
                 // gone (closed, or stepped aside while picking): the preview takes its full size back
                 androidx.compose.runtime.DisposableEffect(Unit) { onDispose { panelTop = Float.MAX_VALUE } }
-                Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "stickers" -> 520.dp; "stickercolor" -> 200.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+                Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 600.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 520.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 330.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "stickers" -> 520.dp; "stickercolor" -> 200.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
@@ -622,7 +583,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "crop" -> CropSheet(model, ::scrub) { cropKeys = true }
                     "easing" -> EasingSheet(model, ::scrub)
                     "transition" -> TransitionSheet(model)
-                    "bpm" -> TempoSheet(model)
+                    "bpm" -> BeatsSheet(model)
                     "background" -> BackgroundSheet(model)
                     "filters" -> FiltersSheet(model)
                     "fx" -> FXSheet(model)
@@ -666,6 +627,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             CaptionTrackPicker(model) { model.confirmCaptionTrackPick()?.let { preview.player?.pause(); sheet = it } }
         }
     }
+    if (model.voiceover?.busy == true)
+        VoiceoverStatusView(model, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 70.dp))
+    if (model.audioBusy) AudioBusyOverlay()
     if (exporting) ExportSheet(model.project) { exporting = false }
     }
 }
@@ -691,7 +655,7 @@ private fun KeyButtons(model: EditorModel, easing: Boolean, key: () -> Unit, eas
 }
 
 @Composable
-private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: () -> Unit, addSoundVideo: () -> Unit = {}, soundLibrary: () -> Unit = {}, addPicture: () -> Unit, freeze: () -> Unit = {},
+private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, soundOut: () -> Unit = {}, addSound: () -> Unit, addSoundVideo: () -> Unit = {}, soundLibrary: () -> Unit = {}, addPicture: () -> Unit, freeze: () -> Unit = {},
                     reverse: () -> Unit = {}, reversing: Double? = null,
                     reverseAudio: () -> Unit = {}, reversingAudio: Double? = null, open: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -840,9 +804,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                                                                     "Fit all clips" to { model.fitStack(fill = false) })) { model.fitStack(fill = true) }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateStack() }
-                ToolButton(Icons.Filled.LibraryMusic, "Sound from video") {
-                    if (!model.stackSoundFromVideo()) android.widget.Toast.makeText(context, loc("This video has no sound."), android.widget.Toast.LENGTH_SHORT).show()
-                }
+                ToolButton(Icons.Filled.LibraryMusic, "Sound from video") { soundOut() }
                 ToolButton(Icons.Filled.RecordVoiceOver, "Speech") { open("speech") }
                 ToolButton(Icons.Filled.Mic, "Autotune", tint = if (model.editedAutotune != null) Theme.accent else Color.White) { open("autotune") }
                 ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume", tint = if (kotlin.math.abs(stack.volume - 1) > 1e-6) Theme.accent else Color.White) { open("stackvolume") }
@@ -857,7 +819,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Speed, "Speed", tint = if (kotlin.math.abs(audio.speed - 1) > 1e-3) Theme.accent else Color.White) { open("sound") }
                 ToolButton(Icons.Filled.RecordVoiceOver, "Speech", tint = if (audio.speech != null) Theme.accent else Color.White) { open("speech") }
                 ToolButton(Icons.Filled.Mic, "Autotune", tint = if (model.editedAutotune != null) Theme.accent else Color.White) { open("autotune") }
-                ToolButton(Icons.Filled.Timer, "Beats", tint = if (audio.beatsOn == true) Theme.accent else Color.White) { open("sound") }
+                ToolButton(Icons.Filled.Timer, "Beats", tint = if (audio.beatsOn == true) Theme.accent else Color.White) { model.setBeats(true); open("bpm") }
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 ToolButton(Icons.Filled.FastRewind, if (reversingAudio != null) "${Math.round(reversingAudio * 100)} %" else if (audio.reverse == null) "Reverse" else "Forward",
                            tint = if (audio.reverse != null) Theme.accent else Color.White) { reverseAudio() }
@@ -952,7 +914,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 if (clip.fill || !clip.transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
                 ToolButton(Icons.Filled.FilterNone, "Copy as overlay") { model.copyClipAsOverlay() }
-                if (!clip.still && !clip.hasCurve) ToolButton(Icons.Filled.LibraryMusic, "Sound from video") { model.soundFromVideo() }
+                if (!clip.still) ToolButton(Icons.Filled.LibraryMusic, "Sound from video") { soundOut() }
                 if (!clip.still) {
                     ToolButton(Icons.Filled.RecordVoiceOver, "Speech", tint = if (clip.speech != null) Theme.accent else Color.White) { open("speech") }
                     ToolButton(Icons.Filled.Mic, "Autotune", tint = if (model.editedAutotune != null) Theme.accent else Color.White) { open("autotune") }

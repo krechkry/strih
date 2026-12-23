@@ -26,7 +26,8 @@ import cz.krechler.bombocut.model.pinStackLayers
 import java.util.UUID
 
 class EditorModel(start: Project, private val store: ProjectStore?) {
-    var project by mutableStateOf(start)
+    // robo songs of older projects leave (iOS MusicFeature.opening)
+    var project by mutableStateOf(cz.krechler.bombocut.engine.MusicFeature.opening(start))
         private set
     /** The free week is over and nothing is bought: the project only exports as it is, every edit is ignored. */
     var locked = false
@@ -257,6 +258,14 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         private set
     fun toast(text: String) { toastNote = ToastNote((toastNote?.n ?: 0) + 1, text) }
 
+    /** Sound from video being written out: the editor waits (iOS audioBusy). */
+    var audioBusy by mutableStateOf(false)
+
+    /** Voiceover mode (Voiceover.kt); null when it's closed. */
+    var voiceover by mutableStateOf<VoiceoverState?>(null)
+    /** The loudness of the take being recorded (0...1), read by its block on the timeline. */
+    val voiceLevels = ArrayList<Float>()
+
     /** Crop: drawing a curve on the preview (the Transform panel steps aside meanwhile). */
     var cropDraw by mutableStateOf(false)
 
@@ -283,6 +292,11 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var maskPaint by mutableStateOf(false)
     /** Painting keeps (true) or removes what it touches (iOS paintAdds). */
     var paintAdds by mutableStateOf(true)
+
+    /** Remove silence: the loudness of clips read so far (iOS silenceLevels, SilenceSheet.kt). */
+    internal val silence by lazy { SilenceReader(scope) }
+    /** Says how it went once a sound's beats are found (BeatsSheet.kt). */
+    internal fun beatsWait(file: String) { scope.launch { while (cz.krechler.bombocut.engine.BeatCache.reading(file)) kotlinx.coroutines.delay(150); beatsFound(cz.krechler.bombocut.engine.BeatCache.known(file) ?: emptyList(), file) } }
 
     fun cancelAnalysis() {
         analysisJob?.cancel(); analysisJob = null; analysis = null
@@ -674,7 +688,9 @@ fun EditorModel.setVolume(v: Double) {
 fun EditorModel.setClipFade(fadeIn: Double? = null, fadeOut: Double? = null) {
     val i = selectedIndex ?: return
     val c = project.clips[i]
-    val n = c.copy(fadeIn = fadeIn ?: c.fadeIn, fadeOut = fadeOut ?: c.fadeOut)
+    // under 0.05 s is no fade (iOS)
+    fun fit(v: Double) = if (v < 0.05) 0.0 else v
+    val n = c.copy(fadeIn = fadeIn?.let(::fit) ?: c.fadeIn, fadeOut = fadeOut?.let(::fit) ?: c.fadeOut)
     if (n == c) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = n }) }
 }

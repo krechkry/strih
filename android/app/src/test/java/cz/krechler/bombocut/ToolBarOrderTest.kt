@@ -3,7 +3,7 @@ package cz.krechler.bombocut
 import cz.krechler.bombocut.editor.SoundLibraryFeature
 import cz.krechler.bombocut.editor.ToolGroup
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** iOS 28 (ToolBarOrderTests): the bar sorted by color group, the same order in every state. */
@@ -26,5 +26,5 @@ class ToolBarOrderTest {
                             "Remove silence", "Freeze", "Reverse", "Copy as overlay", "Disable"), ToolGroup.sorted(written))
     }
 
-    @Test fun soundLibraryWaitsFor15() = assertFalse(SoundLibraryFeature.on)
+    @Test fun soundLibraryIsOn() = assertTrue(SoundLibraryFeature.on)
 }

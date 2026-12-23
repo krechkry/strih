@@ -4,10 +4,12 @@ import cz.krechler.bombocut.model.AutoMixPlan
 import cz.krechler.bombocut.model.AutoMixSettings
 import cz.krechler.bombocut.model.AutoMixSource
 import cz.krechler.bombocut.model.LoudnessMeter
+import cz.krechler.bombocut.model.LoudnessTarget
 import cz.krechler.bombocut.model.MasterLimiter
 import cz.krechler.bombocut.model.MixCategory
 import cz.krechler.bombocut.model.TimeSpan
 import cz.krechler.bombocut.model.VolumeEnvelope
+import cz.krechler.bombocut.editor.autoMixSettings
 import cz.krechler.bombocut.editor.mixed
 import cz.krechler.bombocut.editor.removeAutoMix
 import org.junit.Assert.assertEquals
@@ -73,5 +75,63 @@ class AutoMixApplyTest {
         m.removeAutoMix()
         assertEquals(1.0, m.project.audio[0].volume, 0.0)
         assertEquals(null, m.project.autoMix)
+    }
+
+    private fun span(a: Double, b: Double) = TimeSpan(a, b)
+    private val clip = cz.krechler.bombocut.model.Clip(mediaFile = "a.mp4", sourceDuration = 10.0, inPoint = 0.0, outPoint = 10.0)
+    private val song = cz.krechler.bombocut.model.AudioItem(file = "s.m4a", name = "song", sourceDuration = 30.0, start = 0.0, duration = 10.0)
+    private fun heard(id: UUID, cat: MixCategory, isClip: Boolean, lufs: Double) = AutoMixSource(id, isClip, "x", cat, cat, lufs, null, null, span(0.0, 10.0), emptyList(), 1.0)
+    private fun editor() = cz.krechler.bombocut.editor.EditorModel(cz.krechler.bombocut.model.Project(name = "t", clips = listOf(clip), audio = listOf(song)), null)
+
+    /** A sound switched off isn't listened to, and one switched off since keeps its volume. */
+    @Test fun disabledSoundsAreLeftAlone() {
+        val m = editor()
+        val off = m.project.copy(audio = listOf(song.copy(disabled = true)))
+        assertEquals(listOf(clip.id), cz.krechler.bombocut.engine.AutoMixAnalyzer.inputs(off).map { it.id })
+        m.mixed(listOf(heard(clip.id, MixCategory.dialogue, true, -20.0), heard(song.id, MixCategory.music, false, -10.0)), LoudnessTarget.tiktok)
+        val st = m.project.autoMix!!
+        val p = cz.krechler.bombocut.editor.applyAutoMix(st, off)
+        assertEquals(1.0, p.audio[0].volume, 0.0)
+        val muted = cz.krechler.bombocut.editor.applyAutoMix(st, off.copy(audio = listOf(song.copy(volume = 0.0))))
+        assertEquals(0.0, muted.audio[0].volume, 0.0)
+    }
+
+    /** The platform picked last is remembered for the next project; a mixed project shows its own. */
+    @Test fun platformIsRemembered() {
+        val before = cz.krechler.bombocut.model.Defaults.store
+        cz.krechler.bombocut.model.Defaults.store = cz.krechler.bombocut.model.MemorySettings()
+        try {
+            val m = editor()
+            assertEquals(LoudnessTarget.instagram, m.autoMixSettings.target)
+            m.autoMixSettings = AutoMixSettings(target = LoudnessTarget.podcast)
+            assertEquals(null, m.project.autoMix)                       // nothing mixed yet: only remembered
+            assertEquals(LoudnessTarget.podcast, editor().autoMixSettings.target)
+            m.mixed(listOf(heard(clip.id, MixCategory.dialogue, true, -20.0)), LoudnessTarget.tv)
+            assertEquals(LoudnessTarget.tv, m.autoMixSettings.target)
+            m.autoMixSettings = AutoMixSettings(target = LoudnessTarget.youtube)   // mixed again right away
+            assertEquals(LoudnessTarget.youtube, m.project.autoMix!!.settings.target)
+        } finally { cz.krechler.bombocut.model.Defaults.store = before }
+    }
+
+    /** The master stage's gain stays in iOS's range; video layers are heard in the measured mix. */
+    @Test fun masterStage() {
+        assertEquals(-4.0, cz.krechler.bombocut.engine.MasterStage.gain(-14.0, -10.0), 0.0)
+        assertEquals(30.0, cz.krechler.bombocut.engine.MasterStage.gain(-12.0, -60.0), 0.0)
+        val layer = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Video("v.mp4", 20.0, 2.0), start = 6.0, duration = 8.0, speed = 2.0, volume = 0.5)
+        val p = editor().project.copy(overlays = listOf(layer, layer.copy(id = UUID.randomUUID(), volume = 0.0)))
+        val s = cz.krechler.bombocut.engine.MasterStage.layerSounds(p) { true }.single()
+        assertEquals(4.0, s.duration, 1e-9)       // to the end of the video
+        assertEquals(2.0, s.inPoint, 0.0); assertEquals(2.0, s.speed, 0.0); assertEquals(0.5, s.volume, 0.0)
+    }
+
+    /** Effects go by their loudest moment and are never pushed up more than a little; a shout is capped (iOS). */
+    @Test fun effectsByTheirLoudestMoment() {
+        val d = heard(UUID.randomUUID(), MixCategory.dialogue, true, -20.0).copy(peakLUFS = -14.0)
+        val e = heard(UUID.randomUUID(), MixCategory.effects, true, -35.0).copy(peakLUFS = -20.0)
+        val shout = heard(UUID.randomUUID(), MixCategory.dialogue, true, -20.0).copy(peakLUFS = -6.0)
+        val v = AutoMixPlan.volumes(listOf(d, e, shout), AutoMixSettings())
+        assertEquals(1.0, v[d.id]!!, 1e-9)
+        assertEquals(Math.pow(10.0, -2.0 / 20), v[e.id]!!, 1e-6)
+        assertEquals(Math.pow(10.0, -8.0 / 20), v[shout.id]!!, 1e-6)
     }
 }

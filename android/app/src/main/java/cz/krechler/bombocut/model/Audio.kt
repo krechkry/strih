@@ -44,11 +44,16 @@ data class AudioItem(
     val reverse: AudioReverse? = null,
     /** Beats: markers on the song's beats; clip edges, texts and sounds snap to them. */
     val beatsOn: Boolean? = null,
+    /** Which beats are marked: 1 = every bar, 2 = every other beat, 4 = every beat (null), 8 = halves, 16 = quarters. */
+    val beatNote: Int? = null,
     /** Disable: silent, kept on its lane (iOS isOff). */
     val disabled: Boolean? = null,
     /** What a newer iPhone app stored on it (JsonExtra): copies and halves keep it too. */
     val extra: kotlinx.serialization.json.JsonObject? = null,
+    /** A robo song's map of the song (iOS SongMap, kept as it is): only to cut to, never played here (MusicFeature). */
+    val robo: kotlinx.serialization.json.JsonElement? = null,
 ) {
+    val isRobo: Boolean get() = robo != null
     val isOff: Boolean get() = disabled == true
     val end: Double get() = start + duration
     val fades: Pair<Double, Double> get() = Fade.fit(fadeIn ?: 0.0, fadeOut ?: 0.0, duration)

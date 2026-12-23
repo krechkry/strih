@@ -7,6 +7,7 @@ import cz.krechler.bombocut.editor.selectedStack
 import cz.krechler.bombocut.editor.setStackSpeed
 import cz.krechler.bombocut.editor.slipTo
 import cz.krechler.bombocut.editor.stackClips
+import cz.krechler.bombocut.editor.selectAudio
 import cz.krechler.bombocut.editor.stackSoundFromVideo
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Keyframe
@@ -47,7 +48,9 @@ class StackToolsMoreTest {
         assertTrue(m.project.clips.all { it.volume == 0.0 })
         assertEquals(2.0, m.project.audio[0].speed, 1e-9)
         assertEquals(1.0, m.project.audio[1].start, 1e-3)
+        assertEquals(m.project.audio[1].id, m.selectedAudioID); assertEquals(null, m.selectedStackID)
         // nothing left to take
+        m.selectAudio(null); m.selectedStackID = m.project.stacks[0].id
         assertFalse(m.stackSoundFromVideo())
     }
 

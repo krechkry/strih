@@ -47,7 +47,7 @@ import cz.krechler.bombocut.engine.timelineBeats
 /** The two buttons show next to Play only when nothing is selected and there is something to export. */
 val EditorModel.showsRangeButtons: Boolean
     get() = project.clips.isNotEmpty() && selectedClipID == null && selectedOverlayID == null && selectedStackID == null &&
-        selectedAudioID == null && selectedCue == null
+        selectedAudioID == null && selectedCue == null && voiceover == null
 
 fun EditorModel.setRangeIn() {
     val r = ExportRange.settingIn(project.exportRange, currentTime, duration)

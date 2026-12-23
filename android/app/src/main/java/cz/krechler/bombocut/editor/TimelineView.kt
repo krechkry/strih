@@ -67,7 +67,7 @@ import androidx.compose.ui.unit.dp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.engine.ThumbnailCache
 import cz.krechler.bombocut.app.loc
-import cz.krechler.bombocut.engine.timelineBeats
+import cz.krechler.bombocut.engine.timelineMarks
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.Clip
 import kotlin.math.roundToInt
@@ -164,7 +164,10 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
     val layH = LaneLayout.layersLane(layerRows.size, island != null)
     // the layer rows sit at the bottom of their lane, the lowest right above the clips
     val layRowsTop = layH - LaneLayout.stack(layerRows.size, LaneLayout.layer)
-    val sndH = if (island == null) LaneLayout.stack(soundRows.size, LaneLayout.sound) else LaneLayout.soundLane(soundRows.size)
+    // a voiceover is recording: its block gets a sound row of its own (iOS liveTake)
+    val liveTake = model.voiceover?.recording == true
+    val sndRows = soundRows.size + (if (liveTake) 1 else 0)
+    val sndH = if (island == null) LaneLayout.stack(sndRows, LaneLayout.sound) else LaneLayout.soundLane(sndRows)
     fun withGap(h: Dp) = if (h > 0.dp) h + LaneLayout.gap else 0.dp
     val stripY = LaneLayout.top + withGap(capH) + withGap(layH)
     BoxWithConstraints(
@@ -295,13 +298,15 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragAudio(a.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedAudioID == a.id) model.selectAudio(null) else { model.selectAudio(a.id); if (model.selectedAudioID == a.id) model.bringPlayhead(a.start, a.end, 0.05) }
                 }
-                // beat ticks on the sound (iOS BeatTicks)
-                for (b in a.timelineBeats) if (shown(b, b)) {
-                    Box(Modifier.offset(x = x0 + (b * px).dp - 0.5.dp, y = y + LaneLayout.sound - 7.dp).size(1.5.dp, 6.dp)
-                        .background(Theme.accent))
+                // beat marks on the sound (iOS BeatTicks): bars long, beats shorter, the ones between shortest
+                for ((b, level) in a.timelineMarks(px)) if (shown(b, b)) {
+                    val w = if (level == 2) 2.5.dp else if (level == 1) 1.5.dp else 1.dp
+                    val h = if (level == 2) 9.dp else if (level == 1) 6.dp else 4.dp
+                    Box(Modifier.offset(x = x0 + (b * px).dp - w / 2, y = y + LaneLayout.sound - h).size(w, h).background(Theme.accent))
                 }
             } }
         }
+        if (liveTake) VoiceoverLiveRow(model, px, stripY + LaneLayout.strip + LaneLayout.gap + (LaneLayout.sound + LaneLayout.rowGap.dp) * soundRows.size, LaneLayout.sound)
         }
         // export part (iOS 1.5 08): the dashed line on the ruler, its marks, the timeline dimmed outside it
         if (island != null) model.project.exportPart?.let { r -> ExportRangeLayer(model, r, zero, px, active = model.applyPick == null) }

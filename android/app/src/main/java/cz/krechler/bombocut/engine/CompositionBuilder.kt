@@ -131,7 +131,7 @@ object CompositionBuilder {
             .build()
         // Speech: the cleaned sound plays in its own row (speechSequence), the clip's own sound is silent
         val volume = if (c.isOff || audioFile == null && SpeechCleanup.ready(c) != null) 0.0 else c.volume * (stack?.volume ?: 1.0)
-        val audio = gain(volume, fades ?: c.fades, length)
+        val audio = gain(volume, fades ?: stack?.fades(c) ?: c.fades, length)
         if (audioFile != null) {
             val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
                 .setDurationUs(us(c.sourceDuration))
@@ -251,6 +251,8 @@ object CompositionBuilder {
                 b.addItem(soundItem(a, length, project.autoMix?.duck(a.id)))
                 t = a.start + length
             }
+            // every row to the very end: a player built again with the playhead past a row's last sound stood still on Play
+            if (total - t > 0.001) b.addGap(us(total - t))
             b.build()
         }
     }
@@ -319,8 +321,9 @@ object CompositionBuilder {
                 blended[j] -> maxOf(before.start, before.end - windows[j])
                 else -> before.end
             }
-            val fadeIn = if (blended[j]) windows[j] else c.fades.first
-            val fadeOut = if (j + 1 < n && blended[j + 1]) windows[j + 1] else c.fades.second
+            val faded = project.stack(c.id)?.fades(c) ?: c.fades
+            val fadeIn = if (blended[j]) windows[j] else faded.first
+            val fadeOut = if (j + 1 < n && blended[j + 1]) windows[j + 1] else faded.second
             // (a clip on a speed curve has no handles)
             val own = clip === c
             out.add(Placed(j, clip, start, roll[j], if (blended[j]) windows[j] else 0.0, fadeIn to fadeOut, if (own) 0.0 else head, if (own) 0.0 else tail))

@@ -269,18 +269,15 @@ val EditorModel.stackTransformNow: ClipTransform?
 @androidx.compose.runtime.Composable
 fun StackVolumeSheet(model: EditorModel) {
     val st = model.selectedStack ?: return
-    var vol by androidx.compose.runtime.remember(st.id) { androidx.compose.runtime.mutableStateOf(st.volume) }
+    val t = model.project.stackTime(st)
     androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Volume"), color = cz.krechler.bombocut.app.Theme.muted,
         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
-            BSlider(cz.krechler.bombocut.model.Gain.position(vol), 0.0..1.0, { vol = cz.krechler.bombocut.model.Gain.fromPosition(it) }, { model.setStackVolume(vol) })
-        }
-        androidx.compose.material3.Text(cz.krechler.bombocut.model.Gain.label(vol), color = androidx.compose.ui.graphics.Color.White,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = androidx.compose.ui.Modifier.padding(start = 12.dp))
+    VolumeRow(st.id, st.volume) { model.setStackVolume(it) }
+    // the Stack's sound fades in on its first clip and out on its last
+    if (t != null) FadeSliders(st.id, st.fadeIn, st.fadeOut, t.second - t.first) { fin, fout ->
+        fun fit(v: Double) = if (v < 0.05) 0.0 else v
+        model.changeStack { it.copy(fadeIn = fin?.let(::fit) ?: it.fadeIn, fadeOut = fout?.let(::fit) ?: it.fadeOut) }
     }
-    androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Goes to every clip in the stack."), color = cz.krechler.bombocut.app.Theme.muted,
-        fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp))
 }
 
 
@@ -293,30 +290,6 @@ fun EditorModel.setStackSpeed(v0: Double) {
     val old = st.speed
     if (kotlin.math.abs(old - v) <= 1e-6) return
     mutate { p -> p.copy(stacks = p.stacks.map { if (it.id == st.id) it.copy(speed = v).scaleTime(old / v) else it }).syncStackSpeeds() }
-}
-
-/** Sound from video on a Stack: each of its clips' sound as its own sound under it, the clips muted (clips with a
- *  speed curve keep theirs). False when no clip has sound to give. */
-fun EditorModel.stackSoundFromVideo(): Boolean {
-    val st = selectedStack ?: return false
-    val starts = project.clipStarts
-    val items = mutableListOf<cz.krechler.bombocut.model.AudioItem>()
-    val muted = mutableSetOf<java.util.UUID>()
-    for (id in st.clipIDs) {
-        val i = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: continue
-        val c = project.clips[i]
-        if (c.still || c.hasCurve || c.volume <= 0.001) continue
-        items += cz.krechler.bombocut.model.AudioItem(file = c.mediaFile, name = cz.krechler.bombocut.app.loc("Clip sound"),
-            sourceDuration = c.sourceDuration, inPoint = c.inPoint, start = starts[i], duration = c.duration,
-            speed = c.speed * st.speed, volume = c.volume * st.volume)
-        muted += id
-    }
-    if (items.isEmpty()) return false
-    mutate { p ->
-        p.copy(audio = p.audio + items, clips = p.clips.map { if (it.id in muted) it.copy(volume = 0.0) else it },
-               stacks = p.stacks.map { if (it.id == st.id) it.copy(volume = 1.0) else it })
-    }
-    return true
 }
 
 private val stackSpeedTicks = listOf(0.1, 0.25, 0.5, 1.0, 1.5, 2.0, 4.0, 10.0)
