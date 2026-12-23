@@ -3,6 +3,7 @@ import SwiftUI
 
 /// SwiftUI has a Canvas of its own.
 typealias Canvas = Bombocut.Canvas
+typealias LibraryItem = Bombocut.LibraryItem
 
 /// The window's colors: calm neutral greys, lime for the one main button, what is selected and the playhead.
 enum Ink {
@@ -93,7 +94,7 @@ struct Choice<T: Hashable>: View {
                 Button { pick = v } label: {
                     Text(name).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
                         .foregroundStyle(pick == v ? Ink.text : Ink.soft)
-                        .padding(.horizontal, 11).frame(maxWidth: wide ? .infinity : nil).frame(height: 24)
+                        .padding(.horizontal, wide ? 3 : 11).frame(maxWidth: wide ? .infinity : nil).frame(height: 24)
                         .background(RoundedRectangle(cornerRadius: 6).fill(pick == v ? Ink.raised : .clear))
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityAddTraits(pick == v ? .isSelected : [])

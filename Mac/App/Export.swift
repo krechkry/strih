@@ -1,0 +1,274 @@
+import AppKit
+import AVFoundation
+import SwiftUI
+import UniformTypeIdentifiers
+@testable import Bombocut
+
+/// One export: what is picked, how far it is, what came out.
+@MainActor @Observable
+final class ExportJob {
+    enum Kind: String, CaseIterable { case social, best, small, own }
+    var kind = Kind(rawValue: UserDefaults.standard.string(forKey: "macExport") ?? "") ?? .social { didSet { UserDefaults.standard.set(kind.rawValue, forKey: "macExport") } }
+    var name: String
+    var folder = Where.folder
+    var captions = true
+    var srt = UserDefaults.standard.bool(forKey: "macExportSRT")
+    var part = false
+    // its own settings
+    var side = 1080
+    var fps = 0.0
+    var hevc = false
+    var mbps = 0.0
+
+    private(set) var short = 1080
+    private(set) var rate = 30.0
+    private(set) var running = false
+    private(set) var done = 0.0
+    private(set) var left: Double?
+    private(set) var files: [URL] = []
+    private(set) var problem: String?
+    private(set) var picture: CGImage?
+    @ObservationIgnored private var exporter: Exporter?
+    @ObservationIgnored private var stopped = false
+
+    init(_ name: String) { self.name = name }
+
+    func ready(_ s: Session) {
+        part = s.range != nil
+        Task { (short, rate) = await Delivery.footage(of: s.p); picture = await s.stage.picture(side: 1200) }
+    }
+    /// The same picture with or without captions.
+    func look(_ s: Session) { Task { picture = await s.stage.picture(side: 1200) } }
+
+    func settings(_ c: Canvas, _ k: Kind? = nil) -> ExportSettings {
+        let k = k ?? kind
+        let side = switch k { case .social: 1080; case .small: 720; case .best: min(2160, max(1080, short)); case .own: self.side }
+        let size = c.size(shortSide: side), f = k == .own && fps > 0 ? fps : rate
+        var x = ExportSettings(width: Int(size.width), height: Int(size.height), fps: f, hevc: k == .own ? hevc : k == .best && side > 1080)
+        x.bitrateMbps = k == .own && mbps > 0 ? mbps : Exporter.autoBitrate(width: x.width, height: x.height, fps: f, hevc: x.hevc) * (k == .small ? 1 : k == .best ? 3 : 2)
+        return x
+    }
+    func length(_ s: Session) -> Double { part ? s.range.map { $0.upperBound - $0.lowerBound } ?? s.p.duration : s.p.duration }
+    func bytes(_ s: Session, _ k: Kind? = nil) -> Double { (settings(s.p.canvas, k).bitrateMbps * 1_000_000 + 192_000) * length(s) / 8 }
+
+    func start(_ s: Session) {
+        guard !running else { return }
+        let set = settings(s.p.canvas), began = Date(), range = part ? s.range.map { ExportRange(start: $0.lowerBound, end: $0.upperBound) } : nil
+        let clean = name.components(separatedBy: CharacterSet(charactersIn: "/:")).joined(separator: "-").trimmingCharacters(in: .whitespacesAndNewlines), name = clean.isEmpty ? s.p.name : clean
+        (running, stopped, problem, done, left, files) = (true, false, nil, 0, nil, [])
+        s.stage.hold()
+        // the Mac stays awake until it is done
+        let awake = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Export")
+        Task {
+            defer { ProcessInfo.processInfo.endActivity(awake); s.stage.release(); running = false; exporter = nil }
+            do {
+                var q = await Session.leveled(s.p, spoken: s.doc.spoken)
+                let missing = q.mediaFiles.filter { !Files.isHere($0) }
+                if let f = missing.first { throw EditError(L("\(Files.name(f)) is missing. Connect the disk it is on, or find it in Footage.", "Chybí \(Files.name(f)). Připoj disk, na kterém je, nebo ho najdi v Záběrech.")) }
+                let track = s.captions
+                if !captions { for k in q.captionTracks.indices { q.captionTracks[k].disabled = true } }
+                let project = q
+                let url: URL = try await Drawing.alone {
+                    if stopped { throw CancellationError() }
+                    let e = Exporter()
+                    exporter = e
+                    return try await e.export(project: project, settings: set, range: range) { f in
+                        Task { @MainActor in
+                            self.done = max(self.done, f)
+                            let t = Date().timeIntervalSince(began)
+                            if f > 0.04, t > 3 { self.left = t / f * (1 - f) }
+                        }
+                    }
+                }
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let out = Delivery.free(name, "mp4", in: folder)
+                try FileManager.default.moveItem(at: url, to: out)
+                files = [out]
+                if srt, let track, !track.cues.isEmpty {
+                    let text = range.map { r in CaptionExport.srt(track.cut(r), duration: r.length) } ?? CaptionExport.srt(track, duration: project.duration)
+                    let to = out.deletingPathExtension().appendingPathExtension("srt")
+                    try Data(text.utf8).write(to: FileManager.default.fileExists(atPath: to.path) ? Delivery.free(name, "srt", in: folder) : to, options: .atomic)
+                    files.append(to)
+                }
+                done = 1
+                if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) }
+            } catch {
+                if !stopped { problem = (error as? EditError)?.text ?? error.localizedDescription }
+            }
+        }
+    }
+    func stop() { stopped = true; exporter?.cancel() }
+}
+
+extension Captions {
+    /// The lines of a part of the video, counted from its start.
+    func cut(_ r: ExportRange) -> Captions {
+        var c = self
+        c.cues = cues.filter { $0.end > r.start + 0.05 && $0.start < r.end - 0.05 }.map { q in
+            var n = q
+            n.start = max(0, q.start - r.start)
+            n.end = min(r.length, q.end - r.start)
+            for k in n.words.indices { n.words[k].start = max(0, n.words[k].start - r.start); n.words[k].end = max(0, n.words[k].end - r.start) }
+            return n
+        }
+        return c
+    }
+}
+
+/// Where finished videos go: Movies, or the folder the person picked last.
+enum Where {
+    private static let key = "macExportFolder"
+    nonisolated(unsafe) private static var open: URL?
+    static var folder: URL {
+        if let open { return open }
+        if let d = UserDefaults.standard.data(forKey: key) {
+            var stale = false
+            if let u = try? URL(resolvingBookmarkData: d, options: [.withSecurityScope, .withoutUI, .withoutMounting], bookmarkDataIsStale: &stale), u.startAccessingSecurityScopedResource(), FileManager.default.fileExists(atPath: u.path) { open = u; return u }
+        }
+        return movies
+    }
+    static var movies: URL { SelfDrive.on ? Folders.support.appendingPathComponent("Movies", isDirectory: true) : FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].resolvingSymlinksInPath() }
+    @MainActor static func choose() -> URL? {
+        let o = NSOpenPanel()
+        (o.canChooseFiles, o.canChooseDirectories, o.canCreateDirectories) = (false, true, true)
+        o.directoryURL = folder
+        o.prompt = L("Save here", "Ukládat sem")
+        guard o.runModal() == .OK, let u = o.url else { return nil }
+        if let b = try? u.bookmarkData(options: .withSecurityScope) { UserDefaults.standard.set(b, forKey: key) }
+        open = u
+        return u
+    }
+}
+
+struct ExportCard: View {
+    let s: Session
+    @Bindable var e: ExportJob
+    @State private var more = false
+    private var box: CGSize {
+        let a = s.p.canvas.aspect
+        return a < 1 ? CGSize(width: 470 * a, height: 470) : CGSize(width: 440, height: 440 / a)
+    }
+    var body: some View {
+        Card(width: box.width + 28 * 3 + 400, close: e.running ? nil : { s.export = nil }) {
+            HStack(alignment: .top, spacing: 28) {
+                ZStack {
+                    Color.black
+                    if let i = e.picture { Image(decorative: i, scale: 2).resizable().aspectRatio(contentMode: .fit) }
+                    if let u = e.files.first {
+                        Button { NSWorkspace.shared.open(u) } label: { Image(systemName: "play.fill").font(.system(size: 26)).foregroundStyle(.white).frame(width: 68, height: 68).background(Circle().fill(.black.opacity(0.55))) }.buttonStyle(.plain).accessibilityLabel(L("Play the finished video", "Pustit hotové video"))
+                    }
+                }.frame(width: box.width, height: box.height).clipShape(RoundedRectangle(cornerRadius: 10))
+                    .onDrag { e.files.first.flatMap { NSItemProvider(contentsOf: $0) } ?? NSItemProvider() }
+                VStack(alignment: .leading, spacing: 0) {
+                    if !e.files.isEmpty { finished } else if e.running { going } else { choose }
+                }.frame(width: 400).frame(minHeight: min(box.height, 440), alignment: .top)
+            }.padding(28).fixedSize(horizontal: false, vertical: true)
+        }
+        .onAppear { e.ready(s) }
+    }
+
+    // MARK: Before
+
+    private var choose: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("Export the video", "Uložit hotové video")).font(.system(size: 20, weight: .bold)).padding(.bottom, 16)
+            VStack(spacing: 8) {
+                row(.social, L("For networks", "Na sítě"), L("Instagram, TikTok, YouTube", "Instagram, TikTok, YouTube"))
+                row(.best, L("Best quality", "Nejvyšší kvalita"), L("To keep, for a TV or a big screen", "Do archivu, na televizi nebo plátno"))
+                row(.small, L("Small preview", "Malý náhled"), L("Quick to send for a look", "Rychle poslat někomu na podívání"))
+            }
+            Button { withAnimation(.easeOut(duration: 0.12)) { more.toggle(); if more { let x = e.settings(s.p.canvas); (e.side, e.fps, e.hevc) = (min(x.width, x.height), 0, x.hevc); e.kind = .own } else if e.kind == .own { e.kind = .social } } } label: {
+                HStack(spacing: 6) { Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0)); Text(L("My own settings", "Vlastní nastavení")) }.font(.system(size: 12.5)).foregroundStyle(Ink.soft).contentShape(Rectangle())
+            }.buttonStyle(.plain).padding(.top, 12)
+            if open { own.padding(.top, 8) }
+            VStack(alignment: .leading, spacing: 9) {
+                if s.captions?.cues.isEmpty == false {
+                    Tick(title: L("Captions in the picture", "Titulky v obraze"), on: $e.captions)
+                    Tick(title: L("Captions as a file too (SRT)", "Titulky i jako soubor (SRT)"), on: Binding { e.srt } set: { e.srt = $0; UserDefaults.standard.set($0, forKey: "macExportSRT") }, note: L("For YouTube and for another editor", "Pro YouTube nebo jinou střižnu"))
+                }
+                if let r = s.range { Tick(title: L("Only the marked part (\((r.upperBound - r.lowerBound).secs))", "Jen označený úsek (\((r.upperBound - r.lowerBound).secs))"), on: $e.part) }
+            }.padding(.top, 18)
+            VStack(spacing: 8) {
+                line(L("Name", "Jméno")) { TextField("", text: $e.name).textFieldStyle(.plain).font(.body13).padding(.horizontal, 9).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line)).accessibilityLabel(L("Name", "Jméno")) }
+                line(L("Where", "Kam")) { Button { if let u = Where.choose() { e.folder = u } } label: { HStack { Image(systemName: "folder"); Text(FileManager.default.displayName(atPath: e.folder.path)); Spacer(minLength: 0) } }.buttonStyle(Plain()); Spacer(minLength: 0) }
+            }.padding(.top, 18)
+            if let p = e.problem { Label(p, systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).padding(.top, 12).fixedSize(horizontal: false, vertical: true) }
+            else if let free = Exporter.freeSpace(), Double(free) < e.bytes(s) * 1.3 + 300_000_000 { Label(L("There is little free space on the disk for this.", "Na disku je na to málo místa."), systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).padding(.top, 12) }
+            Spacer(minLength: 20)
+            HStack {
+                Button(L("Cancel", "Zrušit")) { s.export = nil }.buttonStyle(Plain(big: true))
+                Spacer()
+                Button(L("Export", "Exportovat")) { e.start(s) }.buttonStyle(Main(big: true)).keyboardShortcut(.defaultAction)
+            }
+        }
+    }
+    private var open: Bool { more || e.kind == .own }
+    private func row(_ k: ExportJob.Kind, _ title: String, _ note: String) -> some View {
+        let on = e.kind == k, x = e.settings(s.p.canvas, k)
+        return Button { e.kind = k; more = false } label: {
+            HStack(spacing: 11) {
+                Circle().stroke(on ? Ink.pick : Ink.faint, lineWidth: on ? 5 : 1.5).frame(width: on ? 12 : 15, height: on ? 12 : 15).frame(width: 17)
+                VStack(alignment: .leading, spacing: 1) { Text(title).font(.system(size: 13.5, weight: .semibold)); Text(note).font(.small).foregroundStyle(Ink.soft) }
+                Spacer(minLength: 6)
+                VStack(alignment: .trailing, spacing: 1) { Text(verbatim: "\(x.width) × \(x.height)"); Text("≈ " + Self.size(e.bytes(s, k))) }.font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.soft)
+            }.padding(.horizontal, 12).frame(height: 54).background(RoundedRectangle(cornerRadius: 10).fill(on ? Ink.raised : Ink.control)).overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Ink.pick : Ink.line, lineWidth: on ? 1.5 : 1)).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    }
+    private var own: some View {
+        VStack(spacing: 4) {
+            PickRow(title: L("Size", "Velikost"), value: e.side, all: [720, 1080, 1440, 2160].map { n in let z = s.p.canvas.size(shortSide: n); return (n, "\(Int(z.width)) × \(Int(z.height))") }) { e.side = $0 }
+            PickRow(title: L("Frames", "Snímků za s"), value: e.fps, all: [(0, L("As shot (\(Self.rate(e.rate)))", "Jako záběry (\(Self.rate(e.rate)))"))] + [24, 25, 30, 50, 60].map { ($0, "\(Int($0))") }) { e.fps = $0 }
+            PickRow(title: L("Format", "Formát"), value: e.hevc, all: [(false, L("H.264, plays everywhere", "H.264, přehraje se všude")), (true, L("HEVC, half the size", "HEVC, poloviční velikost"))]) { e.hevc = $0; e.mbps = 0 }
+            Dial(title: L("Data", "Datový tok"), value: e.settings(s.p.canvas).bitrateMbps, range: 2...120, times: 1, unit: "Mb", live: { e.mbps = $0 }, done: {})
+        }
+    }
+    private func line<V: View>(_ t: String, @ViewBuilder _ v: () -> V) -> some View { HStack(spacing: 8) { Text(t).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 50, alignment: .leading); v() } }
+    static func rate(_ f: Double) -> String { abs(f - f.rounded()) < 0.005 ? "\(Int(f.rounded()))" : String(format: "%.2f", locale: Locale(identifier: Tongue.czech ? "cs" : "en"), f) }
+    static func size(_ b: Double) -> String {
+        let l = Locale(identifier: Tongue.czech ? "cs" : "en")
+        return b >= 1_000_000_000 ? String(format: "%.1f GB", locale: l, b / 1_000_000_000) : String(format: b < 10_000_000 ? "%.1f MB" : "%.0f MB", locale: l, max(0.1, b / 1_000_000))
+    }
+
+    // MARK: While it goes, and after
+
+    private var going: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L("Making the video…", "Dělám video…")).font(.system(size: 20, weight: .bold))
+            Bar(part: e.done > 0.001 ? e.done : nil)
+            HStack {
+                Text(e.done > 0.001 ? "\(Int(e.done * 100)) %" : L("Getting ready", "Připravuju")).monospacedDigit()
+                Spacer()
+                if let t = e.left { Text(t < 60 ? L("less than a minute left", "zbývá méně než minuta") : Tongue.count(Int((t / 60).rounded(.up)), ("minute left", "minutes left"), ("minuta zbývá", "minuty zbývají", "minut zbývá"))) }
+            }.font(.body13).foregroundStyle(Ink.soft)
+            Text(L("You can go and do something else, the Mac stays awake.", "Můžeš zatím dělat něco jiného, Mac neusne.")).font(.small).foregroundStyle(Ink.faint)
+            Spacer()
+            Button(L("Stop", "Zastavit")) { e.stop() }.buttonStyle(Plain(big: true))
+        }
+    }
+    private var finished: some View {
+        let u = e.files[0], b = Double((try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 9) { Image(systemName: "checkmark.circle.fill").foregroundStyle(Ink.pick); Text(L("Your video is ready", "Video je hotové")) }.font(.system(size: 20, weight: .bold))
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(e.files, id: \.self) { Text($0.lastPathComponent).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle) }
+                Text(L("In \(FileManager.default.displayName(atPath: e.folder.path)), ", "Ve složce \(FileManager.default.displayName(atPath: e.folder.path)), ") + Self.size(b)).font(.small).foregroundStyle(Ink.soft)
+            }
+            VStack(spacing: 8) {
+                Button { NSSharingService(named: .sendViaAirDrop)?.perform(withItems: e.files) } label: { Label(L("Send to an iPhone (AirDrop)", "Poslat do iPhonu (AirDrop)"), systemImage: "iphone").frame(maxWidth: .infinity) }.buttonStyle(Plain(big: true))
+                Button { NSWorkspace.shared.activateFileViewerSelecting(e.files) } label: { Label(L("Show in Finder", "Ukázat ve Finderu"), systemImage: "folder").frame(maxWidth: .infinity) }.buttonStyle(Plain(big: true))
+            }.padding(.top, 4)
+            Text(L("You can also drag the picture on the left straight into a message.", "Obrázek vlevo můžeš taky rovnou přetáhnout do zprávy.")).font(.small).foregroundStyle(Ink.faint)
+            Spacer()
+            HStack { Spacer(); Button(L("Done", "Zavřít")) { s.export = nil }.buttonStyle(Main(big: true)).keyboardShortcut(.defaultAction) }
+        }
+    }
+}
+
+extension Session {
+    func openExport() {
+        guard export == nil, p.clips.contains(where: { !$0.isGap && !$0.isOff }) else { return }
+        stage.pause()
+        fullPicture = false
+        export = ExportJob(p.name)
+    }
+}

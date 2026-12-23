@@ -92,7 +92,7 @@ struct TopBar: View {
                 ShapeMenu(s: s)
                 Button { s.undo() } label: { Image(systemName: "arrow.uturn.backward") }.buttonStyle(Plain(bare: true)).disabled(!s.canUndo)
                     .help([Act.undo.title, s.undoName].compactMap { $0 }.joined(separator: ": ")).accessibilityLabel(Act.undo.title)
-                Button { s.redo() } label: { Image(systemName: "arrow.uturn.forward") }.buttonStyle(Plain(bare: true)).disabled(!s.canRedo).help(Act.redo.title).accessibilityLabel(Act.redo.title)
+                Button { s.redo() } label: { Image(systemName: "arrow.uturn.forward") }.buttonStyle(Plain(bare: true)).disabled(!s.canRedo).help([Act.redo.title, s.redoName].compactMap { $0 }.joined(separator: ": ")).accessibilityLabel(Act.redo.title)
                 Spacer(minLength: 20).allowsHitTesting(false)
                 ClaudeButton(s: s)
                 Button { s.openExport() } label: { Label("Export", systemImage: "square.and.arrow.up") }.buttonStyle(Main()).disabled(s.p.clips.isEmpty).help("⌘E")
@@ -122,11 +122,11 @@ struct ShapeMenu: View {
         return all.first { abs($0.w / $0.h - c.aspect) < 0.005 }?.name ?? TopBar.shape(c)
     }
     var body: some View {
-        Menu(now) {
+        Menu {
             ForEach(all) { o in
                 Button(o.name) { s.shape(o.w, o.h) }
             }
-        }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
+        } label: { Pull(text: now) }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
     }
 }
 
@@ -257,6 +257,7 @@ struct TimelineBar: View {
     var body: some View {
         HStack(spacing: 8) {
             Button { s.split() } label: { Image(systemName: "scissors") }.buttonStyle(Plain()).help("\(Act.split.title) (\(Act.split.keyName))").accessibilityLabel(Act.split.title).disabled(s.p.clips.isEmpty)
+            Button { s.addText() } label: { Label("Text", systemImage: "textformat") }.buttonStyle(Plain()).help("\(Act.text.title) (\(Act.text.keyName))").accessibilityLabel(Act.text.title)
             Button { s.snapping.toggle() } label: { Image(systemName: "dot.squareshape.split.2x2").foregroundStyle(s.snapping ? Ink.pick : Ink.soft) }.buttonStyle(Plain())
                 .help(L("Things snap to cuts and to the playhead (N)", "Věci se přichytávají ke střihům a k playheadu (N)")).accessibilityLabel(Act.snap.title)
             HStack(spacing: 7) {
@@ -297,11 +298,17 @@ final class Zoom {
 
 struct Flip: ToggleStyle {
     func makeBody(configuration c: Configuration) -> some View {
-        Button { c.isOn.toggle() } label: {
-            Capsule().fill(c.isOn ? Ink.lime : Ink.raised).frame(width: 30, height: 17)
-                .overlay(alignment: c.isOn ? .trailing : .leading) { Circle().fill(c.isOn ? Ink.onLime : Ink.text).padding(2.5) }
-                .animation(.easeOut(duration: 0.12), value: c.isOn)
-        }.buttonStyle(.plain).accessibilityAddTraits(c.isOn ? .isSelected : [])
+        Button { c.isOn.toggle() } label: { Knob(on: c.isOn) }.buttonStyle(.plain).accessibilityAddTraits(c.isOn ? .isSelected : [])
+    }
+}
+
+/// What a switch looks like.
+struct Knob: View {
+    let on: Bool
+    var body: some View {
+        Capsule().fill(on ? Ink.lime : Ink.raised).frame(width: 30, height: 17)
+            .overlay(alignment: on ? .trailing : .leading) { Circle().fill(on ? Ink.onLime : Ink.text).padding(2.5) }
+            .animation(.easeOut(duration: 0.12), value: on)
     }
 }
 

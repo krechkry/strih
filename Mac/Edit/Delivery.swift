@@ -81,7 +81,7 @@ enum Delivery {
     }
 
     /// The shorter side of the biggest footage, and the frame rate most of the video was shot in.
-    private static func footage(of p: Project) async -> (short: Int, fps: Double) {
+    static func footage(of p: Project) async -> (short: Int, fps: Double) {
         var short = 0, played: [Double: Double] = [:], seen: [String: (Int, Double)] = [:]
         for c in p.clips where !c.still {
             if seen[c.mediaFile] == nil {

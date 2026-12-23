@@ -34,6 +34,9 @@ final class TimelineView: NSView {
     private let board = CALayer(), bands = CALayer(), stuff = CALayer(), top = CALayer()
     private let rulerLayer = RulerLayer(), playhead = CALayer(), knob = CAShapeLayer(), snapLine = CALayer(), dropLine = CALayer(), marked = CALayer(), lasso = CALayer()
     private var boxes: [UUID: Box] = [:]
+    private let joins = CALayer()
+    /// Transitions as they lie on the cuts, to click on.
+    private var joinSpots: [(id: UUID, frame: CGRect)] = []
     private let heads: TrackHeads
     private let bubble = Bubble()
     private var bag: Set<AnyCancellable> = []
@@ -45,12 +48,13 @@ final class TimelineView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layer!.masksToBounds = true
-        for l in [board, bands, stuff, top, snapLine, dropLine, marked, playhead, lasso] { l.actions = Box.still }
+        for l in [board, bands, stuff, joins, top, snapLine, dropLine, marked, playhead, lasso] { l.actions = Box.still }
         board.masksToBounds = true
         layer!.addSublayer(board)
         board.addSublayer(bands)
         board.addSublayer(marked)
         board.addSublayer(stuff)
+        board.addSublayer(joins)
         board.addSublayer(rulerLayer)
         board.addSublayer(top)
         for l in [snapLine, dropLine, playhead, lasso] { top.addSublayer(l) }
@@ -65,6 +69,7 @@ final class TimelineView: NSView {
         s.stage.ticks.append { [weak self] t in self?.tick(t) }
         ThumbnailCache.shared.objectWillChange.sink { [weak self] in self?.later() }.store(in: &bag)
         WaveformCache.shared.objectWillChange.sink { [weak self] in self?.later() }.store(in: &bag)
+        BeatCache.shared.objectWillChange.sink { [weak self] in self?.later() }.store(in: &bag)
         registerForDraggedTypes([.fileURL, .string])
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
@@ -118,6 +123,7 @@ final class TimelineView: NSView {
             lane[a.id] = l
         }
         kinds += lanes.indices.map { .sound($0) }
+        for a in p.audio where a.beatsOn == true { _ = BeatCache.shared.beats(a.file) }
         let h = Self.heights
         var y = Self.ruler + 8
         rows = kinds.map { k in
@@ -199,7 +205,7 @@ final class TimelineView: NSView {
         let scale = window?.backingScaleFactor ?? 2
         layer!.backgroundColor = Ink.nsBack.cgColor
         board.frame = CGRect(x: Self.head, y: 0, width: wide, height: bounds.height)
-        for l in [bands, stuff, top] { l.frame = board.bounds }
+        for l in [bands, stuff, joins, top] { l.frame = board.bounds }
         heads.frame = CGRect(x: 0, y: 0, width: Self.head, height: bounds.height)
         heads.show(rows, oy)
         // the rows
@@ -215,7 +221,7 @@ final class TimelineView: NSView {
         let p = p
         let clips = Dictionary(p.clips.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }), sounds = Dictionary(p.audio.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let layers = Dictionary(p.overlays.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        for i in items {
+        for (n, i) in items.enumerated() {
             let h = held[i.id], a = h?.start ?? i.start, b = h?.end ?? i.end
             let x0 = x(a), x1 = x(b)
             guard x1 > -40, x0 < wide + 40 else { continue }
@@ -240,10 +246,11 @@ final class TimelineView: NSView {
             let r = rows[i.row]
             let f = CGRect(x: x0 + 0.5, y: r.y - oy + (h?.dy ?? 0), width: max(2, x1 - x0 - 1), height: r.h)
             box.contentsScale = scale
-            box.zPosition = h != nil ? 2 : 0
+            box.zPosition = h != nil ? 2 : CGFloat(n) / CGFloat(items.count + 1)
             box.show(look, f, px: px, seen: -40...(wide + 40), picked: s.picked.contains(i.id), over: hover == i.id, scale: scale)
         }
         for (id, b) in boxes where !seen.contains(id) { b.removeFromSuperlayer(); boxes[id] = nil }
+        drawJoins(scale)
         // the marked part
         marked.isHidden = s.range == nil
         if let r = s.range {
@@ -261,6 +268,41 @@ final class TimelineView: NSView {
         lasso.borderColor = Ink.nsPick.cgColor
         lasso.backgroundColor = Ink.nsPick.withAlphaComponent(0.1).cgColor
         putPlayhead()
+    }
+
+    /// A small bow tie on every cut with a transition, as wide as the transition is long.
+    private func drawJoins(_ scale: CGFloat) {
+        joinSpots = []
+        if drag == nil, let r = rows.first(where: { $0.kind == .video }) {
+            var before = 0.0
+            for (c, start) in p.starts {
+                // clips without spare footage lie over each other, the sign is in the middle of that
+                let mid = max(start, (start + before) / 2)
+                before = start + c.duration
+                guard c.cut != nil, !c.isGap else { continue }
+                let w = max(18, CGFloat((c.cut?.duration ?? 0) * px)), f = CGRect(x: x(mid) - w / 2, y: r.y - oy + (r.h - 26) / 2 - 9, width: w, height: 18)
+                if f.maxX > -20, f.minX < wide + 20 { joinSpots.append((c.id, f)) }
+            }
+        }
+        while joins.sublayers?.count ?? 0 < joinSpots.count {
+            let l = CALayer(), m = CAShapeLayer()
+            for k in [l, m] { k.actions = Box.still }
+            l.cornerRadius = 5
+            m.path = { let p = CGMutablePath(); p.addLines(between: [.init(x: -6, y: -4.5), .init(x: 0, y: 0), .init(x: -6, y: 4.5)]); p.closeSubpath(); p.addLines(between: [.init(x: 6, y: -4.5), .init(x: 0, y: 0), .init(x: 6, y: 4.5)]); p.closeSubpath(); return p }()
+            l.addSublayer(m)
+            joins.addSublayer(l)
+        }
+        for (k, l) in (joins.sublayers ?? []).enumerated() {
+            l.isHidden = k >= joinSpots.count
+            guard k < joinSpots.count, let m = l.sublayers?.first as? CAShapeLayer else { continue }
+            let (id, f) = joinSpots[k], on = s.picked == [id]
+            l.frame = f
+            l.backgroundColor = NSColor.black.withAlphaComponent(0.62).cgColor
+            l.borderWidth = 1
+            l.borderColor = (on ? Ink.nsPick : NSColor.white.withAlphaComponent(0.35)).cgColor
+            m.position = CGPoint(x: f.width / 2, y: 9)
+            m.fillColor = NSColor.white.cgColor
+        }
     }
 
     // MARK: Scrolling
@@ -297,6 +339,7 @@ final class TimelineView: NSView {
             if let r = s.range { if abs(q.x - x(r.lowerBound)) < 6 { return .mark(start: true) }; if abs(q.x - x(r.upperBound)) < 6 { return .mark(start: false) } }
             return .ruler
         }
+        if let j = joinSpots.first(where: { abs($0.frame.midX - q.x) < 9 && $0.frame.contains(CGPoint(x: q.x, y: q.y)) }) { return .item(j.id) }
         guard let r = rows.indices.first(where: { q.y >= rows[$0].y - oy && q.y < rows[$0].y - oy + rows[$0].h }) else { return .nothing }
         let here = items.filter { $0.row == r }
         let gaps = Set(p.clips.filter(\.isGap).map(\.id))
@@ -701,20 +744,46 @@ final class TimelineView: NSView {
 
     override func draggingEntered(_ i: NSDraggingInfo) -> NSDragOperation { draggingUpdated(i) }
     override func draggingUpdated(_ i: NSDraggingInfo) -> NSDragOperation {
-        let at = convert(i.draggingLocation, from: nil)
-        let (t, how) = landing(at)
+        let at = convert(i.draggingLocation, from: nil), r = rows.first { $0.kind == .video } ?? Row(kind: .video, y: Self.ruler + 8, h: Self.heights.video)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
         dropLine.isHidden = false
-        let r = rows.first { $0.kind == .video } ?? Row(kind: .video, y: Self.ruler + 8, h: Self.heights.video)
+        dropLine.opacity = 1
+        dropLine.cornerRadius = 1.5
+        if let (kind, _) = i.draggingPasteboard.string(forType: .string).flatMap(PanelDrag.read) {
+            setHover(nil)
+            switch kind {
+            case .sound:
+                dropLine.frame = CGRect(x: x(landingFree(at)) - 1.5, y: Self.ruler, width: 3, height: bounds.height - Self.ruler)
+            case .cut:
+                guard let id = s.nearCut(to: time(at.x - Self.head)), let c = item(id) else { dropLine.isHidden = true; return [] }
+                dropLine.frame = CGRect(x: x(c.start) - 1.5, y: r.y - oy - 4, width: 3, height: r.h + 8)
+            case .look, .effect:
+                dropLine.isHidden = true
+                guard let id = under(at) else { return [] }
+                setHover(id)
+            }
+            return .copy
+        }
+        let (t, how) = landing(at)
         dropLine.frame = how == .over ? CGRect(x: x(t), y: r.y - oy - 44, width: 90, height: 38) : CGRect(x: x(t) - 1.5, y: r.y - oy - 4, width: 3, height: r.h + 8)
-        dropLine.cornerRadius = how == .over ? 6 : 1.5
-        dropLine.opacity = how == .over ? 0.5 : 1
-        CATransaction.commit()
+        if how == .over { dropLine.cornerRadius = 6; dropLine.opacity = 0.5 }
         return .copy
     }
-    override func draggingExited(_ i: NSDraggingInfo?) { dropLine.isHidden = true; dropLine.opacity = 1 }
-    override func draggingEnded(_ i: NSDraggingInfo) { dropLine.isHidden = true; dropLine.opacity = 1 }
+    override func draggingExited(_ i: NSDraggingInfo?) { dropLine.isHidden = true; dropLine.opacity = 1; setHover(nil) }
+    override func draggingEnded(_ i: NSDraggingInfo) { dropLine.isHidden = true; dropLine.opacity = 1; setHover(nil) }
+
+    /// The clip or the picture over the video under the mouse.
+    private func under(_ at: CGPoint) -> UUID? {
+        let q = CGPoint(x: at.x - Self.head, y: at.y)
+        guard let i = items.last(where: { q.x >= x($0.start) && q.x <= x($0.end) && q.y >= rows[$0.row].y - oy && q.y < rows[$0.row].y - oy + rows[$0.row].h }) else { return nil }
+        return p.clips.contains { $0.id == i.id && !$0.isGap } || p.overlays.contains { $0.id == i.id && $0.isMedia } ? i.id : nil
+    }
+    private func landingFree(_ at: CGPoint) -> Double {
+        let t = max(0, time(at.x - Self.head))
+        return snap([t], catches(but: []))?.1 ?? t
+    }
 
     /// Where footage let go here lands: over the video above the main track, otherwise at the nearest cut (gaps closed)
     /// or exactly here.
@@ -728,7 +797,16 @@ final class TimelineView: NSView {
     }
 
     override func performDragOperation(_ i: NSDraggingInfo) -> Bool {
-        let (t, how) = landing(convert(i.draggingLocation, from: nil)), b = i.draggingPasteboard
+        let at = convert(i.draggingLocation, from: nil), (t, how) = landing(at), b = i.draggingPasteboard
+        if let (kind, id) = b.string(forType: .string).flatMap(PanelDrag.read) {
+            switch kind {
+            case .sound: if let m = SoundLibrary.shared.items.first(where: { $0.id == id }) { s.add(m, at: landingFree(at)) }
+            case .cut: s.transition(CutTransition(key: id), at: s.nearCut(to: time(at.x - Self.head)))
+            case .look: if let u = under(at) { s.look(id == "none" ? nil : id, on: [u]) }
+            case .effect: if let u = under(at), let k = FXKind(rawValue: id) { s.effect(k, on: [u]) }
+            }
+            return true
+        }
         if let text = b.string(forType: .string), text.hasPrefix(ShelfDrag.mark) {
             s.put(ShelfDrag.files(text).compactMap { f in s.shots.first { $0.file == f } }, at: t, how: how)
             return true
@@ -758,14 +836,14 @@ final class Box: CALayer {
     }
     static let still: [String: CAAction] = ["bounds": NSNull(), "position": NSNull(), "contents": NSNull(), "sublayers": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull(),
                                             "borderColor": NSNull(), "borderWidth": NSNull(), "opacity": NSNull(), "frame": NSNull(), "path": NSNull(), "zPosition": NSNull(), "string": NSNull(), "foregroundColor": NSNull()]
-    private let tiles = CALayer(), wave = CAShapeLayer(), fade = CAShapeLayer(), label = CATextLayer(), ring = CALayer(), grip = CALayer(), grip2 = CALayer()
+    private let tiles = CALayer(), wave = CAShapeLayer(), fade = CAShapeLayer(), beats = CAShapeLayer(), label = CATextLayer(), ring = CALayer(), grip = CALayer(), grip2 = CALayer()
     private var waveKey = "", textKey = ""
 
     override init() {
         super.init()
         actions = Self.still
         cornerRadius = 5
-        for l in [tiles, wave, fade, label, ring, grip, grip2] as [CALayer] { l.actions = Self.still; addSublayer(l) }
+        for l in [tiles, wave, beats, fade, label, ring, grip, grip2] as [CALayer] { l.actions = Self.still; addSublayer(l) }
         tiles.masksToBounds = true
         masksToBounds = true
         ring.cornerRadius = 5
@@ -788,7 +866,7 @@ final class Box: CALayer {
         let from = max(0, seen.lowerBound - f.minX), to = min(f.width, seen.upperBound - f.minX)
         var text = "", dark = true, line: CGFloat = 0
         opacity = 1
-        grip.isHidden = true; grip2.isHidden = true; fade.isHidden = true
+        grip.isHidden = true; grip2.isHidden = true; fade.isHidden = true; beats.isHidden = true
         switch w {
         case .clip(let c, let name, let head):
             if c.isGap {
@@ -804,7 +882,7 @@ final class Box: CALayer {
             tile(c.mediaFile, CGRect(x: 0, y: 0, width: f.width, height: film), c.aspect ?? 1.78, from...max(from, to)) { x in rt.source(atLocal: max(0, Double(x) / px + head)) }
             if c.still { wave.isHidden = true; waveKey = "" }
             else { draw(c.mediaFile, CGRect(x: 0, y: film, width: f.width, height: 26), from, to, "\(c.id)\(c.inPoint)\(c.speed)\(head)", gain: c.volume, color: Ink.nsWave.cgColor, px) { rt.source(atLocal: $0 + head) } }
-            text = name + (c.speedLabel.map { "  \($0)" } ?? "")
+            text = name + (c.speedLabel.map { "  \($0)" } ?? "") + (c.fxs.isEmpty && c.filter == nil ? "" : "  fx")
         case .layer(let o, let at, let was):
             opacity = o.isOff ? 0.35 : 1
             if case .video(let file, _, _) = o.kind {
@@ -835,6 +913,13 @@ final class Box: CALayer {
             draw(a.file, bounds.insetBy(dx: 0, dy: 3), from, to, "\(a.id)\(a.inPoint)\(a.speed)\(h)", gain: a.volume, color: Ink.nsSoundWave.cgColor, px) { a.inPoint + ($0 + h) * a.speed }
             text = a.name
             dark = Self.dark
+            if a.beatsOn == true {
+                let p = CGMutablePath(), by = moved ? 0 : a.start + head
+                for t in moved ? [] : a.timelineBeats { let bx = CGFloat((t - by) * px); if bx >= from - 1, bx <= to + 1 { p.addRect(CGRect(x: bx - 0.5, y: f.height - 9, width: 1.5, height: 9)) } }
+                beats.isHidden = false
+                beats.path = p
+                beats.fillColor = Ink.nsPick.cgColor
+            }
             // the fades and the grips for them
             let fd = a.fades, i = CGFloat(fd.in * px), o = CGFloat(fd.out * px)
             if i > 1 || o > 1 {

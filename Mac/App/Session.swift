@@ -17,7 +17,14 @@ final class Session {
     private(set) var draft: Project?
     private(set) var shots: [Shot]
 
-    var tab = Tab.shots { didSet { if tab != oldValue { shelfPick = [] } } }
+    var tab = Tab.shots {
+        didSet {
+            guard tab != oldValue else { return }
+            shelfPick = []
+            // captions open with their styles on the right, not with a clip picked before
+            if tab == .captions { picked = picked.filter { id in p.captionTracks.contains { $0.cues.contains { $0.id == id } } } }
+        }
+    }
     /// Clips, layers, sounds and caption lines that are selected on the timeline.
     var picked: Set<UUID> = []
     /// Files selected in the panel.
@@ -42,6 +49,15 @@ final class Session {
     /// The page with the text is the one it opens on.
     @ObservationIgnored var talk = false { didSet { if talk != oldValue { keepShots() } } }
     var export: ExportJob?
+    /// The sound is being measured.
+    var leveling = false
+    /// Where the music goes down when things moved since the sound was leveled.
+    @ObservationIgnored var fresh: (key: String, ducks: [AutoMixDuck])?
+    @ObservationIgnored var hearing: Task<Void, Never>?
+    /// Faces are being looked for (how far).
+    var hunting: Double?
+    /// A text that was just added, its field waits for the letters.
+    @ObservationIgnored var newText: UUID?
     /// What it was opened for.
     @ObservationIgnored private(set) var start: Start?
 
@@ -71,7 +87,7 @@ final class Session {
         self.start = start
         Proxies.shared.changed = { [weak self] in self?.stage.refresh() }
         SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in s.p.clips.compactMap { SpeechCleanup.key($0) } + s.p.audio.compactMap { SpeechCleanup.key($0) } } ?? []) }
-        stage.show(p)
+        stage.show(played(p))
         wantCopies()
         watch()
         if start == .captions || (start == nil && p.captions != nil && !p.captions!.cues.isEmpty) { tab = .captions }
@@ -98,8 +114,6 @@ final class Session {
 
     // MARK: Changing
 
-    private struct Redo { var what: String; var project: Project }
-    private var undone: [Redo] = []
     typealias Change = @MainActor (inout ProjectDoc) throws -> Void
     @ObservationIgnored private var waiting: [Change] = []
     @ObservationIgnored private var saving = false
@@ -107,10 +121,12 @@ final class Session {
 
     /// Shows a change without writing it.
     func preview(still: Bool = false, _ body: (inout Project) throws -> Void) {
+        guard export?.running != true else { return }
         var q = doc.project
         guard (try? q.edit(still: still, body)) != nil else { return }
+        q.musicToEnd(from: doc.project)
         draft = q
-        stage.show(q)
+        stage.show(played(q))
     }
     /// The preview becomes a change.
     @discardableResult
@@ -122,19 +138,20 @@ final class Session {
             q.id = id
         }
     }
-    func dropPreview() { if draft != nil { draft = nil; stage.show(p) } }
+    func dropPreview() { if draft != nil { draft = nil; stage.show(played(p)) } }
 
     /// Writes a change. `body` runs again on what is saved (Claude may have changed something meanwhile), so it names
     /// things by their id and makes the same ones every time.
     @discardableResult
     func change(_ what: String, at: Double? = nil, still: Bool = false, _ body: @escaping (inout Project) throws -> Void) -> Bool {
+        guard export?.running != true else { return false }
         draft = nil
+        let body: (inout Project) throws -> Void = { q in let was = q; try body(&q); q.musicToEnd(from: was) }
         do { try doc.change(what, still: still, body) } catch {
-            stage.show(p)
+            stage.show(played(p))
             Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true)
             return false
         }
-        undone = []
         after(at) { try $0.change(what, still: still, body) }
         return true
     }
@@ -142,7 +159,7 @@ final class Session {
     private func after(_ at: Double? = nil, _ again: @escaping Change) {
         let have = p.ids.union(p.audio.map(\.id))
         picked.formIntersection(have)
-        stage.show(p, at: at)
+        stage.show(played(p), at: at)
         wantCopies()
         waiting.append(again)
         save()
@@ -183,40 +200,26 @@ final class Session {
         doc = d
         if other, SelfDrive.on { SelfDrive.differ(theirs, doc0) }
         guard other else { return }
-        undone = []
         picked.formIntersection(p.ids.union(p.audio.map(\.id)))
         var l = ShotList(shots: shots)
         l.add(missing: d.project)
         shots = l.shots
         Files.reach(d.project.mediaFiles)
-        if draft == nil { stage.show(p) }
+        if draft == nil { stage.show(played(p)) }
         wantCopies()
     }
 
     var canUndo: Bool { !doc.undoStack.isEmpty }
-    var canRedo: Bool { !undone.isEmpty }
-    var undoName: String? { doc.log.last { $0.rev == doc.undoStack.last?.rev }?.what }
+    var canRedo: Bool { !doc.redoStack.isEmpty }
+    var undoName: String? { doc.undoWhat }
+    var redoName: String? { doc.redoWhat }
 
-    func undo() {
-        guard canUndo else { return }
-        let was = doc.project
-        do {
-            let what = try doc.undo()
-            undone.append(Redo(what: what, project: was))
-            after { _ = try $0.undo() }
-        } catch { Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
-    }
-
-    func redo() {
-        guard let r = undone.popLast() else { return }
-        let rest = undone
-        let back = r.project
-        change(r.what) { q in
-            let id = q.id
-            q = back
-            q.id = id
-        }
-        undone = rest
+    func undo() { step { _ = try $0.undo() } }
+    func redo() { step { _ = try $0.redo() } }
+    private func step(_ go: @escaping Change) {
+        guard export == nil else { return }
+        draft = nil
+        do { try go(&doc); after(nil, go) } catch { Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
     }
 
     // MARK: Someone else's changes (Claude, the phone)
@@ -284,7 +287,7 @@ final class Session {
         guard o.runModal() == .OK, let u = o.url else { return }
         do { try Files.relink(file, to: u) } catch { return Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
         ThumbnailCache.shared.request(file)
-        stage.show(p)
+        stage.show(played(p))
     }
 
     func update(_ file: String, _ change: (inout Shot) -> Void) {

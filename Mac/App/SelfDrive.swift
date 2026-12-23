@@ -85,6 +85,15 @@ enum SelfDrive {
             let urls = rest.components(separatedBy: "|").map { URL(fileURLWithPath: $0) }
             if let s = desk.session { s.bring(urls) } else { desk.drop(urls) }
             await wait(0.4)
+        case "carry":   // "carry bombocut-add:cut:fade -> clip 2 0.1": a thing from a panel held over the timeline and let go
+            let parts = rest.components(separatedBy: " -> ")
+            guard let t = desk.session?.zoom.view else { throw EditError("no timeline") }
+            let f = Carried(parts[0], try at(parts[1]), w)
+            guard t.draggingEntered(f) != [] else { throw EditError("nothing takes it there") }
+            if parts.count > 2 { try await run("shot " + parts[2]) }
+            guard t.performDragOperation(f) else { throw EditError("it was not taken") }
+            t.draggingEnded(f)
+            await wait(0.4)
         case "home": desk.goHome(); await wait(0.5)
         case "settled":
             for _ in 0..<400 where desk.bringing != nil { await wait(0.05) }
@@ -301,6 +310,13 @@ enum SelfDrive {
             if let i = plain.cgImage { c.draw(i, in: CGRect(origin: .zero, size: v.bounds.size)) }
             c.restoreGState()
         }
+        if let t = Desk.shared.says?.text, Desk.shared.session != nil, let f = find(t).first?.frame, let plain = v.bitmapImageRepForCachingDisplay(in: v.bounds) {   // and so does what the app says
+            v.cacheDisplay(in: v.bounds, to: plain)
+            c.saveGState()
+            c.clip(to: CGRect(x: f.minX - 44, y: high - f.maxY - 12, width: f.width + 62, height: f.height + 24))
+            if let i = plain.cgImage { c.draw(i, in: CGRect(origin: .zero, size: v.bounds.size)) }
+            c.restoreGState()
+        }
         NSGraphicsContext.restoreGraphicsState()
         try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent(name + ".png"))
         log("picture \(name)")
@@ -344,4 +360,30 @@ enum SelfDrive {
         default: throw EditError("can't expect \(word)")
         }
     }
+}
+
+/// Something in the hand of a drag, for the walk-through.
+private final class Carried: NSObject, NSDraggingInfo {
+    let draggingPasteboard = NSPasteboard(name: .init("cz.krechler.bombocut.walk"))
+    let draggingLocation: NSPoint
+    weak var draggingDestinationWindow: NSWindow?
+    @MainActor init(_ what: String, _ at: CGPoint, _ w: NSWindow) {
+        draggingDestinationWindow = w
+        draggingLocation = CGPoint(x: at.x, y: w.contentView!.bounds.height - at.y)
+        super.init()
+        draggingPasteboard.clearContents()
+        if what.hasPrefix("/") { draggingPasteboard.writeObjects(what.components(separatedBy: "|").map { URL(fileURLWithPath: $0) as NSURL }) } else { draggingPasteboard.setString(what, forType: .string) }
+    }
+    var draggingSourceOperationMask: NSDragOperation { .copy }
+    var draggedImageLocation: NSPoint { draggingLocation }
+    var draggedImage: NSImage? { nil }
+    var draggingSource: Any? { nil }
+    var draggingSequenceNumber: Int { 1 }
+    var draggingFormation: NSDraggingFormation = .default
+    var animatesToDestination = false
+    var numberOfValidItemsForDrop = 1
+    var springLoadingHighlight: NSSpringLoadingHighlight { .none }
+    func slideDraggedImage(to p: NSPoint) {}
+    func enumerateDraggingItems(options: NSDraggingItemEnumerationOptions = [], for v: NSView?, classes: [AnyClass], searchOptions: [NSPasteboard.ReadingOptionKey: Any] = [:], using block: @escaping (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
+    func resetSpringLoading() {}
 }

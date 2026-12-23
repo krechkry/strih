@@ -178,9 +178,9 @@ struct LanguageRow: View {
             HStack {
                 Text(L("Spoken language", "Mluví se")).font(.body13).foregroundStyle(Ink.soft)
                 Spacer()
-                Menu(CaptionLanguage.item(s.words.language)?.name ?? s.words.language) {
+                Menu {
                     ForEach(CaptionLanguage.all, id: \.code) { l in Button(l.name) { s.words.language = l.code } }
-                }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
+                } label: { Pull(text: CaptionLanguage.item(s.words.language)?.name ?? s.words.language) }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
             }
             if names || !s.words.names.isEmpty {
                 TextField(L("Names it should know: Bombocut, Žižkov", "Jména, která má znát: Bombocut, Žižkov"), text: Binding { s.words.names } set: { s.words.names = $0 }).textFieldStyle(.plain).font(.body13)

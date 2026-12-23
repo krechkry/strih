@@ -119,6 +119,7 @@ final class Stage {
     /// The project as it is now. `at`: where the playhead goes with it.
     func show(_ p: Project, at: Double? = nil) {
         shown = p
+        if held { heldAt = at ?? heldAt; return }
         Self.put(p)
         length = p.duration
         if let at { place(at) }
@@ -133,6 +134,16 @@ final class Stage {
     /// Something made in the background is ready (a light copy, cleaned sound).
     func refresh() { if let shown { if playing { later = true } else { show(shown) } } }
     @ObservationIgnored private var later = false
+
+    /// While a video is being made nothing else draws: the drawing reads one project at a time (see `put`).
+    @ObservationIgnored private var held = false
+    @ObservationIgnored private var heldAt: Double?
+    func hold() { pause(); held = true }
+    func release() {
+        held = false
+        if let shown { show(shown, at: heldAt) }
+        heldAt = nil
+    }
 
     private func build(_ p: Project, _ k: Key) {
         task?.cancel()

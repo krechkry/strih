@@ -128,9 +128,9 @@ struct TalkView: View {
                 HStack {
                     Text(L("Caption style", "Styl titulků")).font(.body13).foregroundStyle(Ink.soft)
                     Spacer()
-                    Menu(Styles.shared.named(style)?.name ?? "Clean") {
+                    Menu {
                         ForEach(Styles.shared.all) { t in Button(t.name) { style = t.id; Styles.use(t) } }
-                    }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
+                    } label: { Pull(text: Styles.shared.named(style)?.name ?? "Clean") }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
                 }
                 let n = s.picks.filter { $0.made == nil }.count
                 Button(n == 0 ? L("Make vertical videos", "Vytvořit videa na výšku") : L("Make \(Tongue.count(n, ("vertical video", "vertical videos"), ("", "", "")))", "Vytvořit \(Tongue.count(n, ("", ""), ("video", "videa", "videí"))) na výšku")) {

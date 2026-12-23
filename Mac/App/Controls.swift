@@ -49,6 +49,8 @@ struct Fold<Content: View>: View {
     var changed = false
     @State var open = true
     var reset: (() -> Void)?
+    /// It can go away as a whole (an effect, a transition).
+    var remove: (() -> Void)?
     @ViewBuilder let content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -62,6 +64,7 @@ struct Fold<Content: View>: View {
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain)
                 if changed, let reset { Button { reset() } label: { Image(systemName: "arrow.counterclockwise").font(.system(size: 11)) }.buttonStyle(Plain(bare: true)).help(L("Back to how it was", "Vrátit na původní")).accessibilityLabel(L("Reset", "Vrátit") + " " + title) }
+                if let remove { Button { remove() } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)) }.buttonStyle(Plain(bare: true)).help(L("Take away", "Odebrat")).accessibilityLabel(L("Take away", "Odebrat") + " " + title) }
             }.frame(height: 26)
             if open { content }
         }
@@ -75,14 +78,16 @@ struct SwitchRow: View {
     var note: String?
     let set: (Bool) -> Void
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.text)
-                if let note { Text(note).font(.system(size: 11)).foregroundStyle(Ink.faint).fixedSize(horizontal: false, vertical: true) }
-            }
-            Spacer(minLength: 8)
-            Toggle("", isOn: Binding { on } set: { set($0) }).toggleStyle(Flip()).labelsHidden().accessibilityLabel(title)
-        }.frame(minHeight: 26)
+        Button { set(!on) } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.text)
+                    if let note { Text(note).font(.system(size: 11)).foregroundStyle(Ink.faint).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
+                }
+                Spacer(minLength: 8)
+                Knob(on: on)
+            }.frame(minHeight: 26).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel(title).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -107,7 +112,7 @@ struct ColorRow: View {
                 live(RGBA(c))
                 wait?.cancel()
                 wait = Task { try? await Task.sleep(for: .milliseconds(500)); if !Task.isCancelled { done() } }
-            }, supportsOpacity: false).labelsHidden().frame(width: 30).accessibilityLabel(L("Another color", "Jiná barva"))
+            }, supportsOpacity: false).labelsHidden().controlSize(.small).fixedSize().accessibilityLabel(L("Another color", "Jiná barva"))
         }.frame(height: 26)
     }
 }
@@ -120,6 +125,12 @@ extension RGBA {
     }
 }
 
+/// The label of a menu: what is picked and a sign that there is more.
+struct Pull: View {
+    let text: String
+    var body: some View { HStack(spacing: 7) { Text(text); Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(Ink.faint) } }
+}
+
 /// A menu that shows what is picked.
 struct PickRow<T: Hashable>: View {
     let title: String, value: T
@@ -128,7 +139,7 @@ struct PickRow<T: Hashable>: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading)
-            Menu(all.first { $0.0 == value }?.1 ?? "") { ForEach(all, id: \.0) { v, n in Button(n) { set(v) } } }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
+            Menu { ForEach(all, id: \.0) { v, n in Button(n) { set(v) } } } label: { Pull(text: all.first { $0.0 == value }?.1 ?? "") }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
             Spacer(minLength: 0)
         }.frame(height: 28)
     }

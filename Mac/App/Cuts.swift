@@ -366,6 +366,16 @@ extension Project {
         return min(lo, 0)...max(hi, 0)
     }
 
+    /// Music that ended with the video ends with it again after the video got shorter or longer.
+    mutating func musicToEnd(from was: Project) {
+        let end = duration, before = was.duration
+        guard abs(end - before) > 0.02, end > 0.5 else { return }
+        for a in was.audio where a.duration > 5 && abs(a.end - before) < 0.06 {
+            guard let k = audio.firstIndex(where: { $0.id == a.id }), audio[k].start == a.start, audio[k].duration == a.duration, end - a.start > 1 else { continue }
+            audio[k].duration = min(end - a.start, (a.sourceDuration - a.inPoint) / max(a.speed, 0.05))
+        }
+    }
+
     /// The clips dropped between others: they go where the cut nearest to `t` is, the rest makes room.
     mutating func reorder(_ ids: Set<UUID>, to t: Double) {
         let moving = clips.filter { ids.contains($0.id) }
