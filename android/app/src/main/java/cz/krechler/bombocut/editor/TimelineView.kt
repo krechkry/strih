@@ -425,11 +425,7 @@ object LayerThumb {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
                     val f = cz.krechler.bombocut.model.Paths.mediaFile(k.file)
-                    val b = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    android.graphics.BitmapFactory.decodeFile(f.path, b)
-                    var sample = 1
-                    while (maxOf(b.outWidth, b.outHeight) / sample > 160) sample *= 2
-                    android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+                    cz.krechler.bombocut.engine.Pictures.load(f, 160)
                 }.getOrNull()
             }
         }

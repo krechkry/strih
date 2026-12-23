@@ -732,12 +732,7 @@ fun EditorModel.filterSource(): Pair<String, Double?>? {
 fun filterFrame(file: String, time: Double?): android.graphics.Bitmap? = runCatching {
     val path = cz.krechler.bombocut.model.Paths.mediaFile(file).path
     if (time == null) {
-        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        android.graphics.BitmapFactory.decodeFile(path, o)
-        var sample = 1
-        while (maxOf(o.outWidth, o.outHeight) / (sample * 2) >= 240) sample *= 2
-        android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
-            ?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        cz.krechler.bombocut.engine.Pictures.load(java.io.File(path), 480)?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
     } else {
         val r = android.media.MediaMetadataRetriever()
         try {

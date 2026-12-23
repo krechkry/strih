@@ -278,10 +278,9 @@ object PictureImport {
     suspend fun add(context: Context, uri: Uri, model: EditorModel): Boolean {
         if (context.contentResolver.getType(uri)?.startsWith("video/") == true) return addVideo(context, uri, model)
         val f = Media.copyIn(context, uri) ?: return false
-        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        android.graphics.BitmapFactory.decodeFile(f.path, o)
-        if (o.outWidth <= 0 || o.outHeight <= 0) { f.delete(); return false }
-        model.addPicture(f.name, o.outWidth.toDouble() / o.outHeight)
+        val (w, h) = cz.krechler.bombocut.engine.Pictures.size(f)
+        if (w <= 0 || h <= 0) { f.delete(); return false }
+        model.addPicture(f.name, w.toDouble() / h)
         return true
     }
 

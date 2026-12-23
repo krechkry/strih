@@ -264,12 +264,8 @@ object SubjectMasks {
 
     /** A picture file, small, as the models read it. A photo clip is a still video (StillVideo): its first frame. */
     private suspend fun still(f: File): RgbImage? {
-        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        android.graphics.BitmapFactory.decodeFile(f.path, o)
-        if (o.outWidth <= 0 || o.outHeight <= 0) return FrameReader.firstRgb(f, 0.0, Matter.SIDE)
-        var sample = 1
-        while (maxOf(o.outWidth, o.outHeight) / sample > Matter.SIDE * 2) sample *= 2
-        val b = android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        if (Pictures.size(f).first <= 0) return FrameReader.firstRgb(f, 0.0, Matter.SIDE)
+        val b = Pictures.load(f, Matter.SIDE * 2) ?: return null
         val k = minOf(1.0, Matter.SIDE.toDouble() / maxOf(b.width, b.height))
         val s = android.graphics.Bitmap.createScaledBitmap(b, maxOf(1, (b.width * k).toInt()), maxOf(1, (b.height * k).toInt()), true)
         val px = IntArray(s.width * s.height)

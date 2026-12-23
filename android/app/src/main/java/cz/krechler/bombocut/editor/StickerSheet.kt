@@ -119,11 +119,10 @@ suspend fun EditorModel.addMyGif(item: MyGifs.Item): Boolean {
     class Ready(val file: File, val aspect: Double, val loop: Double?)
     val r = withContext(Dispatchers.IO) {
         val f = MyGifs.copyToMedia(item) ?: return@withContext null
-        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        android.graphics.BitmapFactory.decodeFile(f.path, o)
-        if (o.outWidth <= 0 || o.outHeight <= 0) { f.delete(); return@withContext null }
+        val (w, h) = cz.krechler.bombocut.engine.Pictures.size(f)
+        if (w <= 0 || h <= 0) { f.delete(); return@withContext null }
         // (its frames are read here, not in the middle of the first drawing)
-        Ready(f, o.outWidth.toDouble() / o.outHeight, Gifs.loop(f.name))
+        Ready(f, w.toDouble() / h, Gifs.loop(f.name))
     } ?: return false
     val start = minOf(currentTime, maxOf(0.0, duration - 0.5))
     val room = maxOf(0.5, duration - start)
