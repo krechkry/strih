@@ -32,6 +32,9 @@ struct HomeView: View {
     @State private var naming: Project?        // just created: give it a name or keep the suggested one
     @State private var newName = ""
     @AppStorage("onboarded") private var onboarded = false
+    /// The question about the mode waits for the first project (`ModeAsk`).
+    @AppStorage(ModeAsk.key) private var askMode = false
+    @AppStorage(UIMode.key) private var uiMode: String?
     @State private var showSetup = false
     @State private var showSettings = false
     @State private var showStorage = false
@@ -160,6 +163,8 @@ struct HomeView: View {
                 if p.isSealed {
                     NewerProjectView(project: p, editCopy: exportOnly ? nil : { editCopy(p) }) { openProject = nil }
                         .toolbar(.hidden, for: .navigationBar)
+                } else if ModeAsk.due(asked: askMode, mode: uiMode) {
+                    ModeAskView().toolbar(.hidden, for: .navigationBar)
                 } else {
                     EditorView(project: p, store: store) { openProject = nil }
                         .toolbar(.hidden, for: .navigationBar)
@@ -303,8 +308,8 @@ struct HomeView: View {
         } message: {
             Text("They disappear forever, together with their imported videos. There is no trash bin. Your originals in Photos stay.")
         }
-        .sheet(isPresented: $showSetup, onDismiss: { onboarded = true }) {
-            LanguageSetupView(firstLaunch: true).presentationDetents([.large])
+        .sheet(isPresented: $showSetup) {
+            LanguageSetupView(firstTime: true).presentationDetents([.large])
         }
         .alert("Deleted on another device", isPresented: $goneElsewhere) {
             Button("OK", role: .cancel) {}
@@ -601,6 +606,7 @@ struct HomeView: View {
         p.clips = clips
         p.canvas = Media.canvas(for: firstSize)
         store.save(p)
+        ModeNudge.projectMade(onDevice: store.projects.count)
         newName = ""
         naming = p
     }

@@ -119,7 +119,7 @@ App Store Connect → TestFlight → **Test Information**. Paste:
 
 **Beta App Review information**: your name, phone, email. Sign-in required: **No**. Notes:
 
-> No account needed. On first launch pick the app language and subtitle languages; the speech model (about 650 MB) downloads from Hugging Face once, then subtitles run offline. To try subtitles, add any video with speech, then tap Captions → Generate captions. Purchases in TestFlight are free: start the 7-day trial, or tap Buy (you will not be charged).
+Od 1.5.2 platí text ze sekce "Nový začátek v 1.5.2" níže, stejný pro betu i pro App Store.
 
 ## 5. Open beta: public link
 
@@ -152,6 +152,34 @@ Where to share the link: your Instagram (PVP), BMX and filmmaker friends, Czech 
 - In-app purchases: `cz.krechler.bombocut.trial` (non-consumable, price 0, "7-day Free Trial") and `cz.krechler.bombocut.full` (non-consumable, 9.99 od 2026-11-29, dřív 149 Kč, Family Sharing on).
 - Screenshots (6.9" and 6.5"), description, keywords, age rating, EU trader status (DSA).
 - Support URL and the in-app Send feedback address.
+
+## Nový začátek v 1.5.2: poznámka pro App Review a texty (připravené 2026-12-23, zveřejnit až s verzí)
+
+Od 1.5.2 se okno Applu při prvním spuštění neukáže. 7 dní začíná až po prvním hotovém videu. Recenzent proto musí vědět, kde nákupy najde. Vložit do App Review Information > Notes (a do Beta App Review):
+
+> No account needed. The app opens straight into the editor, nothing is purchased at launch.
+>
+> Where the in-app purchases are: on the home screen tap the gear (Settings), then "Your BOMBOCUT". There you find "Start 7 free days" (cz.krechler.bombocut.trial, the free non-consumable "7-day Free Trial"), "Buy for ..." (cz.krechler.bombocut.full, the one-time unlock) and "Restore purchase". Restore purchase is also in About (the i on the home screen).
+>
+> The usual way: editing and the first exported video need nothing. When the first export is finished and you tap OK, the app offers the 7 free days. Before Apple's purchase sheet it says how long they are, the full price afterwards, and what stops working (editing; projects can still be exported). "Not now" keeps the editor open and the same offer comes before the next export. After the 7 days the app asks for the one-time purchase.
+>
+> Subtitles: add any video with speech and tap Captions. The first time the app asks for your subtitle languages and downloads the speech model (about 650 MB) from Hugging Face once, then subtitles run offline.
+
+Popis v App Storu, odstavec o placení (dnešní "PAY ONCE / ZAPLATÍŠ JEDNOU" vyměnit, zbytek popisu zůstává):
+
+> PAY ONCE
+> Edit as long as you like and export your first video for free. Then you get 7 days with everything, free too. After that, buy BOMBOCUT once, or don't. Nothing is ever charged by itself. No subscription, no ads, nothing locked, all updates included.
+
+> ZAPLATÍŠ JEDNOU
+> Stříhej, jak dlouho chceš, a první video vyexportuj zdarma. Potom máš 7 dní se vším, taky zdarma. Pak si BOMBOCUT jednou koupíš, nebo ne. Samo se nikdy nic nestrhne. Žádné předplatné, žádné reklamy, nic zamčeného, všechny updaty v ceně.
+
+Promo text (limit 170 znaků):
+
+> Your first video is free, then 7 days with everything. No subscription, no ads. You pay once, or not at all.
+
+> První video zdarma, potom 7 dní se vším. Žádné předplatné, žádné reklamy. Zaplatíš jednou, nebo vůbec.
+
+Web podpory (`docs/index.html`) je přepsaný ve větvi. Na web jde sám, až se 1.5.2 sloučí do `main`. Název nákupu "7-day Free Trial" v App Store Connect zůstává, tak ho Apple chce.
 
 ## Privacy policy page
 

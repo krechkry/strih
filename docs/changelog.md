@@ -112,21 +112,25 @@ NOVĚ V 1.5.2
 - Fotky a GIFy si drží barvy: obrázek na timeline vypadá stejně jako ve Fotkách, v náhledu i v hotovém videu. Dřív vycházel o něco světlejší, nejvíc v tmavých místech. Platí pro obrázky a GIFy, které přidáš teď, ty v hotových projektech zůstanou, jak jsou.
 - Zmrazit přesně navazuje na video vedle: zastavený snímek už nezesvětlá, ani u HDR videa z iPhonu. Nechá si i filtr klipu, takže zmrazený LOG klip už není plochý.
 
-## Nové první spuštění (iOS 1.5.2 46, větev `ios-152-46-uvod`, čeká na Krystofovo rozhodnutí, do které verze půjde)
+## 1.5.2: nový začátek (iOS 1.5.2 46, větev `ios-152-46-uvod`, čeká, až Krystof schválí obrázky)
 
 EN
-- The first launch says hello: a living picture with the green guy, one sentence and one button. The app language is a small switch in the corner.
-- How paying works is a picture now: today, 7 days, after that. No subscription, nothing is ever charged by itself, you pay once or not at all.
-- Before Apple's window comes up, BOMBOCUT tells you what it is: Apple asks you to confirm a price of zero, and confirming only starts the 7 days.
-- If you close Apple's window, nothing happened. The app says so and you can try again whenever you want.
-- If you once stopped at this screen, you get the new hello and the picture, without going through the setup again.
+- The first launch says hello and shows how paying works in one picture. Then you're in and you edit. Nothing to set up, nothing to confirm.
+- Your first video is free: edit as long as you like and export it. Only then the 7 free days start.
+- Before Apple's window comes up, BOMBOCUT tells you what it is: a price of zero that only starts the 7 days. Nothing is charged now, or after them. Not now? Keep editing, it comes back before your next video.
+- When you open your first project, BOMBOCUT asks one thing: just starting, or done this before? That picks Basic or Advanced. After ten projects in Basic it may suggest Advanced, once.
+- Caption languages and the speech model come when you open captions for the first time.
+- iCloud sync starts off on a new install. You find it in Settings. If you already use it, nothing changes.
+- Settings > Your BOMBOCUT: buy it, or restore your purchase, any time.
 
 CS
-- První spuštění tě přivítá: živý obrázek se zeleným týpkem, jedna věta a jedno tlačítko. Jazyk appky je malý přepínač v rohu.
-- Jak se platí, je teď obrázek: dnes, 7 dní, potom. Žádné předplatné, samo se nic nestrhne, zaplatíš jednou, nebo vůbec.
-- Než se ozve okno Applu, BOMBOCUT řekne, co to bude: Apple chce potvrdit cenu nula a potvrzením jen začne 7 dní.
-- Když okno Applu zavřeš, nic se nestalo. Appka to řekne a můžeš to zkusit, kdy chceš.
-- Kdo na téhle obrazovce kdysi skončil, uvidí nové přivítání a obrázek a nastavením znovu neprochází.
+- První spuštění tě přivítá a jedním obrázkem ukáže, jak se platí. Pak už stříháš. Nic se nenastavuje a nic se nepotvrzuje.
+- První video je zdarma: stříhej, jak dlouho chceš, a vyexportuj ho. Teprve potom začne 7 dní zdarma.
+- Než se ozve okno Applu, BOMBOCUT řekne, co to je: cena nula, která jen spustí 7 dní. Nic se nestrhne teď ani po nich. Teď ne? Stříhej dál, zeptá se zase před dalším videem.
+- Když otevřeš první projekt, BOMBOCUT se zeptá na jednu věc: úplně začínáš, nebo už něco umíš? Podle toho zapne Základní, nebo Pokročilý. Po deseti projektech v Základním ti může jednou navrhnout Pokročilý.
+- Jazyky titulků a hlasový model přijdou, až poprvé otevřeš titulky.
+- Synchronizace přes iCloud je u nové instalace vypnutá. Najdeš ji v Nastavení. Komu už běží, tomu se nic nemění.
+- Nastavení > Tvůj BOMBOCUT: koupit nebo obnovit nákup jde kdykoli.
 
 ## Android 1.5.2: stejné jako iPhone (Android 1.5.2 01, rozpracované na `v1.5`)
 

@@ -12,28 +12,23 @@ struct RootView: View {
     /// The trial is over and they chose "Export my projects": home, read-only (open = export as it is).
     @State private var exportOnly = false
 
+    /// The hello and the path were seen.
+    @AppStorage(FirstRun.seenKey) private var introSeen = false
+
     private var page: FirstRun {
-        FirstRun.page(onboarded: onboarded, access: purchases.access, freeForAll: purchases.isBeta, inApp: inApp, exportOnly: exportOnly)
-    }
-    @AppStorage("icloudAsked") private var cloudAsked = false
-
-    private var cloudAsk: Binding<Bool> {
-        Binding(get: { onboarded && !cloudAsked && Demo.mode == nil }, set: { if !$0 { cloudAsked = true } })
+        FirstRun.page(onboarded: onboarded, introSeen: introSeen, access: purchases.access, freeForAll: purchases.isBeta,
+                      inApp: inApp, exportOnly: exportOnly)
     }
 
-    /// Home is showing and the App Store has answered (or this is a beta): stay in the app from now on.
+    /// Home is showing and the App Store has answered (or nothing is sold here): stay in the app from now on.
     private func latch() {
-        guard onboarded || Demo.mode != nil else { return }
-        switch purchases.access {
-        case .owned, .trial: inApp = true
-        default: if purchases.isBeta || Demo.mode != nil { inApp = true }
-        }
+        guard Demo.mode == nil else { inApp = true; return }
+        guard page == .home(exportOnly: false), purchases.isBeta || purchases.access != .checking else { return }
+        inApp = true
     }
 
     private func home(exportOnly: Bool) -> some View {
         HomeView(exportOnly: exportOnly).onAppear(perform: latch)
-            // the iCloud page, once, for people who were already using the app before it came
-            .fullScreenCover(isPresented: cloudAsk) { CloudSetupView { cloudAsked = true } }
     }
 
     var body: some View {
@@ -42,13 +37,15 @@ struct RootView: View {
                 MemeGallery()
             } else if let steps = Demo.introSteps(Demo.mode) {
                 OnboardingView(steps: steps)
+            } else if let ask = Demo.ask(Demo.mode) {
+                ask
             } else if Demo.mode == "expired" {
                 PaywallView(mode: .expired)
             } else if Demo.mode != nil {
                 home(exportOnly: false)
             } else {
                 switch page {
-                case .intro: OnboardingView(steps: FirstRun.steps(onboarded: onboarded))
+                case .intro: OnboardingView()
                 case .expired: PaywallView(mode: .expired) { withAnimation(.snappy) { exportOnly = true } }
                 case .home(let exportOnly): home(exportOnly: exportOnly)
                 }
@@ -69,24 +66,40 @@ extension Demo {
     /// Screens of the intro for the screenshot robot (nil: another mode).
     static func introSteps(_ mode: String?) -> [IntroStep]? {
         switch mode {
-        case "welcome": return FirstRun.steps(onboarded: false)
-        case "uimode", "uimodepro": return [.mode]
-        case "paywall", "applewindow", "applewindowclosed": return [.path]
+        case "welcome": return [.welcome, .path]
+        case "paywall": return [.path]
         default: return nil
         }
     }
+
+    /// The questions that come later: over the first project, after the first video, after ten projects.
+    @MainActor static func ask(_ mode: String?) -> AnyView? {
+        switch mode {
+        case "uimode": return AnyView(ModeAskView(done: { _ in }))
+        case "firstvideo": return sheet(TrialOfferView(offer: .first) {})
+        case "nextvideo": return sheet(TrialOfferView(offer: .next) {})
+        case "trialclosed": return sheet(TrialOfferView(offer: .first, note: .closed) {})
+        case "trialrunning": return sheet(TrialOfferView(offer: .first, note: .running(until: Date().addingTimeInterval(7 * 86400))) {})
+        case "goadvanced": return sheet(ModeNudgeView {})
+        default: return nil
+        }
+    }
+
+    @MainActor private static func sheet<V: View>(_ v: V) -> AnyView {
+        AnyView(Theme.bg.ignoresSafeArea().sheet(isPresented: .constant(true)) { v })
+    }
 }
 
-/// The hello, the setup and the path to the free week, one page after another.
+/// The hello and, for those who still have it ahead of them, the path to the free week.
 struct OnboardingView: View {
-    /// As they were when it opened: `onboarded` flips on the way and must not change them.
-    @State private var steps: [IntroStep]
+    /// Fixed pages (screenshots). Nil: by what the App Store says, which may come only while the hello shows.
+    var steps: [IntroStep]? = nil
+    @ObservedObject private var purchases = Purchases.shared
     @State private var step: IntroStep
-    @AppStorage("onboarded") private var onboarded = false
 
-    init(steps: [IntroStep]) {
-        _steps = State(initialValue: steps)
-        _step = State(initialValue: steps.first ?? .path)
+    init(steps: [IntroStep]? = nil) {
+        self.steps = steps
+        _step = State(initialValue: steps?.first ?? .welcome)
     }
 
     var body: some View {
@@ -96,17 +109,9 @@ struct OnboardingView: View {
             case .welcome:
                 WelcomeView { next(after: .welcome) }
                     .transition(.move(edge: .leading).combined(with: .opacity))
-            case .mode:
-                ModePickerView { next(after: .mode) }
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
-            case .cloud:
-                CloudSetupView { next(after: .cloud) }
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
-            case .languages:
-                LanguageSetupView(firstLaunch: true) { next(after: .languages) }
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
             case .path:
-                PathView().transition(.move(edge: .trailing).combined(with: .opacity))
+                PathView { next(after: .path) }
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
     }
@@ -114,15 +119,15 @@ struct OnboardingView: View {
     /// `done`: the page whose button was tapped. A quick second tap on a page that is already leaving does nothing.
     private func next(after done: IntroStep) {
         guard step == done else { return }
-        let to = done.next(in: steps)
-        // everything there was to set up is set up: next time only the hello and the path
-        if Demo.mode == nil, to == nil || to == .path { onboarded = true }
-        guard let to else { return }
-        withAnimation(.snappy) { step = to }
+        if let to = done.next(in: steps ?? FirstRun.steps(purchases.access)) {
+            withAnimation(.snappy) { step = to }
+        } else if Demo.mode == nil {
+            withAnimation(.snappy) { FirstRun.finish() }
+        }
     }
 }
 
-/// Buy during the 7 days, or after them to keep using the app. (Starting them: `PathView`.)
+/// Buy during the 7 days, or after them to keep using the app. (Starting them: `TrialOfferView`.)
 struct PaywallView: View {
     enum Mode { case buy, expired }
     let mode: Mode
@@ -214,14 +219,13 @@ struct PaywallView: View {
     private var subline: String {
         switch mode {
         case .buy:
-            let d = purchases.daysLeft
-            return d == 1 ? loc("1 day of your trial left.") : String.localizedStringWithFormat(loc("%lld days of your trial left."), d)
+            return TrialDays.left(purchases.daysLeft) + "."
         case .expired: return loc("Buy BOMBOCUT once to keep editing. Your projects are safe on your iPhone, and you can still export them as they are.")
         }
     }
 
     private var disclosure: String {
-        String(format: loc("Not a subscription. After 7 days nothing is bought or charged by itself. The trial has every tool, only the BOMBOCUT end card has to be turned off for each export. Then you buy BOMBOCUT once for %@, or you don't. You can always export your projects as they are. The App Store shows the trial as a free purchase: that only starts it."), purchases.price)
+        String(format: loc("It's not a subscription. You pay %@ once and BOMBOCUT is yours, with all updates. Nothing is ever charged by itself. Not buying? You can always export your projects as they are."), purchases.price)
     }
 
     private var team: some View {
@@ -291,7 +295,7 @@ struct TrialPill: View {
             Button { show = true } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "hourglass").foregroundStyle(Theme.accent)
-                    Text(purchases.daysLeft == 1 ? loc("Free trial: 1 day left") : String.localizedStringWithFormat(loc("Free trial: %lld days left"), purchases.daysLeft))
+                    Text(verbatim: TrialDays.left(purchases.daysLeft))
                         .font(.subheadline.weight(.bold))
                     Spacer()
                     Text(String(format: loc("Buy for %@"), purchases.price))

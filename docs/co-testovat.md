@@ -2,12 +2,15 @@
 
 1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové: Sony S-Log3, efekty (i Wiggle), uložené sady efektů, Vrstva úprav, VHS, maska kreslená prstem, zoom náhledu, výběr klipů tažením, Stacks přes Vrstvy, GIFy v kategoriích, panel Odstranit ticho a přesný snapping vrstev.
 
-NOVÉ: PRVNÍ SPUŠTĚNÍ
-Uvidí ho jen Apple účet, který BOMBOCUT ještě nezkoušel. Tobě se otevře rovnou Domů. Appku kvůli tomu nemaž, přišel bys o projekty mimo iCloud.
-- Přivítání: obrázek se hýbe, EN/CS vpravo nahoře hned přepne.
-- Cesta: je do 2 sekund jasné, že nejde o předplatné?
-- Okno Applu zavři: appka řekne, že se nic nestalo. Pak ho potvrď: začne 7 dní.
-- V režimu letadlo řekne, ať se připojíš.
+NOVÉ: ZAČÁTEK
+U tebe se po aktualizaci nesmí změnit nic: Domů hned, stejný režim, iCloud přepínače, jak byly.
+- Nastavení > Tvůj BOMBOCUT: Koupeno, nebo koupit a obnovit.
+Zbytek uvidí jen Apple účet, který BOMBOCUT ještě nezkoušel (appku kvůli tomu nemaž):
+- Přivítání, cesta a rovnou Domů, bez okna Applu.
+- První projekt: jedna otázka, začátečník, nebo ne.
+- První titulky: jazyky a stažení modelu.
+- První export bez otázek. Po OK nabídka 7 dní. Teď ne: stříhat jde dál, zeptá se před dalším exportem.
+- Zavři okno Applu, pak ho potvrď. Zkus i v letadle.
 
 NOVÉ: WIGGLE JAKO STOP MOTION
 - Efekty > Wiggle: obraz skáče asi desetkrát za sekundu, neplyne.

@@ -2,16 +2,24 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
-## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, větev `ios-152-46-uvod`)
-- Krystof: první krok má být pozitivní ("ahoj, vítá tě Bombocut"), pak má být na obrázku vidět cesta: teď začne 7 dní zdarma, potom jednou zaplatíš a už nikdy nic. Lidé četli jen "7-day free trial" a báli se, že se jim něco strhne.
-- **Pořadí:** přivítání (o penězích ani slovo), nastavení jako dřív (Basic/Advanced, iCloud, jazyky titulků), cesta se třemi zastávkami, krátké upozornění, okno Applu.
-- **Slova:** "trial" ani "7-day free trial" nejsou nadpis, v češtině nejsou vůbec. Nejsilnější věta je "Žádné předplatné."
-- **Pravidlo Applu 3.1.1** plní cesta sama: délka a plná cena jsou zastávky, pod nimi tři krátké řádky (samo se nic nestrhne, po 7 dnech se nedá upravovat, ale projekty jdou dál exportovat, závěrečná karta BOMBOCUT se vypíná u každého exportu).
-- **Okno Applu se nenapodobuje.** Těsně před ním řekne list vlastními slovy, že cena je 0 a potvrzením jen začne 7 dní. Po zavření okna klidně řekne, že se nic nestalo.
+## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, větev `ios-152-46-uvod`, jde do 1.5.2)
+- Krystof: první krok má být pozitivní ("ahoj, vítá tě Bombocut"). Lidé četli jen "7-day free trial" a báli se, že se jim něco strhne.
+- **7 dní až po prvním videu** (Krystof: "free trial dát po prvním exportu", "potvrzení skrz ten Apple Pay, což je ta děsivá část, nechme až po prvním exportu"). Nový člověk stříhá bez omezení a první video vyexportuje bez otázek. Nabídka přijde, až když na hotovém videu ťukne na OK nebo Zpět, takže Sdílet nic nezakryje. "Teď ne" nebo zavřené okno Applu: stříhá dál a stejná obrazovka přijde před dalším videem.
+- **Úvod je jen přivítání a cesta** (Krystof: "dal bych pryč úplně všechny ty nastavení"). Zastávky: Teď / Po prvním videu / Potom.
+- **Základní, nebo Pokročilý** se ptá lidsky, když se otevírá první projekt, a jen nových lidí. Otázka je místo editoru, ne přes něj, takže se nemá s čím překrýt, a Bombo mezitím ustoupí. V Základním po 10 vytvořených projektech přijde po exportu náhodně (zhruba každý třetí) návrh na Pokročilý. Jednou, a nikdy spolu s nabídkou 7 dní ani s hodnocením v App Storu.
+- **iCloud se neptá nikoho** (Krystof: "nech to prostě vypnutý a když to někdo bude hledat, tak v nastavení to najde"). U nové instalace je vypnuté všechno. Synchronizace předvoleb dřív běžela i bez volby: komu běží, tomu si ji appka při prvním startu zapíše jako zapnutou (`CloudPrefs.keepRunning`), takže ji nový výchozí stav nevypne. Kdo ji má zapnutou na jiném zařízení se stejným Apple ID, tomu se zapne i tady jako dosud.
+- **Jazyky titulků a model 650 MB** až při prvním otevření titulků.
+- **Rozhoduje se na jednom místě:** `FirstRun` (co se otevře) a `TrialGate` (kdy se ptá na 7 dní). Video opouští appku jen dvěma cestami: stránka Export (celé, část, i z domovské obrazovky) a vyříznutá postava nebo matte v Masce. GIF jen přibude do knihovny. Vyříznutá postava použitá jako vrstva appku neopustí, na tu se neptá.
+- **Co se počítá jako první video:** jen hotové, uložené do Fotek nebo sdílené. Zrušený, nepovedený ani cvičný export u Bomba ne. Hodnocení v App Storu se po prvním videu nového člověka neukáže, přijde s dalším, aby nechodily dvě věci naráz.
+- **Bez internetu:** první video jde i tak. Další počká, protože 7 dní spouští App Store. Appka klidně řekne, že stačí chvilka na internetu a že projekt je v bezpečí.
+- **Koupit hned** jde v Nastavení > Tvůj BOMBOCUT (i spustit 7 dní a obnovit nákup). Najde to tam i recenzent Applu, poznámka pro něj je v [app-store.md](app-store.md).
+- **Známé a v pořádku:** kdo appku smaže a nainstaluje znovu bez spuštěných 7 dní, má zase jedno video zdarma. Hlídat by to šlo jen serverem nebo stopou v telefonu.
+- **Slova:** "trial" není nadpis, v češtině není vůbec. "Zkušební verze" zmizela i z domovské obrazovky a z obrazovky koupě ("Zdarma ještě 5 dní").
+- **Pravidlo Applu 3.1.1** plní nabídka: délka, plná cena, co přestane jít a že se závěrečná karta vypíná u každého exportu. Okno Applu nepřijde, dokud na obrazovce není cena. Okno se nenapodobuje.
 - **Ceny jen z App Storu.** Když neodpoví, jsou tam slova "Zdarma" a "Jednou", žádná vymyšlená částka.
-- **Kdo co uvidí, rozhoduje jedno místo:** `FirstRun` v `Home/Intro.swift`. Kdo dřív prošel nastavením a skončil u okna Applu, dostane přivítání a cestu bez nastavení. Běžící týden, koupě a konec týdne se nemění. Osm bodů a karta autora zůstaly jen na obrazovkách koupě.
+- Kdo dřív skončil u okna Applu, dostane přivítání a cestu a je uvnitř. Běžících 7 dní, koupě a jejich konec se nemění.
 - 7 dní dál běží přes nákup za 0 u Applu, telefon sám je nepočítá. Neměří se nic: jestli to pomohlo, ukážou jen reporty App Storu.
-- **Čeká na Krystofa:** a) pustit lidi rovnou dovnitř a 7 dní začít až u prvního exportu (doporučeno), b) Basic/Advanced, iCloud a jazyky titulků vyndat z úvodu, c) do 1.5.2, nebo až do další verze, d) kresba cesty A (postavičky na cestě, postavená), nebo B (timeline).
+- Kresba cesty: postavená je varianta A (postavičky na cestě).
 
 ## 2026-12-23: Wiggle jako stop motion (iOS 1.5.2 45)
 - Krystof: Wiggle má být "spíš jako stopmotion než tohle plynulé". Nový posuvník Hold frames (Držet snímky) 1 až 12, výchozí 3 snímky = 10 kreseb za sekundu. Každá kresba je jiné místo šumu daleko od předchozího, takže nový tvar bez prolínání.

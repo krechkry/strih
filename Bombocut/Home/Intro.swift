@@ -1,38 +1,51 @@
 import SwiftUI
 import StoreKit
 
-// The first minutes after downloading (iOS 1.5.2 46): a hello, then a picture of how paying works, then Apple's window.
+// The first minutes after downloading (iOS 1.5.2 46): a hello and a picture of how paying works, nothing to set up and
+// nothing to confirm. Apple's window comes only after the first finished video (`TrialGate`).
 
-/// What opening the app shows. The one place that decides it, and with it when Apple's window comes up: today
-/// nobody gets in before the free week runs (`.new` goes to the intro).
+/// What opening the app shows. The one place that decides it.
 enum FirstRun: Equatable {
     case intro
     /// The 7 days are over and the app isn't bought.
     case expired
     case home(exportOnly: Bool)
 
+    /// The hello and the path were seen here.
+    static let seenKey = "introSeen"
+
     /// `freeForAll`: runs from Xcode, where nothing is ever sold. `inApp`: already let in since the app was opened.
-    static func page(onboarded: Bool, access: Purchases.Access, freeForAll: Bool, inApp: Bool, exportOnly: Bool) -> FirstRun {
+    static func page(onboarded: Bool, introSeen: Bool, access: Purchases.Access, freeForAll: Bool, inApp: Bool, exportOnly: Bool) -> FirstRun {
         if inApp { return .home(exportOnly: false) }
         if !onboarded { return .intro }
         if freeForAll { return .home(exportOnly: false) }
         switch access {
         case .owned, .trial: return .home(exportOnly: false)
         case .expired: return exportOnly ? .home(exportOnly: true) : .expired
-        // `checking`: a trial or a purchase is remembered from last time, so whoever gets here has neither
-        case .new, .checking: return .intro
+        // who once stopped at Apple's window (until 1.5.1 there was no way in without it) gets the hello and the path
+        // too. `checking`: a trial or a purchase is remembered from last time, so whoever gets here has neither
+        case .new, .checking: return introSeen ? .home(exportOnly: false) : .intro
         }
     }
 
-    /// The pages of the intro, in order. Someone who did the setup but never started the free week (closed Apple's
-    /// window, or put the app away) gets the hello and the path; the setup isn't asked twice.
-    static func steps(onboarded: Bool) -> [IntroStep] {
-        onboarded ? [.welcome, .path] : [.welcome, .mode, .cloud, .languages, .path]
+    /// The pages of the intro, in order. The path is only for those who still have it ahead of them.
+    static func steps(_ access: Purchases.Access) -> [IntroStep] {
+        switch access {
+        case .new, .checking: return [.welcome, .path]
+        case .trial, .owned, .expired: return [.welcome]
+        }
+    }
+
+    /// The intro was gone through: next time straight into the app.
+    static func finish(_ defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: "onboarded")
+        defaults.set(true, forKey: seenKey)
+        ModeAsk.afterIntro(defaults)
     }
 }
 
 enum IntroStep: Equatable {
-    case welcome, mode, cloud, languages, path
+    case welcome, path
 
     /// The page after this one (nil: the intro is over).
     func next(in steps: [IntroStep]) -> IntroStep? {
@@ -138,6 +151,11 @@ struct PathTexts: Equatable {
         let icon: String
         let text: String
         var id: String { icon }
+
+        // What Apple's rule 3.1.1 wants said before the free week starts, besides how long it is and the price.
+        static var nothingByItself: Note { Note(icon: "hand.raised.fill", text: loc("Nothing is ever charged by itself.")) }
+        static var afterwards: Note { Note(icon: "square.and.arrow.up.fill", text: loc("Not buying? You can't edit any more, but you can still export your projects.")) }
+        static var endCard: Note { Note(icon: "rectangle.slash.fill", text: loc("The BOMBOCUT card at the end of a video is turned off in each export.")) }
     }
 
     /// Zero and the full price as the App Store writes them, nil before it answers.
@@ -149,21 +167,13 @@ struct PathTexts: Equatable {
     var stops: [Stop] {
         let once = full.map { String(format: loc("1x %@"), $0) } ?? loc("Once")
         return [
-            Stop(id: 0, meme: .cameraGrin, when: loc("Today"), what: loc("Everything unlocked"), price: free, paid: false),
-            Stop(id: 1, meme: .nerdCat, when: loc("7 days"), what: loc("You edit and export"), price: free, paid: false),
-            Stop(id: 2, meme: .thumbsUpCat, when: loc("After that"), what: loc("Pay once and it's yours forever"), price: once, paid: true),
+            Stop(id: 0, meme: .cameraGrin, when: loc("Now"), what: loc("Edit as long as you like"), price: free, paid: false),
+            Stop(id: 1, meme: .nerdCat, when: loc("After your first video"), what: loc("7 days with everything"), price: free, paid: false),
+            Stop(id: 2, meme: .thumbsUpCat, when: loc("After that"), what: loc("You pay once and never again"), price: once, paid: true),
         ]
     }
 
-    /// What Apple's rule 3.1.1 wants said before the free week starts: how long it is and the price are on the path,
-    /// what stops afterwards and what is different during it are here.
-    var notes: [Note] {
-        [
-            Note(icon: "hand.raised.fill", text: loc("Nothing is ever charged by itself.")),
-            Note(icon: "square.and.arrow.up.fill", text: loc("Not buying? You can't edit any more, but you can still export your projects.")),
-            Note(icon: "rectangle.slash.fill", text: loc("The BOMBOCUT card at the end of a video is turned off in each export.")),
-        ]
-    }
+    var notes: [Note] { [.nothingByItself, .afterwards] }
 }
 
 /// Sizes of the path's drawing. The page takes the biggest one that fits.
@@ -187,7 +197,7 @@ struct PathLook {
     @MainActor static var all: [PathLook] { Device.pad ? [pad, phone, narrow, small] : [phone, narrow, small] }
 }
 
-/// The path without its button: today, the 7 days, and after that.
+/// The path without its button: now, the 7 days, and after that.
 struct PathContent: View, Animatable {
     let texts: PathTexts
     var look: PathLook = .phone
@@ -221,7 +231,7 @@ struct PathContent: View, Animatable {
                 ForEach(texts.notes) { n in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Image(systemName: n.icon).foregroundStyle(Theme.accent).frame(width: iconWidth).accessibilityHidden(true)
-                        Text(verbatim: n.text).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+                        Text(verbatim: n.text.numbersKept).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
                     }
                     .font(look.note).fontWeight(.semibold)
                 }
@@ -326,105 +336,36 @@ struct RoadShape: Shape {
     }
 }
 
-/// The path, and what its button does: a word about Apple's window, the window, and what came of it.
+/// The path with its button. Nothing starts here and nothing is confirmed: it only says how it will be.
 struct PathView: View {
+    let done: () -> Void
     @ObservedObject private var purchases = Purchases.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var drawn = 0.0
-    /// The App Store is being asked. (Quick second taps do nothing.)
-    @State private var working = false
-    @State private var notice: AppleNotice?
-    /// What Buy now or Restore purchase came back with.
-    @State private var answer: String?
-
-    private var texts: PathTexts { PathTexts(zero: purchases.zeroTag, full: purchases.fullTag) }
 
     var body: some View {
         FittingPage(looks: PathLook.all) { look in
-            PathContent(texts: texts, look: look, drawn: reduceMotion ? 1 : drawn)
+            PathContent(texts: PathTexts(zero: purchases.zeroTag, full: purchases.fullTag), look: look, drawn: reduceMotion ? 1 : drawn)
         } bar: {
-            VStack(spacing: 0) {
-                IntroButton(title: "Start 7 free days", busy: working && notice == nil, action: start)
-                HStack {
-                    small("Buy now") { await purchases.buyFull() }
-                    Spacer(minLength: 12)
-                    small("Restore purchase") { await purchases.restore() }
-                }
-            }
+            IntroButton(title: "Start editing", action: done)
         }
         .onAppear { withAnimation(.easeInOut(duration: 1.5).delay(0.25)) { drawn = 1 } }
-        .task { await fetchPrices() }
-        .onChange(of: scenePhase) { _, p in if p == .active { Task { await fetchPrices() } } }
-        .sheet(item: $notice) { n in
-            AppleNoticeView(notice: n, zero: texts.free, busy: working, go: { n.asksApple ? confirm() : start() }, back: { notice = nil })
-        }
-        .alert("BOMBOCUT", isPresented: Binding(get: { answer != nil }, set: { if !$0 { answer = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(verbatim: answer ?? "") }
-        #if DEBUG || STORESHOTS
-        .onAppear {
-            if Demo.mode == "applewindow" { notice = .before }
-            if Demo.mode == "applewindowclosed" { notice = .closed }
-        }
-        #endif
-    }
-
-    private func small(_ title: String, _ action: @escaping () async -> Void) -> some View {
-        Button {
-            guard !working else { return }
-            working = true
-            Task {
-                purchases.error = nil
-                await action()
-                answer = purchases.error
-                purchases.error = nil
-                working = false
-            }
-        } label: {
-            Text(loc(title)).font(.footnote).fontWeight(.bold).foregroundStyle(.white.opacity(0.7))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(working)
-    }
-
-    private func fetchPrices() async {
-        guard Demo.mode == nil, !purchases.hasPrices else { return }
-        await purchases.load()
-        // offline is said when they tap, not the moment the page opens
-        purchases.error = nil
-    }
-
-    /// The page's button: first a word about the window that is about to come. Never without the price on the path.
-    private func start() {
-        guard !working else { return }
-        working = true
-        Task {
-            await fetchPrices()
-            notice = purchases.hasPrices ? .before : .offline
-            working = false
-        }
-    }
-
-    /// "Got it, start": Apple's window. Once the week runs, `FirstRun` lets them in and this page is gone.
-    private func confirm() {
-        guard !working else { return }
-        working = true
-        Task {
-            purchases.error = nil
-            await purchases.startTrial()
-            notice = AppleNotice.after(access: purchases.access, error: purchases.error)
-            purchases.error = nil
-            working = false
-        }
+        .task { await purchases.fetchPrices() }
+        .onChange(of: scenePhase) { _, p in if p == .active { Task { await purchases.fetchPrices() } } }
     }
 }
 
 extension Purchases {
     /// The App Store has said what the free week and the app cost.
     var hasPrices: Bool { trial != nil && full != nil }
+
+    /// The prices, if they aren't here yet. Quietly: offline there are words instead of them.
+    func fetchPrices() async {
+        guard Demo.mode == nil, !hasPrices else { return }
+        await load()
+        error = nil
+    }
 
     /// Prices for the path. A round one without the ",00", so it reads at a glance.
     var zeroTag: String? { Demo.mode != nil ? "$0" : trial.map(Self.tag) }
@@ -439,129 +380,14 @@ extension Purchases {
     }
 }
 
-// MARK: - Around Apple's window
-
-/// The sheet around Apple's purchase window: what is about to come, and what came of it.
-enum AppleNotice: Equatable, Identifiable {
-    /// Right before Apple's window.
-    case before
-    /// Closed without confirming.
-    case closed
-    /// No price, no window: the App Store can't be reached.
-    case offline
-    /// Anything else the App Store said (waiting for a parent, payments turned off...).
-    case problem(String)
-
-    // one sheet that changes its words, not four sheets
-    var id: String { "apple" }
-
-    /// Its button opens Apple's window straight away. (Offline goes back through fetching the price.)
-    var asksApple: Bool { self != .offline }
-
-    /// What to say after Apple's window. Nil: the free week runs (or the app is owned), nothing to say.
-    static func after(access: Purchases.Access, error: String?) -> AppleNotice? {
-        switch access {
-        case .trial, .owned, .expired: return nil
-        case .new, .checking: return error.map { .problem($0) } ?? .closed
-        }
-    }
-
-    var meme: Meme {
-        switch self {
-        case .before: return .nerdCat
-        case .closed: return .deadpan
-        case .offline, .problem: return .suspicious
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .before: return loc("Apple has a word now.")
-        case .closed: return loc("Nothing happened.")
-        case .offline: return loc("The App Store isn't answering.")
-        case .problem: return loc("That didn't work.")
-        }
-    }
-
-    func text(zero: String) -> String {
-        switch self {
-        case .before: return String(format: loc("Its own window comes up, price: %@. Confirming it only starts your 7 days."), zero)
-        case .closed: return loc("Nothing was charged and nothing started. Try it again whenever you like.")
-        case .offline: return loc("Starting your 7 days needs the internet. Check your connection and try again.")
-        case .problem(let why): return why
-        }
-    }
-
-    /// The line that matters most, in lime.
-    var promise: String? { self == .before ? loc("Nothing is charged now, or after 7 days.") : nil }
-
-    var button: String { self == .before ? "Got it, start" : "Try again" }
-    var backButton: String { self == .before ? "Back" : "Not now" }
-}
-
-struct AppleNoticeView: View {
-    let notice: AppleNotice
-    let zero: String
-    let busy: Bool
-    let go: () -> Void
-    let back: () -> Void
-    @State private var height: CGFloat = 430
-
-    var body: some View {
-        ScrollView {
-            AppleNoticeContent(notice: notice, zero: zero, busy: busy, go: go, back: back)
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollIndicators(.hidden)
-        .presentationDetents([.height(height)])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Theme.panel)
-        // Apple's window is up: the sheet under it stays
-        .interactiveDismissDisabled(busy)
-    }
-}
-
-struct AppleNoticeContent: View {
-    let notice: AppleNotice
-    let zero: String
-    var busy = false
-    var moving = true
-    var go: () -> Void = {}
-    var back: () -> Void = {}
-
-    var body: some View {
-        VStack(spacing: 14) {
-            Group {
-                if moving { MemeView(meme: notice.meme) } else { MemeFrame(meme: notice.meme, t: 0.3) }
-            }
-            .frame(width: 96, height: 96)
-            .accessibilityHidden(true)
-            Text(verbatim: notice.title).font(.title).fontWeight(.heavy).foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
-            Text(verbatim: notice.text(zero: zero)).font(.title3).fontWeight(.semibold).foregroundStyle(.white.opacity(0.85))
-            if let promise = notice.promise {
-                Text(verbatim: promise).font(.title3).fontWeight(.semibold).foregroundStyle(Theme.accent)
-            }
-            IntroButton(title: notice.button, busy: busy, action: go).padding(.top, 8)
-            Button(action: back) {
-                Text(loc(notice.backButton)).font(.subheadline).fontWeight(.bold).foregroundStyle(.white.opacity(0.7))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(busy)
-        }
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 6)
-        .readableWidth(560)
-    }
-}
-
 // MARK: - Shared
 
-/// The intro's big lime button.
+extension String {
+    /// A number stays on the line with its word: "7 days", "0 Kč".
+    var numbersKept: String { replacingOccurrences(of: "([0-9]) ", with: "$1\u{00A0}", options: .regularExpression) }
+}
+
+/// The big lime button of the intro and the sheets that ask something.
 struct IntroButton: View {
     let title: String
     var busy = false

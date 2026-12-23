@@ -163,6 +163,8 @@ struct ExportSheet: View {
     /// The App Store rating prompt comes once, on the done screen of the first finished export.
     @AppStorage("review.askedAfterFirstExport") private var askedForReview = false
     @FocusState private var typing: Bool
+    /// It came with this video, so nothing else does.
+    @State private var ratingShown = false
     /// Where the mascot sits on the done screen (the confetti comes out of it).
     @State private var memeFrame: CGRect = .zero
 
@@ -214,6 +216,12 @@ struct ExportSheet: View {
     @State private var task: Task<Void, Never>?
     /// Where the Deadpan, the percent and the bar sit while exporting (he plays on them).
     @State private var stage = DeadpanStage()
+    /// Starting the 7 free days, before a video or after the first one (`TrialGate`).
+    @State private var offer: TrialOffer?
+    /// "You're getting good at this" (`ModeNudge`).
+    @State private var nudge = false
+    /// Where to go once one of the two is answered (true: videos can go out).
+    @State private var after: ((Bool) -> Void)?
 
     enum Phase: Equatable {
         case setup
@@ -270,8 +278,11 @@ struct ExportSheet: View {
         }
         .overlay { if askPart { partPopup } }
         .animation(.easeOut(duration: 0.18), value: askPart)
-        .interactiveDismissDisabled(isExporting)
+        // after the first video OK and Back lead to the 7 free days, a swipe would go around them
+        .interactiveDismissDisabled(isExporting || (isDone && TrialGate.asksNow))
         .presentationBackground(Theme.panel)
+        .trialOffer($offer, then: answered)
+        .sheet(isPresented: $nudge, onDismiss: { answered(true) }) { ModeNudgeView { nudge = false } }
         .onDisappear { if isExporting { exporter.cancel() } }
         .task {
             await matchFirstClip()
@@ -318,6 +329,26 @@ struct ExportSheet: View {
     }
 
     private var isExporting: Bool { if case .exporting = phase { return true }; return false }
+    private var isDone: Bool { if case .done = phase { return true }; return false }
+
+    private func answered(_ free: Bool) {
+        let go = after
+        after = nil
+        go?(free)
+    }
+
+    /// OK and Back on the done screen. The video is saved and could be shared, so now is the time to ask: about the
+    /// 7 free days after the first one, or (never both) about Advanced.
+    private func leaveDone(_ go: @escaping () -> Void) {
+        after = { _ in go() }
+        if TrialGate.asksNow {
+            offer = .first
+        } else if !ratingShown && ModeNudge.dueNow {
+            nudge = true
+        } else {
+            answered(true)
+        }
+    }
 
     // MARK: Setup
 
@@ -584,7 +615,7 @@ struct ExportSheet: View {
                 }
             }
         }
-        .alert("BOMBOCUT", isPresented: Binding(get: { purchases.error != nil && cardForgotten },
+        .alert("BOMBOCUT", isPresented: Binding(get: { purchases.error != nil && cardForgotten && offer == nil },
                                                 set: { if !$0 { purchases.error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(purchases.error ?? "") }
@@ -626,9 +657,12 @@ struct ExportSheet: View {
     private var exportButton: some View {
         Button {
             typing = false
-            // a part: asked once more, so a forgotten In / Out never cuts the video short by surprise
-            wholeVideo = false
-            if part != nil { askPart = true } else { start() }
+            if TrialGate.asksNow {
+                after = { free in if free { ask() } }
+                offer = .next
+            } else {
+                ask()
+            }
         } label: {
             VStack(spacing: 2) {
                 Text("Export").font(.headline.weight(.bold))
@@ -696,6 +730,12 @@ struct ExportSheet: View {
 
     // MARK: Export run
 
+    private func ask() {
+        // a part: asked once more, so a forgotten In / Out never cuts the video short by surprise
+        wholeVideo = false
+        if part != nil { askPart = true } else { start() }
+    }
+
     /// `light`: motion blur and smooth slow motion by simple blending (after an export ran short of memory).
     private func start(light: Bool = false) {
         // Bombo's practice project: nothing is rendered or saved to Photos, the practice just ends here
@@ -731,6 +771,7 @@ struct ExportSheet: View {
                 do {
                     try await Exporter.saveToPhotos(url)
                     w.done(3)
+                    TrialGate.videoIsOut()
                     phase = .done(url, saved: true, note: nil)
                 } catch {
                     phase = .done(url, saved: false, note: error.localizedDescription)
@@ -853,16 +894,18 @@ struct ExportSheet: View {
                     .padding(.horizontal, 18).frame(height: 40)
                     .background(Theme.panel2, in: Capsule())
             }
+            // it couldn't be saved to Photos: this is how it gets out
+            .simultaneousGesture(TapGesture().onEnded { TrialGate.videoIsOut() })
             Spacer(minLength: 0)
             HStack(spacing: 12) {
-                Button { phase = .setup } label: {
+                Button { leaveDone { phase = .setup } } label: {
                     Text("Back")
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.white.opacity(0.85))
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
                 }
-                Button { dismiss() } label: {
+                Button { leaveDone { dismiss() } } label: {
                     Text("OK")
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.black)
@@ -884,11 +927,13 @@ struct ExportSheet: View {
 
     /// Apple's own rating prompt (it decides whether to show it, at most three times a year;
     /// never in TestFlight). A moment after the done screen lands, so the meme gets seen first.
+    /// Not with the video that leads to the 7 free days: one thing at a time, so it comes with the next one.
     private func askForReviewOnce() async {
-        guard !askedForReview, Demo.mode == nil else { return }
+        guard !askedForReview, Demo.mode == nil, !TrialGate.asksNow else { return }
         try? await Task.sleep(for: .seconds(1.5))
-        guard !Task.isCancelled, case .done = phase else { return }
+        guard !Task.isCancelled, isDone, offer == nil, !nudge else { return }
         askedForReview = true
+        ratingShown = true
         requestReview()
     }
 

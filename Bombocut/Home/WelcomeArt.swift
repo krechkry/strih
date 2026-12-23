@@ -20,7 +20,7 @@ struct WelcomeArt: View {
     struct Scene {
         let meme: Meme
         let words: String
-        /// The clip's color: a hue of the same family as the editor drawing in `EditorMock`.
+        /// The clip's color.
         let hue: Double
     }
 
