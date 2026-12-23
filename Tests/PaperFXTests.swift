@@ -300,6 +300,24 @@ final class PaperFXTests: XCTestCase {
         XCTAssertGreaterThan(darker, 100)
     }
 
+    /// A layer that grows from nothing (keyframes) has the grain of its full size, not a few pixels of it blown up.
+    func testLayerGrowsTogetherWithItsPaper() throws {
+        var o = Overlay(kind: .video(file: "paper.mov", sourceDuration: 10, inPoint: 0), start: 0, duration: 4)
+        o.fxs = [ClipFX(kind: .paper, paper: PaperFX(kind: .dirty, amount: 1, hold: 0))]
+        let size = CGSize(width: 200, height: 200), rect = CGRect(origin: .zero, size: CGSize(width: 200, height: 200))
+        func drawn(_ o: Overlay, at t: Double) throws -> [Float] {
+            render(try XCTUnwrap(OverlayRenderer.shared.layer(o, at: t, size: size, canvasAspect: 1,
+                                                              video: { _ in (self.plain(1, 1, 1, size), .identity) })), rect)
+        }
+        let fixed = try drawn(o, at: 3)
+        var small = o.transform
+        small.scale *= 0.02
+        o.keys = [OverlayKey(t: 0, transform: small, opacity: 1), OverlayKey(t: 2, transform: o.transform, opacity: 1)]
+        let grown = try drawn(o, at: 3)
+        XCTAssertLessThan(red(fixed).filter { $0 > 0.05 }.min()!, 0.8)
+        for (a, b) in zip(fixed, grown) { XCTAssertEqual(a, b, accuracy: 0.01) }
+    }
+
     /// A small preview and a big export show the same sheet: the big one made small is the small one.
     func testSameAtAnyResolution() {
         let small = CGSize(width: 180, height: 320), big = CGSize(width: 1080, height: 1920)
