@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 @testable import Bombocut
 
@@ -19,7 +20,7 @@ struct HomeView: View {
             case .styles: StylesHome()
             }
         }
-        .background(Ink.back)
+        .background(Ink.back, ignoresSafeAreaEdges: [])
     }
 
     // MARK: The first time
@@ -178,9 +179,7 @@ private struct ProjectCard: View {
                 ZStack {
                     Ink.panel
                     if let i = Posters.shared.images[p.id] {
-                        Image(nsImage: i).resizable().aspectRatio(contentMode: .fill)
-                            .aspectRatio(p.canvas.aspect, contentMode: .fit)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Color.black.aspectRatio(p.canvas.aspect, contentMode: .fit).overlay { Image(nsImage: i).resizable().aspectRatio(contentMode: .fill) }.clipped()
                     } else {
                         Image(systemName: "film").font(.system(size: 28)).foregroundStyle(Ink.faint)
                     }
@@ -189,7 +188,7 @@ private struct ProjectCard: View {
                         Label(missing, systemImage: "externaldrive.badge.xmark").font(.body13).foregroundStyle(.white).padding()
                     }
                 }
-                .frame(height: 176).clipShape(RoundedRectangle(cornerRadius: 14))
+                .aspectRatio(16.0 / 9, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(over ? Ink.pick : Ink.line, lineWidth: over ? 1.5 : 1))
                 .contentShape(Rectangle())
             }

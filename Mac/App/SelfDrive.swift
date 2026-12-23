@@ -1,0 +1,321 @@
+import AppKit
+import SwiftUI
+@testable import Bombocut
+
+/// Walks through the app by itself: real mouse and key events sent into its own window, pictures of the window drawn by
+/// the app. For tests at a Mac nobody sits at: it needs no permission and never takes the screen or the mouse.
+/// Only in the debug build, `BOMBOCUT_DRIVE` names the script.
+@MainActor
+enum SelfDrive {
+    #if DEBUG
+    nonisolated static let script = ProcessInfo.processInfo.environment["BOMBOCUT_DRIVE"]
+    #else
+    nonisolated static let script: String? = nil
+    #endif
+    nonisolated static var on: Bool { script != nil }
+
+    private static var w: MainWindow!
+    private static var out = URL(fileURLWithPath: "/tmp")
+    private static var number = 0
+
+    /// Every walk starts with the settings a new person has.
+    static func forget() {
+        for k in UserDefaults.standard.dictionaryRepresentation().keys where k.hasPrefix("mac") { UserDefaults.standard.removeObject(forKey: k) }
+    }
+
+    static func begin(_ window: MainWindow) {
+        w = window
+        out = URL(fileURLWithPath: ProcessInfo.processInfo.environment["BOMBOCUT_SHOTS"] ?? NSTemporaryDirectory())
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        // SwiftUI only makes its elements when somebody reads them
+        NSApp.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true, with: "AXEnhancedUserInterface")
+        // off the screen nobody sees it, and it draws all the same
+        w.setFrame(NSRect(x: 60, y: 60, width: 1440, height: 900), display: true)
+        w.orderFrontRegardless()
+        Task {
+            await wait(0.6)
+            let text = (try? String(contentsOfFile: script!, encoding: .utf8)) ?? ""
+            for line in text.split(separator: "\n") where !line.hasPrefix("#") {
+                do { try await run(String(line)) } catch { log("FAILED \(line): \(error.localizedDescription)"); if !line.hasPrefix("?") { exit(1) } }
+            }
+            await Desk.shared.session?.written()
+            if let t = Desk.shared.session?.frames.times.sorted(), !t.isEmpty { log("frames while trimming: \(t.count), middle \(Int(t[t.count / 2])) ms, worst \(Int(t.last!)) ms") }
+            log("done")
+            exit(0)
+        }
+    }
+
+    static func log(_ s: String) { FileHandle.standardError.write(Data((s + "\n").utf8)) }
+    static func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+
+    /// One line of a script: a word and what belongs to it.
+    private static func run(_ line: String) async throws {
+        let line = line.hasPrefix("?") ? String(line.dropFirst()) : line
+        let word = line.prefix { $0 != " " }, rest = line.dropFirst(word.count).trimmingCharacters(in: .whitespaces)
+        let n = rest.split(separator: " ").compactMap { Double($0) }
+        let desk = Desk.shared
+        switch word {
+        case "wait": await wait(n.first ?? 0.5)
+        case "size": w.setFrame(NSRect(x: 60, y: 60, width: n[0], height: n[1]), display: true); await wait(0.3)
+        case "look": Look.current = Look(rawValue: rest) ?? .system; await wait(0.3)
+        case "tongue": App.delegate.speak(rest); w = App.delegate.window; await wait(0.3)
+        case "shot": await shot(rest)
+        case "click": try await click(at(rest))
+        case "double": try await click(at(rest), count: 2)
+        case "right": try await click(at(rest), right: true)
+        case "hover":
+            let p = try at(rest)
+            mouse(.mouseMoved, p)
+            // (the system only tells SwiftUI about a real mouse)
+            let e = NSEvent.mouseEvent(with: .mouseMoved, location: CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!
+            func hosts(_ v: NSView) -> [NSView] { (String(describing: type(of: v)).contains("HostingView") ? [v] : []) + v.subviews.flatMap(hosts) }
+            for v in hosts(w.contentView!) { v.mouseMoved(with: e) }
+            await wait(0.25)
+        case "drag":   // x y x y [steps], or a place on the timeline: see `at`
+            let parts = rest.components(separatedBy: " -> ")
+            try await drag(at(parts[0]), at(parts[1]))
+        case "hold": holding = true; defer { holding = false }   // a drag that stays in the hand, until "let go"
+            let parts = rest.components(separatedBy: " -> ")
+            held = try at(parts[1])
+            try await drag(at(parts[0]), held)
+        case "letgo": mouse(.leftMouseUp, held); await wait(0.35)
+        case "key": await key(rest)
+        case "type": for c in rest { await key(String(c), text: true) }
+        case "drop":   // files as if dropped on the window
+            let urls = rest.components(separatedBy: "|").map { URL(fileURLWithPath: $0) }
+            if let s = desk.session { s.bring(urls) } else { desk.drop(urls) }
+            await wait(0.4)
+        case "home": desk.goHome(); await wait(0.5)
+        case "settled":
+            for _ in 0..<400 where desk.bringing != nil { await wait(0.05) }
+            await wait(0.2)
+            await desk.session?.stage.settled()
+            await desk.session?.written()
+            await wait(0.25)
+        case "until":   // text on the screen
+            for _ in 0..<Int((n.first ?? 60) * 5) { if !find(rest.drop { $0.isNumber || $0 == " " }.description).isEmpty { return }; await wait(0.2) }
+            throw EditError("never came: \(rest)")
+        case "say": say()
+        case "state": state(rest)
+        case "expect": try expect(rest)
+        case "seek": desk.session?.stage.seek(n[0]); await wait(0.25)
+        case "menu": for m in NSApp.mainMenu!.items { log("  \(m.submenu!.title): " + m.submenu!.items.filter { !$0.isSeparatorItem }.map { "\($0.title) [\($0.keyEquivalent)]\(($0.target as? AppDelegate)?.validateMenuItem($0) == false ? " off" : "")" }.joined(separator: ", ")) }
+        case "list": for e in elements() { log("  \(e.label) \(e.frame)") }
+        default: throw EditError("no such step: \(word)")
+        }
+    }
+
+    // MARK: Things on the screen
+
+    private struct Element { var label: String; var frame: CGRect; var role: String }
+    /// What assistive technology would read, with places in the window (from the top left).
+    private static func elements() -> [Element] {
+        var out: [Element] = []
+        let high = w.contentView!.bounds.height, origin = w.contentRect(forFrameRect: w.frame).origin
+        func get(_ o: NSObject, _ k: String) -> Any? { o.responds(to: NSSelectorFromString(k)) ? o.value(forKey: k) : nil }
+        func walk(_ o: Any, _ deep: Int) {
+            guard deep < 80, let e = o as? NSObject else { return }
+            let f = (get(e, "accessibilityFrame") as? NSValue)?.rectValue ?? .zero
+            let texts = ["accessibilityLabel", "accessibilityTitle", "accessibilityValue"].compactMap { get(e, $0) as? String }.filter { !$0.isEmpty }
+            if let t = texts.first, f.width > 0 {
+                out.append(Element(label: t, frame: CGRect(x: f.minX - origin.x, y: high - (f.maxY - origin.y), width: f.width, height: f.height), role: get(e, "accessibilityRole") as? String ?? ""))
+            }
+            for c in get(e, "accessibilityChildren") as? [Any] ?? [] { walk(c, deep + 1) }
+        }
+        walk(w!, 0)
+        return out
+    }
+    private static func find(_ t: String) -> [Element] {
+        let all = elements()
+        let same = all.filter { $0.label == t }
+        return same.isEmpty ? all.filter { $0.label.localizedCaseInsensitiveContains(t) } : same
+    }
+
+    /// "120 300" a point from the top left, "@Text" the thing with this text, "clip 2 0.5" half way through the second
+    /// clip, "edge 2 start", "cut 2", "time 3.5" on the ruler, "track 3.5 over" above the video.
+    private static func at(_ t: String) throws -> CGPoint {
+        if t.hasPrefix("@") {
+            let name = String(t.dropFirst())
+            guard let e = find(name).first else { throw EditError("not on the screen: \(name)") }
+            return CGPoint(x: e.frame.midX, y: e.frame.midY)
+        }
+        let w0 = t.split(separator: " ").map(String.init), n = w0.compactMap { Double($0) }
+        guard let first = w0.first else { throw EditError("no place") }
+        if Double(first) != nil, n.count >= 2 { return CGPoint(x: n[0], y: n[1]) }
+        guard let s = Desk.shared.session, let v = s.zoom.view else { throw EditError("no timeline") }
+        let o = v.convert(CGPoint.zero, to: w.contentView), top = CGPoint(x: o.x, y: w.contentView!.isFlipped ? o.y : w.contentView!.bounds.height - o.y)
+        func spot(_ time: Double, _ y: CGFloat, _ dx: CGFloat = 0) -> CGPoint { CGPoint(x: top.x + TimelineView.head + CGFloat(time * v.px) - v.ox + dx, y: top.y + y) }
+        let video = v.rows.first { $0.kind == .video }!
+        let clips = v.items.filter { $0.kind == .video }
+        switch first {
+        case "clip": let i = clips[Int(n[0]) - 1]; return spot(i.start + (i.end - i.start) * (n.count > 1 ? n[1] : 0.5), video.y + 30)
+        case "edge": let i = clips[Int(n[0]) - 1]; return w0[2] == "start" ? spot(i.start, video.y + 30, 5) : spot(i.end, video.y + 30, -5)
+        case "cut": return spot(clips[Int(n[0]) - 1].end, video.y + 30)
+        case "time": return spot(n[0], 12)
+        case "track":
+            let y: CGFloat = switch w0.last { case "over": video.y - 20; case "under": video.y + video.h + 24; default: video.y + 30 }
+            return spot(n[0], y)
+        case "item":   // the n-th thing on the k-th row
+            let row = v.items.filter { $0.row == Int(n[0]) - 1 }.sorted { $0.start < $1.start }, i = row[Int(n[1]) - 1]
+            return spot(i.start + (i.end - i.start) * (n.count > 2 ? n[2] : 0.5), v.rows[i.row].y + v.rows[i.row].h / 2, w0.contains("start") ? 4 : w0.contains("end") ? -4 : 0)
+        default: throw EditError("no such place: \(t)")
+        }
+    }
+
+    // MARK: Mouse and keys
+
+    private static func mouse(_ type: NSEvent.EventType, _ p: CGPoint, count: Int = 1, flags: NSEvent.ModifierFlags = []) {
+        number += 1
+        let e = NSEvent.mouseEvent(with: type, location: CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y), modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+                                   windowNumber: w.windowNumber, context: nil, eventNumber: number, clickCount: count, pressure: type == .leftMouseUp ? 0 : 1)!
+        // SwiftUI follows its own events through the application's queue
+        NSApp.postEvent(e, atStart: false)
+    }
+    private static func click(_ p: CGPoint, count: Int = 1, right: Bool = false) async {
+        mouse(.mouseMoved, p)
+        await wait(0.05)
+        if right {
+            // a menu would wait for a hand: its items are only listed
+            let v = w.contentView!.hitTest(CGPoint(x: p.x, y: w.contentView!.isFlipped ? p.y : w.contentView!.bounds.height - p.y))
+            let e = NSEvent.mouseEvent(with: .rightMouseDown, location: CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y), modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+            log("  menu: " + (v?.menu(for: e)?.items.map { $0.isSeparatorItem ? "-" : $0.title }.joined(separator: " | ") ?? "none"))
+            return
+        }
+        for k in 1...count {
+            mouse(.leftMouseDown, p, count: k)
+            await wait(0.04)
+            mouse(.leftMouseUp, p, count: k)
+            await wait(0.04)
+        }
+        await wait(0.3)
+    }
+    private static func drag(_ a: CGPoint, _ b: CGPoint) async {
+        mouse(.mouseMoved, a)
+        await wait(0.05)
+        mouse(.leftMouseDown, a)
+        await wait(0.05)
+        for k in 1...12 {
+            let t = CGFloat(k) / 12
+            mouse(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
+            await wait(0.03)
+        }
+        if holding { return }
+        mouse(.leftMouseUp, b)
+        await wait(0.35)
+    }
+    private static var holding = false, held = CGPoint.zero
+
+    private static func key(_ t: String, text: Bool = false) async {
+        var flags: NSEvent.ModifierFlags = [], c = t
+        if !text {
+            for (n, f) in [("cmd+", NSEvent.ModifierFlags.command), ("shift+", .shift), ("alt+", .option), ("ctrl+", .control)] where c.contains(n) { flags.insert(f); c = c.replacingOccurrences(of: n, with: "") }
+        }
+        let named: [String: (String, UInt16)] = [
+            "space": (" ", 49), "return": ("\r", 36), "esc": ("\u{1b}", 53), "back": ("\u{7f}", 51), "delete": ("\u{F728}", 117), "left": ("\u{F702}", 123), "right": ("\u{F703}", 124),
+            "up": ("\u{F700}", 126), "down": ("\u{F701}", 125), "f9": ("\u{F70C}", 101), "f10": ("\u{F70D}", 109), "f12": ("\u{F70F}", 111), "[": ("[", 33), "]": ("]", 30), ",": (",", 43), ".": (".", 47), "tab": ("\t", 48),
+        ]
+        let letters: [Character: UInt16] = ["a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "3": 20,
+                                            "4": 21, "o": 31, "u": 32, "i": 34, "p": 35, "l": 37, "j": 38, "k": 40, "n": 45, "m": 46, "/": 44, "-": 27, "=": 24, "+": 24]
+        let (chars, code) = text ? (c, UInt16(0xFF)) : named[c] ?? (c, c.count == 1 ? letters[c.first!] ?? 0xFF : 0xFF)
+        if code >= 123 && code <= 126 || chars.unicodeScalars.first!.value >= 0xF700 { flags.insert(.function) }
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil,
+                                     characters: flags.contains(.shift) ? chars.uppercased() : chars, charactersIgnoringModifiers: flags.contains(.shift) ? chars.uppercased() : chars, isARepeat: false, keyCode: code)!
+            // menus only listen while the app is in front, which it never is here
+            if type == .keyDown, flags.contains(.command), NSApp.mainMenu?.performKeyEquivalent(with: e) == true { break }
+            NSApp.sendEvent(e)
+        }
+        await wait(text ? 0.02 : 0.2)
+    }
+
+    // MARK: Looking
+
+    /// A picture of the window. The player's picture is drawn into its place, the system doesn't put it in a snapshot.
+    /// The card over the window, for its picture.
+    static var card: CGRect?
+
+    static func shot(_ name: String) async {
+        await wait(0.2)
+        let v = w.contentView!.superview!   // with the three buttons
+        w.displayIfNeeded()
+        guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return log("no picture") }
+        v.cacheDisplay(in: v.bounds, to: rep)
+        guard let ctx = NSGraphicsContext(bitmapImageRep: rep) else { return }
+        // layers (the timeline, the player) aren't in it: they are drawn over their places
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = ctx
+        let c = ctx.cgContext, high = v.bounds.height
+        c.saveGState()
+        if let s = Desk.shared.session {
+            if let t = s.zoom.view, t.window != nil, s.export == nil {
+                let f = t.convert(t.bounds, to: v), y = v.isFlipped ? high - f.maxY : f.minY
+                c.saveGState()
+                c.translateBy(x: f.minX, y: y + f.height)
+                c.scaleBy(x: 1, y: -1)
+                c.clip(to: CGRect(origin: .zero, size: f.size))
+                t.layer!.render(in: c)
+                c.restoreGState()
+            }
+            func stage(_ v0: NSView) -> StageView? { if let x = v0 as? StageView { return x }; for q in v0.subviews { if let x = stage(q) { return x } }; return nil }
+            if s.peek == nil, s.export == nil, let st = stage(v), let i = await s.stage.picture(side: 1400) {
+                let f = st.convert(st.picture, to: v)
+                c.draw(i, in: CGRect(x: f.minX, y: v.isFlipped ? high - f.maxY : f.minY, width: f.width, height: f.height))
+            }
+        }
+        c.restoreGState()
+        // a card lies over all of it
+        if let f = card, Desk.shared.session != nil, let plain = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+            v.cacheDisplay(in: v.bounds, to: plain)
+            func dim(_ q: NSView) { c.setFillColor(CGColor(gray: 0, alpha: 0.5)); let r = q.convert(q.bounds, to: v); c.fill(CGRect(x: r.minX, y: v.isFlipped ? high - r.maxY : r.minY, width: r.width, height: r.height)) }
+            func each(_ q: NSView) { if q is StageView || q is TimelineView { dim(q) } else { q.subviews.forEach(each) } }
+            each(v)
+            c.saveGState()
+            c.addPath(CGPath(roundedRect: CGRect(x: f.minX, y: high - f.maxY, width: f.width, height: f.height), cornerWidth: 18, cornerHeight: 18, transform: nil))
+            c.clip()
+            if let i = plain.cgImage { c.draw(i, in: CGRect(origin: .zero, size: v.bounds.size)) }
+            c.restoreGState()
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent(name + ".png"))
+        log("picture \(name)")
+    }
+
+    /// Where what came from the disk isn't what the window has.
+    static func differ(_ a: Project, _ b: Project) {
+        func lines(_ x: Any) -> [String] { var s = ""; dump(x, to: &s, maxDepth: 6); return s.components(separatedBy: "\n") }
+        let d = zip(lines(a), lines(b)).filter { $0 != $1 }.prefix(6)
+        log("  someone else changed: " + d.map { "\($0.trimmingCharacters(in: .whitespaces)) <> \($1.trimmingCharacters(in: .whitespaces))" }.joined(separator: "; "))
+    }
+
+    private static func say() { log("  says: " + (Desk.shared.says?.text ?? "nothing")) }
+
+    private static func state(_ note: String) {
+        guard let s = Desk.shared.session else { return log("  home, \(Desk.shared.projects.count) projects") }
+        let p = s.p
+        log("  \(note) \(String(format: "%.3f", p.duration)) s, playhead \(String(format: "%.3f", s.stage.time)), clips " + p.starts.map { "\($0.clip.isGap ? "gap" : Files.name($0.clip.mediaFile))@\(String(format: "%.2f", $0.start))+\(String(format: "%.2f", $0.clip.duration))" }.joined(separator: " ")
+            + (p.overlays.isEmpty ? "" : ", layers " + p.overlays.map { "\(String(format: "%.2f", $0.start))+\(String(format: "%.2f", $0.duration))r\($0.track ?? -1)" }.joined(separator: " "))
+            + (p.audio.isEmpty ? "" : ", sounds " + p.audio.map { "\(String(format: "%.2f", $0.start))+\(String(format: "%.2f", $0.duration))" }.joined(separator: " "))
+            + (p.captionTracks.isEmpty ? "" : ", lines \(p.captionTracks.map(\.cues.count))") + ", picked \(s.picked.count), edit took \(Int(s.stage.took)) ms")
+    }
+
+    /// "clips 3", "length 12.5", "picked 1", "text Something", "none Something"
+    private static func expect(_ t: String) throws {
+        let word = t.prefix { $0 != " " }, rest = t.dropFirst(word.count + 1).description
+        let s = Desk.shared.session
+        func same(_ a: Double, _ b: Double, _ e: Double = 0.02) throws { if abs(a - b) > e { throw EditError("\(word) is \(a), not \(b)") } }
+        switch word {
+        case "clips": try same(Double(s?.p.clips.filter { !$0.isGap }.count ?? -1), Double(rest)!)
+        case "gaps": try same(Double(s?.p.clips.filter(\.isGap).count ?? -1), Double(rest)!)
+        case "layers": try same(Double(s?.p.overlays.count ?? -1), Double(rest)!)
+        case "sounds": try same(Double(s?.p.audio.count ?? -1), Double(rest)!)
+        case "length": try same(s?.p.duration ?? -1, Double(rest)!, 0.06)
+        case "time": try same(s?.stage.time ?? -1, Double(rest)!, 0.05)
+        case "picked": try same(Double(s?.picked.count ?? -1), Double(rest)!)
+        case "projects": try same(Double(Desk.shared.projects.count), Double(rest)!)
+        case "lines": try same(Double(s?.p.captionTracks.first?.cues.count ?? 0), Double(rest)!)
+        case "text": if find(rest).isEmpty { throw EditError("not on the screen: \(rest)") }
+        case "none": if !find(rest).isEmpty { throw EditError("still on the screen: \(rest)") }
+        default: throw EditError("can't expect \(word)")
+        }
+    }
+}

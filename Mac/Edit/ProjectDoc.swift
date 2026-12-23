@@ -172,6 +172,15 @@ struct ProjectDoc: Codable {
         return left
     }
 
+    /// An edit of the person's hand in the window (`Project.edit`): saved, watched by the locks and taken back like any other.
+    mutating func change(_ what: String, who: Who = .person, still: Bool = false, _ body: (inout Project) throws -> Void) throws {
+        var p = project
+        try p.edit(still: still, body)
+        guard p != project else { return }
+        if let l = lock(brokenBy: nil, from: project, to: p) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
+        commit(p, LogLine(rev: 0, who: who, what: what))
+    }
+
     /// The last change by someone else since `base` that meets what an edit stands on.
     private func changed(_ needs: Set<Touch>, since base: Int, but who: Who) -> LogLine? {
         log.last { l in

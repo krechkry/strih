@@ -1,0 +1,189 @@
+import SwiftUI
+@testable import Bombocut
+
+struct LeftPanel: View {
+    let s: Session
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 4) {
+                ForEach(Session.Tab.allCases, id: \.self) { TabButton(s: s, tab: $0) }
+            }.padding(10)
+            switch s.tab {
+            case .shots: ShotsPanel(s: s)
+            case .captions: CaptionsPanel(s: s)
+            case .music: MusicPanel(s: s)
+            case .effects: EffectsPanel(s: s)
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top).background(Ink.panel, ignoresSafeAreaEdges: []).clipped()
+    }
+}
+
+private struct TabButton: View {
+    let s: Session, tab: Session.Tab
+    @State private var over = false
+    private var act: Act { switch tab { case .shots: .tabShots; case .captions: .tabCaptions; case .music: .tabMusic; case .effects: .tabEffects } }
+    private var icon: String { switch tab { case .shots: "film"; case .captions: "captions.bubble"; case .music: "music.note"; case .effects: "sparkles" } }
+    var body: some View {
+        Button { s.tab = tab } label: {
+            VStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 14, weight: .medium)).frame(height: 17)
+                Text(act.title).font(.system(size: 12, weight: .medium)).lineLimit(1)
+            }
+            .foregroundStyle(s.tab == tab ? Ink.text : Ink.soft).frame(maxWidth: .infinity).frame(height: 50)
+            .background(RoundedRectangle(cornerRadius: 8).fill(s.tab == tab ? Ink.raised : over ? Ink.control : .clear)).contentShape(Rectangle())
+        }.buttonStyle(.plain).onHover { over = $0 }.help("\(act.title) (\(act.keyName))").accessibilityLabel(act.title).accessibilityAddTraits(s.tab == tab ? .isSelected : [])
+    }
+}
+
+/// The footage of the project: small pictures, the mouse over one plays through it, I and O pick a part.
+struct ShotsPanel: View {
+    let s: Session
+    @AppStorage("macShotsList") private var list = false
+    private var used: Set<String> { s.p.mediaFiles }
+
+    var body: some View {
+        let used = used, n = s.shots.filter { used.contains($0.file) }.count
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Text(s.shots.isEmpty ? L("No footage yet", "Zatím žádné záběry") : Tongue.count(s.shots.count, ("shot", "shots"), ("záběr", "záběry", "záběrů")) + L(", \(n) in the video", ", \(n) je ve videu"))
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.soft).lineLimit(1)
+                Spacer(minLength: 4)
+                if !s.shots.isEmpty {
+                    Button { list.toggle() } label: { Image(systemName: list ? "square.grid.2x2" : "list.bullet") }.buttonStyle(Plain(bare: true))
+                        .help(list ? L("Pictures", "Náhledy") : L("List", "Seznam")).accessibilityLabel(list ? L("Pictures", "Náhledy") : L("List", "Seznam"))
+                }
+                Button { s.chooseFiles() } label: { Label(L("Add", "Přidat"), systemImage: "plus") }.buttonStyle(Plain()).help("⌘I")
+            }.padding(.horizontal, 12).padding(.bottom, 10)
+            if s.shots.isEmpty {
+                VStack(spacing: 10) {
+                    Spacer()
+                    Image(systemName: "film.stack").font(.system(size: 30)).foregroundStyle(Ink.faint)
+                    Text(L("Drop videos, photos or music anywhere in the window.", "Přetáhni videa, fotky nebo hudbu kamkoliv do okna.")).font(.body13).foregroundStyle(Ink.soft).multilineTextAlignment(.center)
+                    Spacer()
+                }.padding(.horizontal, 40)
+            } else {
+                ScrollView {
+                    if list {
+                        LazyVStack(spacing: 1) { ForEach(s.shots) { ShotRow(s: s, shot: $0, used: used.contains($0.file)) } }.padding(.horizontal, 8)
+                    } else {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 98, maximum: 170), spacing: 9)], spacing: 12) {
+                            ForEach(s.shots) { ShotCell(s: s, shot: $0, used: used.contains($0.file)) }
+                        }.padding(.horizontal, 12).padding(.bottom, 14)
+                    }
+                }
+                if !s.shelfPick.isEmpty {
+                    HStack(spacing: 6) {
+                        Button(L("Insert", "Vložit")) { s.putPicked(.insert) }.buttonStyle(Main()).help("\(Act.insert.title) (F9)")
+                        Button(L("Over the video", "Přes video")) { s.putPicked(.over) }.buttonStyle(Plain()).help("F12")
+                        Button(L("At the end", "Na konec")) { s.putPicked(.end) }.buttonStyle(Plain())
+                        Spacer(minLength: 0)
+                    }.padding(10).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func click(_ s: Session, _ shot: Shot) {
+    let m = NSEvent.modifierFlags
+    s.picked = []
+    if m.contains(.command) { if s.shelfPick.contains(shot.file) { s.shelfPick.remove(shot.file) } else { s.shelfPick.insert(shot.file) } }
+    else if m.contains(.shift), let a = s.shots.firstIndex(where: { s.shelfPick.contains($0.file) }), let b = s.shots.firstIndex(where: { $0.file == shot.file }) {
+        s.shelfPick.formUnion(s.shots[min(a, b)...max(a, b)].map(\.file))
+    } else { s.shelfPick = [shot.file] }
+}
+
+@MainActor
+private func provider(_ s: Session, _ shot: Shot) -> NSItemProvider {
+    let all = s.shelfPick.contains(shot.file) ? s.shots.filter { s.shelfPick.contains($0.file) }.map(\.file) : [shot.file]
+    return NSItemProvider(object: ShelfDrag.text(all) as NSString)
+}
+
+private struct ShotMenu: View {
+    let s: Session, shot: Shot
+    var body: some View {
+        Button(L("Insert at the playhead", "Vložit na playhead")) { s.put([shot], at: s.stage.time, how: .insert) }
+        if shot.kind != .sound { Button(L("Place over the video", "Dát přes video")) { s.put([shot], at: s.stage.time, how: .over) } }
+        if shot.from != nil || shot.to != nil { Button(L("Use all of it", "Použít celý")) { s.update(shot.file) { $0.from = nil; $0.to = nil } } }
+        Divider()
+        if !Files.isHere(shot.file) { Button(L("Find the file…", "Najít soubor…")) { s.find(shot.file) } }
+        Button(L("Show in Finder", "Ukázat ve Finderu")) { NSWorkspace.shared.activateFileViewerSelecting([Paths.mediaURL(shot.file).resolvingSymlinksInPath()]) }
+        Button(L("Take it out of the project", "Vyřadit z projektu")) { s.forget([shot.file]) }
+    }
+}
+
+private struct ShotCell: View {
+    let s: Session, shot: Shot, used: Bool
+    @State private var at: Double?
+    @State private var width: CGFloat = 100
+    var body: some View {
+        let here = Files.isHere(shot.file), picked = s.shelfPick.contains(shot.file)
+        VStack(alignment: .leading, spacing: 4) {
+            ShotPicture(shot: shot, at: at ?? shot.from ?? min(1, shot.length / 2))
+                .frame(maxWidth: .infinity).frame(height: 62).clipped()
+                .overlay(alignment: .bottomLeading) { marks }
+                .overlay(alignment: .topTrailing) {
+                    if used { Image(systemName: "checkmark").font(.system(size: 8, weight: .heavy)).foregroundStyle(Ink.onLime).frame(width: 16, height: 16).background(Circle().fill(Ink.lime)).padding(5) }
+                }
+                .overlay(alignment: .topLeading) {
+                    if at != nil {
+                        Button { s.put([shot], at: s.stage.time, how: .insert) } label: { Image(systemName: "plus").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 20, height: 20).background(Circle().fill(.black.opacity(0.65))) }
+                            .buttonStyle(.plain).padding(4).help(L("Into the video at the playhead (F9)", "Do videa na playhead (F9)")).accessibilityLabel(L("Insert", "Vložit"))
+                    }
+                }
+                .overlay { if !here { ZStack { Color.black.opacity(0.65); Image(systemName: "externaldrive.badge.xmark").foregroundStyle(Ink.warn) } } }
+                .clipShape(RoundedRectangle(cornerRadius: 7))
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(picked ? Ink.pick : Ink.line, lineWidth: picked ? 2 : 1))
+                .background(GeometryReader { g in Color.clear.onAppear { width = g.size.width }.onChange(of: g.size.width) { _, w in width = w } })
+                .onContinuousHover { h in if case .active(let p) = h, shot.kind != .photo { at = shot.length * Double(min(max(0, p.x / width), 1)); Hovered.shot = (shot.file, at!) } else { at = nil; Hovered.shot = nil } }
+            HStack(spacing: 4) {
+                Text(shot.name).lineLimit(1).truncationMode(.middle).foregroundStyle(Ink.text)
+                Spacer(minLength: 0)
+                if shot.kind == .photo { Image(systemName: "photo").foregroundStyle(Ink.faint) } else { Text((at ?? ((shot.to ?? shot.length) - (shot.from ?? 0))).clock).foregroundStyle(Ink.faint).monospacedDigit() }
+            }.font(.system(size: 11))
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { s.put([shot], at: s.stage.time, how: .insert) }
+        .simultaneousGesture(TapGesture().onEnded { click(s, shot) })
+        .onDrag { provider(s, shot) }
+        .contextMenu { ShotMenu(s: s, shot: shot) }
+        .accessibilityElement(children: .combine).accessibilityLabel(shot.name)
+    }
+    /// Where the mouse is, and the picked part.
+    private var marks: some View {
+        ZStack(alignment: .bottomLeading) {
+            if shot.from != nil || shot.to != nil {
+                let a = (shot.from ?? 0) / shot.length, b = (shot.to ?? shot.length) / shot.length
+                Rectangle().fill(Ink.lime).frame(width: max(3, width * (b - a)), height: 3).offset(x: width * a)
+            }
+            if let at { Rectangle().fill(.white).frame(width: 1.5, height: 62).offset(x: width * at / max(0.01, shot.length)) }
+        }
+    }
+}
+
+/// The footage under the mouse: I and O mark its part.
+@MainActor enum Hovered { static var shot: (file: String, at: Double)? }
+
+private struct ShotRow: View {
+    let s: Session, shot: Shot, used: Bool
+    var body: some View {
+        let picked = s.shelfPick.contains(shot.file)
+        HStack(spacing: 9) {
+            ShotPicture(shot: shot, at: shot.from ?? min(1, shot.length / 2)).frame(width: 46, height: 28).clipShape(RoundedRectangle(cornerRadius: 4))
+            Text(shot.name).font(.system(size: 12.5)).lineLimit(1).truncationMode(.middle)
+            Spacer(minLength: 0)
+            if !Files.isHere(shot.file) { Image(systemName: "externaldrive.badge.xmark").foregroundStyle(Ink.warn) }
+            if used { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.pick) }
+            if shot.kind == .photo { Image(systemName: "photo").font(.system(size: 11)).foregroundStyle(Ink.faint) } else { Text(((shot.to ?? shot.length) - (shot.from ?? 0)).clock).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.faint) }
+        }
+        .padding(.horizontal, 7).frame(height: 36)
+        .background(RoundedRectangle(cornerRadius: 6).fill(picked ? Ink.raised : .clear)).contentShape(Rectangle())
+        .onTapGesture(count: 2) { s.put([shot], at: s.stage.time, how: .insert) }
+        .simultaneousGesture(TapGesture().onEnded { click(s, shot) })
+        .onDrag { provider(s, shot) }
+        .contextMenu { ShotMenu(s: s, shot: shot) }
+        .accessibilityElement(children: .combine).accessibilityLabel(shot.name)
+    }
+}

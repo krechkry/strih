@@ -26,8 +26,17 @@ final class Session {
     var range: ClosedRange<Double>?
     var closeGaps: Bool = UserDefaults.standard.object(forKey: "macCloseGaps") as? Bool ?? true { didSet { UserDefaults.standard.set(closeGaps, forKey: "macCloseGaps") } }
     var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
-    var exporting = false
     let words = WordsJob()
+    let zoom = Zoom()
+    /// The frames at the cut whose edge is in the hand.
+    var peek: Peek? { didSet { frames.show(peek, canvas: p.canvas) } }
+    let frames = PeekFrames()
+    var fullPicture = false
+    /// Safe zones of the networks over the picture.
+    var guides = false
+    /// The caption track in the panel.
+    var track = 0
+    var export: ExportJob?
 
     /// The project as it shows now.
     var p: Project { draft ?? doc.project }
@@ -87,26 +96,36 @@ final class Session {
     private(set) var saved = true
 
     /// Shows a change without writing it.
-    func preview(_ body: (inout Project) throws -> Void) {
+    func preview(still: Bool = false, _ body: (inout Project) throws -> Void) {
         var q = doc.project
-        guard (try? q.edit(body)) != nil else { return }
+        guard (try? q.edit(still: still, body)) != nil else { return }
         draft = q
         stage.show(q)
+    }
+    /// The preview becomes a change.
+    @discardableResult
+    func keepPreview(_ what: String) -> Bool {
+        guard let d = draft else { return false }
+        return change(what) { q in
+            let id = q.id
+            q = d
+            q.id = id
+        }
     }
     func dropPreview() { if draft != nil { draft = nil; stage.show(p) } }
 
     /// Writes a change. `body` runs again on what is saved (Claude may have changed something meanwhile), so it names
     /// things by their id and makes the same ones every time.
     @discardableResult
-    func change(_ what: String, at: Double? = nil, _ body: @escaping (inout Project) throws -> Void) -> Bool {
+    func change(_ what: String, at: Double? = nil, still: Bool = false, _ body: @escaping (inout Project) throws -> Void) -> Bool {
         draft = nil
-        do { try doc.change(what, body) } catch {
+        do { try doc.change(what, still: still, body) } catch {
             stage.show(p)
             Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true)
             return false
         }
         undone = []
-        after(at) { try $0.change(what, body) }
+        after(at) { try $0.change(what, still: still, body) }
         return true
     }
 
@@ -147,9 +166,12 @@ final class Session {
 
     /// What is on the disk, with what someone else did.
     private func take(_ d: ProjectDoc) {
-        let other = d.project.clips != doc.project.clips || d.project.captionTracks != doc.project.captionTracks || d.project.overlays != doc.project.overlays
-            || d.project.audio != doc.project.audio || d.project.canvas != doc.project.canvas || d.project.name != doc.project.name || d.project.stacks != doc.project.stacks
+        var theirs = d.project
+        theirs.modified = doc.project.modified
+        let other = theirs != doc.project
+        let doc0 = doc.project
         doc = d
+        if other, SelfDrive.on { SelfDrive.differ(theirs, doc0) }
         guard other else { return }
         undone = []
         picked.formIntersection(p.ids.union(p.audio.map(\.id)))
@@ -224,14 +246,14 @@ final class Session {
     }
 
     /// Files dropped on the panel (`at` nil) or straight on the timeline.
-    func bring(_ urls: [URL], at: Double? = nil, over: Bool = false) {
+    func bring(_ urls: [URL], at: Double? = nil, how: Put = .insert) {
         let files = Bringing.files(urls)
         guard !files.isEmpty else { return Desk.shared.say(L("There is nothing in it I can put into a video.", "Nic z toho do videa dát nejde."), bad: true) }
         Task {
             let new = Desk.byTime(await Desk.shared.bring(files))
             guard !new.isEmpty else { return }
             add(new)
-            if let at { put(new, at: at, how: over ? .over : .insert) }
+            if let at { put(new, at: at, how: how) }
         }
     }
 
@@ -242,6 +264,17 @@ final class Session {
         o.allowedContentTypes = Bringing.types
         o.prompt = L("Add", "Přidat")
         if o.runModal() == .OK { bring(o.urls) }
+    }
+
+    /// The person shows where a missing file is.
+    func find(_ file: String) {
+        let o = NSOpenPanel()
+        o.message = L("Where is \(Files.name(file)) now?", "Kde je teď \(Files.name(file))?")
+        o.allowedContentTypes = [.movie, .video, .image, .audio]
+        guard o.runModal() == .OK, let u = o.url else { return }
+        do { try Files.relink(file, to: u) } catch { return Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
+        ThumbnailCache.shared.request(file)
+        stage.show(p)
     }
 
     func update(_ file: String, _ change: (inout Shot) -> Void) {
@@ -271,7 +304,7 @@ final class Session {
         }
         let shape = p.clips.isEmpty && p.overlays.isEmpty ? new.first { $0.kind != .sound }?.size : nil
         var ids = Set<UUID>()
-        let ok = change(L("Add footage", "Přidat záběr")) { q in
+        let ok = change(L("Add footage", "Přidat záběr"), still: how == .overwrite || how == .over) { q in
             if let shape { q.canvas = Media.canvas(for: shape) }
             switch how {
             case .end: q.clips += clips
@@ -280,12 +313,9 @@ final class Session {
             case .over:
                 var s = at
                 for c in clips {
-                    var o = Overlay(kind: .video(file: c.mediaFile, sourceDuration: c.sourceDuration, inPoint: c.inPoint), start: s, duration: c.duration)
-                    o.id = c.id
-                    o.aspect = c.aspect
+                    var o = q.overlay(from: c, at: s)
                     o.volume = 0
-                    if let a = c.aspect { let b = Clip.baseFraction(aspect: a, fill: false, canvasAspect: q.canvas.aspect); o.transform.scale = 1 / max(0.01, min(b.width, b.height)) }
-                    o.track = 0
+                    if q.duration - s > 0.3 { o.duration = min(o.duration, q.duration - s) }   // not past the end of the video
                     q.placeNewOverlay(&o)
                     q.overlays.append(o)
                     s += c.duration
@@ -312,13 +342,13 @@ final class Session {
         guard !ids.isEmpty else { return }
         let first = p.starts.first { ids.contains($0.clip.id) }?.start
         let c = close ?? closeGaps
-        change(L("Delete", "Smazat"), at: first.map { min($0, stage.time) }) { $0.remove(ids, close: c) }
+        change(L("Delete", "Smazat"), at: first.map { min($0, stage.time) }, still: !c) { $0.remove(ids, close: c) }
         picked = []
     }
 
     func removeRange(_ r: ClosedRange<Double>) {
         let c = closeGaps
-        change(L("Delete a part", "Smazat úsek"), at: r.lowerBound) { q in
+        change(L("Delete a part", "Smazat úsek"), at: r.lowerBound, still: !c) { q in
             let end = q.duration
             q.setPlaced(Project.carved(q.placedClips, r))
             if c { let gap = q.starts.first { $0.clip.isGap && $0.start < r.upperBound && $0.start + $0.clip.duration > r.lowerBound }; if let gap { q.clips.removeAll { $0.id == gap.clip.id } } } else { q.holdEnd(end) }
@@ -339,13 +369,13 @@ final class Session {
         }
         guard let (c, start) = p.clip(at: t), t > start + 0.05, t < start + c.duration - 0.05, !c.isGap else { return }
         let id = c.id, l = leading ? start + c.duration - t : t - start, close = closeGaps
-        change(L("Trim", "Zkrátit"), at: leading && close ? start : t) { $0.trim(id, leading: leading, toLength: l, close: close) }
+        change(L("Trim", "Zkrátit"), at: leading && close ? start : t, still: !close) { $0.trim(id, leading: leading, toLength: l, close: close) }
     }
 
     func nudge(_ frames: Int) {
         let d = Double(frames) * stage.frame, ids = picked
         guard !ids.isEmpty else { return stage.step(frames) }
-        change(L("Move", "Posunout")) { q in
+        change(L("Move", "Posunout"), still: true) { q in
             for k in q.overlays.indices where ids.contains(q.overlays[k].id) { q.overlays[k].start = max(0, q.overlays[k].start + d) }
             for k in q.audio.indices where ids.contains(q.audio[k].id) { q.audio[k].start = max(0, q.audio[k].start + d) }
             let clips = Set(q.clips.map(\.id)).intersection(ids)

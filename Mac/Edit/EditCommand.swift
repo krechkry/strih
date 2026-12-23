@@ -56,12 +56,39 @@ extension Project {
     mutating func apply(_ command: EditCommand) throws {
         var p = self
         try p.change(command)
-        p.settleStacks()
-        p.keepStarts(from: self)
-        p.follow(from: self, trimmed: { if case .trim = command { return true } else { return false } }())
-        p.finishLines(since: self)
-        p.normalizeOverlays()
-        p.cleanStacks()
+        p.settle(from: self, trimmed: { if case .trim = command { return true } else { return false } }())
+        self = p
+    }
+
+    /// Everything that belongs to the footage finds its place again after the clips changed from `old`.
+    private mutating func settle(from old: Project, trimmed: Bool) {
+        settleStacks()
+        keepStarts(from: old)
+        follow(from: old, trimmed: trimmed)
+        finishLines(since: old)
+        normalizeOverlays()
+        cleanStacks()
+    }
+
+    /// An edit of the hand in the window, which has no command of its own (a drag, a slider, typing). Captions and
+    /// layers go with their footage as with any command, music and sounds stay where the hand left them. `still`: the
+    /// rest of the timeline doesn't move (a clip taken out leaves an empty place), so the layers stay too.
+    mutating func edit(still: Bool = false, _ body: (inout Project) throws -> Void) throws {
+        var p = self
+        try body(&p)
+        let sounds = p.audio, layers = p.overlays
+        p.settle(from: self, trimmed: false)
+        p.audio = sounds
+        if still, p.timingKey != timingKey {
+            // (a Stack's own layers belong to its clips)
+            let own = Set(p.stacks.flatMap(\.layerIDs)), rows = Dictionary(p.overlays.map { ($0.id, $0.track) }, uniquingKeysWith: { a, _ in a })
+            p.overlays = p.overlays.filter { own.contains($0.id) } + layers.filter { !own.contains($0.id) }.map { l in
+                var l = l
+                l.track = rows[l.id] ?? l.track
+                return l
+            }
+            p.normalizeOverlays()
+        }
         self = p
     }
 

@@ -52,6 +52,7 @@ struct ShotList: Codable {
     static func remove(_ id: UUID) { try? FileManager.default.removeItem(at: url(id)) }
 
     /// What is on the timeline and nobody told this list about (a project from the phone, or Claude's import).
+    @MainActor
     mutating func add(missing p: Project) {
         let have = Set(shots.map(\.file))
         for c in p.clips where !have.contains(c.mediaFile) && !shots.contains(where: { $0.file == c.mediaFile }) && c.stack == nil && c.reversed == nil {
@@ -162,7 +163,8 @@ enum Files {
 /// Bringing files in: what is what, and turning into something playable what isn't.
 @MainActor @Observable
 final class Bringing {
-    var total = 0, done = 0
+    var total = 0
+    var done = 0
     var note = ""
     var part: Double?
     var problems: [String] = []

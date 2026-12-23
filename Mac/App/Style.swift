@@ -1,20 +1,8 @@
 import SwiftUI
 @testable import Bombocut
 
-/// A text of the window in both languages next to each other, so neither can be forgotten.
-func L(_ en: String, _ cs: String) -> String { Tongue.czech ? cs : en }
-
-enum Tongue {
-    nonisolated(unsafe) static var czech = AppLanguage.current == "cs"
-    static func pick(_ code: String) {
-        AppLanguage.set(code)
-        czech = code == "cs"
-    }
-    /// "1 clip", "3 clips": Czech has a form for 2 to 4 of its own.
-    static func count(_ n: Int, _ en: (String, String), _ cs: (String, String, String)) -> String {
-        czech ? "\(n) \(n == 1 ? cs.0 : (2...4).contains(n) ? cs.1 : cs.2)" : "\(n) \(n == 1 ? en.0 : en.1)"
-    }
-}
+/// SwiftUI has a Canvas of its own.
+typealias Canvas = Bombocut.Canvas
 
 /// The window's colors: calm neutral greys, lime for the one main button, what is selected and the playhead.
 enum Ink {
@@ -149,6 +137,7 @@ struct Card<Content: View>: View {
                 .overlay(RoundedRectangle(cornerRadius: 18).stroke(Ink.line))
                 .clipShape(RoundedRectangle(cornerRadius: 18))
                 .shadow(color: .black.opacity(0.35), radius: 30, y: 14)
+                .background { if SelfDrive.on { GeometryReader { g in Color.clear.onAppear { SelfDrive.card = g.frame(in: .global) }.onDisappear { SelfDrive.card = nil }.onChange(of: g.frame(in: .global)) { _, f in SelfDrive.card = f } } } }
         }
         .transition(.opacity)
     }
@@ -164,7 +153,7 @@ struct Bar: View {
                 if let part {
                     Capsule().fill(Ink.lime).frame(width: max(4, g.size.width * min(1, max(0, part))))
                 } else {
-                    TimelineView(.animation) { t in
+                    SwiftUI.TimelineView(.animation) { t in
                         let p = t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.4) / 1.4
                         Capsule().fill(Ink.lime).frame(width: g.size.width * 0.3).offset(x: g.size.width * (p * 1.3 - 0.3))
                     }

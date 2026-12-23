@@ -46,6 +46,7 @@ final class Desk {
     private(set) var bringing: Bringing?
     /// One sentence at the bottom of the window (what went wrong, what just happened).
     var says: Say?
+    var showsKeys = false
     struct Say: Equatable { var text: String; var bad = false; var id = UUID() }
 
     @ObservationIgnored let store = DocStore()
@@ -213,7 +214,7 @@ final class Desk {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !n.isEmpty else { return }
         Task {
-            try? await store.session(id) { d in try d.change("name") { $0.name = n } }
+            try? await store.session(id) { d in try d.change(L("Rename", "Přejmenovat")) { $0.name = n } }
             refresh()
         }
     }

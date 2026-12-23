@@ -153,6 +153,58 @@ targets:
       configs:
         Debug:
           SWIFT_OPTIMIZATION_LEVEL: "-O"
+  # The Mac app: its own window over the shared code.
+  BombocutMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: Mac/App
+      - path: Mac/AppIcon
+    dependencies:
+      - target: BomboCore
+        embed: true
+    entitlements:
+      path: Config/BombocutMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.files.bookmarks.app-scope: true
+        com.apple.security.files.movies.read-write: true
+        # the speech model comes from its makers' server once
+        com.apple.security.network.client: true
+        com.apple.security.device.audio-input: true
+    info:
+      path: Config/BombocutMac-Info.plist
+      properties:
+        CFBundleDisplayName: Bombocut
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, cs]
+        CFBundleIconFile: AppIcon
+        LSApplicationCategoryType: public.app-category.video
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSHumanReadableCopyright: Krystof Krechler
+        NSMicrophoneUsageDescription: Records your voice into the video.
+        ITSAppUsesNonExemptEncryption: false
+        NSSupportsAutomaticTermination: false
+        NSSupportsSuddenTermination: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Video
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.movie, public.audio, public.image]
+    settings:
+      base:
+        PRODUCT_NAME: Bombocut
+        PRODUCT_MODULE_NAME: BombocutMac
+        PRODUCT_BUNDLE_IDENTIFIER: cz.krechler.bombocut.mac
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: YES
+        ARCHS: arm64
+        SWIFT_STRICT_CONCURRENCY: minimal
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"
   # Projects without a window: the person's commands in a terminal and the line for a model (`bombocut-edit mcp`).
   BombocutEdit:
     type: tool
@@ -175,6 +227,9 @@ targets:
     platform: macOS
     sources:
       - path: Mac/Tests
+      # the window's arithmetic
+      - path: Mac/App/Cuts.swift
+      - path: Mac/App/Tongue.swift
       - path: Tests
         includes:
           - AdjustTests.swift
@@ -268,3 +323,9 @@ schemes:
     test:
       config: Debug
       targets: [BomboCoreTests]
+  BombocutMac:
+    build:
+      targets:
+        BombocutMac: all
+    run:
+      config: Debug

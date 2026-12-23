@@ -1,0 +1,198 @@
+import AppKit
+import SwiftUI
+@testable import Bombocut
+
+@main
+enum App {
+    @MainActor static let delegate = AppDelegate()
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        app.delegate = delegate
+        app.setActivationPolicy(SelfDrive.on ? .accessory : .regular)
+        app.run()
+    }
+}
+
+/// Light, dark, or as the Mac is.
+enum Look: String, CaseIterable {
+    case system, dark, light
+    static var current: Look {
+        get { Look(rawValue: UserDefaults.standard.string(forKey: "macLook") ?? "") ?? .system }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "macLook"); newValue.apply() }
+    }
+    func apply() {
+        NSApp.appearance = switch self { case .system: nil; case .dark: NSAppearance(named: .darkAqua); case .light: NSAppearance(named: .aqua) }
+    }
+    var title: String {
+        switch self { case .system: L("Like the Mac", "Podle Macu"); case .dark: L("Dark", "Tmavý"); case .light: L("Light", "Světlý") }
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
+    private(set) var window: MainWindow!
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        if SelfDrive.on { SelfDrive.forget() }
+        Look.current.apply()
+        FontCatalog.register()
+        Desk.shared.refresh()
+        Menus.build()
+        window = MainWindow()
+        window.delegate = self
+        window.makeKeyAndOrderFront(nil)
+        if SelfDrive.on { SelfDrive.begin(window) } else { NSApp.activate() }
+    }
+
+    /// Another language: every text is read again.
+    func speak(_ code: String) {
+        Tongue.pick(code)
+        Menus.build()
+        window.fill()
+    }
+
+    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows v: Bool) -> Bool {
+        if !v { window.makeKeyAndOrderFront(nil) }
+        return true
+    }
+
+    /// A video opened from the Finder, or dropped on the icon in the Dock.
+    func application(_ a: NSApplication, open urls: [URL]) {
+        window?.makeKeyAndOrderFront(nil)
+        if let s = Desk.shared.session { s.bring(urls) } else { Desk.shared.drop(urls) }
+    }
+
+    func applicationShouldTerminate(_ a: NSApplication) -> NSApplication.TerminateReply {
+        guard let s = Desk.shared.session else { return .terminateNow }
+        if s.export?.running == true {
+            let q = NSAlert()
+            q.messageText = L("The video isn't finished yet", "Video ještě není hotové")
+            q.informativeText = L("If you quit now, the export stops.", "Když teď appku ukončíš, export se zastaví.")
+            q.addButton(withTitle: L("Keep going", "Nechat dojet"))
+            q.addButton(withTitle: L("Quit", "Ukončit"))
+            if q.runModal() == .alertFirstButtonReturn { return .terminateCancel }
+        }
+        s.stage.pause()
+        Task {
+            await s.written()
+            if let i = await s.stage.picture() { Posters.shared.put(s.id, i) }
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
+    func windowShouldClose(_ w: NSWindow) -> Bool {
+        // the red button closes the window, the app stays (as on any Mac)
+        Desk.shared.session?.stage.pause()
+        return true
+    }
+
+    @objc func act(_ i: NSMenuItem) { (i.representedObject as? String).flatMap(Act.init)?.run() }
+    func validateMenuItem(_ i: NSMenuItem) -> Bool {
+        guard let a = (i.representedObject as? String).flatMap(Act.init) else { return true }
+        i.state = a.isOn ? .on : .off
+        if a == .undo { i.title = [a.title, Desk.shared.session?.undoName].compactMap { $0 }.joined(separator: ": ") }
+        // plain keys belong to the text that is being written
+        if Keys.typing, !a.mods.contains(.command) { return false }
+        return a.isPossible
+    }
+}
+
+final class MainWindow: NSWindow {
+    init() {
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                   backing: .buffered, defer: false)
+        title = "Bombocut"
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
+        // an empty toolbar makes the title bar as tall as ours and centers the three buttons in it
+        toolbar = NSToolbar()
+        toolbarStyle = .unified
+        titlebarSeparatorStyle = .none
+        minSize = NSSize(width: 1080, height: 680)
+        isReleasedWhenClosed = false
+        backgroundColor = Ink.nsBack
+        tabbingMode = .disallowed
+        fill()
+        setContentSize(NSSize(width: 1440, height: 900))
+        center()
+        if !SelfDrive.on { setFrameAutosaveName("main") }
+    }
+
+    func fill() {
+        let v = NSHostingView(rootView: Root())
+        v.sizingOptions = []
+        contentView = v
+    }
+
+    override func sendEvent(_ e: NSEvent) {
+        if e.type == .keyDown, Keys.press(e) { return }
+        super.sendEvent(e)
+    }
+
+    /// A click anywhere else ends writing.
+    func endTyping() { if Keys.typing { makeFirstResponder(nil) } }
+}
+
+/// Everything in the window.
+struct Root: View {
+    private let desk = Desk.shared
+    @State private var over = false
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            switch desk.place {
+            case .home: HomeView(desk: desk).transition(.opacity)
+            case .edit(let s): EditorView(s: s).id(s.id).transition(.opacity)
+            case .talk(let s): TalkView(s: s).id(s.id).transition(.opacity)
+            }
+            if over { DropGlow().allowsHitTesting(false) }
+            if let u = desk.asked { AskCard(desk: desk, urls: u) }
+            if let r = desk.reel { ReelCard(desk: desk, shots: r) }
+            if let b = desk.bringing { BringCard(b: b) }
+            if desk.showsKeys { KeysCard(desk: desk) }
+            if let s = desk.says { SayLine(say: s).padding(.bottom, 26).transition(.move(edge: .bottom).combined(with: .opacity)) }
+        }
+        .ignoresSafeArea()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(Ink.text)
+        .onDrop(of: [.fileURL], isTargeted: $over) { items in
+            Task { @MainActor in
+                let urls = await Dropped.urls(items)
+                if let s = desk.session { s.bring(urls) } else { desk.drop(urls) }
+            }
+            return true
+        }
+    }
+}
+
+enum Dropped {
+    static func urls(_ items: [NSItemProvider]) async -> [URL] {
+        var out: [URL] = []
+        for i in items {
+            if let u = await withCheckedContinuation({ (c: CheckedContinuation<URL?, Never>) in _ = i.loadObject(ofClass: URL.self) { u, _ in c.resume(returning: u) } }) { out.append(u) }
+        }
+        return out
+    }
+}
+
+private struct DropGlow: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 10).stroke(Ink.pick, lineWidth: 3).padding(5)
+            .background(Ink.back.opacity(0.35))
+    }
+}
+
+private struct SayLine: View {
+    let say: Desk.Say
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            Image(systemName: say.bad ? "exclamationmark.triangle.fill" : "checkmark.circle.fill").foregroundStyle(say.bad ? Ink.warn : Ink.pick)
+            Text(say.text).font(.body13).foregroundStyle(Ink.text).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 11).frame(maxWidth: 560)
+        .background(RoundedRectangle(cornerRadius: 11).fill(Ink.control)).overlay(RoundedRectangle(cornerRadius: 11).stroke(Ink.line))
+        .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
+        .onTapGesture { withAnimation { Desk.shared.says = nil } }
+    }
+}
