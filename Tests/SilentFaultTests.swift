@@ -80,7 +80,7 @@ final class SilentFaultTests: XCTestCase {
         let (l, r) = try await SpeechCleanup.decode(asset, tracks: [track], mix: nil)
         XCTAssertEqual(Double(l.count), 240 * 48_000, accuracy: 4_800)
         XCTAssertEqual(l.count, r.count)
-        XCTAssertLessThan(Date().timeIntervalSince(start), 6)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 3)
     }
 
     // MARK: Reverse

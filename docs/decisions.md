@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Audit 1.5.2 před App Store (iOS 1.5.2 44)
+- Zadání od Krystofa: "auditem Opus 5.6 a kontrolou tichých vad a skrytých chyb". Celé hlášení je v [audit-1.5.2.md](audit-1.5.2.md). Opravy čekají ve větvi `claude/ios-152-44-audit-6fd3ed`, do `v1.5` až po Krystofově ano.
+- **Export je zamčený na stav, ve kterém začal** (`ExportHold`): co v editoru doběhne během něj, se kreslí až potom. Dřív četl export stejné úložiště jako náhled.
+- **Zavřený editor smí do projektu jen doplnit výsledek své práce**, a jen když projekt mezitím nikdo nezměnil, nesmazal ani znovu neotevřel. Jinak se výsledek zahodí, novější verze má vždycky přednost.
+- **Neuložená změna se říká nahlas** a zkouší se znovu. Synchronizace nebere za uloženou verzi, která je jen v paměti.
+- Stop motion a Dlouhá závěrka na Vrstvě úprav počítají ve stejných barvách jako zbytek obrazu (`FrameCompositor.videoSpace`). V TestFlightu 1.5.2 byly tmavší, projekty se nemění, jen se začnou kreslit správně.
+- Titulky se ukládají do stopy, pro kterou se začaly dělat (`CaptionHome`), ne do té, která je zrovna vybraná.
+- Poškozené video u Pozpátku a vyříznuté postavy nemá test: systém chybu hlásí jen někdy, test by padal náhodně.
+
 ## 2026-12-23: Wiggle jako stop motion (iOS 1.5.2 45)
 - Krystof: Wiggle má být "spíš jako stopmotion než tohle plynulé". Nový posuvník Hold frames (Držet snímky) 1 až 12, výchozí 3 snímky = 10 kreseb za sekundu. Každá kresba je jiné místo šumu daleko od předchozího, takže nový tvar bez prolínání.
 - Úplně vlevo je "Plynule", tedy dnešní pohyb. Rychlost je vidět jen tam: u skoků by říkala totéž co Držet snímky.
