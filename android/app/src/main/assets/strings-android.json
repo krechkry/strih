@@ -165,9 +165,27 @@
     "%lld videos weren't in the file.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld videí v souboru nebylo."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld video v souboru nebylo."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld videa v souboru nebyla."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld videí v souboru nebylo."
+                }
+              }
+            }
           }
         }
       }
@@ -688,6 +706,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Moje LUTy"
+          }
+        }
+      }
+    },
+    "%lld clips": {
+      "localizations": {
+        "cs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld klip"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld klipy"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld klipů"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld clips, effects, captions and sound": {
+      "localizations": {
+        "cs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld klip, efekty, titulky a zvuk"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld klipy, efekty, titulky a zvuk"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld klipů, efekty, titulky a zvuk"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld frames": {
+      "localizations": {
+        "cs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld snímek"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld snímky"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld snímků"
+                }
+              }
+            }
           }
         }
       }
