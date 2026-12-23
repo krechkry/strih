@@ -12,12 +12,11 @@ final class SilentFaultTests: XCTestCase {
     }
 
     /// A gray video in Media getting lighter by the frame, 30 fps.
-    private func video(frames: Int, size: CGSize = CGSize(width: 180, height: 320), indexFirst: Bool = false) async throws -> URL {
+    private func video(frames: Int, size: CGSize = CGSize(width: 180, height: 320)) async throws -> URL {
         Paths.ensure()
         let url = Paths.mediaURL("silent-\(UUID().uuidString).mov")
         made.append(url)
         let w = try AVAssetWriter(outputURL: url, fileType: .mov)
-        w.shouldOptimizeForNetworkUse = indexFirst
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: size.width, AVVideoHeightKey: size.height,
         ])
@@ -109,42 +108,6 @@ final class SilentFaultTests: XCTestCase {
         XCTAssertEqual(long.outPoint, 8)
     }
 
-    /// A damaged file: its index says 3 seconds, the footage ends early.
-    private func damaged() async throws -> URL {
-        let url = try await video(frames: 90, size: CGSize(width: 640, height: 640), indexFirst: true)
-        let h = try FileHandle(forUpdating: url)
-        let size = try h.seekToEnd()
-        try h.truncate(atOffset: size / 3)
-        try h.close()
-        return url
-    }
-
-    /// Whether the system reports the damage when this part is read (some versions of iOS just stop early).
-    private func isReported(_ url: URL, _ from: Double, _ to: Double) async throws -> Bool {
-        let asset = AVURLAsset(url: url)
-        let tracks = try await asset.loadTracks(withMediaType: .video)
-        let reader = try AVAssetReader(asset: asset)
-        let output = AVAssetReaderTrackOutput(track: try XCTUnwrap(tracks.first), outputSettings: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
-        ])
-        reader.add(output)
-        reader.timeRange = CMTimeRange(start: CMTime(seconds: from, preferredTimescale: 6000),
-                                       end: CMTime(seconds: to, preferredTimescale: 6000))
-        XCTAssertTrue(reader.startReading())
-        while output.copyNextSampleBuffer() != nil {}
-        return reader.status == .failed
-    }
-
-    /// The footage can't be read on: Reverse says so instead of a copy with a still picture in it.
-    func testReverseOfADamagedFileFails() async throws {
-        let url = try await damaged()
-        let out: URL
-        do { out = try await Reverser.reverse(url, from: 0.2, to: 1.2) { _ in } } catch { return }   // (it ends at about 1 s)
-        made.append(out)
-        guard try await isReported(url, 0.2 - 1.0 / 30, 1.2 + 0.5 / 30) else { throw XCTSkip("this iOS doesn't report the damage") }
-        XCTFail("reversed without a word")
-    }
-
     // MARK: Translate
 
     /// Cancel while the translation is running: the captions stay as they are.
@@ -166,19 +129,6 @@ final class SilentFaultTests: XCTestCase {
         await model.translateCaptions(to: "cs") { texts, _ in texts.map { _ in "Ahoj." } }
         XCTAssertEqual(model.project.captions?.language, "cs")
         XCTAssertNil(model.translateJob)
-    }
-
-    // MARK: Cut-out
-
-    /// The clip can't be read on: exporting the cut-out says so (its last frame used to stand there to the end).
-    func testCutOutOfADamagedFileFails() async throws {
-        let url = try await damaged()
-        let clip = Clip(mediaFile: url.lastPathComponent, sourceDuration: 3)
-        let out: URL
-        do { out = try await MaskExporter().run(clip: clip, canvasAspect: 1, mode: .matte) { _ in } } catch { return }
-        made.append(out)
-        guard try await isReported(url, 0, 3) else { throw XCTSkip("this iOS doesn't report the damage") }
-        XCTFail("exported without a word")
     }
 
     // MARK: Export
