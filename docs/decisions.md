@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Volby pro Android 1.5.2 (Krystof přes INBOX)
+- Úvod po aktualizaci uvidí jednou i lidé, kteří už mají projekty. Kdo nikdy nevybíral mezi Základním a Pokročilým, má předvybraný Pokročilý (celý editor měl i předtím), jen nováček začíná v Základním.
+- Verze appky na Androidu je 1.5.2 (dřív 0.1), stejně jako na iPhonu. Číslo buildu zůstává 1, do obchodu se zatím nic nenahrálo.
+- Krytí vrstvy zůstává na Androidu na dvou místech, v Transform i v Composite (iPhone ho má jen v Composite). Nic se neměnilo.
+- Náhled zůstává na 720p, dokud se nevyzkouší na skutečném telefonu.
+- Hýbací obrázky z Android projektu si na svoje GIFy převede iPhone (iOS 1.5.2 40), Android nic nemění.
+- Model na obličeje: YuNet se nepřibalí. Soubor má licenci MIT, ale učil se na popiscích InsightFace a jejich autoři píšou, že modely z nich jsou jen pro nekomerční výzkum. Do prodávané appky to čisté není.
+
 ## 2026-12-23: Android na úroveň iOS 1.5.2 (Android 1.5.2 01)
 - Krystof: Android dotáhnout na stejnou úroveň, jakou má iOS teď. Všechny položky parity označené "nestavět" jsou tím odemčené. Magic Mask zůstává schovaná (vrátí se v 1.6), Spiral se nestaví.
 - Obraz: místo řetězu efektů z knihovny Media3 vlastní vykreslovač celého snímku (`Stage`). Řetěz neuměl pořadí vrstev, 3D, masky přes přechod ani Stack jako iOS. Stejný kód kreslí náhled i export.

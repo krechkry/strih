@@ -87,7 +87,8 @@ EN
 - The new Sound Library with music and effects, Beats with note values and the tempo from the music, a voiceover that grows on the timeline, Auto Mix that measures the finished mix.
 - Remove silence with the new compact panel and Merge into Stack.
 - Bombo is on Android: the magnifier on the home screen and in the editor, search in help and step by step guides in a practice project.
-- Settings, a short welcome on the first start, Basic and Advanced editor, battery saver, light copies of heavy 4K clips for a smooth preview.
+- Settings, a short welcome, Basic and Advanced editor, battery saver, light copies of heavy 4K clips for a smooth preview.
+- The welcome (app language, Basic or Advanced, caption languages) also shows once after the update to those who already have projects. Your projects and the whole editor stay as they were until you pick something else.
 - Export with steps and Share at the end. The screen stays on and Back no longer cancels it. Exports keep every frame.
 - Projects (.bbc) open from e-mail and Files, several at once, with progress and Cancel.
 - Apple Log footage is recognised on import and converted when you want it.
@@ -117,7 +118,8 @@ CS
 - Nová knihovna zvuků s hudbou a efekty, Beaty s notami a tempem z hudby, voiceover, který roste na timeline, Auto Mix měří hotový mix.
 - Odstranit ticho s novým malým panelem a Sloučit do Stacku.
 - Bombo je i na Androidu: lupa na úvodní obrazovce a v editoru, hledání v nápovědě a průvodci krok za krokem ve cvičném projektu.
-- Nastavení, krátké uvítání při prvním spuštění, Basic a Advanced editor, šetřič baterie, lehké kopie těžkých 4K klipů pro plynulý náhled.
+- Nastavení, krátké uvítání, Základní a Pokročilý editor, šetřič baterie, lehké kopie těžkých 4K klipů pro plynulý náhled.
+- Uvítání (jazyk appky, Základní nebo Pokročilý, jazyky titulků) se po aktualizaci jednou ukáže i těm, kdo už mají projekty. Projekty i celý editor zůstanou, jak byly, dokud si nevybereš jinak.
 - Export s kroky a na konci Sdílet. Obrazovka nezhasne a Zpět ho nezruší. V exportu nechybí žádný snímek.
 - Projekty (.bbc) jdou otevřít z e-mailu a ze Souborů, víc najednou, s postupem a Zrušit.
 - Záběry v Apple Logu Android pozná při importu a převede je, když chceš.
