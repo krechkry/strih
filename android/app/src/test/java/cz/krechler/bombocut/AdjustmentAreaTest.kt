@@ -8,6 +8,7 @@ import cz.krechler.bombocut.editor.resetAreaPlace
 import cz.krechler.bombocut.editor.selectOverlay
 import cz.krechler.bombocut.editor.selectedAdjustment
 import cz.krechler.bombocut.editor.setAreaShape
+import cz.krechler.bombocut.editor.trackPickHint
 import cz.krechler.bombocut.model.AdjustArea
 import cz.krechler.bombocut.model.BomboJson
 import cz.krechler.bombocut.model.CensorArea
@@ -173,5 +174,16 @@ class AdjustmentAreaTest {
         assertEquals(listOf(0.3, -0.3), k.selectedAdjustment!!.keys.map { it.transform.x })
         k.resetAreaPlace()
         assertEquals(ClipTransform(scale = AdjustArea.startScale), k.selectedAdjustment!!.keys[1].transform)
+    }
+
+    /** Track on an adjustment layer moves its area: the hint says so, not "overlay" (iOS 1.5.2 40). */
+    @Test fun pickHintNamesTheArea() {
+        val text = Overlay(kind = OverlayKind.Text("hi"), start = 0.0, duration = 2.0)
+        val m = EditorModel(Project(name = "hint", overlays = listOf(adj, text)), null)
+        assertEquals("Tap or roughly box the subject", m.trackPickHint)
+        m.pinPick = text.id
+        assertTrue("overlay" in m.trackPickHint)
+        m.pinPick = adj.id
+        assertTrue("area" in m.trackPickHint)
     }
 }

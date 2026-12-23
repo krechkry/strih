@@ -39,7 +39,7 @@ enum class ToolGroup {
             "Freeze", "Reverse", "Forward", "Copy as overlay" -> RARE
             "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Composite",
             "Opacity", "Adjustment", "Overlay", "GIFs", "Color", "Background" -> LOOK
-            "Transform", "Crop", "AutoZoom", "Track", "Fill", "Reset", "Aspect" -> FRAME
+            "Transform", "Crop", "AutoZoom", "Area", "Track", "Fill", "Reset", "Aspect" -> FRAME
             "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions",
             "Import SRT" -> TEXT
             "Volume", "Speech", "Autotune", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Add sound", "Sound library", "Voiceover",

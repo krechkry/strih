@@ -731,7 +731,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "autozoom" -> AutoZoomSheet(model, ::scrub, preview.playing, ::togglePlay)
                     "overlaytrack" -> OverlayTrackSheet(model) {
                         if (model.startPinPick()) { preview.player?.pause(); scrub(model.currentTime); sheet = null }
-                        else android.widget.Toast.makeText(context, loc("Put the overlay over a video clip to track it"), android.widget.Toast.LENGTH_SHORT).show()
+                        else android.widget.Toast.makeText(context, loc(if (model.selectedOverlay?.isAdjustment == true) "Put the adjustment layer over a video clip to track it" else "Put the overlay over a video clip to track it"), android.widget.Toast.LENGTH_SHORT).show()
                     }
                     "layervolume" -> LayerVolumeSheet(model)
                     "layerspeed" -> LayerSpeedSheet(model)
