@@ -55,6 +55,22 @@ struct MusicPanel: View {
     @State private var tab = SoundLibrary.Tab.music
     @State private var category: String?
     @State private var search = ""
+    @State private var asking = false
+
+    /// The whole list. Its server sometimes answers with an empty file and goes on sending it over the same connection,
+    /// so the next tries go over new ones (a second library over the same folder has its own).
+    private func getList() async {
+        guard !asking else { return }
+        asking = true
+        defer { asking = false }
+        await lib.refresh()
+        for wait in [0.4, 1.2, 3] where !lib.haveFullList {
+            do { try await Task.sleep(for: .seconds(wait)) } catch { return }
+            let again = SoundLibrary()
+            await again.refresh()
+            if again.haveFullList { lib.loadLocal() }
+        }
+    }
 
     var body: some View {
         let list = lib.list(tab, category: category, search: search)
@@ -93,10 +109,10 @@ struct MusicPanel: View {
                         }
                         if !lib.haveFullList, tab != .liked, search.isEmpty {
                             HStack(spacing: 8) {
-                                if lib.refreshing { ProgressView().controlSize(.mini) }
-                                Text(lib.refreshing ? L("Getting the rest…", "Načítám zbytek…") : L("The rest comes from the internet and I can't reach it now.", "Zbytek se bere z internetu a teď se k němu nedostanu.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                                if asking { ProgressView().controlSize(.mini) }
+                                Text(asking ? L("Getting the rest…", "Načítám zbytek…") : L("The rest comes from the internet and I can't reach it now.", "Zbytek se bere z internetu a teď se k němu nedostanu.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
-                                if !lib.refreshing { Button(L("Try again", "Zkusit znovu")) { Task { await lib.refresh() } }.buttonStyle(Plain()) }
+                                if !asking { Button(L("Try again", "Zkusit znovu")) { Task { await getList() } }.buttonStyle(Plain()) }
                             }.padding(8).padding(.top, 4)
                         }
                         Text(L("Everything here is free to use, also in videos you earn from.", "Všechno tady můžeš použít zadarmo, i ve videích, na kterých vyděláváš."))
@@ -106,7 +122,7 @@ struct MusicPanel: View {
             }
             if s.p.audio.contains(where: { !$0.isOff }) || s.p.clips.count > 1 { LevelBar(s: s) }
         }
-        .task { await lib.refresh() }
+        .task { await getList() }
         .onDisappear { Listen.shared.stop() }
     }
 
