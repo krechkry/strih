@@ -5,7 +5,7 @@ set -e
 repo="${0:A:h:h}"
 build="${BOMBOCUT_BUILD:-$HOME/Library/Caches/BOMBOCUT/build}/$(print -n "$repo" | shasum | cut -c1-8)"
 tool="$build/Build/Products/Debug/bombocut-edit"
-now="$(cd "$repo"; { git rev-parse HEAD; git status --porcelain -- Mac Bombocut Models project.yml; git diff HEAD -- Mac Bombocut project.yml } | shasum)"
+now="$(cd "$repo"; { git rev-parse HEAD; git status --porcelain -- Mac Bombocut Models project.yml ':!Mac/*.md'; git diff HEAD -- Mac Bombocut project.yml ':!Mac/*.md' } | shasum)"
 if [[ ! -x "$tool" || "$(cat "$build/built" 2>/dev/null)" != "$now" ]]; then
   gen="$(command -v xcodegen || print "$HOME/.local/bin/xcodegen")"
   mkdir -p "$build"

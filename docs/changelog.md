@@ -4,6 +4,26 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Mac 2.0 (rozpracovaná na `mac-native`, ještě nevydaná)
+
+EN
+NEW IN MAC 2.0
+- From a brief to finished videos: give Claude a folder of footage and a few sentences, and it cuts, mixes, captions and exports the videos by itself. Everything runs on your Mac.
+- It knows your footage: when it was shot, day or night, who talks to the camera and what they say, laughs and shouts, and which clips are only noise.
+- Cuts land on the beat, music goes down under the voice, words are never cut in half.
+- Every video is checked before you get it: captions over a face, silence, a black picture, loudness.
+- Clips from a long talk, with SRT, VTT, plain text and a transcript.
+- One job is one undo step, and there is always a version to go back to.
+
+CS
+NOVÉ V MACU 2.0
+- Ze zadání hotová videa: dej Claudovi složku se záběry a pár vět a on videa sám sestříhá, smíchá, otitulkuje a vyexportuje. Všechno běží na tvém Macu.
+- Zná tvoje záběry: kdy vznikly, den nebo noc, kdo mluví do kamery a co říká, smích a výkřiky, a kde je jenom hluk.
+- Střihy padnou do rytmu, hudba se ztlumí pod řečí a žádné slovo není useknuté.
+- Každé video se před odevzdáním zkontroluje: titulky přes obličej, ticho, černý obraz, hlasitost.
+- Klipy z dlouhého rozhovoru, k tomu SRT, VTT, čistý text a přepis.
+- Celý úkol je jeden krok zpět a vždycky je verze, ke které se dá vrátit.
+
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 
 EN

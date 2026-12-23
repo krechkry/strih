@@ -62,7 +62,7 @@ enum Delivery {
         // the person changed something after the mix: the file gets a fresh one, the project stays as they left it
         if p.mixIsOld, let m = p.autoMix {
             let back = Set(m.sources.filter { $0.isClip && $0.category == .effects && $0.guessed != .effects }.map(\.id))
-            try p.apply(.mix(try await Mixing.measure(p, m.settings, background: back)))
+            try p.apply(.mix(try await Mixing.measure(p, m.settings, background: back, spoken: doc.spoken)))
         }
         let (short, fps) = await footage(of: p)
         let side = size == .preview ? 720 : size == .hd ? 1080 : min(2160, max(1080, short)), shape = p.canvas.size(shortSide: side)

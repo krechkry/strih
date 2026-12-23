@@ -68,7 +68,8 @@ final class LookTests: XCTestCase {
 
     func testCaptionsFromWhatIsHeard() throws {
         var d = EditTests.doc()
-        let c = d.project.clips.map(\.id), words = said(d), seed = UUID()
+        let c = d.project.clips.map(\.id), words = said(d)
+        var seed = UUID()
         func plan(_ only: Set<UUID>? = nil) -> EditCommand { .captions(.init(language: "cs", style: CaptionTemplate.builtIns[1].style, template: nil, words: words, clips: only, seed: seed)) }
         try d.perform([.volume(clip: c[1], to: 0), plan()], what: "titulky")
         let t = d.project.captionTracks[0]
@@ -82,8 +83,14 @@ final class LookTests: XCTestCase {
         var again = d.project
         try again.apply(plan())
         XCTAssertEqual(again.captionTracks, d.project.captionTracks)
+        // only some clips: the lines of the others stay as they are, also a corrected one
+        let first = d.project.captionTracks[0].cues[0].id
+        try d.perform([.caption(line: first, text: "Opraveno")], what: "oprava")
+        seed = UUID()
         try d.perform([plan([c[2]])], what: "jen konec")
-        XCTAssertEqual(d.project.captionTracks[0].words.count, 10)
+        XCTAssertEqual(d.project.captionTracks[0].words.count, 20)
+        XCTAssertEqual(d.project.captionTracks[0].cues.first { $0.id == first }?.text, "Opraveno")
+        XCTAssertEqual(Set(d.project.captionTracks[0].cues.map(\.id)).count, d.project.captionTracks[0].cues.count)
         XCTAssertThrowsError(try d.perform([plan([c[1]])], what: "x")) { XCTAssertTrue("\($0)".contains("nothing is said"), "\($0)") }
 
         var style = d.project.captionTracks[0].style
@@ -95,6 +102,19 @@ final class LookTests: XCTestCase {
         let o = d.project.overlays[0].id
         try d.perform([.textStyle(layer: o, style)], what: "text")
         XCTAssertEqual(d.project.overlays[0].style.y, 0.5)
+    }
+
+    /// A short sentence was heard as a noise, so it got no captions. The words in it decide.
+    @MainActor
+    func testWordsDecideWhatIsSpeech() {
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 10)
+        (c.inPoint, c.outPoint) = (2, 4)
+        func word(_ a: Double, _ b: Double) -> Spoken.Word { .init(text: "x", from: a, to: b) }
+        func talk(_ w: [Spoken.Word]) -> [TimeSpan]? { Mixing.talk(c, [Spoken(name: "A1", media: "a.mov", words: w)], share: 0.3) }
+        XCTAssertEqual(talk([word(2.2, 2.6), word(2.6, 3.2)])?.first?.start ?? -1, 0.2, accuracy: 0.001)
+        XCTAssertNil(talk([word(2.2, 2.3), word(2.4, 2.5)]), "two short words in a long noise")
+        XCTAssertNil(talk([word(2.2, 3.8)]), "one word may be a shout")
+        XCTAssertNil(talk([word(5, 6), word(6, 7)]), "said elsewhere in the footage")
     }
 
     /// Music that plays alone for most of its time is as loud as the voice there, and goes deep under it.

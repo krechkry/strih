@@ -3,9 +3,20 @@ import Foundation
 /// BOMBOCUT without a window: `bombocut-edit`. The person's own commands, and the line a model talks through (`mcp`).
 /// It works with the same documents and the same commands as the app's window will.
 public enum BombocutTool {
+    /// Where progress and errors go.
+    @MainActor private static var say = FileHandle.standardError
+
     @MainActor
     public static func main() async -> Int32 {
         let args = Array(CommandLine.arguments.dropFirst())
+        // the speech and picture models write their own diary to the error output, over the answers (BOMBOCUT_LOG=1 shows it)
+        if args.first != "mcp", ProcessInfo.processInfo.environment["BOMBOCUT_LOG"] == nil {
+            let mine = dup(STDERR_FILENO), nowhere = open("/dev/null", O_WRONLY)
+            if mine >= 0, nowhere >= 0 {
+                say = FileHandle(fileDescriptor: mine)
+                dup2(nowhere, STDERR_FILENO)
+            }
+        }
         do {
             if args.first == "mcp" {
                 await serve(DocStore(), folders: args.indices.filter { args[$0] == "--folder" && $0 + 1 < args.count }.map { URL(fileURLWithPath: args[$0 + 1], isDirectory: true) })
@@ -16,7 +27,7 @@ public enum BombocutTool {
             print(try await run(args, store: DocStore(), person: isatty(STDIN_FILENO) != 0))
             return 0
         } catch {
-            FileHandle.standardError.write(Data(((error as? EditError)?.text ?? error.localizedDescription).utf8 + [0x0A]))
+            say.write(Data(((error as? EditError)?.text ?? error.localizedDescription).utf8 + [0x0A]))
             return 1
         }
     }
@@ -40,6 +51,7 @@ public enum BombocutTool {
       raw PROJECT FILE.jpg A1[@SECOND]...   pictures of footage, of its best moment or this second
       check PROJECT [--length 90]           what the app measures, also against the length from the brief
       edit PROJECT 'JSON' or @FILE.json     edits, all or none [--job NAME] [--title TEXT] [--base REVISION]
+      help edit                             every edit and how it is written
       export PROJECT [--size 720p|1080p|full] [--to FOLDER]
                                             the finished video, into the folder of its footage (never over another file)
       write PROJECT srt|vtt|text|transcript...  captions and what is said as files next to the video [--to FOLDER]
@@ -61,7 +73,7 @@ public enum BombocutTool {
 
     @MainActor
     static func run(_ args: [String], store: DocStore, person: Bool) async throws -> String {
-        guard let what = args.first, what != "help", what != "--help" else { return help }
+        guard let what = args.first, what != "help", what != "--help" else { return args.dropFirst().first == "edit" ? EditInput.help : help }
         var rest = Array(args.dropFirst())
         func option(_ name: String) -> String? {
             guard let k = rest.firstIndex(of: "--" + name), k + 1 < rest.count else { return nil }
@@ -85,7 +97,7 @@ public enum BombocutTool {
         case "footage":
             let language = option("language") ?? "cs", again = flag("again"), json = flag("json")
             try need(1)
-            let found = try await Footage.look(at: URL(fileURLWithPath: rest[0]), language: language, again: again) { FileHandle.standardError.write(Data(($0 + "\n").utf8)) }
+            let found = try await Footage.look(at: URL(fileURLWithPath: rest[0]), language: language, again: again) { say.write(Data(($0 + "\n").utf8)) }
             if json {
                 let e = JSONEncoder()
                 e.dateEncodingStrategy = .iso8601
@@ -102,7 +114,7 @@ public enum BombocutTool {
         case "start":
             let language = option("language") ?? "cs", canvas = option("canvas")
             try need(2)
-            return try await model.start(URL(fileURLWithPath: rest[0]), Array(rest.dropFirst()), canvas: canvas, language: language) { FileHandle.standardError.write(Data(($0 + "\n").utf8)) }
+            return try await model.start(URL(fileURLWithPath: rest[0]), Array(rest.dropFirst()), canvas: canvas, language: language) { say.write(Data(($0 + "\n").utf8)) }
 
         case "list":
             let all = store.projects()
@@ -207,7 +219,7 @@ public enum BombocutTool {
             }
         case "edit":
             let title = option("title"), job = option("job"), base = option("base").flatMap(Int.init)
-            try need(1)
+            if rest.isEmpty { throw EditError("the edits are missing: JSON or @FILE.json. help edit lists them all") }
             let text = rest[0].hasPrefix("@") ? try Data(contentsOf: URL(fileURLWithPath: String(rest[0].dropFirst()))) : Data(rest[0].utf8)
             guard let json = try? JSONSerialization.jsonObject(with: text), let list = json as? [[String: Any]] ?? (json as? [String: Any]).map({ [$0] }) else { throw EditError("the edits have to be JSON objects") }
             if !person {

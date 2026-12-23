@@ -1,14 +1,18 @@
 # Nativní Mac: základy
 
-Větev `mac-native` (z `v1.5`). Dvě věci, na kterých bude stát nová Mac appka: společný kód iPhonu na nativním Macu a vrstva příkazů. **Okno ani timeline tu nejsou.** Do `v1.5`, `mac-tracks` ani `main` se nic neslučuje, celé se to dá zahodit. Plán celé appky: `docs/mac-native.md` na větvi `claude/mac-20-01-plan-b82403`.
+Větev `mac-native` (z `v1.5`). Na nich stojí nová Mac appka: společný kód iPhonu na nativním Macu, vrstva příkazů a cesta od složky se záběry a pár vět zadání k hotovým videím. **Okno ani timeline tu nejsou**, staví je Mac / 2.0 / 03. Do `v1.5`, `mac-tracks` ani `main` se nic neslučuje. Plán celé appky: `docs/mac-native.md` na větvi `claude/mac-20-01-plan-b82403`.
+
+**Chceš z natočeného udělat videa? Postup pro Claude je v [zadani.md](zadani.md).**
 
 ## Co tu je
 
 - `Bombocut/` je pořád iPhone appka. Kousky, které potřebuje i Mac, se jen přestěhovaly z obrazovek do vlastních souborů (`App/Basics.swift`, `Model/Folders.swift`, `Model/ClipCut.swift`, `Model/FollowFootage.swift` a další). Chování se nemění.
 - `Mac/Core/` nahrazuje to, co má jen iPhone (UIKit a pár věcí z obrazovek).
-- `Mac/Edit/` vrstva příkazů, návrhy, zámky, ukládání, kontrola, snímky a propojení s modelem.
+- `Mac/Footage/` rozbor záběrů: co je vidět, co je slyšet, co kdo říká.
+- `Mac/Edit/` vrstva příkazů, návrhy, zámky, ukládání, kontrola, snímky, export a propojení s modelem.
 - `Mac/Tool/` program bez okna `bombocut-edit`.
-- `Mac/Tests/` testy. K nim běží na nativním Macu i 73 souborů testů z iPhonu.
+- `Mac/edit.sh` ten samý program bez hledání: když se kód změnil, postaví ho, a rovnou ho spustí.
+- `Mac/Tests/` testy. K nim běží na nativním Macu i soubory testů z iPhonu (seznam v `project.yml`).
 
 ## Jak buildit
 
@@ -22,43 +26,73 @@ xcodebuild -project Bombocut.xcodeproj -scheme BomboCore -destination 'platform=
 
 Na GitHubu to dělá "Native Mac core" (`.github/workflows/mac-core.yml`), jen na téhle větvi. Zkušební videa vyrobí `.github/scripts/make-test-media.sh` (potřebuje ffmpeg, bez něj se část testů přeskočí).
 
-## Jak fungují úpravy
+## Co umí
+
+- **Rozbor složky** (`footage`): čas natočení, den a noc, pohyb, ostrost, tváře, co je na obraze, nejlepší kusy, LOG z kamery, hlasitost, druh zvuku (smích, výkřik, potlesk, hudba, jen hluk), přepis po slovech, kdy někdo mluví do kamery, u písničky tempo, těžká doba a kde se zvedne. Počítá se jednou, podruhé je hned.
+- **Víc videí z jedné složky** (`start`): jeden projekt na každé video, k tomu LUT, předvolby titulků a zadání, co leží ve složce. Předvolba i LUT jdou vzít taky z projektu sdíleného z iPhonu (`.bbc`).
+- **Střih**: podle slov, na doby hudby, pořadí, délky, rychlost, výřez. Obraz na šířku ve videu na výšku sám najede na toho, kdo mluví.
+- **Zvuk**: hudba od těžké doby, hlasitost, vyčištění hlasu, `mix` srovná řeč, hudbu a zvuky na pozadí podle sítě a ztlumí hudbu pod řečí.
+- **Obraz**: filtry a LUT, S-Log3 a Apple Log, úpravy barev, Glow, zrno, efekty, přechody.
+- **Titulky a texty**: z předvolby, styl jednoho na všechny, soubory SRT a VTT, čistý text, přepis, popis k videu.
+- **Hromadně podle podmínky**: noční záběry, jen hluk, LOG, tváře, co je na obraze, čas natočení.
+- **Kontrola** (`check`): střih ve slově, titulky přes obličej, pod tlačítky Reels nebo mimo obraz, řeč bez titulků, slyšitelný hluk, ztlumený pozdrav, LOG bez filtru, stejný záběr dvakrát, střih mimo dobu, rozmazaný záběr, délka proti zadání.
+- **Export** (`export`): náhled 720p, 1080p, plná kvalita. Do podsložky `BOMBOCUT` u záběrů, nikdy nic nepřepíše. Hotový soubor si program sám pustí a změří: černý nebo stojící obraz, hlasitost, ticho, kolika slovům z titulků je rozumět.
+
+## Soubory
 
 | Soubor | Co dělá |
 |---|---|
-| `EditCommand.swift` | všechny příkazy a jediné místo, kde se projekt mění |
-| `Touch.swift` | porovná projekt před a po a řekne, čeho se změna dotkla |
-| `ProjectDoc.swift` | verze, krok zpět, návrhy, zámky, deník |
-| `Held.swift` | co přesně hraje na zamčeném místě. Zámek to porovná před úpravou a po ní |
-| `EditInput.swift` | příkazy tak, jak je píše model (c3, A1, čísla slov), a projekt převedený na text |
-| `Checks.swift` | co změří appka: střih ve slově, věta dvakrát, vycpávky, dlouhé pauzy, a co je opravdu ticho |
-| `FrameMaker.swift` | snímky z timeline v jednom obrázku |
-| `DocStore.swift` | ukládání a povolení |
-| `Assistant.swift`, `MCPServer.swift` | nástroje pro model |
-| `CommandLineTool.swift` | příkazy pro člověka |
+| `Footage/Footage.swift`, `FootageFile.swift` | rozbor složky, uložený výsledek, založení projektů, LUT a předvolby ze složky |
+| `Footage/Watching.swift`, `Listening.swift` | co je vidět, co je slyšet |
+| `Footage/Edges.swift` | srovná časy slov podle hlasitosti a najde nejtišší místo pro střih |
+| `Edit/EditCommand.swift`, `LookCommands.swift` | všechny příkazy a jediné místo, kde se projekt mění |
+| `Edit/Touch.swift` | porovná projekt před a po a řekne, čeho se změna dotkla |
+| `Edit/ProjectDoc.swift` | verze, krok zpět, návrhy, zámky, deník |
+| `Edit/Held.swift` | co přesně hraje na zamčeném místě. Zámek to porovná před úpravou a po ní |
+| `Edit/EditInput.swift` | příkazy tak, jak je píše model (c3, A1, čísla slov, podmínky) |
+| `Edit/DocText.swift` | projekt převedený na text |
+| `Edit/Checks.swift` | střih ve slově, věta dvakrát, vycpávky, dlouhé pauzy, a co je opravdu ticho |
+| `Edit/Review.swift` | sebekontrola: timeline proti záběrům a zadání, pak hotový soubor |
+| `Edit/Delivery.swift` | export, velikosti, kam se ukládá, kreslí se jeden projekt najednou |
+| `Edit/Papers.swift` | SRT, VTT, text, přepis, popis a čtení dlouhého rozhovoru po větách |
+| `Edit/FrameMaker.swift` | snímky z timeline v jednom obrázku |
+| `Edit/DocStore.swift` | ukládání a povolení |
+| `Edit/Assistant.swift`, `MCPServer.swift` | nástroje pro model |
+| `Edit/CommandLineTool.swift` | příkazy pro člověka i pro Claude |
+
+## Jak fungují úpravy
 
 - Projekt zůstává ve stejném souboru a formátu jako na iPhonu. Vše navíc (deník, kroky zpět, návrhy, zámky, povolení) leží vedle, v `Edits/<číslo projektu>/`.
 - Model stříhá sám (Krystof 2026-12-23). Nový projekt mu ukáže přepis i snímky a jeho úpravy platí hned. Celý úkol je pro člověka jeden krok zpět a před ním vznikne verze, ke které jde vždycky vrátit (`versions`, `back`). Vypnout se to dá u každého projektu zvlášť, pro jeden model nebo pro všechny: `allow PROJEKT all see=nothing`. Návrhy (`edits=ask`) zůstaly, jen nejsou výchozí.
 - Když člověk stříhá zároveň, platí jeho verze: co změnil od chvíle, kdy se model díval, to model nepřepíše a dozví se to. Dlouhá práce (kreslení, měření, export) běží na kopii a projekt člověku nezamyká.
-- Model nemá nástroj na přijetí návrhu, na povolení ani na zámky.
+- Model nemá nástroj na přijetí návrhu, na povolení, na zámky ani na zveřejnění. Originálů se nedotkne, projekt má vlastní kopie.
 - Žádný server ani port: program si spustí přímo aplikace s modelem a mluví spolu přes vstup a výstup. Heslo a místní port přijdou až s oknem, kdy se druhý program bude připojovat k běžící appce.
 - Složku s projekty jde pro pokusy přesměrovat proměnnou `BOMBOCUT_HOME`.
 
 ## Jak to zkusit
 
-`bombocut-edit help` vypíše všechny příkazy. Připojení ke Claude Code (cesta k programu podle buildu):
-
 ```bash
-claude mcp add bombocut -- /cesta/bombocut-edit mcp
+Mac/edit.sh help
 ```
 
-Claude Code může i rovnou spouštět příkazy `bombocut-edit`. Z okna Terminálu je to člověk, z programu model jménem claude, který smí jen to, co mu projekt dovolí.
+vypíše všechny příkazy. Připojení ke Claude Code jako nástroj:
+
+```bash
+claude mcp add bombocut -- "$PWD/Mac/edit.sh" mcp
+```
+
+Claude Code může i rovnou spouštět příkazy. Z okna Terminálu je to člověk, z programu model jménem claude, který smí jen to, co mu projekt dovolí. Do složky se záběry se nástroj pro model dívá jen v `Bombocut zadání` na iCloud Drive a tam, kam ho pustí `mcp --folder "SLOŽKA"`.
+
+## Změřeno (2026-12-23, Mac Studio)
+
+- Začátek slova na umělé řeči (120 slov, česky a anglicky, přesné časy jsou známé): prostřední chyba 0,043 s (dřív 0,094), 90 % slov do 0,110 s (dřív 0,161). U skutečné řeči přesné časy nikdo nezná, měří se jen to, že střih padne do ticha.
+- Rozbor 90 minut záznamu bez řeči: 3 min 28 s. Přepis dlouhé řeči změřený není.
 
 ## Co ještě neumí
 
-- Trim klipu s rychlostní křivkou, krok vpřed, úpravy barev, efektů, přechodů a zvukových stop.
+- Trim klipu s rychlostní křivkou, krok vpřed, keyframy, masky a sledování příkazem.
+- Neslyší hudbu ani náladu, jen měří. Zvuky pod 60 % jistoty jsou tip.
+- Kreslit jde jen jeden projekt najednou (vzhled leží ve společných úložištích, plán kapitola 5). Víc exportů naráz si proto počká ve frontě, i mezi programy. Oprava je domluvená jako společná s Mac / 2.0 / 03.
+- Předvolby titulků a LUT z iPhonu Mac sám nevidí, musí ležet ve složce (viz [zadani.md](zadani.md)).
 - Přijímat návrh jde jen v Terminálu. Kontrola, že píše člověk, je plot, ne zámek: program, který smí na Macu všechno, ho obejde.
-- "Ehm" samo nezmizí, dokud neprojdou zkouškou časy slov. Samo se smí provést jen změřené ticho.
 - Zámek platí pro úpravy na tomhle Macu. Změnu, která přijde z iPhonu, odmítnout nejde, jen se ukáže v deníku a jde vzít zpět.
-- Neznámá data z novější appky se při uložení ztratí, stejně jako na iPhonu (rozhodnutí 6 v plánu).
-- Kreslit jde jen jeden projekt najednou (vzhled leží ve společných úložištích, plán kapitola 5).

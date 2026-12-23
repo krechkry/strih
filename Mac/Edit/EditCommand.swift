@@ -50,6 +50,8 @@ enum EditCommand: Codable, Equatable {
     case fades(clip: UUID, in: Double, out: Double)
     /// A song or a sound, its start at this moment of the clip's footage (its own `start` doesn't count).
     case addSound(AudioItem, clip: UUID, at: Double)
+    /// The sound begins at this second of the clip's footage.
+    case moveSound(UUID, clip: UUID, at: Double)
     case sound(UUID, SoundSet)
     case deleteSound(UUID)
     /// The captions made anew from what is said on the timeline. The first track is replaced.

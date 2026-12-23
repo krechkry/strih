@@ -116,6 +116,7 @@ struct DocText {
         case let .voice(id, v): return "voice of \(n(id)): \(v == nil ? "as recorded" : "cleaned")"
         case let .fades(id, a, b): return "sound of \(n(id)) fades \(a.short) in, \(b.short) out"
         case let .addSound(a, id, at): return "\(n(a.id)) \"\(a.name)\" from \(a.inPoint.short) at \(at.short) of \(n(id))"
+        case let .moveSound(id, c, at): return "\(n(id)) begins at \(at.short) of \(n(c))"
         case let .sound(id, s): return "\(n(id)) from \(s.from.short) for \(s.length.short) s, volume \(s.volume.short)"
         case let .deleteSound(id): return "delete sound \(n(id))"
         case let .captions(p): return "captions (\(p.language))"

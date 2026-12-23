@@ -172,6 +172,20 @@ final class FootageTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: Paths.mediaURL(p.clips[0].mediaFile).path))
         XCTAssertEqual(Set(p.clips.map(\.mediaFile)).count, 1)
 
+        // the goodbye was put in before the shots: they come under the song that begins there, they don't push it to the end
+        let (late, _) = try await edit(docs[1], [
+            ["do": "insert", "src": "A1", "from": 0.0, "to": 2.0, "after": "start", "as": "úvod"],
+            ["do": "insert", "src": "A1", "from": 7.0, "to": 8.0, "after": "úvod", "as": "konec"],
+            ["do": "music", "src": "M1", "clip": "úvod", "at": "end", "from": 4.3, "as": "hudba"],
+            ["do": "insert", "src": "A1", "from": 3.1, "beats": 2, "after": "úvod", "as": "a"],
+            ["do": "insert", "src": "A1", "from": 5.0, "beats": 2, "after": "a"],
+        ])
+        XCTAssertEqual(late.project.audio[0].start, 2, accuracy: 0.001)
+        XCTAssertEqual(late.project.audio[0].end, late.project.duration, accuracy: 0.001)
+        // and it can be moved by hand
+        let (moved, _) = try await edit(late, [["do": "sound", "sound": "s1", "clip": "c2", "at": "start"]])
+        XCTAssertEqual(moved.project.audio[0].start, moved.project.clipStarts[moved.project.clips.firstIndex { moved.name($0.id) == "c2" }!], accuracy: 0.001)
+
         // off the beat and back on it; the music still ends with the video
         (d, _) = try await edit(d, [["do": "trim", "clip": "c2", "side": "end", "to": 3.77]])
         XCTAssertEqual(d.project.audio[0].end, d.project.duration, accuracy: 0.001)

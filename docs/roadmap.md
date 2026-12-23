@@ -2,6 +2,19 @@
 
 Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, čeká na zkoušku na dvou zařízeních. 1.5.2: opravy iPhonu, iOS 1.5.2 40: titulky a střih, Stacky s rychlostí, HDR export, Pozpátku, timeline, LOG u vrstev, projekty z Androidu. Android 1.5.2 01: parita s iOS 1.5.2, tabulka v [android.md](android.md). 1.5.2: Sony S-Log3 při importu a filtry v záložce LOG. 1.5.2: dalších 16 Základních GIFů (paprsky, podtržení, značky). 1.5.2: nový efekt Wiggle a uložené sady efektů v Oblíbených. 1.5.2: vrstvy se přichytí přesně na okraj klipu. 1.5.2: GIFy v kategoriích a Základní GIFy (kruhy, šipky). 1.5.2: vrstva úprav s oblastí, sledováním, keyframy a dalšími efekty, sloučeno do `v1.5`. 1.5.2 rozpracovaná na `v1.5`: Vržený stín z celého tvaru, efekty na vrstvě s alfou bez lemu, nové efekty Rozmazání a Převrátit barvy. 1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
+## Mac 2.0 (větev `mac-native`)
+
+**Zadání z mobilu, hotová videa zpátky** (Mac 2.0 02, 2026-12-23). Bez okna, jen program a postup. Do `v1.5` ani `main` se neslučuje. Postup pro Claude: [Mac/zadani.md](../Mac/zadani.md), co všechno umí: [Mac/README.md](../Mac/README.md).
+- [x] Claude stříhá sám, celý úkol jeden krok zpět, před ním verze
+- [x] Rozbor složky se záběry (obraz, zvuk, slova, hudba)
+- [x] Hudba na doby, ztlumení pod řečí, vyčištění hlasu, LUT, S-Log3, efekty, přechody, titulky z předvolby, víc videí z jedné složky
+- [x] Export 720p / 1080p / plná kvalita, kontrola před odevzdáním i hotového souboru
+- [x] Klipy z dlouhého rozhovoru, SRT, VTT, text, přepis, popis
+- [x] Zkouška: 4 videa z testovacích záběrů podle vzorového zadání, s náhradní předvolbou a barvami
+- [ ] Run club, 4 reels podle skutečného zadání: čeká na záběry, hudbu, LUT FX30 Sunny Look a předvolbu Sketchers (Krystof, do složky `Bombocut zadání/Run club` na iCloud Drive)
+- [ ] Víc projektů kreslených naráz (společná úložiště vzhledu), domluvit s Mac 2.0 03
+- [ ] Přepis dlouhé řeči změřit na skutečném podcastu
+
 ## 1.5 (větev `v1.5`)
 
 **1.5 je venku v App Store** (vydaná 2026-12-19, build 2612180920). Další opravy 1.5 jdou na `v1.5`, novinky do 1.6. Magic Mask je schovaná, vrátit v 1.6.

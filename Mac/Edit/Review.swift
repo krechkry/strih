@@ -20,6 +20,9 @@ enum Review {
             guard let s = doc.spoken.first(where: { $0.media == c.mediaFile }), let f = s.key.flatMap(Footage.known) else { continue }
             if f.log != nil, f.filter != nil, c.filter == nil { out.append("\(n) is \(f.log!) without a filter, it looks grey") }
             guard !c.still else { continue }
+            if start < 0.01, let best = f.moments.map(\.sharp).max(), let m = f.moments.min(by: { abs($0.at - c.inPoint) < abs($1.at - c.inPoint) }), m.shake > 2.5 || m.pan > 8 || m.sharp < best * 0.4 {
+                out.append("the video opens on a blurred or moving picture (\(n)), and that is what people see first: start a bit later or put a calm shot in front")
+            }
             func inside(_ a: Double, _ b: Double) -> Bool { a < c.outPoint - 0.05 && b > c.inPoint + 0.05 }
             let talks = f.words.contains { inside($0.from, $0.to) }, heard = f.sounds.filter { inside($0.from, $0.to) && $0.sure > 0.6 }
             if c.volume > 0.02, f.hasSound, !talks, heard.isEmpty { out.append("\(n) is only noise here and it can be heard (volume \(c.volume.short))") }
@@ -42,6 +45,7 @@ enum Review {
         for a in p.audio where !a.isOff && a.start > 0.1 && a.duration > 6 {
             if let c = cuts.min(by: { abs($0 - a.start) < abs($1 - a.start) }), abs(c - a.start) > 0.06 { out.append("\(doc.name(a.id)) starts \(abs(c - a.start).short) s away from the nearest cut") }
         }
+        if let a = p.audio.filter({ !$0.isOff && $0.duration > 6 }).min(by: { $0.start < $1.start }), a.start > p.duration * 0.6 { out.append("the first music, \(doc.name(a.id)), starts only at \(a.start.short) s of \(p.duration.short)") }
         var off: [String] = []
         for (x, y) in zip(shown, shown.dropFirst()) {
             func quiet(_ c: Clip) -> Bool { c.volume < 0.02 || !(doc.spoken.first { $0.media == c.mediaFile }?.words.contains { $0.from < c.outPoint - 0.05 && $0.to > c.inPoint + 0.05 } ?? false) }
@@ -77,8 +81,9 @@ enum Review {
         if !low.isEmpty { out.append("under the buttons and the text of Reels: caption \(low.prefix(5).joined(separator: ", "))\(low.count > 5 ? " and \(low.count - 5) more" : "")") }
         if !over.isEmpty {
             // (under the chin of most of them, never under the buttons)
+            // (a face that fills the picture leaves no better place)
             let y = min(0.78, chins.sorted()[chins.count * 3 / 4] + tall / 2 + 0.02)
-            out.append("over a face: caption \(over.prefix(5).joined(separator: ", "))\(over.count > 5 ? " and \(over.count - 5) more" : "")" + ", lower is better, caption_style with \"y\" about \(y.short)")
+            out.append("over a face: caption \(over.prefix(5).joined(separator: ", "))\(over.count > 5 ? " and \(over.count - 5) more" : "")" + (tracks[0].style.y >= y - 0.01 ? ", the face reaches down there, a smaller or moved picture (frame) would help" : ", lower is better, caption_style with \"y\" about \(y.short)"))
         }
         var silent: [String] = []
         for (c, start) in zip(p.clips, p.clipStarts) where !c.isOff && c.volume > 0.2 && !c.still && (p.autoMix?.sources.first { $0.id == c.id }?.category ?? .dialogue) == .dialogue {

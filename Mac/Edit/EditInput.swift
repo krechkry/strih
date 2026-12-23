@@ -83,7 +83,7 @@ struct EditInput {
     {"do":"to_beat","clip":["c4","c5"],"every":2} moves the ends of these clips to the beats (each 1st, 2nd, 4th) of the song under them.
     SOUND {"do":"music","src":"M1","clip":"c2","at":"start|end|seconds","from":32.1,"as":"song"} a song that begins at this clip, played from \
     this second of the song (moved to the nearest bar line), to the end of the video ("length" for less, "fade_in","fade_out","volume"); \
-    {"do":"sound","sound":"s1","from":40,"length":20,"volume":0.5,"fade_out":2} changes it; {"do":"delete_sound","sound":"s1"}; \
+    {"do":"sound","sound":"s1","from":40,"length":20,"volume":0.5,"fade_out":2} changes it, with "clip" and "at" it moves there; {"do":"delete_sound","sound":"s1"}; \
     {"do":"volume","clip":"c3","to":0} (0 mutes); {"do":"fades","clip":"c3","in":0.2,"out":0.5}; \
     {"do":"voice","clip":"c1","clean":0.8} cleans the noise from a voice (0 to 1), "restore":0.5 also repairs a bad recording; \
     {"do":"mix","target":"instagram","background":["c5"],"duck":14} measures all sounds and sets the volumes: speech level and on top, music \
@@ -97,7 +97,7 @@ struct EditInput {
     {"do":"frame","clip":"c3","on":"face"} a wide picture in a tall video goes to the one who talks (new clips do it by themselves); \
     {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}.
-    TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only from these clips); \
+    TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only in these clips, the other lines stay); \
     {"do":"caption_style","preset":"Brainrot","set":{"y":0.7}}; {"do":"caption","line":"t5","text":"..."}; {"do":"delete_caption","line":"t5"}; \
     {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."}; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}.
     MANY CLIPS AT ONCE: "clip" can be a name, a list, "all", or what the clips are like, all of it true: \
@@ -183,7 +183,10 @@ struct EditInput {
                 to = from + long
             } else { to = try number("to") }
             let new = try newID(x), put = EditCommand.insert(media: s.media, from: from, to: to, length: length, after: after, new: new, like: try await like(s))
-            return [put] + reframe(new, s, from, to, after: put)
+            // a song that began where the new shot comes begins with the shot, it isn't pushed behind it
+            let here = after.flatMap { id in now.clips.firstIndex { $0.id == id } }.map { now.clipStarts[$0] + now.clips[$0].duration } ?? 0
+            let songs = now.audio.filter { abs($0.start - here) < 0.02 && $0.duration > 8 }.map { EditCommand.moveSound($0.id, clip: new, at: from) }
+            return [put] + reframe(new, s, from, to, after: put) + songs
         case "to_beat": return try await toBeat(Set(try await clips(x)), every: Int(try maybe("every") ?? 1), listed: x["clip"] is [String])
 
         case "volume":
@@ -216,7 +219,9 @@ struct EditInput {
         case "sound":
             let id = try thing("sound")
             guard let a = now.audio.first(where: { $0.id == id }) else { throw EditError("the sound is not there any more") }
-            return [.sound(id, EditCommand.SoundSet(from: try maybe("from") ?? a.inPoint, length: try maybe("length") ?? a.duration, volume: try maybe("volume") ?? a.volume,
+            let moved: [EditCommand] = x["clip"] == nil ? [] : [try moment()].map { .moveSound(id, clip: $0.0, at: $0.1) }
+            guard moved.isEmpty || !Set(x.keys).isDisjoint(with: ["from", "length", "volume", "fade_in", "fade_out"]) else { return moved }
+            return moved + [.sound(id, EditCommand.SoundSet(from: try maybe("from") ?? a.inPoint, length: try maybe("length") ?? a.duration, volume: try maybe("volume") ?? a.volume,
                                                     fadeIn: try maybe("fade_in") ?? a.fadeIn ?? 0, fadeOut: try maybe("fade_out") ?? a.fadeOut ?? 0))]
         case "delete_sound": return [.deleteSound(try thing("sound"))]
         case "voice":
@@ -237,7 +242,7 @@ struct EditInput {
             set.duckDB = try maybe("duck") ?? 14
             guard set.duckDB >= 0, set.duckDB <= 40 else { throw EditError("\"duck\" is 0 to 40 dB") }
             let back = x["background"] == nil || (x["background"] as? [Any])?.isEmpty == true ? [] : try await clips(["clip": x["background"]!])
-            return [.mix(try await Mixing.measure(now, set, background: Set(back)))]
+            return [.mix(try await Mixing.measure(now, set, background: Set(back), spoken: doc.spoken))]
 
         case "filter":
             let name = try text("filter"), strength = try maybe("strength") ?? 1, f = try Self.filter(name)
@@ -306,8 +311,11 @@ struct EditInput {
             guard now.captionTracks.indices.contains(k) else { throw EditError(now.captionTracks.isEmpty ? "there are no captions yet" : "there are caption tracks 1 to \(now.captionTracks.count)") }
             let t = try (x["preset"] as? String).map { try Self.preset($0) }, like = try (x["like"] as? String).map { try style(of: $0) }, set = try values()
             return try (all ? Array(now.captionTracks.indices) : [k]).map { k in
-                let c = now.captionTracks[k]
-                return .captionStyle(track: k, try Patch.apply(set, to: like ?? t?.style ?? c.style, known: Self.styleKeys, "the caption style"), template: like != nil ? nil : t?.id ?? c.templateID)
+                let c = now.captionTracks[k], new = try Patch.apply(set, to: like ?? t?.style ?? c.style, known: Self.styleKeys, "the caption style")
+                if (c.style.lines, c.style.maxChars, c.style.punctuation, c.style.naturalBreaks) != (new.lines, new.maxChars, new.punctuation, new.naturalBreaks) {
+                    notes.append("this look has other lines, so they were cut anew and have new names: read them with look before you correct texts, in another call")
+                }
+                return .captionStyle(track: k, new, template: like != nil ? nil : t?.id ?? c.templateID)
             }
         case "text_style":
             let texts = now.overlays.filter { if case .text = $0.kind { true } else { false } }
@@ -525,7 +533,7 @@ struct EditInput {
         }
         if now.mixIsOld, let m = now.autoMix {
             let back = Set(m.sources.filter { $0.isClip && $0.category == .effects && $0.guessed != .effects }.map(\.id))
-            try did(.mix(try await Mixing.measure(now, m.settings, background: back)), 0, "", loose: true)
+            try did(.mix(try await Mixing.measure(now, m.settings, background: back, spoken: doc.spoken)), 0, "", loose: true)
         }
     }
 }
@@ -556,7 +564,7 @@ enum Mixing {
     /// The same part of the same file sounds the same.
     private static var heard: [String: AutoMixSource] = [:]
 
-    static func measure(_ p: Project, _ settings: AutoMixSettings, background: Set<UUID>) async throws -> AutoMixState {
+    static func measure(_ p: Project, _ settings: AutoMixSettings, background: Set<UUID>, spoken: [Spoken]) async throws -> AutoMixState {
         await SpeechCleanup.shared.prepare(p)
         var sources: [AutoMixSource] = []
         for i in AutoMixAnalyzer.inputs(p) {
@@ -580,10 +588,28 @@ enum Mixing {
             s.before = 1
             s.span = TimeSpan(start: i.timelineStart, end: i.timelineEnd)
             s.speech = s.speech.map { TimeSpan(start: $0.start + by, end: $0.end + by) }
+            // a short sentence is easily heard as a noise, the words in it say what it is
+            if i.isClip, s.category != .dialogue, let c = p.clips.first(where: { $0.id == i.id }), let t = talk(c, spoken, share: s.category == .music ? 0.5 : 0.3) {
+                s.guessed = .dialogue
+                s.category = .dialogue
+                if s.speech.isEmpty { s.speech = AutoMixPlan.merge(t.map { TimeSpan(start: i.timelineStart + $0.start, end: i.timelineStart + $0.end) }, gap: 0.4) }
+            }
             // the person's own word is what they said it is
             if background.contains(i.id) { s.category = .effects } else if !i.isClip, i.timelineEnd - i.timelineStart > 8, s.category != .dialogue { s.category = .music }
             return s
         }
         return AutoMixState(settings: settings, sources: sources, ducks: [])
+    }
+
+    /// The words heard in a clip, from its start on the timeline, when they fill at least a `share` of it.
+    static func talk(_ c: Clip, _ spoken: [Spoken], share: Double) -> [TimeSpan]? {
+        guard let w = spoken.first(where: { $0.media == c.mediaFile })?.words else { return nil }
+        let r = c.retime
+        let said = w.compactMap { x -> TimeSpan? in
+            let a = max(x.from, c.inPoint), b = min(x.to, c.outPoint)
+            return b - a > (x.to - x.from) * 0.5 ? TimeSpan(start: r.local(atSource: a), end: r.local(atSource: b)) : nil
+        }
+        let filled = AutoMixPlan.merge(said, gap: 0.3).reduce(0) { $0 + $1.end - $1.start }
+        return said.count > 1 && filled >= share * c.duration ? said : nil
     }
 }

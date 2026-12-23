@@ -8,6 +8,12 @@ Všechno jde jedním programem, spouští se z hlavní složky repa. Poprvé a p
 Mac/edit.sh help
 ```
 
+Všechny úpravy a jak se píšou (přečti si to dřív, než začneš stříhat):
+
+```bash
+Mac/edit.sh help edit
+```
+
 ## 1. Kde jsou záběry
 
 - iCloud Drive, složka `Bombocut zadání/<jméno>` (na Macu `~/Library/Mobile Documents/com~apple~CloudDocs/Bombocut zadání/`). Co je zatím jen v iCloudu, si program stáhne sám.
@@ -32,6 +38,7 @@ Vypiš si: kolik videí, jak dlouhá, tvar (když chybí, tak podle záběrů), 
 | ztlum hudbu pod řečí | `mix` (`duck` je o kolik dB) |
 | titulky podle předvolby | `captions` s `"preset"` |
 | color grade, power grade, LUT | `filter` se jménem LUT |
+| LUT na záběry z kamery v LOG | LUT nahradí převod z LOG (klip má jen jeden filtr). Po nasazení se podívej na snímky: když je obraz šedý nebo přepálený, je LUT dělaná na jiný materiál a patří jen na ty druhé klipy |
 | to samé jen na některé klipy | podmínka místo jména klipu: `{"night":true}`, `{"log":true}`, `{"src":["A3"]}`, `{"tag":"park"}`, `{"shot_after":"..."}` |
 | styl jednoho textu na všechny | `text_style` nebo `caption_style` s `"like"` |
 
@@ -44,9 +51,9 @@ Na skoro nic. Co chybí, rozhodni a napiš do zprávy. Zeptej se jen tehdy, kdy�
 1. **Rozbor:** `Mac/edit.sh footage "SLOŽKA"`. Poprvé trvá (90 minut záznamu asi 3,5 minuty), podruhé hned. Dlouhé běhy pouštěj na pozadí.
 2. **Projekty:** `Mac/edit.sh start "SLOŽKA" "Název 1" "Název 2"`. Jeden projekt pro každé video, záběry v něm mají jména A1, A2 a hudba M1, M2.
 3. **Podívej se na záběry:** `raw PROJEKT obrazek.jpg A1 A2 A3@4.5`. Rozbor pozná ostrost a tváře, ale co je na záběru zajímavé, musíš vidět.
-4. **Rozvrhni všechna videa najednou**, ať se v nich neopakují stejné záběry a každé má jiný začátek a hudbu. Do minuty a půl s hudbou je potřeba zhruba 30 až 45 záběrů po 2 až 4 dobách. Když záběry nestačí, udělej radši kratší video a napiš to.
-5. **Střih:** celý seznam úprav do souboru a `edit PROJEKT @soubor.json --job "Název zadání"`. Všechno se stejným `--job` je pro Krystofa jeden krok zpět. Pořadí: slova, hudba, záběry, ztlumení, hlas, barvy, `mix`, `captions`.
-6. **Oprav titulky:** přepis komolí jména a slang. Projdi řádky v `look` a oprav je příkazem `caption` podle smyslu a obrazu. Hovorovou češtinu nech. Čím si nejsi jistý, napiš do zprávy.
+4. **Rozvrhni všechna videa najednou**, ať se v nich neopakují stejné záběry a každé má jiný začátek a hudbu. Do minuty a půl s hudbou je potřeba zhruba 30 až 45 záběrů po 2 až 4 dobách. Když záběry nestačí, udělej radši kratší video a napiš to: stejný záběr dvakrát nebo člověk, co mlčky kouká, video nespraví. Když je rozloučení natočené jen jedno, může být ve všech videích, taky to napiš.
+5. **Střih:** celý seznam úprav do souboru a `edit PROJEKT @soubor.json --job "Název zadání"`. Všechno se stejným `--job` je pro Krystofa jeden krok zpět. Pořadí: slova, hudba, záběry, ztlumení, hlas, barvy, `mix`, `captions`. Příklad celého seznamu je dole.
+6. **Oprav titulky:** nejdřív vzhled (`caption_style`), protože jiná předvolba může řádky rozdělit jinak a dát jim nová jména, a až v dalším volání texty. Přepis komolí jména a slang. Projdi řádky v `look` a oprav je příkazem `caption` podle smyslu a obrazu. Hovorovou češtinu nech. Čím si nejsi jistý, napiš do zprávy.
 7. **Kontrola:** `check PROJEKT --length 90` a pak `frames PROJEKT obrazek.jpg 0.5 3 6 ...` a na obrázek se opravdu podívej. Nálezy jsou otázky, ne rozkazy: oprav je, nebo věz, proč zůstávají.
 8. **Export:** `export PROJEKT --size 720p`. Hotový soubor se sám změří a řekne, co je špatně. Plnou kvalitu (`--size full`) až když ji zadání chce nebo když Krystof náhled schválí.
 
@@ -70,5 +77,26 @@ Na skoro nic. Co chybí, rozhodni a napiš do zprávy. Zeptej se jen tehdy, kdy�
 
 - Neslyšíš. Co je slyšet, víš jen z rozboru. Zvuky pod 60 % jistoty ber jako tip, ne jako jistotu.
 - Čas slova je v půlce případů do 0,04 s, v desetině přes 0,11 s. Příkazy se slovy si proto místo řezu hledají samy podle hlasitosti. Časy v sekundách kolem řeči nepiš ručně.
-- Po každé změně délky se hudba a hlasitosti srovnají samy. `captions` znovu přepíše ručně opravené řádky, opravuj je proto až nakonec.
+- Po každé změně délky se hudba a hlasitosti srovnají samy. `captions` znovu přepíše ručně opravené řádky, opravuj je proto až nakonec. S `"clip"` se přepíšou jen řádky u těch klipů.
+- První obrázek videa vidí lidé jako první. Podívej se na něj zvlášť (`frames PROJEKT obrazek.jpg 0.05`).
 - Když Krystof zároveň stříhá, platí jeho verze. Program řekne, co se kvůli tomu neprovedlo.
+
+## Příklad
+
+Krátké video podle vzoru: úvod mluví, pak hudba a tři záběry do rytmu, na konci rozloučení. Čísla slov a sekundy jsou z rozboru.
+
+```json
+[
+  {"do":"insert_words","src":"A1","from":1,"to":22,"after":"start","as":"uvod"},
+  {"do":"music","src":"M1","clip":"uvod","at":"end","from":15.8,"as":"hudba"},
+  {"do":"insert","src":"A2","from":0.8,"beats":4,"after":"uvod","as":"z1"},
+  {"do":"insert","src":"A3","from":1.5,"beats":2,"after":"z1","as":"z2"},
+  {"do":"insert","src":"A5","from":9.8,"beats":4,"after":"z2","as":"z3"},
+  {"do":"insert_words","src":"A9","from":5,"to":12,"after":"z3","as":"konec"},
+  {"do":"volume","clip":["z1","z2"],"to":0},
+  {"do":"voice","clip":["uvod","konec"],"clean":0.7},
+  {"do":"filter","clip":"all","filter":"FX30 Sunny Look"},
+  {"do":"mix","target":"instagram","background":["z3"],"duck":14},
+  {"do":"captions","preset":"Sketchers","language":"cs"}
+]
+```

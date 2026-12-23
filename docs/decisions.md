@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Zadání z mobilu, hotová videa zpátky (Mac 2.0 02, větev `mac-native`)
+- Krystof: Claude stříhá sám, bez schvalování. Úpravy platí hned, celý úkol je jeden krok zpět a před ním vznikne verze. Návrhy zůstaly jako možnost. Model nic nezveřejňuje, originály jen čte.
+- Rozbor záběrů běží celý na Macu (Vision, Sound Analysis, přibalený přepis), nic neodchází ven a žádný server není. Výsledek se ukládá, podruhé se nepočítá.
+- Fotka se do projektu ukládá jako stojící video, aby šla do rytmu a exportu stejně jako klip.
+- Export jde do podsložky `BOMBOCUT` u záběrů, náhled je 720p a má to v názvu. Nic se nepřepisuje, další pokus má číslo.
+- Čas slova se srovná podle hlasitosti, střih podle slov si sám najde nejtišší místo. Důvod: přepis dává začátky slov v průměru o 0,09 s dřív.
+- Před odevzdáním se kontroluje dvakrát: timeline proti záběrům a zadání, a pak hotový soubor (obraz, hlasitost, srozumitelnost slov). Nálezy jsou otázky, ne automatické opravy.
+- Co je řeč, rozhoduje u klipu přepis, ne jen poslech: krátká věta se jinak počítala jako hluk a zůstala bez titulků.
+- Předvolba titulků a LUT z iPhonu se na Mac dostanou přes projekt sdílený do složky se záběry (`Sketchers.bbc`). Důvod: Mac appka zatím nemá iCloud a vlastní server nikdy nebude.
+- Program pro model smí číst jen složku `Bombocut zadání` na iCloud Drive a to, co mu člověk výslovně otevře.
+- Postup pro Claude je v repu (`Mac/zadani.md`), aby ho zvládla každá nová session.
+
 ## 2026-12-23: Bezpečná synchronizace přes iCloud (iOS 1.5.2 41)
 - Krystof: "co se týče iPhoneu, ano, oprav všechno a meržni to do 1.5.2". Pravidlo nad vším: žádná verze projektu s vlastní prací se nenahradí ani nesmaže dřív, než je uložená jako projekt vedle té, která zůstane. Pořád jen uživatelův iCloud, žádný náš server ani účet.
 - Nevyzkoušené na zařízeních: skutečný iCloud mezi dvěma přístroji nikdo nezkoušel, testy ho hrají obyčejnou složkou (`CloudSyncTests`, `SyncedListsTests`). Postup pro Krystofa je v roadmapě.
