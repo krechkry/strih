@@ -40,6 +40,7 @@ enum Delivery {
     nonisolated static let folderName = "BOMBOCUT"
 
     static func folder(of doc: ProjectDoc) -> URL {
+        if let r = doc.results { return URL(fileURLWithPath: r, isDirectory: true) }
         if let f = doc.folder, FileManager.default.fileExists(atPath: f) { return URL(fileURLWithPath: f, isDirectory: true).appendingPathComponent(folderName, isDirectory: true) }
         if let home = ProcessInfo.processInfo.environment["BOMBOCUT_HOME"] { return URL(fileURLWithPath: home, isDirectory: true).appendingPathComponent("Exports", isDirectory: true) }
         return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies", isDirectory: true).appendingPathComponent(folderName, isDirectory: true)

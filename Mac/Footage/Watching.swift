@@ -7,6 +7,7 @@ import Vision
 enum Watching {
     struct Result: Sendable {
         var moments: [FootageFile.Moment] = []
+        var steps: [Moving.Step] = []
         var tags: [String] = []
         var night: Bool?
     }
@@ -64,6 +65,7 @@ enum Watching {
         let filter: String?, up: CGImagePropertyOrientation, tagEvery: Double
         private let curve: [Float]
         private var before: CVPixelBuffer?, small: [Float] = [], step: (x: Double, y: Double)?
+        private var gray: (picture: CVPixelBuffer, at: Double)?, steps: [Moving.Step] = []
         private var shakes: [Double] = [], pans: [Double] = [], moves: [Double] = []
         private var nextLook = 0.0, nextTag = 0.0
         private var moments: [FootageFile.Moment] = [], seen: [String: Double] = [:], looks = 0
@@ -106,9 +108,12 @@ enum Watching {
             }
             small = now
             let looking = t >= nextLook - 1e-4
-            var sharp = 0.0
-            if looking { sharp = Self.detail(base, row, w, h, curve) }
+            let sharp = Self.detail(base, row, w, h, curve), half = Self.half(base, row, w, h, curve)
             CVPixelBufferUnlockBaseAddress(pb, .readOnly)
+            if let half {
+                steps.append(gray.map { Moving.step(from: $0.picture, to: half, at: t, after: t - $0.at, sharp: sharp) } ?? .init(at: t, sharp: sharp))
+                gray = (half, t)
+            }
 
             if let before {
                 let r = VNTranslationalImageRegistrationRequest(targetedCVPixelBuffer: pb)
@@ -159,10 +164,28 @@ enum Watching {
             let light = mean(moments.map(\.light))
             let day = max(sure["blue_sky"] ?? 0, sure["daytime"] ?? 0, sure["sun"] ?? 0), dark = sure["night_sky"] ?? 0
             let inside = max(sure["interior_room"] ?? 0, sure["interior_shop"] ?? 0)
-            var r = Result(moments: moments)
+            var r = Result(moments: moments, steps: steps)
             r.tags = sure.filter { $0.value > 0.25 && !Self.dull.contains($0.key) }.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.prefix(10).map(\.key)
             r.night = moments.isEmpty ? nil : (dark > 0.3 && dark > day) || (light < 0.24 && day < 0.3 && inside < 0.5)
             return r
+        }
+
+        /// The picture in gray as it will look, half the size.
+        private static func half(_ p: UnsafePointer<UInt8>, _ row: Int, _ w: Int, _ h: Int, _ curve: [Float]) -> CVPixelBuffer? {
+            var out: CVPixelBuffer?
+            CVPixelBufferCreate(nil, w / 2, h / 2, kCVPixelFormatType_OneComponent8, [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &out)
+            guard let out else { return nil }
+            CVPixelBufferLockBaseAddress(out, [])
+            defer { CVPixelBufferUnlockBaseAddress(out, []) }
+            guard let d = CVPixelBufferGetBaseAddress(out)?.assumingMemoryBound(to: UInt8.self) else { return nil }
+            let r = CVPixelBufferGetBytesPerRow(out), look = curve.map { $0 * 255 / 4 }
+            look.withUnsafeBufferPointer { c in
+                for y in 0..<(h / 2) { for x in 0..<(w / 2) {
+                    let a = 2 * y * row + 2 * x
+                    d[y * r + x] = UInt8(min(255, c[Int(p[a])] + c[Int(p[a + 1])] + c[Int(p[a + row])] + c[Int(p[a + row + 1])]))
+                } }
+            }
+            return out
         }
 
         /// Names that say nothing.

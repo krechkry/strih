@@ -17,6 +17,8 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
 - [x] Export 720p / 1080p / plná kvalita, kontrola před odevzdáním i hotového souboru
 - [x] Klipy z dlouhého rozhovoru, SRT, VTT, text, přepis, popis
 - [x] Zkouška: 4 videa z testovacích záběrů podle vzorového zadání, s náhradní předvolbou a barvami
+- [x] Skutečný projekt z výroby: 1. den podle ručního střihu jako vzoru, 2. den sestříhaný (84 z 192 záběrů, čtyři části), čeká na Krystofa
+- [x] Rozbor pohybu kamery (klidné úseky), záběry na cizím disku jen přes odkazy
 - [ ] Run club, 4 reels podle skutečného zadání: čeká na záběry, hudbu, LUT FX30 Sunny Look a předvolbu Sketchers (Krystof, do složky `Bombocut zadání/Run club` na iCloud Drive)
 - [ ] Víc projektů kreslených naráz (společná úložiště vzhledu), domluvit s Mac 2.0 03
 - [ ] Přepis dlouhé řeči změřit na skutečném podcastu

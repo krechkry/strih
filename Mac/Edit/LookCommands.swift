@@ -208,6 +208,15 @@ enum Patch {
             guard d[k] != nil || known?.contains(k) == true else { throw EditError("\(what) has no \"\(k)\", only \(Set(d.keys).union(known ?? []).sorted().joined(separator: ", "))") }
             if let new = v as? [String: Any], let old = d[k] as? [String: Any] { d[k] = old.merging(new) { $1 } } else { d[k] = v }
         }
-        do { return try ProjectCoder.decode(T.self, from: JSONSerialization.data(withJSONObject: d)) } catch { throw EditError("a value of \(what) is not right (\(values.keys.sorted().joined(separator: ", ")))") }
+        do { return try ProjectCoder.decode(T.self, from: JSONSerialization.data(withJSONObject: d)) } catch {
+            // which one, and what it looks like now
+            let was = try? JSONSerialization.jsonObject(with: ProjectCoder.encode(thing)) as? [String: Any]
+            let wrong = values.count == 1 ? Array(values.keys) : values.keys.sorted().filter { (try? apply([$0: values[$0]!], to: thing, known: known, what)) == nil }
+            func now(_ k: String) -> String {
+                guard let v = was?[k], let d = try? JSONSerialization.data(withJSONObject: v, options: [.fragmentsAllowed, .sortedKeys]) else { return "" }
+                return ", now it is " + String(decoding: d, as: UTF8.self)
+            }
+            throw EditError("a value of \(what) is not right: " + (wrong.isEmpty ? values.keys.sorted() : wrong).map { "\"\($0)\"\(now($0))" }.joined(separator: "; "))
+        }
     }
 }

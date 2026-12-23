@@ -413,7 +413,7 @@ struct EditInput {
         guard !FileManager.default.fileExists(atPath: Paths.mediaURL(s.media).path) else { return s.media }
         guard let path = s.path, let key = s.key else { throw EditError("the file of \(s.name) is missing") }
         guard FileManager.default.fileExists(atPath: path) else { throw EditError("\(s.name) is not in its folder any more (\(path))") }
-        return try await Footage.copyIn(URL(fileURLWithPath: path), key: key)
+        return try await Footage.copyIn(URL(fileURLWithPath: path), key: key, link: doc.linked)
     }
 
     /// How a file nobody used yet goes on the timeline: log footage in normal colors, filling the picture.

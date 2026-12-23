@@ -110,8 +110,9 @@ final class Assistant {
             BomboTool(name: "start", title: "Start projects from a folder",
                       description: "New empty projects over the footage of a folder, one for every name (several videos from one folder). In each the footage is called A1, A2 in the order it was shot, songs M1, M2. LUTs and caption presets in the folder are added to the app. Then build the video with edit: insert.",
                       schema: Self.object(["folder": Self.prop("string", "The folder's path or name."), "names": ["type": "array", "items": ["type": "string"], "description": "Names of the videos, in the person's language."],
-                                           "canvas": Self.prop("string", "Shape like 9:16 (default: as most of the footage).")], required: ["folder", "names"]), readOnly: false) { [self] args in
-                .text(try await start(try folder(args), args["names"] as? [String] ?? [], canvas: args["canvas"] as? String, progress: files))
+                                           "canvas": Self.prop("string", "Shape like 9:16 (default: as most of the footage)."),
+                                           "link": Self.prop("boolean", "true: the footage isn't copied into the app, the projects play it from its disk and only when that is connected. For big footage on another disk.")], required: ["folder", "names"]), readOnly: false) { [self] args in
+                .text(try await start(try folder(args), args["names"] as? [String] ?? [], canvas: args["canvas"] as? String, link: args["link"] as? Bool ?? false, progress: files))
             },
             BomboTool(name: "library", title: "Presets, LUTs, filters and effects",
                       description: "Names for edits: the person's own caption presets and imported LUTs first, then those of the app. When the brief names one that is not here, take the nearest one and say so.",
@@ -210,7 +211,7 @@ final class Assistant {
     }
 
     /// Projects over a folder's footage, and the footage by its names in them.
-    func start(_ folder: URL, _ names: [String], canvas: String? = nil, language: String = "cs", progress: @escaping (String) -> Void = { _ in }) async throws -> String {
+    func start(_ folder: URL, _ names: [String], canvas: String? = nil, language: String = "cs", link: Bool = false, results: URL? = nil, progress: @escaping (String) -> Void = { _ in }) async throws -> String {
         guard !names.isEmpty, names.count <= 20, names.allSatisfy({ !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else { throw EditError("\"names\" is a list of 1 to 20 names") }
         let found = try await Footage.look(at: folder, language: language, progress: progress), added = try await Footage.takeLooks(from: folder)
         guard found.contains(where: { $0.file.kind != .sound && $0.file.problem == nil }) else { throw EditError("there is no usable video or photo in this folder") }
@@ -220,7 +221,7 @@ final class Assistant {
             guard p.count == 2, p[0] > 0, p[1] > 0 else { throw EditError("the shape has to be like 9:16") }
             shape = Canvas(ratioW: p[0], ratioH: p[1])
         }
-        let docs = try Footage.start(names, from: folder, found, canvas: shape, in: store)
+        let docs = try Footage.start(names, from: folder, found, canvas: shape, link: link, results: results, in: store)
         for d in docs { seen[d.project.id] = d.rev }
         return docs.map { "\($0.project.id.uuidString.prefix(8)) \"\($0.project.name)\", \($0.project.canvas.label), revision \($0.rev)" }.joined(separator: "\n") + (added.isEmpty ? "" : "\nadded: " + added.joined(separator: ", "))
             + "\n" + found.map { x in x.file.text(docs[0].spoken.first { $0.key == x.file.key }?.name) }.joined(separator: "\n")
