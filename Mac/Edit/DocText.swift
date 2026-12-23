@@ -1,0 +1,128 @@
+import Foundation
+
+/// The project in words: short, exact, the same for every model, readable for a person in a terminal.
+struct DocText {
+    let doc: ProjectDoc
+
+    func words(_ media: String, _ from: Double, _ to: Double, most: Int = 14) -> String {
+        guard let s = doc.spoken.first(where: { $0.media == media }), !s.words.isEmpty else { return "" }
+        let w = s.words.enumerated().filter { $0.element.to > from + 0.02 && $0.element.from < to - 0.02 }
+        guard let a = w.first, let b = w.last else { return " (no words)" }
+        let t = w.map(\.element.text)
+        return " w\(a.offset + 1)-\(b.offset + 1) \"" + (t.count > most ? t.prefix(most / 2).joined(separator: " ") + " ... " + t.suffix(most / 2 - 1).joined(separator: " ") : t.joined(separator: " ")) + "\""
+    }
+
+    func timeline(_ p: Project, captions: Bool = false) -> String {
+        let starts = p.clipStarts
+        var out = ["\(p.canvas.label), \(p.duration.short) s, \(p.clips.count) clips. Clip, place on the timeline, footage and the part of it used, words:"]
+        for (c, s) in zip(p.clips, starts) {
+            let src = doc.spoken.first { $0.media == c.mediaFile }?.name ?? c.mediaFile
+            var l = "\(doc.name(c.id)) \(s.short)-\((s + c.duration).short) \(src) \(c.inPoint.short)-\(c.outPoint.short)"
+            if c.hasCurve { l += " speed curve" } else if c.speed != 1 { l += " speed \(c.speed.short)" }
+            if c.volume < 0.001 { l += " MUTED" } else if c.volume != 1 { l += " volume \(c.volume.short)" }
+            if c.isOff { l += " OFF" }
+            if c.still { l += " picture" }
+            if let t = c.cut, t.kind != .none || t.style != nil { l += " transition \(t.style?.kind.rawValue ?? t.kind.rawValue)" }
+            if let f = c.filter { l += " filter \(f.id)\(f.strength < 1 ? " \(f.strength.short)" : "")" }
+            if c.effects != Effects() { l += " adjusted" }
+            if !c.fxs.isEmpty { l += " effects \(c.fxs.map { "\($0.kind)" }.joined(separator: "+"))" }
+            if let v = c.speech, v.isActive { l += " voice cleaned" }
+            if c.reversed == nil, c.stack == nil, !c.still { l += words(c.mediaFile, c.inPoint, c.outPoint) }
+            out.append(l)
+        }
+        for o in p.overlays.sorted(by: { $0.start < $1.start }) {
+            let what: String
+            switch o.kind {
+            case let .text(t): what = "text \"\(t.replacingOccurrences(of: "\n", with: " / "))\""
+            case .image: what = "picture"
+            case .video: what = "video"
+            case .adjustment: what = "adjustment"
+            case .sticker: what = "sticker"
+            }
+            out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)")
+        }
+        for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short)") }
+        if let m = p.autoMix { out.append("mixed for \(m.settings.target.rawValue)\(p.mixIsOld ? " (the sound changed since)" : "")") }
+        for (k, t) in p.captionTracks.enumerated() {
+            out.append("caption track \(k + 1): \(t.language), \(t.cues.count) lines")
+            if captions { for q in t.cues { out.append("\(doc.name(q.id)) \(q.start.short)-\(q.end.short) \"\(q.text.replacingOccurrences(of: "\n", with: " / "))\"") } }
+        }
+        return out.joined(separator: "\n")
+    }
+
+    func who(_ w: Who) -> String {
+        switch w {
+        case .person: "the person"
+        case let .model(m): m
+        case .elsewhere: "another device"
+        }
+    }
+
+    func touched(_ t: Set<Touch>) -> String {
+        let list = t.compactMap { x -> String? in
+            switch x {
+            case let .clip(id, part): doc.names[id].map { "\($0) \(part.rawValue)" }
+            case let .footage(m, a, b): doc.spoken.first { $0.media == m }.map { "\($0.name) \(a.short)-\(b.short)" }
+            case let .line(id), let .layer(id), let .sound(id): doc.names[id]
+            case .project: "project settings"
+            }
+        }.sorted()
+        return list.prefix(12).joined(separator: ", ") + (list.count > 12 ? " and \(list.count - 12) more" : "")
+    }
+
+    func log(since: Int) -> String {
+        let l = doc.log.filter { $0.rev > since }
+        return l.isEmpty ? "nothing changed" : l.map { "revision \($0.rev), \(who($0.who)): \($0.what)\($0.undone ? " (taken back)" : "") [\(touched($0.touches))]" }.joined(separator: "\n")
+    }
+
+    var versions: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return doc.versions.isEmpty ? "no versions yet" : doc.versions.map { "\($0.id)  \(f.string(from: $0.at))  revision \($0.rev)  \($0.name)" }.joined(separator: "\n")
+    }
+
+    func edit(_ e: ProjectDoc.Edit) -> String {
+        "\(e.id) \(e.state.rawValue): \(describe(e.command)) (\(e.why))" + (e.with.isEmpty ? "" : " with \(e.with.joined(separator: ", "))") + (e.open && e.problem != nil ? " PROBLEM: \(e.problem!)" : "")
+    }
+
+    func proposal(_ p: ProjectDoc.Proposal) -> String {
+        "\(p.id) \"\(p.title)\" by \(who(p.by)), made at revision \(p.base)\n" + p.edits.map { "  " + edit($0) }.joined(separator: "\n")
+    }
+
+    func describe(_ c: EditCommand) -> String {
+        func n(_ id: UUID) -> String { doc.name(id) }
+        func f(_ m: String) -> String { doc.spoken.first { $0.media == m }?.name ?? m }
+        switch c {
+        case let .cut(m, a, b): return "cut \(f(m)) \(a.short)-\(b.short)\(words(m, a, b))"
+        case let .split(id, at, new): return "split \(n(id)) at \(at.short), the second part is \(n(new))"
+        case let .trim(id, side, to): return "\(side.rawValue) of \(n(id)) to \(to.short)"
+        case let .delete(id): return "delete \(n(id))"
+        case let .move(id, after): return "move \(n(id)) \(after.map { "after \(n($0))" } ?? "to the start")"
+        case let .insert(m, a, b, _, after, new, _): return "insert \(f(m)) \(a.short)-\(b.short)\(words(m, a, b)) \(after.map { "after \(n($0))" } ?? "at the start") as \(n(new))"
+        case let .volume(id, v): return "volume of \(n(id)) to \(v.short)"
+        case let .speed(id, v): return "speed of \(n(id)) to \(v.short)"
+        case let .off(id, v): return "\(n(id)) \(v ? "off" : "on")"
+        case let .caption(id, t): return "caption \(n(id)) to \"\(t.replacingOccurrences(of: "\n", with: " / "))\""
+        case let .deleteCaption(id): return "delete caption \(n(id))"
+        case let .addText(new, t, id, at, l): return "text \(n(new)) \"\(t)\" at \(at.short) of \(n(id)) for \(l.short) s"
+        case let .deleteLayer(id): return "delete layer \(n(id))"
+        case let .range(id, a, b): return "\(n(id)) plays \(a.short)-\(b.short)"
+        case let .filter(id, f): return "filter of \(n(id)): \(f?.id ?? "none")"
+        case let .adjust(id, _): return "adjust \(n(id))"
+        case let .effects(id, l): return "effects of \(n(id)): \(l.isEmpty ? "none" : l.map { "\($0.kind)" }.joined(separator: ", "))"
+        case let .frame(id, fill, t): return "\(n(id)) \(fill ? "fills" : "fits in") the picture, zoom \(t.scale.short)"
+        case let .transition(id, t): return "transition into \(n(id)): \(t.map { $0.style?.kind.rawValue ?? $0.kind.rawValue } ?? "none")"
+        case let .voice(id, v): return "voice of \(n(id)): \(v == nil ? "as recorded" : "cleaned")"
+        case let .fades(id, a, b): return "sound of \(n(id)) fades \(a.short) in, \(b.short) out"
+        case let .addSound(a, id, at): return "\(n(a.id)) \"\(a.name)\" from \(a.inPoint.short) at \(at.short) of \(n(id))"
+        case let .sound(id, s): return "\(n(id)) from \(s.from.short) for \(s.length.short) s, volume \(s.volume.short)"
+        case let .deleteSound(id): return "delete sound \(n(id))"
+        case let .captions(p): return "captions (\(p.language))"
+        case let .captionStyle(t, _, _): return "style of caption track \(t + 1)"
+        case let .textStyle(id, _): return "style of \(n(id))"
+        case let .mix(m): return "mix for \(m.settings.target.rawValue)"
+        case let .canvas(c): return "canvas \(c.label)"
+        }
+    }
+}

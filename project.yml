@@ -118,8 +118,11 @@ targets:
       - path: Bombocut/Helper/BomboIcon.swift
       - path: Bombocut/Editor/MemeView.swift
       - path: Bombocut/Editor/MemeArt.swift
+      # which log a clip was shot in
+      - path: Bombocut/Home/LogFootage.swift
       - path: Mac/Core
       - path: Mac/Edit
+      - path: Mac/Footage
       # what they read at run time
       - path: Bombocut/Fonts
       - path: Bombocut/Resources

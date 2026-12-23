@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 final class AssistantTests: XCTestCase {
     private var store: DocStore!
-    private static var movie: String?
+    private static var made: String?
     private static let colors: [(r: Double, g: Double, b: Double)] = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (0, 1, 1), (1, 0, 1), (1, 1, 1), (0.5, 0.5, 0.5)]
 
     override func setUp() async throws {
@@ -15,8 +15,8 @@ final class AssistantTests: XCTestCase {
         for u in Folders.children(of: Paths.projects) { try? FileManager.default.removeItem(at: u) }
     }
 
-    private func movie() async throws -> String {
-        if let m = Self.movie { return m }
+    static func movie() async throws -> String {
+        if let m = made { return m }
         Paths.ensure()
         let name = "assistant-test.mov", url = Paths.mediaURL(name)
         try? FileManager.default.removeItem(at: url)
@@ -30,7 +30,7 @@ final class AssistantTests: XCTestCase {
         let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: rate, channels: 1, interleaved: true)!
         // (picture and sound side by side: the writer wants them in step, one waiting for the other would never end)
         let picture = Task { @MainActor in for k in 0..<200 {
-            let c = Self.colors[k / 25]
+            let c = colors[k / 25]
             var pb: CVPixelBuffer?
             CVPixelBufferPoolCreatePixelBuffer(nil, into.pixelBufferPool!, &pb)
             CVPixelBufferLockBaseAddress(pb!, [])
@@ -58,14 +58,14 @@ final class AssistantTests: XCTestCase {
         try await picture.value
         await w.finishWriting()
         XCTAssertEqual(w.status, .completed, "\(String(describing: w.error))")
-        Self.movie = name
+        made = name
         return name
     }
 
     /// The project: the whole movie, five words said over the tones.
     private func project(_ access: Access) async throws -> UUID {
         var p = Project(name: "Zkouška")
-        p.clips = [Clip(mediaFile: try await movie(), sourceDuration: 8)]
+        p.clips = [Clip(mediaFile: try await Self.movie(), sourceDuration: 8)]
         p.clips[0].fill = true
         var d = ProjectDoc(p)
         try d.heard([("ahoj", 0.2, 0.9), ("ehm", 1.2, 1.8), ("tohle", 3.1, 3.9), ("je", 4.0, 4.8), ("konec", 6.2, 7.5)].map { Spoken.Word(text: $0.0, from: $0.1, to: $0.2) }, in: p.clips[0].mediaFile)
@@ -273,7 +273,7 @@ final class AssistantTests: XCTestCase {
         // looking doesn't rewrite the project's file
         _ = try await store.session(id) { $0.rev }
         XCTAssertEqual(try Data(contentsOf: url), file)
-        let m = try await movie()
+        let m = try await Self.movie()
         try await store.session(id) { d in
             try d.perform([.cut(media: m, from: 2.2, to: 2.9)], what: "ticho")
             _ = try d.propose("x", base: d.rev, [("proč", .cut(media: m, from: 5.2, to: 5.9))], by: .model("m"))
@@ -299,7 +299,7 @@ final class AssistantTests: XCTestCase {
     }
 
     func testThePhoneChangedItMeanwhile() async throws {
-        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await movie()
+        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await Self.movie()
         try await store.session(id) { d in try d.perform([.cut(media: m, from: 2.2, to: 2.9)], what: "ticho") }
         var p = try JSONDecoder().decode(Project.self, from: Data(contentsOf: url))
         p.clips[0].volume = 0.3
@@ -316,7 +316,7 @@ final class AssistantTests: XCTestCase {
 
     /// The step back over a change from the phone is still there in the next session, and the one after.
     func testThePhonesChangeKeepsTheWayBack() async throws {
-        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await movie()
+        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await Self.movie()
         try await store.session(id) { d in try d.perform([.cut(media: m, from: 2.2, to: 2.9)], what: "ticho") }
         var p = try JSONDecoder().decode(Project.self, from: Data(contentsOf: url))
         p.clips[0].volume = 0.3
@@ -329,7 +329,7 @@ final class AssistantTests: XCTestCase {
 
     /// The app died after writing an undo and before writing the project: the undo isn't lost, and the file is mended.
     func testDyingInAnUndo() async throws {
-        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await movie()
+        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await Self.movie()
         try await store.session(id) { d in try d.accept(try d.propose("t", base: 1, [("a", .cut(media: m, from: 2.2, to: 2.9))], by: .model("m")).id) }
         let edited = try Data(contentsOf: url)
         try await store.session(id) { d in try d.undo() }
@@ -343,7 +343,7 @@ final class AssistantTests: XCTestCase {
 
     /// The app died after writing the edit and before writing the project: the edit isn't lost.
     func testDyingHalfway() async throws {
-        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await movie()
+        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await Self.movie()
         _ = try await store.session(id) { $0.rev }
         let before = try Data(contentsOf: url)
         try await store.session(id) { d in try d.perform([.cut(media: m, from: 2.2, to: 2.9)], what: "ticho") }
@@ -360,7 +360,7 @@ final class AssistantTests: XCTestCase {
     }
 
     func testTwoAtOnceWait() async throws {
-        let id = try await project(Access()), m = try await movie(), a = store!, b = DocStore(root: store.root)
+        let id = try await project(Access()), m = try await Self.movie(), a = store!, b = DocStore(root: store.root)
         async let x: Void = a.session(id) { d in try await Task.sleep(for: .milliseconds(200)); try d.perform([.cut(media: m, from: 2.2, to: 2.9)], what: "a") }
         async let y: Void = b.session(id) { d in try await Task.sleep(for: .milliseconds(50)); try d.perform([.cut(media: m, from: 5.2, to: 5.9)], what: "b") }
         _ = try await (x, y)

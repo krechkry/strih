@@ -30,6 +30,8 @@ struct ProjectDoc: Codable {
     /// This project is a model's own version of another one.
     var versionOf: UUID?
     var versionBy: String?
+    /// The folder its footage came from. Finished videos go there.
+    var folder: String?
     /// The whole tasks models worked on ("cut the video from the brief"), the newest last.
     private(set) var jobs: [Job] = []
     /// The project as it was at some moment, to come back to. One is made before every job.
@@ -114,7 +116,7 @@ struct ProjectDoc: Codable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, jobs, versions, undoRevs, fileWas
+        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, folder, jobs, versions, undoRevs, fileWas
     }
 
     /// (a state saved by an older version misses what was added since, and still opens)
@@ -132,6 +134,7 @@ struct ProjectDoc: Codable {
         returned = try get(.returned, [])
         versionOf = try c.decodeIfPresent(UUID.self, forKey: .versionOf)
         versionBy = try c.decodeIfPresent(String.self, forKey: .versionBy)
+        folder = try c.decodeIfPresent(String.self, forKey: .folder)
         jobs = try get(.jobs, [])
         versions = try get(.versions, [])
         undoRevs = try get(.undoRevs, [])
@@ -478,7 +481,7 @@ struct ProjectDoc: Codable {
         for o in p.overlays { give(o.id, "l") }
         for a in p.audio { give(a.id, "s") }
         for m in p.clips.map(\.mediaFile) where !spoken.contains(where: { $0.media == m }) {
-            spoken.append(Spoken(name: "A\(spoken.count + 1)", media: m, words: []))
+            spoken.append(Spoken(name: "A\((spoken.compactMap { $0.name.hasPrefix("A") ? Int($0.name.dropFirst()) : nil }.max() ?? 0) + 1)", media: m, words: []))
         }
     }
 
@@ -501,6 +504,16 @@ struct ProjectDoc: Codable {
     mutating func listen() {
         for (media, words) in Spoken.words(from: project) {
             if let k = spoken.firstIndex(where: { $0.media == media }), spoken[k].words.isEmpty { spoken[k].words = words }
+        }
+    }
+
+    /// The footage of a folder, in the order it was shot: A1, A2 and songs M1, M2. Files the project knows stay as they are
+    /// called, so a folder can grow.
+    mutating func know(_ found: [Footage.Found]) {
+        for x in found where x.file.problem == nil && !spoken.contains(where: { $0.key == x.file.key }) {
+            let letter = x.file.kind == .sound && x.file.words.isEmpty ? "M" : "A", n = spoken.compactMap { $0.name.hasPrefix(letter) ? Int($0.name.dropFirst()) : nil }.max() ?? 0
+            spoken.append(Spoken(name: letter + String(n + 1), media: Footage.media(x.url, key: x.file.key), words: x.file.words, path: x.url.path, key: x.file.key,
+                                 length: x.file.kind == .photo ? StillVideo.length : x.file.length, title: (x.file.name as NSString).deletingPathExtension))
         }
     }
 
@@ -546,6 +559,12 @@ struct Spoken: Codable, Equatable {
     var name: String
     var media: String
     var words: [Word]
+    /// Footage from a folder: where the original lies, its print (see `Footage.key`), its length, what it is called. The
+    /// file comes into the Media folder when it is used the first time.
+    var path: String?
+    var key: String?
+    var length: Double?
+    var title: String?
 
     /// Words by file, from the captions made on the timeline: each word goes back to the moment of footage it is on.
     static func words(from p: Project) -> [String: [Word]] {
@@ -569,6 +588,13 @@ struct Spoken: Codable, Equatable {
         let x = from > 1 ? min(words[from - 2].to + breath, a.from) : 0
         let y = to < words.count ? max(words[to].from - breath, b.to) : length
         return (x, max(y, x + EditCommand.shortest))
+    }
+
+    /// These words with a small breath on both sides, never into the word next to them.
+    func around(_ from: Int, _ to: Int, length: Double) throws -> (from: Double, to: Double) {
+        _ = try range(from, to, length: length)
+        let a = words[from - 1], b = words[to - 1]
+        return (max(from > 1 ? min(words[from - 2].to, a.from) : 0, a.from - 0.15), min(to < words.count ? max(words[to].from, b.to) : length, b.to + 0.2))
     }
 
     func text(_ from: Int, _ to: Int) -> String { words[(from - 1)...(to - 1)].map(\.text).joined(separator: " ") }

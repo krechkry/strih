@@ -25,7 +25,8 @@ enum EditCommand: Codable, Equatable {
     /// After another clip, nil: to the very start.
     case move(clip: UUID, after: UUID?)
     /// A piece of footage already in the project, after a clip (nil: to the very start). `length`: of the whole file.
-    case insert(media: String, from: Double, to: Double, length: Double, after: UUID?, new: UUID)
+    /// `like`: what is known about a file no clip plays yet.
+    case insert(media: String, from: Double, to: Double, length: Double, after: UUID?, new: UUID, like: NewClip? = nil)
     case volume(clip: UUID, to: Double)
     case speed(clip: UUID, to: Double)
     case off(clip: UUID, Bool)
@@ -34,6 +35,55 @@ enum EditCommand: Codable, Equatable {
     /// A text over the picture, from this moment of the clip's footage.
     case addText(new: UUID, text: String, clip: UUID, at: Double, length: Double)
     case deleteLayer(UUID)
+
+    // Below: the look, the sound and the captions (LookCommands.swift). Each says the whole new state of its thing.
+
+    /// Both ends at once: another part of the same footage.
+    case range(clip: UUID, from: Double, to: Double)
+    case filter(clip: UUID, LookFilter?)
+    case adjust(clip: UUID, Effects)
+    case effects(clip: UUID, [ClipFX])
+    case frame(clip: UUID, fill: Bool, ClipTransform)
+    /// Into this clip, from the one before it.
+    case transition(clip: UUID, CutTransition?)
+    case voice(clip: UUID, SpeechFX?)
+    case fades(clip: UUID, in: Double, out: Double)
+    /// A song or a sound, its start at this moment of the clip's footage (its own `start` doesn't count).
+    case addSound(AudioItem, clip: UUID, at: Double)
+    case sound(UUID, SoundSet)
+    case deleteSound(UUID)
+    /// The captions made anew from what is said on the timeline. The first track is replaced.
+    case captions(CaptionPlan)
+    case captionStyle(track: Int, CaptionStyle, template: UUID?)
+    case textStyle(layer: UUID, CaptionStyle)
+    /// Volumes, ducking and the loudness of the whole, as measured.
+    case mix(AutoMixState)
+    case canvas(Canvas)
+
+    struct NewClip: Codable, Equatable {
+        var aspect: Double?
+        var still = false
+        var fill = false
+        var filter: String?
+    }
+
+    /// How a sound plays.
+    struct SoundSet: Codable, Equatable {
+        var from: Double, length: Double, volume: Double
+        var fadeIn: Double, fadeOut: Double
+    }
+
+    struct CaptionPlan: Codable, Equatable {
+        var language: String
+        var style: CaptionStyle
+        var template: UUID?
+        /// What is said in each file.
+        var words: [String: [Spoken.Word]]
+        /// Only what is said in these clips (nil: everything that can be heard).
+        var clips: Set<UUID>?
+        /// The lines get their ids from this one.
+        var seed: UUID
+    }
 
     enum Side: String, Codable { case start, end }
 
@@ -66,6 +116,7 @@ extension Project {
     }
 
     private mutating func change(_ command: EditCommand) throws {
+        if try changeLook(command) { return }
         func finite(_ v: Double, _ name: String) throws { if !v.isFinite { throw EditError("\(name) is not a number") } }
         switch command {
         case let .cut(media, from, to):
@@ -106,7 +157,7 @@ extension Project {
             clips.insert(c, at: try after.map { try clipAt($0) + 1 } ?? 0)
             leaveStackIfMovedAway(id)
 
-        case let .insert(media, from, to, length, after, new):
+        case let .insert(media, from, to, length, after, new, like):
             try finite(from, "from"); try finite(to, "to"); try finite(length, "length")
             guard !clips.contains(where: { $0.id == new }) else { throw EditError("this insert is already done") }
             guard from >= -1e-6, to <= length + 1e-6, to - from >= 0.1 - 1e-9 else {
@@ -114,6 +165,8 @@ extension Project {
             }
             // it looks like the footage around it: the same fill, color and effects as another clip of the same file
             var c = Clip(mediaFile: media, sourceDuration: length)
+            c.motionBlurOn = false
+            if let l = like { (c.aspect, c.still, c.fill, c.filter) = (l.aspect, l.still, l.fill, l.filter.map { LookFilter(id: $0) }) }
             if let like = clips.first(where: { $0.mediaFile == media && $0.stack == nil }) {
                 c = like
                 c.cut = nil
@@ -121,7 +174,7 @@ extension Project {
                 c.speed = 1
                 c.speedCurve = nil
                 c.disabled = nil
-                (c.fadeIn, c.fadeOut) = (0, 0)
+                (c.fadeIn, c.fadeOut, c.volume) = (0, 0, 1)
                 for k in c.keyframes.indices { c.keyframes[k].id = UUID.made(from: new.uuidString, "key", String(k)) }
             }
             c.id = new
@@ -172,10 +225,12 @@ extension Project {
         case let .deleteLayer(id):
             guard let k = overlays.firstIndex(where: { $0.id == id }) else { throw EditError("the layer is not there any more") }
             overlays.remove(at: k)
+
+        default: throw EditError("this edit is not known")
         }
     }
 
-    private func clipAt(_ id: UUID) throws -> Int {
+    func clipAt(_ id: UUID) throws -> Int {
         guard let i = clips.firstIndex(where: { $0.id == id }) else { throw EditError("the clip is not on the timeline any more") }
         return i
     }

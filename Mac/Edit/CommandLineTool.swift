@@ -7,7 +7,10 @@ public enum BombocutTool {
     public static func main() async -> Int32 {
         let args = Array(CommandLine.arguments.dropFirst())
         do {
-            if args.first == "mcp" { await serve(DocStore()); return 0 }
+            if args.first == "mcp" {
+                await serve(DocStore(), folders: args.indices.filter { args[$0] == "--folder" && $0 + 1 < args.count }.map { URL(fileURLWithPath: args[$0 + 1], isDirectory: true) })
+                return 0
+            }
             // What only the person may do asks for a real terminal, so a model that runs commands can't quietly say yes in
             // their name. It is a fence, not a lock: a program with the run of this account can get around anything here.
             print(try await run(args, store: DocStore(), person: isatty(STDIN_FILENO) != 0))
@@ -21,6 +24,9 @@ public enum BombocutTool {
     static let help = """
     bombocut-edit, projects without a window. In a terminal window it is the person who edits, a program that runs these
     commands is a model called claude [--as NAME] and does what the project allows it.
+      footage FOLDER [--language cs]        what is in a folder of footage: when, how long, what is said, sounds, picture
+                                            (each file is measured once, --again measures anew, --json for programs)
+      start FOLDER NAME [NAME...]           new projects over that footage, one for each video [--canvas 9:16] [--language cs]
       list                                  all projects
       new NAME VIDEO...                     a new project from videos (they are copied, the originals stay as they are)
       open FILE.bbc                         a project from the iPhone or Android
@@ -29,8 +35,11 @@ public enum BombocutTool {
       log PROJECT                           who changed what
       words PROJECT A1                      the transcript of one piece of footage
       frames PROJECT FILE.jpg SECONDS...    pictures from the timeline [--proposal p1]
+      raw PROJECT FILE.jpg A1[@SECOND]...   pictures of footage, of its best moment or this second
       check PROJECT                         what the app measures
       edit PROJECT 'JSON' or @FILE.json     edits, all or none [--job NAME] [--title TEXT] [--base REVISION]
+      export PROJECT [--size 720p|1080p|full] [--to FOLDER]
+                                            the finished video, into the folder of its footage (never over another file)
       proposal PROJECT p1                   a proposal and the timeline with it
       accept PROJECT p1 [e1 e3...]          take a proposal, or only some edits of it
       reject PROJECT p1 [e1 e3...]
@@ -42,7 +51,7 @@ public enum BombocutTool {
       unlock PROJECT k1
       allow PROJECT MODEL|all see=nothing|text|frames edits=direct|version|clear|ask
                                             a new project is open to models (see=frames edits=direct)
-      mcp                                   the line for a model (stdin and stdout, no port, nothing leaves this Mac by itself)
+      mcp [--folder FOLDER]                 the line for a model (stdin and stdout, no port, nothing leaves this Mac by itself)
     """
 
     @MainActor
@@ -68,6 +77,22 @@ public enum BombocutTool {
         }
 
         switch what {
+        case "footage":
+            let language = option("language") ?? "cs", again = flag("again"), json = flag("json")
+            try need(1)
+            let found = try await Footage.look(at: URL(fileURLWithPath: rest[0]), language: language, again: again) { FileHandle.standardError.write(Data(($0 + "\n").utf8)) }
+            if json {
+                let e = JSONEncoder()
+                e.dateEncodingStrategy = .iso8601
+                return String(decoding: try e.encode(found.map(\.file)), as: UTF8.self)
+            }
+            return found.isEmpty ? "no video, photo or sound in this folder" : found.map { $0.file.text() }.joined(separator: "\n")
+
+        case "start":
+            let language = option("language") ?? "cs", canvas = option("canvas")
+            try need(2)
+            return try await model.start(URL(fileURLWithPath: rest[0]), Array(rest.dropFirst()), canvas: canvas, language: language) { FileHandle.standardError.write(Data(($0 + "\n").utf8)) }
+
         case "list":
             let all = store.projects()
             return all.isEmpty ? "no projects yet" : all.map { "\($0.id.uuidString.prefix(8))  \($0.duration.short) s  \($0.clips.count) clips  \($0.name)" }.joined(separator: "\n")
@@ -136,6 +161,22 @@ public enum BombocutTool {
                 try jpg.write(to: URL(fileURLWithPath: rest[0]))
                 return rest[0]
             }
+        case "raw":
+            try need(2)
+            let doc = try await store.copy(p.id)
+            var list: [(url: URL, file: FootageFile, name: String, at: Double?)] = []
+            for r in rest.dropFirst() {
+                let q = r.split(separator: "@").map(String.init), s = try doc.file(q[0])
+                let inside = Paths.mediaURL(s.media), u = FileManager.default.fileExists(atPath: inside.path) ? inside : URL(fileURLWithPath: s.path ?? inside.path)
+                list.append((u, try await Footage.measure(u), q[0], q.count > 1 ? try seconds(q[1]) : nil))
+            }
+            try await Footage.frames(list).write(to: URL(fileURLWithPath: rest[0]))
+            return rest[0]
+        case "export":
+            let size = option("size") ?? "720p", to = option("to").map { URL(fileURLWithPath: $0, isDirectory: true) }
+            guard let s = Delivery.Size(rawValue: size) else { throw EditError("--size is 720p, 1080p or full") }
+            let made = try await Delivery.export(try await store.copy(p.id), s, to: to)
+            return "\(made.url.path)\n\(made.text)"
         case "proposal":
             try need(1)
             return try await store.session(p.id) { doc in
@@ -153,10 +194,10 @@ public enum BombocutTool {
                 args["base"] = base
                 return try await model.edit(args)
             }
-            let doc = try await store.copy(p.id), steps = try await EditInput.read(list, doc, why: false).steps
+            let input = try await EditInput.read(list, try await store.copy(p.id), why: false), steps = input.steps
             return try await store.session(p.id) { doc in
                 try doc.perform(steps.map(\.command), what: title ?? (steps.count == 1 ? DocText(doc: doc).describe(steps[0].command) : "\(steps.count) edits"), loose: Set(steps.indices.filter { steps[$0].loose }))
-                return "revision \(doc.rev), \(doc.project.duration.short) s"
+                return "revision \(doc.rev), \(doc.project.duration.short) s" + input.notes.map { "\n\($0)" }.joined()
             }
         case "accept":
             try onlyPerson()
@@ -222,11 +263,12 @@ public enum BombocutTool {
     /// One JSON message a line on stdin, answers on stdout: the program is started by the model's app, so there is no
     /// port to guard and no password. (The window will need both, a second program then talks to a running app.)
     @MainActor
-    static func serve(_ store: DocStore) async {
+    static func serve(_ store: DocStore, folders: [URL] = []) async {
         // stray prints from the engine must not land between the messages
         let out = FileHandle(fileDescriptor: dup(STDOUT_FILENO), closeOnDealloc: false)
         dup2(STDERR_FILENO, STDOUT_FILENO)
         let assistant = Assistant(store: store), server = assistant.server()
+        assistant.folders = [Footage.briefs] + folders
         do {
             for try await line in FileHandle.standardInput.bytes.lines where !line.isEmpty {
                 if let reply = await server.handle(Data(line.utf8)) { try out.write(contentsOf: reply + [0x0A]) }

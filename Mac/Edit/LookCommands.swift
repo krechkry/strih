@@ -1,0 +1,186 @@
+import Foundation
+
+extension Project {
+    /// The commands for the look, the sound and the captions. False: it is one of the others.
+    mutating func changeLook(_ command: EditCommand) throws -> Bool {
+        func between(_ v: Double, _ a: Double, _ b: Double, _ name: String) throws {
+            guard v.isFinite, v >= a - 1e-9, v <= b + 1e-9 else { throw EditError("\(name) goes from \(a.short) to \(b.short)") }
+        }
+        switch command {
+        case let .range(id, from, to):
+            let i = try clipAt(id)
+            guard !clips[i].hasCurve else { throw EditError("this clip has a speed curve, trims of those are not in yet") }
+            try between(from, 0, clips[i].sourceDuration, "the footage"); try between(to, 0, clips[i].sourceDuration, "the footage")
+            guard to - from >= 0.1 - 1e-9 else { throw EditError("the clip would be shorter than 0.1 s, delete it instead") }
+            (clips[i].inPoint, clips[i].outPoint) = (max(0, from), min(to, clips[i].sourceDuration))
+
+        case let .filter(id, f):
+            if let f { try between(f.strength, 0, 1, "strength") }
+            clips[try clipAt(id)].filter = f
+
+        case let .adjust(id, e):
+            let i = try clipAt(id)
+            clips[i].effects = e
+            for k in clips[i].keyframes.indices { clips[i].keyframes[k].look.effects = e }
+
+        case let .effects(id, list):
+            guard Set(list.map(\.kind)).count == list.count else { throw EditError("a clip has each effect once") }
+            clips[try clipAt(id)].fxs = list
+
+        case let .frame(id, fill, t):
+            let i = try clipAt(id)
+            try between(t.scale, 0.05, 20, "the zoom"); try between(t.x, -5, 5, "x"); try between(t.y, -5, 5, "y")
+            clips[i].fill = fill
+            clips[i].transform = t
+            for k in clips[i].keyframes.indices { clips[i].keyframes[k].look.transform = t }
+
+        case let .transition(id, cut):
+            let i = try clipAt(id)
+            if let cut {
+                guard i > 0 else { throw EditError("the first clip has nothing before it, so no transition") }
+                try between(cut.duration, 0.05, 3, "a transition")
+            }
+            clips[i].cut = cut
+
+        case let .voice(id, fx):
+            let i = try clipAt(id)
+            guard fx == nil || !clips[i].still else { throw EditError("a picture has no voice") }
+            if let fx { try between(fx.denoise, 0, 1, "clean"); try between(fx.restore, 0, 1, "restore") }
+            clips[i].speech = fx?.isActive == true ? fx : nil
+
+        case let .fades(id, a, b):
+            try between(a, 0, Fade.most, "a fade"); try between(b, 0, Fade.most, "a fade")
+            let i = try clipAt(id)
+            (clips[i].fadeIn, clips[i].fadeOut) = (a, b)
+
+        case let .addSound(item, clip, at):
+            guard !audio.contains(where: { $0.id == item.id }) else { throw EditError("this sound is already there") }
+            let i = try clipAt(clip)
+            guard at >= clips[i].inPoint - 0.001, at <= clips[i].outPoint + 0.001 else { throw EditError("the clip plays \(clips[i].span), not \(at.short)") }
+            var a = item
+            a.start = clipStarts[i] + (at >= clips[i].outPoint - 0.001 ? clips[i].duration : clips[i].retime.local(atSource: at))
+            audio.append(a)
+            try settle(audio.count - 1, EditCommand.SoundSet(from: a.inPoint, length: a.duration, volume: a.volume, fadeIn: a.fadeIn ?? 0, fadeOut: a.fadeOut ?? 0))
+
+        case let .sound(id, s): try settle(try soundAt(id), s)
+        case let .deleteSound(id): audio.remove(at: try soundAt(id))
+
+        case let .captions(plan):
+            var made = plan.track(for: self)
+            guard !made.cues.isEmpty else { throw EditError("nothing is said in these clips, so there is nothing to caption") }
+            if let old = captionTracks.first { made.disabled = old.disabled; captionTracks[0] = made } else { captionTracks = [made] }
+            activeCaption = 0
+
+        case let .captionStyle(track, style, template):
+            guard captionTracks.indices.contains(track) else { throw EditError(captionTracks.isEmpty ? "there are no captions yet" : "there are caption tracks 1 to \(captionTracks.count)") }
+            // the lines are cut anew only when the style asks for other lines
+            let old = captionTracks[track].style, ids = captionTracks[track].cues.map(\.id)
+            captionTracks[track].style = style
+            captionTracks[track].templateID = template
+            if (old.lines, old.maxChars, old.punctuation, old.naturalBreaks) != (style.lines, style.maxChars, style.punctuation, style.naturalBreaks), !captionTracks[track].words.isEmpty {
+                captionTracks[track].recut()
+                for k in captionTracks[track].cues.indices { captionTracks[track].cues[k].id = UUID.made(from: ids.first?.uuidString ?? "", "recut", String(k)) }
+            }
+
+        case let .textStyle(id, style):
+            guard let k = overlays.firstIndex(where: { $0.id == id }) else { throw EditError("the layer is not there any more") }
+            guard case .text = overlays[k].kind else { throw EditError("this layer is not a text") }
+            overlays[k].style = style
+
+        case let .mix(state): mix(state)
+        case let .canvas(c):
+            guard c.ratioW > 0, c.ratioH > 0 else { throw EditError("the shape has to be like 9:16") }
+            canvas = c
+
+        default: return false
+        }
+        return true
+    }
+
+    private func soundAt(_ id: UUID) throws -> Int {
+        guard let i = audio.firstIndex(where: { $0.id == id }) else { throw EditError("the sound is not there any more") }
+        return i
+    }
+
+    private mutating func settle(_ k: Int, _ s: EditCommand.SoundSet) throws {
+        let a = audio[k]
+        guard s.volume.isFinite, s.volume >= 0, s.volume <= 4 else { throw EditError("the volume goes from 0 (silent) through 1 (as recorded) to 4") }
+        guard s.from >= -1e-6, s.length >= 0.1, s.from + s.length * a.speed <= a.sourceDuration + 0.02 else {
+            throw EditError("\"\(a.name)\" is \(a.sourceDuration.short) s long, it can't play \(s.length.short) s from \(s.from.short)")
+        }
+        guard s.fadeIn >= 0, s.fadeOut >= 0, s.fadeIn <= 30, s.fadeOut <= 30 else { throw EditError("a fade is 0 to 30 s long") }
+        audio[k].inPoint = max(0, s.from)
+        audio[k].duration = s.length
+        audio[k].volume = s.volume
+        audio[k].fadeIn = s.fadeIn > 0 ? s.fadeIn : nil
+        audio[k].fadeOut = s.fadeOut > 0 ? s.fadeOut : nil
+    }
+
+    /// Volumes and ducks from what was measured. Muted sounds stay muted.
+    private mutating func mix(_ state: AutoMixState) {
+        var st = state, volumes = AutoMixPlan.volumes(st.sources, st.settings)
+        // Music that mostly plays alone is the main thing there: as loud as the voice, and deeper under it when someone
+        // talks (the plan for the phone keeps it 4 dB lower all the time).
+        for s in st.sources where !s.isClip && s.category == .music {
+            let under = AutoMixPlan.ducks(st.sources, st.settings).first { $0.audioID == s.id }?.spans.reduce(0) { $0 + $1.end - $1.start } ?? 0
+            if under < (s.span.end - s.span.start) * 0.6, let v = volumes[s.id] { volumes[s.id] = v * pow(10, 4 / 20) }
+        }
+        let top = volumes.values.max() ?? 1
+        if top > 1 { volumes = volumes.mapValues { $0 / top } }
+        for (id, v) in volumes {
+            if let i = clips.firstIndex(where: { $0.id == id }), clips[i].volume > 0.001 { clips[i].volume = v }
+            if let i = audio.firstIndex(where: { $0.id == id }), audio[i].volume > 0.001 { audio[i].volume = v }
+        }
+        st.ducks = AutoMixPlan.ducks(st.sources, st.settings)
+        autoMix = st
+    }
+
+    /// The mix was measured on other sounds than those that play now.
+    var mixIsOld: Bool {
+        guard let m = autoMix else { return false }
+        let now = AutoMixAnalyzer.inputs(self)
+        return now.count != m.sources.count || !now.allSatisfy { i in
+            m.sources.contains { $0.id == i.id && abs($0.span.start - i.timelineStart) < 0.01 && abs($0.span.end - i.timelineEnd) < 0.01 }
+        }
+    }
+}
+
+extension EditCommand.CaptionPlan {
+    /// The words where they are heard on the timeline, cut into lines.
+    func track(for p: Project) -> Captions {
+        var said: [CaptionWord] = [], cuts: [Double] = []
+        // what was mixed as a sound in the background is not captioned, unless these very clips were asked for
+        let behind = clips != nil ? [] : Set((p.autoMix?.sources ?? []).filter { $0.isClip && $0.category != .dialogue }.map(\.id))
+        for (k, (c, start)) in zip(p.clips, p.clipStarts).enumerated() {
+            // a line never runs over a cut to other footage
+            if k > 0, p.clips[k - 1].mediaFile != c.mediaFile || abs(p.clips[k - 1].outPoint - c.inPoint) > 1 { cuts.append(start) }
+            guard !c.isOff, c.volume > 0.001, !c.still, c.reversed == nil, c.stack == nil, clips?.contains(c.id) ?? !behind.contains(c.id), let w = words[c.mediaFile] else { continue }
+            let r = c.retime
+            for x in w {
+                let a = max(x.from, c.inPoint), b = min(x.to, c.outPoint)
+                guard b - a > (x.to - x.from) * 0.5 else { continue }
+                said.append(CaptionWord(text: x.text, start: start + r.local(atSource: a), end: start + r.local(atSource: b)))
+            }
+        }
+        said.sort { $0.start < $1.start }
+        var t = Captions(language: language, words: said, cues: CaptionCutter.cues(from: said, style: style, cuts: cuts), style: style, templateID: template)
+        for k in t.cues.indices {
+            t.cues[k].id = UUID.made(from: seed.uuidString, "line", String(k))
+            t.cues[k].end = min(t.cues[k].end, p.duration)
+        }
+        return t
+    }
+}
+
+/// A saved thing with some of its values changed, from what a model writes: {"bloom": 0.4}. An unknown name is refused
+/// with the names there are.
+enum Patch {
+    static func apply<T: Codable>(_ values: [String: Any], to thing: T, known: [String]? = nil, _ what: String) throws -> T {
+        guard var d = try JSONSerialization.jsonObject(with: JSONEncoder().encode(thing)) as? [String: Any] else { throw EditError("\(what) can't be changed") }
+        for (k, v) in values {
+            guard d[k] != nil || known?.contains(k) == true else { throw EditError("\(what) has no \"\(k)\", only \(Set(d.keys).union(known ?? []).sorted().joined(separator: ", "))") }
+            if let new = v as? [String: Any], let old = d[k] as? [String: Any] { d[k] = old.merging(new) { $1 } } else { d[k] = v }
+        }
+        do { return try JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: d)) } catch { throw EditError("a value of \(what) is not right (\(values.keys.sorted().joined(separator: ", ")))") }
+    }
+}
