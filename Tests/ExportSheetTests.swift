@@ -6,7 +6,7 @@ import XCTest
 /// Export's "Same as your first clip" is lit while the settings are the first clip's (inbox 2026-12-23).
 @MainActor
 final class ExportSheetTests: XCTestCase {
-    /// How much of the first tile is lime.
+    /// How much of the first tile is lime. The sheet reads the clip first, on a busy Mac that takes a while.
     private func lit(_ p: Project, pro: Bool, hdr: Bool, then: (() -> Void)? = nil) async throws -> Double {
         let d = UserDefaults.standard
         let was = (d.object(forKey: UIMode.key), d.object(forKey: "export.hdr"))
@@ -19,8 +19,28 @@ final class ExportSheetTests: XCTestCase {
         w.rootViewController = UIHostingController(rootView: ExportSheet(project: p))
         w.makeKeyAndVisible()
         defer { w.isHidden = true }
-        try await Task.sleep(for: .milliseconds(700))
-        if let then { then(); try await Task.sleep(for: .milliseconds(300)) }
+        var share = try await settled(w, size)
+        if let then {
+            then()
+            // time to go out, if it would
+            try await Task.sleep(for: .seconds(1))
+            share = try await settled(w, size)
+        }
+        return share
+    }
+
+    /// Waits for the tile to light up, 15 s at most.
+    private func settled(_ w: UIWindow, _ size: CGSize) async throws -> Double {
+        var share = 0.0
+        for _ in 0..<60 {
+            share = try lime(w, size)
+            if share > 0.8 { break }
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        return share
+    }
+
+    private func lime(_ w: UIWindow, _ size: CGSize) throws -> Double {
         let f = UIGraphicsImageRendererFormat()
         f.scale = 1
         let img = UIGraphicsImageRenderer(size: size, format: f).image { c in w.layoutIfNeeded(); w.layer.render(in: c.cgContext) }
