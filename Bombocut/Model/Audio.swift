@@ -3,6 +3,7 @@ import Foundation
 
 /// A piece of sound on its own lane under the clips: music from Files, or sound taken out of a video.
 struct AudioItem: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var file: String               // in the Media folder (.m4a or the original audio file)
     var name: String
@@ -52,6 +53,7 @@ struct AudioItem: Codable, Hashable, Identifiable {
 
 /// The forward sound a reversed sound item was made from (back to it on Forward).
 struct AudioReverse: Codable, Hashable {
+    var extra = Extra()
     var file: String
     var sourceDuration: Double
 }

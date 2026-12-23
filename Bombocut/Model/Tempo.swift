@@ -4,6 +4,7 @@ import Foundation
 /// beat is on the timeline and how many beats make a bar. The timeline shows the beats and bars as a grid and
 /// cuts, texts and sounds snap to it. Kept while off, so turning it back on brings the same grid back.
 struct ProjectTempo: Codable, Hashable {
+    var extra = Extra()
     /// Beats per minute (decimals allowed, 20 to 400).
     var bpm: Double
     /// Where a bar starts on the timeline (seconds); the grid runs both ways from here.
@@ -25,7 +26,7 @@ struct ProjectTempo: Codable, Hashable {
         self.note = note
     }
 
-    enum CodingKeys: String, CodingKey { case bpm, offset, beatsPerBar, on, note }
+    enum CodingKeys: String, CodingKey { case extra, bpm, offset, beatsPerBar, on, note }
 
     /// Missing keys take their defaults (a hand-edited or older file still opens).
     init(from d: Decoder) throws {
@@ -35,6 +36,7 @@ struct ProjectTempo: Codable, Hashable {
                   beatsPerBar: try c.decodeIfPresent(Int.self, forKey: .beatsPerBar) ?? 4,
                   on: try c.decodeIfPresent(Bool.self, forKey: .on) ?? true,
                   note: try c.decodeIfPresent(Int.self, forKey: .note))
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     static func clamped(_ bpm: Double) -> Double { min(max(bpm.isFinite ? bpm : 120, range.lowerBound), range.upperBound) }

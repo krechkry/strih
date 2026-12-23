@@ -146,6 +146,7 @@ final class MagicMaskModel: ObservableObject {
 /// What was analyzed for a Magic Mask: which footage, from which strokes, which source seconds. The masks themselves
 /// are in the cache file `id`.
 struct MagicTrack: Codable, Hashable {
+    var extra = Extra()
     var id: String
     var file: String
     var prompt: String          // `MagicTrack.promptKey` of the strokes it started from

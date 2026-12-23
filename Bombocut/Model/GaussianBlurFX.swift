@@ -4,6 +4,7 @@ import Foundation
 /// blur of the whole picture. On a layer with see-through parts (a GIF, a cut-out, a text) its edge blurs too
 /// (`LayerAlpha`).
 struct GaussianBlurFX: Codable, Hashable {
+    var extra = Extra()
     var amount = 0.4          // 0...1 how soft
 
     init(amount: Double = 0.4) { self.amount = amount }
@@ -11,6 +12,7 @@ struct GaussianBlurFX: Codable, Hashable {
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         amount = (try? c.decodeIfPresent(Double.self, forKey: .amount)) ?? 0.4
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     static func unit(_ v: Double) -> Double { v.isFinite ? min(max(v, 0), 1) : 0 }

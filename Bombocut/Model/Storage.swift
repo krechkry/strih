@@ -35,14 +35,13 @@ final class ProjectStore: ObservableObject {
 
     func load() {
         let files = (try? FileManager.default.contentsOfDirectory(at: Paths.projects, includingPropertiesForKeys: nil)) ?? []
-        let dec = JSONDecoder()
         projects = files.filter { $0.pathExtension == "json" }
-            .compactMap { try? dec.decode(Project.self, from: Data(contentsOf: $0)) }
+            .compactMap { try? ProjectCoder.decode(Project.self, from: Data(contentsOf: $0)) }
             .sorted { $0.modified > $1.modified }
     }
 
     func save(_ p: Project) {
-        if persist, let data = try? JSONEncoder().encode(p) {
+        if persist, let data = try? ProjectCoder.encode(p) {
             try? data.write(to: Paths.projects.appendingPathComponent(p.id.uuidString + ".json"), options: .atomic)
         }
         if let i = projects.firstIndex(where: { $0.id == p.id }) { projects[i] = p } else { projects.insert(p, at: 0) }

@@ -9,12 +9,14 @@ import Foundation
 // and the beat from the sound the user plays themselves (Listen, a screen recording or a song file). The robo track, the timeline marks and the export read only this.
 
 struct SongMap: Codable, Hashable {
+    var extra = Extra()
     enum Kind: String, Codable, CaseIterable {
         case intro, verse, chorus, drop, bridge, instrumental, outro
     }
 
     /// A part of the song, in whole bars from the first bar line.
     struct Section: Codable, Hashable {
+        var extra = Extra()
         var kind: Kind
         var startBar: Int
         var bars: Int
@@ -22,6 +24,7 @@ struct SongMap: Codable, Hashable {
 
     /// A moment to cut on: a chorus coming in, a drop, the stop right before one.
     struct Accent: Codable, Hashable {
+        var extra = Extra()
         enum Kind: String, Codable { case hit, drop, stop }
         var kind: Kind
         /// Bar number (a fraction for inside the bar).
@@ -32,6 +35,7 @@ struct SongMap: Codable, Hashable {
 
     /// What was guessed (the user may need to line it up with the real song).
     struct Guesses: Codable, Hashable {
+        var extra = Extra()
         var tempo = false
         var key = false
         var structure = false

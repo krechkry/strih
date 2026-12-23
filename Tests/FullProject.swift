@@ -1,0 +1,109 @@
+import XCTest
+@testable import Bombocut
+
+/// A project that uses every saved type there is (each at least once), for tests about what survives a save.
+enum FullProject {
+    static func u(_ n: Int) -> UUID { UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", n))! }
+
+    static func make() -> Project {
+        var p = ParityFixtures.richProject()
+        p.name = "Everything"
+        var c = p.clips[1]
+        c.stabilization = Stabilization(strength: 0.4, path: [PathSample(t: 0, x: 0, y: 0), PathSample(t: 1, x: 0.1, y: 0.2)])
+        c.tracking = Tracking(samples: [TrackSample(t: 0, x: 0.5, y: 0.5, w: 0.2, h: 0.2), TrackSample(t: 1, x: 0.6, y: 0.5, w: 0.2, h: 0.2)])
+        c.mask = {
+            var m = SubjectMask(kind: .magic, blur: 0.4)
+            m.picks = MaskPicks(anchor: 1, strokes: [MaskStroke(add: true, xy: [0.1, 0.2])], samples: [PickSample(t: 1, keep: [0.1, 0.1], drop: [])])
+            m.magic = MagicTrack(id: "masks-1", file: "b.mov", prompt: "k", t0: 0, t1: 2, frames: 60)
+            return m
+        }()
+        c.crop = {
+            var r = CropRect()
+            r.kind = .curve
+            r.ellipse = CropEllipse()
+            r.points = [CropPoint(x: 0, y: 0), CropPoint(x: 1, y: 0), CropPoint(x: 1, y: 1)]
+            r.closed = true
+            return r
+        }()
+        c.spinTrigger = SpinTrigger(times: [1.5], seed: UInt64.max - 5)
+        c.asset = "photos-1"
+        c.speech = {
+            var f = SpeechFX()
+            f.denoise = 0.5
+            f.autotune = AutotuneFX(key: MusicKey(tonic: 2, minor: true), found: MusicKey(tonic: 5, minor: false))
+            return f
+        }()
+        c.transform.stretchX = 1.2
+        // every effect, each with its settings
+        c.fxs = FXKind.allCases.map { ClipFX.remembered($0) }
+        if let k = c.moreFX?.firstIndex(where: { $0.kind == .censor }) ?? nil {
+            var s = c.moreFX![k].censorSettings
+            s.target = CensorBox()
+            s.areaTrack = CensorAreaTrack(file: "b.mov", t0: 0, t1: 1, anchor: 0, box: CensorBox(), samples: [TrackSample(t: 0, x: 0, y: 0, w: 1, h: 1)])
+            s.faceTrack = CensorFaceTrack(file: "b.mov", t0: 0, t1: 1, faces: [[TrackSample(t: 0, x: 0, y: 0, w: 1, h: 1)]])
+            s.eyeTrack = CensorEyeTrack(file: "b.mov", t0: 0, t1: 1, eyes: [[EyeSample(t: 0, lx: 0.4, ly: 0.4, rx: 0.6, ry: 0.4)]])
+            c.moreFX![k].censor = s
+        }
+        p.clips[1] = c
+        // a clip per transition look
+        for (n, kind) in CutStyleKind.allCases.enumerated() {
+            var x = Clip(mediaFile: "cut\(n).mov", sourceDuration: 4)
+            x.id = u(400 + n)
+            x.cut = CutTransition(kind: .fade, duration: 0.5, handles: true, style: CutStyle.factory(kind), snap: 0.4, shutter: 90)
+            p.clips.append(x)
+        }
+        // backwards, and a rendered Stack from before 1.4 with a clip inside
+        var back = Clip(mediaFile: "forward.mov", sourceDuration: 5).reversing(to: "reversed-1.mov", length: 5)
+        back.id = u(430)
+        var inside = Clip(mediaFile: "inside.mov", sourceDuration: 5)
+        inside.id = u(431)
+        var old = Clip(mediaFile: "stacked.mov", sourceDuration: 5)
+        old.id = u(432)
+        old.stack = [inside]
+        p.clips += [back, old]
+
+        p.overlays[0].pin = {
+            var pin = OverlayPin(media: "b.mov", ref: 1, samples: [PinSample(t: 1, x: 0.5, y: 0.5, a: 0, z: 0)], box: CGSize(width: 0.1, height: 0.1))
+            pin.rotation = false
+            return pin
+        }()
+        p.overlays[0].style.wordColors = [nil, .lime]
+        p.overlays[0].style.shadowColor = .red
+        p.overlays[0].style.activeColors = [.cyan]
+        p.overlays[0].style.rules = .white
+        p.overlays[3].area = AdjustArea(shape: .rect)
+        var sticker = Overlay(kind: .sticker("arrow", color: .pink), start: 1, duration: 2)
+        sticker.id = u(440)
+        sticker.track = 3
+        p.overlays.append(sticker)
+
+        var song = AudioItem(file: "back.m4a", name: "Back", sourceDuration: 9, start: 1, duration: 3)
+        song.id = u(450)
+        song.reverse = AudioReverse(file: "front.m4a", sourceDuration: 9)
+        song.robo = SongMap(id: "robo", title: "T", artist: "A", duration: 9, bpm: 120, firstBeat: 0, key: 1, minor: false,
+                            sections: [.init(kind: .verse, startBar: 0, bars: 4)], accents: [.init(kind: .drop, bar: 2, strength: 1)], source: "estimate")
+        p.audio.append(song)
+        p.autoMix = AutoMixState(settings: AutoMixSettings(),
+                                 sources: [AutoMixSource(id: u(10), isClip: true, name: "a", guessed: .dialogue, category: .dialogue, lufs: -20,
+                                                         span: TimeSpan(start: 0, end: 2), speech: [TimeSpan(start: 0, end: 1)], before: 1)],
+                                 ducks: [AutoMixDuck(audioID: u(100), spans: [TimeSpan(start: 0, end: 1)], depthDB: 10)])
+        p.tempo = ProjectTempo(bpm: 128)
+        p.exportRange = ExportRange(start: 1, end: 4)
+        p.cloudPhotos = [ProjectFile.PhotosRef(file: "b.mov", cloud: "photos-1", size: 1000)]
+        p.captionTracks[0].templateID = u(460)
+        p.captionTracks[0].cuts = [0.65]
+        return p
+    }
+
+    /// Every type a project is saved from, `extra` holders all (the test fails when one is missing in `make`).
+    static let types: Set<String> = [
+        "Project", "Canvas", "Clip", "ClipTransform", "SpeedPoint", "Effects", "Look", "Keyframe", "AutoZoom", "Framing", "CropRect", "CropEllipse",
+        "CropPoint", "LookFilter", "ChromaKey", "RGBA", "SpinTrigger", "SpeechFX", "AutotuneFX", "MusicKey", "Stabilization", "PathSample", "Tracking",
+        "TrackSample", "SubjectMask", "MaskPicks", "MaskStroke", "PickSample", "MagicTrack", "ReverseOrigin", "AnimPair", "CutTransition", "CutStyle",
+        "FlashCut", "ShakeCut", "LeakCut", "GlitchCut", "FlashMaskCut", "InvertCut", "SlideInCut", "ClipFX", "CameraShakeFX", "VHSFX", "DropShadowFX",
+        "ContactShadowFX", "StopMotionFX", "SlowShutterFX", "CensorFX", "CensorBox", "CensorAreaTrack", "CensorFaceTrack", "CensorEyeTrack", "EyeSample",
+        "LensBlurFX", "HeliosFX", "DadcamFX", "LowQualityFX", "GaussianBlurFX", "InvertColorFX", "WiggleFX", "ClipStack", "Overlay", "OverlayKey",
+        "CaptionStyle", "OverlayPin", "PinSample", "AdjustArea", "AudioItem", "AudioReverse", "SongMap", "Section", "Accent", "Guesses", "Captions",
+        "CaptionCue", "CaptionWord", "AutoMixState", "AutoMixSettings", "AutoMixSource", "AutoMixDuck", "TimeSpan", "ProjectTempo", "ExportRange", "PhotosRef",
+    ]
+}

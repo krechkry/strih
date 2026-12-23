@@ -39,6 +39,7 @@ enum DadcamColor: String, Codable, CaseIterable {
 /// EFF-05: the settings. The factory ones are gentle (Krystof 2026-12-05, after TestFlight): the camcorder feel
 /// without blowing the picture out; glow, stars and dirt are there to turn up.
 struct DadcamFX: Codable, Hashable {
+    var extra = Extra()
     var strength = 1.0                    // 0...1 the whole look (0: the picture as it is)
     var resolution = DadcamResolution.r360
     var glow = 0.35                       // 0...1 soft glow on the edges of bright parts (never brighter)
@@ -59,6 +60,7 @@ struct DadcamFX: Codable, Hashable {
         dirt = (try? c.decodeIfPresent(Double.self, forKey: .dirt)) ?? base.dirt
         sharpen = (try? c.decodeIfPresent(Double.self, forKey: .sharpen)) ?? base.sharpen
         color = (try? c.decodeIfPresent(DadcamColor.self, forKey: .color)) ?? base.color
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 

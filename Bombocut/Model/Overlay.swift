@@ -37,6 +37,7 @@ enum BlendMode: String, Codable, CaseIterable {
 
 /// A keyframe of an overlay: where it sits and how visible it is at `t` seconds after the overlay starts.
 struct OverlayKey: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var t: Double
     var transform: ClipTransform
@@ -63,6 +64,13 @@ enum OverlayKind: Codable, Hashable {
     var isSticker: Bool { if case .sticker = self { return true }; return false }
     var isAdjustment: Bool { if case .adjustment = self { return true }; return false }
 
+    /// Saved with nothing but the fields this version knows.
+    static func plain(_ raw: JSONValue) -> Bool {
+        guard case .object(let o) = raw, o.count == 1, case .object(let values)? = o.first?.value else { return false }
+        let known: Set<String> = ["_0", "file", "sourceDuration", "inPoint", "color"]
+        return values.keys.allSatisfy(known.contains)
+    }
+
     var mediaFile: String? {
         switch self {
         case .text, .adjustment, .sticker: return nil
@@ -75,6 +83,7 @@ enum OverlayKind: Codable, Hashable {
 /// A layer above the clips: text, a picture or a video. It belongs to the clip it starts on, so it
 /// moves with that footage when clips are trimmed, moved or sped up.
 struct Overlay: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var kind: OverlayKind
     var start: Double                  // timeline seconds
@@ -203,7 +212,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
+        case extra, id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
         case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area
     }
@@ -254,6 +263,11 @@ struct Overlay: Codable, Hashable, Identifiable {
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
         area = try? c.decodeIfPresent(AdjustArea.self, forKey: .area)
+        extra = try c.decode(Extra.self, forKey: .extra)
+        // what a newer version put into the kind itself (an enum can't hold it)
+        if ReadLog.of(d) != nil, let raw = try? c.decode(JSONValue.self, forKey: .kind), !OverlayKind.plain(raw) {
+            extra.keepInside("kind", raw: raw, value: kind)
+        }
     }
 
     /// The speed curve as timing (nil at a constant speed).

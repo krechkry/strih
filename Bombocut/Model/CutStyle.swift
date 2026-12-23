@@ -86,6 +86,7 @@ enum CutStyleKind: String, Codable, CaseIterable, Identifiable {
 
 /// TRANS-01: a quick flash to a bright color right at the cut.
 struct FlashCut: Codable, Hashable {
+    var extra = Extra()
     var color = RGBA.white
     var intensity = 0.9      // 0...1 how far it goes to the color
     var glow = 0.5           // 0...1 bloom around the bright parts as it flashes
@@ -100,11 +101,13 @@ struct FlashCut: Codable, Hashable {
         intensity = (try? c.decodeIfPresent(Double.self, forKey: .intensity)) ?? base.intensity
         glow = (try? c.decodeIfPresent(Double.self, forKey: .glow)) ?? base.glow
         peak = (try? c.decodeIfPresent(Double.self, forKey: .peak)) ?? base.peak
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
 /// TRANS-02: the picture shakes hard around the cut, peaking at it and settling after.
 struct ShakeCut: Codable, Hashable {
+    var extra = Extra()
     var intensity = 0.6      // 0...1 how far it moves
     var frequency = 0.5      // 0...1 how fast
     var rotation = 0.4       // 0...1 how much it tilts
@@ -121,6 +124,7 @@ struct ShakeCut: Codable, Hashable {
         rotation = (try? c.decodeIfPresent(Double.self, forKey: .rotation)) ?? base.rotation
         shutter = (try? c.decodeIfPresent(Double.self, forKey: .shutter)) ?? base.shutter
         seed = (try? c.decodeIfPresent(Int.self, forKey: .seed)) ?? base.seed
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
@@ -151,6 +155,7 @@ enum LeakPalette: String, Codable, CaseIterable {
 /// TRANS-03: film stock light leaks, blurred patches of warm light racing across the frame; the cut hides
 /// under the brightest moment.
 struct LeakCut: Codable, Hashable {
+    var extra = Extra()
     var intensity = 0.8      // 0...1
     var speed = 0.6          // 0...1 how fast the light crosses
     var count = 3            // 1...6 patches of light
@@ -167,12 +172,14 @@ struct LeakCut: Codable, Hashable {
         count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? base.count
         palette = (try? c.decodeIfPresent(LeakPalette.self, forKey: .palette)) ?? base.palette
         seed = (try? c.decodeIfPresent(Int.self, forKey: .seed)) ?? base.seed
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
 /// TRANS-04: the clip going out breaks into blocks of solid color that scramble, then they rebuild into the
 /// clip coming in.
 struct GlitchCut: Codable, Hashable {
+    var extra = Extra()
     var blockSize = 0.4      // 0...1 small to big blocks
     var randomness = 0.6     // 0...1 how far the blocks jump
     var rgbSplit = 0.5       // 0...1 red and blue pulled apart
@@ -189,12 +196,14 @@ struct GlitchCut: Codable, Hashable {
         rgbSplit = (try? c.decodeIfPresent(Double.self, forKey: .rgbSplit)) ?? base.rgbSplit
         flash = (try? c.decodeIfPresent(Bool.self, forKey: .flash)) ?? base.flash
         seed = (try? c.decodeIfPresent(Int.self, forKey: .seed)) ?? base.seed
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
 /// TRANS-05: the person (or main subject) of the clip coming in, frozen as it is when the transition starts, lights
 /// up as a glowing silhouette over the clip going out; then a hard cut to the new clip, which flashes.
 struct FlashMaskCut: Codable, Hashable {
+    var extra = Extra()
     var color = RGBA.white
     var glow = 0.6           // 0...1 glow around the silhouette
     var hold = 0.6           // 0.2...0.85 how long the silhouette shows before the cut (part of the transition)
@@ -233,6 +242,7 @@ struct FlashMaskCut: Codable, Hashable {
         flash = (try? c.decodeIfPresent(Double.self, forKey: .flash)) ?? base.flash
         flashLength = (try? c.decodeIfPresent(Double.self, forKey: .flashLength)) ?? base.flashLength
         subject = (try? c.decodeIfPresent(SubjectMask.Kind.self, forKey: .subject)) ?? .person   // older saves without it: people, as before
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
@@ -240,6 +250,7 @@ struct FlashMaskCut: Codable, Hashable {
 /// negative sits in the middle of the transition and shows once (never a flicker): at least `minSeconds` long,
 /// fading into the clip if asked. Since 1.4.1 the last frame of the clip going out is red, right before it.
 struct InvertCut: Codable, Hashable {
+    var extra = Extra()
     var hold = 0.5           // 0.15...1 part of the transition the negative shows
     var soft = 0.2           // 0...1 how gently the negative turns into the clip (0: a hard cut)
     var tint = RGBA.cyan     // a color laid over the negative
@@ -258,6 +269,7 @@ struct InvertCut: Codable, Hashable {
         soft = (try? c.decodeIfPresent(Double.self, forKey: .soft)) ?? base.soft
         tint = (try? c.decodeIfPresent(RGBA.self, forKey: .tint)) ?? base.tint
         tintAmount = (try? c.decodeIfPresent(Double.self, forKey: .tintAmount)) ?? base.tintAmount
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// When the negative shows, in seconds into a transition `length` long: centered on the middle, `hold` of it
@@ -351,6 +363,7 @@ enum SlideEdge: String, Codable, CaseIterable {
 /// clip going out, then the rest of that clip fills in around it. Snappy ease and real motion blur like the
 /// slides. Nobody in the clip: the whole picture slides in.
 struct SlideInCut: Codable, Hashable {
+    var extra = Extra()
     /// Set by the look (`CutStyle.slideInSettings`); kept in the file so 1.4 reads the right direction.
     var from = SlideEdge.right
     var slide = 0.6          // 0.3...0.9 part of the transition the subject takes to arrive
@@ -368,6 +381,7 @@ struct SlideInCut: Codable, Hashable {
         snap = (try? c.decodeIfPresent(Double.self, forKey: .snap)) ?? base.snap
         shutter = (try? c.decodeIfPresent(Double.self, forKey: .shutter)) ?? base.shutter
         subject = (try? c.decodeIfPresent(SubjectMask.Kind.self, forKey: .subject)) ?? .person   // older saves without it: people, as before
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// `p` (0...1) into the transition: the subject's offset (canvas fractions, 0 = in place) and how much of the
@@ -384,6 +398,7 @@ struct SlideInCut: Codable, Hashable {
 
 /// The look of a transition. Only `kind` plays; the settings of the other kinds are not kept.
 struct CutStyle: Codable, Hashable {
+    var extra = Extra()
     init(kind: CutStyleKind, flash: FlashCut? = nil, shake: ShakeCut? = nil, leak: LeakCut? = nil, glitch: GlitchCut? = nil,
          flashMask: FlashMaskCut? = nil, invert: InvertCut? = nil, slideIn: SlideInCut? = nil) {
         self.kind = kind
@@ -397,13 +412,17 @@ struct CutStyle: Codable, Hashable {
         if let e = kind.slideEdge { self.slideIn = { var n = slideIn ?? SlideInCut(); n.from = e; return n }() }
     }
 
-    private enum CodingKeys: String, CodingKey { case kind, flash, shake, leak, glitch, flashMask, invert, slideIn }
+    private enum CodingKeys: String, CodingKey { case extra, kind, flash, shake, leak, glitch, flashMask, invert, slideIn }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         let raw = try c.decode(String.self, forKey: .kind)
         let slideIn = try c.decodeIfPresent(SlideInCut.self, forKey: .slideIn)
-        var kind = try c.decode(CutStyleKind.self, forKey: .kind)
+        var kind: CutStyleKind
+        do { kind = try c.decode(CutStyleKind.self, forKey: .kind) } catch {
+            ReadLog.of(d)?.miss()   // a transition from a newer version
+            throw error
+        }
         // 1.4's one Subject Slide In: the one of the four going the way it went
         if raw == CutStyleKind.legacySubjectSlide { kind = .subjectSlide(from: slideIn?.from ?? SlideInCut().from) }
         self.init(kind: kind,
@@ -414,12 +433,14 @@ struct CutStyle: Codable, Hashable {
                   flashMask: try c.decodeIfPresent(FlashMaskCut.self, forKey: .flashMask),
                   invert: try c.decodeIfPresent(InvertCut.self, forKey: .invert),
                   slideIn: slideIn)
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// The four Subject Slide In directions are saved the 1.4 way (one kind, the edge in its settings), so 1.4 on
     /// another device (iCloud) and the Android app still play them, going the right way.
     func encode(to e: Encoder) throws {
         var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(extra, forKey: .extra)
         try c.encode(kind.slideEdge == nil ? kind.rawValue : CutStyleKind.legacySubjectSlide, forKey: .kind)
         try c.encodeIfPresent(flash, forKey: .flash)
         try c.encodeIfPresent(shake, forKey: .shake)

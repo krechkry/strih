@@ -2,6 +2,7 @@ import Foundation
 import CoreGraphics
 
 struct CaptionWord: Codable, Hashable {
+    var extra = Extra()
     var text: String
     var start: Double   // timeline seconds
     var end: Double
@@ -11,6 +12,7 @@ struct CaptionWord: Codable, Hashable {
 }
 
 struct CaptionCue: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var start: Double
     var end: Double
@@ -35,6 +37,7 @@ struct CaptionCue: Codable, Hashable, Identifiable {
 }
 
 struct RGBA: Codable, Hashable {
+    var extra = Extra()
     var r: Double, g: Double, b: Double, a: Double = 1
     static let white = RGBA(r: 1, g: 1, b: 1)
     static let black = RGBA(r: 0, g: 0, b: 0)
@@ -92,6 +95,7 @@ enum CaptionAnim: String, Codable, CaseIterable {
 }
 
 struct CaptionStyle: Codable, Hashable {
+    var extra = Extra()
     var font: CaptionFont = .heavy
     /// A font that comes with the app (FontCatalog), by PostScript name; when set it is used instead of `font`.
     var fontName: String?
@@ -158,7 +162,7 @@ struct CaptionStyle: Codable, Hashable {
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case font, size, text, highlight, stroke, strokeWidth, strokeOutside, tracking, lineSpacing, box, boxColor, boxOpacity
+        case extra, font, size, text, highlight, stroke, strokeWidth, strokeOutside, tracking, lineSpacing, box, boxColor, boxOpacity
         case shadow, shadowOpacity, shadowBlur, shadowAngle, shadowDistance, caps, y, x, rotation, lines, maxChars, anim, punctuation
         case behindSubject, fontName, fontWeight, naturalBreaks, wordColors, shadowColor, boxRadius, wordBox
         case mixFontName, mixFontWeight, boxTight, activeColors
@@ -213,6 +217,7 @@ struct CaptionStyle: Codable, Hashable {
         wordBoxSlide = try? c.decodeIfPresent(Bool.self, forKey: .wordBoxSlide)
         vhs = try? c.decodeIfPresent(Bool.self, forKey: .vhs)
         rules = try? c.decodeIfPresent(RGBA.self, forKey: .rules)
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// Colorful words (the Color section): mostly white, every other word purple or yellow.
@@ -338,6 +343,7 @@ enum CaptionPrefs {
 }
 
 struct CaptionTemplate: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var name: String
     var style: CaptionStyle
@@ -595,6 +601,7 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
 }
 
 struct Captions: Codable, Hashable {
+    var extra = Extra()
     var language: String           // "cs", "sk", "en"
     var words: [CaptionWord]
     var cues: [CaptionCue]
@@ -1165,7 +1172,7 @@ extension Captions {
             return (ns.time, max(ne, ns.time + 0.04))
         }
         var c = self
-        c.words = words.compactMap { w in map(w.start, w.end).map { CaptionWord(text: w.text, start: $0.0, end: $0.1, big: w.big) } }
+        c.words = words.compactMap { w in map(w.start, w.end).map { CaptionWord(extra: w.extra, text: w.text, start: $0.0, end: $0.1, big: w.big) } }
             .sorted { $0.start < $1.start }
         var cues: [CaptionCue] = []
         for q in self.cues {
@@ -1173,7 +1180,7 @@ extension Captions {
             var n = q
             n.start = r.0
             n.end = r.1
-            n.words = q.words.compactMap { w in map(w.start, w.end).map { CaptionWord(text: w.text, start: $0.0, end: $0.1, big: w.big) } }
+            n.words = q.words.compactMap { w in map(w.start, w.end).map { CaptionWord(extra: w.extra, text: w.text, start: $0.0, end: $0.1, big: w.big) } }
             if n.words.isEmpty && !q.words.isEmpty { continue }
             cues.append(n)
         }

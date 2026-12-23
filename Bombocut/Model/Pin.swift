@@ -4,6 +4,7 @@ import CoreGraphics
 /// Where a tracked point of a clip is at one moment: normalized upright source coordinates (top-left origin),
 /// how far the patch around it has turned (radians, + = clockwise) and grown (log scale) since it was picked.
 struct PinSample: Codable, Hashable {
+    var extra = Extra()
     var t: Double   // source seconds
     var x: Double
     var y: Double
@@ -17,6 +18,7 @@ struct PinSample: Codable, Hashable {
 /// truth on the frame the point was picked on (`ref`); everywhere else the point's motion is added on top, so the
 /// overlay can still be moved, turned and scaled, and keeps sticking.
 struct OverlayPin: Codable, Hashable {
+    var extra = Extra()
     /// The footage the point was tracked in (a clip's `mediaFile`). Nil only in projects from before 2026-11-01,
     /// which named the clip instead (`clip`, see `Project.migratePins`).
     var media: String?

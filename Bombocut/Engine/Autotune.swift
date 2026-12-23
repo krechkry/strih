@@ -4,6 +4,7 @@ import Foundation
 
 /// A musical key: its tonic (0 = C ... 11 = B) and major or minor.
 struct MusicKey: Codable, Hashable, Sendable {
+    var extra = Extra()
     var tonic: Int
     var minor: Bool
 
@@ -35,6 +36,7 @@ struct MusicKey: Codable, Hashable, Sendable {
 /// the typical autotune sound, Krystof 2026-12-06). Vocoder and Robo add more on top. Lives with the speech settings,
 /// so it is made once into the cleaned sound WAV and the preview and the export play the very same file.
 struct AutotuneFX: Codable, Hashable, Sendable {
+    var extra = Extra()
     /// How far the voice is pulled onto the note: 1 = all the way.
     var strength = 1.0
     /// Retune speed, like Auto-Tune's: 1 = 0 ms. Since 2026-12-06 always 0 ms (the slider is gone); kept so older
@@ -55,7 +57,7 @@ struct AutotuneFX: Codable, Hashable, Sendable {
         self.vocoder = vocoder; self.robo = robo
     }
 
-    enum CodingKeys: String, CodingKey { case strength, speed, key, found, vocoder, robo }
+    enum CodingKeys: String, CodingKey { case extra, strength, speed, key, found, vocoder, robo }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -65,6 +67,7 @@ struct AutotuneFX: Codable, Hashable, Sendable {
         found = try c.decodeIfPresent(MusicKey.self, forKey: .found)
         vocoder = try c.decodeIfPresent(Double.self, forKey: .vocoder) ?? 0
         robo = try c.decodeIfPresent(Double.self, forKey: .robo) ?? 0
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// Retune speed in milliseconds (0 = the autotune effect, up to 400 = natural).

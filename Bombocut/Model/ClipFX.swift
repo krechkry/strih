@@ -116,6 +116,7 @@ enum ShakeStyle: String, Codable, CaseIterable {
 
 /// EFF-02: the picture shakes like a handheld camera, a hit or an earthquake.
 struct CameraShakeFX: Codable, Hashable {
+    var extra = Extra()
     var style = ShakeStyle.handheld
     var intensity = 0.4      // 0...1 how far it moves
     var frequency = 0.5      // 0...1 how fast
@@ -136,6 +137,7 @@ struct CameraShakeFX: Codable, Hashable {
         shutter = (try? c.decodeIfPresent(Double.self, forKey: .shutter)) ?? base.shutter
         seed = (try? c.decodeIfPresent(Int.self, forKey: .seed)) ?? base.seed
         autoZoom = (try? c.decodeIfPresent(Bool.self, forKey: .autoZoom)) ?? base.autoZoom
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
@@ -158,6 +160,7 @@ enum VHSText: String, Codable, CaseIterable {
 /// torn strip at the bottom, ragged dark edges, and the VCR's own blocky screen text (`VHSRenderer`).
 /// Projects from before keep their values; what is new falls back to the defaults.
 struct VHSFX: Codable, Hashable {
+    var extra = Extra()
     var intensity = 0.7      // 0...1 the whole look
     var scanlines = 0.2      // 0...1 faint dark lines across
     var noise = 0.4          // 0...1 tape static (fine gray and blotchy color noise)
@@ -194,6 +197,7 @@ struct VHSFX: Codable, Hashable {
         edges = (try? c.decodeIfPresent(Bool.self, forKey: .edges)) ?? base.edges
         time = (try? c.decodeIfPresent(Bool.self, forKey: .time)) ?? base.time
         timecode = (try? c.decodeIfPresent(Bool.self, forKey: .timecode)) ?? base.timecode
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
@@ -201,6 +205,7 @@ struct VHSFX: Codable, Hashable {
 /// after the crop (a cropped, zoomed out or moving picture casts its own outline), so it shows where the picture
 /// doesn't fill the frame.
 struct DropShadowFX: Codable, Hashable {
+    var extra = Extra()
     var opacity = 0.7        // 0...1
     var blur = 0.4           // 0...1 soft edge (up to 6 % of the picture's short side)
     var distance = 0.3       // 0...1 how far it falls (up to 8 % of the picture's short side)
@@ -217,6 +222,7 @@ struct DropShadowFX: Codable, Hashable {
         distance = (try? c.decodeIfPresent(Double.self, forKey: .distance)) ?? base.distance
         angle = (try? c.decodeIfPresent(Double.self, forKey: .angle)) ?? base.angle
         color = (try? c.decodeIfPresent(RGBA.self, forKey: .color)) ?? base.color
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// The shadow in canvas pixels for a picture drawn at `scale` on a canvas of `size`: offset (y up, the way
@@ -234,6 +240,7 @@ struct DropShadowFX: Codable, Hashable {
 /// back behind it), squashed to `length`, leaned by `angle`, filled black, faded and blurred more the farther it gets
 /// from the contact, and drawn under the picture.
 struct ContactShadowFX: Codable, Hashable {
+    var extra = Extra()
     var opacity = 0.5        // 0...1
     var blur = 0.4           // 0...1 how soft (sharper at the contact, softer away from it)
     var length = 0.2         // 0...1 how long, 5 % to 150 % of the object's height (a plain mirror at about 0.66)
@@ -254,6 +261,7 @@ struct ContactShadowFX: Codable, Hashable {
         angle = (try? c.decodeIfPresent(Double.self, forKey: .angle)) ?? base.angle
         behind = (try? c.decodeIfPresent(Bool.self, forKey: .behind)) ?? base.behind
         fade = (try? c.decodeIfPresent(Double.self, forKey: .fade)) ?? base.fade
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     private static func unit(_ v: Double) -> Double { min(max(v, 0), 1) }
@@ -286,6 +294,7 @@ struct ContactShadowFX: Codable, Hashable {
 /// (position, scale, rotation, crop, color), like animation shot frame by frame. Only a hold: nothing slows
 /// down, the clip's own frames and keyframes stay as they are (off again = smooth again).
 struct StopMotionFX: Codable, Hashable {
+    var extra = Extra()
     var fps = 12.0
 
     /// The frame rates on offer (above 15 a hold is too short to read as stop motion).
@@ -296,12 +305,14 @@ struct StopMotionFX: Codable, Hashable {
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         fps = (try? c.decodeIfPresent(Double.self, forKey: .fps)) ?? StopMotionFX().fps
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
 /// EFF-08 Slow Shutter: a long exposure per frame (strong motion blur of what moves in the shot and of the
 /// clip's own keyframed moves), then held like stop motion.
 struct SlowShutterFX: Codable, Hashable {
+    var extra = Extra()
     var fps = 8.0
     var shutter = 0.75       // 0.1...1 how long the shutter stays open, of each held frame (1 = the whole 1 / fps)
 
@@ -312,6 +323,7 @@ struct SlowShutterFX: Codable, Hashable {
         let base = SlowShutterFX()
         fps = (try? c.decodeIfPresent(Double.self, forKey: .fps)) ?? base.fps
         shutter = (try? c.decodeIfPresent(Double.self, forKey: .shutter)) ?? base.shutter
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
@@ -353,6 +365,7 @@ struct FrameSteps: Hashable {
 
 /// The effect on a clip. Only `kind` plays; the settings of the other kinds are not kept.
 struct ClipFX: Codable, Hashable {
+    var extra = Extra()
     var kind: FXKind
     var shake: CameraShakeFX?
     var censor: CensorFX?        // saved as "mosaic" (it was Mosaic Blur, its block size carries over)
@@ -370,12 +383,15 @@ struct ClipFX: Codable, Hashable {
     var wiggle: WiggleFX?
 
     enum CodingKeys: String, CodingKey {
-        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios, gaussian, invert, wiggle
+        case extra, kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact, lowQuality, lens, helios, gaussian, invert, wiggle
     }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
-        kind = try c.decode(FXKind.self, forKey: .kind)
+        do { kind = try c.decode(FXKind.self, forKey: .kind) } catch {
+            ReadLog.of(d)?.miss()   // an effect from a newer version: the project opens to look at only
+            throw error
+        }
         shake = try c.decodeIfPresent(CameraShakeFX.self, forKey: .shake)
         censor = try c.decodeIfPresent(CensorFX.self, forKey: .censor)
         vhs = try c.decodeIfPresent(VHSFX.self, forKey: .vhs)
@@ -393,6 +409,7 @@ struct ClipFX: Codable, Hashable {
         // a Censor Blur from build 1.5 (2612140646) that was only the bar over the eyes is the Censor Bar now
         // (one with the bar and something else keeps both: the bar still draws, see CensorFX.eyes)
         if kind == .censor, censor?.onlyBar == true { kind = .censorBar }
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     init(kind: FXKind, shake: CameraShakeFX? = nil, censor: CensorFX? = nil, vhs: VHSFX? = nil, shadow: DropShadowFX? = nil,
@@ -539,14 +556,14 @@ enum FXStack {
     /// The effects on top, read one by one (one this app doesn't know is left out, the rest still open).
     static func decodeMore<K: CodingKey>(_ c: KeyedDecodingContainer<K>, forKey key: K) -> [ClipFX]? {
         guard var list = try? c.nestedUnkeyedContainer(forKey: key) else { return nil }
-        var out: [ClipFX] = []
+        var out: [ClipFX] = [], all = true
         while !list.isAtEnd {
-            if let f = try? list.decode(ClipFX.self) { out.append(f) } else { _ = try? list.decode(Skip.self) }
+            if let f = try? list.decode(ClipFX.self) { out.append(f) } else { all = false; _ = try? list.decode(ReadLog.Missed.self) }
         }
+        // the whole list stays in the file as it was until the effects are changed here (KeepUnknown)
+        if !all { _ = try? c.decode([ClipFX].self, forKey: key) }
         return out.isEmpty ? nil : out
     }
-
-    private struct Skip: Decodable {}
 
     /// Time effects (they hold the picture): only the first one in the order plays.
     static let timeKinds: Set<FXKind> = [.stopMotion, .slowShutter]

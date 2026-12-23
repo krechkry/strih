@@ -47,6 +47,7 @@ enum ProjectFile {
     /// A reversed copy of a clip (`file`), remade from `source` between `from` and `to` (the clip's ReverseOrigin).
     /// It's as big as that part of the original, so it never travels when the original does.
     struct ReverseRef: Codable, Hashable {
+        var extra = Extra()
         var file: String
         var source: String
         var from: Double
@@ -56,6 +57,7 @@ enum ProjectFile {
     /// A video left out of a light file: its file name in the project, its iCloud Photos id (the same on every
     /// device with that Apple ID), and its size (a different size later = it was edited in Photos since).
     struct PhotosRef: Codable, Hashable {
+        var extra = Extra()
         var file: String
         var cloud: String
         var size: Int64

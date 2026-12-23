@@ -1,0 +1,53 @@
+import Foundation
+
+/// Which projects this version can edit (iOS 1.5.2 41). Every project file and iCloud note says two things:
+/// `format`, a number that only goes up when older versions could no longer read the file right, and `needs`, the
+/// names of what the device has to know to show and edit this very project ("fx.wiggle2"). Both follow the content:
+/// a project that uses nothing new stays at format 1 with no needs, so older versions keep opening it.
+///
+/// Adding something older versions can't show or would damage (a new effect, a new kind of layer, a changed meaning
+/// of a field): give it a name in `supported` and return that name from `needed` when a project uses it. Fields
+/// older versions can ignore need nothing, they are carried along (KeepUnknown). Raise `current` only when the file
+/// itself changes shape.
+///
+/// A project this version can't edit is `sealed`: it opens to look at only, or as a copy to edit, and saving it
+/// writes back exactly what was in the file.
+enum ProjectFormat {
+    static let current = 1
+    /// Everything a project can ask for that this version knows.
+    static let supported: Set<String> = []
+
+    static func fits(format: Int, needs: [String]) -> Bool {
+        format <= current && needs.allSatisfy(supported.contains)
+    }
+
+    /// What this project's content asks for.
+    static func needed(by p: Project) -> (format: Int, needs: [String]) { (1, []) }
+}
+
+/// What a project this version can't edit was in its file.
+final class Sealed: Hashable, @unchecked Sendable {
+    let raw: JSONValue
+    let format: Int
+    let needs: [String]
+
+    init(raw: JSONValue, format: Int, needs: [String]) { self.raw = raw; self.format = format; self.needs = needs }
+
+    static func == (a: Sealed, b: Sealed) -> Bool { a === b || a.raw == b.raw }
+    func hash(into h: inout Hasher) { h.combine(format); h.combine(needs) }
+}
+
+extension Project {
+    /// Made with something this version doesn't know: only to look at.
+    var isSealed: Bool { sealed != nil }
+
+    /// A copy this version can edit, with everything it knows. Unknown fields go along, what it can't read stays out.
+    func editableCopy(name: String) -> Project? {
+        guard let data = try? ProjectCoder.encode(self), var p = try? ProjectCoder.decodeCopy(Project.self, from: data) else { return nil }
+        p.id = UUID()
+        p.name = name
+        p.created = Date()
+        p.modified = Date()
+        return p
+    }
+}

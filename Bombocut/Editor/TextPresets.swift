@@ -3,6 +3,7 @@ import SwiftUI
 /// A saved look for text layers: everything in Text, Font and Style (size, spacing, font, colors, outline, shadow,
 /// box, capitals). Where the text sits stays its own.
 struct TextPreset: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var name: String
     var style: CaptionStyle

@@ -8,6 +8,7 @@ import Combine
 /// to one clip only (Censor's tracking and found faces / eyes) is left out, like when an effect remembers its
 /// settings (`CensorFX.remembered`).
 struct SavedFXStack: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id = UUID()
     var name: String
     var effects: [ClipFX]
@@ -18,7 +19,7 @@ struct SavedFXStack: Codable, Hashable, Identifiable {
         self.effects = Self.cleaned(effects)
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, effects }
+    enum CodingKeys: String, CodingKey { case extra, id, name, effects }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -26,6 +27,7 @@ struct SavedFXStack: Codable, Hashable, Identifiable {
         name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
         // an effect this app doesn't know (saved by a newer one) is left out, the rest still opens
         effects = FXStack.joined(nil, FXStack.decodeMore(c, forKey: .effects))
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// One of each kind, in order, without what belongs to one clip (Censor's tracking and analyses).
