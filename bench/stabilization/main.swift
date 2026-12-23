@@ -5,6 +5,7 @@ import AVFoundation
 // Bombocut stabilizer bench (docs/stabilizace.md).
 //   stabbench synth [part of a name]      made-up shots with a known shake
 //   stabbench clip FILE --from S --to S   a real clip, measured by itself. --truth FOLDER: against the camera's gyro,
+//                                         --far: shake of distant things by the gyro, --readout, --ways: errors against it
 //                                         --blind: from the finished picture, --brief: one line, --cache FOLDER: keeps
 //                                         the measured motion for the next run
 //   stabbench video FILE OUT --from S --to S   original, before and new next to each other
@@ -152,7 +153,21 @@ case "clip":
     if args.contains("--readout") {
         let (t, m, sure) = c.motion.frames!
         let r = SteadyMeasure.readout(m, sure: sure, t: t, cuts: c.motion.cuts, basis: StabBasis(aspect: c.motion.aspect))
-        print(u.lastPathComponent, r, truth?.f.readoutSeconds ?? 0); break
+        // what it is worth: the error against the truth without it, with what was found, with the real one
+        print(String(format: "%@ found %5.1f ms, really %4.1f", u.deletingPathExtension().lastPathComponent, -(abs(r.x) > 0 ? r.x : r.y) * 1000, (truth?.f.readoutSeconds ?? 0) * 1000)
+              + (truth.map { g in String(format: " | missed: without %.2f, found %.2f, the real one %.2f", missed(c, g, (0, 0)), missed(c, g, r), missed(c, g, (0, -g.f.readoutSeconds))) } ?? "")); break
+    }
+    if args.contains("--ways"), let g = truth {
+        for ms in [0, 0.5, 1, 1.5] { print(u.deletingPathExtension().lastPathComponent, String(format: "%4.1f ms", ms * g.f.readoutSeconds * 1000), missedWays(c, g, (0, -ms * g.f.readoutSeconds))) }
+        break
+    }
+    if args.contains("--far"), let g = truth {
+        // what the shake of distant things is, by the gyro (near ones move differently when the camera travels)
+        let n = c.t.count, A = c.motion.aspect, dt = (c.t[n - 1] - c.t[0]) / Double(n - 1)
+        func s(_ r: Result) -> String { let q = Scorer.score(r, frames: n, dt: dt, aspect: A, follow: g.follow); return String(format: "%6.2f/%5.2f", q.shake, q.jerk) }
+        var out = u.deletingPathExtension().lastPathComponent + " daleke veci: orig " + s(untouched(n)) + " | dnes " + (before(c.old, aspect: A, n: n, times: c.t).map(s) ?? "")
+        for (name, set) in sets where ["auto", "bez perspektivy"].contains(name) { if let k = c.motion.curve(set) { out += " | \(name) " + s(after(k)) } }
+        print(out); break
     }
     if args.contains("--blind") {
         var l = [untouched(c.t.count)]

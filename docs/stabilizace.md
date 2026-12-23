@@ -50,12 +50,27 @@ Změřeno z hotového obrazu nezávislým měřením, body z výšky 1080. Otře
 | tele, chůze, nejtěžší | 55.9 / 46.0 / 38.6 | 3.7 / 3.3 / 3.6 | 15 / 25 % |
 
 - Část zlepšení dělá větší výchozí zoom. Při stejných 15 % zbude na lehčích záběrech asi polovina otřesu proti dřívějšku, na nejtěžších zhruba stejně, ale bez cukání.
-- Proti gyru z kamery: chyba měření je na většině záběrů 0.3 až 1.5 bodu na snímek. Doba čtení čipu vychází 9 až 15 ms, opravdu je 14 až 16 ms, takže se vlnění narovná z větší části, ne úplně.
+
+**Větší vzorek (2026-12-23 večer, 74 záběrů z FX30: 58 ručním širokáčem 9 mm, 16 delším sklem).** Prostřední hodnoty, body z výšky 1080, originál / dřív / teď:
+
+| | Otřes | Škubání | Zoom dřív / teď | Teď je lepší než dřív |
+|---|---|---|---|---|
+| všechny, z hotového obrazu | 6.3 / 2.1 / 1.7 | 1.3 / 1.1 / 0.3 | 8 / 10 % | otřes 58 ze 74, škubání 71 ze 74 |
+| široké | 5.5 / 1.9 / 1.5 | 1.0 / 0.8 / 0.3 | 7 / 8 % | otřes 45 z 58, škubání 55 z 58 |
+| delší sklo | 36.3 / 11.6 / 9.1 | 3.5 / 3.3 / 1.1 | 15 / 25 % | otřes 13 z 16, škubání 16 z 16 |
+| vzdálené věci podle gyra | 5.6 / 3.2 / 2.7 | neporovnáváme | | otřes 67 ze 74 |
+
+- **Největší zisk je cukání, ne celkový otřes.** Na lehčích záběrech už dřívější stabilizace otřes zmenšila dost, jen přitom škubala.
+- **Na 16 ze 74 záběrů zbylo otřesu o něco víc než dřív.** Většinou je to chůze se širokáčem: nová drží vzdálené věci, dřívější průměrovala blízké i vzdálené. Obojí naráz jedna oprava na snímek neumí. Na 3 záběrech je o něco víc škubání (dva jsou skoro nehybné a jde o zlomky bodu).
+- **Měření pohybu proti gyru:** rozdíl je typicky 2 body na snímek (desetina záběrů pod 0.6, desetina nad 4.8), u klipů v Active 0.8. Je v tom i posun blízkých věcí, o kterém gyro neví, takže to není čistá chyba motoru. Dřív tu stálo 0.3 až 1.5, to platilo pro menší a lehčí vzorek a po jednotlivých složkách pohybu.
+- **Doba čtení čipu:** motor ji pozná na 51 ze 74 záběrů, většinou 9 až 17 ms, opravdu je 14 až 16 ms. Vlnění se tak narovná z větší části. Na zbylých 23 nechá obraz být. Tam by nepomohla ani správná hodnota: rozdíl proti gyru je s ní i bez ní stejný (2.5 bodu).
+- **Zkoušeno a nepoužito:** měření, které bere ohled i na body mírně mimo hlavní rovinu (`fitMove`, `scale` nejmíň 3 body místo 0.45). Na 20 záběrech asi o 7 % míň otřesu, na některých ale víc, a lidé v záběru by ho víc strhávali. Případný další krok pro chůzi se širokáčem.
 - S DaVinci zatím nikdo neporovnal.
 
 ### Kde je to slabé
 - Chůze s dlouhým sklem: otřes je větší než místo, které dá zoom. Panel to napíše oranžově, pomůže větší Max zoom (jde do 50 %).
-- Široký záběr při chůzi: blízké a vzdálené věci se hýbou různě, kousek plavání zůstane.
+- Široký záběr při chůzi: blízké a vzdálené věci se hýbou různě, kousek plavání zůstane. Motor drží vzdálené věci, blízké se proto někdy hýbou víc než dřív.
+- Hodně přiblížený záběr s velkým pohybem (tři klipy ze 74): pohyb je mnohem větší než povolený zoom, otřes nezmenší dřívější ani nová, nová jen cuká asi o polovinu míň.
 - Snímky rozmazané prudkým trhnutím: obraz se srovná, rozmazání zůstane.
 - Detail jen se svislými pruhy nebo prázdná stěna: není podle čeho měřit.
 - Stativ u kamery, která se opravdu posouvala: obraz se může viditelně naklonit. Automaticky ho v takovém záběru nevybere.
@@ -69,7 +84,7 @@ Změřeno z hotového obrazu nezávislým měřením, body z výšky 1080. Otře
 - **US 8,872,928** (Adobe, subspace warp, do 2033): obraz neohýbáme po částech.
 
 ### Měřicí nástroj
-`bench/stabilization/build.sh` sestaví `stabbench` (jen Mac, není v appce): `synth` umělé záběry se známým otřesem, `clip` skutečný klip (s `--truth` proti gyru, s `--blind` z hotového obrazu), `video` srovnání vedle sebe. Záběry ani čísla z klientských klipů do gitu nepatří.
+`bench/stabilization/build.sh` sestaví `stabbench` (jen Mac, není v appce): `synth` umělé záběry se známým otřesem, `clip` skutečný klip (s `--truth` proti gyru, s `--far` kolik se chvějí vzdálené věci podle gyra, s `--blind` z hotového obrazu), `video` srovnání vedle sebe. Záběry ani čísla z klientských klipů do gitu nepatří.
 
 ### Pro Android
 `shared/parity/stabilizer.json` (píše `ParityFixtures.testWriteStabilizer`): matematika, uložený záznam, řešení dráhy, všechny režimy, kreslení jednotlivých bodů a měření na umělém obrazu. Matematika je schválně v obyčejných číslech bez knihoven Applu, aby šla přepsat řádek po řádku. `android/` zatím beze změny: projekt z 1.6 otevře a stabilizuje postaru.
