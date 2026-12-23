@@ -301,6 +301,10 @@ final class EditorModel: ObservableObject {
             }
             .store(in: &cancellables)
 
+        // the app goes away in the middle of typing or a slider: what is there so far is saved
+        NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.saveOpenEdit() } }
+            .store(in: &cancellables)
         // an export ended: what changed while it ran shows now
         NotificationCenter.default.publisher(for: ExportHold.ended)
             .receive(on: DispatchQueue.main)
@@ -459,7 +463,7 @@ final class EditorModel: ObservableObject {
     func tearDown() {
         closeVoiceover()
         closed = true
-        leftAt = project.modified
+        leftAt = store.projects.first { $0.id == project.id }?.modified ?? project.modified
         if store.persist { SpeechCleanup.shared.wanted = nil }
         if CloudBackup.shared.editing == project.id { CloudBackup.shared.editing = nil }
         if Self.front === self || Self.front == nil {
@@ -2553,6 +2557,15 @@ final class EditorModel: ObservableObject {
     private var liveSnapshot: Project?
     func liveEditBegan() {
         if liveSnapshot == nil { liveSnapshot = project }
+    }
+
+    /// Typing in a caption or a text (or a slider being held) is written only when it ends. iOS can close the app in
+    /// the background with the keyboard still up: every line corrected until then was lost (audit 1.5.2).
+    private func saveOpenEdit() {
+        guard !closed, liveSnapshot != nil || lookSnapshot != nil || cutEditBefore != nil else { return }
+        var now = project
+        now.modified = Date()
+        store.save(now)
     }
 
     func editCaptions(_ change: (inout Captions) -> Void) {

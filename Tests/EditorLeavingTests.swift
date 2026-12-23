@@ -109,4 +109,20 @@ final class EditorLeavingTests: XCTestCase {
         first.setCaptions(captions("late of A"))
         XCTAssertEqual(drawn, "of B")
     }
+
+    // MARK: The app goes away
+
+    /// Typing in a caption with the keyboard still up when the app goes to the background: iOS may close it there.
+    func testTypingIsSavedWhenTheAppGoesAway() {
+        let p = project()
+        store.save(p)
+        let model = EditorModel(project: p, store: store)
+        defer { model.tearDown() }
+        model.liveEditBegan()
+        model.editCaptions { $0.cues[0].text = "corrected" }
+        NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: nil)
+        XCTAssertEqual(saved(p.id)?.captions?.cues.first?.text, "corrected")
+        model.liveEditEnded()
+        XCTAssertTrue(model.canUndo, "still one undo step")
+    }
 }

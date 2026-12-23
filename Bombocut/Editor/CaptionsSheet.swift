@@ -434,7 +434,8 @@ struct CaptionsSheet: View {
                 .padding(.bottom, 20)
             }
             .onChange(of: focusedCue) { old, new in
-                if old != nil && new == nil { model.liveEditEnded() }
+                // from line to line too: each corrected line is saved (and undone) on its own
+                if old != nil { model.liveEditEnded() }
                 if let new, let cue = caps.cues.first(where: { $0.id == new }) {
                     model.seekToCue(cue)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { withAnimation { proxy.scrollTo(new, anchor: .top) } }
