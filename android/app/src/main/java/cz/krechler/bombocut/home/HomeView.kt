@@ -4,7 +4,6 @@ package cz.krechler.bombocut.home
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -41,6 +40,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.runtime.Composable
@@ -68,6 +69,7 @@ import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.engine.ThumbnailCache
+import cz.krechler.bombocut.engine.missingFiles
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Media
 import cz.krechler.bombocut.model.Paths
@@ -89,6 +91,9 @@ enum class ProjectSort(val raw: String, val title: String) {
     }
 
     companion object {
+        const val key = "projectSort"
+        fun of(raw: String?): ProjectSort = entries.firstOrNull { it.raw == raw } ?: modified
+
         /** Space the project's videos take here (a video used twice counts once). */
         fun bytes(p: Project): Long = p.mediaFiles.sumOf { Paths.mediaFile(it).length() }
     }
@@ -100,62 +105,44 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     // the free week is over: projects only open to be exported as they are, nothing new gets made (iOS exportOnly)
     val access by cz.krechler.bombocut.app.Purchases.access.collectAsState()
     val exportOnly = access == cz.krechler.bombocut.app.Purchases.Access.Expired
-    var sort by remember { mutableStateOf(ProjectSort.modified) }
+    // remembered like iOS (@AppStorage projectSort)
+    var sort by remember { mutableStateOf(ProjectSort.of(cz.krechler.bombocut.model.Defaults.store.string(ProjectSort.key))) }
     var renaming by remember { mutableStateOf<Project?>(null) }
     var deleting by remember { mutableStateOf<Project?>(null) }
     // Select (iOS): pick several projects, then delete them together
     var selecting by remember { mutableStateOf<Set<java.util.UUID>?>(null) }
     var deletingMany by remember { mutableStateOf(false) }
-    var importing by remember { mutableStateOf<String?>(null) }
     var showStorage by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    /** Picked videos in the order they were picked become a new project (iOS: makeClips, canvas, name). */
-    fun create(uris: List<Uri>) {
-        if (uris.isEmpty()) return
-        scope.launch {
-            val clips = mutableListOf<Clip>()
-            var firstW: Int? = null; var firstH: Int? = null
-            for ((n, u) in uris.withIndex()) {
-                importing = locf("Importing %lld of %lld", n + 1, uris.size)
-                val made = cz.krechler.bombocut.engine.ClipImport.clip(context, u) ?: continue
-                if (firstW == null) { firstW = made.second.width; firstH = made.second.height }
-                clips += made.first
-            }
-            importing = null
-            if (clips.isEmpty()) return@launch
-            val p = Project(name = store.nextName(), canvas = Media.canvas(firstW, firstH), clips = clips)
-            store.save(p)
-            open(p.id)
-        }
+    /** Picked clips in the order they were picked become a new project; it asks for its name, then opens (iOS create). */
+    var naming by remember { mutableStateOf<Pair<Project, String?>?>(null) }
+    val import = rememberImportFlow(game = true) { r ->
+        val p = Project(name = store.nextName(), canvas = Media.canvas(r.first?.width, r.first?.height), clips = r.clips)
+        store.save(p)
+        naming = p to r.problems
     }
-
-    val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { create(it) }
-    val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { create(it) }
-    // a .bbc from an iPhone (or another Android): the project with its clips
-    val bbc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            importing = loc("Copying into BOMBOCUT…")
-            val r = cz.krechler.bombocut.model.ProjectFile.open(context, uri, store)
-            importing = null
-            when (r) {
-                is cz.krechler.bombocut.model.ProjectFile.Result.Opened -> {
-                    if (r.missing > 0) importing = locf("%lld videos weren't in the file.", r.missing)
-                    open(r.project.id)
-                }
-                cz.krechler.bombocut.model.ProjectFile.Result.NotAProject -> importing = loc("This file isn't a BOMBOCUT project.")
-                cz.krechler.bombocut.model.ProjectFile.Result.NewerFormat -> importing = loc("This project comes from a newer BOMBOCUT. Update the app and open it again.")
-            }
-        }
+    val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { import.photos(it) }
+    // .bbc files among the picked ones are whole projects: added as they are, the rest makes a new project (iOS)
+    val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        val (projectFiles, media) = uris.partition { cz.krechler.bombocut.model.ProjectFile.isProjectFile(ProjectTransfer.fileName(context, it)) }
+        if (projectFiles.isNotEmpty()) ProjectTransfer.add(context, projectFiles, store)
+        import.files(media)
     }
+    // .bbc files from an iPhone (or another Android): each one a project with its clips (ProjectTransfer)
+    val bbc = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { ProjectTransfer.add(context, it, store) }
 
     Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
             Text("BOMBOCUT", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
             // iOS: the drive icon in the home toolbar
-            androidx.compose.material3.IconButton({ showStorage = true }, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
-                androidx.compose.material3.Icon(Icons.Filled.Storage, loc("Storage"), tint = Color.White)
+            IconButton({ showAbout = true }, Modifier.align(Alignment.CenterStart).padding(start = 8.dp)) { Icon(Icons.Outlined.Info, loc("About"), tint = Color.White) }
+            Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ showStorage = true }) { Icon(Icons.Filled.Storage, loc("Storage"), tint = Color.White) }
+                IconButton({ showSettings = true }) { Icon(Icons.Outlined.Settings, loc("Settings"), tint = Color.White) }
             }
         }
         LazyColumn(
@@ -166,9 +153,8 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             item { DownloadBanner() }
             if (!exportOnly) item {
                 NewProjectCard(
-                    onPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
-                    onFiles = { files.launch(arrayOf("video/*", "image/*")) },
-                    status = importing,
+                    onPhotos = { photos.launch(pickClips()) },
+                    onFiles = { files.launch(arrayOf("video/*", "image/*", "application/octet-stream", "application/x-bombocut-project")) },
                 )
             }
             if (!exportOnly) item {
@@ -177,7 +163,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                 }
             }
             if (projects.isNotEmpty()) item {
-                ProjectsHeader(sort, selecting != null, toggleSelect = { selecting = if (selecting == null) emptySet() else null }) { sort = it }
+                ProjectsHeader(sort, selecting != null, toggleSelect = { selecting = if (selecting == null) emptySet() else null }) { sort = it; cz.krechler.bombocut.model.Defaults.store.set(ProjectSort.key, it.raw) }
             }
             selecting?.let { sel ->
                 item {
@@ -185,6 +171,9 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                         Text(locf("%lld selected", sel.size), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         TextButton({ selecting = if (sel.size == projects.size) emptySet() else projects.map { it.id }.toSet() }) {
                             Text(loc(if (sel.size == projects.size) "Select none" else "Select all"), color = Theme.accent)
+                        }
+                        TextButton({ ProjectTransfer.share(context, projects.filter { it.id in sel }); selecting = null }, enabled = sel.isNotEmpty()) {
+                            Text(loc("Share"), color = if (sel.isNotEmpty()) Color.White else Theme.muted, fontWeight = FontWeight.Bold)
                         }
                         TextButton({ if (sel.isNotEmpty()) deletingMany = true }, enabled = sel.isNotEmpty()) {
                             Text(loc("Delete"), color = if (sel.isNotEmpty()) Color(0xFFFF453A) else Theme.muted, fontWeight = FontWeight.Bold)
@@ -197,20 +186,36 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                                val sel = selecting
                                if (sel != null) selecting = if (p.id in sel) sel - p.id else sel + p.id else open(p.id)
                            }, onRename = { renaming = p }, onDuplicate = { store.duplicate(p) }, onDelete = { deleting = p },
-                           onShare = {
-                               scope.launch {
-                                   importing = loc("Packing your project…")
-                                   val f = cz.krechler.bombocut.model.ProjectFile.write(context, p)
-                                   importing = null
-                                   cz.krechler.bombocut.model.ProjectFile.share(context, f)
-                               }
-                           })
+                           onShare = { ProjectTransfer.share(context, listOf(p)) })
             }
             item { Spacer(Modifier.size(24.dp)) }
         }
     }
 
-    if (showStorage) StorageView { showStorage = false }
+    ImportLayer(import)
+    naming?.let { (p, note) ->
+        var text by remember(p.id) { mutableStateOf("") }
+        fun openNamed(save: Boolean) {
+            naming = null
+            if (save && text.isNotBlank()) store.rename(p, text.trim())
+            open(p.id)
+        }
+        AlertDialog(
+            onDismissRequest = { openNamed(false) },
+            title = { Text(loc("Name your project")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text((note?.let { it + "\n\n" } ?: "") + locf("Leave it empty to keep “%@”. You can rename it after export.", p.name))
+                    OutlinedTextField(text, { text = it }, singleLine = true, placeholder = { Text(p.name) })
+                }
+            },
+            confirmButton = { TextButton({ openNamed(true) }) { Text(loc("Save")) } },
+            dismissButton = { TextButton({ openNamed(false) }) { Text(loc("Skip")) } },
+        )
+    }
+    if (showStorage) StorageView(store) { showStorage = false }
+    if (showSettings) SettingsView(store) { showSettings = false }
+    if (showAbout) AboutView { showAbout = false }
     renaming?.let { p ->
         var text by remember(p.id) { mutableStateOf(p.name) }
         AlertDialog(
@@ -246,7 +251,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
 }
 
 @Composable
-private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit, status: String?) {
+private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier.fillMaxWidth().background(Theme.panel, shape).border(1.dp, Theme.line, shape).padding(16.dp),
@@ -257,8 +262,7 @@ private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit, status: St
             BigButton(loc("Photos"), Theme.accent, Color.Black, Modifier.weight(1f), onPhotos)
             BigButton(loc("Files"), Theme.panel2, Color.White, Modifier.weight(1f), onFiles)
         }
-        Text(status ?: loc("Pick clips in the order you want them. Original quality is kept."),
-             color = if (status != null) Theme.accent else Theme.muted, fontSize = 13.sp)
+        Text(loc("Pick clips in the order you want them. Original quality is kept."), color = Theme.muted, fontSize = 13.sp)
     }
 }
 
@@ -315,8 +319,15 @@ private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(p.name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(Fmt.duration(p.duration), color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(locf(if (p.clips.size == 1) "%lld clip" else "%lld clips", p.clips.size) + " · " + size,
-                     color = Theme.muted, fontSize = 13.sp)
+                // clips and size; how many of its videos aren't on this phone, when some aren't (iOS)
+                val missing = remember(p) { p.missingFiles }
+                Text(androidx.compose.ui.text.buildAnnotatedString {
+                    append(locf(if (p.clips.size == 1) "%lld clip" else "%lld clips", p.clips.size) + " · " + size)
+                    if (missing > 0) {
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFFFF9F0A)))
+                        append(" · " + locf("Missing: %lld", missing)); pop()
+                    }
+                }, color = Theme.muted, fontSize = 13.sp)
             }
             // selecting: a lime check instead of the arrow
             if (selected != null) Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape)
@@ -407,6 +418,7 @@ fun DownloadBanner() {
             Text(when {
                     paused -> locf("Speech model paused at %lld %%", pct)
                     failed -> locf("Speech model stopped at %lld %%", pct)
+                    cz.krechler.bombocut.engine.SpeechDownload.waiting -> locf("Waiting for the network · %lld %%", pct)
                     else -> locf("Downloading speech model %lld %%", pct)
                  }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             androidx.compose.material3.LinearProgressIndicator(progress = { f.toFloat() }, modifier = Modifier.fillMaxWidth(),

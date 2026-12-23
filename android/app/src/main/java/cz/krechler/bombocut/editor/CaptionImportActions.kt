@@ -18,7 +18,9 @@ import cz.krechler.bombocut.app.PrefsSettings
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.model.CaptionImport
+import cz.krechler.bombocut.model.CaptionLanguage
 import cz.krechler.bombocut.model.CaptionTemplate
+import cz.krechler.bombocut.model.LanguageGuess
 
 /** Reads the .srt and puts its lines into the captions (iOS importCaptionsSRT). True when it went in. */
 fun EditorModel.importCaptionsSrt(context: Context, uri: Uri, mode: CaptionImport.Mode): Boolean {
@@ -26,7 +28,10 @@ fun EditorModel.importCaptionsSrt(context: Context, uri: Uri, mode: CaptionImpor
     return try {
         val data = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw CaptionImport.Failure(CaptionImport.Failure.NOT_SRT)
         val cues = CaptionImport.parse(data)
-        val language = project.captions?.language ?: PrefsSettings(context).string("lastCaptionLanguage") ?: "cs"
+        // the language the lines are written in, when it can be told (iOS guessLanguage)
+        val guessed = LanguageGuess.guess(cues.take(200).joinToString(" ") { it.text })
+        val language = guessed ?: project.captions?.language ?: PrefsSettings(context).string("lastCaptionLanguage")
+            ?: CaptionLanguage.mine(PrefsSettings(context)).sorted().firstOrNull() ?: "en"
         val duration = project.duration
         var count = cues.size
         when (mode) {
@@ -44,7 +49,7 @@ fun EditorModel.importCaptionsSrt(context: Context, uri: Uri, mode: CaptionImpor
             }
             is CaptionImport.Mode.Replace -> {
                 val old = project.captionTracks.getOrNull(mode.track) ?: return false
-                val caps = CaptionImport.captions(cues, old.language, old.style, old.templateID, duration)
+                val caps = CaptionImport.captions(cues, guessed ?: old.language, old.style, old.templateID, duration).copy(disabled = old.disabled)
                 count = caps.cues.size
                 mutate { p -> p.copy(captionTracks = p.captionTracks.toMutableList().also { it[mode.track] = caps }, activeCaption = mode.track) }
             }

@@ -124,6 +124,8 @@ class VoiceoverControl(private val context: Context, private val view: View, pri
         preview.player?.pause()
         model.selectedClipID = null; model.selectedStackID = null; model.selectOverlay(null); model.selectAudio(null); model.selectedCue = null
         model.voiceover = VoiceoverState(muteSound = !VoiceRecorder.headphones(context), countdownOn = voiceoverCountdown)
+        // (the player taking the sound for itself would end the take)
+        cz.krechler.bombocut.engine.AudioMix.lend(preview.player, true)
         sound.requestAudioFocus(focus)
     }
 
@@ -133,6 +135,7 @@ class VoiceoverControl(private val context: Context, private val view: View, pri
         stop(keep = true)
         model.voiceover = null
         sound.abandonAudioFocusRequest(focus)
+        cz.krechler.bombocut.engine.AudioMix.lend(preview.player, false)
     }
 
     /** The big button: record, cancel the countdown, or stop. */

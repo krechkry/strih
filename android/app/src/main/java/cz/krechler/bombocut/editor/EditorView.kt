@@ -194,10 +194,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     var panelTop by remember { mutableStateOf(Float.MAX_VALUE) }
     val lift = if (sheet != null && !cropFolded && !model.cropDraw && panelTop < previewBottom)
         with(androidx.compose.ui.platform.LocalDensity.current) { (previewBottom - panelTop).toDp() } else 0.dp
+    // files coming in: the checklist card with Cancel, what didn't come in (home/ImportFlow)
+    val importClips = cz.krechler.bombocut.home.rememberImportFlow(game = false) { model.addClips(it.clips) }
     val soundPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) scope.launch {
-            if (SoundImport.add(context, uri, model)) sheet = "sound"
-        }
+        if (uri != null) importClips.one("Getting the sound…", uri, "This file has no sound.") { SoundImport.add(context, uri, model).also { if (it) sheet = "sound" } }
     }
     // Sound library (Bombo Library): free music and sound effects (iOS showLibrary)
     var showLibrary by remember { mutableStateOf(false) }
@@ -208,33 +208,17 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     // Add sound > From a video: the video's sound as a sound of its own (iOS showAudioVideo)
     val soundVideoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            if (SoundImport.add(context, uri, model)) sheet = "sound"
-        }
+        if (uri != null) importClips.one("Getting the sound…", uri, "This file has no sound.") { SoundImport.add(context, uri, model).also { if (it) sheet = "sound" } }
     }
     // more clips into the project (iOS: the timeline's big +), in the order they are picked
     val clipPicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(50)) { uris ->
-        if (uris.isNotEmpty()) scope.launch {
-            val clips = mutableListOf<cz.krechler.bombocut.model.Clip>()
-            for (u in uris) clips += (cz.krechler.bombocut.engine.ClipImport.clip(context, u) ?: continue).first
-            model.addClips(clips)
-        }
-    }
-    // + clips > Files: videos and pictures from the Files app (iOS filesForClips), in the order they are picked
+        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(50)) { importClips.photos(it) }
+    // + clips > Files: videos and pictures from the Files app (iOS filesForClips)
     val clipFilesPicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) scope.launch {
-            val clips = mutableListOf<cz.krechler.bombocut.model.Clip>()
-            for (u in uris) clips += (cz.krechler.bombocut.engine.ClipImport.clip(context, u) ?: continue).first
-            model.addClips(clips)
-        }
-    }
+        androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { importClips.files(it) }
     // Overlay: a picture or a video as a layer (iOS addMediaOverlay)
     val picturePicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            if (PictureImport.add(context, uri, model)) sheet = "picture"
-        }
+        if (uri != null) importClips.one("Adding a layer", uri, "None of the picked files could be opened as video or picture.") { PictureImport.add(context, uri, model).also { if (it) sheet = "picture" } }
     }
     // short messages (what Apply to did): the newest one replaces the one before
     val toastShown = remember { arrayOfNulls<android.widget.Toast>(1) }
@@ -403,7 +387,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 if (model.captionsReady) StatusPill(loc("Captions ready"), null, Theme.accent, Modifier.weight(1f), done = true) { model.captionsReady = false; sheet = "captions" }
             }
             // the social layout on the preview (iOS safeZoneMenu): tap goes through Reels, TikTok, Shorts, Stories, off
-            if (cz.krechler.bombocut.model.SafeZone.fits(model.project.canvas.aspect)) {
+            if (cz.krechler.bombocut.app.UIMode.isPro && cz.krechler.bombocut.model.SafeZone.fits(model.project.canvas.aspect)) {
                 val on = safeZone != cz.krechler.bombocut.model.SafeZone.off
                 // a narrow phone: off shows just the icon (iOS ViewThatFits), on shows the app's short name
                 Row(Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
@@ -415,7 +399,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 }
             }
             // composition guides (iOS guidesMenu): opens the Guides panel; lime while some are on
-            run {
+            if (cz.krechler.bombocut.app.UIMode.isPro) {
                 val on = guides.isNotEmpty() || guideFrame != cz.krechler.bombocut.model.GuideFrame.off
                 Icon(Icons.Filled.GridOn, loc("Guides"), tint = if (on) Color.Black else Color.White.copy(alpha = 0.85f),
                      modifier = Modifier.padding(start = 6.dp)
@@ -498,7 +482,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 Icon(if (preview.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (preview.playing) "Pause" else "Play", tint = Color.White)
             }
             // the diamond and Easing: a clip, a Stack or a picture / video / text layer (iOS)
-            val keyed = model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isAdjustment == false
+            val keyed = cz.krechler.bombocut.app.UIMode.isPro && (model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isAdjustment == false)
             if (keyed) KeyButtons(model, easing = sheet == "easing", key = { preview.player?.pause(); model.toggleKeyframe() }) { preview.player?.pause(); sheet = "easing" }
             // export part (iOS 1.5 08): start and end marks when nothing is selected
             val ranged = !keyed && !exportOnly && model.showsRangeButtons
@@ -514,7 +498,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             text = { preview.player?.pause(); model.addText(); sheet = "text" },
             overlay = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
             clipItems = AddIsland.clipItems(
-                { preview.player?.pause(); clipPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                { preview.player?.pause(); clipPicker.launch(cz.krechler.bombocut.home.pickClips()) },
                 { preview.player?.pause(); clipFilesPicker.launch(arrayOf("video/*", "image/*")) }),
             soundItems = SoundBar.laneItems(
                 { preview.player?.pause(); soundPicker.launch("audio/*") },
@@ -655,6 +639,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     EditorKeyHandler(model, tl, enabled = !exporting && !showLibrary && !askCaptions, sheet = sheet, toggle = { preview.toggle() }, scrub = ::scrub, openSheet = { sheet = it },
                      delete = pinnedDelete(model) { askCaptions = true }, export = { preview.player?.pause(); exporting = true })
     if (exporting) ExportSheet(model.project) { exporting = false }
+    EditorProxies(model, preview)
+    EditorAwake(model, preview, busy = reversing != null || reversingAudio != null || mixing != null || freezing || model.voiceover?.busy == true)
+    cz.krechler.bombocut.home.ImportLayer(importClips)
     }
 }
 
@@ -728,7 +715,7 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
     // iOS 28: tools of one color sit together, groups in the same order in every state of the bar
-    GroupedToolRow {
+    GroupedToolRow(BasicMode.hidden(model)) {
         val audio = model.selectedAudio
         val overlay = model.selectedOverlay
         val cue = model.selectedCue
@@ -992,6 +979,7 @@ fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White,
                menu: List<Pair<String, () -> Unit>>? = null,
                /** The menu opens on a tap (iOS Menu button), not a hold. */
                tapMenu: Boolean = false, enabled: Boolean = true, action: () -> Unit) {
+    if (label in LocalHiddenTools.current) return   // the Basic interface
     var open by remember { mutableStateOf(false) }
     // the whole 66 wide box for the label (a TextButton's own side padding cut "Duplicate" to "Duplicat");
     // like iOS ToolLabel: icon in a fixed box at the top, the label hangs below it on up to two lines

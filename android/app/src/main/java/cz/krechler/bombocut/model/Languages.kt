@@ -18,6 +18,20 @@ object CaptionLanguage {
 
     fun item(code: String) = all.firstOrNull { it.code == code }
 
+    /** Country (ISO alpha-2) to its main caption language. */
+    private val byCountry = mapOf(
+        "CZ" to "cs", "SK" to "sk", "PL" to "pl", "DE" to "de", "AT" to "de", "CH" to "de", "LI" to "de", "FR" to "fr",
+        "BE" to "fr", "LU" to "fr", "MC" to "fr", "ES" to "es", "MX" to "es", "AR" to "es", "CO" to "es", "CL" to "es",
+        "PE" to "es", "IT" to "it", "SM" to "it", "PT" to "pt", "BR" to "pt", "NL" to "nl", "DK" to "da", "SE" to "sv",
+        "FI" to "fi", "EE" to "et", "LV" to "lv", "LT" to "lt", "MT" to "mt", "HU" to "hu", "RO" to "ro", "MD" to "ro",
+        "BG" to "bg", "HR" to "hr", "SI" to "sl", "GR" to "el", "CY" to "el", "UA" to "uk", "RU" to "ru"
+    )
+
+    fun language(country: String?): String? = country?.let { byCountry[it.uppercase()] }
+
+    /** English plus the language of the phone's country (iOS suggestedSet). */
+    fun suggestedSet(country: String?): Set<String> = setOfNotNull("en", language(country))
+
     /** The phone's own language first when it is one of the 25, else English (iOS CaptionLanguage.suggested). */
     val suggested: String get() = java.util.Locale.getDefault().language.takeIf { item(it) != null } ?: "en"
 

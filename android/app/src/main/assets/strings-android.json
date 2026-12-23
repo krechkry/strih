@@ -521,6 +521,116 @@
           }
         }
       }
+    },
+    "This phone couldn't make the video with these settings. Try a smaller resolution, a lower frame rate or the other codec.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefon video s tímhle nastavením nezvládl. Zkus menší rozlišení, míň snímků za sekundu nebo druhý kodek."
+          }
+        }
+      }
+    },
+    "Everything runs offline on your phone, using its battery and chip. No cloud, no account, no analytics, no data collection. Your videos, captions and projects never leave your phone. The internet is used only to download the speech model once (from GitHub or Hugging Face), caption translation models for the languages you pick (from Mozilla), and to check your purchase with Google Play.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechno běží offline v telefonu, na jeho baterii a čipu. Žádný cloud, žádný účet, žádná analytika, žádný sběr dat. Tvoje videa, titulky a projekty nikdy neopustí telefon. Internet je potřeba jen na jednorázové stažení modelu řeči (z GitHubu nebo Hugging Face), překladových modelů pro jazyky, které si vybereš (od Mozilly), a na ověření nákupu v Google Play."
+          }
+        }
+      }
+    },
+    "Moondream. Further training of Parakeet TDT v3, converted to ONNX by tpmaerk. License: CC BY 4.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moondream. Dotrénovaný Parakeet TDT v3, do ONNX převedl tpmaerk. Licence: CC BY 4.0."
+          }
+        }
+      }
+    },
+    "k2-fsa. Runs the speech model on the phone. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "k2-fsa. Spouští model řeči v telefonu. Licence: Apache 2.0."
+          }
+        }
+      }
+    },
+    "Microsoft. Runs the models on the phone. License: MIT.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft. Spouští modely v telefonu. Licence: MIT."
+          }
+        }
+      }
+    },
+    "Xiaobin Rong. Noise removal for speech. License: MIT.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaobin Rong. Odstranění šumu z řeči. Licence: MIT."
+          }
+        }
+      }
+    },
+    "Peter Lin and ByteDance. Finds people in the picture. License: GPL 3.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peter Lin a ByteDance. Najde v obraze lidi. Licence: GPL 3.0."
+          }
+        }
+      }
+    },
+    "Xuebin Qin and others. Finds the main subject. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuebin Qin a další. Najde hlavní objekt. Licence: Apache 2.0."
+          }
+        }
+      }
+    },
+    "Meta Platforms, Inc. Masks of painted objects. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta Platforms, Inc. Masky namalovaných objektů. Licence: Apache 2.0."
+          }
+        }
+      }
+    },
+    "Hermit Dave, from OpenSubtitles. Czech words for captions. License: CC BY-SA 4.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hermit Dave, z OpenSubtitles. Česká slova pro titulky. Licence: CC BY-SA 4.0."
+          }
+        }
+      }
+    },
+    "Google. Playback, export and the screens. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google. Přehrávání, export a obrazovky. Licence: Apache 2.0."
+          }
+        }
+      }
     }
   }
 }

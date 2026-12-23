@@ -36,10 +36,17 @@ class MainActivity : ComponentActivity() {
         AppLanguage.load(this)
         prepareEngines(this)
         val store = ProjectStore()
+        val cache = cacheDir
+        kotlin.concurrent.thread(priority = Thread.MIN_PRIORITY) { cz.krechler.bombocut.home.StorageReport.tidyTemp(cache); cz.krechler.bombocut.engine.Proxies.tidy() }
         // debug builds (CI's emulator) skip the paywall unless started with --ez paywall true
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         Purchases.debugUnlocked = debuggable && !intent.getBooleanExtra("paywall", false)
         Purchases.init(this)
+        // the first start: Onboarding. A debug build started by a script (adb) goes straight in, unless it asks (--ez onboarding true)
+        cz.krechler.bombocut.home.Onboarding.load(!debuggable || intent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER) || intent.getBooleanExtra("onboarding", false),
+            newcomer = store.projects.value.isEmpty())
+        // .bbc files this start brought along (not again when the system builds the screen anew)
+        if (savedInstanceState == null) cz.krechler.bombocut.home.ProjectInbox.receive(intent)
         enableEdgeToEdge()
         setContent {
             BombocutTheme {
@@ -49,7 +56,9 @@ class MainActivity : ComponentActivity() {
                 val access by Purchases.access.collectAsState()
                 val p = open?.let { id -> projects.firstOrNull { it.id.toString() == id } }
                 val expired = access == Purchases.Access.Expired
+                val onboarding = cz.krechler.bombocut.home.Onboarding.due
                 when {
+                    onboarding -> cz.krechler.bombocut.home.OnboardingView()
                     // first launch: the free week (or buy right away)
                     access == Purchases.Access.New -> Paywall(PaywallMode.start)
                     // after the week: buy, or open the project only to export it as it is
@@ -61,6 +70,9 @@ class MainActivity : ComponentActivity() {
                     p != null -> androidx.compose.runtime.key(p.id) { EditorView(p, store, exportOnly = expired) { open = null; exportOnly = false } }
                     else -> HomeView(store) { open = it.toString() }
                 }
+                // .bbc files being packed or added, over whatever shows (not over the first page: they wait)
+                if (access != Purchases.Access.New && !onboarding)
+                    cz.krechler.bombocut.home.ProjectTransferLayer(store, busy = Exporting.on) { open = it.id.toString() }
             }
         }
     }
@@ -68,6 +80,11 @@ class MainActivity : ComponentActivity() {
     /** A hardware keyboard: the open editor's shortcuts (editor/TimelineKeys.kt) come first. */
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
         cz.krechler.bombocut.editor.EditorKeys.handle(event, this) || super.dispatchKeyEvent(event)
+    /** Files opened in BOMBOCUT while it runs. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        cz.krechler.bombocut.home.ProjectInbox.receive(intent)
+    }
 
     override fun onResume() {
         super.onResume()
@@ -83,6 +100,9 @@ internal fun prepareEngines(context: android.content.Context) {
     cz.krechler.bombocut.engine.SpeechCleanup.init(context)
     cz.krechler.bombocut.engine.SubjectMasks.init(context)
     cz.krechler.bombocut.engine.TranslationPacks.init(context)
+    cz.krechler.bombocut.engine.SpeechDownload.watch(context)
+    cz.krechler.bombocut.engine.PowerSaver.init(context)
+    cz.krechler.bombocut.engine.Proxies.init(context)
     cz.krechler.bombocut.engine.Fonts.assets = context.assets
     cz.krechler.bombocut.model.LUTLibrary.assets = context.assets
     // your own fonts (iOS FontLibrary), read once at start

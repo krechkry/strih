@@ -53,9 +53,10 @@ object SpeechModel {
 
     /**
      * Downloads what is missing, resuming partial files. `progress` gets 0...1 of the whole model. Blocking: run it
-     * on a background thread; `cancelled` is asked between chunks (the partial file stays for next time).
+     * on a background thread; `cancelled` is asked between chunks (the partial file stays for next time). Without a
+     * network (`online`) it waits for one and goes on by itself, telling `waiting` (iOS waitingForNetwork).
      */
-    fun download(progress: (Double) -> Unit, cancelled: () -> Boolean = { false }) {
+    fun download(progress: (Double) -> Unit, cancelled: () -> Boolean = { false }, online: () -> Boolean = { true }, waiting: (Boolean) -> Unit = {}) {
         if (isReady) { progress(1.0); return }
         folder.mkdirs()
         // older model folders go (a new model replaces them)
@@ -74,6 +75,8 @@ object SpeechModel {
                     fetch(sources[source], p, part, progress, cancelled)
                 } catch (e: IOException) {
                     if (cancelled()) throw e
+                    if (waitForNetwork(cancelled, online, waiting)) { attempts = 0; continue }
+                    if (cancelled()) throw e
                     if (++attempts >= 6) throw if (e is java.net.UnknownHostException || e is java.net.ConnectException ||
                                                    e is java.net.SocketTimeoutException)
                         IOException(loc("Can't reach the download server. Check your connection."), e) else e
@@ -86,6 +89,15 @@ object SpeechModel {
         }
         checked().writeText(VERSION)
         progress(1.0)
+    }
+
+    /** Offline: waits until there is a network again (true) or it was cancelled; online: false right away. */
+    fun waitForNetwork(cancelled: () -> Boolean, online: () -> Boolean, waiting: (Boolean) -> Unit, pause: () -> Unit = { Thread.sleep(1000) }): Boolean {
+        if (online()) return false
+        waiting(true)
+        while (!online()) { if (cancelled()) { waiting(false); return false }; pause() }
+        waiting(false)
+        return true
     }
 
     private fun fetch(base: String, p: Part, part: File, progress: (Double) -> Unit, cancelled: () -> Boolean) {

@@ -17,11 +17,42 @@
         <activity
             android:name=".app.MainActivity"
             android:exported="true"
+            android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation"
+            android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- a .bbc project from mail, a chat or the Files app. Android has no type for it, so apps hand it over as
+                 plain data (application/octet-stream); by its name where the address shows one -->
+            <intent-filter android:label="BOMBOCUT">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/x-bombocut-project" />
+            </intent-filter>
+            <intent-filter android:label="BOMBOCUT">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.bbc" />
+                <data android:pathPattern=".*\\..*\\.bbc" />
+                <data android:pathPattern=".*\\.bombocut" />
+            </intent-filter>
+            <!-- several at once: picked in Files and shared to BOMBOCUT -->
+            <intent-filter android:label="BOMBOCUT">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/x-bombocut-project" />
             </intent-filter>
         </activity>
         <provider

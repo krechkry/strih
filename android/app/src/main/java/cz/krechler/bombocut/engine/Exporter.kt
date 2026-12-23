@@ -1,7 +1,7 @@
 // Ported in part from Bombocut/Engine/Exporter.swift (iOS ad3827a): the same Composition as the preview, encoded
 // by Media3's Transformer, saved to the gallery (Movies/BOMBOCUT). Presets match iOS (Sheets.swift ExportPreset).
-// Custom size, frame rate, bitrate and codec like iOS (ExportSettings), HDR export (HdrExport). Not yet: the green guy,
-// export steps beyond the progress.
+// Custom size, frame rate, bitrate and codec like iOS (ExportSettings), HDR export (HdrExport). What stops an export and
+// what is said then: ExportGuard.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -17,6 +17,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
+import cz.krechler.bombocut.model.DiskSpace
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.cutAfter
 import cz.krechler.bombocut.model.blankBefore
@@ -133,6 +134,8 @@ object ExportMath {
 
     /** The bitrate slider: 0.1 to 200 Mbps on a log scale, one decimal. */
     fun sliderToMbps(x: Double): Double = Math.round(0.1 * Math.pow(2000.0, x.coerceIn(0.0, 1.0)) * 10) / 10.0
+    /** A bitrate typed by hand: a comma or a dot, 0.1 to 200; null while it isn't a number in that range. */
+    fun typedMbps(t: String): Double? = t.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.1..200.0 }
     fun mbpsToSlider(m: Double): Double = (Math.log(maxOf(m, 0.1) / 0.1) / Math.log(2000.0)).coerceIn(0.0, 1.0)
 }
 
@@ -144,20 +147,38 @@ object Exporter {
                          val written: Pair<Int, Int>? = null,
                          /** The phone's encoder couldn't write the size asked for and Media3 made it smaller (width, height). */
                          val smaller: Pair<Int, Int>? = null) : Result()
-        data class Failed(val message: String) : Result()
+        /** `heavy`: the phone ran out of memory (a page of its own says so). */
+        data class Failed(val message: String, val heavy: Boolean = false) : Result()
     }
 
     /** Renders the project to an .mp4 in the cache. `progress` gets 0...1. Runs on the main thread (Transformer's). */
     suspend fun render(context: Context, project: Project, preset: ExportPreset, hevc: Boolean = false,
                        mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
         val (w, h) = project.canvas.size(preset.shortSide)
-        return render(context, project, ExportSettings(w, h, preset.fps, preset.mbps, hevc), mask, progress)
+        return render(context, project, ExportSettings(w, h, preset.fps, preset.mbps, hevc), mask, progress = progress)
     }
 
-    /** The same with every setting picked by hand (iOS export with ExportSettings). */
+    /** The same with every setting picked by hand (iOS export with ExportSettings). `work`: the first two rows of the
+     *  export's checklist (getting ready, building the timeline). */
     suspend fun render(context: Context, asked: Project, settings: ExportSettings,
-                       mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
+                       mask: MaskOut = MaskOut.none, work: cz.krechler.bombocut.app.WorkSteps? = null, progress: (Double) -> Unit): Result {
         val whole = MusicFeature.opening(asked)   // a robo song is only for cutting to
+        val made = mutableListOf<File>()
+        var saved: File? = null
+        if (mask == MaskOut.none) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ExportGuard.removeOld(context) }
+        return try {
+            work?.working(0, cz.krechler.bombocut.app.loc("Checking clips and sound…"))
+            renderAll(context, whole, settings, mask, work, made, progress).also { saved = (it as? Result.Saved)?.file }
+        } catch (e: OutOfMemoryError) {
+            ExportGuard.heavy
+        } finally {
+            // cancelled or failed: nothing half written stays
+            made.forEach { if (it != saved) it.delete() }
+        }
+    }
+
+    private suspend fun renderAll(context: Context, whole: Project, settings: ExportSettings, mask: MaskOut,
+                                  work: cz.krechler.bombocut.app.WorkSteps?, made: MutableList<File>, progress: (Double) -> Unit): Result {
         // export part: nothing after the part is rendered (the timeline ends on the part's last frame), so the end card
         // comes right after it and the second run takes one piece from the part's start to the end of the file
         val fd = 1.0 / settings.fps.coerceIn(1.0, 240.0)
@@ -169,33 +190,37 @@ object Exporter {
                 ?.let { f -> cutEnd.blankBefore(a * fd, f, StillVideo.length) }
         } ?: cutEnd
         // the end card: one more clip after the last one (iOS EndCard), when its file is there
-        val project = if (settings.endCard && mask == MaskOut.none &&
+        val project1 = if (settings.endCard && mask == MaskOut.none &&
                           kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.prepare(context) })
             EndCard.appended(project0, kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.fileLength() })
         else project0
+        // clips whose file is gone play a dark picture that says so, the rest exports as it is (iOS MissingClip)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { MissingClip.prepare(context, project1) }
+        val project = MissingClip.fill(project1)
         val w = settings.width; val h = settings.height
         // not enough free space for the video (it, its copy in the gallery, room to spare): stop before starting, a
         // full disk made the writer fail (iOS e939244f NoSpace)
-        run {
-            val need = (settings.mbps * 1_000_000 / 8 * project.duration * 1.15).toLong() * 2 + 150L * 1024 * 1024
-            if (context.cacheDir.usableSpace in 1 until need)
-                return Result.Failed(cz.krechler.bombocut.app.locf("There isn't enough free space for this video (it needs about %@). Free up some space or pick a lower bitrate, then try again.",
-                                                                    android.text.format.Formatter.formatShortFileSize(context, need)))
-        }
+        val need = ExportGuard.need(project.duration, settings.mbps)
+        DiskSpace.free(context.cacheDir)?.let { if (it < need) return ExportGuard.noSpace(context, need) }
         val hevc = HdrExport.hevc(settings.hevc, settings.hdr)
         // Speech: every cleaned sound the project needs, before the composition reads them
+        if (SpeechCleanup.missing(project).isNotEmpty()) work?.working(0, cz.krechler.bombocut.app.loc("Cleaning up speech…"))
         SpeechCleanup.prepare(project)
         SubjectMasks.prepare(project)
         // Auto Mix: the finished mix is measured first, its master stage goes by that
         if (mask == MaskOut.none) MasterStage.measure(context, project, part?.let { (a, b) -> a * fd..b * fd })
+        work?.done(0)
+        work?.working(1, cz.krechler.bombocut.app.locf("%lld clips, effects, captions and sound", whole.clips.size))
         val comp = CompositionBuilder.build(project, w, h, settings.fps, mask = mask,
                                             hdrMode = HdrExport.mode(settings.hdr && mask == MaskOut.none)) ?: return Result.Failed("Nothing to export")
         val sourceHdr = settings.hdr && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { HdrExport.projectHasHdr(project) }
-        val out = File(context.cacheDir, "export-${System.currentTimeMillis()}.mp4")
+        work?.done(1)
+        // a mask's file is used as a layer afterwards: named so the next export doesn't take it for an old video
+        val out = File(context.cacheDir, (if (mask == MaskOut.none) "export-" else "mask-") + "${System.currentTimeMillis()}.mp4").also { made += it }
         val encoders = DefaultEncoderFactory.Builder(context)
             .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((settings.mbps * 1_000_000).toInt()).build())
             .build()
-        var first = transform(context, comp, out, hevc, encoders, progress = if (part == null) progress else { p -> progress(p * 0.8) })
+        var first = transform(context, comp, out, hevc, encoders, project.duration, need, progress = if (part == null) progress else { p -> progress(p * 0.8) })
         // Media3 falls back to a size the encoder can do without saying so (the emulator's HEVC encoder: 270x480 for a
         // 1080x1920 export); iOS always writes the size asked for, so it is said
         val smaller = (first as? Result.Saved)?.written?.takeIf { (gw, gh) -> maxOf(gw, gh) in 1 until maxOf(w, h) - 16 }   // encoders may round a side to 16 px
@@ -204,7 +229,7 @@ object Exporter {
         // export part (iOS 1.5 08 ExportPlan): the part and the end card straight after it, read from the first render.
         // One clipped piece, so Media3 re-encodes only up to the first key frame and copies the rest (no slow second
         // render, no second decode of a big file)
-        val cut = File(context.cacheDir, "export-part-${System.currentTimeMillis()}.mp4")
+        val cut = File(context.cacheDir, "export-part-${System.currentTimeMillis()}.mp4").also { made += it }
         val item = androidx.media3.transformer.EditedMediaItem.Builder(androidx.media3.common.MediaItem.Builder()
             .setUri(android.net.Uri.fromFile(first.file))
             .setClippingConfiguration(androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
@@ -212,7 +237,7 @@ object Exporter {
             .build()).build()
         val partComp = Composition.Builder(androidx.media3.transformer.EditedMediaItemSequence.Builder(listOf(item)).build())
             .setHdrMode(HdrExport.mode(settings.hdr && mask == MaskOut.none)).build()
-        val second = transform(context, partComp, cut, hevc, encoders, trim = true) { p -> progress(0.8 + p * 0.2) }
+        val second = transform(context, partComp, cut, hevc, encoders, project.duration, need, trim = true) { p -> progress(0.8 + p * 0.2) }
         first.file.delete()
         return (if (second is Result.Saved) second.copy(smaller = smaller) else second).withHdr(sourceHdr, cut)
     }
@@ -222,8 +247,11 @@ object Exporter {
 
     /** One Transformer run of `comp` into `out`. */
     private suspend fun transform(context: Context, comp: Composition, out: File, hevc: Boolean, encoders: DefaultEncoderFactory,
-                                  trim: Boolean = false, progress: (Double) -> Unit): Result {
+                                  seconds: Double, need: Long, trim: Boolean = false, progress: (Double) -> Unit): Result {
         val holder = ProgressHolder()
+        val stall = StallWatch()
+        fun percent() = holder.progress / 100.0
+        fun stuck() = ExportGuard.stuck(percent() * seconds, "${holder.progress} %, ${out.length() / 1000} kB${if (trim) ", part" else ""}")
         return suspendCancellableCoroutine { cont ->
             lateinit var transformer: Transformer
             transformer = Transformer.Builder(context)
@@ -231,13 +259,15 @@ object Exporter {
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .setEncoderFactory(encoders)
                 .experimentalSetTrimOptimizationEnabled(trim)
+                // Media3 gives up after 10 s without a new sample: too soon for heavy frames
+                .setMaxDelayBetweenMuxerSamplesMs((ExportGuard.stallLimit * 1000).toLong())
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs, written = exportResult.width to exportResult.height))
                     }
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
-                        android.util.Log.e("Bombocut", "export failed", exportException)
-                        if (cont.isActive) cont.resume(Result.Failed(exportException.message ?: "Export failed"))
+                        android.util.Log.w("Bombocut", "export failed", exportException)
+                        if (cont.isActive) cont.resume(ExportGuard.failed(exportException, { ExportGuard.noSpace(context, need) }, ::stuck))
                     }
                 })
                 .build()
@@ -246,9 +276,17 @@ object Exporter {
             // progress, polled like iOS's timer
             val handler = android.os.Handler(android.os.Looper.getMainLooper())
             val poll = object : Runnable {
+                var tick = 0
+                fun stop(why: Result.Failed) { if (cont.isActive) { transformer.cancel(); cont.resume(why) } }
                 override fun run() {
                     if (!cont.isActive) return
-                    if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) progress(holder.progress / 100.0)
+                    if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) progress(percent())
+                    // once a second: is it stuck, is there still room (a full disk makes the writer fail)
+                    if (tick++ % 5 == 0) {
+                        if (stall.stuck(System.nanoTime() / 1e9, percent(), out.length())) return stop(stuck())
+                        val free = context.cacheDir.usableSpace
+                        if (free in 1 until ExportGuard.spaceFloor) return stop(ExportGuard.noSpace(context, need))
+                    }
                     handler.postDelayed(this, 200)
                 }
             }
@@ -257,21 +295,32 @@ object Exporter {
     }
 
     /** Copies a rendered video into the gallery (Movies/BOMBOCUT), then deletes the temporary file. */
-    fun saveToGallery(context: Context, file: File, name: String): Boolean = runCatching {
-        val values = ContentValues().apply {
-            put(MediaStore.Video.Media.DISPLAY_NAME, "$name.mp4")
-            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/BOMBOCUT")
-            put(MediaStore.Video.Media.IS_PENDING, 1)
-        }
+    fun saveToGallery(context: Context, file: File, name: String): Boolean = toGallery(context, file, name) != null
+
+    /** The same, giving the video's address there (to share it); null when it couldn't be saved, the file stays then. */
+    fun toGallery(context: Context, file: File, name: String, progress: cz.krechler.bombocut.model.FileProgress = cz.krechler.bombocut.model.FileProgress()): android.net.Uri? {
         val r = context.contentResolver
-        val uri = r.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)!!
-        r.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
-        values.clear(); values.put(MediaStore.Video.Media.IS_PENDING, 0)
-        r.update(uri, values, null, null)
-        file.delete()
-        true
-    }.getOrDefault(false)
+        var uri: android.net.Uri? = null
+        return try {
+            val values = ContentValues().apply {
+                put(MediaStore.Video.Media.DISPLAY_NAME, "$name.mp4")
+                put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/BOMBOCUT")
+                put(MediaStore.Video.Media.IS_PENDING, 1)
+            }
+            uri = r.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)!!
+            progress.total = file.length()
+            r.openOutputStream(uri)!!.use { out -> file.inputStream().use { progress.copy(it, out) } }
+            values.clear(); values.put(MediaStore.Video.Media.IS_PENDING, 0)
+            r.update(uri, values, null, null)
+            file.delete()
+            uri
+        } catch (e: Exception) {
+            android.util.Log.w("Bombocut", "not saved to the gallery", e)
+            uri?.let { u -> runCatching { r.delete(u, null, null) } }
+            null
+        }
+    }
 }
 
 /** The tiny black still video an export of a part plays instead of the clips well before the part (made once). */

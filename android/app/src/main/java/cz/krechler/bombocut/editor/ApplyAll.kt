@@ -262,7 +262,7 @@ fun EditorModel.runApply(a: ApplyPick): ApplyOutcome {
 @Composable
 fun LayerApplyRow(model: EditorModel, kind: LayerApply) {
     val o = model.selectedOverlay ?: return
-    if (model.project.overlays.none { it.id != o.id && kind.takes(o, it) }) return
+    if (BasicMode.hides(kind) || model.project.overlays.none { it.id != o.id && kind.takes(o, it) }) return
     PickRow(if (kind.textsOnly) "All texts" else "All overlays", if (kind.textsOnly) "Pick texts" else "Pick overlays",
             { model.applyLayerAll(kind) }) { model.startLayerPick(kind) }
 }
@@ -371,7 +371,7 @@ fun EditorModel.copier(kind: ApplyKind): ((Clip) -> Clip)? {
 /** The Apply to row: shown with something else to take it (never on a Stack). */
 @Composable
 fun ApplyAllRow(model: EditorModel, kind: ApplyKind) {
-    if (model.selectedStack != null) return
+    if (model.selectedStack != null || BasicMode.hides(kind)) return
     // a layer's filter: the layer row (All overlays / Pick overlays)
     if (kind == ApplyKind.filter && model.selectedOverlay != null) { LayerApplyRow(model, LayerApply.filter); return }
     if (model.selectedIndex == null || model.project.clips.size < 2) return

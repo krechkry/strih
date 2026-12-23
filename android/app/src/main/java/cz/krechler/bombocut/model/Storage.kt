@@ -45,20 +45,17 @@ object Paths {
 class ProjectStore {
     private val _projects = MutableStateFlow<List<Project>>(emptyList())
     val projects: StateFlow<List<Project>> = _projects
-
-    /** Project files this app can't read (a newer one made them): their footage is never cleaned up. */
-    private var unreadable: List<String> = emptyList()
+    /** The last save didn't fit on the phone (SaveTrouble tells the user once). */
+    val unsaved = MutableStateFlow(false)
 
     init { Paths.ensure(); load() }
 
     fun load() {
         val files = Paths.projects.listFiles { f -> f.extension == "json" } ?: emptyArray()
-        val broken = mutableListOf<String>()
         _projects.value = files.mapNotNull { f ->
             val text = runCatching { f.readText() }.getOrNull() ?: return@mapNotNull null
-            runCatching { BomboJson.decodeFromString(Project.serializer(), text) }.getOrElse { broken += text; null }
+            runCatching { BomboJson.decodeFromString(Project.serializer(), text) }.getOrNull()
         }.sortedByDescending { it.modified }
-        unreadable = broken
     }
 
     /** `original`: the project as another file had it (a .bbc), when there is no file of it here yet. */
@@ -71,8 +68,17 @@ class ProjectStore {
             (if (file.exists()) file.readText() else original)?.let { BomboJson.parseToJsonElement(it) }
         }.getOrNull()
         val out = if (old != null) JsonKeep.merge(fresh, old, Project.serializer().descriptor) else fresh
-        tmp.writeText(BomboJson.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), out))
-        tmp.renameTo(file)
+        // a full disk: the file as it was stays, the change lives on in memory and is written with the next save
+        try {
+            Paths.ensure()
+            tmp.writeText(BomboJson.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), out))
+            if (!tmp.renameTo(file)) throw java.io.IOException("rename failed")
+            unsaved.value = false
+        } catch (e: java.io.IOException) {
+            tmp.delete()
+            android.util.Log.w("Bombocut", "project not saved", e)
+            unsaved.value = true
+        }
         val list = _projects.value.toMutableList()
         val i = list.indexOfFirst { it.id == p.id }
         if (i >= 0) list[i] = p else list.add(0, p)
@@ -98,11 +104,22 @@ class ProjectStore {
         return c
     }
 
-    /** Removes imported media no project uses any more (files from the last 10 minutes stay). */
-    fun cleanupMedia() {
+    /**
+     * Which media files are needed: by a project, or by the app itself. A project file that couldn't be read (damaged, or
+     * from a newer version) still counts, by the names in its text: its videos must not go.
+     */
+    fun usedMedia(): (File) -> Boolean {
         val used = _projects.value.flatMap { it.mediaFiles }.toSet()
-        val recent = System.currentTimeMillis() - 600_000
-        Paths.media.listFiles()?.forEach { f -> if (f.name !in used && f.lastModified() < recent && unreadable.none { it.contains(f.name) }) f.delete() }
+        val read = _projects.value.map { it.id.toString().uppercase() }.toSet()
+        val unread = Paths.projects.listFiles { f -> f.extension == "json" && f.nameWithoutExtension.uppercase() !in read }?.map { runCatching { it.readText() }.getOrDefault("") } ?: emptyList()
+        return { f -> f.name in used || cz.krechler.bombocut.engine.MissingClip.isHelper(f.name) || unread.any { f.name in it } }
+    }
+
+    /** Removes imported media no project uses any more (files from the last 10 minutes stay; Storage asks for all but the last 30 s). */
+    fun cleanupMedia(keepRecent: Boolean = true) {
+        val used = usedMedia()
+        val recent = System.currentTimeMillis() - if (keepRecent) 600_000 else 30_000
+        Paths.media.listFiles()?.forEach { f -> if (!used(f) && f.lastModified() < recent) f.delete() }
     }
 
     fun nextName(): String = loc("Project") + " " + SimpleDateFormat("d. M. HH:mm", Locale.ROOT).format(Date())

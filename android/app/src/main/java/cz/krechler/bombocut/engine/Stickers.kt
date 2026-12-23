@@ -149,21 +149,21 @@ object Stickers {
 
     // MARK: Drawing
 
-    /** The sticker `side` pixels square at `t` seconds of its own. */
-    fun bitmap(id: String, color: RGBA, t: Double, side: Int): Bitmap? {
+    /** The sticker `side` pixels square at `t` seconds of its own. `mood` 0...1: the green guy's smile (export progress). */
+    fun bitmap(id: String, color: RGBA, t: Double, side: Int, mood: Double = 0.0): Bitmap? {
         val n = side.coerceIn(8, 2048)
         val b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
-        return if (draw(id, color, t, Canvas(b), n.toFloat())) b else null
+        return if (draw(id, color, t, Canvas(b), n.toFloat(), mood)) b else null
     }
 
     /** Draws the sticker in a `side` square of `c` at `t` seconds of its own; false when this app doesn't know it. */
-    fun draw(id: String, color: RGBA, t: Double, c: Canvas, side: Float): Boolean {
+    fun draw(id: String, color: RGBA, t: Double, c: Canvas, side: Float, mood: Double = 0.0): Boolean {
         fun part(v: Double) = Math.round(v * 255).toInt().coerceIn(0, 255)
         val ink = (0xFF shl 24) or (part(color.r) shl 16) or (part(color.g) shl 8) or part(color.b)
         val basic = BasicGif.of(id)
         when {
             basic != null -> basic.draw(c, side, t, ink)
-            id.startsWith("meme.") -> drawMeme(art[id.removePrefix("meme.")] ?: return false, c, side, t, ink)
+            id.startsWith("meme.") -> drawMeme(art[id.removePrefix("meme.")] ?: return false, c, side, t, ink, mood.toFloat().coerceIn(0f, 1f))
             id == "bombo" || id == "bombo.filled" -> drawBombo(id == "bombo.filled", c, side, t, ink)
             id == "cinema" -> drawCinema(c, side, t, ink)
             else -> return false
@@ -171,7 +171,7 @@ object Stickers {
         return true
     }
 
-    private fun drawMeme(layers: List<Layer>, c: Canvas, side: Float, t: Double, ink: Int) {
+    private fun drawMeme(layers: List<Layer>, c: Canvas, side: Float, t: Double, ink: Int, mood: Float = 0f) {
         val s = side / 480f
         c.save()
         c.scale(s, s)
@@ -196,7 +196,7 @@ object Stickers {
             c.concat(m)
             l.gap?.let { c.drawPath(it, cut) }
             c.drawPath(l.path, fill)
-            l.mouth?.let { cutMouth(it, c) }
+            l.mouth?.let { cutMouth(it, c, mood) }
             if (blink > 0) for (e in l.eyes) {
                 val h = 2 * e.ry * blink.toFloat()
                 c.drawOval(RectF(e.x - e.rx, e.y - h / 2, e.x + e.rx, e.y + h / 2), fill)
@@ -207,17 +207,27 @@ object Stickers {
         c.restore()
     }
 
-    /** The mood mouth at mood 0, cut out (iOS StickerRenderer.cutMouth). */
-    private fun cutMouth(mo: Mouth, c: Canvas) {
-        fun v(k: String) = mo.v[k] ?: 0f
+    /** The mood mouth, cut out (iOS MemeView.cutMouth): mood lifts the corners, bends the line, takes the lip away by 0.3
+     *  and opens the mouth from `openFrom` on. */
+    private fun cutMouth(mo: Mouth, c: Canvas, k: Float) {
+        fun v(n: String) = mo.v[n] ?: 0f
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = android.graphics.Color.BLACK
         }
-        val x = v("x"); val y = v("y")
+        val x = v("x"); val y = v("y") - v("lift") * k; val half = v("half") + v("widen") * k; val bend = v("flat") + (v("smile") - v("flat")) * k
+        val from = mo.v["openFrom"] ?: 1f
+        val open = if (from < 1) ((k - from) / (1 - from)).coerceIn(0f, 1f) else 0f
+        if (open > 0) {
+            val fill = Paint(p).apply { style = Paint.Style.FILL }
+            c.drawPath(Path().apply { moveTo(x - half, y); quadTo(x, bend, x + half, y); quadTo(x, bend + (y - 4 - bend) * open, x - half, y); close() }, fill)
+        }
         p.strokeWidth = v("width")
-        c.drawPath(Path().apply { moveTo(x - v("half"), y); quadTo(x, v("flat"), x + v("half"), y) }, p)
-        p.strokeWidth = v("lipWidth")
-        c.drawPath(Path().apply { moveTo(x - v("lipHalf"), v("lipY")); quadTo(x, v("lipY") + v("lipSag"), x + v("lipHalf"), v("lipY")) }, p)
+        c.drawPath(Path().apply { moveTo(x - half, y); quadTo(x, bend, x + half, y) }, p)
+        val lip = v("lipHalf") * (1 - k / 0.3f).coerceIn(0f, 1f)
+        if (lip > 0) {
+            p.strokeWidth = v("lipWidth")
+            c.drawPath(Path().apply { moveTo(x - lip, v("lipY")); quadTo(x, v("lipY") + v("lipSag"), x + lip, v("lipY")) }, p)
+        }
     }
 
     /** iOS BomboIcon.bubble: a rounded speech bubble with a little tail at the bottom right. */

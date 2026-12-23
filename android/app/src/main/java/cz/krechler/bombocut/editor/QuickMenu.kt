@@ -172,7 +172,7 @@ internal fun QuickMenuLayer(model: EditorModel, place: TimelinePlaces, zero: () 
         val c = p.clips[clip]
         from = place.starts[clip]; to = from + place.lengths[clip]
         val old = if (c.stack.isNullOrEmpty()) emptyList() else listOf(QuickItem(Icons.Filled.LayersClear, "Unstack") { model.quickMenu = null; model.unstackSelected() })
-        items = old + QuickAction.forClip(c).map { a ->
+        items = old + QuickAction.forClip(c, cz.krechler.bombocut.app.UIMode.isPro).map { a ->
             if (a == QuickAction.disable && c.isOff) QuickItem(Icons.Filled.Visibility, "Enable", Theme.accent) { quick(a) }
             else QuickItem(a.icon, a.title, if (a == QuickAction.delete) red else if (a == QuickAction.slip && !model.canSlip) Color.White.copy(alpha = 0.35f) else Color.White) { quick(a) }
         }
@@ -272,7 +272,7 @@ fun QuickMenuSettings(modifier: Modifier = Modifier) {
                     }
                 }
             }
-            for (row in QuickAction.entries.filter { it !in picked }.chunked(4)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (row in QuickAction.entries.filter { it !in picked && (cz.krechler.bombocut.app.UIMode.isPro || !it.pro) }.chunked(4)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (a in row) key(a) {
                     MenuItem(a.icon, a.title, Color.White, Modifier.weight(1f).height(60.dp).background(Theme.panel2, RoundedCornerShape(12.dp)).then(held(a)))
                 }

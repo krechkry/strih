@@ -134,7 +134,9 @@ fun SpeedSheet(model: EditorModel, scrub: (Double) -> Unit) {
     val originalDuration = clip.outPoint - clip.inPoint
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("Constant", "Curve").forEachIndexed { k, title ->
+        // Basic: no curve, unless the clip has one already
+        if (!cz.krechler.bombocut.app.UIMode.isPro && tab == 0) Text(loc("Speed"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+        else listOf("Constant", "Curve").forEachIndexed { k, title ->
             TextButton({
                 if (tab != k) {
                     tab = k
@@ -566,7 +568,7 @@ fun TransformSheet(model: EditorModel) {
     var t by remember(c.id, shown) { mutableStateOf(shown) }
     // the diamond: a keyframe here (lime while the playhead sits on one), how many the clip has
     val here = model.keyframeHere != null
-    Row(Modifier.clickable { model.toggleKeyframe() }, verticalAlignment = Alignment.CenterVertically) {
+    if (cz.krechler.bombocut.app.UIMode.isPro) Row(Modifier.clickable { model.toggleKeyframe() }, verticalAlignment = Alignment.CenterVertically) {
         Text(loc(if (here) "Delete keyframe" else "Add keyframe"), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
         if (c.keyframes.isNotEmpty()) Text("${c.keyframes.size}", color = Theme.muted, fontWeight = FontWeight.Bold,
                                            modifier = Modifier.padding(end = 10.dp))
@@ -672,7 +674,7 @@ fun EditorModel.quickEdgeTransition(start: Boolean) {
 val EditorModel.showCutButtons: Boolean get() =
     selectedClipID == null && selectedStackID == null && selectedOverlayID == null && selectedAudioID == null &&
         selectedCue == null && stackPick == null && captionPick == null && applyPick == null && captionTrackPick == null &&
-        trackPick == null && pinPick == null && stackTrackPick == null
+        trackPick == null && pinPick == null && stackTrackPick == null && cz.krechler.bombocut.app.UIMode.isPro   // Basic has no transitions
 
 /** The picked clip's or Stack's own way in / out (iOS setClipAnim), one undo step. */
 fun EditorModel.setClipAnim(a: cz.krechler.bombocut.model.AnimPair) {

@@ -10,6 +10,9 @@ enum class QuickAction(val title: String) {
     fill("Fill"), duplicate("Duplicate"), copyAsOverlay("Copy as overlay"), soundFromVideo("Sound from video"),
     speech("Speech"), volume("Volume"), delete("Delete"), silence("Remove silence"), disable("Disable");
 
+    /** Only in the Advanced interface, like on the toolbar. */
+    val pro: Boolean get() = this in setOf(adjust, autoZoom, track, mask, chromaKey, stabilize, motionBlur, transition, copyAsOverlay, soundFromVideo)
+
     /** Works on held pictures (photos, freeze frames) too. */
     val forStills: Boolean get() = this !in setOf(captions, stabilize, motionBlur, freeze, reverse, soundFromVideo, speech, volume, slip, silence)
 
@@ -20,7 +23,7 @@ enum class QuickAction(val title: String) {
         fun of(name: String): QuickAction? = entries.firstOrNull { it.name == name }
 
         /** The menu's tools for this clip. Slip stays even when there is nothing to slide (dimmed, it says why). */
-        fun forClip(c: Clip): List<QuickAction> = Defaults.quickActions.filter { !c.still || it.forStills }
+        fun forClip(c: Clip, all: Boolean = true): List<QuickAction> = Defaults.quickActions.filter { (!c.still || it.forStills) && (all || !it.pro) }
 
         /** `a` dropped on menu spot `i`: a tool already in the menu swaps places with what is there (or goes to the end,
          *  on an empty spot); a new one takes the spot, or the next free one. null: no room. */

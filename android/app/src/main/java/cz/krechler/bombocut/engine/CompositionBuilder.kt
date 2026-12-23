@@ -121,7 +121,7 @@ object CompositionBuilder {
         val length = rt.outDuration - h - t
         android.util.Log.i("Bombocut", "clip ${c.id}: source ${from}..${end}, plays ${length} s (head $h, tail $t)")
         val media = MediaItem.Builder()
-            .setUri(Uri.fromFile(audioFile ?: Paths.mediaFile(c.mediaFile)))
+            .setUri(Uri.fromFile(audioFile ?: Proxies.file(c.mediaFile, live && !removeVideo)))
             .setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
                     .setStartPositionUs(us(from))
@@ -361,7 +361,7 @@ object CompositionBuilder {
     private fun layerItem(file: String, sourceDuration: Double, from: Double, to: Double, volume: Double, length: Double,
                           speed: SpeedProvider?, video: List<androidx.media3.common.Effect>): EditedMediaItem {
         val media = MediaItem.Builder()
-            .setUri(Uri.fromFile(Paths.mediaFile(file)))
+            .setUri(Uri.fromFile(Proxies.file(file, live)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
             .build()
         val b = EditedMediaItem.Builder(media).setEffects(Effects(gain(volume, 0.0 to 0.0, length), video)).setDurationUs(us(sourceDuration))
@@ -455,7 +455,8 @@ object CompositionBuilder {
      * trims, speed, volume, fades, transitions as a cut in the middle (the same spot the picture switches halfway),
      * and the sounds; `processors` go over the whole mix (mono and 16 kHz for the speech model).
      */
-    fun buildAudio(project: Project, processors: List<AudioProcessor>, range: ClosedFloatingPointRange<Double>? = null): Composition? {
+    fun buildAudio(whole: Project, processors: List<AudioProcessor>, range: ClosedFloatingPointRange<Double>? = null): Composition? {
+        val project = MissingClip.fill(whole)
         if (project.clips.indices.none { audioTrims(project, it, range) != null }) return null
         // a clip without a sound track (a picture, a frozen frame, a silent video) is a silent gap: with its picture
         // taken away it would have no track at all and the whole read failed ("Could not read the audio.")
@@ -478,9 +479,11 @@ object CompositionBuilder {
 
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). `mask`: a clip's
      *  cut-out or matte instead of the finished picture (MaskExporter). */
-    fun build(project: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false,
+    fun build(asked: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false,
               mask: MaskOut = MaskOut.none, hdrMode: Int = Composition.HDR_MODE_KEEP_HDR): Composition? {
-        if (project.clips.isEmpty()) return null
+        if (asked.clips.isEmpty()) return null
+        // (a clip whose file is gone plays a stand-in, MissingClip; Battery saver leaves the heavy things out of the preview)
+        val project = MissingClip.fill(asked).let { if (livePreview) PowerSaver.light(it) else it }
         live = livePreview
         val store = StageStore()
         val placed = placeRolls(project)
