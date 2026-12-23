@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ClosedCaption
@@ -176,6 +177,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             .background(Theme.bg)
             .clipToBounds()
             .onGloballyPositioned { touch.coordinates = it }
+            // (a drag that starts at the side of the screen belongs to the timeline, not to Android's back swipe)
+            .systemGestureExclusion()
             .then(touch.on(Modifier))
             .timelineWheel(model, tl, scrub),
     ) {

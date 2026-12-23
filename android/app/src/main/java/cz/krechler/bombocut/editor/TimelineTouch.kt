@@ -128,21 +128,31 @@ class EdgeScroll(private val tl: TimelineState) {
         /** -1...1: how hard the finger at `x` pushes the strip. */
         fun push(x: Float, width: Float): Float =
             if (x < zone) -(zone - x) / zone else if (x > width - zone) (x - (width - zone)) / zone else 0f
+
+        /** A finger that came down near an edge doesn't push yet (what it holds would run away): it has to head for the
+         *  edge, or come from the middle. `from` is the place farthest from the edge it has been at. */
+        fun heads(from: Float, x: Float, width: Float): Boolean =
+            from in zone..(width - zone) || (x < zone && (x < from - 4 || x < 2)) || (x > width - zone && (x > from + 4 || x > width - 2))
     }
 
     private var job: Job? = null
     private var x = 0f
+    private var from = 0f
+    private var heading = false
 
     /** From now on, until `release`: `range` is where the view may go (null: it has to stop, an end was reached). */
     fun hold(at: Float, view: () -> Double, range: () -> ClosedFloatingPointRange<Double>?, step: (Float) -> Float = { push(it, tl.width) * speed }, moved: () -> Unit) {
         release()
         x = at
+        from = at
+        heading = heads(at, at, tl.width)
         job = tl.scope?.launch {
             var last = withFrameNanos { it }
             while (true) {
                 val now = withFrameNanos { it }
                 val dt = ((now - last) / 16e6).coerceIn(0.0, 4.0)
                 last = now
+                if (!heading) continue
                 val by = step(x) * dt / tl.pxPerSec
                 if (by == 0.0) continue
                 val r = range() ?: continue
@@ -155,7 +165,12 @@ class EdgeScroll(private val tl: TimelineState) {
         }
     }
 
-    fun move(at: Float) { x = at }
+    fun move(at: Float) {
+        x = at
+        if (heading) return
+        if (abs(at - tl.width / 2) < abs(from - tl.width / 2)) from = at
+        heading = heads(from, at, tl.width)
+    }
     fun release() { job?.cancel(); job = null }
 }
 

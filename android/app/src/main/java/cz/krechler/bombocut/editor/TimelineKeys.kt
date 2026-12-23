@@ -2,7 +2,9 @@
 // Chromebook) and a mouse wheel in the editor. Ctrl stands for the iPad's command key.
 package cz.krechler.bombocut.editor
 
+import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
@@ -14,6 +16,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.TimelineSnap
 import kotlin.math.abs
@@ -79,6 +82,14 @@ fun cutFrom(p: Project, t: Double, dir: Int, last: Double): Double? {
 /** Keys reach the open editor here: MainActivity asks before anything else does. */
 object EditorKeys {
     internal var run: ((EditorKey) -> Boolean)? = null
+    /** When the screen last went from fingers to keys (ms), and the key whose press came here last. */
+    internal var leftTouch: Long? = null
+    private var pressed = 0
+
+    /** After a touch Android keeps the first arrow, Space, Return, Home or End for itself (it only gives something the
+     *  focus), and just the key's release comes: that one counts as the press. */
+    internal fun swallowed(code: Int, downTime: Long, pressed: Int, leftTouch: Long?): Boolean =
+        code != pressed && leftTouch != null && leftTouch - downTime in 0..500
 
     /** The window's key event; true: it was one of ours. */
     fun handle(e: KeyEvent, activity: ComponentActivity): Boolean {
@@ -87,9 +98,16 @@ object EditorKeys {
         // typing: the keys belong to the text
         val typing = (activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as InputMethodManager).isAcceptingText
         if (typing) return false
+        if (e.action == KeyEvent.ACTION_UP) {
+            val lost = swallowed(e.keyCode, e.downTime, pressed, leftTouch)
+            pressed = 0
+            if (lost) { leftTouch = null; return go(k) }
+            return false
+        }
+        pressed = e.keyCode
         // only stepping, zooming and undo repeat while a key is held
-        if (e.action == KeyEvent.ACTION_DOWN && (e.repeatCount == 0 || k is EditorKey.Frame || k is EditorKey.Second || k is EditorKey.Cut || k is EditorKey.Zoom || k == EditorKey.Undo || k == EditorKey.Redo)) return go(k)
-        return e.action == KeyEvent.ACTION_DOWN
+        if (e.repeatCount == 0 || k is EditorKey.Frame || k is EditorKey.Second || k is EditorKey.Cut || k is EditorKey.Zoom || k == EditorKey.Undo || k == EditorKey.Redo) return go(k)
+        return true
     }
 }
 
@@ -144,10 +162,16 @@ internal fun EditorKeyHandler(model: EditorModel, tl: TimelineState, enabled: Bo
             true
         }
     }
-    DisposableEffect(Unit) {
+    val view = LocalView.current
+    DisposableEffect(view) {
         val mine: (EditorKey) -> Boolean = { run(it) }
+        val touch = ViewTreeObserver.OnTouchModeChangeListener { on -> EditorKeys.leftTouch = if (on) null else SystemClock.uptimeMillis() }
         EditorKeys.run = mine
-        onDispose { if (EditorKeys.run === mine) EditorKeys.run = null }
+        view.viewTreeObserver.addOnTouchModeChangeListener(touch)
+        onDispose {
+            if (EditorKeys.run === mine) EditorKeys.run = null
+            view.viewTreeObserver.removeOnTouchModeChangeListener(touch)
+        }
     }
 }
 

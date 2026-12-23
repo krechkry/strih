@@ -2,6 +2,7 @@ package cz.krechler.bombocut
 
 import cz.krechler.bombocut.editor.EdgeScroll
 import cz.krechler.bombocut.editor.EditorKey
+import cz.krechler.bombocut.editor.EditorKeys
 import cz.krechler.bombocut.editor.EditorModel
 import cz.krechler.bombocut.editor.Hit
 import cz.krechler.bombocut.editor.Lane
@@ -172,11 +173,31 @@ class TimelineTouchTest {
         assertEquals(1f, EdgeScroll.push(400f, 400f), 1e-6f)
     }
 
+    @Test fun anEdgeHeldNearTheSideDoesNotRunAway() {
+        assertTrue(EdgeScroll.heads(200f, 200f, 400f))
+        // grabbed near the side: standing still or going to the middle doesn't push, heading out does
+        assertFalse(EdgeScroll.heads(380f, 380f, 400f))
+        assertFalse(EdgeScroll.heads(380f, 370f, 400f))
+        assertTrue(EdgeScroll.heads(380f, 385f, 400f))
+        assertTrue(EdgeScroll.heads(399f, 399f, 400f))
+        assertFalse(EdgeScroll.heads(20f, 25f, 400f))
+        assertTrue(EdgeScroll.heads(20f, 15f, 400f))
+    }
+
     @Test fun rulerSteps() {
         assertEquals(1.0, rulerStep(70f), 0.0)
         assertEquals(0.1, rulerStep(800f), 0.0)
         assertEquals(600.0, rulerStep(0.1f), 0.0)
         assertEquals("0.3", rulerLabel(0.3, 0.1)); assertEquals("5s", rulerLabel(5.0, 1.0)); assertEquals("1:05", rulerLabel(65.0, 5.0))
+    }
+
+    @Test fun theFirstKeyAfterATouchCounts() {
+        val left = android.view.KeyEvent.KEYCODE_DPAD_LEFT
+        assertTrue(EditorKeys.swallowed(left, 1000, 0, 1004))
+        // its press came, or the touch mode ended before this key, or never
+        assertFalse(EditorKeys.swallowed(left, 1000, left, 1004))
+        assertFalse(EditorKeys.swallowed(left, 1000, 0, 900))
+        assertFalse(EditorKeys.swallowed(left, 1000, 0, null))
     }
 
     @Test fun keysAndCuts() {
