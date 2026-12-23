@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.HeartBroken
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,6 +55,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -476,34 +481,55 @@ fun TransitionSheet(model: EditorModel) {
 }
 
 /**
- * A library tile (iOS LibraryTile, transitions and effects): the name, tap picks it; with details, a Fine-tune
- * button under it that picks it and opens them. iOS plays a little picture of it; Android shows the name.
+ * A library tile (iOS LibraryTile, transitions and effects): a little picture of it with its name under it, tap picks it;
+ * with details, a Fine-tune button under it that picks it and opens them. Without a `picture` its name takes its place.
  */
 @Composable
 fun LibraryTile(title: String, selected: Boolean, modifier: Modifier = Modifier, pick: () -> Unit, adjust: (() -> Unit)? = null, badge: Int? = null,
                 /** iOS 1.4 31: the heart (favorites), held or tapped; null: no heart (None). */
-                liked: Boolean? = null, toggleLike: (() -> Unit)? = null) {
+                liked: Boolean? = null, toggleLike: (() -> Unit)? = null, picture: (@Composable (Modifier) -> Unit)? = null) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
-    Column(modifier.background(Theme.panel2, shape).border(2.5.dp, if (selected) Theme.accent else Color.Transparent, shape).padding(6.dp),
-           horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(Modifier.fillMaxWidth().height(52.dp).background(Color.White.copy(alpha = 0.05f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                .then(if (toggleLike != null) Modifier.androidx_combinedClickable(pick, toggleLike) else Modifier.clickable(onClick = pick)), contentAlignment = Alignment.Center) {
-            Text(loc(title), color = if (selected) Theme.accent else Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2,
-                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
-            if (liked != null && toggleLike != null)
-                Text(if (liked) "\u2665\uFE0E" else "\u2661\uFE0E", color = if (liked) Theme.accent else Color.White.copy(alpha = 0.45f), fontSize = 13.sp,
-                     modifier = Modifier.align(Alignment.TopStart).clickable(onClick = toggleLike).padding(horizontal = 5.dp, vertical = 2.dp))
-            // iOS 1.5 13: with two or more effects on, each shows its number in the order
-            if (badge != null) Text("$badge", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 11.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).size(18.dp).background(Theme.accent, androidx.compose.foundation.shape.CircleShape))
+    val rounded = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+    var menu by remember { mutableStateOf(false) }
+    val like = if (liked == true) "Remove from Favorites" else "Add to Favorites"
+    Box(modifier) {
+        Column(Modifier.fillMaxWidth().background(Theme.panel2, shape).border(2.5.dp, if (selected) Theme.accent else Color.Transparent, shape).padding(6.dp),
+               horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().then(if (toggleLike != null) Modifier.androidx_combinedClickable(pick) { menu = true } else Modifier.clickable(onClick = pick)),
+                   horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (picture != null) {
+                    picture(Modifier.fillMaxWidth().height(52.dp).clip(rounded))
+                    FitText(loc(title), if (selected) Theme.accent else Color.White, 12.sp)
+                } else Box(Modifier.fillMaxWidth().height(52.dp).background(Color.White.copy(alpha = 0.05f), rounded), contentAlignment = Alignment.Center) {
+                    Text(loc(title), color = if (selected) Theme.accent else Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2,
+                         textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+            }
+            if (adjust != null) Row(Modifier.fillMaxWidth().height(26.dp)
+                    .background(if (selected) Theme.accent else Color.White.copy(alpha = 0.08f), androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .clickable(onClick = adjust).padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+                val ink = if (selected) Color.Black else Color.White
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Tune, null, tint = ink, modifier = Modifier.size(12.dp))
+                FitText(loc("Fine-tune"), ink, 11.sp)
+            } else Spacer(Modifier.height(26.dp))
         }
-        if (adjust != null) {
-            Text(loc("Fine-tune"), color = if (selected) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1,
+        // iOS 1.5 13: with two or more effects on, each shows its number in the order
+        if (badge != null) {
+            val says = cz.krechler.bombocut.app.locf("Number %lld in the order", badge)
+            Text("$badge", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 12.sp, lineHeight = 22.sp,
                  textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                 modifier = Modifier.fillMaxWidth().height(26.dp).background(if (selected) Theme.accent else Color.White.copy(alpha = 0.08f), androidx.compose.foundation.shape.RoundedCornerShape(50))
-                     .clickable(onClick = adjust).padding(top = 5.dp))
-        } else Spacer(Modifier.height(26.dp))
+                 modifier = Modifier.align(Alignment.TopStart).padding(10.dp).size(22.dp).background(Theme.accent, androidx.compose.foundation.shape.CircleShape)
+                     .semantics { contentDescription = says })
+        }
+        if (liked != null && toggleLike != null) {
+            LikeHeart(liked, loc(like), Modifier.align(Alignment.TopEnd), toggleLike)
+            androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                androidx.compose.material3.DropdownMenuItem({ Text(loc(like)) }, { menu = false; toggleLike() }, leadingIcon = {
+                    androidx.compose.material3.Icon(if (liked) androidx.compose.material.icons.Icons.Filled.HeartBroken else androidx.compose.material.icons.Icons.Filled.FavoriteBorder, null)
+                })
+            }
+        }
     }
 }
 

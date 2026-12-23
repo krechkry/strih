@@ -117,7 +117,11 @@ data class ContactShadowFX(
     /** The shadow's height for each unit of the object's height (0.05...1.5). */
     val stretch: Double get() = 0.05 + 1.45 * unit(length)
     /** Sideways move for each unit of the shadow's own height (the lean). */
-    val lean: Double get() = kotlin.math.tan(angle.coerceIn(-75.0, 75.0) * PI / 180)
+    val lean: Double get() = kotlin.math.tan(angle.coerceIn(angles) * PI / 180)
+    companion object {
+        /** How far the shadow can lean, degrees. */
+        val angles = -75.0..75.0
+    }
     /** The blur at the far end, in canvas pixels (the contact gets a sixth of it). */
     fun radius(height: Double, side: Double): Double = unit(blur) * (0.01 * side + 0.12 * height * stretch)
 }

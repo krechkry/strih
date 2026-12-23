@@ -328,8 +328,14 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     /** What the panels and the preview show: the change under the finger, or the project. */
     val shown: Project get() = draft ?: project
 
+    /** The change under the finger is a [tryLive] one (an effect, the mask, the key): playback goes on and shows it
+     *  (iOS liveEditBegan). An [editLive] one (Adjust, Transform) is set on a still frame (iOS lookEditBegan). */
+    var draftPlays = false
+        private set
+
     fun editLive(change: (Project) -> Project) {
         if (locked) return
+        draftPlays = false
         draft = change(draft ?: project)
     }
 
@@ -342,6 +348,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         if (locked) return
         tried = null; trying = true
         try { change() } finally { trying = false }
+        draftPlays = true
         draft = tried
     }
     fun tryEnded() { draft = null }

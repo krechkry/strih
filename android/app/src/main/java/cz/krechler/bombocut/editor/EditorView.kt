@@ -234,8 +234,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         androidx.compose.runtime.snapshotFlow { preview.time to preview.playing }.collect { (t, on) -> if (on) model.followPlayer(t) }
     }
 
-    // a finger on an Adjust slider: the preview stops so the change is seen on a still frame (iOS lookEditBegan)
-    LaunchedEffect(model.draft != null) { if (model.draft != null && !model.cutHeld) preview.player?.pause() }
+    // a finger on an Adjust slider: the preview stops so the change is seen on a still frame (iOS lookEditBegan); an
+    // effect's slider changes the picture while it plays (iOS liveEditBegan)
+    LaunchedEffect(model.draft != null) { if (model.draft != null && !model.draftPlays) preview.player?.pause() }
     // a clip being swiped up: the picture stands still under its copy (iOS)
     LaunchedEffect(model.clipLift != null) { if (model.clipLift != null) preview.player?.pause() }
     // Mask > Custom: painting stops the player; leaving the Mask panel or picking something else ends it (iOS)
