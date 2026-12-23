@@ -25,11 +25,27 @@ final class SteadyTests: XCTestCase {
     /// Eight strengths for frame i of a hand-held shot: a few quick swings on top of a slow move.
     private func shake(_ n: Int, fps: Double = 30, size: Double = 1, pan: Double = 0) -> [StabVec] {
         var dice = Dice()
-        let ways = (0..<8).map { j in (0..<4).map { k in
-            (f: 1.2 + 1.9 * Double(k) + dice.roll() * 0.5, p: dice.roll() * 3, a: (j < 3 ? 0.012 : 0.0015) / Double(k + 1)) } }
+        // in small typed steps: the older compiler on GitHub gives up on it in one go
+        var ways: [[(f: Double, p: Double, a: Double)]] = []
+        for j in 0..<8 {
+            let big: Double = j < 3 ? 0.012 : 0.0015
+            var way: [(f: Double, p: Double, a: Double)] = []
+            for k in 0..<4 {
+                let slow: Double = 1.2 + 1.9 * Double(k)
+                let f: Double = slow + dice.roll() * 0.5
+                let p: Double = dice.roll() * 3
+                way.append((f: f, p: p, a: big / Double(k + 1)))
+            }
+            ways.append(way)
+        }
         func at(_ t: Double) -> StabVec {
             var v = StabVec()
-            for j in 0..<8 { for w in ways[j] { v[j] += size * w.a * sin(2 * .pi * w.f * t + w.p) } }
+            for j in 0..<8 {
+                for w in ways[j] {
+                    let turn: Double = 2 * Double.pi * w.f * t + w.p
+                    v[j] += size * w.a * sin(turn)
+                }
+            }
             v[0] += pan * t
             return v
         }
