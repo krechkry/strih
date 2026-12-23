@@ -220,4 +220,19 @@ final class SilentFaultTests: XCTestCase {
         XCTAssertEqual(bar.censorSettings.eyeTrack?.file, url.lastPathComponent)
         XCTAssertNil(model.selectedFX, "no effect's settings opened by it")
     }
+
+    /// Remove silence on All clips waits until the sound of every one of them is read.
+    @MainActor
+    func testSilenceWaitsForEveryClip() {
+        var p = Project(name: "Silence")
+        p.clips = [Clip(mediaFile: "a.mov", sourceDuration: 5), Clip(mediaFile: "b.mov", sourceDuration: 5)]
+        let model = EditorModel(project: p, store: ProjectStore(persist: false))
+        defer { model.tearDown() }
+        XCTAssertFalse(model.silenceRead(p.clips))
+        model.silenceLevels[EditorModel.silenceKey(p.clips[0])] = [-20, -60]
+        XCTAssertFalse(model.silenceRead(p.clips))
+        XCTAssertTrue(model.silenceRead([p.clips[0]]))
+        model.silenceLevels[EditorModel.silenceKey(p.clips[1])] = []
+        XCTAssertTrue(model.silenceRead(p.clips), "read, with nothing in it")
+    }
 }

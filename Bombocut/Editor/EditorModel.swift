@@ -7306,6 +7306,9 @@ extension EditorModel {
         }
     }
 
+    /// Whether the sound of all these clips has been read.
+    func silenceRead(_ clips: [Clip]) -> Bool { clips.allSatisfy { silenceLevels[Self.silenceKey($0)] != nil } }
+
     /// What would go from a clip with these settings (seconds from its in point), nil while it's being read.
     func silenceCuts(_ c: Clip, _ s: Silence.Settings) -> [ClosedRange<Double>]? {
         guard let lv = silenceLevels[Self.silenceKey(c)] else { return nil }
