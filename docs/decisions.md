@@ -2,13 +2,31 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
-## 2026-12-23: Mac 1.5.2 01 zastaveno, co z něj platí dál
+## 2026-12-23: Catalyst verze odložená (Mac 1.5.2 01), co z ní platí dál
 
-- **Na Catalyst verzi se dál nestaví** (Krystof 2026-12-22, zapsáno u session Mac / 2.0 / 01). Větev `claude/mac-152-01-audit-63cc40` zůstává ležet a do `mac-tracks` se neslučuje, i když je hotová část funkční. Testovací appka se z ní nepředává.
+- **Na Catalyst verzi se dál nestaví** (Krystof 2026-12-22, zapsáno u session Mac / 2.0 / 01). Poslední stav je sloučený v `mac-tracks` (jádro z iOS 1.5.2 včetně S-Log3, klávesy, myš, měření) a zůstává ležet. Testovací appka se nepředává.
+- **Doporučení pro nativní appku: `FrameCompositor` nechat.** Se šesti vrstvami 4K ze Sony je stejně rychlý jako skládání od Applu, brzdí čip a AVFoundation. Čísla v `docs/mac.md` "Audit 1.5.2".
+- **Náhled na Macu čte 10bitový log v plné přesnosti i ze 4K originálu.** iPhone jen z kopie, kterou Mac nedělá. Stojí to 1 až 5 ms na snímek.
 - **Prázdné místo na V1 je klip** (`gap`: vypnutý, němý, bez souboru), protože projekt z iPhonu mezery nezná. iPhone takový projekt otevře. Nativní appka má mít stopy volné rovnou.
 - **Backspace nechá mezeru, Delete vpřed ji zavře**, klávesy podle výchozího rozložení Resolve.
 - **Export HEVC na Macu v rychlém režimu čipu:** rychlost za rozdíl do 0,4 dB PSNR, který není vidět. Platí jako doporučení i pro nativní appku.
 - **Appka sama sobě neposílala falešnou myš.** Vyzkoušení skutečnou myší čekalo na Krystofovo povolení a obcházet ho skriptem jsem nechtěl. Proto je tabulka funkcí z kódu, ne z ruky.
+
+## 2026-12-22: Sony S-Log3 (iOS 1.5.2 39)
+- Krystof (natáčí na Sony A7 V): S-Log3 poznat při importu, stejný dotaz jako u Apple Logu, převod dělaný pro Sony. Schváleno do 1.5.2.
+- Poznání: jen z údajů kamery v souboru (`SonyLog`). Sony obrazovou stopu nijak neoznačuje, jediná stopa je XML `NonRealTimeMeta` v MP4 / MOV s řádky `CaptureGammaEquation` (s-log3-cine) a `CaptureColorPrimaries` (s-gamut3-cine nebo s-gamut3). Nic jiného se z něj nečte (sériové číslo, místo). Z obrazu se nikdy nehádá. S-Log2, dvě různé odpovědi v jednom souboru nebo nic = žádný dotaz. MXF appka neotevírá.
+- Rychlost: čtou se jen hlavičky boxů a samotné XML, u souboru bez XML ještě půl megabajtu na začátku a na konci. Velikost klipu nehraje roli.
+- Kopie bez údajů: appka si z Fotek už dřív brala originál, takže XML zůstane. Klip upravený ve Fotkách nebo poslaný přes appku, která ho překóduje, ho nemá: dotaz nepřijde a převod se dá ručně, Filtry > LOG > S-Log3 Neutral.
+- Převod (`SLog3`): křivka a barevné prostory podle Sony (Technical Summary for S-Gamut3.Cine/S-Log3 and S-Gamut3/S-Log3). Původní PDF od Sony teď nešlo stáhnout, čísla jsou z knihovny Colour Science, která ho cituje. Matice spočítané v testu sedí na ty vytištěné, kódy 95 / 420 / 598 na 0 / 18 / 90 % taky.
+- Vzhled: stejná tónová křivka jako Log Neutral, takže klip ze Sony a z iPhonu vedle sebe sedí (18 % šedá na stejné hodnotě). S-Log3 jde o 1,7 EV výš, světla nad bílou se proto plynule stlačí, nic se neuřízne. S-Log3 Cinematic a Film = stejné looky jako u Apple Logu.
+- Filtry: záložka Apple Log se jmenuje LOG, jsou v ní Apple Log i Sony. S-Gamut3 má jen Neutral (natáčí se v něm málo, looky jde dodat).
+- Dotaz: jeden na celý import, řekne který log to je. Každý klip dostane převod svého logu. Volba v Nastavení platí pro oba.
+- Přesnost: 10bitové záběry bez barevných značek (nebo v Rec.709) jdou do kompozice jako 16bitový float místo 8 bitů (`DeepFrameCompositor`), jinak by převod z logu dělal schody na obloze a pleti. Kopie pro náhled je u nich 10bitové HEVC (`Proxies.deepCopy`), Apple presety dělaly 8 bitů. Lehčí export (méně paměti) zůstává na 8 bitech. Apple Log jde dál svou cestou, beze změny.
+- Barvy se nepřevádějí dvakrát: neoznačené video bere systém jako Rec.709 a appka taky, ověřeno na skutečném záběru.
+- H.264 4:2:2 10-bit (XAVC S) na iPhonu: Apple nikde neuvádí, který iPhone ho umí přehrát, a z webu jsou jen zmínky, že některé ne. Appka to proto u těchto formátů zkusí při importu na místě (rozbalí první snímek). Když to nejde, klip nepřidá a napíše proč a co s tím: v kameře HEVC 4:2:0 10-bit (XAVC HS), umí S-Log3 taky. Vlastní převod do pracovní kopie nejde, bez dekodéru není z čeho. Simulátor s iOS ho neumí (vyzkoušeno na skutečném záběru z A7 V), hláška tam přijde správně. Jak je na tom Krystofův iPhone, potvrdí jen test na něm.
+- iPhone HDR klip v projektu se Sony klipem má stejné barvy jako bez něj (`DeepFramesTests`).
+- Známé meze: ověřeno na záběru s plným rozsahem (full range), jiný tu není. Pozpátku přehraný klip a lehčí export jsou v 8 bitech. Video jako vrstva se na LOG neptá (jako dosud). HDR export se S-Log3 zvlášť ověřený není.
+- Android a Mac: viz roadmapa.
 
 ## 2026-12-22: Další Základní GIFy (iOS 1.5.2 38)
 - Krystof (skica `1.5.2-basics-paprsky-podtrzeni.jpg`): paprsky kolem prázdného středu, kulaté i hranaté, podtržení a dvojité podtržení. Pozval návrhy, přidaly se všechny: rámeček, vlnovka, přeškrtnutí, zvýrazňovač, fajfka, křížek, vykřičník, otazník, jiskra (4 cípy, s malou jiskrou vedle), srdíčko, bublina, pohybové čárky. Spirálu Krystof vyřadil (přes INBOX), postavená byla, ale do panelu nejde. Celkem 25.

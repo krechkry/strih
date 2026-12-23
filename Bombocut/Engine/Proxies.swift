@@ -6,6 +6,8 @@ import VideoToolbox
 /// light 1080p H.264 copy, made once in the background (one at a time) and kept in Caches. Only the editor's
 /// preview plays them, so heavy footage plays smoothly; exports always read the originals. The copy keeps the
 /// original's frame rate and timing, and the preview works in output pixels anyway, so nothing else changes.
+/// 10-bit footage in plain colors (Sony S-Log3) gets a 10-bit HEVC copy instead: from 8 bits a log conversion shows
+/// steps in skies and skin.
 /// Settings > Playback > Smooth playback (on by default) turns them off.
 @MainActor
 final class Proxies {
@@ -66,19 +68,102 @@ final class Proxies {
     nonisolated static func make(_ file: String) async -> Result {
         let asset = AVURLAsset(url: Paths.mediaURL(file))
         guard await heavy(asset) else { return .notNeeded }
+        if let deep = await deepCopy(asset) {
+            do {
+                try place(deep, file)
+                return .made
+            } catch {
+                try? FileManager.default.removeItem(at: deep)
+                return .failed
+            }
+        }
         guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPreset1920x1080) else { return .failed }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("proxy-" + UUID().uuidString + ".mov")
         do {
             try await session.export(to: tmp, as: .mov)
-            let fm = FileManager.default
-            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-            try? fm.removeItem(at: url(file))
-            try fm.moveItem(at: tmp, to: url(file))
+            try place(tmp, file)
             return .made
         } catch {
             try? FileManager.default.removeItem(at: tmp)
             return .failed
         }
+    }
+
+    nonisolated private static func place(_ made: URL, _ file: String) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? fm.removeItem(at: url(file))
+        try fm.moveItem(at: made, to: url(file))
+    }
+
+    /// A 1080p HEVC copy that keeps all 10 bits, for `CameraVideo.deep` footage (nil: other footage, or it couldn't
+    /// be made, then the usual copy does). Apple's export presets make 8-bit copies of it.
+    nonisolated static func deepCopy(_ asset: AVAsset) async -> URL? {
+        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+              let (size, transform, range, rate, formats) = try? await track.load(
+                .naturalSize, .preferredTransform, .timeRange, .nominalFrameRate, .formatDescriptions),
+              formats.contains(where: { CameraVideo($0).deep }), size.width > 0, size.height > 0 else { return nil }
+        // through a composition, so the copy starts and ends where the clip does (edit lists are worked in)
+        let whole = AVMutableComposition()
+        guard let line = whole.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+              (try? line.insertTimeRange(range, of: track, at: range.start)) != nil,
+              let reader = try? AVAssetReader(asset: whole) else { return nil }
+        let out = AVAssetReaderTrackOutput(track: line, outputSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
+            kCVPixelBufferIOSurfacePropertiesKey as String: [String: Int](),
+        ])
+        out.alwaysCopiesSampleData = false
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("proxy-" + UUID().uuidString + ".mov")
+        guard reader.canAdd(out), let writer = try? AVAssetWriter(outputURL: tmp, fileType: .mov) else { return nil }
+        reader.add(out)
+        let k = min(1, 1920 / max(size.width, size.height))
+        let settings: [String: Any] = [
+            AVVideoCodecKey: AVVideoCodecType.hevc,
+            AVVideoWidthKey: Canvas.even(size.width * k),
+            AVVideoHeightKey: Canvas.even(size.height * k),
+            AVVideoColorPropertiesKey: [
+                AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+                AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+                AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+            ],
+            AVVideoCompressionPropertiesKey: [
+                AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main10_AutoLevel as String,
+                AVVideoAverageBitRateKey: Int(16_000_000 * max(1, Double(rate) / 30)),
+                AVVideoMaxKeyFrameIntervalDurationKey: 0.5,
+            ],
+        ]
+        guard writer.canApply(outputSettings: settings, forMediaType: .video) else { return nil }
+        let into = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
+        // the turn stays, its shift goes by the smaller picture
+        into.transform = CGAffineTransform(a: transform.a, b: transform.b, c: transform.c, d: transform.d,
+                                           tx: transform.tx * k, ty: transform.ty * k)
+        into.expectsMediaDataInRealTime = false
+        guard writer.canAdd(into) else { return nil }
+        writer.add(into)
+        var fine = reader.startReading() && writer.startWriting()
+        if fine {
+            writer.startSession(atSourceTime: .zero)
+            while let s = out.copyNextSampleBuffer() {
+                guard CMSampleBufferGetImageBuffer(s) != nil else { continue }
+                while !into.isReadyForMoreMediaData, writer.status == .writing { try? await Task.sleep(for: .milliseconds(4)) }
+                guard writer.status == .writing, into.append(s) else { fine = false; break }
+            }
+            fine = fine && reader.status == .completed
+        }
+        guard fine else {
+            reader.cancelReading()
+            writer.cancelWriting()
+            try? FileManager.default.removeItem(at: tmp)
+            return nil
+        }
+        into.markAsFinished()
+        writer.endSession(atSourceTime: range.end)
+        await writer.finishWriting()
+        guard writer.status == .completed else {
+            try? FileManager.default.removeItem(at: tmp)
+            return nil
+        }
+        return tmp
     }
 
     /// Bigger than 1080p (long side over 2000 px), ProRes, or camera footage with more than 8 bits per channel
@@ -100,8 +185,7 @@ final class Proxies {
                                 kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ as String]
         for f in formats {
             if proRes.contains(CMFormatDescriptionGetMediaSubType(f)) { return true }
-            let bits = (CMFormatDescriptionGetExtension(f, extensionKey: kCMFormatDescriptionExtension_BitsPerComponent)
-                as? NSNumber)?.intValue ?? 8
+            let bits = CameraVideo(f).bits
             let transfer = CMFormatDescriptionGetExtension(f, extensionKey: kCMFormatDescriptionExtension_TransferFunction) as? String
             if bits > 8 && !hdr.contains(transfer ?? "") { return true }
         }

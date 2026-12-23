@@ -206,8 +206,8 @@ struct AssetBrowser: View {
             }
             section("Filters")
             filterGrid(FilterLibrary.builtIn)
-            section("Apple Log")
-            filterGrid(FilterLibrary.appleLog)
+            section("LOG")
+            filterGrid(FilterLibrary.log)
         }
     }
 
@@ -249,7 +249,7 @@ struct AssetBrowser: View {
 
     private func loadFilterThumbs() async {
         guard category == .filters else { return }
-        let ids = (FilterLibrary.builtIn + FilterLibrary.appleLog).map(\.id) + luts.map(FilterLibrary.lutID)
+        let ids = (FilterLibrary.builtIn + FilterLibrary.log).map(\.id) + luts.map(FilterLibrary.lutID)
         let list = ids.map { LookFilter(id: $0) } + myFilters.map { LookFilter(id: $0.id, own: $0) }
         filterThumbs = await model.filterTilePictures(list)
     }

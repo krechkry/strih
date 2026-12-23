@@ -592,6 +592,11 @@ extension Media {
                     }
                     let a = assets[i]
                     await work?.working(i, a.mediaType == .video ? loc("Reading the clip…") : loc("Turning the photo into a clip…"))
+                    // a camera format this iPhone has no decoder for: said out loud instead of a black clip
+                    if a.mediaType == .video, let why = await CameraVideo.problem(url) {
+                        await work?.failed(i, loc("Couldn't open it"), why: why)
+                        continue
+                    }
                     // a reused file belongs to other projects too: never removed here, even when it can't be read
                     let got: (clips: [Clip], firstSize: CGSize?)
                     if PhotosMedia.isShared(url) {

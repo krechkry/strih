@@ -648,8 +648,9 @@ struct HomeView: View {
     private func create(from urls: [URL], problems: [String] = [], rows: [Int]? = nil, work: WorkSteps) async {
         let (clips, firstSize) = await Media.makeClips(from: urls, work: work, rows: rows)
         var problems = problems
-        if !problems.isEmpty && clips.count < urls.count {
-            problems.append(String(format: loc("%lld files couldn't be opened."), urls.count - clips.count))
+        let unopened = urls.count - clips.count - work.problems.count
+        if !problems.isEmpty && unopened > 0 {
+            problems.append(String(format: loc("%lld files couldn't be opened."), unopened))
         }
         await create(clips: clips, firstSize: firstSize, problems: problems, work: work)
     }
@@ -663,6 +664,7 @@ struct HomeView: View {
             }
             return
         }
+        let problems = problems + (work?.problems ?? [])
         importNote = problems.isEmpty ? nil : problems.joined(separator: "\n")
         guard !clips.isEmpty else {
             importError = problems.isEmpty ? loc("None of the picked files could be opened as video or picture.") : problems.joined(separator: "\n")

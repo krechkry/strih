@@ -260,8 +260,8 @@
     "cs": "Filtry"
    },
    "text": {
-    "en": "Ready-made looks, your favorites and your own .cube LUTs. Apply to puts the same look on other clips. Bring your own look: import a .cube LUT in Filters. Filmed in ProRes Log on an iPhone? The Apple Log tab in Filters turns it into a finished look.",
-    "cs": "Hotové looky, oblíbené a vlastní .cube LUTy. Použít na dá stejný look dalším klipům. Vlastní look: importuj .cube LUT ve Filtrech. Točíš na iPhonu v ProRes Log? Záložka Apple Log ve Filtrech z něj udělá hotový look."
+    "en": "Ready-made looks, your favorites and your own .cube LUTs. Apply to puts the same look on other clips. Bring your own look: import a .cube LUT in Filters. Filmed in ProRes Log on an iPhone or in S-Log3 on a Sony? The LOG tab in Filters turns it into a finished look.",
+    "cs": "Hotové looky, oblíbené a vlastní .cube LUTy. Použít na dá stejný look dalším klipům. Vlastní look: importuj .cube LUT ve Filtrech. Točíš na iPhonu v ProRes Log nebo na Sony v S-Log3? Záložka LOG ve Filtrech z toho udělá hotový look."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -2200,12 +2200,12 @@
    "pro": false
   },
   {
-   "id": "tip.filmed-in-prores-log-on-an-iphone-the-apple-log",
+   "id": "tip.filmed-in-prores-log-on-an-iphone-or-in-s-log3-o",
    "kind": "tip",
    "title": null,
    "text": {
-    "en": "Filmed in ProRes Log on an iPhone? The Apple Log tab in Filters turns it into a finished look.",
-    "cs": "Točíš na iPhonu v ProRes Log? Záložka Apple Log ve Filtrech z něj udělá hotový look."
+    "en": "Filmed in ProRes Log on an iPhone or in S-Log3 on a Sony? The LOG tab in Filters turns it into a finished look.",
+    "cs": "Točíš na iPhonu v ProRes Log nebo na Sony v S-Log3? Záložka LOG ve Filtrech z toho udělá hotový look."
    },
    "where": null,
    "anchor": null,

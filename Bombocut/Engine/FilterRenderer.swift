@@ -89,9 +89,9 @@ enum FilterRenderer {
             case .lut(let file):
                 let url = LUTLibrary.folder.appendingPathComponent(file)
                 if let text = try? String(contentsOf: url, encoding: .utf8) { lut = CubeLUT.parse(text) }
-            case .bundled(let name):
-                if let url = Bundle.main.url(forResource: name, withExtension: "cube"),
-                   let text = try? String(contentsOf: url, encoding: .utf8) { lut = CubeLUT.parse(text) }
+            case .bundled(let name): lut = bundled(name)
+            case .sLog3(let gamut, let name):
+                lut = bundled(name).map { SLog3.lut(gamut, look: $0, neutral: name == "LogNeutral") }
             case .own: lut = nil
             }
         }
@@ -103,6 +103,13 @@ enum FilterRenderer {
         if cubes.count > 24 { cubes.removeAll() }
         cubes[id] = c
         return c
+    }
+
+    /// A .cube that ships in the app.
+    static func bundled(_ name: String) -> CubeLUT? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "cube"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        return CubeLUT.parse(text)
     }
 
     /// An imported LUT was removed or added again: read it fresh next time.

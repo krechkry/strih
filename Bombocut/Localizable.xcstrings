@@ -4288,16 +4288,6 @@
         }
       }
     },
-    "Clips shot in Apple Log, also from the Blackmagic Camera app. Converting puts the Log Neutral filter on them." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klipy natočené v Apple Log, i z appky Blackmagic Camera. Převod na ně dá filtr Log Neutral."
-          }
-        }
-      }
-    },
     "Clips that aren't in iCloud Photos on this device yet: %lld." : {
       "localizations" : {
         "cs" : {
@@ -8330,16 +8320,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Písma z Google Fonts, ve videích je můžeš klidně použít."
-          }
-        }
-      }
-    },
-    "For clips shot in ProRes Log (Apple Log) on iPhone 15 Pro and newer: they turn the flat log picture into a finished one. On other clips they look too dark and contrasty." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro klipy natočené v ProRes Log (Apple Log) na iPhonu 15 Pro a novějším: z plochého log obrazu udělají hotový. Na ostatních klipech budou moc tmavé a kontrastní."
           }
         }
       }
@@ -21268,16 +21248,6 @@
         }
       }
     },
-    "Tip: filmed in ProRes Log on an iPhone? The Apple Log tab in Filters turns it into a finished look." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tip: točíš na iPhonu v ProRes Log? Záložka Apple Log ve Filtrech z něj udělá hotový look."
-          }
-        }
-      }
-    },
     "Tip: flip a clip left to right or upside down with Mirror, at the top of the Crop panel." : {
       "localizations" : {
         "cs" : {
@@ -24454,6 +24424,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Import z Fotek"
+          }
+        }
+      }
+    },
+    "Log filters are for iPhone clips shot in ProRes Log (Apple Log). S-Log3 filters are for Sony cameras: the first three for S-Log3 with S-Gamut3.Cine, S-Gamut3 Neutral for S-Log3 with S-Gamut3. They turn the flat log picture into a finished one, on other clips they look too dark and contrasty." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtry Log jsou pro klipy z iPhonu natočené v ProRes Log (Apple Log). Filtry S-Log3 jsou pro kamery Sony: první tři pro S-Log3 s S-Gamut3.Cine, S-Gamut3 Neutrální pro S-Log3 s S-Gamut3. Z plochého log obrazu udělají hotový, na ostatních klipech budou moc tmavé a kontrastní."
+          }
+        }
+      }
+    },
+    "S-Log3 Neutral" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S-Log3 Neutrální"
+          }
+        }
+      }
+    },
+    "S-Log3 Cinematic" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S-Log3 Filmový"
+          }
+        }
+      }
+    },
+    "S-Log3 Film" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S-Log3 Kinofilm"
+          }
+        }
+      }
+    },
+    "S-Gamut3 Neutral" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S-Gamut3 Neutrální"
+          }
+        }
+      }
+    },
+    "Tip: filmed in ProRes Log on an iPhone or in S-Log3 on a Sony? The LOG tab in Filters turns it into a finished look." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tip: točíš na iPhonu v ProRes Log nebo na Sony v S-Log3? Záložka LOG ve Filtrech z toho udělá hotový look."
+          }
+        }
+      }
+    },
+    "Sony S-Log3 looks flat and grey until it's graded. BOMBOCUT can turn it into normal colours for you." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sony S-Log3 je plochý a šedý, dokud ho nenabarvíš. BOMBOCUT ho může převést na normální barvy."
+          }
+        }
+      }
+    },
+    "Apple Log and Sony S-Log3 look flat and grey until they're graded. BOMBOCUT can turn them into normal colours for you, each clip with the conversion made for it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Log a Sony S-Log3 jsou ploché a šedé, dokud je nenabarvíš. BOMBOCUT je může převést na normální barvy, každý klip převodem přesně pro něj."
+          }
+        }
+      }
+    },
+    "The %@ filter, you can change it in Filters" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtr %@, změníš ho ve Filtrech"
+          }
+        }
+      }
+    },
+    "The filters %@, you can change them in Filters" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtry %@, změníš je ve Filtrech"
+          }
+        }
+      }
+    },
+    "This iPhone can't play %@ video. In the camera choose HEVC 4:2:0 10-bit (XAVC HS on Sony), it records S-Log3 too, or convert the file on a computer." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenhle iPhone neumí přehrát video %@. Na kameře nastav HEVC 4:2:0 10 bitů (na Sony XAVC HS), S-Log3 jde natáčet i tam, nebo soubor převeď na počítači."
+          }
+        }
+      }
+    },
+    "Clips shot in Apple Log (also from the Blackmagic Camera app) or Sony S-Log3. Converting puts the filter made for that log on them." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klipy natočené v Apple Log (i z appky Blackmagic Camera) nebo v Sony S-Log3. Převod na ně dá filtr přesně pro ten LOG."
           }
         }
       }

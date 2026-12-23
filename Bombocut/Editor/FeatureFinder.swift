@@ -389,9 +389,9 @@ enum FeatureCatalog {
             let luts = LUTLibrary.files().map { FilterDef(id: FilterLibrary.lutID($0), name: LUTLibrary.title($0), colors: .lut($0)) }
             let current = sel.isMany ? nil : m.editedFilter?.id
             let idx = m.finderClipIDs.compactMap { id in m.project.clips.first { $0.id == id } }
-            let logIDs = Set(FilterLibrary.appleLog.map(\.id))
+            let logIDs = Set(FilterLibrary.log.map(\.id))
             let log = m.finderSelectionIsLog
-            for d in mine + luts + FilterLibrary.builtIn + FilterLibrary.appleLog {
+            for d in mine + luts + FilterLibrary.builtIn + FilterLibrary.log {
                 let on = target && (sel.isMany ? idx.allSatisfy { $0.filter?.id == d.id } : current == d.id)
                 let why: String? = !target ? loc("Select a clip or a layer")
                     : (logIDs.contains(d.id) && !log && !on) ? loc("Only for Log footage") : nil
@@ -568,12 +568,12 @@ enum FinderRecent {
 }
 
 extension EditorModel {
-    /// The selected clips are Apple Log footage (read from the files once, in the background; until then: no).
+    /// The selected clips are LOG footage (read from the files once, in the background; until then: no).
     /// A clip that already has a Log filter counts too.
     var finderSelectionIsLog: Bool {
         let clips = finderClipIDs.compactMap { id in project.clips.first { $0.id == id } }
         guard !clips.isEmpty else { return false }
-        let logFilters = Set(FilterLibrary.appleLog.map(\.id))
+        let logFilters = Set(FilterLibrary.log.map(\.id))
         LogFootage.preload(clips.map(\.mediaFile))
         return clips.allSatisfy { c in
             (c.filter.map { logFilters.contains($0.id) } ?? false) || LogFootage.known[c.mediaFile] == true

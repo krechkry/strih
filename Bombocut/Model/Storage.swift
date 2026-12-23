@@ -201,6 +201,12 @@ enum Media {
                 await work?.failed(row, loc("Couldn't open it"))
                 continue
             }
+            // a camera format this iPhone has no decoder for: said out loud instead of a black clip
+            if let why = await CameraVideo.problem(url) {
+                if !PhotosMedia.isShared(url) { try? FileManager.default.removeItem(at: url) }
+                await work?.failed(row, loc("Couldn't open it"), why: why)
+                continue
+            }
             if first == nil { first = size }
             clips.append(c)
             await work?.done(row, WorkText.clipInfo(size))
