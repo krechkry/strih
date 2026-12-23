@@ -192,6 +192,8 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 ## Co vyzkoušet na telefonu: Android 1.5.2 (2026-12-23)
 Všechno níž prošlo na emulátoru (sestavení, testy, ovládání appky, srovnání obrazu s iPhonem). Tohle umí ověřit jen skutečný telefon.
 
+**Instalace**: `Bombocut-Android-1.5.2-01-parita-2026-12-23.apk` (složka `backups/` vedle repa). Když telefon hlásí, že aplikaci nejde nainstalovat, má v sobě verzi podepsanou jiným klíčem: nejdřív z ní ulož projekty (Sdílet .bbc), pak ji odinstaluj a nainstaluj novou. Odinstalace projekty smaže.
+
 **Nejdřív (nejdůležitější)**
 1. Projekt z iPhonu: na iPhonu pošli .bbc (vrstvy, přechod, efekty, titulky), na Androidu ho otevři. Vypadá stejně, nic nechybí.
 2. Přehrávání: 5 a víc klipů s přechody a jednou video vrstvou, Play od začátku do konce. Náhled nezamrzne, zvuk sedí, obraz je plynulý. Totéž se 4K záběry (poprvé se udělá lehká kopie).
