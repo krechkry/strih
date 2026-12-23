@@ -29,12 +29,17 @@ final class HoldFramesTests: XCTestCase {
             for hold in [1, 2, 3, 5, 12] {
                 for n in 0..<400 {
                     let t = Double(n) / fps
-                    XCTAssertEqual(HoldFrames.index(t, hold: hold), Int((t * 30 / Double(hold) + 0.03 / Double(hold)).rounded(.down)), "\(fps) \(hold) \(n)")
+                    let frame: Double = t * 30 + 0.03
+                    let want = Int((frame / Double(hold)).rounded(.down))
+                    XCTAssertEqual(HoldFrames.index(t, hold: hold), want, "\(fps) \(hold) \(n)")
                 }
             }
         }
         for off in [-8e-6, 0, 8e-6] {
-            XCTAssertEqual((0..<300).map { HoldFrames.index(Double($0) / 30 + off, hold: 3) }, (0..<300).map { $0 / 3 })
+            for n in 0..<300 {
+                let t: Double = Double(n) / 30 + off
+                XCTAssertEqual(HoldFrames.index(t, hold: 3), n / 3)
+            }
         }
     }
 
@@ -59,7 +64,8 @@ final class HoldFramesTests: XCTestCase {
                     // even: every drawing stands for the same number of pictures, close to the frames asked for
                     let each = Set(pictures.filter { $0.key != pictures.keys.max() }.values)
                     XCTAssertEqual(each.count, 1, "\(rate) \(hold)")
-                    XCTAssertEqual(Double(each.first ?? 0) / rate, max(Double(hold) / 30, 1 / rate), accuracy: 0.5 / rate + 1e-9)
+                    let lasts: Double = Double(each.first ?? 0) / rate, asked: Double = max(Double(hold) / 30, 1 / rate)
+                    XCTAssertEqual(lasts, asked, accuracy: 0.5 / rate + 1e-9)
                     XCTAssertFalse(jumps.isEmpty)
                 }
             }
@@ -80,7 +86,8 @@ final class HoldFramesTests: XCTestCase {
                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         for y in 0..<(h / 10) {
             for x in 0..<(w / 10) {
-                let v = Double((x * 7 + y * 13) % 11) / 10
+                let k: Int = (x * 7 + y * 13) % 11
+                let v = Double(k) / 10
                 ctx.setFillColor(CGColor(colorSpace: StillVideo.space, components: [v, 1 - v, Double((x + y) % 2), 1])!)
                 ctx.fill(CGRect(x: x * 10, y: y * 10, width: 10, height: 10))
             }
@@ -108,7 +115,8 @@ final class HoldFramesTests: XCTestCase {
             for y in stride(from: 1, to: CVPixelBufferGetHeight(pb), by: 3) {
                 for x in stride(from: 1, to: CVPixelBufferGetWidth(pb), by: 3) {
                     let i = y * row + x * 4
-                    px.append((Int(base[i]) + Int(base[i + 1]) + Int(base[i + 2])) / 3)
+                    let b = Int(base[i]), g = Int(base[i + 1]), r = Int(base[i + 2])
+                    px.append((b + g + r) / 3)
                 }
             }
             CVPixelBufferUnlockBaseAddress(pb, .readOnly)
@@ -117,7 +125,11 @@ final class HoldFramesTests: XCTestCase {
         return all
     }
 
-    private func apart(_ a: [Int], _ b: [Int]) -> Double { Double(zip(a, b).map { abs($0 - $1) }.reduce(0, +)) / Double(max(a.count, 1)) }
+    private func apart(_ a: [Int], _ b: [Int]) -> Double {
+        var sum = 0
+        for (x, y) in zip(a, b) { sum += abs(x - y) }
+        return Double(sum) / Double(max(a.count, 1))
+    }
 
     /// A clip cut in two, then one twice as fast, then one played backwards: in the preview and in exports at 24, 30
     /// and 60 fps every drawing is the same picture and stands on the frames it should.

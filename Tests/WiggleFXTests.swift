@@ -235,14 +235,23 @@ final class WiggleFXTests: XCTestCase {
         XCTAssertTrue(zip(first, last).allSatisfy { $0.dx == $1.dx && $0.dy == $1.dy })      // it stands
         // and the next shape has nothing of the one before (no mixing): as far from it as from any other
         func apart(_ a: [(x: Int, y: Int, dx: Float, dy: Float)], _ b: [(x: Int, y: Int, dx: Float, dy: Float)]) -> Double {
-            zip(a, b).map { Double(hypot($0.dx - $1.dx, $0.dy - $1.dy)) }.reduce(0, +) / Double(a.count)
+            var sum = 0.0
+            for (p, q) in zip(a, b) {
+                let x: Float = p.dx - q.dx, y: Float = p.dy - q.dy
+                sum += Double(hypot(x, y))
+            }
+            return sum / Double(a.count)
         }
-        let jump = apart(first, next), any = (3...8).map { apart(first, at(6 + $0 * 3)) }.reduce(0, +) / 6
+        let jump = apart(first, next)
+        var any = 0.0
+        for k in 3...8 { any += apart(first, at(6 + k * 3)) / 6 }
         XCTAssertGreaterThan(jump, any * 0.6)
         XCTAssertGreaterThan(jump, 0.5)
         // no two shapes in a row look alike over a long time
         for k in 0..<60 {
-            let a = WiggleNoise.offset(2.3, 4.1, fx.phase(at: Double(k) * 0.1), seed: 5), b = WiggleNoise.offset(2.3, 4.1, fx.phase(at: Double(k) * 0.1 + 0.1), seed: 5)
+            let t: Double = Double(k) * 0.1
+            let a = WiggleNoise.offset(2.3, 4.1, fx.phase(at: t), seed: 5)
+            let b = WiggleNoise.offset(2.3, 4.1, fx.phase(at: t + 0.1), seed: 5)
             XCTAssertNotEqual(a.dx, b.dx)
         }
     }
