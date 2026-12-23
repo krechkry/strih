@@ -369,7 +369,7 @@ enum CutStyleRenderer {
 
     /// The picture's colors inverted (a film negative), with `t.tintAmount` of the tint color multiplied in.
     static func negative(_ i: CIImage, _ t: InvertCut, rect: CGRect) -> CIImage {
-        var neg = i.applyingFilter("CIColorInvert").cropped(to: rect)
+        var neg = i.applyingFilter("CIColorInvert").invertedAroundWhite().cropped(to: rect)
         let k = unit(t.tintAmount)
         if k > 0.001 {
             let color = CIImage(color: CIColor(red: t.tint.r, green: t.tint.g, blue: t.tint.b)).cropped(to: rect)

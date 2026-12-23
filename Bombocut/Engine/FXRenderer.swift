@@ -294,6 +294,7 @@ enum FXRenderer {
             "inputBVector": CIVector(x: 0, y: 0, z: k(v.blue), w: 0),
             "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
             "inputBiasVector": CIVector(x: b(v.red), y: b(v.green), z: b(v.blue), w: 0)])
+            .invertedAroundWhite(r: v.red, g: v.green, b: v.blue)
     }
 
     /// The looks of a whole finished picture, in their order (VHS, Dadcam, Low Quality, Lens Blur, Helios, Gaussian
