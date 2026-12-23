@@ -16,7 +16,7 @@ Zbytek uvidí jen Apple účet, který BOMBOCUT nezkoušel (appku nemaž):
 - Po pozdravu Bombo skáče po klipech, plynule a dokola. Ťuknutí pozdrav přeskočí. Pak cesta a Domů, bez okna Applu.
 - První projekt: otázka na zkušenosti. První titulky: jazyky a model.
 - První export bez otázek, po OK nabídka 7 dní. Teď ne: stříháš dál, zeptá se zase před exportem.
-- Zavři okno Applu, pak ho potvrď. Úvod v letadle: cesta se vrátí i s cenou.
+- Zavři okno Applu, pak ho potvrď. Zkus i v letadle.
 
 NOVÉ: WIGGLE JAKO STOP MOTION
 - Efekty > Wiggle: obraz skáče asi desetkrát za sekundu, neplyne.

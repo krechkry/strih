@@ -56,9 +56,6 @@ enum TrialNote: Equatable {
     /// The week was used up earlier with this Apple Account.
     case usedUp
 
-    /// The offer waits for the path to say the price and what stops without buying.
-    static func pathFirst(_ note: TrialNote, told: Bool) -> Bool { note == .offer && !told }
-
     /// After Apple's window. Nil: the app is owned, nothing to say.
     static func after(_ access: Purchases.Access, error: String?) -> TrialNote? {
         switch access {
@@ -69,13 +66,16 @@ enum TrialNote: Equatable {
         }
     }
 
-    var page: AskPage {
+    /// `full`: the price as the App Store writes it, nil before it answers.
+    func page(full: String?) -> AskPage {
         switch self {
         case .offer:
-            // Krystof's words, the same whatever brought it up. The price and what stops without buying are on the
-            // path, which was there before (`PathTold`)
+            // Krystof's words, the same whatever brought it up. Under them the full price and what stops without it:
+            // Apple's rule 3.1.1 wants them said before the week starts
+            let after = full.map { String(format: loc("Then you pay %@ once, or nothing. Without buying you can't edit any more, only export."), $0) }
             return AskPage(meme: .nerdCat, title: loc("Apple has a word now."),
                            text: loc("Your 7 free days start now. Nothing is charged automatically, this is just a confirmation."),
+                           small: after,
                            button: "Got it, start", second: "Not now")
         case .closed:
             return AskPage(meme: .deadpan, title: loc("Nothing happened."),
@@ -100,8 +100,7 @@ enum TrialNote: Equatable {
     }
 }
 
-/// The sheet with the offer, Apple's window over it, and what came of it. Whoever hasn't seen the path with its price
-/// (the App Store wasn't answering during the intro) gets the path first.
+/// The sheet with the offer, Apple's window over it, and what came of it.
 struct TrialOfferView: View {
     let offer: TrialOffer
     let close: () -> Void
@@ -111,27 +110,15 @@ struct TrialOfferView: View {
     @State private var fetching = false
     /// Apple's window is up. (Quick second taps do nothing.)
     @State private var working = false
-    /// The price and what stops without buying were said.
-    @State private var told: Bool
 
-    init(offer: TrialOffer, note: TrialNote = .offer, told: Bool = PathTold.done(), close: @escaping () -> Void) {
+    init(offer: TrialOffer, note: TrialNote = .offer, close: @escaping () -> Void) {
         self.offer = offer
         self.close = close
         _note = State(initialValue: note)
-        _told = State(initialValue: told)
     }
 
     var body: some View {
-        ZStack {
-            if TrialNote.pathFirst(note, told: told) {
-                PathSheet(busy: fetching || purchases.fullTag == nil) {
-                    PathTold.mark()
-                    withAnimation(.snappy) { told = true }
-                }
-            } else {
-                AskSheet(page: note.page, busy: fetching || working, locked: working, go: go, back: close)
-            }
-        }
+        AskSheet(page: note.page(full: purchases.fullTag), busy: fetching || working, locked: working, go: go, back: close)
             .task { if note == .offer { await price() } }
             // started or bought meanwhile (a parent said yes, another device)
             .onChange(of: purchases.access) { _, now in
@@ -153,7 +140,7 @@ struct TrialOfferView: View {
         }
     }
 
-    /// The price first: Apple's window never comes up before the App Store says it.
+    /// The price first: Apple's window never comes up without it on this page.
     private func price() async {
         guard Demo.mode == nil, !purchases.hasPrices, !working, !fetching else { return }
         fetching = true
@@ -185,28 +172,6 @@ extension View {
     }
 }
 
-/// The path as the first page of the offer, all drawn at once. Swiping it down is the way out.
-struct PathSheet: View {
-    var busy = false
-    let go: () -> Void
-    @ObservedObject private var purchases = Purchases.shared
-
-    var body: some View {
-        FittingPage(looks: PathLook.all) { look in
-            PathContent(texts: PathTexts(zero: purchases.zeroTag, full: purchases.fullTag), look: look)
-        } bar: {
-            IntroButton(title: "Continue", busy: busy, action: go)
-        }
-        // under the sheet's handle
-        .padding(.top, 14)
-        .background(Theme.bg.ignoresSafeArea())
-        .helperAnchor(HelperAnchor.homeBusy)
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Theme.bg)
-    }
-}
-
 // MARK: - A sheet that asks one thing
 
 struct AskPage: Equatable {
@@ -215,6 +180,8 @@ struct AskPage: Equatable {
     var mood = 0.0
     var title: String
     var text: String
+    /// One short sentence under it, in gray.
+    var small: String?
     var button: String
     /// The quiet way out.
     var second: String?
@@ -267,6 +234,9 @@ struct AskContent: View {
             Text(verbatim: page.title.numbersKept).font(.title).fontWeight(.heavy).foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
             Text(verbatim: page.text.numbersKept).font(.title3).fontWeight(.semibold).foregroundStyle(.white.opacity(0.85))
+            if let small = page.small {
+                Text(verbatim: small.numbersKept).font(.subheadline).fontWeight(.semibold).foregroundStyle(.white.opacity(0.7))
+            }
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)

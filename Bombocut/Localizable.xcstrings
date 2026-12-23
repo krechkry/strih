@@ -12412,12 +12412,22 @@
         }
       }
     },
-    "Pay once and it's yours forever. Without buying you can only export.": {
+    "Pay once and it's yours forever": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jednou zaplatíš a je navždy tvůj. Bez koupě půjde jen exportovat."
+            "value": "Jednou zaplatíš a je navždy tvůj"
+          }
+        }
+      }
+    },
+    "Then you pay %@ once, or nothing. Without buying you can't edit any more, only export.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potom zaplatíš jednou %@, nebo nic. Bez koupě už nejde stříhat, jen exportovat."
           }
         }
       }
