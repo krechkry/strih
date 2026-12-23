@@ -22,7 +22,7 @@ enum class UIMode(val title: String, val summary: String) {
             get() = picked ?: entries.firstOrNull { it.name == Defaults.store.string(key) } ?: pro
             set(v) { picked = v; Defaults.store.set(key, v.name) }
         val isPro: Boolean get() = current == pro
-        /** Nobody has picked yet (Onboarding starts from Basic). */
+        /** Nobody has picked yet (Onboarding starts a newcomer from Basic). */
         val unset: Boolean get() = picked == null && Defaults.store.string(key) == null
 
         /** Reads the setting again (tests swap the store). */

@@ -2,6 +2,58 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Bezpečná synchronizace přes iCloud (iOS 1.5.2 41)
+- Krystof: "co se týče iPhoneu, ano, oprav všechno a meržni to do 1.5.2". Pravidlo nad vším: žádná verze projektu s vlastní prací se nenahradí ani nesmaže dřív, než je uložená jako projekt vedle té, která zůstane. Pořád jen uživatelův iCloud, žádný náš server ani účet.
+- Nevyzkoušené na zařízeních: skutečný iCloud mezi dvěma přístroji nikdo nezkoušel, testy ho hrají obyčejnou složkou (`CloudSyncTests`, `SyncedListsTests`). Postup pro Krystofa je v roadmapě.
+
+**Konflikty (bod 1)**
+- Dva přístroje pošlou stejný projekt offline: iCloud nechá jednu verzi a druhou odloží stranou. Dřív ji appka nečetla a práce zmizela. Teď ji přečte (`NSFileVersion`), uloží jako projekt "Název (iPad, 17. 11. 10:43)" a teprve pak iCloudu řekne, že ji může zapomenout. Když se nedá uložit (chybí videa, místo), nic se neuzavře a zkusí se to příště.
+- Lístek projektu v iCloudu si pamatuje, na jaké změny navazuje (`history`, nejvýš 400). Přístroj, jehož změna v něm chybí, si nejdřív uloží vlastní kopii. Bez toho by verze, kterou iCloud tiše přepsal, zmizela i z přístroje, kde vznikla.
+- Kopie má číslo spočítané z projektu a času změny, takže dva přístroje, které ji uloží oba, nemají dvě.
+- Čtení, kontrola a zápis lístku jsou jeden krok, nic mezi ně nevklouzne. Rozhodování je zvlášť v `SyncRules` a celé pod testy.
+
+**Neznámá data (bod 2)**
+- Každý uložený typ (projekt, klip, vrstva, slovo, titulek, styl, efekt...) nese `extra`: co tahle verze nezná. Přežije otevření, uložení, rozdělení, kopii, Zpět, .bbc soubor i iCloud (`KeepUnknown.swift`, `shared/projects/unknown-fields.json` má neznámé pole v každém objektu). Známé pole s hodnotou, kterou verze neumí přečíst, se vrátí do souboru, dokud ho tu nikdo nezmění.
+- Obyčejný `JSONDecoder` / `JSONEncoder` funguje dál a dává stejný výstup, proto se sdílené parity soubory nemění. Projekty, lístky, .bbc a předvolby jdou přes `ProjectCoder`. Otevření velkého projektu (3,6 MB) trvá místo 0,12 s 0,25 s.
+- Klip zkopírovaný jako vrstva nebere neznámá pole klipu (vrstva je jiná věc), originál je má dál.
+
+**Mazání videí (bod 3)**
+- Video se maže, jen když ho nejmenuje nic: ani známé pole, ani neznámé pole, ani projekt, který tahle verze neumí otevřít, ani lístek v iCloudu. V iCloudu se uklízí, jen když jsou všechny lístky stažené, srozumitelné a nic nečeká. Cenou je víc obsazeného místa na starším přístroji, dokud se neaktualizuje.
+- Dokud je otevřená střižna, neuklízí se (Zpět může video ještě chtít), úklid počká na zavření.
+- Projekt, který nejde přečíst, se už tiše neztratí z Domů: je tam řádek s názvem a vysvětlením, smazat ho může jen člověk.
+
+**Číslo formátu (bod 4)**
+- Projekt i lístek nesou `format` (1) a `needs` (seznam toho, co přístroj musí umět, zatím vždy prázdný). Číslo se zvedne, až to obsah bude potřebovat. Pravidlo pro další verze: co by starší verze ukázala špatně nebo rozbila, dostane jméno v `ProjectFormat.supported` a `needed(by:)`. Pole navíc, bez kterého projekt vypadá stejně, jméno nepotřebuje.
+- Projekt, který potřebuje něco neznámého (nebo má neznámý druh vrstvy, efektu či přechodu), se otevře jen k prohlížení: přehraje se, vysvětlí proč a nabídne Upravit kopii. Originál se nikdy nezapisuje, v iCloudu ani na disku (jen název a data). Smazat všude jde jen z přístroje s novější verzí, tady se jen odebere.
+- Lístek, kterému verze nerozumí, se nepřepíše, nesmaže ani neuklidí. Projekt dostane červený mráček s vysvětlením.
+
+**Styly a předvolby (bod 5)**
+- V `CloudPrefs` se seznamy slučovaly po jednom jen při prvním připojení, pak se posílaly celé: dva styly uložené offline na dvou přístrojích a jeden zmizel. Teď se vždy slučuje po jednom (`SyncedLists`): styly titulků, předvolby textu, moje filtry, moje barvy, oblíbená písma a filtry, kategorie filtrů a zařazení do nich.
+- U každé položky je v iCloudu vedle seznamu značka, kdy se změnila nebo smazala (`marks.*`). Pozdější změna vyhrává, smazaná se nevrátí. Seznamy samotné mají stejný tvar jako dřív, takže 1.5.1 je čte dál.
+- Co v seznamu z jiného přístroje jen chybí, bez značky smazání, se nemaže. Předvolba, kterou verze neumí přečíst, zůstává v souboru (dřív jedna taková vyprázdnila celý seznam a další uložení ho přepsalo).
+- Nový přístroj už nepřepíše upravený vestavěný styl původním vzhledem a nepřidá zpátky smazaný (příznaky, co už bylo přidáno, jdou taky přes Apple ID).
+- Sady efektů a srdíčka efektů dál zůstávají jen v telefonu (rozhodnutí 2026-12-22).
+
+**Co by mohlo rozbít práci lidem se současnými daty (promyšleno předem)**
+- Projekt z 1.5.1 a starší: nemá `format` ani `needs`, bere se jako 1 a nic. Otevře se a uloží stejně (testy starých projektů beze změny). V historii gitu žádný druh efektu, přechodu ani prolnutí nezmizel, takže se žádný starý projekt nezamkne jen k prohlížení.
+- Projekt z 1.5.2 v 1.5.1: nová pole ignoruje, otevře se. Po uložení v 1.5.1 ale neznámá data dál mizí a konflikty dál neřeší. To zpětně opravit nejde, pomůže jen aktualizace všech přístrojů.
+- Lístky bez `history` (psala je 1.5.1): neví se, na co navazují, chová se jako dřív a nic se zbytečně nekopíruje.
+- První start po aktualizaci: seznamy bez značek se sečtou z obou stran. Styl smazaný v 1.5.1 se tím může jednou vrátit, ztratit se nemůže nic. Stejný styl jiný tady a v iCloudu: platí ten z iCloudu, jako dosud.
+- Dokud je některý přístroj na 1.5.1: styl smazaný tam se vrátí z přístroje s 1.5.2, a to, co se smaže na 1.5.2, na 1.5.1 znovu přidat nejde (platí hlavně pro srdíčka).
+- Stejný styl upravený offline na dvou přístrojích: zůstane pozdější úprava. Kopie se tu nedělají, seznam by se zaplnil.
+- Oživení projektu, který se mezitím na druhém přístroji smazal a tady upravil: platí ten upravený.
+- Přepnutí na jiné Apple ID: značky smazání se zapomenou, aby nesmazaly styly z druhého účtu.
+
+## 2026-12-23: Volby pro Android 1.5.2 (Krystof přes INBOX)
+- Úvod po aktualizaci uvidí jednou i lidé, kteří už mají projekty. Kdo nikdy nevybíral mezi Základním a Pokročilým, má předvybraný Pokročilý (celý editor měl i předtím), jen nováček začíná v Základním.
+- Verze appky na Androidu je 1.5.2 (dřív 0.1), stejně jako na iPhonu. Číslo buildu zůstává 1, do obchodu se zatím nic nenahrálo.
+- Krytí vrstvy zůstává na Androidu na dvou místech, v Transform i v Composite (iPhone ho má jen v Composite). Nic se neměnilo.
+- Náhled zůstává na 720p, dokud se nevyzkouší na skutečném telefonu.
+- Hýbací obrázky z Android projektu si na svoje GIFy převede iPhone (iOS 1.5.2 40), Android nic nemění.
+- Model na obličeje: YuNet se nepřibalí. Soubor má licenci MIT, ale učil se na popiscích InsightFace a jejich autoři píšou, že modely z nich jsou jen pro nekomerční výzkum. Do prodávané appky to čisté není.
+- Místo něj je v appce BlazeFace (short range) od Googlu, Apache 2.0, podle autorů učený na snímcích se souhlasem lidí. Je to výjimka z rozhodnutí "nic od Googlu" z 2026-12-02, schválená Krystofem 2026-12-23: "Ano, Android smí přibalit Blazeface." Platí jen pro tenhle soubor: běží přes ONNX Runtime, který v appce už byl, bez ML Kitu a bez jakékoli služby Googlu, nic se nestahuje ani neposílá.
+- Soubor je převedený z TensorFlow Lite do ONNX vlastním skriptem (`android/tools/blazeface.py`, stejné vrstvy a váhy, výsledky se od originálu liší nejvýš o 0,0003). Má 213 KB, proto je přímo v gitu. Hledání přes `android.media.FaceDetector` je pryč.
+
 ## 2026-12-23: Opravy iPhonu do 1.5.2 (iOS 1.5.2 40)
 - Krystof: opravit všechny nálezy z iPhonu (seznam od Androidu a Macu) a sloučit do 1.5.2. Každá oprava je vlastní commit s testem.
 - Řádek titulků žije, dokud je slyšet aspoň jedno jeho slovo: začíná prvním a končí posledním slovem, které po střihu zůstalo. Dřív rozhodoval jen začátek řádku. Vrstvy a zvuky taky začínají prvním momentem, který zůstal.
@@ -846,7 +898,6 @@ Verze 1.4.1 s buildem 2612102158 (hotfix části 1 až 4 a efekty na overlayích
   - **Nově "Záznam obrazovky" a "Soubor s písničkou"** v obrazovce Poslouchej: video z Fotek (zkopíruje se do temp a hned po přečtení smaže) nebo zvuk či video ze Souborů (jen se přečte na místě). Celá písnička se přečte rychleji, než hraje (Beat This! po 30 s kusech), ShazamKit z 12 s ze středu řekne, odkud záznam je; od 20 s délky platí celý rozbor s velkými momenty (`ListenAnalysis.apply`), kratší jako rychlý poslech. Zvuk se nikam neukládá ani neexportuje, zůstane jen mapa.
   - **Měření (simulátor, ukázky z Deezeru a iTunes, `ShazamMeasureTests.testQuickListenOnThePreviews`):** místo ze Shazamu z krátkých kusů proti celé ukázce: většinou do 10 ms (často 0 až 3 ms), ale u 8 z 60 kusů úplně vedle (Levels o 15,2 s a 30,4 s, tj. o 8 a 16 taktů, Get Lucky +16,5 s, Shape of You +69,8 s, Happy -1,8 s, Another One Bites The Dust -0,72 s, Shake It Off +0,78 s, Billie Jean +0,32 s). Rychlý poslech 9 s (bez pojistky dvou odpovědí) proti mřížce celé ukázky: doby do 50 ms u 7 z 10 (Blinding Lights +5, Get Lucky -36, Billie Jean +13, bad guy -17, Levitating -11, Happy +28, Shape of You +14 ms), vedle Levels (+140 ms, v tom kusu skoro nejsou bicí) a Another One Bites The Dust (-137 ms, Shazam vedle), Shake It Off nepoznal. Tempo ze dvou míst se zapnulo jen u Levels (47 s od iTunes ukázky, 126,45 místo 125,97, tam iTunes a Deezer zřejmě nejsou stejná verze); u ostatních byly ukázky moc blízko sebe (5 až 14 s), u Shape of You je iTunes remix.
   - **Proč:** od hledání po robo stopu celé písničky do zhruba 10 s. Přesnější cesta je záznam obrazovky nebo soubor (celá písnička, delší otisk pro Shazam). Na skutečném mikrofonu změřit na iPhonu.
-
 
 - **Music jde do 1.4, výjimka z offline (Krystof, 2. 12.):** Music (robo písničky) půjde do 1.4. Jediná výjimka z "offline, žádný cloud" je hledání písniček: Deezer, iTunes Search a LRCLIB. Ven jde jen hledaný text a údaje o vybrané písničce, nic o uživateli a jeho videích. Všechno ostatní zůstává offline.
 - **Název: "Music" (EN) / "Hudba" (CS)** v menu Zvuk i v nadpisu obrazovky (dřív "Music library" / "Hudební knihovna", interně dál Robo*, aby byl merge se session 10 malý).

@@ -62,6 +62,7 @@ enum LoudnessTarget: String, Codable, CaseIterable, Equatable {
 }
 
 struct AutoMixSettings: Codable, Hashable {
+    var extra = Extra()
     var target: LoudnessTarget = .instagram
     var levelDialogue = true
     var duckMusic = true
@@ -71,12 +72,14 @@ struct AutoMixSettings: Codable, Hashable {
 }
 
 struct TimeSpan: Codable, Hashable {
+    var extra = Extra()
     var start: Double
     var end: Double
 }
 
 /// A sound item turned down under speech (timeline seconds).
 struct AutoMixDuck: Codable, Hashable {
+    var extra = Extra()
     var audioID: UUID
     var spans: [TimeSpan]
     var depthDB: Double
@@ -84,6 +87,7 @@ struct AutoMixDuck: Codable, Hashable {
 
 /// One sound Auto Mix found: a clip's own sound or a sound item.
 struct AutoMixSource: Codable, Hashable, Identifiable {
+    var extra = Extra()
     var id: UUID
     var isClip: Bool
     var name: String
@@ -107,6 +111,7 @@ struct AutoMixSource: Codable, Hashable, Identifiable {
 
 /// What the project keeps after Auto Mix ran.
 struct AutoMixState: Codable, Hashable {
+    var extra = Extra()
     var settings = AutoMixSettings()
     var sources: [AutoMixSource] = []
     var ducks: [AutoMixDuck] = []

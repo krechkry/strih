@@ -124,7 +124,7 @@ The rows and what is different: the parity table in `docs/android.md`.
 
 ## Android 1.5 efekty (2026-12-15 noc, branch android-15-parita, merged into v1.5)
 - model: `ClipFX.kt` (FXKind with censor = "mosaic", censorBar, contactShadow, lowQuality, lensBlur, helios; FXStack, FXMemory, MoreFXSerializer), `CensorFX.kt`, `BokehFX.kt`, `LowQualityFX.kt`, `ExportRange.kt`; Clip / Overlay / ClipStack `fx` + `moreFX`
-- engine: `GlPasses.kt` (offscreen passes, shrink, blur, mask texture), `LowQualityEffect.kt`, `BokehEffect.kt` (iOS BokehRenderer kernel in GLSL), `CensorEffect.kt`, `ContactShadowEffect.kt`, `CensorAnalysis.kt` (Analyzer.pin, android.media.FaceDetector), `FXChain.kt` (order, masks, TimedFX, ShakeFrame, WholeFrame), `CpuFX.kt` (pictures and texts)
+- engine: `GlPasses.kt` (offscreen passes, shrink, blur, mask texture), `LowQualityEffect.kt`, `BokehEffect.kt` (iOS BokehRenderer kernel in GLSL), `CensorEffect.kt`, `ContactShadowEffect.kt`, `CensorAnalysis.kt` (Analyzer.pin; faces and eyes since 1.5.2 with `FaceFinder.kt`, BlazeFace through ONNX Runtime), `FXChain.kt` (order, masks, TimedFX, ShakeFrame, WholeFrame), `CpuFX.kt` (pictures and texts)
 - editor: Effects panel stack + Order (`SpeedSheet.kt`), `CensorEdits.kt`, `ExportRangeEdits.kt`, Chroma Key tool (`EditorView.kt`), export part (`ExportSheet.kt`, `Exporter.kt` second pass)
 - tests: `Ios15FXTest`, `ExportRangeTest`
 

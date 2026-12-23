@@ -178,7 +178,7 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 
 ### Co je na Androidu jinak (a proč)
 - Obraz skládá jeden vlastní vykreslovač v OpenGL (`engine/Stage*.kt`), stejné kroky ve stejném pořadí jako iOS `FrameCompositor`. Srovnané snímek po snímku se stejným projektem vykresleným iOS kódem na Macu: běžný rozdíl do 3 z 255 (dělá ho převod barev videa).
-- Obličeje a oči hledá Android nástrojem telefonu (`android.media.FaceDetector`), Apple Vision tu není. Na jeden snímek se dívá sedmkrát (okraj navíc, náklon, velikosti). Hodně otočený nebo zakrytý obličej může minout, před exportem cenzuru vždy pustit.
+- Obličeje a oči hledá Android přibaleným modelem BlazeFace (`engine/FaceFinder.kt`, 213 KB, běží v telefonu), Apple Vision tu není. Podívá se na celý snímek, na jeho výřezy se zrcadleným okrajem a pak zblízka na každý nález. Změřeno 2026-12-23 na volných fotkách NASA proti Apple Vision, 36 obličejů: dřívější nástroj telefonu našel 14, BlazeFace 36. Nakloněné o 45 stupňů 0 a 32, ztmavené 12 a 32, šedé jako LOG 13 a 36, rozmazané pohybem 9 a 23. Hodně rozostřený nebo zakrytý obličej může minout, před exportem cenzuru vždy pustit.
 - Lidi, hlavní objekt a obličeje pod vrstvou úprav hledá náhled při přehrávání na pozadí, takže maska jde o chvilku pozadu. V pauze a v exportu sedí na snímek.
 - Smooth Cut, plynulé zpomalení a Motion blur klipu: bez optického toku od Applu, míchají se snímky (R-23).
 - Únik světla se počítá ve čtvrtinovém rozlišení (stejný vzhled, rychlejší).
@@ -194,7 +194,7 @@ Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulát
 
 Proč emulátor nestačí: obraz mu počítá Mac (o rychlosti a zahřívání nic neřekne), nemá HDR ani desetibitové video, nemá haptiku, dva prsty jen těžko, B-snímky řadí špatně a HEVC umí zapsat jen malé.
 
-**Instalace**: `Bombocut-Android-1.5.2-01-parita-2026-12-23.apk` (složka `backups/` vedle repa). Když telefon hlásí, že aplikaci nejde nainstalovat, má v sobě verzi podepsanou jiným klíčem: nejdřív z ní ulož projekty (Sdílet .bbc), pak ji odinstaluj a nainstaluj novou. Odinstalace projekty smaže.
+**Instalace**: `Bombocut-Android-1.5.2-01-volby-2026-12-23.apk` (složka `backups/` vedle repa). Když telefon hlásí, že aplikaci nejde nainstalovat, má v sobě verzi podepsanou jiným klíčem: nejdřív z ní ulož projekty (Sdílet .bbc), pak ji odinstaluj a nainstaluj novou. Odinstalace projekty smaže.
 
 **Jaký telefon**: hlavní Google Pixel 8 (stačí z druhé ruky): natáčí desetibitové HDR, má 8 GB paměti a dlouho dostává nový Android. K němu si půjčit levný Samsung Galaxy A (třída A16 / A17): nejprodávanější Android telefon roku 2025, ukáže přehrávání a export na slabém telefonu. Sony S-Log3 a Apple Log telefon nenatočí, stačí do něj zkopírovat záběr z kamery a z iPhonu.
 

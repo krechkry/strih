@@ -32,6 +32,7 @@ enum CensorArea: String, Codable, CaseIterable {
 
 /// A box on the upright source picture, normalized, top-left origin (x, y: its top-left corner).
 struct CensorBox: Codable, Hashable {
+    var extra = Extra()
     var x = 0.35
     var y = 0.2
     var w = 0.3
@@ -61,6 +62,7 @@ struct CensorRegion: Hashable {
 /// The drawn area followed through the clip (Vision object tracking from the drawn box). Kept with the effect for
 /// the footage it was made on: another file, another drawn box or a trim longer than what was followed makes it stale.
 struct CensorAreaTrack: Codable, Hashable {
+    var extra = Extra()
     var file: String
     var t0: Double
     var t1: Double
@@ -71,6 +73,7 @@ struct CensorAreaTrack: Codable, Hashable {
 
 /// Every face found in the clip, each with its own path (source time, normalized upright source boxes).
 struct CensorFaceTrack: Codable, Hashable {
+    var extra = Extra()
     var file: String
     var t0: Double
     var t1: Double
@@ -79,6 +82,7 @@ struct CensorFaceTrack: Codable, Hashable {
 
 /// Where two eyes are at a moment (normalized upright source, top-left origin): a person's, a cat's or a dog's.
 struct EyeSample: Codable, Hashable {
+    var extra = Extra()
     var t: Double
     var lx: Double   // one eye
     var ly: Double
@@ -98,6 +102,7 @@ struct EyeSample: Codable, Hashable {
 
 /// Every pair of eyes found in the clip, one path each (Censor stripe).
 struct CensorEyeTrack: Codable, Hashable {
+    var extra = Extra()
     var file: String
     var t0: Double
     var t1: Double
@@ -119,6 +124,7 @@ enum CensorTrackState: Equatable {
 }
 
 struct CensorFX: Codable, Hashable {
+    var extra = Extra()
     var blockSize = 0.3        // 0...1 strength: square size or blur radius
     var style = CensorStyle.pixels
     var area = CensorArea.whole
@@ -165,6 +171,7 @@ struct CensorFX: Codable, Hashable {
         eyeTrack = try? c.decodeIfPresent(CensorEyeTrack.self, forKey: .eyeTrack)
         areaTrack = try? c.decodeIfPresent(CensorAreaTrack.self, forKey: .areaTrack)
         faceTrack = try? c.decodeIfPresent(CensorFaceTrack.self, forKey: .faceTrack)
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// The settings to remember for next time (the analyses belong to one clip).

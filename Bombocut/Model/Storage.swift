@@ -26,34 +26,87 @@ final class ProjectStore: ObservableObject {
     /// false: Bombo's practice project (`HelperSandbox`). It lives only in memory: nothing is written, synced
     /// or cleaned up, so practising never touches the user's projects or media.
     let persist: Bool
+    /// Where the projects are, and the sync they go up with (tests have their own).
+    let folder: URL
+    private let media: URL
+    private let cloud: CloudBackup
 
-    init(persist: Bool = true) {
+    /// A project file this version can't read at all (from a much newer version, or damaged). It used to vanish from
+    /// Home without a word, and its videos went with the next clean up. Now Home says so, and the file and
+    /// everything it mentions stay until you delete it.
+    struct Unreadable: Identifiable, Equatable {
+        var url: URL
+        /// Its name, when at least that can be read.
+        var name: String?
+        var id: String { url.lastPathComponent }
+    }
+    @Published private(set) var unreadable: [Unreadable] = []
+
+    init(persist: Bool = true, folder: URL = Paths.projects, media: URL = Paths.media, cloud: CloudBackup? = nil) {
         self.persist = persist
+        self.folder = folder
+        self.media = media
+        self.cloud = cloud ?? .shared
         Paths.ensure()
         if persist { load() }
     }
 
-    func load() {
-        let files = (try? FileManager.default.contentsOfDirectory(at: Paths.projects, includingPropertiesForKeys: nil)) ?? []
-        let dec = JSONDecoder()
-        projects = files.filter { $0.pathExtension == "json" }
-            .compactMap { try? dec.decode(Project.self, from: Data(contentsOf: $0)) }
-            .sorted { $0.modified > $1.modified }
+    private func file(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }
+
+    private var projectFiles: [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "json" }
     }
 
-    func save(_ p: Project) {
-        if persist, let data = try? JSONEncoder().encode(p) {
-            try? data.write(to: Paths.projects.appendingPathComponent(p.id.uuidString + ".json"), options: .atomic)
+    func load() {
+        var good: [Project] = [], bad: [Unreadable] = []
+        for url in projectFiles {
+            let data = try? Data(contentsOf: url)
+            if let p = data.flatMap({ try? ProjectCoder.decode(Project.self, from: $0) }) {
+                good.append(p)
+            } else {
+                let name = data.flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }?["name"]?.text
+                bad.append(Unreadable(url: url, name: name))
+            }
+        }
+        projects = good.sorted { $0.modified > $1.modified }
+        unreadable = bad.sorted { $0.id < $1.id }
+    }
+
+    /// False when it couldn't be written (the project is then only in memory).
+    @discardableResult
+    func save(_ p: Project) -> Bool {
+        var written = !persist
+        if persist, let data = try? ProjectCoder.encode(p) {
+            keepUnreadable(p.id)
+            written = (try? data.write(to: file(p.id), options: .atomic)) != nil
         }
         if let i = projects.firstIndex(where: { $0.id == p.id }) { projects[i] = p } else { projects.insert(p, at: 0) }
         projects.sort { $0.modified > $1.modified }
         // synced to the user's other devices a little after the last change (Settings > iCloud)
-        if persist { CloudBackup.shared.changed(p.id) }
+        if persist { cloud.changed(p.id) }
+        return written
+    }
+
+    /// A project about to be saved where a file this version can't read is (it came down from iCloud again, say):
+    /// that file steps aside first, under another name, and stays.
+    private func keepUnreadable(_ id: UUID) {
+        guard let i = unreadable.firstIndex(where: { $0.url.lastPathComponent == file(id).lastPathComponent }) else { return }
+        let aside = folder.appendingPathComponent(id.uuidString + "-" + UUID().uuidString.prefix(8) + ".json")
+        guard (try? FileManager.default.moveItem(at: unreadable[i].url, to: aside)) != nil else { return }
+        unreadable[i].url = aside
+    }
+
+    /// You said it can go.
+    func deleteUnreadable(_ u: Unreadable) {
+        guard persist else { return }
+        try? FileManager.default.removeItem(at: u.url)
+        unreadable.removeAll { $0.id == u.id }
+        cleanupMedia()
     }
 
     func delete(_ p: Project) {
         guard persist else { projects.removeAll { $0.id == p.id }; return }
-        try? FileManager.default.removeItem(at: Paths.projects.appendingPathComponent(p.id.uuidString + ".json"))
+        try? FileManager.default.removeItem(at: file(p.id))
         projects.removeAll { $0.id == p.id }
         cleanupMedia()
     }
@@ -87,16 +140,44 @@ final class ProjectStore: ObservableObject {
     func cleanupMedia(keepRecent: Bool = true) {
         // the practice store only knows its own project: it would take the user's media
         guard persist else { return }
-        let used = Set(projects.flatMap { $0.mediaFiles })
-        let files = (try? FileManager.default.contentsOfDirectory(atPath: Paths.media.path)) ?? []
+        // a project is open: what it no longer uses can still come back with undo
+        guard cloud.editing == nil else {
+            cleanLater = true
+            return
+        }
+        cleanLater = false
+        let known = Set(projects.flatMap { $0.mediaFiles })
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: media.path)) ?? []
         let recent = Date().addingTimeInterval(keepRecent ? -600 : -30)
         // Bombo's practice clips stay (small, made once, used again next time)
-        for f in files where !used.contains(f) && !f.hasPrefix(HelperPractice.prefix) {
-            let url = Paths.mediaURL(f)
-            let made = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-            if let made, made > recent { continue }
-            try? FileManager.default.removeItem(at: url)
+        let old = files.filter { f in
+            guard !known.contains(f), !f.hasPrefix(HelperPractice.prefix) else { return false }
+            let made = (try? media.appendingPathComponent(f).resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            return made.map { $0 <= recent } ?? true
         }
+        let used = mediaInUse(old)
+        for f in old where !used.contains(f) { try? FileManager.default.removeItem(at: media.appendingPathComponent(f)) }
+    }
+
+    /// A clean up that waited for the editor to close.
+    private var cleanLater = false
+
+    func cleanupIfLeft() { if cleanLater { cleanupMedia() } }
+
+    /// Which of these media files a project needs: the ones its clips, layers and sounds use, and any its file
+    /// mentions in a part this version doesn't know. A project file that can't even be read as JSON could need any
+    /// of them, so then it's all.
+    func mediaInUse(_ files: [String]) -> Set<String> {
+        var used = Set(projects.flatMap { $0.mediaFiles }).intersection(files)
+        guard persist else { return used }
+        let loose = Set(projects.filter(\.isSealed).map { file($0.id).lastPathComponent } + unreadable.map(\.id))
+        for url in projectFiles {
+            let left = files.filter { !used.contains($0) }
+            if left.isEmpty { break }
+            guard let data = try? Data(contentsOf: url), let texts = Mentions.texts(in: data) else { return Set(files) }
+            used.formUnion(Mentions.files(left, in: texts, loosely: loose.contains(url.lastPathComponent)))
+        }
+        return used
     }
 
     func nextName() -> String {

@@ -51,6 +51,10 @@ NEW IN 1.5.2
 - Bombo's Transitions and Tracking guides no longer jump back a few steps.
 - A project with a missing clip opens even when its stand-in picture was left unfinished.
 - Projects from Android: their moving stickers and GIFs move on the iPhone too.
+- Safer iCloud sync: when you edit the same project on two devices without internet, both versions stay. The other one shows up next to yours with the device and time in its name.
+- A project made in a newer version of BOMBOCUT opens here to watch, with a short explanation, and you can edit a copy. The original stays untouched, and nothing the newer version added gets lost.
+- Caption styles, text presets, your filters, colors and favorite fonts from all your devices come together one by one, so none of them disappears. A deleted one stays deleted.
+- A project that can't be opened no longer vanishes from the home screen. It says so, and its videos stay.
 
 CS
 NOVĚ V 1.5.2
@@ -97,6 +101,10 @@ NOVĚ V 1.5.2
 - Bombovi průvodci Přechody a Tracking už neskáčou o pár kroků zpátky.
 - Projekt s chybějícím klipem se otevře, i když jeho náhradní obrázek zůstal nedodělaný.
 - Projekty z Androidu: jejich hýbající se samolepky a GIFy se hýbou i na iPhonu.
+- Bezpečnější synchronizace přes iCloud: když stejný projekt upravíš na dvou zařízeních bez internetu, zůstanou obě verze. Ta druhá se objeví vedle tvojí a v názvu má zařízení a čas.
+- Projekt z novějšího BOMBOCUTu si tu pustíš s krátkým vysvětlením a upravit můžeš jeho kopii. Originál zůstane, jak je, a nic, co do něj novější verze přidala, se neztratí.
+- Styly titulků, předvolby textu, tvoje filtry, barvy a oblíbená písma ze všech zařízení se skládají po jednom, takže žádný nezmizí. Smazaný zůstane smazaný.
+- Projekt, který nejde otevřít, už z domovské obrazovky nezmizí. Je u něj napsané proč a jeho videa zůstanou.
 
 ## Android 1.5.2: stejné jako iPhone (Android 1.5.2 01, rozpracované na `v1.5`)
 
@@ -113,7 +121,9 @@ EN
 - The new Sound Library with music and effects, Beats with note values and the tempo from the music, a voiceover that grows on the timeline, Auto Mix that measures the finished mix.
 - Remove silence with the new compact panel and Merge into Stack.
 - Bombo is on Android: the magnifier on the home screen and in the editor, search in help and step by step guides in a practice project.
-- Settings, a short welcome on the first start, Basic and Advanced editor, battery saver, light copies of heavy 4K clips for a smooth preview.
+- Settings, a short welcome, Basic and Advanced editor, battery saver, light copies of heavy 4K clips for a smooth preview.
+- The welcome (app language, Basic or Advanced, caption languages) also shows once after the update to those who already have projects. Your projects and the whole editor stay as they were until you pick something else.
+- Censor Blur and Censor Bar find far more faces, and faster: small ones, tilted or turned heads, dark or flat LOG footage, and faces cut by the edge of the picture. The bar over the eyes follows the tilt of the head. Everything still happens on your phone, offline.
 - Export with steps and Share at the end. The screen stays on and Back no longer cancels it. Exports keep every frame.
 - Projects (.bbc) open from e-mail and Files, several at once, with progress and Cancel.
 - Apple Log footage is recognised on import and converted when you want it.
@@ -143,7 +153,9 @@ CS
 - Nová knihovna zvuků s hudbou a efekty, Beaty s notami a tempem z hudby, voiceover, který roste na timeline, Auto Mix měří hotový mix.
 - Odstranit ticho s novým malým panelem a Sloučit do Stacku.
 - Bombo je i na Androidu: lupa na úvodní obrazovce a v editoru, hledání v nápovědě a průvodci krok za krokem ve cvičném projektu.
-- Nastavení, krátké uvítání při prvním spuštění, Basic a Advanced editor, šetřič baterie, lehké kopie těžkých 4K klipů pro plynulý náhled.
+- Nastavení, krátké uvítání, Základní a Pokročilý editor, šetřič baterie, lehké kopie těžkých 4K klipů pro plynulý náhled.
+- Uvítání (jazyk appky, Základní nebo Pokročilý, jazyky titulků) se po aktualizaci jednou ukáže i těm, kdo už mají projekty. Projekty i celý editor zůstanou, jak byly, dokud si nevybereš jinak.
+- Cenzura i pruh přes oči najdou mnohem víc obličejů a rychleji: malé, nakloněné i natočené hlavy, tmavé nebo šedé LOG záběry a obličeje uříznuté krajem obrazu. Pruh přes oči se naklání s hlavou. Všechno pořád běží v telefonu, offline.
 - Export s kroky a na konci Sdílet. Obrazovka nezhasne a Zpět ho nezruší. V exportu nechybí žádný snímek.
 - Projekty (.bbc) jdou otevřít z e-mailu a ze Souborů, víc najednou, s postupem a Zrušit.
 - Záběry v Apple Logu Android pozná při importu a převede je, když chceš.

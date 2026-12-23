@@ -5868,7 +5868,7 @@ extension EditorModel {
             var n = old
             n.start = s
             n.end = e
-            n.words = old.words.map { CaptionWord(text: $0.text, start: map($0.start), end: map($0.end), confidence: $0.confidence) }
+            n.words = old.words.map { w in var q = w; q.start = map(w.start); q.end = map(w.end); q.big = nil; return q }
             caps.cues[i] = n
             project.captionTracks[k] = caps
             publishLook()

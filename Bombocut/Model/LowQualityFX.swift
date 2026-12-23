@@ -8,6 +8,7 @@ import Foundation
 
 /// Low Quality's settings. Each one at 0 is off; the factory ones are a cheap camera look.
 struct LowQualityFX: Codable, Hashable {
+    var extra = Extra()
     var pixelation = 0.45     // 0...1 how few pixels (0: full resolution, 1: about 48 lines), blocky upscale
     var colorLoss = 0.4       // 0...1 fewer colors (banding), washed out, colors bleeding past edges
     var blur = 0.25           // 0...1 sharpness loss (a soft cheap lens)
@@ -24,6 +25,7 @@ struct LowQualityFX: Codable, Hashable {
         blur = (try? c.decodeIfPresent(Double.self, forKey: .blur)) ?? base.blur
         sharpen = (try? c.decodeIfPresent(Double.self, forKey: .sharpen)) ?? base.sharpen
         noise = (try? c.decodeIfPresent(Double.self, forKey: .noise)) ?? base.noise
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// Nothing to do (every control at 0).

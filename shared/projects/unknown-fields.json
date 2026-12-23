@@ -1,0 +1,4643 @@
+{
+  "activeCaption" : 0,
+  "audio" : [
+    {
+      "beatsOn" : true,
+      "duration" : 9,
+      "fadeOut" : 2,
+      "file" : "song.m4a",
+      "fromTheFuture" : 1,
+      "id" : "00000000-0000-0000-0000-000000000100",
+      "inPoint" : 30,
+      "name" : "Song",
+      "sourceDuration" : 180,
+      "speed" : 1,
+      "start" : 0,
+      "volume" : 1
+    },
+    {
+      "duration" : 3,
+      "file" : "back.m4a",
+      "fromTheFuture" : 18446744073709551615,
+      "id" : "00000000-0000-0000-0000-000000000450",
+      "inPoint" : 0,
+      "name" : "Back",
+      "reverse" : {
+        "file" : "front.m4a",
+        "fromTheFuture" : 2.25,
+        "sourceDuration" : 9
+      },
+      "robo" : {
+        "accents" : [
+          {
+            "bar" : 2,
+            "fromTheFuture" : true,
+            "kind" : "drop",
+            "strength" : 1
+          }
+        ],
+        "artist" : "A",
+        "beatsPerBar" : 4,
+        "bpm" : 120,
+        "duration" : 9,
+        "firstBeat" : 0,
+        "fromTheFuture" : {
+          "file" : "future-6.mov"
+        },
+        "guesses" : {
+          "fromTheFuture" : null,
+          "grid" : true,
+          "key" : false,
+          "structure" : false,
+          "tempo" : false
+        },
+        "id" : "robo",
+        "key" : 1,
+        "minor" : false,
+        "sections" : [
+          {
+            "bars" : 4,
+            "extra" : {
+              "a" : 5
+            },
+            "fromTheFuture" : [
+              1,
+              {
+                "deep" : "er"
+              }
+            ],
+            "kind" : "verse",
+            "startBar" : 0
+          }
+        ],
+        "source" : "estimate",
+        "title" : "T"
+      },
+      "sourceDuration" : 9,
+      "speed" : 1,
+      "start" : 1,
+      "volume" : 1
+    }
+  ],
+  "autoMix" : {
+    "ducks" : [
+      {
+        "audioID" : "00000000-0000-0000-0000-000000000100",
+        "depthDB" : 10,
+        "fromTheFuture" : 9,
+        "spans" : [
+          {
+            "end" : 1,
+            "fromTheFuture" : "new 8",
+            "start" : 0
+          }
+        ]
+      }
+    ],
+    "fromTheFuture" : {
+      "file" : "future-14.mov"
+    },
+    "settings" : {
+      "balanceEffects" : true,
+      "duckDB" : 10,
+      "duckMusic" : true,
+      "extra" : {
+        "a" : 10
+      },
+      "fromTheFuture" : 10.25,
+      "levelDialogue" : true,
+      "target" : "instagram"
+    },
+    "sources" : [
+      {
+        "before" : 1,
+        "category" : "dialogue",
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "guessed" : "dialogue",
+        "id" : "00000000-0000-0000-0000-000000000010",
+        "isClip" : true,
+        "lufs" : -20,
+        "name" : "a",
+        "span" : {
+          "end" : 2,
+          "fromTheFuture" : true,
+          "start" : 0
+        },
+        "speech" : [
+          {
+            "end" : 1,
+            "fromTheFuture" : null,
+            "start" : 0
+          }
+        ]
+      }
+    ]
+  },
+  "background" : [
+    0.1,
+    0.2,
+    0.3
+  ],
+  "canvas" : {
+    "extra" : {
+      "a" : 15
+    },
+    "fromTheFuture" : 18446744073709551615,
+    "ratioH" : 16,
+    "ratioW" : 9
+  },
+  "captionTracks" : [
+    {
+      "cues" : [
+        {
+          "end" : 1.1,
+          "fromTheFuture" : 18.25,
+          "id" : "00000000-0000-0000-0000-000000000110",
+          "start" : 0.2,
+          "text" : "Ahoj lidi",
+          "words" : [
+            {
+              "confidence" : 0.9,
+              "end" : 0.6,
+              "fromTheFuture" : "new 16",
+              "start" : 0.2,
+              "text" : "Ahoj"
+            },
+            {
+              "end" : 1.1,
+              "fromTheFuture" : 17,
+              "start" : 0.7,
+              "text" : "lidi"
+            }
+          ]
+        }
+      ],
+      "cuts" : [
+        0.65
+      ],
+      "fromTheFuture" : 26.25,
+      "language" : "cs",
+      "style" : {
+        "anim" : "fade",
+        "behindSubject" : false,
+        "box" : false,
+        "boxColor" : {
+          "a" : 1,
+          "b" : 0,
+          "fromTheFuture" : true,
+          "g" : 0,
+          "r" : 0
+        },
+        "boxOpacity" : 0.7,
+        "caps" : false,
+        "font" : "heavy",
+        "fromTheFuture" : 18446744073709551615,
+        "highlight" : {
+          "a" : 1,
+          "b" : 0.353,
+          "extra" : {
+            "a" : 20
+          },
+          "fromTheFuture" : null,
+          "g" : 1,
+          "r" : 0.894
+        },
+        "lineSpacing" : 1,
+        "lines" : 2,
+        "maxChars" : 32,
+        "naturalBreaks" : true,
+        "punctuation" : false,
+        "rotation" : 0,
+        "shadow" : true,
+        "shadowAngle" : 90,
+        "shadowBlur" : 0.18,
+        "shadowDistance" : 0.05,
+        "shadowOpacity" : 0.75,
+        "size" : 0.065,
+        "stroke" : {
+          "a" : 1,
+          "b" : 0,
+          "fromTheFuture" : [
+            1,
+            {
+              "deep" : "er"
+            }
+          ],
+          "g" : 0,
+          "r" : 0
+        },
+        "strokeOutside" : true,
+        "strokeWidth" : 0,
+        "text" : {
+          "a" : 1,
+          "b" : 1,
+          "fromTheFuture" : {
+            "file" : "future-22.mov"
+          },
+          "g" : 1,
+          "r" : 1
+        },
+        "tracking" : 0,
+        "x" : 0,
+        "y" : 0.72
+      },
+      "templateID" : "00000000-0000-0000-0000-000000000460",
+      "words" : [
+        {
+          "confidence" : 0.9,
+          "end" : 0.6,
+          "fromTheFuture" : "new 24",
+          "start" : 0.2,
+          "text" : "Ahoj"
+        },
+        {
+          "end" : 1.1,
+          "extra" : {
+            "a" : 25
+          },
+          "fromTheFuture" : 25,
+          "start" : 0.7,
+          "text" : "lidi"
+        }
+      ]
+    }
+  ],
+  "clips" : [
+    {
+      "anim" : {
+        "fromTheFuture" : true,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "aspect" : 0.5625,
+      "blurDirection" : "both",
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0.05,
+          0.5,
+          0.55,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0.2,
+        "fromTheFuture" : null,
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0.5,
+      "fadeOut" : 0,
+      "fill" : true,
+      "fromTheFuture" : 42.25,
+      "id" : "00000000-0000-0000-0000-000000000010",
+      "inPoint" : 1,
+      "keyframes" : [
+        {
+          "ease" : "smooth",
+          "fromTheFuture" : "new 32",
+          "id" : "00000000-0000-0000-0000-000000000011",
+          "look" : {
+            "effects" : {
+              "aberration" : 0,
+              "bloom" : 0,
+              "bloomSize" : 0.4,
+              "bloomThreshold" : 0,
+              "clarity" : 0,
+              "contrast" : 0,
+              "curve" : [
+                0,
+                0,
+                1,
+                1
+              ],
+              "curveB" : [
+                0,
+                0,
+                1,
+                1
+              ],
+              "curveG" : [
+                0,
+                0,
+                1,
+                1
+              ],
+              "curveR" : [
+                0,
+                0,
+                1,
+                1
+              ],
+              "exposure" : 0,
+              "fromTheFuture" : [
+                1,
+                {
+                  "deep" : "er"
+                }
+              ],
+              "grain" : 0,
+              "grainSize" : 0.4,
+              "halation" : 0,
+              "halationSize" : 0.4,
+              "halationThreshold" : 0.5,
+              "highlights" : 0,
+              "hslHue" : [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "hslLum" : [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "hslSat" : [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "motionBlur" : 0,
+              "saturation" : 0,
+              "shadows" : 0,
+              "temperature" : 0,
+              "texture" : 0,
+              "tint" : 0,
+              "vignette" : 0
+            },
+            "fromTheFuture" : 18446744073709551615,
+            "opacity" : 1,
+            "transform" : {
+              "extra" : {
+                "a" : 30
+              },
+              "fromTheFuture" : {
+                "file" : "future-30.mov"
+              },
+              "rotation" : 0,
+              "scale" : 1,
+              "x" : 0,
+              "y" : 0
+            }
+          },
+          "t" : 2
+        },
+        {
+          "ease" : "bezier",
+          "easeDir" : "out",
+          "fromTheFuture" : null,
+          "id" : "00000000-0000-0000-0000-000000000012",
+          "look" : {
+            "effects" : {
+              "aberration" : 0,
+              "bloom" : 0,
+              "bloomSize" : 0.4,
+              "bloomThreshold" : 0,
+              "clarity" : 0,
+              "contrast" : 0,
+              "curve" : [
+                0,
+                0,
+                1,
+                1
+              ],
+              "curveB" : [
+                0,
+                0,
+                1,
+                1
+              ],
+              "curveG" : [
+                0,
+                0,
+                1,
+                1
+              ],
+              "curveR" : [
+                0,
+                0,
+                1,
+                1
+              ],
+              "exposure" : 0,
+              "fromTheFuture" : 33,
+              "grain" : 0,
+              "grainSize" : 0.4,
+              "halation" : 0,
+              "halationSize" : 0.4,
+              "halationThreshold" : 0.5,
+              "highlights" : 0,
+              "hslHue" : [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "hslLum" : [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "hslSat" : [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "motionBlur" : 0,
+              "saturation" : 0,
+              "shadows" : 0,
+              "temperature" : 0,
+              "texture" : 0,
+              "tint" : 0,
+              "vignette" : 0
+            },
+            "extra" : {
+              "a" : 35
+            },
+            "fromTheFuture" : true,
+            "opacity" : 0.7,
+            "transform" : {
+              "fromTheFuture" : 34.25,
+              "rotation" : 0.3,
+              "scale" : 1.5,
+              "x" : 0.1,
+              "y" : -0.2
+            }
+          },
+          "t" : 5
+        }
+      ],
+      "mediaFile" : "a.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 7,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 12,
+      "speech" : {
+        "denoise" : 0.7,
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "mixIntensity" : 0.6,
+        "restore" : 0.5
+      },
+      "speed" : 1,
+      "speedCurve" : [
+        {
+          "fromTheFuture" : {
+            "file" : "future-38.mov"
+          },
+          "t" : 0,
+          "v" : 1
+        },
+        {
+          "fromTheFuture" : 18446744073709551615,
+          "t" : 0.5,
+          "v" : 4
+        },
+        {
+          "extra" : {
+            "a" : 40
+          },
+          "fromTheFuture" : "new 40",
+          "t" : 1,
+          "v" : 1
+        }
+      ],
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : 41,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 0.8
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : true,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "asset" : "photos-1",
+      "autoZoom" : {
+        "ease" : "linear",
+        "end" : {
+          "fromTheFuture" : null,
+          "x" : 0,
+          "y" : 0,
+          "zoom" : 1.2
+        },
+        "fromTheFuture" : {
+          "file" : "future-46.mov"
+        },
+        "start" : {
+          "extra" : {
+            "a" : 45
+          },
+          "fromTheFuture" : [
+            1,
+            {
+              "deep" : "er"
+            }
+          ],
+          "x" : 0,
+          "y" : 0,
+          "zoom" : 1
+        }
+      },
+      "blurDirection" : "both",
+      "crop" : {
+        "bottom" : 0,
+        "choppy" : true,
+        "closed" : true,
+        "ellipse" : {
+          "cx" : 0.5,
+          "cy" : 0.5,
+          "fromTheFuture" : 18446744073709551615,
+          "rx" : 0.3,
+          "ry" : 0.3
+        },
+        "feather" : 0,
+        "flipX" : false,
+        "flipY" : false,
+        "fromTheFuture" : true,
+        "invert" : false,
+        "kind" : "curve",
+        "left" : 0,
+        "points" : [
+          {
+            "fromTheFuture" : "new 48",
+            "x" : 0,
+            "y" : 0
+          },
+          {
+            "fromTheFuture" : 49,
+            "x" : 1,
+            "y" : 0
+          },
+          {
+            "extra" : {
+              "a" : 50
+            },
+            "fromTheFuture" : 50.25,
+            "x" : 1,
+            "y" : 1
+          }
+        ],
+        "radius" : 0,
+        "right" : 0,
+        "softness" : 0,
+        "top" : 0
+      },
+      "cut" : {
+        "duration" : 0.8,
+        "fromTheFuture" : null,
+        "handles" : true,
+        "kind" : "slideLeft"
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : 114.25,
+      "fx" : {
+        "extra" : {
+          "a" : 55
+        },
+        "fromTheFuture" : 18446744073709551615,
+        "kind" : "cameraShake",
+        "shake" : {
+          "autoZoom" : true,
+          "frequency" : 0.5,
+          "fromTheFuture" : {
+            "file" : "future-54.mov"
+          },
+          "intensity" : 0.4,
+          "rotation" : 0.3,
+          "seed" : 1,
+          "shutter" : 180,
+          "style" : "handheld"
+        }
+      },
+      "id" : "00000000-0000-0000-0000-000000000020",
+      "inPoint" : 3,
+      "keyframes" : [
+
+      ],
+      "mask" : {
+        "blur" : 0.4,
+        "desaturate" : 0,
+        "dim" : 0,
+        "extra" : {
+          "a" : 60
+        },
+        "feather" : 0,
+        "fromTheFuture" : null,
+        "grow" : 0,
+        "invert" : false,
+        "kind" : "magic",
+        "magic" : {
+          "file" : "b.mov",
+          "frames" : 60,
+          "fromTheFuture" : "new 56",
+          "id" : "masks-1",
+          "prompt" : "k",
+          "t0" : 0,
+          "t1" : 2
+        },
+        "picks" : {
+          "anchor" : 1,
+          "fromTheFuture" : true,
+          "samples" : [
+            {
+              "drop" : [
+
+              ],
+              "fromTheFuture" : 57,
+              "keep" : [
+                0.1,
+                0.1
+              ],
+              "t" : 1
+            }
+          ],
+          "strokes" : [
+            {
+              "add" : true,
+              "fromTheFuture" : 58.25,
+              "xy" : [
+                0.1,
+                0.2
+              ]
+            }
+          ]
+        }
+      },
+      "mediaFile" : "b.mov",
+      "moreFX" : [
+        {
+          "fromTheFuture" : "new 72",
+          "kind" : "mosaic",
+          "mosaic" : {
+            "anchor" : 0,
+            "area" : "whole",
+            "areaTrack" : {
+              "anchor" : 0,
+              "box" : {
+                "fromTheFuture" : [
+                  1,
+                  {
+                    "deep" : "er"
+                  }
+                ],
+                "h" : 0.35,
+                "w" : 0.3,
+                "x" : 0.35,
+                "y" : 0.2
+              },
+              "file" : "b.mov",
+              "fromTheFuture" : 18446744073709551615,
+              "samples" : [
+                {
+                  "fromTheFuture" : {
+                    "file" : "future-62.mov"
+                  },
+                  "h" : 1,
+                  "t" : 0,
+                  "w" : 1,
+                  "x" : 0,
+                  "y" : 0
+                }
+              ],
+              "t0" : 0,
+              "t1" : 1
+            },
+            "barColor" : {
+              "a" : 1,
+              "b" : 0,
+              "fromTheFuture" : "new 64",
+              "g" : 0,
+              "r" : 0
+            },
+            "barThickness" : 0.4,
+            "barWidth" : 0.4,
+            "blockSize" : 0.3,
+            "box" : {
+              "extra" : {
+                "a" : 65
+              },
+              "fromTheFuture" : 65,
+              "h" : 0.35,
+              "w" : 0.3,
+              "x" : 0.35,
+              "y" : 0.2
+            },
+            "eyeBlur" : false,
+            "eyeTrack" : {
+              "eyes" : [
+                [
+                  {
+                    "fromTheFuture" : 66.25,
+                    "lx" : 0.4,
+                    "ly" : 0.4,
+                    "rx" : 0.6,
+                    "ry" : 0.4,
+                    "t" : 0
+                  }
+                ]
+              ],
+              "file" : "b.mov",
+              "fromTheFuture" : true,
+              "t0" : 0,
+              "t1" : 1
+            },
+            "eyes" : false,
+            "faceTrack" : {
+              "faces" : [
+                [
+                  {
+                    "fromTheFuture" : null,
+                    "h" : 1,
+                    "t" : 0,
+                    "w" : 1,
+                    "x" : 0,
+                    "y" : 0
+                  }
+                ]
+              ],
+              "file" : "b.mov",
+              "fromTheFuture" : [
+                1,
+                {
+                  "deep" : "er"
+                }
+              ],
+              "t0" : 0,
+              "t1" : 1
+            },
+            "faces" : false,
+            "feather" : 0.2,
+            "fromTheFuture" : 18446744073709551615,
+            "people" : false,
+            "scale" : false,
+            "style" : "pixels",
+            "target" : {
+              "extra" : {
+                "a" : 70
+              },
+              "fromTheFuture" : {
+                "file" : "future-70.mov"
+              },
+              "h" : 0.35,
+              "w" : 0.3,
+              "x" : 0.35,
+              "y" : 0.2
+            },
+            "track" : false
+          }
+        },
+        {
+          "fromTheFuture" : 74.25,
+          "kind" : "vhs",
+          "vhs" : {
+            "bleed" : 0.5,
+            "bottomNoise" : true,
+            "date" : true,
+            "dropouts" : 0.4,
+            "edges" : true,
+            "fromTheFuture" : 73,
+            "intensity" : 0.7,
+            "jitter" : 0.4,
+            "noise" : 0.4,
+            "scanlines" : 0.2,
+            "softness" : 0.6,
+            "text" : "play",
+            "time" : true,
+            "timecode" : false,
+            "tracking" : true,
+            "trackingAmount" : 0.5
+          }
+        },
+        {
+          "fromTheFuture" : [
+            1,
+            {
+              "deep" : "er"
+            }
+          ],
+          "kind" : "dropShadow",
+          "shadow" : {
+            "angle" : 45,
+            "blur" : 0.4,
+            "color" : {
+              "a" : 1,
+              "b" : 0,
+              "extra" : {
+                "a" : 75
+              },
+              "fromTheFuture" : true,
+              "g" : 0,
+              "r" : 0
+            },
+            "distance" : 0.3,
+            "fromTheFuture" : null,
+            "opacity" : 0.7
+          }
+        },
+        {
+          "fromTheFuture" : 18446744073709551615,
+          "kind" : "stopMotion",
+          "stopMotion" : {
+            "fps" : 12,
+            "fromTheFuture" : {
+              "file" : "future-78.mov"
+            }
+          }
+        },
+        {
+          "fromTheFuture" : 81,
+          "kind" : "slowShutter",
+          "slowShutter" : {
+            "extra" : {
+              "a" : 80
+            },
+            "fps" : 8,
+            "fromTheFuture" : "new 80",
+            "shutter" : 0.75
+          }
+        },
+        {
+          "dadcam" : {
+            "color" : "warm",
+            "dirt" : 0,
+            "fromTheFuture" : 82.25,
+            "glow" : 0.35,
+            "resolution" : 360,
+            "sharpen" : 0.4,
+            "stars" : 0.3,
+            "strength" : 1
+          },
+          "fromTheFuture" : true,
+          "kind" : "dadcam"
+        },
+        {
+          "contact" : {
+            "angle" : 20,
+            "behind" : false,
+            "blur" : 0.4,
+            "fade" : 0.6,
+            "fromTheFuture" : null,
+            "length" : 0.2,
+            "opacity" : 0.5
+          },
+          "extra" : {
+            "a" : 85
+          },
+          "fromTheFuture" : [
+            1,
+            {
+              "deep" : "er"
+            }
+          ],
+          "kind" : "contactShadow"
+        },
+        {
+          "fromTheFuture" : 89,
+          "kind" : "censorBar",
+          "mosaic" : {
+            "anchor" : 0,
+            "area" : "none",
+            "barColor" : {
+              "a" : 1,
+              "b" : 0,
+              "fromTheFuture" : {
+                "file" : "future-86.mov"
+              },
+              "g" : 0,
+              "r" : 0
+            },
+            "barThickness" : 0.4,
+            "barWidth" : 0.4,
+            "blockSize" : 0.3,
+            "box" : {
+              "fromTheFuture" : 18446744073709551615,
+              "h" : 0.35,
+              "w" : 0.3,
+              "x" : 0.35,
+              "y" : 0.2
+            },
+            "eyeBlur" : false,
+            "eyes" : true,
+            "faces" : false,
+            "feather" : 0.2,
+            "fromTheFuture" : "new 88",
+            "people" : false,
+            "scale" : false,
+            "style" : "pixels",
+            "track" : false
+          }
+        },
+        {
+          "fromTheFuture" : true,
+          "kind" : "lowQuality",
+          "lowQuality" : {
+            "blur" : 0.25,
+            "colorLoss" : 0.4,
+            "extra" : {
+              "a" : 90
+            },
+            "fromTheFuture" : 90.25,
+            "noise" : 0.2,
+            "pixelation" : 0.45,
+            "sharpen" : 0.5
+          }
+        },
+        {
+          "fromTheFuture" : [
+            1,
+            {
+              "deep" : "er"
+            }
+          ],
+          "kind" : "lensBlur",
+          "lens" : {
+            "amount" : 0.5,
+            "blades" : 6,
+            "fromTheFuture" : null,
+            "highlights" : 0.6,
+            "imperfections" : 0.3,
+            "subject" : "person",
+            "useSubject" : false
+          }
+        },
+        {
+          "extra" : {
+            "a" : 95
+          },
+          "fromTheFuture" : 18446744073709551615,
+          "helios" : {
+            "amount" : 0.6,
+            "fromTheFuture" : {
+              "file" : "future-94.mov"
+            },
+            "highlights" : 0.7,
+            "sharpArea" : 0.35,
+            "subject" : "person",
+            "swirl" : 0.6,
+            "useSubject" : true
+          },
+          "kind" : "helios"
+        },
+        {
+          "fromTheFuture" : 97,
+          "gaussian" : {
+            "amount" : 0.4,
+            "fromTheFuture" : "new 96"
+          },
+          "kind" : "gaussianBlur"
+        },
+        {
+          "fromTheFuture" : true,
+          "invert" : {
+            "blue" : true,
+            "fromTheFuture" : 98.25,
+            "green" : true,
+            "red" : true
+          },
+          "kind" : "invertColor"
+        },
+        {
+          "fromTheFuture" : [
+            1,
+            {
+              "deep" : "er"
+            }
+          ],
+          "kind" : "wiggle",
+          "wiggle" : {
+            "amount" : 0.3,
+            "extra" : {
+              "a" : 100
+            },
+            "fromTheFuture" : null,
+            "size" : 0.4,
+            "speed" : 0.35
+          }
+        }
+      ],
+      "motionBlur" : 0.6,
+      "motionBlurOn" : true,
+      "opacity" : 1,
+      "outPoint" : 9,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 20,
+      "speech" : {
+        "autotune" : {
+          "found" : {
+            "fromTheFuture" : {
+              "file" : "future-102.mov"
+            },
+            "minor" : false,
+            "tonic" : 5
+          },
+          "fromTheFuture" : "new 104",
+          "key" : {
+            "fromTheFuture" : 18446744073709551615,
+            "minor" : true,
+            "tonic" : 2
+          },
+          "robo" : 0,
+          "speed" : 1,
+          "strength" : 1,
+          "vocoder" : 0
+        },
+        "denoise" : 0.5,
+        "extra" : {
+          "a" : 105
+        },
+        "fromTheFuture" : 105,
+        "mixIntensity" : 0.6
+      },
+      "speed" : 2,
+      "spinTrigger" : {
+        "fromTheFuture" : 106.25,
+        "seed" : 18446744073709551610,
+        "times" : [
+          1.5
+        ]
+      },
+      "stabilization" : {
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "maxZoom" : 0.15,
+        "mode" : "smooth",
+        "path" : [
+          {
+            "a" : 0,
+            "fromTheFuture" : true,
+            "t" : 0,
+            "x" : 0,
+            "y" : 0,
+            "z" : 0
+          },
+          {
+            "a" : 0,
+            "fromTheFuture" : null,
+            "t" : 1,
+            "x" : 0.1,
+            "y" : 0.2,
+            "z" : 0
+          }
+        ],
+        "strength" : 0.4
+      },
+      "still" : false,
+      "tracking" : {
+        "fromTheFuture" : "new 112",
+        "mode" : "center",
+        "samples" : [
+          {
+            "extra" : {
+              "a" : 110
+            },
+            "fromTheFuture" : {
+              "file" : "future-110.mov"
+            },
+            "h" : 0.2,
+            "t" : 0,
+            "w" : 0.2,
+            "x" : 0.5,
+            "y" : 0.5
+          },
+          {
+            "fromTheFuture" : 18446744073709551615,
+            "h" : 0.2,
+            "t" : 1,
+            "w" : 0.2,
+            "x" : 0.6,
+            "y" : 0.5
+          }
+        ],
+        "smooth" : 0.5
+      },
+      "transform" : {
+        "fromTheFuture" : 113,
+        "rotation" : 0,
+        "scale" : 1,
+        "stretchX" : 1.2,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "extra" : {
+          "a" : 115
+        },
+        "fromTheFuture" : true,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "fade",
+        "outDur" : 0.6
+      },
+      "blurDirection" : "both",
+      "cut" : {
+        "duration" : 1,
+        "fromTheFuture" : null,
+        "kind" : "fade"
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "filter" : {
+        "fromTheFuture" : {
+          "file" : "future-118.mov"
+        },
+        "id" : "bw",
+        "strength" : 0.8
+      },
+      "fromTheFuture" : 122.25,
+      "id" : "00000000-0000-0000-0000-000000000030",
+      "inPoint" : 0,
+      "key" : {
+        "color" : {
+          "a" : 1,
+          "b" : 0.3,
+          "fromTheFuture" : 18446744073709551615,
+          "g" : 0.75,
+          "r" : 0.15
+        },
+        "edge" : 0,
+        "extra" : {
+          "a" : 120
+        },
+        "feather" : 0,
+        "fillHoles" : 0,
+        "fromTheFuture" : "new 120",
+        "softness" : 0.3,
+        "spill" : 0.35,
+        "strength" : 0.6
+      },
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "c.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 4,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 4,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : 121,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : true,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : null,
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : {
+        "file" : "future-126.mov"
+      },
+      "id" : "00000000-0000-0000-0000-000000000040",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "d.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 6,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 6,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "extra" : {
+          "a" : 125
+        },
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : 18446744073709551615,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "cut" : {
+        "duration" : 0.5,
+        "fromTheFuture" : true,
+        "handles" : true,
+        "kind" : "fade",
+        "shutter" : 90,
+        "snap" : 0.4,
+        "style" : {
+          "extra" : {
+            "a" : 130
+          },
+          "flash" : {
+            "color" : {
+              "a" : 1,
+              "b" : 1,
+              "fromTheFuture" : "new 128",
+              "g" : 1,
+              "r" : 1
+            },
+            "fromTheFuture" : 129,
+            "glow" : 0.5,
+            "intensity" : 0.9,
+            "peak" : 0.5
+          },
+          "fromTheFuture" : 130.25,
+          "kind" : "flash"
+        }
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : null,
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : {
+        "file" : "future-134.mov"
+      },
+      "id" : "00000000-0000-0000-0000-000000000400",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "cut0.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 4,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 4,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "extra" : {
+          "a" : 135
+        },
+        "fromTheFuture" : 18446744073709551615,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "cut" : {
+        "duration" : 0.5,
+        "fromTheFuture" : 138.25,
+        "handles" : true,
+        "kind" : "fade",
+        "shutter" : 90,
+        "snap" : 0.4,
+        "style" : {
+          "fromTheFuture" : 137,
+          "kind" : "shake",
+          "shake" : {
+            "frequency" : 0.5,
+            "fromTheFuture" : "new 136",
+            "intensity" : 0.6,
+            "rotation" : 0.4,
+            "seed" : 1,
+            "shutter" : 180
+          }
+        }
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : true,
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : [
+        1,
+        {
+          "deep" : "er"
+        }
+      ],
+      "id" : "00000000-0000-0000-0000-000000000401",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "cut1.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 4,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 4,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "extra" : {
+          "a" : 140
+        },
+        "fromTheFuture" : null,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : {
+          "file" : "future-142.mov"
+        },
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "cut" : {
+        "duration" : 0.5,
+        "extra" : {
+          "a" : 145
+        },
+        "fromTheFuture" : 145,
+        "handles" : true,
+        "kind" : "fade",
+        "shutter" : 90,
+        "snap" : 0.4,
+        "style" : {
+          "fromTheFuture" : "new 144",
+          "kind" : "lightLeak",
+          "leak" : {
+            "count" : 3,
+            "fromTheFuture" : 18446744073709551615,
+            "intensity" : 0.8,
+            "palette" : "warm",
+            "seed" : 1,
+            "speed" : 0.6
+          }
+        }
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : 146.25,
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : null,
+      "id" : "00000000-0000-0000-0000-000000000402",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "cut2.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 4,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 4,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : true,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "cut" : {
+        "duration" : 0.5,
+        "fromTheFuture" : "new 152",
+        "handles" : true,
+        "kind" : "fade",
+        "shutter" : 90,
+        "snap" : 0.4,
+        "style" : {
+          "fromTheFuture" : 18446744073709551615,
+          "glitch" : {
+            "blockSize" : 0.4,
+            "extra" : {
+              "a" : 150
+            },
+            "flash" : true,
+            "fromTheFuture" : {
+              "file" : "future-150.mov"
+            },
+            "randomness" : 0.6,
+            "rgbSplit" : 0.5,
+            "seed" : 1
+          },
+          "kind" : "glitch"
+        }
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : 153,
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "extra" : {
+        "a" : 155
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : true,
+      "id" : "00000000-0000-0000-0000-000000000403",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "cut3.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 4,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 4,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : 154.25,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : null,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "cut" : {
+        "duration" : 0.5,
+        "extra" : {
+          "a" : 160
+        },
+        "fromTheFuture" : "new 160",
+        "handles" : true,
+        "kind" : "fade",
+        "shutter" : 90,
+        "snap" : 0.4,
+        "style" : {
+          "flashMask" : {
+            "color" : {
+              "a" : 1,
+              "b" : 1,
+              "fromTheFuture" : [
+                1,
+                {
+                  "deep" : "er"
+                }
+              ],
+              "g" : 1,
+              "r" : 1
+            },
+            "fadeIn" : 0.6,
+            "flash" : 0.8,
+            "flashLength" : 0.6,
+            "fromTheFuture" : {
+              "file" : "future-158.mov"
+            },
+            "glow" : 0.6,
+            "hold" : 0.6,
+            "pop" : true,
+            "subject" : "subject"
+          },
+          "fromTheFuture" : 18446744073709551615,
+          "kind" : "flashMask"
+        }
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : 161,
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : true,
+      "id" : "00000000-0000-0000-0000-000000000404",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "cut4.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 4,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 4,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : 162.25,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : null,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "cut" : {
+        "duration" : 0.5,
+        "fromTheFuture" : "new 168",
+        "handles" : true,
+        "kind" : "fade",
+        "shutter" : 90,
+        "snap" : 0.4,
+        "style" : {
+          "fromTheFuture" : 18446744073709551615,
+          "invert" : {
+            "fromTheFuture" : {
+              "file" : "future-166.mov"
+            },
+            "hold" : 0.5,
+            "soft" : 0.2,
+            "tint" : {
+              "a" : 1,
+              "b" : 1,
+              "extra" : {
+                "a" : 165
+              },
+              "fromTheFuture" : [
+                1,
+                {
+                  "deep" : "er"
+                }
+              ],
+              "g" : 0.9,
+              "r" : 0.3
+            },
+            "tintAmount" : 0
+          },
+          "kind" : "invertFrame"
+        }
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : 169,
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : true,
+      "id" : "00000000-0000-0000-0000-000000000405",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "cut5.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 4,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 4,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "extra" : {
+          "a" : 170
+        },
+        "fromTheFuture" : 170.25,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : null,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "cut" : {
+        "duration" : 0.5,
+        "extra" : {
+          "a" : 175
+        },
+        "fromTheFuture" : 18446744073709551615,
+        "handles" : true,
+        "kind" : "fade",
+        "shutter" : 90,
+        "snap" : 0.4,
+        "style" : {
+          "fromTheFuture" : {
+            "file" : "future-174.mov"
+          },
+          "kind" : "subjectSlide",
+          "slideIn" : {
+            "from" : "bottom",
+            "fromTheFuture" : [
+              1,
+              {
+                "deep" : "er"
+              }
+            ],
+            "shutter" : 180,
+            "slide" : 0.6,
+            "snap" : 0.65,
+            "subject" : "subject"
+          }
+        }
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : "new 176",
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : 178.25,
+      "id" : "00000000-0000-0000-0000-000000000406",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "cut6.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 4,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 4,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : 177,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : true,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "cut" : {
+        "duration" : 0.5,
+        "fromTheFuture" : {
+          "file" : "future-182.mov"
+        },
+        "handles" : true,
+        "kind" : "fade",
+        "shutter" : 90,
+        "snap" : 0.4,
+        "style" : {
+          "fromTheFuture" : [
+            1,
+            {
+              "deep" : "er"
+            }
+          ],
+          "kind" : "subjectSlide",
+          "slideIn" : {
+            "extra" : {
+              "a" : 180
+            },
+            "from" : "top",
+            "fromTheFuture" : null,
+            "shutter" : 180,
+            "slide" : 0.6,
+            "snap" : 0.65,
+            "subject" : "subject"
+          }
+        }
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : 18446744073709551615,
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "extra" : {
+        "a" : 185
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : 185,
+      "id" : "00000000-0000-0000-0000-000000000407",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "cut7.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 4,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 4,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : "new 184",
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : 186.25,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "cut" : {
+        "duration" : 0.5,
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "handles" : true,
+        "kind" : "fade",
+        "shutter" : 90,
+        "snap" : 0.4,
+        "style" : {
+          "fromTheFuture" : null,
+          "kind" : "subjectSlide",
+          "slideIn" : {
+            "from" : "right",
+            "fromTheFuture" : true,
+            "shutter" : 180,
+            "slide" : 0.6,
+            "snap" : 0.65,
+            "subject" : "subject"
+          }
+        }
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "extra" : {
+          "a" : 190
+        },
+        "fromTheFuture" : {
+          "file" : "future-190.mov"
+        },
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : "new 192",
+      "id" : "00000000-0000-0000-0000-000000000408",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "cut8.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 4,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 4,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : 18446744073709551615,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : 193,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "cut" : {
+        "duration" : 0.5,
+        "fromTheFuture" : null,
+        "handles" : true,
+        "kind" : "fade",
+        "shutter" : 90,
+        "snap" : 0.4,
+        "style" : {
+          "extra" : {
+            "a" : 195
+          },
+          "fromTheFuture" : true,
+          "kind" : "subjectSlide",
+          "slideIn" : {
+            "from" : "left",
+            "fromTheFuture" : 194.25,
+            "shutter" : 180,
+            "slide" : 0.6,
+            "snap" : 0.65,
+            "subject" : "subject"
+          }
+        }
+      },
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : 18446744073709551615,
+      "id" : "00000000-0000-0000-0000-000000000409",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "cut9.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 4,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 4,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : {
+          "file" : "future-198.mov"
+        },
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "extra" : {
+          "a" : 200
+        },
+        "fromTheFuture" : "new 200",
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : 201,
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : null,
+      "id" : "00000000-0000-0000-0000-000000000430",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "reversed-1.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 5,
+      "pitchCorrect" : true,
+      "reversed" : {
+        "fromTheFuture" : 202.25,
+        "inPoint" : 0,
+        "mediaFile" : "forward.mov",
+        "outPoint" : 5,
+        "sourceDuration" : 5
+      },
+      "smoothSlowMo" : false,
+      "sourceDuration" : 5,
+      "speed" : 1,
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : true,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "extra" : {
+          "a" : 205
+        },
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : {
+          "file" : "future-206.mov"
+        },
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fill" : false,
+      "fromTheFuture" : null,
+      "id" : "00000000-0000-0000-0000-000000000432",
+      "inPoint" : 0,
+      "keyframes" : [
+
+      ],
+      "mediaFile" : "stacked.mov",
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 1,
+      "outPoint" : 5,
+      "pitchCorrect" : true,
+      "smoothSlowMo" : false,
+      "sourceDuration" : 5,
+      "speed" : 1,
+      "stack" : [
+        {
+          "anim" : {
+            "fromTheFuture" : 18446744073709551615,
+            "inAnim" : "none",
+            "inDur" : 0.4,
+            "outAnim" : "none",
+            "outDur" : 0.4
+          },
+          "blurDirection" : "both",
+          "effects" : {
+            "aberration" : 0,
+            "bloom" : 0,
+            "bloomSize" : 0.4,
+            "bloomThreshold" : 0,
+            "clarity" : 0,
+            "contrast" : 0,
+            "curve" : [
+              0,
+              0,
+              1,
+              1
+            ],
+            "curveB" : [
+              0,
+              0,
+              1,
+              1
+            ],
+            "curveG" : [
+              0,
+              0,
+              1,
+              1
+            ],
+            "curveR" : [
+              0,
+              0,
+              1,
+              1
+            ],
+            "exposure" : 0,
+            "fromTheFuture" : "new 208",
+            "grain" : 0,
+            "grainSize" : 0.4,
+            "halation" : 0,
+            "halationSize" : 0.4,
+            "halationThreshold" : 0.5,
+            "highlights" : 0,
+            "hslHue" : [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "hslLum" : [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "hslSat" : [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "motionBlur" : 0,
+            "saturation" : 0,
+            "shadows" : 0,
+            "temperature" : 0,
+            "texture" : 0,
+            "tint" : 0,
+            "vignette" : 0
+          },
+          "extra" : {
+            "a" : 210
+          },
+          "fadeIn" : 0,
+          "fadeOut" : 0,
+          "fill" : false,
+          "fromTheFuture" : 210.25,
+          "id" : "00000000-0000-0000-0000-000000000431",
+          "inPoint" : 0,
+          "keyframes" : [
+
+          ],
+          "mediaFile" : "inside.mov",
+          "motionBlur" : 0.5,
+          "motionBlurOn" : false,
+          "opacity" : 1,
+          "outPoint" : 5,
+          "pitchCorrect" : true,
+          "smoothSlowMo" : false,
+          "sourceDuration" : 5,
+          "speed" : 1,
+          "still" : false,
+          "transform" : {
+            "fromTheFuture" : 209,
+            "rotation" : 0,
+            "scale" : 1,
+            "x" : 0,
+            "y" : 0
+          },
+          "volume" : 1
+        }
+      ],
+      "still" : false,
+      "transform" : {
+        "fromTheFuture" : true,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    }
+  ],
+  "cloudPhotos" : [
+    {
+      "cloud" : "photos-1",
+      "file" : "b.mov",
+      "fromTheFuture" : [
+        1,
+        {
+          "deep" : "er"
+        }
+      ],
+      "size" : 1000
+    }
+  ],
+  "created" : 785000000.25,
+  "exportRange" : {
+    "end" : 4,
+    "fromTheFuture" : {
+      "file" : "future-214.mov"
+    },
+    "start" : 1
+  },
+  "format" : 1,
+  "fromTheFuture" : 289,
+  "id" : "00000000-0000-0000-0000-000000000001",
+  "layerRows" : true,
+  "modified" : 785000100.5,
+  "name" : "Everything",
+  "needs" : [
+
+  ],
+  "overlays" : [
+    {
+      "anim" : {
+        "extra" : {
+          "a" : 215
+        },
+        "fromTheFuture" : 18446744073709551615,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "behindSubject" : false,
+      "blend" : "normal",
+      "duration" : 3,
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : "new 216",
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "extra" : {
+        "a" : 235
+      },
+      "fromTheFuture" : true,
+      "id" : "00000000-0000-0000-0000-000000000060",
+      "keys" : [
+        {
+          "ease" : "smooth",
+          "fromTheFuture" : 218.25,
+          "id" : "00000000-0000-0000-0000-000000000061",
+          "opacity" : 1,
+          "t" : 0,
+          "transform" : {
+            "fromTheFuture" : 217,
+            "rotation" : 0,
+            "scale" : 1,
+            "x" : 0,
+            "y" : 0
+          }
+        },
+        {
+          "ease" : "smooth",
+          "extra" : {
+            "a" : 220
+          },
+          "fromTheFuture" : null,
+          "id" : "00000000-0000-0000-0000-000000000062",
+          "opacity" : 0.5,
+          "t" : 2,
+          "transform" : {
+            "fromTheFuture" : true,
+            "rotation" : 0,
+            "scale" : 2,
+            "x" : 0.2,
+            "y" : 0
+          }
+        }
+      ],
+      "kind" : {
+        "fromTheFuture" : {
+          "file" : "future-222.mov"
+        },
+        "text" : {
+          "_0" : "Ahoj světe",
+          "fromTheFuture" : [
+            1,
+            {
+              "deep" : "er"
+            }
+          ]
+        }
+      },
+      "opacity" : 1,
+      "pin" : {
+        "box" : [
+          0.1,
+          0.1
+        ],
+        "fromTheFuture" : "new 224",
+        "media" : "b.mov",
+        "position" : true,
+        "ref" : 1,
+        "rotation" : false,
+        "samples" : [
+          {
+            "a" : 0,
+            "fromTheFuture" : 18446744073709551615,
+            "t" : 1,
+            "x" : 0.5,
+            "y" : 0.5,
+            "z" : 0
+          }
+        ],
+        "scale" : true
+      },
+      "speed" : 1,
+      "start" : 1,
+      "style" : {
+        "activeColors" : [
+          {
+            "a" : 1,
+            "b" : 1,
+            "extra" : {
+              "a" : 225
+            },
+            "fromTheFuture" : 225,
+            "g" : 0.9,
+            "r" : 0.3
+          }
+        ],
+        "anim" : "none",
+        "behindSubject" : false,
+        "box" : false,
+        "boxColor" : {
+          "a" : 1,
+          "b" : 0,
+          "fromTheFuture" : 226.25,
+          "g" : 0,
+          "r" : 0
+        },
+        "boxOpacity" : 0.7,
+        "caps" : false,
+        "font" : "heavy",
+        "fromTheFuture" : 233,
+        "highlight" : {
+          "a" : 1,
+          "b" : 0.353,
+          "fromTheFuture" : true,
+          "g" : 1,
+          "r" : 0.894
+        },
+        "lineSpacing" : 1,
+        "lines" : 3,
+        "maxChars" : 32,
+        "naturalBreaks" : true,
+        "punctuation" : true,
+        "rotation" : 0,
+        "rules" : {
+          "a" : 1,
+          "b" : 1,
+          "fromTheFuture" : null,
+          "g" : 1,
+          "r" : 1
+        },
+        "shadow" : false,
+        "shadowAngle" : 90,
+        "shadowBlur" : 0.18,
+        "shadowColor" : {
+          "a" : 1,
+          "b" : 0.25,
+          "fromTheFuture" : [
+            1,
+            {
+              "deep" : "er"
+            }
+          ],
+          "g" : 0.25,
+          "r" : 1
+        },
+        "shadowDistance" : 0.05,
+        "shadowOpacity" : 0.75,
+        "size" : 0.075,
+        "stroke" : {
+          "a" : 1,
+          "b" : 0,
+          "extra" : {
+            "a" : 230
+          },
+          "fromTheFuture" : {
+            "file" : "future-230.mov"
+          },
+          "g" : 0,
+          "r" : 0
+        },
+        "strokeOutside" : true,
+        "strokeWidth" : 0,
+        "text" : {
+          "a" : 1,
+          "b" : 1,
+          "fromTheFuture" : 18446744073709551615,
+          "g" : 1,
+          "r" : 1
+        },
+        "tracking" : 0,
+        "wordColors" : [
+          null,
+          {
+            "a" : 1,
+            "b" : 0.353,
+            "fromTheFuture" : "new 232",
+            "g" : 1,
+            "r" : 0.894
+          }
+        ],
+        "x" : 0,
+        "y" : 0.72
+      },
+      "track" : 0,
+      "transform" : {
+        "fromTheFuture" : 234.25,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : null,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "aspect" : 1.5,
+      "behindSubject" : false,
+      "blend" : "screen",
+      "duration" : 2,
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fromTheFuture" : {
+        "file" : "future-246.mov"
+      },
+      "id" : "00000000-0000-0000-0000-000000000070",
+      "keys" : [
+
+      ],
+      "kind" : {
+        "fromTheFuture" : 18446744073709551615,
+        "image" : {
+          "file" : "pic.png",
+          "fromTheFuture" : {
+            "file" : "future-238.mov"
+          }
+        }
+      },
+      "opacity" : 1,
+      "speed" : 1,
+      "start" : 0.5,
+      "style" : {
+        "anim" : "none",
+        "behindSubject" : false,
+        "box" : false,
+        "boxColor" : {
+          "a" : 1,
+          "b" : 0,
+          "extra" : {
+            "a" : 240
+          },
+          "fromTheFuture" : "new 240",
+          "g" : 0,
+          "r" : 0
+        },
+        "boxOpacity" : 0.7,
+        "caps" : false,
+        "font" : "heavy",
+        "fromTheFuture" : null,
+        "highlight" : {
+          "a" : 1,
+          "b" : 0.353,
+          "fromTheFuture" : 241,
+          "g" : 1,
+          "r" : 0.894
+        },
+        "lineSpacing" : 1,
+        "lines" : 3,
+        "maxChars" : 32,
+        "naturalBreaks" : true,
+        "punctuation" : true,
+        "rotation" : 0,
+        "shadow" : false,
+        "shadowAngle" : 90,
+        "shadowBlur" : 0.18,
+        "shadowDistance" : 0.05,
+        "shadowOpacity" : 0.75,
+        "size" : 0.075,
+        "stroke" : {
+          "a" : 1,
+          "b" : 0,
+          "fromTheFuture" : 242.25,
+          "g" : 0,
+          "r" : 0
+        },
+        "strokeOutside" : true,
+        "strokeWidth" : 0,
+        "text" : {
+          "a" : 1,
+          "b" : 1,
+          "fromTheFuture" : true,
+          "g" : 1,
+          "r" : 1
+        },
+        "tracking" : 0,
+        "x" : 0,
+        "y" : 0.72
+      },
+      "track" : 1,
+      "transform" : {
+        "extra" : {
+          "a" : 245
+        },
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : 18446744073709551615,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "behindSubject" : false,
+      "blend" : "normal",
+      "curveIn" : 1,
+      "curveSpan" : 8,
+      "duration" : 4,
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : "new 248",
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fromTheFuture" : true,
+      "id" : "00000000-0000-0000-0000-000000000080",
+      "keys" : [
+
+      ],
+      "kind" : {
+        "extra" : {
+          "a" : 250
+        },
+        "fromTheFuture" : 250.25,
+        "video" : {
+          "file" : "v.mov",
+          "fromTheFuture" : 249,
+          "inPoint" : 2,
+          "sourceDuration" : 10
+        }
+      },
+      "opacity" : 1,
+      "speed" : 1,
+      "speedCurve" : [
+        {
+          "fromTheFuture" : true,
+          "t" : 0,
+          "v" : 1
+        },
+        {
+          "fromTheFuture" : null,
+          "t" : 1,
+          "v" : 3
+        }
+      ],
+      "start" : 2,
+      "style" : {
+        "anim" : "none",
+        "behindSubject" : false,
+        "box" : false,
+        "boxColor" : {
+          "a" : 1,
+          "b" : 0,
+          "fromTheFuture" : [
+            1,
+            {
+              "deep" : "er"
+            }
+          ],
+          "g" : 0,
+          "r" : 0
+        },
+        "boxOpacity" : 0.7,
+        "caps" : false,
+        "font" : "heavy",
+        "fromTheFuture" : 257,
+        "highlight" : {
+          "a" : 1,
+          "b" : 0.353,
+          "fromTheFuture" : {
+            "file" : "future-254.mov"
+          },
+          "g" : 1,
+          "r" : 0.894
+        },
+        "lineSpacing" : 1,
+        "lines" : 3,
+        "maxChars" : 32,
+        "naturalBreaks" : true,
+        "punctuation" : true,
+        "rotation" : 0,
+        "shadow" : false,
+        "shadowAngle" : 90,
+        "shadowBlur" : 0.18,
+        "shadowDistance" : 0.05,
+        "shadowOpacity" : 0.75,
+        "size" : 0.075,
+        "stroke" : {
+          "a" : 1,
+          "b" : 0,
+          "extra" : {
+            "a" : 255
+          },
+          "fromTheFuture" : 18446744073709551615,
+          "g" : 0,
+          "r" : 0
+        },
+        "strokeOutside" : true,
+        "strokeWidth" : 0,
+        "text" : {
+          "a" : 1,
+          "b" : 1,
+          "fromTheFuture" : "new 256",
+          "g" : 1,
+          "r" : 1
+        },
+        "tracking" : 0,
+        "x" : 0,
+        "y" : 0.72
+      },
+      "track" : 1,
+      "transform" : {
+        "fromTheFuture" : 258.25,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "extra" : {
+          "a" : 260
+        },
+        "fromTheFuture" : null,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "area" : {
+        "feather" : 0.25,
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "invert" : false,
+        "shape" : "rect"
+      },
+      "behindSubject" : false,
+      "blend" : "normal",
+      "duration" : 5,
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : {
+          "file" : "future-262.mov"
+        },
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : -1,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fromTheFuture" : 18446744073709551615,
+      "id" : "00000000-0000-0000-0000-000000000090",
+      "keys" : [
+
+      ],
+      "kind" : {
+        "adjustment" : {
+          "fromTheFuture" : 18446744073709551615
+        },
+        "fromTheFuture" : "new 264"
+      },
+      "opacity" : 1,
+      "speed" : 1,
+      "start" : 0,
+      "style" : {
+        "anim" : "none",
+        "behindSubject" : false,
+        "box" : false,
+        "boxColor" : {
+          "a" : 1,
+          "b" : 0,
+          "extra" : {
+            "a" : 265
+          },
+          "fromTheFuture" : 265,
+          "g" : 0,
+          "r" : 0
+        },
+        "boxOpacity" : 0.7,
+        "caps" : false,
+        "font" : "heavy",
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "highlight" : {
+          "a" : 1,
+          "b" : 0.353,
+          "fromTheFuture" : 266.25,
+          "g" : 1,
+          "r" : 0.894
+        },
+        "lineSpacing" : 1,
+        "lines" : 3,
+        "maxChars" : 32,
+        "naturalBreaks" : true,
+        "punctuation" : true,
+        "rotation" : 0,
+        "shadow" : false,
+        "shadowAngle" : 90,
+        "shadowBlur" : 0.18,
+        "shadowDistance" : 0.05,
+        "shadowOpacity" : 0.75,
+        "size" : 0.075,
+        "stroke" : {
+          "a" : 1,
+          "b" : 0,
+          "fromTheFuture" : true,
+          "g" : 0,
+          "r" : 0
+        },
+        "strokeOutside" : true,
+        "strokeWidth" : 0,
+        "text" : {
+          "a" : 1,
+          "b" : 1,
+          "fromTheFuture" : null,
+          "g" : 1,
+          "r" : 1
+        },
+        "tracking" : 0,
+        "x" : 0,
+        "y" : 0.72
+      },
+      "track" : 2,
+      "transform" : {
+        "extra" : {
+          "a" : 270
+        },
+        "fromTheFuture" : {
+          "file" : "future-270.mov"
+        },
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    },
+    {
+      "anim" : {
+        "fromTheFuture" : "new 272",
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "behindSubject" : false,
+      "blend" : "normal",
+      "duration" : 2,
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "fromTheFuture" : 273,
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fromTheFuture" : true,
+      "id" : "00000000-0000-0000-0000-000000000440",
+      "keys" : [
+
+      ],
+      "kind" : {
+        "fromTheFuture" : null,
+        "sticker" : {
+          "_0" : "arrow",
+          "color" : {
+            "a" : 1,
+            "b" : 0.75,
+            "fromTheFuture" : 274.25,
+            "g" : 0.42,
+            "r" : 1
+          },
+          "extra" : {
+            "a" : 275
+          },
+          "fromTheFuture" : true
+        }
+      },
+      "opacity" : 1,
+      "speed" : 1,
+      "start" : 1,
+      "style" : {
+        "anim" : "none",
+        "behindSubject" : false,
+        "box" : false,
+        "boxColor" : {
+          "a" : 1,
+          "b" : 0,
+          "fromTheFuture" : [
+            1,
+            {
+              "deep" : "er"
+            }
+          ],
+          "g" : 0,
+          "r" : 0
+        },
+        "boxOpacity" : 0.7,
+        "caps" : false,
+        "font" : "heavy",
+        "fromTheFuture" : 281,
+        "highlight" : {
+          "a" : 1,
+          "b" : 0.353,
+          "fromTheFuture" : {
+            "file" : "future-278.mov"
+          },
+          "g" : 1,
+          "r" : 0.894
+        },
+        "lineSpacing" : 1,
+        "lines" : 3,
+        "maxChars" : 32,
+        "naturalBreaks" : true,
+        "punctuation" : true,
+        "rotation" : 0,
+        "shadow" : false,
+        "shadowAngle" : 90,
+        "shadowBlur" : 0.18,
+        "shadowDistance" : 0.05,
+        "shadowOpacity" : 0.75,
+        "size" : 0.075,
+        "stroke" : {
+          "a" : 1,
+          "b" : 0,
+          "fromTheFuture" : 18446744073709551615,
+          "g" : 0,
+          "r" : 0
+        },
+        "strokeOutside" : true,
+        "strokeWidth" : 0,
+        "text" : {
+          "a" : 1,
+          "b" : 1,
+          "extra" : {
+            "a" : 280
+          },
+          "fromTheFuture" : "new 280",
+          "g" : 1,
+          "r" : 1
+        },
+        "tracking" : 0,
+        "x" : 0,
+        "y" : 0.72
+      },
+      "track" : 3,
+      "transform" : {
+        "fromTheFuture" : 282.25,
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    }
+  ],
+  "stacks" : [
+    {
+      "anim" : {
+        "fromTheFuture" : null,
+        "inAnim" : "none",
+        "inDur" : 0.4,
+        "outAnim" : "none",
+        "outDur" : 0.4
+      },
+      "blurDirection" : "both",
+      "clipIDs" : [
+        "00000000-0000-0000-0000-000000000030",
+        "00000000-0000-0000-0000-000000000040"
+      ],
+      "effects" : {
+        "aberration" : 0,
+        "bloom" : 0,
+        "bloomSize" : 0.4,
+        "bloomThreshold" : 0,
+        "clarity" : 0,
+        "contrast" : 0,
+        "curve" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR" : [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure" : 0,
+        "extra" : {
+          "a" : 285
+        },
+        "fromTheFuture" : [
+          1,
+          {
+            "deep" : "er"
+          }
+        ],
+        "grain" : 0,
+        "grainSize" : 0.4,
+        "halation" : 0,
+        "halationSize" : 0.4,
+        "halationThreshold" : 0.5,
+        "highlights" : 0,
+        "hslHue" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur" : 0,
+        "saturation" : 0,
+        "shadows" : 0,
+        "temperature" : 0,
+        "texture" : 0,
+        "tint" : 0,
+        "vignette" : 0
+      },
+      "fadeIn" : 0,
+      "fadeOut" : 0,
+      "fromTheFuture" : 18446744073709551615,
+      "id" : "00000000-0000-0000-0000-000000000050",
+      "keyframes" : [
+
+      ],
+      "motionBlur" : 0.5,
+      "motionBlurOn" : false,
+      "opacity" : 0.9,
+      "open" : false,
+      "speed" : 1.5,
+      "transform" : {
+        "fromTheFuture" : {
+          "file" : "future-286.mov"
+        },
+        "rotation" : 0,
+        "scale" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "volume" : 1
+    }
+  ],
+  "tempo" : {
+    "beatsPerBar" : 4,
+    "bpm" : 128,
+    "fromTheFuture" : "new 288",
+    "offset" : 0,
+    "on" : true
+  }
+}

@@ -29,7 +29,7 @@ class LiveSights(private val context: Context, private val live: Boolean) {
         val e = eyes.getOrPut(key) { Eyes() }
         val hit = synchronized(e) { e.list.firstOrNull { abs(it.first - t) < 0.5 / 30 }?.second }
         fun look(img: RgbImage): CensorSight {
-            val (f, p) = CensorAnalysis.find(img)
+            val (f, p) = CensorAnalysis.find(context, img)
             val s = CensorSight(f, p)
             synchronized(e) {
                 // a jump elsewhere: what was seen there doesn't count here

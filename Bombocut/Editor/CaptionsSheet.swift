@@ -62,6 +62,7 @@ struct CaptionsSheet: View {
             if model.captionFocus != nil { tab = 0 }
             model.dismissCaptionJob()
         }
+        .onReceive(NotificationCenter.default.publisher(for: CloudPrefs.presetsChanged)) { _ in templates = TemplateStore.load() }
         .onChange(of: model.captionFocus) { if model.captionFocus != nil { tab = 0 } }
         .onChange(of: model.captionTab) { if let t = model.captionTab { tab = t; model.captionTab = nil } }
         .alert("Save template", isPresented: $savingTemplate) {
@@ -894,7 +895,7 @@ struct CaptionsSheet: View {
                 } label: { Label("Update with current look", systemImage: "arrow.triangle.2.circlepath") }
                 Button(role: .destructive) {
                     templates.removeAll { $0.id == t.id }
-                    TemplateStore.save(templates)
+                    TemplateStore.delete(t.id)
                 } label: { Label("Delete template", systemImage: "trash") }
             }
         }

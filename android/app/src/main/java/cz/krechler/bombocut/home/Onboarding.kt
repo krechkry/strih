@@ -44,12 +44,16 @@ import cz.krechler.bombocut.model.Defaults
 
 object Onboarding {
     const val key = "onboarded"
-    /** Still to be shown (the first start). A debug build started by a script skips it (MainActivity). */
+    /** Still to be shown: once to everybody, on the first start or, to those who had the app before these pages came, after
+     *  the update (Krystof, 2026-12-23). A debug build started by a script skips it (MainActivity). */
     var due by mutableStateOf(false)
         private set
+    /** Nobody with projects yet: only such a start may begin from Basic. */
+    private var newcomer = true
 
-    /** Somebody with projects was here before this page existed: nothing to ask. */
-    fun load(allowed: Boolean, newcomer: Boolean) { due = allowed && newcomer && Defaults.store.bool(key) != true }
+    fun load(allowed: Boolean, newcomer: Boolean) { this.newcomer = newcomer; due = allowed && Defaults.store.bool(key) != true }
+    /** What the Basic / Advanced page starts from: Basic, but who has projects had the whole editor and keeps it. */
+    fun startMode() { if (UIMode.unset) UIMode.current = if (newcomer) UIMode.basic else UIMode.pro }
     fun finish() { Defaults.store.set(key, true); due = false }
 }
 
@@ -92,8 +96,8 @@ private fun Welcome(next: () -> Unit) {
 /** Basic or Advanced, while a small editor above shows what you get (iOS ModePickerView). */
 @Composable
 private fun ModePicker(done: () -> Unit) {
-    // a first choice is made here: start from Basic
-    LaunchedEffect(Unit) { if (UIMode.unset) UIMode.current = UIMode.basic }
+    // a first choice is made here
+    LaunchedEffect(Unit) { Onboarding.startMode() }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 22.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(loc("How much do you want to see?"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)

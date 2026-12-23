@@ -4,6 +4,7 @@ import Foundation
 /// the subject mask and works on clips, Stacks and picture / video layers. All values 0...1 for the sliders,
 /// except `edge` (−1...1). Drawn by `KeyRenderer`.
 struct ChromaKey: Codable, Hashable {
+    var extra = Extra()
     /// The color that goes (picked with the eyedropper, or the green / blue screen presets).
     var color = ChromaKey.green
     /// How far from the key color still goes see-through (more: more of the screen goes, and its shadows).
@@ -27,7 +28,7 @@ struct ChromaKey: Codable, Hashable {
     enum Screen { case green, blue, picked }
     var screen: Screen { color.near(Self.green) ? .green : color.near(Self.blue) ? .blue : .picked }
 
-    enum CodingKeys: String, CodingKey { case color, strength, softness, spill, edge, feather, fillHoles }
+    enum CodingKeys: String, CodingKey { case extra, color, strength, softness, spill, edge, feather, fillHoles }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -39,6 +40,7 @@ struct ChromaKey: Codable, Hashable {
         edge = (try? c.decodeIfPresent(Double.self, forKey: .edge)) ?? def.edge
         feather = (try? c.decodeIfPresent(Double.self, forKey: .feather)) ?? def.feather
         fillHoles = (try? c.decodeIfPresent(Double.self, forKey: .fillHoles)) ?? def.fillHoles
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     // MARK: The keyer (a screen-difference key, the classic one for green and blue screens)

@@ -423,7 +423,7 @@ struct StorageView: View {
             if speech.inProgress(m) { return (m, m.folder) }
             return nil
         })
-        let used = Set(store.projects.flatMap { $0.mediaFiles })
+        let used = store.mediaInUse((try? FileManager.default.contentsOfDirectory(atPath: Paths.media.path)) ?? [])
         let base = SpeechModels.base
         report = await Task.detached {
             var r = StorageReport.scan(models: ready, usedMedia: used, modelBase: base)

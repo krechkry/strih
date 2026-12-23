@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
         // a debug build started by a script (adb): Bombo's hello would sit over its screenshots, unless it asks (--ez bombo true)
         HelperWelcome.allowed = !debuggable || intent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER) || intent.getBooleanExtra("bombo", false)
         Purchases.init(this)
-        // the first start: Onboarding. A debug build started by a script (adb) goes straight in, unless it asks (--ez onboarding true)
+        // the first start, or the first one after the update that brought it: Onboarding. A debug build started by a script (adb) goes straight in, unless it asks (--ez onboarding true)
         cz.krechler.bombocut.home.Onboarding.load(!debuggable || intent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER) || intent.getBooleanExtra("onboarding", false),
             newcomer = store.projects.value.isEmpty())
         // .bbc files this start brought along (not again when the system builds the screen anew)

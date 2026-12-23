@@ -4,6 +4,7 @@ import CoreGraphics
 /// Camera path measured from the footage: the cumulative alignment that puts each frame back onto the first
 /// (shift as a fraction of the frame size, Core Image y-up; turn in radians; zoom as a log scale).
 struct PathSample: Codable, Hashable {
+    var extra = Extra()
     var t: Double   // source seconds
     var x: Double
     var y: Double
@@ -12,7 +13,7 @@ struct PathSample: Codable, Hashable {
 }
 
 extension PathSample {
-    enum CodingKeys: String, CodingKey { case t, x, y, a, z }
+    enum CodingKeys: String, CodingKey { case extra, t, x, y, a, z }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -21,6 +22,7 @@ extension PathSample {
         y = try c.decode(Double.self, forKey: .y)
         a = try c.decodeIfPresent(Double.self, forKey: .a) ?? 0
         z = try c.decodeIfPresent(Double.self, forKey: .z) ?? 0
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
@@ -31,12 +33,13 @@ enum StabMode: String, Codable, CaseIterable {
 }
 
 struct Stabilization: Codable, Hashable {
+    var extra = Extra()
     var strength = 0.6          // 0...1, how calm the result is (Smooth)
     var path: [PathSample]
     var mode = StabMode.smooth  // Locked: as if on a tripod, as far as the zoom allows
     var maxZoom = 0.15          // most it may zoom in to hide the moving edges
 
-    enum CodingKeys: String, CodingKey { case strength, path, mode, maxZoom }
+    enum CodingKeys: String, CodingKey { case extra, strength, path, mode, maxZoom }
 
     init(strength: Double, path: [PathSample], mode: StabMode = .smooth, maxZoom: Double = 0.15) {
         self.strength = strength
@@ -51,6 +54,7 @@ struct Stabilization: Codable, Hashable {
         path = try c.decodeIfPresent([PathSample].self, forKey: .path) ?? []
         mode = (try? c.decodeIfPresent(StabMode.self, forKey: .mode)) ?? .smooth
         maxZoom = try c.decodeIfPresent(Double.self, forKey: .maxZoom) ?? 0.15
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     /// Per-frame corrections (shake and roll removed, intended moves kept, never more than the zoom allows)
@@ -174,6 +178,7 @@ struct StabCurve: Hashable {
 
 /// Where the tracked subject is (normalized source coordinates, top-left origin).
 struct TrackSample: Codable, Hashable {
+    var extra = Extra()
     var t: Double
     var x: Double   // center
     var y: Double
@@ -194,6 +199,7 @@ enum FollowMode: String, Codable, CaseIterable {
 }
 
 struct Tracking: Codable, Hashable {
+    var extra = Extra()
     var samples: [TrackSample]
     var mode = FollowMode.center
     var smooth = 0.5    // 0...1
@@ -317,6 +323,7 @@ typealias Follow = (now: (x: Double, y: Double), start: (x: Double, y: Double), 
 
 /// Cut the subject out of the frame (Apple Vision, on the phone) to treat the background separately.
 struct SubjectMask: Codable, Hashable {
+    var extra = Extra()
     enum Kind: String, Codable, CaseIterable {
         case person, subject, custom, magic
         /// What the Mask panel offers. Custom (painted objects) is held back until it is steadier; a project that
@@ -351,7 +358,7 @@ struct SubjectMask: Codable, Hashable {
         self.desaturate = desaturate
     }
 
-    enum CodingKeys: String, CodingKey { case kind, blur, dim, desaturate, feather, grow, invert, picks, magic }
+    enum CodingKeys: String, CodingKey { case extra, kind, blur, dim, desaturate, feather, grow, invert, picks, magic }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -364,12 +371,14 @@ struct SubjectMask: Codable, Hashable {
         invert = try c.decodeIfPresent(Bool.self, forKey: .invert) ?? false
         picks = try? c.decodeIfPresent(MaskPicks.self, forKey: .picks)
         magic = try? c.decodeIfPresent(MagicTrack.self, forKey: .magic)
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 }
 
 /// One brush stroke of a custom mask: keep (+) or remove (−) what it touches. Points are normalized on
 /// the upright source picture (top-left origin), flat x0, y0, x1, y1, …
 struct MaskStroke: Codable, Hashable {
+    var extra = Extra()
     var add: Bool
     var xy: [Double]
 }
@@ -377,6 +386,7 @@ struct MaskStroke: Codable, Hashable {
 /// Where the picked objects are at one moment: a few points inside each kept (and each removed) object,
 /// flat x, y like a stroke. Made by following the strokes through the clip (`Analyzer.followPicks`).
 struct PickSample: Codable, Hashable {
+    var extra = Extra()
     var t: Double           // source seconds
     var keep: [Double]
     var drop: [Double]
@@ -386,6 +396,7 @@ struct PickSample: Codable, Hashable {
 /// (people, bikes, animals, things in front); the ones the strokes touch are the subject, and they are
 /// followed frame to frame by overlap.
 struct MaskPicks: Codable, Hashable {
+    var extra = Extra()
     var anchor: Double                  // source seconds of the frame the strokes were painted on
     var strokes: [MaskStroke] = []
     var samples: [PickSample] = []      // empty: only the painted frame is known yet (photos never need more)

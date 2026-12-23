@@ -8,6 +8,7 @@ import Foundation
 /// Three sliders, all 0...1: Amount (how far, a part of the picture's short side, so it looks the same at any
 /// resolution), Size (from a fine shimmer to big slow waves) and Speed (0: a still warp).
 struct WiggleFX: Codable, Hashable {
+    var extra = Extra()
     var amount = 0.3          // how far the pixels move
     var size = 0.4            // how big the waves of the noise are
     var speed = 0.35          // how fast the noise changes (0: it holds still)
@@ -22,6 +23,7 @@ struct WiggleFX: Codable, Hashable {
         amount = (try? c.decodeIfPresent(Double.self, forKey: .amount)) ?? base.amount
         size = (try? c.decodeIfPresent(Double.self, forKey: .size)) ?? base.size
         speed = (try? c.decodeIfPresent(Double.self, forKey: .speed)) ?? base.speed
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     static func unit(_ v: Double) -> Double { v.isFinite ? min(max(v, 0), 1) : 0 }
