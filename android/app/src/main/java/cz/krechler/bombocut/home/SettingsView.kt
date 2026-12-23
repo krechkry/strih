@@ -172,7 +172,7 @@ private fun LogFootageRow() {
     Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(loc("LOG footage"), color = Color.White, fontWeight = FontWeight.SemiBold)
-            Text(loc("Clips shot in Apple Log, also from the Blackmagic Camera app. Converting puts the Log Neutral filter on them."),
+            Text(loc("Clips shot in Apple Log (also from the Blackmagic Camera app) or Sony S-Log3. Converting puts the filter made for that log on them."),
                  color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
         Box {

@@ -1,10 +1,12 @@
 package cz.krechler.bombocut
 
 import cz.krechler.bombocut.engine.LogFootage
+import cz.krechler.bombocut.engine.LogFootage.Kind
 import cz.krechler.bombocut.engine.LogTag
 import cz.krechler.bombocut.home.LogAsk
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Defaults
+import cz.krechler.bombocut.model.FilterLibrary
 import cz.krechler.bombocut.model.LUTLibrary
 import cz.krechler.bombocut.model.MemorySettings
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +23,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
+import java.util.UUID
 
 /** Port of Tests/LogAskTests.swift, and reading the tag from the file. */
 class LogAskTest {
@@ -34,19 +37,19 @@ class LogAskTest {
     private fun run(convert: Boolean, remember: Boolean = false): List<Clip> = runBlocking {
         val ask = LogAsk()
         var cardUp = true
-        val job = async(Dispatchers.Unconfined) { ask.treat(listOf(log, normal), { cardUp = false }) { setOf(log.id) } }
-        repeat(100) { if (ask.count == null) yield() }
-        assertEquals(1, ask.count)
+        val job = async(Dispatchers.Unconfined) { ask.treat(listOf(log, normal), { cardUp = false }) { mapOf(log.id to Kind.appleLog) } }
+        repeat(100) { if (ask.asking == null) yield() }
+        assertEquals(listOf(Kind.appleLog), ask.asking)
         assertFalse("the import card must be gone when the LOG question shows", cardUp)
         ask.answer(convert, remember)
-        assertNull(ask.count)
+        assertNull(ask.asking)
         job.await()
     }
 
     @Test fun convertPutsLogNeutralOnTheLogClipOnly() {
         val out = run(convert = true)
         assertEquals("logNeutral", out[0].filter?.id)
-        assertTrue(LUTLibrary.appleLog.any { it.id == LogFootage.convertFilter } && LUTLibrary.isLut(LogFootage.convertFilter))
+        for (k in Kind.entries) assertTrue(k.filter, FilterLibrary.log.any { it.id == k.filter } && LUTLibrary.isLut(k.filter))
         assertNull(out[1].filter)
         assertEquals(LogFootage.Choice.ask, LogFootage.choice)
     }
@@ -58,7 +61,7 @@ class LogAskTest {
         assertEquals(LogFootage.Choice.convert, LogFootage.choice)
         // no question any more: converted straight away
         var asked = false
-        val out = runBlocking { LogAsk().treat(listOf(log, normal), { asked = true }) { setOf(log.id) } }
+        val out = runBlocking { LogAsk().treat(listOf(log, normal), { asked = true }) { mapOf(log.id to Kind.appleLog) } }
         assertFalse(asked)
         assertEquals("logNeutral", out[0].filter?.id)
         run2(LogFootage.Choice.keep) { assertNull(it[0].filter) }
@@ -66,13 +69,34 @@ class LogAskTest {
 
     private fun run2(c: LogFootage.Choice, check: (List<Clip>) -> Unit) {
         LogFootage.choice = c
-        check(runBlocking { LogAsk().treat(listOf(log, normal)) { setOf(log.id) } })
+        check(runBlocking { LogAsk().treat(listOf(log, normal)) { mapOf(log.id to Kind.appleLog) } })
     }
 
     @Test fun noLogClipsNoQuestion() {
         var asked = false
-        val out = runBlocking { LogAsk().treat(listOf(log, normal), { asked = true }) { emptySet() } }
+        val out = runBlocking { LogAsk().treat(listOf(log, normal), { asked = true }) { emptyMap() } }
         assertFalse(asked); assertNull(out[0].filter)
+    }
+
+    /** An iPhone, a Sony and an ordinary clip in one import: one question about both log clips, each gets the conversion
+     *  made for its own log (iOS 1.5.2 39). */
+    @Test fun mixedImportGetsItsOwnConversions() = runBlocking {
+        val sony = Clip(mediaFile = "C0001.MP4", sourceDuration = 8.0, outPoint = 8.0); val wide = sony.copy(id = UUID.randomUUID(), mediaFile = "C0002.MP4")
+        val ask = LogAsk()
+        val job = async(Dispatchers.Unconfined) { ask.treat(listOf(sony, normal, log, wide)) { mapOf(log.id to Kind.appleLog, sony.id to Kind.sLog3Cine, wide.id to Kind.sLog3Full) } }
+        repeat(100) { if (ask.asking == null) yield() }
+        assertEquals(listOf(Kind.sLog3Cine, Kind.appleLog, Kind.sLog3Full), ask.asking)
+        ask.answer(true, remember = false)
+        assertEquals(listOf("sLog3Neutral", null, "logNeutral", "sGamut3Neutral"), job.await().map { it.filter?.id })
+    }
+
+    @Test fun theQuestionNamesTheLogAndTheFilters() {
+        assertEquals("The Log Neutral filter, you can change it in Filters", LogAsk.filters(listOf(Kind.appleLog, Kind.appleLog)))
+        assertEquals("The S-Gamut3 Neutral filter, you can change it in Filters", LogAsk.filters(listOf(Kind.sLog3Full)))
+        assertEquals("The filters S-Log3 Neutral, Log Neutral, you can change them in Filters", LogAsk.filters(listOf(Kind.sLog3Cine, Kind.appleLog, Kind.sLog3Cine)))
+        assertTrue(LogAsk.what(listOf(Kind.appleLog)).startsWith("Apple Log looks"))
+        assertTrue(LogAsk.what(listOf(Kind.sLog3Cine, Kind.sLog3Full)).startsWith("Sony S-Log3 looks"))
+        assertTrue(LogAsk.what(listOf(Kind.sLog3Cine, Kind.appleLog)).startsWith("Apple Log and Sony S-Log3 look"))
     }
 
     private fun box(name: String, vararg inside: ByteArray): ByteArray = ByteArrayOutputStream().also { o ->

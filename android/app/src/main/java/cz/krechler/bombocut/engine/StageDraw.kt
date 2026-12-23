@@ -166,6 +166,12 @@ class StageDraw(private val tools: StageStore.Tools, val W: Int, val H: Int) {
      */
     fun grade(img: Tex, e: Effects, filter: LookFilter?, who: Any): Tex? {
         val f = filter?.takeIf { it.strength > 0.001 }
+        // a filter with a fine .cube of its own (Sony S-Log3) after curves or tones: a table each
+        val fine = LookLut.ownSize(f, widest)
+        if (fine != null && LookMath.needsTable(e)) {
+            val a = grade(img, e, null, who) ?: return null
+            return grade(a, Effects(), f, who to "filter").also { done(a) }
+        }
         val what = e.colorsOnly to f
         val plan = plans[who]?.takeIf { it.first == what }?.second ?: (LookLut.plan(e, f) ?: return null).also { plans[who] = what to it }
         fun matrix(g: androidx.media3.common.util.GlProgram) {
@@ -174,30 +180,16 @@ class StageDraw(private val tools: StageStore.Tools, val W: Int, val H: Int) {
         val to = pool.get(img.w, img.h)
         val table = plan.table
         if (table == null) { gl.pass(StageShaders.GRADE, img.tex, to) { matrix(it) }; return to }
-        // what the table is made of (the matrix and the mix may move without it)
-        val made = (if (LookMath.needsTable(e)) e.colorsOnly.copy(exposure = 0.0, contrast = 0.0, saturation = 0.0, temperature = 0.0, tint = 0.0) to f
-                    else null to f?.copy(strength = 1.0))
-        var l = luts[who]
+        // what the table is made of (the matrix and the mix may move without it); a filter alone is one table for all clips
+        val tones = LookMath.needsTable(e)
+        val shared = if (!tones && f != null && f.own == null) "filter " + f.id else null
+        val made: Any = shared ?: if (tones) e.colorsOnly.copy(exposure = 0.0, contrast = 0.0, saturation = 0.0, temperature = 0.0, tint = 0.0) to f
+                                  else f!!.copy(strength = 1.0)
+        val key = shared ?: who
+        var l = luts[key]
         if (l == null || l.key != made) {
-            val n = if (l == null || frame - l.last > 1) 33 else AnimatedLook.N
-            val tex = l?.tex ?: IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
-            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
-            for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
-            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
-            val px = LookLut.texels(n, table)
-            if (tools.deep) {
-                val b = ByteBuffer.allocateDirect(px.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(px).also { it.position(0) }
-                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, android.opengl.GLES30.GL_RGBA16F, n * n, n, 0, GLES20.GL_RGBA, GLES20.GL_FLOAT, b)
-            } else {
-                val b = ByteBuffer.allocateDirect(px.size)
-                for (v in px) b.put((v.coerceIn(0f, 1f) * 255 + 0.5f).toInt().toByte())
-                b.position(0)
-                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, n * n, n, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, b)
-            }
-            l = Lut(made, tex, n, frame).also { luts[who] = it }
+            val n = fine ?: if (l == null || frame - l.last > 1) LookLut.SIZE else AnimatedLook.N
+            l = Lut(made, table(l?.tex, LookLut.texels(n, table), n), n, frame).also { luts[key] = it }
         }
         l.last = frame
         gl.pass(StageShaders.GRADE_TABLE, img.tex, to) { g ->
@@ -205,6 +197,29 @@ class StageDraw(private val tools: StageStore.Tools, val W: Int, val H: Int) {
             g.setSamplerTexIdUniform("uLut", l.tex, 1); g.setFloatUniform("uN", l.n.toFloat()); g.setFloatUniform("uMix", plan.mix.toFloat())
         }
         return to
+    }
+
+    private val widest: Int by lazy { IntArray(1).also { GLES20.glGetIntegerv(GLES20.GL_MAX_TEXTURE_SIZE, it, 0) }[0] }
+
+    /** A color table as a picture, slices of blue side by side. */
+    private fun table(old: Int?, px: FloatArray, n: Int): Int {
+        val tex = old ?: IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+        for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+        if (tools.deep) {
+            val b = ByteBuffer.allocateDirect(px.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(px).also { it.position(0) }
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, android.opengl.GLES30.GL_RGBA16F, n * n, n, 0, GLES20.GL_RGBA, GLES20.GL_FLOAT, b)
+        } else {
+            val b = ByteBuffer.allocateDirect(px.size)
+            for (v in px) b.put((v.coerceIn(0f, 1f) * 255 + 0.5f).toInt().toByte())
+            b.position(0)
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, n * n, n, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, b)
+        }
+        return tex
     }
 
     // MARK: Shadows (iOS FXRenderer)

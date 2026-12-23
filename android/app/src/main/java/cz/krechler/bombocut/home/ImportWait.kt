@@ -204,7 +204,7 @@ object ImportTips {
         "Tip: the eyedropper in the color menu picks any color straight from your video.",
         "Tip: Crop isn't just a rectangle. Try Ellipse or draw your own Curve, with a soft edge.",
         "Tip: one caption line came out wrong? Generate just that line again, the rest stays as it is.",
-        "Tip: filmed in ProRes Log on an iPhone? The Apple Log tab in Filters turns it into a finished look.",
+        "Tip: filmed in ProRes Log on an iPhone or in S-Log3 on a Sony? The LOG tab in Filters turns it into a finished look.",
         "Tip: pinch the preview with nothing selected to look closer at the details.",
         "Tip: the export presets are made for Instagram and YouTube, so there are no settings to figure out.",
         "Tip: the BOMBOCUT end card can be switched off on the export page.",

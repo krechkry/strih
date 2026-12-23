@@ -79,6 +79,7 @@ object ClipImport {
         var first: Probe? = null
         val failed = mutableListOf<String>()
         var noSpace: Long? = null
+        var told = 0
         fun stop() {
             fresh.forEach { Paths.mediaFile(it).delete() }
             ImportedFiles.forget(fresh)
@@ -91,7 +92,8 @@ object ClipImport {
                     if (e is Full) noSpace = maxOf(noSpace ?: 0, e.bytes)
                     work.failed(k, loc("Couldn't copy it")); null
                 }
-                if (made == null) { failed += work.steps[k].title; continue }
+                // (one with a longer reason is in work.problems)
+                if (made == null) { if (work.problems.size == told) failed += work.steps[k].title; told = work.problems.size; continue }
                 if (first == null) first = made.second
                 clips += made.first
                 work.done(k, WorkSteps.clipInfo(made.second.width, made.second.height))
@@ -102,16 +104,19 @@ object ClipImport {
         } catch (e: CancellationException) {
             stop(); throw e
         }
-        return Result(clips, first, problems(clips.size, failed, noSpace))
+        return Result(clips, first, problems(clips.size, failed, noSpace, work.problems))
     }
 
-    /** What didn't come in, by name (only the reason when nothing did). */
-    fun problems(clips: Int, failed: List<String>, noSpace: Long?): String? {
-        if (failed.isEmpty()) return null
+    /** What didn't come in, by name (only the reason when nothing did). `why`: files left out for a reason of their own. */
+    fun problems(clips: Int, failed: List<String>, noSpace: Long?, why: List<String> = emptyList()): String? {
+        if (failed.isEmpty() && why.isEmpty()) return null
         val space = noSpace?.let { locf("Not enough free space. Free up %@ and try again.", ProjectFile.Failure.size(it)) }
-        val what = if (clips == 0 && space == null) loc("None of the picked files could be opened as video or picture.")
-                   else locf("%lld files couldn't be opened.", failed.size) + "\n" + failed.joinToString("\n")
-        return listOfNotNull(space, what).joinToString("\n\n")
+        val what = when {
+            failed.isEmpty() -> null
+            clips == 0 && space == null && why.isEmpty() -> loc("None of the picked files could be opened as video or picture.")
+            else -> locf("%lld files couldn't be opened.", failed.size) + "\n" + failed.joinToString("\n")
+        }
+        return (why + listOfNotNull(space, what)).joinToString("\n\n")
     }
 
     private class Full(val bytes: Long) : java.io.IOException("ENOSPC")
@@ -120,7 +125,7 @@ object ClipImport {
         // imported before and its copy is still here: use that one, nothing copied twice
         p.fingerprint?.let { ImportedFiles.existing(it) }?.let { known ->
             work.working(k, loc("Already in BOMBOCUT"), 1.0)
-            withContext(Dispatchers.IO) { Media.videoClip(known) }?.let { return it }
+            withContext(Dispatchers.IO) { Media.videoClip(known) }?.let { return if (undecodable(known, k, work)) null else it }
         }
         // an animated GIF: a movie that repeats it (iOS 1.5 05 GifVideo), its loop remembered
         if (p.isGif) {
@@ -156,9 +161,17 @@ object ClipImport {
         made(f)
         work.working(k, loc("Reading the clip…"))
         val clip = withContext(Dispatchers.IO) { Media.videoClip(f) }
+        if (undecodable(f, k, work)) { f.delete(); return null }
         if (clip == null) { f.delete(); work.failed(k, loc("Couldn't open it")); return null }
         p.fingerprint?.let { ImportedFiles.remember(it, f) }
         return clip
+    }
+
+    /** A camera format this phone has no decoder for: said out loud instead of a black clip. */
+    private suspend fun undecodable(f: File, k: Int, work: WorkSteps): Boolean {
+        val why = withContext(Dispatchers.IO) { CameraVideo.problem(f) } ?: return false
+        work.failed(k, loc("Couldn't open it"), why)
+        return true
     }
 
     /** Copies the file into Media/ under a new name; throws an IOException when it can't, Cancelled when that was tapped. */

@@ -65,6 +65,17 @@ class WorkSteps(val title: String, names: List<String>) {
     fun working(i: Int, detail: String? = null, progress: Double? = null) = set(i) { it.copy(detail = detail ?: it.detail, state = State.Working(progress?.coerceIn(0.0, 1.0))) }
     fun done(i: Int, detail: String? = null) = set(i) { it.copy(detail = detail, state = State.Done) }
     fun failed(i: Int, detail: String? = null) = set(i) { it.copy(detail = detail, state = State.Failed) }
+
+    /** Longer reasons why a file was left out, for the message after the job (the card is gone by then). */
+    var problems = emptyList<String>()
+        private set
+
+    /** Step `i` failed for a reason the user can do something about. */
+    fun failed(i: Int, detail: String?, why: String) {
+        failed(i, detail)
+        problems = problems + ((steps.getOrNull(i)?.let { it.title + ": " } ?: "") + why)
+    }
+
     private fun set(i: Int, f: (Step) -> Step) { if (i in steps.indices) steps[i] = f(steps[i]) }
 
     val finished: Int get() = steps.count { it.state == State.Done || it.state == State.Failed }
