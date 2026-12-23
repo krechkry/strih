@@ -99,4 +99,22 @@ class ReverseTest {
         assertEquals("a.mp4", m.project.clips[0].mediaFile)
         assertEquals(1.0, m.project.clips[0].inPoint, 1e-9)
     }
+
+    /** A trimmed clip turned round: what sits on it stays where it is (it moved by the trimmed start before). */
+    @org.junit.Test fun layersAndSoundsStay() {
+        val a = Clip(mediaFile = "a.mp4", sourceDuration = 12.0, inPoint = 2.0, outPoint = 8.0)
+        val b = Clip(mediaFile = "b.mp4", sourceDuration = 10.0)
+        fun text(at: Double) = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Text("x"), start = at, duration = 1.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(a, b), overlays = listOf(text(1.0), text(5.0), text(7.0)),
+                                    audio = listOf(cz.krechler.bombocut.model.AudioItem(file = "s.m4a", name = "s", sourceDuration = 9.0, start = 2.0, duration = 3.0))), null)
+        fun starts() = m.project.overlays.map { it.start }
+        m.setReversed(a.id, "r.mp4", 6.0)
+        assertEquals(listOf(1.0, 5.0, 7.0), starts())
+        assertEquals(2.0, m.project.audio[0].start, 1e-9)
+        m.unreverse(a.id)
+        assertEquals(listOf(1.0, 5.0, 7.0), starts())
+        // the turned file came out a bit shorter: what sits on the next clip goes with it
+        m.setReversed(a.id, "r.mp4", 5.9)
+        starts().zip(listOf(1.0, 5.0, 6.9)).forEach { (x, y) -> assertEquals(y, x, 1e-6) }
+    }
 }

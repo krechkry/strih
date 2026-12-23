@@ -437,14 +437,25 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     /** Reverse (iOS reverseSelected, after the reversed copy is made): the clip `id` plays backwards from `file`. */
     fun setReversed(id: UUID, file: String, length: Double) {
         val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
-        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k] = it[k].reversing(file, length) }) }
+        turn(k, project.clips[k].reversing(file, length))
+    }
+
+    /** Clip `k` played the other way: the same place and length, so what sits on it stays where it is (the times of the
+     *  turned file mean something else, following them would move the captions and layers of a trimmed clip). */
+    private fun turn(k: Int, to: Clip) {
+        val before = project
+        val c = before.clips[k]
+        val same = before.copy(clips = before.clips.toMutableList().also { it[k] = c.copy(outPoint = c.inPoint + (to.outPoint - to.inPoint)) }).followFootage(before)
+        mutate({ p -> p.copy(clips = p.clips.toMutableList().also { it[k] = to }) }) { p ->
+            p.copy(captionTracks = same.captionTracks, overlays = same.overlays, audio = same.audio)
+        }
     }
 
     /** Forward again: back to the original footage (one undo step). */
     fun unreverse(id: UUID) {
         val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
         if (project.clips[k].reversed == null) return
-        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k] = it[k].unreversed() }) }
+        turn(k, project.clips[k].unreversed())
     }
 
     /** A tap on a clip in the timeline: picks it, then its quick menu, then lets go (iOS tapClip). Reads the selection at
