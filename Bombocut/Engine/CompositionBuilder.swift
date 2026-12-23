@@ -233,13 +233,14 @@ enum CompositionBuilder {
         /// Preview: seconds of timeline per source frame rate (the preview plays at the footage's own rate).
         var rateTime: [Int: Double] = [:]
         /// 10-bit log footage is read in full precision (`DeepFrameCompositor`). Not in the lighter export (half the
-        /// memory matters more there), and in the preview only from the small copy, a 4K original would stutter.
+        /// memory matters more there), and in the preview only from the small copy, a 4K original would stutter. The Mac
+        /// previews the original itself (no copies, see Proxies): six 4K layers in full precision play without a drop.
         var deep = false
         func look(at formats: [CMFormatDescription]) {
             guard !hdr, !light, !deep else { return }
             deep = formats.contains { f in
                 let d = CMVideoFormatDescriptionGetDimensions(f)
-                return CameraVideo(f).deep && (!preview || max(d.width, d.height) <= 2000)
+                return CameraVideo(f).deep && (!preview || max(d.width, d.height) <= (Device.mac ? 4200 : 2000))
             }
         }
 

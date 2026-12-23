@@ -290,7 +290,9 @@ final class DeepFramesTests: XCTestCase {
         XCTAssertTrue(deep.compositor.contains("DeepFrameCompositor"), deep.compositor)
         XCTAssertFalse(eight.compositor.contains("DeepFrameCompositor"), eight.compositor)
         let steps = Set(deep.values).count, few = Set(eight.values).count
-        XCTAssertGreaterThan(steps, few + 3, "deep \(steps) steps, 8 bits \(few)")
+        // (the Mac's own reading of 8 bits fills in some of the steps in between, so there the gap is smaller)
+        XCTAssertGreaterThan(steps, few + (Device.mac ? 0 : 3), "deep \(steps) steps, 8 bits \(few), deep from \(deep.values.min()!) to \(deep.values.max()!), eight from \(eight.values.min()!) to \(eight.values.max()!)")
+        XCTAssertEqual(steps, deep.values.max()! - deep.values.min()! + 1, "no step missing")
         // the same picture otherwise
         let a = Double(deep.values.reduce(0, +)) / Double(deep.values.count), b = Double(eight.values.reduce(0, +)) / Double(eight.values.count)
         XCTAssertEqual(a, b, accuracy: 1.5)
