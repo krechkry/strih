@@ -1,0 +1,32 @@
+[
+ {
+  "name": "needs-something-new",
+  "editable": false,
+  "json": "{\"id\": \"00000000-0000-0000-0000-000000000900\", \"name\": \"Needs\", \"created\": 785000000, \"modified\": 785000100, \"canvas\": {\"ratioW\": 9, \"ratioH\": 16}, \"clips\": [{\"id\": \"00000000-0000-0000-0000-000000000901\", \"mediaFile\": \"n901.mov\", \"sourceDuration\": 6}, {\"id\": \"00000000-0000-0000-0000-000000000902\", \"mediaFile\": \"n902.mov\", \"sourceDuration\": 6}], \"format\": 1, \"needs\": [\"fx.hologram\"], \"hologram\": {\"file\": \"holo.mov\"}}"
+ },
+ {
+  "name": "newer-format",
+  "editable": false,
+  "json": "{\"id\": \"00000000-0000-0000-0000-000000000910\", \"name\": \"Format\", \"created\": 785000000, \"modified\": 785000100, \"canvas\": {\"ratioW\": 9, \"ratioH\": 16}, \"clips\": [{\"id\": \"00000000-0000-0000-0000-000000000911\", \"mediaFile\": \"n911.mov\", \"sourceDuration\": 6}, {\"id\": \"00000000-0000-0000-0000-000000000912\", \"mediaFile\": \"n912.mov\", \"sourceDuration\": 6}], \"format\": 2, \"needs\": []}"
+ },
+ {
+  "name": "new-layer-kind",
+  "editable": false,
+  "json": "{\"id\": \"00000000-0000-0000-0000-000000000920\", \"name\": \"Layer\", \"created\": 785000000, \"modified\": 785000100, \"canvas\": {\"ratioW\": 9, \"ratioH\": 16}, \"clips\": [{\"id\": \"00000000-0000-0000-0000-000000000921\", \"mediaFile\": \"n921.mov\", \"sourceDuration\": 6}, {\"id\": \"00000000-0000-0000-0000-000000000922\", \"mediaFile\": \"n922.mov\", \"sourceDuration\": 6}], \"overlays\": [{\"id\": \"00000000-0000-0000-0000-000000000925\", \"kind\": {\"text\": {\"_0\": \"Hi\"}}, \"start\": 0, \"duration\": 2}, {\"id\": \"00000000-0000-0000-0000-000000000926\", \"kind\": {\"hologram\": {\"file\": \"holo.mov\"}}, \"start\": 1, \"duration\": 2, \"glow\": 0.5}]}"
+ },
+ {
+  "name": "new-effect",
+  "editable": false,
+  "json": "{\"id\": \"00000000-0000-0000-0000-000000000930\", \"name\": \"Effect\", \"created\": 785000000, \"modified\": 785000100, \"canvas\": {\"ratioW\": 9, \"ratioH\": 16}, \"clips\": [{\"id\": \"00000000-0000-0000-0000-000000000931\", \"mediaFile\": \"n931.mov\", \"sourceDuration\": 6, \"fx\": {\"kind\": \"hologram\", \"hologram\": {\"depth\": 0.5}}}, {\"id\": \"00000000-0000-0000-0000-000000000932\", \"mediaFile\": \"n932.mov\", \"sourceDuration\": 6}]}"
+ },
+ {
+  "name": "new-transition",
+  "editable": false,
+  "json": "{\"id\": \"00000000-0000-0000-0000-000000000940\", \"name\": \"Cut\", \"created\": 785000000, \"modified\": 785000100, \"canvas\": {\"ratioW\": 9, \"ratioH\": 16}, \"clips\": [{\"id\": \"00000000-0000-0000-0000-000000000941\", \"mediaFile\": \"n941.mov\", \"sourceDuration\": 6}, {\"id\": \"00000000-0000-0000-0000-000000000942\", \"mediaFile\": \"n942.mov\", \"sourceDuration\": 6, \"cut\": {\"kind\": \"fade\", \"duration\": 0.5, \"handles\": true, \"style\": {\"kind\": \"wormhole\", \"wormhole\": {\"size\": 2}}}}]}"
+ },
+ {
+  "name": "new-fields-only",
+  "editable": true,
+  "json": "{\"id\": \"00000000-0000-0000-0000-000000000950\", \"name\": \"Fields\", \"created\": 785000000, \"modified\": 785000100, \"canvas\": {\"ratioW\": 9, \"ratioH\": 16}, \"clips\": [{\"id\": \"00000000-0000-0000-0000-000000000951\", \"mediaFile\": \"n951.mov\", \"sourceDuration\": 6, \"glow\": {\"size\": 1}}, {\"id\": \"00000000-0000-0000-0000-000000000952\", \"mediaFile\": \"n952.mov\", \"sourceDuration\": 6}], \"format\": 1, \"needs\": [], \"mood\": \"calm\"}"
+ }
+]

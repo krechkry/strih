@@ -236,6 +236,80 @@ final class KeepUnknownTests: XCTestCase {
         }
     }
 
+    // MARK: Projects this version can't edit
+
+    private struct Newer: Codable { var name: String, editable: Bool, json: String }
+
+    /// Made with something this version can't do: only to look at, saved back as it was, and a copy opens to edit.
+    func testProjectsFromANewerApp() throws {
+        let cases = try JSONDecoder().decode([Newer].self, from: Data(contentsOf: Self.shared.appendingPathComponent("newer-app.json")))
+        XCTAssertGreaterThan(cases.count, 5)
+        for c in cases {
+            let data = Data(c.json.utf8)
+            var p = try ProjectCoder.decode(Project.self, from: data)
+            XCTAssertEqual(p.isSealed, !c.editable, c.name)
+            XCTAssertEqual(p.clips.count, 2, c.name)
+            guard p.isSealed else { continue }
+            XCTAssertNil(Self.difference(try tree(data), try tree(ProjectCoder.encode(p))), c.name)
+            // whatever the app does to it in memory never reaches the file, but its name and dates
+            p.clips.removeAll()
+            p.overlays.removeAll()
+            p.name = "Other"
+            guard case .object(var was) = try tree(data) else { return XCTFail(c.name) }
+            was["name"] = .string("Other")
+            XCTAssertNil(Self.difference(.object(was), try tree(ProjectCoder.encode(p))), c.name)
+            // through a project file and an iCloud note too
+            let note = CloudBackup.Note(id: p.id, name: p.name, modified: p.modified, device: "Mac", deleted: nil, project: p, media: [:], fonts: [], luts: [], reversed: [])
+            let back = try ProjectCoder.decode(CloudBackup.Note.self, from: ProjectCoder.encode(note))
+            XCTAssertTrue(back.foreign, c.name)
+            XCTAssertNil(Self.difference(.object(was), try tree(ProjectCoder.encode(back.project))), c.name)
+            // the copy: with everything known, the unknown fields too, and nothing to stop editing it
+            let copy = try XCTUnwrap(ProjectCoder.decode(Project.self, from: data).editableCopy(name: "Copy"))
+            XCTAssertFalse(copy.isSealed, c.name)
+            XCTAssertEqual(copy.clips.count, 2, c.name)
+            XCTAssertNotEqual(copy.id, p.id)
+            let again = try ProjectCoder.decode(Project.self, from: ProjectCoder.encode(copy))
+            XCTAssertFalse(again.isSealed, c.name)
+            XCTAssertEqual(again, copy, c.name)
+        }
+        let layer = try ProjectCoder.decode(Project.self, from: Data(cases[2].json.utf8))
+        XCTAssertEqual(layer.overlays.count, 1, "what it can read still shows")
+    }
+
+    /// 1.5.1 and older open what this version saves (they read with the plain decoder, `format` and `needs` are new).
+    func testOlderVersionsOpenWhatWeSave() throws {
+        let p = FullProject.make()
+        let d = try ProjectCoder.encode(p)
+        let old = try JSONDecoder().decode(Project.self, from: d)
+        XCTAssertEqual(old, p)
+        let top = try tree(d)
+        XCTAssertEqual(top["format"], .int(1))
+        XCTAssertEqual(top["needs"], .array([]))
+    }
+
+    /// Reading and writing a .bbc file keeps it all, and takes along a video only an unknown field names.
+    func testProjectFileKeepsUnknown() throws {
+        let fm = FileManager.default
+        Paths.ensure()
+        let known = UUID().uuidString + ".mov", hidden = UUID().uuidString + ".mov"
+        for n in [known, hidden] { try Data(n.utf8).write(to: Paths.mediaURL(n)) }
+        defer { for n in [known, hidden] { try? fm.removeItem(at: Paths.mediaURL(n)) } }
+        var p = Project(name: "Pack")
+        p.clips = [Clip(mediaFile: known, sourceDuration: 2)]
+        guard case .object(var o) = try tree(ProjectCoder.encode(p)) else { return XCTFail("project") }
+        o["storyboard"] = .array([.object(["clip": .string(hidden)])])
+        p = try ProjectCoder.decode(Project.self, from: json(.object(o)))
+        let out = fm.temporaryDirectory.appendingPathComponent("KeepUnknown-" + UUID().uuidString)
+        defer { try? fm.removeItem(at: out) }
+        let file = try ProjectFile.pack(p, into: out, progress: Progress())
+        for n in [known, hidden] { try fm.removeItem(at: Paths.mediaURL(n)) }
+        let got = try ProjectFile.unpack(file, progress: Progress())
+        try? fm.removeItem(at: got.temp)
+        XCTAssertEqual(got.project, p)
+        XCTAssertNil(Self.difference(.object(o), try tree(ProjectCoder.encode(got.project))))
+        for n in [known, hidden] { XCTAssertEqual(try Data(contentsOf: Paths.mediaURL(n)), Data(n.utf8)) }
+    }
+
     /// Big projects still open and save quickly.
     func testSpeed() throws {
         var p = FullProject.make()

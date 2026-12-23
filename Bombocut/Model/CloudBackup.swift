@@ -136,7 +136,10 @@ final class CloudBackup: ObservableObject {
     }
 
     /// The project open in the editor (never replaced or removed while it's open).
-    var editing: UUID?
+    var editing: UUID? {
+        // closed: videos nobody needs that waited for it can go
+        didSet { if editing == nil, oldValue != nil { Task { store?.cleanupIfLeft() } } }
+    }
 
     private weak var store: ProjectStore?
     private struct Job: Equatable {
