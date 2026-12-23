@@ -109,6 +109,9 @@ The rows and what is different: the parity table in `docs/android.md`.
 |---|---|---|
 | Engine/FrameCompositor.swift, OverlayRenderer, CutStyleRenderer, AdjustmentFX, FXRenderer (shadows, shake) | engine/Stage.kt (clips, Stacks), StageLayers.kt (layers, adjustment layers), StageCuts.kt (transitions), StageDraw.kt + StageShaders.kt (the steps), StageStore.kt (textures), StageInput.kt (TapEffect hands the footage over) | 1:1 steps in GL, compared frame by frame with the iOS render |
 | Engine/EffectsRenderer.swift, FilterRenderer.swift | engine/LookMath.kt (matrix + tones), LookLut.kt (plan of a grade), CanvasFX.kt | 1:1, parity: colors.json |
+| Import/SonyLog.swift, Model/SLog3.swift, Import/CameraVideo.swift | engine/SonyLog.kt, model/SLog3.kt, engine/CameraVideo.kt, home/LogAsk.kt | 1:1; the light copy for the preview is 8-bit |
+| HDRFrameCompositor, DeepFrameCompositor | engine/Ink.kt (the HLG signal, drawn colors), Media3Hooks.kt + Media3Patch in app/build.gradle.kts (four spots of Media3 changed at build time) | HDR checked against the iOS render of the same projects |
+| (AVFoundation mixes in stereo) | engine/Stereo.kt | every sound in two channels |
 | Engine/WiggleRenderer, VHSRenderer, VHSFont, DadcamRenderer | engine/FrameLooks.kt, VhsEffect.kt, DadcamEffect.kt | 1:1 math in GLSL |
 | Engine/LayerAlpha.swift | engine/LayerLooks.kt | 1:1 |
 | Engine/BasicGifs.swift | engine/BasicGifs.kt | 1:1, fixture from the Swift code |

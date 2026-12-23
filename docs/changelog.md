@@ -92,6 +92,11 @@ EN
 - Projects (.bbc) open from e-mail and Files, several at once, with progress and Cancel.
 - Apple Log footage is recognised on import and converted when you want it.
 - Censoring finds faces far more often, also when a face is cut by the edge of the picture.
+- Sony S-Log3 clips are recognised on import and converted, together with iPhone log clips in one question. New LOG filters: S-Log3 Neutral, Cinematic, Film and S-Gamut3 Neutral.
+- A camera format the phone can't play is left out on import and the app says why.
+- HDR export works with transitions, layers, photos and standard clips too.
+- Colors, vignette and glow match the iPhone. Blown out skies come back under a vignette or a darker layer.
+- Music stays in stereo also when the first clip was filmed with a mono mic.
 
 CS
 - Android kreslí obraz stejně jako iPhone: vrstvy ve správném pořadí, 3D náklon, kotva, roztažení, anamorfní záběry, Spin, titulky nad vrstvami, měkké okraje GIFů a vyříznutých postav, stíny z celého tvaru. Projekt z iPhonu vypadá stejně.
@@ -111,6 +116,11 @@ CS
 - Projekty (.bbc) jdou otevřít z e-mailu a ze Souborů, víc najednou, s postupem a Zrušit.
 - Záběry v Apple Logu Android pozná při importu a převede je, když chceš.
 - Cenzura najde obličej mnohem častěji, i když ho uřízne okraj obrazu.
+- Záběry v Sony S-Log3 Android pozná při importu a převede je, dohromady se záběry z iPhonu v jednom dotazu. Nové LOG filtry: S-Log3 Neutral, Cinematic, Film a S-Gamut3 Neutral.
+- Formát z kamery, který telefon neumí přehrát, import vynechá a napíše proč.
+- HDR export funguje i s přechody, vrstvami, fotkami a běžnými klipy.
+- Barvy, vinětace a záře sedí s iPhonem. Přepálené nebe se pod vinětací nebo tmavší vrstvou vrátí.
+- Hudba zůstane ve stereu, i když je první klip natočený na mono mikrofon.
 
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 

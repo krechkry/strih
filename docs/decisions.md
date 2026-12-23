@@ -13,6 +13,12 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Vzhled klipu (klíčování, Upravit, filtr, cenzura, ořez, stabilizace) nekreslí řetěz klipu, ale Stage. Změna posuvníku proto nestaví nic znovu.
 - Obličeje: nástroj telefonu se na snímek dívá sedmkrát a dva pohledy se musí shodnout. Na zkušebním klipu s obličejem uříznutým okrajem z 3 % snímků na všechny.
 - Export drží pevnou řadu snímků jako iPhone, žádný nevypadne.
+- Kreslené barvy (pozadí, texty, fotky, stíny) se převádějí ze sRGB do čísel videa stejně jako v Core Image (změřeno). Předtím byly až o 12 z 255 tmavší.
+- Efekty vzhledu (textura, clarity, chroma, vinětace, halace, záře, zrno) jdou po sobě, každý z hotového obrazu předchozího. Dohromady v jednom kroku záře rozsvítila rohy, které vinětace ztmavila.
+- HDR export: Media3 1.11.1 odmítá v HDR víc řad obrazu a běžné záběry. Čtyři místa v knihovně se proto při sestavení appky upraví (`Media3Patch` v `android/app/build.gradle.kts`, `engine/Media3Hooks.kt`), nic se nestahuje a jiná videa jedou beze změny. Když se po aktualizaci Media3 místo nenajde, sestavení spadne a řekne to. Výsledek je vždy HLG jako na iPhonu, bílá na 75 %.
+- HDR se od iPhonu liší jen tam, kde má iPhone chybu: klíčovaný klip je tam v HDR exportu ze čtvrtiny průhledný a VHS o čtvrtinu tmavší než v náhledu. Android drží vzhled z náhledu.
+- 10bitové záběry S-Log3 zpracuje Android v half float (stejná úprava), v náhledu jen do 2000 px, ve 4K exportu jen s víc než 7 GB paměti. Lehká kopie pro náhled je osmibitová.
+- Zvuk jde do mixu vždy ve dvou kanálech. Media3 bralo počet kanálů podle prvního klipu.
 - Bombo na Androidu bez volných odpovědí (iOS je dělá Apple Intelligence). Vlastní galerie a převod starých formátů kamer se nestaví, důvody v [android.md](android.md).
 
 ## 2026-12-22: Sony S-Log3 (iOS 1.5.2 39)

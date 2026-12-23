@@ -55,7 +55,7 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 | N-18 | Přichytávání přesně na hrany klipů | Model/TimelineSnap.swift | hrubé, bez čáry a ťuku | M | hotovo |
 | N-19 | Velká plocha tlačítka přechodu | Editor/TimelineView.swift CutButtons | 38 dp | S | hotovo |
 | N-20 | LOG při importu: rozpoznat a zeptat se | Home/LogFootage.swift | - | M | hotovo |
-| N-21 | Sony S-Log3: poznat při importu, převod podle Sony, filtry v záložce LOG, formát kamery, který telefon neumí | Import/SonyLog.swift, Model/SLog3.swift, Import/CameraVideo.swift | - | M | chybí |
+| N-21 | Sony S-Log3: poznat při importu, převod podle Sony, filtry v záložce LOG, formát kamery, který telefon neumí | Import/SonyLog.swift, Model/SLog3.swift, Import/CameraVideo.swift | - | M | hotovo |
 
 ### R: vykreslování
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
