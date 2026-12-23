@@ -51,6 +51,13 @@ final class CloudSyncTests: XCTestCase {
         }
     }
 
+    /// Every edit a second after the one before (two within a millisecond would count as the same one).
+    private static var ticks = 0.0
+    static func tick() -> Date {
+        ticks += 1
+        return Date(timeIntervalSinceNow: -1800 + ticks)
+    }
+
     @MainActor
     final class Device {
         nonisolated let name: String
@@ -96,7 +103,7 @@ final class CloudSyncTests: XCTestCase {
         func edit(_ id: UUID, _ exposure: Double) throws {
             var p = try XCTUnwrap(project(id))
             p.clips[0].effects.exposure = exposure
-            p.modified = Date()
+            p.modified = CloudSyncTests.tick()
             XCTAssertTrue(store.save(p))
         }
 
@@ -307,7 +314,7 @@ final class CloudSyncTests: XCTestCase {
             guard case .object(var p)? = n["project"] else { return }
             p["needs"] = .array([.string("fx.hologram")])
             p["hologram"] = .object(["file": .string("holo.mov")])
-            p["modified"] = .double(Date().timeIntervalSinceReferenceDate)
+            p["modified"] = .double(Self.tick().timeIntervalSinceReferenceDate)
             n["modified"] = p["modified"]
             n["project"] = .object(p)
             n["needs"] = p["needs"]
