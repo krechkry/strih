@@ -389,8 +389,8 @@ final class SpeechCleanup: ObservableObject {
                     _ = CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: bytes, destination: raw.baseAddress!)
                 }
                 let frames = data.count / 2
-                l.reserveCapacity(l.count + frames)
-                r.reserveCapacity(r.count + frames)
+                // (no reserveCapacity here: an exact one for every little buffer copied the whole sound each time, so a
+                // 6 minute video took half a minute and gigabytes of memory, audit 1.5.2)
                 for i in 0..<frames {
                     l.append(data[2 * i])
                     r.append(data[2 * i + 1])

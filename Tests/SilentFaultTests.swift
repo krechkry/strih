@@ -1,0 +1,86 @@
+import AVFoundation
+import UIKit
+import XCTest
+@testable import Bombocut
+
+/// Faults the audit of 1.5.2 found that never said anything: the result was wrong, cut short or missing.
+final class SilentFaultTests: XCTestCase {
+    private var made: [URL] = []
+
+    override func tearDown() async throws {
+        for u in made { try? FileManager.default.removeItem(at: u) }
+    }
+
+    /// A gray video in Media getting lighter by the frame, 30 fps.
+    private func video(frames: Int, size: CGSize = CGSize(width: 180, height: 320), indexFirst: Bool = false) async throws -> URL {
+        Paths.ensure()
+        let url = Paths.mediaURL("silent-\(UUID().uuidString).mov")
+        made.append(url)
+        let w = try AVAssetWriter(outputURL: url, fileType: .mov)
+        w.shouldOptimizeForNetworkUse = indexFirst
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: size.width, AVVideoHeightKey: size.height,
+        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: size.width, kCVPixelBufferHeightKey as String: size.height,
+        ])
+        w.add(input)
+        XCTAssertTrue(w.startWriting())
+        w.startSession(atSourceTime: .zero)
+        for k in 0..<frames {
+            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+            var b: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, try XCTUnwrap(adaptor.pixelBufferPool), &b)
+            let px = try XCTUnwrap(b)
+            CVPixelBufferLockBaseAddress(px, [])
+            let bytes = CVPixelBufferGetBytesPerRow(px) * CVPixelBufferGetHeight(px)
+            let p = CVPixelBufferGetBaseAddress(px)!.assumingMemoryBound(to: UInt8.self)
+            // noise, so every frame takes up room in the file
+            var seed = UInt32(k + 1)
+            for i in stride(from: 0, to: bytes, by: 4) {
+                seed = seed &* 1_664_525 &+ 1_013_904_223
+                let v = UInt8(truncatingIfNeeded: seed >> 24) / 2 &+ UInt8(min(k, 120))
+                p[i] = v; p[i + 1] = v; p[i + 2] = v; p[i + 3] = 255
+            }
+            CVPixelBufferUnlockBaseAddress(px, [])
+            XCTAssertTrue(adaptor.append(px, withPresentationTime: CMTime(value: CMTimeValue(k), timescale: 30)))
+        }
+        input.markAsFinished()
+        w.endSession(atSourceTime: CMTime(value: CMTimeValue(frames), timescale: 30))
+        await w.finishWriting()
+        XCTAssertEqual(w.status, .completed)
+        return url
+    }
+
+    /// A tone in Media (a .caf, 48 kHz stereo).
+    private func tone(seconds: Double) throws -> URL {
+        Paths.ensure()
+        let url = Paths.mediaURL("silent-\(UUID().uuidString).caf")
+        made.append(url)
+        let fmt = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
+        let f = try AVAudioFile(forWriting: url, settings: fmt.settings)
+        let n = AVAudioFrameCount(48_000)
+        let buf = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: n))
+        buf.frameLength = n
+        for c in 0..<2 { for i in 0..<Int(n) { buf.floatChannelData![c][i] = 0.3 * sin(Float(i) * 0.05) } }
+        for _ in 0..<Int(seconds) { try f.write(from: buf) }
+        return url
+    }
+
+    // MARK: Sound
+
+    /// Reading a long sound for Speech cleanup takes time in proportion to its length (every small buffer used to copy
+    /// all of it: a minute four times as long took sixteen times the time, and gigabytes of memory).
+    func testLongSoundIsReadInNoTime() async throws {
+        let url = try tone(seconds: 240)
+        let asset = AVURLAsset(url: url)
+        let found = await AudioPick.track(asset)
+        let track = try XCTUnwrap(found)
+        let start = Date()
+        let (l, r) = try await SpeechCleanup.decode(asset, tracks: [track], mix: nil)
+        XCTAssertEqual(Double(l.count), 240 * 48_000, accuracy: 4_800)
+        XCTAssertEqual(l.count, r.count)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 6)
+    }
+}
