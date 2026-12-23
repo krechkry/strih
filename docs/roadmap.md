@@ -17,11 +17,9 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
 - [x] APK k testu (`backups/Bombocut-Android-1.5.2-01-volby-2026-12-23.apk`)
 - [x] Volby od Krystofa (2026-12-23): úvod po aktualizaci uvidí i ti, kdo už mají projekty, verze 1.5.2, průhlednost vrstvy zůstává na obou místech
 - [x] Offline model na obličeje pro Cenzuru: BlazeFace (213 KB, Apache 2.0, schválil Krystof 2026-12-23, viz [decisions.md](decisions.md)). Na 36 obličejích z volných fotek najde všech 36, dřívější nástroj telefonu 14
-- [ ] Chyby, které má Android stejně jako iPhone (sepsané 2026-12-23, neopravené, na iPhonu je řeší iOS 1.5.2 40):
-  - Nástroj Oblast nemá barvu skupiny a stojí na konci lišty (`ToolGroup.of`), nápověda při výběru místa mluví o vrstvě místo o oblasti
-  - Video přidané jako vrstva se neptá na LOG a nekontroluje, jestli ho telefon umí přehrát
-  - "4 klipů" místo "4 klipy" na kartě projektu (text je společný, chybí množné tvary)
-  - Stack s vlastní rychlostí: když přes Vrstvy přibude nebo odejde klip na začátku, keyframy samotného Stacku se posunou špatně (`setStackMembers`, iOS `stackStartMoved`). Vrstvy, titulky a zvuky zůstanou na místě. Vyzkoušeno testem
+- [x] Chyby, které měl Android stejně jako iPhone, opravené podle iOS 1.5.2 40 (2026-12-23): Oblast v liště a nápověda, LOG a formát u videa ve vrstvě, "4 klipy" (jen Android), keyframy rychlého Stacku, prohození dlouhého klipu vedle kratšího
+- [x] Projekt z novější verze jen k prohlížení nebo jako kopie, neznámá data přežijí všude i přes Zpět, videa a předvolby se neztratí (podle iOS 1.5.2 41, 2026-12-23, `KeepUnknownTest`, `StorageTest`, `PresetListTest`, zkoušené i na emulátoru)
+- [x] Obraz po Rozdělit a po smazání kousku (chyba jen na Androidu, `PlayerClockTest`, na emulátoru 9 střihů z 9)
 - [x] Titulky, vrstvy a zvuky drží po střihu stejně jako na iPhonu (2026-12-23, `model/Remap.kt`, `FollowFootageTest`): řádek přežije střih na začátku i uprostřed, slovo zvětšené ťuknutím si to pamatuje, klip vložený do rychlého Stacku neposune nic za ním, Pozpátku nic neposune
 - [ ] Zkouška na skutečném Android telefonu (Krystof zatím žádný nemá): jediný seznam, 31 bodů, je v [android.md](android.md), část Potřebuje skutečný telefon. Nic z něj není ověřené: rychlost exportu, přehrávání pod zátěží, dva prsty, haptika, HDR a LOG ze skutečné kamery
 
@@ -48,7 +46,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
   - Oříznout > Křivka po bodech na klipu s keyframy ořezu, fotka v Moje po novém spuštění, Export a přepnutí HDR
   - LOG video jako vrstva z Fotek, průvodci Bombo Přechody a Tracking do konce
   - projekt z Androidu s tancem a GIFem: hýbou se (`AndroidGifsTests`)
-- [ ] Android (parita, nestavět, dokud o to Krystof nepožádá): Oblast v liště a nápověda při výběru bodu, LOG video jako vrstva, dlouhý klip vedle kratšího se prohodí moc brzy (`reorderTarget`). Titulky, vrstvy a zvuky po střihu už Android převzal (2026-12-23, `Remap.kt`)
+- [x] Android (parita, hotovo 2026-12-23, Android 1.5.2 01): Oblast v liště a nápověda při výběru bodu, LOG video jako vrstva, dlouhý klip vedle kratšího, titulky, vrstvy a zvuky po střihu
 - [ ] Mac (parita): opravy iOS 1.5.2 40 převzít při dalším sloučení s `v1.5` (`mac-native` má vlastní `FollowFootage.swift`, bude konflikt)
 - [x] Tlačítko přechodu na střihu jde trefit (iOS 1.5.2 32, 2026-12-22, inbox `1.5.2-prechod-kolecko-hitbox.png`, `CutButtonTests`): plocha celá výška klipu a až 60 bodů do šířky, sousedé si ji dělí, půlky na krajích sahají ven, čisté ťuknutí s tolerancí 12 bodů a 0,5 s a prst ležící na timeline už se nepočítá jako scroll. Ve `v1.5`, v TestFlightu zatím není. Na iPhonu otestovat: přizoomovaná i oddálená timeline, ťuknout na kolečko i kousek nad a pod ním, půlky na začátku a konci, výběr klipu kousek od střihu, a že scroll, zastavení dojíždění a pinch přechod neotevřou
 - [x] Android (parita, hotovo 2026-12-23, Android 1.5.2 01): kruhový terč 38 dp (`CutButtons.hitSize`, `TimelineView.kt` `CutTransitionButton`), stejně zvětšit podle `CutButtons.reach`
@@ -93,7 +91,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
   6. Totéž se styly: v letadle ulož na každém jiný styl titulků a na prvním jeden starší styl smaž. Po připojení (může to trvat pár minut, appku zavři a otevři) mají být na obou oba nové styly a smazaný nikde.
   7. Smazání proti úpravě: na prvním dej v letadle projekt Smazat všude, na druhém ho v letadle uprav. Po připojení má upravený projekt zůstat na obou (může tam být i jeho kopie s názvem zařízení).
   - Špatně je: chybí jedna z verzí, projekt zmizel, klip hlásí, že chybí, nebo se kopie množí. Stačí screenshot Domů z obou zařízení.
-- [ ] Android (nestavět, dokud o to Krystof nepožádá): číst `format` a `needs` a projekt, který neumí, otevřít jen k prohlížení nebo jako kopii, nést neznámá pole i v titulcích, slovech, stylech a keyframech při rozdělení, kopii a Zpět, nemazat média zmíněná v neznámých polích, nevyprázdnit seznam předvoleb kvůli jedné nečitelné. Testy ze `shared/projects/unknown-fields.json` a `newer-app.json`
+- [x] Android (hotovo 2026-12-23, Android 1.5.2 01): číst `format` a `needs` a projekt, který neumí, otevřít jen k prohlížení nebo jako kopii, nést neznámá pole i v titulcích, slovech, stylech a keyframech při rozdělení, kopii a Zpět, nemazat média zmíněná v neznámých polích, nevyprázdnit seznam předvoleb kvůli jedné nečitelné. Testy ze `shared/projects/unknown-fields.json` a `newer-app.json`
 - [ ] Mac: nová appka má číst stejné lístky (`format`, `needs`, `history`, neznámá pole) a značky `marks.*` u předvoleb. Vlastní složku v iCloudu, pokud ji Mac bude mít, 1.5.2 nečte
 - [ ] Návrh: projekt odebraný jen z tohohle zařízení nejde z iCloudu vrátit zpátky tlačítkem (zůstává na ostatních zařízeních a v iCloudu)
 

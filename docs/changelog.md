@@ -124,7 +124,14 @@ EN
 - Settings, a short welcome, Basic and Advanced editor, battery saver, light copies of heavy 4K clips for a smooth preview.
 - The welcome (app language, Basic or Advanced, caption languages) also shows once after the update to those who already have projects. Your projects and the whole editor stay as they were until you pick something else.
 - Censor Blur and Censor Bar find far more faces, and faster: small ones, tilted or turned heads, dark or flat LOG footage, and faces cut by the edge of the picture. The bar over the eyes follows the tilt of the head. Everything still happens on your phone, offline.
-- Captions, layers and sounds hold on to the video through a cut like on the iPhone: a line stays with the words that are still said, a cut in its middle no longer ends it, and a text or sound whose start was cut out begins with the first moment that stayed.
+- Captions, layers and sounds hold on to the video through a cut like on the iPhone: a line stays with the words that are still said, a cut in its middle no longer ends it, and a text or sound whose start was cut out begins with the first moment that stayed. A word you made bigger stays bigger.
+- After Split, and after deleting a piece, the preview shows the frame under the playhead. It used to jump somewhere else.
+- A project made in a newer BOMBOCUT opens to look at, or as a copy you can edit. The original stays as it is, and nothing the newer app put in gets lost. A project this version can't read stays on the home screen and says why, and its videos stay too.
+- One caption look, text, filter or effect stack from a newer BOMBOCUT no longer empties the whole list.
+- A long clip swaps with a shorter neighbour only when you drag it past the middle of that clip, not right away.
+- Keyframes of a sped up Stack stay on their moments when a clip joins or leaves it.
+- A log video added as a layer is recognised and converted too, and a layer in a format the phone can't play is left out with an explanation.
+- Area sits next to Track in the tool bar.
 - Export with steps and Share at the end. The screen stays on and Back no longer cancels it. Exports keep every frame.
 - Projects (.bbc) open from e-mail and Files, several at once, with progress and Cancel.
 - Apple Log footage is recognised on import and converted when you want it.
@@ -157,7 +164,15 @@ CS
 - Nastavení, krátké uvítání, Základní a Pokročilý editor, šetřič baterie, lehké kopie těžkých 4K klipů pro plynulý náhled.
 - Uvítání (jazyk appky, Základní nebo Pokročilý, jazyky titulků) se po aktualizaci jednou ukáže i těm, kdo už mají projekty. Projekty i celý editor zůstanou, jak byly, dokud si nevybereš jinak.
 - Cenzura i pruh přes oči najdou mnohem víc obličejů a rychleji: malé, nakloněné i natočené hlavy, tmavé nebo šedé LOG záběry a obličeje uříznuté krajem obrazu. Pruh přes oči se naklání s hlavou. Všechno pořád běží v telefonu, offline.
-- Titulky, vrstvy a zvuky se drží videa i přes střih stejně jako na iPhonu: řádek zůstane se slovy, která jsou pořád slyšet, střih uprostřed ho neukončí, a text nebo zvuk, kterému střih vzal začátek, začne prvním momentem, který zůstal.
+- Titulky, vrstvy a zvuky se drží videa i přes střih stejně jako na iPhonu: řádek zůstane se slovy, která jsou pořád slyšet, střih uprostřed ho neukončí, a text nebo zvuk, kterému střih vzal začátek, začne prvním momentem, který zůstal. Slovo, které sis zvětšil, zůstane zvětšené.
+- Po Rozdělit a po smazání kousku ukazuje náhled snímek pod přehrávací hlavou. Dřív skákal jinam.
+- Projekt z novějšího BOMBOCUTu se otevře k prohlížení, nebo jako kopie, kterou můžeš upravit. Originál zůstane, jak je, a nic, co do něj novější appka dala, se neztratí. Projekt, který tahle verze neumí přečíst, zůstane na úvodní obrazovce a řekne proč, a jeho videa taky zůstanou.
+- Jeden styl titulků, text, filtr nebo sada efektů z novějšího BOMBOCUTu už nevyprázdní celý seznam.
+- Dlouhý klip se s kratším sousedem prohodí, až když ho přetáhneš za jeho půlku, ne hned.
+- Keyframy zrychleného Stacku zůstanou na svých momentech, i když do něj klip přibude nebo z něj odejde.
+- LOG video přidané jako vrstva appka taky pozná a převede, a vrstvu ve formátu, který telefon neumí přehrát, vynechá a napíše proč.
+- Oblast je v liště nástrojů hned vedle Track.
+- Počty mluví česky: 4 klipy, 5 klipů.
 - Export s kroky a na konci Sdílet. Obrazovka nezhasne a Zpět ho nezruší. V exportu nechybí žádný snímek.
 - Projekty (.bbc) jdou otevřít z e-mailu a ze Souborů, víc najednou, s postupem a Zrušit.
 - Záběry v Apple Logu Android pozná při importu a převede je, když chceš.

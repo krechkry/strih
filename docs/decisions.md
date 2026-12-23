@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Android převzal opravy iOS 1.5.2 40 a 41 (Android 1.5.2 01, přes INBOX)
+- INBOX: opravy iPhonu jsou hotové a v TestFlightu, Android je má převzít, aby zůstal na stejné úrovni. Tím padlo dřívější omezení "chyby iPhonu jen sepsat" (dal ho INBOX, ne Krystof). iCloud ani nic podobného Android nedostane, žádný server.
+- **Pravidlo střihu, prohození klipů, rychlý Stack:** stejný kód a stejná čísla v testech jako na iPhonu. `shared/parity/edits.json` píše jen iPhone.
+- **Neznámá data:** každý uložený typ nese `extra` (`model/KeepUnknown.kt`), stejně jako iPhone. Dřívější řešení (`JsonKeep`: při uložení se soubor porovnal s tím na disku) je pryč, protože nevidělo do titulků, slov a stylů a neumělo Zpět. Velký projekt (480 klipů, 4 MB) se na Macu přečte za 0,08 s a uloží za 0,24 s.
+- **Projekt z novější verze** se otevře jen k prohlížení a uloží se přesně tak, jak byl. Po zkušební době Upravit kopii není, stejně jako na iPhonu.
+- **Když jeden soubor projektu vůbec nejde přečíst, nesmaže se žádné video**, protože nejde zjistit, která potřebuje. Stojí to místo v telefonu, dokud ho člověk nesmaže nebo appku neaktualizuje.
+- **Předvolby** (`model/PresetList.kt`): nečitelná zůstane v souboru na svém místě. Soubor, který není ani seznam, se odloží stranou jako `unreadable-...`, nepřepíše se.
+- **Obraz po Rozdělit (chyba jen na Androidu, od prosince známá, příčina teprve teď):** přehrávač (Media3 1.11.1) počítá délky klipů nejdřív v celých milisekundách a teprve po otevření souborů přesně. Střih u přehrávací hlavy skoro nikdy na celé milisekundě není, takže náhled začal v dalším klipu, a to tak daleko, jak daleko byl střih od začátku videa. Náhled má proto střihy na celých milisekundách a klip začne ve svém záběru o stejný zlomek dřív, takže obraz i zvuk drží čas (`WholeRow.kt`, `PlayerClock`). Exportu se to netýká, ten běží jinou cestou a beze změny.
+- **Množné tvary** ("4 klipy") jsou jen v textech Androidu. Na iPhonu je pořád "4 klipů", to je věc iPhonu.
+
 ## 2026-12-23: Bezpečná synchronizace přes iCloud (iOS 1.5.2 41)
 - Krystof: "co se týče iPhoneu, ano, oprav všechno a meržni to do 1.5.2". Pravidlo nad vším: žádná verze projektu s vlastní prací se nenahradí ani nesmaže dřív, než je uložená jako projekt vedle té, která zůstane. Pořád jen uživatelův iCloud, žádný náš server ani účet.
 - Nevyzkoušené na zařízeních: skutečný iCloud mezi dvěma přístroji nikdo nezkoušel, testy ho hrají obyčejnou složkou (`CloudSyncTests`, `SyncedListsTests`). Postup pro Krystofa je v roadmapě.

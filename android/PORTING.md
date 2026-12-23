@@ -94,15 +94,30 @@ stub = placeholder. - = not started.
 - Decoding is tolerant on iOS (missing keys get defaults): Kotlin uses `ignoreUnknownKeys` and default values the same way.
 - Swift `String(format:)` always writes a dot: Kotlin uses `fmt(...)` (Locale.ROOT), never plain `String.format`.
 
-## Values Android doesn't know yet (JsonKeep, 2026-12-02)
-Android reads with `ignoreUnknownKeys`. So a save on Android doesn't drop what iOS stored for features Android has
-no field for yet (masks, crop, effects, newer options), `ProjectStore.save` puts those keys back from the file as it
-was on disk (`model/JsonKeep.kt`, matched by the model's own field names; lists by `id`). Keys Android knows and
-leaves out on purpose stay out. A .bbc opened or shared on Android keeps them too.
+## Values Android doesn't know yet (KeepUnknown, 2026-12-23)
+Same as the iPhone's `KeepUnknown.swift`: every saved type implements `Keeps` and carries `extra`, the keys and values
+this version can't read. They are read by the type's `KeepingSerializer` (`model/KeepUnknown.kt`), survive every `copy`
+(split, duplicate, undo) and are written back where they were. A known field with a value this version can't read is
+kept the same way until something here changes it.
+- A new saved type: last parameter `override val extra: Extra? = null`, `: Keeps`, `@KeepGeneratedSerializer
+  @Serializable(with = XKeep::class)` and its `XKeep` object. `KeepUnknownTest` fails for a type that has none.
+- A value built from two others (a `lerp`) passes `extra` on by hand.
+- Whole project files go through `ProjectCoder` (`model/ProjectFormat.kt`): it writes `format` and `needs`, and seals a
+  project this version can't edit (`isSealed`: shown by `home/NewerProject.kt`, saved back exactly as it was,
+  `editableCopy` for a copy). Plain `BomboJson` leaves `format` and `needs` out, like the iPhone's plain coder.
+- Lists (clips, layers, sounds, tracks, Stacks) are read item by item, presets by `model/PresetList.kt`.
+- Tests: `shared/projects/unknown-fields.json` and `newer-app.json`, both written for the two apps.
 
-## Decode tolerance (known difference)
-iOS reads many nested values with `try?` (a broken value becomes nil, the project still opens). kotlinx.serialization
-fails the whole project on a broken nested value. Fine for files iOS wrote; revisit if a real project fails to open.
+## Decode tolerance
+What the iPhone reads with `try?` is `soft` in the type's `XKeep` object: a broken value becomes the default and stays in
+`extra`. Anything else that can't be read takes its clip, layer or sound out of the timeline and seals the project.
+
+## The preview's clock (2026-12-23)
+Media3's player (1.11.1) counts a row's items in whole milliseconds until their files are open, then in microseconds. A
+start in between fell into the next item with the wrong offset. The preview's rows are cut on whole milliseconds
+(`onWholeMs` in `androidx/media3/transformer/WholeRow.kt`), the player is sent to a moment through `PlayerClock`
+(`editor/Preview.kt`) and the Stage counts a frame up to 1.5 ms early to the clip it starts (`CompositionBuilder.EARLY`).
+Exports aren't touched.
 
 ## Android 1.5.2 / 01 (2026-12-22 and 23, iOS 1.5.2 at c31d2448)
 The rows and what is different: the parity table in `docs/android.md`.
