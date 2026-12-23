@@ -25,6 +25,28 @@ class CanvasFX(private val e: Effects, private val now: (() -> Effects)? = null)
         /** The effect, or null when there is nothing to draw. */
         fun effect(e: Effects?): CanvasFX? = e?.takeIf { it.hasCanvasFX }?.let { CanvasFX(it) }
 
+        /** The effects in the iPhone's order, one picture after another: one that looks around a pixel (a blur, a glow, a
+         *  shifted color) starts from the finished picture of those before it, so a glow under a vignette is dark too. */
+        fun parts(e: Effects): List<Effects> {
+            val none = e.copy(texture = 0.0, clarity = 0.0, aberration = 0.0, vignette = 0.0, halation = 0.0, bloom = 0.0, grain = 0.0)
+            val out = ArrayList<Effects>()
+            var now = none
+            fun step(on: Boolean, around: Boolean, add: (Effects) -> Effects) {
+                if (!on) return
+                if (around && now != none) { out.add(now); now = none }
+                now = add(now)
+            }
+            step(e.texture != 0.0, true) { it.copy(texture = e.texture) }
+            step(e.clarity != 0.0, true) { it.copy(clarity = e.clarity) }
+            step(e.aberration > 0, true) { it.copy(aberration = e.aberration) }
+            step(e.vignette > 0, false) { it.copy(vignette = e.vignette) }
+            step(e.halation > 0, true) { it.copy(halation = e.halation) }
+            step(e.bloom > 0, true) { it.copy(bloom = e.bloom) }
+            step(e.grain > 0, false) { it.copy(grain = e.grain) }
+            if (now != none || out.isEmpty()) out.add(now)
+            return out
+        }
+
         /** Where the halation tone curve bends (iOS halationKnee). */
         fun halationKnee(threshold: Double): DoubleArray {
             val start = 0.15 + 0.8 * threshold.coerceIn(0.0, 1.0)
@@ -167,18 +189,22 @@ class CanvasFX(private val e: Effects, private val now: (() -> Effects)? = null)
 
         private fun set(name: String, v: Float) { runCatching { gl.setFloatUniform(name, v) } }
 
+        private val passes = GlPasses(useHdr)
         private var short = 1.0
+        private var w = 0; private var h = 0
         private var shown: Effects? = null
+        private var parts = emptyList<Effects>()
 
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
-            short = minOf(inputWidth, inputHeight).toDouble()
+            short = minOf(inputWidth, inputHeight).toDouble(); w = inputWidth; h = inputHeight
             runCatching { gl.setFloatsUniform("uSize", floatArrayOf(inputWidth.toFloat(), inputHeight.toFloat())) }
-            put(now?.invoke() ?: first)
+            take(now?.invoke() ?: first)
             return Size(inputWidth, inputHeight)
         }
 
+        private fun take(e: Effects) { shown = e; parts = parts(e); put(parts[0]) }
+
         private fun put(e: Effects) {
-            shown = e
             set("uTexture", e.texture.toFloat()); set("uClarity", e.clarity.toFloat())
             set("uAberration", e.aberration.toFloat()); set("uVignette", e.vignette.toFloat())
             set("uHalation", e.halation.toFloat()); set("uHalBlur", halationBlur(e.halationSize, short).toFloat())
@@ -190,14 +216,23 @@ class CanvasFX(private val e: Effects, private val now: (() -> Effects)? = null)
         }
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
-            now?.invoke()?.let { if (it != shown) put(it) }
-            gl.use()
-            gl.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
-            set("uFrame", Math.round(presentationTimeUs / 1_000_000.0 * 30).toFloat())
-            gl.bindAttributesAndUniforms()
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            now?.invoke()?.let { if (it != shown) take(it) }
+            val out = if (parts.size > 1) passes.bound() else 0
+            var src = inputTexId
+            for ((i, e) in parts.withIndex()) {
+                if (parts.size > 1) {
+                    put(e)
+                    if (i < parts.size - 1) passes.target("fx${i % 2}", w, h).let { passes.focus(it.fbo, w, h) } else passes.focus(out, w, h)
+                }
+                gl.use()
+                gl.setSamplerTexIdUniform("uTexSampler", src, 0)
+                set("uFrame", Math.round(presentationTimeUs / 1_000_000.0 * 30).toFloat())
+                gl.bindAttributesAndUniforms()
+                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+                if (i < parts.size - 1) src = passes.target("fx${i % 2}", w, h).tex
+            }
         }
 
-        override fun release() { super.release(); gl.delete() }
+        override fun release() { super.release(); passes.release(); gl.delete() }
     }
 }
