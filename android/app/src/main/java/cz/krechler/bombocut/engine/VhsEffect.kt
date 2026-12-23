@@ -100,7 +100,7 @@ class VhsEffect(private val v: VHSFX, private val start: Double, private val sha
                 g.setFloatUniform("uDecode", if (e.shapeOnly) 0f else 1f)
                 g.setFloatUniform("uHigh", h.toFloat())
                 g.setFloatUniform("uPair", max(2.0, h.toDouble() / th * 2).toFloat())
-                g.setFloatUniform("uLine", if (e.shapeOnly) 0f else (0.3 * lines).toFloat())
+                g.setFloatUniform("uLine", if (e.shapeOnly) 0f else (1 - Ink.light(1 - 0.3 * lines)).toFloat())
             }
         }
 

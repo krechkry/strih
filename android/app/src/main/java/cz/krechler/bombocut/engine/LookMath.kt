@@ -10,7 +10,33 @@ object LookMath {
     /** Rec. 709 luma (Core Image's CIColorControls). */
     private const val LR = 0.2125; private const val LG = 0.7154; private const val LB = 0.0721
 
-    fun color(rgb: DoubleArray, e: Effects): DoubleArray {
+    /** Exposure, contrast, saturation, temperature and tint are straight sums: one 3 x 4 matrix (a row per channel, the
+     *  offset last). Nothing is cut at black or white there, like Core Image's half floats. */
+    fun plain(e: Effects): DoubleArray {
+        val zero = plainSteps(DoubleArray(3), e)
+        val out = DoubleArray(12)
+        for (k in 0..2) {
+            val c = plainSteps(DoubleArray(3) { if (it == k) 1.0 else 0.0 }, e)
+            for (r in 0..2) out[r * 4 + k] = c[r] - zero[r]
+        }
+        for (r in 0..2) out[r * 4 + 3] = zero[r]
+        return out
+    }
+
+    /** `b` after `a`, mixed in at `k`. */
+    fun plainThen(a: DoubleArray, b: DoubleArray, k: Double): DoubleArray = DoubleArray(12) { i ->
+        val r = i / 4; val c = i % 4
+        var v = if (c == 3) b[r * 4 + 3] else 0.0
+        for (j in 0..2) v += b[r * 4 + j] * a[j * 4 + c]
+        a[i] + (v - a[i]) * k
+    }
+
+    /** The rest of Adjust (tones, curves, colors one by one) needs a table. */
+    fun needsTable(e: Effects) = e.highlights != 0.0 || e.shadows != 0.0 || e.hasCurves || e.hasHSL
+
+    fun color(rgb: DoubleArray, e: Effects): DoubleArray = tones(plainSteps(rgb, e), e)
+
+    private fun plainSteps(rgb: DoubleArray, e: Effects): DoubleArray {
         var c = rgb.copyOf()
         if (e.exposure != 0.0) {
             // CIExposureAdjust: times 2^EV, EV = exposure * 2, on the working space's values (iOS composes in
@@ -27,6 +53,12 @@ object LookMath {
             c = DoubleArray(3) { (c[it] - 0.5) * con + 0.5 }
         }
         if (e.temperature != 0.0 || e.tint != 0.0) c = temperatureTint(c, 6500 + e.temperature * 3000, e.tint * 60)
+        return c
+    }
+
+    /** Shadows and highlights, the curves and the colors one by one, cut at black and white. */
+    fun tones(rgb: DoubleArray, e: Effects): DoubleArray {
+        var c = rgb
         if (e.highlights != 0.0 || e.shadows != 0.0) {
             // the tone curve works in sRGB, like the eye sees it
             val s = srgbEncode(toLinear(c))

@@ -89,6 +89,17 @@ class GlPasses(private val useHdr: Boolean) {
             return Target(tex, GlUtil.createFboForTexture(tex), w, h)
         }
 
+        /** This graphics chip can draw into half float textures (nearly all of them can). */
+        fun canBeDeep(): Boolean = runCatching {
+            val t = make(4, 4, true)
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, t.fbo)
+            val ok = GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) == GLES20.GL_FRAMEBUFFER_COMPLETE
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+            drop(t)
+            while (GLES20.glGetError() != GLES20.GL_NO_ERROR) { /* taken care of */ }
+            ok
+        }.getOrDefault(false)
+
         fun drop(t: Target) { GlUtil.deleteFbo(t.fbo); GlUtil.deleteTexture(t.tex) }
 
         const val VERTEX = """

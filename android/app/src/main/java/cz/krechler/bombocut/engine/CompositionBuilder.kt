@@ -77,6 +77,11 @@ object CompositionBuilder {
         return listOfNotNull(boost, GainProcessor(gainProvider(mix, fades, length, duck, start)))
     }
 
+    /** A sound on its way into the mix: in two channels (Stereo), with its volume and fades. */
+    private fun sound(volume: Double, fades: Pair<Double, Double>, length: Double,
+                      duck: cz.krechler.bombocut.model.AutoMixDuck? = null, start: Double = 0.0): List<AudioProcessor> =
+        listOf(Stereo()) + gain(volume, fades, length, duck, start)
+
     /** `duck`: Auto Mix turning this sound down under speech (timeline spans; `start` = where the sound starts). */
     fun gainProvider(volume: Double, fades: Pair<Double, Double>, length: Double,
                      duck: cz.krechler.bombocut.model.AutoMixDuck? = null, start: Double = 0.0): GainProcessor.GainProvider {
@@ -133,7 +138,7 @@ object CompositionBuilder {
             .build()
         // Speech: the cleaned sound plays in its own row (speechSequence), the clip's own sound is silent
         val volume = if (c.isOff || audioFile == null && SpeechCleanup.ready(c) != null) 0.0 else c.volume * (stack?.volume ?: 1.0)
-        val audio = gain(volume, fades ?: stack?.fades(c) ?: c.fades, length)
+        val audio = sound(volume, fades ?: stack?.fades(c) ?: c.fades, length)
         if (audioFile != null) {
             val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
                 .setDurationUs(us(maxOf(c.sourceDuration, end)))
@@ -213,7 +218,7 @@ object CompositionBuilder {
                     .build()
             )
             .build()
-        val audio = gain(a.volume, a.fades, length, duck, at)
+        val audio = sound(a.volume, a.fades, length, duck, at)
         val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
             .setDurationUs(us(a.sourceDuration))
         if (abs(a.speed - 1) > 1e-4) b.setSpeed(SpeedParameters(constantSpeed(a.speed.toFloat()), true))
@@ -401,7 +406,7 @@ object CompositionBuilder {
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(s.from)).setEndPositionUs(us(s.to)).setStartsAtKeyFrame(picture).build())
             .build()
         val b = EditedMediaItem.Builder(media).setDurationUs(us(maxOf(v.sourceDuration, s.to)))
-            .setEffects(Effects(gain(o.volume, 0.0 to 0.0, s.length), if (picture) listOf(LeadIn(s.at)) + video else video))
+            .setEffects(Effects(sound(o.volume, 0.0 to 0.0, s.length), if (picture) listOf(LeadIn(s.at)) + video else video))
         s.speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         if (sound) b.setRemoveVideo(true) else if (picture) b.setRemoveAudio(true)
         return b.build()

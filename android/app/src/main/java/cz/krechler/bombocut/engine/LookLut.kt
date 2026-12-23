@@ -33,6 +33,35 @@ object LookLut {
 
     fun known(id: String) = FilterLibrary.def(id) != null || (cz.krechler.bombocut.model.LUTLibrary.isLut(id) && cz.krechler.bombocut.model.LUTLibrary.cube(id) != null)
 
+    /** How a picture is graded on the graphics chip: the matrix, then (when there is one) the table at `mix`. */
+    class Plan(val plain: DoubleArray, val mix: Double, val table: ((DoubleArray) -> DoubleArray)?)
+
+    /** Adjust, then the filter, in the iPhone's order; null when they change nothing. */
+    fun plan(e: Effects, filter: LookFilter?): Plan? {
+        val f = filter?.takeIf { it.strength > 0.001 && usable(it) }
+        if (!e.hasColor && f == null) return null
+        val a = LookMath.plain(e)
+        if (LookMath.needsTable(e)) return Plan(a, 1.0) { c -> filtered(LookMath.tones(c, e), f) }
+        if (f == null) return Plan(a, 0.0, null)
+        val k = f.strength.coerceIn(0.0, 1.0)
+        val own = f.ownEffects
+        if (own != null && !LookMath.needsTable(own)) return Plan(LookMath.plainThen(a, LookMath.plain(own), k), 0.0, null)
+        val full = f.copy(strength = 1.0)
+        return Plan(a, k) { c -> filtered(c, full) }
+    }
+
+    /** A table of n x n x n colors as half float texels, red changing fastest within a blue slice: (r + n b, g). */
+    fun texels(n: Int, color: (DoubleArray) -> DoubleArray): FloatArray {
+        val out = FloatArray(n * n * n * 4)
+        for (g in 0 until n) for (b in 0 until n) for (r in 0 until n) {
+            val c = color(doubleArrayOf(r / (n - 1.0), g / (n - 1.0), b / (n - 1.0)))
+            val i = (g * n * n + b * n + r) * 4
+            for (k in 0..2) out[i + k] = c[k].toFloat()
+            out[i + 3] = 1f
+        }
+        return out
+    }
+
     /** The cube for these effects and filter: cube[r][g][b] = ARGB of what that color becomes. */
     fun cube(e: Effects, n: Int = SIZE, filter: LookFilter? = null, outer: Effects? = null, outerFilter: LookFilter? = null): Array<Array<IntArray>> = Array(n) { r ->
         Array(n) { g ->

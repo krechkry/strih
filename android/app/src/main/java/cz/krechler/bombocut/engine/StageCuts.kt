@@ -32,7 +32,8 @@ class StageCuts(private val r: StageRenderer) {
     private val h get() = r.H.toDouble()
 
     private fun unit(x: Double) = x.coerceIn(0.0, 1.0)
-    private fun rgb(c: RGBA) = floatArrayOf(c.r.toFloat(), c.g.toFloat(), c.b.toFloat())
+    /** A color as Core Image takes it into the picture. */
+    private fun rgb(c: RGBA, k: Double = 1.0) = Ink.rgb(c.r * k, c.g * k, c.b * k, r.tools.hdr)
 
     /** The transition into `q`, `local` seconds in. The pictures stay the caller's; the result is a new one. */
     fun draw(s: CutStyle, out: Tex, into: Tex, local: Double, length: Double, q: CompositionBuilder.Placed): Tex {
@@ -95,9 +96,6 @@ class StageCuts(private val r: StageRenderer) {
         return d.mix(x, y, b.size.toDouble() / times.size).also { d.done(x, y) }
     }
 
-    /** Core Image reads a drawn color as sRGB and works in Rec. 709 with a gamma of 2.4: dark colors come out brighter. */
-    private fun light(x: Double): Float = if (x <= 0) 0f else (if (x <= 0.04045) x / 12.92 else ((x + 0.055) / 1.055).pow(2.4)).pow(1 / 2.4).toFloat()
-
     private fun leak(l: LeakCut, out: Tex, into: Tex, p: Double): Tex {
         // the clips swap quickly under the brightest moment
         val x = unit((p - 0.44) / 0.12); val swap = x * x * (3 - 2 * x)
@@ -117,7 +115,7 @@ class StageCuts(private val r: StageRenderer) {
             val c = colors[i % colors.size]; val b = k * (0.55 + 0.45 * rnd(6))
             ps[4 * i] = (-bw / 2 + (w + bw) * f).toFloat(); ps[4 * i + 1] = (h * rnd(2)).toFloat(); ps[4 * i + 2] = bw.toFloat(); ps[4 * i + 3] = bh.toFloat()
             // half as bright, so two patches on each other are not cut off before the blur
-            cs[4 * i] = light(c.r * b) / 2; cs[4 * i + 1] = light(c.g * b) / 2; cs[4 * i + 2] = light(c.b * b) / 2
+            rgb(c, b).forEachIndexed { j, v -> cs[4 * i + j] = v / 2 }
         }
         // the light is soft: a quarter of the pixels is plenty
         val lw = max(2, r.W / 4); val lh = max(2, r.H / 4)
@@ -130,7 +128,7 @@ class StageCuts(private val r: StageRenderer) {
         val to = d.canvas()
         gl.pass(StageShaders.SCREEN, img.tex, to) { g ->
             g.setSamplerTexIdUniform("uB", soft, 1)
-            g.setFloatsUniform("uWash", floatArrayOf(light(colors[0].r * ww), light(colors[0].g * ww), light(colors[0].b * ww)))
+            g.setFloatsUniform("uWash", rgb(colors[0], ww))
         }
         d.done(light); if (img !== out && img !== into) d.done(img)
         return to

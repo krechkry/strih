@@ -74,9 +74,10 @@ class Stage(private val fixed: Project, private val placed: List<CompositionBuil
 
     /** One frame into whatever framebuffer is bound. */
     private fun draw(context: Context, hdr: Boolean, us: Long, w: Int = W, h: Int = H) {
-        val tools = store.tools(context, hdr)
+        val out = IntArray(1).also { android.opengl.GLES20.glGetIntegerv(android.opengl.GLES20.GL_FRAMEBUFFER_BINDING, it, 0) }[0]
+        // a 4K frame of half floats takes 66 MB, a phone with little memory keeps to plain ones
+        val tools = store.tools(context, hdr || W * H < 5_000_000 || PowerSaver.memory > 7_000_000_000, hdr)
         val r = tools.renderer(W, H, live) { StageRenderer(tools, store.taps, W, H, live, context) }
-        val out = tools.gl.bound()
         r.frameTime = 1 / (fps ?: 30.0).coerceAtLeast(1.0)
         val (now, clips) = if (live) LiveLayers.on(fixed, placed) else fixed to placed
         val img = r.frame(fixed, now, clips, us, mask)
@@ -109,7 +110,8 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
     var us = 0L; private set
     lateinit var p: Project; private set
     private var masked = false
-    val bg: List<Double> get() = p.background?.takeIf { it.size == 3 } ?: listOf(0.0, 0.0, 0.0)
+    /** The color behind the picture, in the Stage's numbers. */
+    val bg: List<Double> get() = p.background?.takeIf { it.size == 3 }?.let { c -> Ink.rgb(c[0], c[1], c[2], tools.hdr).map { it.toDouble() } } ?: listOf(0.0, 0.0, 0.0)
 
     /** A clip as it was just placed: where its picture went, for a Stack's Mask found on the clip's own footage. */
     private class Shown(val c: Clip, val srcT: Double, val pic: Pic, val map: DoubleArray?)
