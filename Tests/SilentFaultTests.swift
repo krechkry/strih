@@ -328,4 +328,20 @@ final class SilentFaultTests: XCTestCase {
         let seconds = try await AVURLAsset(url: r.url).load(.duration).seconds
         XCTAssertLessThan(seconds, 1)
     }
+
+    // MARK: Import
+
+    /// A picked file that can't be read: it stays when other projects may use it, and it is named after the import.
+    @MainActor
+    func testAFileOtherProjectsUseIsNeverDeleted() async throws {
+        Paths.ensure()
+        let url = Paths.mediaURL("silent-\(UUID().uuidString).mov")
+        made.append(url)
+        try Data([1, 2, 3]).write(to: url)
+        ImportedFiles.remember("silent-test|\(UUID().uuidString)", media: url)
+        let work = WorkSteps(title: "Import", steps: ["Skate.mov"])
+        let got = await Media.makeClips(from: [url], work: work)
+        XCTAssertEqual(got.clips.count, 0)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+    }
 }

@@ -320,7 +320,8 @@ enum Media {
             await work?.working(row, loc("Reading the clip…"))
             let (made, size) = await videoClip(url)
             guard let c = made.first else {
-                try? FileManager.default.removeItem(at: url)
+                // (a file picked before belongs to other projects too: one failed read used to delete it for them)
+                if !PhotosMedia.isShared(url) { try? FileManager.default.removeItem(at: url) }
                 await work?.failed(row, loc("Couldn't open it"))
                 continue
             }
