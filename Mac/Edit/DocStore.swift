@@ -1,9 +1,13 @@
+import CryptoKit
 import Foundation
 
 /// What a connected model may do with one project. Kept on this Mac and never in the project file: a project that comes
 /// from someone else brings no permissions with it. Nothing here: it sees nothing and proposes nothing.
 struct Access: Codable, Equatable {
-    enum See: String, Codable, CaseIterable { case nothing, text, frames }
+    enum See: String, Codable, CaseIterable, Comparable {
+        case nothing, text, frames
+        static func < (a: See, b: See) -> Bool { allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)! }
+    }
     enum Trust: String, Codable, CaseIterable {
         /// Everything waits for the person.
         case ask
@@ -47,7 +51,10 @@ final class DocStore {
         return p
     }
 
-    func add(_ doc: ProjectDoc) throws { try save(doc, old: nil) }
+    func add(_ doc: ProjectDoc) throws {
+        try save(doc, old: nil)
+        if let of = doc.versionOf, let by = doc.versionBy { try JSONEncoder().encode(Origin(of: of, by: by)).write(to: originURL(doc.project.id), options: .atomic) }
+    }
 
     /// Opens a project, lets `body` work with it and saves it. Only one at a time, across processes too (the person's
     /// window and a model's tool). When `body` throws, nothing is saved.
@@ -63,18 +70,21 @@ final class DocStore {
             try await Task.sleep(for: .milliseconds(50))
         }
         defer { flock(fd, LOCK_UN) }
-        let old = try load(id)
+        let (old, stale) = try load(id)
         var doc = old
         let out = try await body(&doc)
-        try save(doc, old: old)
+        try save(doc, old: old, stale: stale)
         return out
     }
 
-    private func load(_ id: UUID) throws -> ProjectDoc {
+    private static func print(of file: Data?) -> String? { file.map { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() } }
+
+    /// `stale`: the project's own file is older than the rest and has to be written again.
+    private func load(_ id: UUID) throws -> (doc: ProjectDoc, stale: Bool) {
         guard let data = try? Data(contentsOf: projectURL(id)) else { throw EditError("the project is gone") }
         let p = try JSONDecoder().decode(Project.self, from: data)
         let state = dir(id).appendingPathComponent("state.json")
-        guard let saved = try? Data(contentsOf: state) else { return ProjectDoc(p) }
+        guard let saved = try? Data(contentsOf: state) else { return (ProjectDoc(p), false) }
         // (a broken state must not be thrown away quietly: it holds locks and what the person decided)
         var doc: ProjectDoc
         do { doc = try JSONDecoder().decode(ProjectDoc.self, from: saved) } catch { throw EditError("the project's edit history can't be read (\(state.path))") }
@@ -84,34 +94,49 @@ final class DocStore {
         }
         // a step that can't be read ends the way back: jumping over it would undo two things at once
         doc.restore(undo: Array(undo.reversed().enumerated().prefix { $0.element.rev == doc.undoRevs.reversed()[$0.offset] }.map(\.element).reversed()))
-        // The project file differs from what this Mac wrote last: it was changed on another device. (Unless the app died
-        // between writing the two files, then the file holds the step before.)
-        if p != doc.project, p != doc.undoStack.last?.project { doc.takeChanges(from: p) }
-        return doc
+        guard p != doc.project else { return (doc, false) }
+        // The app died between writing the two files: the project's file is still the one from before the last save.
+        if let was = doc.fileWas, was == Self.print(of: data) { return (doc, true) }
+        // Otherwise it was changed on another device.
+        doc.takeChanges(from: p)
+        return (doc, false)
     }
 
     private func undoURL(_ id: UUID, _ rev: Int) -> URL { dir(id).appendingPathComponent("undo", isDirectory: true).appendingPathComponent("\(rev).json") }
 
-    private func save(_ doc: ProjectDoc, old: ProjectDoc?) throws {
+    private func save(_ doc: ProjectDoc, old: ProjectDoc?, stale: Bool = false) throws {
         let id = doc.project.id, enc = JSONEncoder()
         try FileManager.default.createDirectory(at: undoURL(id, 0).deletingLastPathComponent(), withIntermediateDirectories: true)
-        let had = Set(old?.undoStack.map(\.rev) ?? []), has = Set(doc.undoStack.map(\.rev))
+        // (what is on disk, not what `old` has: a change that came from the phone is in it, but its step isn't saved yet)
+        let had = Set(old?.undoRevs ?? []), has = Set(doc.undoStack.map(\.rev))
         for s in doc.undoStack where !had.contains(s.rev) { try enc.encode(s.project).write(to: undoURL(id, s.rev), options: .atomic) }
         var d = doc
         d.undoRevs = doc.undoStack.map(\.rev)
-        try enc.encode(d).write(to: dir(id).appendingPathComponent("state.json"), options: .atomic)
         // an untouched project's file stays as it is, to the byte
-        if old == nil || doc.rev != old!.rev { try enc.encode(doc.project).write(to: projectURL(id), options: .atomic) }
+        let write = old == nil || doc.rev != old!.rev || stale
+        if write { d.fileWas = Self.print(of: try? Data(contentsOf: projectURL(id))) }
+        try enc.encode(d).write(to: dir(id).appendingPathComponent("state.json"), options: .atomic)
+        if write { try enc.encode(doc.project).write(to: projectURL(id), options: .atomic) }
         for rev in had.subtracting(has) { try? FileManager.default.removeItem(at: undoURL(id, rev)) }
     }
 
     // MARK: Permissions
 
+    /// A version a model made for itself, and of what.
+    private struct Origin: Codable { var of: UUID; var by: String }
+    private func originURL(_ id: UUID) -> URL { dir(id).appendingPathComponent("origin.json") }
+
     private func accessURL(_ id: UUID) -> URL { dir(id).appendingPathComponent("access.json") }
 
+    /// A model's own version is as open to it as the project it came from is now, and never more. (Once that project is
+    /// deleted, what the person said about the version counts.)
     func access(_ id: UUID, _ model: String) -> Access {
-        guard let d = try? Data(contentsOf: accessURL(id)), let all = try? JSONDecoder().decode([String: Access].self, from: d) else { return Access() }
-        return all[model] ?? Access()
+        let own = (try? JSONDecoder().decode([String: Access].self, from: Data(contentsOf: accessURL(id))))?[model]
+        guard let o = try? JSONDecoder().decode(Origin.self, from: Data(contentsOf: originURL(id))), FileManager.default.fileExists(atPath: projectURL(o.of).path) else { return own ?? Access() }
+        let from = access(o.of, model)
+        guard var a = own else { return o.by == model ? from : Access() }
+        if a.see > from.see { a.see = from.see }
+        return a
     }
 
     /// Only from the person's hands (the app's window, the command line in a terminal).

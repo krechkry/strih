@@ -25,7 +25,7 @@ struct ProjectDoc: Codable {
     private var named: [String: Int] = [:]
     /// The words said in each file, numbered once and for all.
     private(set) var spoken: [Spoken] = []
-    /// What a person took back after a model did it: never done by itself again.
+    /// What a person took back or refused after a model did it or wanted to: never done by itself again.
     private(set) var returned: [Touch] = []
     /// This project is a model's own version of another one: there it edits directly.
     var versionOf: UUID?
@@ -36,6 +36,8 @@ struct ProjectDoc: Codable {
     static let undoLimit = 100
     /// The revisions `undoStack` has steps for, as saved.
     var undoRevs: [Int] = []
+    /// A fingerprint of the project's file before the last save, see `DocStore`.
+    var fileWas: String?
 
     struct Snapshot { var rev: Int; var project: Project }
 
@@ -47,6 +49,8 @@ struct ProjectDoc: Codable {
         var proposal: String?
         var edits: [String]?
         var touches: Set<Touch> = []
+        /// What each edit of a proposal touched.
+        var parts: [String: Set<Touch>]?
         /// Taken back since.
         var undone = false
         /// This line is an undo of that revision.
@@ -85,7 +89,7 @@ struct ProjectDoc: Codable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, undoRevs
+        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, undoRevs, fileWas
     }
 
     init(_ p: Project) {
@@ -109,7 +113,7 @@ struct ProjectDoc: Codable {
     private func step(_ p: Project, _ c: EditCommand) throws -> Project {
         var n = p
         try n.apply(c)
-        if let l = lock(hitBy: n.touches(since: p), of: c, from: p, to: n) { throw EditError("locked by the person (\(l.id): \(l.why)), leave this part as it is") }
+        if let l = lock(brokenBy: c, from: p, to: n) { throw EditError("locked by the person (\(l.id): \(l.why)), leave this part as it is") }
         return n
     }
 
@@ -118,6 +122,11 @@ struct ProjectDoc: Codable {
         undoStack.append(Snapshot(rev: rev + 1, project: project))
         if undoStack.count > Self.undoLimit { undoStack.removeFirst(undoStack.count - Self.undoLimit) }
         if line.touches.isEmpty { line.touches = p.touches(since: project) }
+        // the person's own hands (or the phone) at footage a model took out: that decision is theirs from now on
+        if line.proposal == nil, line.who == .person || line.who == .elsewhere {
+            let cuts = log.filter { l in !l.undone && l.undoes == nil && (l.proposal != nil || ![.person, .elsewhere].contains(l.who)) }.flatMap(\.touches)
+            returned += line.touches.filter { t in if case .footage = t { cuts.contains { $0.meets(t) } } else { false } }
+        }
         rev += 1
         line.rev = rev
         log.append(line)
@@ -132,7 +141,7 @@ struct ProjectDoc: Codable {
         guard let last = undoStack.last, let k = log.lastIndex(where: { $0.rev == last.rev }) else { throw EditError("nothing to undo") }
         if who != .person, log[k].who != who { throw EditError("the last change is not yours, only the person can take it back") }
         let touched = last.project.touches(since: project)
-        if let l = lock(hitBy: touched, of: nil, from: project, to: last.project) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
+        if let l = lock(brokenBy: nil, from: project, to: last.project) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
         undoStack.removeLast()
         rev += 1
         log[k].undone = true
@@ -170,7 +179,7 @@ struct ProjectDoc: Codable {
         var p = project, made: [UUID: String] = [:], halved: [UUID: Int] = [:], did: [(id: String, touches: Set<Touch>)] = [], wrong: [String] = []
         for (k, x) in edits.enumerated() {
             var e = Edit(id: "e\(k + 1)", why: x.why, command: x.command)
-            if let c = conflict(e, base: base, proposal: n.id) { e.problem = c }
+            if let c = conflict(e, base: base, in: n) { e.problem = c }
             do {
                 // A cut inside a clip leaves two pieces and the name stays with the first. An edit of the whole clip after
                 // it would quietly miss the second, so it has to come before.
@@ -197,33 +206,53 @@ struct ProjectDoc: Codable {
         return n
     }
 
-    /// Someone else changed what this edit stands on, since its author looked.
-    private func conflict(_ e: Edit, base: Int, proposal: String) -> String? {
+    /// Someone else changed what this edit stands on, since its author looked. Or an edit that comes after it in the
+    /// proposal is done already and changed it: done now, it would mean something else than what was shown.
+    private func conflict(_ e: Edit, base: Int, in pr: Proposal) -> String? {
         let needs = e.command.needs
         // (a change taken back since then cancels out; taking back one its author still saw is a change like any other)
-        for l in log where l.rev > base && !l.undone && (l.undoes ?? 0) <= base && l.proposal != proposal {
-            if l.touches.contains(where: { t in needs.contains { $0.meets(t) } }) { return "changed since revision \(base): \(l.what)" }
+        for l in log where l.rev > base && !l.undone && (l.undoes ?? 0) <= base {
+            if l.proposal == pr.id {
+                let later = pr.edits.drop { $0.id != e.id }.dropFirst()
+                if let x = later.first(where: { l.parts?[$0.id]?.contains { t in needs.contains { $0.meets(t) } } == true }) {
+                    return "it comes before \(x.id), which is done already: take that back first, or ask for this one again"
+                }
+            } else if l.touches.contains(where: { t in needs.contains { $0.meets(t) } }) { return "changed since revision \(base): \(l.what)" }
         }
         return nil
     }
 
-    /// The project as it would be with the open edits of a proposal (`only`: just these), and what stands in the way of
-    /// the others. Changes nothing.
-    func result(of id: String, only: Set<String>? = nil) throws -> (project: Project, done: [String], problems: [String: String]) {
-        let pr = try proposal(id)
-        var p = project, done: [String] = [], problems: [String: String] = [:]
-        for e in pr.edits where e.open && only?.contains(e.id) ?? true {
-            if let c = conflict(e, base: pr.base, proposal: id) { problems[e.id] = c; continue }
+    /// These edits of a proposal and everything they make no sense without.
+    private func whole(_ pr: Proposal, _ ids: Set<String>) throws -> Set<String> {
+        if let no = ids.first(where: { c in !pr.edits.contains { $0.id == c } }) { throw EditError("\(pr.id) has no edit \(no)") }
+        var out = ids, more = true
+        while more {
+            let with = Set(pr.edits.filter { out.contains($0.id) }.flatMap(\.with)).subtracting(out)
+            out.formUnion(with)
+            more = !with.isEmpty
+        }
+        return out
+    }
+
+    /// The project as it would be with the open edits of a proposal (`only`: just these and those they belong to), and
+    /// what stands in the way of the others. Changes nothing. Accepting does exactly this.
+    func result(of id: String, only: Set<String>? = nil) throws -> (project: Project, done: [String], problems: [String: String], touches: [String: Set<Touch>]) {
+        let pr = try proposal(id), chosen = try only.map { try whole(pr, $0) }
+        var p = project, done: [String] = [], problems: [String: String] = [:], touches: [String: Set<Touch>] = [:]
+        for e in pr.edits where e.open && chosen?.contains(e.id) ?? true {
+            if let c = conflict(e, base: pr.base, in: pr) { problems[e.id] = c; continue }
             if let w = e.with.first(where: { w in !done.contains(w) && pr.edits.first { $0.id == w }?.state != .accepted }) {
                 problems[e.id] = "belongs with \(w)"
                 continue
             }
             do {
-                p = try step(p, e.command)
+                let n = try step(p, e.command)
+                touches[e.id] = n.touches(since: p)
+                p = n
                 done.append(e.id)
             } catch { problems[e.id] = (error as? EditError)?.text ?? error.localizedDescription }
         }
-        return (p, done, problems)
+        return (p, done, problems, touches)
     }
 
     /// A person takes the open edits of a proposal (nil: all of them), with those they belong to. What can't be done
@@ -238,34 +267,46 @@ struct ProjectDoc: Codable {
     mutating func takeClear(_ id: String, _ edits: Set<String>) throws -> [String] {
         let pr = try proposal(id)
         guard !log.contains(where: { $0.rev > pr.base && $0.who != pr.by }) else { return [] }
-        let fine = edits.filter { e in
+        var fine = edits.filter { e in
             guard let x = pr.edits.first(where: { $0.id == e }), case .cut = x.command, x.state == .waiting else { return false }
             return !x.command.needs.contains { need in returned.contains { $0.meets(need) } }
+        }
+        // What stands on an edit the person hasn't decided about waits with it. So does what would stand in the way of one
+        // that comes before it.
+        while !fine.isEmpty {
+            let alone = pr.edits.filter { fine.contains($0.id) && $0.with.contains { w in !fine.contains(w) && pr.edits.first { $0.id == w }?.state != .accepted } }.map(\.id)
+            if !alone.isEmpty { fine.subtract(alone); continue }
+            let r = try result(of: id, only: fine)
+            var earlier: Set<Touch> = [], blocks: [String] = []
+            for e in pr.edits {
+                if !fine.contains(e.id) { if e.open { earlier.formUnion(e.command.needs) } } else if r.touches[e.id]?.contains(where: { t in earlier.contains { $0.meets(t) } }) == true { blocks.append(e.id) }
+            }
+            if blocks.isEmpty { break }
+            fine.subtract(blocks)
         }
         return fine.isEmpty ? [] : try take(id, fine, who: pr.by).done
     }
 
     private mutating func take(_ id: String, _ edits: Set<String>?, who: Who) throws -> (done: [String], problems: [String: String]) {
         let pr = try proposal(id)
-        var chosen = edits ?? Set(pr.edits.filter(\.open).map(\.id))
-        if let no = chosen.first(where: { c in !pr.edits.contains { $0.id == c } }) { throw EditError("\(id) has no edit \(no)") }
-        var more = true
-        while more {
-            let with = Set(pr.edits.filter { chosen.contains($0.id) }.flatMap(\.with)).subtracting(chosen)
-            chosen.formUnion(with)
-            more = !with.isEmpty
-        }
+        let chosen = try whole(pr, edits ?? Set(pr.edits.filter(\.open).map(\.id)))
         let r = try result(of: id, only: chosen)
         let i = proposals.firstIndex { $0.id == id }!
         for e in proposals[i].edits.indices where chosen.contains(proposals[i].edits[e].id) { proposals[i].edits[e].problem = r.problems[proposals[i].edits[e].id] }
         guard !r.done.isEmpty else { return ([], r.problems) }
         for e in proposals[i].edits.indices where r.done.contains(proposals[i].edits[e].id) { proposals[i].edits[e].state = .accepted }
-        commit(r.project, LogLine(rev: 0, who: who, what: "\(pr.title) (\(r.done.count) of \(pr.edits.count))", proposal: id, edits: r.done))
+        commit(r.project, LogLine(rev: 0, who: who, what: "\(pr.title) (\(r.done.count) of \(pr.edits.count))", proposal: id, edits: r.done, parts: r.touches))
         return (r.done, r.problems)
     }
 
     /// The person doesn't want these (nil: all open ones), and those that belong to them go too.
     mutating func reject(_ id: String, _ edits: Set<String>? = nil) throws {
+        let was = try proposal(id)
+        try close(id, edits)
+        for (a, b) in zip(was.edits, try proposal(id).edits) where a.open && !b.open { returned += Array(a.command.needs) }
+    }
+
+    private mutating func close(_ id: String, _ edits: Set<String>?) throws {
         _ = try proposal(id)
         let i = proposals.firstIndex { $0.id == id }!
         var no = edits ?? Set(proposals[i].edits.map(\.id))
@@ -276,7 +317,7 @@ struct ProjectDoc: Codable {
     /// Its author takes back what is still open.
     mutating func withdraw(_ id: String, by: Who) throws {
         guard try proposal(id).by == by else { throw EditError("\(id) is not your proposal") }
-        try reject(id)
+        try close(id, nil)
     }
 
     func proposal(_ id: String) throws -> Proposal {
@@ -303,33 +344,12 @@ struct ProjectDoc: Codable {
         locks.removeAll { $0.id == id }
     }
 
-    private func lock(hitBy touches: Set<Touch>, of command: EditCommand?, from a: Project, to b: Project) -> Lock? {
-        guard !locks.isEmpty else { return nil }
-        func holds(_ l: Lock, _ clip: UUID) -> Bool {
-            [a, b].contains { $0.clips.contains { $0.id == clip && $0.mediaFile == l.media && $0.inPoint < l.to - 0.001 && $0.outPoint > l.from + 0.001 } }
-        }
-        func holds(_ l: Lock, at t: Double?, in p: Project) -> Bool {
-            guard let t, let x = p.locate(t) else { return false }
-            return x.media == l.media && x.src >= l.from - 0.001 && x.src <= l.to + 0.001
-        }
-        /// The words of a caption line over the locked part (a cut next to it may shorten the rest of the line).
-        func said(_ l: Lock, _ line: UUID, _ p: Project) -> [String] {
-            guard let q = p.captionTracks.flatMap(\.cues).first(where: { $0.id == line }) else { return [] }
-            let words = q.words.isEmpty ? [CaptionWord(text: q.text, start: q.start, end: q.end)] : q.words
-            return words.filter { holds(l, at: ($0.start + $0.end) / 2, in: p) }.map { $0.text + (q.disabled == true ? " off" : "") }
-        }
-        return locks.first { l in
-            if case let .move(c, _)? = command, holds(l, c) { return true }
-            return touches.contains { t in
-                switch t {
-                case let .footage(m, x, y): m == l.media && x < l.to - 0.001 && y > l.from + 0.001
-                case let .clip(c, part): [.volume, .speed, .off, .look].contains(part) && holds(l, c)
-                case let .line(id): said(l, id, a) != said(l, id, b)
-                case let .layer(id): [a, b].contains { p in holds(l, at: p.overlays.first { $0.id == id }.map { $0.start + 0.001 }, in: p) }
-                case let .sound(id): [a, b].contains { p in holds(l, at: p.audio.first { $0.id == id }.map { $0.start + 0.001 }, in: p) }
-                case .project: false
-                }
-            }
+    private func lock(brokenBy command: EditCommand?, from a: Project, to b: Project) -> Lock? {
+        locks.first { l in
+            // moving the locked clip itself elsewhere is not "something before it got shorter"
+            if case let .move(c, _)? = command, a.clips.map(\.id) != b.clips.map(\.id),
+               a.clips.contains(where: { $0.id == c && $0.mediaFile == l.media && $0.inPoint < l.to - 0.001 && $0.outPoint > l.from + 0.001 }) { return true }
+            return !Held(l.media, l.from, l.to, in: a).same(as: Held(l.media, l.from, l.to, in: b))
         }
     }
 
@@ -385,7 +405,7 @@ struct ProjectDoc: Codable {
         d.project.name = name
         d.project.created = Date()
         d.project.modified = Date()
-        (d.log, d.proposals, d.returned, d.undoStack) = ([], [], [], [])
+        (d.log, d.proposals, d.returned, d.undoStack, d.fileWas) = ([], [], [], [], nil)
         d.versionOf = project.id
         d.versionBy = model
         return d

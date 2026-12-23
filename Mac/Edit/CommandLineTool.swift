@@ -183,6 +183,7 @@ public enum BombocutTool {
                 }
             }
             try store.allow(p.id, rest[0], a)
+            a = store.access(p.id, rest[0])
             return "\(rest[0]) sees \(a.see.rawValue), edits: \(a.trust.rawValue)"
         default: throw EditError("there is no \"\(what)\"\n\(help)")
         }

@@ -281,6 +281,199 @@ final class EditTests: XCTestCase {
         XCTAssertNotNil(r.problems["e1"])
     }
 
+    /// Locked means it plays the same: nothing between its pieces, nothing new over it, the same zoom and animation.
+    func testLockedFootageLooksTheSame() throws {
+        func locked(_ media: String = "a.mov", _ from: Double = 2, _ to: Double = 6, _ change: (inout Project) -> Void = { _ in }) throws -> ProjectDoc {
+            var p = Self.doc().project
+            change(&p)
+            var d = ProjectDoc(p)
+            try d.lock(media, from, to, why: "vtip")
+            return d
+        }
+        func refused(_ d: ProjectDoc, _ c: EditCommand, _ line: UInt = #line) {
+            var d = d
+            XCTAssertThrowsError(try d.perform([c], what: "x"), "\(c)", line: line) { XCTAssertTrue(($0 as! EditError).text.hasPrefix("locked"), "\($0)", line: line) }
+        }
+        var d = try locked()
+        let c1 = d.project.clips[0].id, c2 = d.project.clips[1].id
+        try d.perform([.split(clip: d.project.clips[0].id, at: 4, new: UUID())], what: "x")
+        refused(d, .move(clip: d.project.clips[2].id, after: d.project.clips[0].id))
+        _ = (c1, c2)
+        d = try locked()
+        refused(d, .addText(new: UUID(), text: "X", clip: d.project.clips[0].id, at: 1.5, length: 4))
+        XCTAssertNoThrow(try d.perform([.addText(new: UUID(), text: "X", clip: d.project.clips[0].id, at: 0.5, length: 1)], what: "x"))
+        // the text of a deleted clip would stay behind, over the locked one
+        d = try locked("b.mov", 5, 9) { $0.overlays = [Overlay(kind: .text("T"), start: 1, duration: 3)] }
+        refused(d, .delete(clip: d.project.clips[0].id))
+        // a slow zoom and an animation at the start depend on where the clip starts
+        d = try locked { $0.clips[0].autoZoom = AutoZoom() }
+        refused(d, .cut(media: "a.mov", from: 0, to: 1.9))
+        d = try locked { $0.clips[0].anim.inAnim = .fade }
+        refused(d, .cut(media: "a.mov", from: 0, to: 1.9))
+        XCTAssertNoThrow(try d.perform([.cut(media: "a.mov", from: 0.6, to: 1.5)], what: "x"))
+        // music under it slides, that is fine
+        d = try locked { $0.audio[0].start = 0 }
+        XCTAssertNoThrow(try d.perform([.cut(media: "a.mov", from: 0, to: 1.9)], what: "x"))
+    }
+
+    // MARK: What a review found (each of these went wrong once)
+
+    /// A cut that ends a hair from the clip's edge takes the hair, never the rest of the clip.
+    func testACutNextToAnEdgeTakesOnlyItsFootage() throws {
+        for (from, to, media) in [(9.97, 12.0, "a.mov"), (18, 20.03, "a.mov"), (0.02, 3, "a.mov"), (7, 9.96, "a.mov"), (5.04, 14.98, "b.mov"), (9.95, 20.05, "a.mov")] {
+            for curve in [false, true] {
+                var p = Self.doc().project
+                if curve { for k in p.clips.indices { p.clips[k].speedCurve = [SpeedPoint(t: 0, v: 1), SpeedPoint(t: 1, v: 2)] } }
+                let was = p.clips
+                try p.apply(.cut(media: media, from: from, to: to))
+                for case let .footage(m, a, b) in Project.footage(was, p.clips) {
+                    XCTAssertEqual(m, media)
+                    XCTAssertTrue(a >= from - 0.051 && b <= to + 0.051, "a cut \(from)-\(to) took \(a)-\(b)")
+                }
+                XCTAssertEqual(p.clips.isEmpty, false)
+            }
+        }
+        // the way it really comes: silence first, then the word next to it with a breath
+        var d = Self.doc()
+        try d.perform([.cut(media: "a.mov", from: 2.15, to: 2.9)], what: "ticho")
+        try d.perform([.cut(media: "a.mov", from: 2.12, to: 3.88)], what: "ehm")
+        XCTAssertEqual(d.project.clips[0].outPoint, 2.12, accuracy: 1e-9)
+        XCTAssertEqual(d.project.clips[1].inPoint, 3.88, accuracy: 1e-9)
+    }
+
+    func testTheSameCutTwice() throws {
+        var d = Self.doc()
+        let c1 = d.project.clips[0].id
+        for _ in 0..<3 {
+            try d.perform([.cut(media: "a.mov", from: 3, to: 5)], what: "x")
+            try d.perform([.trim(clip: c1, side: .end, to: 10)], what: "x")
+        }
+        XCTAssertEqual(Set(d.project.clips.map(\.id)).count, d.project.clips.count)
+        for _ in 0..<6 { try d.undo() }
+        XCTAssertEqual(d.project.clips.count, 3)
+    }
+
+    /// An edit nobody approved doesn't ride along with a measured silence, and silence doesn't block what comes before it.
+    func testClearTakesNothingElseWithIt() throws {
+        var d = Self.doc()
+        let c1 = d.project.clips[0].id, m = Who.model("m")
+        var p = try d.propose("x", base: 1, [("a", .trim(clip: c1, side: .end, to: 5.5)), ("b", .cut(media: "a.mov", from: 5.2, to: 5.9))], by: m)
+        XCTAssertEqual(p.edits[1].with, ["e1"])
+        XCTAssertEqual(try d.takeClear(p.id, ["e2"]), [])
+        XCTAssertEqual(d.rev, 1)
+        // once the person said yes to the first, the second is only silence
+        XCTAssertEqual(try d.result(of: p.id, only: ["e2"]).done, ["e1", "e2"])
+        p = try d.propose("y", base: 1, [("a", .volume(clip: c1, to: 0.5)), ("b", .cut(media: "a.mov", from: 3, to: 5)), ("c", .cut(media: "b.mov", from: 6, to: 7))], by: m)
+        XCTAssertEqual(try d.takeClear(p.id, ["e2", "e3"]), ["e3"])
+        XCTAssertEqual(try d.accept(p.id).done, ["e1", "e2"])
+    }
+
+    /// Edits of one proposal taken out of order: what would mean something else now says so.
+    func testOutOfOrder() throws {
+        var d = Self.doc()
+        let c1 = d.project.clips[0].id, m = Who.model("m")
+        let p = try d.propose("x", base: 1, [("a", .trim(clip: c1, side: .end, to: 8)), ("b", .volume(clip: c1, to: 0.5)), ("c", .volume(clip: d.project.clips[1].id, to: 0.5)), ("d", .cut(media: "a.mov", from: 3, to: 5))], by: m)
+        XCTAssertEqual(try d.accept(p.id, ["e4"]).done, ["e4"])
+        let r = try d.accept(p.id)
+        XCTAssertEqual(r.done, ["e3"])
+        XCTAssertEqual(r.problems["e1"], "it comes before e4, which is done already: take that back first, or ask for this one again")
+        XCTAssertNotNil(r.problems["e2"])
+        try d.undo()
+        try d.undo()
+        XCTAssertEqual(try d.accept(p.id).done, ["e1", "e2", "e3", "e4"])
+        XCTAssertEqual(d.project.clips.prefix(2).map { [$0.inPoint, $0.outPoint, $0.volume] }, [[0, 3, 0.5], [5, 8, 0.5]])
+    }
+
+    func testThePersonsSplitsAndMovesCount() throws {
+        let m = Who.model("m")
+        func refused(_ e: (ProjectDoc) -> EditCommand, after mine: (ProjectDoc) -> [EditCommand], _ line: UInt = #line) throws {
+            var d = Self.doc()
+            let p = try d.propose("x", base: 1, [("a", e(d))], by: m)
+            try d.perform(mine(d), what: "ruka")
+            XCTAssertEqual(try d.accept(p.id).problems["e1"], "changed since revision 1: ruka", line: line)
+        }
+        func c(_ d: ProjectDoc, _ k: Int) -> UUID { d.project.clips[k].id }
+        let new = UUID()
+        // it would land in the middle of what was one clip
+        try refused({ .move(clip: c($0, 2), after: c($0, 0)) }, after: { [.split(clip: c($0, 0), at: 5, new: UUID())] })
+        try refused({ .insert(media: "a.mov", from: 0, to: 1, length: 40, after: c($0, 0), new: UUID()) }, after: { [.split(clip: c($0, 0), at: 5, new: UUID())] })
+        // both moved the same clip, and it was only a swap of two neighbours
+        try refused({ .move(clip: c($0, 1), after: c($0, 2)) }, after: { [.move(clip: c($0, 1), after: nil)] })
+        // split, and the second half made longer
+        try refused({ .volume(clip: c($0, 0), to: 0.5) }, after: { [.split(clip: c($0, 0), at: 5, new: new), .trim(clip: new, side: .end, to: 12)] })
+    }
+
+    func testMoved() {
+        let i = (0..<6).map { _ in UUID() }
+        func moved(_ order: [Int]) -> [Int] { Project.moved(i, order.map { i[$0] }).map { i.firstIndex(of: $0)! } }
+        XCTAssertEqual(moved([0, 1, 2, 3, 4, 5]), [])
+        XCTAssertEqual(moved([1, 2, 3, 4, 5, 0]), [0])
+        XCTAssertEqual(moved([5, 0, 1, 2, 3, 4]), [5])
+        XCTAssertEqual(moved([0, 2, 1, 3, 4, 5]), [1, 2])
+        XCTAssertEqual(moved([5, 4, 3, 2, 1, 0]), [0, 1, 2, 3, 4, 5])
+    }
+
+    /// What the person put back by hand or refused is never done by itself again. What a model withdrew itself may be.
+    func testNeverByItselfAgain() throws {
+        let m = Who.model("m"), cut = [("a", EditCommand.cut(media: "a.mov", from: 9, to: 10))]
+        var d = Self.doc()
+        XCTAssertEqual(try d.takeClear(try d.propose("t", base: 1, cut, by: m).id, ["e1"]), ["e1"])
+        try d.perform([.trim(clip: d.project.clips[0].id, side: .end, to: 10)], what: "pauzu chci")
+        XCTAssertEqual(try d.takeClear(try d.propose("t", base: d.rev, cut, by: m).id, ["e1"]), [])
+        d = Self.doc()
+        XCTAssertEqual(try d.takeClear(try d.propose("t", base: 1, cut, by: m).id, ["e1"]), ["e1"])
+        var phone = d.project
+        phone.clips[0].outPoint = 10
+        d.takeChanges(from: phone)
+        XCTAssertEqual(try d.takeClear(try d.propose("t", base: d.rev, cut, by: m).id, ["e1"]), [])
+        d = Self.doc()
+        try d.reject(try d.propose("t", base: 1, cut, by: m).id)
+        XCTAssertEqual(try d.takeClear(try d.propose("t", base: 1, cut, by: m).id, ["e1"]), [])
+        d = Self.doc()
+        try d.withdraw(try d.propose("t", base: 1, cut, by: m).id, by: m)
+        XCTAssertEqual(try d.takeClear(try d.propose("t", base: 1, cut, by: m).id, ["e1"]), ["e1"])
+    }
+
+    /// In a Stack that plays faster everything still sits on its footage.
+    func testAFastStack() throws {
+        var p = Self.doc().project
+        var s = ClipStack(clipIDs: [p.clips[0].id])
+        s.speed = 2
+        p.stacks = [s]
+        p.syncStackSpeeds()
+        let at = p.clipStarts[2] + 1, w = CaptionWord(text: "slovo", start: at, end: at + 0.5)
+        p.captionTracks[0].words = [w]
+        p.captionTracks[0].cues = [CaptionCue(start: at, end: at + 0.5, text: "slovo", words: [w])]
+        p.overlays = [Overlay(kind: .text("T"), start: at, duration: 1)]
+        func on(_ q: Project, _ t: Double) -> Double { q.locate(t + 0.002)!.src }
+        let src = on(p, at)
+        XCTAssertEqual(src, 21, accuracy: 0.01)
+        var n = p
+        try n.apply(.insert(media: "a.mov", from: 0, to: 4, length: 40, after: p.clips[1].id, new: UUID()))
+        XCTAssertEqual(on(n, n.captionTracks[0].cues[0].start), src, accuracy: 0.02)
+        XCTAssertEqual(on(n, n.overlays[0].start), src, accuracy: 0.02)
+        // a clip put between two clips of a fast Stack plays fast too
+        p.stacks[0].clipIDs = [p.clips[1].id, p.clips[2].id]
+        p.syncStackSpeeds()
+        p.overlays[0].start = p.clipStarts[2] + 0.5
+        let there = on(p, p.overlays[0].start)
+        n = p
+        try n.apply(.move(clip: p.clips[0].id, after: p.clips[1].id))
+        XCTAssertEqual(n.duration, 15, accuracy: 1e-6)
+        XCTAssertEqual(on(n, n.overlays[0].start), there, accuracy: 0.02)
+    }
+
+    /// A text or a sound that starts inside a cut starts right after it.
+    func testAStartInsideACut() throws {
+        var p = Self.doc().project
+        p.overlays = [Overlay(kind: .text("T"), start: 4.5, duration: 3)]
+        p.audio = [AudioItem(file: "m.m4a", name: "cink", sourceDuration: 60, start: 4.5, duration: 3)]
+        try p.apply(.cut(media: "a.mov", from: 1, to: 5))
+        XCTAssertEqual(p.locate(p.overlays[0].start + 0.002)!.src, 5, accuracy: 0.02)
+        XCTAssertEqual(p.locate(p.audio[0].start + 0.002)!.src, 5, accuracy: 0.02)
+        XCTAssertEqual(p.overlays[0].duration, 3, accuracy: 0.001)
+    }
+
     // MARK: Another device
 
     func testChangesFromThePhoneAreOneStepAndConflict() throws {
@@ -344,13 +537,19 @@ final class EditTests: XCTestCase {
                 for _ in 0..<n {
                     let was = d.project
                     let c = (0..<Int.random(in: 1...2, using: &g)).map { _ in command(d.project, &g) }
-                    if (try? d.perform(c, what: "ruka")) != nil { steps.append(was) } else { XCTAssertEqual(d.project, was, "a failed edit left something behind, seed \(seed)") }
+                    if (try? d.perform(c, what: "ruka")) != nil {
+                        steps.append(was)
+                        // a cut takes its own footage and nothing else
+                        if c.count == 1, case let .cut(m, from, to) = c[0] {
+                            for case let .footage(n, a, b) in Project.footage(was.clips, d.project.clips) { XCTAssertTrue(m == n && a > from - 0.051 && b < to + 0.051, "cut \(from)-\(to) took \(a)-\(b), seed \(seed)") }
+                        }
+                    } else { XCTAssertEqual(d.project, was, "a failed edit left something behind, seed \(seed)") }
                 }
             }
             func locked() -> [String] {
                 d.locks.map { l in
-                    d.project.clips.filter { $0.mediaFile == l.media && $0.inPoint < l.to - 0.002 && $0.outPoint > l.from + 0.002 }
-                        .map { "\(max($0.inPoint, l.from).short)-\(min($0.outPoint, l.to).short) \($0.volume) \($0.speed)" }.joined(separator: " ")
+                    d.project.clips.enumerated().filter { $0.element.mediaFile == l.media && $0.element.inPoint < l.to - 0.002 && $0.element.outPoint > l.from + 0.002 }
+                        .map { k, c in "\(max(c.inPoint, l.from).short)-\(min(c.outPoint, l.to).short) \(c.volume) \(c.speed) \(k)" }.joined(separator: " ")
                 }
             }
             person(3)
@@ -372,9 +571,7 @@ final class EditTests: XCTestCase {
                 let some = Set(pr.edits.filter { _ in Int.random(in: 0..<3, using: &g) > 0 }.map(\.id))
                 for part in [some, Set(pr.edits.map(\.id)).subtracting(some)] where !part.isEmpty {
                     let was = d.project
-                    var chosen = part, more = true
-                    while more { let w = Set(pr.edits.filter { chosen.contains($0.id) }.flatMap(\.with)).subtracting(chosen); chosen.formUnion(w); more = !w.isEmpty }
-                    let shown = try d.result(of: pr.id, only: chosen)
+                    let shown = try d.result(of: pr.id, only: part)
                     let r = try d.accept(pr.id, part)
                     XCTAssertEqual(r.done, shown.done)
                     if r.done.isEmpty { XCTAssertEqual(d.project, was) } else { steps.append(was); same(d.project, shown.project) }
@@ -396,11 +593,12 @@ final class EditTests: XCTestCase {
 
     /// Two pieces of a locked part next to each other are the same as one (a split plays the same).
     private static func joined(_ s: String) -> [String] {
-        var out: [(Double, Double, String)] = []
+        var out: [(Double, Double, String)] = [], last = -9
         let w = s.split(separator: " ").map(String.init)
-        for k in stride(from: 0, to: w.count, by: 3) {
-            let r = w[k].split(separator: "-").compactMap { Double($0) }, look = w[k + 1] + w[k + 2]
-            if let l = out.last, abs(l.1 - r[0]) < 0.011, l.2 == look { out[out.count - 1].1 = r[1] } else { out.append((r[0], r[1], look)) }
+        for k in stride(from: 0, to: w.count, by: 4) {
+            let r = w[k].split(separator: "-").compactMap { Double($0) }, look = w[k + 1] + " " + w[k + 2], at = Int(w[k + 3])!
+            if let l = out.last, at == last + 1, abs(l.1 - r[0]) < 0.011, l.2 == look { out[out.count - 1].1 = r[1] } else { out.append((r[0], r[1], look)) }
+            last = at
         }
         return out.map { "\($0.0) \($0.1) \($0.2)" }
     }

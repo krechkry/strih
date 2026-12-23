@@ -56,7 +56,8 @@ extension Project {
     mutating func apply(_ command: EditCommand) throws {
         var p = self
         try p.change(command)
-        p.keepLines(from: self)
+        p.settleStacks()
+        p.keepStarts(from: self)
         p.follow(from: self, trimmed: { if case .trim = command { return true } else { return false } }())
         p.finishLines(since: self)
         p.normalizeOverlays()
@@ -186,19 +187,51 @@ extension Project {
         throw EditError("the caption line is not there any more")
     }
 
-    /// The shared code drops a caption line when the footage under its very start is gone, even if the rest is still
-    /// said. Here such a line starts with its first word that stayed.
-    private mutating func keepLines(from old: Project) {
+    /// Which clips are in which Stack, and so how fast they play, before anything follows the footage: a clip put into
+    /// a fast Stack plays fast, and everything after it sits elsewhere. (`cleanStacks` does the same at the end, when the
+    /// layers have their new places.)
+    private mutating func settleStacks() {
+        guard !stacks.isEmpty else { return }
+        var n = self
+        n.cleanStacks()
+        let now = Dictionary(n.stacks.map { ($0.id, $0.clipIDs) }, uniquingKeysWith: { a, _ in a })
+        stacks.removeAll { !$0.isLayersOnly && now[$0.id] == nil }
+        for k in stacks.indices where !stacks[k].isLayersOnly { stacks[k].clipIDs = now[stacks[k].id]! }
+        syncStackSpeeds()
+    }
+
+    /// The shared code finds the new place of a caption line, a layer or a sound by the footage under its very start.
+    /// When only that start was cut out, it drops the line and puts the others somewhere near. Here they start with the
+    /// first moment under them that stayed.
+    private mutating func keepStarts(from old: Project) {
         guard timingKey != old.timingKey else { return }
-        let new = self
+        let new = self, starts = old.clipStarts
         func stays(_ t: Double) -> Bool {
             guard let a = old.locate(t) else { return false }
             return new.timeline(id: a.id, media: a.media, src: a.src, oldIndex: a.index) != nil
         }
-        for k in captionTracks.indices {
-            for q in captionTracks[k].cues.indices where !stays(captionTracks[k].cues[q].start) {
-                if let w = captionTracks[k].cues[q].words.first(where: { stays($0.start) }) { captionTracks[k].cues[q].start = w.start }
+        func first(_ from: Double, _ to: Double) -> Double? {
+            guard !stays(from + 0.001) else { return nil }
+            var times: [Double] = []
+            for (c, s) in zip(old.clips, starts) where s < to && s + c.duration > from {
+                times.append(s + 0.001)
+                for n in new.clips where n.mediaFile == c.mediaFile && n.inPoint > c.inPoint && n.inPoint < c.outPoint { times.append(s + c.retime.local(atSource: n.inPoint)) }
             }
+            return times.filter { $0 > from && $0 < to - 0.05 }.sorted().first(where: stays)
+        }
+        for k in captionTracks.indices {
+            for q in captionTracks[k].cues.indices {
+                let line = captionTracks[k].cues[q]
+                guard !stays(line.start) else { continue }
+                if let t = line.words.isEmpty ? first(line.start, line.end) : line.words.first(where: { stays($0.start) })?.start { captionTracks[k].cues[q].start = t }
+            }
+        }
+        let layers = Set(old.overlays.map(\.id)), sounds = Set(old.audio.map(\.id))
+        for k in overlays.indices where layers.contains(overlays[k].id) {
+            if let t = first(overlays[k].start, overlays[k].end) { overlays[k].start = t }
+        }
+        for k in audio.indices where sounds.contains(audio[k].id) {
+            if let t = first(audio[k].start, audio[k].end) { audio[k].start = t }
         }
     }
 
@@ -230,12 +263,12 @@ extension Project {
     /// The clips without this stretch of footage. New edges get a tiny sound fade, so the cut doesn't click.
     private mutating func cutting(_ media: String, _ from: Double, _ to: Double) throws -> [Clip] {
         let edge = EditCommand.shortest
-        var out: [Clip] = [], hit = false, joins: [(new: UUID, old: UUID)] = []
+        var out: [Clip] = [], hit = false, joins: [(new: UUID, old: UUID)] = [], taken = Set(clips.map(\.id))
         for c in clips {
             guard c.mediaFile == media, !c.still, c.outPoint > from + 0.001, c.inPoint < to - 0.001 else { out.append(c); continue }
             hit = true
-            let left = from - c.inPoint > edge ? c.halves(at: from)?.0 : nil
-            var right = c.outPoint - to > edge ? c.halves(at: to)?.1 : nil
+            let left = from - c.inPoint > edge ? c.until(from) : nil
+            var right = c.outPoint - to > edge ? c.since(to) : nil
             if var a = left {
                 if right == nil {
                     // only its end goes: what the clip does at its end stays
@@ -250,7 +283,10 @@ extension Project {
                     right!.cut = c.cut
                     right!.anim.inAnim = c.anim.inAnim
                 } else {
-                    right!.id = UUID.made(from: c.id.uuidString, "cut", String(from), String(to))
+                    // (the same cut made twice, with the footage put back between: the first piece is still there)
+                    var id = UUID.made(from: c.id.uuidString, "cut", String(from), String(to))
+                    while !taken.insert(id).inserted { id = UUID.made(from: id.uuidString, "again") }
+                    right!.id = id
                     joins.append((right!.id, c.id))
                 }
                 right!.fadeIn = Swift.max(right!.fadeIn, Silence.Settings().fade)
@@ -275,6 +311,29 @@ extension CaptionCue {
 }
 
 extension Clip {
+    /// The clip up to this moment of its footage, and from it on. Unlike `halves` it doesn't mind that the other part
+    /// would be too short to stay.
+    fileprivate func until(_ src: Double) -> Clip {
+        if let h = halves(at: src) { return h.0 }
+        var c = self
+        c.outPoint = min(src, outPoint)
+        c.anim.outAnim = .none
+        c.fadeOut = 0
+        if hasCurve { c.speedCurve = subCurve(0, (c.outPoint - inPoint) / (outPoint - inPoint)) }
+        return c
+    }
+
+    fileprivate func since(_ src: Double) -> Clip {
+        if let h = halves(at: src) { return h.1 }
+        var c = self
+        c.inPoint = max(src, inPoint)
+        c.cut = nil
+        c.anim.inAnim = .none
+        c.fadeIn = 0
+        if hasCurve { c.speedCurve = subCurve((c.inPoint - inPoint) / (outPoint - inPoint), 1) }
+        return c
+    }
+
     /// The footage it plays, for messages.
     var span: String { "\(inPoint.short) to \(outPoint.short)" }
 }

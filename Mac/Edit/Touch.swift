@@ -29,9 +29,11 @@ extension Project {
         for c in old.clips where now[c.id] == nil { out.insert(.clip(c.id, .gone)) }
         for c in clips {
             guard let o = was[c.id] else {
-                // a new clip out of the footage of an old one: that one was split
-                for o in old.clips where o.mediaFile == c.mediaFile && c.inPoint >= o.inPoint - 0.001 && c.outPoint <= o.outPoint + 0.001 {
-                    if let left = now[o.id], left.outPoint <= c.inPoint + 0.001 || left.inPoint >= c.outPoint - 0.001 { out.insert(.clip(o.id, .split)) }
+                // a new clip plays footage an old one played and doesn't any more: that one was split
+                for o in old.clips where o.mediaFile == c.mediaFile {
+                    guard let left = now[o.id] else { continue }
+                    let lost = [(o.inPoint, min(left.inPoint, o.outPoint)), (max(left.outPoint, o.inPoint), o.outPoint)]
+                    if lost.contains(where: { min($0.1, c.outPoint) - max($0.0, c.inPoint) > 0.02 }) { out.insert(.clip(o.id, .split)) }
                 }
                 continue
             }
@@ -66,9 +68,9 @@ extension Project {
         let (o0, o1) = (layers(old), layers(self))
         for (id, v) in o0 where o1[id] != v { out.insert(.layer(id)) }
         for id in o1.keys where o0[id] == nil { out.insert(.layer(id)) }
-        // a layer moved by itself: it sits on another moment of the footage now
+        // a layer that sits on another moment of the footage now: it moved by itself, or the footage under it went
         for o in overlays where o0[o.id] != nil {
-            guard let x = old.overlays.first(where: { $0.id == o.id }), abs(x.start - o.start) > 0.02 else { continue }
+            guard let x = old.overlays.first(where: { $0.id == o.id }) else { continue }
             if let a = old.locate(x.start + 0.001), let b = locate(o.start + 0.001), a.media != b.media || abs(a.src - b.src) > 0.05 { out.insert(.layer(o.id)) }
         }
 
@@ -84,22 +86,27 @@ extension Project {
         return out
     }
 
-    /// The ids that changed their place among the others (the fewest that explain the new order).
+    /// The ids that changed their place among the others: the fewest that explain the new order. When it could have been
+    /// one or the other (two neighbours swapped), both.
     static func moved(_ a: [UUID], _ b: [UUID]) -> [UUID] {
         guard a != b else { return [] }
-        let at = Dictionary(uniqueKeysWithValues: b.enumerated().map { ($1, $0) })
-        // the longest run that kept its order stays, the rest moved
-        var tails: [Int] = [], back = [Int](repeating: -1, count: a.count)
-        for i in a.indices {
-            let v = at[a[i]] ?? -1
-            var lo = 0, hi = tails.count
-            while lo < hi { let m = (lo + hi) / 2; if at[a[tails[m]]]! < v { lo = m + 1 } else { hi = m } }
-            if lo > 0 { back[i] = tails[lo - 1] }
-            if lo == tails.count { tails.append(i) } else { tails[lo] = i }
+        let at = Dictionary(b.enumerated().map { ($1, $0) }, uniquingKeysWith: { x, _ in x })
+        // how long a run in the kept order ends at each place, and (from the other side) starts there
+        func runs(_ v: [Int]) -> [Int] {
+            var tails: [Int] = []
+            return v.map { x in
+                var lo = 0, hi = tails.count
+                while lo < hi { let m = (lo + hi) / 2; if tails[m] < x { lo = m + 1 } else { hi = m } }
+                if lo == tails.count { tails.append(x) } else { tails[lo] = x }
+                return lo + 1
+            }
         }
-        var stays: Set<UUID> = [], k = tails.last ?? -1
-        while k >= 0 { stays.insert(a[k]); k = back[k] }
-        return a.filter { !stays.contains($0) }
+        let v = a.map { at[$0] ?? -1 }, ends = runs(v), begins = Array(runs(v.reversed().map { -$0 }).reversed())
+        let longest = ends.max() ?? 0
+        // what every longest run goes through stayed, the rest moved
+        var through: [Int: Int] = [:]
+        for i in a.indices where ends[i] + begins[i] - 1 == longest { through[ends[i], default: 0] += 1 }
+        return a.indices.filter { ends[$0] + begins[$0] - 1 != longest || through[ends[$0]] != 1 }.map { a[$0] }
     }
 
     /// Stretches of footage the main track plays a different number of times.
@@ -126,7 +133,7 @@ extension Project {
 extension Clip {
     /// The clip without what the other parts of `Touch` say, and without what a cut next to it changes by itself (the
     /// small sound fade on the new edge, the animation that stays at the outer end).
-    fileprivate var withoutTiming: Clip {
+    var withoutTiming: Clip {
         var c = self
         (c.inPoint, c.outPoint, c.speed, c.speedCurve, c.volume, c.disabled) = (0, 0, 1, nil, 1, nil)
         (c.fadeIn, c.fadeOut, c.anim, c.cut, c.stackBlur, c.outerSpeed) = (0, 0, AnimPair(), nil, 0, 1)
@@ -143,8 +150,8 @@ extension EditCommand {
         case let .split(c, at, _): [.clip(c, .gone), .clip(c, .split)]
         case let .trim(c, side, _): [.clip(c, .gone), .clip(c, side == .start ? .start : .end)]
         case let .delete(c): [.clip(c, .gone), .clip(c, .split), .clip(c, .start), .clip(c, .end)]
-        case let .move(c, after): Set([.clip(c, .gone), .clip(c, .order), .clip(c, .split)] + (after.map { [.clip($0, .gone)] } ?? []))
-        case let .insert(_, _, _, _, after, _): Set(after.map { [.clip($0, .gone)] } ?? [])
+        case let .move(c, after): Set([.clip(c, .gone), .clip(c, .order), .clip(c, .split)] + (after.map { [.clip($0, .gone), .clip($0, .split)] } ?? []))
+        case let .insert(_, _, _, _, after, _): Set(after.map { [.clip($0, .gone), .clip($0, .split)] } ?? [])
         case let .volume(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .volume)]
         case let .speed(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .speed)]
         case let .off(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .off)]

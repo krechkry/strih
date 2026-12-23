@@ -33,14 +33,12 @@ final class Assistant {
     private func open<T>(_ args: [String: Any], see: Access.See, _ body: (inout ProjectDoc, Access) async throws -> T) async throws -> T {
         guard let name = args["project"] as? String else { throw EditError("\"project\" is missing, see projects") }
         let p = try store.find(name), a = access(p)
-        let order = Access.See.allCases
-        guard order.firstIndex(of: a.see)! >= order.firstIndex(of: see)! else {
+        guard a.see >= see else {
             throw EditError("the person has not let \(client) see \(see == .frames ? "pictures" : "the content") of this project. Only they can change that, in BOMBOCUT")
         }
         return try await store.session(p.id) { doc in try await body(&doc, a) }
     }
 
-    /// A model's own version is as open to it as the project it came from.
     private func access(_ p: Project) -> Access { store.access(p.id, client) }
 
     var tools: [BomboTool] {
@@ -155,7 +153,7 @@ final class Assistant {
         }
 
         return try await open(args, see: .text) { doc, a in
-            if doc.versionBy == client {
+            if doc.versionBy == client, a.trust == .version {
                 // its own version: done at once
                 guard base == doc.rev else { throw EditError("this version is at revision \(doc.rev), you looked at \(base)") }
                 try doc.perform(try parse(doc).map(\.command), what: title, who: me)
@@ -166,7 +164,6 @@ final class Assistant {
                 guard base == doc.rev else { throw EditError("the project is at revision \(doc.rev), you looked at \(base)") }
                 try mine.perform(try parse(doc).map(\.command), what: title, who: me)
                 try store.add(mine)
-                try store.allow(mine.project.id, client, a)
                 return .text("The original stays as it is. Your edits are in a new version, project \(mine.project.id.uuidString.prefix(8)) at revision \(mine.rev), \(mine.project.duration.short) s. Go on there\n" + Self.report(mine.project, mine))
             }
             let p = try doc.propose(title, base: base, try parse(doc), by: me)

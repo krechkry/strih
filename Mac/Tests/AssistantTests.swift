@@ -177,6 +177,23 @@ final class AssistantTests: XCTestCase {
         XCTAssertEqual(try store.find(v).clips.map(\.volume), [1, 1])
     }
 
+    /// The person changed their mind: a version never knows more, or does more by itself, than they allow now.
+    func testAVersionFollowsThePermissions() async throws {
+        let id = try await project(Access(see: .text, trust: .version)), call = try await connect(), short = String(id.uuidString.prefix(8))
+        _ = try await call("propose", ["project": short, "base": 1, "title": "Sestřih", "edits": [["do": "cut", "src": "A1", "from": 2.2, "to": 2.9, "why": "Ticho."]]])
+        let v = try XCTUnwrap(store.projects().first { $0.name == "Zkouška (tester)" }), name = String(v.id.uuidString.prefix(8))
+        XCTAssertEqual(store.access(v.id, "tester"), Access(see: .text, trust: .version))
+        XCTAssertEqual(store.access(v.id, "other"), Access())
+        try store.allow(v.id, "tester", Access(see: .frames, trust: .ask))
+        XCTAssertEqual(store.access(v.id, "tester"), Access(see: .text, trust: .ask))
+        let r = try await call("propose", ["project": name, "base": 2, "title": "x", "edits": [["do": "delete", "clip": "c2", "why": "x"]]])
+        XCTAssertTrue(r.text.contains("They wait for the person"), r.text)
+        XCTAssertEqual(try store.find(name).clips.count, 2)
+        try store.allow(id, "tester", Access(see: .nothing, trust: .version))
+        let words = try await call("words", ["project": name, "src": "A1"])
+        XCTAssertTrue(words.error && !words.text.contains("ahoj"), words.text)
+    }
+
     /// Only silence the app measured itself goes by itself. A word, or a cut the model only calls silence, waits.
     func testClearMeansMeasuredSilence() async throws {
         let id = try await project(Access(see: .text, trust: .clear)), call = try await connect(), short = String(id.uuidString.prefix(8))
@@ -256,6 +273,33 @@ final class AssistantTests: XCTestCase {
             XCTAssertEqual(d.project.clips[0].volume, 1)
             XCTAssertEqual(d.project.clips.count, 2)
         }
+    }
+
+    /// The step back over a change from the phone is still there in the next session, and the one after.
+    func testThePhonesChangeKeepsTheWayBack() async throws {
+        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await movie()
+        try await store.session(id) { d in try d.perform([.cut(media: m, from: 2.2, to: 2.9)], what: "ticho") }
+        var p = try JSONDecoder().decode(Project.self, from: Data(contentsOf: url))
+        p.clips[0].volume = 0.3
+        p.modified = Date()
+        try JSONEncoder().encode(p).write(to: url)
+        for _ in 0..<2 { _ = try await store.session(id) { XCTAssertEqual($0.undoStack.count, 2) } }
+        try await store.session(id) { d in try d.undo(); try d.undo() }
+        XCTAssertEqual(try store.find("Zkouška").duration, 8, accuracy: 0.001)
+    }
+
+    /// The app died after writing an undo and before writing the project: the undo isn't lost, and the file is mended.
+    func testDyingInAnUndo() async throws {
+        let id = try await project(Access()), url = Paths.projects.appendingPathComponent(id.uuidString + ".json"), m = try await movie()
+        try await store.session(id) { d in try d.accept(try d.propose("t", base: 1, [("a", .cut(media: m, from: 2.2, to: 2.9))], by: .model("m")).id) }
+        let edited = try Data(contentsOf: url)
+        try await store.session(id) { d in try d.undo() }
+        try edited.write(to: url)
+        try await store.session(id) { d in
+            XCTAssertEqual(d.project.duration, 8, accuracy: 0.001)
+            XCTAssertEqual(d.log.map(\.who), [.person, .person])
+        }
+        XCTAssertEqual(try store.find("Zkouška").duration, 8, accuracy: 0.001)
     }
 
     /// The app died after writing the edit and before writing the project: the edit isn't lost.
