@@ -81,7 +81,7 @@ final class MCPServer {
     }
 
     private static var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        Bundle.bombocut.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
 
     private static func result(id: Any, _ result: [String: Any]) -> [String: Any] {

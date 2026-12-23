@@ -106,7 +106,12 @@ public enum BombocutTool {
                 var said = 0
                 for m in Set(doc.project.clips.filter { !$0.still }.map(\.mediaFile)) {
                     guard let c = doc.project.clips.first(where: { $0.mediaFile == m }) else { continue }
-                    let words = try await SpeechEngine.shared.transcribe(Paths.mediaURL(m), duration: c.sourceDuration, language: rest.first ?? "cs")
+                    // the sound of the whole file, made the way the iPhone makes it for its captions
+                    var whole = Project(name: "")
+                    whole.clips = [Clip(mediaFile: m, sourceDuration: c.sourceDuration)]
+                    let sound = try await Transcriber.exportAudio(whole)
+                    defer { try? FileManager.default.removeItem(at: sound) }
+                    let words = try await SpeechEngine.shared.transcribe(sound, duration: c.sourceDuration, language: rest.first ?? "cs")
                     try doc.heard(words.map { Spoken.Word(text: $0.text, from: $0.start, to: $0.end) }, in: m)
                     said += words.count
                 }
