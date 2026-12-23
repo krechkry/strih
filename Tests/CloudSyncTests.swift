@@ -425,6 +425,29 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertEqual(b.edits, [0.1, 0.2])
     }
 
+    /// Deleted for good here while another device had just brought the project back: it stays.
+    func testDeletedForGoodAfterItWasBroughtBack() async throws {
+        let (e, a, b) = try pair()
+        let id = try await shared(e, a, b)
+        a.sync.deleteEverywhere(try XCTUnwrap(a.project(id)), store: a.store)
+        try await Task.sleep(nanoseconds: 500_000_000)
+        try await a.rest()
+        try await settle(e)
+        let note = try XCTUnwrap(a.sync.recentlyDeleted.first { $0.id == id })
+        b.sync.bringBack(try XCTUnwrap(b.sync.recentlyDeleted.first { $0.id == id }))
+        try await Task.sleep(nanoseconds: 500_000_000)
+        try await b.rest()
+        XCTAssertNotNil(b.project(id))
+        e.pass(b); e.pass(a)
+        // A still shows the older list
+        a.sync.deleteForGood([note])
+        try await Task.sleep(nanoseconds: 500_000_000)
+        try await a.rest()
+        try await settle(e)
+        XCTAssertNotNil(b.project(id), "brought back, so it stays")
+        XCTAssertNotNil(a.project(id))
+    }
+
     // MARK: Files on the device
 
     private func put(_ d: Device, _ names: [String]) throws {

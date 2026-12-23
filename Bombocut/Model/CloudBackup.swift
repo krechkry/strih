@@ -1270,7 +1270,8 @@ final class CloudBackup: ObservableObject {
     /// Deleted for good: the note keeps only that.
     nonisolated private static func purge(_ id: UUID, root: URL) {
         edit(id, root: root) { n in
-            if n.deleted == nil { n.deleted = Date() }
+            // another device brought it back meanwhile: it stays (it used to go from every device, audit 1.5.2)
+            guard n.deleted != nil else { return false }
             n.purged = Date()
             n.slim()
             return true
