@@ -326,39 +326,136 @@ final class FirstRunTests: XCTestCase {
 
     // MARK: the hello
 
-    /// Nothing, the greeting on its own with time to read it, nothing, and then the timeline. Never both.
-    func testTheGreetingComesFirstAndLeaves() {
+    /// The greeting is alone on the page for over two seconds and gone before the timeline comes.
+    func testTheGreetingHasTimeToBeRead() {
         XCTAssertEqual(WelcomeStage.hello(at: 0).shown, 0)
-        for t in stride(from: 1.0, through: 3.0, by: 0.25) {
+        for t in [1.0, 2.0, WelcomeTimes.leave] {
             XCTAssertEqual(WelcomeStage.hello(at: t).shown, 1, accuracy: 0.001)
             XCTAssertEqual(WelcomeStage.hello(at: t).slid, 0, accuracy: 0.001)
         }
         XCTAssertEqual(WelcomeStage.hello(at: WelcomeTimes.gone).shown, 0, accuracy: 0.001)
-        for t in stride(from: 0.0, through: 14, by: 0.05) {
-            XCTAssertTrue(WelcomeStage.hello(at: t).shown < 0.001 || WelcomeStage.picture(at: t) < 0.001, "\(t)")
-        }
-        XCTAssertEqual(WelcomeStage.picture(at: WelcomeTimes.picture + WelcomeTimes.fade), 1, accuracy: 0.001)
+        XCTAssertGreaterThanOrEqual(WelcomeTimes.picture, WelcomeTimes.gone)
     }
 
-    func testTheTimelineGetsMadeAndStartsOver() {
-        let count = WelcomeArt.words.count
-        for i in 0..<count {
-            let middle = (Double(i) + 0.5) * WelcomeArt.sceneLength
-            XCTAssertEqual(WelcomeArtFrame.place(at: middle).index, i)
-            XCTAssertEqual(WelcomeArtFrame.place(at: middle + WelcomeArt.loopLength * 3).index, i)
-            XCTAssertEqual(WelcomeArtFrame.place(at: middle).part, 0.5, accuracy: 0.001)
+    /// Half the width of the screen in the film's points: iPhone SE, a usual iPhone, an iPad both ways.
+    private static let edges = [CGSize(width: 375, height: 567), CGSize(width: 402, height: 700), CGSize(width: 1032, height: 1000), CGSize(width: 1194, height: 700)]
+        .map { $0.width / 2 / WelcomeArtFrame.scale($0) }
+
+    /// It starts and ends with nobody on the page, so nothing shows where one round turns into the next.
+    func testTheFilmGoesRoundWithoutASeam() {
+        for edge in Self.edges {
+            let film = WelcomeFilm(edge: edge), middle = WelcomeFilm.width / 2
+            let first = film.frame(at: 0), last = film.frame(at: WelcomeFilm.Times.end - 1.0 / 120)
+            for p in first.pieces { XCTAssertLessThan(p.right, middle - edge) }
+            XCTAssertLessThan(first.ball.at.x + WelcomeFilm.radius, middle - edge)
+            for p in last.pieces { XCTAssertGreaterThan(p.left - 10, middle + edge) }
+            XCTAssertGreaterThan(last.ball.at.x - WelcomeFilm.radius, middle + edge)
         }
-        // nothing jumps: not between two steps, not when it starts over (it has faded by then)
-        var was = WelcomeArtFrame.moment(at: 0)
-        for t in stride(from: 0.01, through: WelcomeArt.loopLength * 2, by: 0.01) {
-            let now = WelcomeArtFrame.moment(at: t)
-            if was.shown > 0.02 && now.shown > 0.02 {
-                XCTAssertEqual(now.head, was.head, accuracy: 0.05, "\(t)")
-                XCTAssertEqual(now.filmed, was.filmed, accuracy: 0.05, "\(t)")
-                XCTAssertEqual(WelcomeArtFrame.spread(now.head, now), WelcomeArtFrame.spread(was.head, was), accuracy: 0.4, "\(t)")
-                XCTAssertEqual(now.done, was.done, accuracy: 0.05, "\(t)")
+        XCTAssertEqual(WelcomeArtFrame.inLoop(WelcomeArt.loopLength * 3 + 1), 1, accuracy: 0.0001)
+        XCTAssertTrue((6...7).contains(WelcomeArt.loopLength))
+    }
+
+    /// Where he lands, there the clip is cut, at that moment and not before.
+    func testHeCutsTheClipWhereHeLands() throws {
+        let film = WelcomeFilm(edge: 200)
+        func clips(_ t: Double) -> [WelcomeFilm.Piece] { film.frame(at: t).pieces.filter { $0.row == .clip } }
+        for (i, t) in WelcomeFilm.Times.landings.enumerated() {
+            XCTAssertEqual(clips(t - 0.02).count, i + 1)
+            XCTAssertEqual(clips(t + 0.02).count, i + 2)
+            let now = film.frame(at: t + 0.02), cut = clips(t + 0.02)[i].right
+            XCTAssertEqual(now.ball.at.x, WelcomeFilm.cuts[i], accuracy: 1)
+            XCTAssertEqual(cut, now.ball.at.x, accuracy: 12)
+            // he stands on it
+            XCTAssertEqual(now.ball.at.y + WelcomeFilm.radius * (1 + now.ball.stretch), 0, accuracy: 9)
+            // and it stays cut
+            for later in stride(from: t + 0.05, to: WelcomeFilm.Times.breath, by: 0.02) {
+                let all = clips(later)
+                XCTAssertGreaterThan(all[i + 1].left - all[i].right, 1.5, "\(later)")
             }
-            was = now
+        }
+    }
+
+    /// Lime where he lands on a clip, then sound under the clips and overlays over them, and all of it stands still.
+    func testTheTimelineIsBuiltInOrder() {
+        let film = WelcomeFilm(edge: 200), color = WelcomeFilm.Times.color
+        func rows(_ t: Double) -> [WelcomeFilm.Piece.Row] { film.frame(at: t).pieces.map(\.row) }
+        XCTAssertTrue(film.frame(at: color - 0.02).pieces.allSatisfy { $0.lime == 0 })
+        let lime = film.frame(at: color + 0.4).pieces.filter { $0.lime > 0.9 }
+        XCTAssertEqual(lime.count, 1)
+        XCTAssertTrue(lime[0].left < WelcomeFilm.colored && lime[0].right > WelcomeFilm.colored)
+        XCTAssertFalse(rows(color + 0.4).contains(.sound))
+        XCTAssertFalse(rows(4.2).contains(.over))
+        XCTAssertEqual(rows(4.2).filter { $0 == .sound || $0 == .sound2 }.count, 3)
+        // half a second of rest with everything there
+        let from = film.frame(at: WelcomeFilm.Times.whole), to = film.frame(at: WelcomeFilm.Times.breath)
+        XCTAssertEqual(from.pieces.count, 9)
+        for t in stride(from: WelcomeFilm.Times.whole, through: WelcomeFilm.Times.breath, by: 0.02) {
+            for (a, b) in zip(film.frame(at: t).pieces, to.pieces) {
+                XCTAssertEqual(a.left, b.left, accuracy: 2, "\(t)"); XCTAssertEqual(a.right, b.right, accuracy: 2, "\(t)")
+            }
+        }
+    }
+
+    /// Nothing jumps from one place to another, he stays on the screen and off the words, and nothing blows up.
+    func testTheFilmMovesSmoothly() {
+        for edge in Self.edges {
+            let film = WelcomeFilm(edge: edge)
+            var was = film.frames[0]
+            for (i, now) in film.frames.enumerated().dropFirst() {
+                let t = Double(i) / WelcomeFilm.rate
+                XCTAssertLessThan(hypot(now.ball.at.x - was.ball.at.x, now.ball.at.y - was.ball.at.y), edge / 7, "\(t)")
+                if now.pieces.count == was.pieces.count, t < WelcomeFilm.Times.send {
+                    for (a, b) in zip(now.pieces, was.pieces) {
+                        XCTAssertLessThan(abs(a.left - b.left), edge / 7, "\(t)"); XCTAssertLessThan(abs(a.right - b.right), edge / 7, "\(t)")
+                    }
+                }
+                for p in now.pieces {
+                    XCTAssertTrue(p.right > p.left && p.tall > 0 && p.tall < 90 && abs(p.turn) < 0.25, "\(t)")
+                }
+                if t > 0.4, t < WelcomeFilm.Times.send {
+                    XCTAssertLessThan(abs(now.ball.at.x - WelcomeFilm.width / 2) + 12, 201, "\(t)")
+                    XCTAssertGreaterThan(now.ball.at.y - WelcomeFilm.radius, -118, "\(t)")
+                }
+                was = now
+            }
+        }
+    }
+
+    /// Every word stays long enough to be read, and they follow one another.
+    func testEveryWordCanBeRead() {
+        XCTAssertEqual(WelcomeFilm.words.count, WelcomeArt.words.count)
+        for (i, time) in WelcomeFilm.words.enumerated() {
+            XCTAssertGreaterThan(time.to - time.from, 1.2)
+            if i > 0 { XCTAssertEqual(time.from, WelcomeFilm.words[i - 1].to) }
+        }
+    }
+
+    /// Reduce Motion: the same four steps, standing.
+    func testStillPicturesHaveTheSameSteps() {
+        XCTAssertEqual((0..<4).map { WelcomeFilm.still($0).pieces.count }, [1, 4, 9, 9])
+        XCTAssertEqual(WelcomeFilm.still(1).pieces.filter { $0.lime > 0 }.count, 0)
+        XCTAssertEqual(WelcomeFilm.still(2).pieces.filter { $0.lime > 0 }.count, 3)
+        XCTAssertTrue(WelcomeFilm.still(3).ball.happy)
+    }
+
+    /// The guides and the hello page move him by the same rules.
+    func testBomboMovesLikeInTheGuides() {
+        let ball = HelperBall()
+        ball.appear(at: CGPoint(x: 40, y: 300))
+        var now = Date(timeIntervalSinceReferenceDate: 0)
+        ball.step(now, goal: .ball(CGPoint(x: 340, y: 120)))
+        var at = CGPoint(x: 40, y: 300), vel = CGVector.zero, stretch: CGFloat = 0, pull: CGFloat = 0
+        for i in 1...60 {
+            now = Date(timeIntervalSinceReferenceDate: Double(i) / 60)
+            ball.step(now, goal: .ball(CGPoint(x: 340, y: 120)))
+            let want = CGPoint(x: 340, y: 120 + CGFloat(sin(Double(i) / 60 * 2.2)) * 3)
+            for _ in 0..<3 {
+                HelperBall.fly(&at, &vel, to: want, h: 1.0 / 180)
+                HelperBall.pull(&stretch, &pull, to: HelperBall.stretch(at: hypot(vel.dx, vel.dy)), h: 1.0 / 180)
+            }
+            stretch = min(0.7, max(-0.35, stretch))
+            XCTAssertEqual(ball.pos.x, at.x, accuracy: 0.01); XCTAssertEqual(ball.pos.y, at.y, accuracy: 0.01)
+            XCTAssertEqual(ball.stretch, stretch, accuracy: 0.01)
         }
     }
 
@@ -437,7 +534,7 @@ final class FirstRunTests: XCTestCase {
         for language in ["cs", "en"] {
             use(language)
             let texts = language == "cs" ? PathTexts(zero: "0 Kč", full: "249 Kč") : PathTexts(zero: "$0", full: "$9.99")
-            for t in [2.0, 5, 8, 10, 12.5] {
+            for t in [2.0, 4.6, 6.2, 7.4, 9] {
                 try draw(WelcomeStage(t: t).frame(width: 393, height: 680), folder + "/" + language + "-welcome-\(t).png")
             }
             let sizes: [(String, DynamicTypeSize)] = [("standard", .large), ("big", .xxxLarge), ("huge", .accessibility3), ("biggest", .accessibility5)]

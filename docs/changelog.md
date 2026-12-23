@@ -123,7 +123,7 @@ NOVĚ V 1.5.2
 ## 1.5.2: nový začátek (iOS 1.5.2 46, ve větvi `ios-152-46-uvod`, čeká na schválení)
 
 EN
-- The first launch says hello, shows in a few seconds how a video gets made, and then how paying works: three stops, nothing more. Then you're in and you edit. Nothing to set up, nothing to confirm.
+- The first launch says hello, Bombo Jr. hops a whole video together on a small timeline, and then you see how paying works: three stops, nothing more. Then you're in and you edit. Nothing to set up, nothing to confirm.
 - Your first video is free: edit as long as you like and export it. Only then the 7 free days start.
 - Before Apple's window comes up, BOMBOCUT tells you what it is: just a confirmation that starts your 7 free days. Nothing is charged automatically. Not now? Keep editing, it comes back before your next video.
 - When you open your first project, BOMBOCUT asks one thing: just starting, or done this before? That picks Basic or Advanced. After ten projects in Basic it may suggest Advanced, once.
@@ -132,7 +132,7 @@ EN
 - Settings > Your BOMBOCUT: buy it, or restore your purchase, any time.
 
 CS
-- První spuštění tě přivítá, za pár vteřin ukáže, jak video vzniká, a potom, jak se platí: tři zastávky, nic víc. Pak už stříháš. Nic se nenastavuje a nic se nepotvrzuje.
+- První spuštění tě přivítá, Bombo Jr. za pár vteřin naskáče na malé časové ose celé video, a potom ukáže, jak se platí: tři zastávky, nic víc. Pak už stříháš. Nic se nenastavuje a nic se nepotvrzuje.
 - První video je zdarma: stříhej, jak dlouho chceš, a vyexportuj ho. Teprve potom začne 7 dní zdarma.
 - Než se ozve okno Applu, BOMBOCUT řekne, co to je: jen potvrzení, kterým začne 7 dní zdarma. Nic se automaticky nestrhne. Teď ne? Stříhej dál, zeptá se zase před dalším videem.
 - Když otevřeš první projekt, BOMBOCUT se zeptá na jednu věc: úplně začínáš, nebo už něco umíš? Podle toho zapne Základní, nebo Pokročilý. Po deseti projektech v Základním ti může jednou navrhnout Pokročilý.

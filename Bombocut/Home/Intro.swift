@@ -56,13 +56,16 @@ enum IntroStep: Equatable {
 
 // MARK: - Hello
 
-/// "Hi, welcome to BOMBOCUT", then one small timeline and one button (`WelcomeStage` has the drawing and the times).
-/// A tap anywhere skips the greeting. Nothing about money.
+/// "Hi, welcome to BOMBOCUT", then one small timeline over and over and one button (`WelcomeStage` has the drawing and
+/// the times). A tap anywhere skips the greeting. Nothing about money.
 struct WelcomeView: View {
     let done: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var language = AppLanguage.current
     @State private var start: Date
+    /// Another app is in front since then: everything waits and goes on from the same place.
+    @State private var asleep: Date?
     /// The greeting is over: the button and the languages are there.
     @State private var arrived: Bool
 
@@ -79,8 +82,8 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SwiftUI.TimelineView(.animation) { time in
-                WelcomeStage(t: time.date.timeIntervalSince(start), calm: reduceMotion)
+            SwiftUI.TimelineView(.animation(minimumInterval: nil, paused: asleep != nil)) { time in
+                WelcomeStage(t: (asleep ?? time.date).timeIntervalSince(start), calm: reduceMotion)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: loc("Hi, welcome to") + " BOMBOCUT"))
@@ -89,6 +92,7 @@ struct WelcomeView: View {
                 .padding(.horizontal, 22)
                 .padding(.top, 14).padding(.bottom, 10)
                 .readableWidth(600)
+                .offset(y: arrived || reduceMotion ? 0 : 60)
                 .opacity(arrived ? 1 : 0)
                 .allowsHitTesting(arrived)
         }
@@ -104,16 +108,25 @@ struct WelcomeView: View {
                 .allowsHitTesting(arrived)
         }
         .onAppear { if UserDefaults.standard.string(forKey: AppLanguage.key) == nil { AppLanguage.set(language) } }
-        .task {
-            guard !arrived else { return }
-            try? await Task.sleep(for: .seconds(WelcomeTimes.picture))
+        .onChange(of: scenePhase) { _, p in
+            if p != .active {
+                asleep = asleep ?? Date()
+            } else if let from = asleep {
+                start += Date().timeIntervalSince(from)
+                asleep = nil
+            }
+        }
+        .task(id: asleep) {
+            guard !arrived, asleep == nil else { return }
+            try? await Task.sleep(for: .seconds(max(0, WelcomeTimes.picture - Date().timeIntervalSince(start))))
             if !Task.isCancelled { arrive() }
         }
     }
 
     private func arrive() {
         Self.greeted = true
-        withAnimation(.easeInOut(duration: WelcomeTimes.fade)) { arrived = true }
+        // it can be tapped right away, from the first clip on
+        withAnimation(reduceMotion ? .easeInOut(duration: WelcomeTimes.button) : .spring(duration: WelcomeTimes.button, bounce: 0.35)) { arrived = true }
     }
 
     private func skip() {

@@ -13,7 +13,7 @@ NOVÉ: ZAČÁTEK
 U tebe se po aktualizaci nesmí změnit nic: Domů hned, stejný režim, iCloud přepínače, jak byly.
 - Nastavení > Tvůj BOMBOCUT: Koupeno, nebo koupit a obnovit.
 Zbytek uvidí jen Apple účet, který BOMBOCUT nezkoušel (appku nemaž):
-- Pozdrav sjede dolů, pak se skládá časová osa. Ťuknutí ho přeskočí. Potom cesta a rovnou Domů, bez okna Applu.
+- Po pozdravu Bombo skáče po klipech, plynule a dokola. Ťuknutí pozdrav přeskočí. Pak cesta a Domů, bez okna Applu.
 - První projekt: otázka na zkušenosti. První titulky: jazyky a model.
 - První export bez otázek, po OK nabídka 7 dní. Teď ne: stříháš dál, zeptá se zase před exportem.
 - Zavři okno Applu, pak ho potvrď. Úvod v letadle: cesta se vrátí i s cenou.
