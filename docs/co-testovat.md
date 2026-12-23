@@ -12,7 +12,7 @@ NOVÉ: WIGGLE JAKO STOP MOTION
 NOVÉ: TEXTURA PAPÍRU
 - Efekty > Textura papíru na světlý klip: Čistý, Použitý, Špinavý. Ztmavnou jen skvrny a záhyby, ne celý obraz.
 - Náhodné otočení 0 a maximum: nikde nesmí být vidět roh nebo hrana papíru.
-- Držet snímky úplně vlevo: pořád stejný papír.
+- Držet snímky úplně vlevo: pořád stejný papír, i po Rozdělit a Odstranit ticho.
 - Spolu s Wiggle a Stop motion skáče všechno naráz.
 - Na textu, GIFu a vyříznuté postavě je papír jen na nich.
 - Export, i HDR: stejné skvrny jako v náhledu. Na černé papír vidět není, to je správně.

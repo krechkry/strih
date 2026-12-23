@@ -443,9 +443,9 @@ final class OverlayRenderer: @unchecked Sendable {
         // see-through, the edge blurs and moves with the look and gets no dark rim.
         let fxs = Self.effects(o, preview: preview)
         let local = t - o.start
-        // the canvas's short side in the layer's own pixels: how big the layer is placed (and zoomed right now, or in
-        // the keyframe where it is the biggest)
-        func canvasShortInLayer(biggest: Bool = false) -> CGFloat {
+        // the canvas's short side in the layer's own pixels: how big the layer is placed (and zoomed right now, or
+        // `zoomed` this much)
+        func canvasShortInLayer(zoomed: Double? = nil) -> CGFloat {
             let placed: CGFloat
             if natural {
                 placed = 1
@@ -453,8 +453,7 @@ final class OverlayRenderer: @unchecked Sendable {
                 let base = o.baseFraction(canvasAspect: A)
                 placed = min(base.width * size.width / w, base.height * size.height / h)
             }
-            let now = abs(o.pose(at: t).transform.scale)
-            let zoom = CGFloat(max(biggest ? o.keys.map { abs($0.transform.scale) }.max() ?? now : now, 0.01))
+            let zoom = CGFloat(max(zoomed ?? Double(abs(o.pose(at: t).transform.scale)), 0.01))
             return min(size.width, size.height) / max(placed * zoom, 0.0001)
         }
         for (i, fx) in fxs.enumerated() where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.kind == .gaussianBlur
@@ -512,10 +511,16 @@ final class OverlayRenderer: @unchecked Sendable {
             } else if fx.kind == .paper {
                 // Paper Texture (iOS 1.5.2 45): only the colors, so it is just where the layer is. As big as on the
                 // clip under it where the layer is the biggest; with the layer's keyframes it grows and shrinks (the
-                // layer is what is drawn on the paper).
+                // layer is what is drawn on the paper). A sheet that stays goes by the layer's own size instead: the
+                // two halves of a cut layer have other keyframes, but still that same size.
                 let canvas = PaperSheet.side(size) / Double(max(min(size.width, size.height), 1))
+                var zoomed: Double?
+                if !o.keys.isEmpty {
+                    zoomed = fx.paperSettings.isStill ? max(Double(abs(o.transform.scale)), 0.25)
+                        : o.keys.map { Double(abs($0.transform.scale)) }.max()
+                }
                 looked = PaperRenderer.layer(own, fx.paperSettings, at: local, box: box,
-                                             side: canvas * Double(canvasShortInLayer(biggest: true)), key: "layer \(o.id)",
+                                             side: canvas * Double(canvasShortInLayer(zoomed: zoomed)), key: "layer \(o.id)",
                                              steps: fxs.steps)
             } else if let b = fx.bokeh {
                 // the discs reach their radius (plus the fringe and Helios's stretch) past the edge; the radius is a

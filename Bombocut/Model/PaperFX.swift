@@ -27,7 +27,7 @@ enum PaperKind: String, Codable, CaseIterable, Identifiable {
 ///
 /// Like an animation drawn on paper, every few frames (`hold`, see `HoldFrames`) there is another sheet: the next
 /// photo of the same kind, moved and mirrored at random, and turned by up to `rotation`. Hold frames at 0: one sheet
-/// that stays.
+/// that stays, also behind a cut (every clip lies on the same one).
 struct PaperFX: Codable, Hashable {
     var extra = Extra()
     var kind = PaperKind.mid
@@ -63,8 +63,10 @@ struct PaperFX: Codable, Hashable {
         isStill ? 0 : HoldFrames.index(local, hold: hold, steps: steps, lead: lead)
     }
 
-    /// How sheet `n` of a clip or layer (`seed`) lies.
+    /// How sheet `n` of a clip or layer (`seed`) lies. The one that stays is the same whatever it lies on: the pieces
+    /// of a cut clip are new clips, and their paper must not jump at the cut (audit 1.5.2).
     func sheet(_ n: Int, seed: UInt32) -> PaperSheet {
+        let n = isStill ? 0 : n, seed = isStill ? PaperSheet.staying : seed
         // the photos take turns, so the same one never comes twice in a row
         let first = Int(PaperSheet.bits(seed, 0, 0) % UInt32(PaperKind.sheets))
         let photo = ((n % PaperKind.sheets) + PaperKind.sheets + first) % PaperKind.sheets
@@ -94,6 +96,9 @@ struct PaperSheet: Hashable {
             .concatenating(CGAffineTransform(scaleX: CGFloat((mirrored ? -1 : 1) / side), y: CGFloat(1 / side)))
             .concatenating(CGAffineTransform(translationX: CGFloat(x), y: CGFloat(y)))
     }
+
+    /// The number of the sheet that stays.
+    static let staying = seed("one sheet")
 
     /// A clip's or layer's own number from its name, the same in the preview and the export (FNV-1a, never Swift's
     /// `hashValue`, which changes every launch).

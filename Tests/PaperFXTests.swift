@@ -98,6 +98,11 @@ final class PaperFXTests: XCTestCase {
         XCTAssertTrue((120...300).contains(a.filter(\.mirrored).count))
         // Random rotation 0: only moved and mirrored
         XCTAssertTrue((0..<50).allSatisfy { PaperFX(rotation: 0).sheet($0, seed: seed).angle == 0 })
+        // the one that stays is the same on every clip and layer, and Random rotation still turns it
+        let still = PaperFX(rotation: 1, hold: 0)
+        XCTAssertEqual(still.sheet(0, seed: seed), still.sheet(0, seed: PaperSheet.seed("clip B")))
+        XCTAssertGreaterThan(abs(still.sheet(0, seed: seed).angle), 0.5)
+        XCTAssertNotEqual(PaperFX(hold: 1).sheet(0, seed: seed), PaperFX(hold: 1).sheet(0, seed: PaperSheet.seed("clip B")))
         // the same moments as Wiggle, or one sheet for good
         for n in 0..<200 {
             let t = Double(n) / 30
@@ -471,6 +476,82 @@ final class PaperFXTests: XCTestCase {
             }
             XCTAssertGreaterThanOrEqual(sheets.count, 6)
             for n in 1..<sheets.count { XCTAssertGreaterThan(apart(sheets[n - 1]!, sheets[n]!), 3, "\(name): the same sheet twice") }
+        }
+    }
+
+    /// Hold frames all the way left: the paper stays where it is also behind a cut. A clip and a layer cut in two
+    /// (Split, the layer with keyframes that make it grow), and a clip with its pauses cut out (Remove silence): in the
+    /// preview and in the exports every picture has the same paper. With other values each piece has its own sheets.
+    @MainActor func testStillPaperStaysBehindACut() async throws {
+        let file = try await white()
+        defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
+        func paper(_ hold: Int) -> [ClipFX] { [ClipFX(kind: .paper, paper: PaperFX(kind: .dirty, amount: 1, rotation: 1, hold: hold))] }
+        var clip = Clip(mediaFile: file, sourceDuration: 60)
+        clip.outPoint = 1.2
+        clip.aspect = 9.0 / 16
+        var layer = Overlay(kind: .video(file: file, sourceDuration: 60, inPoint: 0), start: 0, duration: 1.2)
+        layer.aspect = 9.0 / 16
+
+        func split(_ hold: Int) throws -> Project {
+            var c = clip
+            c.fxs = paper(hold)
+            let (a, b) = try XCTUnwrap(EditorModel.clipHalves(c, at: 0.6))
+            XCTAssertNotEqual(a.id, b.id)
+            var p = Project(name: "split")
+            p.clips = [a, b]
+            return p
+        }
+        func silence(_ hold: Int) throws -> Project {
+            var c = clip
+            c.fxs = paper(hold)
+            var p = Project(name: "silence")
+            p.clips = try XCTUnwrap(Silence.pieces(c, cutting: [0.3...0.5, 0.8...0.9], fade: 0))
+            XCTAssertEqual(p.clips.count, 3)
+            XCTAssertEqual(Set(p.clips.map(\.id)).count, 3)
+            return p
+        }
+        for (name, make) in [("Split", split), ("Remove silence", silence)] {
+            let p = try make(0)
+            var first: [Int]?
+            for (preview, fps) in [(true, 30.0), (false, 24.0), (false, 60.0)] {
+                let all = try await frames(p, preview: preview, fps: fps)
+                XCTAssertGreaterThan(all.count, 15)
+                for f in all {
+                    let one = first ?? f.px
+                    first = one
+                    XCTAssertLessThan(apart(one, f.px), 1, "\(name), preview \(preview), \(fps) fps, \(f.t): the paper jumped")
+                }
+            }
+            XCTAssertGreaterThan((first ?? []).max()! - (first ?? []).min()!, 40, "\(name): no paper at all")
+            // held for a while: the pieces have their own sheets, as before
+            let other = try await frames(try make(12), preview: true, fps: 30)
+            XCTAssertGreaterThan(apart(other[0].px, other[other.count - 1].px), 3, name)
+        }
+
+        // a layer that grows: right before and right after the cut the same picture
+        var small = layer.transform
+        small.scale *= 0.3
+        // (evenly, also behind the cut: a new keyframe at the cut eases, that would be the move, not the paper)
+        layer.keys = [OverlayKey(t: 0, transform: small, opacity: 1, ease: .linear),
+                      OverlayKey(t: 1.2, transform: layer.transform, opacity: 1, ease: .linear)]
+        layer.fxs = paper(0)
+        var (a, b) = try XCTUnwrap(EditorModel.overlayHalves(layer, at: 0.6))
+        XCTAssertNotEqual(a.id, b.id)
+        for k in a.keys.indices { a.keys[k].ease = .linear }
+        for k in b.keys.indices { b.keys[k].ease = .linear }
+        var whole = Project(name: "layer"), cut = whole
+        var under = clip
+        under.fxs = []
+        whole.clips = [under]
+        cut.clips = [under]
+        whole.overlays = [layer]
+        cut.overlays = [a, b]
+        for (preview, fps) in [(true, 30.0), (false, 24.0)] {
+            let one = try await frames(whole, preview: preview, fps: fps), two = try await frames(cut, preview: preview, fps: fps)
+            XCTAssertEqual(one.count, two.count)
+            for (f, g) in zip(one, two) {
+                XCTAssertLessThan(apart(f.px, g.px), 1.5, "layer, preview \(preview), \(fps) fps, \(f.t): the paper jumped")
+            }
         }
     }
 }
