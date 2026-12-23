@@ -54,7 +54,8 @@ enum MoreStyles {
             make(.playful, "By hand", "Caveat", 700, 0.09) { s in s.shadowOpacity = 0.5; s.anim = .words; s.maxChars = 24; s.y = 0.72 },
             make(.playful, "Diary", "DancingScript", 700, 0.078) { s in s.text = rose; s.shadowOpacity = 0.6; s.anim = .fade; s.maxChars = 24; s.y = 0.7 },
             make(.playful, "Seventies", "Shrikhand", nil, 0.082) { s in s.text = orange; s.shadowColor = RGBA(r: 0.45, g: 0.12, b: 0.05); hard(&s, 0.07); s.anim = .pop; short(&s) },
-            make(.playful, "Arcade", "PressStart2P", nil, 0.044) { s in s.caps = true; s.text = mint; s.shadowColor = RGBA(r: 0.1, g: 0.25, b: 0.6); hard(&s, 0.12); s.anim = .typewriter; short(&s, 16) },
+            // (Press Start 2P presses letters with a caron or an acute under the height of the others)
+            make(.playful, "Arcade", "Jersey10", nil, 0.1) { s in s.caps = true; s.text = mint; s.shadowColor = RGBA(r: 0.1, g: 0.25, b: 0.6); hard(&s, 0.08); s.anim = .typewriter; short(&s, 18) },
             make(.playful, "Neon", "Righteous", nil, 0.074) { s in s.text = .white; s.shadowColor = sky; s.shadowOpacity = 1; s.shadowBlur = 0.5; s.shadowDistance = 0; s.anim = .fade; short(&s, 20) },
             make(.playful, "Future", "Unbounded", 800, 0.056) { s in s.caps = true; s.highlight = sky; s.anim = .highlight; s.shadowOpacity = 0.5; short(&s, 16) },
         ]
