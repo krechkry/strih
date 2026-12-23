@@ -57,7 +57,11 @@ android {
 
 kotlin {
     jvmToolchain(17)
+    // how the saved types carry what a newer app put in them (model/KeepUnknown.kt)
+    compilerOptions { optIn.addAll("kotlinx.serialization.ExperimentalSerializationApi", "kotlinx.serialization.InternalSerializationApi") }
 }
+// the holder of unknown fields never changes, so the types that have it redraw only when they differ
+composeCompiler { stabilityConfigurationFiles.add(layout.projectDirectory.file("stability.conf")) }
 
 /** Puts the calls of engine/Media3Hooks.kt into four spots of Media3 (what for: see there). A spot that isn't found, after
  *  an update of the library, stops the build. */

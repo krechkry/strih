@@ -11,6 +11,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -46,41 +50,48 @@ object Paths {
 class ProjectStore(private val persist: Boolean = true) {
     private val _projects = MutableStateFlow<List<Project>>(emptyList())
     val projects: StateFlow<List<Project>> = _projects
+    /** A project file this version can't open at all (damaged, or from a much newer version): shown on Home, it and
+     *  everything it mentions stay until you delete it. */
+    data class Unreadable(val file: File, val name: String?)
+    private val _unreadable = MutableStateFlow<List<Unreadable>>(emptyList())
+    val unreadable: StateFlow<List<Unreadable>> = _unreadable
     /** The last save didn't fit on the phone (SaveTrouble tells the user once). */
     val unsaved = MutableStateFlow(false)
 
     init { if (persist) { Paths.ensure(); load() } }
 
+    private fun file(id: UUID) = File(Paths.projects, id.toString().uppercase() + ".json")
+    private val projectFiles: List<File> get() = Paths.projects.listFiles { f -> f.extension == "json" }?.toList() ?: emptyList()
+
     fun load() {
-        val files = Paths.projects.listFiles { f -> f.extension == "json" } ?: emptyArray()
-        _projects.value = files.mapNotNull { f ->
-            val text = runCatching { f.readText() }.getOrNull() ?: return@mapNotNull null
-            runCatching { BomboJson.decodeFromString(Project.serializer(), text) }.getOrNull()
-        }.sortedByDescending { it.modified }
+        val good = mutableListOf<Project>()
+        val bad = mutableListOf<Unreadable>()
+        for (f in projectFiles) {
+            val text = runCatching { f.readText() }.getOrNull()
+            val p = text?.let { runCatching { ProjectCoder.decode(it) }.getOrNull() }
+            if (p != null) good += p
+            else bad += Unreadable(f, runCatching { ((BomboJson.parseToJsonElement(text!!) as JsonObject)["name"] as JsonPrimitive).takeIf { it.isString }?.content }.getOrNull())
+        }
+        _projects.value = good.sortedByDescending { it.modified }
+        _unreadable.value = bad.sortedBy { it.file.name }
     }
 
-    /** `original`: the project as another file had it (a .bbc), when there is no file of it here yet. */
-    fun save(p: Project, original: String? = null) {
-        if (persist) write(p, original)
+    fun save(p: Project) {
+        if (persist) write(p)
         val list = _projects.value.toMutableList()
         val i = list.indexOfFirst { it.id == p.id }
         if (i >= 0) list[i] = p else list.add(0, p)
         _projects.value = list.sortedByDescending { it.modified }
     }
 
-    private fun write(p: Project, original: String?) {
-        val file = File(Paths.projects, p.id.toString().uppercase() + ".json")
+    private fun write(p: Project) {
+        val file = file(p.id)
         val tmp = File(file.path + ".tmp")
-        // what iOS stored that Android has no field for yet stays in the file (JsonKeep)
-        val fresh = BomboJson.encodeToJsonElement(Project.serializer(), p)
-        val old = runCatching {
-            (if (file.exists()) file.readText() else original)?.let { BomboJson.parseToJsonElement(it) }
-        }.getOrNull()
-        val out = if (old != null) JsonKeep.merge(fresh, old, Project.serializer().descriptor) else fresh
         // a full disk: the file as it was stays, the change lives on in memory and is written with the next save
         try {
             Paths.ensure()
-            tmp.writeText(BomboJson.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), out))
+            tmp.writeText(ProjectCoder.encode(p))
+            keepUnreadable(file)
             if (!tmp.renameTo(file)) throw java.io.IOException("rename failed")
             unsaved.value = false
         } catch (e: java.io.IOException) {
@@ -90,8 +101,25 @@ class ProjectStore(private val persist: Boolean = true) {
         }
     }
 
+    /** A project about to be saved where a file this version can't read is: that file steps aside first, under another
+     *  name, and stays. */
+    private fun keepUnreadable(file: File) {
+        val u = _unreadable.value.firstOrNull { it.file.name == file.name } ?: return
+        val aside = File(file.parentFile, file.nameWithoutExtension + "-" + UUID.randomUUID().toString().take(8).uppercase() + ".json")
+        if (!u.file.renameTo(aside)) throw java.io.IOException("the unreadable file didn't move")
+        _unreadable.value = _unreadable.value.map { if (it == u) it.copy(file = aside) else it }
+    }
+
+    /** You said it can go. */
+    fun deleteUnreadable(u: Unreadable) {
+        if (!persist) return
+        u.file.delete()
+        _unreadable.value = _unreadable.value - u
+        cleanupMedia()
+    }
+
     fun delete(p: Project) {
-        if (persist) File(Paths.projects, p.id.toString().uppercase() + ".json").delete()
+        if (persist) file(p.id).delete()
         _projects.value = _projects.value.filter { it.id != p.id }
         cleanupMedia()
     }
@@ -100,24 +128,30 @@ class ProjectStore(private val persist: Boolean = true) {
 
     /**
      * A separate copy of the project ("<name> copy"), on top of the list (iOS 1.4.1). The media files are shared:
-     * cleanupMedia keeps a file as long as any project uses it. What iOS stored that Android doesn't know comes along.
+     * cleanupMedia keeps a file as long as any project uses it. What this version doesn't know comes along.
      */
     fun duplicate(p: Project): Project {
         val now = AppleDate.now()
         val c = p.copy(id = UUID.randomUUID(), name = cz.krechler.bombocut.app.locf("%@ copy", p.name), created = now, modified = now)
-        save(c, original = runCatching { File(Paths.projects, p.id.toString().uppercase() + ".json").readText() }.getOrNull())
+        save(c)
         return c
     }
 
     /**
-     * Which media files are needed: by a project, or by the app itself. A project file that couldn't be read (damaged, or
-     * from a newer version) still counts, by the names in its text: its videos must not go.
+     * Which of the media files are needed: by the app itself, by a project's clips, layers and sounds, or because its
+     * file mentions them in a part this version doesn't know. A project file that isn't even JSON could need any of
+     * them, so then it's all (iOS mediaInUse).
      */
     fun usedMedia(): (File) -> Boolean {
-        val used = _projects.value.flatMap { it.mediaFiles }.toSet()
-        val read = _projects.value.map { it.id.toString().uppercase() }.toSet()
-        val unread = Paths.projects.listFiles { f -> f.extension == "json" && f.nameWithoutExtension.uppercase() !in read }?.map { runCatching { it.readText() }.getOrDefault("") } ?: emptyList()
-        return { f -> f.name in used || f.name.startsWith(cz.krechler.bombocut.helper.HelperPractice.prefix) || cz.krechler.bombocut.engine.MissingClip.isHelper(f.name) || unread.any { f.name in it } }
+        val used = _projects.value.flatMap { it.mediaFiles }.toHashSet()
+        val loose = (_projects.value.filter { it.isSealed }.map { file(it.id).name } + _unreadable.value.map { it.file.name }).toSet()
+        val texts = mutableListOf<Pair<Set<String>, Boolean>>()
+        if (persist) for (f in projectFiles) {
+            val t = runCatching { Mentions.texts(BomboJson.parseToJsonElement(f.readText())) }.getOrNull() ?: return { true }
+            texts += t to (f.name in loose)
+        }
+        return { f -> f.name in used || f.name.startsWith(cz.krechler.bombocut.helper.HelperPractice.prefix) || cz.krechler.bombocut.engine.MissingClip.isHelper(f.name) ||
+            texts.any { (t, loosely) -> Mentions.names(f.name, t, loosely) } }
     }
 
     /** Removes imported media no project uses any more (files from the last 10 minutes stay; Storage asks for all but the last 30 s). */
@@ -131,6 +165,31 @@ class ProjectStore(private val persist: Boolean = true) {
     fun nextName(): String = loc("Project") + " " + SimpleDateFormat("d. M. HH:mm", Locale.ROOT).format(Date())
 
     fun project(id: UUID): Project? = _projects.value.firstOrNull { it.id == id }
+}
+
+/** Which files a project's JSON talks about, also in parts this version doesn't know (iOS Mentions). */
+object Mentions {
+    /** Every text and key in it. */
+    fun texts(json: JsonElement): Set<String> {
+        val out = HashSet<String>()
+        fun walk(e: JsonElement) {
+            when (e) {
+                is JsonPrimitive -> if (e.isString) out += e.content
+                is JsonArray -> e.forEach(::walk)
+                is JsonObject -> e.forEach { (k, v) -> out += k; walk(v) }
+            }
+        }
+        walk(json)
+        return out
+    }
+
+    /** `loosely`: also when a text only contains the file's name without its extension (a newer version may name files in
+     *  a way of its own). */
+    fun names(file: String, texts: Set<String>, loosely: Boolean): Boolean {
+        if (file in texts) return true
+        val stem = file.substringBeforeLast('.')
+        return loosely && stem.isNotEmpty() && texts.any { stem in it }
+    }
 }
 
 /** What a video file is: its length and its upright size. */

@@ -2,6 +2,7 @@
 // the numbers of the three plain picture effects. Drawn by engine/FrameLooks.kt.
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlin.math.floor
 import kotlin.math.pow
@@ -9,8 +10,8 @@ import kotlin.math.pow
 private fun unit(v: Double): Double = if (v.isFinite()) v.coerceIn(0.0, 1.0) else 0.0
 
 /** A plain soft blur of the whole picture; on a layer with see-through parts its edge blurs too. */
-@Serializable
-data class GaussianBlurFX(val amount: Double = 0.4) {
+@KeepGeneratedSerializer @Serializable(with = GaussianBlurFXKeep::class)
+data class GaussianBlurFX(val amount: Double = 0.4, override val extra: Extra? = null) : Keeps {
     /** The blur's sigma in pixels on a picture whose short side is `short`: up to 4 % of it, gentle at the bottom. */
     fun sigma(short: Double): Double {
         val a = unit(amount)
@@ -20,18 +21,19 @@ data class GaussianBlurFX(val amount: Double = 0.4) {
 }
 
 /** The picture's colors turned to their negative, all three channels or only some. See-through parts stay so. */
-@Serializable
-data class InvertColorFX(val red: Boolean = true, val green: Boolean = true, val blue: Boolean = true) {
+@KeepGeneratedSerializer @Serializable(with = InvertColorFXKeep::class)
+data class InvertColorFX(val red: Boolean = true, val green: Boolean = true, val blue: Boolean = true, override val extra: Extra? = null) : Keeps {
     val any: Boolean get() = red || green || blue
 }
 
 /** Every pixel moved a little by a smooth noise that changes over time, like a hand drawn picture that boils. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = WiggleFXKeep::class)
 data class WiggleFX(
     val amount: Double = 0.3,   // how far the pixels move
     val size: Double = 0.4,     // how big the waves of the noise are
     val speed: Double = 0.35,   // how fast the noise changes (0: it holds still)
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** The farthest a pixel moves, in pixels, on a picture whose short side is `short` (up to 8 % of it). */
     fun reach(short: Double): Double {
         val a = unit(amount)

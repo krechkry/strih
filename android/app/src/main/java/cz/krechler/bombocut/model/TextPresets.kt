@@ -2,17 +2,19 @@
 // and Style); where the text sits stays its own. Shared by all projects, in the same file as on the iPhone.
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import java.util.UUID
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = TextPresetKeep::class)
 data class TextPreset(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val name: String,
     val style: CaptionStyle,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     companion object {
         /** The look without the placement, so two texts in different places can match. */
         fun look(s: CaptionStyle): CaptionStyle = s.copy(x = 0.0, y = 0.0, rotation = 0.0, behindSubject = false)

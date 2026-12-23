@@ -3,15 +3,16 @@
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = CaptionWordKeep::class)
 data class CaptionWord(val text: String, val start: Double, val end: Double, val confidence: Double? = null,
                        /** Stacked emphasis: you made this word big (true) or small (false) by tapping it. Null: picked on its own. */
-                       val big: Boolean? = null)
+                       val big: Boolean? = null, override val extra: Extra? = null) : Keeps
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = CaptionCueKeep::class)
 data class CaptionCue(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val start: Double,
@@ -20,7 +21,8 @@ data class CaptionCue(
     val words: List<CaptionWord>,
     /** Disable: this line isn't shown (iOS). */
     val disabled: Boolean? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** Swift setText: the new text, its words spread evenly over the line (by letters), after a manual edit. */
     fun withText(t: String): CaptionCue {
         val tokens = t.split(' ', '\n').filter { it.isNotEmpty() }
@@ -51,18 +53,18 @@ enum class CaptionAnim {
         }
 }
 
-/** An animation this version does not know yet falls back to Fade instead of failing the project (iOS 1.4). */
+/** An animation this version does not know yet: the style plays Fade instead and keeps its name for the file (KeepUnknown). */
 object CaptionAnimSerializer : kotlinx.serialization.KSerializer<CaptionAnim> {
     override val descriptor = kotlinx.serialization.descriptors.PrimitiveSerialDescriptor("CaptionAnim",
         kotlinx.serialization.descriptors.PrimitiveKind.STRING)
     override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: CaptionAnim) = encoder.encodeString(value.name)
     override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): CaptionAnim {
         val raw = decoder.decodeString()
-        return CaptionAnim.entries.firstOrNull { it.name == raw } ?: CaptionAnim.fade
+        return CaptionAnim.entries.firstOrNull { it.name == raw } ?: throw kotlinx.serialization.SerializationException("CaptionAnim $raw")
     }
 }
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = CaptionStyleKeep::class)
 data class CaptionStyle(
     val font: CaptionFont = CaptionFont.heavy,
     val fontName: String? = null,
@@ -121,7 +123,8 @@ data class CaptionStyle(
     val vhs: Boolean? = null,
     /** Thin lines above and below the caption in this color (VHS retro). */
     val rules: RGBA? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** The color the spoken word number `index` (counted along the whole track) takes, null when off. */
     fun activeInk(index: Int): RGBA? {
         val p = activeColors?.takeIf { it.isNotEmpty() } ?: return null
@@ -236,13 +239,14 @@ object CaptionPrefs {
     }
 }
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = CaptionTemplateKeep::class)
 data class CaptionTemplate(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val name: String,
     val style: CaptionStyle,
     val builtIn: Boolean = false,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     companion object {
         val cleanID: UUID = UUID.fromString("00000000-0000-0000-0000-0000000000C1")
         val punchID: UUID = UUID.fromString("00000000-0000-0000-0000-0000000000C2")
@@ -325,7 +329,7 @@ data class CaptionTemplate(
     }
 }
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = CaptionsKeep::class)
 data class Captions(
     val language: String,
     val words: List<CaptionWord>,
@@ -335,7 +339,8 @@ data class Captions(
     val cuts: List<Double>? = null,
     /** Disable: the whole track isn't shown (iOS isOff). */
     val disabled: Boolean? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     val isOff: Boolean get() = disabled == true
 
     /** Stacked emphasis: word `k` of a line big when it is small and small when it is big; kept on the word under the

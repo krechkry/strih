@@ -7,6 +7,7 @@
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import java.util.UUID
 import kotlin.math.PI
@@ -27,7 +28,7 @@ enum class LoudnessTarget(val title: String, val lufs: Double?) {
     val ceiling: Double get() = -1.0
 }
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = AutoMixSettingsKeep::class)
 data class AutoMixSettings(
     val target: LoudnessTarget = LoudnessTarget.instagram,
     val levelDialogue: Boolean = true,
@@ -35,16 +36,17 @@ data class AutoMixSettings(
     /** How far music / ambience go down under speech (dB). */
     val duckDB: Double = 10.0,
     val balanceEffects: Boolean = true,
-)
+    override val extra: Extra? = null,
+) : Keeps
 
-@Serializable data class TimeSpan(val start: Double, val end: Double)
+@KeepGeneratedSerializer @Serializable(with = TimeSpanKeep::class) data class TimeSpan(val start: Double, val end: Double, override val extra: Extra? = null) : Keeps
 
 /** A sound item turned down under speech (timeline seconds). */
-@Serializable
-data class AutoMixDuck(@Serializable(with = UUIDSerializer::class) val audioID: UUID, val spans: List<TimeSpan>, val depthDB: Double)
+@KeepGeneratedSerializer @Serializable(with = AutoMixDuckKeep::class)
+data class AutoMixDuck(@Serializable(with = UUIDSerializer::class) val audioID: UUID, val spans: List<TimeSpan>, val depthDB: Double, override val extra: Extra? = null) : Keeps
 
 /** One sound Auto Mix found: a clip's own sound or a sound item. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = AutoMixSourceKeep::class)
 data class AutoMixSource(
     @Serializable(with = UUIDSerializer::class) val id: UUID,
     val isClip: Boolean,
@@ -58,12 +60,13 @@ data class AutoMixSource(
     val speech: List<TimeSpan> = emptyList(),
     /** The volume it had before Auto Mix (Remove puts it back). */
     val before: Double,
-)
+    override val extra: Extra? = null,
+) : Keeps
 
 /** What the project keeps after Auto Mix ran. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = AutoMixStateKeep::class)
 data class AutoMixState(val settings: AutoMixSettings = AutoMixSettings(), val sources: List<AutoMixSource> = emptyList(),
-                        val ducks: List<AutoMixDuck> = emptyList()) {
+                        val ducks: List<AutoMixDuck> = emptyList(), override val extra: Extra? = null) : Keeps {
     fun duck(audio: UUID): AutoMixDuck? = ducks.firstOrNull { it.audioID == audio }
 }
 

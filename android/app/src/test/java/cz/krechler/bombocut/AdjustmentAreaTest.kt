@@ -62,7 +62,7 @@ class AdjustmentAreaTest {
         // a part missing (or one this build doesn't know) falls back to the defaults, the layer still opens
         fun read(json: String) = BomboJson.decodeFromString(AdjustArea.serializer(), json)
         assertEquals(AdjustArea(AdjustArea.Shape.people), read("""{"shape":"people"}"""))
-        assertEquals(AdjustArea(AdjustArea.Shape.rect, invert = true), read("""{"shape":"star","invert":true}"""))
+        assertEquals(AdjustArea(AdjustArea.Shape.rect, invert = true), read("""{"shape":"star","invert":true}""").copy(extra = null))
     }
 
     @Test fun firstDrawnAreaStartsInTheMiddleAndKeepsAPlacedOne() {

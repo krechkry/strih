@@ -1,6 +1,7 @@
 package cz.krechler.bombocut
 
 import cz.krechler.bombocut.model.BomboJson
+import cz.krechler.bombocut.model.PhotosRef
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.ProjectFile
 import kotlinx.serialization.json.Json
@@ -134,11 +135,11 @@ class ProjectFileTest {
 
     /** What an iPhone left in iCloud Photos is remembered, and goes back to it. */
     @Test fun lightFilesKeepTheirPhotos() {
-        val ref = ProjectFile.PhotosRef("c.mov", "cloud-id", 123)
-        val raw = ProjectFile.rememberPhotos("{\"name\":\"x\",\"cloudPhotos\":[{\"file\":\"d.mov\",\"cloud\":\"e\",\"size\":5}]}", listOf(ref))
-        val list = Json.parseToJsonElement(raw).jsonObject["cloudPhotos"].toString()
-        assertEquals("[{\"file\":\"c.mov\",\"cloud\":\"cloud-id\",\"size\":123},{\"file\":\"d.mov\",\"cloud\":\"e\",\"size\":5}]", list)
-        assertEquals("same", ProjectFile.rememberPhotos("same", emptyList()))
+        val ref = PhotosRef("c.mov", "cloud-id", 123)
+        val old = PhotosRef("d.mov", "e", 5)
+        val p = Project(name = "x", cloudPhotos = listOf(old))
+        assertEquals(listOf(ref, old), ProjectFile.rememberPhotos(p, listOf(ref)).cloudPhotos)
+        assertEquals(p, ProjectFile.rememberPhotos(p, emptyList()))
     }
 
     @Test fun names() {

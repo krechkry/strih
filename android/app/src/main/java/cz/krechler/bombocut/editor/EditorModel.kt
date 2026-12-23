@@ -29,8 +29,8 @@ import cz.krechler.bombocut.model.gifLoop
 import java.util.UUID
 
 class EditorModel(start: Project, private val store: ProjectStore?) {
-    // robo songs of older projects leave (iOS MusicFeature.opening)
-    var project by mutableStateOf(cz.krechler.bombocut.engine.MusicFeature.opening(start))
+    // robo songs of older projects leave (iOS MusicFeature.opening), every layer gets its row
+    var project by mutableStateOf(cz.krechler.bombocut.engine.MusicFeature.opening(start).normalizeOverlays())
         internal set
     /** The free week is over and nothing is bought: the project only exports as it is, every edit is ignored. */
     var locked = false

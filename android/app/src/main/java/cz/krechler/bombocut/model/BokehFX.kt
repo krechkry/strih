@@ -4,6 +4,7 @@
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -18,8 +19,8 @@ enum class BokehBlades(val n: Int) {
 object BokehBladesSerializer : kotlinx.serialization.KSerializer<BokehBlades> {
     override val descriptor = kotlinx.serialization.descriptors.PrimitiveSerialDescriptor("BokehBlades", kotlinx.serialization.descriptors.PrimitiveKind.INT)
     override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): BokehBlades {
-        val n = runCatching { decoder.decodeInt() }.getOrDefault(6)
-        return BokehBlades.entries.firstOrNull { it.n == n } ?: BokehBlades.six
+        val n = decoder.decodeInt()
+        return BokehBlades.entries.firstOrNull { it.n == n } ?: throw kotlinx.serialization.SerializationException("BokehBlades $n")
     }
     override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: BokehBlades) = encoder.encodeInt(value.n)
 }
@@ -31,7 +32,7 @@ object BokehBladesSerializer : kotlinx.serialization.KSerializer<BokehBlades> {
 }
 
 /** Lens Blur's settings. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = LensBlurFXKeep::class)
 data class LensBlurFX(
     val amount: Double = 0.5,
     val blades: BokehBlades = BokehBlades.six,
@@ -39,7 +40,8 @@ data class LensBlurFX(
     val highlights: Double = 0.6,
     val useSubject: Boolean = false,
     val subject: BokehSubject = BokehSubject.person,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     val params: BokehParams get() {
         val k = BokehParams.unit(imperfections)
         return BokehParams(
@@ -51,7 +53,7 @@ data class LensBlurFX(
 }
 
 /** Helios's settings. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = HeliosFXKeep::class)
 data class HeliosFX(
     val amount: Double = 0.6,
     val swirl: Double = 0.6,
@@ -59,7 +61,8 @@ data class HeliosFX(
     val highlights: Double = 0.7,
     val useSubject: Boolean = true,
     val subject: BokehSubject = BokehSubject.person,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     val params: BokehParams get() {
         val k = BokehParams.unit(swirl)
         val s = BokehParams.unit(sharpArea)

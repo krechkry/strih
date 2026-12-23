@@ -4,6 +4,7 @@
 package cz.krechler.bombocut.model
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -48,7 +49,8 @@ data class Effects(
     val hslHue: List<Double> = flatHSL,
     val hslSat: List<Double> = flatHSL,
     val hslLum: List<Double> = flatHSL,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     val hasCurves: Boolean get() = curve != flatCurve || curveR != flatCurve || curveG != flatCurve || curveB != flatCurve
     val hasHSL: Boolean get() = hslHue != flatHSL || hslSat != flatHSL || hslLum != flatHSL
     val hasColor: Boolean
@@ -80,6 +82,7 @@ data class Effects(
                 curve = ms(a.curve, b.curve), curveR = ms(a.curveR, b.curveR), curveG = ms(a.curveG, b.curveG),
                 curveB = ms(a.curveB, b.curveB),
                 hslHue = ms(a.hslHue, b.hslHue), hslSat = ms(a.hslSat, b.hslSat), hslLum = ms(a.hslLum, b.hslLum),
+                extra = if (f < 0.5) a.extra else b.extra,
             )
         }
     }
@@ -97,11 +100,14 @@ private data class EffectsStored(
     val clarity: Double? = null, val texture: Double? = null,
     val curve: List<Double>? = null, val curveR: List<Double>? = null, val curveG: List<Double>? = null,
     val curveB: List<Double>? = null, val hslHue: List<Double>? = null, val hslSat: List<Double>? = null,
-    val hslLum: List<Double>? = null,
+    val hslLum: List<Double>? = null, val extra: Extra? = null,
 )
 
-object EffectsSerializer : KSerializer<Effects> {
-    private val stored = EffectsStored.serializer()
+object EffectsSerializer : KeepingSerializer<Effects>({ EffectsPlain },
+    only("curve", "curveR", "curveG", "curveB", "hslHue", "hslSat", "hslLum"), { EffectsPlain.stored })
+
+private object EffectsPlain : KSerializer<Effects> {
+    val stored = EffectsStored.serializer()
     override val descriptor: SerialDescriptor = stored.descriptor
 
     private fun curveArr(a: List<Double>?): List<Double> {
@@ -124,6 +130,7 @@ object EffectsSerializer : KSerializer<Effects> {
             halationThreshold = s.halationThreshold ?: 0.5, clarity = s.clarity ?: 0.0, texture = s.texture ?: 0.0,
             curve = curveArr(s.curve), curveR = curveArr(s.curveR), curveG = curveArr(s.curveG), curveB = curveArr(s.curveB),
             hslHue = arr(s.hslHue, Effects.flatHSL), hslSat = arr(s.hslSat, Effects.flatHSL), hslLum = arr(s.hslLum, Effects.flatHSL),
+            extra = s.extra,
         )
     }
 
@@ -133,23 +140,25 @@ object EffectsSerializer : KSerializer<Effects> {
             v.exposure, v.contrast, v.saturation, v.temperature, v.tint, v.highlights, v.shadows, v.vignette,
             v.aberration, v.grain, v.grainSize, v.motionBlur, v.bloom, v.bloomSize, v.bloomThreshold, v.halation,
             v.halationSize, v.halationThreshold, v.clarity, v.texture, v.curve, v.curveR, v.curveG, v.curveB,
-            v.hslHue, v.hslSat, v.hslLum))
+            v.hslHue, v.hslSat, v.hslLum, v.extra))
     }
 }
 
 /** Everything about how a clip looks at one moment: placement, opacity, effects. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = LookKeep::class)
 data class Look(
     val transform: ClipTransform = ClipTransform(),
     val opacity: Double = 1.0,
     val effects: Effects = Effects(),
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     companion object {
         fun lerp(a: Look, b: Look, f: Double): Look {
             return Look(
                 transform = ClipTransform.lerp(a.transform, b.transform, f),
                 opacity = a.opacity + (b.opacity - a.opacity) * f,
                 effects = Effects.lerp(a.effects, b.effects, f),
+                extra = if (f < 0.5) a.extra else b.extra,
             )
         }
     }
@@ -220,7 +229,7 @@ enum class EaseDir {
     val title: String get() = when (this) { `in` -> "In"; out -> "Out"; both -> "Both" }
 }
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = KeyframeKeep::class)
 data class Keyframe(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val t: Double,                 // source time in seconds
@@ -229,7 +238,8 @@ data class Keyframe(
     val easeDir: EaseDir? = null,  // nil = both
     /** The crop at this keyframe (iOS 1.4). null: the fixed crop. */
     val crop: CropRect? = null,
-)
+    override val extra: Extra? = null,
+) : Keeps
 
 /** The crop from a fixed crop and keyframes at `s` (iOS LookState.crop): once a keyframe has a crop of its own, the
  *  keyframes' crops blended with their easing (a keyframe without one uses the fixed crop). null: nothing is cropped. */
@@ -418,10 +428,11 @@ data class AutoZoom(
     val end: Framing = Framing(zoom = 1.2),
     val ease: Ease = Ease.linear,
     val easeDir: EaseDir? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** How close (1 = the clip as placed) and where the view is centered (canvas fractions from the middle). */
-    @Serializable
-    data class Framing(val zoom: Double = 1.0, val x: Double = 0.0, val y: Double = 0.0)
+    @KeepGeneratedSerializer @Serializable(with = FramingKeep::class)
+    data class Framing(val zoom: Double = 1.0, val x: Double = 0.0, val y: Double = 0.0, override val extra: Extra? = null) : Keeps
 
     fun framing(p: Double): Framing {
         val f = ease.apply(p.coerceIn(0.0, 1.0), easeDir ?: EaseDir.both)
@@ -444,24 +455,27 @@ private data class AutoZoomStored(
     val ease: Ease? = null, val easeDir: EaseDir? = null,
     // earlier projects
     val zoomIn: Boolean? = null, val amount: Double? = null, val focusX: Double? = null, val focusY: Double? = null,
+    val extra: Extra? = null,
 )
 
-object AutoZoomSerializer : KSerializer<AutoZoom> {
-    private val stored = AutoZoomStored.serializer()
+object AutoZoomSerializer : KeepingSerializer<AutoZoom>({ AutoZoomPlain }, only("start", "end", "ease", "easeDir"), { AutoZoomPlain.stored })
+
+private object AutoZoomPlain : KSerializer<AutoZoom> {
+    val stored = AutoZoomStored.serializer()
     override val descriptor: SerialDescriptor = stored.descriptor
 
     override fun deserialize(decoder: Decoder): AutoZoom {
         val s = decoder.decodeSerializableValue(stored)
         val ease = s.ease ?: Ease.linear
-        if (s.start != null && s.end != null) return AutoZoom(s.start, s.end, ease, s.easeDir)
+        if (s.start != null && s.end != null) return AutoZoom(s.start, s.end, ease, s.easeDir, s.extra)
         val zoomIn = s.zoomIn ?: true
         val z = 1 + (s.amount ?: 0.2)
         val tight = AutoZoom.Framing(z, (s.focusX ?: 0.0) * (1 - 1 / z), (s.focusY ?: 0.0) * (1 - 1 / z))
-        return AutoZoom(if (zoomIn) AutoZoom.Framing() else tight, if (zoomIn) tight else AutoZoom.Framing(), ease, s.easeDir)
+        return AutoZoom(if (zoomIn) AutoZoom.Framing() else tight, if (zoomIn) tight else AutoZoom.Framing(), ease, s.easeDir, s.extra)
     }
 
     override fun serialize(encoder: Encoder, value: AutoZoom) =
-        encoder.encodeSerializableValue(stored, AutoZoomStored(value.start, value.end, value.ease, value.easeDir))
+        encoder.encodeSerializableValue(stored, AutoZoomStored(value.start, value.end, value.ease, value.easeDir, extra = value.extra))
 }
 
 /** Crop of a clip's own picture: sides, soft edge, rounded corners, or an ellipse / drawn curve; plus mirror. */
@@ -487,7 +501,8 @@ data class CropRect(
      *  the iPhone's open / closed outline survives Android; the mask joins the last point to the first either way.
      *  A curve saved before it existed (with a shape) is closed. */
     val closed: Boolean = false,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     val mirrored: Boolean get() = flipX || flipY
     val flipScale: Pair<Double, Double> get() = (if (flipX) -1.0 else 1.0) to (if (flipY) -1.0 else 1.0)
     val isEmpty: Boolean get() = keepsAll && !mirrored
@@ -519,8 +534,8 @@ data class CropRect(
             val ea = a.ellipse ?: b.ellipse; val eb = b.ellipse ?: a.ellipse
             return a.copy(left = mix(a.left, b.left), top = mix(a.top, b.top), right = mix(a.right, b.right), bottom = mix(a.bottom, b.bottom),
                 softness = mix(a.softness, b.softness), radius = mix(a.radius, b.radius), feather = mix(a.feather, b.feather),
-                ellipse = if (ea != null && eb != null) CropEllipse(mix(ea.cx, eb.cx), mix(ea.cy, eb.cy), mix(ea.rx, eb.rx), mix(ea.ry, eb.ry)) else a.ellipse,
-                points = if (a.points.size == b.points.size) a.points.zip(b.points) { p, q -> CropPoint(mix(p.x, q.x), mix(p.y, q.y)) } else a.points)
+                ellipse = if (ea != null && eb != null) CropEllipse(mix(ea.cx, eb.cx), mix(ea.cy, eb.cy), mix(ea.rx, eb.rx), mix(ea.ry, eb.ry), ea.extra) else a.ellipse,
+                points = if (a.points.size == b.points.size) a.points.zip(b.points) { p, q -> CropPoint(mix(p.x, q.x), mix(p.y, q.y), p.extra) } else a.points)
         }
 
         /** The crop at `s` between `n` keyframes; null when it crops nothing there. */
@@ -545,29 +560,31 @@ private data class CropRectStored(
     val softness: Double = 0.0, val radius: Double = 0.0, val kind: CropKind = CropKind.rect,
     val ellipse: CropEllipse? = null, val points: List<CropPoint> = emptyList(), val feather: Double = 0.0,
     val invert: Boolean = false, val choppy: Boolean? = null, val flipX: Boolean = false, val flipY: Boolean = false,
-    val closed: Boolean? = null,
+    val closed: Boolean? = null, val extra: Extra? = null,
 )
 
-object CropRectSerializer : KSerializer<CropRect> {
-    private val stored = CropRectStored.serializer()
+object CropRectSerializer : KeepingSerializer<CropRect>({ CropRectPlain }, but("left", "top", "right", "bottom", "softness", "radius"), { CropRectPlain.stored })
+
+private object CropRectPlain : KSerializer<CropRect> {
+    val stored = CropRectStored.serializer()
     override val descriptor: SerialDescriptor = stored.descriptor
 
     override fun deserialize(decoder: Decoder): CropRect {
         val s = decoder.decodeSerializableValue(stored)
         return CropRect(s.left, s.top, s.right, s.bottom, s.softness, s.radius, s.kind, s.ellipse, s.points, s.feather,
-            s.invert, s.choppy ?: (s.points.size < 3), s.flipX, s.flipY, closed = s.closed ?: (s.points.size >= 3))
+            s.invert, s.choppy ?: (s.points.size < 3), s.flipX, s.flipY, closed = s.closed ?: (s.points.size >= 3), extra = s.extra)
     }
 
     override fun serialize(encoder: Encoder, value: CropRect) = encoder.encodeSerializableValue(stored, CropRectStored(
         value.left, value.top, value.right, value.bottom, value.softness, value.radius, value.kind, value.ellipse,
-        value.points, value.feather, value.invert, value.choppy, value.flipX, value.flipY, value.closed))
+        value.points, value.feather, value.invert, value.choppy, value.flipX, value.flipY, value.closed, value.extra))
 }
 
 @Serializable enum class CropKind { rect, ellipse, curve }
 
-@Serializable data class CropEllipse(val cx: Double = 0.5, val cy: Double = 0.5, val rx: Double = 0.3, val ry: Double = 0.3)
+@KeepGeneratedSerializer @Serializable(with = CropEllipseKeep::class) data class CropEllipse(val cx: Double = 0.5, val cy: Double = 0.5, val rx: Double = 0.3, val ry: Double = 0.3, override val extra: Extra? = null) : Keeps
 
-@Serializable data class CropPoint(val x: Double, val y: Double)
+@KeepGeneratedSerializer @Serializable(with = CropPointKeep::class) data class CropPoint(val x: Double, val y: Double, override val extra: Extra? = null) : Keeps
 
 /** The crop on a picture in memory (picture layers, drawn on the CPU): the same shapes as engine/CropMask's shader. */
 object CropMath {

@@ -50,10 +50,6 @@ object ProjectFile {
     @Serializable
     data class ReverseRef(val file: String, val source: String, val from: Double, val to: Double)
 
-    /** A video an iPhone left out of a light file: it comes back from iCloud Photos, on an iPhone only. */
-    @Serializable
-    data class PhotosRef(val file: String, val cloud: String, val size: Long)
-
     @Serializable
     data class Manifest(val format: Int, val app: String, val name: String, val made: Double,
                         val media: List<String>, val fonts: List<String>, val luts: List<String>, val bytes: Long,
@@ -91,11 +87,16 @@ object ProjectFile {
         return out.distinctBy { it.file }
     }
 
-    /** What goes into a project's file: its videos, and the reversed copies left out (iOS contents). */
-    fun contents(p: Project, media: (String) -> File): Pair<List<String>, List<ReverseRef>> {
+    /** What goes into a project's file: its videos, and the reversed copies left out (iOS contents). A file `here` that the
+     *  project mentions in a part this version doesn't know goes along too. */
+    fun contents(p: Project, here: List<String> = emptyList(), media: (String) -> File): Pair<List<String>, List<ReverseRef>> {
         val remade = reversedClips(p, media)
-        return (p.mediaFiles - remade.map { it.file }.toSet()).filter { media(it).exists() }.sorted() to remade
+        val texts = if (here.isEmpty()) emptySet() else Mentions.texts(ProjectCoder.tree(p))
+        val used = p.mediaFiles + here.filter { safeName(it) && Mentions.names(it, texts, p.isSealed) }
+        return (used - remade.map { it.file }.toSet()).filter { media(it).exists() }.sorted() to remade
     }
+
+    private fun mediaHere(): List<String> = Paths.media.list()?.toList() ?: emptyList()
 
     /**
      * The project with every video it uses, as a .bbc in `folder` (an iPhone opens it in BOMBOCUT). Videos go in
@@ -103,14 +104,15 @@ object ProjectFile {
      */
     suspend fun write(p: Project, folder: File, progress: FileProgress = FileProgress()): File = withContext(Dispatchers.IO) {
         folder.mkdirs()
-        val json = BomboJson.encodeToString(Project.serializer(), p)
+        val json = ProjectCoder.encode(p)
+        val here = mediaHere()
         val (fonts, luts) = extras(json, FontLibrary.storedFiles(), LUTLibrary.files().map { File(LUTLibrary.folder, it) })
-        val bytes = contents(p) { Paths.mediaFile(it) }.first.sumOf { Paths.mediaFile(it).length() } + (fonts + luts).sumOf { it.length() }
+        val bytes = contents(p, here) { Paths.mediaFile(it) }.first.sumOf { Paths.mediaFile(it).length() } + (fonts + luts).sumOf { it.length() }
         val need = bytes + DiskSpace.margin
         DiskSpace.short(need, DiskSpace.free(folder))?.let { throw Failure.NoSpace(it) }
         val out = freeName(folder, fileName(p.name))
         try {
-            out.outputStream().buffered().use { pack(p, it, fonts, luts, progress) { name -> Paths.mediaFile(name) } }
+            out.outputStream().buffered().use { pack(p, it, fonts, luts, progress, here) { name -> Paths.mediaFile(name) } }
             out
         } catch (e: Exception) {
             out.delete()
@@ -128,17 +130,11 @@ object ProjectFile {
 
     /** The zip itself, `media` finding each video by its name (testable without a phone). */
     fun pack(p: Project, to: java.io.OutputStream, fonts: List<File> = emptyList(), luts: List<File> = emptyList(),
-             progress: FileProgress = FileProgress(), media: (String) -> File) {
-        val (files, remade) = contents(p, media)
+             progress: FileProgress = FileProgress(), here: List<String> = emptyList(), media: (String) -> File) {
+        val (files, remade) = contents(p, here, media)
         val bytes = files.sumOf { media(it).length() } + (fonts + luts).sumOf { it.length() }
         progress.total = maxOf(1, bytes)
-        // with what iOS stored that Android has no field for yet (from the project's file here, JsonKeep)
-        val fresh = BomboJson.encodeToJsonElement(Project.serializer(), p)
-        val saved = runCatching {
-            File(Paths.projects, p.id.toString().uppercase() + ".json").takeIf { it.exists() }
-                ?.let { BomboJson.parseToJsonElement(it.readText()) }
-        }.getOrNull()
-        val body = if (saved != null) JsonKeep.merge(fresh, saved, Project.serializer().descriptor) else fresh
+        val body = ProjectCoder.tree(p)
         // videos still waiting in somebody's iCloud Photos: passed on, so the file stays complete for an iPhone
         val photos = cloudPhotos(body).filter { it.file in p.mediaFiles && !media(it.file).exists() }
         val plain = photos.isEmpty() && remade.isEmpty()
@@ -172,21 +168,15 @@ object ProjectFile {
         ((project as JsonObject)["cloudPhotos"] as JsonArray).map { lenient.decodeFromJsonElement(PhotosRef.serializer(), it) }
     }.getOrDefault(emptyList())
 
-    /** `raw` with the videos a light file left out remembered (iOS settle), so sending it back to an iPhone keeps them. */
-    fun rememberPhotos(raw: String, refs: List<PhotosRef>): String {
-        if (refs.isEmpty()) return raw
-        val o = BomboJson.parseToJsonElement(raw).jsonObject
-        val all = (cloudPhotos(o) + refs).associateBy { it.file }.values.sortedBy { it.file }
-        val list = JsonArray(all.map { lenient.encodeToJsonElement(PhotosRef.serializer(), it) })
-        return JsonObject(o + ("cloudPhotos" to list)).toString()
-    }
+    /** The project with the videos a light file left out remembered (iOS settle), so sending it back to an iPhone keeps them. */
+    fun rememberPhotos(p: Project, refs: List<PhotosRef>): Project =
+        if (refs.isEmpty() || p.isSealed) p else p.copy(cloudPhotos = ((p.cloudPhotos ?: emptyList()) + refs).associateBy { it.file }.values.sortedBy { it.file })
 
     /** Names the zip may put files under: no folders, no tricks (iOS safeName). */
     fun safeName(n: String) = n.isNotEmpty() && !n.startsWith(".") && '/' !in n && '\\' !in n && ':' !in n && n.length < 200
 
-    /** A file read back: the project (not saved yet), as the file had it (`raw`: what Android has no field for yet is
-     *  kept from it), the reversed clips to make again and the videos left in iCloud Photos. */
-    data class Unpacked(val project: Project, val raw: String, val reversed: List<ReverseRef> = emptyList(), val photos: List<PhotosRef> = emptyList())
+    /** A file read back: the project (not saved yet), the reversed clips to make again and the videos left in iCloud Photos. */
+    data class Unpacked(val project: Project, val reversed: List<ReverseRef> = emptyList(), val photos: List<PhotosRef> = emptyList())
 
     /**
      * Reads a .bbc: the project, and each video it uses that `dest` says isn't there yet is copied to it. Everything
@@ -197,8 +187,9 @@ object ProjectFile {
                progress: FileProgress = FileProgress(), free: () -> Long? = { null }, dest: (String) -> File): Unpacked {
         temp.mkdirs()
         var head: Manifest? = null
-        var raw: String? = null
         var project: Project? = null
+        var mentioned = emptySet<String>()
+        fun used(p: Project, n: String) = n in p.mediaFiles || Mentions.names(n, mentioned, p.isSealed)
         val got = mutableListOf<Pair<File, File>>()   // waiting in temp, where it goes
         val made = mutableListOf<File>()
         var need = 0L
@@ -219,13 +210,16 @@ object ProjectFile {
                             progress.total = maxOf(1, m.bytes)
                         }
                         e.name == "project.json" -> {
-                            raw = zip.readBytes().decodeToString()
-                            project = runCatching { BomboJson.decodeFromString(Project.serializer(), raw!!) }.getOrNull() ?: throw Failure.NotAProject()
+                            val json = runCatching { BomboJson.parseToJsonElement(zip.readBytes().decodeToString()) }.getOrNull() ?: throw Failure.NotAProject()
+                            mentioned = Mentions.texts(json)
+                            project = runCatching { BomboJson.decodeFromJsonElement(Project.serializer(), json) }.getOrNull()
+                                // a project all right, but nothing this version can make sense of
+                                ?: throw if ("needs" in mentioned) Failure.NewerFormat() else Failure.NotAProject()
                         }
                         parts.size == 2 && safeName(parts[1]) -> {
                             val n = parts[1]
                             val to = when (parts[0]) {
-                                "Media" -> if (project?.mediaFiles?.contains(n) != false) dest(n) else null
+                                "Media" -> if (project?.let { used(it, n) } != false) dest(n) else null
                                 "Fonts" -> fontsDir?.takeIf { n.substringAfterLast('.', "").lowercase() in setOf("ttf", "otf") }?.let { File(it, n) }
                                 "LUTs" -> lutsDir?.takeIf { n.substringAfterLast('.', "").lowercase() == "cube" }?.let { File(it, n) }
                                 else -> null
@@ -244,14 +238,14 @@ object ProjectFile {
             val here = got.map { it.second.name }.toSet()
             if (m.media.any { it in p.mediaFiles && it !in here && !dest(it).exists() }) throw Failure.NotAProject()
             for ((from, to) in got) {
-                if (from.parentFile?.name == "Media" && to.name !in p.mediaFiles) continue
+                if (from.parentFile?.name == "Media" && !used(p, to.name)) continue
                 if (to.exists()) continue
                 to.parentFile?.mkdirs()
                 made += to
                 if (!from.renameTo(to)) from.copyTo(to)
             }
             val used = p.mediaFiles
-            return Unpacked(p, raw!!, (m.reversed ?: emptyList()).filter { it.file in used && safeName(it.file) && safeName(it.source) },
+            return Unpacked(p, (m.reversed ?: emptyList()).filter { it.file in used && safeName(it.file) && safeName(it.source) },
                             (m.photos ?: emptyList()).filter { it.file in used && !dest(it.file).exists() })
         } catch (e: Exception) {
             made.forEach { it.delete() }
@@ -294,8 +288,8 @@ object ProjectFile {
             var p = got.project
             // already in the list: it comes in as a copy (iOS does the same)
             if (store.project(p.id) != null) p = p.copy(id = UUID.randomUUID())
-            p = p.copy(modified = AppleDate.now())
-            store.save(p, original = rememberPhotos(got.raw, got.photos))
+            p = rememberPhotos(p, got.photos).copy(modified = AppleDate.now())
+            store.save(p)
             val lost = unmade.map { it.file }.toSet()
             Opened(p, p.mediaFiles.count { it !in lost && !Paths.mediaFile(it).exists() }, lost.size)
         }

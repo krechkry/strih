@@ -70,6 +70,13 @@ object Stickers {
             "_0" to kotlinx.serialization.json.JsonPrimitive(id),
             "color" to cz.krechler.bombocut.model.BomboJson.encodeToJsonElement(RGBA.serializer(), color)))))
 
+    /** The same sticker in another color; what a newer app put in it stays. */
+    fun recolored(was: kotlinx.serialization.json.JsonObject?, id: String, color: RGBA): kotlinx.serialization.json.JsonObject {
+        val new = kind(id, color)
+        val old = was?.get("sticker") as? kotlinx.serialization.json.JsonObject ?: return new
+        return kotlinx.serialization.json.JsonObject(was + ("sticker" to kotlinx.serialization.json.JsonObject(old + new.getValue("sticker") as kotlinx.serialization.json.JsonObject)))
+    }
+
     // MARK: The meme art (MemeArt.swift, read once)
 
     sealed class Motion {

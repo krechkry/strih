@@ -143,19 +143,19 @@ object CropDrag {
         // the middle to the picture's middle, the sides to its edges
         snap(listOf(cx to 0.5, cx - e.rx to 0.0, cx + e.rx to 1.0), rx).let { (s, at) -> if (at != null) { cx += s; lines += CropSnapLine(true, at) } }
         snap(listOf(cy to 0.5, cy - e.ry to 0.0, cy + e.ry to 1.0), ry).let { (s, at) -> if (at != null) { cy += s; lines += CropSnapLine(false, at) } }
-        return g.copy(ellipse = CropEllipse(cx, cy, e.rx, e.ry)) to lines
+        return g.copy(ellipse = e.copy(cx = cx, cy = cy)) to lines
     }
 
     private fun curve(g: CropRect, part: CropGrab, dx0: Double, dy0: Double, rx: Double, ry: Double): Pair<CropRect, List<CropSnapLine>> {
         if (g.points.isEmpty()) return g to emptyList()
-        if (part is CropGrab.Point) return g.copy(points = g.points.mapIndexed { i, p -> if (i == part.k) CropPoint(p.x + dx0, p.y + dy0) else p }) to emptyList()
+        if (part is CropGrab.Point) return g.copy(points = g.points.mapIndexed { i, p -> if (i == part.k) p.copy(x = p.x + dx0, y = p.y + dy0) else p }) to emptyList()
         var dx = dx0; var dy = dy0
         val lines = ArrayList<CropSnapLine>()
         val x0 = g.points.minOf { it.x } + dx; val x1 = g.points.maxOf { it.x } + dx
         val y0 = g.points.minOf { it.y } + dy; val y1 = g.points.maxOf { it.y } + dy
         snap(listOf(x0 to 0.0, x1 to 1.0, (x0 + x1) / 2 to 0.5), rx).let { (s, at) -> if (at != null) { dx += s; lines += CropSnapLine(true, at) } }
         snap(listOf(y0 to 0.0, y1 to 1.0, (y0 + y1) / 2 to 0.5), ry).let { (s, at) -> if (at != null) { dy += s; lines += CropSnapLine(false, at) } }
-        return g.copy(points = g.points.map { CropPoint(it.x + dx, it.y + dy) }) to lines
+        return g.copy(points = g.points.map { it.copy(x = it.x + dx, y = it.y + dy) }) to lines
     }
 }
 

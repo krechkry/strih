@@ -78,7 +78,7 @@ fun Captions.remapped(old: Project, new: Project, held: Set<UUID> = emptySet()):
                  else minOf(ns.first + (e - s), new.clipStarts[ns.second] + new.clips[ns.second].duration)
         return Place(ns.first, maxOf(ne, ns.first + 0.04), ns.second)
     }
-    fun CaptionWord.at(p: Place) = CaptionWord(text, p.start, p.end, big = big)
+    fun CaptionWord.at(p: Place) = CaptionWord(text, p.start, p.end, big = big, extra = extra)
     val newWords = words.mapNotNull { w -> map(w.start, w.end)?.let { w.at(it) } }.sortedBy { it.start }
     val newCues = mutableListOf<CaptionCue>()
     for (q in cues) {

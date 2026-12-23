@@ -162,7 +162,7 @@ class TimelineTouchTest {
         m.slipDrag(5.0, true)
         assertEquals(0.0, m.project.clips[1].inPoint, 1e-9); assertTrue(m.slip!!.atLimit)
         m.finishSlip(apply = false)
-        assertEquals(p, m.project); assertFalse(m.canUndo)
+        assertEquals(p.normalizeOverlays(), m.project); assertFalse(m.canUndo)
         m.startSlip(); m.slipDrag(-1.0, true); m.finishSlip(apply = true)
         assertEquals(3.0, m.project.clips[1].inPoint, 1e-9)
         m.undo(); assertEquals(2.0, m.project.clips[1].inPoint, 1e-9)

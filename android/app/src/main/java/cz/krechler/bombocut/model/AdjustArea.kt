@@ -5,16 +5,18 @@
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
 /** Where an adjustment layer works. null on the layer: the whole frame, as before. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = AdjustAreaKeep::class)
 data class AdjustArea(
     val shape: Shape = Shape.rect,
     val feather: Double = 0.25,     // 0...1 soft edge
     val invert: Boolean = false,    // everything but the area
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     @Serializable
     enum class Shape(val title: String) {
         rect("Rectangle"), ellipse("Ellipse"), people("People"), subject("Main subject");

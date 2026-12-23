@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
@@ -17,13 +18,14 @@ import java.util.UUID
  * one undo step). What belongs to one clip only (Censor's tracking and found faces / eyes) is left out, like when an
  * effect remembers its settings (`CensorFX.remembered`).
  */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = SavedFXStackKeep::class)
 data class SavedFXStack(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val name: String = "",
     // an effect this app doesn't know (saved by a newer one) is left out, the rest still opens
     @SerialName("effects") @Serializable(with = MoreFXSerializer::class) internal val saved: List<ClipFX>? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     val effects: List<ClipFX> get() = saved ?: emptyList()
 
     /** Whether `fxs` are this stack's effects (the deck lights up when they are on). */

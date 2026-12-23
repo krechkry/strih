@@ -12,18 +12,20 @@ import kotlin.math.ceil
 
 @Serializable
 private data class TempoStored(val bpm: Double, val offset: Double? = null, val beatsPerBar: Int? = null,
-                               val on: Boolean? = null, val note: Int? = null)
+                               val on: Boolean? = null, val note: Int? = null, val extra: Extra? = null)
 
 /** Missing keys take their defaults; the numbers are kept in range on the way in (Swift init(from:)). */
-object ProjectTempoSerializer : KSerializer<ProjectTempo> {
-    private val stored = TempoStored.serializer()
+object ProjectTempoSerializer : KeepingSerializer<ProjectTempo>({ ProjectTempoPlain }, none, { ProjectTempoPlain.stored })
+
+private object ProjectTempoPlain : KSerializer<ProjectTempo> {
+    val stored = TempoStored.serializer()
     override val descriptor: SerialDescriptor = stored.descriptor
     override fun deserialize(decoder: Decoder): ProjectTempo {
         val s = decoder.decodeSerializableValue(stored)
-        return ProjectTempo.make(s.bpm, s.offset ?: 0.0, s.beatsPerBar ?: 4, s.on ?: true, s.note)
+        return ProjectTempo.make(s.bpm, s.offset ?: 0.0, s.beatsPerBar ?: 4, s.on ?: true, s.note).copy(extra = s.extra)
     }
     override fun serialize(encoder: Encoder, value: ProjectTempo) =
-        encoder.encodeSerializableValue(stored, TempoStored(value.bpm, value.offset, value.beatsPerBar, value.on, value.note))
+        encoder.encodeSerializableValue(stored, TempoStored(value.bpm, value.offset, value.beatsPerBar, value.on, value.note, value.extra))
 }
 
 @Serializable(with = ProjectTempoSerializer::class)
@@ -38,7 +40,8 @@ data class ProjectTempo(
     val on: Boolean = true,
     /** Which marks: 1 = every bar, 2 = every other beat, 4 = every beat (null), 8 = halves, 16 = quarters. */
     val note: Int? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     /** Seconds from one beat to the next. */
     val beat: Double get() = 60 / clamped(bpm)
 

@@ -3,7 +3,9 @@
 package cz.krechler.bombocut.model
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
@@ -13,8 +15,6 @@ import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.util.UUID
 import kotlin.math.abs
 
@@ -30,7 +30,7 @@ enum class BlendMode {
 }
 
 /** A keyframe of an overlay, `t` seconds after the overlay starts. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = OverlayKeyKeep::class)
 data class OverlayKey(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val t: Double,
@@ -40,7 +40,8 @@ data class OverlayKey(
     val easeDir: EaseDir? = null,
     /** The crop at this keyframe (pictures and videos). null: the layer's fixed crop (keyframes from before 1.4.1). */
     val crop: CropRect? = null,
-)
+    override val extra: Extra? = null,
+) : Keeps
 
 /** What an overlay shows. Stored the way Swift stores an enum with values: `{"text": {"_0": "Hi"}}`. */
 @Serializable(with = OverlayKindSerializer::class)
@@ -50,7 +51,7 @@ sealed class OverlayKind {
     data class Video(val file: String, val sourceDuration: Double, val inPoint: Double) : OverlayKind()
     /** Shows nothing itself: its Adjust and filter change everything drawn under it. */
     data object Adjustment : OverlayKind()
-    /** A kind from a newer iPhone app (a Bombo sticker, iOS 1.5): kept as it was saved and written back, not drawn. */
+    /** A Bombo sticker, as it was saved (engine/Stickers.kt draws it). */
     data class Unknown(val raw: JsonObject) : OverlayKind()
 
     val isVideo: Boolean get() = this is Video
@@ -62,17 +63,15 @@ object OverlayKindSerializer : KSerializer<OverlayKind> {
     override val descriptor: SerialDescriptor = JsonElement.serializer().descriptor
 
     override fun deserialize(decoder: Decoder): OverlayKind {
-        val o = (decoder as JsonDecoder).decodeJsonElement().jsonObject
-        o["text"]?.let { return OverlayKind.Text(it.jsonObject["_0"]!!.jsonPrimitive.content) }
-        o["image"]?.let { return OverlayKind.Image(it.jsonObject["file"]!!.jsonPrimitive.content) }
-        o["video"]?.let {
-            val v = it.jsonObject
-            return OverlayKind.Video(v["file"]!!.jsonPrimitive.content, v["sourceDuration"]!!.jsonPrimitive.double,
-                                     v["inPoint"]!!.jsonPrimitive.double)
-        }
+        val o = (decoder as JsonDecoder).decodeJsonElement() as? JsonObject ?: throw SerializationException("a layer's kind")
+        fun values(k: String): JsonObject? = o[k]?.let { it as? JsonObject ?: throw SerializationException(k) }
+        fun JsonObject.of(k: String): JsonPrimitive = this[k] as? JsonPrimitive ?: throw SerializationException(k)
+        values("text")?.let { return OverlayKind.Text(it.of("_0").content) }
+        values("image")?.let { return OverlayKind.Image(it.of("file").content) }
+        values("video")?.let { return OverlayKind.Video(it.of("file").content, it.of("sourceDuration").double, it.of("inPoint").double) }
         if (o.containsKey("adjustment")) return OverlayKind.Adjustment
-        // a newer kind (a sticker): the project still opens, the layer stays as it is
-        return OverlayKind.Unknown(o)
+        if (o.containsKey("sticker")) return OverlayKind.Unknown(o)
+        throw SerializationException("a layer from a newer version: ${o.keys}")   // left out, the project is only to look at
     }
 
     override fun serialize(encoder: Encoder, value: OverlayKind) {
@@ -90,9 +89,7 @@ object OverlayKindSerializer : KSerializer<OverlayKind> {
 }
 
 /** A layer above the clips: text, a picture, a video or an adjustment layer. */
-@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-@kotlinx.serialization.KeepGeneratedSerializer
-@Serializable(with = OverlaySerializer::class)
+@KeepGeneratedSerializer @Serializable(with = OverlaySerializer::class)
 data class Overlay(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val kind: OverlayKind,
@@ -117,7 +114,7 @@ data class Overlay(
     val filter: LookFilter? = null,
     val key: ChromaKey? = null,
     /** Spin-That-Shit trigger (seconds from its start). */
-    @Serializable(with = SpinSerializer::class) val spinTrigger: SpinTrigger? = null,
+    val spinTrigger: SpinTrigger? = null,
     /** Pictures and videos: anamorphic de-squeeze (`aspect` already includes it). */
     val desqueeze: Double? = null,
     val autoZoom: AutoZoom? = null,
@@ -129,16 +126,15 @@ data class Overlay(
     /** Disable: hidden and silent, kept in its row (iOS isOff). */
     val disabled: Boolean? = null,
     /** The layer's video effect (Effects panel, one at most, like on a clip; iOS 1.4.1). */
-    @Serializable(with = LayerFXSerializer::class) val fx: ClipFX? = null,
+    val fx: ClipFX? = null,
     /** An animated GIF or dance (iOS 1.5 05, 06): seconds per loop, so it plays on the beat. */
     val loop: Double? = null,
     /** The rest of its effects, in order (iOS 1.5 13: effects stack). */
     @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
     /** Adjustment layers: the part of the picture they work on (iOS 1.5.2 28); null: the whole frame. */
-    @Serializable(with = AreaSerializer::class) val area: AdjustArea? = null,
-    /** What a newer iPhone app stored on it (JsonExtra): copies and halves keep it too. */
-    val extra: kotlinx.serialization.json.JsonObject? = null,
-) {
+    val area: AdjustArea? = null,
+    override val extra: Extra? = null,
+) : Keeps {
     val spinPlan: SpinPlan? get() = spinTrigger?.let { SpinPlan(it) }
     val isOff: Boolean get() = disabled == true
     /** Every effect on the layer, in order (one of each kind). */

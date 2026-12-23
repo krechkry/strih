@@ -3,7 +3,12 @@
 package cz.krechler.bombocut.model
 
 import cz.krechler.bombocut.app.Fmt
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.log2
@@ -11,7 +16,7 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 /** Move / scale / rotate applied to a clip on the canvas (after fit or fill). */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = ClipTransformKeep::class)
 data class ClipTransform(
     val x: Double = 0.0,          // offset as a fraction of canvas width, + = right
     val y: Double = 0.0,          // offset as a fraction of canvas height, + = down
@@ -29,7 +34,8 @@ data class ClipTransform(
     val perspective: Double? = null, // default 0.5
     val depth: Double? = null,
     val hideBack: Boolean? = null,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     val sx: Double get() = stretchX ?: 1.0
     val sy: Double get() = stretchY ?: 1.0
     /** Stretch, anchor or a 3D turn are set. */
@@ -61,18 +67,19 @@ data class ClipTransform(
                 anchorX = o(a.anchorX, b.anchorX, 0.0, ::m), anchorY = o(a.anchorY, b.anchorY, 0.0, ::m),
                 tiltX = o(a.tiltX, b.tiltX, 0.0, ::m), tiltY = o(a.tiltY, b.tiltY, 0.0, ::m), roll = o(a.roll, b.roll, 0.0, ::m),
                 perspective = o(a.perspective, b.perspective, 0.5, ::m), depth = o(a.depth, b.depth, 0.0, ::m),
-                hideBack = if (f < 0.5) a.hideBack else b.hideBack,
+                hideBack = if (f < 0.5) a.hideBack else b.hideBack, extra = if (f < 0.5) a.extra else b.extra,
             )
         }
     }
 }
 
 /** One point of a custom speed curve. */
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = SpeedPointKeep::class)
 data class SpeedPoint(
     val t: Double,   // 0...1 along the clip's source range
     val v: Double,   // speed multiplier
-)
+    override val extra: Extra? = null,
+) : Keeps
 
 object SpeedCurve {
     const val minV = 0.05
@@ -232,8 +239,8 @@ class Retime private constructor(val segs: List<Seg>, val outDuration: Double) {
 }
 
 /** Output frame shape. Stored as a ratio, real pixel size is picked at export. */
-@Serializable
-data class Canvas(val ratioW: Double = 9.0, val ratioH: Double = 16.0) {
+@KeepGeneratedSerializer @Serializable(with = CanvasKeep::class)
+data class Canvas(val ratioW: Double = 9.0, val ratioH: Double = 16.0, override val extra: Extra? = null) : Keeps {
     val aspect: Double get() = ratioW / maxOf(ratioH, 0.0001)
 
     /** Pixel size with the given short side, both sides rounded to even numbers (width, height). */
@@ -264,16 +271,14 @@ data class Canvas(val ratioW: Double = 9.0, val ratioH: Double = 16.0) {
 fun swiftRound(v: Double): Int = if (v >= 0) kotlin.math.floor(v + 0.5).toInt() else -kotlin.math.floor(-v + 0.5).toInt()
 
 /** Where a reversed clip came from: the original file and the part of it that was reversed. */
-@Serializable
-data class ReverseOrigin(val mediaFile: String, val sourceDuration: Double, val inPoint: Double, val outPoint: Double)
+@KeepGeneratedSerializer @Serializable(with = ReverseOriginKeep::class)
+data class ReverseOrigin(val mediaFile: String, val sourceDuration: Double, val inPoint: Double, val outPoint: Double, override val extra: Extra? = null) : Keeps
 
 /**
  * One piece of source media placed on the timeline. Decoding is tolerant like iOS (see ClipSerializer).
  * Immutable: Swift's value semantics become copy() here, so an undo snapshot can never change under us.
  */
-@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-@kotlinx.serialization.KeepGeneratedSerializer
-@Serializable(with = ClipSerializer::class)
+@KeepGeneratedSerializer @Serializable(with = ClipSerializer::class)
 data class Clip(
     @Serializable(with = UUIDSerializer::class) val id: java.util.UUID = java.util.UUID.randomUUID(),
     val mediaFile: String,
@@ -312,7 +317,7 @@ data class Clip(
     val filter: LookFilter? = null,
     val key: ChromaKey? = null,
     /** Spin-That-Shit trigger: spins where the phrase is said (source seconds). */
-    @Serializable(with = SpinSerializer::class) val spinTrigger: SpinTrigger? = null,
+    val spinTrigger: SpinTrigger? = null,
     /** Anamorphic de-squeeze (1.33, 1.5, 2...): `aspect` already includes it. */
     val desqueeze: Double? = null,
     /** The clip's first video effect (Effects panel, iOS 1.4); the rest of the stack in `moreFX` (iOS 1.5 13). */
@@ -322,12 +327,11 @@ data class Clip(
     val loop: Double? = null,
     /** Disable: the clip keeps its place but shows the background and stays silent (iOS isOff). */
     val disabled: Boolean? = null,
-    /** What a newer iPhone app stored on it (JsonExtra): copies and halves keep it too. */
-    val extra: kotlinx.serialization.json.JsonObject? = null,
+    override val extra: Extra? = null,
     /** Its Stack's speed and motion blur (kept in step by `Project.syncStackSpeeds`, not saved). */
     @kotlinx.serialization.Transient val outerSpeed: Double = 1.0,
     @kotlinx.serialization.Transient val stackBlur: Double = 0.0,
-) {
+) : Keeps {
     val isOff: Boolean get() = disabled == true
     /** Every effect on the clip, in order (one of each kind). */
     val fxs: List<ClipFX> get() = FXStack.joined(fx, moreFX)
@@ -463,48 +467,28 @@ data class Clip(
  * Swift's `Clip.init(from:)` fix-ups, done on the JSON before decoding: outPoint defaults to the whole file,
  * motion blur moves out of the Adjust effects (old projects), and it's on when an old project had an amount.
  */
-object ClipSerializer : kotlinx.serialization.json.JsonTransformingSerializer<Clip>(Clip.generatedSerializer()) {
-    override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
-        val o = element as? kotlinx.serialization.json.JsonObject ?: return element
-        val m = JsonExtra.collect(o, descriptor).toMutableMap()
-        // an effect from a newer iPhone app this Android does not know: the clip plays without it
-        if (!SafeKinds.known<FXKind>(m["fx"], "mosaic")) m.remove("fx")
-        m["fx"]?.let { m["fx"] = FXJson.fixed(it) }
-        fun num(e: kotlinx.serialization.json.JsonElement?): Double? =
-            (e as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()
-        fun effectsBlur(e: kotlinx.serialization.json.JsonElement?): Double =
-            num((e as? kotlinx.serialization.json.JsonObject)?.get("motionBlur")) ?: 0.0
-        fun withoutBlur(e: kotlinx.serialization.json.JsonElement?): kotlinx.serialization.json.JsonElement? {
-            val eo = e as? kotlinx.serialization.json.JsonObject ?: return e
-            return kotlinx.serialization.json.JsonObject(eo + ("motionBlur" to kotlinx.serialization.json.JsonPrimitive(0.0)))
-        }
+object ClipSerializer : KeepingSerializer<Clip>({ Clip.generatedSerializer() },
+    only("disabled", "curveSticks", "anim", "cut", "speech", "reversed", "asset", "autoZoom", "stack", "crop", "filter", "key", "spinTrigger",
+         "desqueeze", "fx", "moreFX", "loop", "fadeIn", "fadeOut")) {
+    override fun before(o: JsonObject): JsonObject {
+        val m = LinkedHashMap<String, JsonElement>(o)
+        fun num(e: JsonElement?): Double? = (e as? JsonPrimitive)?.content?.toDoubleOrNull()
+        fun effectsBlur(e: JsonElement?): Double = num((e as? JsonObject)?.get("motionBlur")) ?: 0.0
+        fun withoutBlur(e: JsonElement?): JsonElement? =
+            if (e is JsonObject && effectsBlur(e) != 0.0) JsonObject(e + ("motionBlur" to JsonPrimitive(0.0))) else e
         if (!m.containsKey("outPoint")) m["sourceDuration"]?.let { m["outPoint"] = it }
+        val keys = m["keyframes"] as? JsonArray ?: JsonArray(emptyList())
+        fun look(k: JsonElement): JsonObject? = (k as? JsonObject)?.get("look") as? JsonObject
         var blur = num(m["motionBlur"]) ?: 0.0
-        val keys = (m["keyframes"] as? kotlinx.serialization.json.JsonArray) ?: kotlinx.serialization.json.JsonArray(emptyList())
-        if (blur == 0.0) {
-            blur = maxOf(effectsBlur(m["effects"]),
-                keys.maxOfOrNull { effectsBlur((it as? kotlinx.serialization.json.JsonObject)?.get("look")?.let { l -> (l as? kotlinx.serialization.json.JsonObject)?.get("effects") }) } ?: 0.0)
-        }
-        if (m.containsKey("effects")) m["effects"] = withoutBlur(m["effects"])!!
-        if (m.containsKey("keyframes")) m["keyframes"] = kotlinx.serialization.json.JsonArray(keys.map { k ->
-            val ko = k as? kotlinx.serialization.json.JsonObject ?: return@map k
-            val look = ko["look"] as? kotlinx.serialization.json.JsonObject ?: return@map k
-            kotlinx.serialization.json.JsonObject(ko + ("look" to kotlinx.serialization.json.JsonObject(look + ("effects" to (withoutBlur(look["effects"]) ?: kotlinx.serialization.json.JsonObject(emptyMap()))))))
+        if (blur == 0.0) blur = maxOf(effectsBlur(m["effects"]), keys.maxOfOrNull { effectsBlur(look(it)?.get("effects")) } ?: 0.0)
+        withoutBlur(m["effects"])?.let { m["effects"] = it }
+        if (keys.any { effectsBlur(look(it)?.get("effects")) != 0.0 }) m["keyframes"] = JsonArray(keys.map { k ->
+            val l = look(k) ?: return@map k
+            JsonObject(k as JsonObject + ("look" to JsonObject(l + ("effects" to (withoutBlur(l["effects"]) ?: return@map k)))))
         })
-        val savedOn = (m["motionBlurOn"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toBooleanStrictOrNull()
-        m["motionBlurOn"] = kotlinx.serialization.json.JsonPrimitive(savedOn ?: (blur > 0.001))
-        m["motionBlur"] = kotlinx.serialization.json.JsonPrimitive(if (blur < 0.001) 0.5 else blur)
-        return kotlinx.serialization.json.JsonObject(m)
-    }
-    override fun transformSerialize(element: kotlinx.serialization.json.JsonElement) = JsonExtra.spread(element)
-}
-
-/** iOS ClipFX.init(from:) on the JSON: a Censor Blur that was only the bar over the eyes is the Censor Bar now. */
-object FXJson {
-    fun fixed(e: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
-        val o = e as? kotlinx.serialization.json.JsonObject ?: return e
-        if ((o["kind"] as? kotlinx.serialization.json.JsonPrimitive)?.content != "mosaic") return e
-        val c = runCatching { BomboJson.decodeFromJsonElement(CensorFX.serializer(), o["mosaic"] ?: return e) }.getOrNull() ?: return e
-        return if (c.onlyBar) kotlinx.serialization.json.JsonObject(o + ("kind" to kotlinx.serialization.json.JsonPrimitive("censorBar"))) else e
+        val savedOn = (m["motionBlurOn"] as? JsonPrimitive)?.content?.toBooleanStrictOrNull()
+        m["motionBlurOn"] = JsonPrimitive(savedOn ?: (blur > 0.001))
+        m["motionBlur"] = JsonPrimitive(if (blur < 0.001) 0.5 else blur)
+        return JsonObject(m)
     }
 }

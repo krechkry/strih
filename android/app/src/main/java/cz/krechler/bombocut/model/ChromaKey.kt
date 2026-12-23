@@ -1,9 +1,10 @@
 // Ported from Bombocut/Model/ChromaKey.swift (iOS ad3827a). The keyer math is the shader's reference.
 package cz.krechler.bombocut.model
 
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 
-@Serializable
+@KeepGeneratedSerializer @Serializable(with = ChromaKeyKeep::class)
 data class ChromaKey(
     val color: RGBA = green,
     val strength: Double = 0.6,
@@ -12,7 +13,8 @@ data class ChromaKey(
     val edge: Double = 0.0,
     val feather: Double = 0.0,
     val fillHoles: Double = 0.0,
-) {
+    override val extra: Extra? = null,
+) : Keeps {
     enum class Screen { green, blue, picked }
     val screen: Screen get() = if (color.near(green)) Screen.green else if (color.near(blue)) Screen.blue else Screen.picked
 
