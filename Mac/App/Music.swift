@@ -91,6 +91,14 @@ struct MusicPanel: View {
                             if let t = g.title { Text(t).font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.faint).padding(.leading, 8).padding(.top, 10).padding(.bottom, 4) }
                             ForEach(g.items) { SoundRow(s: s, lib: lib, item: $0) }
                         }
+                        if !lib.haveFullList, tab != .liked, search.isEmpty {
+                            HStack(spacing: 8) {
+                                if lib.refreshing { ProgressView().controlSize(.mini) }
+                                Text(lib.refreshing ? L("Getting the rest…", "Načítám zbytek…") : L("The rest comes from the internet and I can't reach it now.", "Zbytek se bere z internetu a teď se k němu nedostanu.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                                if !lib.refreshing { Button(L("Try again", "Zkusit znovu")) { Task { await lib.refresh() } }.buttonStyle(Plain()) }
+                            }.padding(8).padding(.top, 4)
+                        }
                         Text(L("Everything here is free to use, also in videos you earn from.", "Všechno tady můžeš použít zadarmo, i ve videích, na kterých vyděláváš."))
                             .font(.small).foregroundStyle(Ink.faint).padding(8).padding(.top, 8)
                     }.padding(.horizontal, 8).padding(.bottom, 10)
