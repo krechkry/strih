@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-22 (1.5.2: Sony S-Log3 při importu a filtry v záložce LOG. 1.5.2: dalších 16 Základních GIFů (paprsky, podtržení, značky). 1.5.2: nový efekt Wiggle a uložené sady efektů v Oblíbených. 1.5.2: vrstvy se přichytí přesně na okraj klipu. 1.5.2: GIFy v kategoriích a Základní GIFy (kruhy, šipky). 1.5.2: vrstva úprav s oblastí, sledováním, keyframy a dalšími efekty, sloučeno do `v1.5`. 1.5.2 rozpracovaná na `v1.5`: Vržený stín z celého tvaru, efekty na vrstvě s alfou bez lemu, nové efekty Rozmazání a Převrátit barvy. 1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-23 (Android 1.5.2 01: parita s iOS 1.5.2, tabulka v [android.md](android.md). 1.5.2: Sony S-Log3 při importu a filtry v záložce LOG. 1.5.2: dalších 16 Základních GIFů (paprsky, podtržení, značky). 1.5.2: nový efekt Wiggle a uložené sady efektů v Oblíbených. 1.5.2: vrstvy se přichytí přesně na okraj klipu. 1.5.2: GIFy v kategoriích a Základní GIFy (kruhy, šipky). 1.5.2: vrstva úprav s oblastí, sledováním, keyframy a dalšími efekty, sloučeno do `v1.5`. 1.5.2 rozpracovaná na `v1.5`: Vržený stín z celého tvaru, efekty na vrstvě s alfou bez lemu, nové efekty Rozmazání a Převrátit barvy. 1.5.1 připravená na `v1.5`: Bombo opravy, Play je odměna a bublina v menu nezakrývá video. 1.5 vydaná v App Store, `v1.5`: vlastní GIFy a Vytvořit vlastní, Samolepky = GIFy, Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.5 (větev `v1.5`)
 
@@ -10,6 +10,12 @@ Poslední aktualizace: 2026-12-22 (1.5.2: Sony S-Log3 při importu a filtry v z�
 - [x] TestFlight 1.5.1 build 2612191443 (2026-12-19, Co testovat vyplněno), test na iPhonu (Krystof)
 - [x] Verze 1.5.1 v App Store Connect připravená (2026-12-20): build 2612191443, automatické vydání po schválení, texty a poznámky pro review stejné jako u 1.5
 - [x] Odeslání 1.5.1 ke kontrole (Krystof), 1.5.1 vydaná 2026-12-20
+
+**Android 1.5.2** (Android 1.5.2 01, 2026-12-22 a 23, Krystof: na stejnou úroveň jako iOS): stav řádek po řádku je v tabulce v [android.md](android.md). Řádky níž s "Android (parita, nestavět...)" jsou tím odemčené a platí pro ně tabulka.
+- [x] Projekt z iPhonu bez ztrát, nový vykreslovač obrazu, náhled bez zamrzání, timeline, panely, zvuk, GIFy, domů, nastavení, Bombo (sloučeno do `v1.5`)
+- [ ] Uložené sady efektů, panel Oblast na vrstvě úprav, Sony S-Log3, HDR export
+- [ ] APK k testu a seznam na telefon
+- [ ] Na Android telefonu: plynulost náhledu s přechody a video vrstvami, dva prsty, haptika, rychlost exportu
 
 **1.5.2** (rozpracovaná na `v1.5`, 2026-12-21, opravy z inboxu):
 - [x] Vržený stín z celého tvaru vrstvy i klipu, i z části mimo obraz (iOS 1.5.2 27, `ContactShadowTests.testShapeOutsideTheFrameStillCasts`). Na iPhonu otestovat: GIF s Vrženým stínem posouvat nahoru z obrazu

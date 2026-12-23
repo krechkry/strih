@@ -2,6 +2,19 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Android na úroveň iOS 1.5.2 (Android 1.5.2 01)
+- Krystof: Android dotáhnout na stejnou úroveň, jakou má iOS teď. Všechny položky parity označené "nestavět" jsou tím odemčené. Magic Mask zůstává schovaná (vrátí se v 1.6), Spiral se nestaví.
+- Obraz: místo řetězu efektů z knihovny Media3 vlastní vykreslovač celého snímku (`Stage`). Řetěz neuměl pořadí vrstev, 3D, masky přes přechod ani Stack jako iOS. Stejný kód kreslí náhled i export.
+- Mezivýsledky jsou v half float jako v Core Image: přepálená bílá přežije až na konec a vinětace nebo tmavší vrstva ji vrátí. Ve 4K jen na telefonech s víc než 7 GB paměti (jeden snímek má 66 MB).
+- Expozice, kontrast, sytost, teplota a odstín se počítají přesně maticí v shaderu, tabulka zůstala jen pro křivky, světla a stíny, barvy po jedné a filtry. Posuvník proto nic nepřepočítává.
+- Vinětace: změřená křivka `CIVignetteEffect` (míchá se v sRGB), předtím byly rohy při střední síle moc tmavé.
+- Náhled má vlastní cestu na obrazovku (`PreviewGraph`), export dál jede přes Media3. Graf v Media3 pro víc řad si po skoku pamatoval staré snímky a čekal na ty, které už nepřijdou, proto náhled zamrzal na přechodech.
+- Jeden přehrávač = jedna kompozice. Media3 1.11.1 po druhém `setComposition` (s vypnutým předehříváním) zruší i nový graf, nový obraz pak kreslí do zavřené plochy. Po změně střihu proto vzniká nový přehrávač.
+- Vzhled klipu (klíčování, Upravit, filtr, cenzura, ořez, stabilizace) nekreslí řetěz klipu, ale Stage. Změna posuvníku proto nestaví nic znovu.
+- Obličeje: nástroj telefonu se na snímek dívá sedmkrát a dva pohledy se musí shodnout. Na zkušebním klipu s obličejem uříznutým okrajem z 3 % snímků na všechny.
+- Export drží pevnou řadu snímků jako iPhone, žádný nevypadne.
+- Bombo na Androidu bez volných odpovědí (iOS je dělá Apple Intelligence). Vlastní galerie a převod starých formátů kamer se nestaví, důvody v [android.md](android.md).
+
 ## 2026-12-22: Sony S-Log3 (iOS 1.5.2 39)
 - Krystof (natáčí na Sony A7 V): S-Log3 poznat při importu, stejný dotaz jako u Apple Logu, převod dělaný pro Sony. Schváleno do 1.5.2.
 - Poznání: jen z údajů kamery v souboru (`SonyLog`). Sony obrazovou stopu nijak neoznačuje, jediná stopa je XML `NonRealTimeMeta` v MP4 / MOV s řádky `CaptureGammaEquation` (s-log3-cine) a `CaptureColorPrimaries` (s-gamut3-cine nebo s-gamut3). Nic jiného se z něj nečte (sériové číslo, místo). Z obrazu se nikdy nehádá. S-Log2, dvě různé odpovědi v jednom souboru nebo nic = žádný dotaz. MXF appka neotevírá.

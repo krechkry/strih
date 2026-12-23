@@ -14,164 +14,177 @@ Zdroj: porovnání skutečného kódu obou appek, `docs/changelog.md` a předáv
 Velikost: S = do hodiny, M = půl dne, L = den a víc lidské práce. Stav: `chybí`, `část` (něco je), `hotovo`, `jinak` (na Androidu jinou cestou, důvod je v řádku).
 Pořadí stavby: M (projekt z iPhonu se otevře špatně nebo ztratí data), N (novinky 1.5.2), pak R, V, T, E, H, Z, C, B.
 
+Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a čím se to liší od iPhonu, je pod tabulkami v části "Co je na Androidu jinak".
+
 ### M: projekt z iPhonu a data
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
 |---|---|---|---|---|---|
-| M-01 | Efekty Gaussian Blur, Invert Color, Wiggle a nová pole VHS v uloženém projektu | Model/ClipFX.swift | efekt se při uložení smazal ze souboru | S | chybí |
-| M-02 | Roztažení, kotva a 3D mezi klíčovými snímky | Model/Models.swift, Look.swift | `Look.lerp` nese jen x, y, zoom, rotaci, nový klíčový snímek zbytek ztratí | S | chybí |
-| M-03 | De-squeeze, Spin, Area, nota u beatů přežijí rozdělení a duplikaci | struktury se kopírují celé | nové id = neznámá pole pryč (`JsonKeep`) | S | chybí |
-| M-04 | Maska typu Magic Mask zůstane v souboru (nástroj je do 1.6 skrytý) | Model/Motion.swift | při uložení se přepíše na Osobu | S | chybí |
-| M-05 | Neznámá pole v seznamu dalších efektů | - | párují se podle pořadí, po změně pořadí skončí jinde | S | chybí |
-| M-06 | Ořez začátku a konce videa ve vrstvě | Editor/EditorModel.swift overlayTimingCore | záběr se posune, klíčové snímky ujedou, konec jde za délku záběru | S | chybí |
-| M-07 | Chybějící soubor klipu: tmavý obraz "Clip missing", zbytek hraje a exportuje | Engine/MissingClip.swift | celý projekt nehraje | M | chybí |
-| M-08 | Klipy pozpátku v .bbc (iOS je vynechá a po otevření udělá znovu) | Model/ProjectFile.swift | klip chybí | M | chybí |
-| M-09 | Přechod nebo vrstva AutoMix s novou hodnotou z budoucí verze neskryje projekt | `try?` | projekt zmizí ze seznamu | S | chybí |
-| M-10 | Staré robo skladby se nehrají (iOS je při otevření odebere) | Engine/MusicFeature.swift | hrají | S | chybí |
-| M-11 | Zavřený Stack se při přesunu nerozpadne | Editor/TimelineView.swift | klip ze Stacku vypadne | M | chybí |
-| M-12 | Klip s křivkou, Fill, ztlumení a rychlost v posuvnících vrstvy píšou do klíčového snímku | Editor/TransformEdits.swift | Opacity a Scale vrstvy píšou mimo klíčový snímek, nic se nezmění | S | chybí |
+| M-01 | Efekty Gaussian Blur, Invert Color, Wiggle a nová pole VHS v uloženém projektu | Model/ClipFX.swift | efekt se při uložení smazal ze souboru | S | hotovo |
+| M-02 | Roztažení, kotva a 3D mezi klíčovými snímky | Model/Models.swift, Look.swift | `Look.lerp` nese jen x, y, zoom, rotaci, nový klíčový snímek zbytek ztratí | S | hotovo |
+| M-03 | De-squeeze, Spin, Area, nota u beatů přežijí rozdělení a duplikaci | struktury se kopírují celé | nové id = neznámá pole pryč (`JsonKeep`) | S | hotovo |
+| M-04 | Maska typu Magic Mask zůstane v souboru (nástroj je do 1.6 skrytý) | Model/Motion.swift | při uložení se přepíše na Osobu | S | hotovo |
+| M-05 | Neznámá pole v seznamu dalších efektů | - | párují se podle pořadí, po změně pořadí skončí jinde | S | hotovo |
+| M-06 | Ořez začátku a konce videa ve vrstvě | Editor/EditorModel.swift overlayTimingCore | záběr se posune, klíčové snímky ujedou, konec jde za délku záběru | S | hotovo |
+| M-07 | Chybějící soubor klipu: tmavý obraz "Clip missing", zbytek hraje a exportuje | Engine/MissingClip.swift | celý projekt nehraje | M | hotovo |
+| M-08 | Klipy pozpátku v .bbc (iOS je vynechá a po otevření udělá znovu) | Model/ProjectFile.swift | klip chybí | M | hotovo |
+| M-09 | Přechod nebo vrstva AutoMix s novou hodnotou z budoucí verze neskryje projekt | `try?` | projekt zmizí ze seznamu | S | hotovo |
+| M-10 | Staré robo skladby se nehrají (iOS je při otevření odebere) | Engine/MusicFeature.swift | hrají | S | hotovo |
+| M-11 | Zavřený Stack se při přesunu nerozpadne | Editor/TimelineView.swift | klip ze Stacku vypadne | M | hotovo |
+| M-12 | Klip s křivkou, Fill, ztlumení a rychlost v posuvnících vrstvy píšou do klíčového snímku | Editor/TransformEdits.swift | Opacity a Scale vrstvy píšou mimo klíčový snímek, nic se nezmění | S | hotovo |
 
 ### N: novinky 1.5.2
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
 |---|---|---|---|---|---|
-| N-01 | Rozmazání (Gaussian Blur) | Engine/FXRenderer.swift | - | M | chybí |
-| N-02 | Převrátit barvy (R, G, B) | Engine/FXRenderer.swift | - | S | chybí |
-| N-03 | Wiggle | Engine/WiggleRenderer.swift | - | M | chybí |
-| N-04 | Nové VHS (páska, písmo, datum natočení záběru) | Engine/VHSRenderer.swift, VHSFont, RecordedDate | starý vzhled | L | chybí |
-| N-05 | Efekty na vrstvách s průhledností bez okrajů | Engine/LayerAlpha.swift | tmavý lem, jiný výpočet na procesoru | L | chybí |
-| N-06 | Stín na zemi z celé vrstvy i mimo obraz | Engine/FXRenderer.swift | jen z viditelné části | M | chybí |
-| N-07 | Uložené skupiny efektů v Oblíbených | Model/FXFavoriteStacks.swift | - | M | chybí |
-| N-08 | Vrstva úprav: oblast (obdélník, elipsa, lidé, subjekt), okraj, obrátit, Track | Model/AdjustArea.swift, Engine/AdjustmentFX.swift, Editor/AdjustAreaSheet.swift | - | L | chybí |
-| N-09 | Vrstva úprav: Cenzura 1 a 2, Stop motion, Dlouhá závěrka | Engine/AdjustmentFX.swift | nic se nekreslí, tvář je vidět | L | chybí |
-| N-10 | Křivková maska: kreslení, body, zavření, bod na čáru, dvojťuk odebere | Model/CurveMask.swift, Editor/CropSheet.swift | kreslení se zavře po zvednutí, táhnou se body | M | část |
-| N-11 | Lupa v náhledu kolem prstů, posun dvěma prsty | Editor/ViewZoom.swift | - | M | chybí |
-| N-12 | Základní GIFy kreslené v kódu (`basic.*`) | Engine/BasicGifs.swift | vrstva se vůbec nekreslí | L | chybí |
-| N-13 | Panel GIFů: Moje, Oblíbené, Bombo, Základní, srdíčka | Model/GifLibrary.swift | seznam samolepek | M | chybí |
-| N-14 | Vlastní GIFy a "Vytvořit vlastní" | Model/MyGifs.swift, Engine/GifMaker.swift, Editor/GifMakerSheet.swift | - | L | chybí |
-| N-15 | Výběr klipů přejetím, podržet a sjet, haptika | Editor/TimelineView.swift | jen ťukání | M | část |
-| N-16 | Členové Stacku jen přes Vrstvy, bez "Join stack" | Editor/StackEdits.swift | jen vrstvy, tlačítko zůstává | M | část |
-| N-17 | Odebrat ticho: nový panel, kolečko s čísly, Sloučit do Stacku | Editor/SilenceSheet.swift | starý panel, bez spousty voleb | M | část |
-| N-18 | Přichytávání přesně na hrany klipů | Model/TimelineSnap.swift | hrubé, bez čáry a ťuku | M | část |
-| N-19 | Velká plocha tlačítka přechodu | Editor/TimelineView.swift CutButtons | 38 dp | S | část |
-| N-20 | LOG při importu: rozpoznat a zeptat se | Home/LogFootage.swift | - | M | chybí |
+| N-01 | Rozmazání (Gaussian Blur) | Engine/FXRenderer.swift | - | M | hotovo |
+| N-02 | Převrátit barvy (R, G, B) | Engine/FXRenderer.swift | - | S | hotovo |
+| N-03 | Wiggle | Engine/WiggleRenderer.swift | - | M | hotovo |
+| N-04 | Nové VHS (páska, písmo, datum natočení záběru) | Engine/VHSRenderer.swift, VHSFont, RecordedDate | starý vzhled | L | hotovo |
+| N-05 | Efekty na vrstvách s průhledností bez okrajů | Engine/LayerAlpha.swift | tmavý lem, jiný výpočet na procesoru | L | hotovo |
+| N-06 | Stín na zemi z celé vrstvy i mimo obraz | Engine/FXRenderer.swift | jen z viditelné části | M | hotovo |
+| N-07 | Uložené skupiny efektů v Oblíbených | Model/FXFavoriteStacks.swift | - | M | část |
+| N-08 | Vrstva úprav: oblast (obdélník, elipsa, lidé, subjekt), okraj, obrátit, Track | Model/AdjustArea.swift, Engine/AdjustmentFX.swift, Editor/AdjustAreaSheet.swift | - | L | část |
+| N-09 | Vrstva úprav: Cenzura 1 a 2, Stop motion, Dlouhá závěrka | Engine/AdjustmentFX.swift | nic se nekreslí, tvář je vidět | L | část |
+| N-10 | Křivková maska: kreslení, body, zavření, bod na čáru, dvojťuk odebere | Model/CurveMask.swift, Editor/CropSheet.swift | kreslení se zavře po zvednutí, táhnou se body | M | hotovo |
+| N-11 | Lupa v náhledu kolem prstů, posun dvěma prsty | Editor/ViewZoom.swift | - | M | hotovo |
+| N-12 | Základní GIFy kreslené v kódu (`basic.*`) | Engine/BasicGifs.swift | vrstva se vůbec nekreslí | L | hotovo |
+| N-13 | Panel GIFů: Moje, Oblíbené, Bombo, Základní, srdíčka | Model/GifLibrary.swift | seznam samolepek | M | hotovo |
+| N-14 | Vlastní GIFy a "Vytvořit vlastní" | Model/MyGifs.swift, Engine/GifMaker.swift, Editor/GifMakerSheet.swift | - | L | hotovo |
+| N-15 | Výběr klipů přejetím, podržet a sjet, haptika | Editor/TimelineView.swift | jen ťukání | M | hotovo |
+| N-16 | Členové Stacku jen přes Vrstvy, bez "Join stack" | Editor/StackEdits.swift | jen vrstvy, tlačítko zůstává | M | hotovo |
+| N-17 | Odebrat ticho: nový panel, kolečko s čísly, Sloučit do Stacku | Editor/SilenceSheet.swift | starý panel, bez spousty voleb | M | hotovo |
+| N-18 | Přichytávání přesně na hrany klipů | Model/TimelineSnap.swift | hrubé, bez čáry a ťuku | M | hotovo |
+| N-19 | Velká plocha tlačítka přechodu | Editor/TimelineView.swift CutButtons | 38 dp | S | hotovo |
+| N-20 | LOG při importu: rozpoznat a zeptat se | Home/LogFootage.swift | - | M | hotovo |
+| N-21 | Sony S-Log3: poznat při importu, převod podle Sony, filtry v záložce LOG, formát kamery, který telefon neumí | Import/SonyLog.swift, Model/SLog3.swift, Import/CameraVideo.swift | - | M | chybí |
 
 ### R: vykreslování
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
 |---|---|---|---|---|---|
-| R-01 | 3D (náklon, hloubka, perspektiva, zadní strana) a kotva | Model/Card3D.swift, Engine/FrameCompositor.swift | nekreslí se, obraz je plochý | L | chybí |
-| R-02 | Roztažení X/Y na vrstvách a na vrstvách ve Stacku | Engine/OverlayRenderer.swift | jen klipy a Stack | M | část |
-| R-03 | De-squeeze (anamorfní záběry) | Editor/TransformEdits.swift | zmáčknuté | M | chybí |
-| R-04 | Spin-That-Shit | Model/Spin.swift | - | M | chybí |
-| R-05 | Pořadí vrstev podle řádků (video nad textem), vrstva úprav mění jen to pod sebou, prolnutí video vrstev | Engine/OverlayRenderer.swift | videa vždy pod texty, prolnutí videa jako Normální | L | část |
-| R-06 | Titulky nad vrstvami | Engine/FrameCompositor.swift | pod texty a obrázky | S | chybí |
-| R-07 | Samolepka s prolnutím | Engine/OverlayRenderer.swift | zmizí | S | chybí |
-| R-08 | Cenzura obličejů, lidí a očí na obrázku ve vrstvě | Engine/OverlayRenderer.swift | necenzurováno | M | chybí |
-| R-09 | Vrstva za subjektem i pro video vrstvu | Engine/OverlayRenderer.swift | jen texty a obrázky | M | část |
-| R-10 | Vrstva úprav: filmové efekty (vinětace, zrno, záře) | Engine/OverlayRenderer.swift | jen barvy | S | chybí |
-| R-11 | Otřesy kamery: motion blur na vrstvách, okraje pozadím projektu | Engine/FXRenderer.swift | část | S | část |
-| R-12 | Filmové efekty na textu, Upravit a Filtr na samolepce | Engine/OverlayRenderer.swift | - | S | chybí |
-| R-13 | Obrázek z fotky otočené značkou EXIF | Engine/OverlayRenderer.swift | na boku | S | chybí |
-| R-14 | Přechody Flash, Shake, Light Leak, Glitch: tvrdý střih | Engine/CutStyleRenderer.swift | přes prolnutí | M | část |
-| R-15 | Subject Slide In | Engine/CutStyleRenderer.swift | posune se celý klip | L | část |
-| R-16 | Flash Mask: náběh, klip bez postavy, živá maska po střihu | Engine/CutStyleRenderer.swift | posuvník nic, bílý ovál | S | část |
-| R-17 | Červený snímek před Negativem | Engine/CutStyleRenderer.swift InvertCut | nutno ověřit | S | část |
-| R-18 | Zoom a pop pod plnou velikost: zrcadlené okraje | Engine/FrameCompositor.swift | černý okraj | S | chybí |
-| R-19 | Vzhled přechodu jen na klipech, ne na vrstvách nad nimi | Engine/FrameCompositor.swift | bliká i video vrstva | M | část |
-| R-20 | Stack: efekty, animace, maska a Track i na jeho vrstvách, motion blur pohybu Stacku | Engine/FrameCompositor.swift | jen poloha a barvy | L | část |
-| R-21 | Efekty klipu v pořadí na hotovém obraze | Engine/FrameCompositor.swift | část před umístěním | M | část |
-| R-22 | Klíčované filmové efekty se mění v čase | Engine/FrameCompositor.swift | hodnota ze začátku klipu | S | chybí |
+| R-01 | 3D (náklon, hloubka, perspektiva, zadní strana) a kotva | Model/Card3D.swift, Engine/FrameCompositor.swift | nekreslí se, obraz je plochý | L | hotovo |
+| R-02 | Roztažení X/Y na vrstvách a na vrstvách ve Stacku | Engine/OverlayRenderer.swift | jen klipy a Stack | M | hotovo |
+| R-03 | De-squeeze (anamorfní záběry) | Editor/TransformEdits.swift | zmáčknuté | M | hotovo |
+| R-04 | Spin-That-Shit | Model/Spin.swift | - | M | hotovo |
+| R-05 | Pořadí vrstev podle řádků (video nad textem), vrstva úprav mění jen to pod sebou, prolnutí video vrstev | Engine/OverlayRenderer.swift | videa vždy pod texty, prolnutí videa jako Normální | L | hotovo |
+| R-06 | Titulky nad vrstvami | Engine/FrameCompositor.swift | pod texty a obrázky | S | hotovo |
+| R-07 | Samolepka s prolnutím | Engine/OverlayRenderer.swift | zmizí | S | hotovo |
+| R-08 | Cenzura obličejů, lidí a očí na obrázku ve vrstvě | Engine/OverlayRenderer.swift | necenzurováno | M | hotovo |
+| R-09 | Vrstva za subjektem i pro video vrstvu | Engine/OverlayRenderer.swift | jen texty a obrázky | M | hotovo |
+| R-10 | Vrstva úprav: filmové efekty (vinětace, zrno, záře) | Engine/OverlayRenderer.swift | jen barvy | S | hotovo |
+| R-11 | Otřesy kamery: motion blur na vrstvách, okraje pozadím projektu | Engine/FXRenderer.swift | část | S | hotovo |
+| R-12 | Filmové efekty na textu, Upravit a Filtr na samolepce | Engine/OverlayRenderer.swift | - | S | hotovo |
+| R-13 | Obrázek z fotky otočené značkou EXIF | Engine/OverlayRenderer.swift | na boku | S | hotovo |
+| R-14 | Přechody Flash, Shake, Light Leak, Glitch: tvrdý střih | Engine/CutStyleRenderer.swift | přes prolnutí | M | hotovo |
+| R-15 | Subject Slide In | Engine/CutStyleRenderer.swift | posune se celý klip | L | hotovo |
+| R-16 | Flash Mask: náběh, klip bez postavy, živá maska po střihu | Engine/CutStyleRenderer.swift | posuvník nic, bílý ovál | S | hotovo |
+| R-17 | Červený snímek před Negativem | Engine/CutStyleRenderer.swift InvertCut | nutno ověřit | S | hotovo |
+| R-18 | Zoom a pop pod plnou velikost: zrcadlené okraje | Engine/FrameCompositor.swift | černý okraj | S | hotovo |
+| R-19 | Vzhled přechodu jen na klipech, ne na vrstvách nad nimi | Engine/FrameCompositor.swift | bliká i video vrstva | M | hotovo |
+| R-20 | Stack: efekty, animace, maska a Track i na jeho vrstvách, motion blur pohybu Stacku | Engine/FrameCompositor.swift | jen poloha a barvy | L | hotovo |
+| R-21 | Efekty klipu v pořadí na hotovém obraze | Engine/FrameCompositor.swift | část před umístěním | M | hotovo |
+| R-22 | Klíčované filmové efekty se mění v čase | Engine/FrameCompositor.swift | hodnota ze začátku klipu | S | hotovo |
 | R-23 | Smooth Cut, plynulé zpomalení, motion blur | Apple optický tok | prolnutí snímků | L | jinak: Apple framework (VTFrameProcessor), na Androidu není |
 | R-24 | Vestavěná písma titulků | systémová písma Applu | nejbližší písmo telefonu | S | jinak: písma Applu se nesmí přibalit |
 
 ### V: náhled
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
 |---|---|---|---|---|---|
-| V-01 | Prsty na obraze: posun, zoom, otočení klipu, vrstvy, Stacku i titulků, čáry a čísla | Editor/Preview.swift, EditorModel.swift | - | L | chybí |
-| V-02 | Ťuk na obraz = Play, ťuk na vybraný text = psaní | Editor/Preview.swift | - | S | chybí |
-| V-03 | Přehrávač přes celou obrazovku | Editor/Preview.swift | - | M | chybí |
-| V-04 | Otevřený panel: přejetí po obraze posouvá čas uvnitř položky, Play dokola | Editor/Preview.swift | - | M | chybí |
-| V-05 | Před a po (podržet oko) | Editor/Preview.swift | - | S | chybí |
-| V-06 | Rámeček kolem vybrané věci | Editor/Preview.swift | - | S | chybí |
-| V-07 | Lupa u kapátka | Editor/Preview.swift | - | S | chybí |
-| V-08 | AutoZoom rámečky: čáry, rohy, popisky | Editor/Preview.swift | část | S | část |
-| V-09 | Track: úprava rámečku, Znovu, oprava ztraceného | Editor/EditorView.swift | začne hned po ťuknutí | M | část |
-| V-10 | Rozložení sociálních sítí a vodítka: vypínač, podržet | Editor/EditorView.swift | jen přepínání | S | část |
-| V-11 | Prohlížeč ořezu (snímek hrany v náhledu) | Editor/Preview.swift | - | M | chybí |
+| V-01 | Prsty na obraze: posun, zoom, otočení klipu, vrstvy, Stacku i titulků, čáry a čísla | Editor/Preview.swift, EditorModel.swift | - | L | hotovo |
+| V-02 | Ťuk na obraz = Play, ťuk na vybraný text = psaní | Editor/Preview.swift | - | S | hotovo |
+| V-03 | Přehrávač přes celou obrazovku | Editor/Preview.swift | - | M | hotovo |
+| V-04 | Otevřený panel: přejetí po obraze posouvá čas uvnitř položky, Play dokola | Editor/Preview.swift | - | M | hotovo |
+| V-05 | Před a po (podržet oko) | Editor/Preview.swift | - | S | hotovo |
+| V-06 | Rámeček kolem vybrané věci | Editor/Preview.swift | - | S | hotovo |
+| V-07 | Lupa u kapátka | Editor/Preview.swift | - | S | hotovo |
+| V-08 | AutoZoom rámečky: čáry, rohy, popisky | Editor/Preview.swift | část | S | hotovo |
+| V-09 | Track: úprava rámečku, Znovu, oprava ztraceného | Editor/EditorView.swift | začne hned po ťuknutí | M | hotovo |
+| V-10 | Rozložení sociálních sítí a vodítka: vypínač, podržet | Editor/EditorView.swift | jen přepínání | S | hotovo |
+| V-11 | Prohlížeč ořezu (snímek hrany v náhledu) | Editor/Preview.swift | - | M | hotovo |
 
 ### T: timeline
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
 |---|---|---|---|---|---|
-| T-01 | Zvukové vlny na klipech, zvucích a video vrstvách | Editor/TimelineView.swift | nikde | M | chybí |
-| T-02 | Roll (podržet hranu a posunout střih) | Editor/TimelineView.swift | - | M | chybí |
-| T-03 | Napsat přesnou délku druhým prstem | Editor/EditorModel.swift | - | M | chybí |
-| T-04 | Ořez: o kolik, pruh, červená na konci záběru, playhead na hranu | Editor/TimelineView.swift | - | S | chybí |
-| T-05 | Posun po celých snímcích, setrvačnost, rolování u kraje | Editor/TimelineView.swift | část | M | část |
-| T-06 | Fade, časy na pravítku, značky ztlumení a délky | Editor/TimelineView.swift | část | S | část |
-| T-07 | Stack: rámeček, zámek, klíčové snímky, ořez zavřeného | Editor/TimelineView.swift | jen pruh | M | část |
-| T-08 | Přesun klipu: timeline se oddálí, ostatní uhnou | Editor/TimelineView.swift | klip jen plave | M | část |
-| T-09 | Vrstva nahoru a dolů do jiného řádku, podržet a táhnout | Editor/TimelineView.swift | - | M | chybí |
-| T-10 | Barvy vrstev, smyčky GIFu, uříznutá část | Editor/TimelineView.swift | šedé | S | chybí |
-| T-11 | Rychlá nabídka nad klipem a Stackem | Editor/TimelineView.swift | - | M | chybí |
-| T-12 | Titulky: posun a ořez řádku, vytáhnout jako text, slova v čase | Editor/TimelineView.swift | - | M | chybí |
-| T-13 | Slip přímo na pásu | Editor/TimelineView.swift | posuvník v panelu | S | část |
-| T-14 | Ťuk na kosočtverec skočí na klíčový snímek, značka vypnutého, beaty | Editor/TimelineView.swift | - | S | část |
-| T-15 | Klávesové zkratky a myš | Editor/EditorView.swift | - | M | chybí |
+| T-01 | Zvukové vlny na klipech, zvucích a video vrstvách | Editor/TimelineView.swift | nikde | M | hotovo |
+| T-02 | Roll (podržet hranu a posunout střih) | Editor/TimelineView.swift | - | M | hotovo |
+| T-03 | Napsat přesnou délku druhým prstem | Editor/EditorModel.swift | - | M | hotovo |
+| T-04 | Ořez: o kolik, pruh, červená na konci záběru, playhead na hranu | Editor/TimelineView.swift | - | S | hotovo |
+| T-05 | Posun po celých snímcích, setrvačnost, rolování u kraje | Editor/TimelineView.swift | část | M | hotovo |
+| T-06 | Fade, časy na pravítku, značky ztlumení a délky | Editor/TimelineView.swift | část | S | hotovo |
+| T-07 | Stack: rámeček, zámek, klíčové snímky, ořez zavřeného | Editor/TimelineView.swift | jen pruh | M | hotovo |
+| T-08 | Přesun klipu: timeline se oddálí, ostatní uhnou | Editor/TimelineView.swift | klip jen plave | M | hotovo |
+| T-09 | Vrstva nahoru a dolů do jiného řádku, podržet a táhnout | Editor/TimelineView.swift | - | M | hotovo |
+| T-10 | Barvy vrstev, smyčky GIFu, uříznutá část | Editor/TimelineView.swift | šedé | S | hotovo |
+| T-11 | Rychlá nabídka nad klipem a Stackem | Editor/TimelineView.swift | - | M | hotovo |
+| T-12 | Titulky: posun a ořez řádku, vytáhnout jako text, slova v čase | Editor/TimelineView.swift | - | M | hotovo |
+| T-13 | Slip přímo na pásu | Editor/TimelineView.swift | posuvník v panelu | S | hotovo |
+| T-14 | Ťuk na kosočtverec skočí na klíčový snímek, značka vypnutého, beaty | Editor/TimelineView.swift | - | S | hotovo |
+| T-15 | Klávesové zkratky a myš | Editor/EditorView.swift | - | M | hotovo |
 
 ### E: panely
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
 |---|---|---|---|---|---|
-| E-01 | Transform na vrstvě: X, Y, rotace, roztažení, Fill, 3D, kotva, zrcadlo | Editor/TransformSheet.swift, ThreeDSheet.swift | jen Opacity a Scale | L | část |
-| E-02 | AutoZoom panel na vrstvě | Editor/EasingSheet.swift | kreslí se, panel chybí | S | část |
-| E-03 | Posuvníky mění obraz živě, ťuk na číslo = psaní | Editor/TransformSheet.swift | až po zvednutí | S | část |
-| E-04 | Stack Transform: klíčové snímky, vynulování | Editor/TransformSheet.swift | - | S | část |
-| E-05 | Zavřít panel ťuknutím vedle, Zpět u panelu, vložit ze schránky | Editor/EditorView.swift | - | M | chybí |
-| E-06 | Crop: Vynulovat, mřížka, obrys celého obrazu | Editor/CropSheet.swift | - | S | část |
-| E-07 | Rychlost: bod na playheadu, popisky, dvojťuk | Editor/SpeedSheet.swift | - | S | část |
-| E-08 | Zvuk z videa i u klipu s křivkou rychlosti | Editor/EditorView.swift | tlačítko skryté | M | část |
-| E-09 | Lišta výběru: Vše, počet, "This one can't take it." | Editor/EditorView.swift | část | S | část |
-| E-10 | Zrušit Pozpátku, mazání titulků řádek nebo stopa, podržet + Overlay | Editor/EditorView.swift | - | S | část |
-| E-11 | Basic a Advanced | Home/UIMode.swift | vždy vše | M | chybí |
+| E-01 | Transform na vrstvě: X, Y, rotace, roztažení, Fill, 3D, kotva, zrcadlo | Editor/TransformSheet.swift, ThreeDSheet.swift | jen Opacity a Scale | L | hotovo |
+| E-02 | AutoZoom panel na vrstvě | Editor/EasingSheet.swift | kreslí se, panel chybí | S | hotovo |
+| E-03 | Posuvníky mění obraz živě, ťuk na číslo = psaní | Editor/TransformSheet.swift | až po zvednutí | S | hotovo |
+| E-04 | Stack Transform: klíčové snímky, vynulování | Editor/TransformSheet.swift | - | S | hotovo |
+| E-05 | Zavřít panel ťuknutím vedle, Zpět u panelu, vložit ze schránky | Editor/EditorView.swift | - | M | hotovo |
+| E-06 | Crop: Vynulovat, mřížka, obrys celého obrazu | Editor/CropSheet.swift | - | S | hotovo |
+| E-07 | Rychlost: bod na playheadu, popisky, dvojťuk | Editor/SpeedSheet.swift | - | S | hotovo |
+| E-08 | Zvuk z videa i u klipu s křivkou rychlosti | Editor/EditorView.swift | tlačítko skryté | M | hotovo |
+| E-09 | Lišta výběru: Vše, počet, "This one can't take it." | Editor/EditorView.swift | část | S | hotovo |
+| E-10 | Zrušit Pozpátku, mazání titulků řádek nebo stopa, podržet + Overlay | Editor/EditorView.swift | - | S | hotovo |
+| E-11 | Basic a Advanced | Home/UIMode.swift | vždy vše | M | hotovo |
 
 ### H: domů, nastavení, import, export
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
 |---|---|---|---|---|---|
-| H-01 | Obrazovka Nastavení (jazyk, výchozí hodnoty, jazyky titulků, o aplikaci) | Home/UIMode.swift, DefaultsSettings.swift, AboutView.swift | jen Úložiště | L | chybí |
-| H-02 | Úvod při prvním spuštění | Home/Onboarding.swift | jen nákup | M | chybí |
-| H-03 | .bbc: procenta, zrušit, málo místa, poškozený soubor, plný disk | Model/ProjectFile.swift, Storage.swift | nejspíš spadne | M | část |
-| H-04 | .bbc z e-mailu a Souborů (Otevřít v), víc najednou, sdílet víc projektů | Home/HomeView.swift | jen jedno tlačítko | M | část |
-| H-05 | "Missing: n", řazení si pamatuje, čekání na síť | Home/HomeView.swift | - | S | chybí |
-| H-06 | Import: postup u každého souboru, zrušit, co se nepovedlo, duplikáty | Home/ImportWait.swift, Import/ | v editoru nic | M | část |
+| H-01 | Obrazovka Nastavení (jazyk, výchozí hodnoty, jazyky titulků, o aplikaci) | Home/UIMode.swift, DefaultsSettings.swift, AboutView.swift | jen Úložiště | L | hotovo |
+| H-02 | Úvod při prvním spuštění | Home/Onboarding.swift | jen nákup | M | hotovo |
+| H-03 | .bbc: procenta, zrušit, málo místa, poškozený soubor, plný disk | Model/ProjectFile.swift, Storage.swift | nejspíš spadne | M | hotovo |
+| H-04 | .bbc z e-mailu a Souborů (Otevřít v), víc najednou, sdílet víc projektů | Home/HomeView.swift | jen jedno tlačítko | M | hotovo |
+| H-05 | "Missing: n", řazení si pamatuje, čekání na síť | Home/HomeView.swift | - | S | hotovo |
+| H-06 | Import: postup u každého souboru, zrušit, co se nepovedlo, duplikáty | Home/ImportWait.swift, Import/ | v editoru nic | M | hotovo |
 | H-07 | Vlastní galerie | Home/MediaPicker.swift | systémový výběr | L | jinak: Google Play nepovoluje plný přístup ke galerii, když stačí systémový výběr |
 | H-08 | Staré formáty kamer (.mts, .avi, .mkv, .webm) | Import/ | co umí telefon | L | jinak: viz rozhodnutí |
-| H-09 | Export: obrazovka nezhasne, Zpět ho nezruší | Editor/Sheets.swift | zhasne, zruší | S | chybí |
-| H-10 | Export: hotovo se Sdílet, postup s kroky, chyba s radou, zaseknutý export, psaný datový tok | Editor/Sheets.swift, Engine/Exporter.swift | pruh a procenta | M | část |
-| H-11 | Úložiště: Vyčistit vše, nepoužitá videa, úklid po startu | Home/StorageView.swift | část | M | část |
-| H-12 | Lehké přehrávací kopie, šetřič baterie, hudba z jiných appek | Home/UIMode.swift | - | L | chybí |
+| H-09 | Export: obrazovka nezhasne, Zpět ho nezruší | Editor/Sheets.swift | zhasne, zruší | S | hotovo |
+| H-10 | Export: hotovo se Sdílet, postup s kroky, chyba s radou, zaseknutý export, psaný datový tok | Editor/Sheets.swift, Engine/Exporter.swift | pruh a procenta | M | hotovo |
+| H-11 | Úložiště: Vyčistit vše, nepoužitá videa, úklid po startu | Home/StorageView.swift | část | M | hotovo |
+| H-12 | Lehké přehrávací kopie, šetřič baterie, hudba z jiných appek | Home/UIMode.swift | - | L | hotovo |
 | H-13 | iCloud, světlé .bbc z iCloud Photos, Nedávno smazané | - | - | - | jinak: jen Apple |
 
 ### Z: zvuk
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
 |---|---|---|---|---|---|
-| Z-01 | Knihovna zvuků v2: okno Hudba a Efekty, kategorie, srdíčka | Editor/, poznámka knihovna-v2 | stará | L | chybí |
-| Z-02 | Beaty: nota u zvuku, pruh se značkami, BPM | Editor/BeatsSheet.swift | jen zapnuto a vypnuto | S | část |
-| Z-03 | BPM projektu: psaní, nota, posun, BPM z hudby | Editor/BeatsSheet.swift | část | S | část |
-| Z-04 | Auto Mix: vypnuté zvuky vynechat, pamatovat platformu | Editor/AutoMixSheet.swift | část | S | část |
-| Z-05 | Voiceover: rostoucí pruh, 3-2-1, uložit při hovoru | Editor/VoiceoverEdits.swift | část | M | část |
-| Z-06 | Fade zvuku do 5 s | Editor/MotionBlurSheet.swift | do 3 s | S | část |
+| Z-01 | Knihovna zvuků v2: okno Hudba a Efekty, kategorie, srdíčka | Editor/, poznámka knihovna-v2 | stará | L | hotovo |
+| Z-02 | Beaty: nota u zvuku, pruh se značkami, BPM | Editor/BeatsSheet.swift | jen zapnuto a vypnuto | S | hotovo |
+| Z-03 | BPM projektu: psaní, nota, posun, BPM z hudby | Editor/BeatsSheet.swift | část | S | hotovo |
+| Z-04 | Auto Mix: vypnuté zvuky vynechat, pamatovat platformu | Editor/AutoMixSheet.swift | část | S | hotovo |
+| Z-05 | Voiceover: rostoucí pruh, 3-2-1, uložit při hovoru | Editor/VoiceoverEdits.swift | část | M | hotovo |
+| Z-06 | Fade zvuku do 5 s | Editor/MotionBlurSheet.swift | do 3 s | S | hotovo |
 | Z-07 | Čištění hluku DeepFilterNet3, Audio Mix, Enhance | - | GTCRN | - | jinak: rozhodnuto dřív (docs/decisions.md) |
 
 ### C: titulky
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
 |---|---|---|---|---|---|
-| C-01 | SRT: odhad jazyka | Model/CaptionImport.swift | jazyk stopy | S | chybí |
-| C-02 | VHS titulky: měkké rozmazání | Engine/CaptionRenderer.swift | - | S | část |
-| C-03 | Titulky na obraze kdykoli jsou vybrané, s rotací | Editor/Preview.swift | jen v panelu | S | část |
+| C-01 | SRT: odhad jazyka | Model/CaptionImport.swift | jazyk stopy | S | hotovo |
+| C-02 | VHS titulky: měkké rozmazání | Engine/CaptionRenderer.swift | - | S | hotovo |
+| C-03 | Titulky na obraze kdykoli jsou vybrané, s rotací | Editor/Preview.swift | jen v panelu | S | hotovo |
 | C-04 | Nejistá slova podle slovníku | Engine/Speech.swift | - | L | jinak: model na Androidu nedává jistotu po slovech |
 
 ### B: Bombo
 | Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
 |---|---|---|---|---|---|
-| B-01 | Průvodce Bombo: tlačítko, uvítání, hledání, hotové odpovědi, ukázky v appce | Helper/ (14 souborů, 5 184 řádků, Knowledge.json) | - | L | chybí |
+| B-01 | Průvodce Bombo: tlačítko, uvítání, hledání, hotové odpovědi, ukázky v appce | Helper/ (14 souborů, 5 184 řádků, Knowledge.json) | - | L | hotovo |
 | B-02 | Volné odpovědi | Helper/HelperAsk.swift | - | - | jinak: Apple Intelligence |
+
+### Co je na Androidu jinak (a proč)
+- Obraz skládá jeden vlastní vykreslovač v OpenGL (`engine/Stage*.kt`), stejné kroky ve stejném pořadí jako iOS `FrameCompositor`. Srovnané snímek po snímku se stejným projektem vykresleným iOS kódem na Macu: běžný rozdíl do 3 z 255 (dělá ho převod barev videa).
+- Obličeje a oči hledá Android nástrojem telefonu (`android.media.FaceDetector`), Apple Vision tu není. Na jeden snímek se dívá sedmkrát (okraj navíc, náklon, velikosti). Hodně otočený nebo zakrytý obličej může minout, před exportem cenzuru vždy pustit.
+- Lidi, hlavní objekt a obličeje pod vrstvou úprav hledá náhled při přehrávání na pozadí, takže maska jde o chvilku pozadu. V pauze a v exportu sedí na snímek.
+- Smooth Cut, plynulé zpomalení a Motion blur klipu: bez optického toku od Applu, míchají se snímky (R-23).
+- Únik světla se počítá ve čtvrtinovém rozlišení (stejný vzhled, rychlejší).
+- Výchozí písmo je písmo telefonu (R-24).
+- Bombo nemá volné odpovědi (B-02), průvodce přeskočí krok, jehož ovládání Android nemá.
+- Import videí je přes systémový výběr (H-07), iCloud věci nejsou (H-13), HDR klipy nedostávají lehkou kopii.
 
 ## Noční test 2026-12-16 (Android 1.5 02, `v1.5`)
 Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Ráno 16. 12.: panely jako iOS (video celé nad panelem, malý panel při psaní), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků. Titulky srovnané se stejným iOS modelem na Macu.
