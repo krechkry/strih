@@ -20,6 +20,7 @@ NEW IN MAC 2.0
 - Music with beats, voice cleaning, LUTs and colors, effects and transitions from the iPhone.
 - Export with a real preview, presets by where the video goes, and captions as a separate file.
 - Claude in the window: you see what it does and did, and you can take it back or stop it.
+- Claude can suggest clips from an interview: they show marked in the text with a reason, you change them, drop them or make videos from them.
 
 CS
 NOVÉ V MACU 2.0
@@ -35,6 +36,7 @@ NOVÉ V MACU 2.0
 - Hudba s rytmem, čištění hlasu, LUT a barvy, efekty a přechody z iPhonu.
 - Export se skutečným náhledem, předvolby podle toho, kam video jde, a titulky jako zvláštní soubor.
 - Claude v okně: vidíš, co dělá a co udělal, a můžeš to vrátit nebo ho zastavit.
+- Claude umí navrhnout klipy z rozhovoru: v textu je uvidíš označené i s důvodem, upravíš je, smažeš, nebo z nich uděláš videa.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

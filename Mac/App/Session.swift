@@ -12,7 +12,7 @@ final class Session {
     let id: UUID
     @ObservationIgnored let store: DocStore
     let stage = Stage()
-    private(set) var doc: ProjectDoc
+    private(set) var doc: ProjectDoc { didSet { if oldValue.project.timingKey != doc.project.timingKey { movePicks() } } }
     /// What the hand is just doing (a drag, a slider): shown, not written yet.
     private(set) var draft: Project?
     private(set) var shots: [Shot]
@@ -47,6 +47,8 @@ final class Session {
     var track = 0
     /// Passages of an interview that will be videos.
     var picks: [Pick] = []
+    /// Marks whose words are cut out of the video.
+    @ObservationIgnored var aside: [Pick] = []
     var making = false
     /// The page with the text is the one it opens on.
     @ObservationIgnored var talk = false { didSet { if talk != oldValue { keepShots() } } }
@@ -77,7 +79,11 @@ final class Session {
         var l = ShotList.load(doc.project.id)
         l.add(missing: doc.project)
         shots = l.shots
-        picks = l.picks ?? []
+        picks = (l.picks ?? []).map { k in
+            var k = k
+            if k.at == nil { k.at = Heard.under(min(k.from, k.to)...max(k.from, k.to), doc.project) }
+            return k
+        }
         // (clips somebody suggested are on the page with the text)
         talk = l.talk == true || !ClipIdea.waiting(doc.project.id, store).isEmpty
     }

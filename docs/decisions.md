@@ -20,6 +20,10 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Hotová appka prošla ještě třetím nezávislým kritikem, který ji viděl poprvé. Podle něj: tlačítka nad timeline mají nápisy, velikost a výška titulků jsou hned nad styly, u rozhovoru je vidět, co z obrazu zbyde na výšku, 100 % velikosti znamená celý záběr i u obrazu přes video, a hudba se na timeline kreslí tak tiše, jak bude pod řečí znít.
 - Hudba: server knihovny občas pošle prázdný soubor místo celého seznamu. Mac si o seznam řekne sám ještě třikrát po novém spojení a teprve potom napíše, že na zbytek nedosáhne. Úprava je jen v okně Macu, společný kód iPhonu zůstal.
 - Appka se musí přeložit i starším Xcode, které má CI (26.3), ne jen tím na Mac Studiu.
+- Klipy z rozhovoru umí navrhnout i Claude (nástroj `clips`). Jen označí místa v textu a napíše proč, video se nezmění a není co vracet. Člověk návrh upraví, smaže, nebo z něj udělá video. Co označil sám, Claude nikdy nepřepíše. Bez Clauda zůstává ruční označování stejné.
+- Označené místo drží záběr, ne čas ve videu. Když se rozhovor potom sestříhá, značka zůstane na svých slovech. Když se vystřihne celá, vrátí se krokem zpět.
+- Návrhy leží ve složce projektu, takže zmizí spolu s ním. Povolení se kontroluje ještě těsně před zápisem.
+- Hotový styl titulků Arcade má písmo Jersey 10, původní Press Start 2P nemá česká písmena. Všech 42 stylů hlídá test s celou českou abecedou.
 - Limit rychlosti HSL v testech iPhonu zůstává. V CI jednou spadl na pomalém stroji, přímé měření `v1.5` proti `mac-native` vyšlo nastejno.
 
 ## 2026-12-23: Zadání z mobilu, hotová videa zpátky (Mac 2.0 02, větev `mac-native`)

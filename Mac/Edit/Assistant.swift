@@ -227,9 +227,11 @@ final class Assistant {
                                            "clips": ["type": "array", "items": ["type": "object", "properties": ["from": Self.prop("integer", "Number of the first word."), "to": Self.prop("integer", "Number of the last word."),
                                                                                                                "name": Self.prop("string", "A short name, in the person's language."), "why": Self.prop("string", "Why this one, one short sentence in the person's language.")],
                                                                                 "required": ["from", "to", "name"]], "description": "The passages."]], required: ["project", "src", "clips"]), readOnly: false) { [self] args in
-                let doc = try await copy(args), list = try ClipIdea.read(args["clips"] as? [[String: Any]] ?? [], args["src"] as? String ?? "", doc, who: client)
-                try ClipIdea.save(list, doc.project.id, store)
-                return .text("marked for the person, the video is as it was:\n" + ClipIdea.text(list))
+                let (p, a) = try find(args, see: .text), doc = try await store.copy(p.id)
+                let list = try ClipIdea.read(args["clips"] as? [[String: Any]] ?? [], args["src"] as? String ?? "", doc, who: client)
+                try still(p.id, a)
+                try ClipIdea.save(list, p.id, store)
+                return .text("marked for the person, the video is as it was:\n" + ClipIdea.text(list, doc.project))
             },
             BomboTool(name: "undo", title: "Take your own edit back",
                       description: "Takes back your last edit, if nobody changed anything after it (whole: your whole job). With proposal: withdraws what is still open in your proposal.",

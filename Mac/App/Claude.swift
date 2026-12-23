@@ -36,7 +36,7 @@ final class ClaudeLink {
         refresh()
         folders = Self.saved()
         let acts = Desk.shared.store.root.appendingPathComponent("activity", isDirectory: true)
-        for u in [Folders.support, acts, ClipIdea.folder(Desk.shared.store), Paths.projects] {
+        for u in [Folders.support, acts, Paths.projects] {
             try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
             let fd = Darwin.open(u.path, O_EVTONLY)
             guard fd >= 0 else { continue }
@@ -46,7 +46,7 @@ final class ClaudeLink {
             e.resume()
             eyes.append(e)
         }
-        Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in MainActor.assumeIsolated { ClaudeLink.shared.tell() } }
+        Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in MainActor.assumeIsolated { ClaudeLink.shared.tell(); Desk.shared.session?.takeIdeas() } }
     }
 
     @ObservationIgnored private var projects = false
@@ -67,7 +67,6 @@ final class ClaudeLink {
         lines = Self.written()
         look()
         acts = Activity.all(Desk.shared.store)
-        Desk.shared.session?.takeIdeas()
         // between two steps it thinks: it still works, until it is quiet for a while
         if acts.contains(where: recent) { Task { try? await Task.sleep(for: .seconds(5)); refresh() } }
     }

@@ -44,6 +44,28 @@ final class CutsTests: XCTestCase {
         XCTAssertEqual(d.spoken.map(\.words.count), ProjectDoc(d.project).spoken.map(\.words.count))
     }
 
+    /// A mark in the text holds on to the footage: cutting before it, inside it and all of it.
+    func testAMarkStaysOnItsWords() throws {
+        var (d, c) = start()
+        let at = Heard.under(12...18, d.project)
+        XCTAssertEqual(at.count, 1)
+        func now() -> [Double]? { Heard.place(at, d.project).map { [$0.lowerBound, $0.upperBound].map { ($0 * 100).rounded() / 100 } } }
+        XCTAssertEqual(now(), [12, 18])
+        try d.change("x") { $0.trim(c[0], leading: false, toLength: 6, close: true) }
+        XCTAssertEqual(now(), [8, 14])
+        try d.change("x") { $0.trim(c[1], leading: false, toLength: 5, close: true) }
+        XCTAssertEqual(now(), [8, 11], "the rest of it is cut out")
+        try d.change("x") { $0.remove([c[1]], close: true) }
+        XCTAssertNil(now())
+        for _ in 0..<3 { _ = try d.undo() }
+        XCTAssertEqual(now(), [12, 18])
+        // over the edge of two clips
+        let two = Heard.under(8...13, d.project)
+        XCTAssertEqual(two.count, 2)
+        XCTAssertEqual(try XCTUnwrap(Heard.place(two, d.project)).lowerBound, 8, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(Heard.place(two, d.project)).upperBound, 13, accuracy: 0.01)
+    }
+
     func testTrimLeavesOrCloses() throws {
         var (d, c) = start()
         try d.change("x") { $0.trim(c[0], leading: false, toLength: 6, close: true) }

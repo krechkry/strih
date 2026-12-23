@@ -13,7 +13,7 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 2. **Další spuštění.** Stejné začátky malé nahoře, pod nimi projekty s velkými náhledy. Na kartě je vidět, že na projektu dělá Claude, nebo že chybí disk se záběry. Druhá záložka jsou styly titulků.
 3. **Titulky k videu.** Tvar projektu podle videa, přepis se spustí sám. První přepis se zeptá na jedno stažení (650 MB), potom jde všechno bez internetu.
 4. **Reelsko.** Záběry podle času natočení, na výšku. Appka se zeptá na délku (15 s, 30 s, 60 s, nechat celé) a záběry rovnoměrně zkrátí.
-5. **Klipy z rozhovoru.** Přepis přes celé okno, věty se označují myší, u každého klipu jde doladit začátek a konec ve zvukové vlně. Z každého označení je vlastní projekt na výšku s titulky, rozhovor zůstane celý.
+5. **Klipy z rozhovoru.** Přepis přes celé okno, věty se označují myší, u každého klipu jde doladit začátek a konec ve zvukové vlně. Z každého označení je vlastní projekt na výšku s titulky, rozhovor zůstane celý. Když je připojený Claude, umí místa navrhnout sám, i s důvodem.
 6. **Střih.** Vlevo záběry, titulky, hudba, efekty. Uprostřed video. Vpravo nastavení toho, co je označené. Dole timeline.
 7. **Export.** Skutečný náhled, tři volby podle účelu (Na sítě, Nejvyšší kvalita, Malý náhled) s odhadem velikosti, zvlášť "Titulky v obraze" a "Titulky jako soubor". Na konci AirDrop do iPhonu nebo Finder.
 

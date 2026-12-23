@@ -146,8 +146,8 @@ final class AssistantTests: XCTestCase {
     func testClipsSuggestedFromATalk() async throws {
         let id = try await project(Access(see: .text, trust: .ask)), call = try await connect(), short = String(id.uuidString.prefix(8))
         let was = try await store.copy(id), s = try was.file("A1"), n = s.words.count
-        var r = try await call("clips", ["project": short, "src": "A1", "clips": [["from": 1, "to": 2, "name": " První ", "why": "Zaujme"], ["from": 2, "to": n, "name": "Druhý"]]])
-        XCTAssertFalse(r.error, r.text)
+        var said = try await call("clips", ["project": short, "src": "A1", "clips": [["from": 1, "to": 2, "name": " První ", "why": "Zaujme"], ["from": 2, "to": n, "name": "Druhý"]]])
+        XCTAssertFalse(said.error, said.text)
         let after = try await store.copy(id)
         XCTAssertEqual(after.rev, was.rev)
         XCTAssertEqual(after.project, was.project)
@@ -156,16 +156,24 @@ final class AssistantTests: XCTestCase {
         XCTAssertEqual(list.map(\.why), ["Zaujme", nil])
         XCTAssertEqual(list.map(\.who), ["tester", "tester"])
         let c = was.project.clips[0]
-        XCTAssertEqual(list[0].from, c.retime.local(atSource: max(c.inPoint, s.words[0].from)), accuracy: 0.001)
-        XCTAssertEqual(list[0].to, c.retime.local(atSource: s.words[1].to), accuracy: 0.001)
+        let r = try XCTUnwrap(Heard.place([list[0].at], was.project))
+        XCTAssertEqual(r.lowerBound, c.retime.local(atSource: max(c.inPoint, s.words[0].from)), accuracy: 0.001)
+        XCTAssertEqual(r.upperBound, c.retime.local(atSource: s.words[1].to), accuracy: 0.001)
         XCTAssertTrue(ClipIdea.take(id, store).isEmpty, "taken once")
         // all of them or none, and another project's stay where they are
         for bad in [[["from": 1, "to": n + 1, "name": "x"]], [["from": 2, "to": 1, "name": "x"]], [["from": 1, "to": 2, "name": " "]], [["from": 1, "to": 2, "name": "x"], ["to": 2, "name": "x"]], []] as [[[String: Any]]] {
-            r = try await call("clips", ["project": short, "src": "A1", "clips": bad])
-            XCTAssertTrue(r.error, r.text)
+            said = try await call("clips", ["project": short, "src": "A1", "clips": bad])
+            XCTAssertTrue(said.error, said.text)
         }
         XCTAssertTrue(ClipIdea.waiting(id, store).isEmpty)
         try ClipIdea.save(list, UUID(), store)
+        XCTAssertTrue(ClipIdea.waiting(id, store).isEmpty)
+        // they lie with the project's things, which go when it is deleted
+        XCTAssertTrue(ClipIdea.folder(id, store).path.hasPrefix(store.root.appendingPathComponent(id.uuidString).path))
+        // stopped meanwhile: nothing is written
+        try store.allow(id, "tester", Access(see: .nothing, trust: .ask))
+        said = try await call("clips", ["project": short, "src": "A1", "clips": [["from": 1, "to": 2, "name": "x"]]])
+        XCTAssertTrue(said.error)
         XCTAssertTrue(ClipIdea.waiting(id, store).isEmpty)
     }
 

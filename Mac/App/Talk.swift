@@ -7,8 +7,11 @@ import Vision
 /// A passage of an interview that becomes a video of its own.
 struct Pick: Codable, Hashable, Identifiable {
     var id = UUID()
+    /// Seconds on the timeline as it is now.
     var from: Double
     var to: Double
+    /// The footage it is made of: when something is cut in the video, the mark stays on its words.
+    var at: [Heard]?
     var name: String
     /// The project made from it.
     var made: UUID?
@@ -292,7 +295,7 @@ extension Session {
         picks.removeAll { touch.contains($0) }
         let words = w.filter { $0.start >= from - 0.01 && $0.end <= to + 0.01 }
         let some = words.prefix(5).map(\.text).joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,.;:-"))
-        picks.append(Pick(from: from, to: to, name: touch.first?.name ?? some.prefix(1).uppercased() + some.dropFirst()))
+        picks.append(Pick(from: from, to: to, at: Heard.under(from...to, p), name: touch.first?.name ?? some.prefix(1).uppercased() + some.dropFirst()))
         picks.sort { $0.from < $1.from }
         keepShots()
         stage.pause()
@@ -300,11 +303,29 @@ extension Session {
     }
     func update(_ id: UUID, _ change: (inout Pick) -> Void) {
         guard let k = picks.firstIndex(where: { $0.id == id }) else { return }
+        let was = picks[k]
         change(&picks[k])
+        if picks[k].from != was.from || picks[k].to != was.to { picks[k].at = Heard.under(min(picks[k].from, picks[k].to)...max(picks[k].from, picks[k].to), p) }
         keepShots()
     }
     func drop(_ id: UUID) { picks.removeAll { $0.id == id }; keepShots() }
     func dropIdeas() { picks.removeAll(where: \.isIdea); keepShots() }
+
+    /// The timeline has changed: every mark goes where its words are now. One whose words are all cut out waits aside, a step
+    /// back brings it back.
+    func movePicks() {
+        guard !picks.isEmpty || !aside.isEmpty else { return }
+        let all = picks + aside, now = doc.project
+        (picks, aside) = ([], [])
+        for var k in all {
+            guard let at = k.at else { picks.append(k); continue }
+            guard let r = Heard.place(at, now, off: true), r.upperBound - r.lowerBound > 0.3 else { aside.append(k); continue }
+            (k.from, k.to) = (r.lowerBound, r.upperBound)
+            picks.append(k)
+        }
+        picks.sort { $0.from < $1.from }
+        keepShots()
+    }
 
     /// What Claude suggested since the last time. Where the person has a mark already, theirs stays.
     func takeIdeas() {
@@ -312,13 +333,13 @@ extension Session {
         guard !list.isEmpty else { return }
         var n = 0
         for i in list {
-            var r = min(i.from, i.to)...max(i.from, i.to)
+            guard var r = Heard.place([i.at], doc.project) else { continue }
             let some = w.indices.filter { let m = (w[$0].start + w[$0].end) / 2; return m > r.lowerBound && m < r.upperBound }
             if let a = some.first, let b = some.last { r = Self.stretch(w, a...b, end: p.duration) }
             let same = picks.filter { min($0.to, r.upperBound) - max($0.from, r.lowerBound) > 0.5 * min($0.length, r.upperBound - r.lowerBound) }
-            guard same.allSatisfy(\.isIdea) else { continue }
+            guard same.allSatisfy({ $0.isIdea && $0.by == i.who }) else { continue }
             picks.removeAll { same.contains($0) }
-            picks.append(Pick(from: r.lowerBound, to: r.upperBound, name: i.name, by: i.who, why: i.why))
+            picks.append(Pick(from: r.lowerBound, to: r.upperBound, at: Heard.under(r, doc.project), name: i.name, by: i.who, why: i.why))
             n += 1
         }
         guard n > 0 else { return }
