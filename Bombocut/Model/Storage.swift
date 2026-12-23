@@ -293,7 +293,7 @@ enum Media {
                 defer { try? FileManager.default.removeItem(at: url) }
                 await work?.working(row, loc("Turning the GIF into a clip…"))
                 guard let gif = try? await GifVideo.make(from: url), let info = try? await probe(gif.url) else {
-                    await work?.failed(row, loc("Couldn't open it"))
+                    await work?.failed(row, loc("Couldn't open it"), why: loc("Couldn't open it"))
                     continue
                 }
                 if first == nil { first = info.size }
@@ -307,7 +307,7 @@ enum Media {
                 await work?.working(row, loc("Turning the photo into a clip…"))
                 guard let video = try? await StillVideo.make(fromImageAt: url),
                       let info = try? await probe(video) else {
-                    await work?.failed(row, loc("Couldn't open it"))
+                    await work?.failed(row, loc("Couldn't open it"), why: loc("Couldn't open it"))
                     continue
                 }
                 if first == nil { first = info.size }
@@ -322,7 +322,7 @@ enum Media {
             guard let c = made.first else {
                 // (a file picked before belongs to other projects too: one failed read used to delete it for them)
                 if !PhotosMedia.isShared(url) { try? FileManager.default.removeItem(at: url) }
-                await work?.failed(row, loc("Couldn't open it"))
+                await work?.failed(row, loc("Couldn't open it"), why: loc("Couldn't open it"))
                 continue
             }
             // a camera format this iPhone has no decoder for: said out loud instead of a black clip

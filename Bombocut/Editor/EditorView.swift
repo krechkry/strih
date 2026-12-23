@@ -1767,7 +1767,7 @@ struct EditorView: View {
         var urls: [URL] = [], rows: [Int] = []
         for (k, item) in items.enumerated() {
             w.working(k, loc("Copying into BOMBOCUT…"))
-            if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos")) }
+            if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos"), why: loc("Couldn't get it from Photos")) }
         }
         let (clips, _) = await Media.makeClips(from: urls, work: w, rows: rows)
         model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))

@@ -344,4 +344,16 @@ final class SilentFaultTests: XCTestCase {
         XCTAssertEqual(got.clips.count, 0)
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
     }
+
+    @MainActor
+    func testEveryFileLeftOutIsNamed() async throws {
+        Paths.ensure()
+        let bad = ["mov", "jpg", "gif"].map { Paths.mediaURL("silent-\(UUID().uuidString).\($0)") }
+        for u in bad { try Data([1, 2, 3]).write(to: u); made.append(u) }
+        let work = WorkSteps(title: "Import", steps: ["One.mov", "Two.jpg", "Three.gif"])
+        let got = await Media.makeClips(from: bad, work: work)
+        XCTAssertEqual(got.clips.count, 0)
+        XCTAssertEqual(work.problems.count, 3, "\(work.problems)")
+        XCTAssertTrue(work.problems.first?.hasPrefix("One.mov: ") == true)
+    }
 }

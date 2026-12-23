@@ -517,7 +517,7 @@ struct HomeView: View {
         for (k, item) in items.enumerated() {
             if w.cancelled { break }
             w.working(k, loc("Copying into BOMBOCUT…"))
-            if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos")) }
+            if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos"), why: loc("Couldn't get it from Photos")) }
         }
         await create(from: urls, rows: rows, work: w)
     }
