@@ -411,6 +411,9 @@ final class CloudSyncTests: XCTestCase {
     func testAVersionThatCannotBeWrittenIsNotSettled() async throws {
         let (e, a, b) = try pair()
         let id = try await shared(e, a, b)
+        // (here only this project syncs: with all of them the copy would go up to iCloud from memory)
+        b.defaults.set(false, forKey: CloudBackup.enabledKey)
+        b.sync.startSyncing([id]); try await b.rest()
         try a.edit(id, 0.1); try await a.look()
         try b.edit(id, 0.2); try await b.look()
         e.pass(a); e.pass(b)
@@ -418,6 +421,7 @@ final class CloudSyncTests: XCTestCase {
         try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: b.folder.path)
         try await b.look()
         try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: b.folder.path)
+        try await b.look()
         // the app starts again: only what was written is there
         b.store.load()
         try await settle(e)
@@ -454,14 +458,16 @@ final class CloudSyncTests: XCTestCase {
         let p = project()
         a.store.save(p)
         try await a.look(); e.pass(a); e.pass(b)
-        b.defaults.set(false, forKey: CloudBackup.enabledKey)
-        b.sync.stopSyncing([])
+        b.sync.setEnabled(false, store: b.store)
         try await b.rest()
         XCTAssertNil(b.project(p.id))
-        b.defaults.set(true, forKey: CloudBackup.enabledKey)
+        XCTAssertEqual(CloudBackup.readNote(b.notes.appendingPathComponent(p.id.uuidString + ".json")).note?.live, false)
+        b.sync.setEnabled(true, store: b.store)
         try await b.look()
         try await b.look()
         XCTAssertNotNil(b.project(p.id))
+        b.sync.setEnabled(false, store: b.store)
+        try await b.rest()
     }
 
     /// "Remove from this device, it stays in iCloud" is offered only for a project that is there as it is now.
