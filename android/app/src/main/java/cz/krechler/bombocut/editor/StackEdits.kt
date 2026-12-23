@@ -147,9 +147,7 @@ fun EditorModel.setStackMembers(stackID: UUID, ids: Set<UUID>) {
     if (new.clipIDs.isEmpty() && new.layerIDs.isEmpty()) return
     if (new.clipIDs != old.clipIDs || new.layerIDs != old.layerIDs) {
         // the Stack starts somewhere else now: what runs on its time stays on the same moments
-        val probe = project.copy(stacks = project.stacks.map { if (it.id == stackID) new else it })
-        val o = project.stackTime(old); val n = probe.stackTime(new)
-        val st = if (o != null && n != null) new.shiftTime(o.first - n.first) else new
+        val st = new.shiftTime(project.putStack(new).stackStartMoved(stackID, project))
         val picked = project.clips.count { it.id in ids }
         mutate { p -> p.putStack(st).syncStackSpeeds() }
         if (dropped > 0) toast(cz.krechler.bombocut.app.loc("Only a layer over the Stack's clips can join it."))

@@ -228,7 +228,22 @@ data class Project(
         // look stays, so nothing it did to the picture is lost
         out.removeAll { s -> s.id in touched && s.clipIDs.size + s.layerIDs.size <= 1 && !s.hasLayer }
         out.add(st)
-        return copy(stacks = out).cleanStacks()
+        // (layers let go only at the end of the edit, when they have followed their footage)
+        return copy(stacks = out).settleStacks()
+    }
+
+    /** Where the start of a Stack was on the Stack's time before its clips changed (`old` is the project before): what
+     *  runs on its time moves by this much to stay on the same moments of the footage (iOS stackStartMoved). */
+    fun stackStartMoved(id: UUID, old: Project): Double {
+        val a = old.stacks.firstOrNull { it.id == id } ?: return 0.0
+        val b = stacks.firstOrNull { it.id == id } ?: return 0.0
+        val ta = old.stackTime(a) ?: return 0.0
+        val tb = stackTime(b) ?: return 0.0
+        // measured on a clip that was in it and still is: the speed of the Stack changes where the others sit
+        val c = a.clipIDs.firstOrNull { it in b.clipIDs } ?: return ta.first - tb.first
+        val i = old.clips.indexOfFirst { it.id == c }; val j = clips.indexOfFirst { it.id == c }
+        if (i < 0 || j < 0) return ta.first - tb.first
+        return (clipStarts[j] - tb.first) - (old.clipStarts[i] - ta.first)
     }
 
     /** Which clips are in which Stack, and so how fast they play, before anything follows the footage: a clip put into a
