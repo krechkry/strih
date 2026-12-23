@@ -125,6 +125,33 @@ final class FollowFootageTests: XCTestCase {
         XCTAssertEqual(cut(p, 0, 3).overlays[0].start, 1, accuracy: 0.001)
     }
 
+    /// A clip dropped into a fast Stack plays fast right away: what comes after it follows by its real length.
+    @MainActor func testClipPutIntoAFastStack() {
+        var p = project()
+        p.clips.insert(Clip(mediaFile: "c.mov", sourceDuration: 10), at: 1)
+        var st = ClipStack(clipIDs: [p.clips[0].id, p.clips[1].id])
+        st.speed = 2
+        p.stacks = [st]
+        p.syncStackSpeeds()                                                  // 0...5, 5...10, 10...20, 20...30
+        p.captionTracks[0].cues = [CaptionCue(start: 12, end: 14, text: "x", words: [CaptionWord(text: "x", start: 12, end: 13)])]
+        p.captionTracks[0].words = p.captionTracks[0].cues[0].words
+        p.overlays = [Overlay(kind: .text("a"), start: 12, duration: 2)]
+        p.audio = [AudioItem(file: "m.m4a", name: "m", sourceDuration: 60, start: 12, duration: 4)]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        model.mutate { $0.clips.insert(Clip(mediaFile: "d.mov", sourceDuration: 4), at: 1) }
+        XCTAssertEqual(model.project.stacks[0].clipIDs.count, 3)
+        XCTAssertEqual(model.project.duration, 32, accuracy: 0.001)          // 4 s at 2x
+        near([model.project.captionTracks[0].cues[0].start, model.project.overlays[0].start, model.project.audio[0].start], [14, 14, 14])
+        // out of the Stack again: it plays 4 s, everything after it moves with it
+        let id = model.project.clips[1].id
+        model.mutate { q in
+            q.clips.append(q.clips.remove(at: 1))
+            q.leaveStackIfMovedAway(id)
+        }
+        near([model.project.captionTracks[0].cues[0].start, model.project.overlays[0].start, model.project.audio[0].start], [12, 12, 12])
+    }
+
     private func near(_ a: [Double], _ b: [Double], line: UInt = #line) {
         XCTAssertEqual(a.count, b.count, line: line)
         for (x, y) in zip(a, b) { XCTAssertEqual(x, y, accuracy: 0.01, line: line) }
