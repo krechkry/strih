@@ -2860,6 +2860,8 @@ final class EditorModel: ObservableObject {
         trackLiveBox = nil
         analysisTask = Task {
             let flag = CancelFlag()
+            // the way not tracked yet has started: the progress and Cancel are its own now
+            var handedOn = false
             await withTaskCancellationHandler {
                 do {
                     var runs: [(Bool, TrackRun)] = []
@@ -2909,6 +2911,7 @@ final class EditorModel: ObservableObject {
                     trackLiveBox = nil
                     if let first = lost.first, let start = first.box {
                         // nothing to fix: the way not tracked yet, from where it was picked
+                        handedOn = true
                         runTrackPasses(clip: j, anchor: first.t, box: start, forward: [first.forward], settings: settings,
                                        pending: Array(lost.dropFirst()), fresh: false)
                         return
@@ -2924,6 +2927,7 @@ final class EditorModel: ObservableObject {
                     if !(error is CancellationError) { showNote(error.localizedDescription) }
                 }
             } onCancel: { flag.set() }
+            guard !handedOn else { return }
             analysis = nil
             analysisTask = nil
             trackLiveBox = nil
