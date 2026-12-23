@@ -172,10 +172,10 @@ final class EditTests: XCTestCase {
         var d = Self.doc()
         let c1 = d.project.clips[0].id
         try d.perform([.trim(clip: c1, side: .end, to: 8)], what: "trim")
-        let p = try d.propose("x", base: 2, [("a", .cut(media: "a.mov", from: 7, to: 7.5)), ("b", .trim(clip: c1, side: .end, to: 7.8)), ("c", .cut(media: "b.mov", from: 6, to: 7))], by: .model("m"))
+        let p = try d.propose("x", base: 2, [("b", .trim(clip: c1, side: .end, to: 7.8)), ("a", .cut(media: "a.mov", from: 7, to: 7.5)), ("c", .cut(media: "b.mov", from: 6, to: 7))], by: .model("m"))
         try d.undo()
-        XCTAssertEqual(try d.result(of: p.id).done, ["e1", "e3"])
-        XCTAssertEqual(try d.result(of: p.id).problems["e2"], "changed since revision 2: undo: trim")
+        XCTAssertEqual(try d.result(of: p.id).done, ["e2", "e3"])
+        XCTAssertEqual(try d.result(of: p.id).problems["e1"], "changed since revision 2: undo: trim")
     }
 
     /// After a cut inside a clip its name means only the first piece: an edit of the whole clip has to come before.
