@@ -6,7 +6,9 @@ import java.util.UUID
 import kotlin.math.abs
 
 /** A Stack: neighbouring clips held together and treated as one, with a layer of its own on top (Stack time). */
-@Serializable
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@kotlinx.serialization.KeepGeneratedSerializer
+@Serializable(with = StackSerializer::class)
 data class ClipStack(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val clipIDs: List<@Serializable(with = UUIDSerializer::class) UUID> = emptyList(),
@@ -36,10 +38,15 @@ data class ClipStack(
     val fadeIn: Double = 0.0,
     val fadeOut: Double = 0.0,
     val key: ChromaKey? = null,
+    /** Spin-That-Shit trigger (Stack seconds). */
+    @Serializable(with = SpinSerializer::class) val spinTrigger: SpinTrigger? = null,
     /** Effects on the Stack's picture (iOS 1.5 24), saved like on a clip: the first in `fx`, the rest in `moreFX`. */
     @Serializable(with = LayerFXSerializer::class) val fx: ClipFX? = null,
     @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
+    /** What a newer iPhone app stored on it (JsonExtra): copies and halves keep it too. */
+    val extra: kotlinx.serialization.json.JsonObject? = null,
 ) {
+    val spinPlan: SpinPlan? get() = spinTrigger?.let { SpinPlan(it) }
     val fxs: List<ClipFX> get() = FXStack.joined(fx, moreFX)
     /** Only the kinds that fit a Stack play. */
     val shownFXs: List<ClipFX> get() = fxs.filter { it.kind.fitsStack }
@@ -47,6 +54,11 @@ data class ClipStack(
     /** A Stack of texts, pictures, videos and adjustment layers only, no clips (iOS 1.5 24): its time is the span of
      *  its layers, its placement and look go on them. */
     val isLayersOnly: Boolean get() = clipIDs.isEmpty() && layerIDs.isNotEmpty()
+
+    /** The sound fades of one of its clips: the Stack fades in on its first clip and out on its last. */
+    fun fades(c: Clip): Pair<Double, Double> =
+        Fade.fit(maxOf(c.fadeIn, if (clipIDs.firstOrNull() == c.id) fadeIn else 0.0),
+                 maxOf(c.fadeOut, if (clipIDs.lastOrNull() == c.id) fadeOut else 0.0), c.duration)
     val look: Look get() = Look(transform, opacity, effects)
     fun withLook(l: Look) = copy(transform = l.transform, opacity = l.opacity, effects = l.effects)
     fun look(local: Double): Look = lookAt(look, keyframes, local)
@@ -58,7 +70,7 @@ data class ClipStack(
     /** It crops (or mirrors) at some moment. */
     val crops: Boolean get() = crop?.isEmpty == false || keyframes.any { it.crop?.isEmpty == false }
     fun editCrop(local: Double, change: (CropRect) -> CropRect): ClipStack {
-        if (keyframes.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { !it.isEmpty })
+        if (keyframes.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { it != CropRect() })
         return copy(keyframes = cropEdited(keyframes, cropAt(local), local, look(local), { abs(it.t - local) < 0.025 }, change))
     }
     fun keyAt(local: Double): Keyframe = Keyframe(t = local, look = look(local), crop = if (cropMoves) cropAt(local) ?: CropRect() else null)
@@ -66,7 +78,7 @@ data class ClipStack(
     val hasLayer: Boolean
         get() = !transform.isIdentity || opacity < 0.999 || effects.hasColor || effects.hasCanvasFX ||
             !(crop?.isEmpty ?: true) || autoZoom != null || filter != null || keyframes.isNotEmpty() || !anim.isNone ||
-            mask != null || key != null || blurAmount > 0.001 || stabilization != null || (tracking?.let { it.mode != FollowMode.off } ?: false) ||
+            mask != null || key != null || spinTrigger != null || blurAmount > 0.001 || stabilization != null || (tracking?.let { it.mode != FollowMode.off } ?: false) ||
             shownFXs.isNotEmpty()
 
     /** Speed as Swift reads it: clamped to 0.05...15. */
@@ -168,7 +180,13 @@ fun Project.followStacks(old: Project): Project {
         val a = old.stackTime(before) ?: continue
         val b = stackTime(s) ?: continue
         if (abs((a.second - a.first) - (b.second - b.first)) >= 1e-3) continue
-        val dt = b.first - a.first
+        // other clips in it now (its Layers): the Stack itself didn't go anywhere, only what its clips did counts
+        val stays = if (s.clipIDs == before.clipIDs) null else s.clipIDs.firstNotNullOfOrNull { id ->
+            val now = clips.indexOfFirst { it.id == id }
+            val was = old.clips.indexOfFirst { it.id == id }
+            if (id in before.clipIDs && now >= 0 && was >= 0) clipStarts[now] - old.clipStarts[was] else null
+        }
+        val dt = stays ?: (b.first - a.first)
         if (abs(dt) < 1e-9) continue
         out = out.map { o -> if (o.id in s.layerIDs) oldStart[o.id]?.let { o.copy(start = maxOf(0.0, it + dt)) } ?: o else o }
     }
@@ -312,21 +330,4 @@ object StackLayers {
         }
         return out
     }
-}
-
-/** For drawing: a Stack of layers only runs its effects on its layers drawn together (iOS draws them on one picture);
- *  its texts, pictures and stickers are drawn that way (TextLayer), but its video layers play as their own inputs,
- *  so each of them takes the Stack's effects after its own, the ones it can take and doesn't have already. */
-fun Project.withStackFXOnLayers(): Project {
-    val byLayer = HashMap<java.util.UUID, List<ClipFX>>()
-    for (st in stacks) if (st.isLayersOnly) st.shownFXs.takeIf { it.isNotEmpty() }?.let { f -> st.layerIDs.forEach { byLayer[it] = f } }
-    if (byLayer.isEmpty()) return this
-    return copy(overlays = overlays.map { o ->
-        // an adjustment layer in it still changes everything under it, without the Stack's effects (iOS a2e4d2c6):
-        // they are for the Stack's own picture, not the whole frame
-        val f = byLayer[o.id]?.takeIf { !o.isAdjustment && o.kind.isVideo } ?: return@map o
-        val own = o.fxs
-        val add = f.filter { x -> x.kind.fits(o) && own.none { it.kind == x.kind } }
-        if (add.isEmpty()) o else o.withFXs(own + add)
-    })
 }

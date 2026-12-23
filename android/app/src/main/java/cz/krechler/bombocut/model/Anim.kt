@@ -144,14 +144,14 @@ data class CutTransition(
                 i = i.copy(scale = 0.55 + 0.45 * m + 0.1 * kotlin.math.sin(kotlin.math.PI * m), opacity = minOf(1.0, m * 4))
             }
         }
-        // Flash Mask (Android-obdoba): a hard cut at its hold point; CutStyles then draws the silhouette over the clip
+        // Flash Mask (Android-obdoba): a hard cut at its hold point; the Stage then draws the silhouette over the clip
         // going out and the flash over the one coming in (iOS draws both clips' own pictures)
         when (style?.kind) {
             CutStyleKind.flashMask -> {
                 o = Pose()
                 i = Pose(opacity = if (p < style.flashMaskSettings.cut) 0.0 else 1.0)
             }
-            // Inverted Frame: the clip coming in from the start of its negative on (CutStyles turns it negative)
+            // Inverted Frame: the clip coming in from the start of its negative on (the Stage turns it negative)
             CutStyleKind.invertFrame -> {
                 o = Pose()
                 i = Pose(opacity = if (style.invertSettings.phase(t, length).first) 1.0 else 0.0)

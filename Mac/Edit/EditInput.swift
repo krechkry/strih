@@ -2,15 +2,53 @@ import Foundation
 
 /// Edits as a model writes them: short names, word numbers, seconds in the footage. Turned into `EditCommand`s with
 /// real ids at once, so what the person decides about later can't mean something else by then.
+@MainActor
 struct EditInput {
     let doc: ProjectDoc
-    /// Names a proposal gives to the clips it makes itself ("as": "x").
-    private var own: [String: UUID] = [:]
+    /// The project after the edits read so far: what has to be measured (beats, loudness) is measured on this.
+    private(set) var now: Project
+    private(set) var steps: [Step] = []
+    /// Names the edits give to what they make themselves ("as": "x").
+    private(set) var own: [String: UUID] = [:]
 
-    init(_ doc: ProjectDoc) { self.doc = doc }
+    struct Step {
+        /// Which of the edits as written (from 1).
+        var edit: Int
+        var why: String
+        var command: EditCommand
+        /// One of many clips the same step is done to: when one can't be done, the others still are.
+        var loose = false
+    }
+
+    init(_ doc: ProjectDoc) {
+        self.doc = doc
+        now = doc.project
+    }
+
+    /// Reads all of them, or says what is wrong with each. `why`: every edit has to say why (the person decides by it).
+    static func read(_ list: [[String: Any]], _ doc: ProjectDoc, why: Bool) async throws -> EditInput {
+        var input = EditInput(doc), wrong: [String] = []
+        for (k, x) in list.enumerated() {
+            do { try await input.add(x, k + 1, why: why) } catch { wrong.append("edit \(k + 1): \((error as? EditError)?.text ?? "\(error)")") }
+        }
+        guard wrong.isEmpty else { throw EditError(wrong.joined(separator: "; ")) }
+        return input
+    }
+
+    private mutating func add(_ x: [String: Any], _ k: Int, why: Bool) async throws {
+        let commands = try await parse(x)
+        let because = (x["why"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !because.isEmpty || !why else { throw EditError("\"why\" is missing, the person decides by it") }
+        for c in commands {
+            var n = now
+            do { try n.apply(c) } catch { if commands.count == 1 { throw error } }
+            now = n
+            steps.append(Step(edit: k, why: because, command: c, loose: commands.count > 1))
+        }
+    }
 
     static let help = """
-    Each edit is an object with "do" and "why" (one short sentence for the person, in their language). \
+    Each edit is an object with "do" and, for a proposal, "why" (one short sentence for the person, in their language). \
     Names (c12, t5, l3, A1) come from look and words. Times are seconds in the footage, not on the timeline. \
     {"do":"cut_words","src":"A1","from":12,"to":15} takes these words out and closes the gap; \
     {"do":"cut","src":"A1","from":3.2,"to":4.1} takes a stretch of footage out (best for silence listed by words); \
@@ -20,12 +58,12 @@ struct EditInput {
     {"do":"volume","clip":"c3","to":0.5}; {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; \
     {"do":"caption","line":"t5","text":"..."}; {"do":"delete_caption","line":"t5"}; \
     {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."}; {"do":"delete_layer","layer":"l1"}. \
-    "as" names a new clip, so later edits of the same proposal can use it.
+    "as" names a new clip, so later edits of the same list can use it. "clip" can also be a list ["c3","c5"] or "all" \
+    for volume, speed, off and on: the same step on many clips, a clip where it can't be done is left out and named.
     """
 
-    mutating func parse(_ x: [String: Any]) throws -> (why: String, command: EditCommand) {
+    private mutating func parse(_ x: [String: Any]) async throws -> [EditCommand] {
         guard let what = x["do"] as? String else { throw EditError("\"do\" is missing") }
-        guard let why = (x["why"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !why.isEmpty else { throw EditError("\"why\" is missing, the person decides by it") }
         func text(_ k: String) throws -> String {
             guard let s = x[k] as? String else { throw EditError("\"\(k)\" is missing in \(what)") }
             return s
@@ -43,6 +81,13 @@ struct EditInput {
         func thing(_ k: String) throws -> UUID {
             let s = try text(k)
             return try own[s] ?? doc.id(s)
+        }
+        // one clip, a list of them, or all
+        func clips(_ make: (UUID) throws -> EditCommand) throws -> [EditCommand] {
+            if x["clip"] as? String == "all" { return try now.clips.map { try make($0.id) } }
+            guard let list = x["clip"] as? [String] else { return [try make(try thing("clip"))] }
+            guard !list.isEmpty else { throw EditError("\"clip\" is an empty list in \(what)") }
+            return try list.map { try make(try own[$0] ?? doc.id($0)) }
         }
         func place() throws -> UUID? { try text("after") == "start" ? nil : thing("after") }
         func words() throws -> (Spoken, Double, Double, Double) {
@@ -78,20 +123,24 @@ struct EditInput {
             let a = s.words[f - 1], b = s.words[t - 1]
             let from = max(f > 1 ? min(s.words[f - 2].to, a.from) : 0, a.from - 0.15), to = min(t < s.words.count ? max(s.words[t].from, b.to) : length, b.to + 0.2)
             c = .insert(media: s.media, from: from, to: to, length: length, after: try place(), new: try newID())
-        case "volume": c = .volume(clip: try thing("clip"), to: try number("to"))
-        case "speed": c = .speed(clip: try thing("clip"), to: try number("to"))
-        case "off", "on": c = .off(clip: try thing("clip"), what == "off")
+        case "volume":
+            let v = try number("to")
+            return try clips { .volume(clip: $0, to: v) }
+        case "speed":
+            let v = try number("to")
+            return try clips { .speed(clip: $0, to: v) }
+        case "off", "on": return try clips { .off(clip: $0, what == "off") }
         case "caption": c = .caption(line: try thing("line"), text: try text("text"))
         case "delete_caption": c = .deleteCaption(line: try thing("line"))
         case "text": c = .addText(new: try newID(), text: try text("text"), clip: try thing("clip"), at: try number("at"), length: try number("length"))
         case "delete_layer": c = .deleteLayer(try thing("layer"))
         default: throw EditError("there is no edit \"\(what)\". " + Self.help)
         }
-        return (why, c)
+        return [c]
     }
 
     private func length(of s: Spoken) throws -> Double {
-        guard let c = doc.project.clips.first(where: { $0.mediaFile == s.media }) else { throw EditError("\(s.name) is not on the timeline any more") }
+        guard let c = now.clips.first(where: { $0.mediaFile == s.media }) ?? doc.project.clips.first(where: { $0.mediaFile == s.media }) else { throw EditError("\(s.name) is not on the timeline any more") }
         return c.sourceDuration
     }
 }
@@ -164,6 +213,13 @@ struct DocText {
     func log(since: Int) -> String {
         let l = doc.log.filter { $0.rev > since }
         return l.isEmpty ? "nothing changed" : l.map { "revision \($0.rev), \(who($0.who)): \($0.what)\($0.undone ? " (taken back)" : "") [\(touched($0.touches))]" }.joined(separator: "\n")
+    }
+
+    var versions: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return doc.versions.isEmpty ? "no versions yet" : doc.versions.map { "\($0.id)  \(f.string(from: $0.at))  revision \($0.rev)  \($0.name)" }.joined(separator: "\n")
     }
 
     func edit(_ e: ProjectDoc.Edit) -> String {

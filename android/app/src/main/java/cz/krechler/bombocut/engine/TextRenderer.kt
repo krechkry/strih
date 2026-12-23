@@ -502,30 +502,10 @@ object TextRenderer {
         return out
     }
 
-    /** VHS retro's tape damage on a caption picture (iOS vhsLook): red and blue pulled apart sideways, scanlines across
-     *  the letters and a little noise, new 15 times a second (fixed by the frame, so export matches preview). */
+    /** VHS retro's tape damage on a caption picture (iOS vhsLook, see VhsCaption); the noise is fixed by the frame. */
     fun vhsLook(src: Bitmap, frame: Int, fontSize: Double): Bitmap {
         val w = src.width; val h = src.height
         val px = IntArray(w * h); src.getPixels(px, 0, w, 0, 0, w, h)
-        val out = IntArray(w * h)
-        val shift = max(1, (fontSize * 0.04).toInt())
-        val stripe = max(2.0, fontSize * 0.045)
-        var seed = (frame.toLong() * 2654435761L) xor 0x5DEECE66DL
-        for (y in 0 until h) {
-            val rowDark = if (((y / stripe).toInt() and 1) == 1) 0.7 else 1.0
-            for (x in 0 until w) {
-                val r = px[y * w + (x - shift).coerceIn(0, w - 1)]
-                val g = px[y * w + x]
-                val b = px[y * w + (x + shift).coerceIn(0, w - 1)]
-                // each channel from its shifted place (Android's pixels are not premultiplied), the alpha the most of the three
-                val a = max(max(r ushr 24, g ushr 24), b ushr 24)
-                if (a == 0) { out[y * w + x] = 0; continue }
-                seed = seed * 6364136223846793005L + 1442695040888963407L
-                val grain = ((seed ushr 33).toInt() and 0xFF) / 255.0
-                fun ch(v: Int) = ((v * rowDark) * (1 - 0.12) + grain * 255 * 0.12).toInt().coerceIn(0, 255)
-                out[y * w + x] = (a shl 24) or (ch((r shr 16) and 0xFF) shl 16) or (ch((g shr 8) and 0xFF) shl 8) or ch(b and 0xFF)
-            }
-        }
-        return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
+        return Bitmap.createBitmap(VhsCaption.look(px, w, h, frame, fontSize), w, h, Bitmap.Config.ARGB_8888)
     }
 }

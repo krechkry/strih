@@ -5,7 +5,6 @@ import cz.krechler.bombocut.editor.editOverlayOpacity
 import cz.krechler.bombocut.editor.selectOverlay
 import cz.krechler.bombocut.editor.setOverlayBlend
 import cz.krechler.bombocut.editor.setOverlaySpeed
-import cz.krechler.bombocut.engine.BlendLayer
 import cz.krechler.bombocut.model.BlendMode
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Overlay
@@ -42,12 +41,4 @@ class LayerToolsTest {
         assertEquals(2.0, o.keys.last().t, 1e-9)
     }
 
-    @Test fun blendFormulas() {
-        assertEquals(0.75, BlendLayer.mix(BlendMode.screen, 0.5, 0.5), 1e-9)
-        assertEquals(0.25, BlendLayer.mix(BlendMode.multiply, 0.5, 0.5), 1e-9)
-        assertEquals(0.32, BlendLayer.mix(BlendMode.overlay, 0.4, 0.4), 1e-9)
-        assertEquals(1.0, BlendLayer.mix(BlendMode.add, 0.7, 0.6), 1e-9)
-        assertEquals(0.3, BlendLayer.mix(BlendMode.difference, 0.2, 0.5), 1e-9)
-        assertEquals(0.5, BlendLayer.mix(BlendMode.softLight, 0.5, 0.5), 1e-9)
-    }
 }

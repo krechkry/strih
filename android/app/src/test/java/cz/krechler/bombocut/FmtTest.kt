@@ -39,4 +39,18 @@ class FmtTest {
         assertEquals("not a key", cs.translate("not a key"))
         assertTrue(Strings.fromXcstrings(json, "en").translate("Duplicate") == "Duplicate")
     }
+
+    @Test fun czechCountsAndThePhone() {
+        val cs = Strings.fromXcstrings(java.io.File("../../Bombocut/Localizable.xcstrings").readText(), "cs")
+        val key = "Delete %lld projects?"
+        assertEquals("Smazat %lld projekt?", cs.translate(key, 1))
+        assertEquals("Smazat %lld projekty?", cs.translate(key, 3))
+        assertEquals("Smazat %lld projektů?", cs.translate(key, 12))
+        assertEquals("Smazat %lld projektů?", cs.translate(key))
+        // no plural forms: the one there is
+        assertEquals(cs.translate("%lld of %lld"), cs.translate("%lld of %lld", 1))
+        assertEquals("Tohle telefon neutáhne", cz.krechler.bombocut.app.phoneWords(cs.translate("Too heavy for this iPhone")))
+        assertEquals("Too heavy for this phone", cz.krechler.bombocut.app.phoneWords("Too heavy for this iPhone"))
+        assertEquals("Runs on your phone, offline.", cz.krechler.bombocut.app.phoneWords("Runs on your iPhone, offline."))
+    }
 }

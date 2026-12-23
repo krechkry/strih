@@ -243,11 +243,14 @@ data class SubjectMask(
     val grow: Double = 0.0,
     val invert: Boolean = false,
     val picks: MaskPicks? = null,
+    /** Magic Mask's analysis as iOS stored it. */
+    val magic: kotlinx.serialization.json.JsonObject? = null,
 ) {
     @Serializable
     enum class Kind {
-        person, subject, custom;
-        val title: String get() = when (this) { person -> "People"; subject -> "Main subject"; custom -> "Custom" }
+        /** `magic`: iOS Magic Mask (its analysis is on the iPhone): the project keeps it, Android offers and draws nothing. */
+        person, subject, custom, magic;
+        val title: String get() = when (this) { person -> "People"; subject -> "Main subject"; custom -> "Custom"; magic -> "Magic Mask" }
         companion object { val offered = listOf(person, subject) }
     }
 }
@@ -256,7 +259,7 @@ data class SubjectMask(
 private data class SubjectMaskStored(
     val kind: SubjectMask.Kind? = null, val blur: Double? = null, val dim: Double? = null,
     val desaturate: Double? = null, val feather: Double? = null, val grow: Double? = null,
-    val invert: Boolean? = null, val picks: MaskPicks? = null,
+    val invert: Boolean? = null, val picks: MaskPicks? = null, val magic: kotlinx.serialization.json.JsonObject? = null,
 )
 
 object SubjectMaskSerializer : KSerializer<SubjectMask> {
@@ -266,11 +269,11 @@ object SubjectMaskSerializer : KSerializer<SubjectMask> {
         val s = decoder.decodeSerializableValue(stored)
         // a stored mask without a feather got 0.15 (Swift's init(from:)); a new one starts at 0
         return SubjectMask(s.kind ?: SubjectMask.Kind.person, s.blur ?: 0.0, s.dim ?: 0.0, s.desaturate ?: 0.0,
-                           s.feather ?: 0.15, s.grow ?: 0.0, s.invert ?: false, s.picks)
+                           s.feather ?: 0.15, s.grow ?: 0.0, s.invert ?: false, s.picks, s.magic)
     }
     override fun serialize(encoder: Encoder, value: SubjectMask) {
         val v = value
-        encoder.encodeSerializableValue(stored, SubjectMaskStored(v.kind, v.blur, v.dim, v.desaturate, v.feather, v.grow, v.invert, v.picks))
+        encoder.encodeSerializableValue(stored, SubjectMaskStored(v.kind, v.blur, v.dim, v.desaturate, v.feather, v.grow, v.invert, v.picks, v.magic))
     }
 }
 

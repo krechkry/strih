@@ -151,7 +151,7 @@ class Ios15FXTest {
         val j = """{"name":"s","clips":[],"overlays":[{"id":"0E2B7E5C-6A1F-4C0B-9A55-222222222222","kind":{"sticker":{"_0":"meme.deadpan","color":{"r":0.9,"g":1,"b":0.35,"a":1}}},"start":0,"duration":2}]}"""
         val p = BomboJson.decodeFromString(cz.krechler.bombocut.model.Project.serializer(), j)
         assertEquals(1, p.overlays.size)
-        assertEquals("Sticker", p.overlays[0].title)
+        assertEquals("The green guy", p.overlays[0].title)
         assertFalse(p.overlays[0].isMedia)
         val out = BomboJson.encodeToString(cz.krechler.bombocut.model.Project.serializer(), p)
         assertTrue(out.contains("\"sticker\":{\"_0\":\"meme.deadpan\""))

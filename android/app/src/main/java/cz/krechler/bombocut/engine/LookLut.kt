@@ -4,26 +4,37 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
-import android.util.LruCache
-import androidx.media3.effect.SingleColorLut
 import cz.krechler.bombocut.model.Effects
 import cz.krechler.bombocut.model.FilterLibrary
 import cz.krechler.bombocut.model.FilterLooks
+import cz.krechler.bombocut.model.LUTLibrary
 import cz.krechler.bombocut.model.LookFilter
 import kotlin.math.roundToInt
 
 object LookLut {
     const val SIZE = 33
-    private val cache = LruCache<List<Any?>, SingleColorLut>(24)
+    /** While its colors change every frame (keyframes, a finger on a slider) a coarser table does. */
+    const val QUICK = 17
+
+    /**
+     * How many points a side a filter's own table needs when SIZE is too coarse for its .cube, else null: Sony S-Log3's
+     * neutral conversions and your 65 point LUTs (iOS draws every .cube at its own size; from 33 points a grey of S-Log3
+     * Neutral is up to 2.7 of 255 off, a strong color a lot more). The table lies as one row of slices, so a GPU that takes
+     * pictures at most `widest` pixels wide may get one point less, which is still within 1.
+     */
+    fun ownSize(f: LookFilter?, widest: Int): Int? {
+        val n = f?.takeIf { it.own == null }?.let { LUTLibrary.cube(it.id) }?.size ?: return null
+        return when { n <= SIZE || widest < 64 * 64 -> null; widest >= 65 * 65 -> 65; else -> 64 }
+    }
 
     /** A built-in filter on a color (after Adjust), mixed in at its strength (iOS FilterRenderer). */
     fun filtered(c: DoubleArray, f: LookFilter?): DoubleArray {
         if (f == null || f.strength <= 0.001 || !usable(f)) return c
-        // a look saved from Adjust (its color part, the same math as Adjust), a .cube (the Apple Log looks, your
-        // own) or a built-in formula
+        // a look saved from Adjust (its color part, the same math as Adjust), a .cube (the log looks, your own) or a
+        // built-in formula
         val own = f.ownEffects
         val o = if (own != null) LookMath.color(c, own)
-                else cz.krechler.bombocut.model.LUTLibrary.cube(f.id)?.apply(c) ?: FilterLooks.apply(f.id, c)
+                else LUTLibrary.cube(f.id)?.apply(c) ?: FilterLooks.apply(f.id, c)
         val k = f.strength.coerceIn(0.0, 1.0)
         return DoubleArray(3) { i -> (c[i] + (o[i] - c[i]) * k).coerceIn(0.0, 1.0) }
     }
@@ -31,11 +42,44 @@ object LookLut {
     /** A filter that can be drawn: your own saved look, or a known id. */
     fun usable(f: LookFilter) = f.own != null || known(f.id)
 
-    fun known(id: String) = FilterLibrary.def(id) != null || (cz.krechler.bombocut.model.LUTLibrary.isLut(id) && cz.krechler.bombocut.model.LUTLibrary.cube(id) != null)
+    fun known(id: String) = if (LUTLibrary.isLut(id)) LUTLibrary.cube(id) != null else FilterLibrary.def(id) != null
+
+    /** How a picture is graded on the graphics chip: the matrix, then (when there is one) the table at `mix`. */
+    class Plan(val plain: DoubleArray, val mix: Double, val table: ((DoubleArray) -> DoubleArray)?)
+
+    /** Adjust, then the filter, in the iPhone's order; null when they change nothing. */
+    fun plan(e: Effects, filter: LookFilter?): Plan? {
+        val f = filter?.takeIf { it.strength > 0.001 && usable(it) }
+        if (!e.hasColor && f == null) return null
+        val a = LookMath.plain(e)
+        if (LookMath.needsTable(e)) return Plan(a, 1.0) { c -> filtered(LookMath.tones(c, e), f) }
+        if (f == null) return Plan(a, 0.0, null)
+        val k = f.strength.coerceIn(0.0, 1.0)
+        val own = f.ownEffects
+        if (own != null && !LookMath.needsTable(own)) return Plan(LookMath.plainThen(a, LookMath.plain(own), k), 0.0, null)
+        val full = f.copy(strength = 1.0)
+        return Plan(a, k) { c -> filtered(c, full) }
+    }
+
+    /** A table of n x n x n colors as half float texels, red changing fastest within a blue slice: (r + n b, g). */
+    fun texels(n: Int, color: (DoubleArray) -> DoubleArray): FloatArray {
+        val out = FloatArray(n * n * n * 4)
+        fun row(g: Int) {
+            for (b in 0 until n) for (r in 0 until n) {
+                val c = color(doubleArrayOf(r / (n - 1.0), g / (n - 1.0), b / (n - 1.0)))
+                val i = (g * n * n + b * n + r) * 4
+                for (k in 0..2) out[i + k] = c[k].toFloat()
+                out[i + 3] = 1f
+            }
+        }
+        // a big one on all cores: it is made while a frame waits
+        if (n <= SIZE) for (g in 0 until n) row(g) else java.util.stream.IntStream.range(0, n).parallel().forEach(::row)
+        return out
+    }
 
     /** The cube for these effects and filter: cube[r][g][b] = ARGB of what that color becomes. */
-    fun cube(e: Effects, n: Int = SIZE, filter: LookFilter? = null, outer: Effects? = null, outerFilter: LookFilter? = null): Array<Array<IntArray>> = Array(n) { r ->
-        Array(n) { g ->
+    fun cube(e: Effects, n: Int = SIZE, filter: LookFilter? = null, outer: Effects? = null, outerFilter: LookFilter? = null): Array<Array<IntArray>> {
+        fun slice(r: Int) = Array(n) { g ->
             IntArray(n) { b ->
                 var out = filtered(LookMath.color(doubleArrayOf(r / (n - 1.0), g / (n - 1.0), b / (n - 1.0)), e), filter)
                 // a Stack's look and filter on top of the clip's (iOS: the Stack draws its clips, then its own look)
@@ -44,17 +88,7 @@ object LookLut {
                 (0xFF shl 24) or (R shl 16) or (G shl 8) or B
             }
         }
-    }
-
-    /** Media3's LUT effect for a clip's look, nil when it changes nothing. */
-    fun effect(e: Effects, filter: LookFilter? = null, outer: Effects? = null, outerFilter: LookFilter? = null): SingleColorLut? {
-        val f = filter?.takeIf { it.strength > 0.001 && usable(it) }
-        val of = outerFilter?.takeIf { it.strength > 0.001 && usable(it) }
-        val o = outer?.takeIf { it.hasColor || of != null }
-        if (!e.hasColor && f == null && o == null && of == null) return null
-        val key = listOf(e, f, o, of)
-        cache.get(key)?.let { return it }
-        return SingleColorLut.createFromCube(cube(e, filter = f, outer = o ?: of?.let { Effects() }, outerFilter = of)).also { cache.put(key, it) }
+        return Array(n) { slice(it) }
     }
 
     /** A color through the cube (trilinear), for pictures drawn on the CPU. */

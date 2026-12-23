@@ -34,11 +34,13 @@ Na GitHubu to dělá "Native Mac core" (`.github/workflows/mac-core.yml`), jen n
 | `Checks.swift` | co změří appka: střih ve slově, věta dvakrát, vycpávky, dlouhé pauzy, a co je opravdu ticho |
 | `FrameMaker.swift` | snímky z timeline v jednom obrázku |
 | `DocStore.swift` | ukládání a povolení |
-| `Assistant.swift`, `MCPServer.swift` | sedm nástrojů pro model |
+| `Assistant.swift`, `MCPServer.swift` | nástroje pro model |
 | `CommandLineTool.swift` | příkazy pro člověka |
 
 - Projekt zůstává ve stejném souboru a formátu jako na iPhonu. Vše navíc (deník, kroky zpět, návrhy, zámky, povolení) leží vedle, v `Edits/<číslo projektu>/`.
-- Model nemá nástroj na přijetí návrhu, na povolení, na zámky ani na export. Bez povolení nevidí nic než název a délku.
+- Model stříhá sám (Krystof 2026-12-23). Nový projekt mu ukáže přepis i snímky a jeho úpravy platí hned. Celý úkol je pro člověka jeden krok zpět a před ním vznikne verze, ke které jde vždycky vrátit (`versions`, `back`). Vypnout se to dá u každého projektu zvlášť, pro jeden model nebo pro všechny: `allow PROJEKT all see=nothing`. Návrhy (`edits=ask`) zůstaly, jen nejsou výchozí.
+- Když člověk stříhá zároveň, platí jeho verze: co změnil od chvíle, kdy se model díval, to model nepřepíše a dozví se to. Dlouhá práce (kreslení, měření, export) běží na kopii a projekt člověku nezamyká.
+- Model nemá nástroj na přijetí návrhu, na povolení ani na zámky.
 - Žádný server ani port: program si spustí přímo aplikace s modelem a mluví spolu přes vstup a výstup. Heslo a místní port přijdou až s oknem, kdy se druhý program bude připojovat k běžící appce.
 - Složku s projekty jde pro pokusy přesměrovat proměnnou `BOMBOCUT_HOME`.
 
@@ -50,7 +52,7 @@ Na GitHubu to dělá "Native Mac core" (`.github/workflows/mac-core.yml`), jen n
 claude mcp add bombocut -- /cesta/bombocut-edit mcp
 ```
 
-Pak v Terminálu povolit projekt: `bombocut-edit allow "Název" claude-code see=frames edits=ask`.
+Claude Code může i rovnou spouštět příkazy `bombocut-edit`. Z okna Terminálu je to člověk, z programu model jménem claude, který smí jen to, co mu projekt dovolí.
 
 ## Co ještě neumí
 

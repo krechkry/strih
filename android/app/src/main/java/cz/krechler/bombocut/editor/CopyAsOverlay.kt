@@ -31,6 +31,8 @@ fun Project.overlayCopy(c: Clip, start: Double): Overlay? {
     return o.copy(
         // the same file as the Photos item (not a reversed copy, not a held picture made into video)
         asset = if (c.reversed == null && !c.still) c.asset else null,
+        // a GIF stays a GIF (its loop ends still snap)
+        loop = if (c.reversed == null) c.loop else null,
         speed = ((c.outPoint - c.inPoint) / len).coerceIn(0.1, 10.0),
         speedCurve = if (c.hasCurve) c.speedCurve else null,
         curveIn = if (c.hasCurve) c.inPoint else null,

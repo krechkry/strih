@@ -27,34 +27,6 @@ class CropMask(private val ghost: Float = 0f, private val at: (Long) -> CropRect
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, ghost, at)
 
     companion object {
-        /** The effect for a clip's crop, null when it keeps the whole picture unmirrored. */
-        fun effect(c: CropRect?): CropMask? {
-            if (c == null || c.isEmpty) return null
-            return CropMask(c)
-        }
-
-        /** A clip's crop, its keyframes followed; `start`: where the clip starts on the timeline. */
-        fun clip(c: cz.krechler.bombocut.model.Clip, start: Double, ghost: Float = 0f): CropMask? {
-            if (!c.cropMoves) return c.crop?.takeIf { !it.isEmpty }?.let { r -> CropMask(ghost) { r } }
-            val rt = c.retime; val length = c.duration; val held = c.fxs.steps
-            return CropMask(ghost) { us ->
-                val local = (us / 1_000_000.0 - start).coerceIn(0.0, length).let { held?.held(it) ?: it }
-                c.cropAt(rt.source(local)) ?: CropRect()
-            }
-        }
-
-        /** A Stack's crop on its clips' picture, in Stack time. */
-        fun stack(s: cz.krechler.bombocut.model.ClipStack, stackStart: Double, ghost: Float = 0f): CropMask? {
-            if (!s.crops) return null
-            return CropMask(ghost) { us -> s.cropAt(maxOf(0.0, us / 1_000_000.0 - stackStart)) ?: CropRect() }
-        }
-
-        /** A video layer's crop on its own picture. */
-        fun layer(o: cz.krechler.bombocut.model.Overlay, ghost: Float = 0f): CropMask? {
-            if (!o.cropMoves) return o.crop?.takeIf { !it.isEmpty }?.let { r -> CropMask(ghost) { r } }
-            return CropMask(ghost) { us -> o.cropAt(us / 1_000_000.0) ?: CropRect() }
-        }
-
         private const val VERTEX = """
             attribute vec4 aFramePosition;
             varying vec2 vUv;

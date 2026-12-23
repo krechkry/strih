@@ -1,13 +1,15 @@
-// Ported from Bombocut/Model/Filter.swift (iOS b0b0c78): the filters that come with the app (FilterLibrary.builtIn)
-// and their colors as formulas on display values 0..1 (FilterLooks.apply), turned into the clip's LUT after Adjust.
-// Their film effects (grain, vignette, halation) are not drawn on Android yet.
+// Ported from Bombocut/Model/Filter.swift (iOS 27013b64): the filters that come with the app (FilterLibrary) and the
+// colors of the ordinary ones as formulas on display values 0..1 (FilterLooks.apply), turned into the clip's LUT after
+// Adjust. The log ones are .cube files (CubeLUT.kt).
 package cz.krechler.bombocut.model
 
 import kotlin.math.abs
 import kotlin.math.exp
 
-/** `fx`: the film effects the filter adds on top of its colors (iOS FilterDef.fx). */
-data class FilterDef(val id: String, val name: String, val mono: Boolean = false, val fx: FilterFX? = null)
+/** `fx`: the film effects the filter adds on top of its colors (iOS FilterDef.fx). `cube`: a .cube that ships in the app
+ *  (Resources), name without extension; with `sony` that Apple Log look for Sony S-Log3 in this gamut (iOS .sLog3). */
+data class FilterDef(val id: String, val name: String, val mono: Boolean = false, val fx: FilterFX? = null, val cube: String? = null,
+                     val sony: SLog3.Gamut? = null)
 
 object FilterLibrary {
     /** The filters that come with the app, in gallery order. */
@@ -21,7 +23,30 @@ object FilterLibrary {
         FilterDef("bleach", "Bleach Bypass"), FilterDef("matte", "Faded Matte"), FilterDef("vivid", "Vivid Pop"),
         FilterDef("vhs", "VHS", fx = FilterFX(grain = 0.15, grainSize = 0.6)),
     )
-    fun def(id: String): FilterDef? = builtIn.firstOrNull { it.id == id }
+
+    private val film = FilterFX(grain = 0.35, grainSize = 0.4, vignette = 0.15, halation = 0.4)
+
+    /** Grading for iPhone ProRes Log (Apple Log, Rec.2020) footage: each takes the flat log picture to a finished Rec.709
+     *  one, so they only look right on log clips. */
+    val appleLog = listOf(
+        FilterDef("logNeutral", "Log Neutral", cube = "LogNeutral"),
+        FilterDef("logCinematic", "Log Cinematic", cube = "LogCinematic"),
+        FilterDef("logFilm", "Log Film", cube = "LogFilm", fx = film),
+    )
+
+    /** The same looks for Sony S-Log3 footage (SLog3). The first three are for S-Gamut3.Cine (what most people shoot), the
+     *  last one is Neutral for S-Gamut3. */
+    val sonyLog = listOf(
+        FilterDef("sLog3Neutral", "S-Log3 Neutral", cube = "LogNeutral", sony = SLog3.Gamut.cine),
+        FilterDef("sLog3Cinematic", "S-Log3 Cinematic", cube = "LogCinematic", sony = SLog3.Gamut.cine),
+        FilterDef("sLog3Film", "S-Log3 Film", cube = "LogFilm", sony = SLog3.Gamut.cine, fx = film),
+        FilterDef("sGamut3Neutral", "S-Gamut3 Neutral", cube = "LogNeutral", sony = SLog3.Gamut.full),
+    )
+
+    /** Every filter that only suits log footage (the LOG part of Filters). */
+    val log = appleLog + sonyLog
+
+    fun def(id: String): FilterDef? = builtIn.firstOrNull { it.id == id } ?: log.firstOrNull { it.id == id }
 }
 
 object FilterLooks {

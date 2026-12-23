@@ -42,6 +42,6 @@ class LibraryShelfTest {
     @Test fun gifClipStartsWithWholeLoops() {
         assertEquals(2.4, GifVideo.startLength(1.2, 2.0, 30.0), 1e-9)
         assertEquals(3.0, GifVideo.startLength(3.0, 2.0, 30.0), 1e-9)
-        assertEquals(1.5, GifVideo.startLength(1.2, 2.0, 1.5), 1e-9)
+        assertEquals(1.2, GifVideo.startLength(1.2, 2.0, 1.5), 1e-9)   // the whole loop that fits (iOS)
     }
 }

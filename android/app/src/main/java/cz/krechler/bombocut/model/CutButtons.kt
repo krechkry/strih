@@ -9,9 +9,45 @@ data class CutButton(val cut: Int, val hasTransition: Boolean)
 object CutButtons {
     /** A clip narrower than this (dp) on screen: no button on its cuts. */
     const val minClipWidth = 44.0
-    /** The drawn circle and the area that takes the tap (dp). */
+    /** The drawn circle. */
     const val size = 24.0
-    const val hitSize = 38.0
+    /** The area that takes the tap (iOS 1.5.2, Krystof: "skoro se nedá trefit"): the whole height of the clip strip and
+     *  up to `maxReach` to each side of the button, so 60 wide when zoomed in. */
+    const val maxReach = 30.0
+    /** Never less than this to a side. */
+    const val minReach = 19.0
+    /** Between two buttons this much of the clip's middle stays free, for selecting the clip. */
+    const val keepClip = 16.0
+
+    /** How far a button's tap area reaches towards its neighbour button `gap` away (null: no neighbour that side, or the
+     *  empty space past the video's start / end). Neighbours split the space between them and leave `keepClip` in the
+     *  middle, but never go under `minReach` (or past half the gap, so two areas never overlap). */
+    fun reach(gap: Double?): Double =
+        if (gap == null) maxReach else maxOf(0.0, minOf(gap / 2, maxOf(minReach, minOf(maxReach, (gap - keepClip) / 2))))
+
+    /** The tap areas of buttons whose centers are at `xs` (any order): how far each reaches left and right. */
+    fun reaches(xs: List<Double>): List<Pair<Double, Double>> {
+        val sorted = xs.sorted()
+        return xs.map { x ->
+            val prev = sorted.lastOrNull { it < x }; val next = sorted.firstOrNull { it > x }
+            reach(prev?.let { x - it }) to reach(next?.let { it - x })
+        }
+    }
+}
+
+/** Only a clean tap on a transition button counts (iOS CleanTap): one finger, short, barely moving, with the timeline
+ *  still. A touch that stops a fling, starts a scrub or a pinch, or comes right after one does nothing. */
+object CleanTap {
+    /** Longest press that is still a tap (ms). */
+    const val maxDuration = 500L
+    /** How far the finger may move (dp): a finger always rolls a little. */
+    const val maxMovement = 12f
+    /** The timeline has to be still this long before the finger comes down (ms). */
+    const val settle = 200L
+
+    /** Times in ms. `settled`: when the timeline last moved (scrub, fling or zoom), null if never. `busy`: it moves now. */
+    fun accepts(down: Long, up: Long, moved: Float, touches: Int, settled: Long?, busy: Boolean): Boolean =
+        touches == 1 && !busy && moved <= maxMovement && up - down <= maxDuration && (settled == null || down - settled >= settle)
 }
 
 /** The cuts that get a button: every pair of neighbouring clips, except inside a closed Stack (it acts as one clip)

@@ -72,6 +72,68 @@ NOVĚ V 1.5.2
 - 10bitové záběry z kamery jako S-Log3 si nechají všech 10 bitů až do převodu, takže obloha a pleť zůstanou hladké.
 - Když iPhone neumí přehrát formát videa z kamery, BOMBOCUT to řekne při importu a poradí, co v kameře nastavit, místo černého klipu.
 
+## Android 1.5.2: stejné jako iPhone (Android 1.5.2 01, rozpracované na `v1.5`)
+
+EN
+- Android draws the picture the same way as the iPhone now: layers in their real order, 3D tilt, anchors, stretch, de-squeeze, Spin, captions over layers, soft edges on GIFs and cut-outs, shadows from the whole shape. A project from the iPhone looks the same.
+- Projects from the iPhone keep everything, also what Android does not show yet. A clip whose file is missing plays a dark Clip missing picture and the rest of the video goes on.
+- New effects: Gaussian Blur, Invert Color, Wiggle and the rebuilt VHS.
+- The preview no longer freezes at transitions and with video layers. The picture follows your finger on the timeline, and sliders change the video while you drag them.
+- Fingers on the preview: move, size and turn a clip, a layer, a Stack or the captions, with snap lines. Pinch to zoom, double tap for full screen, hold the eye to compare.
+- New Transform panel with position, stretch, rotation, anchor, 3D and a trackball, for clips, Stacks and layers.
+- A picked transition plays right away, and its sliders show their change while it goes round.
+- Timeline like on the iPhone: waveforms, roll a cut, slip on the strip, typed length, trim marks, quick menu, exact snapping, picking clips by sliding over them.
+- GIFs: Mine, Favorites, Bombo and Basic. 25 hand-drawn circles, arrows, underlines and marks. Import your own GIF, or make one from a video with the subject cut out.
+- The new Sound Library with music and effects, Beats with note values and the tempo from the music, a voiceover that grows on the timeline, Auto Mix that measures the finished mix.
+- Remove silence with the new compact panel and Merge into Stack.
+- Bombo is on Android: the magnifier on the home screen and in the editor, search in help and step by step guides in a practice project.
+- Settings, a short welcome on the first start, Basic and Advanced editor, battery saver, light copies of heavy 4K clips for a smooth preview.
+- Export with steps and Share at the end. The screen stays on and Back no longer cancels it. Exports keep every frame.
+- Projects (.bbc) open from e-mail and Files, several at once, with progress and Cancel.
+- Apple Log footage is recognised on import and converted when you want it.
+- Censoring finds faces far more often, also when a face is cut by the edge of the picture.
+- Save a group of effects to Favorites and use it on any clip or layer with one tap. Hold it to rename or delete it.
+- The Effects panel looks and works like on the iPhone, and the picture changes while you move a slider, even during playback.
+- Adjustment layers have an Area tool: change only a rectangle, an ellipse, people or the main subject, with a soft edge or inverted. The area takes keyframes and can follow something in the video.
+- Censor Blur, Censor Bar, Stop Motion and Slow Shutter work on adjustment layers. The censored area moves and sizes right on the picture.
+- Sony S-Log3 clips are recognised on import and converted, together with iPhone log clips in one question. New LOG filters: S-Log3 Neutral, Cinematic, Film and S-Gamut3 Neutral.
+- A camera format the phone can't play is left out on import and the app says why.
+- HDR export works with transitions, layers, photos and standard clips too.
+- Colors, vignette and glow match the iPhone. Blown out skies come back under a vignette or a darker layer. Thin lines and small letters are as crisp as there.
+- Music stays in stereo also when the first clip was filmed with a mono mic.
+- An exported video no longer carries the place and date its footage was filmed at. The gallery shows it under today.
+- Exporting only a part is faster and keeps the quality: the finished video is cut, not rendered a second time.
+
+CS
+- Android kreslí obraz stejně jako iPhone: vrstvy ve správném pořadí, 3D náklon, kotva, roztažení, anamorfní záběry, Spin, titulky nad vrstvami, měkké okraje GIFů a vyříznutých postav, stíny z celého tvaru. Projekt z iPhonu vypadá stejně.
+- Projekty z iPhonu si nechají všechno, i to, co Android ještě neukazuje. Klip, kterému chybí soubor, hraje jako tmavý obraz a zbytek videa jede dál.
+- Nové efekty: Rozmazání, Převrátit barvy, Wiggle a nové VHS.
+- Náhled už nezamrzá na přechodech a s video vrstvami. Obraz jde za prstem po timeline a posuvníky mění video, zatímco s nimi hýbeš.
+- Prsty na náhledu: posuň, zvětši a otoč klip, vrstvu, skupinu nebo titulky, s čarami na přichycení. Dvěma prsty zoom, dvojťuk celá obrazovka, podržením oka porovnáš.
+- Nový panel Transform: poloha, roztažení, otočení, kotva, 3D a trackball, na klipu, skupině i vrstvě.
+- Vybraný přechod se rovnou přehraje a jeho posuvníky ukazují změnu, zatímco jede dokola.
+- Timeline jako na iPhonu: zvukové vlny, posun střihu, slip na pásu, napsaná délka, značky ořezu, rychlá nabídka, přesné přichytávání, výběr klipů přejetím.
+- GIFy: Moje, Oblíbené, Bombo a Základní. 25 kreslených kruhů, šipek, podtržení a značek. Naimportuj vlastní GIF, nebo si ho udělej z videa s vyříznutou postavou.
+- Nová knihovna zvuků s hudbou a efekty, Beaty s notami a tempem z hudby, voiceover, který roste na timeline, Auto Mix měří hotový mix.
+- Odstranit ticho s novým malým panelem a Sloučit do Stacku.
+- Bombo je i na Androidu: lupa na úvodní obrazovce a v editoru, hledání v nápovědě a průvodci krok za krokem ve cvičném projektu.
+- Nastavení, krátké uvítání při prvním spuštění, Basic a Advanced editor, šetřič baterie, lehké kopie těžkých 4K klipů pro plynulý náhled.
+- Export s kroky a na konci Sdílet. Obrazovka nezhasne a Zpět ho nezruší. V exportu nechybí žádný snímek.
+- Projekty (.bbc) jdou otevřít z e-mailu a ze Souborů, víc najednou, s postupem a Zrušit.
+- Záběry v Apple Logu Android pozná při importu a převede je, když chceš.
+- Cenzura najde obličej mnohem častěji, i když ho uřízne okraj obrazu.
+- Skupinu efektů uložíš do Oblíbených a jedním ťuknutím ji dáš na jiný klip nebo vrstvu. Podržením ji přejmenuješ nebo smažeš.
+- Panel Efekty vypadá a funguje jako na iPhonu a obraz se mění, zatímco hýbeš posuvníkem, i při přehrávání.
+- Vrstva úprav má nástroj Oblast: změníš jen obdélník, elipsu, lidi nebo hlavní objekt, s měkkým okrajem nebo obráceně. Oblast umí keyframy a sledování.
+- Cenzura, Cenzura očí, Stop motion a Dlouhá závěrka fungují i na vrstvě úprav. Cenzurovanou oblast posuneš a zvětšíš přímo na obraze.
+- Záběry v Sony S-Log3 Android pozná při importu a převede je, dohromady se záběry z iPhonu v jednom dotazu. Nové LOG filtry: S-Log3 Neutral, Cinematic, Film a S-Gamut3 Neutral.
+- Formát z kamery, který telefon neumí přehrát, import vynechá a napíše proč.
+- HDR export funguje i s přechody, vrstvami, fotkami a běžnými klipy.
+- Barvy, vinětace a záře sedí s iPhonem. Přepálené nebe se pod vinětací nebo tmavší vrstvou vrátí. Tenké čáry a malá písmena jsou stejně ostré jako tam.
+- Hudba zůstane ve stereu, i když je první klip natočený na mono mikrofon.
+- Exportované video už v sobě nenese místo a datum natočení záběrů. V galerii je pod dnešním dnem.
+- Export jen části je rychlejší a neztrácí kvalitu: hotové video se ustřihne, nevykresluje se podruhé.
+
 ## 1.5.1 (připravená 2026-12-19, vydaná 2026-12-20)
 
 EN

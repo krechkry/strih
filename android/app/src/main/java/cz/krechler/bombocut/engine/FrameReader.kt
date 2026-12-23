@@ -21,6 +21,10 @@ object FrameReader {
     suspend fun readRgb(file: File, t0: Double, t1: Double, maxSide: Int, rate: Double, frame: suspend (Double, RgbImage) -> Unit) =
         decode(file, t0, t1, rate, { img, rot -> rgb(img, maxSide, rot) }, frame)
 
+    /** Both at once: the gray frame (`maxSide`) and a small color one (`colorSide`) of the same picture (tracking a subject). */
+    suspend fun readBoth(file: File, t0: Double, t1: Double, maxSide: Int, colorSide: Int, rate: Double, frame: suspend (Double, GrayImage, RgbImage?) -> Unit) =
+        decode(file, t0, t1, rate, { img, rot -> gray(img, maxSide, rot)?.let { it to rgb(img, colorSide, rot) } }) { t, (g, c) -> frame(t, g, c) }
+
     private class Enough : Exception()
 
     /** The frame at (or right after) source time `t`, or the last one before it at the very end (custom mask). */

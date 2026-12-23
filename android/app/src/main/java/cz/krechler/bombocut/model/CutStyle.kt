@@ -67,6 +67,18 @@ enum class LeakPalette(val title: String) {
                                       val subject: SubjectMask.Kind = SubjectMask.Kind.subject) {
     /** Where the hard cut is (part of the transition). */
     val cut: Double get() = hold.coerceIn(0.2, 0.85)
+
+    /** Whether the clip coming in shows `local` seconds into a transition `length` long (a hair of slack, so a frame
+     *  right on the cut counts as after it). */
+    fun showsInto(local: Double, length: Double): Boolean = local >= length * cut - 1e-6
+
+    /** The first frame the clip coming in shows, in seconds into the transition, when the transition starts at `start`
+     *  and the video's frames are `frame` seconds apart. */
+    fun firstShown(start: Double, length: Double, frame: Double): Double {
+        val c = length * cut
+        if (frame <= 1e-6) return c
+        return (kotlin.math.ceil((start + c - 1e-6) / frame) * frame - start).coerceIn(0.0, maxOf(length, 0.0))
+    }
 }
 
 /**
@@ -83,7 +95,31 @@ data class InvertCut(val hold: Double = 0.5, val soft: Double = 0.2, val tint: R
         return start to start + h
     }
 
-    /** `local` seconds in: is the clip coming in underneath, and how far it is turned into the negative (0...1). */
+    /** What shows: the clip going out, its last frame red, or the clip coming in this far turned into its negative. */
+    data class Shown(val into: Boolean, val red: Boolean, val negative: Double)
+
+    /**
+     * What shows `local` seconds into the transition when frames are `frame` seconds apart (iOS 1.4.1): the clip going out,
+     * one red frame of it, the negative, the clip coming in. The red lasts exactly one frame's time and always fits: with
+     * no room before the negative it takes the transition's first frame. Hard cuts up to the negative, the softness only
+     * softens its end.
+     */
+    fun shown(local: Double, length: Double, frame: Double): Shown {
+        val (ws, we) = window(length)
+        val f = maxOf(frame, 0.0)
+        val red = maxOf(0.0, ws - f)
+        val start = red + f
+        val end = maxOf(we, minOf(maxOf(length, 0.0), start + minSeconds))
+        val t = local + 1e-6
+        if (t < red) return Shown(false, false, 0.0)
+        if (t < start) return Shown(false, true, 0.0)
+        if (t < end) return Shown(true, false, 1.0)
+        val ramp = (we - ws) * soft.coerceIn(0.0, 1.0) * 0.5
+        return Shown(true, false, if (ramp > 1e-6) maxOf(0.0, 1 - (t - end) / ramp) else 0.0)
+    }
+
+    /** 1.4's timing without the red frame (the parity fixtures compare it): `local` seconds in, is the clip coming in
+     *  underneath, and how far it is turned into the negative (0...1). */
     fun phase(local: Double, length: Double): Pair<Boolean, Double> {
         val (ws, we) = window(length)
         val h = we - ws

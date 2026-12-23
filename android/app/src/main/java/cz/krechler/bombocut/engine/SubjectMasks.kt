@@ -36,6 +36,7 @@ data class MaskSource(val file: String, val kind: SubjectMask.Kind, val t0: Doub
 
 /** The mask source of `file` between `t0` and `t1` for mask `m` (`moves`: video, else a still picture). */
 internal fun maskSourceOf(file: String, m: SubjectMask, t0: Double, t1: Double, moves: Boolean): MaskSource? {
+    if (m.kind == SubjectMask.Kind.magic) return null   // Magic Mask's analysis stays on the iPhone: the picture plays without it
     if (m.kind != SubjectMask.Kind.custom) return MaskSource(file, m.kind, if (moves) t0 else 0.0, if (moves) t1 else 0.0, still = !moves)
     // custom without anything painted to keep: nothing is masked yet (iOS: no mask)
     val p = m.picks?.takeIf { !it.isEmpty } ?: return null
@@ -50,7 +51,7 @@ val Clip.maskSource: MaskSource? get() = mask?.let { maskSourceOf(mediaFile, it,
 
 /** The clip's picture found with its Stack's mask `m` (worked out shot by shot). A Stack has no custom mask (iOS). */
 fun Clip.maskSource(m: SubjectMask): MaskSource? =
-    if (m.kind == SubjectMask.Kind.custom) null else if (still) maskSourceOf(mediaFile, m, 0.0, 0.0, false) else MaskSource(mediaFile, m.kind, inPoint, outPoint)
+    if (m.kind == SubjectMask.Kind.custom || m.kind == SubjectMask.Kind.magic) null else if (still) maskSourceOf(mediaFile, m, 0.0, 0.0, false) else MaskSource(mediaFile, m.kind, inPoint, outPoint)
 
 /** A video layer's mask source: its footage over the time it shows (Cut-out). */
 val cz.krechler.bombocut.model.Overlay.maskSource: MaskSource?
@@ -231,8 +232,8 @@ object SubjectMasks {
         (p.clips.flatMap { listOf(it) + (it.stack ?: emptyList()) }.mapNotNull { it.maskSource } +
             p.stacks.flatMap { st -> st.mask?.let { m -> p.clips.filter { it.id in st.clipIDs }.mapNotNull { it.maskSource(m) } } ?: emptyList() } +
             p.overlays.filter { !it.isOff }.mapNotNull { it.maskSource } +
-            // a Flash Mask transition: the subject of the clip coming in, in its first frame
-            p.clips.indices.mapNotNull { FlashMask.source(p, it) } +
+            // Flash Mask and the Subject Slide Ins: the subject of the clip coming in, over their time
+            p.clips.indices.mapNotNull { CutMasks.source(p, it) } +
             // Lens Blur / Helios with Use subject, Censor with Cenzurovat lidi (iOS 1.5)
             FXChain.maskSources(p))
             .distinct().filter { track(it) == null && key(it) !in failed }
@@ -263,12 +264,8 @@ object SubjectMasks {
 
     /** A picture file, small, as the models read it. A photo clip is a still video (StillVideo): its first frame. */
     private suspend fun still(f: File): RgbImage? {
-        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        android.graphics.BitmapFactory.decodeFile(f.path, o)
-        if (o.outWidth <= 0 || o.outHeight <= 0) return FrameReader.firstRgb(f, 0.0, Matter.SIDE)
-        var sample = 1
-        while (maxOf(o.outWidth, o.outHeight) / sample > Matter.SIDE * 2) sample *= 2
-        val b = android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        if (Pictures.size(f).first <= 0) return FrameReader.firstRgb(f, 0.0, Matter.SIDE)
+        val b = Pictures.load(f, Matter.SIDE * 2) ?: return null
         val k = minOf(1.0, Matter.SIDE.toDouble() / maxOf(b.width, b.height))
         val s = android.graphics.Bitmap.createScaledBitmap(b, maxOf(1, (b.width * k).toInt()), maxOf(1, (b.height * k).toInt()), true)
         val px = IntArray(s.width * s.height)

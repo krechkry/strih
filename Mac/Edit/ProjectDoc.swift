@@ -27,9 +27,16 @@ struct ProjectDoc: Codable {
     private(set) var spoken: [Spoken] = []
     /// What a person took back or refused after a model did it or wanted to: never done by itself again.
     private(set) var returned: [Touch] = []
-    /// This project is a model's own version of another one: there it edits directly.
+    /// This project is a model's own version of another one.
     var versionOf: UUID?
     var versionBy: String?
+    /// The whole tasks models worked on ("cut the video from the brief"), the newest last.
+    private(set) var jobs: [Job] = []
+    /// The project as it was at some moment, to come back to. One is made before every job.
+    private(set) var versions: [SavedVersion] = []
+    /// Versions not on the disk yet, see `DocStore`.
+    private(set) var unsaved: [String: Project] = [:]
+    static let versionLimit = 30
 
     /// The project before each change that can still be taken back. Kept in separate files, see `DocStore`.
     private(set) var undoStack: [Snapshot] = []
@@ -53,8 +60,26 @@ struct ProjectDoc: Codable {
         var parts: [String: Set<Touch>]?
         /// Taken back since.
         var undone = false
-        /// This line is an undo of that revision.
+        /// This line is an undo of that revision (the first one, when it took back more at once).
         var undoes: Int?
+        /// The job it was a part of.
+        var job: String?
+    }
+
+    /// One task of a model, in as many calls as it needs. The person takes it back in one step.
+    struct Job: Codable, Equatable {
+        var id: String
+        var title: String
+        var by: Who
+        /// The version made before it began.
+        var version: String
+    }
+
+    struct SavedVersion: Codable, Equatable {
+        var id: String
+        var name: String
+        var at = Date()
+        var rev: Int
     }
 
     struct Lock: Codable, Equatable {
@@ -89,7 +114,28 @@ struct ProjectDoc: Codable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, undoRevs, fileWas
+        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, jobs, versions, undoRevs, fileWas
+    }
+
+    /// (a state saved by an older version misses what was added since, and still opens)
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        func get<T: Decodable>(_ k: CodingKeys, _ none: T) throws -> T { try c.decodeIfPresent(T.self, forKey: k) ?? none }
+        project = try c.decode(Project.self, forKey: .project)
+        rev = try c.decode(Int.self, forKey: .rev)
+        log = try get(.log, [])
+        proposals = try get(.proposals, [])
+        locks = try get(.locks, [])
+        names = try get(.names, [:])
+        named = try get(.named, [:])
+        spoken = try get(.spoken, [])
+        returned = try get(.returned, [])
+        versionOf = try c.decodeIfPresent(UUID.self, forKey: .versionOf)
+        versionBy = try c.decodeIfPresent(String.self, forKey: .versionBy)
+        jobs = try get(.jobs, [])
+        versions = try get(.versions, [])
+        undoRevs = try get(.undoRevs, [])
+        fileWas = try c.decodeIfPresent(String.self, forKey: .fileWas)
     }
 
     init(_ p: Project) {
@@ -100,13 +146,63 @@ struct ProjectDoc: Codable {
 
     // MARK: Changing
 
-    /// Several edits as one: all of them or none, one step back. For the person's own hands (and a model in its own
-    /// version, see `Assistant`).
-    mutating func perform(_ commands: [EditCommand], what: String, who: Who = .person) throws {
-        if case let .model(m) = who, versionBy != m { throw EditError("a model edits directly only in its own version, here it can propose") }
-        var p = project
-        for c in commands { p = try step(p, c) }
-        commit(p, LogLine(rev: 0, who: who, what: what))
+    /// Several edits as one: all of them or none, one step back. The person's own hands, or a model the person lets work
+    /// by itself (whether it may is decided in `Assistant`, a document knows nothing about permissions).
+    ///
+    /// `job`: the task it belongs to, see `begin`. `base`: the revision its author looked at. What someone else changed
+    /// since stays theirs: the edits are refused, only the `loose` ones (one step on many clips at once) go on without
+    /// the clips it is about. Gives back which were left out and why.
+    @discardableResult
+    mutating func perform(_ commands: [EditCommand], what: String, who: Who = .person, job: String? = nil, base: Int? = nil, loose: Set<Int> = []) throws -> [Int: String] {
+        var p = project, left: [Int: String] = [:]
+        for (k, c) in commands.enumerated() {
+            do {
+                if let base, let l = changed(c.needs, since: base, but: who) { throw EditError("changed since revision \(base): \(l.what)") }
+                p = try step(p, c)
+            } catch {
+                guard loose.contains(k) else {
+                    let text = (error as? EditError)?.text ?? error.localizedDescription
+                    throw commands.count == 1 ? EditError(text) : EditError("nothing was done. Edit \(k + 1): \(text)")
+                }
+                left[k] = (error as? EditError)?.text ?? error.localizedDescription
+            }
+        }
+        guard left.isEmpty || left.count < commands.count else { throw EditError("nothing was done: " + Set(left.values).sorted().joined(separator: "; ")) }
+        commit(p, LogLine(rev: 0, who: who, what: what, job: job))
+        return left
+    }
+
+    /// The last change by someone else since `base` that meets what an edit stands on.
+    private func changed(_ needs: Set<Touch>, since base: Int, but who: Who) -> LogLine? {
+        log.last { l in
+            l.rev > base && l.who != who && !l.undone && (l.undoes ?? 0) <= base && l.touches.contains { t in needs.contains { $0.meets(t) } }
+        }
+    }
+
+    /// A job begins (or goes on, when the last one of the same author has the same title). The project as it is now is
+    /// kept as a version first.
+    mutating func begin(_ title: String, by who: Who) -> String {
+        if let j = jobs.last(where: { $0.by == who }), j.title == title { return j.id }
+        let v = keep("before: " + title)
+        let j = Job(id: "j\(jobs.count + 1)", title: title, by: who, version: v.id)
+        jobs.append(j)
+        return j.id
+    }
+
+    /// Keeps the project as it is now.
+    @discardableResult
+    mutating func keep(_ name: String) -> SavedVersion {
+        let v = SavedVersion(id: "v\((versions.compactMap { Int($0.id.dropFirst()) }.max() ?? 0) + 1)", name: name, rev: rev)
+        versions.append(v)
+        unsaved[v.id] = project
+        if versions.count > Self.versionLimit { versions.removeFirst(versions.count - Self.versionLimit) }
+        return v
+    }
+
+    /// Back to a version (`old`: what `DocStore` has for it). A change like any other: one step takes it back.
+    mutating func goBack(to v: SavedVersion, _ old: Project, who: Who = .person) throws {
+        if let l = lock(brokenBy: nil, from: project, to: old) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
+        commit(old, LogLine(rev: 0, who: who, what: "back to \(v.id), \(v.name)"))
     }
 
     /// One edit on a project, with the locks watched.
@@ -120,7 +216,11 @@ struct ProjectDoc: Codable {
     private mutating func commit(_ p: Project, _ line: LogLine) {
         var line = line
         undoStack.append(Snapshot(rev: rev + 1, project: project))
-        if undoStack.count > Self.undoLimit { undoStack.removeFirst(undoStack.count - Self.undoLimit) }
+        while undoStack.count > Self.undoLimit {
+            // the way back before a long job stays: its steps in the middle go first
+            let first = job(at: undoStack[0].rev)
+            undoStack.remove(at: first != nil && first == job(at: undoStack[1].rev) ? 1 : 0)
+        }
         if line.touches.isEmpty { line.touches = p.touches(since: project) }
         // the person's own hands (or the phone) at footage a model took out: that decision is theirs from now on
         if line.proposal == nil, line.who == .person || line.who == .elsewhere {
@@ -135,28 +235,40 @@ struct ProjectDoc: Codable {
         nameThings(project)
     }
 
-    /// Takes back the last change, whoever made it. A model can only take back its own.
+    private func job(at rev: Int) -> String? { log.last { $0.rev == rev }?.job }
+
+    /// Takes back the last change, whoever made it. A model can only take back its own, one step at a time (`whole`: its
+    /// job). For the person a model's job is one step, up to where they or someone else changed something in between.
     @discardableResult
-    mutating func undo(who: Who = .person) throws -> String {
-        guard let last = undoStack.last, let k = log.lastIndex(where: { $0.rev == last.rev }) else { throw EditError("nothing to undo") }
+    mutating func undo(who: Who = .person, whole: Bool = false) throws -> String {
+        guard var last = undoStack.last, let k = log.lastIndex(where: { $0.rev == last.rev }) else { throw EditError("nothing to undo") }
         if who != .person, log[k].who != who { throw EditError("the last change is not yours, only the person can take it back") }
+        var steps = 1
+        if who == .person || whole, let j = log[k].job {
+            while steps < undoStack.count, job(at: undoStack[undoStack.count - steps - 1].rev) == j { steps += 1 }
+            last = undoStack[undoStack.count - steps]
+        }
         let touched = last.project.touches(since: project)
         if let l = lock(brokenBy: nil, from: project, to: last.project) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
-        undoStack.removeLast()
+        undoStack.removeLast(steps)
+        // (more than the steps when some of a long job's were dropped)
+        let lines = log.indices.filter { log[$0].rev >= last.rev && !log[$0].undone && log[$0].undoes == nil }
+        let what = lines.count > 1 ? jobs.first { $0.id == log[k].job }?.title ?? log[k].what : log[k].what
         rev += 1
-        log[k].undone = true
-        log.append(LogLine(rev: rev, who: who, what: "undo: " + log[k].what, touches: touched, undoes: last.rev))
+        for i in lines { log[i].undone = true }
+        log.append(LogLine(rev: rev, who: who, what: "undo: " + what, touches: touched, undoes: last.rev))
         project = last.project
         project.modified = Date()
         nameThings(project)
         // edits of a proposal wait again, and never happen by themselves any more
-        if let id = log[k].proposal, let i = proposals.firstIndex(where: { $0.id == id }) {
-            for e in proposals[i].edits.indices where log[k].edits?.contains(proposals[i].edits[e].id) == true {
+        for l in lines {
+            guard let id = log[l].proposal, let i = proposals.firstIndex(where: { $0.id == id }) else { continue }
+            for e in proposals[i].edits.indices where log[l].edits?.contains(proposals[i].edits[e].id) == true {
                 proposals[i].edits[e].state = .returned
                 returned += Array(proposals[i].edits[e].command.needs)
             }
         }
-        return log[k].what
+        return what
     }
 
     /// The project came back changed from another device. One step back returns this Mac's version.
@@ -406,6 +518,7 @@ struct ProjectDoc: Codable {
         d.project.created = Date()
         d.project.modified = Date()
         (d.log, d.proposals, d.returned, d.undoStack, d.fileWas) = ([], [], [], [], nil)
+        (d.jobs, d.versions, d.unsaved) = ([], [], [:])
         d.versionOf = project.id
         d.versionBy = model
         return d
@@ -413,6 +526,7 @@ struct ProjectDoc: Codable {
 
     /// For `DocStore`: the steps back come from their own files.
     mutating func restore(undo: [Snapshot]) { undoStack = undo }
+    mutating func saved() { unsaved = [:] }
 }
 
 extension Project {

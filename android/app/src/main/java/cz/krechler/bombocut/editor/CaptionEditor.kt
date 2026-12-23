@@ -68,6 +68,8 @@ import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Fmt
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.engine.TextRenderer
 import cz.krechler.bombocut.model.CaptionAnim
 import cz.krechler.bombocut.model.CaptionCue
@@ -117,7 +119,7 @@ private fun CaptionEditor(model: EditorModel, k: Int, caps: Captions, seek: (Dou
     }
     // the tabs stay at the top while the lines scroll (iOS)
     PanelHeader(0) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.helperAnchor(HelperAnchor.panelCaptionsTabs), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((i, title) in CaptionTabs.shown) {
                 val on = tab == i

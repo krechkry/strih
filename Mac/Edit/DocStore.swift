@@ -1,8 +1,9 @@
 import CryptoKit
 import Foundation
 
-/// What a connected model may do with one project. Kept on this Mac and never in the project file: a project that comes
-/// from someone else brings no permissions with it. Nothing here: it sees nothing and proposes nothing.
+/// What a connected model may do with one project. A new project is open: the model sees its transcript and pictures and
+/// edits by itself, a whole job is one step back and a version is kept before it (Krystof 2026-12-23). The person can
+/// close a project, for one model or for all of them. Kept on this Mac and never in the project file.
 struct Access: Codable, Equatable {
     enum See: String, Codable, CaseIterable, Comparable {
         case nothing, text, frames
@@ -15,9 +16,13 @@ struct Access: Codable, Equatable {
         case clear
         /// It works by itself in a separate version of the project, the original stays as it is.
         case version
+        /// It works by itself right in the project.
+        case direct
     }
-    var see = See.nothing
-    var trust = Trust.ask
+    var see = See.frames
+    var trust = Trust.direct
+    /// Instead of a model's name: every model nothing was said about.
+    static let everyone = "all"
 }
 
 /// Opens and saves projects with what belongs to them. The project itself stays where the iPhone app keeps it
@@ -58,6 +63,9 @@ final class DocStore {
 
     /// Opens a project, lets `body` work with it and saves it. Only one at a time, across processes too (the person's
     /// window and a model's tool). When `body` throws, nothing is saved.
+    ///
+    /// Long work (listening, measuring, drawing, an export) doesn't belong inside: the person edits meanwhile. Take a copy
+    /// with `copy`, work with that, and come back with the edits and the revision they were made on.
     func session<T>(_ id: UUID, _ body: (inout ProjectDoc) async throws -> T) async throws -> T {
         try FileManager.default.createDirectory(at: dir(id), withIntermediateDirectories: true)
         let fd = open(dir(id).appendingPathComponent("lock").path, O_CREAT | O_RDWR, 0o600)
@@ -76,6 +84,9 @@ final class DocStore {
         try save(doc, old: old, stale: stale)
         return out
     }
+
+    /// The project as it is now, to look at.
+    func copy(_ id: UUID) async throws -> ProjectDoc { try await session(id) { $0 } }
 
     private static func print(of file: Data?) -> String? { file.map { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() } }
 
@@ -110,6 +121,10 @@ final class DocStore {
         // (what is on disk, not what `old` has: a change that came from the phone is in it, but its step isn't saved yet)
         let had = Set(old?.undoRevs ?? []), has = Set(doc.undoStack.map(\.rev))
         for s in doc.undoStack where !had.contains(s.rev) { try enc.encode(s.project).write(to: undoURL(id, s.rev), options: .atomic) }
+        for (v, p) in doc.unsaved where doc.versions.contains(where: { $0.id == v }) {
+            try FileManager.default.createDirectory(at: versionURL(id, v).deletingLastPathComponent(), withIntermediateDirectories: true)
+            try enc.encode(p).write(to: versionURL(id, v), options: .atomic)
+        }
         var d = doc
         d.undoRevs = doc.undoStack.map(\.rev)
         // an untouched project's file stays as it is, to the byte
@@ -118,6 +133,19 @@ final class DocStore {
         try enc.encode(d).write(to: dir(id).appendingPathComponent("state.json"), options: .atomic)
         if write { try enc.encode(doc.project).write(to: projectURL(id), options: .atomic) }
         for rev in had.subtracting(has) { try? FileManager.default.removeItem(at: undoURL(id, rev)) }
+        let gone = Set(old?.versions.map(\.id) ?? []).subtracting(doc.versions.map(\.id))
+        for v in gone { try? FileManager.default.removeItem(at: versionURL(id, v)) }
+    }
+
+    private func versionURL(_ id: UUID, _ v: String) -> URL { dir(id).appendingPathComponent("versions", isDirectory: true).appendingPathComponent(v + ".json") }
+
+    /// The project as a kept version has it.
+    func saved(_ v: String, of doc: ProjectDoc) throws -> (ProjectDoc.SavedVersion, Project) {
+        guard let s = doc.versions.first(where: { $0.id == v }) else { throw EditError("there is no version \(v)" + (doc.versions.isEmpty ? "" : ", only \(doc.versions.map(\.id).joined(separator: ", "))")) }
+        if let p = doc.unsaved[v] { return (s, p) }
+        guard let d = try? Data(contentsOf: versionURL(doc.project.id, v)), var p = try? JSONDecoder().decode(Project.self, from: d) else { throw EditError("version \(v) can't be read") }
+        p.id = doc.project.id
+        return (s, p)
     }
 
     // MARK: Permissions
@@ -131,15 +159,16 @@ final class DocStore {
     /// A model's own version is as open to it as the project it came from is now, and never more. (Once that project is
     /// deleted, what the person said about the version counts.)
     func access(_ id: UUID, _ model: String) -> Access {
-        let own = (try? JSONDecoder().decode([String: Access].self, from: Data(contentsOf: accessURL(id))))?[model]
+        let said = (try? JSONDecoder().decode([String: Access].self, from: Data(contentsOf: accessURL(id)))) ?? [:]
+        let own = said[model] ?? said[Access.everyone]
         guard let o = try? JSONDecoder().decode(Origin.self, from: Data(contentsOf: originURL(id))), FileManager.default.fileExists(atPath: projectURL(o.of).path) else { return own ?? Access() }
         let from = access(o.of, model)
-        guard var a = own else { return o.by == model ? from : Access() }
+        guard var a = own else { return from }
         if a.see > from.see { a.see = from.see }
         return a
     }
 
-    /// Only from the person's hands (the app's window, the command line in a terminal).
+    /// Only from the person's hands (the app's window, the command line in a terminal). `model`: a name, or `everyone`.
     func allow(_ id: UUID, _ model: String, _ a: Access) throws {
         try FileManager.default.createDirectory(at: dir(id), withIntermediateDirectories: true)
         var all = (try? JSONDecoder().decode([String: Access].self, from: Data(contentsOf: accessURL(id)))) ?? [:]

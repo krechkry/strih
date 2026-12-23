@@ -38,6 +38,13 @@ val LocalSliderKeyed = androidx.compose.runtime.compositionLocalOf { false }
 fun SliderReset(reset: () -> Unit, content: @Composable () -> Unit) =
     androidx.compose.runtime.CompositionLocalProvider(LocalSliderReset provides reset, content = content)
 
+/** Double tap on a value's number: back to its default (iOS `.doubleTapNumberReset`). */
+@Composable
+fun Modifier.doubleTapNumberReset(reset: () -> Unit): Modifier {
+    val now by rememberUpdatedState(reset)
+    return pointerInput(Unit) { detectTapGestures(onDoubleTap = { now() }) }
+}
+
 /**
  * The app's slider, a copy of iOS `BSlider.swift`: a round white handle (28) with a soft shadow on a thin
  * track (4, white 16 %) filled with the accent up to the handle. Material's slider draws a line handle instead.

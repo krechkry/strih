@@ -16,30 +16,29 @@ import cz.krechler.bombocut.model.LowQualityFX
 import cz.krechler.bombocut.model.LowQualityLook
 import kotlin.math.roundToInt
 
-class LowQualityEffect(private val q: LowQualityFX, private val start: Double = 0.0, private val short: Double? = null,
+class LowQualityEffect(private val q: LowQualityFX, private val start: Double = 0.0, private val short: ((Long) -> Double)? = null,
                        private val layer: Boolean = false) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, this)
 
     private class Program(useHdr: Boolean, val e: LowQualityEffect) : BaseGlShaderProgram(useHdr, 1) {
         private val gl = GlPasses(useHdr)
-        private var w = 0; private var h = 0; private var lw = 1; private var lh = 1
-        private var canvasShort = 1.0
+        private var w = 0; private var h = 0
 
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
             w = inputWidth; h = inputHeight
-            canvasShort = e.short ?: minOf(w, h).toDouble()
-            val s = LowQualityLook.workScale(e.q.pixelation, canvasShort)
-            lw = maxOf(1, (w * s).roundToInt()); lh = maxOf(1, (h * s).roundToInt())
             return Size(w, h)
         }
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             val q = e.q
             val out = gl.bound()
+            val canvasShort = maxOf(1.0, e.short?.invoke(presentationTimeUs) ?: minOf(w, h).toDouble())
+            val s = LowQualityLook.workScale(q.pixelation, canvasShort)
+            val lw = maxOf(1, (w * s).roundToInt()); val lh = maxOf(1, (h * s).roundToInt())
             val sy = lh.toDouble() / h
             val lowShort = canvasShort * sy
             // 1. shrink
-            val a = gl.shrink(inputTexId, w, h, lw, lh, "lq.low")
+            val a = if (s < 0.999) gl.lanczos(inputTexId, w, h, lw, lh, "lq.low") else gl.shrink(inputTexId, w, h, lw, lh, "lq.low")
             // 2. sharpness loss
             val b = gl.blur(a.tex, lw, lh, (LowQualityLook.blurRadius(q.blur, canvasShort) * sy).toFloat(), "lq.soft")
             // 3. color loss: the color smeared a little past the edges, then washed out, milky blacks, banding
@@ -100,9 +99,9 @@ class LowQualityEffect(private val q: LowQualityFX, private val start: Double = 
               c = mix(vec3(l), c, uLoss.y);
               c = (c - 0.5) * uLoss.z + 0.5;
               c = c * (1.0 - uLoss.w) + uLoss.w;
-              float n = max(uLevels, 2.0);
-              c = floor(clamp(c, 0.0, 1.0) * n) / (n - 1.0);
-              c = clamp(c, 0.0, 1.0);
+              // (measured: CIColorPosterize rounds to the nearest of its whole number of steps)
+              float n = max(floor(uLevels), 2.0) - 1.0;
+              c = floor(clamp(c, 0.0, 1.0) * n + 0.5) / n;
               gl_FragColor = vec4(c * p.a, p.a);
             }"""
 

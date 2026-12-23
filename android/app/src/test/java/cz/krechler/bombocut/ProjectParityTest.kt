@@ -66,13 +66,15 @@ class ProjectParityTest {
     }
 
     @Test fun readsAndWritesLikeTheIPhone() {
+        val wrong = ArrayList<String>()
         for (c in cases) {
             val p = BomboJson.decodeFromString(Project.serializer(), c.input)
             val out = BomboJson.encodeToJsonElement(Project.serializer(), p)
-            same(Json.parseToJsonElement(c.output), out, c.name)
+            runCatching { same(Json.parseToJsonElement(c.output), out, c.name) }.exceptionOrNull()?.let { wrong += it.message ?: "$it" }
             // and Android reads its own output back to the same project
             assertEquals(c.name, p, BomboJson.decodeFromJsonElement(Project.serializer(), out))
         }
+        if (wrong.isNotEmpty()) throw AssertionError(wrong.joinToString("\n"))
     }
 
     @Test fun timelineLikeTheIPhone() {

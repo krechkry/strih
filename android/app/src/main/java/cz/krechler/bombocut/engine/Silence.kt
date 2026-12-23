@@ -1,8 +1,8 @@
 // Ported from Bombocut/Engine/Silence.swift (iOS ad3827a): Remove silence. The pure parts (auto threshold, quiet
 // stretches, what gets cut, the clip in pieces) are 1:1 and checked against the iPhone (SilenceParityTest,
 // shared/parity/silence.json). The loudness comes from MediaCodec instead of AVAssetReader (same 10 ms RMS in
-// dBFS; not resampled to 16 kHz first, which doesn't change an RMS level). Not yet: the cleaned-up speech
-// (Remove noise) as the source.
+// dBFS; not resampled to 16 kHz first, which doesn't change an RMS level), from the cleaned-up speech when Remove
+// noise made one.
 package cz.krechler.bombocut.engine
 
 import android.media.MediaCodec
@@ -31,7 +31,17 @@ object Silence {
         val before: Double = 0.1,
         val after: Double = 0.15,
         val fade: Double = 0.03,
-    )
+    ) {
+        companion object {
+            const val key = "silenceSettings"
+            private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = false }
+            /** The settings of the last Remove silence (the same JSON iOS keeps). */
+            var saved: Settings
+                get() = cz.krechler.bombocut.model.Defaults.store.string(key)
+                    ?.let { runCatching { json.decodeFromString(serializer(), it) }.getOrNull() } ?: Settings()
+                set(v) = cz.krechler.bombocut.model.Defaults.store.set(key, json.encodeToString(serializer(), v))
+        }
+    }
 
     /** 30 % of the way from the noise floor (quietest tenth) to the voice (loudest tenth), within -60...-20 dB. */
     fun autoThreshold(levels: List<Float>): Double {
@@ -118,7 +128,8 @@ object Silence {
     fun levels(c: Clip): List<Float>? {
         val ex = MediaExtractor()
         try {
-            ex.setDataSource(Paths.mediaFile(c.mediaFile).path)
+            // (the cleaned speech has the source's timing, so background hum doesn't count as talking)
+            ex.setDataSource((SpeechCleanup.ready(c) ?: Paths.mediaFile(c.mediaFile)).path)
             val track = (0 until ex.trackCount).firstOrNull {
                 ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
             } ?: return null

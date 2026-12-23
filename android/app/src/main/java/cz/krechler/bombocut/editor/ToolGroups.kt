@@ -38,7 +38,7 @@ enum class ToolGroup {
             "Stack", "Open stack", "Close stack", "Unstack", "Join stack", "Layers", "BPM" -> CUT
             "Freeze", "Reverse", "Forward", "Copy as overlay" -> RARE
             "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Composite",
-            "Opacity", "Adjustment", "Overlay", "Stickers", "Color", "Background" -> LOOK
+            "Opacity", "Adjustment", "Overlay", "GIFs", "Color", "Background" -> LOOK
             "Transform", "Crop", "AutoZoom", "Track", "Fill", "Reset", "Aspect" -> FRAME
             "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions",
             "Import SRT" -> TEXT
@@ -59,18 +59,18 @@ enum class ToolGroup {
     }
 }
 
-/** iOS 28 SoundLibraryFeature.on: the Sound library waits for 1.5 (Add sound stays). Code and sounds stay. */
-object SoundLibraryFeature { const val on = false }
+/** iOS SoundLibraryFeature.on: the Sound library, off in 1.4, on since 1.5. */
+object SoundLibraryFeature { const val on = true }
 
 /**
  * The row of tools sorted by group (iOS ToolRow grouped): each ToolButton marks its group with `layoutId`, anything
  * unmarked (a hint) counts as the last group; same order inside a group. Children are centered vertically.
  */
 @androidx.compose.runtime.Composable
-fun GroupedToolRow(content: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+fun GroupedToolRow(hidden: Set<String> = emptySet(), content: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     androidx.compose.foundation.layout.Row {
         val scope = this
-        androidx.compose.ui.layout.Layout(content = { scope.content() }) { measurables, constraints ->
+        androidx.compose.ui.layout.Layout(content = { androidx.compose.runtime.CompositionLocalProvider(LocalHiddenTools provides hidden) { scope.content() } }) { measurables, constraints ->
             val gap = 4.dp.roundToPx()
             val loose = constraints.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity, minHeight = 0)
             val placeables = measurables.map { m -> ((m.layoutId as? ToolGroup) ?: ToolGroup.OTHER) to m.measure(loose) }

@@ -10,6 +10,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import cz.krechler.bombocut.editor.EditorView
+import cz.krechler.bombocut.helper.HelperHost
+import cz.krechler.bombocut.helper.HelperPracticeEditor
+import cz.krechler.bombocut.helper.HelperTouch
+import cz.krechler.bombocut.helper.HelperVoice
+import cz.krechler.bombocut.helper.HelperWelcome
 import cz.krechler.bombocut.home.HomeView
 import cz.krechler.bombocut.home.Paywall
 import cz.krechler.bombocut.home.PaywallMode
@@ -34,27 +39,24 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppLanguage.load(this)
-        Paths.init(this)
-        cz.krechler.bombocut.engine.SpeechCleanup.init(this)
-        cz.krechler.bombocut.engine.SubjectMasks.init(this)
-        cz.krechler.bombocut.engine.TranslationPacks.init(this)
-        cz.krechler.bombocut.engine.Fonts.assets = assets
-        cz.krechler.bombocut.model.LUTLibrary.assets = assets
-        // your own fonts (iOS FontLibrary), read once at start
-        cz.krechler.bombocut.model.FontLibrary.reload()
-        cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(cacheDir, "beats")
-        Defaults.store = PrefsSettings(this)
-        // Bombo stickers: the iPhone's own art from the assets (engine/Stickers.kt)
-        cz.krechler.bombocut.engine.Stickers.source = { runCatching { assets.open("stickers/MemeArt.swift").bufferedReader().use { it.readText() } }.getOrNull() }
-        cz.krechler.bombocut.engine.BomboDance.open = { name -> runCatching { assets.open(name).use { it.readBytes() } }.getOrNull() }
-        cz.krechler.bombocut.engine.Stickers.cinemaArt = { runCatching { assets.open("stickers/sticker-cinema.png").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull() }
-        // each effect starts with the settings it was last used with (iOS FXMemory)
-        PrefsSettings(this).let { st -> cz.krechler.bombocut.model.FXMemory.read = { st.string(it) }; cz.krechler.bombocut.model.FXMemory.write = { k, v -> st.set(k, v) } }
+        prepareEngines(this)
+        HelperVoice.init(this)
+        HelperVoice.askMic = { done -> micAnswer = done; micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }
+        cz.krechler.bombocut.helper.Helper.advanced = { cz.krechler.bombocut.app.UIMode.isPro }
         val store = ProjectStore()
+        val cache = cacheDir
+        kotlin.concurrent.thread(priority = Thread.MIN_PRIORITY) { cz.krechler.bombocut.home.StorageReport.tidyTemp(cache); cz.krechler.bombocut.engine.Proxies.tidy() }
         // debug builds (CI's emulator) skip the paywall unless started with --ez paywall true
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         Purchases.debugUnlocked = debuggable && !intent.getBooleanExtra("paywall", false)
+        // a debug build started by a script (adb): Bombo's hello would sit over its screenshots, unless it asks (--ez bombo true)
+        HelperWelcome.allowed = !debuggable || intent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER) || intent.getBooleanExtra("bombo", false)
         Purchases.init(this)
+        // the first start: Onboarding. A debug build started by a script (adb) goes straight in, unless it asks (--ez onboarding true)
+        cz.krechler.bombocut.home.Onboarding.load(!debuggable || intent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER) || intent.getBooleanExtra("onboarding", false),
+            newcomer = store.projects.value.isEmpty())
+        // .bbc files this start brought along (not again when the system builds the screen anew)
+        if (savedInstanceState == null) cz.krechler.bombocut.home.ProjectInbox.receive(intent)
         enableEdgeToEdge()
         setContent {
             BombocutTheme {
@@ -64,7 +66,10 @@ class MainActivity : ComponentActivity() {
                 val access by Purchases.access.collectAsState()
                 val p = open?.let { id -> projects.firstOrNull { it.id.toString() == id } }
                 val expired = access == Purchases.Access.Expired
+                val onboarding = cz.krechler.bombocut.home.Onboarding.due
+                HelperHost {
                 when {
+                    onboarding -> cz.krechler.bombocut.home.OnboardingView()
                     // first launch: the free week (or buy right away)
                     access == Purchases.Access.New -> Paywall(PaywallMode.start)
                     // after the week: buy, or open the project only to export it as it is
@@ -76,8 +81,38 @@ class MainActivity : ComponentActivity() {
                     p != null -> androidx.compose.runtime.key(p.id) { EditorView(p, store, exportOnly = expired) { open = null; exportOnly = false } }
                     else -> HomeView(store) { open = it.toString() }
                 }
+                HelperPracticeEditor()
+                }
+                // .bbc files being packed or added, over whatever shows (not over the first page: they wait)
+                if (access != Purchases.Access.New && !onboarding)
+                    cz.krechler.bombocut.home.ProjectTransferLayer(store, busy = Exporting.on) { open = it.id.toString() }
             }
         }
+    }
+
+    /** A hardware keyboard: the open editor's shortcuts (editor/TimelineKeys.kt) come first. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        cz.krechler.bombocut.editor.EditorKeys.handle(event, this) || super.dispatchKeyEvent(event)
+
+    /** Files opened in BOMBOCUT while it runs. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        cz.krechler.bombocut.home.ProjectInbox.receive(intent)
+    }
+
+    /** The microphone for a question to Bombo: the answer goes back to who asked. */
+    private var micAnswer: ((Boolean) -> Unit)? = null
+    private val micAsk = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        micAnswer?.invoke(ok); micAnswer = null
+    }
+
+    /** While a guide runs, touches go through Bombo first (HelperTouch). */
+    override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean =
+        HelperTouch.dispatch(e, window.decorView) { super.dispatchTouchEvent(it) }
+
+    override fun onStop() {
+        super.onStop()
+        HelperVoice.quiet()
     }
 
     override fun onResume() {
@@ -86,4 +121,30 @@ class MainActivity : ComponentActivity() {
         Purchases.recheck()
         Purchases.refresh()
     }
+}
+
+/** What the engine reads from the app (folders, fonts, assets, stored settings), before anything is opened or rendered. */
+internal fun prepareEngines(context: android.content.Context) {
+    Paths.init(context)
+    cz.krechler.bombocut.engine.SpeechCleanup.init(context)
+    cz.krechler.bombocut.engine.SubjectMasks.init(context)
+    cz.krechler.bombocut.engine.TranslationPacks.init(context)
+    cz.krechler.bombocut.engine.SpeechDownload.watch(context)
+    cz.krechler.bombocut.engine.PowerSaver.init(context)
+    cz.krechler.bombocut.engine.Proxies.init(context)
+    cz.krechler.bombocut.engine.Fonts.assets = context.assets
+    cz.krechler.bombocut.model.LUTLibrary.assets = context.assets
+    // your own fonts (iOS FontLibrary), read once at start
+    cz.krechler.bombocut.model.FontLibrary.reload()
+    cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(context.cacheDir, "beats")
+    cz.krechler.bombocut.engine.Waveforms.folder = java.io.File(context.cacheDir, "waveforms")
+    Defaults.store = PrefsSettings(context)
+    // Bombo stickers: the iPhone's own art from the assets (engine/Stickers.kt)
+    cz.krechler.bombocut.engine.Stickers.source = { runCatching { context.assets.open("stickers/MemeArt.swift").bufferedReader().use { it.readText() } }.getOrNull() }
+    cz.krechler.bombocut.engine.BomboDance.open = { name -> runCatching { context.assets.open(name).use { it.readBytes() } }.getOrNull() }
+    cz.krechler.bombocut.engine.Stickers.cinemaArt = { runCatching { context.assets.open("stickers/sticker-cinema.png").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull() }
+    // each effect starts with the settings it was last used with (iOS FXMemory)
+    PrefsSettings(context).let { st -> cz.krechler.bombocut.model.FXMemory.read = { st.string(it) }; cz.krechler.bombocut.model.FXMemory.write = { k, v -> st.set(k, v) } }
+    // Bombo, the guide: what he knows comes from the iPhone app's own help file
+    cz.krechler.bombocut.helper.HelperKnowledge.source = { runCatching { context.assets.open("helper/Knowledge.json").bufferedReader().use { it.readText() } }.getOrNull() }
 }

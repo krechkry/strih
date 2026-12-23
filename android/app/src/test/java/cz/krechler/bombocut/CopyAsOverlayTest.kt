@@ -1,7 +1,6 @@
 package cz.krechler.bombocut
 
 import cz.krechler.bombocut.editor.*
-import cz.krechler.bombocut.engine.CompositionBuilder
 import cz.krechler.bombocut.model.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -110,7 +109,6 @@ class CopyAsOverlayTest {
         val end = o.duration - 0.001
         assertEquals(AutoZoom().apply(o.transform, end / o.duration).scale, zoomed.shownPose(o, end).first.scale, 1e-9)
         assertEquals(o.transform.scale, plain.shownPose(plain.overlays[0], end).first.scale, 1e-9)
-        assertTrue(CompositionBuilder.layerPose(o, end, 9.0 / 16, zoomed).scale > 0)
         // keyframes land at the same moments
         val k = clip(1).copy(speed = 2.0, keyframes = listOf(Keyframe(t = 1.0, look = Look(), crop = r), Keyframe(t = 3.0, look = Look(opacity = 0.5))))
         val ko = p.overlayCopy(k, 0.0)!!

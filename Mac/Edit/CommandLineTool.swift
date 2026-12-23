@@ -19,7 +19,8 @@ public enum BombocutTool {
     }
 
     static let help = """
-    bombocut-edit, projects without a window
+    bombocut-edit, projects without a window. In a terminal window it is the person who edits, a program that runs these
+    commands is a model called claude [--as NAME] and does what the project allows it.
       list                                  all projects
       new NAME VIDEO...                     a new project from videos (they are copied, the originals stay as they are)
       open FILE.bbc                         a project from the iPhone or Android
@@ -29,25 +30,36 @@ public enum BombocutTool {
       words PROJECT A1                      the transcript of one piece of footage
       frames PROJECT FILE.jpg SECONDS...    pictures from the timeline [--proposal p1]
       check PROJECT                         what the app measures
-      edit PROJECT 'JSON'                   your own edits, the same form a model uses
+      edit PROJECT 'JSON' or @FILE.json     edits, all or none [--job NAME] [--title TEXT] [--base REVISION]
       proposal PROJECT p1                   a proposal and the timeline with it
       accept PROJECT p1 [e1 e3...]          take a proposal, or only some edits of it
       reject PROJECT p1 [e1 e3...]
-      undo PROJECT
+      undo PROJECT                          one step back (a whole job of a model is one step) [--whole]
+      versions PROJECT                      the versions kept, one before every job of a model
+      keep PROJECT NAME                     keep the project as it is now
+      back PROJECT v2                       go back to a version
       lock PROJECT A1 FROM TO WHY           this footage stays exactly as it is, whoever edits
       unlock PROJECT k1
-      allow PROJECT MODEL see=nothing|text|frames edits=ask|clear|version
+      allow PROJECT MODEL|all see=nothing|text|frames edits=direct|version|clear|ask
+                                            a new project is open to models (see=frames edits=direct)
       mcp                                   the line for a model (stdin and stdout, no port, nothing leaves this Mac by itself)
     """
 
     @MainActor
     static func run(_ args: [String], store: DocStore, person: Bool) async throws -> String {
         guard let what = args.first, what != "help", what != "--help" else { return help }
-        var rest = Array(args.dropFirst()), proposal: String?
-        if let k = rest.firstIndex(of: "--proposal"), k + 1 < rest.count {
-            proposal = rest[k + 1]
-            rest.removeSubrange(k...(k + 1))
+        var rest = Array(args.dropFirst())
+        func option(_ name: String) -> String? {
+            guard let k = rest.firstIndex(of: "--" + name), k + 1 < rest.count else { return nil }
+            defer { rest.removeSubrange(k...(k + 1)) }
+            return rest[k + 1]
         }
+        func flag(_ name: String) -> Bool {
+            guard let k = rest.firstIndex(of: "--" + name) else { return false }
+            rest.remove(at: k)
+            return true
+        }
+        let proposal = option("proposal"), model = Assistant(store: store, client: option("as") ?? "claude")
         func need(_ n: Int) throws { if rest.count < n { throw EditError("something is missing\n\(help)") } }
         func onlyPerson() throws { if !person { throw EditError("only the person can do this, in a terminal window") } }
         func seconds(_ s: String) throws -> Double {
@@ -131,15 +143,19 @@ public enum BombocutTool {
                 return t.proposal(try doc.proposal(rest[0])) + "\n" + t.timeline(try doc.result(of: rest[0]).project)
             }
         case "edit":
-            try onlyPerson()
+            let title = option("title"), job = option("job"), base = option("base").flatMap(Int.init)
             try need(1)
+            let text = rest[0].hasPrefix("@") ? try Data(contentsOf: URL(fileURLWithPath: String(rest[0].dropFirst()))) : Data(rest[0].utf8)
+            guard let json = try? JSONSerialization.jsonObject(with: text), let list = json as? [[String: Any]] ?? (json as? [String: Any]).map({ [$0] }) else { throw EditError("the edits have to be JSON objects") }
+            if !person {
+                var args: [String: Any] = ["project": p.id.uuidString, "edits": list, "title": title ?? "\(list.count) edits"]
+                args["job"] = job
+                args["base"] = base
+                return try await model.edit(args)
+            }
+            let doc = try await store.copy(p.id), steps = try await EditInput.read(list, doc, why: false).steps
             return try await store.session(p.id) { doc in
-                let json = try JSONSerialization.jsonObject(with: Data(rest[0].utf8))
-                guard var list = json as? [[String: Any]] ?? (json as? [String: Any]).map({ [$0] }) else { throw EditError("the edits have to be JSON objects") }
-                for k in list.indices where list[k]["why"] == nil { list[k]["why"] = "by hand" }
-                var input = EditInput(doc), commands: [EditCommand] = []
-                for x in list { commands.append(try input.parse(x).command) }
-                try doc.perform(commands, what: commands.count == 1 ? DocText(doc: doc).describe(commands[0]) : "\(commands.count) edits")
+                try doc.perform(steps.map(\.command), what: title ?? (steps.count == 1 ? DocText(doc: doc).describe(steps[0].command) : "\(steps.count) edits"), loose: Set(steps.indices.filter { steps[$0].loose }))
                 return "revision \(doc.rev), \(doc.project.duration.short) s"
             }
         case "accept":
@@ -157,8 +173,22 @@ public enum BombocutTool {
                 try doc.reject(rest[0], rest.count > 1 ? Set(rest.dropFirst()) : nil)
                 return DocText(doc: doc).proposal(try doc.proposal(rest[0]))
             }
+        case "versions": return try await store.session(p.id) { DocText(doc: $0).versions }
+        case "keep":
+            try need(1)
+            if !person { return try await model.versions(["project": p.id.uuidString, "keep": rest.joined(separator: " ")]) }
+            return try await store.session(p.id) { "kept as \($0.keep(rest.joined(separator: " ")).id)" }
+        case "back":
+            try need(1)
+            if !person { return try await model.versions(["project": p.id.uuidString, "back": rest[0]]) }
+            return try await store.session(p.id) { doc in
+                let (v, old) = try store.saved(rest[0], of: doc)
+                try doc.goBack(to: v, old)
+                return "revision \(doc.rev), \(doc.project.duration.short) s"
+            }
         case "undo":
-            try onlyPerson()
+            let whole = flag("whole")
+            if !person { return try await model.undo(["project": p.id.uuidString, "whole": whole]) }
             return try await store.session(p.id) { doc in "taken back: \(try doc.undo()), revision \(doc.rev)" }
         case "lock":
             try onlyPerson()
@@ -179,7 +209,7 @@ public enum BombocutTool {
                 switch (kv.first, kv.last) {
                 case let ("see"?, v?) where Access.See(rawValue: v) != nil: a.see = Access.See(rawValue: v)!
                 case let ("edits"?, v?) where Access.Trust(rawValue: v) != nil: a.trust = Access.Trust(rawValue: v)!
-                default: throw EditError("\"\(o)\" is not see=nothing|text|frames or edits=ask|clear|version")
+                default: throw EditError("\"\(o)\" is not see=nothing|text|frames or edits=direct|version|clear|ask")
                 }
             }
             try store.allow(p.id, rest[0], a)

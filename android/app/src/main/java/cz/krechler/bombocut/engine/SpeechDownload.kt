@@ -34,6 +34,17 @@ object SpeechDownload {
     var state by mutableStateOf(initial())
         private set
 
+    /** Downloading, but there is no network right now: it goes on by itself when there is one (iOS waitingForNetwork). */
+    var waiting by mutableStateOf(false)
+        private set
+    /** Whether the phone has a network; set at app start. */
+    var online: () -> Boolean = { true }
+
+    fun watch(context: Context) {
+        val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java) ?: return
+        online = { runCatching { cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true }.getOrDefault(true) }
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
     private var pausing = false
@@ -64,7 +75,7 @@ object SpeechDownload {
                 withContext(Dispatchers.IO) {
                     val j = coroutineContext.job
                     SpeechModel.download({ f -> main.post { if (state is State.Downloading) state = State.Downloading(f) } },
-                                         cancelled = { !j.isActive || pausing })
+                                         cancelled = { !j.isActive || pausing }, online = { online() }, waiting = { w -> main.post { waiting = w } })
                 }
                 state = State.Ready
             } catch (e: Exception) {

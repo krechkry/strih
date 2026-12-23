@@ -91,7 +91,7 @@ final class EditTests: XCTestCase {
         var d = Self.doc()
         let before = d.project, c1 = before.clips[0].id
         XCTAssertThrowsError(try d.perform([.volume(clip: c1, to: 0.5), .trim(clip: c1, side: .end, to: 99)], what: "x")) {
-            XCTAssertEqual(($0 as? EditError)?.text, "the footage runs from 0 to 40.00, not to 99.00")
+            XCTAssertEqual(($0 as? EditError)?.text, "nothing was done. Edit 2: the footage runs from 0 to 40.00, not to 99.00")
         }
         XCTAssertEqual(d.project, before)
         XCTAssertEqual(d.rev, 1)
@@ -217,7 +217,6 @@ final class EditTests: XCTestCase {
     func testAModelTakesBackOnlyItsOwn() throws {
         var d = Self.doc()
         let c1 = d.project.clips[0].id
-        XCTAssertThrowsError(try d.perform([.delete(clip: c1)], what: "x", who: .model("m")))
         try d.perform([.delete(clip: c1)], what: "x")
         XCTAssertThrowsError(try d.undo(who: .model("m")))
         let p = try d.propose("x", base: 2, [("a", .cut(media: "b.mov", from: 6, to: 7))], by: .model("m"))
@@ -230,6 +229,92 @@ final class EditTests: XCTestCase {
         XCTAssertEqual(v.project.duration, 19, accuracy: 1e-9)
         try v.undo(who: .model("m"))
         XCTAssertEqual(v.project.duration, 20, accuracy: 1e-9)
+    }
+
+    /// A model's whole task is one step back for the person, however many calls it took. The model goes back by one.
+    func testAJobIsOneStep() throws {
+        var d = Self.doc()
+        let m = Who.model("m"), was = d.project, ids = d.project.clips.map(\.id)
+        let j = d.begin("sestřih", by: m)
+        XCTAssertEqual(d.versions.map(\.name), ["before: sestřih"])
+        same(try XCTUnwrap(d.unsaved["v1"]), was)
+        try d.perform([.cut(media: "a.mov", from: 3, to: 5)], what: "jedna", who: m, job: j)
+        try d.perform([.volume(clip: ids[1], to: 0.5)], what: "dvě", who: m, job: j)
+        try d.perform([.volume(clip: ids[2], to: 0.5)], what: "tři", who: m, job: j)
+        XCTAssertEqual(d.begin("sestřih", by: m), j)
+        XCTAssertEqual(d.versions.count, 1)
+        XCTAssertEqual(try d.undo(who: m), "tři")
+        XCTAssertEqual(d.project.clips.map(\.volume), [1, 1, 0.5, 1])
+        try d.perform([.volume(clip: ids[2], to: 0.3)], what: "čtyři", who: m, job: j)
+        XCTAssertEqual(try d.undo(), "sestřih")
+        same(d.project, was)
+        XCTAssertTrue(d.log.filter { $0.undoes == nil }.allSatisfy(\.undone))
+        XCTAssertThrowsError(try d.undo())
+        XCTAssertNotEqual(d.begin("další", by: m), j)
+    }
+
+    /// The person edited in the middle of it: their change is a step of its own, nobody jumps over it.
+    func testAJobWithThePersonInBetween() throws {
+        var d = Self.doc()
+        let m = Who.model("m"), ids = d.project.clips.map(\.id), j = d.begin("hlasitost", by: m)
+        try d.perform([.volume(clip: ids[0], to: 0.1)], what: "a", who: m, job: j)
+        try d.perform([.volume(clip: ids[1], to: 0.2)], what: "ruka")
+        try d.perform([.volume(clip: ids[2], to: 0.3)], what: "b", who: m, job: j)
+        XCTAssertThrowsError(try { var x = d; try x.undo(who: m, whole: true); try x.undo(who: m, whole: true) }())
+        try d.undo()
+        XCTAssertEqual(d.project.clips.map(\.volume), [0.1, 0.2, 1])
+        XCTAssertEqual(try d.undo(), "ruka")
+        try d.undo()
+        XCTAssertEqual(d.project.clips.map(\.volume), [1, 1, 1])
+    }
+
+    /// More steps than undo keeps: the way back before the job is still there.
+    func testALongJobKeepsItsBeginning() throws {
+        var d = Self.doc()
+        let m = Who.model("m"), c = d.project.clips[0].id
+        try d.perform([.volume(clip: c, to: 0.9)], what: "předtím")
+        let j = d.begin("dlouhá", by: m)
+        for k in 0..<(ProjectDoc.undoLimit + 20) { try d.perform([.volume(clip: c, to: Double(k % 7) / 10)], what: "\(k)", who: m, job: j) }
+        XCTAssertEqual(d.undoStack.count, ProjectDoc.undoLimit)
+        try d.undo()
+        XCTAssertEqual(d.project.clips[0].volume, 0.9)
+        XCTAssertThrowsError(try d.undo())
+    }
+
+    /// Both edit at once: what the person changed since the model looked stays, the rest of a batch goes on.
+    func testWhatThePersonChangedMeanwhileStays() throws {
+        var d = Self.doc()
+        let m = Who.model("m"), ids = d.project.clips.map(\.id), base = d.rev
+        try d.perform([.volume(clip: ids[1], to: 0.7)], what: "ruka")
+        let all = ids.map { EditCommand.volume(clip: $0, to: 0) }
+        XCTAssertThrowsError(try d.perform(all, what: "ticho", who: m, base: base)) { XCTAssertEqual(($0 as! EditError).text, "nothing was done. Edit 2: changed since revision 1: ruka") }
+        XCTAssertEqual(d.project.clips.map(\.volume), [1, 0.7, 1])
+        let left = try d.perform(all, what: "ticho", who: m, base: base, loose: [0, 1, 2])
+        XCTAssertEqual(left, [1: "changed since revision 1: ruka"])
+        XCTAssertEqual(d.project.clips.map(\.volume), [0, 0.7, 0])
+        // locked footage is left out too
+        try d.lock("a.mov", 1, 2, why: "vtip")
+        XCTAssertEqual(try d.perform(ids.map { .volume(clip: $0, to: 0.4) }, what: "x", who: m, loose: [0, 1, 2]).keys.sorted(), [0])
+        XCTAssertEqual(d.project.clips.map(\.volume), [0, 0.4, 0.4])
+        XCTAssertThrowsError(try d.perform([.volume(clip: ids[0], to: 1)], what: "x", who: m, loose: [0]))
+    }
+
+    func testVersions() throws {
+        var d = Self.doc()
+        let was = d.project, v = d.keep("moje")
+        try d.perform([.cut(media: "a.mov", from: 3, to: 5)], what: "střih")
+        try d.goBack(to: v, was)
+        same(d.project, was)
+        XCTAssertEqual(d.log.last?.what, "back to v1, moje")
+        try d.undo()
+        XCTAssertEqual(d.project.duration, 28, accuracy: 1e-9)
+        for k in 0..<40 { d.keep("\(k)") }
+        XCTAssertEqual(d.versions.count, ProjectDoc.versionLimit)
+        XCTAssertEqual(d.versions.last?.id, "v41")
+        // a state from before versions and jobs still opens
+        var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(d)) as! [String: Any]
+        (old["jobs"], old["versions"]) = (nil, nil)
+        XCTAssertEqual(try JSONDecoder().decode(ProjectDoc.self, from: JSONSerialization.data(withJSONObject: old)).rev, d.rev)
     }
 
     func testClearEditsHappenOnlyWhenNobodyTouchedAnything() throws {

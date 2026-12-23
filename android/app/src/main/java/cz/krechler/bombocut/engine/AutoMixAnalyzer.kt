@@ -20,7 +20,7 @@ import java.util.UUID
 object AutoMixAnalyzer {
     data class Input(val id: UUID, val isClip: Boolean, val name: String, val file: String, val sourceStart: Double,
                      val sourceEnd: Double, val timelineStart: Double, val timelineEnd: Double, val voiceover: Boolean,
-                     val volume: Double)
+                     val volume: Double, /** The cleaned speech, heard instead of the file (same timing). */ val clean: java.io.File? = null)
 
     /** Every sound in the project that plays (muted ones and pictures left alone). */
     fun inputs(p: Project): List<Input> {
@@ -29,7 +29,7 @@ object AutoMixAnalyzer {
         p.clips.forEachIndexed { i, c ->
             if (c.volume > 0.001 && !c.isOff && !c.still && c.outPoint - c.inPoint > 0.05)
                 out.add(Input(c.id, true, locf("Clip %lld", i + 1), c.mediaFile, c.inPoint, c.outPoint, starts[i], starts[i] + c.duration,
-                              false, c.volume))
+                              false, c.volume, SpeechCleanup.ready(c)))
         }
         val end = p.duration
         for (a in p.audio) {
@@ -37,7 +37,7 @@ object AutoMixAnalyzer {
             val len = minOf(a.duration, end - a.start)
             if (len <= 0.05) continue
             out.add(Input(a.id, false, a.name, a.file, a.inPoint, a.inPoint + len * a.speed, a.start, a.start + len,
-                          a.file.startsWith("voice"), a.volume))
+                          a.file.startsWith("voice"), a.volume, SpeechCleanup.ready(a)))
         }
         return out
     }
@@ -50,7 +50,7 @@ object AutoMixAnalyzer {
     }
 
     fun measure(inp: Input): AutoMixSource? {
-        val meter = decode(Paths.mediaFile(inp.file).path, inp.sourceStart, inp.sourceEnd) ?: return null
+        val meter = decode((inp.clean ?: Paths.mediaFile(inp.file)).path, inp.sourceStart, inp.sourceEnd) ?: return null
         val cat = guess(inp)
         // speech on the timeline: where it talks, from the sound's own start, at its speed
         val k = (inp.timelineEnd - inp.timelineStart) / maxOf(inp.sourceEnd - inp.sourceStart, 1e-6)
@@ -107,7 +107,9 @@ object AutoMixAnalyzer {
                     val keep = if (t0 + frames * 1_000_000L / sr > endUs) maxOf(0, ((endUs - t0) * sr / 1_000_000).toInt()) else frames
                     val n = maxOf(0, minOf(frames, keep) - skip) * ch
                     if (buf.size < n) buf = FloatArray(n)
-                    for (j in 0 until n) buf[j] = sb.get(skip * ch + j) / 32768f
+                    // one channel plays from both sides (iOS reads everything as stereo): 3 dB more
+                    val k = if (ch == 1) 1.4142135f / 32768f else 1 / 32768f
+                    for (j in 0 until n) buf[j] = sb.get(skip * ch + j) * k
                     if (n > 0) meter.add(buf, n)
                     codec.releaseOutputBuffer(o, false)
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true

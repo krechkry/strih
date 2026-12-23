@@ -25,15 +25,21 @@ class GuidesRememberedTest {
     @org.junit.Test fun rememberedLikeIOS() {
         val d = cz.krechler.bombocut.model.Defaults
         d.store = cz.krechler.bombocut.model.MemorySettings()
-        org.junit.Assert.assertEquals(cz.krechler.bombocut.model.SafeZone.off, d.safeZoneShown)
-        d.safeZoneShown = cz.krechler.bombocut.model.SafeZone.tiktok
-        org.junit.Assert.assertEquals(cz.krechler.bombocut.model.SafeZone.tiktok, d.safeZoneShown)
-        d.safeZoneShown = cz.krechler.bombocut.model.SafeZone.off
-        org.junit.Assert.assertEquals(cz.krechler.bombocut.model.SafeZone.off, d.safeZoneShown)
-        d.guideFrameShown = cz.krechler.bombocut.model.GuideFrame.scope
-        d.guidesShown = emptySet()
-        org.junit.Assert.assertEquals(emptySet<cz.krechler.bombocut.model.FrameGuide>(), d.guidesShown)
-        d.guidesShown = setOf(cz.krechler.bombocut.model.FrameGuide.golden)
-        org.junit.Assert.assertEquals(setOf(cz.krechler.bombocut.model.FrameGuide.golden), d.guidesShown)
+        // off until switched on, Reels and thirds first (iOS)
+        org.junit.Assert.assertFalse(d.safeZoneOn); org.junit.Assert.assertFalse(d.guidesOn)
+        org.junit.Assert.assertEquals(cz.krechler.bombocut.model.SafeZone.reels, d.safeZonePicked)
+        val v = cz.krechler.bombocut.editor.ViewGuides()
+        v.pick(cz.krechler.bombocut.model.SafeZone.tiktok)
+        org.junit.Assert.assertEquals(cz.krechler.bombocut.model.SafeZone.tiktok, v.shownZone)
+        // switched off: the pick stays for the next time
+        v.zoneOn = false
+        org.junit.Assert.assertEquals(cz.krechler.bombocut.model.SafeZone.off, v.shownZone)
+        org.junit.Assert.assertEquals(cz.krechler.bombocut.model.SafeZone.tiktok, cz.krechler.bombocut.editor.ViewGuides().zone)
+        v.pick(cz.krechler.bombocut.model.GuideFrame.scope)
+        org.junit.Assert.assertTrue(v.on)
+        // the first tap on a guide while they are off shows it, the next one takes it away
+        v.on = false; v.tap(cz.krechler.bombocut.model.FrameGuide.thirds); org.junit.Assert.assertTrue(v.on)
+        v.tap(cz.krechler.bombocut.model.FrameGuide.golden); v.tap(cz.krechler.bombocut.model.FrameGuide.thirds)
+        org.junit.Assert.assertEquals(setOf(cz.krechler.bombocut.model.FrameGuide.golden), d.guidesPicked)
     }
 }
