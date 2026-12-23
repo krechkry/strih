@@ -1743,7 +1743,9 @@ struct EditorView: View {
     private func importPickedFiles(_ picked: [URL]) async {
         adding = true
         work = Media.importSteps(picked)
-        defer { adding = false; convertStatus = nil; work = nil }
+        // (converting old camera files takes minutes)
+        KeepAwake.begin()
+        defer { adding = false; convertStatus = nil; work = nil; KeepAwake.end() }
         let steps = work
         let r = await Media.importFiles(picked, work: steps)
         let (clips, _) = await Media.makeClips(from: r.urls, work: steps, rows: r.rows)
@@ -1765,7 +1767,7 @@ struct EditorView: View {
         var urls: [URL] = [], rows: [Int] = []
         for (k, item) in items.enumerated() {
             w.working(k, loc("Copying into BOMBOCUT…"))
-            if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos")) }
+            if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos"), why: loc("Couldn't get it from Photos")) }
         }
         let (clips, _) = await Media.makeClips(from: urls, work: w, rows: rows)
         model.addClips(await logAsk.treat(clips, beforeAsking: importCardGone))

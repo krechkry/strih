@@ -301,26 +301,44 @@ final class EditorModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        LookStore.shared.update(project.clips)
-        CutLive.shared.update(project.clips)
-        StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
-        OverlayStore.shared.update(project)
+        // the app goes away in the middle of typing or a slider: what is there so far is saved
+        NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.saveOpenEdit() } }
+            .store(in: &cancellables)
+        // an export ended: what changed while it ran shows now
+        NotificationCenter.default.publisher(for: ExportHold.ended)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in if self?.shareLater == true { self?.publishLook() } }
+            .store(in: &cancellables)
+
+        Self.front = self
+        share()
         if let id = selectedStackID, !project.stacks.contains(where: { $0.id == id }) { selectedStackID = nil }
         rebuild()
         Task { await fillMissingAspects() }
     }
 
-    /// Bombo's practice project closed over this editor: the shared stores the preview draws from (looks, cuts,
-    /// captions, layers) were the practice project's, they're this project's again.
-    func retakeShared() {
-        CloudBackup.shared.editing = project.id
-        SpeechCleanup.shared.wanted = { [weak self] in self?.speechKeys ?? [] }
+    /// What the frames are drawn from (looks, cuts, Stacks, captions, layers) is this project as it is now. Not while
+    /// a video is being exported: its frames come from the same place, so it waits for the export's end.
+    private func share() {
+        guard !ExportHold.on else { shareLater = true; return }
+        shareLater = false
         LookStore.shared.update(project.clips)
         CutLive.shared.update(project.clips)
         StackStore.shared.update(project)
         CaptionStore.shared.update(project.captionTracks)
         OverlayStore.shared.update(project)
+    }
+    private var shareLater = false
+
+    /// Bombo's practice project closed over this editor: the shared stores the preview draws from (looks, cuts,
+    /// captions, layers) were the practice project's, they're this project's again.
+    func retakeShared() {
+        closed = false
+        Self.front = self
+        CloudBackup.shared.editing = project.id
+        SpeechCleanup.shared.wanted = { [weak self] in self?.speechKeys ?? [] }
+        share()
         rebuild()
     }
 
@@ -420,12 +438,39 @@ final class EditorModel: ObservableObject {
         player.status == .failed || (player.error as NSError?)?.code == -11819
     }
 
+    /// The editor on screen: what the preview draws from is its project's (another one may already be up when the
+    /// one before it is taken down).
+    private static weak var front: EditorModel?
+
+    /// The editor was closed. Work it started (captions, a translation, a reversed clip, tracking) can still finish:
+    /// it is saved only when the project is still the way it was left. It used to be written over what was changed
+    /// since, bring a deleted project back, and draw this project's captions and layers into the one opened after it
+    /// (audit 1.5.2).
+    private var closed = false
+    /// The project's `modified` as it was left.
+    private var leftAt = Date.distantPast
+
+    private func saveLate() {
+        guard CloudBackup.shared.editing != project.id, Self.front?.project.id != project.id,
+              let now = store.projects.first(where: { $0.id == project.id }), now.modified == leftAt else { return }
+        project.normalizeOverlays()
+        project.cleanStacks()
+        project.modified = Date()
+        leftAt = project.modified
+        store.save(project)
+    }
+
     func tearDown() {
         closeVoiceover()
+        closed = true
+        leftAt = store.projects.first { $0.id == project.id }?.modified ?? project.modified
         if store.persist { SpeechCleanup.shared.wanted = nil }
         if CloudBackup.shared.editing == project.id { CloudBackup.shared.editing = nil }
-        LookStore.shared.clear()
-        CaptionStore.shared.update([])
+        if Self.front === self || Self.front == nil {
+            LookStore.shared.clear()
+            CaptionStore.shared.update([])
+            Self.front = nil
+        }
         player.pause()
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
@@ -817,6 +862,7 @@ final class EditorModel: ObservableObject {
     }
 
     private func commit() {
+        if closed { saveLate(); return }
         project.normalizeOverlays()
         project.cleanStacks()
         project.modified = Date()
@@ -828,11 +874,7 @@ final class EditorModel: ObservableObject {
         if let id = selectedOverlayID, !project.overlays.contains(where: { $0.id == id }) { selectedOverlayID = nil }
         if let id = selectedAudioID, !project.audio.contains(where: { $0.id == id }) { selectedAudioID = nil }
         currentTime = min(currentTime, duration)
-        LookStore.shared.update(project.clips)
-        CutLive.shared.update(project.clips)
-        StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
-        OverlayStore.shared.update(project)
+        share()
         rebuild()
         checkPinFootage()
     }
@@ -846,6 +888,7 @@ final class EditorModel: ObservableObject {
     }
 
     private func commitLook() {
+        if closed { saveLate(); return }
         project.normalizeOverlays()
         project.cleanStacks()
         project.modified = Date()
@@ -861,11 +904,8 @@ final class EditorModel: ObservableObject {
 
     /// Pushes the current looks to the compositor and redraws the paused frame.
     func publishLook() {
-        LookStore.shared.update(project.clips)
-        CutLive.shared.update(project.clips)
-        StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
-        OverlayStore.shared.update(project)
+        guard !closed else { return }
+        share()
         if let id = selectedOverlayID, !project.overlays.contains(where: { $0.id == id }) { selectedOverlayID = nil }
         refreshFrame()
     }
@@ -922,6 +962,7 @@ final class EditorModel: ObservableObject {
         for i in project.clips.indices where project.clips[i].aspect == nil {
             project.clips[i].aspect = found[project.clips[i].mediaFile]
         }
+        guard !closed else { return }
         store.save(project)
     }
 
@@ -993,19 +1034,12 @@ final class EditorModel: ObservableObject {
         let cut = onFrame(t)
         var p = project
         var did = false
-        if let hit = p.clipIndex(at: t) {
-            let c = p.clips[hit.index]
-            if let (a, b) = Self.clipHalves(c, at: c.retime.source(atLocal: t - hit.start)) {
-                p.clips[hit.index] = a
-                p.clips.insert(b, at: hit.index + 1)
-                p.joinStack(b.id, with: c.id)
-                did = true
-            }
-        }
         for i in p.overlays.indices.reversed() {
             if let (a, b) = Self.overlayHalves(p.overlays[i], at: cut) {
                 p.overlays[i] = a
                 p.overlays.insert(b, at: i + 1)
+                // a layer of a Stack: both halves stay in it
+                if let k = p.stacks.firstIndex(where: { $0.layerIDs.contains(a.id) }) { p.stacks[k].layerIDs.append(b.id) }
                 did = true
             }
         }
@@ -1015,8 +1049,21 @@ final class EditorModel: ObservableObject {
             p.audio.insert(b, at: i + 1)
             did = true
         }
+        if let hit = p.clipIndex(at: t) {
+            let c = p.clips[hit.index]
+            if let (a, b) = Self.clipHalves(c, at: c.retime.source(atLocal: t - hit.start)) {
+                let before = p
+                p.clips[hit.index] = a
+                p.clips.insert(b, at: hit.index + 1)
+                p.joinStack(b.id, with: c.id)
+                // nothing moves in time, so nothing needs to follow the footage. Only a transition next to a very
+                // short half gets shorter, and then all that comes after moves (audit 1.5.2)
+                if abs(p.duration - before.duration) > 0.001 { p.follow(from: before) }
+                did = true
+            }
+        }
         guard did else { UINotificationFeedbackGenerator().notificationOccurred(.warning); return }
-        // nothing moves in time, so nothing needs to follow the footage: one undo step, then rebuild
+        // one undo step, then rebuild
         pushUndo(project)
         project = p
         commit()
@@ -1046,8 +1093,12 @@ final class EditorModel: ObservableObject {
                     Task { @MainActor in if self.reversing != nil { self.reversing = f } }
                 }
                 let length = (try? await Media.probe(out).duration) ?? (c.outPoint - c.inPoint)
-                guard let k = project.clips.firstIndex(where: { $0.id == c.id }) else { return }
-                mutate(held: [c.id]) { $0.clips[k] = $0.clips[k].reversing(to: out.lastPathComponent, length: length) }
+                // (trimmed or split meanwhile: it plays its own part of the copy)
+                guard let k = project.clips.firstIndex(where: { $0.id == c.id }), case let now = project.clips[k],
+                      now.mediaFile == c.mediaFile, min(now.outPoint, c.outPoint) - max(now.inPoint, c.inPoint) > 0.02 else { return }
+                mutate(held: [c.id]) {
+                    $0.clips[k] = now.reversing(to: out.lastPathComponent, length: length, made: c.inPoint...c.outPoint)
+                }
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             } catch is CancellationError {
             } catch {
@@ -1070,7 +1121,8 @@ final class EditorModel: ObservableObject {
         Task {
             defer { freezing = false }
             guard let frame = try? await StillVideo.frame(of: Paths.mediaURL(c.mediaFile), at: src),
-                  let video = try? await StillVideo.make(from: frame) else { return }
+                  let video = try? await StillVideo.make(from: frame, shot: await RecordedDate.found(in: Paths.mediaURL(c.mediaFile))?
+                      .addingTimeInterval(src)) else { return }
             var still = StillVideo.clip(video, size: CGSize(width: frame.width, height: frame.height), duration: StillVideo.defaultDuration)
             // it looks like the frame it came from
             still.staticLook = c.look(atSource: src)
@@ -1915,6 +1967,7 @@ final class EditorModel: ObservableObject {
         let newTrack = captionsNewTrack && project.captions != nil
         captionsNewTrack = false
         let old = newTrack ? nil : project.captions
+        let home = newTrack ? nil : CaptionHome(project)
         let fresh = newTrack ? Self.newTrackTemplate(project) : CaptionTemplate.builtIns[0]
         var style = (newTrack ? nil : project.captions?.style)
             ?? CaptionPrefs.forNewTrack(fresh.style, canvas: project.canvas)
@@ -1930,9 +1983,9 @@ final class EditorModel: ObservableObject {
             guard let a = rs.map(\.lowerBound).min(), let b = rs.map(\.upperBound).max(), b > a else { return nil }
             return a...b
         }
-        UIApplication.shared.isIdleTimerDisabled = true
+        KeepAwake.begin()
         captionTask = Task {
-            defer { UIApplication.shared.isIdleTimerDisabled = false }
+            defer { KeepAwake.end() }
             do {
                 var words = try await Transcriber.run(project: heard, language: language, names: names,
                                                      accurate: accurate, range: span) { p in
@@ -1948,12 +2001,16 @@ final class EditorModel: ObservableObject {
                     captionJob = CaptionJob(phase: .preparingAudio, error: "No speech found.")
                     return
                 }
-                var caps = Captions(language: language, words: words, cues: [], style: style, templateID: tid)
+                // the track they are for as it is now: its look and its lines may have been changed meanwhile
+                let now = home?.track(in: project).map { project.captionTracks[$0] }
+                let still = snapshot.timingKey == project.timingKey
+                var caps = Captions(language: language, words: words, cues: [], style: now?.style ?? style,
+                                    templateID: now.map(\.templateID) ?? tid)
                 caps.recut()
                 // the lines end with their clips (the readable tail used to run past a short clip's end)
                 if let ranges { caps.cues = CaptionFit.cues(caps.cues, into: ranges) }
                 // picked clips only: the captions on the other clips stay as they were (with your edits)
-                if let ranges, let old {
+                if let ranges, let old = (still ? now : nil) ?? old {
                     let outside: (Double, Double) -> Bool = { a, b in !ranges.contains { $0.overlaps(a...max(a, b)) } }
                     caps.words = (old.words.filter { outside($0.start, $0.end) } + caps.words).sorted { $0.start < $1.start }
                     caps.cues = (old.cues.filter { outside($0.start, $0.end) } + caps.cues).sorted { $0.start < $1.start }
@@ -1967,7 +2024,7 @@ final class EditorModel: ObservableObject {
                         p.activeCaption = p.captionTracks.count - 1
                     }
                 } else {
-                    setCaptions(caps)
+                    setCaptions(caps, on: home)
                 }
                 captionJob = nil
                 captionsReady = true
@@ -1999,11 +2056,11 @@ final class EditorModel: ObservableObject {
         let lo = max(0, cue.start - 0.6)
         let hi = min(max(snapshot.duration, cue.end), cue.end + 0.6)
         let names = UserDefaults.standard.string(forKey: "captionNames") ?? ""
-        UIApplication.shared.isIdleTimerDisabled = true
+        KeepAwake.begin()
         Task {
             defer {
                 regeneratingCue = nil
-                UIApplication.shared.isIdleTimerDisabled = false
+                KeepAwake.end()
             }
             do {
                 let heard = try await Transcriber.run(project: snapshot, language: caps.language, names: names,
@@ -2025,6 +2082,7 @@ final class EditorModel: ObservableObject {
     // MARK: Caption translation
 
     struct TranslateJob: Equatable {
+        let id = UUID()
         var progress: Double
         var error: String?
     }
@@ -2041,14 +2099,18 @@ final class EditorModel: ObservableObject {
         // hint words kept as they are) and shared back out over the same lines: both languages come and go together
         caps.absorbEdits()
         let snapshot = project
+        let home = CaptionHome(project)
         let sentences = CaptionTranslate.sentences(caps.words)
         let hints = CaptionTranslate.hints(UserDefaults.standard.string(forKey: "captionNames") ?? "")
         let protected = sentences.map { CaptionTranslate.protect($0.text, hints: hints) }
-        translateJob = TranslateJob(progress: 0)
-        UIApplication.shared.isIdleTimerDisabled = true
-        defer { UIApplication.shared.isIdleTimerDisabled = false }
+        let job = TranslateJob(progress: 0)
+        translateJob = job
+        KeepAwake.begin()
+        defer { KeepAwake.end() }
         do {
             let raw = try await engine(protected.map(\.text)) { [weak self] p in self?.translateJob?.progress = p }
+            // Cancel came while it was being translated: the captions stay as they are (they were translated anyway)
+            guard translateJob?.id == job.id else { throw CancellationError() }
             guard raw.count == sentences.count else { throw CancellationError() }
             var out: [String] = []
             var lost: [Int] = []
@@ -2058,6 +2120,7 @@ final class EditorModel: ObservableObject {
             // a sentence whose hint word got mangled: translated again as it is
             if !lost.isEmpty {
                 let again = try await engine(lost.map { sentences[$0].text }) { _ in }
+                guard translateJob?.id == job.id else { throw CancellationError() }
                 for (k, i) in lost.enumerated() where k < again.count { out[i] = again[k] }
             }
             var c = CaptionTranslate.captions(caps, sentences: sentences, translated: out, timedBy: true, language: target)
@@ -2073,14 +2136,15 @@ final class EditorModel: ObservableObject {
                     p.activeCaption = p.captionTracks.count - 1
                 }
             } else {
-                setCaptions(c)
+                setCaptions(c, on: home)
             }
             translateJob = nil
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } catch is CancellationError {
-            translateJob = nil
+            // (cancelled: another translation may be running already)
+            if translateJob?.id == job.id { translateJob = nil }
         } catch {
-            translateJob = TranslateJob(progress: 0, error: error.localizedDescription)
+            if translateJob?.id == job.id { translateJob = TranslateJob(progress: 0, error: error.localizedDescription) }
         }
     }
 
@@ -2123,7 +2187,6 @@ final class EditorModel: ObservableObject {
         captionTask = nil
         captionJob = nil
         captionsReady = false
-        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     /// Tap on a caption in the timeline: go there and open the caption settings.
@@ -2511,10 +2574,55 @@ final class EditorModel: ObservableObject {
         mutateLook { $0.captions = c }
     }
 
+    /// The caption track a longer job (captions, a translation) was started for, found again when the job ends.
+    /// A tap on another caption lane makes that one the active track, and the result used to replace it without a
+    /// word (audit 1.5.2).
+    struct CaptionHome {
+        private let index: Int, tracks: Int
+        private let cues: Set<UUID>
+
+        /// Nil: there are no captions yet.
+        init?(_ p: Project) {
+            guard let c = p.captions else { return nil }
+            index = p.captionTracks.indices.contains(p.activeCaption) ? p.activeCaption : 0
+            tracks = p.captionTracks.count
+            cues = Set(c.cues.map(\.id))
+        }
+
+        /// Where it is now: the track with its lines, or (cut into new lines meanwhile) the one in its place.
+        /// Nil when it was deleted.
+        func track(in p: Project) -> Int? {
+            let same = p.captionTracks.map { t in t.cues.filter { cues.contains($0.id) }.count }
+            if let most = same.max(), most > 0 { return same.indices.contains(index) && same[index] == most ? index : same.firstIndex(of: most) }
+            return p.captionTracks.count == tracks && p.captionTracks.indices.contains(index) ? index : nil
+        }
+    }
+
+    /// What a job made goes into the track it was started for; when that one is gone, it becomes a new track.
+    func setCaptions(_ c: Captions, on home: CaptionHome?) {
+        mutateLook { p in
+            if let k = home?.track(in: p) {
+                p.captionTracks[k] = c
+            } else {
+                p.captionTracks.append(c)
+                p.activeCaption = p.captionTracks.count - 1
+            }
+        }
+    }
+
     /// Live edit (typing, sliders): one undo step for the whole gesture.
     private var liveSnapshot: Project?
     func liveEditBegan() {
         if liveSnapshot == nil { liveSnapshot = project }
+    }
+
+    /// Typing in a caption or a text (or a slider being held) is written only when it ends. iOS can close the app in
+    /// the background with the keyboard still up: every line corrected until then was lost (audit 1.5.2).
+    private func saveOpenEdit() {
+        guard !closed, liveSnapshot != nil || lookSnapshot != nil || cutEditBefore != nil else { return }
+        var now = project
+        now.modified = Date()
+        store.save(now)
     }
 
     func editCaptions(_ change: (inout Captions) -> Void) {
@@ -2799,6 +2907,8 @@ final class EditorModel: ObservableObject {
         trackLiveBox = nil
         analysisTask = Task {
             let flag = CancelFlag()
+            // the way not tracked yet has started: the progress and Cancel are its own now
+            var handedOn = false
             await withTaskCancellationHandler {
                 do {
                     var runs: [(Bool, TrackRun)] = []
@@ -2848,6 +2958,7 @@ final class EditorModel: ObservableObject {
                     trackLiveBox = nil
                     if let first = lost.first, let start = first.box {
                         // nothing to fix: the way not tracked yet, from where it was picked
+                        handedOn = true
                         runTrackPasses(clip: j, anchor: first.t, box: start, forward: [first.forward], settings: settings,
                                        pending: Array(lost.dropFirst()), fresh: false)
                         return
@@ -2863,6 +2974,7 @@ final class EditorModel: ObservableObject {
                     if !(error is CancellationError) { showNote(error.localizedDescription) }
                 }
             } onCancel: { flag.set() }
+            guard !handedOn else { return }
             analysis = nil
             analysisTask = nil
             trackLiveBox = nil
@@ -6385,7 +6497,7 @@ extension EditorModel {
         }
         st.layerIDs = fits.map(\.id)
         // clips (and layers) that were in another Stack move over to this one, cleanly (`Project.putStack`)
-        mutateLook { $0.putStack(st) }
+        if leavesSound(st) { mutate { $0.putStack(st) } } else { mutateLook { $0.putStack(st) } }
         selectStack(st.id)
         if fits.count < picked.count { showNote(loc("Only a layer over the Stack's clips can join it.")) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -7240,6 +7352,9 @@ extension EditorModel {
             }
         }
     }
+
+    /// Whether the sound of all these clips has been read.
+    func silenceRead(_ clips: [Clip]) -> Bool { clips.allSatisfy { silenceLevels[Self.silenceKey($0)] != nil } }
 
     /// What would go from a clip with these settings (seconds from its in point), nil while it's being read.
     func silenceCuts(_ c: Clip, _ s: Silence.Settings) -> [ClosedRange<Double>]? {

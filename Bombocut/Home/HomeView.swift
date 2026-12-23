@@ -50,6 +50,7 @@ struct HomeView: View {
 
     var body: some View {
         deleteDialogs(dialogs(stack))
+            .modifier(UnsavedAlert(store: store))
             .modifier(ProjectTransferLayer(transfer: transfer, store: store) { openProject = $0 })
     }
 
@@ -162,6 +163,8 @@ struct HomeView: View {
                         .toolbar(.hidden, for: .navigationBar)
                 } else {
                     EditorView(project: p, store: store) { openProject = nil }
+                        // another project opened over this one (Open after adding a .bbc): an editor of its own
+                        .id(p.id)
                         .toolbar(.hidden, for: .navigationBar)
                 }
             }
@@ -293,9 +296,9 @@ struct HomeView: View {
     private func dialogs<V: View>(_ v: V) -> some View {
         v
         .alert(String.localizedStringWithFormat(loc("Delete %lld projects?"), selected.count),
-               isPresented: Binding(get: { confirmDeleteSelected && !anySelectedSynced }, set: { if !$0 { confirmDeleteSelected = false } })) {
+               isPresented: Binding(get: { confirmDeleteSelected && !selectedUp }, set: { if !$0 { confirmDeleteSelected = false } })) {
             Button("Delete forever", role: .destructive) {
-                for p in store.projects where selected.contains(p.id) { store.delete(p) }
+                for p in store.projects where selected.contains(p.id) { sync.deleteForever(p, store: store) }
                 selected = []
                 selecting = false
             }
@@ -314,9 +317,9 @@ struct HomeView: View {
         .alert("Sync problem", isPresented: Binding(get: { syncTrouble != nil }, set: { if !$0 { syncTrouble = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(verbatim: syncTrouble ?? "") }
-        .alert("Delete this project?", isPresented: Binding(get: { deleting.map { !sync.isSynced($0.id) } ?? false }, set: { if !$0 { deleting = nil } }),
+        .alert("Delete this project?", isPresented: Binding(get: { deleting.map { !sync.isUp($0) } ?? false }, set: { if !$0 { deleting = nil } }),
                presenting: deleting) { p in
-            Button("Delete forever", role: .destructive) { store.delete(p) }
+            Button("Delete forever", role: .destructive) { sync.deleteForever(p, store: store) }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("It disappears forever, together with its imported videos. There is no trash bin. Your originals in Photos stay.")
@@ -370,7 +373,7 @@ struct HomeView: View {
     private func deleteDialogs<V: View>(_ v: V) -> some View {
         v
         .confirmationDialog("Delete this project?",
-                            isPresented: Binding(get: { deleting.map { sync.isSynced($0.id) } ?? false }, set: { if !$0 { deleting = nil } }),
+                            isPresented: Binding(get: { deleting.map { sync.isUp($0) } ?? false }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible, presenting: deleting) { p in
             Button("Remove from this device") { CloudBackup.shared.removeHere(p, store: store) }
             if sync.canDeleteEverywhere(p) {
@@ -383,7 +386,7 @@ struct HomeView: View {
                  : "Remove from this device keeps it in iCloud and on your other devices. Delete everywhere removes it from all your devices; you can still get it back for 30 days in Settings > iCloud > Recently deleted.")
         }
         .confirmationDialog(String.localizedStringWithFormat(loc("Delete %lld projects?"), selected.count),
-                            isPresented: Binding(get: { confirmDeleteSelected && anySelectedSynced },
+                            isPresented: Binding(get: { confirmDeleteSelected && selectedUp },
                                                  set: { if !$0 { confirmDeleteSelected = false } }),
                             titleVisibility: .visible) {
             Button("Remove from this device") { deleteSelected(everywhere: false) }
@@ -394,13 +397,15 @@ struct HomeView: View {
         }
     }
 
-    private var anySelectedSynced: Bool { selected.contains { sync.isSynced($0) } }
+    /// Every selected project is in iCloud as it is now. With one that isn't, "keeps them in iCloud" would not be true.
+    private var selectedUp: Bool {
+        let picked = store.projects.filter { selected.contains($0.id) }
+        return !picked.isEmpty && picked.allSatisfy { sync.isUp($0) }
+    }
 
     private func deleteSelected(everywhere: Bool) {
         for p in store.projects where selected.contains(p.id) {
-            if !sync.isSynced(p.id) {
-                store.delete(p)
-            } else if everywhere { CloudBackup.shared.deleteEverywhere(p, store: store) } else { CloudBackup.shared.removeHere(p, store: store) }
+            if everywhere { sync.deleteEverywhere(p, store: store) } else { sync.removeHere(p, store: store) }
         }
         selected = []
         selecting = false
@@ -512,7 +517,7 @@ struct HomeView: View {
         for (k, item) in items.enumerated() {
             if w.cancelled { break }
             w.working(k, loc("Copying into BOMBOCUT…"))
-            if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos")) }
+            if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos"), why: loc("Couldn't get it from Photos")) }
         }
         await create(from: urls, rows: rows, work: w)
     }
@@ -563,7 +568,9 @@ struct HomeView: View {
         importing = true
         let w = Media.importSteps(picked, title: "Importing media")
         work = w
-        defer { finished(w) }
+        // (converting old camera files takes minutes)
+        KeepAwake.begin()
+        defer { finished(w); KeepAwake.end() }
         let r = await Media.importFiles(picked, work: w)
         await create(from: r.urls, problems: r.problems, rows: r.rows, work: w)
     }

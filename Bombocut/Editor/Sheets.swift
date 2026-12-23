@@ -711,9 +711,9 @@ struct ExportSheet: View {
         work = w
         let frames = Int((outLength + (withCard ? EndCard.length : 0)) * fps)
         phase = .exporting(0)
-        UIApplication.shared.isIdleTimerDisabled = true
+        KeepAwake.begin()
         task = Task {
-            defer { UIApplication.shared.isIdleTimerDisabled = false }
+            defer { KeepAwake.end() }
             do {
                 let url = try await exp.export(project: project, settings: settings, endCard: withCard, light: light,
                                                hdr: hdr, keepRobo: keepRobo, range: range, work: w) { p in
@@ -728,12 +728,14 @@ struct ExportSheet: View {
                 w.done(2, String(format: loc("%lld frames"), frames))
                 w.working(3, loc("Copying the video into your library…"))
                 doneMeme = EditEffort.doneMeme(for: project)
+                let raw = await SpeechCleanup.shared.leftOut(in: project)
+                    ? loc("Some of the sound couldn't be cleaned up, enhanced or autotuned: it's in the video as it was recorded.") : nil
                 do {
                     try await Exporter.saveToPhotos(url)
                     w.done(3)
-                    phase = .done(url, saved: true, note: nil)
+                    phase = .done(url, saved: true, note: raw)
                 } catch {
-                    phase = .done(url, saved: false, note: error.localizedDescription)
+                    phase = .done(url, saved: false, note: [error.localizedDescription, raw].compactMap { $0 }.joined(separator: "\n\n"))
                 }
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 // whatever changed goes to the other devices now (Settings > iCloud > Sync projects)
@@ -761,7 +763,6 @@ struct ExportSheet: View {
         exporter.cancel()
         task?.cancel()
         task = nil
-        UIApplication.shared.isIdleTimerDisabled = false
         phase = .setup
     }
 
@@ -832,7 +833,7 @@ struct ExportSheet: View {
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.done)) }) { memeFrame = $0 }
             Text(verbatim: loc(saved ? "Saved to Photos" : "Export finished"))
                 .font(.title3.weight(.heavy))
-            if !saved, let note {
+            if let note {
                 Text(verbatim: note)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)

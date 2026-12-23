@@ -125,17 +125,19 @@ final class Purchases: ObservableObject {
         return ends > Date() ? .trial(ends: ends) : .expired
     }
 
-    func startTrial() async { await buy(trial) }
-    func buyFull() async { await buy(full) }
+    func startTrial() async { await buy { $0.trial } }
+    func buyFull() async { await buy { $0.full } }
 
-    private func buy(_ product: Product?) async {
-        guard let product else {
-            await load()
-            if trial == nil || full == nil { error = loc("Can't reach the App Store. Check your connection.") }
-            return
-        }
+    private func buy(_ wanted: (Purchases) -> Product?) async {
         busy = true
         defer { busy = false }
+        // the products didn't come at the start (offline): fetched now and the same tap goes on (it used to do
+        // nothing the first time, audit 1.5.2)
+        if wanted(self) == nil { await load() }
+        guard let product = wanted(self) else {
+            error = loc("Can't reach the App Store. Check your connection.")
+            return
+        }
         do {
             switch try await product.purchase() {
             case .success(let result):
@@ -156,13 +158,17 @@ final class Purchases: ObservableObject {
     func restore() async {
         busy = true
         defer { busy = false }
+        var answer: String? = loc("No purchase found for this Apple Account.")
         do {
             try await AppStore.sync()
+        } catch StoreKitError.userCancelled {
+            answer = nil
         } catch {
-            self.error = error.localizedDescription
+            // no connection and the like: "no purchase found" sent people who had paid to pay again
+            answer = error.localizedDescription
         }
         await refresh()
-        if access != .owned { error = loc("No purchase found for this Apple Account.") }
+        error = access == .owned ? nil : answer
     }
 
     /// The trial is ticking: check again when the app comes back.

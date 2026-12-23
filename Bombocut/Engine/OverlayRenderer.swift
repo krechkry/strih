@@ -246,7 +246,7 @@ final class OverlayRenderer: @unchecked Sendable {
     /// (nil: every layer except the ones a playing Stack draws under its layer). `alsoUnder`: draws that Stack's
     /// layers as well as the usual ones (a clip's own subject cut-out inside the Stack).
     func draw(on base: CIImage, at t: Double, size: CGSize, behindOnly: Bool? = nil, preview: Bool = false,
-              under: UUID? = nil, alsoUnder: UUID? = nil, skipAdjustments: Bool = false,
+              under: UUID? = nil, alsoUnder: UUID? = nil, skipAdjustments: Bool = false, hdr: Bool = false,
               video: (UUID) -> (CIImage, CGAffineTransform)?) -> CIImage {
         let (list, A) = OverlayStore.shared.current
         guard !list.isEmpty else { return base }
@@ -270,14 +270,14 @@ final class OverlayRenderer: @unchecked Sendable {
                     // below: on a see-through canvas it would have nothing to change)
                     let clear = CIImage(color: .clear).cropped(to: frame)
                     let mine = draw(on: clear, at: t, size: size, behindOnly: behindOnly, preview: preview, under: owner,
-                                    skipAdjustments: true, video: video)
+                                    skipAdjustments: true, hdr: hdr, video: video)
                     var masked = false
                     let placed = Self.groupCompositor.stackLayer(mine, g, t: t, size: size, preview: preview,
                                                                  hasOverlays: false, video: { _ in nil }, masked: &masked,
                                                                  transparent: true)
                     out = placed.composited(over: out).cropped(to: frame)
                     for a in list where a.isAdjustment && !a.isOff && TimelineSnap.covers(t, start: a.start, end: a.end) && g.stack.layerIDs.contains(a.id) {
-                        out = adjusted(out, a, at: t, size: size, preview: preview)
+                        out = adjusted(out, a, at: t, size: size, preview: preview, hdr: hdr)
                     }
                 }
                 continue
@@ -288,7 +288,7 @@ final class OverlayRenderer: @unchecked Sendable {
             if o.isAdjustment {
                 if skipAdjustments { continue }
                 // no picture of its own: it changes everything drawn so far (the clips and the rows under it)
-                out = adjusted(out, o, at: t, size: size, preview: preview)
+                out = adjusted(out, o, at: t, size: size, preview: preview, hdr: hdr)
                 continue
             }
             guard var img = layer(o, at: t, size: size, canvasAspect: A, preview: preview, video: video) else { continue }
@@ -312,7 +312,8 @@ final class OverlayRenderer: @unchecked Sendable {
     /// grain, glow...) on the whole frame, mixed with the untouched frame by its opacity and its fades.
     /// iOS 1.5.2 28: Stop Motion / Slow Shutter hold the frame under it first, Censor covers what is in it, and the
     /// change shows only in its area (a drawn rectangle or ellipse, people, the main subject) when it has one.
-    func adjusted(_ under: CIImage, _ o: Overlay, at t: Double, size: CGSize, preview: Bool = false) -> CIImage {
+    func adjusted(_ under: CIImage, _ o: Overlay, at t: Double, size: CGSize, preview: Bool = false,
+                  hdr: Bool = false) -> CIImage {
         if preview && LookStore.shared.bypassEffects { return under }
         let frame = CGRect(origin: .zero, size: size)
         let a = o.anim.fadesOnly.pose(local: t - o.start, length: o.duration)
@@ -328,7 +329,7 @@ final class OverlayRenderer: @unchecked Sendable {
         // Stop Motion / Slow Shutter (iOS 1.5.2 28): the whole finished frame under it held
         var seen = local
         if let steps = fxs.steps {
-            base = FrameHold.shared.held(under, key: memo, local: local, steps: steps, size: size)
+            base = FrameHold.shared.held(under, key: memo, local: local, steps: steps, size: size, hdr: hdr)
             seen = steps.start(steps.index(local))
         }
         // Censor (iOS 1.5.2 28): on what is in that frame, found there
@@ -397,16 +398,19 @@ final class OverlayRenderer: @unchecked Sendable {
         let src = CGSize(width: w, height: h)
         // Censor Blur (iOS 1.5 09): on the layer's own upright picture, before it is reframed, cropped or placed,
         // so its areas stay on the footage (a layer that tracks moves its picture; the censor stays on the face)
+        // what was done to the picture before its look: part of the kept look's key (`finished`)
+        var keyTag = ""
         for c in Self.effects(o, preview: preview).compactMap(\.censorRendered) {
             img = FrameCompositor.censorUpright(img, c, at: o.sourceTime(at: t), file: o.kind.mediaFile,
                                                 preview: preview).cropped(to: CGRect(origin: .zero, size: src))
+            // a picture with a filter kept its look from before the censor, faces and all (audit 1.5.2)
+            keyTag += "censor \(c.hashValue)|\(preview)|"
         }
         // chroma key first, on the untouched picture (the eyedropper picking a key color turns it off)
-        var keyTag = ""
         if o.isMedia, let k = LookStore.shared.key(o.key, preview: preview) {
             let showMatte = preview && LookStore.shared.keyMatte == o.id
             img = KeyRenderer.apply(img, k, showMatte: showMatte)
-            keyTag = "\(k.hashValue)|\(showMatte)"
+            keyTag += "\(k.hashValue)|\(showMatte)"
         }
         // a video copied from a clip: its stabilization and subject tracking baked into its picture first,
         // so the crop and the mask go on the reframed picture (and the layer itself stays where it is placed / pinned)

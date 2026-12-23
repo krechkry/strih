@@ -172,6 +172,39 @@ final class AdjustmentAreaTests: XCTestCase {
         XCTAssertGreaterThan(Int(out[3][2]), 240)
     }
 
+    /// Holding a frame changes only the motion: what the clip under it was given (Adjust, a negative, a fade) keeps
+    /// its colors. Worked out the way the compositor does it, in its Rec. 709 working space.
+    func testHeldFramesKeepTheColorsUnderThem() {
+        let frames = CIContext(options: [.workingColorSpace: FrameCompositor.videoSpace])
+        func shown(_ img: CIImage) -> [Int] {
+            var px = [UInt8](repeating: 0, count: 4)
+            frames.render(img, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 50, y: 50, width: 1, height: 1), format: .RGBA8,
+                          colorSpace: FrameCompositor.videoSpace)
+            return px.prefix(3).map(Int.init)
+        }
+        let skin = CIImage(color: CIColor(red: 0.59, green: 0.43, blue: 0.35, colorSpace: FrameCompositor.videoSpace)!)
+            .cropped(to: CGRect(origin: .zero, size: size))
+        var bright = Effects()
+        bright.exposure = 0.25
+        bright.contrast = 0.4
+        let looks: [(String, CIImage)] = [
+            ("plain", skin),
+            ("adjust", EffectsRenderer.color(skin, bright)),
+            ("negative", FXRenderer.invert(skin, ClipFX.factory(.invertColor).invertSettings)),
+            ("half faded", skin.applyingFilter("CIDissolveTransition", parameters: [
+                kCIInputTargetImageKey: CIImage(color: .black).cropped(to: skin.extent), kCIInputTimeKey: 0.5])),
+        ]
+        for kind in [FXKind.stopMotion, .slowShutter] {
+            for (name, under) in looks {
+                FrameHold.shared.reset()
+                var adj = Overlay(kind: .adjustment, start: 0, duration: 2)
+                adj.fxs = [ClipFX.factory(kind)]
+                let want = shown(under), got = shown(OverlayRenderer.shared.adjusted(under, adj, at: 0, size: size))
+                for (a, b) in zip(want, got) { XCTAssertEqual(a, b, accuracy: 2, "\(kind) over \(name): \(got), under it \(want)") }
+            }
+        }
+    }
+
     /// Slow Shutter at 10 a second with the shutter open all the step: the second step shows the first step's
     /// frames and its own first one averaged (a grey from red, green, blue and black).
     func testSlowShutterAveragesTheFramesBefore() {

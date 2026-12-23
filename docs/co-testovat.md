@@ -2,6 +2,13 @@
 
 1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové: Sony S-Log3, efekty (i Wiggle a Textura papíru), uložené sady efektů, Vrstva úprav, VHS, maska kreslená prstem, zoom náhledu, výběr klipů tažením, Stacks přes Vrstvy, GIFy v kategoriích, panel Odstranit ticho a přesný snapping vrstev.
 
+OPRAVY Z AUDITU (HLAVNÍ)
+- Spusť titulky na delším videu, zavři projekt, otevři ho a něco uprav. Úpravy zůstanou, i když titulky doběhnou.
+- Exportuj, zatímco běží titulky. Video je celé stejné.
+- Vrstva úprav se Stop motion a s Dlouhou závěrkou: barvy pod ní se nezmění, i v exportu.
+- Napiš text a s otevřenou klávesnicí appku zavři. Text zůstane.
+- Zvětši náhled a dej Track: sleduje, na co jsi ťukl.
+
 NOVÉ: WIGGLE JAKO STOP MOTION
 - Efekty > Wiggle: obraz skáče asi desetkrát za sekundu, neplyne.
 - Úpravy > Držet snímky: 1 skáče nejrychleji, 12 stojí nejdéle. Úplně vlevo plyne jako dřív a objeví se Rychlost.

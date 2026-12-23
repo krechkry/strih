@@ -2,7 +2,7 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
-## 2026-12-23: Efekt Textura papíru (iOS 1.5.2 45, větev `ios-152-45-papir`)
+## 2026-12-23: Efekt Textura papíru (iOS 1.5.2 45)
 - Krystof: "overlay nedokonalostí papírové textury, merged skrz Multiply, kdyby šlo použít Real fotky". V angličtině Paper Texture, typy Clean / Mid / Dirty, česky Čistý / Použitý / Špinavý.
 - **Papír je bílý:** fotka se srovná (nerovné světlo pryč, samotný papír na bílou), takže Multiply ztmaví jen nedokonalosti. Na černé vidět není nic, to je vlastnost Multiply. Síla 50 = tak silné, jak jsou na papíru, 100 = dvakrát.
 - **Žádný roh ani šev:** fotka se opakuje beze švu a jedno opakování je dlouhé jako úhlopříčka obrazu. Ať se otočí a posune jakkoli, pokryje celý obraz a nic na ní není vidět dvakrát. Proto taky není potřeba posuvník Velikost.
@@ -14,6 +14,19 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Fotky jen CC0** (Krystof): ambientCG (Paper 001, 002, 003, 005, Surface Imperfections 002, 006, 012) a dvě předsádky fotoalb z Národního archivu Nizozemska na Wikimedia Commons. Licence ověřená u každé na její stránce 2026-12-23, zdroje, autoři, odkazy a recepty v `PaperTextures/sources.json`, poděkování v O appce. Dohromady 3,9 MB. Originály jsou v `BOMBOCUT/assets/papir-textury/originaly/`.
 - Nepoužité: hezké staré listy (Löffelholzův kodex, deník z NYPL), které jsou volné dílo, ale ne CC0.
 - **Vlastní skeny:** `tools/paper-textures.swift` udělá z fotky papíru hotovou texturu, stačí ji uložit pod stejným jménem (`clean-1.jpg` až `dirty-3.jpg`).
+
+## 2026-12-23: Zásady soukromí popisují iCloud (INBOX)
+- Krystof schválil text: "BOMBOCUT umí synchronizovat styly, nastavení a projekty přes tvůj vlastní iCloud. V Nastavení to kdykoli zapneš nebo vypneš. My nic z toho nevidíme." Nahradil "žádný cloud" v zásadách (EN i CS), stejné tvrzení zmizelo i ze stránky podpory. Platí pro 1.5.1 i 1.5.2.
+- Na webu (`main`) od 2026-12-23. Odstavec o Knihovně zvuků je na webu taky (Krystof schválil, 62435017).
+
+## 2026-12-23: Audit 1.5.2 před App Store (iOS 1.5.2 44)
+- Zadání od Krystofa: "auditem Opus 5.6 a kontrolou tichých vad a skrytých chyb". Celé hlášení je v [audit-1.5.2.md](audit-1.5.2.md). Opravy jsou ve `v1.5`, Krystof sloučení schválil 2026-12-23 ("Ano, sloučit").
+- **Export je zamčený na stav, ve kterém začal** (`ExportHold`): co v editoru doběhne během něj, se kreslí až potom. Dřív četl export stejné úložiště jako náhled.
+- **Zavřený editor smí do projektu jen doplnit výsledek své práce**, a jen když projekt mezitím nikdo nezměnil, nesmazal ani znovu neotevřel. Jinak se výsledek zahodí, novější verze má vždycky přednost.
+- **Neuložená změna se říká nahlas** a zkouší se znovu. Synchronizace nebere za uloženou verzi, která je jen v paměti.
+- Stop motion a Dlouhá závěrka na Vrstvě úprav počítají ve stejných barvách jako zbytek obrazu (`FrameCompositor.videoSpace`). V TestFlightu 1.5.2 byly tmavší, projekty se nemění, jen se začnou kreslit správně.
+- Titulky se ukládají do stopy, pro kterou se začaly dělat (`CaptionHome`), ne do té, která je zrovna vybraná.
+- Poškozené video u Pozpátku a vyříznuté postavy nemá test: systém chybu hlásí jen někdy, test by padal náhodně.
 
 ## 2026-12-23: Wiggle jako stop motion (iOS 1.5.2 45)
 - Krystof: Wiggle má být "spíš jako stopmotion než tohle plynulé". Nový posuvník Hold frames (Držet snímky) 1 až 12, výchozí 3 snímky = 10 kreseb za sekundu. Každá kresba je jiné místo šumu daleko od předchozího, takže nový tvar bez prolínání.

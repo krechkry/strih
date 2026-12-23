@@ -488,6 +488,13 @@ struct ClipFX: Codable, Hashable {
     }
 
     var isCensor: Bool { kind == .censor || kind == .censorBar }
+    /// Made for a whole picture: see-through parts come out of it filled (the others keep them see-through).
+    var fillsFrame: Bool {
+        switch kind {
+        case .vhs, .dadcam, .lowQuality, .lensBlur, .helios: return true
+        default: return false
+        }
+    }
     var vhsSettings: VHSFX { vhs ?? VHSFX() }
     var shadowSettings: DropShadowFX { shadow ?? DropShadowFX() }
     var stopMotionSettings: StopMotionFX { stopMotion ?? StopMotionFX() }

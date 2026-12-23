@@ -295,12 +295,19 @@ extension EditorModel {
         let pickedClips = project.clips.filter { ids.contains($0.id) }.count
         let change: (inout Project) -> Void = { $0.putStack(st) }
         // other clips under the Stack's speed or sound: the video is built again
-        let sound = abs(st.speed - 1) > 1e-6 || abs(st.volume - 1) > 0.001 || st.fadeIn > 0 || st.fadeOut > 0
+        let sound = st.changesSound || leavesSound(st)
         if st.clipIDs != old.clipIDs && sound { mutate(change) } else { mutateLook(change) }
         selectStack(stackID)
         if dropped > 0 { showNote(loc("Only a layer over the Stack's clips can join it.")) }
         else if st.clipIDs.count > pickedClips { showNote(loc("The clips between joined the Stack too.")) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    /// A clip of this Stack comes out of another one that has its own speed or sound: it drops back to its own, so
+    /// everything after it moves in time and the video is built again. Without it captions, texts and sounds stayed
+    /// where they were (audit 1.5.2).
+    func leavesSound(_ st: ClipStack) -> Bool {
+        project.stacks.contains { s in s.id != st.id && s.changesSound && s.clipIDs.contains { st.clipIDs.contains($0) } }
     }
 
     // MARK: Clip tools on a whole Stack
