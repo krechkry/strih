@@ -139,12 +139,12 @@ final class AssistantTests: XCTestCase {
         // nothing of its own to take back, and no tool to say yes
         let no = try await call("undo", ["project": short])
         XCTAssertTrue(no.error)
-        XCTAssertFalse(Assistant(store: store).tools.contains { t in ["accept", "allow", "lock", "export", "delete"].contains { t.name.contains($0) } })
+        XCTAssertFalse(Assistant(store: store).tools.contains { t in ["accept", "allow", "lock", "publish", "delete"].contains { t.name.contains($0) } })
     }
 
     func testNothingIsSeenUntilThePersonAllowsIt() async throws {
-        let id = try await project(Access()), call = try await connect(), short = String(id.uuidString.prefix(8))
-        for (tool, args) in [("look", [:]), ("words", ["src": "A1"]), ("frames", ["at": [1]]), ("check", [:]), ("undo", [:]),
+        let id = try await project(Access(see: .nothing, trust: .ask)), call = try await connect(), short = String(id.uuidString.prefix(8))
+        for (tool, args) in [("look", [:]), ("versions", [:]), ("edit", ["job": "x", "title": "x", "edits": [["do": "delete", "clip": "c1"]]]), ("words", ["src": "A1"]), ("frames", ["at": [1]]), ("check", [:]), ("undo", [:]),
                              ("propose", ["base": 1, "title": "x", "edits": [["do": "delete", "clip": "c1", "why": "x"]]])] as [(String, [String: Any])] {
             let r = try await call(tool, args.merging(["project": short]) { a, _ in a })
             XCTAssertTrue(r.error && r.text.contains("the person has not let tester see"), "\(tool): \(r.text)")
@@ -156,13 +156,52 @@ final class AssistantTests: XCTestCase {
         XCTAssertFalse(r.error)
         r = try await call("frames", ["project": short, "at": [1]])
         XCTAssertTrue(r.error)
-        // another program got nothing by it
-        XCTAssertEqual(store.access(id, "other"), Access())
+        // another program has what a new project gives, or what the person said about all of them
+        XCTAssertEqual(store.access(id, "other"), Access(see: .frames, trust: .direct))
+        try store.allow(id, Access.everyone, Access(see: .nothing, trust: .ask))
+        XCTAssertEqual(store.access(id, "other"), Access(see: .nothing, trust: .ask))
+        XCTAssertEqual(store.access(id, "tester"), Access(see: .text, trust: .ask))
+    }
+
+    /// A project nobody said anything about: the model edits in it by itself, the job is one step back, a version is kept.
+    func testAModelEditsByItself() async throws {
+        let id = try await project(Access()), call = try await connect(), short = String(id.uuidString.prefix(8)), job = "Sestřih"
+        _ = try await call("look", ["project": short])
+        var r = try await call("edit", ["project": short, "job": job, "title": "Bez ehm", "edits": [["do": "cut_words", "src": "A1", "from": 2, "to": 2]]])
+        XCTAssertFalse(r.error, r.text)
+        XCTAssertTrue(r.text.hasPrefix("done, revision 2, 6.04 s"), r.text)
+        XCTAssertFalse(r.text.contains("ehm"), r.text)
+        r = try await call("edit", ["project": short, "job": job, "title": "Potichu", "edits": [["do": "volume", "clip": "all", "to": 0.5], ["do": "split", "clip": "c1", "at": 0.5, "as": "x"], ["do": "off", "clip": "x"]]])
+        XCTAssertTrue(r.text.contains("revision 3") && r.text.contains("x is c3"), r.text)
+        XCTAssertEqual(try store.find(short).clips.map(\.volume), [0.5, 0.5, 0.5])
+        // the person touches a clip meanwhile: that one stays as they left it
+        try await store.session(id) { d in try d.perform([.volume(clip: d.project.clips[0].id, to: 0.9)], what: "ruka") }
+        r = try await call("edit", ["project": short, "job": job, "title": "Ticho", "edits": [["do": "volume", "clip": ["c1", "c2"], "to": 0]]])
+        XCTAssertTrue(r.text.contains("left out: volume of c1 to 0.00: changed since revision 3: ruka"), r.text)
+        XCTAssertEqual(try store.find(short).clips.map(\.volume), [0.9, 0.5, 0])
+        r = try await call("edit", ["project": short, "job": job, "title": "Ticho", "edits": [["do": "volume", "clip": "c1", "to": 5]]])
+        XCTAssertTrue(r.error && r.text.hasPrefix("nothing was done. edit 1: the volume"), r.text)
+        r = try await call("versions", ["project": short])
+        XCTAssertTrue(r.text.hasPrefix("v1") && r.text.hasSuffix("before: Sestřih"), r.text)
+        XCTAssertEqual(try store.find(short).clips.count, 3)
+        let run = { (a: [String]) in try await BombocutTool.run(a, store: self.store, person: true) }
+        _ = try await run(["undo", short])
+        _ = try await run(["undo", short])
+        let back = try await run(["undo", short])
+        XCTAssertTrue(back.hasPrefix("taken back: Sestřih"), back)
+        XCTAssertEqual(try store.find(short).duration, 8, accuracy: 0.001)
+        // and forward again through the version kept by hand, from another process
+        _ = try await run(["edit", short, #"{"do":"volume","clip":"c1","to":0.2}"#])
+        _ = try await DocStore(root: store.root).session(id) { $0.keep("po ruce") }
+        r = try await call("versions", ["project": short, "back": "v1"])
+        XCTAssertEqual(try store.find(short).clips[0].volume, 1, r.text)
+        r = try await call("versions", ["project": short, "back": "v2"])
+        XCTAssertEqual(try store.find(short).clips[0].volume, 0.2, r.text)
     }
 
     func testAVersionOfItsOwn() async throws {
         let id = try await project(Access(see: .text, trust: .version)), call = try await connect(), short = String(id.uuidString.prefix(8))
-        let r = try await call("propose", ["project": short, "base": 1, "title": "Sestřih", "edits": [["do": "cut", "src": "A1", "from": 2.2, "to": 2.9, "why": "Ticho."]]])
+        let r = try await call("edit", ["project": short, "base": 1, "title": "Sestřih", "edits": [["do": "cut", "src": "A1", "from": 2.2, "to": 2.9, "why": "Ticho."]]])
         XCTAssertFalse(r.error, r.text)
         let versions = store.projects().filter { $0.name == "Zkouška (tester)" }
         XCTAssertEqual(versions.count, 1)
@@ -170,8 +209,8 @@ final class AssistantTests: XCTestCase {
         let original = try store.find(short)
         XCTAssertEqual(original.duration, 8)
         let v = String(versions[0].id.uuidString.prefix(8))
-        let more = try await call("propose", ["project": v, "base": 2, "title": "Hlasitost", "edits": [["do": "volume", "clip": "c1", "to": 0.5, "why": "Tišeji."]]])
-        XCTAssertTrue(more.text.contains("done in your version, revision 3"), more.text)
+        let more = try await call("edit", ["project": v, "base": 2, "title": "Hlasitost", "edits": [["do": "volume", "clip": "c1", "to": 0.5, "why": "Tišeji."]]])
+        XCTAssertTrue(more.text.contains("done, revision 3"), more.text)
         let back = try await call("undo", ["project": v])
         XCTAssertFalse(back.error, back.text)
         XCTAssertEqual(try store.find(v).clips.map(\.volume), [1, 1])
@@ -180,13 +219,13 @@ final class AssistantTests: XCTestCase {
     /// The person changed their mind: a version never knows more, or does more by itself, than they allow now.
     func testAVersionFollowsThePermissions() async throws {
         let id = try await project(Access(see: .text, trust: .version)), call = try await connect(), short = String(id.uuidString.prefix(8))
-        _ = try await call("propose", ["project": short, "base": 1, "title": "Sestřih", "edits": [["do": "cut", "src": "A1", "from": 2.2, "to": 2.9, "why": "Ticho."]]])
+        _ = try await call("edit", ["project": short, "base": 1, "title": "Sestřih", "edits": [["do": "cut", "src": "A1", "from": 2.2, "to": 2.9, "why": "Ticho."]]])
         let v = try XCTUnwrap(store.projects().first { $0.name == "Zkouška (tester)" }), name = String(v.id.uuidString.prefix(8))
         XCTAssertEqual(store.access(v.id, "tester"), Access(see: .text, trust: .version))
-        XCTAssertEqual(store.access(v.id, "other"), Access())
+        XCTAssertEqual(store.access(v.id, "other"), store.access(id, "other"))
         try store.allow(v.id, "tester", Access(see: .frames, trust: .ask))
         XCTAssertEqual(store.access(v.id, "tester"), Access(see: .text, trust: .ask))
-        let r = try await call("propose", ["project": name, "base": 2, "title": "x", "edits": [["do": "delete", "clip": "c2", "why": "x"]]])
+        let r = try await call("edit", ["project": name, "base": 2, "title": "x", "edits": [["do": "delete", "clip": "c2", "why": "x"]]])
         XCTAssertTrue(r.text.contains("They wait for the person"), r.text)
         XCTAssertEqual(try store.find(name).clips.count, 2)
         try store.allow(id, "tester", Access(see: .nothing, trust: .version))
@@ -199,7 +238,7 @@ final class AssistantTests: XCTestCase {
         let id = try await project(Access(see: .text, trust: .clear)), call = try await connect(), short = String(id.uuidString.prefix(8))
         let words = try await call("words", ["project": short, "src": "A1"])
         XCTAssertTrue(words.text.contains("silence that can go: 2.15-2.90, 5.15-5.90"), words.text)
-        let r = try await call("propose", ["project": short, "base": 1, "title": "Ticho", "edits": [
+        let r = try await call("edit", ["project": short, "base": 1, "title": "Ticho", "edits": [
             ["do": "cut", "src": "A1", "from": 2.15, "to": 2.9, "why": "Ticho."], ["do": "cut", "src": "A1", "from": 4.9, "to": 5.9, "why": "Prý ticho."],
             ["do": "cut_words", "src": "A1", "from": 2, "to": 2, "why": "Vycpávka."]]])
         // the third overlaps the first, so it is in the way: take it out and try again
@@ -333,7 +372,7 @@ final class AssistantTests: XCTestCase {
     func testTheCommandLine() async throws {
         let id = try await project(Access()), short = String(id.uuidString.prefix(8))
         func run(_ a: String..., person: Bool = true) async throws -> String { try await BombocutTool.run(a, store: store, person: person) }
-        for a in [["accept", short, "p1"], ["allow", short, "tester", "see=frames"], ["undo", short], ["edit", short, "[]"], ["unlock", short, "k1"]] {
+        for a in [["accept", short, "p1"], ["allow", short, "tester", "see=frames"], ["reject", short, "p1"], ["lock", short, "A1", "0", "1", "x"], ["unlock", short, "k1"]] {
             do { _ = try await BombocutTool.run(a, store: store, person: false); XCTFail("\(a)") } catch { XCTAssertEqual((error as? EditError)?.text, "only the person can do this, in a terminal window") }
         }
         var out = try await run("allow", short, "tester", "see=text", "edits=ask")
@@ -351,5 +390,15 @@ final class AssistantTests: XCTestCase {
         // the model reads what happened meanwhile
         let since = try await call("look", ["project": short, "since": 1])
         XCTAssertTrue(since.text.contains("(taken back)"), since.text)
+        // a program that runs the same command is a model, and does what the project allows it
+        out = try await run("edit", short, #"{"do":"volume","clip":"c1","to":0.4}"#, "--job", "Zvuk", person: false)
+        XCTAssertTrue(out.hasPrefix("done, revision 5"), out)
+        XCTAssertEqual(try store.find(short).clips[0].volume, 0.4)
+        out = try await run("undo", short, person: false)
+        XCTAssertTrue(out.hasPrefix("taken back: 1 edits"), out)
+        _ = try await run("allow", short, "all", "edits=ask")
+        do { _ = try await run("edit", short, #"{"do":"volume","clip":"c1","to":0.4}"#, person: false); XCTFail("no why") } catch { XCTAssertTrue((error as? EditError)?.text.contains("\"why\" is missing") == true) }
+        out = try await run("edit", short, #"{"do":"volume","clip":"c1","to":0.4,"why":"Moc nahlas."}"#, person: false)
+        XCTAssertTrue(out.contains("They wait for the person"), out)
     }
 }
