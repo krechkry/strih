@@ -771,7 +771,6 @@ struct ExportSheet: View {
                 do {
                     try await Exporter.saveToPhotos(url)
                     w.done(3)
-                    TrialGate.videoIsOut()
                     phase = .done(url, saved: true, note: nil)
                 } catch {
                     phase = .done(url, saved: false, note: error.localizedDescription)
@@ -779,6 +778,8 @@ struct ExportSheet: View {
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 // whatever changed goes to the other devices now (Settings > iCloud > Sync projects)
                 CloudBackup.shared.exported()
+                // the first one leads to the 7 free days (one that couldn't be saved only once it's shared)
+                if case .done(_, saved: true, _) = phase { TrialGate.videoIsOut() }
             } catch is CancellationError {
                 if !Task.isCancelled { phase = .setup }
             } catch let e as Exporter.Stuck {
