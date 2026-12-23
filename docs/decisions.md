@@ -30,6 +30,11 @@ Co ukáže přehrávač (simulátor i Mac stejně, na 2 body, náhled = export):
 - **Neměřeno na skutečném iPhonu.** Měřilo se čtení videa na Macu a v simulátoru (přehrávač, Safari, Chrome). Na iPhonu to čeká na Krystofovu zkoušku.
 - Testy: `PictureColorTests` (fotky, GIF, APNG, průhlednost, zmrazený snímek na SDR, HDR, P3, BT.2020, SD a LOG), `ColorRoundTripTests` beze změny.
 
+## 2026-12-23: Světlejší fotky do 1.5.2, web knihovny znovu, gyro (INBOX)
+- Krystof: světlejší fotky a GIFy opravit ještě do 1.5.2. Web Knihovny zvuků nasadit znovu, protože část serverů GitHubu má prázdné kopie.
+- Gyro na Macu bude na vlastním výpočtu, Gyroflow se nepřibaluje. Appka ho doporučí, jen když u klipu dává smysl, a řekne proč.
+- Gyro z FX30 jde použít i se zapnutou stabilizací čipu. Nejde tam, kde stabilizuje objektiv a pohyb nezapíše (18-105 G v režimu Standard). Podrobně [stabilizace.md](stabilizace.md).
+
 ## 2026-12-23: Nová stabilizace až do 1.6, upscaler se zkoumá (INBOX)
 - Krystof schválil novou stabilizaci: nejdřív motor z obrazu pro iPhone, Mac a Android, pak gyro na Macu ([stabilizace.md](stabilizace.md)). "Nový stabilizer bude až na 1.6", do 1.5.2 se neslučuje.
 - Stabilizace čipu při natáčení nemusí být podle dokumentace Gyroflow vypnutá. Ověřuje se měřením na záběrech z FX30, než se to napíše do appky nebo nápovědy.
