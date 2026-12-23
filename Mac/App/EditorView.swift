@@ -13,18 +13,19 @@ struct EditorView: View {
 
     var body: some View {
         GeometryReader { g in
-            let auto = min(330, max(236, g.size.height * 0.36)), low = min(max(190, down == 0 ? auto : down), g.size.height - 52 - 260)
+            let tall = Double(g.size.height), wide = Double(g.size.width), auto: Double = min(330, max(236, tall * 0.36)), wish: Double = down == 0 ? auto : down
+            let low: Double = min(max(190, wish), tall - 312)
             VStack(spacing: 0) {
                 TopBar(s: s)
                 HStack(spacing: 0) {
-                    LeftPanel(s: s).frame(width: min(max(300, left), g.size.width * 0.4))
+                    LeftPanel(s: s).frame(width: min(max(300, left), wide * 0.4))
                     Divide(value: $left, across: true, sign: 1, range: 300...560)
                     VStack(spacing: 0) {
                         Picture(s: s)
                         PlayBar(s: s)
                     }.background(Ink.back, ignoresSafeAreaEdges: [])
                     Divide(value: $right, across: true, sign: -1, range: 270...460)
-                    Inspector(s: s).frame(width: min(max(270, right), g.size.width * 0.34))
+                    Inspector(s: s).frame(width: min(max(270, right), wide * 0.34))
                 }.frame(maxHeight: .infinity)
                 Divide(value: Binding { low } set: { down = $0 }, across: false, sign: -1, range: 190...700)
                 TimelineBar(s: s)

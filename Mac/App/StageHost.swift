@@ -218,15 +218,19 @@ final class StageView: NSView {
     /// The middle, the edges of the picture and the safe zone hold a thing that comes near.
     private func snapped(_ h: Held, _ x: Double, _ y: Double) -> (Double, Double) {
         var (x, y) = (x, y)
-        let nx = 7 / picture.width, ny = 7 / picture.height
+        let r = picture, nx = 7 / Double(r.width), ny = 7 / Double(r.height)
         func near(_ v: Double, _ half: Double, _ n: Double, _ zone: (Double, Double)?) -> (Double, Double)? {
             var all: [(Double, Double)] = [(0, 0.5), (half - 0.5, 0), (0.5 - half, 1)]
             if s.guides, let zone { all += [(zone.0 - 0.5 + half, zone.0), (zone.1 - 0.5 - half, zone.1)] }
             return all.min { abs($0.0 - v) < abs($1.0 - v) }.flatMap { abs($0.0 - v) < n ? $0 : nil }
         }
-        let f = free.map { r in ((Double(r.minX - picture.minX) / picture.width, Double(r.maxX - picture.minX) / picture.width), (Double(r.minY - picture.minY) / picture.height, Double(r.maxY - picture.minY) / picture.height)) }
-        if let s = near(x, h.was.w / 2, nx, f?.0) { x = s.0; snapX = s.1 }
-        if let s = near(y, h.was.h / 2, ny, f?.1) { y = s.0; snapY = s.1 }
+        var across: (Double, Double)?, down: (Double, Double)?
+        if let f = free {
+            across = (Double((f.minX - r.minX) / r.width), Double((f.maxX - r.minX) / r.width))
+            down = (Double((f.minY - r.minY) / r.height), Double((f.maxY - r.minY) / r.height))
+        }
+        if let s = near(x, h.was.w / 2, nx, across) { x = s.0; snapX = s.1 }
+        if let s = near(y, h.was.h / 2, ny, down) { y = s.0; snapY = s.1 }
         return (x, y)
     }
 

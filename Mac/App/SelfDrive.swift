@@ -367,10 +367,14 @@ enum SelfDrive {
     private static func state(_ note: String) {
         guard let s = Desk.shared.session else { return log("  home, \(Desk.shared.projects.count) projects") }
         let p = s.p
-        log("  \(note) \(String(format: "%.3f", p.duration)) s, playhead \(String(format: "%.3f", s.stage.time)), clips " + p.starts.map { "\($0.clip.isGap ? "gap" : Files.name($0.clip.mediaFile))@\(String(format: "%.2f", $0.start))+\(String(format: "%.2f", $0.clip.duration))" }.joined(separator: " ")
-            + (p.overlays.isEmpty ? "" : ", layers " + p.overlays.map { "\(String(format: "%.2f", $0.start))+\(String(format: "%.2f", $0.duration))r\($0.track ?? -1)" }.joined(separator: " "))
-            + (p.audio.isEmpty ? "" : ", sounds " + p.audio.map { "\(String(format: "%.2f", $0.start))+\(String(format: "%.2f", $0.duration))" }.joined(separator: " "))
-            + (p.captionTracks.isEmpty ? "" : ", lines \(p.captionTracks.map(\.cues.count))") + ", picked \(s.picked.count), edit took \(Int(s.stage.took)) ms")
+        func n(_ v: Double, _ digits: Int = 2) -> String { String(format: "%.\(digits)f", v) }
+        var out = "  \(note) \(n(p.duration, 3)) s, playhead \(n(s.stage.time, 3)), clips "
+        out += p.starts.map { x -> String in (x.clip.isGap ? "gap" : Files.name(x.clip.mediaFile)) + "@" + n(x.start) + "+" + n(x.clip.duration) }.joined(separator: " ")
+        if !p.overlays.isEmpty { out += ", layers " + p.overlays.map { o -> String in n(o.start) + "+" + n(o.duration) + "r\(o.track ?? -1)" }.joined(separator: " ") }
+        if !p.audio.isEmpty { out += ", sounds " + p.audio.map { a -> String in n(a.start) + "+" + n(a.duration) }.joined(separator: " ") }
+        if !p.captionTracks.isEmpty { out += ", lines \(p.captionTracks.map(\.cues.count))" }
+        out += ", picked \(s.picked.count), edit took \(Int(s.stage.took)) ms"
+        log(out)
     }
 
     /// "clips 3", "length 12.5", "picked 1", "text Something", "none Something"
