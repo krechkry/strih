@@ -23,6 +23,8 @@ final class CoreTests: XCTestCase {
         let c = UITextChecker()
         let lang = UITextChecker.availableLanguages.first { $0.hasPrefix("cs") }!
         let r = NSRange(location: 0, length: 6)
+        // (macOS lists Czech also before its dictionary is there, then every word is fine)
+        try XCTSkipIf(c.rangeOfMisspelledWord(in: "xqzwkj", range: r, startingAt: 0, wrap: false, language: lang).location == NSNotFound, "the Czech dictionary is not on this Mac")
         XCTAssertEqual(c.rangeOfMisspelledWord(in: "najdeš", range: r, startingAt: 0, wrap: false, language: lang).location, NSNotFound)
         XCTAssertEqual(c.rangeOfMisspelledWord(in: "najdqz", range: r, startingAt: 0, wrap: false, language: lang).location, 0)
     }

@@ -118,9 +118,13 @@ final class LegacyImportTests: XCTestCase {
         try await convert("legacy-hevc.ts", width: 640, height: 360)
     }
 
-    /// MP2 sound (no decoder on iOS): the picture comes in, with a note that the sound didn't.
+    /// MP2 sound (no decoder on iOS): the picture comes in, with a note that the sound didn't. macOS has the decoder.
     func testTransportStreamMP2Note() async throws {
+        #if os(macOS)
+        try await convert("legacy-mp2.ts", width: 640, height: 360)
+        #else
         try await convert("legacy-mp2.ts", width: 640, height: 360, sound: false, notes: 1)
+        #endif
     }
 
     // MARK: AVI

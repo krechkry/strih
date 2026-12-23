@@ -24,7 +24,10 @@ jobs:
         run: brew install xcodegen ffmpeg
 
       - name: Test clips
-        run: bash .github/scripts/make-test-media.sh
+        run: |
+          bash .github/scripts/make-test-media.sh
+          say -o testmedia/speech.aiff "This is a short test of the voice restoration model. The quick brown fox jumps over the lazy dog, and then it rests for a while in the warm afternoon sun."
+          ffmpeg -loglevel error -y -i testmedia/speech.aiff -ar 48000 -ac 1 -c:a pcm_f32le testmedia/speech.wav
 
       - name: Test
         run: |
