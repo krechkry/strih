@@ -294,6 +294,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
      *  placed on the new timeline, like a duplicated Stack's). */
     fun mutate(change: (Project) -> Project, after: ((Project) -> Project)?) {
         if (locked) return
+        if (trying) { tried = change(tried ?: project); return }
         val before = project
         pushUndo(before)
         project = change(before).followFootage(before).followStacks(before).let { after?.invoke(it) ?: it }
@@ -311,6 +312,19 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         if (locked) return
         draft = change(draft ?: project)
     }
+
+    private var trying = false
+    private var tried: Project? = null
+
+    /** A change that saves itself (`setKey`, `setFX`...), only shown while the finger is still on its slider: every
+     *  call starts again from the project. [tryEnded], then the same change for real. */
+    fun tryLive(change: () -> Unit) {
+        if (locked) return
+        tried = null; trying = true
+        try { change() } finally { trying = false }
+        draft = tried
+    }
+    fun tryEnded() { draft = null }
 
     /** The finger is up: the live change becomes one undo step. */
     fun liveEnded() {

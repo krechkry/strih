@@ -53,4 +53,16 @@ class PanelExtrasTest {
         assertTrue(ClipboardWatch.usable(now, now, 0, listOf("image/png"))); assertFalse(ClipboardWatch.usable(now, now, 0, listOf("application/zip")))
         assertFalse("nothing on it", ClipboardWatch.usable(0, now, 0, text))
     }
+
+    /** A change that saves itself, under a finger: shown only, one undo step when it lifts. */
+    @Test fun aSliderShowsItsChange() {
+        val m = EditorModel(Project(name = "0", clips = emptyList()), null)
+        for (n in listOf("1", "2")) m.tryLive { m.mutate { it.copy(name = it.name + n) } }
+        assertEquals("each one from the project, they don't add up", "02", m.shown.name)
+        assertEquals("0", m.project.name); assertFalse(m.canUndo)
+        m.tryLive { }   // back where it was: nothing to show
+        assertEquals("0", m.shown.name)
+        m.tryEnded(); m.mutate { it.copy(name = "3") }
+        assertEquals("3", m.shown.name); m.undo(); assertEquals("0", m.project.name); assertFalse(m.canUndo)
+    }
 }

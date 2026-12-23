@@ -1132,7 +1132,7 @@ fun FXSlider(label: String, value: Double, range: ClosedFloatingPointRange<Doubl
         Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text(shown?.invoke(v) ?: if (degrees) "${Math.round(v)}°" else "${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
     }
-    BSlider(v.coerceIn(range), range, { v = it }, { set(v) })
+    LiveSlider(v.coerceIn(range), range, { v = it }, set)
 }
 
 /** A gray line under an effect's settings. */

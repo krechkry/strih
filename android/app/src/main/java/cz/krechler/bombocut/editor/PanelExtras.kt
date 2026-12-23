@@ -87,6 +87,20 @@ fun Modifier.panelGrab(p: PanelPull, close: () -> Unit): Modifier {
     }
 }
 
+// MARK: Sliders that show their change while they move
+
+/** The project the panels work on, for controls that don't get it handed. */
+val LocalEditor = androidx.compose.runtime.staticCompositionLocalOf<EditorModel?> { null }
+
+/** A slider with a change that saves itself: the video shows it as the finger moves, `set` counts when it lifts (one
+ *  undo step). `shown` gets the value under the finger for the number beside it. */
+@Composable
+fun LiveSlider(value: Double, range: ClosedFloatingPointRange<Double>, shown: (Double) -> Unit, set: (Double) -> Unit) {
+    val model = LocalEditor.current
+    val last = remember { arrayOf<Double?>(null) }
+    BSlider(value, range, { last[0] = it; shown(it); model?.tryLive { set(it) } }, { model?.tryEnded(); last[0]?.let(set); last[0] = null })
+}
+
 // MARK: Undo at the panel
 
 /** Undo / redo floating above an open panel: only the steps made while it is open. */
