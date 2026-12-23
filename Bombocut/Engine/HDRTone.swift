@@ -8,7 +8,7 @@ import CoreImage
 /// export. Anywhere else white is 1 and they change nothing, not even by rounding.
 enum HDRTone {
     /// Where plain white sits for whoever draws the picture.
-    private static let white = CIImage(color: .white)
+    static let white = CIImage(color: .white)
 
     fileprivate static func run(_ k: CIColorKernel?, _ img: CIImage, _ more: [Any] = []) -> CIImage {
         guard !img.extent.isEmpty, let out = k?.apply(extent: img.extent, arguments: [img, white] + more) else { return img }
@@ -16,7 +16,7 @@ enum HDRTone {
     }
 
     /// HLG's curve and the one Core Image uses for Rec. 709 (a plain power of 1.961), both for light where white is 1.
-    private static let curves = """
+    static let curves = """
     vec3 bomboHLGToVideo(vec3 e)
     {
         vec3 x = max(e, vec3(0.0));

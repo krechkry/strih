@@ -1,6 +1,6 @@
 # Co testovat
 
-1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové: Sony S-Log3, efekty (i Wiggle), uložené sady efektů, Vrstva úprav, VHS, maska kreslená prstem, zoom náhledu, výběr klipů tažením, Stacks přes Vrstvy, GIFy v kategoriích, panel Odstranit ticho a přesný snapping vrstev.
+1.5.2 (beta). Oproti 1.5.1 z App Store jsou nové: Sony S-Log3, efekty (i Wiggle a Textura papíru), uložené sady efektů, Vrstva úprav, VHS, maska kreslená prstem, zoom náhledu, výběr klipů tažením, Stacks přes Vrstvy, GIFy v kategoriích, panel Odstranit ticho a přesný snapping vrstev.
 
 OPRAVY Z AUDITU (HLAVNÍ)
 - Spusť titulky na delším videu, zavři projekt, otevři ho a něco uprav. Úpravy zůstanou, i když titulky doběhnou.
@@ -24,6 +24,14 @@ NOVÉ: WIGGLE JAKO STOP MOTION
 - Spolu se Stop motion skáčou naráz. Po střihu, zrychlení i Pozpátku stejně.
 - Export na 24 a 60 fps: skoky jako v náhledu.
 - Projekt nebo sada, kde už Wiggle byl, zůstane plynulý.
+
+NOVÉ: TEXTURA PAPÍRU
+- Efekty > Textura papíru na světlý klip: Čistý, Použitý, Špinavý. Ztmavnou jen skvrny a záhyby, ne celý obraz.
+- Náhodné otočení 0 a maximum: nikde nesmí být vidět roh nebo hrana papíru.
+- Držet snímky úplně vlevo: pořád stejný papír, i po Rozdělit a Odstranit ticho.
+- Spolu s Wiggle a Stop motion skáče všechno naráz.
+- Na textu, GIFu a vyříznuté postavě je papír jen na nich.
+- Export, i HDR: stejné skvrny jako v náhledu. Na černé papír vidět není, to je správně.
 
 NOVÉ: BARVY FOTEK A GIFŮ
 Platí pro nově přidané, ve starých projektech zůstanou, jak jsou.

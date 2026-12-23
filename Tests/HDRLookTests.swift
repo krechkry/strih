@@ -136,6 +136,27 @@ final class HDRLookTests: XCTestCase {
         try await same(p, "VHS on a layer", off: 11)
     }
 
+    /// Paper Texture (iOS 1.5.2 45): multiplied in HLG's numbers its flaws would come out much darker.
+    func testPaperIsAsStrongAsInThePreview() async throws {
+        let b = try await base
+        let file = b.clips[0].mediaFile
+        defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
+        let fx = [ClipFX(kind: .paper, paper: PaperFX(kind: .dirty, amount: 1))]
+        var p = b
+        p.clips[0].fxs = fx
+        try await same(p, "Paper Texture", off: 3)
+        var o = Overlay(kind: .video(file: file, sourceDuration: 60, inPoint: 0), start: 0, duration: 2)
+        o.aspect = 9.0 / 16
+        o.fxs = fx
+        p = b
+        p.overlays = [o]
+        try await same(p, "Paper Texture on a layer", off: 3)
+        o = Overlay(kind: .adjustment, start: 0, duration: 2)
+        o.fxs = fx
+        p.overlays = [o]
+        try await same(p, "Paper Texture on an adjustment layer", off: 3)
+    }
+
     /// An adjustment layer with an area leaked a quarter of its change outside it (inverted) or missed it inside.
     /// Invert Color made white gray instead of black.
     func testAreasAndInvert() async throws {

@@ -97,6 +97,12 @@ final class LayerAlphaEdgeTests: XCTestCase {
         fx(.wiggle) { $0.wiggle?.amount = 0.8 }    // colors and alpha moved together, the edge wobbles out
         fx(.censor)                                   // the whole picture in squares
         fx(.censor) { $0.censor?.style = .blur }
+        // Paper Texture only darkens the colors, the edge stays where it is
+        for kind in PaperKind.allCases {
+            var f = ClipFX.factory(.paper)
+            f.paper = PaperFX(kind: kind, amount: 1)
+            out.append(("paper " + kind.rawValue, layer { $0.fx = f }, false, false))
+        }
         // Invert Color only turns the colors, the edge stays where it is (all channels, and only red)
         for only in [false, true] {
             var f = ClipFX.factory(.invertColor)

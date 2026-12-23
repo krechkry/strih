@@ -29,6 +29,19 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Postavy v úvodu a v otázkách jsou jen Bombo Deadpan a Bombo Jr.** (kulička z průvodců). Výjimka: obrazovka "Teď se ozve Apple" má dál psa s brýlemi, protože se Krystofovi líbí.
 - **Cesta:** nadpis, tři zastávky, tlačítko "Začít stříhat". Ceny všechny ve stejném obrysu, bez "1x", bez řádků s ikonami. Ze dvou pojetí Krystof vybral **rovnou čáru** s cenami ve sloupci vpravo ("B, rovná"). Klikatá cesta je z kódu pryč. Když je cena dlouhá nebo je v telefonu velké písmo, jdou ceny pod text, vždycky všechny tři.
 
+## 2026-12-23: Efekt Textura papíru (iOS 1.5.2 45)
+- Krystof: "overlay nedokonalostí papírové textury, merged skrz Multiply, kdyby šlo použít Real fotky". V angličtině Paper Texture, typy Clean / Mid / Dirty, česky Čistý / Použitý / Špinavý.
+- **Papír je bílý:** fotka se srovná (nerovné světlo pryč, samotný papír na bílou), takže Multiply ztmaví jen nedokonalosti. Na černé vidět není nic, to je vlastnost Multiply. Síla 50 = tak silné, jak jsou na papíru, 100 = dvakrát.
+- **Žádný roh ani šev:** fotka se opakuje beze švu a jedno opakování je dlouhé jako úhlopříčka obrazu. Ať se otočí a posune jakkoli, pokryje celý obraz a nic na ní není vidět dvakrát. Proto taky není potřeba posuvník Velikost.
+- **Náhoda z klipu:** při každé změně jiná z tří fotek (nikdy dvakrát stejná za sebou), náhodný posun, zrcadlení a otočení do nastaveného úhlu (Náhodné otočení 100 = až 180 stupňů na obě strany). Všechno se počítá z čísla klipu a pořadí papíru, takže náhled a export jsou stejné. Držet snímky je stejný výpočet jako u Wiggle (`HoldFrames`), úplně vlevo "Stojí".
+- **"Stojí" = jeden papír pro všechno:** v krajní poloze leží papír stejně na všech klipech a vrstvách, takže za střihem (Rozdělit, Odstranit ticho) neposkočí. Rozhodl INBOX podle auditu, Krystof o tom ví a může to změnit. Dva různé klipy s papírem na "Stojí" mají proto stejné skvrny na stejném místě. U ostatních hodnot má každý klip své listy jako dřív. U vrstvy s keyframy velikosti se v téhle poloze zrno řídí její vlastní velikostí, ne největším keyframem, aby obě půlky rozdělené vrstvy měly papír stejně velký.
+- **HDR export:** násobí se stejná čísla jako v náhledu (převod v `HDRTone`), jinak by skvrny vyšly tmavší.
+- **Vrstvy:** mění se jen barvy, průhlednost ne, takže papír je jen tam, kde je obraz. Zrno je stejně velké jako na klipu pod vrstvou, při keyframech velikosti roste s vrstvou.
+- **Starší verze:** projekt s papírem říká, že potřebuje `fx.paper`. Android a iPhone, které tuhle kontrolu mají (iPhone od 1.5.2) a papír neumí, ho otevřou jen k prohlížení nebo jako kopii a nic se v něm neztratí. iPhone s 1.5.1 a starší kontrolu ještě nezná: projekt otevře normálně, papír neukáže a po uložení ho ztratí, stejně jako ostatní nové efekty 1.5.2. Pomůže jen aktualizace všech zařízení.
+- **Fotky jen CC0** (Krystof): ambientCG (Paper 001, 002, 003, 005, Surface Imperfections 002, 006, 012) a dvě předsádky fotoalb z Národního archivu Nizozemska na Wikimedia Commons. Licence ověřená u každé na její stránce 2026-12-23, zdroje, autoři, odkazy a recepty v `PaperTextures/sources.json`, poděkování v O appce. Dohromady 3,9 MB. Originály jsou v `BOMBOCUT/assets/papir-textury/originaly/`.
+- Nepoužité: hezké staré listy (Löffelholzův kodex, deník z NYPL), které jsou volné dílo, ale ne CC0.
+- **Vlastní skeny:** `tools/paper-textures.swift` udělá z fotky papíru hotovou texturu, stačí ji uložit pod stejným jménem (`clean-1.jpg` až `dirty-3.jpg`).
+
 ## 2026-12-23: Zásady soukromí popisují iCloud (INBOX)
 - Krystof schválil text: "BOMBOCUT umí synchronizovat styly, nastavení a projekty přes tvůj vlastní iCloud. V Nastavení to kdykoli zapneš nebo vypneš. My nic z toho nevidíme." Nahradil "žádný cloud" v zásadách (EN i CS), stejné tvrzení zmizelo i ze stránky podpory. Platí pro 1.5.1 i 1.5.2.
 - Na webu (`main`) od 2026-12-23. Odstavec o Knihovně zvuků je na webu taky (Krystof schválil, 62435017).

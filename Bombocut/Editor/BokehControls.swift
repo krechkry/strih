@@ -132,6 +132,32 @@ struct WiggleControls: View {
     }
 }
 
+/// Paper Texture (iOS 1.5.2 45): which paper, Amount, Random rotation and Hold frames (all the way left one sheet
+/// stays; a rotation still gives it its own angle).
+struct PaperControls: View {
+    @ObservedObject var model: EditorModel
+    let p: PaperFX
+
+    private func set(_ change: (inout PaperFX) -> Void) -> ClipFX.Change {
+        var n = p
+        change(&n)
+        return { $0.paper = n }
+    }
+
+    var body: some View {
+        FXChoiceRow(title: "Paper", all: PaperKind.allCases, current: p.kind, label: { loc($0.title) }) { k in
+            model.changeFX(set { $0.kind = k })
+        }
+        FXSliderRow(model: model, title: "Amount", value: p.amount) { x in model.editFX(set { $0.amount = x }) }
+        FXSliderRow(model: model, title: "Random rotation", value: p.rotation, shown: "\(Int(p.degrees.rounded()))°") { x in
+            model.editFX(set { $0.rotation = x })
+        }
+        HoldFramesRow(model: model, hold: p.hold, off: "Still") { x in model.editFX(set { $0.hold = x }) }
+        Text(loc("Lays the flaws of real paper over the picture: grain, folds and stains. Hold frames is how long one sheet stays before the next one comes, all the way left it is always the same one. Random rotation is how far each new sheet may turn. The flaws only darken, so they don't show on black."))
+            .font(.footnote).foregroundStyle(Theme.muted)
+    }
+}
+
 /// Hold frames (iOS 1.5.2 45): how many frames one drawing of an effect stands, a light tick on each. All the way
 /// left (0) it is off, called `off` there.
 struct HoldFramesRow: View {
@@ -168,6 +194,8 @@ struct FXSliderRow: View {
     @ObservedObject var model: EditorModel
     let title: String
     let value: Double
+    /// What it says on the right instead of 0...100.
+    var shown: String? = nil
     let set: (Double) -> Void
 
     var body: some View {
@@ -175,7 +203,7 @@ struct FXSliderRow: View {
             HStack {
                 Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
-                Text(verbatim: "\(Int((value * 100).rounded()))").font(.subheadline.weight(.bold).monospacedDigit())
+                Text(verbatim: shown ?? "\(Int((value * 100).rounded()))").font(.subheadline.weight(.bold).monospacedDigit())
             }
             BSlider(value: Binding(get: { value }, set: set), in: 0...1,
                     onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
