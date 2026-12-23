@@ -151,4 +151,17 @@ final class SilentFaultTests: XCTestCase {
         XCTAssertEqual(model.project.captions?.language, "cs")
         XCTAssertNil(model.translateJob)
     }
+
+    // MARK: Cut-out
+
+    /// The clip can't be read on: exporting the cut-out says so (its last frame used to stand there to the end).
+    func testCutOutOfADamagedFileFails() async throws {
+        let url = try await damaged()
+        let clip = Clip(mediaFile: url.lastPathComponent, sourceDuration: 3)
+        do {
+            let out = try await MaskExporter().run(clip: clip, canvasAspect: 1, mode: .matte) { _ in }
+            made.append(out)
+            XCTFail("exported without a word")
+        } catch {}
+    }
 }
