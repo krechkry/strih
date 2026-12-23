@@ -533,7 +533,7 @@ Průběžně:
 Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou dál na `v1.5` a odtud se slučují sem, opačně nic.
 
 - [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Zadání, jak to funguje, čísla a slabá místa: [stabilizace.md](stabilizace.md)
-  - [x] Nový motor z obrazu a panel s režimy na iPhonu (iOS 1.6 01, 2026-12-23, na `v1.6`). Šest srovnávacích videí je v `assets/nahledy/stabilizace-2026-12/` (mimo git)
+  - [x] Nový motor z obrazu a panel s režimy na iPhonu (iOS 1.6 01, 2026-12-23, na `v1.6`). Šest srovnávacích videí je v `assets/nahledy/stabilizace-2026-12/` (mimo git). Celá sada testů, parity i build na `v1.6` prošly na GitHubu 2026-12-23
   - [ ] Krystof: podívat se na srovnávací videa a vyzkoušet na iPhonu, až bude build 1.6. Hlavně: rychlost analýzy na telefonu, jestli Automaticky vybírá dobře, jestli výchozí zoom do 25 % není moc, posuvníky při přehrávání, Stativ, Na objekt tam a zpátky, Stack, zpomalený záběr, otevření staršího projektu (musí vypadat stejně)
   - [ ] Změřit čas a paměť na skutečném iPhonu (zatím jen Mac Studio a simulátor)
   - [ ] Srovnání s DaVinci na stejných záběrech (nikdo zatím nedělal)
