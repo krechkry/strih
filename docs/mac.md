@@ -874,11 +874,11 @@ NOVINKY V 1.4 (Mac, CS)
 
 ## Audit 1.5.2 (2026-12-22 až 23, Mac / 1.5.2 / 01)
 
-**Stav: zastaveno v půlce, protože se změnil směr.** Krystof 2026-12-22 rozhodl, že se na iPad verzi v okně (Catalyst) dál nestaví a bude samostatná nativní appka (plán vzniká v session Mac / 2.0 / 01, `docs/mac-native.md` na její větvi). Větev `claude/mac-152-01-audit-63cc40` zůstává ležet, do `mac-tracks` se neslučuje, nic se nemaže. Tahle kapitola je hlavně podklad pro nativní appku.
+**Stav: Catalyst verze je odložená.** Krystof 2026-12-22 rozhodl, že se na iPad verzi v okně dál nestaví a bude samostatná nativní appka (plán vzniká v session Mac / 2.0 / 01, `docs/mac-native.md` na její větvi). Poslední stav je v `mac-tracks`, aby se nic neztratilo a společné jádro bylo aktuální. Nic se nemaže. Tahle kapitola je hlavně podklad pro nativní appku.
 
-**Co je v téhle větvi navíc proti `mac-tracks`:** iOS 1.5.2, měření hardwaru, nastavení přehrávání a exportu pro Mac, mezery na V1, klávesy a menu jako ve střižnách na počítač, myš na timeline, import z Finderu včetně složek, čas na snímky, oprava rozbitého náhradního klipu.
+**Co přibylo proti Mac 1.5:** iOS 1.5.2 včetně Sony S-Log3, měření hardwaru, nastavení přehrávání a exportu pro Mac, mezery na V1, klávesy a menu jako ve střižnách na počítač, myš na timeline, import z Finderu včetně složek, čas na snímky, oprava rozbitého náhradního klipu.
 
-**Jak se to ověřovalo.** Zadání chtělo projít appku skutečnou myší a klávesnicí. To se nestalo: ovládání testovací appky na Mac Studiu potřebuje jednorázové povolení od Krystofa a to nepřišlo. Tabulka funkcí níž je proto **přečtená z kódu**, ne odzkoušená rukou. Klávesy, mezery a myš mají testy (co udělají s timeline, jeden krok zpět), ale jestli je tažení v ruce příjemné, nikdo nezkusil. Hardware je změřený.
+**Jak se to ověřovalo.** Zadání chtělo projít appku skutečnou myší a klávesnicí. To se nestalo: ovládání testovací appky na Mac Studiu potřebuje jednorázové povolení od Krystofa a to nepřišlo (po změně směru už není potřeba). Tabulka funkcí níž je proto **přečtená z kódu**, ne odzkoušená rukou. Klávesy, mezery a myš mají testy (co udělají s timeline, jeden krok zpět), ale jestli je tažení v ruce příjemné, nikdo nezkusil. Hardware je změřený.
 
 ### Hardware (změřeno, M2 Ultra)
 
@@ -892,7 +892,7 @@ NOVINKY V 1.4 (Mac, CS)
 
 Nejdražší efekty na jeden snímek (náhled 1080p / náhled 4K / export 4K, v ms): Slow Shutter 36 / 640 / 161, Helios 19 / 25 / 68, Dadcam 18 / 35 / 10, VHS 4 / 26 / 27, Low Quality 7 / 15 / 52, Lens Blur 6 / 7 / 12. Ostatní pod 9. **Slow Shutter ve 4K náhledu je nepoužitelný**, to se bude řešit i v nativní appce, efekt je ve společném jádru.
 
-Co bylo špatně nastavené a je v téhle větvi opravené (jen pro Mac, iPhone beze změny):
+Co bylo špatně nastavené a je opravené (jen pro Mac, iPhone beze změny):
 - export HEVC čekal na čip. Jeho rychlý režim je 1,4 až 1,9krát rychlejší, soubor stejně velký, obraz do 0,4 dB PSNR (`kVTCompressionPropertyKey_PrioritizeEncodingSpeedOverQuality`). U H.264 nic nemění
 - záběry v 50 a 60 snímcích se přehrávaly v polovičním počtu
 - dělaly se zmenšené kopie i pro záběry, které čip čte sám
@@ -909,9 +909,80 @@ Export před a po (stará a nová verze hned po sobě, Mac přitom vytížený d
 | 4K ProRes na 4K HEVC | 3,3 → **4,9** | 2,7 → **3,9** | 2,9 → 3,0 |
 | 1080p H.264 na 1080p H.264 (kódování beze změny) | 10,3 → 10,6 | 8,4 → 10,9 | 7,1 → 8,3 |
 
-Rozdíl v posledním řádku je jen kolísání zátěže, tak přesné to měření je. Šest vrstev už brzdí skládání obrazu, ne kódování. Přehrávání v 60 snímcích a náhled ve 4K po opravách znovu měřené nejsou.
+Rozdíl v posledním řádku je jen kolísání zátěže, tak přesné to měření je. Šest vrstev už brzdí skládání obrazu, ne kódování. Přehrávání po opravách na klidném Macu: 18 kombinací (1080p a 4K, H.264, HEVC, HEVC 10 bit, ProRes, 1 až 6 vrstev, náhled 1080p i 4K), vynechaný snímek žádný, v průměru nejvýš 6,6 ms na snímek z 33. Skutečný záběr v 60 snímcích měřený není, jen nastavení (testy).
 
-Neměřeno: slabší Mac (M1, MacBook), externí disk, hodinový projekt.
+Neměřeno: slabší Mac (M1, MacBook), externí disk, hodinový projekt, záběry v 60 snímcích.
+
+### Krystofův záběr ze Sony A7 V (`C1946.MP4`)
+
+4K na výšku, 25 snímků, H.264 High 4:2:2 10 bit, 141 Mb/s, S-Log3. Hlavní případ pro novou appku. Měřeno 2026-12-23 s převodem S-Log3 na každé vrstvě, Mac skoro v klidu.
+
+- **Import:** S-Log3 poznaný, dotaz by přišel se správným převodem, otočení sedí, žádné hlášení o neznámém formátu.
+- **Dekóduje čip**, i v opravdovém přehrávání: systémový dekodér měl nejvýš čtvrtinu jednoho jádra, i když běželo přes 400 snímků za vteřinu.
+
+| | 1 vrstva | 3 vrstvy | 6 vrstev |
+|---|---|---|---|
+| samotné dekódování, bez našeho kódu (celých obrazů za vteřinu) | 197 | 98 | 68 |
+| hotový obraz 4K, naše skládání | 197 | 85 | 48 |
+| hotový obraz 4K, skládání od Applu bez barev a převodu | 161 | 73 | 47 |
+| export do 4K HEVC (snímků za vteřinu; násobek skutečného času) | 140; 5,6 | 79; 3,1 | 54; 2,2 |
+| přehrávání, náhled 1080p, 8 bitů: ms na snímek, paměť | 3,9; 217 MB | 6,8; 280 MB | 11,5; 384 MB |
+| totéž v 16 bitech | 4,9; 212 MB | 8,5; 270 MB | 16,5; 399 MB |
+| přehrávání, náhled 4K, 16 bitů | 5,9; 396 MB | 9,6; 455 MB | 15,6; 556 MB |
+
+Na snímek je 40 ms. Vynechané byly nejvýš 3 snímky z 200, na hranici přesnosti měření (počítá se od pevného začátku).
+
+**Deset bitů.** Do převodu z logu jde záběr v 16 bitech na barvu, v exportu i v náhledu. V náhledu na Macu to předtím neplatilo: iPhone čte v plné přesnosti jen zmenšenou kopii a Mac kopie nedělá, takže 4K originál spadl na 8 bitů. Opraveno. Hotový obraz je ale vždycky 8bitový a export taky (kromě HDR), to je vlastnost `FrameCompositor`. Na tomhle záběru není mezi 8 a 16 bity měřitelný rozdíl, schody zakryje šum. Na umělém plynulém přechodu ano (22 z 22 kroků proti 19).
+
+### Čí je to limit: jádro, nebo nastavení
+
+Pro rozhodnutí, co z jádra si nativní appka nechá.
+
+| Limit | Odkud je | Co s tím |
+|---|---|---|
+| 6 vrstev 4K 4:2:2: 48 hotových obrazů za vteřinu | **AVFoundation a čip.** Skládání od Applu dá 47, samotný čip 68 | vlastní čtečka by získala nejvýš 40 %, na přehrávání v 25 až 30 není potřeba |
+| naše skládání: asi 3 ms na snímek a 2 ms na každou vrstvu | jádro, `FrameCompositor` | **nechat**, nebrzdí |
+| hotový obraz a export jen 8 bitů | jádro, `FrameCompositor.pixelAttrs`, šetří paměť iPhonu | pro 10bitový export přidat výstup v 10 nebo 16 bitech |
+| po každé úpravě se skládá celé znovu | jádro, `CompositionBuilder` znovu otevírá všechny soubory | změřila a řeší session Mac / 2.0 / 01 |
+| naráz jde kreslit jen jeden projekt | jádro, vzhled leží ve společných skladech (`LookStore`, `OverlayStore`, `CaptionStore`, `StackStore`) | předávat nastavení s každým vykreslením |
+| Slow Shutter ve 4K 640 ms | jádro, ten efekt | přepsat na Metal, nebo v náhledu kreslit menší |
+| náhled nejvýš 30 snímků | nastavení pro iPhone, `CompositionBuilder.previewRate` | na Macu 60, hotovo |
+| zmenšené kopie záběrů | nastavení pro iPhone, `Proxies.heavy` | na Macu nad 4K, hotovo |
+| těžké efekty začínají na nižší kvalitě | nastavení pro iPhone, `HeavyFX.playSteps` | na Macu od plné, hotovo |
+| export čeká na kódovací čip | nastavení, `Exporter` | rychlý režim HEVC, hotovo |
+| Magic Mask se nenačte | předpoklad z iPhonu, `os_proc_available_memory` je na Macu 0 | hotovo, v nativní appce měřit paměť jinak |
+| export maže všechny ostatní dočasné exporty | předpoklad z iPhonu (jeden export naráz), `Exporter` | pro frontu exportů změnit |
+| Catalyst | nic z uvedeného | Catalyst brzdí okno, myš a timeline, ne obraz |
+
+**Doporučení:** `FrameCompositor` si nechat, výkon omezuje čip a AVFoundation. Vlastní čtečka má smysl na trim a krokování, ne na přehrávání.
+
+Pozor na `Device.mac`: znamená "Catalyst". Nativní cíl ho musí mít taky zapnutý, jinak dostane nastavení pro iPhone.
+
+### Čím je společné jádro přivázané k iPhonu
+
+Engine, Model a Import, 140 souborů.
+
+| Závislost | Kde | Náhrada na nativním Macu |
+|---|---|---|
+| písma, barvy a kreslení textu (`UIFont`, `UIColor`, `UIBezierPath`, `UIGraphicsImageRenderer`) | `CaptionRenderer`, `MissingClip`, `StillVideo`, `FontCatalog` | `NSFont`, `NSColor`, CoreGraphics. Nejvíc práce je `CaptionRenderer` |
+| obrázky (`UIImage`) | `Thumbnails`, `LayerThumbs`, `EffectsRenderer`, `Stickers`, `CaptionRenderer` | `CGImage` |
+| jen řádek `import UIKit` | `FXRenderer`, `OverlayRenderer`, `SoundLibrary` | nejspíš jen smazat |
+| běh na pozadí a životní cyklus (`UIApplication`) | `ModelDownload`, `CloudBackup`, `Speech`, `Thumbnails` | nic, nebo `NSApplication` a `ProcessInfo` |
+| kontrola pravopisu (`UITextChecker`) | `Speech` | `NSSpellChecker` |
+| jméno zařízení (`UIDevice`) | `CloudBackup` | `Host` |
+| zvuk zařízení (`AVAudioSession`) | `Voiceover` (nejvíc), `SongListen`, `Thumbnails` | na Macu není, vstup se vybírá přes CoreAudio |
+| SwiftUI v jádru | `Beats`, `EndCard`, `Translator`, `Waveform`, `Stickers`, `Speech`, `CutButtons`, `FontCatalog`, `FrameGuides`, `Languages`, `MediaBin`, `Storage`, `TrackColor` | funguje, pohledy patří do obrazovek |
+| Fotky | `Exporter`, `Storage`, `ProjectFile` | export rovnou do souboru |
+| kód obrazovek volaný z jádra | `Silence` a `MyGifs` (`EditorModel`), `Stickers` (postavičky, `TimelineView`), `EndCard` (`Theme`, `MemeFrame`), `Exporter`, `Storage` a `LegacyImport` (`WorkSteps`), `CloudPrefs` (`AudioMix`, `UIMode`), `ModelDownload` (`NetworkWatch`, `StorageReport`), `Models` a `ExportRange` (`Fmt`) | přesunout společné typy do jádra |
+| překlad textů (`loc`) | 33 souborů, funkce je v `App/BombocutApp.swift` | přesunout do jádra |
+
+### Slepé uličky
+
+- **Dotykové chování pod myší.** Podržet, ťuknout znovu a tažení po sekundě sedí v každém bloku timeline zvlášť. Každá myší funkce znamenala jedno z nich vypnout. Timeline psát celou znovu.
+- **Mezera jako klip.** Funguje, ale každé místo, které prochází klipy (média, náhledy, střihy, přechody), ji musí přeskočit.
+- **Rychlý režim kódování u H.264** nic nezmění, jen u HEVC.
+- **Měření, když na Macu pracují další sessions.** Export se šesti vrstvami vycházel až o třetinu hůř. Srovnávat jen starou a novou verzi hned po sobě. Testy víc sessions si navíc navzájem mažou dočasné exporty.
+- **`xcodebuild -target Bombocut`** z `CLAUDE.md` už nejde kvůli knihovnám. Funguje `-scheme Bombocut -destination 'generic/platform=iOS'`.
 
 ### Funkce: co chybělo proti střižně na počítač (z kódu)
 

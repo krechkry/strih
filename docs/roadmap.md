@@ -506,9 +506,9 @@ Viz [android.md](android.md).
 
 ## macOS (větev `mac`, Mac práce na `mac-tracks`)
 
-**Zastaveno 2026-12-22:** na téhle (Catalyst) verzi se dál nestaví, nahradí ji nativní appka (session Mac / 2.0 / 01). Větve zůstávají ležet.
+**ODLOŽENO 2026-12-22:** na téhle (Catalyst) verzi se dál nestaví, nahradí ji nativní appka (session Mac / 2.0 / 01). Poslední stav je v `mac-tracks`, větve zůstávají ležet, nic se nemaže.
 
-- [x] Mac 1.5.2 01 (větev `claude/mac-152-01-audit-63cc40`, nesloučeno): iOS 1.5.2 v Mac verzi, měření hardwaru, klávesy a myš jako ve střižnách na počítač, mezery na V1, import složek z Finderu, čas na snímky. Audit, měření a co si vzít do nativní appky: `docs/mac.md` "Audit 1.5.2"
+- [x] Mac 1.5.2 01 (v `mac-tracks`): iOS 1.5.2 včetně Sony S-Log3 v Mac verzi, měření hardwaru, klávesy a myš jako ve střižnách na počítač, mezery na V1, import složek z Finderu, čas na snímky. Audit, měření se záběrem ze Sony, limity jádra, závislosti na UIKitu a slepé uličky: `docs/mac.md` "Audit 1.5.2"
 - [ ] **iPhone (`v1.5`): převzít opravu `904fe4fd`** (`Engine/MissingClip.swift`). Když systém appku ukončí přesně ve chvíli, kdy vyrábí náhradní video za chybějící klip, zůstane prázdný soubor a projekty s chybějícím klipem se už neotevřou. Soubor je na obou větvích stejný, oprava sedne beze změn
 - [ ] Slow Shutter ve 4K náhledu trvá 640 ms na snímek i na M2 Ultra (společné jádro), pro nativní appku zrychlit
 
