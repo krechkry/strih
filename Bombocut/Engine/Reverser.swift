@@ -71,6 +71,8 @@ enum Reverser {
                           let b = CMSampleBufferGetImageBuffer(s) else { continue }
                     frames.append((t, b))
                 }
+                // a file that can't be read on: say so (the copy used to hold a still picture there, audit 1.5.2)
+                if reader.status == .failed { throw reader.error ?? Failure() }
                 reader.cancelReading()
                 for f in frames.sorted(by: { $0.t > $1.t }) {
                     // the last frame of the range shows first

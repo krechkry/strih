@@ -108,4 +108,24 @@ final class SilentFaultTests: XCTestCase {
         XCTAssertEqual(long.inPoint, 0)
         XCTAssertEqual(long.outPoint, 8)
     }
+
+    /// A damaged file: its index says 3 seconds, the footage ends early.
+    private func damaged() async throws -> URL {
+        let url = try await video(frames: 90, size: CGSize(width: 640, height: 640), indexFirst: true)
+        let h = try FileHandle(forUpdating: url)
+        let size = try h.seekToEnd()
+        try h.truncate(atOffset: size / 3)
+        try h.close()
+        return url
+    }
+
+    /// The footage can't be read on: Reverse says so instead of a copy with a still picture in it.
+    func testReverseOfADamagedFileFails() async throws {
+        let url = try await damaged()
+        do {
+            let out = try await Reverser.reverse(url, from: 0, to: 3) { _ in }
+            made.append(out)
+            XCTFail("reversed without a word")
+        } catch {}
+    }
 }
