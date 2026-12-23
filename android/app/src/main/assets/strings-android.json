@@ -571,6 +571,116 @@
           }
         }
       }
+    },
+    "Cleaning… %lld %%": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čistím… %lld %%"
+          }
+        }
+      }
+    },
+    "Couldn't clean this sound.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle zvuk se nepodařilo vyčistit."
+          }
+        }
+      }
+    },
+    "Waiting…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čekám…"
+          }
+        }
+      }
+    },
+    "Enhance voice and Audio Mix from the iPhone stay on the clip, Android plays it without them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vylepšit hlas a Audio Mix z iPhonu na klipu zůstanou, Android ho hraje bez nich."
+          }
+        }
+      }
+    },
+    "Everything runs on your phone. The cleaned sound is made once and kept, so playback and export use it right away.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechno běží v telefonu. Vyčištěný zvuk se udělá jednou a uloží, přehrávání i export ho mají hned."
+          }
+        }
+      }
+    },
+    "Saved to the gallery": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uloženo do galerie"
+          }
+        }
+      }
+    },
+    "Could not save the video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video se nepodařilo uložit."
+          }
+        }
+      }
+    },
+    "Exactly as the clip looks here: placement, tracking, crop, effects and speed included. Android phones can't write video with transparency: the transparent video comes on a pure green screen (any editor keys it out; Use as overlay does it for you). Matte: white subject on black, to use as a mask anywhere.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přesně tak, jak klip vypadá tady, i s umístěním, sledováním, ořezem, efekty a rychlostí. Android neumí uložit průhledné video, proto je na čistě zeleném pozadí (každý střihač ho vyklíčuje, Použít jako překrytí to udělá za tebe). Matte: bílá postava na černé, jako maska kamkoli."
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztlumit"
+          }
+        }
+      }
+    },
+    "This file isn't a LUT.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle soubor není LUT."
+          }
+        }
+      }
+    },
+    "My LUTs": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moje LUTy"
+          }
+        }
+      }
     }
   }
 }

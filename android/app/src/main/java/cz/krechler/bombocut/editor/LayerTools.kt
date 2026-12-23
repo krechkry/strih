@@ -96,8 +96,6 @@ fun CompositeSheet(model: EditorModel) {
             for (b in BlendMode.entries) Pill(loc(b.title), o.blend == b) { model.setOverlayBlend(b) }
         }
     }
-    if (o.kind.isVideo && o.blend != BlendMode.normal)
-        Text(loc("Video layers show as Normal on Android for now."), color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     val op = (model.shown.overlays.firstOrNull { it.id == o.id } ?: o).pose(model.currentTime).second
     val full = { model.editOverlayOpacity(1.0) }
     Row {
