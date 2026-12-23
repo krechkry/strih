@@ -179,7 +179,9 @@ final class HelperBall {
             Self.spring(&lift, &liftVel, to: wantLift, k: 220, zeta: 1, h: h)
             Self.spring(&areaAlpha, &areaVel, to: wantArea, k: 160, zeta: 1, h: h)
             // stretch follows speed; it's a loose spring, so a sudden stop overshoots into a squash
-            Self.pull(&stretch, &stretchVel, to: Self.stretch(at: hypot(vel.dx, vel.dy)), h: h)
+            let speed = hypot(vel.dx, vel.dy)
+            let wantStretch = min(0.55, speed / 1900)
+            Self.spring(&stretch, &stretchVel, to: wantStretch, k: 300, zeta: 0.22, h: h)
         }
         size.width = max(0, size.width); size.height = max(0, size.height)
         fill = min(1, max(0, fill))
@@ -196,12 +198,6 @@ final class HelperBall {
         spring(&pos.y, &vel.dy, to: p.y, k: 95, zeta: 0.72, h: h)
     }
 
-    static func stretch(at speed: CGFloat) -> CGFloat { min(0.55, speed / 1900) }
-
-    static func pull(_ stretch: inout CGFloat, _ vel: inout CGFloat, to target: CGFloat, h: CGFloat) {
-        spring(&stretch, &vel, to: target, k: 300, zeta: 0.22, h: h)
-    }
-
     /// Where he's stretched and where he looks. Once every 60th of a second.
     static func turn(_ angle: inout CGFloat, _ look: inout CGVector, going vel: CGVector) {
         let speed = hypot(vel.dx, vel.dy)
@@ -212,14 +208,6 @@ final class HelperBall {
             // resting: look a little down, at the card
             look = CGVector(dx: look.dx * 0.9, dy: look.dy * 0.9 + 0.04)
         }
-    }
-
-    /// Stretched by `s` along `angle`, squeezed across.
-    static func transform(at p: CGPoint, stretch s: CGFloat, angle: CGFloat) -> CGAffineTransform {
-        CGAffineTransform(translationX: p.x, y: p.y)
-            .rotated(by: angle)
-            .scaledBy(x: 1 + s, y: 1 / (1 + s))
-            .rotated(by: -angle)
     }
 
     /// Moves the outline one frame towards the control (nil: it fades). `press`: tap or hold acted out on it.
@@ -259,7 +247,13 @@ final class HelperBall {
 
     /// The deformation: stretched along `angle`, squeezed across. Outlines bend less than the ball.
     var transform: CGAffineTransform {
-        Self.transform(at: pos, stretch: stretch * (0.3 + 0.7 * fill), angle: angle)
+        let s = stretch * (0.3 + 0.7 * fill)
+        let along = 1 + s
+        let across = 1 / (1 + s)
+        return CGAffineTransform(translationX: pos.x, y: pos.y)
+            .rotated(by: angle)
+            .scaledBy(x: along, y: across)
+            .rotated(by: -angle)
     }
 
     var path: Path {

@@ -344,7 +344,7 @@ final class FirstRunTests: XCTestCase {
             XCTAssertEqual(now.ball.at.x, WelcomeFilm.cuts[i], accuracy: 1)
             XCTAssertEqual(cut, now.ball.at.x, accuracy: 12)
             // he stands on it
-            XCTAssertEqual(now.ball.at.y + WelcomeFilm.radius * (1 + now.ball.stretch), 0, accuracy: 9)
+            XCTAssertEqual(now.ball.at.y + now.ball.place(CGPoint(x: 0, y: WelcomeFilm.radius)).y, 0, accuracy: 9)
             // and it stays cut
             for later in stride(from: t + 0.05, to: WelcomeFilm.Times.breath, by: 0.02) {
                 let all = clips(later)
@@ -416,25 +416,123 @@ final class FirstRunTests: XCTestCase {
         XCTAssertTrue(WelcomeFilm.still(3).ball.happy)
     }
 
-    /// The guides and the hello page move him by the same rules.
-    func testBomboMovesLikeInTheGuides() {
+    /// The guides and the hello page fly him by the same rules.
+    func testBomboFliesLikeInTheGuides() {
         let ball = HelperBall()
         ball.appear(at: CGPoint(x: 40, y: 300))
-        var now = Date(timeIntervalSinceReferenceDate: 0)
-        ball.step(now, goal: .ball(CGPoint(x: 340, y: 120)))
-        var at = CGPoint(x: 40, y: 300), vel = CGVector.zero, stretch: CGFloat = 0, pull: CGFloat = 0
+        ball.step(Date(timeIntervalSinceReferenceDate: 0), goal: .ball(CGPoint(x: 340, y: 120)))
+        var at = CGPoint(x: 40, y: 300), vel = CGVector.zero
         for i in 1...60 {
-            now = Date(timeIntervalSinceReferenceDate: Double(i) / 60)
-            ball.step(now, goal: .ball(CGPoint(x: 340, y: 120)))
+            ball.step(Date(timeIntervalSinceReferenceDate: Double(i) / 60), goal: .ball(CGPoint(x: 340, y: 120)))
             let want = CGPoint(x: 340, y: 120 + CGFloat(sin(Double(i) / 60 * 2.2)) * 3)
-            for _ in 0..<3 {
-                HelperBall.fly(&at, &vel, to: want, h: 1.0 / 180)
-                HelperBall.pull(&stretch, &pull, to: HelperBall.stretch(at: hypot(vel.dx, vel.dy)), h: 1.0 / 180)
-            }
-            stretch = min(0.7, max(-0.35, stretch))
+            for _ in 0..<3 { HelperBall.fly(&at, &vel, to: want, h: 1.0 / 180) }
             XCTAssertEqual(ball.pos.x, at.x, accuracy: 0.01); XCTAssertEqual(ball.pos.y, at.y, accuracy: 0.01)
-            XCTAssertEqual(ball.stretch, stretch, accuracy: 0.01)
         }
+    }
+
+    // MARK: his body
+
+    private func outline(_ ball: WelcomeFilm.Ball) -> [CGPoint] {
+        let r = WelcomeFilm.radius
+        return (0..<72).map { i in
+            let a = CGFloat(i) / 36 * .pi
+            return ball.place(CGPoint(x: r * cos(a), y: r * sin(a)))
+        }
+    }
+
+    private func area(_ p: [CGPoint]) -> CGFloat {
+        var sum: CGFloat = 0
+        for i in p.indices {
+            let q = p[(i + 1) % p.count]
+            sum += p[i].x * q.y - q.x * p[i].y
+        }
+        return sum / 2
+    }
+
+    func testHeIsRoundWhenHeRests() {
+        let r = WelcomeFilm.radius, film = WelcomeFilm(edge: 200)
+        for p in outline(WelcomeFilm.Ball()) { XCTAssertEqual(hypot(p.x, p.y), r, accuracy: 0.001) }
+        // waiting over the clip, at the top of his jumps, where he turns around, with the finished timeline
+        for t in [0.5, 0.95, 1.75, 2.25, 2.8, 5.3] {
+            for p in outline(film.frame(at: t).ball) { XCTAssertEqual(hypot(p.x, p.y), r, accuracy: r * 0.06, "\(t)") }
+        }
+    }
+
+    func testHisBodyKeepsItsSizeAndNeverJumps() {
+        for edge in Self.edges {
+            let film = WelcomeFilm(edge: edge), round = area(outline(WelcomeFilm.Ball()))
+            var was = outline(film.frames[0].ball)
+            for (i, frame) in film.frames.enumerated() {
+                let t = Double(i) / WelcomeFilm.rate, now = outline(frame.ball)
+                XCTAssertEqual(area(now) / round, 1, accuracy: 0.02, "\(t)")
+                // only hitting the clip and pushing off it are quick, and even then he's drawn on the way
+                let hit = (WelcomeFilm.Times.landings + [WelcomeFilm.Times.color, WelcomeFilm.Times.off]).contains { t > $0 - 0.03 && t < $0 + 0.13 }
+                let most = zip(now, was).map { hypot($0.x - $1.x, $0.y - $1.y) }.max() ?? 0
+                XCTAssertLessThan(most, hit ? 6 : 2, "\(t)")
+                was = now
+            }
+        }
+    }
+
+    /// Longer the faster he goes, every step between a ball and his longest, and never as much as a quarter.
+    func testHeGetsLongerWithSpeed() {
+        var was: CGFloat = -1
+        for speed in stride(from: CGFloat(0), through: 1500, by: 50) {
+            let now = WelcomeFilm.Shape.longer(speed)
+            XCTAssertGreaterThan(now, was)
+            was = now
+        }
+        XCTAssertLessThan(WelcomeFilm.Shape.longer(250), 0.035)
+        XCTAssertEqual(WelcomeFilm.Shape.longer(1300), 0.2, accuracy: 0.02)
+        let film = WelcomeFilm(edge: 200)
+        for i in 6..<film.frames.count - 6 {
+            let a = film.frames[i - 1].ball.at, b = film.frames[i + 1].ball.at, pull = film.frames[i].ball.pull
+            let speed = hypot(b.x - a.x, b.y - a.y) * CGFloat(WelcomeFilm.rate) / 2, long = hypot(pull.dx, pull.dy)
+            XCTAssertLessThan(long, 0.22)
+            // (as he pushes off the clip he isn't longer yet, he reaches up)
+            let t = Double(i) / WelcomeFilm.rate
+            let push = (WelcomeFilm.Times.landings + [WelcomeFilm.Times.color, WelcomeFilm.Times.off]).contains { t > $0 - 0.03 && t < $0 + 0.15 }
+            if speed > 900, !push { XCTAssertGreaterThan(long, 0.12, "\(i)") }
+            // along the way he goes: the angle is there twice
+            if speed > 500, long > 0.09 {
+                let way = CGVector(dx: (b.x - a.x) / hypot(b.x - a.x, b.y - a.y), dy: (b.y - a.y) / hypot(b.x - a.x, b.y - a.y))
+                let same = (pull.dx * (way.dx * way.dx - way.dy * way.dy) + pull.dy * 2 * way.dx * way.dy) / long
+                XCTAssertGreaterThan(same, 0.7, "\(i)")
+            }
+        }
+    }
+
+    /// Around the ends of the timeline he bends inwards, straight ahead he doesn't.
+    func testHeBendsAlongHisPath() {
+        let film = WelcomeFilm(edge: 200)
+        XCTAssertLessThan(film.frame(at: 3.6).ball.bend.dx, -0.008)
+        XCTAssertGreaterThan(film.frame(at: 4.2).ball.bend.dx, 0.005)
+        for t in [0.25, 0.7, 3.9, 4.5] { XCTAssertLessThan(hypot(film.frame(at: t).ball.bend.dx, film.frame(at: t).ball.bend.dy), 0.002, "\(t)") }
+    }
+
+    /// He hits the clip and is pressed for at least four frames, the harder the more, then one reach up and round again.
+    func testHeIsPressedWhenHeLands() {
+        let film = WelcomeFilm(edge: 200), times = WelcomeFilm.Times.landings + [WelcomeFilm.Times.color]
+        for (i, t) in times.enumerated() {
+            let first = Int((t * 60).rounded(.up))
+            let after = (first..<first + 18).map { film.frame(at: Double($0) / 60).ball }
+            XCTAssertGreaterThanOrEqual(after.prefix { $0.press > 0.1 }.count, 4, "\(t)")
+            let most = after.map(\.press).max() ?? 0
+            XCTAssertTrue((0.2...0.3).contains(most), "\(t) \(most)")
+            // lower and wider
+            let low = after[1], shape = outline(low)
+            XCTAssertLessThan((shape.map(\.y).max() ?? 0) - (shape.map(\.y).min() ?? 0), WelcomeFilm.radius * 1.65)
+            XCTAssertGreaterThan((shape.map(\.x).max() ?? 0) - (shape.map(\.x).min() ?? 0), WelcomeFilm.radius * 2.3)
+            // down, up, round: it never comes back down
+            let reach = after.firstIndex { $0.press < 0 } ?? 0
+            XCTAssertGreaterThan(reach, 0)
+            XCTAssertTrue(after[reach...].allSatisfy { $0.press <= 0 }, "\(t)")
+            if i < 3 { XCTAssertEqual(after[17].press, 0, accuracy: 0.001) }
+        }
+        XCTAssertGreaterThan(WelcomeFilm.Shape.pressed(510), WelcomeFilm.Shape.pressed(420))
+        // before he jumps from where he floats, he ducks
+        XCTAssertGreaterThan(film.frame(at: 1.07).ball.press, 0.1)
+        XCTAssertEqual(film.frame(at: 1.07).ball.flat, 0)
     }
 
     // MARK: it fits

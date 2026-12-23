@@ -25,11 +25,44 @@ struct WelcomeFilm {
         var lime: CGFloat = 0, limeAt: CGFloat = 0.5
     }
 
+    /// Bombo Jr. His soft body follows the path he flies (`Shape`). Nothing here is an angle that could flip over, so any
+    /// two moments can be mixed.
     struct Ball: Equatable {
         var at = CGPoint.zero
-        var stretch: CGFloat = 0, angle: CGFloat = 0
+        /// How much longer he is along the line he flies. The length is the amount (0.2: a fifth), the angle is twice
+        /// the angle of the line, so there and back is the same.
+        var pull = CGVector.zero
+        /// The bend of his path: it points to the middle of the curve, as long as 1 / its radius.
+        var bend = CGVector.zero
+        /// Pressed down (0.25: a quarter lower and that much wider). Below zero he reaches up.
+        var press: CGFloat = 0
+        /// How flat his bottom sits on what he stands on. Nothing in the air.
+        var flat: CGFloat = 0
         var look = CGVector(dx: 0, dy: 0.4)
         var happy = false
+
+        /// Where a point of the round ball (measured from its middle) is on his body. The area stays the same.
+        func place(_ p: CGPoint) -> CGPoint {
+            let r = WelcomeFilm.radius
+            // pressed: the bottom stays where it was, the rest comes down to it
+            let tall = (1 - press) / (1 - flat / 2)
+            let wide = 1 / (tall * (1 - flat * 3 / 8))
+            let low = max(0, p.y / r)
+            let x = p.x * wide
+            let y = p.y * (1 - flat * low * low) * tall + r - r * (1 - flat) * tall
+            // stretched along his line and squeezed across it
+            let s = hypot(pull.dx, pull.dy), line = atan2(pull.dy, pull.dx) / 2
+            let ex = cos(line), ey = sin(line)
+            let u = (x * ex + y * ey) * (1 + s), w = (y * ex - x * ey) / (1 + s)
+            // and that line bent the way he flies
+            let curve = bend.dy * ex - bend.dx * ey
+            let turned = curve * u, half = Self.sinc(turned / 2)
+            let along = u * Self.sinc(turned) - w * sin(turned)
+            let across = w * cos(turned) + u * turned / 2 * half * half
+            return CGPoint(x: along * ex - across * ey, y: along * ey + across * ex)
+        }
+
+        private static func sinc(_ x: CGFloat) -> CGFloat { abs(x) < 0.0001 ? 1 : sin(x) / x }
     }
 
     struct Frame: Equatable {
@@ -112,7 +145,10 @@ struct WelcomeFilm {
             f.pieces[i].lean = mix(p.lean, q.lean); f.pieces[i].lime = mix(p.lime, q.lime)
         }
         f.ball.at = CGPoint(x: mix(a.ball.at.x, b.ball.at.x), y: mix(a.ball.at.y, b.ball.at.y))
-        f.ball.stretch = mix(a.ball.stretch, b.ball.stretch)
+        f.ball.pull = CGVector(dx: mix(a.ball.pull.dx, b.ball.pull.dx), dy: mix(a.ball.pull.dy, b.ball.pull.dy))
+        f.ball.bend = CGVector(dx: mix(a.ball.bend.dx, b.ball.bend.dx), dy: mix(a.ball.bend.dy, b.ball.bend.dy))
+        f.ball.press = mix(a.ball.press, b.ball.press)
+        f.ball.flat = mix(a.ball.flat, b.ball.flat)
         f.ball.look = CGVector(dx: mix(a.ball.look.dx, b.ball.look.dx), dy: mix(a.ball.look.dy, b.ball.look.dy))
         return f
     }
@@ -150,6 +186,108 @@ struct WelcomeFilm {
         f.ball.at = step < 2 ? CGPoint(x: step == 0 ? 60 : cuts[1], y: -radius - (step == 0 ? 34 : 0)) : CGPoint(x: 148, y: -radius)
         f.ball.happy = step == 3
         return f
+    }
+
+    // MARK: his body
+
+    /// What his body does, from the path that is already known: longer the faster he goes, bent as the path bends,
+    /// pressed when he lands. No springs, so nothing swings on by itself.
+    enum Shape {
+        /// He stood on the clips from then till then and hit them this fast.
+        struct Landing { var at: Double, off: Double, hit: CGFloat }
+
+        /// A fifth longer at his fastest (1300 points a second), next to nothing at the top of a jump.
+        static func longer(_ speed: CGFloat) -> CGFloat { 0.24 * speed * speed / (speed * speed + 650 * 650) }
+
+        /// How far he's pressed down when he hits something.
+        static func pressed(_ hit: CGFloat) -> CGFloat { min(0.3, max(0.12, hit / 1800)) }
+
+        /// His feet stay on the clip a moment longer than his middle, that's how he reaches up.
+        static let feet = 0.0225
+        private static let up: CGFloat = 0.13
+        private static let catchUp = 0.045
+
+        static func apply(_ frames: inout [Frame], floors: [CGFloat], landings: [Landing], hops: [Double]) {
+            let n = frames.count, rate = CGFloat(WelcomeFilm.rate)
+            for i in 0..<n {
+                let t = Double(i) / WelcomeFilm.rate
+                for l in landings where t > l.off && t < l.off + feet + catchUp {
+                    let k = 1 - ease((t - l.off - feet) / catchUp)
+                    let from = frames[Int((l.off * WelcomeFilm.rate).rounded(.down))].ball.at.x
+                    frames[i].ball.at.x += (from - frames[i].ball.at.x) * k
+                    frames[i].ball.at.y += (floors[i] - WelcomeFilm.radius - frames[i].ball.at.y) * k
+                }
+                let down = landings.map { press($0, t) }.reduce(0, +)
+                frames[i].ball.press = down + hops.map { crouch(t - $0) }.reduce(0, +)
+                frames[i].ball.flat = max(0, down)
+            }
+            // his speed over some 60 thousandths of a second: enough for no jerk, too short to lag behind
+            let at = frames.map(\.ball.at)
+            func speed(_ i: Int) -> CGVector {
+                let a = at[max(0, i - 1)], b = at[min(n - 1, i + 1)]
+                return CGVector(dx: (b.x - a.x) * rate / 2, dy: (b.y - a.y) * rate / 2)
+            }
+            let reach = 5
+            let weights = (-reach...reach).map { pow(cos(CGFloat($0) / CGFloat(reach + 1) * .pi / 2), 2) }
+            let whole = weights.reduce(0, +)
+            let going: [CGVector] = (0..<n).map { i in
+                var v = CGVector.zero
+                for (k, w) in weights.enumerated() {
+                    let s = speed(min(n - 1, max(0, i + k - reach)))
+                    v.dx += s.dx * w / whole; v.dy += s.dy * w / whole
+                }
+                return v
+            }
+            for i in 0..<n {
+                let v = going[i], square = v.dx * v.dx + v.dy * v.dy
+                guard square > 1 else { continue }
+                // on the clip he's only pressed, and a push has no curve
+                let t = Double(i) / WelcomeFilm.rate
+                let free = 1 - (landings.map { within(t, $0.at - 0.02, $0.at + 0.005, $0.off + feet, $0.off + feet + 0.05) }.max() ?? 0)
+                let pushed = hops.map { within(t, $0 - 0.06, $0 - 0.03, $0 + 0.03, $0 + 0.06) }.max() ?? 0
+                let s = longer(square.squareRoot()) * free
+                frames[i].ball.pull = CGVector(dx: s * (v.dx * v.dx - v.dy * v.dy) / square, dy: s * 2 * v.dx * v.dy / square)
+                // the curve he's flying: how fast his direction turns against how fast he goes
+                let a = going[max(0, i - 1)], b = going[min(n - 1, i + 1)]
+                let turn = CGVector(dx: (b.dx - a.dx) * rate / 2, dy: (b.dy - a.dy) * rate / 2)
+                let forward = (turn.dx * v.dx + turn.dy * v.dy) / square
+                var bend = CGVector(dx: (turn.dx - v.dx * forward) / square, dy: (turn.dy - v.dy * forward) / square)
+                // a slow ball is round, and nobody bends tighter than his own size
+                let tight = hypot(bend.dx, bend.dy) * WelcomeFilm.radius / 0.8
+                let slow = square * square / (square * square + pow(330, 4))
+                let k = slow / (1 + tight * tight).squareRoot() * free * (1 - pushed)
+                bend.dx *= k; bend.dy *= k
+                frames[i].ball.bend = bend
+            }
+        }
+
+        /// Down as he hits it, up again as he pushes off, one small reach up and round.
+        static func press(_ l: Landing, _ t: Double) -> CGFloat {
+            let since = t - l.at
+            guard since > 0 else { return 0 }
+            let most = pressed(l.hit), length = l.off - l.at
+            let down = 0.02, push = max(down, length - 0.012), free = length + feet
+            if since < down { return most * CGFloat(sin(since / down * .pi / 2)) }
+            if since < free { return most - (most + up) * ease((since - push) / (free - push)) }
+            return -up * (1 - ease((since - free) / 0.11))
+        }
+
+        /// He ducks before he jumps from where he floats.
+        static func crouch(_ t: Double) -> CGFloat {
+            if t < -0.03 { return 0.15 * ease((t + 0.15) / 0.12) }
+            if t < 0.05 { return 0.15 - (0.15 + up) * ease((t + 0.03) / 0.08) }
+            return -up * (1 - ease((t - 0.05) / 0.11))
+        }
+
+        /// 1 between `b` and `c`, nothing before `a` and after `d`.
+        private static func within(_ t: Double, _ a: Double, _ b: Double, _ c: Double, _ d: Double) -> CGFloat {
+            ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c)))
+        }
+
+        private static func ease(_ x: Double) -> CGFloat {
+            let p = CGFloat(min(1, max(0, x)))
+            return p * p * (3 - 2 * p)
+        }
     }
 
     // MARK: working it out
@@ -223,12 +361,16 @@ struct WelcomeFilm {
         var waiting: [Piece] = []
 
         var ball = Ball()
-        var vel = CGVector.zero, stretchVel: CGFloat = 0
+        var vel = CGVector.zero
+        /// Which way he flies, for his eyes (`HelperBall.turn`).
+        var angle: CGFloat = 0
         /// Up in the air he falls (`gravity`), on the way somewhere he flies like in the guides.
         var falling = false
         /// Standing on the clips until then.
         var standing: Double?
         var goal = CGPoint.zero
+        /// For his body: when he stood on what, and when he jumps in the air.
+        var landings: [Shape.Landing] = [], hops: [Double] = []
         var plan: [(at: Double, what: (inout Maker) -> Void)] = []
 
         /// The one of his hops in the guides (`BomboJump`: 46 points up and down again in 0.44 s).
@@ -255,7 +397,7 @@ struct WelcomeFilm {
             // after the clip, over it to the other end and back, to have a look
             fly(Times.ball, 210, -58)
             fly(0.52, 62, -66)
-            at(times[0] - 0.36) { $0.jump(to: cuts[0], in: 0.36) }
+            at(times[0] - 0.36) { $0.hops.append($0.t); $0.jump(to: cuts[0], in: 0.36) }
             for i in cuts.indices {
                 at(times[i]) { $0.land(cutting: true) }
                 if i + 1 < cuts.count { at(times[i] + Self.contact) { $0.jump(to: cuts[i + 1], in: times[i + 1] - times[i] - Self.contact) } }
@@ -265,8 +407,7 @@ struct WelcomeFilm {
             at(Times.color) { $0.land(cutting: false) }
             // off to the right, around the end, under the clips to the left, around and over them back
             at(Times.off) { m in
-                m.standing = nil; m.falling = false
-                m.stretchVel = max(m.stretchVel, 9)
+                m.leaveFloor(); m.falling = false
                 m.vel = CGVector(dx: 330, dy: -560)
                 m.goal = CGPoint(x: 318, y: -40)
             }
@@ -279,7 +420,7 @@ struct WelcomeFilm {
             fly(4.26, 150, WelcomeFilm.middle(.over))
             fly(4.38, 320, WelcomeFilm.middle(.over))
             fly(4.64, 231, -34 - r - 12)
-            at(4.92) { $0.ball.happy = true; $0.vel.dy -= 400; $0.stretchVel += 4 }
+            at(4.92) { $0.ball.happy = true; $0.vel.dy -= 400; $0.hops.append($0.t) }
             // he leans back with the rest and goes after it
             fly(Times.breath, 196, -34 - r - 8)
             fly(Times.send + 0.11, WelcomeFilm.width / 2 + edge + 160, -34 - r)
@@ -290,19 +431,22 @@ struct WelcomeFilm {
 
         /// A jump that comes down at `x` after `time`.
         mutating func jump(to x: CGFloat, in time: Double) {
-            standing = nil; falling = true
-            // out of the squash and into a stretch
-            stretchVel = max(stretchVel, 9)
+            leaveFloor(); falling = true
             let s = CGFloat(time), floor = -WelcomeFilm.radius
             vel = CGVector(dx: (x - ball.at.x) / s, dy: (floor - ball.at.y) / s - Self.gravity * s / 2)
+        }
+
+        mutating func leaveFloor() {
+            if standing != nil { landings[landings.count - 1].off = t }
+            standing = nil
         }
 
         mutating func land(cutting: Bool) {
             falling = false; standing = ball.at.x
             let x = ball.at.x, hit = vel.dy
             vel = .zero
-            stretchVel -= 7
-            ball.angle = .pi / 2
+            landings.append(Shape.Landing(at: t, off: t, hit: hit))
+            angle = .pi / 2
             ball.look = CGVector(dx: 0, dy: 1)
             if cutting { cut(at: x, hit) } else { press(at: x, hit) }
         }
@@ -384,15 +528,18 @@ struct WelcomeFilm {
             let count = Int((Times.end * WelcomeFilm.rate).rounded(.up)) + 1
             var out: [Frame] = []
             out.reserveCapacity(count)
+            var floors: [CGFloat] = []
             for n in 0..<count {
                 out.append(frame(h: CGFloat(1 / WelcomeFilm.rate)))
+                floors.append(floor(ball.at.x))
                 for _ in 0..<fine {
                     t += Double(h)
                     while let next = plan.first, next.at <= t { plan.removeFirst(); next.what(&self) }
                     move(h)
                 }
-                if n % 2 == 0, standing == nil { HelperBall.turn(&ball.angle, &ball.look, going: vel) }
+                if n % 2 == 0, standing == nil { HelperBall.turn(&angle, &ball.look, going: vel) }
             }
+            Shape.apply(&out, floors: floors, landings: landings, hops: hops)
             return out
         }
 
@@ -400,10 +547,7 @@ struct WelcomeFilm {
             for i in bodies.indices { bodies[i].step(t, h: h, ball: ball.at) }
             leave()
             if let x = standing {
-                // flat for a moment, then up again
-                HelperBall.pull(&ball.stretch, &stretchVel, to: -0.26, h: h)
-                ball.stretch = max(-0.35, ball.stretch)
-                ball.at = CGPoint(x: x, y: floor(x) - WelcomeFilm.radius * (1 + ball.stretch))
+                ball.at = CGPoint(x: x, y: floor(x) - WelcomeFilm.radius)
                 return
             }
             if falling {
@@ -415,8 +559,6 @@ struct WelcomeFilm {
                 let float = CGFloat(sin(t * 2.2)) * 3
                 HelperBall.fly(&ball.at, &vel, to: CGPoint(x: goal.x, y: goal.y + float), h: h)
             }
-            HelperBall.pull(&ball.stretch, &stretchVel, to: HelperBall.stretch(at: hypot(vel.dx, vel.dy)), h: h)
-            ball.stretch = min(0.7, max(-0.35, ball.stretch))
         }
 
         mutating func frame(h: CGFloat) -> Frame {

@@ -235,26 +235,45 @@ enum BomboJr {
         draw(&ctx, WelcomeFilm.Ball(at: center, look: CGVector(dx: 0, dy: 0.15), happy: happy), size: size, blink: t, ring: false)
     }
 
-    /// Stretched on the way, squashed when he lands, looking where he goes. `ring`: a dark edge, so he stands out on lime.
+    /// Longer on the way, bent as he flies, pressed when he lands (`Ball.place`), looking where he goes.
+    /// `ring`: a dark edge, so he stands out on lime.
     static func draw(_ ctx: inout GraphicsContext, _ ball: WelcomeFilm.Ball, size: CGFloat, blink t: Double, ring: Bool = true) {
-        let pose = HelperBall.transform(at: ball.at, stretch: ball.stretch, angle: ball.angle)
-        let body = Path(ellipseIn: CGRect(x: -size / 2, y: -size / 2, width: size, height: size)).applying(pose)
         let k = size / HelperBall.ballSize
+        func shape(_ points: [CGPoint], closed: Bool = true) -> Path {
+            var path = Path()
+            path.addLines(points.map { p in
+                let q = ball.place(p)
+                return CGPoint(x: ball.at.x + q.x * k, y: ball.at.y + q.y * k)
+            })
+            if closed { path.closeSubpath() }
+            return path
+        }
+        let body = shape(oval(.zero, WelcomeFilm.radius, WelcomeFilm.radius, 72))
         if ring { ctx.stroke(body, with: .color(Theme.bg), lineWidth: 6 * k) }
         ctx.fill(body, with: .color(Theme.accent))
         let ink = Color.black.opacity(0.85)
         let blink: CGFloat = t.truncatingRemainder(dividingBy: 3.7) > 3.57 ? 0.15 : 1
+        // his face leans a little with him, never on its side
+        let lean = ball.pull.dy * 1.6
         for side in [-1.0, 1.0] {
-            let x = CGFloat(side) * 5.5 * k + ball.look.dx * 3.5 * k, y = -2 * k + ball.look.dy * 3 * k
+            let x = CGFloat(side) * 5.5 + ball.look.dx * 3.5, y = -2 + ball.look.dy * 3
+            func leaning(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * cos(lean) - p.y * sin(lean), y: p.x * sin(lean) + p.y * cos(lean)) }
             if ball.happy {
-                var arc = Path()
-                arc.move(to: CGPoint(x: x - 2.6 * k, y: y + 1.4 * k))
-                arc.addQuadCurve(to: CGPoint(x: x + 2.6 * k, y: y + 1.4 * k), control: CGPoint(x: x, y: y - 3.4 * k))
-                ctx.stroke(arc.applying(pose), with: .color(ink), style: StrokeStyle(lineWidth: 1.8 * k, lineCap: .round))
+                let arc = (0...8).map { i -> CGPoint in
+                    let a = CGFloat(i) / 4 - 1
+                    return leaning(CGPoint(x: x + a * 2.6, y: y + 1.4 - (1 - a * a) * 2.4))
+                }
+                ctx.stroke(shape(arc, closed: false), with: .color(ink), style: StrokeStyle(lineWidth: 1.8 * k, lineCap: .round))
             } else {
-                let w = 4.2 * k, h = 6.2 * k * blink
-                ctx.fill(Path(ellipseIn: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)).applying(pose), with: .color(ink))
+                ctx.fill(shape(oval(CGPoint(x: x, y: y), 2.1, 3.1 * blink, 24).map(leaning)), with: .color(ink))
             }
+        }
+    }
+
+    private static func oval(_ c: CGPoint, _ rx: CGFloat, _ ry: CGFloat, _ n: Int) -> [CGPoint] {
+        (0..<n).map { i in
+            let a = CGFloat(i) / CGFloat(n) * 2 * .pi
+            return CGPoint(x: c.x + rx * cos(a), y: c.y + ry * sin(a))
         }
     }
 }
