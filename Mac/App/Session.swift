@@ -48,7 +48,7 @@ final class Session {
     /// Passages of an interview that will be videos.
     var picks: [Pick] = []
     /// Marks whose words are cut out of the video.
-    @ObservationIgnored var aside: [Pick] = []
+    var aside: [Pick] = []
     var making = false
     /// The page with the text is the one it opens on.
     @ObservationIgnored var talk = false { didSet { if talk != oldValue { keepShots() } } }
@@ -86,6 +86,8 @@ final class Session {
         }
         // (clips somebody suggested are on the page with the text)
         talk = l.talk == true || !ClipIdea.waiting(doc.project.id, store).isEmpty
+        // (the video may have changed without the window, and marks cut out of it are kept too)
+        placePicks()
     }
 
     static func open(_ id: UUID, store: DocStore) async throws -> Session {
@@ -274,7 +276,7 @@ final class Session {
         save()
     }
 
-    func keepShots() { ShotList(shots: shots, picks: picks.isEmpty ? nil : picks, talk: talk ? true : nil).save(id) }
+    func keepShots() { ShotList(shots: shots, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil).save(id) }
 
     func add(_ new: [Shot]) {
         for s in new where !shots.contains(where: { $0.file == s.file }) { shots.append(s) }

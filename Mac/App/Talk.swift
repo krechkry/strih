@@ -141,6 +141,14 @@ struct TalkView: View {
             } else {
                 ScrollView { LazyVStack(spacing: 10) { ForEach(s.picks) { PickCard(s: s, k: $0) } }.padding(.horizontal, 18).padding(.bottom, 12) }
             }
+            if !s.aside.isEmpty {
+                HStack(alignment: .top, spacing: 8) {
+                    Text(L("Cut out of the video: ", "Vystřižené z videa: ") + s.aside.map(\.name).joined(separator: ", ") + L(". Marked again when the words come back.", ". Až se slova vrátí, označí se znovu."))
+                        .font(.small).foregroundStyle(Ink.soft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button { s.dropAside() } label: { Image(systemName: "xmark").font(.system(size: 11)) }.buttonStyle(Plain(bare: true)).help(L("Forget them", "Zapomenout")).accessibilityLabel(L("Forget the marks cut out", "Zapomenout vystřižená označení"))
+                }.padding(.horizontal, 18).padding(.vertical, 10)
+            }
             VStack(spacing: 10) {
                 HStack {
                     Text(L("Caption style", "Styl titulků")).font(.body13).foregroundStyle(Ink.soft)
@@ -309,12 +317,16 @@ extension Session {
         keepShots()
     }
     func drop(_ id: UUID) { picks.removeAll { $0.id == id }; keepShots() }
-    func dropIdeas() { picks.removeAll(where: \.isIdea); keepShots() }
+    func dropIdeas() { picks.removeAll(where: \.isIdea); aside.removeAll(where: \.isIdea); keepShots() }
 
     /// The timeline has changed: every mark goes where its words are now. One whose words are all cut out waits aside, a step
     /// back brings it back.
     func movePicks() {
         guard !picks.isEmpty || !aside.isEmpty else { return }
+        placePicks()
+        keepShots()
+    }
+    func placePicks() {
         let all = picks + aside, now = doc.project
         (picks, aside) = ([], [])
         for var k in all {
@@ -324,8 +336,8 @@ extension Session {
             picks.append(k)
         }
         picks.sort { $0.from < $1.from }
-        keepShots()
     }
+    func dropAside() { aside = []; keepShots() }
 
     /// What Claude suggested since the last time. Where the person has a mark already, theirs stays.
     func takeIdeas() {
@@ -333,7 +345,8 @@ extension Session {
         guard !list.isEmpty else { return }
         var n = 0
         for i in list {
-            guard var r = Heard.place([i.at], doc.project) else { continue }
+            // (cut out of the video before the window got to it)
+            guard var r = Heard.place([i.at], doc.project) else { aside.append(Pick(from: 0, to: 0, at: [i.at], name: i.name, by: i.who, why: i.why)); continue }
             let some = w.indices.filter { let m = (w[$0].start + w[$0].end) / 2; return m > r.lowerBound && m < r.upperBound }
             if let a = some.first, let b = some.last { r = Self.stretch(w, a...b, end: p.duration) }
             let same = picks.filter { min($0.to, r.upperBound) - max($0.from, r.lowerBound) > 0.5 * min($0.length, r.upperBound - r.lowerBound) }
@@ -342,9 +355,9 @@ extension Session {
             picks.append(Pick(from: r.lowerBound, to: r.upperBound, at: Heard.under(r, doc.project), name: i.name, by: i.who, why: i.why))
             n += 1
         }
-        guard n > 0 else { return }
         picks.sort { $0.from < $1.from }
         keepShots()
+        guard n > 0 else { return }
         let some = Tongue.count(n, ("clip", "clips"), ("klip", "klipy", "klipů"))
         Desk.shared.say(talk ? L("Claude suggested \(some), marked in the text.", "Claude navrhl \(some). V textu \(n == 1 ? "je označený" : "jsou označené").")
                         : L("Claude suggested \(some) from the interview. The Claude button shows them.", "Claude navrhl \(some) z rozhovoru. \(n == 1 ? "Najdeš ho" : "Najdeš je") pod tlačítkem Claude."))

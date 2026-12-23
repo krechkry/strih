@@ -97,6 +97,9 @@ struct TopBar: View {
                     .help([Act.undo.title, s.undoName].compactMap { $0 }.joined(separator: ": ")).accessibilityLabel(Act.undo.title)
                 Button { s.redo() } label: { Image(systemName: "arrow.uturn.forward") }.buttonStyle(Plain(bare: true)).disabled(!s.canRedo).help([Act.redo.title, s.redoName].compactMap { $0 }.joined(separator: ": ")).accessibilityLabel(Act.redo.title)
                 Spacer(minLength: 20).allowsHitTesting(false)
+                if !s.picks.isEmpty || !s.aside.isEmpty {
+                    Button(L("Clips from the interview", "Klipy z rozhovoru")) { Desk.shared.talkInstead() }.buttonStyle(Plain()).help(L("Back to the text with what is marked", "Zpátky k textu s označenými místy"))
+                }
                 ClaudeButton(s: s)
                 Button { s.openExport() } label: { Label("Export", systemImage: "square.and.arrow.up") }.buttonStyle(Main()).disabled(s.p.clips.isEmpty).help("⌘E")
             }

@@ -70,11 +70,15 @@ struct ClipIdea: Codable, Equatable {
         let all = (try? FileManager.default.contentsOfDirectory(at: folder(project, store), includingPropertiesForKeys: nil)) ?? []
         return all.filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
-    /// The window takes them over, the oldest first.
+    /// The window takes them over, the oldest first. A file it can't read is put aside, not thrown away.
     static func take(_ project: UUID, _ store: DocStore) -> [ClipIdea] {
-        waiting(project, store).flatMap { u in
-            defer { try? FileManager.default.removeItem(at: u) }
-            return (try? JSONDecoder().decode([ClipIdea].self, from: Data(contentsOf: u))) ?? []
+        waiting(project, store).flatMap { u -> [ClipIdea] in
+            guard let list = try? JSONDecoder().decode([ClipIdea].self, from: Data(contentsOf: u)) else {
+                try? FileManager.default.moveItem(at: u, to: u.appendingPathExtension("unread"))
+                return []
+            }
+            try? FileManager.default.removeItem(at: u)
+            return list
         }
     }
 

@@ -21,7 +21,8 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Hudba: server knihovny občas pošle prázdný soubor místo celého seznamu. Mac si o seznam řekne sám ještě třikrát po novém spojení a teprve potom napíše, že na zbytek nedosáhne. Úprava je jen v okně Macu, společný kód iPhonu zůstal.
 - Appka se musí přeložit i starším Xcode, které má CI (26.3), ne jen tím na Mac Studiu.
 - Klipy z rozhovoru umí navrhnout i Claude (nástroj `clips`). Jen označí místa v textu a napíše proč, video se nezmění a není co vracet. Člověk návrh upraví, smaže, nebo z něj udělá video. Co označil sám, Claude nikdy nepřepíše. Bez Clauda zůstává ruční označování stejné.
-- Označené místo drží záběr, ne čas ve videu. Když se rozhovor potom sestříhá, značka zůstane na svých slovech. Když se vystřihne celá, vrátí se krokem zpět.
+- Označené místo drží záběr, ne čas ve videu. Když se rozhovor potom sestříhá, značka zůstane na svých slovech. Když se vystřihne celá, zůstane uložená, okno ji ukáže jako vystřiženou a s vrácenými slovy se označí znovu.
+- Projekt s označenými místy má i na timeline nahoře tlačítko "Klipy z rozhovoru". Dřív byla cesta zpátky k textu jen v menu se třemi tečkami.
 - Návrhy leží ve složce projektu, takže zmizí spolu s ním. Povolení se kontroluje ještě těsně před zápisem.
 - Hotový styl titulků Arcade má písmo Jersey 10, původní Press Start 2P nemá česká písmena. Všech 42 stylů hlídá test s celou českou abecedou.
 - Limit rychlosti HSL v testech iPhonu zůstává. V CI jednou spadl na pomalém stroji, přímé měření `v1.5` proti `mac-native` vyšlo nastejno.

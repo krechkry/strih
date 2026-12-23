@@ -66,6 +66,17 @@ final class CutsTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(Heard.place(two, d.project)).upperBound, 13, accuracy: 0.01)
     }
 
+    /// A file of suggestions that can't be read stays on the disk, the others are taken.
+    @MainActor
+    func testSuggestionsThatCantBeReadAreKept() throws {
+        let store = DocStore(root: FileManager.default.temporaryDirectory.appendingPathComponent("edits-" + UUID().uuidString)), id = UUID()
+        try ClipIdea.save([ClipIdea(at: Heard(media: "a.mov", from: 1, to: 2), name: "x", why: nil, who: "tester")], id, store)
+        try Data("{".utf8).write(to: ClipIdea.folder(id, store).appendingPathComponent("0.json"))
+        XCTAssertEqual(ClipIdea.take(id, store).map(\.name), ["x"])
+        XCTAssertTrue(ClipIdea.waiting(id, store).isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: ClipIdea.folder(id, store).path), ["0.json.unread"])
+    }
+
     func testTrimLeavesOrCloses() throws {
         var (d, c) = start()
         try d.change("x") { $0.trim(c[0], leading: false, toLength: 6, close: true) }
