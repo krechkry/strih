@@ -1034,19 +1034,12 @@ final class EditorModel: ObservableObject {
         let cut = onFrame(t)
         var p = project
         var did = false
-        if let hit = p.clipIndex(at: t) {
-            let c = p.clips[hit.index]
-            if let (a, b) = Self.clipHalves(c, at: c.retime.source(atLocal: t - hit.start)) {
-                p.clips[hit.index] = a
-                p.clips.insert(b, at: hit.index + 1)
-                p.joinStack(b.id, with: c.id)
-                did = true
-            }
-        }
         for i in p.overlays.indices.reversed() {
             if let (a, b) = Self.overlayHalves(p.overlays[i], at: cut) {
                 p.overlays[i] = a
                 p.overlays.insert(b, at: i + 1)
+                // a layer of a Stack: both halves stay in it
+                if let k = p.stacks.firstIndex(where: { $0.layerIDs.contains(a.id) }) { p.stacks[k].layerIDs.append(b.id) }
                 did = true
             }
         }
@@ -1056,8 +1049,21 @@ final class EditorModel: ObservableObject {
             p.audio.insert(b, at: i + 1)
             did = true
         }
+        if let hit = p.clipIndex(at: t) {
+            let c = p.clips[hit.index]
+            if let (a, b) = Self.clipHalves(c, at: c.retime.source(atLocal: t - hit.start)) {
+                let before = p
+                p.clips[hit.index] = a
+                p.clips.insert(b, at: hit.index + 1)
+                p.joinStack(b.id, with: c.id)
+                // nothing moves in time, so nothing needs to follow the footage. Only a transition next to a very
+                // short half gets shorter, and then all that comes after moves (audit 1.5.2)
+                if abs(p.duration - before.duration) > 0.001 { p.follow(from: before) }
+                did = true
+            }
+        }
         guard did else { UINotificationFeedbackGenerator().notificationOccurred(.warning); return }
-        // nothing moves in time, so nothing needs to follow the footage: one undo step, then rebuild
+        // one undo step, then rebuild
         pushUndo(project)
         project = p
         commit()

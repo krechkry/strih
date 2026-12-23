@@ -370,6 +370,45 @@ final class SilentFaultTests: XCTestCase {
 
     // MARK: Timeline
 
+    /// Split of everything right after a clip that fades in: its first half is short, the fade gets shorter and all
+    /// that follows starts later. A text over the next clip goes along.
+    @MainActor
+    func testSplitOfEverythingNextToATransition() {
+        var p = Project(name: "Split")
+        p.clips = (0..<3).map { Clip(mediaFile: "\($0).mov", sourceDuration: 5) }
+        var fade = CutTransition()
+        fade.handles = nil   // (the two clips overlap)
+        p.clips[1].cut = fade
+        let third = p.clipStarts[2]
+        p.overlays = [Overlay(kind: .text("Hi"), start: third + 1, duration: 1)]
+        let model = EditorModel(project: p, store: ProjectStore(persist: false))
+        defer { model.tearDown() }
+        model.scrub(to: p.clipStarts[1] + 0.6)
+        model.splitAll()
+        XCTAssertEqual(model.project.clips.count, 4)
+        let now = model.project.clipStarts[3]
+        XCTAssertGreaterThan(now, third + 0.05, "(the fade got shorter)")
+        XCTAssertEqual(model.project.overlays[0].start, now + 1, accuracy: 0.01)
+    }
+
+    /// Split of everything keeps both halves of a layer in its Stack.
+    @MainActor
+    func testSplitOfEverythingKeepsLayersInTheirStack() {
+        var p = Project(name: "Split")
+        p.clips = (0..<2).map { Clip(mediaFile: "\($0).mov", sourceDuration: 5) }
+        p.overlays = [Overlay(kind: .text("Hi"), start: 1, duration: 3)]
+        var st = ClipStack(clipIDs: p.clips.map(\.id))
+        st.layerIDs = [p.overlays[0].id]
+        p.stacks = [st]
+        let model = EditorModel(project: p, store: ProjectStore(persist: false))
+        defer { model.tearDown() }
+        model.scrub(to: 2.5)
+        model.splitAll()
+        XCTAssertEqual(model.project.overlays.count, 2)
+        XCTAssertEqual(Set(model.project.stacks[0].layerIDs), Set(model.project.overlays.map(\.id)))
+        XCTAssertEqual(model.project.stacks[0].clipIDs.count, 3)
+    }
+
     private func line(_ text: String, _ start: Double, language: String = "en") -> Captions {
         let w = [CaptionWord(text: text, start: start, end: start + 1)]
         return Captions(language: language, words: w, cues: [CaptionCue(start: start, end: start + 1, text: text, words: w)],
