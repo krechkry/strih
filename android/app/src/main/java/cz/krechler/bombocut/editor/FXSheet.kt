@@ -489,7 +489,7 @@ private fun FXSettings(model: EditorModel, fx: ClipFX) {
                 OnOffRow("Hide edges", "Zooms in just enough that the frame's edges never show", s.autoZoom) { set(fx.copy(shake = s.copy(autoZoom = it))) }
             FXButton("Shuffle", Icons.Filled.Casino) { set(fx.copy(shake = s.copy(seed = s.seed + 1))) }
         }
-        FXKind.censor, FXKind.censorBar -> CensorSettings(model, fx, model.fxLayer)
+        FXKind.censor, FXKind.censorBar -> CensorSettings(model, fx)
         FXKind.vhs -> {
             val v = fx.vhsSettings
             FXSlider("Intensity", v.intensity) { set(fx.copy(vhs = v.copy(intensity = it))) }
@@ -622,11 +622,4 @@ private fun ResolutionSlider(current: DadcamResolution, set: (DadcamResolution) 
             Text(all.last().title, color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 11.sp)
         }
     }
-}
-
-@Composable
-fun FXPill(label: String, on: Boolean, tap: () -> Unit) {
-    Text(loc(label), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-         modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50))
-             .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 8.dp))
 }
