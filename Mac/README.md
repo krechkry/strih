@@ -57,6 +57,7 @@ Na GitHubu to dělá "Native Mac core" (`.github/workflows/mac-core.yml`), jen n
 | `Edit/Papers.swift` | SRT, VTT, text, přepis, popis a čtení dlouhého rozhovoru po větách |
 | `Edit/FrameMaker.swift` | snímky z timeline v jednom obrázku |
 | `Edit/DocStore.swift` | ukládání a povolení |
+| `Edit/Together.swift` | co má člověk v okně v ruce a co model právě dělá |
 | `Edit/Assistant.swift`, `MCPServer.swift` | nástroje pro model |
 | `Edit/CommandLineTool.swift` | příkazy pro člověka i pro Claude |
 
@@ -65,6 +66,9 @@ Na GitHubu to dělá "Native Mac core" (`.github/workflows/mac-core.yml`), jen n
 - Projekt zůstává ve stejném souboru a formátu jako na iPhonu. Vše navíc (deník, kroky zpět, návrhy, zámky, povolení) leží vedle, v `Edits/<číslo projektu>/`.
 - Model stříhá sám (Krystof 2026-12-23). Nový projekt mu ukáže přepis i snímky a jeho úpravy platí hned. Celý úkol je pro člověka jeden krok zpět a před ním vznikne verze, ke které jde vždycky vrátit (`versions`, `back`). Vypnout se to dá u každého projektu zvlášť, pro jeden model nebo pro všechny: `allow PROJEKT all see=nothing`. Návrhy (`edits=ask`) zůstaly, jen nejsou výchozí.
 - Když člověk stříhá zároveň, platí jeho verze: co změnil od chvíle, kdy se model díval, to model nepřepíše a dozví se to. Dlouhá práce (kreslení, měření, export) běží na kopii a projekt člověku nezamyká.
+- Zpět i znovu (`undo`, `redo`) přežijí zavření. Znovu dělá jen člověk a celý úkol modelu je i tady jeden krok.
+- Okno zapisuje, co má člověk otevřené a vybrané (`Edits/window.json`), a model to uvidí v `look`. Co model právě dělá, zapisuje program do `Edits/activity/`.
+- Data, která zapsala novější appka, se při uložení neztratí. Projekt, který potřebuje něco, co tahle verze nezná, jde jen prohlížet.
 - Model nemá nástroj na přijetí návrhu, na povolení, na zámky ani na zveřejnění. Originálů se nedotkne, projekt má vlastní kopie.
 - Žádný server ani port: program si spustí přímo aplikace s modelem a mluví spolu přes vstup a výstup. Heslo a místní port přijdou až s oknem, kdy se druhý program bude připojovat k běžící appce.
 - Složku s projekty jde pro pokusy přesměrovat proměnnou `BOMBOCUT_HOME`.
@@ -90,7 +94,7 @@ Claude Code může i rovnou spouštět příkazy. Z okna Terminálu je to člov�
 
 ## Co ještě neumí
 
-- Trim klipu s rychlostní křivkou, krok vpřed, keyframy, masky a sledování příkazem.
+- Trim klipu s rychlostní křivkou, keyframy, masky a sledování příkazem.
 - Neslyší hudbu ani náladu, jen měří. Zvuky pod 60 % jistoty jsou tip.
 - Kreslit jde jen jeden projekt najednou (vzhled leží ve společných úložištích, plán kapitola 5). Víc exportů naráz si proto počká ve frontě, i mezi programy. Oprava je domluvená jako společná s Mac / 2.0 / 03.
 - Předvolby titulků a LUT z iPhonu Mac sám nevidí, musí ležet ve složce (viz [zadani.md](zadani.md)).

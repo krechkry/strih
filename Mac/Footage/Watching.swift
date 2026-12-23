@@ -114,7 +114,7 @@ enum Watching {
                 let r = VNTranslationalImageRegistrationRequest(targetedCVPixelBuffer: pb)
                 try? VNImageRequestHandler(cvPixelBuffer: before).perform([r])
                 if let a = r.results?.first as? VNImageTranslationAlignmentObservation {
-                    let v = (x: a.alignmentTransform.tx / Double(w) * 100, y: a.alignmentTransform.ty / Double(w) * 100)
+                    let v = (x: Double(a.alignmentTransform.tx) / Double(w) * 100, y: Double(a.alignmentTransform.ty) / Double(w) * 100)
                     pans.append(hypot(v.x, v.y))
                     if let step { shakes.append(hypot(v.x - step.x, v.y - step.y)) }
                     step = v

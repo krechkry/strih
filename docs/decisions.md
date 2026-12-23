@@ -13,6 +13,8 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Předvolba titulků a LUT z iPhonu se na Mac dostanou přes projekt sdílený do složky se záběry (`Sketchers.bbc`). Důvod: Mac appka zatím nemá iCloud a vlastní server nikdy nebude.
 - Program pro model smí číst jen složku `Bombocut zadání` na iCloud Drive a to, co mu člověk výslovně otevře.
 - Postup pro Claude je v repu (`Mac/zadani.md`), aby ho zvládla každá nová session.
+- Krok vpřed dělá jen člověk. Co znovu provede, je od té chvíle jeho změna, model ji sám zpátky nevezme.
+- Mac ukládá projekty stejně opatrně jako iPhone 1.5.2: neznámá data zůstanou, projekt pro novější verzi se nikdy nepřepíše.
 
 ## 2026-12-23: Bezpečná synchronizace přes iCloud (iOS 1.5.2 41)
 - Krystof: "co se týče iPhoneu, ano, oprav všechno a meržni to do 1.5.2". Pravidlo nad vším: žádná verze projektu s vlastní prací se nenahradí ani nesmaže dřív, než je uložená jako projekt vedle té, která zůstane. Pořád jen uživatelův iCloud, žádný náš server ani účet.

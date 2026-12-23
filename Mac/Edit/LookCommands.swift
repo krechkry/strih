@@ -196,11 +196,11 @@ extension EditCommand.CaptionPlan {
 /// with the names there are.
 enum Patch {
     static func apply<T: Codable>(_ values: [String: Any], to thing: T, known: [String]? = nil, _ what: String) throws -> T {
-        guard var d = try JSONSerialization.jsonObject(with: JSONEncoder().encode(thing)) as? [String: Any] else { throw EditError("\(what) can't be changed") }
+        guard var d = try JSONSerialization.jsonObject(with: ProjectCoder.encode(thing)) as? [String: Any] else { throw EditError("\(what) can't be changed") }
         for (k, v) in values {
             guard d[k] != nil || known?.contains(k) == true else { throw EditError("\(what) has no \"\(k)\", only \(Set(d.keys).union(known ?? []).sorted().joined(separator: ", "))") }
             if let new = v as? [String: Any], let old = d[k] as? [String: Any] { d[k] = old.merging(new) { $1 } } else { d[k] = v }
         }
-        do { return try JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: d)) } catch { throw EditError("a value of \(what) is not right (\(values.keys.sorted().joined(separator: ", ")))") }
+        do { return try ProjectCoder.decode(T.self, from: JSONSerialization.data(withJSONObject: d)) } catch { throw EditError("a value of \(what) is not right (\(values.keys.sorted().joined(separator: ", ")))") }
     }
 }

@@ -61,6 +61,7 @@ public enum BombocutTool {
       accept PROJECT p1 [e1 e3...]          take a proposal, or only some edits of it
       reject PROJECT p1 [e1 e3...]
       undo PROJECT                          one step back (a whole job of a model is one step) [--whole]
+      redo PROJECT                          does again what was taken back last
       versions PROJECT                      the versions kept, one before every job of a model
       keep PROJECT NAME                     keep the project as it is now
       back PROJECT v2                       go back to a version
@@ -74,7 +75,23 @@ public enum BombocutTool {
     @MainActor
     static func run(_ args: [String], store: DocStore, person: Bool) async throws -> String {
         guard let what = args.first, what != "help", what != "--help" else { return args.dropFirst().first == "edit" ? EditInput.help : help }
+        func said(_ o: String) -> String? { args.firstIndex(of: "--" + o).flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } }
+        let model = Assistant(store: store, client: said("as") ?? "claude")
+        guard !person else { return try await act(what, args, store: store, person: true, model: model) }
+        // the window shows what a model is at
+        return try await model.working(what, on: args.dropFirst().first.flatMap { try? store.find($0).id }, said("job") ?? said("title")) {
+            try await act(what, args, store: store, person: false, model: model)
+        }
+    }
+
+    @MainActor
+    private static func act(_ what: String, _ args: [String], store: DocStore, person: Bool, model: Assistant) async throws -> String {
         var rest = Array(args.dropFirst())
+        /// How a long look at a folder goes.
+        func tell(_ line: String) {
+            say.write(Data((line + "\n").utf8))
+            model.files(line)
+        }
         func option(_ name: String) -> String? {
             guard let k = rest.firstIndex(of: "--" + name), k + 1 < rest.count else { return nil }
             defer { rest.removeSubrange(k...(k + 1)) }
@@ -85,7 +102,8 @@ public enum BombocutTool {
             rest.remove(at: k)
             return true
         }
-        let proposal = option("proposal"), model = Assistant(store: store, client: option("as") ?? "claude")
+        let proposal = option("proposal")
+        _ = option("as")
         func need(_ n: Int) throws { if rest.count < n { throw EditError("something is missing\n\(help)") } }
         func onlyPerson() throws { if !person { throw EditError("only the person can do this, in a terminal window") } }
         func seconds(_ s: String) throws -> Double {
@@ -97,7 +115,7 @@ public enum BombocutTool {
         case "footage":
             let language = option("language") ?? "cs", again = flag("again"), json = flag("json")
             try need(1)
-            let found = try await Footage.look(at: URL(fileURLWithPath: rest[0]), language: language, again: again) { say.write(Data(($0 + "\n").utf8)) }
+            let found = try await Footage.look(at: URL(fileURLWithPath: rest[0]), language: language, again: again, progress: tell)
             if json {
                 let e = JSONEncoder()
                 e.dateEncodingStrategy = .iso8601
@@ -114,7 +132,7 @@ public enum BombocutTool {
         case "start":
             let language = option("language") ?? "cs", canvas = option("canvas")
             try need(2)
-            return try await model.start(URL(fileURLWithPath: rest[0]), Array(rest.dropFirst()), canvas: canvas, language: language) { say.write(Data(($0 + "\n").utf8)) }
+            return try await model.start(URL(fileURLWithPath: rest[0]), Array(rest.dropFirst()), canvas: canvas, language: language, progress: tell)
 
         case "list":
             let all = store.projects()
@@ -149,7 +167,7 @@ public enum BombocutTool {
         switch what {
         case "look": return try await store.session(p.id) { doc in
             let t = DocText(doc: doc)
-            return "\"\(doc.project.name)\" revision \(doc.rev), " + t.timeline(doc.project, captions: true)
+            return (InHand.now(p.id, store).map { $0.text(doc) + "\n" } ?? "") + "\"\(doc.project.name)\" revision \(doc.rev), " + t.timeline(doc.project, captions: true)
                 + doc.locks.map { "\nlocked \($0.id): \($0.from.short)-\($0.to.short), \($0.why)" }.joined()
                 + doc.proposals.filter(\.open).map { "\nproposal " + t.proposal($0) }.joined()
         }
@@ -200,7 +218,7 @@ public enum BombocutTool {
         case "export":
             let size = option("size") ?? "720p", to = option("to").map { URL(fileURLWithPath: $0, isDirectory: true) }
             guard let s = Delivery.Size(rawValue: size) else { throw EditError("--size is 720p, 1080p or full") }
-            let made = try await Delivery.export(try await store.copy(p.id), s, to: to)
+            let made = try await model.export(try await store.copy(p.id), s, to: to)
             return "\(made.url.path)\n\(made.text)\n\(Assistant.list(made.wrong))"
         case "write":
             let to = option("to").map { URL(fileURLWithPath: $0, isDirectory: true) }
@@ -265,6 +283,9 @@ public enum BombocutTool {
             let whole = flag("whole")
             if !person { return try await model.undo(["project": p.id.uuidString, "whole": whole]) }
             return try await store.session(p.id) { doc in "taken back: \(try doc.undo()), revision \(doc.rev)" }
+        case "redo":
+            try onlyPerson()
+            return try await store.session(p.id) { doc in "done again: \(try doc.redo()), revision \(doc.rev)" }
         case "lock":
             try onlyPerson()
             try need(4)

@@ -48,7 +48,39 @@ struct ProjectDoc: Codable {
     /// A fingerprint of the project's file before the last save, see `DocStore`.
     var fileWas: String?
 
-    struct Snapshot { var rev: Int; var project: Project }
+    /// What was taken back and can be done again, the last one first in line. Any other change empties it.
+    private(set) var redoStack: [Undone] = []
+    var redoNotes: [Undone.Note] = []
+
+    /// A project as it was. One from the disk is read when it is needed, not every time the project opens.
+    struct Snapshot {
+        var rev: Int
+        private let made: Project?
+        private let later: Later?
+        /// nil: its file can't be read any more.
+        var project: Project? { made ?? later?.project }
+
+        init(rev: Int, project: Project) { (self.rev, made, later) = (rev, project, nil) }
+        init(rev: Int, read: @escaping () -> Project?) { (self.rev, made, later) = (rev, nil, Later(read)) }
+
+        private final class Later {
+            private(set) lazy var project: Project? = read()
+            private let read: () -> Project?
+            init(_ read: @escaping () -> Project?) { self.read = read }
+        }
+    }
+
+    struct Undone {
+        /// The project before it was taken back, under the revision that took it back.
+        var before: Snapshot
+        var note: Note
+        struct Note: Codable, Equatable {
+            var rev: Int
+            var what: String
+            /// The lines of the log it took back.
+            var lines: [Int]
+        }
+    }
 
     struct LogLine: Codable {
         var rev: Int
@@ -116,7 +148,7 @@ struct ProjectDoc: Codable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, folder, jobs, versions, undoRevs, fileWas
+        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, folder, jobs, versions, undoRevs, redoNotes, fileWas
     }
 
     /// (a state saved by an older version misses what was added since, and still opens)
@@ -138,6 +170,7 @@ struct ProjectDoc: Codable {
         jobs = try get(.jobs, [])
         versions = try get(.versions, [])
         undoRevs = try get(.undoRevs, [])
+        redoNotes = try get(.redoNotes, [])
         fileWas = try c.decodeIfPresent(String.self, forKey: .fileWas)
     }
 
@@ -218,12 +251,8 @@ struct ProjectDoc: Codable {
 
     private mutating func commit(_ p: Project, _ line: LogLine) {
         var line = line
-        undoStack.append(Snapshot(rev: rev + 1, project: project))
-        while undoStack.count > Self.undoLimit {
-            // the way back before a long job stays: its steps in the middle go first
-            let first = job(at: undoStack[0].rev)
-            undoStack.remove(at: first != nil && first == job(at: undoStack[1].rev) ? 1 : 0)
-        }
+        remember()
+        redoStack = []
         if line.touches.isEmpty { line.touches = p.touches(since: project) }
         // the person's own hands (or the phone) at footage a model took out: that decision is theirs from now on
         if line.proposal == nil, line.who == .person || line.who == .elsewhere {
@@ -236,6 +265,16 @@ struct ProjectDoc: Codable {
         project = p
         project.modified = Date()
         nameThings(project)
+    }
+
+    /// The project as it is now is a step to come back to.
+    private mutating func remember() {
+        undoStack.append(Snapshot(rev: rev + 1, project: project))
+        while undoStack.count > Self.undoLimit {
+            // the way back before a long job stays: its steps in the middle go first
+            let first = job(at: undoStack[0].rev)
+            undoStack.remove(at: first != nil && first == job(at: undoStack[1].rev) ? 1 : 0)
+        }
     }
 
     private func job(at rev: Int) -> String? { log.last { $0.rev == rev }?.job }
@@ -251,16 +290,18 @@ struct ProjectDoc: Codable {
             while steps < undoStack.count, job(at: undoStack[undoStack.count - steps - 1].rev) == j { steps += 1 }
             last = undoStack[undoStack.count - steps]
         }
-        let touched = last.project.touches(since: project)
-        if let l = lock(brokenBy: nil, from: project, to: last.project) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
+        guard let old = last.project else { throw EditError("this step can't be read any more, so it can't be taken back") }
+        let touched = old.touches(since: project)
+        if let l = lock(brokenBy: nil, from: project, to: old) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
         undoStack.removeLast(steps)
         // (more than the steps when some of a long job's were dropped)
         let lines = log.indices.filter { log[$0].rev >= last.rev && !log[$0].undone && log[$0].undoes == nil }
         let what = lines.count > 1 ? jobs.first { $0.id == log[k].job }?.title ?? log[k].what : log[k].what
         rev += 1
+        redoStack.append(Undone(before: Snapshot(rev: rev, project: project), note: .init(rev: rev, what: what, lines: lines.map { log[$0].rev })))
         for i in lines { log[i].undone = true }
         log.append(LogLine(rev: rev, who: who, what: "undo: " + what, touches: touched, undoes: last.rev))
-        project = last.project
+        project = old
         project.modified = Date()
         nameThings(project)
         // edits of a proposal wait again, and never happen by themselves any more
@@ -273,6 +314,36 @@ struct ProjectDoc: Codable {
         }
         return what
     }
+
+    /// Does again what was taken back last, a whole job at once. Only the person does this, so it is their change now.
+    @discardableResult
+    mutating func redo() throws -> String {
+        guard let u = redoStack.last else { throw EditError("nothing to do again") }
+        guard let p = u.before.project else { throw EditError("this step can't be read any more, so it can't be done again") }
+        if let l = lock(brokenBy: nil, from: project, to: p) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
+        var line = LogLine(rev: rev + 1, who: .person, what: u.note.what, touches: p.touches(since: project))
+        // edits of a proposal are accepted again, and wait again when this is taken back
+        if u.note.lines.count == 1, let was = log.first(where: { $0.rev == u.note.lines[0] }), let i = proposals.firstIndex(where: { $0.id == was.proposal }) {
+            (line.proposal, line.edits, line.parts) = (was.proposal, was.edits, was.parts)
+            for e in proposals[i].edits.indices where was.edits?.contains(proposals[i].edits[e].id) == true && proposals[i].edits[e].state == .returned { proposals[i].edits[e].state = .accepted }
+        }
+        remember()
+        redoStack.removeLast()
+        rev += 1
+        log.append(line)
+        project = p
+        project.modified = Date()
+        nameThings(project)
+        return u.note.what
+    }
+
+    /// What the next step back takes back and the next step forward does again (nil: there is none).
+    var undoWhat: String? {
+        guard let last = undoStack.last, let l = log.last(where: { $0.rev == last.rev }) else { return nil }
+        let long = l.job != nil && undoStack.count > 1 && job(at: undoStack[undoStack.count - 2].rev) == l.job
+        return long ? jobs.first { $0.id == l.job }?.title ?? l.what : l.what
+    }
+    var redoWhat: String? { redoStack.last?.note.what }
 
     /// The project came back changed from another device. One step back returns this Mac's version.
     mutating func takeChanges(from p: Project) {
@@ -531,14 +602,14 @@ struct ProjectDoc: Codable {
         d.project.created = Date()
         d.project.modified = Date()
         (d.log, d.proposals, d.returned, d.undoStack, d.fileWas) = ([], [], [], [], nil)
-        (d.jobs, d.versions, d.unsaved) = ([], [], [:])
+        (d.jobs, d.versions, d.unsaved, d.redoStack) = ([], [], [:], [])
         d.versionOf = project.id
         d.versionBy = model
         return d
     }
 
     /// For `DocStore`: the steps back come from their own files.
-    mutating func restore(undo: [Snapshot]) { undoStack = undo }
+    mutating func restore(undo: [Snapshot], redo: [Undone]) { (undoStack, redoStack) = (undo, redo) }
     mutating func saved() { unsaved = [:] }
 }
 

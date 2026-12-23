@@ -42,7 +42,7 @@ final class DocStore {
     /// All projects, the newest first.
     func projects() -> [Project] {
         Folders.children(of: Paths.projects).filter { $0.pathExtension == "json" }
-            .compactMap { try? JSONDecoder().decode(Project.self, from: Data(contentsOf: $0)) }
+            .compactMap { try? ProjectCoder.decode(Project.self, from: Data(contentsOf: $0)) }
             .sorted { $0.modified > $1.modified }
     }
 
@@ -81,6 +81,8 @@ final class DocStore {
         let (old, stale) = try load(id)
         var doc = old
         let out = try await body(&doc)
+        // (made by a newer version with something this one doesn't know: writing it would lose that)
+        if old.project.isSealed, doc.rev != old.rev { throw EditError("this project was made in a newer version of BOMBOCUT and uses something this one doesn't know. Here it can only be looked at") }
         try save(doc, old: old, stale: stale)
         return out
     }
@@ -93,18 +95,21 @@ final class DocStore {
     /// `stale`: the project's own file is older than the rest and has to be written again.
     private func load(_ id: UUID) throws -> (doc: ProjectDoc, stale: Bool) {
         guard let data = try? Data(contentsOf: projectURL(id)) else { throw EditError("the project is gone") }
-        let p = try JSONDecoder().decode(Project.self, from: data)
+        let p = try ProjectCoder.decode(Project.self, from: data)
         let state = dir(id).appendingPathComponent("state.json")
         guard let saved = try? Data(contentsOf: state) else { return (ProjectDoc(p), false) }
         // (a broken state must not be thrown away quietly: it holds locks and what the person decided)
         var doc: ProjectDoc
-        do { doc = try JSONDecoder().decode(ProjectDoc.self, from: saved) } catch { throw EditError("the project's edit history can't be read (\(state.path))") }
-        let undo = doc.undoRevs.compactMap { rev -> ProjectDoc.Snapshot? in
-            guard let d = try? Data(contentsOf: undoURL(id, rev)), let p = try? JSONDecoder().decode(Project.self, from: d) else { return nil }
-            return ProjectDoc.Snapshot(rev: rev, project: p)
+        do { doc = try ProjectCoder.decode(ProjectDoc.self, from: saved) } catch { throw EditError("the project's edit history can't be read (\(state.path))") }
+        // a step whose file is gone ends the way back (and the way forward): jumping over it would undo two things at once
+        func step(_ rev: Int, _ url: URL) -> ProjectDoc.Snapshot? {
+            guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+            return ProjectDoc.Snapshot(rev: rev) { (try? Data(contentsOf: url)).flatMap { try? ProjectCoder.decode(Project.self, from: $0) } }
         }
-        // a step that can't be read ends the way back: jumping over it would undo two things at once
-        doc.restore(undo: Array(undo.reversed().enumerated().prefix { $0.element.rev == doc.undoRevs.reversed()[$0.offset] }.map(\.element).reversed()))
+        var undo: [ProjectDoc.Snapshot] = [], redo: [ProjectDoc.Undone] = []
+        for rev in doc.undoRevs.reversed() { if let s = step(rev, undoURL(id, rev)) { undo.insert(s, at: 0) } else { break } }
+        for n in doc.redoNotes.reversed() { if let s = step(n.rev, redoURL(id, n.rev)) { redo.insert(.init(before: s, note: n), at: 0) } else { break } }
+        doc.restore(undo: undo, redo: redo)
         guard p != doc.project else { return (doc, false) }
         // The app died between writing the two files: the project's file is still the one from before the last save.
         if let was = doc.fileWas, was == Self.print(of: data) { return (doc, true) }
@@ -115,24 +120,30 @@ final class DocStore {
 
     private func undoURL(_ id: UUID, _ rev: Int) -> URL { dir(id).appendingPathComponent("undo", isDirectory: true).appendingPathComponent("\(rev).json") }
 
+    private func redoURL(_ id: UUID, _ rev: Int) -> URL { dir(id).appendingPathComponent("redo", isDirectory: true).appendingPathComponent("\(rev).json") }
+
     private func save(_ doc: ProjectDoc, old: ProjectDoc?, stale: Bool = false) throws {
-        let id = doc.project.id, enc = JSONEncoder()
-        try FileManager.default.createDirectory(at: undoURL(id, 0).deletingLastPathComponent(), withIntermediateDirectories: true)
+        let id = doc.project.id
+        for u in [undoURL(id, 0), redoURL(id, 0)] { try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true) }
         // (what is on disk, not what `old` has: a change that came from the phone is in it, but its step isn't saved yet)
         let had = Set(old?.undoRevs ?? []), has = Set(doc.undoStack.map(\.rev))
-        for s in doc.undoStack where !had.contains(s.rev) { try enc.encode(s.project).write(to: undoURL(id, s.rev), options: .atomic) }
+        for s in doc.undoStack where !had.contains(s.rev) { if let p = s.project { try ProjectCoder.encode(p).write(to: undoURL(id, s.rev), options: .atomic) } }
+        let hadRedo = Set(old?.redoNotes.map(\.rev) ?? []), hasRedo = Set(doc.redoStack.map(\.note.rev))
+        for u in doc.redoStack where !hadRedo.contains(u.note.rev) { if let p = u.before.project { try ProjectCoder.encode(p).write(to: redoURL(id, u.note.rev), options: .atomic) } }
         for (v, p) in doc.unsaved where doc.versions.contains(where: { $0.id == v }) {
             try FileManager.default.createDirectory(at: versionURL(id, v).deletingLastPathComponent(), withIntermediateDirectories: true)
-            try enc.encode(p).write(to: versionURL(id, v), options: .atomic)
+            try ProjectCoder.encode(p).write(to: versionURL(id, v), options: .atomic)
         }
         var d = doc
         d.undoRevs = doc.undoStack.map(\.rev)
+        d.redoNotes = doc.redoStack.map(\.note)
         // an untouched project's file stays as it is, to the byte
         let write = old == nil || doc.rev != old!.rev || stale
         if write { d.fileWas = Self.print(of: try? Data(contentsOf: projectURL(id))) }
-        try enc.encode(d).write(to: dir(id).appendingPathComponent("state.json"), options: .atomic)
-        if write { try enc.encode(doc.project).write(to: projectURL(id), options: .atomic) }
+        try ProjectCoder.encode(d).write(to: dir(id).appendingPathComponent("state.json"), options: .atomic)
+        if write { try ProjectCoder.encode(doc.project).write(to: projectURL(id), options: .atomic) }
         for rev in had.subtracting(has) { try? FileManager.default.removeItem(at: undoURL(id, rev)) }
+        for rev in hadRedo.subtracting(hasRedo) { try? FileManager.default.removeItem(at: redoURL(id, rev)) }
         let gone = Set(old?.versions.map(\.id) ?? []).subtracting(doc.versions.map(\.id))
         for v in gone { try? FileManager.default.removeItem(at: versionURL(id, v)) }
     }
@@ -143,7 +154,7 @@ final class DocStore {
     func saved(_ v: String, of doc: ProjectDoc) throws -> (ProjectDoc.SavedVersion, Project) {
         guard let s = doc.versions.first(where: { $0.id == v }) else { throw EditError("there is no version \(v)" + (doc.versions.isEmpty ? "" : ", only \(doc.versions.map(\.id).joined(separator: ", "))")) }
         if let p = doc.unsaved[v] { return (s, p) }
-        guard let d = try? Data(contentsOf: versionURL(doc.project.id, v)), var p = try? JSONDecoder().decode(Project.self, from: d) else { throw EditError("version \(v) can't be read") }
+        guard let d = try? Data(contentsOf: versionURL(doc.project.id, v)), var p = try? ProjectCoder.decode(Project.self, from: d) else { throw EditError("version \(v) can't be read") }
         p.id = doc.project.id
         return (s, p)
     }
