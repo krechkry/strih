@@ -12,10 +12,10 @@ final class HDRLookTests: XCTestCase {
     /// A held picture: gray steps left to right on top, a skin tone and white in the middle, green all around.
     private func still() async throws -> String {
         let w = 360, h = 640
-        let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.itur_709)!,
+        let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: StillVideo.space,
                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         func fill(_ r: Double, _ g: Double, _ b: Double, _ x: Int, _ y: Int, _ ww: Int, _ hh: Int) {
-            ctx.setFillColor(CGColor(colorSpace: CGColorSpace(name: CGColorSpace.itur_709)!, components: [r, g, b, 1])!)
+            ctx.setFillColor(CGColor(colorSpace: StillVideo.space, components: [r, g, b, 1])!)
             ctx.fill(CGRect(x: x, y: y, width: ww, height: hh))
         }
         fill(0.15, 0.75, 0.3, 0, 0, w, h)
@@ -81,7 +81,7 @@ final class HDRLookTests: XCTestCase {
         var bytes = shown.map { UInt8(min(max($0.rounded(), 0), 255)) }
         let cg = try bytes.withUnsafeMutableBytes {
             try XCTUnwrap(CGContext(data: $0.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-                                    space: CGColorSpace(name: CGColorSpace.itur_709)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?.makeImage())
+                                    space: StillVideo.space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?.makeImage())
         }
         let shot = try await StillVideo.make(from: cg).lastPathComponent
         defer { try? FileManager.default.removeItem(at: Paths.mediaURL(shot)) }

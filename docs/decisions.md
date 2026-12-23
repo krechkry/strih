@@ -2,6 +2,34 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Fotky a GIFy mají barvy originálu (iOS 1.5.2 43)
+- Krystof schválil opravu do 1.5.2 ("ano do 1.5.2").
+- **Příčina:** obrázek se do videa kreslil křivkou 2,4 (`itur_709` v Core Image), ale přehrávače Applu čtou video Rec. 709 křivkou asi 1,96. Rozdíl zesvětlil hlavně tmavá místa, černá a bílá seděly. Kompozitor za to nemůže: čte a zapisuje stejnou křivkou, takže čísla projdou beze změny.
+- **Oprava na jednom místě:** `StillVideo.space` = `coreMedia709`, to je přesně ta křivka, kterou systém takové video čte. Bere si ji fotka, GIF, APNG i zmrazený snímek. `FrameCompositor.videoSpace` zůstal, proto se video z kamery, HDR export ani LOG nepohnuly.
+- **Proč ne křivka sRGB:** prohlížeč Chrome by pak ukázal přesná čísla, ale přehrávače Applu by z 34 udělaly 38 a z 128 139, a hlavně by zmrazený snímek nenavazoval na video vedle sebe. S `coreMedia709` se fotka chová v každém přehrávači stejně jako video z kamery.
+
+Co ukáže přehrávač (simulátor i Mac stejně, na 2 body, náhled = export):
+
+| | originál | dřív | teď |
+|---|---|---|---|
+| Fotka, šedé | 0, 16, 34, 64, 128, 200, 255 | 0, 30, 52, 84, 146, 209, 255 | 0, 15, 34, 64, 129, 200, 255 |
+| Fotka, pleť světlá | 224, 172, 146 | 230, 185, 161 | 225, 172, 145 |
+| Fotka, pleť tmavá | 80, 50, 38 | 101, 70, 56 | 80, 50, 38 |
+| Fotka, červená | 230, 30, 30 | 234, 49, 49 | 230, 30, 30 |
+| HEIC v Display P3, pleť | 234, 170, 141 | 238, 185, 158 | 234, 171, 140 |
+| GIF a APNG, šedé | 0, 16, 34, 64, 128, 200, 255 | 0, 30, 52, 84, 146, 209, 255 | 0, 15, 34, 64, 129, 201, 255 |
+| GIF a APNG, pleť světlá | 224, 172, 146 | 231, 186, 162 | 224, 173, 146 |
+
+- Čísla přímo v souboru (šedé): dřív 0, 28, 47, 75, 135, 203, 255, teď 0, 17, 31, 56, 118, 193, 255. Chrome ukazuje tahle čísla bez převodu, takže fotku vidí o kousek tmavší, stejně jako každé video z kamery.
+- Průhlednost: plná místa přesně, poloprůhledná do 4 bodů, průhledná nechají video beze změny.
+- **Zmrazený snímek** (čísla v hotovém obraze, video vedle / snímek): obyčejné video dřív 34 / 49 a 128 / 146, teď stejné. HDR z iPhonu dřív vedle až o 13, teď do 4. P3, BT.2020 a SD do 2, S-Log3 do 1. U HDR se snímek bere přes stejný převod jako ve střihu (`StillVideo.frame`), jinak by byl o 12 tmavší.
+- Zmrazený snímek si nově nechá filtr klipu. Bez toho byl LOG klip s převodem vedle zmrazeného snímku o 85 bodů jiný. Efekty, klíčování a ořez dál nepřebírá (nebylo v zadání).
+- **Hotové projekty se nemění.** Jejich fotky jsou uložené jako hotová videa a střih na nich může být vyladěný. Jde nabídnout ruční "Opravit barvy fotky" u klipu, které udělá nový soubor vedle starého. Nepostaveno.
+- **Stejnou chybu má všechno, co se kreslí rovnou do obrazu** (`OverlayRenderer`): texty, jejich podklad, samolepky, Základní GIFy, obrázek jako vrstva a barva pozadí. 34 vyjde 52, 128 vyjde 146, černá a bílá sedí. Neopraveno schválně: změnilo by to barvy titulků i ve starých projektech, rozhodne Krystof. Do té doby je fotka jako klip přesná a stejná fotka jako vrstva světlejší.
+- **Android** (jen přečteno, neměřeno): fotky, GIFy a zmrazený snímek jako klip jdou přes Media3 bez převodu, velkou chybu nemají (34 zůstane 34, na iPhonu by se ukázalo jako 38). Texty, vrstvy a GIFy jako vrstva se kreslí křivkou 2,4, tedy světleji, stejně jako vrstvy na iPhonu.
+- **Neměřeno na skutečném iPhonu.** Měřilo se čtení videa na Macu a v simulátoru (přehrávač, Safari, Chrome). Na iPhonu to čeká na Krystofovu zkoušku.
+- Testy: `PictureColorTests` (fotky, GIF, APNG, průhlednost, zmrazený snímek na SDR, HDR, P3, BT.2020, SD a LOG), `ColorRoundTripTests` beze změny.
+
 ## 2026-12-23: Nová stabilizace až do 1.6, upscaler se zkoumá (INBOX)
 - Krystof schválil novou stabilizaci: nejdřív motor z obrazu pro iPhone, Mac a Android, pak gyro na Macu ([stabilizace.md](stabilizace.md)). "Nový stabilizer bude až na 1.6", do 1.5.2 se neslučuje.
 - Stabilizace čipu při natáčení nemusí být podle dokumentace Gyroflow vypnutá. Ověřuje se měřením na záběrech z FX30, než se to napíše do appky nebo nápovědy.
