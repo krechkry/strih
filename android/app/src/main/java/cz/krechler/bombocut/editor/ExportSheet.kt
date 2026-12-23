@@ -154,7 +154,7 @@ private fun ExportSetup(project: Project, shown: Boolean, start: (ExportSettings
         matched = m
         shortSide = m.shortSide; fps = m.fps; hevc = m.hevc; customFps = ""; preset = null
     }
-    val isMatched = matched?.let { preset == null && it.shortSide == shortSide && it.fps == fps && (it.hevc == useHevc || !pro) } == true
+    val isMatched = preset == null && ExportMath.isMatched(matched, shortSide, fps, hevc, picksCodec = pro && !hdr && !tooBig)
 
     val part = project.exportPart
     var asking by remember { mutableStateOf<ExportSettings?>(null) }

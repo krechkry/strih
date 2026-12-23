@@ -54,6 +54,17 @@ class ExportFirstClipTest {
         org.junit.Assert.assertEquals("1080p · 30 fps", cz.krechler.bombocut.engine.ExportMath.detail(m.copy(fps = 30.0)))
     }
 
+    /** Switching HDR (always HEVC) doesn't put the tile out, nor does Basic (always H.264); a codec picked by hand does. */
+    @Test fun theTileStaysLitWithHdr() {
+        val math = cz.krechler.bombocut.engine.ExportMath
+        val h264 = math.match(1080, 30.0, hevc = false)
+        org.junit.Assert.assertTrue(math.isMatched(h264, 1080, 30.0, hevc = false, picksCodec = true))
+        org.junit.Assert.assertFalse(math.isMatched(h264, 1080, 30.0, hevc = true, picksCodec = true))
+        org.junit.Assert.assertTrue(math.isMatched(h264, 1080, 30.0, hevc = true, picksCodec = false))
+        org.junit.Assert.assertFalse(math.isMatched(h264, 2160, 30.0, hevc = false, picksCodec = false))
+        org.junit.Assert.assertFalse(math.isMatched(null, 1080, 30.0, hevc = false, picksCodec = false))
+    }
+
     @Test fun onlyPhotosMatchNothing() {
         val p = cz.krechler.bombocut.model.Project(name = "t", clips = listOf(cz.krechler.bombocut.model.Clip(mediaFile = "x.mp4", sourceDuration = 3.0, still = true)))
         org.junit.Assert.assertNull(cz.krechler.bombocut.engine.ExportMath.firstClip(p))
