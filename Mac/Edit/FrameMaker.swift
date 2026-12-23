@@ -1,0 +1,55 @@
+import AppKit
+import AVFoundation
+
+/// Pictures of a project as it would be exported, without a window.
+@MainActor
+enum FrameMaker {
+    private static var busy = false
+
+    /// One JPEG with a picture for each time (seconds on the timeline), the time written under it.
+    static func sheet(_ p: Project, at times: [Double], longSide: Int = 480) async throws -> Data {
+        guard !p.clips.isEmpty else { throw EditError("the timeline is empty") }
+        guard !times.isEmpty, times.count <= 12 else { throw EditError("1 to 12 pictures at a time") }
+        // the core draws one project at a time (its looks lie in shared stores, docs/mac-native.md, 5)
+        while busy { try await Task.sleep(for: .milliseconds(20)) }
+        busy = true
+        defer { busy = false }
+        LookStore.shared.update(p.clips)
+        CutLive.shared.update(p.clips)
+        StackStore.shared.update(p)
+        CaptionStore.shared.update(p.captionTracks)
+        OverlayStore.shared.update(p)
+        let shape = p.canvas.size(shortSide: 1000), k = Double(longSide) / max(shape.width, shape.height)
+        let size = CGSize(width: Canvas.even(shape.width * k), height: Canvas.even(shape.height * k))
+        let built = try await CompositionBuilder.build(project: p, renderSize: size, fps: 25)
+        let gen = AVAssetImageGenerator(asset: built.composition)
+        gen.videoComposition = built.videoComposition
+        gen.requestedTimeToleranceBefore = .zero
+        gen.requestedTimeToleranceAfter = .zero
+        var pictures: [(CGImage, Double)] = []
+        for t in times {
+            let at = min(max(0, t), max(0, built.duration - 0.04))
+            pictures.append((try await gen.image(at: CMTime(seconds: at, preferredTimescale: 600)).image, at))
+        }
+        let columns = min(pictures.count, size.width > size.height ? 3 : 6), rows = (pictures.count + columns - 1) / columns
+        let gap = 6, strip = 18, w = Int(size.width) + gap, h = Int(size.height) + strip + gap
+        guard let ctx = CGContext(data: nil, width: columns * w - gap, height: rows * h - gap, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+            throw EditError("the picture can't be made")
+        }
+        ctx.setFillColor(gray: 0.12, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: ctx.width, height: ctx.height))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        for (i, (image, at)) in pictures.enumerated() {
+            let x = i % columns * w, y = ctx.height - (i / columns) * h - Int(size.height)
+            ctx.draw(image, in: CGRect(x: x, y: y, width: Int(size.width), height: Int(size.height)))
+            (at.short + " s").draw(at: CGPoint(x: x + 4, y: y - strip + 2), withAttributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor.white])
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        guard let made = ctx.makeImage(), let jpg = NSBitmapImageRep(cgImage: made).representation(using: .jpeg, properties: [.compressionFactor: 0.75]) else {
+            throw EditError("the picture can't be made")
+        }
+        return jpg
+    }
+}

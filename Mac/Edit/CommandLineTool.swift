@@ -1,0 +1,200 @@
+import Foundation
+
+/// BOMBOCUT without a window: `bombocut-edit`. The person's own commands, and the line a model talks through (`mcp`).
+/// It works with the same documents and the same commands as the app's window will.
+public enum BombocutTool {
+    @MainActor
+    public static func main() async -> Int32 {
+        let args = Array(CommandLine.arguments.dropFirst())
+        do {
+            if args.first == "mcp" { await serve(DocStore()); return 0 }
+            // What only the person may do asks for a real terminal, so a model that runs commands can't quietly say yes in
+            // their name. It is a fence, not a lock: a program with the run of this account can get around anything here.
+            print(try await run(args, store: DocStore(), person: isatty(STDIN_FILENO) != 0))
+            return 0
+        } catch {
+            FileHandle.standardError.write(Data(((error as? EditError)?.text ?? error.localizedDescription).utf8 + [0x0A]))
+            return 1
+        }
+    }
+
+    static let help = """
+    bombocut-edit, projects without a window
+      list                                  all projects
+      new NAME VIDEO...                     a new project from videos (they are copied, the originals stay as they are)
+      open FILE.bbc                         a project from the iPhone or Android
+      listen PROJECT [LANGUAGE]             transcribe what is said, on this Mac (default cs)
+      look PROJECT                          the timeline as text
+      log PROJECT                           who changed what
+      words PROJECT A1                      the transcript of one piece of footage
+      frames PROJECT FILE.jpg SECONDS...    pictures from the timeline [--proposal p1]
+      check PROJECT                         what the app measures
+      edit PROJECT 'JSON'                   your own edits, the same form a model uses
+      proposal PROJECT p1                   a proposal and the timeline with it
+      accept PROJECT p1 [e1 e3...]          take a proposal, or only some edits of it
+      reject PROJECT p1 [e1 e3...]
+      undo PROJECT
+      lock PROJECT A1 FROM TO WHY           this footage stays exactly as it is, whoever edits
+      unlock PROJECT k1
+      allow PROJECT MODEL see=nothing|text|frames edits=ask|clear|version
+      mcp                                   the line for a model (stdin and stdout, no port, nothing leaves this Mac by itself)
+    """
+
+    @MainActor
+    static func run(_ args: [String], store: DocStore, person: Bool) async throws -> String {
+        guard let what = args.first, what != "help", what != "--help" else { return help }
+        var rest = Array(args.dropFirst()), proposal: String?
+        if let k = rest.firstIndex(of: "--proposal"), k + 1 < rest.count {
+            proposal = rest[k + 1]
+            rest.removeSubrange(k...(k + 1))
+        }
+        func need(_ n: Int) throws { if rest.count < n { throw EditError("something is missing\n\(help)") } }
+        func onlyPerson() throws { if !person { throw EditError("only the person can do this, in a terminal window") } }
+        func seconds(_ s: String) throws -> Double {
+            guard let d = Double(s), d.isFinite else { throw EditError("\"\(s)\" is not a number of seconds") }
+            return d
+        }
+
+        switch what {
+        case "list":
+            let all = store.projects()
+            return all.isEmpty ? "no projects yet" : all.map { "\($0.id.uuidString.prefix(8))  \($0.duration.short) s  \($0.clips.count) clips  \($0.name)" }.joined(separator: "\n")
+
+        case "new":
+            try need(2)
+            var copies: [URL] = []
+            for f in rest.dropFirst() { copies.append(try Media.copyIn(URL(fileURLWithPath: f))) }
+            let made = await Media.makeClips(from: copies)
+            guard !made.clips.isEmpty else { throw EditError("none of these files is a video") }
+            var p = Project(name: rest[0])
+            p.clips = made.clips
+            if let s = made.firstSize, s.width > s.height { p.canvas = Canvas(ratioW: 16, ratioH: 9) }
+            try store.add(ProjectDoc(p))
+            return "\(p.id.uuidString.prefix(8))  \(p.name)"
+
+        case "open":
+            try need(1)
+            let u = try ProjectFile.unpack(URL(fileURLWithPath: rest[0]), progress: Progress(totalUnitCount: 1))
+            var p = u.project
+            // an own copy: the project of the same id that may be here already stays
+            if store.projects().contains(where: { $0.id == p.id }) { p.id = UUID() }
+            try store.add(ProjectDoc(p))
+            return "\(p.id.uuidString.prefix(8))  \(p.name)" + (p.missingFiles > 0 ? "  (\(p.missingFiles) files missing)" : "")
+
+        default: break
+        }
+
+        try need(1)
+        let p = try store.find(rest.removeFirst())
+        switch what {
+        case "look": return try await store.session(p.id) { doc in
+            let t = DocText(doc: doc)
+            return "\"\(doc.project.name)\" revision \(doc.rev), " + t.timeline(doc.project, captions: true)
+                + doc.locks.map { "\nlocked \($0.id): \($0.from.short)-\($0.to.short), \($0.why)" }.joined()
+                + doc.proposals.filter(\.open).map { "\nproposal " + t.proposal($0) }.joined()
+        }
+        case "log": return try await store.session(p.id) { DocText(doc: $0).log(since: 0) }
+        case "check": return try await store.session(p.id) { doc in Assistant.report(try proposal.map { try doc.result(of: $0).project } ?? doc.project, doc) }
+        case "words":
+            try need(1)
+            return try await store.session(p.id) { doc in
+                let s = try doc.file(rest[0])
+                return s.words.enumerated().map { "\($0.offset + 1)  \($0.element.from.short)-\($0.element.to.short)  \($0.element.text)" }.joined(separator: "\n")
+            }
+        case "listen":
+            return try await store.session(p.id) { doc in
+                var said = 0
+                for m in Set(doc.project.clips.filter { !$0.still }.map(\.mediaFile)) {
+                    guard let c = doc.project.clips.first(where: { $0.mediaFile == m }) else { continue }
+                    let words = try await SpeechEngine.shared.transcribe(Paths.mediaURL(m), duration: c.sourceDuration, language: rest.first ?? "cs")
+                    try doc.heard(words.map { Spoken.Word(text: $0.text, from: $0.start, to: $0.end) }, in: m)
+                    said += words.count
+                }
+                return "\(said) words"
+            }
+        case "frames":
+            try need(2)
+            return try await store.session(p.id) { doc in
+                let jpg = try await FrameMaker.sheet(try proposal.map { try doc.result(of: $0).project } ?? doc.project, at: try rest.dropFirst().map(seconds), longSide: 960)
+                try jpg.write(to: URL(fileURLWithPath: rest[0]))
+                return rest[0]
+            }
+        case "proposal":
+            try need(1)
+            return try await store.session(p.id) { doc in
+                let t = DocText(doc: doc)
+                return t.proposal(try doc.proposal(rest[0])) + "\n" + t.timeline(try doc.result(of: rest[0]).project)
+            }
+        case "edit":
+            try onlyPerson()
+            try need(1)
+            return try await store.session(p.id) { doc in
+                let json = try JSONSerialization.jsonObject(with: Data(rest[0].utf8))
+                guard var list = json as? [[String: Any]] ?? (json as? [String: Any]).map({ [$0] }) else { throw EditError("the edits have to be JSON objects") }
+                for k in list.indices where list[k]["why"] == nil { list[k]["why"] = "by hand" }
+                var input = EditInput(doc), commands: [EditCommand] = []
+                for x in list { commands.append(try input.parse(x).command) }
+                try doc.perform(commands, what: commands.count == 1 ? DocText(doc: doc).describe(commands[0]) : "\(commands.count) edits")
+                return "revision \(doc.rev), \(doc.project.duration.short) s"
+            }
+        case "accept":
+            try onlyPerson()
+            try need(1)
+            return try await store.session(p.id) { doc in
+                let r = try doc.accept(rest[0], rest.count > 1 ? Set(rest.dropFirst()) : nil)
+                return "accepted \(r.done.isEmpty ? "nothing" : r.done.joined(separator: ", ")), revision \(doc.rev), \(doc.project.duration.short) s"
+                    + r.problems.sorted { $0.key < $1.key }.map { "\n\($0.key) waits: \($0.value)" }.joined()
+            }
+        case "reject":
+            try onlyPerson()
+            try need(1)
+            return try await store.session(p.id) { doc in
+                try doc.reject(rest[0], rest.count > 1 ? Set(rest.dropFirst()) : nil)
+                return DocText(doc: doc).proposal(try doc.proposal(rest[0]))
+            }
+        case "undo":
+            try onlyPerson()
+            return try await store.session(p.id) { doc in "taken back: \(try doc.undo()), revision \(doc.rev)" }
+        case "lock":
+            try onlyPerson()
+            try need(4)
+            return try await store.session(p.id) { doc in
+                try doc.lock(try doc.file(rest[0]).media, try seconds(rest[1]), try seconds(rest[2]), why: rest.dropFirst(3).joined(separator: " ")).id
+            }
+        case "unlock":
+            try onlyPerson()
+            try need(1)
+            return try await store.session(p.id) { doc in try doc.unlock(rest[0]); return "unlocked" }
+        case "allow":
+            try onlyPerson()
+            try need(1)
+            var a = store.access(p.id, rest[0])
+            for o in rest.dropFirst() {
+                let kv = o.split(separator: "=", maxSplits: 1).map(String.init)
+                switch (kv.first, kv.last) {
+                case let ("see"?, v?) where Access.See(rawValue: v) != nil: a.see = Access.See(rawValue: v)!
+                case let ("edits"?, v?) where Access.Trust(rawValue: v) != nil: a.trust = Access.Trust(rawValue: v)!
+                default: throw EditError("\"\(o)\" is not see=nothing|text|frames or edits=ask|clear|version")
+                }
+            }
+            try store.allow(p.id, rest[0], a)
+            return "\(rest[0]) sees \(a.see.rawValue), edits: \(a.trust.rawValue)"
+        default: throw EditError("there is no \"\(what)\"\n\(help)")
+        }
+    }
+
+    /// One JSON message a line on stdin, answers on stdout: the program is started by the model's app, so there is no
+    /// port to guard and no password. (The window will need both, a second program then talks to a running app.)
+    @MainActor
+    static func serve(_ store: DocStore) async {
+        // stray prints from the engine must not land between the messages
+        let out = FileHandle(fileDescriptor: dup(STDOUT_FILENO), closeOnDealloc: false)
+        dup2(STDERR_FILENO, STDOUT_FILENO)
+        let assistant = Assistant(store: store), server = assistant.server()
+        do {
+            for try await line in FileHandle.standardInput.bytes.lines where !line.isEmpty {
+                if let reply = await server.handle(Data(line.utf8)) { try out.write(contentsOf: reply + [0x0A]) }
+            }
+        } catch {}
+    }
+}

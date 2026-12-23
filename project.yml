@@ -153,6 +153,22 @@ targets:
       configs:
         Debug:
           SWIFT_OPTIMIZATION_LEVEL: "-O"
+  # Projects without a window: the person's commands in a terminal and the line for a model (`bombocut-edit mcp`).
+  BombocutEdit:
+    type: tool
+    platform: macOS
+    sources: [Mac/Tool]
+    dependencies:
+      - target: BomboCore
+        embed: false
+    settings:
+      base:
+        PRODUCT_NAME: bombocut-edit
+        PRODUCT_MODULE_NAME: BombocutEdit
+        PRODUCT_BUNDLE_IDENTIFIER: cz.krechler.bombocut.edit
+        CODE_SIGN_STYLE: Automatic
+        ARCHS: arm64
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path"
   # The iPhone app's tests that only need the shared code, run natively on the Mac, plus the command layer's own.
   BomboCoreTests:
     type: bundle.unit-test
@@ -247,6 +263,7 @@ schemes:
     build:
       targets:
         BomboCore: all
+        BombocutEdit: all
         BomboCoreTests: [test]
     test:
       config: Debug

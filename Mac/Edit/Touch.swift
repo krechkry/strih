@@ -1,0 +1,175 @@
+import Foundation
+
+/// One thing an edit changed. Read off by comparing the project before and after, so every change is seen the same
+/// way: a command, an undo, or an edit made on the iPhone meanwhile.
+enum Touch: Codable, Hashable {
+    enum Part: String, Codable { case gone, split, start, end, order, volume, speed, off, look }
+    case clip(UUID, Part)
+    /// This stretch of footage plays more or fewer times than before (seconds in the source).
+    case footage(String, Double, Double)
+    case line(UUID)
+    case layer(UUID)
+    case sound(UUID)
+    /// The canvas, the background, caption styles and the rest.
+    case project
+
+    func meets(_ other: Touch) -> Bool {
+        if case let .footage(m, a, b) = self, case let .footage(n, c, d) = other { return m == n && a < d - 0.001 && c < b - 0.001 }
+        return self == other
+    }
+}
+
+extension Project {
+    /// Everything that is different in this project compared with `old`. Things that only slid along with the footage
+    /// (captions, texts, sounds) don't count.
+    func touches(since old: Project) -> Set<Touch> {
+        var out: Set<Touch> = []
+        let was = Dictionary(old.clips.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let now = Dictionary(clips.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for c in old.clips where now[c.id] == nil { out.insert(.clip(c.id, .gone)) }
+        for c in clips {
+            guard let o = was[c.id] else {
+                // a new clip out of the footage of an old one: that one was split
+                for o in old.clips where o.mediaFile == c.mediaFile && c.inPoint >= o.inPoint - 0.001 && c.outPoint <= o.outPoint + 0.001 {
+                    if let left = now[o.id], left.outPoint <= c.inPoint + 0.001 || left.inPoint >= c.outPoint - 0.001 { out.insert(.clip(o.id, .split)) }
+                }
+                continue
+            }
+            guard c != o else { continue }
+            if c.inPoint != o.inPoint || c.mediaFile != o.mediaFile { out.insert(.clip(c.id, .start)) }
+            if c.outPoint != o.outPoint || c.mediaFile != o.mediaFile { out.insert(.clip(c.id, .end)) }
+            if c.volume != o.volume { out.insert(.clip(c.id, .volume)) }
+            if c.speed != o.speed || c.speedCurve != o.speedCurve { out.insert(.clip(c.id, .speed)) }
+            if c.isOff != o.isOff { out.insert(.clip(c.id, .off)) }
+            // (a cut next to a clip changes its fades and animations by itself, that alone is not a change of its look)
+            let sameEdges = c.inPoint == o.inPoint && c.outPoint == o.outPoint
+            if c.withoutTiming != o.withoutTiming || sameEdges && (c.fadeIn, c.fadeOut) != (o.fadeIn, o.fadeOut)
+                || sameEdges && (c.anim != o.anim || c.cut != o.cut) { out.insert(.clip(c.id, .look)) }
+        }
+        for id in Self.moved(old.clips.map(\.id).filter { now[$0] != nil }, clips.map(\.id).filter { was[$0] != nil }) { out.insert(.clip(id, .order)) }
+        out.formUnion(Self.footage(old.clips, clips))
+
+        func lines(_ p: Project) -> [UUID: [String]] {
+            Dictionary(p.captionTracks.flatMap(\.cues).map { ($0.id, [$0.text, $0.disabled == true ? "off" : ""]) }, uniquingKeysWith: { a, _ in a })
+        }
+        let (l0, l1) = (lines(old), lines(self))
+        for (id, v) in l0 where l1[id] != v { out.insert(.line(id)) }
+        for id in l1.keys where l0[id] == nil { out.insert(.line(id)) }
+
+        func layers(_ p: Project) -> [UUID: Overlay] {
+            Dictionary(p.overlays.map { o in
+                var o = o
+                (o.start, o.track) = (0, nil)
+                return (o.id, o)
+            }, uniquingKeysWith: { a, _ in a })
+        }
+        let (o0, o1) = (layers(old), layers(self))
+        for (id, v) in o0 where o1[id] != v { out.insert(.layer(id)) }
+        for id in o1.keys where o0[id] == nil { out.insert(.layer(id)) }
+        // a layer moved by itself: it sits on another moment of the footage now
+        for o in overlays where o0[o.id] != nil {
+            guard let x = old.overlays.first(where: { $0.id == o.id }), abs(x.start - o.start) > 0.02 else { continue }
+            if let a = old.locate(x.start + 0.001), let b = locate(o.start + 0.001), a.media != b.media || abs(a.src - b.src) > 0.05 { out.insert(.layer(o.id)) }
+        }
+
+        func sounds(_ p: Project) -> [UUID: AudioItem] {
+            Dictionary(p.audio.map { a in var a = a; a.start = 0; return (a.id, a) }, uniquingKeysWith: { a, _ in a })
+        }
+        let (s0, s1) = (sounds(old), sounds(self))
+        for (id, v) in s0 where s1[id] != v { out.insert(.sound(id)) }
+        for id in s1.keys where s0[id] == nil { out.insert(.sound(id)) }
+
+        if canvas != old.canvas || background != old.background || captionTracks.map(\.style) != old.captionTracks.map(\.style)
+            || captionTracks.map(\.language) != old.captionTracks.map(\.language) || name != old.name { out.insert(.project) }
+        return out
+    }
+
+    /// The ids that changed their place among the others (the fewest that explain the new order).
+    static func moved(_ a: [UUID], _ b: [UUID]) -> [UUID] {
+        guard a != b else { return [] }
+        let at = Dictionary(uniqueKeysWithValues: b.enumerated().map { ($1, $0) })
+        // the longest run that kept its order stays, the rest moved
+        var tails: [Int] = [], back = [Int](repeating: -1, count: a.count)
+        for i in a.indices {
+            let v = at[a[i]] ?? -1
+            var lo = 0, hi = tails.count
+            while lo < hi { let m = (lo + hi) / 2; if at[a[tails[m]]]! < v { lo = m + 1 } else { hi = m } }
+            if lo > 0 { back[i] = tails[lo - 1] }
+            if lo == tails.count { tails.append(i) } else { tails[lo] = i }
+        }
+        var stays: Set<UUID> = [], k = tails.last ?? -1
+        while k >= 0 { stays.insert(a[k]); k = back[k] }
+        return a.filter { !stays.contains($0) }
+    }
+
+    /// Stretches of footage the main track plays a different number of times.
+    static func footage(_ a: [Clip], _ b: [Clip]) -> [Touch] {
+        var marks: [String: [(at: Double, by: Int)]] = [:]
+        for (clips, sign) in [(a, -1), (b, 1)] {
+            for c in clips { marks[c.mediaFile, default: []] += [(c.inPoint, sign), (c.outPoint, -sign)] }
+        }
+        var out: [Touch] = []
+        for (media, list) in marks {
+            var count = 0, from = 0.0
+            for m in list.sorted(by: { $0.at < $1.at }) {
+                if count != 0, m.at - from > 0.001 {
+                    if case let .footage(n, x, y)? = out.last, n == media, from - y < 0.001 { out[out.count - 1] = .footage(media, x, m.at) } else { out.append(.footage(media, from, m.at)) }
+                }
+                count += m.by
+                from = m.at
+            }
+        }
+        return out
+    }
+}
+
+extension Clip {
+    /// The clip without what the other parts of `Touch` say, and without what a cut next to it changes by itself (the
+    /// small sound fade on the new edge, the animation that stays at the outer end).
+    fileprivate var withoutTiming: Clip {
+        var c = self
+        (c.inPoint, c.outPoint, c.speed, c.speedCurve, c.volume, c.disabled) = (0, 0, 1, nil, 1, nil)
+        (c.fadeIn, c.fadeOut, c.anim, c.cut, c.stackBlur, c.outerSpeed) = (0, 0, AnimPair(), nil, 0, 1)
+        c.mediaFile = ""
+        return c
+    }
+}
+
+extension EditCommand {
+    /// What has to be as it was when the edit was thought up. Someone touched it meanwhile: a person decides again.
+    var needs: Set<Touch> {
+        switch self {
+        case let .cut(m, a, b): [.footage(m, a, b)]
+        case let .split(c, at, _): [.clip(c, .gone), .clip(c, .split)]
+        case let .trim(c, side, _): [.clip(c, .gone), .clip(c, side == .start ? .start : .end)]
+        case let .delete(c): [.clip(c, .gone), .clip(c, .split), .clip(c, .start), .clip(c, .end)]
+        case let .move(c, after): Set([.clip(c, .gone), .clip(c, .order), .clip(c, .split)] + (after.map { [.clip($0, .gone)] } ?? []))
+        case let .insert(_, _, _, _, after, _): Set(after.map { [.clip($0, .gone)] } ?? [])
+        case let .volume(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .volume)]
+        case let .speed(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .speed)]
+        case let .off(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .off)]
+        case let .caption(l, _), let .deleteCaption(l): [.line(l)]
+        case let .addText(_, _, c, _, _): [.clip(c, .gone)]
+        case let .deleteLayer(l): [.layer(l)]
+        }
+    }
+
+    /// The clip or layer this edit makes, if it says so itself (a cut in the middle makes one too, with a made id).
+    var makes: UUID? {
+        switch self {
+        case let .split(_, _, new), let .insert(_, _, _, _, _, new), let .addText(new, _, _, _, _): new
+        default: nil
+        }
+    }
+
+    /// Everything it names. Must exist when the edit runs.
+    var names: Set<UUID> {
+        switch self {
+        case .cut: []
+        case let .split(c, _, _), let .trim(c, _, _), let .delete(c), let .volume(c, _), let .speed(c, _), let .off(c, _), let .addText(_, _, c, _, _): [c]
+        case let .move(c, after): Set([c] + (after.map { [$0] } ?? []))
+        case let .insert(_, _, _, _, after, _): Set(after.map { [$0] } ?? [])
+        case let .caption(l, _), let .deleteCaption(l), let .deleteLayer(l): [l]
+        }
+    }
+}
