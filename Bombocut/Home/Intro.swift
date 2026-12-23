@@ -180,48 +180,40 @@ struct PathTexts: Equatable {
     }
 }
 
-/// Two drawings of the path, Krystof picks one (2026-12-23). The other one goes away then.
-enum PathStyle: CaseIterable {
-    /// A thin road winds down the page, from Bombo Jr. to Bombo Deadpan.
-    case road
-    /// A straight line with three dots, the prices in a column.
-    case line
-
-    static let picked = PathStyle.road
-}
-
 /// Sizes of the path's drawing. The page takes the biggest one that fits.
 struct PathLook {
     let headline: CGFloat
-    /// Bombo Deadpan's height, the rest goes by him.
-    let mark: CGFloat
     /// Room between two stops.
     let space: CGFloat
     var top: CGFloat = 28
+    /// Bombo Jr. at the first stop, the dots go by him.
+    var ball: CGFloat = 40
     var when: Font = .title2
     var what: Font = .body
     var price: Font = .subheadline
 
-    static let pad = PathLook(headline: 52, mark: 150, space: 84, top: 60, when: .largeTitle, what: .title2, price: .title3)
-    static let phone = PathLook(headline: 34, mark: 104, space: 48)
+    static let pad = PathLook(headline: 52, space: 96, top: 60, ball: 64, when: .largeTitle, what: .title2, price: .title3)
+    static let phone = PathLook(headline: 34, space: 55)
     /// iPhone mini and the older narrow ones.
-    static let narrow = PathLook(headline: 32, mark: 92, space: 34, top: 18)
+    static let narrow = PathLook(headline: 32, space: 39, top: 18)
     /// iPhone SE.
-    static let small = PathLook(headline: 28, mark: 78, space: 20, top: 8, when: .title3, what: .subheadline)
+    static let small = PathLook(headline: 28, space: 23, top: 8, when: .title3, what: .subheadline)
     /// Biggest first.
     @MainActor static var all: [PathLook] { Device.pad ? [pad, phone, narrow, small] : [phone, narrow, small] }
 }
 
-/// The path without its button: a headline and three stops, nothing else.
+/// The path without its button: a headline and three stops on a straight line, nothing else.
+/// (Krystof picked it over a winding road, 2026-12-23.)
 struct PathContent: View, Animatable {
     let texts: PathTexts
-    var style = PathStyle.picked
     var look: PathLook = .phone
-    /// 0: an empty page, 1: the road is all there and so are the stops.
+    /// 0: an empty page, 1: the line is all there and so are the stops.
     var drawn: Double = 1
     var moving = true
     /// The headline grows with the text size from Settings like the rest.
     @ScaledMetric(relativeTo: .largeTitle) private var headlineScale = 1.0
+    /// The words need at least this much next to a price.
+    @ScaledMetric(relativeTo: .title2) private var wordsWidth = 165.0
 
     // the page is drawn again on every step, so the stops come in one after another
     var animatableData: Double {
@@ -239,105 +231,54 @@ struct PathContent: View, Animatable {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: look.space)
-            switch style {
-            case .road: road
-            case .line: line
+            Spacer(minLength: look.space * 0.85)
+            // the prices in a column; a long one or a big text size puts them under the words, all three
+            ViewThatFits(in: .horizontal) {
+                stops(beside: true)
+                stops(beside: false)
             }
-            Spacer(minLength: look.space * 0.6)
+            Spacer(minLength: look.space * 0.5)
         }
         .padding(.top, look.top)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: A
-
-    private var road: some View {
+    private func stops(beside: Bool) -> some View {
         VStack(alignment: .leading, spacing: look.space) {
             ForEach(texts.stops) { stop in
-                HStack(spacing: look.mark * 0.24) {
-                    mark(stop)
-                        .frame(width: look.mark, alignment: stop.id == 1 ? .trailing : .center)
-                    VStack(alignment: .leading, spacing: 10) {
-                        words(stop)
-                        price(stop)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .opacity(shown(stop))
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: stop.spoken))
-            }
-        }
-        .backgroundPreferenceValue(StopCenters.self) { centers in
-            GeometryReader { g in
-                RoadShape(stops: centers.map { g[$0] }).trim(from: 0, to: drawn)
-                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            }
-            .accessibilityHidden(true)
-        }
-    }
-
-    /// Bombo Jr. sets out, a dot on the way, Bombo Deadpan waits at the end.
-    private func mark(_ stop: PathTexts.Stop) -> some View {
-        // the road ends over Bombo Deadpan's head
-        let hold: UnitPoint = stop.id == 2 ? UnitPoint(x: 0.5, y: 0.16) : .center
-        return figure(stop.id)
-            .anchorPreference(key: StopCenters.self, value: .unitPoint(hold)) { [$0] }
-            .scaleEffect(0.6 + 0.4 * shown(stop))
-            .opacity(shown(stop))
-    }
-
-    @ViewBuilder private func figure(_ stop: Int) -> some View {
-        switch stop {
-        case 0: BomboJrView(moving: moving).frame(width: look.mark * 0.56, height: look.mark * 0.56)
-        case 1: dot(look.mark * 0.17)
-        default: deadpan.frame(width: look.mark, height: look.mark)
-        }
-    }
-
-    @ViewBuilder private var deadpan: some View {
-        if moving { MemeView(meme: .deadpan) } else { MemeFrame(meme: .deadpan, t: 0.3) }
-    }
-
-    // MARK: B
-
-    private var line: some View {
-        VStack(alignment: .leading, spacing: look.space * 1.15) {
-            ForEach(texts.stops) { stop in
-                HStack(spacing: 18) {
+                HStack(spacing: look.ball * 0.45) {
                     Group {
-                        if stop.id == 0 { BomboJrView(moving: moving).frame(width: 40, height: 40) } else { dot(16) }
+                        if stop.id == 0 { BomboJrView(moving: moving).frame(width: look.ball, height: look.ball) } else { dot(look.ball * 0.4) }
                     }
-                    .frame(width: 40)
+                    .frame(width: look.ball)
                     .anchorPreference(key: StopCenters.self, value: .center) { [$0] }
-                    .opacity(shown(stop))
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 12) {
-                            words(stop).frame(minWidth: 170, idealWidth: 170, maxWidth: .infinity, alignment: .leading)
-                            price(stop)
+                    Group {
+                        if beside {
+                            HStack(spacing: 12) {
+                                words(stop).frame(minWidth: wordsWidth, idealWidth: wordsWidth, maxWidth: .infinity, alignment: .leading)
+                                price(stop).layoutPriority(1)
+                            }
+                        } else {
+                            VStack(alignment: .leading, spacing: 8) { words(stop); price(stop) }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        VStack(alignment: .leading, spacing: 8) { words(stop); price(stop) }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .opacity(shown(stop))
                 }
+                .opacity(shown(stop))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: stop.spoken))
             }
         }
         .backgroundPreferenceValue(StopCenters.self) { centers in
             GeometryReader { g in
-                RoadShape(stops: centers.map { g[$0] }).trim(from: 0, to: drawn)
+                StopsLine(stops: centers.map { g[$0] }).trim(from: 0, to: drawn)
                     .stroke(.white.opacity(0.22), style: StrokeStyle(lineWidth: 2, lineCap: .round))
             }
             .accessibilityHidden(true)
         }
     }
 
-    // MARK: both
-
-    /// Every stop comes in when the road reaches it.
+    /// Every stop comes in when the line reaches it.
     private func shown(_ stop: PathTexts.Stop) -> Double {
         let reached = Double(stop.id) / 2 * 0.82
         return min(1, max(0, (drawn - reached) / 0.18))
@@ -377,19 +318,13 @@ private struct StopCenters: PreferenceKey {
     static func reduce(value: inout [Anchor<CGPoint>], nextValue: () -> [Anchor<CGPoint>]) { value += nextValue() }
 }
 
-/// The line through the stops, bending softly when they aren't under each other.
-struct RoadShape: Shape {
+/// The line through the stops.
+struct StopsLine: Shape {
     let stops: [CGPoint]
 
     func path(in r: CGRect) -> Path {
         var p = Path()
-        guard var from = stops.first else { return p }
-        p.move(to: from)
-        for to in stops.dropFirst() {
-            let bend = (to.y - from.y) * 0.55
-            p.addCurve(to: to, control1: CGPoint(x: from.x, y: from.y + bend), control2: CGPoint(x: to.x, y: to.y - bend))
-            from = to
-        }
+        p.addLines(stops)
         return p
     }
 }

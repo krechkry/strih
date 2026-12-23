@@ -2,7 +2,7 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
-## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, větev `ios-152-46-uvod`, jde do 1.5.2)
+## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, schválené, jde do 1.5.2)
 - Krystof: první krok má být pozitivní ("ahoj, vítá tě Bombocut"). Lidé četli jen "7-day free trial" a báli se, že se jim něco strhne.
 - **7 dní až po prvním videu** (Krystof: "free trial dát po prvním exportu", "potvrzení skrz ten Apple Pay, což je ta děsivá část, nechme až po prvním exportu"). Nový člověk stříhá bez omezení a první video vyexportuje bez otázek. Nabídka přijde, až když na hotovém videu ťukne na OK nebo Zpět, takže Sdílet nic nezakryje. "Teď ne" nebo zavřené okno Applu: stříhá dál a stejná obrazovka přijde před dalším videem.
 - **Úvod je jen přivítání a cesta** (Krystof: "dal bych pryč úplně všechny ty nastavení"). Zastávky: Teď / Po prvním videu / Potom.
@@ -21,7 +21,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - 7 dní dál běží přes nákup za 0 u Applu, telefon sám je nepočítá. Neměří se nic: jestli to pomohlo, ukážou jen reporty App Storu.
 - **Druhé kolo kreslení** (Krystof: "je to hrozně nasekaný na sobě, hrozně moc textu a ruzných barev a písem", "nech to dýchat"): přivítání je nejdřív jen "Ahoj, vítá tě BOMBOCUT" na prázdné stránce, pak nápis sjede dolů a na jeho místě se staví jedna časová osa. Popisky čistým písmem bez obrysu, barvy jen černá, bílá a žlutozelená, dole jen tlačítko. Ťuknutí pozdrav přeskočí, s Omezit pohyb se jen prolíná, s VoiceOver je tlačítko hned.
 - **Postavy v úvodu a v otázkách jsou jen Bombo Deadpan a Bombo Jr.** (kulička z průvodců). Výjimka: obrazovka "Teď se ozve Apple" má dál psa s brýlemi, protože se Krystofovi líbí a její vzhled se nemá měnit.
-- **Cesta:** nadpis, tři zastávky, tlačítko "Začít stříhat". Ceny všechny ve stejném obrysu, bez "1x", bez řádků s ikonami. Nakreslené jsou dvě pojetí (`PathStyle.road` klikatá cesta, `.line` rovná čára). Než Krystof vybere, běží klikatá, druhá se pak smaže.
+- **Cesta:** nadpis, tři zastávky, tlačítko "Začít stříhat". Ceny všechny ve stejném obrysu, bez "1x", bez řádků s ikonami. Ze dvou pojetí Krystof vybral **rovnou čáru** s cenami ve sloupci vpravo ("B, rovná") a tím schválil celý úvod. Klikatá cesta je z kódu pryč. Když je cena dlouhá nebo je v telefonu velké písmo, jdou ceny pod text, vždycky všechny tři.
 
 ## 2026-12-23: Wiggle jako stop motion (iOS 1.5.2 45)
 - Krystof: Wiggle má být "spíš jako stopmotion než tohle plynulé". Nový posuvník Hold frames (Držet snímky) 1 až 12, výchozí 3 snímky = 10 kreseb za sekundu. Každá kresba je jiné místo šumu daleko od předchozího, takže nový tvar bez prolínání.

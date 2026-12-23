@@ -364,12 +364,14 @@ final class FirstRunTests: XCTestCase {
         let phones: [(CGFloat, CGFloat, PathLook)] = [(375, 647, .small), (375, 728, .narrow), (393, 759, .narrow), (402, 778, .phone), (440, 860, .phone)]
         for language in ["cs", "en"] {
             use(language)
-            let texts = PathTexts(zero: "0,00\u{a0}Kč", full: "249,00\u{a0}Kč")
-            for (w, h, look) in phones {
-                for style in PathStyle.allCases {
-                    let content = PathContent(texts: texts, style: style, look: look, moving: false).padding(.horizontal, 22).dynamicTypeSize(.large)
+            // as the App Store writes them, a long one, and none at all
+            let prices: [(String?, String?)] = [("0,00\u{a0}Kč", "249,00\u{a0}Kč"), ("Rp\u{a0}0", "Rp\u{a0}1.590.000"), (nil, nil)]
+            for (zero, full) in prices {
+                let texts = PathTexts(zero: zero, full: full)
+                for (w, h, look) in phones {
+                    let content = PathContent(texts: texts, look: look, moving: false).padding(.horizontal, 22).dynamicTypeSize(.large)
                     let bar: CGFloat = 14 + 56 + 10
-                    XCTAssertLessThanOrEqual(height(content, width: w) + bar, h, "\(language) \(style) \(w)x\(h)")
+                    XCTAssertLessThanOrEqual(height(content, width: w) + bar, h, "\(language) \(full ?? "none") \(w)x\(h)")
                 }
             }
         }
@@ -422,6 +424,10 @@ final class FirstRunTests: XCTestCase {
             for (name, size) in sizes {
                 let path = PathContent(texts: texts, look: .small, moving: false).padding(.horizontal, 22).padding(.bottom, 20)
                 try draw(path.frame(width: 393).dynamicTypeSize(size), folder + "/" + language + "-path-" + name + ".png")
+                let long = PathContent(texts: PathTexts(zero: "Rp 0", full: "Rp 1.590.000"), look: .small, moving: false).padding(.horizontal, 22).padding(.bottom, 20)
+                try draw(long.frame(width: 375).dynamicTypeSize(size), folder + "/" + language + "-long-" + name + ".png")
+                let words = PathContent(texts: PathTexts(), look: .small, moving: false).padding(.horizontal, 22).padding(.bottom, 20)
+                try draw(words.frame(width: 375).dynamicTypeSize(size), folder + "/" + language + "-offline-" + name + ".png")
                 let offer = AskContent(page: TrialNote.offer(.first).page(zero: texts.free, full: texts.full), moving: false).frame(width: 393)
                 try draw(offer.dynamicTypeSize(size), folder + "/" + language + "-offer-" + name + ".png")
                 let ask = ModeAskContent(look: .small, moving: false).padding(.horizontal, 22).frame(width: 393)

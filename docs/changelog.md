@@ -112,7 +112,7 @@ NOVĚ V 1.5.2
 - Fotky a GIFy si drží barvy: obrázek na timeline vypadá stejně jako ve Fotkách, v náhledu i v hotovém videu. Dřív vycházel o něco světlejší, nejvíc v tmavých místech. Platí pro obrázky a GIFy, které přidáš teď, ty v hotových projektech zůstanou, jak jsou.
 - Zmrazit přesně navazuje na video vedle: zastavený snímek už nezesvětlá, ani u HDR videa z iPhonu. Nechá si i filtr klipu, takže zmrazený LOG klip už není plochý.
 
-## 1.5.2: nový začátek (iOS 1.5.2 46, větev `ios-152-46-uvod`, čeká, až Krystof schválí obrázky)
+## 1.5.2: nový začátek (iOS 1.5.2 46, na `v1.5`, čeká na TestFlight)
 
 EN
 - The first launch says hello, shows in a few seconds how a video gets made, and then how paying works: three stops, nothing more. Then you're in and you edit. Nothing to set up, nothing to confirm.
