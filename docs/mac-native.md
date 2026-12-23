@@ -1,0 +1,53 @@
+# Bombocut pro Mac
+
+Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směru od Krystofa z 2026-12-23, nahrazuje starší návrh pro náročnější appku. Jak se to překládá a testuje, je v `Mac/README.md`.
+
+## Co to je
+- Střižna na jednoduché věci: titulky k videu, reelsko ze záběrů, klipy z rozhovoru. Nesoupeří s DaVinci.
+- Silné stránky: titulky a hodně vlastních stylů, přepis, export titulků a textu, klipy z podcastu, a Claude, který obyčejné video sestříhá sám podle zadání.
+- Klasická timeline, ale klidná. Kdo nikdy nestříhal, má mít za pár minut hotové video. Kdo stříhá v Resolve, najde svoje klávesy a věci tam, kde je čeká.
+- Jednorázová koupě v App Storu, sandbox od začátku, žádný účet, žádný server. Originály se nikdy nepřepíšou.
+
+## Cesta člověka
+1. **Start.** Žádná registrace ani prohlídka. "Co dneska stříháme?" a tři začátky podle práce: Titulky k videu, Reelsko ze záběrů, Klipy z rozhovoru. Pod tím vybrat soubory a prázdný projekt. Video jde pustit kamkoliv do okna, appka se zeptá "Co s tím videem uděláme?".
+2. **Další spuštění.** Stejné začátky malé nahoře, pod nimi projekty s velkými náhledy. Na kartě je vidět, že na projektu dělá Claude, nebo že chybí disk se záběry. Druhá záložka jsou styly titulků.
+3. **Titulky k videu.** Tvar projektu podle videa, přepis se spustí sám. První přepis se zeptá na jedno stažení (650 MB), potom jde všechno bez internetu.
+4. **Reelsko.** Záběry podle času natočení, na výšku. Appka se zeptá na délku (15 s, 30 s, 60 s, nechat celé) a záběry rovnoměrně zkrátí.
+5. **Klipy z rozhovoru.** Přepis přes celé okno, věty se označují myší, u každého klipu jde doladit začátek a konec ve zvukové vlně. Z každého označení je vlastní projekt na výšku s titulky, rozhovor zůstane celý.
+6. **Střih.** Vlevo záběry, titulky, hudba, efekty. Uprostřed video. Vpravo nastavení toho, co je označené. Dole timeline.
+7. **Export.** Skutečný náhled, tři volby podle účelu (Na sítě, Nejvyšší kvalita, Malý náhled) s odhadem velikosti, zvlášť "Titulky v obraze" a "Titulky jako soubor". Na konci AirDrop do iPhonu nebo Finder.
+
+## Jak se chová střih
+- Stopy se jmenují Titulky, Přes video, Video, Hudba. Zvuk záběru je součást záběru, hudba a další zvuky mají vlastní stopy.
+- **Zavírat mezery** (zapnuté): mazání a zkracování na hlavní stopě posune zbytek, díra nevznikne. Titulky a věci přes video jedou se svým záběrem, hudba stojí. Vypnuté: díry zůstávají, položený klip přepíše, co je pod ním.
+- Backspace se řídí přepínačem, Shift a Backspace (i Delete) díru zavře vždy.
+- Na střihu jsou tři místa k chycení: konec levého, začátek pravého a uprostřed posun střihu beze změny délky. Při tažení ukazuje náhled dva snímky vedle sebe, nic jiného v okně se nehne.
+- Přichytávání je zapnuté, klávesa N ho vypíná.
+- Klávesy podle Resolve: mezerník, J K L, šipky (nahoru a dolů po střizích), I O, Cmd B rozdělit, Shift [ a Shift ] zkrátit k hlavě, čárka a tečka posun o snímek, F9 vložit, F10 přepsat, F12 nad, Shift Z celé video. K tomu Q a W zkrátit k hlavě.
+- Titulky: přepínač Opravit text (mění jen slova) a Stříhat podle textu (smazaná slova zmizí z videa). Styl platí pro celou stopu, i po rozdělení věty nebo po načtení SRT. Tažení v obraze hne označenou větou a nabídne použít na všechny.
+
+## Claude v okně
+- Dokud není připojený, tlačítko v okně není, jen klidný řádek na startu a v nastavení. Panel říká pravdu o tom, co z Macu odchází.
+- Panel ukazuje, co dělá, co udělal, každé jde vrátit zvlášť a jedním klikem zpět na verzi před ním. Schvalovat nic netřeba.
+- Nástroje dostanou, co je označené a kde stojí hlava, aby fungovalo "do tohohle stylu".
+- Příkazy, zadání a propojení: `Mac/Edit`, popis v `Mac/README.md`.
+
+## Jak je to postavené
+- `Mac/App` je okno (SwiftUI panely, AppKit timeline a náhled). Všechno ostatní je společné jádro `BomboCore`: modely, vykreslování, import, přepis, export z iPhonu a vrstva příkazů `Mac/Edit`. Okno nemění projekt bokem, každá změna jde přes ni a má krok zpět.
+- Hraje systémový přehrávač. Zkracování a krokování kreslí vlastní čtečka snímků stejným kreslením jako přehrávač a export (`FrameRequest` ve `FrameCompositor`). Soubory zůstávají mezi úpravami otevřené (`OpenFiles` v `CompositionBuilder`).
+- Import ze stejného disku je klon (nezabere místo). Z jiného disku se nekopíruje, projekt si soubor pamatuje a řekne, když disk chybí.
+
+## Pořadí
+1. [x] Návrh celé cesty, dva kritici
+2. [ ] Kostra appky: start, projekty, import, ukládání, menu, světlý a tmavý vzhled, čeština a angličtina
+3. [ ] Přehrávač a timeline
+4. [ ] Titulky, přepis, styly
+5. [ ] Hudba, čištění hlasu, barvy, efekty, přechody, export
+6. [ ] Claude v okně
+7. [ ] Zkušební appka
+
+## Co vypadlo proti prvnímu plánu
+Soupeření s Resolve a Premiere, předávání do Resolve jako hlavní cesta, desítky stop, scopes, mixážní pult, schvalování každé úpravy od Clauda, třídění stovek záběrů. Nic z toho se teď nestaví.
+
+## Co chybí a ví se o tom
+Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih).

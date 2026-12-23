@@ -2,6 +2,19 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Mac 2.0, návrh okna (Mac / 2.0 / 03)
+- Směr podle Krystofa: jednoduché projekty hotové rychle, silné titulky, přepis, klipy z rozhovorů a Claude, který stříhá sám. Celá appka od zapnutí, ne jen střih. Popis v `docs/mac-native.md`.
+- Návrh prošel dvěma nezávislými kritiky (člověk, který nikdy nestříhal, a střihač z Resolve). Podle nich:
+  - Start má tři začátky podle práce místo čtyř, prázdný projekt je jen odkaz. Puštěné video vyvolá otázku "Co s tím videem uděláme?".
+  - Reelsko se zeptá na délku a záběry samo zkrátí, jinak z dvanácti záběrů krátké video nevznikne.
+  - Při zkracování se mění jen náhled (dva snímky vedle sebe), nic jiného v okně se nehne.
+  - "Zavírat mezery" je vypínač s nápisem a je zapnutý. Magnet je přichytávání (N), jako v Resolve. Shift a Backspace díru zavře vždy.
+  - Stopy mají jména (Video, Přes video, Hudba), ne V1 a A1.
+  - Export: titulky v obraze zapnuté, titulky jako soubor vypnuté, na konci AirDrop do iPhonu a Finder.
+  - Tlačítko Claude je v okně, až když je Claude připojený. Panel říká, co z Macu odchází, a umí ho zastavit.
+- Timeline kreslí vrstvy systému (Core Animation), ne vlastní Metal. Metal byl potřeba pro tisíce klipů, na jednoduché projekty stačí tohle a je to mnohem méně kódu.
+- Texty okna mají angličtinu a češtinu vedle sebe přímo v kódu (`L("Export", "Export")`), překladač tak nedovolí zapomenout jednu z nich.
+
 ## 2026-12-22: Sony S-Log3 (iOS 1.5.2 39)
 - Krystof (natáčí na Sony A7 V): S-Log3 poznat při importu, stejný dotaz jako u Apple Logu, převod dělaný pro Sony. Schváleno do 1.5.2.
 - Poznání: jen z údajů kamery v souboru (`SonyLog`). Sony obrazovou stopu nijak neoznačuje, jediná stopa je XML `NonRealTimeMeta` v MP4 / MOV s řádky `CaptureGammaEquation` (s-log3-cine) a `CaptureColorPrimaries` (s-gamut3-cine nebo s-gamut3). Nic jiného se z něj nečte (sériové číslo, místo). Z obrazu se nikdy nehádá. S-Log2, dvě různé odpovědi v jednom souboru nebo nic = žádný dotaz. MXF appka neotevírá.

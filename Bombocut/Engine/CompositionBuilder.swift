@@ -89,6 +89,44 @@ struct BuiltComposition {
     var cardStart: Double? = nil
 }
 
+/// Files kept open from one build to the next, so a small edit doesn't open every file again (the Mac's window
+/// builds after each edit). Without it a build opens what it needs and lets go of it.
+final class OpenFiles: @unchecked Sendable {
+    private struct Entry { let asset: AVURLAsset; let changed: Date?; var used: Int }
+    private let lock = NSLock()
+    private var entries: [URL: Entry] = [:]
+    private var round = 0
+
+    /// A new build starts: what the last few builds didn't use is closed.
+    func begin() {
+        lock.lock()
+        defer { lock.unlock() }
+        round += 1
+        entries = entries.filter { $0.value.used > round - 20 }
+    }
+
+    /// The file as it is now: one written again meanwhile (a new light copy, cleaned sound) is opened anew.
+    func asset(_ url: URL) -> AVURLAsset {
+        let changed = (try? FileManager.default.attributesOfItem(atPath: url.resolvingSymlinksInPath().path))?[.modificationDate] as? Date
+        lock.lock()
+        defer { lock.unlock() }
+        if var e = entries[url], e.changed == changed, changed != nil {
+            e.used = round
+            entries[url] = e
+            return e.asset
+        }
+        let a = AVURLAsset(url: url)
+        entries[url] = Entry(asset: a, changed: changed, used: round)
+        return a
+    }
+
+    func close() {
+        lock.lock()
+        entries = [:]
+        lock.unlock()
+    }
+}
+
 enum CompositionBuilder {
     static let timescale: CMTimeScale = 60000
 
@@ -211,7 +249,9 @@ enum CompositionBuilder {
 
     static func build(project: Project, renderSize: CGSize, fps: Double, preview: Bool = false,
                       endCard: Bool = false, light: Bool = false, bare: Bool = false,
-                      hdr: Bool = false) async throws -> BuiltComposition {
+                      hdr: Bool = false, files: OpenFiles? = nil) async throws -> BuiltComposition {
+        files?.begin()
+        func opened(_ url: URL) -> AVURLAsset { files?.asset(url) ?? AVURLAsset(url: url) }
         let comp = AVMutableComposition()
         let lanes = [Lane(comp), Lane(comp)]
         var stackVolume: [UUID: Double] = [:]
@@ -242,7 +282,7 @@ enum CompositionBuilder {
         func place(_ clip: Clip, asset: AVURLAsset, at start: CMTime, lane l: Int, cut: CutTransition?,
                    lead: Double = 0, trail: Double = 0) async throws -> Placed? {
             // the preview plays a heavy clip's light copy (Proxies), when it's made; its sound stays the original's
-            let videoAsset = preview ? (Proxies.ready(clip.mediaFile).map { AVURLAsset(url: $0) } ?? asset) : asset
+            let videoAsset = preview ? (Proxies.ready(clip.mediaFile).map { opened($0) } ?? asset) : asset
             guard let src = try await videoAsset.loadTracks(withMediaType: .video).first else { return nil }
             let (prefTransform, srcRange, nominalFps, formats) = try await src.load(.preferredTransform, .timeRange,
                                                                                      .nominalFrameRate, .formatDescriptions)
@@ -258,7 +298,7 @@ enum CompositionBuilder {
             let neighbours: (prev: AVMutableCompositionTrack?, next: AVMutableCompositionTrack?) =
                 aux ? ln.neighbourTracks() : (nil, nil)
             // cleaned-up speech, once made, plays instead of the video's own sound (same timing)
-            let soundAsset: AVAsset = SpeechCleanup.readyURL(clip).map { AVURLAsset(url: $0) } ?? asset
+            let soundAsset: AVAsset = SpeechCleanup.readyURL(clip).map { opened($0) } ?? asset
             // a muted clip (or one in a muted Stack) puts no sound in at all, like muted layers and sounds: a volume
             // of 0 in the mix alone sometimes still let it play (retimed tracks, live edits)
             let heard = !clip.isOff && clip.volume * (stackVolume[clip.id] ?? 1) > 0.001
@@ -375,7 +415,7 @@ enum CompositionBuilder {
                 clip = MissingClip.standIn(for: original, file: stand.lastPathComponent)
                 url = stand
             }
-            let asset = AVURLAsset(url: url)
+            let asset = opened(url)
             var start = placed.last?.end ?? .zero
             var cut: CutTransition? = nil
             let shape = project.cutShape(k)
@@ -428,7 +468,7 @@ enum CompositionBuilder {
         // the Bombocut end card after the last clip (switch on the export page)
         var cardStart: Double?
         if endCard, !placed.isEmpty, let url = await EndCard.url() {
-            let asset = AVURLAsset(url: url)
+            let asset = opened(url)
             let length = (try? await asset.load(.duration))?.seconds ?? EndCard.length
             var card = Clip(mediaFile: url.lastPathComponent, sourceDuration: length)
             card.id = EndCard.clipID
@@ -446,8 +486,8 @@ enum CompositionBuilder {
         var overlayAudio: [AVAudioMixInputParameters] = []
         for o in project.overlays {
             guard case .video(let file, _, let inPoint) = o.kind, !o.isOff, o.start < contentEnd.seconds else { continue }
-            let asset = AVURLAsset(url: Paths.mediaURL(file))
-            let videoAsset = preview ? (Proxies.ready(file).map { AVURLAsset(url: $0) } ?? asset) : asset
+            let asset = opened(Paths.mediaURL(file))
+            let videoAsset = preview ? (Proxies.ready(file).map { opened($0) } ?? asset) : asset
             guard let src = try? await videoAsset.loadTracks(withMediaType: .video).first,
                   let loaded = try? await src.load(.preferredTransform, .timeRange, .formatDescriptions),
                   let track = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
@@ -588,7 +628,7 @@ enum CompositionBuilder {
         // Sound on the audio lane: one track each (own volume), cut at the end of the video.
         for a in project.audio where !a.isOff && a.start < contentEnd.seconds - 0.02 && a.volume > 0.001 {
             // cleaned speech (same timing as the file) when the sound has it and it's made
-            let asset = AVURLAsset(url: SpeechCleanup.readyURL(a) ?? Paths.mediaURL(a.file))
+            let asset = opened(SpeechCleanup.readyURL(a) ?? Paths.mediaURL(a.file))
             guard let src = await AudioPick.track(asset),
                   let range = try? await src.load(.timeRange),
                   let track = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)

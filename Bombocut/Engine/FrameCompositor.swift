@@ -2,6 +2,28 @@ import AVFoundation
 import CoreImage
 import Metal
 
+/// One frame to draw. Who asks for it brings the source frames and takes the finished one: AVFoundation while playing
+/// and exporting, the Mac's own reader while trimming and stepping. The drawing is the same for both.
+protocol FrameRequest {
+    var instruction: ClipInstruction? { get }
+    var time: CMTime { get }
+    var size: CGSize { get }
+    func source(_ track: CMPersistentTrackID) -> CVPixelBuffer?
+    func newFrame() -> CVPixelBuffer?
+    func done(_ frame: CVPixelBuffer)
+    func failed(_ error: Error)
+}
+
+extension AVAsynchronousVideoCompositionRequest: FrameRequest {
+    var instruction: ClipInstruction? { videoCompositionInstruction as? ClipInstruction }
+    var time: CMTime { compositionTime }
+    var size: CGSize { renderContext.size }
+    func source(_ track: CMPersistentTrackID) -> CVPixelBuffer? { sourceFrame(byTrackID: track) }
+    func newFrame() -> CVPixelBuffer? { renderContext.newPixelBuffer() }
+    func done(_ frame: CVPixelBuffer) { finish(withComposedVideoFrame: frame) }
+    func failed(_ error: Error) { finish(with: error) }
+}
+
 /// Draws every output frame with Core Image on the GPU.
 /// Stage 1: rotation + fit/fill into the canvas.
 /// Later stages insert keyframe transforms, effects, stabilization and captions here.
@@ -60,8 +82,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     private static let deepKey = "BombocutRec709" as CFString
 
     /// A source frame, marked when it is a half-float one in Rec. 709 (those of an HDR export are in HLG).
-    private func sourceFrame(_ request: AVAsynchronousVideoCompositionRequest, _ id: CMPersistentTrackID) -> CVPixelBuffer? {
-        guard let pb = request.sourceFrame(byTrackID: id) else { return nil }
+    private func sourceFrame(_ request: FrameRequest, _ id: CMPersistentTrackID) -> CVPixelBuffer? {
+        guard let pb = request.source(id) else { return nil }
         if Self.deep { CVBufferSetAttachment(pb, Self.deepKey, kCFBooleanTrue, .shouldNotPropagate) }
         return pb
     }
@@ -85,32 +107,34 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         var forMask = false
     }
 
-    func startRequest(_ request: AVAsynchronousVideoCompositionRequest) {
-        guard let instr = request.videoCompositionInstruction as? ClipInstruction, let first = instr.layers.first else {
-            request.finish(with: CompositionBuilder.err("Missing frame."))
+    func startRequest(_ request: AVAsynchronousVideoCompositionRequest) { draw(request) }
+
+    func draw(_ request: FrameRequest) {
+        guard let instr = request.instruction, let first = instr.layers.first else {
+            request.failed(CompositionBuilder.err("Missing frame."))
             return
         }
-        let t = request.compositionTime.seconds
+        let t = request.time.seconds
         RenderProbe.shared.mark(t, instr.layers.count > 1 ? "transition" : "clip")
         prepare(first, request, t) { a in
             if instr.layers.count > 1 {
                 self.prepare(instr.layers[1], request, t) { b in
                     let both = [a, b].compactMap { $0 }
-                    guard !both.isEmpty else { request.finish(with: CompositionBuilder.err("Missing frame.")); return }
+                    guard !both.isEmpty else { request.failed(CompositionBuilder.err("Missing frame.")); return }
                     // a transition: the second clip comes in over the first (only one there: draw that one)
                     self.finish(request, instr, both, t, cut: both.count == 2 ? instr.cut : nil)
                 }
             } else if let a {
                 self.finish(request, instr, [a], t, cut: nil)
             } else {
-                request.finish(with: CompositionBuilder.err("Missing frame."))
+                request.failed(CompositionBuilder.err("Missing frame."))
             }
         }
     }
 
     /// Gets a clip's source frame for time t, through the frame engine when it needs smooth slow motion or
     /// motion blur. nil when the frame is missing.
-    private func prepare(_ layer: ClipLayer, _ request: AVAsynchronousVideoCompositionRequest, _ t: Double,
+    private func prepare(_ layer: ClipLayer, _ request: FrameRequest, _ t: Double,
                          _ done: @escaping (Prepared?) -> Void) {
         guard let src = sourceFrame(request, layer.trackID) else { done(nil); return }
         let info = layer.info
@@ -125,7 +149,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let srcTime = CMTime(seconds: srcT, preferredTimescale: 600)
         // editor playback works at most at the output size (1080p): a 4K source is scaled down first, so its
         // color, effects and masks are worked out on a quarter of the pixels (export keeps the full source)
-        let render = request.renderContext.size
+        let render = request.size
         let most = max(render.width, render.height) * CGFloat(max(1, look.transform.scale))
         func ready(_ img: CIImage) {
             // (frames from the frame engine are already about the output size)
@@ -136,7 +160,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         // the frame engine works at (about) the output size, not the source's 4K: much faster, same look
         let work = SmoothFrames.workSize(source: CGSize(width: CVPixelBufferGetWidth(src), height: CVPixelBufferGetHeight(src)),
-                                         render: request.renderContext.size, preview: info.preview)
+                                         render: request.size, preview: info.preview)
         // disabled: drawn as the background anyway, no frame engine work. A hot phone / Low Power Mode: the preview
         // shows plain frames (the export still gets smooth slow motion and motion blur)
         if info.off || (info.preview && PowerSaver.on) { ready(CIImage(video: src)); return }
@@ -190,10 +214,10 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             .applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: img, kCIInputTimeKey: 0.6])
     }
 
-    private func finish(_ request: AVAsynchronousVideoCompositionRequest, _ instr: ClipInstruction, _ clips: [Prepared],
+    private func finish(_ request: FrameRequest, _ instr: ClipInstruction, _ clips: [Prepared],
                         _ t: Double, cut: CutInfo?) {
         autoreleasepool {
-            let size = request.renderContext.size
+            let size = request.size
             let frame = CGRect(origin: .zero, size: size)
             let videoFrame: (UUID) -> (CIImage, CGAffineTransform)? = { id in
                 guard let ot = instr.overlayTracks[id], let pb = self.sourceFrame(request, ot.trackID) else { return nil }
@@ -325,15 +349,15 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     }
 
     /// Overlays and captions on top, then the frame goes out.
-    private func complete(_ request: AVAsynchronousVideoCompositionRequest, _ base: CIImage, t: Double, masked: Bool,
+    private func complete(_ request: FrameRequest, _ base: CIImage, t: Double, masked: Bool,
                           hasOverlays: Bool, preview: Bool, bare: Bool = false,
                           video: @escaping (UUID) -> (CIImage, CGAffineTransform)?) {
         autoreleasepool {
-            guard let out = request.renderContext.newPixelBuffer() else {
-                request.finish(with: CompositionBuilder.err("Missing frame."))
+            guard let out = request.newFrame() else {
+                request.failed(CompositionBuilder.err("Missing frame."))
                 return
             }
-            let size = request.renderContext.size
+            let size = request.size
             let frame = CGRect(origin: .zero, size: size)
             var image = base
             if hasOverlays {
@@ -354,17 +378,17 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             // heavy effects' budget per frame (editor only, 1.5)
             if preview { HeavyFX.shared.frameDrawn(ms: (CFAbsoluteTimeGetCurrent() - drawStart) * 1000) }
             RenderProbe.shared.mark("waiting for the next frame")
-            request.finish(withComposedVideoFrame: out)
+            request.done(out)
         }
     }
 
     /// Smooth cut: optical-flow morph between the two shots (Apple's frame engine on the phone; a plain
     /// blend where it is missing, like the simulator, or in the lighter export).
-    private func smoothCut(_ request: AVAsynchronousVideoCompositionRequest, from a: CIImage, to b: CIImage, phase: Double,
+    private func smoothCut(_ request: FrameRequest, from a: CIImage, to b: CIImage, phase: Double,
                            t: Double, light: Bool, preview: Bool, done: @escaping (CIImage) -> Void) {
-        let size = request.renderContext.size
+        let size = request.size
         let frame = CGRect(origin: .zero, size: size)
-        guard !light, let ba = request.renderContext.newPixelBuffer(), let bb = request.renderContext.newPixelBuffer() else {
+        guard !light, let ba = request.newFrame(), let bb = request.newFrame() else {
             done(a.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: b,
                                                                       kCIInputTimeKey: phase]).cropped(to: frame))
             return
