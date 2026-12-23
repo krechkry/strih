@@ -13,3 +13,6 @@ __pycache__/
 # App Store Connect API keys never go in git
 *.p8
 bombocut.env
+
+# Gyro module build
+Mac/Gyro/.build/

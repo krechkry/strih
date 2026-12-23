@@ -27,6 +27,14 @@ Poslední aktualizace: 2026-12-23 (1.5.2: bezpečný iCloud, iOS 1.5.2 41, ček�
 - Víc projektů kreslených naráz (společná úložiště vzhledu): zatím nepotřeba, model běží ve vlastním procesu (domluveno s Mac 2.0 03)
 - [ ] Přepis dlouhé řeči změřit na skutečném podcastu
 
+**Gyro pro stabilizaci** (Mac 2.0 04, 2026-12-23, větev `claude/mac-20-04-gyro-830b98`, nesloučeno, v appce zatím nic): [Mac/Gyro/README.md](../Mac/Gyro/README.md).
+- [x] Čtečka pohybu ze Sony a měření proti obrazu, 28 klipů z FX30
+- [x] Stabilizace čipu vypnutá být nemusí, vadí objektiv, který stabilizuje sám a nezapíše to (18-105 G ve Standard)
+- [x] Čtyři ukázky vedle originálu a přesná data pro nový motor z obrazu (iOS / 1.6 / 01), obojí mimo git v `assets/`
+- [ ] Rozhodnout: vlastní výpočet v Swiftu (doporučeno), nebo přibalit Gyroflow ([decisions.md](decisions.md))
+- [ ] Zkušební záběr od Krystofa: stejná chůze vypnuto, Standard, Active (18-105 G, 60 fps, závěrka 1/125)
+- [ ] Zapojit do appky, až bude hotový nový motor (1.6)
+
 ## 1.5 (větev `v1.5`)
 
 **1.5 je venku v App Store** (vydaná 2026-12-19, build 2612180920). Další opravy 1.5 jdou na `v1.5`, novinky do 1.6. Magic Mask je schovaná, vrátit v 1.6.

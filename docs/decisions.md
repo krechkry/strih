@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Gyro ze Sony, test stabilizace čipu (Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`)
+- Krystof: "tuším že jo, ale ověř že je to podmínka." Změřeno na 28 klipech z FX30 proti obrazu: **stabilizace čipu vypnutá být nemusí.** Kamera pohyb čipu zapisuje a po jeho odečtení zbude z otřesu na dlouhém konci 3 až 9 %, stejně jako s vypnutou stabilizací (10 %). Bez dat o čipu by zbylo 43 až 91 %.
+- Podmínka je jiná: objektiv nesmí stabilizovat sám. 18-105 G ve Standard to dělá a svůj pohyb nezapíše, gyro tam obraz nezlepší nebo zhorší (zbude 49 až 224 %). S tímhle objektivem tedy Active nebo vypnuto. Objektiv bez vlastní stabilizace jde v čemkoli.
+- Appka to pozná ze souboru sama a u takového klipu má použít motor z obrazu, člověk nic nenastavuje.
+- **Doporučení pro hotovou funkci (čeká na Krystofa): vlastní výpočet v Swiftu, Gyroflow nepřibalovat.** Důvody:
+  - Pro Sony už funguje, je to pár set řádků bez závislostí. Hledání klidné dráhy a kreslení po řádcích dělá stejně nový motor z obrazu.
+  - `gyroflow_core` je v Rustu bez hotového napojení na Swift: vlastní obal, Rust na Macu i v CI, asi 15 až 19 MB navíc na každý typ procesoru, připnutá verze z gitu bez záruky, že se nezmění.
+  - Licence: GPLv3 s povolením pro App Store (dnes v pořádku), uvnitř navíc LGPL. Kdyby se kód Bombocutu někdy zavřel, muselo by jádro pryč. Vlastní čtečka vychází jen z popisu v `telemetry-parser` (MIT / Apache 2.0).
+  - Mlčící objektiv by nevyřešil ani Gyroflow, ta data v souboru prostě nejsou.
+  - Obráceně by to vyšlo, kdyby měl Bombocut umět hodně kamer naráz (GoPro, DJI, Insta360, RED, Canon). I pak jde nejdřív zkusit přidat jejich čtení podle `telemetry-parser`.
+- Tohle mění doporučení v `docs/stabilizace.md` na `v1.5` (tam je přibalit jádro Gyroflow). Upravit, až Krystof rozhodne.
+
 ## 2026-12-23: Mac 2.0, návrh okna (Mac / 2.0 / 03)
 - Směr podle Krystofa: jednoduché projekty hotové rychle, silné titulky, přepis, klipy z rozhovorů a Claude, který stříhá sám. Celá appka od zapnutí, ne jen střih. Popis v `docs/mac-native.md`.
 - Návrh prošel dvěma nezávislými kritiky (člověk, který nikdy nestříhal, a střihač z Resolve). Podle nich:

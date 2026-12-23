@@ -13,6 +13,7 @@ Větev `mac-native` (z `v1.5`). Je tu nová Mac appka (`Mac/App`) a pod ní spol
 - `Mac/App/` appka: start a projekty, střih, titulky, export, Claude v okně, nastavení. Okno nemění projekt bokem, každá změna jde přes `Mac/Edit` (`Session.change`).
 - `Mac/Tool/` program bez okna `bombocut-edit`.
 - `Mac/edit.sh` ten samý program bez hledání: když se kód změnil, postaví ho, a rovnou ho spustí.
+- `Mac/Gyro/` samostatná čtečka pohybu kamery ze Sony a měření pro stabilizaci. V appce zapojená není ([README](Gyro/README.md)).
 - `Mac/Tests/` testy. K nim běží na nativním Macu i soubory testů z iPhonu (seznam v `project.yml`).
 
 ## Jak buildit
