@@ -81,6 +81,7 @@ import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Media
 import cz.krechler.bombocut.model.Paths
 import cz.krechler.bombocut.model.Project
+import cz.krechler.bombocut.model.isSealed
 import cz.krechler.bombocut.model.ProjectStore
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -109,6 +110,7 @@ enum class ProjectSort(val raw: String, val title: String) {
 @Composable
 fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     val projects by store.projects.collectAsState()
+    val unreadable by store.unreadable.collectAsState()
     // the free week is over: projects only open to be exported as they are, nothing new gets made (iOS exportOnly)
     val access by cz.krechler.bombocut.app.Purchases.access.collectAsState()
     val exportOnly = access == cz.krechler.bombocut.app.Purchases.Access.Expired
@@ -174,7 +176,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                     Text(loc("Open a project file (.bbc)"), color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.SemiBold)
                 }
             }
-            if (projects.isNotEmpty()) item {
+            if (projects.isNotEmpty() || unreadable.isNotEmpty()) item {
                 ProjectsHeader(sort, selecting != null, toggleSelect = { selecting = if (selecting == null) emptySet() else null }) { sort = it; cz.krechler.bombocut.model.Defaults.store.set(ProjectSort.key, it.raw) }
             }
             selecting?.let { sel ->
@@ -200,6 +202,8 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                            }, onRename = { renaming = p }, onDuplicate = { store.duplicate(p) }, onDelete = { deleting = p },
                            onShare = { ProjectTransfer.share(context, listOf(p)) })
             }
+            // project files this version can't read stay, and say so
+            items(unreadable, key = { it.file.name }) { u -> UnreadableRow(u) { store.deleteUnreadable(u) } }
             item { Spacer(Modifier.size(24.dp)) }
         }
     }
@@ -338,7 +342,10 @@ private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit
                 val missing = remember(p) { p.missingFiles }
                 Text(androidx.compose.ui.text.buildAnnotatedString {
                     append(locf(if (p.clips.size == 1) "%lld clip" else "%lld clips", p.clips.size) + " · " + size)
-                    if (missing > 0) {
+                    if (p.isSealed) {
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = Theme.accent))
+                        append(" · " + loc("View only")); pop()
+                    } else if (missing > 0) {
                         pushStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFFFF9F0A)))
                         append(" · " + locf("Missing: %lld", missing)); pop()
                     }
@@ -352,7 +359,7 @@ private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit
             else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Theme.muted)
         }
         DropdownMenu(menu, { menu = false }) {
-            DropdownMenuItem(text = { Text(loc("Rename")) }, onClick = { menu = false; onRename() })
+            if (!p.isSealed) DropdownMenuItem(text = { Text(loc("Rename")) }, onClick = { menu = false; onRename() })
             DropdownMenuItem(text = { Text(loc("Duplicate")) }, onClick = { menu = false; onDuplicate() })
             DropdownMenuItem(text = { Text(loc("Share project")) }, onClick = { menu = false; onShare() })
             DropdownMenuItem(text = { Text(loc("Delete"), color = Color(0xFFFF453A)) }, onClick = { menu = false; onDelete() })
