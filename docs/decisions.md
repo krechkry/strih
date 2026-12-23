@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Efekt Textura papíru (iOS 1.5.2 45, větev `ios-152-45-papir`)
+- Krystof: "overlay nedokonalostí papírové textury, merged skrz Multiply, kdyby šlo použít Real fotky". V angličtině Paper Texture, typy Clean / Mid / Dirty, česky Čistý / Použitý / Špinavý.
+- **Papír je bílý:** fotka se srovná (nerovné světlo pryč, samotný papír na bílou), takže Multiply ztmaví jen nedokonalosti. Na černé vidět není nic, to je vlastnost Multiply. Síla 50 = tak silné, jak jsou na papíru, 100 = dvakrát.
+- **Žádný roh ani šev:** fotka se opakuje beze švu a jedno opakování je dlouhé jako úhlopříčka obrazu. Ať se otočí a posune jakkoli, pokryje celý obraz a nic na ní není vidět dvakrát. Proto taky není potřeba posuvník Velikost.
+- **Náhoda z klipu:** při každé změně jiná z tří fotek (nikdy dvakrát stejná za sebou), náhodný posun, zrcadlení a otočení do nastaveného úhlu (Náhodné otočení 100 = až 180 stupňů na obě strany). Všechno se počítá z čísla klipu a pořadí papíru, takže náhled a export jsou stejné. Držet snímky je stejný výpočet jako u Wiggle (`HoldFrames`), úplně vlevo "Stojí".
+- **HDR export:** násobí se stejná čísla jako v náhledu (převod v `HDRTone`), jinak by skvrny vyšly tmavší.
+- **Vrstvy:** mění se jen barvy, průhlednost ne, takže papír je jen tam, kde je obraz. Zrno je stejně velké jako na klipu pod vrstvou, při keyframech velikosti roste s vrstvou.
+- **Starší verze:** projekt s papírem říká, že potřebuje `fx.paper`. Android a starší iPhone ho otevřou jen k prohlížení nebo jako kopii, nic se v něm neztratí.
+- **Fotky jen CC0** (Krystof): ambientCG (Paper 001, 002, 003, 005, Surface Imperfections 002, 006, 012) a dvě předsádky fotoalb z Národního archivu Nizozemska na Wikimedia Commons. Licence ověřená u každé na její stránce 2026-12-23, zdroje, autoři, odkazy a recepty v `PaperTextures/sources.json`, poděkování v O appce. Dohromady 3,9 MB. Originály jsou v `BOMBOCUT/assets/papir-textury/originaly/`.
+- Nepoužité: hezké staré listy (Löffelholzův kodex, deník z NYPL), které jsou volné dílo, ale ne CC0.
+- **Vlastní skeny:** `tools/paper-textures.swift` udělá z fotky papíru hotovou texturu, stačí ji uložit pod stejným jménem (`clean-1.jpg` až `dirty-3.jpg`).
+
 ## 2026-12-23: Wiggle jako stop motion (iOS 1.5.2 45)
 - Krystof: Wiggle má být "spíš jako stopmotion než tohle plynulé". Nový posuvník Hold frames (Držet snímky) 1 až 12, výchozí 3 snímky = 10 kreseb za sekundu. Každá kresba je jiné místo šumu daleko od předchozího, takže nový tvar bez prolínání.
 - Úplně vlevo je "Plynule", tedy dnešní pohyb. Rychlost je vidět jen tam: u skoků by říkala totéž co Držet snímky.
