@@ -128,4 +128,27 @@ final class SilentFaultTests: XCTestCase {
             XCTFail("reversed without a word")
         } catch {}
     }
+
+    // MARK: Translate
+
+    /// Cancel while the translation is running: the captions stay as they are.
+    @MainActor
+    func testCancelledTranslationChangesNothing() async throws {
+        var p = Project(name: "Translate")
+        p.clips = [Clip(mediaFile: "nowhere.mov", sourceDuration: 5)]
+        p.captions = Captions(language: "en", words: [CaptionWord(text: "Hello.", start: 0, end: 1)],
+                              cues: [CaptionCue(start: 0, end: 1, text: "Hello.", words: [CaptionWord(text: "Hello.", start: 0, end: 1)])], style: CaptionStyle())
+        let model = EditorModel(project: p, store: ProjectStore(persist: false))
+        defer { model.tearDown() }
+        await model.translateCaptions(to: "cs") { texts, _ in
+            await model.cancelTranslation()
+            return texts.map { _ in "Ahoj." }
+        }
+        XCTAssertEqual(model.project.captions?.language, "en")
+        XCTAssertNil(model.translateJob)
+        // and one that isn't cancelled goes in
+        await model.translateCaptions(to: "cs") { texts, _ in texts.map { _ in "Ahoj." } }
+        XCTAssertEqual(model.project.captions?.language, "cs")
+        XCTAssertNil(model.translateJob)
+    }
 }

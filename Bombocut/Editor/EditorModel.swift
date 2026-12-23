@@ -2071,6 +2071,7 @@ final class EditorModel: ObservableObject {
     // MARK: Caption translation
 
     struct TranslateJob: Equatable {
+        let id = UUID()
         var progress: Double
         var error: String?
     }
@@ -2090,11 +2091,14 @@ final class EditorModel: ObservableObject {
         let sentences = CaptionTranslate.sentences(caps.words)
         let hints = CaptionTranslate.hints(UserDefaults.standard.string(forKey: "captionNames") ?? "")
         let protected = sentences.map { CaptionTranslate.protect($0.text, hints: hints) }
-        translateJob = TranslateJob(progress: 0)
+        let job = TranslateJob(progress: 0)
+        translateJob = job
         UIApplication.shared.isIdleTimerDisabled = true
         defer { UIApplication.shared.isIdleTimerDisabled = false }
         do {
             let raw = try await engine(protected.map(\.text)) { [weak self] p in self?.translateJob?.progress = p }
+            // Cancel came while it was being translated: the captions stay as they are (they were translated anyway)
+            guard translateJob?.id == job.id else { throw CancellationError() }
             guard raw.count == sentences.count else { throw CancellationError() }
             var out: [String] = []
             var lost: [Int] = []
@@ -2104,6 +2108,7 @@ final class EditorModel: ObservableObject {
             // a sentence whose hint word got mangled: translated again as it is
             if !lost.isEmpty {
                 let again = try await engine(lost.map { sentences[$0].text }) { _ in }
+                guard translateJob?.id == job.id else { throw CancellationError() }
                 for (k, i) in lost.enumerated() where k < again.count { out[i] = again[k] }
             }
             var c = CaptionTranslate.captions(caps, sentences: sentences, translated: out, timedBy: true, language: target)
@@ -2124,9 +2129,10 @@ final class EditorModel: ObservableObject {
             translateJob = nil
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } catch is CancellationError {
-            translateJob = nil
+            // (cancelled: another translation may be running already)
+            if translateJob?.id == job.id { translateJob = nil }
         } catch {
-            translateJob = TranslateJob(progress: 0, error: error.localizedDescription)
+            if translateJob?.id == job.id { translateJob = TranslateJob(progress: 0, error: error.localizedDescription) }
         }
     }
 
