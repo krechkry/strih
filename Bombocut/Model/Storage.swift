@@ -100,14 +100,16 @@ final class ProjectStore: ObservableObject {
         for p in projects where unsaved.contains(p.id) { save(p) }
     }
 
-    /// False when it couldn't be written (the project is then only in memory).
+    /// False when it couldn't be written (the project is then only in memory; not even there when `orNothing`: the
+    /// sync must not take a version for saved that would be gone the next time the app starts).
     @discardableResult
-    func save(_ p: Project) -> Bool {
+    func save(_ p: Project, orNothing: Bool = false) -> Bool {
         var written = !persist
         if persist, let data = try? ProjectCoder.encode(p) {
             keepUnreadable(p.id)
             written = (try? data.write(to: file(p.id), options: .atomic)) != nil
         }
+        if orNothing, !written { return false }
         if written != !unsaved.contains(p.id) {
             if written { unsaved.remove(p.id) } else { unsaved.insert(p.id) }
         }

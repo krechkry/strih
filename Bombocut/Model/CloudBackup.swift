@@ -468,7 +468,7 @@ final class CloudBackup: ObservableObject {
             var q = n.project
             q.cloudPhotos = nil
             editing = p.id
-            if complete, store.save(q) {
+            if complete, store.save(q, orNothing: true) {
                 markBackedUp(q)
                 return q
             }
@@ -876,7 +876,7 @@ final class CloudBackup: ObservableObject {
         if store.projects.contains(where: { $0.id == c.id }) { return true }
         c.name = SyncRules.copyName(name, device: device, modified: p.modified)
         c.cloudPhotos = p.isSealed ? p.cloudPhotos : nil
-        guard store.save(c) else {
+        guard store.save(c, orNothing: true) else {
             problem = loc("Not enough space on this device to sync.")
             return false
         }
@@ -909,7 +909,7 @@ final class CloudBackup: ObservableObject {
         }
         var project = n.project
         if !project.isSealed { project.cloudPhotos = nil }
-        guard store.save(project) else {
+        guard store.save(project, orNothing: true) else {
             problem = loc("Not enough space on this device to sync.")
             return false
         }

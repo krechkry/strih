@@ -406,6 +406,25 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertEqual(ProjectStore(folder: d.folder, media: d.media, cloud: d.sync).projects.map(\.id), [p.id])
     }
 
+    /// Both changed it and this device has no room for the other version: it isn't taken for saved (it was gone the
+    /// next time the app started, and iCloud had already let go of it).
+    func testAVersionThatCannotBeWrittenIsNotSettled() async throws {
+        let (e, a, b) = try pair()
+        let id = try await shared(e, a, b)
+        try a.edit(id, 0.1); try await a.look()
+        try b.edit(id, 0.2); try await b.look()
+        e.pass(a); e.pass(b)
+        let fm = FileManager.default
+        try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: b.folder.path)
+        try await b.look()
+        try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: b.folder.path)
+        // the app starts again: only what was written is there
+        b.store.load()
+        try await settle(e)
+        XCTAssertEqual(a.edits, [0.1, 0.2])
+        XCTAssertEqual(b.edits, [0.1, 0.2])
+    }
+
     // MARK: Files on the device
 
     private func put(_ d: Device, _ names: [String]) throws {
