@@ -36,7 +36,9 @@ final class MyGifs: ObservableObject {
         let fm = FileManager.default
         let files = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
         items = files
-            .filter { ["gif", "png", "apng", "webp"].contains($0.pathExtension.lowercased()) }
+            // every picture `add` takes in: a photo (JPEG, HEIC) picked from Photos is kept as it is, and was gone
+            // from Mine after the app was opened again (inbox 2026-12-23)
+            .filter { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) == true }
             .map { u in Item(url: u, added: (try? u.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) }
             .sorted { $0.added > $1.added }   // newest first
     }
