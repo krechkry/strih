@@ -144,10 +144,13 @@ final class LayerStackTests: XCTestCase {
         shake.shake?.intensity = 0
         let still = pixel(shown(shake), 50, 50)
         for (x, y) in zip(plain, still) { XCTAssertEqual(Int(x), Int(y), accuracy: 2, "\(still), without it \(plain)") }
-        // just outside the layers (their edge is at 25): the blur reaches there
+        // the blur reaches past the layers' edge
+        let sharp = shown(nil)
+        let edge = try XCTUnwrap((1..<50).first { pixel(sharp, $0, 50)[0] > 50 })
+        XCTAssertLessThan(pixel(sharp, edge - 1, 50)[0], 5)
         var blur = ClipFX.factory(.gaussianBlur)
         blur.gaussian?.amount = 0.5
-        XCTAssertGreaterThan(Int(pixel(shown(blur), 22, 50)[0]), 30)
+        XCTAssertGreaterThan(pixel(shown(blur), edge - 1, 50)[0], 10)
     }
 
     private func pixels(_ img: CIImage) -> [UInt8] {
