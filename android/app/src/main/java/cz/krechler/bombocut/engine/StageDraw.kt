@@ -188,7 +188,7 @@ class StageDraw(private val tools: StageStore.Tools, val W: Int, val H: Int) {
         val key = shared ?: who
         var l = luts[key]
         if (l == null || l.key != made) {
-            val n = fine ?: if (l == null || frame - l.last > 1) LookLut.SIZE else AnimatedLook.N
+            val n = fine ?: if (l == null || frame - l.last > 1) LookLut.SIZE else LookLut.QUICK
             l = Lut(made, table(l?.tex, LookLut.texels(n, table), n), n, frame).also { luts[key] = it }
         }
         l.last = frame

@@ -7,7 +7,6 @@ package cz.krechler.bombocut.engine
 import cz.krechler.bombocut.model.steps
 import cz.krechler.bombocut.model.shake
 import cz.krechler.bombocut.model.first
-import androidx.media3.effect.MatrixTransformation
 import cz.krechler.bombocut.model.ClipTransform
 import kotlin.math.cos
 import kotlin.math.sin
@@ -43,20 +42,6 @@ object ClipPlacement {
             (k * s * a).toFloat(), (k * c).toFloat(), (2 * p.crop * p.y).toFloat(),
             0f, 0f, 1f,
         )
-    }
-
-    /** The clip's stabilization as an effect on its own footage (before it is fitted to the canvas), the pose at the
-     *  frame's source time; null without a measured path. */
-    fun stabEffect(c: cz.krechler.bombocut.model.Clip, start: Double): MatrixTransformation? {
-        val aspect = c.aspect ?: (16.0 / 9)
-        val curve = c.stabilization?.curve(aspect) ?: return null
-        val rt = c.retime
-        val m = android.graphics.Matrix()
-        return MatrixTransformation { us ->
-            val local = (us / 1_000_000.0 - start).coerceIn(0.0, c.duration)
-            m.setValues(stabValues(curve.pose(rt.source(local)), aspect))
-            m
-        }
     }
 
     /** a x b for row-major 3 x 3 matrices (b goes first, then a). */

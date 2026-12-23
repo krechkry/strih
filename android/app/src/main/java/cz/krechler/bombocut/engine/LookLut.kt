@@ -4,8 +4,6 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
-import android.util.LruCache
-import androidx.media3.effect.SingleColorLut
 import cz.krechler.bombocut.model.Effects
 import cz.krechler.bombocut.model.FilterLibrary
 import cz.krechler.bombocut.model.FilterLooks
@@ -15,6 +13,8 @@ import kotlin.math.roundToInt
 
 object LookLut {
     const val SIZE = 33
+    /** While its colors change every frame (keyframes, a finger on a slider) a coarser table does. */
+    const val QUICK = 17
 
     /**
      * How many points a side a filter's own table needs when SIZE is too coarse for its .cube, else null: Sony S-Log3's
@@ -26,8 +26,6 @@ object LookLut {
         val n = f?.takeIf { it.own == null }?.let { LUTLibrary.cube(it.id) }?.size ?: return null
         return when { n <= SIZE || widest < 64 * 64 -> null; widest >= 65 * 65 -> 65; else -> 64 }
     }
-
-    private val cache = LruCache<List<Any?>, SingleColorLut>(24)
 
     /** A built-in filter on a color (after Adjust), mixed in at its strength (iOS FilterRenderer). */
     fun filtered(c: DoubleArray, f: LookFilter?): DoubleArray {
@@ -91,17 +89,6 @@ object LookLut {
             }
         }
         return Array(n) { slice(it) }
-    }
-
-    /** Media3's LUT effect for a clip's look, nil when it changes nothing. */
-    fun effect(e: Effects, filter: LookFilter? = null, outer: Effects? = null, outerFilter: LookFilter? = null): SingleColorLut? {
-        val f = filter?.takeIf { it.strength > 0.001 && usable(it) }
-        val of = outerFilter?.takeIf { it.strength > 0.001 && usable(it) }
-        val o = outer?.takeIf { it.hasColor || of != null }
-        if (!e.hasColor && f == null && o == null && of == null) return null
-        val key = listOf(e, f, o, of)
-        cache.get(key)?.let { return it }
-        return SingleColorLut.createFromCube(cube(e, filter = f, outer = o ?: of?.let { Effects() }, outerFilter = of)).also { cache.put(key, it) }
     }
 
     /** A color through the cube (trilinear), for pictures drawn on the CPU. */

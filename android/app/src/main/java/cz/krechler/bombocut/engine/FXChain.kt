@@ -1,9 +1,7 @@
-// Censor on a clip's upright footage (the other effects are drawn by the Stage), and the subject masks the effects need
-// (Use subject, people in Censor Blur), worked out by SubjectMasks like a Mask's.
-@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+// The subject masks a clip's or a layer's effects need (Use subject, people in Censor Blur), worked out by SubjectMasks
+// like a Mask's.
 package cz.krechler.bombocut.engine
 
-import androidx.media3.common.Effect
 import cz.krechler.bombocut.model.ClipFX
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.FXKind
@@ -13,16 +11,6 @@ import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.SubjectMask
 
 object FXChain {
-    /** A clip's source time at an output time (microseconds). */
-    fun clipSource(c: Clip, start: Double): (Long) -> Double {
-        val rt = c.retime
-        return { us -> rt.source((us / 1_000_000.0 - start).coerceIn(0.0, c.duration)) }
-    }
-
-    fun censors(fxs: List<ClipFX>, file: String?, source: (Long) -> Double, people: MaskTrack?): Array<Effect?> =
-        fxs.mapNotNull { it.censorRendered }.filter { !it.coversNothing || it.eyes }
-            .map { CensorEffect(it, file, source, if (it.people) people else null) }.toTypedArray()
-
     /** What a clip's effects need masked: the kinds of subject (Use subject, Cenzurovat lidi). */
     fun maskKinds(fxs: List<ClipFX>): Set<SubjectMask.Kind> = fxs.mapNotNull { f ->
         f.bokeh?.subject?.maskKind ?: f.censorRendered?.takeIf { it.people && !it.coversWhole }?.let { SubjectMask.Kind.person }

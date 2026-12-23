@@ -62,13 +62,12 @@ class CropTest {
         m.tapClip(a.id)
         m.setCrop { it.copy(left = 0.2, radius = 0.5) }
         assertEquals(0.2, m.project.clips[0].crop!!.left, 0.0)
-        assertTrue(cz.krechler.bombocut.engine.CropMask.effect(m.project.clips[0].crop) != null)
+        assertTrue(!m.project.clips[0].crop!!.isEmpty)
         // back to keeping everything: no crop stored, no effect
         m.setCrop { it.copy(left = 0.0, radius = 0.0) }
         assertEquals(null, m.project.clips[0].crop)
-        assertEquals(null, cz.krechler.bombocut.engine.CropMask.effect(null))
         // a mirror alone still needs the effect (it flips the picture)
-        assertTrue(cz.krechler.bombocut.engine.CropMask.effect(cz.krechler.bombocut.model.CropRect(flipX = true)) != null)
+        assertTrue(!cz.krechler.bombocut.model.CropRect(flipX = true).isEmpty)
     }
 }
 
