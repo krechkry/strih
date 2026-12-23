@@ -1,6 +1,6 @@
 # Stabilizace: průzkum a zadání
 
-Průzkum 2026-12-23 (Krystof: "lepší stabilizaci, která funguje stejně dobře jako DaVinci", do všech platforem, na Macu navíc gyro). Nic z toho ještě není postavené, čeká na Krystofovo ano.
+Průzkum 2026-12-23 (Krystof: "lepší stabilizaci, která funguje stejně dobře jako DaVinci", do všech platforem, na Macu navíc gyro). Krystof schválil 2026-12-23, patří až do 1.6. Motor staví session iOS / 1.6 / 01, test gyra Mac / 2.0 / 04.
 
 ## Proč je dnešní stabilizace slabá (přečteno z kódu)
 Měření `Analyzer.cameraPath` a `CameraMotion`, vyhlazení `Stabilization.curve` (`Model/Motion.swift`), kreslení `FrameCompositor.placement`.
@@ -31,6 +31,7 @@ Názory na DaVinci proti gyru (diskuse DPReview, jen úryvky z hledání): DaVin
 
 ## Zadání B: gyro na Macu
 - Ověřeno: zkušební záběry ze Sony FX30 mají v sobě gyro asi 2000krát za sekundu, akcelerometr, pohyb stabilizovaného snímače (IBIS), zkreslení objektivu a dobu čtení snímku. Pro ně není potřeba žádný další soubor ani kalibrace.
+- Musí být stabilizace čipu (IBIS) vypnutá? Podle dokumentace Gyroflow ne, podpora zapnutého IBIS je od verze 1.6.0 (starší návod chtěl vypnuto), doporučuje režim Standard, protože Active ořezává. Zkušební záběry z FX30 měly IBIS zapnutý a soubor pohyb čipu zapisuje 8krát na snímek. Jestli to stačí i v praxi, změří session Mac / 2.0 / 04.
 - Doporučení: přibalit jádro Gyroflow (`gyroflow_core`, Rust). Podporuje Sony, GoPro, DJI, Insta360, RED, Blackmagic RAW, nové Canony. Licence GPLv3 jako náš kód, s výslovným povolením pro App Store. Čtečka dat `telemetry-parser` je MIT / Apache 2.0, profily objektivů CC0. Háček: kdyby se Bombocut někdy prodával jako uzavřený kód, muselo by se jádro vyndat.
 - Použít jen výpočet (matice po řádcích), kreslit naším Metalem. Vše offline, profily objektivů přibalené.
 - V appce: když klip gyro má, Automaticky ho použije samo a panel ukáže štítek Gyro. Navíc Vyrovnat horizont. Když ho nemá (běžné video z iPhonu, Nikon, Panasonic, Fujifilm), jede motor A.
