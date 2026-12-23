@@ -998,7 +998,7 @@ enum CaptionCutter {
 
 /// Your own caption templates, shared by all projects.
 enum TemplateStore {
-    private static var url: URL { Paths.docs.appendingPathComponent("caption-templates.json") }
+    private static let file = "caption-templates.json"
 
     private static let seededKey = "presetsSeeded"
     private static let seeded14Key = "presetsSeeded14"
@@ -1018,36 +1018,39 @@ enum TemplateStore {
     /// Your presets, the starting ones included: they are copied in once, so they can be updated and deleted like
     /// your own (same ids, so captions that use them stay linked).
     static func load() -> [CaptionTemplate] {
-        var list: [CaptionTemplate] = []
-        if let data = try? Data(contentsOf: url) {
-            list = (try? JSONDecoder().decode([CaptionTemplate].self, from: data)) ?? []
-        }
+        let lists = SyncedLists.shared
+        var list = lists.load(CaptionTemplate.self, file)
         let d = UserDefaults.standard
+        func store(_ new: [CaptionTemplate], _ how: SyncedLists.How) {
+            // one deleted here or on another device doesn't come back; a look you changed isn't touched
+            list = new.filter { !lists.isDeleted($0.id.uuidString, file) }
+            lists.save(list, file, how)
+            CloudPrefs.fileSaved()
+        }
+        func untouchedOnly(_ new: [CaptionTemplate]) -> [CaptionTemplate] {
+            zip(list, new).map { lists.isMarked($0.id.uuidString, file) ? $0 : $1 }
+        }
         if !d.bool(forKey: seeded14Key) {
-            list = seed(list, hadOldSet: d.bool(forKey: seededKey))
-            save(list)
+            store(seed(list, hadOldSet: d.bool(forKey: seededKey)), .seeded)
             d.set(true, forKey: seededKey)
             d.set(true, forKey: seeded14Key)
             d.set(true, forKey: looks2Key)
             d.set(true, forKey: looks3Key)
         } else if !d.bool(forKey: looks2Key) {
-            list = refreshLooks(list)
-            save(list)
+            store(untouchedOnly(refreshLooks(list)), .seeded)
             d.set(true, forKey: looks2Key)
             d.set(true, forKey: looks3Key)
         } else if !d.bool(forKey: looks3Key) {
-            list = refreshLooks(list, only: looks3IDs)
-            save(list)
+            store(untouchedOnly(refreshLooks(list, only: looks3IDs)), .seeded)
             d.set(true, forKey: looks3Key)
         }
         for p in laterPresets where !d.bool(forKey: p.key) {
-            list = addPreset(list, named: p.name)
-            save(list)
+            store(addPreset(list, named: p.name), .added)
             d.set(true, forKey: p.key)
         }
         if !d.bool(forKey: subs24Key) {
             let more = addMissing(list, ids: subs24IDs)
-            if more != list { list = more; save(list) }
+            if more != list { store(more, .added) }
             d.set(true, forKey: subs24Key)
         }
         return list
@@ -1112,8 +1115,27 @@ enum TemplateStore {
         return adds + kept
     }
 
+    /// What was put in once is remembered for the Apple ID, so a new device doesn't put back what you deleted.
+    static var seedKeys: [String] { [looks2Key, looks3Key, subs24Key] + laterPresets.map(\.key) }
+
+    /// The starting presets as they come with the app, the ones `done` (a key above) says were already put in.
+    static func untouched(_ done: (String) -> Bool) -> Set<String> {
+        let later = Set(laterPresets.filter { !done($0.key) }.map(\.name))
+        return Set(CaptionTemplate.builtIns.compactMap { t -> String? in
+            guard done(seeded14Key), !later.contains(t.name), done(subs24Key) || !subs24IDs.contains(t.id) else { return nil }
+            var c = t
+            c.builtIn = false
+            return SyncedLists.tree(c).map(MergeList.print)
+        })
+    }
+
     static func save(_ t: [CaptionTemplate]) {
-        if let data = try? JSONEncoder().encode(t) { try? data.write(to: url, options: .atomic) }
+        SyncedLists.shared.save(t, file)
+        CloudPrefs.fileSaved()
+    }
+
+    static func delete(_ id: UUID) {
+        SyncedLists.shared.delete([id.uuidString], file)
         CloudPrefs.fileSaved()
     }
 }

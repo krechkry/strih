@@ -57,12 +57,15 @@ final class FXFavoriteStacks: ObservableObject {
     static let fileName = "effect-stacks.json"
 
     @Published private(set) var all: [SavedFXStack]
-    private let url: URL?
+    private let file: String
+    private let lists: SyncedLists?
 
     /// `url` nil: kept in memory only (tests).
     init(url: URL? = Paths.docs.appendingPathComponent(FXFavoriteStacks.fileName)) {
-        self.url = url
-        all = url.flatMap { try? Data(contentsOf: $0) }.flatMap(Self.decode) ?? []
+        // read and saved one by one: a stack this version can't read stays in the file (iOS 1.5.2 41)
+        file = url?.lastPathComponent ?? Self.fileName
+        lists = url.map { SyncedLists(cloud: NSUbiquitousKeyValueStore.default, defaults: .standard, folder: $0.deletingLastPathComponent()) }
+        all = lists?.load(SavedFXStack.self, file).filter { !$0.effects.isEmpty } ?? []
     }
 
     static func decode(_ data: Data) -> [SavedFXStack]? {
@@ -92,11 +95,8 @@ final class FXFavoriteStacks: ObservableObject {
 
     func delete(_ id: UUID) {
         all.removeAll { $0.id == id }
-        save()
+        lists?.delete([id.uuidString], file)
     }
 
-    private func save() {
-        guard let url, let data = Self.encode(all) else { return }
-        try? data.write(to: url, options: .atomic)
-    }
+    private func save() { lists?.save(all, file) }
 }

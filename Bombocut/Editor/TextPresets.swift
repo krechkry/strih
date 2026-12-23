@@ -21,15 +21,17 @@ struct TextPreset: Codable, Hashable, Identifiable {
 
 /// Your text presets, shared by all projects.
 enum TextPresetStore {
-    private static var url: URL { Paths.docs.appendingPathComponent("text-presets.json") }
+    private static let file = "text-presets.json"
 
-    static func load() -> [TextPreset] {
-        guard let data = try? Data(contentsOf: url) else { return [] }
-        return (try? JSONDecoder().decode([TextPreset].self, from: data)) ?? []
-    }
+    static func load() -> [TextPreset] { SyncedLists.shared.load(TextPreset.self, file) }
 
     static func save(_ list: [TextPreset]) {
-        if let data = try? JSONEncoder().encode(list) { try? data.write(to: url, options: .atomic) }
+        SyncedLists.shared.save(list, file)
+        CloudPrefs.fileSaved()
+    }
+
+    static func delete(_ id: UUID) {
+        SyncedLists.shared.delete([id.uuidString], file)
         CloudPrefs.fileSaved()
     }
 }
@@ -55,6 +57,7 @@ struct TextPresetsTab: View {
                 .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .onReceive(NotificationCenter.default.publisher(for: CloudPrefs.presetsChanged)) { _ in presets = TextPresetStore.load() }
         .alert("Save preset", isPresented: $saving) {
             TextField("Name", text: $name)
             Button("Save") { save() }
@@ -163,6 +166,6 @@ struct TextPresetsTab: View {
 
     private func delete(_ p: TextPreset) {
         presets.removeAll { $0.id == p.id }
-        TextPresetStore.save(presets)
+        TextPresetStore.delete(p.id)
     }
 }

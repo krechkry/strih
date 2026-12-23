@@ -91,22 +91,21 @@ struct MyFilter: Codable, Hashable, Identifiable {
 /// Your saved filters, shared by all projects and synced with the presets (Settings > iCloud).
 enum MyFilterStore {
     static let fileName = "my-filters.json"
-    private static var url: URL { Paths.docs.appendingPathComponent(fileName) }
 
-    static func load() -> [MyFilter] {
-        guard let data = try? Data(contentsOf: url) else { return [] }
-        return (try? JSONDecoder().decode([MyFilter].self, from: data)) ?? []
-    }
+    static func load() -> [MyFilter] { SyncedLists.shared.load(MyFilter.self, fileName) }
 
     static func save(_ list: [MyFilter]) {
-        if let data = try? JSONEncoder().encode(list) { try? data.write(to: url, options: .atomic) }
+        SyncedLists.shared.save(list, fileName)
         CloudPrefs.fileSaved()
     }
 
     /// Newest first.
     static func add(_ f: MyFilter) { save([f] + load().filter { $0.id != f.id }) }
 
-    static func remove(_ id: String) { save(load().filter { $0.id != id }) }
+    static func remove(_ id: String) {
+        SyncedLists.shared.delete([id], fileName)
+        CloudPrefs.fileSaved()
+    }
 
     static func filter(_ id: String) -> MyFilter? { load().first { $0.id == id } }
 }
