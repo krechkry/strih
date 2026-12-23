@@ -11878,6 +11878,336 @@
         }
       }
     },
+    "Hi, welcome to": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahoj, vítá tě"
+          }
+        }
+      }
+    },
+    "Come on, I'll show you how it works.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pojď, ukážu ti, jak to funguje."
+          }
+        }
+      }
+    },
+    "Let's go": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jdeme na to"
+          }
+        }
+      }
+    },
+    "Film it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natočíš."
+          }
+        }
+      }
+    },
+    "Cut it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sestříháš."
+          }
+        }
+      }
+    },
+    "Add effects.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidáš efekty."
+          }
+        }
+      }
+    },
+    "Done.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotovo."
+          }
+        }
+      }
+    },
+    "No subscription.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádné předplatné."
+          }
+        }
+      }
+    },
+    "You pay once, or not at all.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaplatíš jednou, nebo vůbec."
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dnes"
+          }
+        }
+      }
+    },
+    "Everything unlocked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechno odemčené"
+          }
+        }
+      }
+    },
+    "7 days": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 dní"
+          }
+        }
+      }
+    },
+    "You edit and export": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stříháš a exportuješ"
+          }
+        }
+      }
+    },
+    "After that": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potom"
+          }
+        }
+      }
+    },
+    "Pay once and it's yours forever": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaplatíš jednou a je navždy tvůj"
+          }
+        }
+      }
+    },
+    "Free": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdarma"
+          }
+        }
+      }
+    },
+    "Once": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jednou"
+          }
+        }
+      }
+    },
+    "1x %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1x %@"
+          }
+        }
+      }
+    },
+    "Nothing is ever charged by itself.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samo se nic nestrhne, ani po 7 dnech."
+          }
+        }
+      }
+    },
+    "Not buying? You can't edit any more, but you can still export your projects.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nekoupíš? Stříhat už nepůjde, exportovat projekty ano."
+          }
+        }
+      }
+    },
+    "The BOMBOCUT card at the end of a video is turned off in each export.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta BOMBOCUT na konci videa se vypíná u každého exportu."
+          }
+        }
+      }
+    },
+    "Start 7 free days": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začít 7 dní zdarma"
+          }
+        }
+      }
+    },
+    "Buy now": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koupit hned"
+          }
+        }
+      }
+    },
+    "Apple has a word now.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď se ozve Apple."
+          }
+        }
+      }
+    },
+    "Its own window comes up, price: %@. Confirming it only starts your 7 days.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukáže svoje okno s cenou %@. Když ho potvrdíš, jen se spustí tvých 7 dní."
+          }
+        }
+      }
+    },
+    "Nothing is charged now, or after 7 days.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic se nestrhne teď, ani po 7 dnech."
+          }
+        }
+      }
+    },
+    "Got it, start": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozumím, spustit"
+          }
+        }
+      }
+    },
+    "Nothing happened.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic se nestalo."
+          }
+        }
+      }
+    },
+    "Nothing was charged and nothing started. Try it again whenever you like.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic se nestrhlo ani nespustilo. Můžeš to zkusit znovu, kdy budeš chtít."
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď ne"
+          }
+        }
+      }
+    },
+    "The App Store isn't answering.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store neodpovídá."
+          }
+        }
+      }
+    },
+    "Starting your 7 days needs the internet. Check your connection and try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ke spuštění 7 dní je potřeba internet. Zkontroluj připojení a zkus to znovu."
+          }
+        }
+      }
+    },
+    "That didn't work.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepovedlo se to."
+          }
+        }
+      }
+    },
     "Start 7-day free trial": {
       "localizations": {
         "cs": {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First launch, the paywall after the trial, or the app.
+/// First launch, the paywall after the trial, or the app (`FirstRun` decides).
 struct RootView: View {
     @ObservedObject private var purchases = Purchases.shared
     @AppStorage("onboarded") private var onboarded = false
@@ -12,7 +12,9 @@ struct RootView: View {
     /// The trial is over and they chose "Export my projects": home, read-only (open = export as it is).
     @State private var exportOnly = false
 
-    private var gate: Bool { !inApp && Demo.mode == nil && !purchases.isBeta }
+    private var page: FirstRun {
+        FirstRun.page(onboarded: onboarded, access: purchases.access, freeForAll: purchases.isBeta, inApp: inApp, exportOnly: exportOnly)
+    }
     @AppStorage("icloudAsked") private var cloudAsked = false
 
     private var cloudAsk: Binding<Bool> {
@@ -28,22 +30,28 @@ struct RootView: View {
         }
     }
 
+    private func home(exportOnly: Bool) -> some View {
+        HomeView(exportOnly: exportOnly).onAppear(perform: latch)
+            // the iCloud page, once, for people who were already using the app before it came
+            .fullScreenCover(isPresented: cloudAsk) { CloudSetupView { cloudAsked = true } }
+    }
+
     var body: some View {
         Group {
             if Demo.mode == "memes" {
                 MemeGallery()
-            } else if Demo.mode == "welcome" || Demo.mode == "paywall" || Demo.mode == "uimode" || Demo.mode == "uimodepro" {
-                OnboardingView(step: Demo.mode == "paywall" ? 4 : (Demo.mode?.hasPrefix("uimode") == true ? 1 : 0))
+            } else if let steps = Demo.introSteps(Demo.mode) {
+                OnboardingView(steps: steps)
             } else if Demo.mode == "expired" {
                 PaywallView(mode: .expired)
-            } else if Demo.mode == nil && !inApp && (!onboarded || (gate && purchases.access == .new)) {
-                OnboardingView(step: onboarded ? 4 : 0)
-            } else if gate && purchases.access == .expired && !exportOnly {
-                PaywallView(mode: .expired) { withAnimation(.snappy) { exportOnly = true } }
+            } else if Demo.mode != nil {
+                home(exportOnly: false)
             } else {
-                HomeView(exportOnly: gate && purchases.access == .expired).onAppear(perform: latch)
-                    // the iCloud page, once, for people who were already using the app before it came
-                    .fullScreenCover(isPresented: cloudAsk) { CloudSetupView { cloudAsked = true } }
+                switch page {
+                case .intro: OnboardingView(steps: FirstRun.steps(onboarded: onboarded))
+                case .expired: PaywallView(mode: .expired) { withAnimation(.snappy) { exportOnly = true } }
+                case .home(let exportOnly): home(exportOnly: exportOnly)
+                }
             }
         }
         .environment(\.locale, Locale(identifier: language))
@@ -57,93 +65,66 @@ struct RootView: View {
     }
 }
 
-/// Welcome + app language → Basic / Pro → caption languages → start the free week.
+extension Demo {
+    /// Screens of the intro for the screenshot robot (nil: another mode).
+    static func introSteps(_ mode: String?) -> [IntroStep]? {
+        switch mode {
+        case "welcome": return FirstRun.steps(onboarded: false)
+        case "uimode", "uimodepro": return [.mode]
+        case "paywall", "applewindow", "applewindowclosed": return [.path]
+        default: return nil
+        }
+    }
+}
+
+/// The hello, the setup and the path to the free week, one page after another.
 struct OnboardingView: View {
-    @State var step: Int
+    /// As they were when it opened: `onboarded` flips on the way and must not change them.
+    @State private var steps: [IntroStep]
+    @State private var step: IntroStep
     @AppStorage("onboarded") private var onboarded = false
-    @State private var language = AppLanguage.current
+
+    init(steps: [IntroStep]) {
+        _steps = State(initialValue: steps)
+        _step = State(initialValue: steps.first ?? .path)
+    }
 
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             switch step {
-            case 0: welcome.transition(.move(edge: .leading).combined(with: .opacity))
-            case 1:
-                ModePickerView { withAnimation(.snappy) { step = 2 } }
+            case .welcome:
+                WelcomeView { next(after: .welcome) }
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            case .mode:
+                ModePickerView { next(after: .mode) }
                     .transition(.move(edge: .trailing).combined(with: .opacity))
-            case 2:
-                CloudSetupView { withAnimation(.snappy) { step = 3 } }
+            case .cloud:
+                CloudSetupView { next(after: .cloud) }
                     .transition(.move(edge: .trailing).combined(with: .opacity))
-            case 3:
-                LanguageSetupView(firstLaunch: true) {
-                    onboarded = true
-                    withAnimation(.snappy) { step = 4 }
-                }
-                .transition(.move(edge: .trailing).combined(with: .opacity))
-            default: PaywallView(mode: .start).transition(.move(edge: .trailing).combined(with: .opacity))
+            case .languages:
+                LanguageSetupView(firstLaunch: true) { next(after: .languages) }
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            case .path:
+                PathView().transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
     }
 
-    private var welcome: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            Spacer(minLength: 20)
-            MemeView(meme: .cameraGrin)
-                .frame(width: 84, height: 84)
-            VStack(alignment: .leading, spacing: 10) {
-                Text("BOMBOCUT").font(.system(size: 44, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Automatic subtitles in 25 languages. And all the other features you would expect.")
-                    Text("Everything runs offline, on your iPhone. No cloud, no account, no data collection.")
-                }
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.8))
-                .fixedSize(horizontal: false, vertical: true)
-                Text("Made by a filmmaker in Czechia.")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.muted)
-                    .padding(.top, 6)
-            }
-            Spacer(minLength: 10)
-            Text("App language").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
-            HStack(spacing: 10) {
-                ForEach(AppLanguage.options, id: \.code) { o in
-                    let on = language == o.code
-                    Button {
-                        language = o.code
-                        AppLanguage.set(o.code)
-                    } label: {
-                        HStack(spacing: 8) {
-                            Text(o.flag)
-                            Text(verbatim: o.name).font(.headline.weight(.bold))
-                        }
-                        .foregroundStyle(on ? .black : .white)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            Button {
-                withAnimation(.snappy) { step = 1 }
-            } label: {
-                Text("Continue")
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(22)
-        .readableWidth(560)
-        .onAppear { if UserDefaults.standard.string(forKey: "appLanguage") == nil { AppLanguage.set(language) } }
+    /// `done`: the page whose button was tapped. A quick second tap on a page that is already leaving does nothing.
+    private func next(after done: IntroStep) {
+        guard step == done else { return }
+        let to = done.next(in: steps)
+        // everything there was to set up is set up: next time only the hello and the path
+        if Demo.mode == nil, to == nil || to == .path { onboarded = true }
+        guard let to else { return }
+        withAnimation(.snappy) { step = to }
     }
 }
 
-/// Start the trial, buy, or (after 7 days) buy to keep using the app.
+/// Buy during the 7 days, or after them to keep using the app. (Starting them: `PathView`.)
 struct PaywallView: View {
-    enum Mode { case start, buy, expired }
+    enum Mode { case buy, expired }
     let mode: Mode
     /// After the trial: go to the projects anyway, to export them as they are.
     var exportOnly: (() -> Void)? = nil
@@ -169,15 +150,8 @@ struct PaywallView: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text(headline).font(.system(size: 32, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
-                    if mode == .start {
-                        // the deal in one breath, as big as the offer: nobody reads the small line
-                        Text("Then buy it once, or don't.")
-                            .font(.system(size: 32, weight: .heavy)).foregroundStyle(Theme.accent)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        Text(subline).font(.headline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    Text(subline).font(.headline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 VStack(alignment: .leading, spacing: 14) {
@@ -194,15 +168,9 @@ struct PaywallView: View {
                 team
 
                 VStack(spacing: 10) {
-                    switch mode {
-                    case .start:
-                        primary("Start 7-day free trial") { await purchases.startTrial() }
-                        secondary(String(format: loc("Buy once for %@"), purchases.price)) { await purchases.buyFull() }
-                    case .buy, .expired:
-                        primary(String(format: loc("Buy for %@"), purchases.price)) { await purchases.buyFull() }
-                        if mode == .expired, let exportOnly {
-                            secondary("Export my projects as they are") { exportOnly() }
-                        }
+                    primary(String(format: loc("Buy for %@"), purchases.price)) { await purchases.buyFull() }
+                    if mode == .expired, let exportOnly {
+                        secondary("Export my projects as they are") { exportOnly() }
                     }
                 }
                 .disabled(purchases.busy)
@@ -238,7 +206,6 @@ struct PaywallView: View {
 
     private var headline: String {
         switch mode {
-        case .start: return loc("Try everything free for 7 days.")
         case .buy: return loc("Keep BOMBOCUT")
         case .expired: return loc("Your 7 free days are over")
         }
@@ -246,7 +213,6 @@ struct PaywallView: View {
 
     private var subline: String {
         switch mode {
-        case .start: return ""
         case .buy:
             let d = purchases.daysLeft
             return d == 1 ? loc("1 day of your trial left.") : String.localizedStringWithFormat(loc("%lld days of your trial left."), d)
