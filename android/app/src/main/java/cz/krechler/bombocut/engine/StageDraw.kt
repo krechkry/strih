@@ -166,25 +166,47 @@ class StageDraw(private val tools: StageStore.Tools, val W: Int, val H: Int) {
     fun grade(img: Tex, e: Effects, filter: LookFilter?, who: Any): Tex? {
         val f = filter?.takeIf { it.strength > 0.001 && LookLut.usable(it) }
         if (!e.hasColor && f == null) return null
+        // a filter with a fine .cube of its own (Sony S-Log3): that table is made once and stays, Adjust goes in front
+        LookLut.ownSize(f, widest)?.let { n ->
+            val a = if (e.hasColor) grade(img, e, null, who) ?: img else img
+            val full = LookFilter(f!!.id)
+            val l = luts.getOrPut("cube " + f.id) { Lut(full, table(null, LookLut.cube(Effects(), n, full), n), n, frame) }
+            l.last = frame
+            return through(l, a, f.strength).also { if (a !== img) done(a) }
+        }
         val what = e.colorsOnly to f
         var l = luts[who]
         if (l == null || l.key != what) {
             val n = if (l == null || frame - l.last > 1) 33 else AnimatedLook.N
-            val tex = l?.tex ?: IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
-            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
-            for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
-            val bytes = AnimatedLook.pack(LookLut.cube(e, n, f))
-            val b = ByteBuffer.allocateDirect(bytes.size).put(bytes).also { it.position(0) }
-            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
-            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, n * n, n, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, b)
-            l = Lut(what, tex, n, frame).also { luts[who] = it }
+            l = Lut(what, table(l?.tex, LookLut.cube(e, n, f), n), n, frame).also { luts[who] = it }
         }
         l.last = frame
+        return through(l, img, 1.0)
+    }
+
+    private val widest: Int by lazy { IntArray(1).also { GLES20.glGetIntegerv(GLES20.GL_MAX_TEXTURE_SIZE, it, 0) }[0] }
+
+    /** A color table as a picture, slices of blue side by side. */
+    private fun table(old: Int?, cube: Array<Array<IntArray>>, n: Int): Int {
+        val tex = old ?: IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+        for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        val bytes = AnimatedLook.pack(cube)
+        val b = ByteBuffer.allocateDirect(bytes.size).put(bytes).also { it.position(0) }
+        GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, n * n, n, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, b)
+        return tex
+    }
+
+    /** The picture through a color table, mixed in at `strength`. */
+    private fun through(l: Lut, img: Tex, strength: Double): Tex {
         val to = pool.get(img.w, img.h)
-        gl.pass(StageShaders.GRADE, img.tex, to) { g -> g.setSamplerTexIdUniform("uLut", l.tex, 1); g.setFloatUniform("uN", l.n.toFloat()) }
+        gl.pass(StageShaders.GRADE, img.tex, to) { g ->
+            g.setSamplerTexIdUniform("uLut", l.tex, 1); g.setFloatUniform("uN", l.n.toFloat()); g.setFloatUniform("uMix", strength.coerceIn(0.0, 1.0).toFloat())
+        }
         return to
     }
 

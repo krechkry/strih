@@ -173,7 +173,7 @@ object StageShaders {
     const val GRADE = """
         precision highp float;
         uniform sampler2D uTex, uLut;
-        uniform float uN;
+        uniform float uN, uMix;
         varying vec2 vUv;
         vec3 slice(float b, vec3 c) {
           return texture2D(uLut, vec2((b * uN + c.r * (uN - 1.0) + 0.5) / (uN * uN), (c.g * (uN - 1.0) + 0.5) / uN)).rgb;
@@ -184,7 +184,7 @@ object StageShaders {
           float bz = c.b * (uN - 1.0);
           float b0 = floor(bz);
           vec3 o = mix(slice(b0, c), slice(min(b0 + 1.0, uN - 1.0), c), bz - b0);
-          gl_FragColor = vec4(o * src.a, src.a);
+          gl_FragColor = vec4(mix(c, o, uMix) * src.a, src.a);
         }"""
 
     /** The picture over its shadow; `uShape`: the picture's shape on a bigger, softer canvas (its alpha). */
