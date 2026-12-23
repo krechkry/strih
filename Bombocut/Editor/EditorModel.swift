@@ -301,26 +301,37 @@ final class EditorModel: ObservableObject {
             }
             .store(in: &cancellables)
 
+        // an export ended: what changed while it ran shows now
+        NotificationCenter.default.publisher(for: ExportHold.ended)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in if self?.shareLater == true { self?.publishLook() } }
+            .store(in: &cancellables)
+
+        share()
+        if let id = selectedStackID, !project.stacks.contains(where: { $0.id == id }) { selectedStackID = nil }
+        rebuild()
+        Task { await fillMissingAspects() }
+    }
+
+    /// What the frames are drawn from (looks, cuts, Stacks, captions, layers) is this project as it is now. Not while
+    /// a video is being exported: its frames come from the same place, so it waits for the export's end.
+    private func share() {
+        guard !ExportHold.on else { shareLater = true; return }
+        shareLater = false
         LookStore.shared.update(project.clips)
         CutLive.shared.update(project.clips)
         StackStore.shared.update(project)
         CaptionStore.shared.update(project.captionTracks)
         OverlayStore.shared.update(project)
-        if let id = selectedStackID, !project.stacks.contains(where: { $0.id == id }) { selectedStackID = nil }
-        rebuild()
-        Task { await fillMissingAspects() }
     }
+    private var shareLater = false
 
     /// Bombo's practice project closed over this editor: the shared stores the preview draws from (looks, cuts,
     /// captions, layers) were the practice project's, they're this project's again.
     func retakeShared() {
         CloudBackup.shared.editing = project.id
         SpeechCleanup.shared.wanted = { [weak self] in self?.speechKeys ?? [] }
-        LookStore.shared.update(project.clips)
-        CutLive.shared.update(project.clips)
-        StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
-        OverlayStore.shared.update(project)
+        share()
         rebuild()
     }
 
@@ -828,11 +839,7 @@ final class EditorModel: ObservableObject {
         if let id = selectedOverlayID, !project.overlays.contains(where: { $0.id == id }) { selectedOverlayID = nil }
         if let id = selectedAudioID, !project.audio.contains(where: { $0.id == id }) { selectedAudioID = nil }
         currentTime = min(currentTime, duration)
-        LookStore.shared.update(project.clips)
-        CutLive.shared.update(project.clips)
-        StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
-        OverlayStore.shared.update(project)
+        share()
         rebuild()
         checkPinFootage()
     }
@@ -861,11 +868,7 @@ final class EditorModel: ObservableObject {
 
     /// Pushes the current looks to the compositor and redraws the paused frame.
     func publishLook() {
-        LookStore.shared.update(project.clips)
-        CutLive.shared.update(project.clips)
-        StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
-        OverlayStore.shared.update(project)
+        share()
         if let id = selectedOverlayID, !project.overlays.contains(where: { $0.id == id }) { selectedOverlayID = nil }
         refreshFrame()
     }
