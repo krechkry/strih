@@ -128,6 +128,17 @@ final class CloudBackup: ObservableObject {
         on || synced.contains(id) || done[id.uuidString] != nil || wanted.contains(id.uuidString)
     }
 
+    /// Whether the project as it is now went to iCloud: only then "Remove from this device" can say it stays there and
+    /// "Delete everywhere" that it can come back. Signed out, iCloud full or still waiting its turn, this device holds
+    /// the only copy, and both used to destroy it (audit 1.5.2).
+    func isUp(_ p: Project) -> Bool { isSynced(p.id) && done[p.id.uuidString] != nil && !needsUpload(p) }
+
+    /// "Delete forever": the project goes from this device, and an older version iCloud may have of a synced one with
+    /// it (that one can still come back for 30 days).
+    func deleteForever(_ p: Project, store: ProjectStore) {
+        if isSynced(p.id) { deleteEverywhere(p, store: store) } else { store.delete(p) }
+    }
+
     struct Incoming: Identifiable, Equatable {
         var id: UUID
         var name: String

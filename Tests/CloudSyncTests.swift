@@ -464,6 +464,20 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertNotNil(b.project(p.id))
     }
 
+    /// "Remove from this device, it stays in iCloud" is offered only for a project that is there as it is now.
+    func testOnlyAProjectThatIsInICloudCanBeRemovedHere() async throws {
+        let (_, a, _) = try pair()
+        let p = project()
+        a.store.save(p)
+        XCTAssertFalse(a.sync.isUp(p), "not sent yet: the only copy is here")
+        try await a.look()
+        XCTAssertTrue(a.sync.isUp(try XCTUnwrap(a.project(p.id))))
+        try a.edit(p.id, 0.4)
+        XCTAssertFalse(a.sync.isUp(try XCTUnwrap(a.project(p.id))), "the last change isn't there")
+        try await a.look()
+        XCTAssertTrue(a.sync.isUp(try XCTUnwrap(a.project(p.id))))
+    }
+
     // MARK: Files on the device
 
     private func put(_ d: Device, _ names: [String]) throws {
