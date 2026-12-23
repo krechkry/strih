@@ -32,12 +32,9 @@ object TextPresetStore {
     /** Goes up on every change (the Text panel reads it). */
     var version by androidx.compose.runtime.mutableIntStateOf(0)
 
-    fun load(): List<TextPreset> = runCatching {
-        BomboJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(TextPreset.serializer()), file.readText())
-    }.getOrDefault(emptyList())
+    private val kept = PresetList(TextPreset.serializer(), { it.id.toString() })
 
-    fun save(list: List<TextPreset>) {
-        runCatching { file.writeText(BomboJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(TextPreset.serializer()), list)) }
-        version++
-    }
+    fun load(): List<TextPreset> = kept.load(file)
+
+    fun save(list: List<TextPreset>) { kept.save(list, file); version++ }
 }

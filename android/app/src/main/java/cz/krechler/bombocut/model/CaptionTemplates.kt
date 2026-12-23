@@ -3,8 +3,6 @@
 // linked). Kept in the settings as JSON (iOS: caption-templates.json in Documents).
 package cz.krechler.bombocut.model
 
-import kotlinx.serialization.builtins.ListSerializer
-
 object TemplateStore {
     const val key = "captionTemplates"
     private const val seededKey = "presetsSeeded14"
@@ -15,9 +13,7 @@ object TemplateStore {
     const val looksVersion = 2.0
 
     fun load(store: SettingsStore = Defaults.store): List<CaptionTemplate> {
-        var list = store.string(key)?.let { raw ->
-            runCatching { BomboJson.decodeFromString(ListSerializer(CaptionTemplate.serializer()), raw) }.getOrNull()
-        } ?: emptyList()
+        var list = kept.read(store.string(key))
         if (store.bool(seededKey) != true) {
             list = seed(list)
             save(list, store)
@@ -53,8 +49,13 @@ object TemplateStore {
         return list.subList(0, pos) + adds + list.subList(pos, list.size)
     }
 
-    fun save(list: List<CaptionTemplate>, store: SettingsStore = Defaults.store) =
-        store.set(key, BomboJson.encodeToString(ListSerializer(CaptionTemplate.serializer()), list))
+    private val kept = PresetList(CaptionTemplate.serializer(), { it.id.toString() })
+
+    fun save(list: List<CaptionTemplate>, store: SettingsStore = Defaults.store) {
+        val old = store.string(key)
+        if (kept.isBroken(old)) store.set("unreadable.$key", old)
+        store.set(key, kept.write(list, old))
+    }
 
     /** The starting presets in front of what you have (any you already have by id stay as they are). */
     fun seed(list: List<CaptionTemplate>): List<CaptionTemplate> =

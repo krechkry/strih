@@ -18,7 +18,7 @@ class FXFavoriteStacksTest {
 
     @Test fun encodeDecodeKeepsOrderAndSettings() {
         val s = SavedFXStack.of("Tape wobble", sample)
-        val list = FXFavoriteStacks.decode(FXFavoriteStacks.encode(listOf(s, SavedFXStack.of("B", listOf(sample[2])))))!!
+        val list = FXFavoriteStacks.kept.read(FXFavoriteStacks.kept.write(listOf(s, SavedFXStack.of("B", listOf(sample[2]))), null))
         assertEquals(s, list[0])
         assertEquals(listOf(FXKind.vhs, FXKind.wiggle, FXKind.gaussianBlur), list[0].effects.map { it.kind })
         assertEquals(0.8, list[0].effects[0].vhsSettings.intensity, 0.0)
@@ -28,12 +28,12 @@ class FXFavoriteStacksTest {
 
     @Test fun anUnknownEffectIsLeftOutTheRestOpens() {
         val json = """[{"id":"6D3F1C2A-1111-2222-3333-444455556666","name":"New","effects":[{"kind":"vhs","vhs":{}},{"kind":"hologram"},{"kind":"wiggle","wiggle":{"amount":0.5}}]},{"name":"Empty","effects":[{"kind":"hologram"}]}]"""
-        val list = FXFavoriteStacks.decode(json)!!
+        val list = FXFavoriteStacks.kept.read(json)
         assertEquals(1, list.size)   // a stack with nothing this app knows is dropped
         assertEquals(listOf(FXKind.vhs, FXKind.wiggle), list[0].effects.map { it.kind })
         assertEquals(0.5, list[0].effects[1].wiggleSettings.amount, 0.0)
         assertEquals(WiggleFX().size, list[0].effects[1].wiggleSettings.size, 0.0)
-        assertNull(FXFavoriteStacks.decode("nope"))
+        assertTrue(FXFavoriteStacks.kept.read("nope").isEmpty())
     }
 
     @Test fun nameAndWhatBelongsToOneClip() {

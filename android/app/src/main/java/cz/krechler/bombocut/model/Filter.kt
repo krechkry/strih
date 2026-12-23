@@ -96,14 +96,11 @@ object MyFilterStore {
     /** Goes up on every change (the Filters panel reads it). */
     var version by androidx.compose.runtime.mutableIntStateOf(0)
 
-    fun load(): List<MyFilter> = runCatching {
-        BomboJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(MyFilter.serializer()), file.readText())
-    }.getOrDefault(emptyList())
+    private val kept = PresetList(MyFilter.serializer(), { it.id })
 
-    fun save(list: List<MyFilter>) {
-        runCatching { file.writeText(BomboJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(MyFilter.serializer()), list)) }
-        version++
-    }
+    fun load(): List<MyFilter> = kept.load(file)
+
+    fun save(list: List<MyFilter>) { kept.save(list, file); version++ }
 
     fun add(f: MyFilter) = save(listOf(f) + load().filter { it.id != f.id })
     fun remove(id: String) = save(load().filter { it.id != id })

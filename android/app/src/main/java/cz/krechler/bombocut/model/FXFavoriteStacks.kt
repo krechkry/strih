@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
 import java.util.UUID
 
@@ -50,7 +49,7 @@ data class SavedFXStack(
 /** The saved stacks. `file` null: kept in memory only (tests). */
 class FXFavoriteStacks(private val file: File?) {
     /** The newest first. */
-    var all: List<SavedFXStack> by mutableStateOf(file?.let { f -> runCatching { f.readText() }.getOrNull() }?.let { decode(it) } ?: emptyList())
+    var all: List<SavedFXStack> by mutableStateOf(file?.let { kept.load(it) } ?: emptyList())
         private set
 
     /** Saves `effects` under their automatic name; the new one goes first. null: nothing to save. */
@@ -70,23 +69,16 @@ class FXFavoriteStacks(private val file: File?) {
 
     private fun store(list: List<SavedFXStack>) {
         all = list
-        val f = file ?: return
-        // written beside and put in place, so a stop halfway can't lose the old ones
-        runCatching {
-            val part = File(f.path + ".part")
-            part.writeText(encode(list))
-            if (!part.renameTo(f)) { f.writeText(encode(list)); part.delete() }
-        }
+        file?.let { kept.save(list, it) }
     }
 
     companion object {
         const val FILE_NAME = "effect-stacks.json"
         val shared by lazy { FXFavoriteStacks(File(Paths.docs, FILE_NAME)) }
 
-        fun decode(text: String): List<SavedFXStack>? =
-            runCatching { BomboJson.decodeFromString(ListSerializer(SavedFXStack.serializer()), text) }.getOrNull()
-                ?.map { it.copy(saved = FXStack.joined(null, it.effects)) }?.filter { it.effects.isNotEmpty() }
-
-        fun encode(list: List<SavedFXStack>): String = BomboJson.encodeToString(ListSerializer(SavedFXStack.serializer()), list)
+        /** One with no effect this version knows isn't shown, but stays in the file. */
+        internal val kept = PresetList(SavedFXStack.serializer(), { it.id.toString() }) { s ->
+            s.copy(saved = FXStack.joined(null, s.effects)).takeIf { it.effects.isNotEmpty() }
+        }
     }
 }
