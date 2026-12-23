@@ -71,4 +71,4 @@ object Fmt {
 
 /** A translated string with iOS format specifiers (%lld, %@) filled in like Swift's String(format:). */
 fun locf(key: String, vararg args: Any?): String =
-    fmt(loc(key).replace("%lld", "%d").replace("%ld", "%d").replace("%@", "%s"), *args)
+    fmt(((args.firstOrNull() as? Number)?.takeIf { it is Int || it is Long }?.let { AppLanguage.strings.translate(key, it.toLong()) } ?: loc(key)).replace("%lld", "%d").replace("%ld", "%d").replace("%@", "%s"), *args)

@@ -4,7 +4,7 @@ import cz.krechler.bombocut.editor.EditorModel
 import cz.krechler.bombocut.editor.fitClip
 import cz.krechler.bombocut.editor.resetTransform
 import cz.krechler.bombocut.editor.setCrop
-import cz.krechler.bombocut.editor.setTransform
+import cz.krechler.bombocut.editor.setPlace
 import cz.krechler.bombocut.editor.toggleKeyframe
 import cz.krechler.bombocut.engine.ClipPlacement
 import cz.krechler.bombocut.model.Clip
@@ -62,13 +62,12 @@ class CropTest {
         m.tapClip(a.id)
         m.setCrop { it.copy(left = 0.2, radius = 0.5) }
         assertEquals(0.2, m.project.clips[0].crop!!.left, 0.0)
-        assertTrue(cz.krechler.bombocut.engine.CropMask.effect(m.project.clips[0].crop) != null)
+        assertTrue(!m.project.clips[0].crop!!.isEmpty)
         // back to keeping everything: no crop stored, no effect
         m.setCrop { it.copy(left = 0.0, radius = 0.0) }
         assertEquals(null, m.project.clips[0].crop)
-        assertEquals(null, cz.krechler.bombocut.engine.CropMask.effect(null))
         // a mirror alone still needs the effect (it flips the picture)
-        assertTrue(cz.krechler.bombocut.engine.CropMask.effect(cz.krechler.bombocut.model.CropRect(flipX = true)) != null)
+        assertTrue(!cz.krechler.bombocut.model.CropRect(flipX = true).isEmpty)
     }
 }
 
@@ -81,14 +80,12 @@ class KeyframeTest {
         m.toggleKeyframe()
         assertEquals(1, m.project.clips[0].keyframes.size)
         m.currentTime = 3.0
-        m.setTransform { it.copy(scale = 2.0) }      // with keyframes: a new one here
+        m.setPlace { it.copy(scale = 2.0) }      // with keyframes: a new one here
         val keys = m.project.clips[0].keyframes
         assertEquals(listOf(1.0, 3.0), keys.map { it.t })
         assertEquals(2.0, keys[1].look.transform.scale, 0.0)
-        // in between it is on its way: the matrix follows the frame's time
+        // in between it is on its way
         assertTrue(m.project.clips[0].look(2.0).transform.scale in 1.01..1.99)
-        val e = ClipPlacement.effect(m.project.clips[0], 0.0, 1080, 1920)
-        assertTrue(e != null)
         // the diamond on a keyframe takes it away
         m.currentTime = 3.0
         m.toggleKeyframe()

@@ -33,8 +33,7 @@ class Ios25bTest {
     }
 
     @Test fun flashMaskDimsByAMultiplyNotToBlack() {
-        val full = FlashMask.frame(FlashMaskCut(pop = false), 0.3)
-        assertEquals(0.65, full.dark, 1e-9)
+        assertEquals(0.65, FlashMask.frame(FlashMaskCut(), FlashMaskCut().cut * 0.99).dark, 1e-9)
         assertEquals(1.0, FlashMask.frame(FlashMaskCut(), 0.95).dark, 1e-9)
     }
 

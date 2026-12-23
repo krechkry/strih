@@ -41,13 +41,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.ExportRange
 import cz.krechler.bombocut.engine.timelineBeats
 
 /** The two buttons show next to Play only when nothing is selected and there is something to export. */
 val EditorModel.showsRangeButtons: Boolean
     get() = project.clips.isNotEmpty() && selectedClipID == null && selectedOverlayID == null && selectedStackID == null &&
-        selectedAudioID == null && selectedCue == null
+        selectedAudioID == null && selectedCue == null && voiceover == null
 
 fun EditorModel.setRangeIn() {
     val r = ExportRange.settingIn(project.exportRange, currentTime, duration)
@@ -96,7 +98,7 @@ fun DrawScope.rangeMark(left: Float, top: Float, w: Float, h: Float, end: Boolea
 fun RangeButtons(model: EditorModel) {
     val lit = model.project.exportPart != null
     val shape = RoundedCornerShape(8.dp)
-    Row(Modifier.padding(start = 4.dp).height(30.dp)
+    Row(Modifier.padding(start = 4.dp).height(30.dp).helperAnchor(HelperAnchor.editorRange)
             .background(if (lit) Theme.accent.copy(alpha = 0.14f) else Theme.panel2, shape)
             .border(1.dp, if (lit) Theme.accent.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.08f), shape)
             .padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {

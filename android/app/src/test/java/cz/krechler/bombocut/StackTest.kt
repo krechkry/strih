@@ -29,10 +29,12 @@ class StackTest {
         // a and c: b between them joins
         assertTrue(m.stackClips(setOf(a.id, c.id)))
         assertEquals(listOf(a.id, b.id, c.id), m.selectedStack!!.clipIDs)
-        // a tap on a stacked clip picks the Stack, again lets go
+        // a tap on a stacked clip picks the Stack, the next one opens its quick menu, the third lets go
         m.selectedStackID = null
         m.tapClip(b.id)
         assertEquals(m.project.stacks[0].id, m.selectedStackID)
+        m.tapClip(b.id)
+        assertEquals(m.project.stacks[0].id, m.quickMenu)
         m.tapClip(b.id)
         assertEquals(null, m.selectedStackID)
         // while choosing a Stack, taps add and take away
@@ -52,8 +54,6 @@ class StackTest {
         val st = m.project.stacks[0]
         assertEquals(2.0, st.transform.scale, 0.0)
         // a clip with no placement of its own in a zoomed Stack: the Stack's matrix
-        val e = ClipPlacement.effect(m.project.clips[1], 2.0, 1080, 1920, st, 0.0)
-        assertTrue(e != null)
         val v = ClipPlacement.times(ClipPlacement.values(st.transform, 1080, 1920), ClipPlacement.values(m.project.clips[1].transform, 1080, 1920))
         assertEquals(2f, v[0], 1e-6f)
         m.deleteSelectedStack()

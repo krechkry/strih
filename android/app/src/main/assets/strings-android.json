@@ -382,86 +382,6 @@
         }
       }
     },
-    "Analyzed": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Analyzováno"
-          }
-        }
-      }
-    },
-    "Analyzing": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Analyzuju"
-          }
-        }
-      }
-    },
-    "Could not analyze the clip.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klip se nepodařilo analyzovat."
-          }
-        }
-      }
-    },
-    "Eyes are found on clips in the main row.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oči se hledají na klipech v hlavní stopě."
-          }
-        }
-      }
-    },
-    "No eyes found in this clip.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V tomhle klipu jsem nenašel žádné oči."
-          }
-        }
-      }
-    },
-    "No faces found in this clip.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V tomhle klipu jsem nenašel žádné obličeje."
-          }
-        }
-      }
-    },
-    "People are cut out frame by frame, like the Mask. It takes a moment the first time.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lidé se vyříznou snímek po snímku, jako v Masce. Poprvé to chvíli trvá."
-          }
-        }
-      }
-    },
-    "Use the arrows to change the order. The top one goes on last, on top of the others.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pořadí měníš šipkami. Horní efekt jde nakonec, přes ostatní."
-          }
-        }
-      }
-    },
     "This phone could only write %lldx%lld in this codec, smaller than asked. H.264 may go bigger.": {
       "localizations": {
         "cs": {
@@ -518,6 +438,246 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dáno na %lld"
+          }
+        }
+      }
+    },
+    "This phone couldn't make the video with these settings. Try a smaller resolution, a lower frame rate or the other codec.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefon video s tímhle nastavením nezvládl. Zkus menší rozlišení, míň snímků za sekundu nebo druhý kodek."
+          }
+        }
+      }
+    },
+    "Everything runs offline on your phone, using its battery and chip. No cloud, no account, no analytics, no data collection. Your videos, captions and projects never leave your phone. The internet is used only to download the speech model once (from GitHub or Hugging Face), caption translation models for the languages you pick (from Mozilla), and to check your purchase with Google Play.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechno běží offline v telefonu, na jeho baterii a čipu. Žádný cloud, žádný účet, žádná analytika, žádný sběr dat. Tvoje videa, titulky a projekty nikdy neopustí telefon. Internet je potřeba jen na jednorázové stažení modelu řeči (z GitHubu nebo Hugging Face), překladových modelů pro jazyky, které si vybereš (od Mozilly), a na ověření nákupu v Google Play."
+          }
+        }
+      }
+    },
+    "Moondream. Further training of Parakeet TDT v3, converted to ONNX by tpmaerk. License: CC BY 4.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moondream. Dotrénovaný Parakeet TDT v3, do ONNX převedl tpmaerk. Licence: CC BY 4.0."
+          }
+        }
+      }
+    },
+    "k2-fsa. Runs the speech model on the phone. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "k2-fsa. Spouští model řeči v telefonu. Licence: Apache 2.0."
+          }
+        }
+      }
+    },
+    "Microsoft. Runs the models on the phone. License: MIT.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft. Spouští modely v telefonu. Licence: MIT."
+          }
+        }
+      }
+    },
+    "Xiaobin Rong. Noise removal for speech. License: MIT.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaobin Rong. Odstranění šumu z řeči. Licence: MIT."
+          }
+        }
+      }
+    },
+    "Peter Lin and ByteDance. Finds people in the picture. License: GPL 3.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peter Lin a ByteDance. Najde v obraze lidi. Licence: GPL 3.0."
+          }
+        }
+      }
+    },
+    "Xuebin Qin and others. Finds the main subject. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuebin Qin a další. Najde hlavní objekt. Licence: Apache 2.0."
+          }
+        }
+      }
+    },
+    "Meta Platforms, Inc. Masks of painted objects. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta Platforms, Inc. Masky namalovaných objektů. Licence: Apache 2.0."
+          }
+        }
+      }
+    },
+    "Hermit Dave, from OpenSubtitles. Czech words for captions. License: CC BY-SA 4.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hermit Dave, z OpenSubtitles. Česká slova pro titulky. Licence: CC BY-SA 4.0."
+          }
+        }
+      }
+    },
+    "Google. Playback, export and the screens. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google. Přehrávání, export a obrazovky. Licence: Apache 2.0."
+          }
+        }
+      }
+    },
+    "This is how much space BOMBOCUT takes on your phone right now.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tolik místa teď BOMBOCUT v telefonu zabírá."
+          }
+        }
+      }
+    },
+    "This phone can't play %@ video. Convert the file to H.264 on a computer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle telefon neumí přehrát video %@. Převeď soubor na počítači do H.264."
+          }
+        }
+      }
+    },
+    "Cleaning… %lld %%": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čistím… %lld %%"
+          }
+        }
+      }
+    },
+    "Couldn't clean this sound.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle zvuk se nepodařilo vyčistit."
+          }
+        }
+      }
+    },
+    "Waiting…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čekám…"
+          }
+        }
+      }
+    },
+    "Enhance voice and Audio Mix from the iPhone stay on the clip, Android plays it without them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vylepšit hlas a Audio Mix z iPhonu na klipu zůstanou, Android ho hraje bez nich."
+          }
+        }
+      }
+    },
+    "Everything runs on your phone. The cleaned sound is made once and kept, so playback and export use it right away.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechno běží v telefonu. Vyčištěný zvuk se udělá jednou a uloží, přehrávání i export ho mají hned."
+          }
+        }
+      }
+    },
+    "Saved to the gallery": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uloženo do galerie"
+          }
+        }
+      }
+    },
+    "Could not save the video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video se nepodařilo uložit."
+          }
+        }
+      }
+    },
+    "Exactly as the clip looks here: placement, tracking, crop, effects and speed included. Android phones can't write video with transparency: the transparent video comes on a pure green screen (any editor keys it out; Use as overlay does it for you). Matte: white subject on black, to use as a mask anywhere.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přesně tak, jak klip vypadá tady, i s umístěním, sledováním, ořezem, efekty a rychlostí. Android neumí uložit průhledné video, proto je na čistě zeleném pozadí (každý střihač ho vyklíčuje, Použít jako překrytí to udělá za tebe). Matte: bílá postava na černé, jako maska kamkoli."
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztlumit"
+          }
+        }
+      }
+    },
+    "This file isn't a LUT.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle soubor není LUT."
+          }
+        }
+      }
+    },
+    "My LUTs": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moje LUTy"
           }
         }
       }

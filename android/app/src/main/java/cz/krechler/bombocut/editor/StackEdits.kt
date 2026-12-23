@@ -109,16 +109,52 @@ fun EditorModel.toggleStackOpen(id: UUID) {
 /** Layers: pick the texts, pictures and videos over the picked Stack's clips that belong to it. */
 fun EditorModel.startStackLayersPick() {
     val st = selectedStack ?: return
-    stackLayersPick = st.id to st.layerIDs.toSet()
+    pauseAsk += 1
+    quickMenu = null
+    stackLayersPick = st.id to (st.clipIDs + st.layerIDs).toSet()
 }
 
-/** The Stack's layers become exactly `ids` (the ones over its clips, taken out of any other Stack). One undo step. */
-fun EditorModel.setStackLayers(stackID: UUID, ids: Set<UUID>) {
-    val st = project.stacks.firstOrNull { it.id == stackID } ?: return
-    val list = project.overlays.filter { it.id in ids && (st.isLayersOnly || project.layerFits(it, st)) }.map { it.id }
-    if (list != st.layerIDs) {
-        val set = list.toSet()
-        mutate { p -> p.copy(stacks = p.stacks.map { if (it.id == stackID) it.copy(layerIDs = list) else it.copy(layerIDs = it.layerIDs.filter { id -> id !in set }) }) }
+// MARK: What is in a Stack (iOS 1.5.2 33): clips and layers go in and out only through the Stack's Layers
+
+/** The Stack as its Layers pick has it right now: its clips are the picked ones and every clip between them (a Stack
+ *  holds neighbours), its layers the picked ones that sit over those clips; how many didn't. Its look stays. */
+fun EditorModel.stackAsPicked(stackID: UUID, ids: Set<UUID>): Pair<ClipStack, Int>? {
+    var st = project.stacks.firstOrNull { it.id == stackID } ?: return null
+    val idx = project.clips.indices.filter { project.clips[it].id in ids }
+    st = st.copy(clipIDs = if (idx.isEmpty()) emptyList() else project.clips.subList(idx.first(), idx.last() + 1).map { it.id })
+    val picked = project.overlays.filter { it.id in ids }
+    // a Stack of layers only takes its time from them; with clips the layers must sit over the clips
+    st = st.copy(layerIDs = picked.map { it.id })
+    val fits = picked.filter { st.isLayersOnly || project.layerFits(it, st) }
+    return st.copy(layerIDs = fits.map { it.id }) to picked.size - fits.size
+}
+
+/** The clip can leave the Stack being picked: only from its ends, the clips in between stay together. */
+fun EditorModel.canLeaveStack(id: UUID, picked: Set<UUID>): Boolean {
+    val idx = project.clips.indices.filter { project.clips[it].id in picked }
+    val k = project.clips.indexOfFirst { it.id == id }
+    return k < 0 || idx.isEmpty() || k == idx.first() || k == idx.last()
+}
+
+/**
+ * Layers (Vrstvy) of a Stack applied: the picked clips and layers are what the Stack holds now. A clip that was in
+ * another Stack moves over (`Project.putStack`), a clip taken out is a plain clip again. The Stack keeps its keyframes,
+ * tracking and stabilization on the same moments of the video. One undo step.
+ */
+fun EditorModel.setStackMembers(stackID: UUID, ids: Set<UUID>) {
+    val old = project.stacks.firstOrNull { it.id == stackID } ?: return
+    val (new, dropped) = stackAsPicked(stackID, ids) ?: return
+    if (new.clipIDs.isEmpty() && new.layerIDs.isEmpty()) return
+    if (new.clipIDs != old.clipIDs || new.layerIDs != old.layerIDs) {
+        // the Stack starts somewhere else now: what runs on its time stays on the same moments
+        val probe = project.copy(stacks = project.stacks.map { if (it.id == stackID) new else it })
+        val o = project.stackTime(old); val n = probe.stackTime(new)
+        val st = if (o != null && n != null) new.shiftTime(o.first - n.first) else new
+        val picked = project.clips.count { it.id in ids }
+        mutate { p -> p.putStack(st).syncStackSpeeds() }
+        if (dropped > 0) toast(cz.krechler.bombocut.app.loc("Only a layer over the Stack's clips can join it."))
+        else if (st.clipIDs.size > picked) toast(cz.krechler.bombocut.app.loc("The clips between joined the Stack too."))
+        tick(Tick.success)
     }
     selectedOverlayID = null; selectedClipID = null
     selectedStackID = stackID
@@ -149,34 +185,6 @@ fun EditorModel.setStackTransform(change: (ClipTransform) -> ClipTransform) = ch
         val k = (here ?: st.keyAt(s)).copy(look = look.copy(transform = change(look.transform)))
         st.copy(keyframes = (st.keyframes.filter { it.id != k.id } + k).sortedBy { it.t })
     }
-}
-
-// MARK: Stack panels (iOS stackTools: Transform, Filters on the Stack)
-
-@androidx.compose.runtime.Composable
-fun StackTransformSheet(model: EditorModel) {
-    val st = model.selectedStack ?: return
-    val shown = if (st.keyframes.isEmpty()) st.transform else st.look(model.stackLocal ?: 0.0).transform
-    var t by androidx.compose.runtime.remember(st.id, shown) { androidx.compose.runtime.mutableStateOf(shown) }
-    @androidx.compose.runtime.Composable
-    fun row(title: String, text: String, value: Double, range: ClosedFloatingPointRange<Double>,
-            set: (ClipTransform, Double) -> ClipTransform) {
-        androidx.compose.foundation.layout.Row {
-            androidx.compose.material3.Text(cz.krechler.bombocut.app.loc(title), color = cz.krechler.bombocut.app.Theme.muted,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = androidx.compose.ui.Modifier.weight(1f))
-            androidx.compose.material3.Text(text, color = androidx.compose.ui.graphics.Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-        }
-        BSlider(value, range, { v -> t = set(t, v) }, { val now = t; model.setStackTransform { now } })
-    }
-    androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Stack"), color = androidx.compose.ui.graphics.Color.White,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
-    row("X", "${Math.round(t.x * 100)} %", t.x * 100, -100.0..100.0) { tr, v -> tr.copy(x = v / 100) }
-    row("Y", "${Math.round(t.y * 100)} %", t.y * 100, -100.0..100.0) { tr, v -> tr.copy(y = v / 100) }
-    row("Scale", "${Math.round(t.scale * 100)} %", kotlin.math.log2(maxOf(t.scale, 0.01)), kotlin.math.log2(0.1)..kotlin.math.log2(5.0)) { tr, v -> tr.copy(scale = Math.pow(2.0, v)) }
-    row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0) { tr, v -> tr.copy(rotation = Math.toRadians(v)) }
-    // the crop of the whole Stack (iOS CropSheet on a Stack)
-    // its placement onto other Stacks, clips and layers (iOS 1.5 24)
-    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.transform)
 }
 
 // MARK: Clip tools on a whole Stack (iOS StackEdits.swift splitStack / duplicateStack / fitStack, resetStackTransform)
@@ -269,18 +277,15 @@ val EditorModel.stackTransformNow: ClipTransform?
 @androidx.compose.runtime.Composable
 fun StackVolumeSheet(model: EditorModel) {
     val st = model.selectedStack ?: return
-    var vol by androidx.compose.runtime.remember(st.id) { androidx.compose.runtime.mutableStateOf(st.volume) }
+    val t = model.project.stackTime(st)
     androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Volume"), color = cz.krechler.bombocut.app.Theme.muted,
         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
-            BSlider(cz.krechler.bombocut.model.Gain.position(vol), 0.0..1.0, { vol = cz.krechler.bombocut.model.Gain.fromPosition(it) }, { model.setStackVolume(vol) })
-        }
-        androidx.compose.material3.Text(cz.krechler.bombocut.model.Gain.label(vol), color = androidx.compose.ui.graphics.Color.White,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = androidx.compose.ui.Modifier.padding(start = 12.dp))
+    VolumeRow(st.id, st.volume) { model.setStackVolume(it) }
+    // the Stack's sound fades in on its first clip and out on its last
+    if (t != null) FadeSliders(st.id, st.fadeIn, st.fadeOut, t.second - t.first) { fin, fout ->
+        fun fit(v: Double) = if (v < 0.05) 0.0 else v
+        model.changeStack { it.copy(fadeIn = fin?.let(::fit) ?: it.fadeIn, fadeOut = fout?.let(::fit) ?: it.fadeOut) }
     }
-    androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Goes to every clip in the stack."), color = cz.krechler.bombocut.app.Theme.muted,
-        fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp))
 }
 
 
@@ -293,30 +298,6 @@ fun EditorModel.setStackSpeed(v0: Double) {
     val old = st.speed
     if (kotlin.math.abs(old - v) <= 1e-6) return
     mutate { p -> p.copy(stacks = p.stacks.map { if (it.id == st.id) it.copy(speed = v).scaleTime(old / v) else it }).syncStackSpeeds() }
-}
-
-/** Sound from video on a Stack: each of its clips' sound as its own sound under it, the clips muted (clips with a
- *  speed curve keep theirs). False when no clip has sound to give. */
-fun EditorModel.stackSoundFromVideo(): Boolean {
-    val st = selectedStack ?: return false
-    val starts = project.clipStarts
-    val items = mutableListOf<cz.krechler.bombocut.model.AudioItem>()
-    val muted = mutableSetOf<java.util.UUID>()
-    for (id in st.clipIDs) {
-        val i = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: continue
-        val c = project.clips[i]
-        if (c.still || c.hasCurve || c.volume <= 0.001) continue
-        items += cz.krechler.bombocut.model.AudioItem(file = c.mediaFile, name = cz.krechler.bombocut.app.loc("Clip sound"),
-            sourceDuration = c.sourceDuration, inPoint = c.inPoint, start = starts[i], duration = c.duration,
-            speed = c.speed * st.speed, volume = c.volume * st.volume)
-        muted += id
-    }
-    if (items.isEmpty()) return false
-    mutate { p ->
-        p.copy(audio = p.audio + items, clips = p.clips.map { if (it.id in muted) it.copy(volume = 0.0) else it },
-               stacks = p.stacks.map { if (it.id == st.id) it.copy(volume = 1.0) else it })
-    }
-    return true
 }
 
 private val stackSpeedTicks = listOf(0.1, 0.25, 0.5, 1.0, 1.5, 2.0, 4.0, 10.0)
@@ -353,36 +334,3 @@ fun StackSpeedSheet(model: EditorModel) {
         color = cz.krechler.bombocut.app.Theme.muted, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
 }
 
-
-// MARK: Join stack (iOS 1.5 24)
-
-/** The Stack the picked clip joins with Join stack: the nearest one it isn't in. */
-val EditorModel.addToStackTarget: ClipStack?
-    get() {
-        val i = selectedIndex ?: return null
-        val id = project.clips[i].id
-        return project.stacks.mapNotNull { s ->
-            if (id in s.clipIDs) return@mapNotNull null
-            val r = project.stackRange(s) ?: return@mapNotNull null
-            s to (if (i < r.first) r.first - i else i - r.last)
-        }.minByOrNull { it.second }?.first
-    }
-
-/** The picked clip joins the nearest Stack (the clips between too). It leaves the Stack it was in. The Stack keeps
- *  its keyframes on their moments. One undo step. */
-fun EditorModel.addSelectedToStack() {
-    val i = selectedIndex ?: return
-    var st = addToStackTarget ?: return
-    val r = project.stackRange(st) ?: return
-    val old = project.stackTime(st) ?: return
-    val a = minOf(i, r.first); val b = maxOf(i, r.last)
-    st = st.copy(clipIDs = project.clips.subList(a, b + 1).map { it.id })
-    // a clip in front: the Stack starts earlier, its own keyframes stay on the same moments of the video
-    if (a < r.first) st = st.shiftTime(old.first - project.clipStarts[a])
-    val between = (b - a + 1) - (r.last - r.first + 1) - 1
-    val n = st
-    mutate { p -> p.putStack(n).syncStackSpeeds() }
-    selectedClipID = null
-    selectedStackID = n.id
-    if (between > 0) note = cz.krechler.bombocut.app.loc("The clips between joined the Stack too.")
-}

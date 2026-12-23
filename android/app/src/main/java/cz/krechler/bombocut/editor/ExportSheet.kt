@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
@@ -17,10 +16,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
@@ -33,69 +31,64 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
-import cz.krechler.bombocut.app.fmt
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.engine.ExportMath
 import cz.krechler.bombocut.engine.ExportPreset
 import cz.krechler.bombocut.engine.ExportSettings
-import cz.krechler.bombocut.engine.Exporter
 import cz.krechler.bombocut.engine.HdrExport
 import cz.krechler.bombocut.model.Project
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 @Composable
 fun ExportSheet(project: Project, close: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var progress by remember { mutableStateOf<Double?>(null) }
-    var done by remember { mutableStateOf<String?>(null) }
-    var job by remember { mutableStateOf<Job?>(null) }
+    val practice = cz.krechler.bombocut.helper.LocalHelperPractice.current
+    val run = remember { ExportRun(context.applicationContext, scope) }
+    cz.krechler.bombocut.app.KeepScreenOn(run.running)
+    androidx.compose.runtime.DisposableEffect(run.running) {
+        cz.krechler.bombocut.app.Exporting.on = run.running
+        onDispose { cz.krechler.bombocut.app.Exporting.on = false }
+    }
+    // Back never throws a running export away (Cancel does); from a trouble page it goes to the settings, else it leaves
+    // this page, not the editor
+    androidx.activity.compose.BackHandler {
+        when (run.phase) {
+            ExportRun.Phase.Exporting -> android.widget.Toast.makeText(context, loc("Keep the app open while exporting."), android.widget.Toast.LENGTH_SHORT).show()
+            is ExportRun.Phase.Failed, ExportRun.Phase.TooHeavy -> run.back()
+            else -> close()
+        }
+    }
 
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable(enabled = progress == null) { close() },
-        contentAlignment = Alignment.BottomCenter) {
-        Column(
-            Modifier.fillMaxWidth().background(Theme.panel, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                .clickable(enabled = false) {}.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(loc("Export"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-            val p = progress
-            when {
-                done != null -> {
-                    Text(done!!, color = Theme.accent, fontWeight = FontWeight.Bold)
-                    TextButton(close) { Text(loc("Done"), color = Color.White) }
+    Column(Modifier.fillMaxSize().background(Theme.panel).clickable(interactionSource = null, indication = null) {}.safeDrawingPadding()) {
+        Box(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+            Text(loc("Export"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            if (run.phase !is ExportRun.Phase.Done && !run.running)
+                Box(Modifier.align(Alignment.CenterStart).size(36.dp).background(Theme.panel2, androidx.compose.foundation.shape.CircleShape).clickable(onClick = close),
+                    contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Close, loc("Close"), Modifier.size(18.dp), tint = Color.White.copy(alpha = 0.8f))
                 }
-                p != null -> {
-                    LinearProgressIndicator({ p.toFloat() }, Modifier.fillMaxWidth(), color = Theme.accent, trackColor = Theme.panel2)
-                    Text(fmt("%d %%", (p * 100).toInt()), color = Color.White)
-                    TextButton({ job?.cancel(); progress = null }) { Text(loc("Cancel"), color = Theme.muted) }
-                }
-                else -> ExportSetup(project) { settings ->
-                    progress = 0.0
-                    job = scope.launch {
-                        when (val r = Exporter.render(context, project, settings) { progress = it }) {
-                            is Exporter.Result.Saved -> {
-                                val ok = Exporter.saveToGallery(context, r.file, project.name.replace("/", "-"))
-                                done = if (!ok) loc("Couldn't save the video.")
-                                       else loc("Saved to the gallery (Movies / BOMBOCUT)") +
-                                            (if (r.sdrFallback) "\n" + loc("This phone can't record HDR video, so it was saved in standard color (SDR).") else "") +
-                                            (r.smaller?.let { (sw, sh) -> "\n" + cz.krechler.bombocut.app.locf(if (settings.hevc) "This phone could only write %lldx%lld in this codec, smaller than asked. H.264 may go bigger." else "This phone could only write %lldx%lld, smaller than asked.", if (project.canvas.ratioH > project.canvas.ratioW) minOf(sw, sh) else maxOf(sw, sh),
-                                                                                 if (project.canvas.ratioH > project.canvas.ratioW) maxOf(sw, sh) else minOf(sw, sh)) } ?: "")
-                            }
-                            is Exporter.Result.Failed -> done = r.message
-                        }
-                        progress = null
-                    }
-                }
-            }
+        }
+        when (val p = run.phase) {
+            ExportRun.Phase.Setup -> Unit
+            ExportRun.Phase.Exporting -> ExportingPage(run)
+            is ExportRun.Phase.Done -> ExportDonePage(run, p, project, close)
+            is ExportRun.Phase.Failed -> ExportFailedPage(run, p.message)
+            ExportRun.Phase.TooHeavy -> ExportHeavyPage(run)
+        }
+        ExportSetup(project, shown = run.phase == ExportRun.Phase.Setup) {
+            // Bombo's practice project is never really exported
+            if (practice) close() else run.start(project, it)
         }
     }
 }
@@ -112,9 +105,10 @@ private class ExportPrefs(context: android.content.Context) {
     var hdr: Boolean get() = p.getBoolean("export.hdr", false); set(v) = p.edit().putBoolean("export.hdr", v).apply()
 }
 
-/** The settings page (iOS setupForm): presets, Resolution, Frame rate, Bitrate, Codec and the Export button. */
+/** The settings page (iOS setupForm): presets, Resolution, Frame rate, Bitrate, Codec and the Export button. It stays while
+ *  another page shows (`shown` false), so Cancel and Back find it the way it was left. */
 @Composable
-private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
+private fun ExportSetup(project: Project, shown: Boolean, start: (ExportSettings) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { ExportPrefs(context) }
     var preset by remember { mutableStateOf<String?>(null) }
@@ -145,25 +139,31 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
         title = { Text("BOMBOCUT") }, text = { Text(buyError ?: "") })
     val (w, h) = ExportMath.outSize(project.canvas, shortSide, customW, customH)
     val tooBig = ExportMath.tooBigForH264(w, h)
-    val useHevc = HdrExport.hevc((hevc && preset == null) || tooBig, hdr)
+    // Basic: the presets only (iOS `pro` in ExportSheet)
+    val pro = cz.krechler.bombocut.app.UIMode.isPro
+    val useHevc = HdrExport.hevc((hevc && pro && preset == null) || tooBig, hdr)
     val mbps = ExportPreset.all.firstOrNull { it.id == preset }?.mbps
         ?: if (autoBitrate) ExportMath.autoBitrate(w, h, fps, useHevc) else bitrate
     fun handPicked() { preset = null }
     // the first clip's size, frame rate and codec to start from (iOS matchFirstClip, "Same as your first clip")
     var matched by remember { mutableStateOf<ExportMath.Match?>(null) }
     androidx.compose.runtime.LaunchedEffect(project.id) {
-        val m = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ExportMath.firstClip(project) } ?: return@LaunchedEffect
+        val m = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ExportMath.firstClip(project) }
+        // Basic with nothing to match (only photos): Full HD 30 for socials
+        if (m == null) { if (!pro) ExportPreset.all.first().let { preset = it.id; shortSide = it.shortSide; fps = it.fps }; return@LaunchedEffect }
         matched = m
         shortSide = m.shortSide; fps = m.fps; hevc = m.hevc; customFps = ""; preset = null
     }
-    val isMatched = matched?.let { preset == null && it.shortSide == shortSide && it.fps == fps && it.hevc == useHevc } == true
+    val isMatched = matched?.let { preset == null && it.shortSide == shortSide && it.fps == fps && (it.hevc == useHevc || !pro) } == true
 
     val part = project.exportPart
     var asking by remember { mutableStateOf<ExportSettings?>(null) }
     asking?.let { st -> PartQuestion(project, part ?: return@let, { asking = null; start(st.copy(range = part)) },
                                      { asking = null; start(st) }) { asking = null } }
-    Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-           verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val scroll = rememberScrollState()
+    if (!shown) return
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // a part of the timeline is set: an orange note at the top (iOS partGroup)
         if (part != null) Text("\u26A0 " + cz.krechler.bombocut.app.locf("Exporting only part: %@ to %@ (%@)",
                                    cz.krechler.bombocut.app.Fmt.time(part.start), cz.krechler.bombocut.app.Fmt.time(part.end), partSeconds(part.length)),
@@ -171,6 +171,7 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
                                modifier = Modifier.fillMaxWidth().background(Color(0xFFFF9F0A).copy(alpha = 0.13f), RoundedCornerShape(14.dp))
                                    .border(1.dp, Color(0xFFFF9F0A).copy(alpha = 0.4f), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 11.dp))
         Label("Presets")
+        Column(Modifier.helperAnchor(HelperAnchor.exportPresets), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // always there (the page doesn't jump): lime while in use, dim when there is no video to match
         Column(Modifier.fillMaxWidth().background(if (isMatched) Theme.accent else Theme.panel2, RoundedCornerShape(14.dp))
                    .clickable(enabled = matched != null) {
@@ -196,6 +197,8 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
                 }
             }
         }
+        }
+        if (pro) {
         Label("Resolution")
         Chips(ExportMath.sizes + (loc("Custom") to 0), shortSide) { shortSide = it; handPicked() }
         if (shortSide == 0) {
@@ -234,18 +237,23 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
             OnOffRow("Automatic", isOn = autoBitrate && preset == null) { autoBitrate = it; prefs.autoBitrate = it; handPicked() }
             Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    BSlider(ExportMath.mbpsToSlider(mbps), 0.0..1.0, { x ->
-                        bitrate = ExportMath.sliderToMbps(x); autoBitrate = false; handPicked()
-                    }) { prefs.bitrate = bitrate; prefs.autoBitrate = false }
+                    // a double tap: automatic again
+                    SliderReset({ autoBitrate = true; prefs.autoBitrate = true; handPicked() }) {
+                        BSlider(ExportMath.mbpsToSlider(mbps), 0.0..1.0, { x ->
+                            bitrate = ExportMath.sliderToMbps(x); autoBitrate = false; handPicked()
+                        }) { if (!autoBitrate) { prefs.bitrate = bitrate; prefs.autoBitrate = false } }
+                    }
                 }
-                Text(cz.krechler.bombocut.app.Fmt.cFixed(mbps, 1) + " Mbps", color = Color.White, fontWeight = FontWeight.SemiBold,
-                     modifier = Modifier.padding(start = 10.dp).width(86.dp))
+                MbpsField(mbps) { bitrate = it; prefs.bitrate = it; autoBitrate = false; prefs.autoBitrate = false; handPicked() }
             }
         }
+        }
         Note(cz.krechler.bombocut.app.locf("About %.0f MB for %@.", ExportMath.estimatedMB(mbps, (part?.length ?: project.duration) + if (withEndCard) cz.krechler.bombocut.engine.EndCard.length else 0.0), cz.krechler.bombocut.app.Fmt.duration(part?.length ?: project.duration)))
+        if (pro) {
         Label("Codec")
         Chips(listOf("H.264" to false, "HEVC" to true), useHevc) { if (!tooBig && !hdr) { hevc = it; handPicked() } }
         Note(loc(if (hdr) "HDR is always 10-bit HEVC." else if (tooBig) "Above 4096 px only HEVC works." else "H.264 plays everywhere. HEVC is about 40% smaller at the same quality."))
+        }
         // HDR export: 10-bit HEVC, HDR footage keeps its highlights; remembered for the next export (iOS hdrGroup)
         Label("HDR")
         OnOffRow("HDR export", "10-bit HEVC in HLG, like the iPhone films. HDR footage keeps its bright highlights on HDR screens.", hdr) {
@@ -275,7 +283,10 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
                      color = Color.Black, fontWeight = FontWeight.Black, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
             }
         }
-        Column(Modifier.fillMaxWidth().background(Theme.accent, RoundedCornerShape(16.dp)).clickable {
+        androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
+    }
+        // always in reach under the settings
+        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp).helperAnchor(HelperAnchor.exportStart).background(Theme.accent, RoundedCornerShape(16.dp)).clickable {
             val st = ExportSettings(w, h, fps, mbps, useHevc, endCard = withEndCard, hdr = hdr)
             // a part is set (iOS 1.5 08): the question first, the part or all of it
             if (part != null) asking = st else start(st)
@@ -318,6 +329,24 @@ private fun NumberField(hint: String, value: Int, modifier: Modifier, set: (Int)
        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
        modifier = modifier.background(Theme.panel2, RoundedCornerShape(12.dp)).padding(vertical = 12.dp),
        decorationBox = { inner -> Box(contentAlignment = Alignment.Center) { if (text.isEmpty()) Text(loc(hint), color = Theme.muted); inner() } })
+}
+
+/** The bitrate typed by hand, 0.1 to 200 Mbps (iOS TextField "Mbps"). Empty or out of range: the last good one stays. */
+@Composable
+private fun MbpsField(mbps: Double, set: (Double) -> Unit) {
+    var typed by remember { mutableStateOf<String?>(null) }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    androidx.compose.foundation.text.BasicTextField(typed ?: cz.krechler.bombocut.app.Fmt.g(Math.round(mbps * 10) / 10.0), { t ->
+        typed = t.filter { it.isDigit() || it == '.' || it == ',' }.take(5)
+        ExportMath.typedMbps(typed!!)?.let(set)
+    }, singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
+       textAlign = androidx.compose.ui.text.style.TextAlign.End),
+       cursorBrush = androidx.compose.ui.graphics.SolidColor(Theme.accent),
+       keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                                                                         imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+       keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { focus.clearFocus() }),
+       modifier = Modifier.padding(start = 10.dp).width(52.dp).onFocusChanged { if (!it.isFocused) typed = null }.padding(vertical = 10.dp))
+    Text("Mbps", color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
 }
 
 /** The end card's Buy button on the export page (iOS endCardGroup): shown while the card can't stay off (trial,

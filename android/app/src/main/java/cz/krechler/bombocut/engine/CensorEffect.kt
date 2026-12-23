@@ -20,7 +20,12 @@ import kotlin.math.roundToInt
 /** `source`: source seconds at an output time (microseconds); `file`: the footage the analyses belong to; `people`:
  *  the person masks of that footage when Cenzurovat lidi is on and they are ready. */
 class CensorEffect(private val c: CensorFX, private val file: String?, private val source: (Long) -> Double,
-                   private val people: MaskTrack? = null) : GlEffect {
+                   private val people: MaskTrack? = null,
+                   /** On an adjustment layer: what was found in this very frame. */
+                   private val now: (() -> Now)? = null) : GlEffect {
+    /** `people`: their mask as a texture, its top row first. */
+    class Now(val regions: List<cz.krechler.bombocut.model.CensorRegion>, val bars: List<cz.krechler.bombocut.model.EyeBar>, val people: Int?)
+
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, this)
 
     companion object {
@@ -103,9 +108,10 @@ class CensorEffect(private val c: CensorFX, private val file: String?, private v
             val s = e.source(presentationTimeUs)
             val W = w.toDouble(); val H = h.toDouble()
             val side = minOf(W, H)
-            val regions = if (c.coversWhole) emptyList() else c.regions(s, e.file, W, H).take(MAX)
-            val bars = c.eyeBars(s, e.file, W, H).take(MAX)
-            val people = if (c.people && !c.coversWhole) e.people?.let { masks.at(it, s, SubjectMask(feather = 0.15 + 0.5 * c.feather)) } else null
+            val live = e.now?.invoke()
+            val regions = if (c.coversWhole) emptyList() else (live?.regions ?: c.regions(s, e.file, W, H)).take(MAX)
+            val bars = (live?.bars ?: c.eyeBars(s, e.file, W, H)).take(MAX)
+            val people = if (live != null) live.people else if (c.people && !c.coversWhole) e.people?.let { masks.at(it, s, SubjectMask(feather = 0.15 + 0.5 * c.feather)) } else null
             val anything = c.coversWhole || regions.isNotEmpty() || people != null
             // the blur: on a smaller copy, so a big one costs about the same as a small one
             var cover = inputTexId

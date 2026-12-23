@@ -71,15 +71,18 @@ import java.io.File
 import java.util.UUID
 
 fun EditorModel.selectOverlay(id: UUID?) {
-    // choosing a Stack's layers: a tap adds or takes away
-    stackLayersPick?.let { (sid, set) -> if (id != null) stackLayersPick = sid to (if (id in set) set - id else set + id); return }
-    // Apply to > Pick overlays / texts: a tap adds or takes away
-    applyPick?.let { a ->
-        if (id != null && a.target == PickTarget.any) { applyPick = a.tapped(project.stack(ofLayer = id)?.takeIf { !it.open }?.id ?: id); return }
-        if (id != null && (a.target == PickTarget.layers || a.target == PickTarget.texts)) applyPick = a.tapped(id); return
+    // picking (what a Stack holds, what goes into a new one, what a setting goes to): a tap adds or takes away
+    when (pickKind) {
+        null -> {}
+        PickKind.stack, PickKind.stackLayers -> { if (id != null) togglePick(id); return }
+        PickKind.apply -> {
+            val a = applyPick!!
+            if (id != null && a.target == PickTarget.any) togglePick(project.stack(ofLayer = id)?.takeIf { !it.open }?.id ?: id)
+            else if (id != null && (a.target == PickTarget.layers || a.target == PickTarget.texts)) togglePick(id)
+            return
+        }
+        else -> return
     }
-    // choosing what goes into a new Stack: layers too (iOS 1.5 24, a Stack of layers only)
-    stackPick?.let { s -> if (id != null) stackPick = if (id in s) s - id else s + id; return }
     // a layer of a closed Stack: the Stack is what gets picked (open it to edit the layer on its own)
     id?.let { project.stack(ofLayer = it) }?.takeIf { !it.open }?.let { st ->
         selectedOverlayID = null; selectedClipID = null; selectedAudioID = null; selectedCue = null; selectedStackID = st.id
@@ -90,7 +93,7 @@ fun EditorModel.selectOverlay(id: UUID?) {
 }
 fun EditorModel.selectAudio(id: UUID?) {
     // Apply to > Pick sounds: a tap adds or takes away
-    applyPick?.let { a -> if (id != null && a.target == PickTarget.sounds) applyPick = a.tapped(id); return }
+    if (pickKind != null) { if (id != null && applyPick?.target == PickTarget.sounds) togglePick(id); return }
     selectedAudioID = id; if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedCue = null } }
 fun EditorModel.selectCue(track: Int, id: UUID?) {
     // merging (iOS mergePick): a tap on one of the two neighbours joins it with the picked line; anything else lets go
@@ -123,6 +126,17 @@ fun EditorModel.deleteCue(track: Int, id: UUID) {
         p.copy(captionTracks = tracks)
     }
     selectedCue = null
+}
+
+/** The whole track goes (iOS setCaptions(nil)); the one shown in the panel becomes the one before it. */
+fun EditorModel.deleteCaptionTrack(track: Int) {
+    if (track !in project.captionTracks.indices) return
+    selectedCue = null
+    mergePick = null
+    mutate { p ->
+        val left = p.captionTracks.filterIndexed { k, _ -> k != track }
+        p.copy(captionTracks = left, activeCaption = (if (p.activeCaption >= track) p.activeCaption - 1 else p.activeCaption).coerceIn(0, maxOf(0, left.size - 1)))
+    }
 }
 
 val EditorModel.selectedOverlay: Overlay? get() = selectedOverlayID?.let { id -> project.overlays.firstOrNull { it.id == id } }
@@ -264,10 +278,9 @@ object PictureImport {
     suspend fun add(context: Context, uri: Uri, model: EditorModel): Boolean {
         if (context.contentResolver.getType(uri)?.startsWith("video/") == true) return addVideo(context, uri, model)
         val f = Media.copyIn(context, uri) ?: return false
-        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        android.graphics.BitmapFactory.decodeFile(f.path, o)
-        if (o.outWidth <= 0 || o.outHeight <= 0) { f.delete(); return false }
-        model.addPicture(f.name, o.outWidth.toDouble() / o.outHeight)
+        val (w, h) = cz.krechler.bombocut.engine.Pictures.size(f)
+        if (w <= 0 || h <= 0) { f.delete(); return false }
+        model.addPicture(f.name, w.toDouble() / h)
         return true
     }
 
@@ -287,31 +300,6 @@ object PictureImport {
         model.addVideoLayer(f.name, info.first, info.second / info.third)
         return true
     }
-}
-
-@Composable
-fun PictureSheet(model: EditorModel) {
-    val o = model.selectedOverlay ?: return
-    var op by remember(o.id, o.opacity) { mutableStateOf(o.opacity) }
-    Row {
-        Text(loc("Opacity"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(op * 100).toInt()} %", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(op, 0.0..1.0, { op = it }, { model.changeOverlay(o.id) { it.copy(opacity = op) } })
-    var sc by remember(o.id, o.transform.scale) { mutableStateOf(o.transform.scale) }
-    Row {
-        Text(loc("Scale"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(sc * 100).toInt()} %", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(sc, 0.1..3.0, { sc = it }, { model.changeOverlay(o.id) { it.copy(transform = it.transform.copy(scale = sc)) } })
-    Row {
-        TextButton({ model.duplicateOverlay(o.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
-        TextButton({ model.deleteOverlay(o.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
-    }
-    // its placement (and its keyframed moves) on the other layers (iOS ApplyRow .overlayTransform)
-    LayerApplyRow(model, LayerApply.transform)
-    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.transform)
-    // its own crop (iOS CropSheet on a layer): shapes, soft edge, mirror
 }
 
 object SoundImport {
@@ -353,14 +341,15 @@ fun TextSheet(model: EditorModel) {
     var tab by remember { mutableStateOf(TextTab.text) }
     TypingStep(model, text)
     // a text just added opens on the Text tab (its field takes the flag), whatever tab was open before
-    androidx.compose.runtime.LaunchedEffect(o.id) { if (model.focusNewText) tab = TextTab.text }
+    // (or tapped in the picture while its panel was open already)
+    androidx.compose.runtime.LaunchedEffect(o.id, model.focusNewText) { if (model.focusNewText) tab = TextTab.text }
     // another tab: the typing step ends first, so an edit there is its own later undo step
     androidx.compose.runtime.LaunchedEffect(tab) { model.laneDragEnded() }
     // the tabs, and the text's length on the right (iOS OverlaySheet header), staying at the top
     PanelHeader(0) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (t in TextTab.entries) {
+            for (t in BasicMode.textTabs) {
                 val on = t == tab
                 Text(loc(t.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
                      modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).clickable { tab = t }
@@ -404,11 +393,11 @@ fun TextSheet(model: EditorModel) {
           val focus = remember { androidx.compose.ui.focus.FocusRequester() }
           var typing by remember(o.id) { mutableStateOf(false) }
           // a text just added: typing right away, a moment after the panel is up (iOS focusNewText, 0.35 s)
-          androidx.compose.runtime.LaunchedEffect(o.id) {
+          androidx.compose.runtime.LaunchedEffect(o.id, model.focusNewText) {
               if (!model.focusNewText) return@LaunchedEffect
-              model.focusNewText = false
               kotlinx.coroutines.delay(350)
               runCatching { focus.requestFocus() }
+              model.focusNewText = false
           }
           // the keyboard put away: typing ends, like iOS (Android keeps the field focused otherwise)
           val imeInsets = androidx.compose.foundation.layout.WindowInsets.ime
@@ -423,8 +412,11 @@ fun TextSheet(model: EditorModel) {
           androidx.compose.runtime.DisposableEffect(o.id) {
               onDispose { if (text.isBlank()) { type(loc("Text")); model.laneDragEnded() } }
           }
+          // focused from outside the cursor goes to the end, not in front of the text
+          var field by remember(o.id) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(text.length))) }
+          if (field.text != text) field = androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(text.length))
           OutlinedTextField(
-            text, { t -> type(t) },
+            field, { f -> field = f; if (f.text != text) type(f.text) },
             Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f ->
                 if (f.isFocused == typing) return@onFocusChanged
                 typing = f.isFocused
@@ -475,149 +467,6 @@ fun TextSheet(model: EditorModel) {
             LayerApplyRow(model, LayerApply.textStyle)
         }
     }
-}
-
-@Composable
-fun SoundSheet(model: EditorModel) {
-    val a = model.selectedAudio ?: return
-    Text(a.name, color = Color.White, fontWeight = FontWeight.Bold)
-    var vol by remember(a.id, a.volume) { mutableStateOf(a.volume) }
-    Row {
-        Text(loc("Volume"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(cz.krechler.bombocut.model.Gain.label(vol), color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    // in dB: left end silent, middle 0 dB, right end +32 dB (see Gain)
-    BSlider(cz.krechler.bombocut.model.Gain.position(vol), 0.0..1.0, { vol = cz.krechler.bombocut.model.Gain.fromPosition(it) },
-            { model.changeAudio(a.id) { it.copy(volume = vol) } })
-    var fin by remember(a.id, a.fadeIn) { mutableStateOf(a.fadeIn ?: 0.0) }
-    Row {
-        Text(loc("Fade in"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(Fmt.cFixed(fin, 1) + " s", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(fin, 0.0..3.0, { fin = it }, { model.changeAudio(a.id) { it.copy(fadeIn = fin.takeIf { v -> v > 0.01 }) } })
-    var fout by remember(a.id, a.fadeOut) { mutableStateOf(a.fadeOut ?: 0.0) }
-    Row {
-        Text(loc("Fade out"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(Fmt.cFixed(fout, 1) + " s", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(fout, 0.0..3.0, { fout = it }, { model.changeAudio(a.id) { it.copy(fadeOut = fout.takeIf { v -> v > 0.01 }) } })
-    SoundApplyRow(model, SoundApply.fade)
-    // faster or slower, pitch kept (iOS speedRow)
-    Text(loc("Speed"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
-        for (v in soundSpeeds) {
-            val on = kotlin.math.abs(a.speed - v) < 0.001
-            Text(cz.krechler.bombocut.app.Fmt.speed(v), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
-                 modifier = Modifier.weight(1f).background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                     .clickable { model.setAudioSpeed(a.id, v) }.padding(vertical = 8.dp))
-        }
-    }
-    BeatsRow(model, a)
-    Row {
-        TextButton({ model.duplicateAudio(a.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
-        TextButton({ model.deleteAudio(a.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
-    }
-}
-
-/** Beats on a sound (iOS toggleBeats): found once on the phone, marked on the sound, things snap to them. */
-@Composable
-private fun BeatsRow(model: EditorModel, a: AudioItem) {
-    var finding by remember(a.id) { mutableStateOf(false) }
-    var note by remember(a.id) { mutableStateOf<String?>(null) }
-    var found by remember(a.id) { mutableStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(a.id, a.beatsOn) {
-        if (a.beatsOn != true || cz.krechler.bombocut.engine.BeatCache.known(a.file) != null) return@LaunchedEffect
-        finding = true
-        val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { cz.krechler.bombocut.engine.BeatCache.find(a.file) }
-        finding = false
-        note = if (b.size < 4) loc("No steady beat found in this sound.") else null
-        found++
-        // the lane reads the cache: touching the selection redraws it with the ticks
-        model.selectAudio(null); model.selectAudio(a.id)
-    }
-    OnOffRow("Beats", isOn = a.beatsOn == true) { on -> model.changeAudio(a.id) { it.copy(beatsOn = if (on) true else null) } }
-    if (finding) Text(loc("Finding the beats…"), color = Theme.muted)
-    note?.let { Text(it, color = Theme.muted) }
-}
-
-// MARK: Moving and trimming in the lanes (iOS: hold and slide to move, drag the ends to trim)
-
-enum class LaneDrag { move, head, tail }
-
-/**
- * Where an edge that the finger put at `t` lands: on the playhead, a clip's start or end, or another block's edge
- * when one is within `reach` seconds (iOS snaps the same way), else where it is.
- */
-fun EditorModel.snapped(t: Double, reach: Double, skip: UUID, from: cz.krechler.bombocut.model.Project? = null): Double {
-    if (reach <= 0) return t
-    val p = from ?: project
-    val targets = mutableListOf(0.0, p.duration, currentTime)
-    val starts = p.clipStarts
-    p.clips.forEachIndexed { k, c -> if (c.id != skip) { targets += starts[k]; targets += starts[k] + c.duration } }
-    for (o in p.overlays) if (o.id != skip) { targets += o.start; targets += o.end }
-    for (a in p.audio) if (a.id != skip) { targets += a.start; targets += a.end }
-    // what snaps to the beat: the project's own BPM grid when it's on (it wins over the beats found in music,
-    // iOS decisions 2026-12-02), otherwise the beats of sounds with Beats on
-    val g = p.tempo
-    if (g != null && g.on) targets += g.times(maxOf(0.0, t - reach - g.beat), t + reach + g.beat)
-    else for (a in p.audio) if (a.id != skip) targets += a.timelineBeats
-    val best = targets.minByOrNull { kotlin.math.abs(it - t) } ?: return t
-    return if (kotlin.math.abs(best - t) <= reach) best else t
-}
-
-/** How far `start` / `end` move so the nearer of them snaps (a moved block keeps its length). */
-internal fun EditorModel.moveSnap(start: Double, end: Double, reach: Double, skip: UUID): Double {
-    val a = snapped(start, reach, skip) - start
-    val b = snapped(end, reach, skip) - end
-    return when {
-        a == 0.0 -> b
-        b == 0.0 -> a
-        else -> if (kotlin.math.abs(a) <= kotlin.math.abs(b)) a else b
-    }
-}
-
-/** A layer moved or trimmed by `dt` seconds from where it was when the drag began. */
-fun EditorModel.dragOverlay(id: UUID, mode: LaneDrag, dt: Double, reach: Double = 0.0) = laneDragChanged { p ->
-    val i = p.overlays.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return@laneDragChanged p
-    val o = p.overlays[i]
-    val total = p.duration
-    val n = when (mode) {
-        LaneDrag.move -> {
-            var s = o.start + dt
-            s += moveSnap(s, s + o.duration, reach, id)
-            o.copy(start = s.coerceIn(0.0, maxOf(0.0, total - o.duration)))
-        }
-        LaneDrag.head -> {
-            val s = snapped(o.start + dt, reach, id).coerceIn(0.0, o.end - 0.2)
-            o.copy(start = s, duration = o.end - s)
-        }
-        LaneDrag.tail -> o.copy(duration = (snapped(o.end + dt, reach, id) - o.start).coerceIn(0.2, maxOf(0.2, total - o.start)))
-    }
-    p.copy(overlays = p.overlays.toMutableList().also { it[i] = n })
-}
-
-/** A sound moved or trimmed; trimming its start trims into the file (its in point follows). */
-fun EditorModel.dragAudio(id: UUID, mode: LaneDrag, dt0: Double, reach: Double = 0.0) = laneDragChanged { p ->
-    val i = p.audio.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return@laneDragChanged p
-    val a = p.audio[i]
-    val dt = when (mode) {
-        LaneDrag.move -> dt0 + moveSnap(a.start + dt0, a.end + dt0, reach, id)
-        LaneDrag.head -> snapped(a.start + dt0, reach, id) - a.start
-        LaneDrag.tail -> snapped(a.end + dt0, reach, id) - a.end
-    }
-    val n = when (mode) {
-        LaneDrag.move -> a.copy(start = maxOf(0.0, a.start + dt))
-        LaneDrag.head -> {
-            val shift = dt.coerceIn(-a.inPoint / a.speed, a.duration - 0.2).coerceAtLeast(-a.start)
-            a.copy(start = a.start + shift, duration = a.duration - shift, inPoint = a.inPoint + shift * a.speed)
-        }
-        LaneDrag.tail -> {
-            val most = (a.sourceDuration - a.inPoint) / a.speed
-            a.copy(duration = (a.duration + dt).coerceIn(0.2, most))
-        }
-    }
-    p.copy(audio = p.audio.toMutableList().also { it[i] = n })
 }
 
 /** Every color control in the app (iOS ColorControl): see ColorControl.kt. */
@@ -1102,69 +951,6 @@ internal fun TypingStep(model: EditorModel, text: String) {
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { model.laneDragEnded() } }
 }
 
-// MARK: Remove silence (iOS SilenceSheet, for the picked clip)
-
-@Composable
-fun SilenceSheet(model: EditorModel) {
-    // nothing picked (the tool without a selection, iOS): every clip
-    val sel = model.selectedIndex
-    var all by remember { mutableStateOf(sel == null) }
-    val clips = model.project.clips
-    // which clips, by id (their loudness is read once per clip and range)
-    val targets = if (all || sel == null) clips.filter { !it.still } else listOf(clips[sel])
-    val key = targets.map { Triple(it.id, it.inPoint, it.outPoint) }
-    var levels by remember { mutableStateOf<Map<java.util.UUID, List<Float>?>>(emptyMap()) }
-    var reading by remember { mutableStateOf(true) }
-    androidx.compose.runtime.LaunchedEffect(key) {
-        reading = true
-        val got = HashMap(levels)
-        for (c in targets) if (!got.containsKey(c.id)) {
-            got[c.id] = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { cz.krechler.bombocut.engine.Silence.levels(c) }
-            levels = HashMap(got)
-        }
-        reading = false
-    }
-    var minSilence by remember { mutableStateOf(0.5) }
-    val s = cz.krechler.bombocut.engine.Silence.Settings(minSilence = minSilence)
-    val plan = targets.mapNotNull { c ->
-        val lv = levels[c.id] ?: return@mapNotNull null
-        val q = cz.krechler.bombocut.engine.Silence.quiet(lv, cz.krechler.bombocut.engine.Silence.autoThreshold(lv), minSilence)
-        val cuts = cz.krechler.bombocut.engine.Silence.cuts(q, c.outPoint - c.inPoint, s)
-        if (cuts.isEmpty()) null else c to cuts
-    }
-    val pauses = plan.sumOf { it.second.size }
-    val shorter = plan.sumOf { (c, cuts) -> cuts.sumOf { it.endInclusive - it.start } / maxOf(c.speed, 0.01) }
-    Text(loc("Remove silence"), color = Color.White, fontWeight = FontWeight.Black)
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        for ((on, name) in listOf(false to "This clip", true to "All clips")) if (sel != null || on) {
-            Text(loc(name), color = if (all == on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.background(if (all == on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                     .clickable { all = on }.padding(horizontal = 14.dp, vertical = 8.dp))
-        }
-    }
-    val noSound = !reading && targets.all { levels.containsKey(it.id) && levels[it.id] == null }
-    Text(when {
-        reading && pauses == 0 -> loc("Listening to the sound…")
-        noSound -> loc("No clips with sound.")
-        pauses == 0 -> loc("No pauses to cut with these settings.")
-        else -> locf("Pauses to cut: %d, %@ shorter.", pauses, Fmt.duration(shorter))
-    }, color = Theme.muted, fontWeight = FontWeight.SemiBold)
-    Row {
-        Text(loc("Shortest pause"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(Fmt.cFixed(minSilence, 1) + " s", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(minSilence, 0.2..2.0, { minSilence = it }, {})
-    TextButton({
-        // one undo step for every clip; each clip is replaced by its pieces, by id (indexes shift as pieces go in)
-        val pieces = plan.mapNotNull { (c, cuts) -> cz.krechler.bombocut.engine.Silence.pieces(c, cuts, s.fade)?.let { c.id to it } }.toMap()
-        if (pieces.isEmpty()) return@TextButton
-        model.mutate { p -> p.copy(clips = p.clips.flatMap { pieces[it.id] ?: listOf(it) }) }
-    }, enabled = pauses > 0, modifier = Modifier.fillMaxWidth().background(if (pauses > 0) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))) {
-        Text(loc("Remove silence"), color = if (pauses > 0) Color.Black else Theme.muted, fontWeight = FontWeight.Bold)
-    }
-    Text(loc("Captions, texts and sounds move along with their footage. Undo brings everything back."), color = Theme.muted)
-}
-
 /** Nothing picked: everything under the playhead is cut there, the clip, the texts and layers, the sounds
  *  (iOS splitAll). One undo step; false when there was nothing to cut. */
 fun EditorModel.splitAll(): Boolean {
@@ -1234,23 +1020,6 @@ fun EditorModel.finishMerge(k: Int, pick: UUID, other: UUID): Boolean {
     val out = caps.mergeCue(first) ?: return false
     mutate { p -> p.copy(captionTracks = p.captionTracks.toMutableList().also { it[k] = out }) }
     selectedCue = k to first
-    return true
-}
-
-/** Sound from video (iOS extractClipAudio): the picked clip's sound as its own sound under it, the clip muted.
- *  Android reads the sound straight from the clip's file (Media3 drops the picture), so nothing is written out.
- *  A clip with a speed curve keeps its sound: a sound plays at one speed (iOS retimes it into a new file). */
-fun EditorModel.soundFromVideo(): Boolean {
-    val i = selectedIndex ?: return false
-    val c = project.clips[i]
-    if (c.still || c.hasCurve) return false
-    val a = AudioItem(file = c.mediaFile, name = loc("Clip sound"), sourceDuration = c.sourceDuration, inPoint = c.inPoint,
-                      start = project.clipStarts[i], duration = c.duration, speed = c.speed, volume = c.volume)
-    mutate { p ->
-        p.copy(audio = p.audio + a,
-               clips = p.clips.map { if (it.id == c.id) it.copy(volume = 0.0) else it })
-    }
-    selectAudio(a.id)
     return true
 }
 

@@ -206,6 +206,10 @@ final class ParityFixtures: XCTestCase {
         let rich = String(data: try enc.encode(Self.richProject()), encoding: .utf8)!
         try add("rich", input: rich)
         for (name, json) in Self.legacyJSON { try add(name, input: json) }
+        // everything 1.5 to 1.5.2 brought: effects, areas, 3D, cut styles, crops, masks (shared/projects)
+        struct Input: Codable { var name: String, json: String }
+        let newer = folder.deletingLastPathComponent().appendingPathComponent("projects/v152.json")
+        for i in try JSONDecoder().decode([Input].self, from: Data(contentsOf: newer)) { try add(i.name, input: i.json) }
         try write(cases, "projects.json")
     }
 

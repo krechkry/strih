@@ -6,6 +6,12 @@ package cz.krechler.bombocut.model
 
 import java.util.UUID
 
+/** The whole effects stack for another clip or layer (iOS 1.5 13): a Censor's analyses only go with the same footage. */
+fun fxCopy(all: List<ClipFX>, from: String?, to: String?): List<ClipFX> =
+    if (from != null && from == to) all else all.map { f ->
+        f.censor?.let { c -> f.copy(censor = c.copy(areaTrack = null, faceTrack = null, eyeTrack = null)) } ?: f
+    }
+
 enum class CopyProp { fx, adjust, filter, crop, transform, anim, mask, motionBlur, volume, autoZoom }
 
 sealed class ItemRef(val id: UUID) {
@@ -95,7 +101,7 @@ object CrossCopy {
             is ItemRef.OfClip -> p.copy(clips = p.clips.map { c0 ->
                 if (c0.id != ref.id) return@map c0
                 when (x.prop) {
-                    CopyProp.fx -> c0.withFXs(x.fxs)
+                    CopyProp.fx -> c0.withFXs(fxCopy(x.fxs, x.maskMedia, c0.mediaFile))
                     CopyProp.adjust -> c0.copy(effects = x.effects, opacity = x.opacity, filter = x.filter,
                         keyframes = c0.keyframes.map { it.copy(look = it.look.copy(effects = x.effects, opacity = x.opacity)) })
                     CopyProp.filter -> c0.copy(filter = x.filter)
@@ -111,7 +117,7 @@ object CrossCopy {
             is ItemRef.OfOverlay -> p.copy(overlays = p.overlays.map { o ->
                 if (o.id != ref.id) return@map o
                 when (x.prop) {
-                    CopyProp.fx -> { val fit = x.fxs.filter { it.kind.fits(o) }; skipped = x.fxs.size - fit.size; o.withFXs(fit) }
+                    CopyProp.fx -> { val fit = x.fxs.filter { it.kind.fits(o) }; skipped = x.fxs.size - fit.size; o.withFXs(fxCopy(fit, x.maskMedia, o.kind.mediaFile)) }
                     CopyProp.adjust -> o.copy(effects = x.effects, opacity = x.opacity, keys = o.keys.map { it.copy(opacity = x.opacity) },
                                               filter = if (o.takesFilter) x.filter else o.filter)
                     CopyProp.filter -> o.copy(filter = x.filter)
@@ -143,6 +149,11 @@ object CrossCopy {
         }
         return out to skipped
     }
+
+    /** Whether the item `id` isn't the same in the two projects. */
+    fun differs(id: UUID, a: Project, b: Project): Boolean =
+        a.clips.firstOrNull { it.id == id } != b.clips.firstOrNull { it.id == id } || a.overlays.firstOrNull { it.id == id } != b.overlays.firstOrNull { it.id == id } ||
+            a.stacks.firstOrNull { it.id == id } != b.stacks.firstOrNull { it.id == id }
 
     /** The items (of any type) that can take `source`'s property, the source itself left out. */
     fun takers(prop: CopyProp, source: UUID, p: Project, time: Double): List<ItemRef> {

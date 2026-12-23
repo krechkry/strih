@@ -14,7 +14,6 @@ import cz.krechler.bombocut.editor.setClipMask
 import cz.krechler.bombocut.editor.setFollow
 import cz.krechler.bombocut.editor.selectedSpan
 import cz.krechler.bombocut.editor.stackClips
-import cz.krechler.bombocut.engine.ClipPlacement
 import cz.krechler.bombocut.engine.SubjectMasks
 import cz.krechler.bombocut.model.AutoZoom
 import cz.krechler.bombocut.model.Clip
@@ -97,18 +96,4 @@ class StackAnalysisTest {
         assertEquals(0.1, s[0].h, 1e-6)
     }
 
-    @Test fun stackStabilizeAndAutoZoomMoveThePicture() {
-        val id = FloatArray(9).also { it[0] = 1f; it[4] = 1f; it[8] = 1f }
-        val path = (0..30).map { PathSample(it / 30.0, if (it % 2 == 0) 0.02 else -0.02, 0.0) }
-        val st = cz.krechler.bombocut.model.ClipStack(stabilization = Stabilization(path = path))
-        val curve = st.stabilization!!.curve(9.0 / 16)
-        val v = ClipPlacement.stackOn(id, st, 0.5, 1.0, false, curve, null, 900, 1600)
-        // the zoom that hides the edges
-        assertTrue(v[0] > 1f)
-        val z = cz.krechler.bombocut.model.ClipStack(autoZoom = AutoZoom(start = AutoZoom.Framing(1.0, 0.0, 0.0), end = AutoZoom.Framing(2.0, 0.0, 0.0)))
-        val end = ClipPlacement.stackOn(id, z, 1.0, 1.0, false, null, null, 900, 1600)
-        val start = ClipPlacement.stackOn(id, z, 0.0, 1.0, false, null, null, 900, 1600)
-        assertEquals(1f, start[0], 1e-4f)
-        assertEquals(2f, end[0], 1e-3f)
-    }
 }

@@ -5,6 +5,7 @@
 // Checked against the iPhone by BeatParityTest (shared/parity/beats.json).
 package cz.krechler.bombocut.engine
 
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -188,83 +189,102 @@ object BeatDetector {
 }
 
 /**
- * Beats of sound files, found once and kept in memory and on disk (cache/beats), like iOS's BeatCache.
- * `known` answers right away; `find` reads the file (MediaCodec, mono, resampled to 22050 Hz) and detects.
+ * Beats of sound files, found once and kept in memory and on disk (cache/beats), like iOS's BeatCache. The store is
+ * Compose state: what drew a sound without its marks draws again once they are found.
  */
 object BeatCache {
-    private val known = java.util.concurrent.ConcurrentHashMap<String, List<Double>>()
+    private val store = androidx.compose.runtime.mutableStateMapOf<String, List<Double>>()
+    private val busy = java.util.Collections.synchronizedSet(HashSet<String>())
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
     @Volatile var folder: java.io.File? = null
 
-    fun known(file: String): List<Double>? = known[file] ?: folder?.let { java.io.File(it, "$file.beats") }?.takeIf { it.exists() }
-        ?.readText()?.split(',')?.mapNotNull { it.toDoubleOrNull() }?.also { known[file] = it }
-
-    fun find(file: String): List<Double> {
-        known(file)?.let { return it }
-        val x = samples(cz.krechler.bombocut.model.Paths.mediaFile(file)) ?: return emptyList()
-        val b = BeatDetector.beats(x)
-        known[file] = b
-        folder?.let { it.mkdirs(); java.io.File(it, "$file.beats").writeText(b.joinToString(",")) }
-        return b
+    /** The file's beats (seconds into the file), null while they are being found (what asked is drawn again then). */
+    fun beats(file: String): List<Double>? {
+        store[file]?.let { return it }
+        if (folder == null || !busy.add(file)) return null   // (no folder: not inside the app, unit tests)
+        scope.launch {
+            val kept = java.io.File(folder, "$file.beats")
+            var b = runCatching { if (kept.exists()) kept.readText().split(',').mapNotNull { it.toDoubleOrNull() } else null }.getOrNull()
+            if (b == null) {
+                b = samples(cz.krechler.bombocut.model.Paths.mediaFile(file))?.let { BeatDetector.beats(it) }
+                if (b != null) runCatching { kept.parentFile?.mkdirs(); kept.writeText(b.joinToString(",")) }
+            }
+            busy.remove(file)
+            store[file] = b ?: emptyList()
+        }
+        return null
     }
 
-    /** The file's sound as mono samples at 22050 Hz (linear resampling). */
-    private fun samples(f: java.io.File): FloatArray? {
-        val ex = android.media.MediaExtractor()
-        try {
-            ex.setDataSource(f.path)
-            val track = (0 until ex.trackCount).firstOrNull {
-                ex.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-            } ?: return null
-            ex.selectTrack(track)
-            val fmt = ex.getTrackFormat(track)
-            val codec = android.media.MediaCodec.createDecoderByType(fmt.getString(android.media.MediaFormat.KEY_MIME)!!)
-            codec.configure(fmt, null, null, 0); codec.start()
-            var sr = fmt.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE)
-            var ch = fmt.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT)
-            val mono = ArrayList<Float>()
-            val info = android.media.MediaCodec.BufferInfo()
-            var inDone = false; var outDone = false
-            while (!outDone) {
-                if (!inDone) {
-                    val i = codec.dequeueInputBuffer(10_000)
-                    if (i >= 0) {
-                        val n = ex.readSampleData(codec.getInputBuffer(i)!!, 0)
-                        if (n < 0) { codec.queueInputBuffer(i, 0, 0, 0, android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true }
-                        else { codec.queueInputBuffer(i, 0, n, ex.sampleTime, 0); ex.advance() }
-                    }
-                }
-                val o = codec.dequeueOutputBuffer(info, 10_000)
-                if (o == android.media.MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    codec.outputFormat.let { sr = it.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE); ch = it.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT) }
-                } else if (o >= 0) {
-                    val buf = codec.getOutputBuffer(o)!!.order(java.nio.ByteOrder.nativeOrder()).asShortBuffer()
-                    val frames = info.size / 2 / ch
-                    for (fr in 0 until frames) {
-                        var m = 0f
-                        for (k in 0 until ch) m += buf.get(fr * ch + k) / 32768f
-                        mono.add(m / ch)
-                    }
-                    codec.releaseOutputBuffer(o, false)
-                    if (info.flags and android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outDone = true
-                }
+    fun reading(file: String): Boolean = file in busy
+
+    /** Already found (no reading). */
+    fun known(file: String): List<Double>? = store[file]
+
+    /** Beats known without reading the sound (tests). */
+    fun seed(beats: List<Double>, file: String) { store[file] = beats }
+
+    /** The file's sound as mono samples at 22050 Hz (linear resampling), made as it is decoded. */
+    private suspend fun samples(f: java.io.File): FloatArray? = try {
+        var out = FloatArray(1 shl 20); var n = 0
+        var last = 0f; var at = 0L; var next = 0.0   // the frame before this chunk, frames so far, the next sample's place
+        SpeechCleanup.decode(f) { x, ch, rate, _, _ ->
+            val step = rate / BeatDetector.sampleRate
+            val frames = x.size / ch
+            fun mono(i: Int): Float { if (i < 0) return last; var m = 0f; for (k in 0 until ch) m += x[i * ch + k]; return m / ch }
+            while (next <= at + frames - 1) {
+                val p = next - at; val i = kotlin.math.floor(p).toInt(); val t = (p - i).toFloat()
+                val a = mono(i); val b = if (i + 1 < frames) mono(i + 1) else a
+                if (n == out.size) out = out.copyOf(n * 2)
+                out[n++] = a + (b - a) * t
+                next += step
             }
-            codec.stop(); codec.release()
-            if (mono.isEmpty()) return null
-            val ratio = sr / BeatDetector.sampleRate
-            val n = (mono.size / ratio).toInt()
-            return FloatArray(n) { i ->
-                val p = i * ratio; val a = p.toInt(); val t = (p - a).toFloat()
-                val x0 = mono[a]; val x1 = if (a + 1 < mono.size) mono[a + 1] else x0
-                x0 + (x1 - x0) * t
-            }
-        } catch (e: Exception) { return null } finally { ex.release() }
-    }
+            if (frames > 0) { last = mono(frames - 1); at += frames }
+        }
+        if (n == 0) null else out.copyOf(n)
+    } catch (e: Exception) { null }
 }
 
-/** This sound's beats on the timeline (iOS AudioItem.timelineBeats): only while Beats is on and they're known. */
-val cz.krechler.bombocut.model.AudioItem.timelineBeats: List<Double> get() {
+/** The marks for a note value from the found beats (iOS BeatGrid; in 4/4: a beat is a 1/4 note, 4 beats a bar). */
+object BeatGrid {
+    /** 1/1, 1/2, 1/4, 1/8, 1/16. */
+    val notes = listOf(1, 2, 4, 8, 16)
+
+    /** `s`: source seconds, `level`: how strong it is (2 = bar, 1 = beat, 0 = between beats). */
+    data class Mark(val s: Double, val level: Int)
+
+    fun marks(beats: List<Double>, note: Int): List<Mark> {
+        val out = ArrayList<Mark>()
+        val per = max(1, note / 4)                          // marks per beat
+        val skip = if (note >= 4) 1 else 4 / max(note, 1)   // beats per mark
+        beats.forEachIndexed { k, b ->
+            if (k % skip == 0) out.add(Mark(b, if (k % 4 == 0) 2 else 1))
+            if (per > 1 && k + 1 < beats.size) {
+                val step = (beats[k + 1] - b) / per
+                for (j in 1 until per) out.add(Mark(b + step * j, 0))
+            }
+        }
+        return out
+    }
+
+    /** The found beats' tempo in the file (BPM). */
+    fun bpm(beats: List<Double>): Double = 60.0 * (beats.size - 1) / max(beats.last() - beats.first(), 0.01)
+}
+
+/** Where this sound's beat marks are on the timeline (iOS AudioItem.timelineBeats): only while Beats is on and they're
+ *  found, at its note value (every beat unless picked otherwise). */
+val cz.krechler.bombocut.model.AudioItem.timelineBeats: List<Double> get() = timelineMarks(null).map { it.s }
+
+/** The same marks to draw at `px` points a second: too dense to read when zoomed far out, so beats only, then bars only. */
+fun cz.krechler.bombocut.model.AudioItem.timelineMarks(px: Float?): List<BeatGrid.Mark> {
     if (beatsOn != true) return emptyList()
-    val b = BeatCache.known(file) ?: return emptyList()
-    val sp = maxOf(speed, 0.01)
-    return b.mapNotNull { s -> val t = start + (s - inPoint) / sp; if (t >= start - 1e-6 && t <= end + 1e-6) t else null }
+    val b = BeatCache.beats(file) ?: return emptyList()
+    val sp = maxOf(speed, 0.01); val note = beatNote ?: 4
+    val least = if (px == null) 0 else {
+        val beatPx = (if (b.size > 1) (b.last() - b.first()) / (b.size - 1) else 0.5) / sp * px
+        if (beatPx / max(1, note / 4) >= 5) 0 else if (beatPx >= 5) 1 else 2
+    }
+    return BeatGrid.marks(b, note).mapNotNull { m ->
+        val t = start + (m.s - inPoint) / sp
+        if (m.level >= least && t >= start - 1e-6 && t <= end + 1e-6) BeatGrid.Mark(t, m.level) else null
+    }
 }

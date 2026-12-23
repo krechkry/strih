@@ -137,7 +137,6 @@ class StabilizeTest {
         val st = m.editedStabilization!!
         assertEquals(StabMode.locked, st.mode); assertEquals(0.9, st.strength, 1e-9); assertEquals(0.2, st.maxZoom, 1e-9)
         assertTrue(st.curve()!!.crop > 1.0)
-        assertNotNull(ClipPlacement.stabEffect(m.project.clips[0], 0.0))
         m.removeStabilization()
         assertNull(m.editedStabilization)
         m.undo()

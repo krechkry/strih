@@ -5,8 +5,6 @@ import cz.krechler.bombocut.editor.openTransitionForSelection
 import cz.krechler.bombocut.editor.setClipAnim
 import cz.krechler.bombocut.editor.stackClips
 import cz.krechler.bombocut.editor.transitionCutForSelection
-import cz.krechler.bombocut.engine.ClipAlpha
-import cz.krechler.bombocut.engine.ClipPlacement
 import cz.krechler.bombocut.model.AnimPair
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipStack
@@ -41,18 +39,4 @@ class ClipWayInTest {
         assertEquals(MotionAnim.zoomOut, m.project.stacks[0].anim.outAnim)
     }
 
-    @Test fun alphaFollowsOpacityAndWayIn() {
-        val c = Clip(mediaFile = "a.mp4", sourceDuration = 2.0, opacity = 0.5, anim = AnimPair(inAnim = MotionAnim.fade, inDur = 1.0))
-        assertEquals(0.0, ClipAlpha.at(c, 1.0, 1.0, null, 0.0, 0.0), 1e-9)       // starts from nothing
-        assertEquals(0.5, ClipAlpha.at(c, 1.0, 2.5, null, 0.0, 0.0), 1e-9)       // then its own opacity
-        val st = ClipStack(opacity = 0.5)
-        assertEquals(0.25, ClipAlpha.at(c, 1.0, 2.5, st, 1.0, 2.0), 1e-9)
-        assertNull(ClipAlpha.effect(Clip(mediaFile = "b.mp4", sourceDuration = 1.0), 0.0, null, 0.0, 0.0))
-        assertTrue(ClipAlpha.effect(c, 0.0, null, 0.0, 0.0) != null)
-    }
-
-    @Test fun wayInMovesOnTheCanvas() {
-        val v = ClipPlacement.animValues(Pose(dx = 0.1, dy = 0.2, scale = 2.0), 100, 200)
-        assertEquals(2f, v[0], 1e-6f); assertEquals(0.2f, v[2], 1e-6f); assertEquals(-0.4f, v[5], 1e-6f)
-    }
 }

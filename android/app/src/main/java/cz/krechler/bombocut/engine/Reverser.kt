@@ -32,6 +32,8 @@ object Reverser {
     suspend fun reverse(file: File, start: Double, end: Double, progress: (Double) -> Unit): File? = withContext(Dispatchers.Default) {
         val r = MediaMetadataRetriever()
         var out: File? = null
+        var encoder: MediaCodec? = null
+        var writer: MediaMuxer? = null
         try {
             r.setDataSource(file.path)
             val count = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toIntOrNull() ?: return@withContext null
@@ -52,9 +54,11 @@ object Reverser {
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             }
             val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+            encoder = codec
             codec.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
             val muxer = MediaMuxer(dest.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            writer = muxer
             var track = -1
             val info = MediaCodec.BufferInfo()
             val pixels = IntArray(w * h)
@@ -98,9 +102,9 @@ object Reverser {
             while (true) { i = codec.dequeueInputBuffer(10_000); if (i >= 0) break; drain(false) }
             codec.queueInputBuffer(i, 0, 0, (n * 1_000_000.0 / fps).toLong(), MediaCodec.BUFFER_FLAG_END_OF_STREAM)
             drain(true)
-            codec.stop(); codec.release()
+            codec.stop(); codec.release(); encoder = null
             if (track >= 0) muxer.stop()
-            muxer.release()
+            muxer.release(); writer = null
             if (n == 0) { dest.delete(); return@withContext null }
             dest
         } catch (e: Exception) {
@@ -108,6 +112,9 @@ object Reverser {
             out?.delete()
             null
         } finally {
+            // (stopped halfway: the phone has only a few encoders)
+            runCatching { encoder?.release() }
+            runCatching { writer?.release() }
             r.release()
         }
     }

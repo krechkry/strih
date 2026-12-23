@@ -19,7 +19,13 @@ import kotlin.math.roundToInt
 
 /** `mask`: the subject's stored masks and the source time at an output time (null: nothing stays sharp but Helios's middle). */
 class BokehEffect(private val p: BokehParams, private val preview: Boolean,
-                  private val mask: Pair<MaskTrack, (Long) -> Double>? = null) : GlEffect {
+                  private val mask: Pair<MaskTrack, (Long) -> Double>? = null,
+                  /** The part of this picture the mask covers, around its middle (a layer with room around it). */
+                  private val maskFit: Pair<Double, Double> = 1.0 to 1.0,
+                  /** A layer's see-through edge (iOS renderWithShape): plain discs, half the rings. */
+                  private val shape: Boolean = false,
+                  /** The mask already where the subject is in this picture, as a texture (its top row first). */
+                  private val found: (() -> Int)? = null) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, this)
 
     companion object {
@@ -36,7 +42,13 @@ class BokehEffect(private val p: BokehParams, private val preview: Boolean,
             uniform vec4 uGeo, uShape, uLook, uHelios, uExtra;
             varying vec2 vUv;
             vec4 src(vec2 p) { return texture2D(uTex, clamp(p / uLow, 0.0, 1.0)); }
-            float msk(vec2 p) { vec2 q = clamp(p / uLow, 0.0, 1.0); return texture2D(uMask, vec2(q.x, 1.0 - q.y)).r; }
+            uniform vec2 uFit;
+            float msk(vec2 p) {
+              vec2 q = (p / uLow - 0.5) / uFit + 0.5;
+              if (uFit.x < 0.9999 && (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0)) return 0.0;
+              q = clamp(q, 0.0, 1.0);
+              return texture2D(uMask, vec2(q.x, 1.0 - q.y)).r;
+            }
             void main() {
               vec2 dc = vUv * uLow;
               vec2 rel = (dc - uGeo.xy) / uGeo.z;
@@ -115,7 +127,7 @@ class BokehEffect(private val p: BokehParams, private val preview: Boolean,
         private const val FINAL = """
             precision highp float;
             uniform sampler2D uTex, uBlur, uMask;
-            uniform vec2 uSize;
+            uniform vec2 uSize, uFit;
             uniform vec3 uSharp;
             uniform float uUseMask;
             varying vec2 vUv;
@@ -127,7 +139,9 @@ class BokehEffect(private val p: BokehParams, private val preview: Boolean,
                 float d = length(vUv * uSize - uSize * 0.5);
                 keep = clamp((uSharp.y - d) / max(uSharp.y - uSharp.x, 0.001), 0.0, 1.0);
               }
-              if (uUseMask > 0.5) keep = max(keep, texture2D(uMask, vec2(vUv.x, 1.0 - vUv.y)).r);
+              vec2 q = (vUv - 0.5) / uFit + 0.5;
+              bool inside = q.x >= 0.0 && q.y >= 0.0 && q.x <= 1.0 && q.y <= 1.0;
+              if (uUseMask > 0.5 && inside) keep = max(keep, texture2D(uMask, vec2(q.x, 1.0 - q.y)).r);
               gl_FragColor = mix(bl, base, keep);
             }"""
     }
@@ -140,16 +154,19 @@ class BokehEffect(private val p: BokehParams, private val preview: Boolean,
         override fun configure(inputWidth: Int, inputHeight: Int): Size { w = inputWidth; h = inputHeight; return Size(w, h) }
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
-            val p = e.p
+            // on a shape no lifted highlights, rims, rings, fringes or uneven sides: they change brightness, not the shape
+            val p = if (e.shape) e.p.copy(highlight = 0.0, rim = 0.0, onion = 0.0, fringe = 0.0, uneven = 0.0) else e.p
             val out = gl.bound()
             // the editor's preview: lighter while playing (HeavyFX, iOS 1.5 25); the export always full
-            val rings = if (e.preview) HeavyFX.previewRings(rings(true)) else rings(false)
+            val full = if (e.preview) HeavyFX.previewRings(rings(true)) else rings(false)
+            val rings = if (e.shape) maxOf(3, full / 2) else full
             val R = p.radius * minOf(w, h)
             val s = workScale(R, rings)
             val lw = maxOf(8, (w * s).roundToInt()); val lh = maxOf(8, (h * s).roundToInt())
             val rWork = R * s
-            val m = e.mask?.let { (track, at) -> masks.at(track, at(presentationTimeUs)) }
-            val low = gl.shrink(inputTexId, w, h, lw, lh, "bk.low")
+            val m = e.found?.invoke() ?: e.mask?.let { (track, at) -> masks.at(track, at(presentationTimeUs)) }
+            // (playing: made by halving, the export: Lanczos, like iOS fastShrink)
+            val low = if (e.preview || s >= 0.999) gl.shrink(inputTexId, w, h, lw, lh, "bk.low") else gl.lanczos(inputTexId, w, h, lw, lh, "bk.low")
             // a hair of softening fills the gaps between the samples of the outer rings
             val spacing = rWork / maxOf(rings, 1)
             val work = if (spacing > 0.8) gl.blur(low.tex, lw, lh, (spacing * 0.45).toFloat(), "bk.soft") else low
@@ -157,6 +174,7 @@ class BokehEffect(private val p: BokehParams, private val preview: Boolean,
             gl.pass(KERNEL, work.tex, blurred) { g ->
                 g.setSamplerTexIdUniform("uMask", m ?: work.tex, 1)
                 g.setFloatsUniform("uLow", floatArrayOf(lw.toFloat(), lh.toFloat()))
+                g.setFloatsUniform("uFit", floatArrayOf(e.maskFit.first.toFloat(), e.maskFit.second.toFloat()))
                 g.setFloatsUniform("uGeo", floatArrayOf(lw / 2f, lh / 2f, (hypot(lw.toDouble(), lh.toDouble()) / 2).toFloat(), rWork.toFloat()))
                 g.setFloatsUniform("uShape", floatArrayOf(p.blades.toFloat(), p.rotation.toFloat(), rings.toFloat(), if (m == null) 0f else 1f))
                 g.setFloatsUniform("uLook", floatArrayOf(p.highlight.coerceIn(0.0, 0.97).toFloat(), p.rim.toFloat(), p.onion.toFloat(), p.fringe.toFloat()))
@@ -170,6 +188,7 @@ class BokehEffect(private val p: BokehParams, private val preview: Boolean,
                 g.setSamplerTexIdUniform("uMask", m ?: blurred.tex, 2)
                 g.setFloatsUniform("uSize", floatArrayOf(w.toFloat(), h.toFloat()))
                 g.setFloatsUniform("uSharp", floatArrayOf((maxOf(0.0, p.sharp) * hd).toFloat(), ((p.sharp + maxOf(p.falloff, 0.01)) * hd).toFloat(), if (p.sharp > 0) 1f else 0f))
+                g.setFloatsUniform("uFit", floatArrayOf(e.maskFit.first.toFloat(), e.maskFit.second.toFloat()))
                 g.setFloatUniform("uUseMask", if (m == null) 0f else 1f)
             }
             GLES20.glActiveTexture(GLES20.GL_TEXTURE2); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)

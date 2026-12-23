@@ -90,7 +90,9 @@ object OverlayKindSerializer : KSerializer<OverlayKind> {
 }
 
 /** A layer above the clips: text, a picture, a video or an adjustment layer. */
-@Serializable
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@kotlinx.serialization.KeepGeneratedSerializer
+@Serializable(with = OverlaySerializer::class)
 data class Overlay(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val kind: OverlayKind,
@@ -114,6 +116,10 @@ data class Overlay(
     val crop: CropRect? = null,
     val filter: LookFilter? = null,
     val key: ChromaKey? = null,
+    /** Spin-That-Shit trigger (seconds from its start). */
+    @Serializable(with = SpinSerializer::class) val spinTrigger: SpinTrigger? = null,
+    /** Pictures and videos: anamorphic de-squeeze (`aspect` already includes it). */
+    val desqueeze: Double? = null,
     val autoZoom: AutoZoom? = null,
     val asset: String? = null,
     val speedCurve: List<SpeedPoint>? = null,
@@ -128,7 +134,12 @@ data class Overlay(
     val loop: Double? = null,
     /** The rest of its effects, in order (iOS 1.5 13: effects stack). */
     @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
+    /** Adjustment layers: the part of the picture they work on (iOS 1.5.2 28); null: the whole frame. */
+    @Serializable(with = AreaSerializer::class) val area: AdjustArea? = null,
+    /** What a newer iPhone app stored on it (JsonExtra): copies and halves keep it too. */
+    val extra: kotlinx.serialization.json.JsonObject? = null,
 ) {
+    val spinPlan: SpinPlan? get() = spinTrigger?.let { SpinPlan(it) }
     val isOff: Boolean get() = disabled == true
     /** Every effect on the layer, in order (one of each kind). */
     val fxs: List<ClipFX> get() = FXStack.joined(fx, moreFX)
@@ -149,7 +160,7 @@ data class Overlay(
             is OverlayKind.Image -> if (loop != null || k.file.lowercase().let { it.endsWith(".gif") || it.endsWith(".apng") }) "GIF" else "Picture"
             is OverlayKind.Video -> if (loop != null) "GIF" else "Video"
             OverlayKind.Adjustment -> "Adjustment"
-            is OverlayKind.Unknown -> if (k.raw.containsKey("sticker")) "Sticker" else "Layer"
+            is OverlayKind.Unknown -> if (k.raw.containsKey("sticker")) cz.krechler.bombocut.engine.Stickers.name(cz.krechler.bombocut.engine.Stickers.parse(k.raw)?.first ?: "") else "Layer"
         }
 
     val isCurved: Boolean
@@ -196,7 +207,7 @@ data class Overlay(
 
     /** A crop change at timeline time `now`: the fixed crop, or with keyframes the one there (a new one if none). */
     fun editCrop(now: Double, change: (CropRect) -> CropRect): Overlay {
-        if (keys.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { !it.isEmpty })
+        if (keys.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { it != CropRect() })
         val shown = cropAt(now)
         keyIndex(now)?.let { k -> return copy(keys = keys.toMutableList().also { it[k] = it[k].copy(crop = change(it[k].crop ?: shown ?: CropRect())) }) }
         return copy(keys = (keys + cutKey(now).copy(crop = change(shown ?: CropRect()))).sortedBy { it.t })

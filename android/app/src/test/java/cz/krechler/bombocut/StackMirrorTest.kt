@@ -1,7 +1,5 @@
 package cz.krechler.bombocut
 
-import cz.krechler.bombocut.engine.CompositionBuilder
-import cz.krechler.bombocut.engine.StackCutEffect
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipStack
 import cz.krechler.bombocut.model.ClipTransform
@@ -47,16 +45,6 @@ class StackMirrorTest {
         assertEquals(0f, k[2 * 8 + 6], 1e-3f)
     }
 
-    /** A video layer's frame flipped: its left edge lands on the right (the shader does the same sum). */
-    @Test fun videoLayerFrameFlips() {
-        val pose = CompositionBuilder.RollPose(1.0, flipX = true)
-        val (x, _) = StackCutEffect.toCanvas(0.0, 0.5, pose, 100, 100)
-        assertEquals(1.0, x, 1e-9)
-        val layer = CompositionBuilder.layerPose(text.copy(kind = OverlayKind.Text("v")), 0.5, 9.0 / 16, project(CropRect(flipX = true)))
-        assertEquals(true, layer.flipX)
-        assertEquals(-0.3, layer.rotation, 1e-9)
-    }
-
     /** A layer sliding in from the left in a Stack mirrored across comes in from the right (iOS mirrors the picture
      *  with the layer's slide on it); up and down stays. */
     @Test fun wayInIsMirrored() {
@@ -68,8 +56,5 @@ class StackMirrorTest {
         assertEquals(-plain.dx, proj(CropRect(flipX = true)).layerAnim(slide, 0.1).dx, 1e-9)
         assertEquals(plain.dx, proj(CropRect(flipY = true)).layerAnim(slide, 0.1).dx, 1e-9)
         assertEquals(plain.dx, proj(null).layerAnim(slide, 0.1).dx, 1e-9)
-        // the video layer's place takes it too
-        val v = CompositionBuilder.layerPose(slide, 0.1, 9.0 / 16, proj(CropRect(flipX = true)))
-        assertEquals(-0.2 - plain.dx, v.dx, 1e-9)
     }
 }

@@ -9,12 +9,249 @@ Kód je ve složce `android/` (Kotlin, Media3), sdílené testovací fixtures v 
 
 Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.md`) jsou v claude.ai Projektu. Až budou v `project-docs/`, shrnout sem.
 
+## Parita s iOS 1.5.2: soupis rozdílů (2026-12-22, `v1.5` 8b9bb69e)
+Zdroj: porovnání skutečného kódu obou appek, `docs/changelog.md` a předávacích poznámek iOS 1.5 až 1.5.2. Cesty iOS jsou pod `Bombocut/`, Android pod `android/app/src/main/java/cz/krechler/bombocut/`.
+Velikost: S = do hodiny, M = půl dne, L = den a víc lidské práce. Stav: `chybí`, `část` (něco je), `hotovo` (postavené a zkoušené testy nebo na emulátoru, ne na telefonu), `jinak` (na Androidu jinou cestou, důvod je v řádku).
+Pořadí stavby: M (projekt z iPhonu se otevře špatně nebo ztratí data), N (novinky 1.5.2), pak R, V, T, E, H, Z, C, B.
+
+Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a čím se to liší od iPhonu, je pod tabulkami v části "Co je na Androidu jinak".
+
+### M: projekt z iPhonu a data
+| Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
+|---|---|---|---|---|---|
+| M-01 | Efekty Gaussian Blur, Invert Color, Wiggle a nová pole VHS v uloženém projektu | Model/ClipFX.swift | efekt se při uložení smazal ze souboru | S | hotovo |
+| M-02 | Roztažení, kotva a 3D mezi klíčovými snímky | Model/Models.swift, Look.swift | `Look.lerp` nese jen x, y, zoom, rotaci, nový klíčový snímek zbytek ztratí | S | hotovo |
+| M-03 | De-squeeze, Spin, Area, nota u beatů přežijí rozdělení a duplikaci | struktury se kopírují celé | nové id = neznámá pole pryč (`JsonKeep`) | S | hotovo |
+| M-04 | Maska typu Magic Mask zůstane v souboru (nástroj je do 1.6 skrytý) | Model/Motion.swift | při uložení se přepíše na Osobu | S | hotovo |
+| M-05 | Neznámá pole v seznamu dalších efektů | - | párují se podle pořadí, po změně pořadí skončí jinde | S | hotovo |
+| M-06 | Ořez začátku a konce videa ve vrstvě | Editor/EditorModel.swift overlayTimingCore | záběr se posune, klíčové snímky ujedou, konec jde za délku záběru | S | hotovo |
+| M-07 | Chybějící soubor klipu: tmavý obraz "Clip missing", zbytek hraje a exportuje | Engine/MissingClip.swift | celý projekt nehraje | M | hotovo |
+| M-08 | Klipy pozpátku v .bbc (iOS je vynechá a po otevření udělá znovu) | Model/ProjectFile.swift | klip chybí | M | hotovo |
+| M-09 | Přechod nebo vrstva AutoMix s novou hodnotou z budoucí verze neskryje projekt | `try?` | projekt zmizí ze seznamu | S | hotovo |
+| M-10 | Staré robo skladby se nehrají (iOS je při otevření odebere) | Engine/MusicFeature.swift | hrají | S | hotovo |
+| M-11 | Zavřený Stack se při přesunu nerozpadne | Editor/TimelineView.swift | klip ze Stacku vypadne | M | hotovo |
+| M-12 | Klip s křivkou, Fill, ztlumení a rychlost v posuvnících vrstvy píšou do klíčového snímku | Editor/TransformEdits.swift | Opacity a Scale vrstvy píšou mimo klíčový snímek, nic se nezmění | S | hotovo |
+
+### N: novinky 1.5.2
+| Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
+|---|---|---|---|---|---|
+| N-01 | Rozmazání (Gaussian Blur) | Engine/FXRenderer.swift | - | M | hotovo |
+| N-02 | Převrátit barvy (R, G, B) | Engine/FXRenderer.swift | - | S | hotovo |
+| N-03 | Wiggle | Engine/WiggleRenderer.swift | - | M | hotovo |
+| N-04 | Nové VHS (páska, písmo, datum natočení záběru) | Engine/VHSRenderer.swift, VHSFont, RecordedDate | starý vzhled | L | hotovo |
+| N-05 | Efekty na vrstvách s průhledností bez okrajů | Engine/LayerAlpha.swift | tmavý lem, jiný výpočet na procesoru | L | hotovo |
+| N-06 | Stín na zemi z celé vrstvy i mimo obraz | Engine/FXRenderer.swift | jen z viditelné části | M | hotovo |
+| N-07 | Uložené skupiny efektů v Oblíbených | Model/FXFavoriteStacks.swift | - | M | hotovo |
+| N-08 | Vrstva úprav: oblast (obdélník, elipsa, lidé, subjekt), okraj, obrátit, Track | Model/AdjustArea.swift, Engine/AdjustmentFX.swift, Editor/AdjustAreaSheet.swift | - | L | hotovo |
+| N-09 | Vrstva úprav: Cenzura 1 a 2, Stop motion, Dlouhá závěrka | Engine/AdjustmentFX.swift | nic se nekreslí, tvář je vidět | L | hotovo |
+| N-10 | Křivková maska: kreslení, body, zavření, bod na čáru, dvojťuk odebere | Model/CurveMask.swift, Editor/CropSheet.swift | kreslení se zavře po zvednutí, táhnou se body | M | hotovo |
+| N-11 | Lupa v náhledu kolem prstů, posun dvěma prsty | Editor/ViewZoom.swift | - | M | hotovo |
+| N-12 | Základní GIFy kreslené v kódu (`basic.*`) | Engine/BasicGifs.swift | vrstva se vůbec nekreslí | L | hotovo |
+| N-13 | Panel GIFů: Moje, Oblíbené, Bombo, Základní, srdíčka | Model/GifLibrary.swift | seznam samolepek | M | hotovo |
+| N-14 | Vlastní GIFy a "Vytvořit vlastní" | Model/MyGifs.swift, Engine/GifMaker.swift, Editor/GifMakerSheet.swift | - | L | hotovo |
+| N-15 | Výběr klipů přejetím, podržet a sjet, haptika | Editor/TimelineView.swift | jen ťukání | M | hotovo |
+| N-16 | Členové Stacku jen přes Vrstvy, bez "Join stack" | Editor/StackEdits.swift | jen vrstvy, tlačítko zůstává | M | hotovo |
+| N-17 | Odebrat ticho: nový panel, kolečko s čísly, Sloučit do Stacku | Editor/SilenceSheet.swift | starý panel, bez spousty voleb | M | hotovo |
+| N-18 | Přichytávání přesně na hrany klipů | Model/TimelineSnap.swift | hrubé, bez čáry a ťuku | M | hotovo |
+| N-19 | Velká plocha tlačítka přechodu | Editor/TimelineView.swift CutButtons | 38 dp | S | hotovo |
+| N-20 | LOG při importu: rozpoznat a zeptat se | Home/LogFootage.swift | - | M | hotovo |
+| N-21 | Sony S-Log3: poznat při importu, převod podle Sony, filtry v záložce LOG, formát kamery, který telefon neumí | Import/SonyLog.swift, Model/SLog3.swift, Import/CameraVideo.swift | - | M | hotovo |
+
+### R: vykreslování
+| Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
+|---|---|---|---|---|---|
+| R-01 | 3D (náklon, hloubka, perspektiva, zadní strana) a kotva | Model/Card3D.swift, Engine/FrameCompositor.swift | nekreslí se, obraz je plochý | L | hotovo |
+| R-02 | Roztažení X/Y na vrstvách a na vrstvách ve Stacku | Engine/OverlayRenderer.swift | jen klipy a Stack | M | hotovo |
+| R-03 | De-squeeze (anamorfní záběry) | Editor/TransformEdits.swift | zmáčknuté | M | hotovo |
+| R-04 | Spin-That-Shit | Model/Spin.swift | - | M | hotovo |
+| R-05 | Pořadí vrstev podle řádků (video nad textem), vrstva úprav mění jen to pod sebou, prolnutí video vrstev | Engine/OverlayRenderer.swift | videa vždy pod texty, prolnutí videa jako Normální | L | hotovo |
+| R-06 | Titulky nad vrstvami | Engine/FrameCompositor.swift | pod texty a obrázky | S | hotovo |
+| R-07 | Samolepka s prolnutím | Engine/OverlayRenderer.swift | zmizí | S | hotovo |
+| R-08 | Cenzura obličejů, lidí a očí na obrázku ve vrstvě | Engine/OverlayRenderer.swift | necenzurováno | M | hotovo |
+| R-09 | Vrstva za subjektem i pro video vrstvu | Engine/OverlayRenderer.swift | jen texty a obrázky | M | hotovo |
+| R-10 | Vrstva úprav: filmové efekty (vinětace, zrno, záře) | Engine/OverlayRenderer.swift | jen barvy | S | hotovo |
+| R-11 | Otřesy kamery: motion blur na vrstvách, okraje pozadím projektu | Engine/FXRenderer.swift | část | S | hotovo |
+| R-12 | Filmové efekty na textu, Upravit a Filtr na samolepce | Engine/OverlayRenderer.swift | - | S | hotovo |
+| R-13 | Obrázek z fotky otočené značkou EXIF | Engine/OverlayRenderer.swift | na boku | S | hotovo |
+| R-14 | Přechody Flash, Shake, Light Leak, Glitch: tvrdý střih | Engine/CutStyleRenderer.swift | přes prolnutí | M | hotovo |
+| R-15 | Subject Slide In | Engine/CutStyleRenderer.swift | posune se celý klip | L | hotovo |
+| R-16 | Flash Mask: náběh, klip bez postavy, živá maska po střihu | Engine/CutStyleRenderer.swift | posuvník nic, bílý ovál | S | hotovo |
+| R-17 | Červený snímek před Negativem | Engine/CutStyleRenderer.swift InvertCut | nutno ověřit | S | hotovo |
+| R-18 | Zoom a pop pod plnou velikost: zrcadlené okraje | Engine/FrameCompositor.swift | černý okraj | S | hotovo |
+| R-19 | Vzhled přechodu jen na klipech, ne na vrstvách nad nimi | Engine/FrameCompositor.swift | bliká i video vrstva | M | hotovo |
+| R-20 | Stack: efekty, animace, maska a Track i na jeho vrstvách, motion blur pohybu Stacku | Engine/FrameCompositor.swift | jen poloha a barvy | L | hotovo |
+| R-21 | Efekty klipu v pořadí na hotovém obraze | Engine/FrameCompositor.swift | část před umístěním | M | hotovo |
+| R-22 | Klíčované filmové efekty se mění v čase | Engine/FrameCompositor.swift | hodnota ze začátku klipu | S | hotovo |
+| R-23 | Smooth Cut, plynulé zpomalení, motion blur | Apple optický tok | prolnutí snímků | L | jinak: Apple framework (VTFrameProcessor), na Androidu není |
+| R-24 | Vestavěná písma titulků | systémová písma Applu | nejbližší písmo telefonu | S | jinak: písma Applu se nesmí přibalit |
+
+### V: náhled
+| Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
+|---|---|---|---|---|---|
+| V-01 | Prsty na obraze: posun, zoom, otočení klipu, vrstvy, Stacku i titulků, čáry a čísla | Editor/Preview.swift, EditorModel.swift | - | L | hotovo |
+| V-02 | Ťuk na obraz = Play, ťuk na vybraný text = psaní | Editor/Preview.swift | - | S | hotovo |
+| V-03 | Přehrávač přes celou obrazovku | Editor/Preview.swift | - | M | hotovo |
+| V-04 | Otevřený panel: přejetí po obraze posouvá čas uvnitř položky, Play dokola | Editor/Preview.swift | - | M | hotovo |
+| V-05 | Před a po (podržet oko) | Editor/Preview.swift | - | S | hotovo |
+| V-06 | Rámeček kolem vybrané věci | Editor/Preview.swift | - | S | hotovo |
+| V-07 | Lupa u kapátka | Editor/Preview.swift | - | S | hotovo |
+| V-08 | AutoZoom rámečky: čáry, rohy, popisky | Editor/Preview.swift | část | S | hotovo |
+| V-09 | Track: úprava rámečku, Znovu, oprava ztraceného | Editor/EditorView.swift | začne hned po ťuknutí | M | hotovo |
+| V-10 | Rozložení sociálních sítí a vodítka: vypínač, podržet | Editor/EditorView.swift | jen přepínání | S | hotovo |
+| V-11 | Prohlížeč ořezu (snímek hrany v náhledu) | Editor/Preview.swift | - | M | hotovo |
+
+### T: timeline
+| Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
+|---|---|---|---|---|---|
+| T-01 | Zvukové vlny na klipech, zvucích a video vrstvách | Editor/TimelineView.swift | nikde | M | hotovo |
+| T-02 | Roll (podržet hranu a posunout střih) | Editor/TimelineView.swift | - | M | hotovo |
+| T-03 | Napsat přesnou délku druhým prstem | Editor/EditorModel.swift | - | M | hotovo |
+| T-04 | Ořez: o kolik, pruh, červená na konci záběru, playhead na hranu | Editor/TimelineView.swift | - | S | hotovo |
+| T-05 | Posun po celých snímcích, setrvačnost, rolování u kraje | Editor/TimelineView.swift | část | M | hotovo |
+| T-06 | Fade, časy na pravítku, značky ztlumení a délky | Editor/TimelineView.swift | část | S | hotovo |
+| T-07 | Stack: rámeček, zámek, klíčové snímky, ořez zavřeného | Editor/TimelineView.swift | jen pruh | M | hotovo |
+| T-08 | Přesun klipu: timeline se oddálí, ostatní uhnou | Editor/TimelineView.swift | klip jen plave | M | hotovo |
+| T-09 | Vrstva nahoru a dolů do jiného řádku, podržet a táhnout | Editor/TimelineView.swift | - | M | hotovo |
+| T-10 | Barvy vrstev, smyčky GIFu, uříznutá část | Editor/TimelineView.swift | šedé | S | hotovo |
+| T-11 | Rychlá nabídka nad klipem a Stackem | Editor/TimelineView.swift | - | M | hotovo |
+| T-12 | Titulky: posun a ořez řádku, vytáhnout jako text, slova v čase | Editor/TimelineView.swift | - | M | hotovo |
+| T-13 | Slip přímo na pásu | Editor/TimelineView.swift | posuvník v panelu | S | hotovo |
+| T-14 | Ťuk na kosočtverec skočí na klíčový snímek, značka vypnutého, beaty | Editor/TimelineView.swift | - | S | hotovo |
+| T-15 | Klávesové zkratky a myš | Editor/EditorView.swift | - | M | hotovo |
+
+### E: panely
+| Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
+|---|---|---|---|---|---|
+| E-01 | Transform na vrstvě: X, Y, rotace, roztažení, Fill, 3D, kotva, zrcadlo | Editor/TransformSheet.swift, ThreeDSheet.swift | jen Opacity a Scale | L | hotovo |
+| E-02 | AutoZoom panel na vrstvě | Editor/EasingSheet.swift | kreslí se, panel chybí | S | hotovo |
+| E-03 | Posuvníky mění obraz živě, ťuk na číslo = psaní | Editor/TransformSheet.swift | až po zvednutí | S | hotovo |
+| E-04 | Stack Transform: klíčové snímky, vynulování | Editor/TransformSheet.swift | - | S | hotovo |
+| E-05 | Zavřít panel ťuknutím vedle, Zpět u panelu, vložit ze schránky | Editor/EditorView.swift | - | M | hotovo |
+| E-06 | Crop: Vynulovat, mřížka, obrys celého obrazu | Editor/CropSheet.swift | - | S | hotovo |
+| E-07 | Rychlost: bod na playheadu, popisky, dvojťuk | Editor/SpeedSheet.swift | - | S | hotovo |
+| E-08 | Zvuk z videa i u klipu s křivkou rychlosti | Editor/EditorView.swift | tlačítko skryté | M | hotovo |
+| E-09 | Lišta výběru: Vše, počet, "This one can't take it." | Editor/EditorView.swift | část | S | hotovo |
+| E-10 | Zrušit Pozpátku, mazání titulků řádek nebo stopa, podržet + Overlay | Editor/EditorView.swift | - | S | hotovo |
+| E-11 | Basic a Advanced | Home/UIMode.swift | vždy vše | M | hotovo |
+
+### H: domů, nastavení, import, export
+| Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
+|---|---|---|---|---|---|
+| H-01 | Obrazovka Nastavení (jazyk, výchozí hodnoty, jazyky titulků, o aplikaci) | Home/UIMode.swift, DefaultsSettings.swift, AboutView.swift | jen Úložiště | L | hotovo |
+| H-02 | Úvod při prvním spuštění | Home/Onboarding.swift | jen nákup | M | hotovo |
+| H-03 | .bbc: procenta, zrušit, málo místa, poškozený soubor, plný disk | Model/ProjectFile.swift, Storage.swift | nejspíš spadne | M | hotovo |
+| H-04 | .bbc z e-mailu a Souborů (Otevřít v), víc najednou, sdílet víc projektů | Home/HomeView.swift | jen jedno tlačítko | M | hotovo |
+| H-05 | "Missing: n", řazení si pamatuje, čekání na síť | Home/HomeView.swift | - | S | hotovo |
+| H-06 | Import: postup u každého souboru, zrušit, co se nepovedlo, duplikáty | Home/ImportWait.swift, Import/ | v editoru nic | M | hotovo |
+| H-07 | Vlastní galerie | Home/MediaPicker.swift | systémový výběr | L | jinak: Google Play nepovoluje plný přístup ke galerii, když stačí systémový výběr |
+| H-08 | Staré formáty kamer (.mts, .avi, .mkv, .webm) | Import/ | co umí telefon | L | jinak: viz rozhodnutí |
+| H-09 | Export: obrazovka nezhasne, Zpět ho nezruší | Editor/Sheets.swift | zhasne, zruší | S | hotovo |
+| H-10 | Export: hotovo se Sdílet, postup s kroky, chyba s radou, zaseknutý export, psaný datový tok | Editor/Sheets.swift, Engine/Exporter.swift | pruh a procenta | M | hotovo |
+| H-11 | Úložiště: Vyčistit vše, nepoužitá videa, úklid po startu | Home/StorageView.swift | část | M | hotovo |
+| H-12 | Lehké přehrávací kopie, šetřič baterie, hudba z jiných appek | Home/UIMode.swift | - | L | hotovo |
+| H-13 | iCloud, světlé .bbc z iCloud Photos, Nedávno smazané | - | - | - | jinak: jen Apple |
+
+### Z: zvuk
+| Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
+|---|---|---|---|---|---|
+| Z-01 | Knihovna zvuků v2: okno Hudba a Efekty, kategorie, srdíčka | Editor/, poznámka knihovna-v2 | stará | L | hotovo |
+| Z-02 | Beaty: nota u zvuku, pruh se značkami, BPM | Editor/BeatsSheet.swift | jen zapnuto a vypnuto | S | hotovo |
+| Z-03 | BPM projektu: psaní, nota, posun, BPM z hudby | Editor/BeatsSheet.swift | část | S | hotovo |
+| Z-04 | Auto Mix: vypnuté zvuky vynechat, pamatovat platformu | Editor/AutoMixSheet.swift | část | S | hotovo |
+| Z-05 | Voiceover: rostoucí pruh, 3-2-1, uložit při hovoru | Editor/VoiceoverEdits.swift | část | M | hotovo |
+| Z-06 | Fade zvuku do 5 s | Editor/MotionBlurSheet.swift | do 3 s | S | hotovo |
+| Z-07 | Čištění hluku DeepFilterNet3, Audio Mix, Enhance | - | GTCRN | - | jinak: rozhodnuto dřív (docs/decisions.md) |
+
+### C: titulky
+| Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
+|---|---|---|---|---|---|
+| C-01 | SRT: odhad jazyka | Model/CaptionImport.swift | jazyk stopy | S | hotovo |
+| C-02 | VHS titulky: měkké rozmazání | Engine/CaptionRenderer.swift | - | S | hotovo |
+| C-03 | Titulky na obraze kdykoli jsou vybrané, s rotací | Editor/Preview.swift | jen v panelu | S | hotovo |
+| C-04 | Nejistá slova podle slovníku | Engine/Speech.swift | - | L | jinak: model na Androidu nedává jistotu po slovech |
+
+### B: Bombo
+| Kód | Funkce | iOS soubor | Android dnes | Vel. | Stav |
+|---|---|---|---|---|---|
+| B-01 | Průvodce Bombo: tlačítko, uvítání, hledání, hotové odpovědi, ukázky v appce | Helper/ (14 souborů, 5 184 řádků, Knowledge.json) | - | L | hotovo |
+| B-02 | Volné odpovědi | Helper/HelperAsk.swift | - | - | jinak: Apple Intelligence |
+
+### Co je na Androidu jinak (a proč)
+- Obraz skládá jeden vlastní vykreslovač v OpenGL (`engine/Stage*.kt`), stejné kroky ve stejném pořadí jako iOS `FrameCompositor`. Srovnané snímek po snímku se stejným projektem vykresleným iOS kódem na Macu: běžný rozdíl do 3 z 255 (dělá ho převod barev videa).
+- Obličeje a oči hledá Android nástrojem telefonu (`android.media.FaceDetector`), Apple Vision tu není. Na jeden snímek se dívá sedmkrát (okraj navíc, náklon, velikosti). Hodně otočený nebo zakrytý obličej může minout, před exportem cenzuru vždy pustit.
+- Lidi, hlavní objekt a obličeje pod vrstvou úprav hledá náhled při přehrávání na pozadí, takže maska jde o chvilku pozadu. V pauze a v exportu sedí na snímek.
+- Smooth Cut, plynulé zpomalení a Motion blur klipu: bez optického toku od Applu, míchají se snímky (R-23).
+- Únik světla se počítá ve čtvrtinovém rozlišení (stejný vzhled, rychlejší).
+- Výchozí písmo je písmo telefonu (R-24).
+- Bombo nemá volné odpovědi (B-02), průvodce přeskočí krok, jehož ovládání Android nemá.
+- Cenzura hledá obličeje a oči jedním průchodem, uloží obojí najednou. "Hlavní objekt" hledá vlastní model Androidu, výřez se může od iPhonu lišit.
+- HDR export: na iPhonu je v HDR klíčovaný klip ze čtvrtiny průhledný a VHS o čtvrtinu tmavší než v náhledu (chyba iOS), Android drží vzhled z náhledu.
+- Lehká kopie 10bitového záběru pro náhled je osmibitová (na iOS desetibitová), export jede z originálu.
+- Import videí je přes systémový výběr (H-07), iCloud věci nejsou (H-13), HDR klipy nedostávají lehkou kopii.
+
+## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
+Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.
+
+Proč emulátor nestačí: obraz mu počítá Mac (o rychlosti a zahřívání nic neřekne), nemá HDR ani desetibitové video, nemá haptiku, dva prsty jen těžko, B-snímky řadí špatně a HEVC umí zapsat jen malé.
+
+**Instalace**: `Bombocut-Android-1.5.2-01-parita-2026-12-23.apk` (složka `backups/` vedle repa). Když telefon hlásí, že aplikaci nejde nainstalovat, má v sobě verzi podepsanou jiným klíčem: nejdřív z ní ulož projekty (Sdílet .bbc), pak ji odinstaluj a nainstaluj novou. Odinstalace projekty smaže.
+
+**Jaký telefon**: hlavní Google Pixel 8 (stačí z druhé ruky): natáčí desetibitové HDR, má 8 GB paměti a dlouho dostává nový Android. K němu si půjčit levný Samsung Galaxy A (třída A16 / A17): nejprodávanější Android telefon roku 2025, ukáže přehrávání a export na slabém telefonu. Sony S-Log3 a Apple Log telefon nenatočí, stačí do něj zkopírovat záběr z kamery a z iPhonu.
+
+**Rychlost exportu**
+- [ ] 1. Export v 1080p a ve 4K, H.264 i HEVC: jak dlouho trvá, video má všechny snímky (30 i 60), zvuk sedí, ve 4K appka nespadne na paměť.
+- [ ] 2. Export záběru z iPhonu (B-snímky, emulátor jen 15 snímků za sekundu), export s přechody, video vrstvou a skupinou.
+- [ ] 3. Export části: má se jen ustřihnout z hotového videa. Na místě, kde se spojuje, obraz necukne a nezmění barvu.
+
+**Přehrávání pod zátěží**
+- [ ] 4. Pět a víc klipů s přechody a jednou video vrstvou, Play od začátku do konce: náhled nezamrzne, je plynulý, zvuk sedí (u zrychlených klipů hlídat zpoždění asi 45 ms). Totéž se 4K záběry (poprvé se udělá lehká kopie).
+- [ ] 5. Prst na timeline: obraz jde za prstem. Posuvník v Úpravách, Efektech a Transformu: obraz se mění, zatímco táhneš.
+- [ ] 6. Náročné efekty při přehrávání: Dadcam, VHS, Dlouhá závěrka, Rozmazání objektivu, Helios, filmové efekty, zrno, plynulé zpomalení, Motion blur.
+- [ ] 7. Náhled během analýzy (Stabilizace, Track) a po ní, a po Vypnout, Composite a Řeč: obraz se překreslí a nehlásí chybu.
+- [ ] 8. Zahřívání a baterie při delší práci. Šetřič baterie, telefon s málo pamětí (pod 6,5 GB má šetřič zapnutý od začátku).
+
+**Dva prsty a dotyk**
+- [ ] 9. Na náhledu dvěma prsty zvětši a otoč klip, vrstvu, skupinu a titulky, čáry na přichycení. Dva prsty mimo výběr = zoom, dvojťuk = celá obrazovka, otočení telefonu v ní.
+- [ ] 10. Timeline s 15 a víc klipy: zoom dvěma prsty (i za přehrávání), posouvání, podržení a přesun, výběr přejetím, posun střihu, slip.
+- [ ] 11. Malování masky prstem (tah, ťuk = tečka), posun videa pod prstem v Transformu, trackball, Spin s poslechem hudby.
+
+**Haptika**
+- [ ] 12. Cvaknutí při přichycení na okraj klipu, jemný tik u ostatních okrajů, při výběru přejetím a u posuvníků.
+
+**HDR a LOG ze skutečné kamery**
+- [ ] 13. HDR záběr z telefonu: v náhledu i v běžném exportu normální barvy, ne vybledlé.
+- [ ] 14. Export HDR: na HDR displeji svítí světla. HDR záběr sám, s přechodem, s běžným klipem a s textem. Když telefon HDR neumí, export to napíše.
+- [ ] 15. Sony S-Log3 (HEVC 4:2:0 10 bitů): po importu přijde dotaz, Převést dá normální barvy, na obloze nejsou schody. XAVC S 4:2:2: buď hraje, nebo ho import vynechá a napíše proč.
+- [ ] 16. LOG záběr z iPhonu (Apple Log) ve stejném importu se Sony: jeden dotaz pro oba.
+
+**Cenzura, sledování, masky (rychlost a skutečné záběry)**
+- [ ] 17. Cenzura 1, Cenzurovat obličeje, a Cenzura 2 na oči: dvě tváře v pohybu, otočená hlava, tvář na kraji. Jak dlouho hledání trvá, Zrušit funguje. Před exportem vždy pustit celé.
+- [ ] 18. Vrstva úprav: Oblast, elipsa, Track na věc, která se hýbe. Oblast Lidé a Cenzura obličejů při přehrávání (maska jde o chvilku pozadu, v exportu sedí).
+- [ ] 19. Maska Lidé, Hlavní objekt a malovaná maska: rychlost (emulátor: 3 s klipu asi 40 s u malované), sedí i na videu na výšku.
+- [ ] 20. Stabilizace, Track a AutoZoom na záběru z ruky, Chroma Key s kapátkem na skutečném zeleném plátně.
+- [ ] 21. Vytvořit vlastní GIF z videa: jak dlouho to trvá a jestli se telefon nehřeje.
+
+**Zvuk a řeč**
+- [ ] 22. Titulky na skutečné řeči (čeština s angličtinou): rychlost, přesnost, překlad.
+- [ ] 23. Voiceover se skutečným hlasem, ve sluchátkách i bez, příchozí hovor uprostřed.
+- [ ] 24. Autotune, Vocoder, Robo a čištění řeči poslechem, i na klipu přes 3 minuty (paměť).
+- [ ] 25. Auto Mix, Beaty z hudby, Knihovna zvuků poslechem. Bombo hlasem (Android 12 a novější).
+
+**Systém a displej**
+- [ ] 26. Projekt .bbc poslaný z iPhonu (vrstvy, přechod, efekty, titulky): otevře se ťuknutím, vypadá stejně, nic nechybí. Sdílení .bbc zpátky.
+- [ ] 27. Malý displej: panely Rychlost, Ořez, Titulky a Text, psaní do titulku. Video zůstane celé nad panelem, nic není useknuté. Bombovi průvodci.
+- [ ] 28. Vložit obrázek z Fotek a z jiné appky, Spotify na pozadí při otevření appky.
+- [ ] 29. Nákup a zkušební doba přes Google Play (až bude appka v testu na Play).
+
+**Starší nálezy z emulátoru, kde náhled stál (dnešní vykreslovač je nový, potvrdit)**
+- [ ] 30. Obraz po rozdělení klipu ukazuje čas přehrávací hlavy. Dadcam jen na druhém klipu skupiny je jen na něm. Video vrstva zčásti mimo obraz má správnou velikost.
+- [ ] 31. V náhledu: presety a animace titulků, přechod Maska osoby, zrcadlená skupina s textem a video vrstvou, ořez skupiny při pohybu, průhlednost textu a klipu.
+
 ## Noční test 2026-12-16 (Android 1.5 02, `v1.5`)
 Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Ráno 16. 12.: panely jako iOS (video celé nad panelem, malý panel při psaní), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků. Titulky srovnané se stejným iOS modelem na Macu.
 - Posuvníky: jeden `editor/RoundSlider.kt` (kopie iOS BSlider), nové posuvníky jen přes `BSlider` nebo `RoundSlider`.
 - Titulky (`engine/Transcriber.kt`): beam search (4 cesty), samostatná mezera začíná slovo, čísla zvlášť, kontrola písma podle jazyka, řeč bez slov poslechnutá znovu (přepínání jazyků). Slova nahoru, nová stopa podle iOS CaptionPrefs, stránka generování jako iOS.
 - Export: upozornění, když kodér telefonu zapsal menší video.
-- Ověřit na telefonu: titulky na skutečné řeči, export videa s B-snímky (emulátor 15 fps).
 ## Co vyzkoušet: Android 1.5 efekty (2026-12-15 noc, ve `v1.5`)
 1. Efekty na klipu: ťukni Nízká kvalita, pak Dadcam. Dlaždice mají čísla 1 a 2, nahoře Pořadí. V Pořadí šipkami prohoď, mínus jeden odebere. Zpět vrátí.
 2. Rozmazání objektivu: Síla nahoru, Lamely 5 až 9 a Kulatá na záběru se světly (večerní ulice). Použít subjekt: osoba zůstane ostrá (poprvé chvíli trvá maska).
@@ -87,8 +324,8 @@ Funguje:
 Chyby:
 - [x] České titulky nejdou vůbec (Android při balení rozbalí `.gz` asset a slovník se nenašel). Opraveno: `cs-words.dat` + test.
 - [x] Výběr klipu klepnutím po splitu. Opraveno: `EditorModel.tapClip` čte výběr v okamžiku klepnutí + test.
-- [ ] Náhled videa po splitu ukazoval jiný snímek, než je čas přehrávací hlavy. Bez přechodu se později choval správně. S přechodem náhled v emulátoru stojí (emulátor má jen 5 dekodérů videa, přechod potřebuje dva klipy naráz). Ověřit na telefonu.
-- [x] Export měl jen asi 16 snímků za sekundu a export s přechodem padal ("Codec exception"). Příčina: náhled držel dekodéry i během exportu. Opraveno: náhled se při exportu uvolní, export s přechodem projde, ~26 fps v emulátoru. Na telefonu ověřit 30 fps.
+- [ ] Náhled videa po splitu ukazoval jiný snímek, než je čas přehrávací hlavy. Bez přechodu se později choval správně. S přechodem náhled v emulátoru stojí (emulátor má jen 5 dekodérů videa, přechod potřebuje dva klipy naráz). Bod 30 (v seznamu [Potřebuje skutečný telefon](#potřebuje-skutečný-telefon-jediný-seznam-2026-12-23)).
+- [x] Export měl jen asi 16 snímků za sekundu a export s přechodem padal ("Codec exception"). Příčina: náhled držel dekodéry i během exportu. Opraveno: náhled se při exportu uvolní, export s přechodem projde, ~26 fps v emulátoru.
 - [x] Uříznuté popisky v liště akcí. Opraveno (celá šířka tlačítka, dva řádky jako iOS).
 
 Chybí oproti iPhonu (stav 2026-12-02 11:00, podrobně `android/PORTING.md`): efekty, filtry a LUT, ořez a maska, pozadí (barva), keyframy v UI a pohyb klipu po keyframech, Freeze, Reverse, Stack UI, voiceover, Auto Mix, přichytávání na doby a BPM z hudby, překlad titulků, vlastní (importovaná) písma, oblíbená písma, náhled aplikace v sociálním rámečku (PlatformMock), nové přechody 1.4 (Flash, Shake, Light leak, Glitch), efekty 1.4 (Camera Shake, Mosaic, VHS), LOG footage.
@@ -108,9 +345,9 @@ Doporučení: (a) testery shánět hned. Sehnat 12 lidí a jejich Google e-maily
 - 2026-11-30: Import SRT do titulků (panel Titulky a panel řádku titulků), parser 1:1 s iOS, testy proti `shared/srt/`.
 
 ## Otevřené
+Co ověřit na telefonu, je jen v části [Potřebuje skutečný telefon](#potřebuje-skutečný-telefon-jediný-seznam-2026-12-23).
 - [ ] Doplnit plán a pořadí dalších kroků z `android-plan.md`
 - [x] Překlad titulků a maska postavy (Krystof 2026-12-02: přibalit offline modely, nic od Googlu): hotovo v Android 05. Maska: RVM + U2-Net-p přes ONNX Runtime. Překlad: stejné Firefox modely a engine jako iPhone (ne Opus-MT, viz decisions.md).
-- [ ] Na telefonu ověřit rychlost masky (v emulátoru 3 s klipu za pár sekund) a překladu, a že maska sedí i na videu natočeném na výšku.
 - [x] Android 07 (2026-12-03, větev `claude/android-07-parita` z `origin/v1.4` 3b139edd, čeká na sloučení): Adjust jako iOS (Basic / Advanced / Effects, křivky RGB a po kanálech, HSL, Reset tab / vše, nápověda keyframu, Apply to), živý náhled při tažení posuvníků (jeden krok zpět po puštění), Adjust pro Stack, keyframy v Adjust (změna jde do keyframu pod hlavou), menu filtru (síla, posuvníky vlastního filtru, filmové efekty filtru, Delete filter, Reset), Stack bere všechny filtry, pinStackLayers, ořez Stacku, barvy / filtr / filmové efekty Stacku i na jeho vrstvách, filmové efekty na obrázkových vrstvách (CPU), průhlednost klipu a Stacku a jejich vlastní příchod / odchod se kreslí (dřív vůbec), Transition se Start / End, Stack: Speed, Captions, Sound from video, Transition, Freeze, Slip u video vrstvy, Apply to (All + Pick clips) v Speed, Volume, Transition, Crop, Filters, All texts, All sounds, podržení Fill (Fill all / Fit all clips), Reset umístění titulků, předvolby textu, zadání délky klipu v Speed.
 - [x] Android 08 (2026-12-03, větev `claude/android-08-parita` z `origin/v1.4` e0ffffa5, čeká na sloučení): oprava titulků pro vybraný klip se Zvukem z videa (slyší zvuk pod klipem, jinak srozumitelná hláška), Pick clips u Mask, Motion blur, AutoZoom a Speech, Apply to u vrstev (maska, rychlost, umístění s keyframy, písmo textu) a u zvuků (Remove noise), ořez Stacku i na jeho textech a obrázcích, keyframované barvy Stacku na jeho video vrstvách. V emulátoru ověřeno jen spuštění a Motion blur > Pick clips.
 - [x] Android 10 (2026-12-03, větev `claude/android-10-parita` z `origin/v1.4` b3b0433a, čeká na sloučení): Captions for this clip (výběr stopy nebo nové stopy, čárkovaná značka v časové ose, Captions tlačítko s hotovými titulky nejdřív nabídne stopu), styl titulků v sekcích Layout / Font / Color / Outline / Shadow / Box / Animation, oprava: křivky a HSL se kreslí, stabilizace Stacku u vrstev a ořezu, export podle prvního klipu. V emulátoru prošlé: výběr stopy u klipu i u tlačítka Captions, sekce stylu, Adjust Advanced s živým náhledem, filtry, Transition Start / End, export dlaždice.
@@ -122,17 +359,4 @@ Doporučení: (a) testery shánět hned. Sehnat 12 lidí a jejich Google e-maily
 - [x] Android 17 (2026-12-05, větev `android-17-parita` z `origin/v1.4` 370f7bf7, čeká na sloučení): CI na v1.4 zase zelené (projekty z iOS 21 až 29 se čtou: Křivka choppy, nové efekty a přechody; neznámý efekt nebo vzhled přechodu se vynechá, projekt se vždy otevře), Křivka Sekaně / Plynule, lišta seřazená podle barev a Knihovna zvuků schovaná do 1.5, přechody Negativ a Vjezd postavy, Fine-tune pohyblivých přechodů (Ostrost, Rozmazání pohybu) a Stejně na všech střizích, efekty Stín, Stop motion, Dlouhá závěrka a Dadcam, půlky tlačítka přechodu na krajích videa a nová ikona, stabilizace a tracking video vrstvy přerámují její vlastní obraz (iOS 21), presety titulků Yellow Box, Stacked emphasis (ťuk na slovo = velké / malé), Box karaoke, VHS retro, Mixed font na pevném nejdelším slově, Autotune z iPhonu se neztratí; po sloučení v1.4 i iOS 25b (Hlavní objekt u nových přechodů s maskou, Maska osoby bez černého snímku, Použít na Všechny / Vybrat střihy). V emulátoru ověřeno exportem: všechny nové efekty a přechody, čtyři nové presety titulků, ikona a půlka tlačítka přechodu, lišta podle barev.
 - [x] Android 18 (2026-12-06, větev `android-18-autotune` z `origin/v1.4` 13485004, čeká na sloučení): Autotune (iOS 29 až 29c) s tlačítkem za Řečí u klipu, Stacku a zvuku, panel s Vocoder, Robo a tóninou (Auto z hudby projektu nebo z hlasu), ladí se do stejného WAV jako Odstranění šumu; Dadcam jemnější jako iOS 22b. V emulátoru ověřeno: tlačítko za Řečí, zapnutí najde tóninu (hlas `say`: Auto · F# minor), Hotovo, Vocoder 53 % a Robo 44 % se uloží a udělá se nový zvuk; Dadcam na záběru osoby (360p, nic přepálené); VHS Overlay s titulky Yellow Box exportem (linky, PLAY, datum i titulek, obraz nezčerná).
 - [ ] Zbývá z parity s iOS (stav 2026-12-06, po Android 18): iOS 20 (motion blur s víc vzorky, ve `v1.4` zatím není), prolnutí u video vrstev (odloženo), Enhance voice (odloženo, model 585 MB), Track u Stacku bez nového hledání objektu po střihu, robo písničky (v 1.4 vypnuté i na iOS), HDR u běžných (SDR) záběrů (iOS je zabalí do HLG, Android nechá SDR), karta importu s tipy (iOS ImportWait, mezi tipy i HDR Export), malé animované obrázky na dlaždicích přechodů a efektů, "živé posuvníky" všude (Android mění hodnotu až po puštění posuvníku, kromě Adjust). Odchylky (Android-obdoba): Vjezd postavy (Subject Slide In) vjíždí celým klipem, ne jen postavou (Android nemá masku příchozího klipu po snímcích), rozmazání pohybu u přechodů je jeden průchod přes celý snímek, Dlouhá závěrka průměruje snímky během otevřené závěrky, Dadcam je jeden shader na vlastním obraze klipu (na iOS na hotovém obraze), VHS titulků bez rozmazání. Malá odchylka: Custom maska nenasledovaná na pohyblivém záběru drží masku namalovaného snímku (iOS hledá tahy v každém snímku); Dokončit sledování spouští hned, takže nastane jen po Zrušit.
-- [ ] Na telefonu ověřit (Android 18): Autotune na skutečném zpěvu a řeči (jak zní, rychlost na dlouhém klipu, paměť u klipu přes 3 minuty), Vocoder a Robo, tónina z hudby projektu; nový vzhled Dadcamu na záběru se světly (hvězdice, záře). (Android 17): Dadcam s titulky (v emulátoru Dadcam po umístění pod titulky zčernal, proto je teď před umístěním; VHS Overlay s titulky v emulátoru ověřen 2026-12-06), plynulost Dadcamu a Dlouhé závěrky v náhledu, Stop motion při posouvání a pauze, rozmazání u Posunu a Vjezdu, Negativ, Stín za elipsou, nové presety titulků v náhledu (emulátor náhled při posouvání nepřekreslí, export ověřen), půlky tlačítka přechodu na krajích, lišta seřazená podle barev ve všech stavech, Křivka Sekaně / Plynule, video vrstva se stabilizací (ořez drží na obraze).
-- [ ] Na telefonu ověřit (Android 16): přechod Maska osoby v náhledu (emulátor náhled při posouvání nepřekreslí, export ověřen: ztmavený klip, zářící silueta osoby, střih, záblesk), menu přechodů a efektů jako mřížka s Fine-tune, Oříznout jako samostatné tlačítko, rychlost sledování Custom masky na statickém záběru (každý druhý snímek se přeskočí), náhled po dopočtu masky vrstvy (v emulátoru se ukázal až po znovuotevření projektu).
-- [ ] Na telefonu ověřit (Android 15): rychlost sledování Custom masky (emulátor: 3 s klipu asi 40 s, 10 snímků za sekundu, enkodér asi 1 s na snímek), malování prstem (tah, ťuk = tečka, Ponechat / Odebrat / Hotovo nahoře v náhledu), projekt s Custom maskou z iPhonu (masku z `samples` vezme bez nového sledování), velikost APK (+41 MB).
-- [ ] Na telefonu ověřit (Android 14): sloupec plusů (nabídky, podržení značky titulků, klipy ze Souborů), text a obrázek ve zrcadleném Stacku (čte se pozpátku, ořez sedí), video vrstva ve zrcadleném Stacku s otočením, pohyb zrna na obrázku s filtrem se zrnem (plynulost při přehrávání).
-- [ ] Na telefonu ověřit (Android 13): HDR export s HDR záběrem z telefonu (výsledek v HDR na HDR displeji, nebo hláška o SDR), export bez HDR s HDR záběrem (barvy ne vybledlé), plus u řádku zvuku (nabídka, zvuky pod dlaždicí), Smooth slow motion v náhledu se skutečným záznamem (plynulost).
-- [ ] Na telefonu ověřit (Android 12): Smooth slow motion v náhledu i exportu (plynulost, jestli náhled při pauze nestojí), záře Translate po vygenerování titulků, tlačítko Koupit u karty ve zkoušce (emulátor má plnou verzi), Knihovna zvuků (poslech, stažení, offline), Přidat zvuk > Z videa.
-- [ ] Na telefonu ověřit (Android 11): presety titulků v náhledu i exportu (hlavně Brainrot barvy, pop boxu, Mixed font bez poskakování, těsný pruh), přehrání prvního titulku po ťuku na dlaždici animace, generování titulků do nové stopy pro jeden klip s řečí, průhlednost textu v Composite (emulátor náhled nepřekreslí).
-- [ ] Na telefonu ověřit (Android 09): Pick overlays / texts / sounds u Apply to, ořez Stacku na video vrstvě při pohybu Stacku s keyframy, export v HEVC a s vlastní velikostí jiného tvaru než plátno, záložky textu. V emulátoru se video vrstva posunutá částečně mimo plátno (x 0.3 při velikosti 0.7) zobrazila větší, než říká její umístění (ořez pak nesedí), ověřit na telefonu, jestli jde o emulátor nebo kompozitor.
-- [ ] Na telefonu ověřit (Android 08): ořez Stacku na textu a obrázku při pohybu a otočení Stacku, barvy Stacku s keyframy na video vrstvě (čas efektu na vrstvě), titulky jen pro ztlumený klip se Zvukem z videa.
-- [ ] Na telefonu ověřit (Android 07): živý náhled při tažení posuvníků v Adjust (jak plynule se překresluje), průhlednost klipu přes pozadí, ořez Stacku se stabilizací, filmové efekty na obrázkové vrstvě (výpočet na CPU, jednou na vzhled).
-- [ ] Na telefonu ověřit: chroma key a kapátko, výkon filmových efektů (jeden shader s rozmazáním) a keyframovaných barev, export matte / zeleného plátna, Stack Stabilize a Track na skutečném záznamu.
-- [ ] Analýza (Stabilize, Track) si bere dekodér videa: v emulátoru pak náhled hlásí "error from player 0", export je v pořádku. Na telefonu ověřit, případně náhled během analýzy uvolnit jako při exportu.
-- [ ] Náhled v emulátoru po změně často stojí na starém snímku (export je v pořádku). Na telefonu ověřit, že se náhled po Disable, Composite a Speech překreslí.
 - [ ] Sloučení s `v1.4`: větev už obsahuje merge origin/v1.4 (BPM, 85d0985), konflikty byly jen v dokumentech. Zkouška 2026-12-02 13:15: v1.4 má navíc 5 commitů (hlasitost v dB na iOS, parity fixtures), konflikt jen v `docs/roadmap.md` (ponechat obě strany). Po sloučení ověřit, že Android čte hlasitost stejně jako nové iOS (fixtures z bd08944).

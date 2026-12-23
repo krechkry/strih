@@ -10,7 +10,7 @@ object LibraryShelf {
     const val ALL = "all"
 
     enum class Library(val raw: String) {
-        effects("fx"), transitions("cut");
+        effects("fx"), transitions("cut"), gifs("gif");
         val favoritesKey: String get() = "favorites.$raw"
         val shelfKey: String get() = "libraryShelf.$raw"
     }
@@ -34,11 +34,12 @@ object LibraryShelf {
         return all.filter { it.id in inUse }
     }
 
-    /** The shelf when the library opens: the one used last; else Favorites when there are some, else All. */
-    fun opening(last: String, favorites: List<String>, categories: List<String>): String {
-        if (last == ALL || last in categories) return last
+    /** The shelf when the library opens: the one used last; else Favorites when there are some, else All. A library
+     *  without All (GIFs, iOS 1.5.2 34) gives its own `fallback` (a category), which also stands in for All. */
+    fun opening(last: String, favorites: List<String>, categories: List<String>, fallback: String = ALL): String {
+        if (last in categories || (last == ALL && fallback == ALL)) return last
         if (last == FAVORITES && favorites.isNotEmpty()) return last
-        return if (favorites.isEmpty()) ALL else FAVORITES
+        return if (favorites.isEmpty()) fallback else FAVORITES
     }
 
     fun <T> filter(items: List<T>, shelf: String, favorites: List<String>, id: (T) -> String, categories: (T) -> List<String>): List<T> = when (shelf) {
@@ -50,8 +51,8 @@ object LibraryShelf {
     // MARK: Effects
 
     /** The library's order (Dadcam among the first ones, Krystof 2026-12-07). */
-    val fxLibrary = listOf(FXKind.cameraShake, FXKind.dadcam, FXKind.lowQuality, FXKind.lensBlur, FXKind.helios, FXKind.censor,
-                           FXKind.censorBar, FXKind.vhs, FXKind.dropShadow, FXKind.contactShadow, FXKind.stopMotion, FXKind.slowShutter)
+    val fxLibrary = listOf(FXKind.cameraShake, FXKind.dadcam, FXKind.lowQuality, FXKind.lensBlur, FXKind.helios, FXKind.gaussianBlur,
+                           FXKind.invertColor, FXKind.wiggle, FXKind.censor, FXKind.censorBar, FXKind.vhs, FXKind.dropShadow, FXKind.contactShadow, FXKind.stopMotion, FXKind.slowShutter)
 
     val fxCategories = listOf(LibraryCategory("retro", "Retro"), LibraryCategory("camera", "Camera"),
                               LibraryCategory("time", "Time"), LibraryCategory("stylize", "Stylize"))
@@ -61,6 +62,8 @@ object LibraryShelf {
         FXKind.dadcam, FXKind.lowQuality -> listOf("retro", "camera")
         FXKind.cameraShake, FXKind.lensBlur -> listOf("camera")
         FXKind.helios -> listOf("camera", "retro")
+        FXKind.gaussianBlur -> listOf("camera", "stylize")
+        FXKind.invertColor, FXKind.wiggle -> listOf("stylize")
         FXKind.slowShutter -> listOf("camera", "time")
         FXKind.stopMotion -> listOf("time")
         FXKind.censor, FXKind.censorBar, FXKind.dropShadow, FXKind.contactShadow -> listOf("stylize")

@@ -11,24 +11,24 @@ import androidx.compose.ui.unit.dp
 import android.view.SurfaceView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import cz.krechler.bombocut.engine.LiveLayers
-import cz.krechler.bombocut.engine.TextLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.transformer.CompositionPlayer
+import androidx.media3.transformer.prewarming
 import cz.krechler.bombocut.engine.CompositionBuilder
 import cz.krechler.bombocut.model.Project
 import kotlinx.coroutines.delay
@@ -45,13 +45,111 @@ class PreviewState {
     var rebuild by mutableStateOf(0)
     /** Tries since the last time it played (a lasting failure stops trying after three). */
     var retries = 0
-    /** The player was swapped for another while it played (a first transition added): the new one carries on. */
+    /** Play goes round and round in this stretch (a panel is open on something, iOS loopSelected). */
+    var loop by mutableStateOf<Pair<Double, Double>?>(null)
+    /** Everything without its effects (hold the eye or the picture). */
+    var comparing by mutableStateOf(false)
+    /** When the last composition was set and when a frame of one was drawn: live changes wait for each other. */
+    internal var setAt = 0L
+    @Volatile internal var drawnAt = 0L
+
+    /** Under a finger: the next picture is built once the last one is on screen (or takes too long), so it follows
+     *  the finger instead of waiting for it to stop. */
+    internal suspend fun livePace() {
+        while (true) {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - setAt >= 700 || drawnAt >= setAt && now - setAt >= 80) return
+            delay(8)
+        }
+    }
+
+    /** What the composition in the player was built from (null: a new player, nothing yet). */
+    internal var built: CompositionBuilder.Built? = null
+
+    /** Makes a player (PreviewView): Media3's takes one composition, a second one would draw into the first one's graph
+     *  that is gone already (setComposition with pre-warming off, 1.11.1). */
+    internal var make: (() -> CompositionPlayer)? = null
+
+    /** On with this composition from the playhead: a new player takes over what the last one was doing. */
+    internal fun set(comp: androidx.media3.transformer.Composition) {
+        val volume = player?.volume
+        leave()
+        val p = make?.invoke() ?: return
+        setAt = android.os.SystemClock.uptimeMillis()
+        volume?.let { p.volume = it }
+        // (Media3 throws on a piece it can't place: a message, never a crash)
+        try { p.setComposition(comp, (time * 1000).toLong()) } catch (e: IllegalArgumentException) {
+            android.util.Log.e("Bombocut", "preview", e); error = e.message ?: e.toString(); p.release(); return
+        }
+        wanted = null; jumping = false
+        player = p
+        p.prepare()
+        if (resume) { resume = false; p.play() }
+    }
+
+    /** The player is let go: it says nothing any more, the next one takes over. */
+    internal fun leave() {
+        val p = player ?: return
+        resume = resume || p.isPlaying || p.playWhenReady && p.playbackState == Player.STATE_BUFFERING
+        player = null; built = null
+        p.release()
+    }
+
+    /** The project whose pictures the player has: an ask to play a change waits until it is the one with it. */
+    internal var shows: Project? = null
+    /** Playing, or about to (a new player still taking over). */
+    internal val isRunning: Boolean get() = player?.let(::running) ?: resume
+    /** Plays on from the playhead. */
+    internal fun start() { val p = player; if (p == null) resume = true else { land(); p.play() } }
+
+    /** The player was swapped for another while it played: the new one carries on. */
     internal var resume = false
 
-    fun toggle() { val p = player ?: return; if (p.isPlaying) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0); p.play() } }
+    fun toggle() {
+        val p = player ?: return
+        loop = null
+        if (running(p)) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0) else land(); p.play() }
+    }
+    /** Plays `span` over and over, from the playhead when it is inside (iOS previewSelected). */
+    fun playLoop(span: Pair<Double, Double>) {
+        val p = player ?: return
+        if (running(p)) { loop = null; p.pause(); return }
+        if (time < span.first || time >= span.second - 0.05 || p.playbackState == Player.STATE_ENDED) seek(span.first)
+        land()
+        loop = span
+        p.play()
+    }
+    /** Playing, also for the moment it reads ahead after a jump (`isPlaying` blinks off there). */
+    internal fun running(p: Player) = p.playWhenReady && p.playbackState != Player.STATE_IDLE && (p.playbackState != Player.STATE_ENDED || loop != null)
+    /** At the end of the looped stretch: back to its start. */
+    internal fun loopIfNeeded(p: Player) {
+        val (a, b) = loop ?: return
+        if (p.playbackState == Player.STATE_ENDED || time >= b - 0.04 || time < a - 0.1) { time = a; p.seekTo((a * 1000).toLong()); p.play() }
+    }
     /** The time first: a player that is being built again (the project just changed, e.g. a transition added on a
      *  cut) has no composition yet and Media3 throws on a seek; it then starts from `time` (setComposition). */
-    fun seek(t: Double) { time = t; runCatching { player?.seekTo((t * 1000).toLong()) } }
+    fun seek(t: Double) { time = t; wanted = t; jump() }
+
+    // a jump throws away what the decoders have started, so under a dragging finger the next one waits until the last
+    // one is there: the picture follows the finger instead of standing still until it lifts
+    private var wanted: Double? = null
+    private var jumped = 0L
+    private var jumping = false
+    private fun jump() {
+        val t = wanted ?: return
+        val p = player ?: return
+        val now = android.os.SystemClock.uptimeMillis()
+        if (jumping && now - jumped < SLOW_JUMP) return
+        wanted = null; jumping = true; jumped = now
+        runCatching { p.seekTo((t * 1000).toLong()) }
+        // (one that never says it is there doesn't hold up the others)
+        later.postDelayed({ jump() }, SLOW_JUMP + 10)
+    }
+    /** The player is where it was sent (or won't get there): on to where the finger is now. */
+    internal fun arrived() { jumping = false; jump() }
+    /** Before playing: from where the playhead is, not from the last jump that was done. */
+    internal fun land() { val t = wanted ?: return; wanted = null; runCatching { player?.seekTo((t * 1000).toLong()) } }
+    private val later = android.os.Handler(android.os.Looper.getMainLooper())
 
     internal var surface: SurfaceView? = null
 
@@ -78,6 +176,8 @@ class PreviewState {
     }
 
     companion object {
+        private const val SLOW_JUMP = 600L
+
         /** The mean of ARGB pixels as a color (0...1). */
         fun averageColor(px: IntArray): cz.krechler.bombocut.model.RGBA {
             var r = 0.0; var g = 0.0; var b = 0.0
@@ -90,20 +190,21 @@ class PreviewState {
 
 @Composable
 fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier,
-                safeZone: cz.krechler.bombocut.model.SafeZone = cz.krechler.bombocut.model.SafeZone.off,
-                guides: Set<cz.krechler.bombocut.model.FrameGuide> = emptySet(),
-                guideFrame: cz.krechler.bombocut.model.GuideFrame = cz.krechler.bombocut.model.GuideFrame.off,
-                onTap: ((Double, Double) -> Unit)? = null,
-                /** Lifting a finger dragged over the picture picks too (the eyedropper: iOS drags to pick). */
-                dragPicks: Boolean = false,
-                /** Track picking: a box dragged over the subject instead of a tap (fractions, left, top, right, bottom). */
-                onBox: ((Double, Double, Double, Double) -> Unit)? = null,
-                /** Tools drawn over the picture (AutoZoom frames, the mask outline, the tracked box), canvas-sized. */
+                stage: PreviewStage = remember { PreviewStage() },
+                /** What the fingers do on the picture (null: nothing). */
+                touch: PreviewTouch? = null,
+                /** Guides and an app's layout, under the outlines (never exported), canvas-sized. */
+                guides: (@Composable () -> Unit)? = null,
+                /** Outlines drawn over the picture, canvas-sized. */
+                marks: (@Composable () -> Unit)? = null,
+                /** Tools over the picture that take fingers (AutoZoom frames, Crop, picking), canvas-sized. */
                 overlay: (@Composable () -> Unit)? = null,
+                /** What stays put while the view zooms (the eye, the scrub bar), the size of the whole preview. */
+                over: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
                 onDraw: ((List<Pair<Double, Double>>) -> Unit)? = null,
                 /** Mask > Custom: the drawing is a brush stroke in this color (no closed shape, no frame). */
                 brush: Color? = null,
-                /** A change still under the finger (a slider): rebuilds wait a moment for the next one. */
+                /** A change still under the finger (a slider): each picture waits for the one before. */
                 live: Boolean = false) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
@@ -112,22 +213,37 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     // Crop panel makes room for the handles) left the player drawing for the old size, shifted down
     DisposableEffect(w, h) { surface.holder.setFixedSize(w, h); onDispose {} }
 
-    // transitions are two rolls blended by the compositor: that player needs the multiple-input video graph
-    val blends = CompositionBuilder.blends(project)
-    // a player error (the media services restarted) builds a new player too: the old one can't run again
-    DisposableEffect(blends, state.rebuild) {
-        val b = CompositionPlayer.Builder(context)
-        if (blends) b.setVideoGraphFactory(androidx.media3.effect.MultipleInputVideoGraph.Factory())
+    val graph = remember { cz.krechler.bombocut.engine.PreviewGraph.Factory() }
+    val make = {
+        val b = cz.krechler.bombocut.engine.AudioMix.apply(CompositionPlayer.Builder(context))
+        graph.drawn = { state.drawnAt = android.os.SystemClock.uptimeMillis() }
+        b.setVideoGraphFactory(graph)
+        // the next clip's decoder started ahead on a stand-in surface never came back to a graph with several inputs
+        // (the rows work ahead of the screen instead, PreviewSteps.AHEAD)
+        b.prewarming(false)
         val p = b.build()
         p.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                state.playing = isPlaying
+            private fun playing() {
+                if (state.player !== p) return   // let go, another one took over
+                val on = state.running(p)
+                if (on == state.playing) return
+                state.playing = on
+                val quality = cz.krechler.bombocut.engine.HeavyFX.setPlaying(on)
+                if (on || p.playbackState != Player.STATE_READY) return
+                // a phone that couldn't keep up stopped on an older picture: the one under the playhead
+                val at = p.currentPosition
+                if ((graph.shown ?: 0) / 1000 < at - 100) state.seek(at / 1000.0)
                 // paused right after a heavy effect played lighter: the frame again at full quality (iOS HeavyFX)
-                if (cz.krechler.bombocut.engine.HeavyFX.setPlaying(isPlaying)) p.seekTo(p.currentPosition)
+                else if (quality) graph.redraw()
             }
+            override fun onIsPlayingChanged(isPlaying: Boolean) = playing()
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = playing()
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (state.player !== p) return
+                playing()
                 android.util.Log.i("Bombocut", "preview state $playbackState, player duration ${p.duration} ms, project ${state.length} s, at ${p.currentPosition} ms")
-                if (playbackState == Player.STATE_ENDED) state.time = state.length
+                if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) state.arrived()
+                if (playbackState == Player.STATE_ENDED) { state.time = state.length; if (state.loop != null) state.loopIfNeeded(p) }
                 // playing again after an error it came back from: the message goes, the next error may retry again
                 if (playbackState == Player.STATE_READY) {
                     state.error = null
@@ -151,106 +267,94 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
             }
         })
         p.setVideoSurfaceView(surface)
-        state.player = p
-        state.surface = surface
-        onDispose {
-            // the released player says nothing any more: it isn't playing, and the next one takes over
-            state.resume = state.resume || p.isPlaying
-            state.playing = false
-            state.player = null; p.release()
-        }
+        p
     }
-    // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
-    // (texts and captions are read live by the text layer: changing them only redraws the frame)
-    LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, TextLayer.hasAny(project), blends,
-                    cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made,
-                    cz.krechler.bombocut.engine.KeyView.bypass, cz.krechler.bombocut.engine.KeyView.matte,
-                    cz.krechler.bombocut.engine.KeyView.framing, cz.krechler.bombocut.engine.KeyView.cropping, state.rebuild) {
-        // a slider under the finger: the next change cancels this one, so the picture follows at its own pace
-        if (live) delay(60)
-        // Speech: cleaned sounds still missing are made in the background (each one ready rebuilds this)
+    DisposableEffect(Unit) {
+        state.make = make
+        state.surface = surface
+        onDispose { state.playing = false; state.leave(); state.make = null }
+    }
+    // a player error (the media services restarted) builds a new player too: the old one can't run again
+    val asked = remember { intArrayOf(state.rebuild) }
+    // the project changed: the Stage draws the frame on the screen again with everything as it is now (iOS's live look); only
+    // footage, timing and sound need a new composition
+    val engine = cz.krechler.bombocut.engine.KeyView
+    // (the frames at a trimmed edge cover the picture: what is under them waits until the edge is let go)
+    val covered = EdgeViewer.now != null
+    LaunchedEffect(project, w, h, live, covered, cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made,
+                    engine.bypass, engine.matte, engine.framing, engine.cropping, state.rebuild) {
+        if (covered && state.built != null) return@LaunchedEffect
+        // Speech: cleaned sounds still missing are made in the background (each one ready comes here again)
         cz.krechler.bombocut.engine.SpeechCleanup.process(project)
         // Mask: subject masks still missing are worked out the same way
         cz.krechler.bombocut.engine.SubjectMasks.process(project)
-        val p = state.player ?: return@LaunchedEffect
-        LiveLayers.project = project
+        // clips whose file is gone: their stand-in is made before the first build
+        cz.krechler.bombocut.engine.MissingClip.prepare(context, project)
+        LiveLayers.show(project)
+        if (project.clips.isEmpty()) return@LaunchedEffect
+        val want = CompositionBuilder.built(project, w, h)
+        if (state.rebuild == asked[0] && state.built?.holds(want, rough = live) == true) {
+            // (while it plays the next frame shows the change)
+            if (state.player?.isPlaying != true) graph.redraw()
+            state.shows = project
+            return@LaunchedEffect
+        }
+        // a slider under the finger: the next change cancels this one, so the picture follows at its own pace
+        // (one that plays meanwhile, a transition whose length is being changed, waits for it to slow down: iOS buildSoon)
+        if (live) { if (state.isRunning) delay(250); state.livePace() }
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
         state.length = project.duration
         state.error = null
-        p.setComposition(comp, (state.time * 1000).toLong())
-        p.prepare()
-        if (state.resume) { state.resume = false; p.play() }
+        asked[0] = state.rebuild
+        state.set(comp)
+        state.built = want
+        state.shows = project
     }
-    val shown = remember { arrayOf<Any?>(null) }
-    LaunchedEffect(project.overlays, project.captionTracks) {
-        LiveLayers.project = project
-        // a video layer's Cut-out still to be worked out
-        cz.krechler.bombocut.engine.SubjectMasks.process(project)
-        val key = project.overlays.filter { it.kind.isVideo }
-        // the first time is the editor opening: the rebuild above takes care of it
-        if (shown[0] == null) { shown[0] = key; return@LaunchedEffect }
-        val videosChanged = shown[0] != key
-        shown[0] = key
-        // paused: a seek doesn't draw the paused frame again, so the composition is set again once typing pauses
-        val p = state.player ?: return@LaunchedEffect
-        // playing: texts and pictures are read live, but a video layer's sound, speed and look are baked into the
-        // composition, so a change there (Apply to while it plays) builds it again
-        if (p.isPlaying && !videosChanged) return@LaunchedEffect
-        delay(if (live) 80 else 250)
-        val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
-        p.setComposition(comp, (state.time * 1000).toLong())
-        p.prepare()
+    // leaving the app stops the playback, like on the iPhone
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        var left = false
+        val on = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) { left = true; state.player?.pause() } }
+        // back again: the new surface gets whatever pictures the decoders had ready, a few frames past the playhead
+        val back = object : android.view.SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: android.view.SurfaceHolder) {
+                if (left) surface.post { left = false; if (!state.isRunning) state.seek(state.time) }
+            }
+            override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) {}
+            override fun surfaceDestroyed(holder: android.view.SurfaceHolder) {}
+        }
+        owner.lifecycle.addObserver(on)
+        surface.holder.addCallback(back)
+        onDispose { owner.lifecycle.removeObserver(on); surface.holder.removeCallback(back) }
     }
     LaunchedEffect(Unit) {
         while (true) {
-            state.player?.let { if (it.isPlaying) state.time = minOf(it.currentPosition / 1000.0, state.length) }
+            state.player?.let { if (it.isPlaying) { state.time = minOf(it.currentPosition / 1000.0, state.length); state.loopIfNeeded(it) } }
             delay(33)
         }
     }
-    Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
-        AndroidView({ surface }, Modifier.aspectRatio(w.toFloat() / h).fillMaxSize())
-        // composition guides (never exported): a frame for another shape dims what it would cut, guides sit inside it
-        if (guides.isNotEmpty() || guideFrame != cz.krechler.bombocut.model.GuideFrame.off) {
-            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) {
-                var ox = 0f; var oy = 0f; var gw = size.width; var gh = size.height
-                guideFrame.rect(size.width.toDouble(), size.height.toDouble())?.let { r ->
-                    ox = r[0].toFloat(); oy = r[1].toFloat(); gw = r[2].toFloat(); gh = r[3].toFloat()
-                    val dim = Color.Black.copy(alpha = 0.55f)
-                    drawRect(dim, size = androidx.compose.ui.geometry.Size(size.width, oy))
-                    drawRect(dim, androidx.compose.ui.geometry.Offset(0f, oy + gh), androidx.compose.ui.geometry.Size(size.width, size.height - oy - gh))
-                    drawRect(dim, androidx.compose.ui.geometry.Offset(0f, oy), androidx.compose.ui.geometry.Size(ox, gh))
-                    drawRect(dim, androidx.compose.ui.geometry.Offset(ox + gw, oy), androidx.compose.ui.geometry.Size(size.width - ox - gw, gh))
-                }
-                for (g in guides) for (l in g.lines(gw, gh)) {
-                    drawLine(Color.White.copy(alpha = 0.7f), androidx.compose.ui.geometry.Offset(ox + l[0], oy + l[1]),
-                             androidx.compose.ui.geometry.Offset(ox + l[2], oy + l[3]), strokeWidth = density)
-                }
-            }
-        }
-        // the app's covered areas darkened, the free area outlined (not in the export)
-        if (safeZone != cz.krechler.bombocut.model.SafeZone.off) {
-            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) {
-                val r = safeZone.rect(size.width.toDouble(), size.height.toDouble()) ?: return@Canvas
-                val l = r[0].toFloat(); val t = r[1].toFloat(); val rr = r[2].toFloat(); val b = r[3].toFloat()
-                val shade = Color.Black.copy(alpha = 0.45f)
-                drawRect(shade, size = androidx.compose.ui.geometry.Size(size.width, t))
-                drawRect(shade, androidx.compose.ui.geometry.Offset(0f, b), androidx.compose.ui.geometry.Size(size.width, size.height - b))
-                drawRect(shade, androidx.compose.ui.geometry.Offset(0f, t), androidx.compose.ui.geometry.Size(l, b - t))
-                drawRect(shade, androidx.compose.ui.geometry.Offset(rr, t), androidx.compose.ui.geometry.Size(size.width - rr, b - t))
-                drawRect(Color.White.copy(alpha = 0.85f), androidx.compose.ui.geometry.Offset(l, t), androidx.compose.ui.geometry.Size(rr - l, b - t),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2 * density,
-                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))
-            }
-        }
+    LaunchedEffect(w, h) { stage.aspect = w.toDouble() / h }
+    val idle = remember { PreviewTouch(false, false, false, { false }, {}, {}, {}, { _, _ -> }, { false }, null) }
+    val fingers = touch ?: idle
+    // the tools are inside the surface: what they take, it doesn't see; two fingers looking closer go before both
+    Box(modifier.background(Color.Black).clipToBounds()
+        .onSizeChanged { stage.area = Dim(it.width.toDouble(), it.height.toDouble()); stage.offset = ViewZoom.clamp(stage.offset, stage.zoom, stage.canvas, stage.area) }
+        .viewFingers(stage, fingers).previewSurface(stage, fingers)) {
+        // the phone doesn't fall asleep while the video plays
+        AndroidView({ surface }, Modifier.onStage(stage)) { it.keepScreenOn = state.playing }
+        guides?.let { g -> Box(Modifier.onStage(stage).fillMaxSize()) { g() } }
+        marks?.let { m -> Box(Modifier.onStage(stage).fillMaxSize()) { m() } }
+        if (EdgeViewer.now != null) Box(Modifier.onStage(stage)) { TrimViewer(tall = h > w) }
         // drawing a shape on the picture (Crop: Curve): the line follows the finger, lifting it closes the shape
         if (onDraw != null) {
             val line = remember { androidx.compose.runtime.mutableStateListOf<androidx.compose.ui.geometry.Offset>() }
-            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()
+            androidx.compose.foundation.Canvas(Modifier.onStage(stage).fillMaxSize()
                 .border(if (brush == null) 2.dp else 0.dp, cz.krechler.bombocut.app.Theme.accent)
                 .pointerInput(onDraw) {
                     detectDragGestures(
                         onDragStart = { o -> line.clear(); line.add(o) },
                         onDrag = { ch, _ -> line.add(ch.position) },
+                        onDragCancel = { line.clear() },
                         onDragEnd = {
                             val pts = line.map { (it.x / size.width).toDouble() to (it.y / size.height).toDouble() }
                             line.clear()
@@ -274,37 +378,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 } else for (k in 1 until line.size) drawLine(cz.krechler.bombocut.app.Theme.accent, line[k - 1], line[k], strokeWidth = 3 * density)
             }
         }
-        overlay?.let { tools -> Box(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) { tools() } }
-        // picking a spot on the picture (Track): a lime outline, the tap as fractions of the picture (0..1, top left);
-        // a box can be dragged over the subject instead (iOS: tap or box it)
-        if (onTap != null) {
-            var box by remember { mutableStateOf<Pair<androidx.compose.ui.geometry.Offset, androidx.compose.ui.geometry.Offset>?>(null) }
-            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()
-                .border(2.dp, cz.krechler.bombocut.app.Theme.accent)
-                .pointerInput(onTap) {
-                    detectTapGestures { o -> onTap((o.x / size.width).toDouble().coerceIn(0.0, 1.0), (o.y / size.height).toDouble().coerceIn(0.0, 1.0)) }
-                }
-                .pointerInput(onTap, dragPicks, onBox) {
-                    if (!dragPicks && onBox == null) return@pointerInput
-                    var from = androidx.compose.ui.geometry.Offset.Zero
-                    var at = androidx.compose.ui.geometry.Offset.Zero
-                    fun fx(v: Float) = (v / size.width).toDouble().coerceIn(0.0, 1.0)
-                    fun fy(v: Float) = (v / size.height).toDouble().coerceIn(0.0, 1.0)
-                    detectDragGestures(onDragStart = { from = it; at = it; if (!dragPicks) box = from to at },
-                        onDrag = { ch, _ -> at = ch.position; if (!dragPicks) box = from to at },
-                        onDragCancel = { box = null },
-                        onDragEnd = {
-                            box = null
-                            if (dragPicks || onBox == null) onTap(fx(at.x), fy(at.y))
-                            else onBox(fx(minOf(from.x, at.x)), fy(minOf(from.y, at.y)), fx(maxOf(from.x, at.x)), fy(maxOf(from.y, at.y)))
-                        })
-                }) {
-                box?.let { (a, b) ->
-                    drawRect(cz.krechler.bombocut.app.Theme.accent, androidx.compose.ui.geometry.Offset(minOf(a.x, b.x), minOf(a.y, b.y)),
-                             androidx.compose.ui.geometry.Size(kotlin.math.abs(b.x - a.x), kotlin.math.abs(b.y - a.y)),
-                             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5f * density))
-                }
-            }
-        }
+        overlay?.let { tools -> Box(Modifier.onStage(stage).fillMaxSize()) { tools() } }
+        over?.invoke(this)
     }
 }

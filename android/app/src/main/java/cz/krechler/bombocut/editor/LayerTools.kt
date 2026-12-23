@@ -40,6 +40,13 @@ fun EditorModel.editOverlayOpacity(v: Double) {
     changeOverlay(id) { o -> o.changePose(now) { t, _ -> t to v.coerceIn(0.0, 1.0) } }
 }
 
+/** The same under a finger: the video shows it right away, `liveEnded` makes it one undo step. */
+fun EditorModel.liveOverlayOpacity(v: Double) {
+    val id = selectedOverlayID ?: return
+    val now = currentTime
+    editLive { p -> p.copy(overlays = p.overlays.map { if (it.id == id) it.changePose(now) { t, _ -> t to v.coerceIn(0.0, 1.0) } else it }) }
+}
+
 fun EditorModel.setOverlayBlend(b: BlendMode) {
     val id = selectedOverlayID ?: return
     changeOverlay(id) { it.copy(blend = b) }
@@ -82,25 +89,29 @@ private fun Pill(label: String, on: Boolean, tap: () -> Unit) {
 @Composable
 fun CompositeSheet(model: EditorModel) {
     val o = model.selectedOverlay ?: return
-    Text(loc("Blend"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (b in BlendMode.entries) Pill(loc(b.title), o.blend == b) { model.setOverlayBlend(b) }
+    // an adjustment layer has no picture of its own to blend: only how much of its change shows
+    if (!o.isAdjustment) {
+        Text(loc("Blend"), color = Theme.muted, fontWeight = FontWeight.Bold)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (b in BlendMode.entries) Pill(loc(b.title), o.blend == b) { model.setOverlayBlend(b) }
+        }
     }
-    if (o.kind.isVideo && o.blend != BlendMode.normal)
-        Text(loc("Video layers show as Normal on Android for now."), color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    val shown = o.pose(model.currentTime).second
-    var op by remember(o.id, shown) { mutableStateOf(shown) }
+    val op = (model.shown.overlays.firstOrNull { it.id == o.id } ?: o).pose(model.currentTime).second
+    val full = { model.editOverlayOpacity(1.0) }
     Row {
         Text(loc("Opacity"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${Math.round(op * 100)} %", color = Color.White, fontWeight = FontWeight.Bold)
+        Text("${Math.round(op * 100)} %", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.doubleTapNumberReset(full))
     }
-    BSlider(op, 0.05..1.0, { op = it }, { model.editOverlayOpacity(op) })
+    androidx.compose.runtime.CompositionLocalProvider(LocalSliderKeyed provides model.anyKeyframeHere) {
+        SliderReset(full) { BSlider(op, (if (o.isAdjustment) 0.0 else 0.05)..1.0, { model.liveOverlayOpacity(it) }, { model.liveEnded() }) }
+    }
+    if (o.isAdjustment) PanelNote("Changes everything under it: the clips and the layers in the rows below. Layers above it stay as they are.")
     // texts and pictures can go behind the subject of the clip under them (iOS OverlaySheet)
     if (!o.kind.isVideo && !o.isAdjustment)
         OnOffRow("Behind subject", "Needs a subject mask on the clip below (Mask tool)", o.behindSubject) { on ->
             model.changeOverlay(o.id) { it.copy(behindSubject = on) } }
     // the whole look (blend, opacity, behind subject, way in / out) on other layers (iOS ApplyRow .overlayStyle)
-    LayerApplyRow(model, LayerApply.style)
+    if (!o.isAdjustment) LayerApplyRow(model, LayerApply.style)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Pill(loc("Duplicate"), false) { model.duplicateOverlay(o.id) }
         Pill(loc("Delete"), false) { model.deleteOverlay(o.id) }
@@ -131,14 +142,15 @@ fun LayerSpeedSheet(model: EditorModel) {
     val full = if (o.isCurved) o.sourceTime(o.end) - o.sourceTime(o.start) else o.duration * o.speed
     if (o.isCurved) Text(loc("Plays the speed curve of its clip. Pick a speed to replace it."), color = Theme.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(Fmt.speed(v), color = Color.White, fontWeight = FontWeight.Black, fontSize = 40.sp, modifier = Modifier.weight(1f))
+        Text(Fmt.speed(v), color = Color.White, fontWeight = FontWeight.Black, fontSize = 40.sp, modifier = Modifier.doubleTapNumberReset { model.setOverlaySpeed(1.0) })
+        Box(Modifier.weight(1f))
         Text("${Fmt.duration(o.duration)} → ${Fmt.duration(full / maxOf(v, 0.01))}", color = Theme.muted, fontWeight = FontWeight.Bold)
     }
-    BSlider(kotlin.math.log10(maxOf(v, 0.1)), -1.0..1.0, { x ->
+    SliderReset({ speed = null; model.setOverlaySpeed(1.0) }) { BSlider(kotlin.math.log10(maxOf(v, 0.1)), -1.0..1.0, { x ->
         var s = Math.pow(10.0, x)
         for (t in layerSpeedTicks) if (kotlin.math.abs(kotlin.math.log10(t) - x) < 0.025) s = t
         speed = Math.round(s * 100) / 100.0
-    }) { speed?.let { model.setOverlaySpeed(it) }; speed = null }
+    }) { speed?.let { model.setOverlaySpeed(it) }; speed = null } }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (t in layerSpeedTicks) Pill(Fmt.speed(t), !o.isCurved && kotlin.math.abs(v - t) < 0.001) { speed = null; model.setOverlaySpeed(t) }
     }

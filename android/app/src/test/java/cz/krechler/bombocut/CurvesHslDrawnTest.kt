@@ -27,8 +27,8 @@ class CurvesHslDrawnTest {
         // black and white stay
         assertArrayEquals(doubleArrayOf(0.0, 0.0, 0.0), LookMath.color(doubleArrayOf(0.0, 0.0, 0.0), e), 1e-6)
         assertArrayEquals(doubleArrayOf(1.0, 1.0, 1.0), LookMath.color(doubleArrayOf(1.0, 1.0, 1.0), e), 1e-6)
-        // and the preview / export LUT is made for it
-        assertNotNull(LookLut.effect(e))
+        // and the preview and export draw it, through a table
+        assertNotNull(LookLut.plan(e, null)!!.table)
     }
 
     @Test fun theRedCurveOnlyTouchesRed() {
