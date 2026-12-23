@@ -1,6 +1,6 @@
 # Stabilizace: průzkum a zadání
 
-Průzkum 2026-12-23 (Krystof: "lepší stabilizaci, která funguje stejně dobře jako DaVinci", do všech platforem, na Macu navíc gyro). Nic z toho ještě není postavené, čeká na Krystofovo ano.
+Průzkum 2026-12-23 (Krystof: "lepší stabilizaci, která funguje stejně dobře jako DaVinci", do všech platforem, na Macu navíc gyro). Krystof schválil 2026-12-23, patří až do 1.6. Motor staví session iOS / 1.6 / 01, test gyra Mac / 2.0 / 04.
 
 ## Proč je dnešní stabilizace slabá (přečteno z kódu)
 Měření `Analyzer.cameraPath` a `CameraMotion`, vyhlazení `Stabilization.curve` (`Model/Motion.swift`), kreslení `FrameCompositor.placement`.
@@ -31,7 +31,10 @@ Názory na DaVinci proti gyru (diskuse DPReview, jen úryvky z hledání): DaVin
 
 ## Zadání B: gyro na Macu
 - Ověřeno: zkušební záběry ze Sony FX30 mají v sobě gyro asi 2000krát za sekundu, akcelerometr, pohyb stabilizovaného snímače (IBIS), zkreslení objektivu a dobu čtení snímku. Pro ně není potřeba žádný další soubor ani kalibrace.
-- Doporučení: přibalit jádro Gyroflow (`gyroflow_core`, Rust). Podporuje Sony, GoPro, DJI, Insta360, RED, Blackmagic RAW, nové Canony. Licence GPLv3 jako náš kód, s výslovným povolením pro App Store. Čtečka dat `telemetry-parser` je MIT / Apache 2.0, profily objektivů CC0. Háček: kdyby se Bombocut někdy prodával jako uzavřený kód, muselo by se jádro vyndat.
+- **Musí být stabilizace čipu (IBIS) vypnutá? Ne.** Změřeno 2026-12-23 na 28 záběrech z FX30 (Mac / 2.0 / 04): kamera pohyb čipu zapisuje, po jeho odečtení zbude na dlouhém konci 3 až 9 % otřesu, s vypnutou stabilizací 10 %.
+- **Překáží objektiv.** Sony 18-105 G v režimu Standard stabilizuje sám a jeho pohyb v souboru chybí, gyro tam nepomůže nebo škodí (zbude 49 až 224 % otřesu). V režimu Active i s vypnutou stabilizací to funguje. Appka takový klip pozná ze souboru a má u něj použít motor z obrazu. Rada pro natáčení: s tímhle objektivem Active nebo vypnuto. Vypnutý režim je změřený jen na jednom klipu, stejná chůze ve všech třech režimech zatím ne.
+- **Rozhodnuto 2026-12-23 (Krystof): vlastní výpočet ve Swiftu, Gyroflow se nepřibaluje.** Pro Sony v testu funguje a appku nezvětší. S Gyroflow zatím přímo porovnaný není, porovnání na stejných záběrech dělá Mac / 2.0 / 04. Kdyby Gyroflow vyšel znatelně lépe, rozhodnutí se znovu otevře. Jiné kamery (GoPro, DJI, Insta360) zatím ne.
+- **Appka gyro doporučí, jen když dává smysl (Krystof 2026-12-23).** Z klipu pozná režim SteadyShot a jestli stabilizoval objektiv, řekne to jednou větou a jinak nabídne motor z obrazu. Zapnutý SteadyShot sám nevadí, vadí objektiv, který svůj pohyb nezapsal. Pravidlo a další test na ručním širokáči 9 mm (Standard i Active) dělá Mac / 2.0 / 04.
 - Použít jen výpočet (matice po řádcích), kreslit naším Metalem. Vše offline, profily objektivů přibalené.
 - V appce: když klip gyro má, Automaticky ho použije samo a panel ukáže štítek Gyro. Navíc Vyrovnat horizont. Když ho nemá (běžné video z iPhonu, Nikon, Panasonic, Fujifilm), jede motor A.
 - Stabilizace neodstraní rozmazání z otřesu, to je v obraze napořád.

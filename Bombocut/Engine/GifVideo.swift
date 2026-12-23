@@ -103,12 +103,7 @@ enum GifVideo {
             AVVideoWidthKey: w,
             AVVideoHeightKey: h,
             AVVideoCompressionPropertiesKey: compression,
-            // Rec. 709, the space the compositor reads video frames in (same as the still videos)
-            AVVideoColorPropertiesKey: [
-                AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
-                AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
-                AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
-            ],
+            AVVideoColorPropertiesKey: StillVideo.colorTags,   // the same colors as photos
         ])
         input.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
@@ -132,7 +127,7 @@ enum GifVideo {
             let ci = CIImage(cgImage: cg).transformed(by: CGAffineTransform(scaleX: CGFloat(w) / CGFloat(cg.width),
                                                                              y: CGFloat(h) / CGFloat(cg.height)))
             ctx.render(ci.composited(over: CIImage(color: .clear).cropped(to: bounds)), to: pb, bounds: bounds,
-                       colorSpace: FrameCompositor.videoSpace)
+                       colorSpace: StillVideo.space)
             return pb
         }
         // each frame drawn once and kept while that fits in memory (most GIFs); a huge one is drawn again each loop

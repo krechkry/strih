@@ -56,6 +56,8 @@ NEW IN 1.5.2
 - Caption styles, text presets, your filters, colors and favorite fonts from all your devices come together one by one, so none of them disappears. A deleted one stays deleted.
 - A project that can't be opened no longer vanishes from the home screen. It says so, and its videos stay.
 - Sound library: only a whole sound is kept. When a download comes empty or cut short, BOMBOCUT tries again by itself, and a sound that stayed silent since 1.5.1 downloads again when you tap it. If it still can't be downloaded, the app says so instead of asking you to connect to the internet.
+- Photos and GIFs keep their colors: a picture you put on the timeline looks the same as in Photos, in the preview and in the finished video. They used to come out a little lighter, most in the dark parts. Works for pictures and GIFs you add from now on, the ones already in your projects stay as they are.
+- Freeze matches the video next to it: the held frame no longer gets lighter, on iPhone HDR footage too. It also keeps the clip's filter, so a frozen LOG clip is no longer flat.
 
 CS
 NOVĚ V 1.5.2
@@ -107,6 +109,8 @@ NOVĚ V 1.5.2
 - Styly titulků, předvolby textu, tvoje filtry, barvy a oblíbená písma ze všech zařízení se skládají po jednom, takže žádný nezmizí. Smazaný zůstane smazaný.
 - Projekt, který nejde otevřít, už z domovské obrazovky nezmizí. Je u něj napsané proč a jeho videa zůstanou.
 - Knihovna zvuků: uloží se jen celý zvuk. Když se stáhne prázdný nebo kus chybí, appka to sama zkusí znovu, a zvuk, který od 1.5.1 zůstal němý, se po ťuknutí stáhne znovu. Když to pořád nejde, appka to řekne a nechce po tobě připojení k internetu.
+- Fotky a GIFy si drží barvy: obrázek na timeline vypadá stejně jako ve Fotkách, v náhledu i v hotovém videu. Dřív vycházel o něco světlejší, nejvíc v tmavých místech. Platí pro obrázky a GIFy, které přidáš teď, ty v hotových projektech zůstanou, jak jsou.
+- Zmrazit přesně navazuje na video vedle: zastavený snímek už nezesvětlá, ani u HDR videa z iPhonu. Nechá si i filtr klipu, takže zmrazený LOG klip už není plochý.
 
 ## Android 1.5.2: stejné jako iPhone (Android 1.5.2 01, rozpracované na `v1.5`)
 
