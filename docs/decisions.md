@@ -12,6 +12,8 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Na objekt je režim v panelu**, ale dělá ho tracking (Držet na místě, vyplnit bez okrajů). Přepnutí zpátky na režim kamery tracking jen vypne, nesmaže.
 - **Upozornění "víc zoomu by pomohlo"** se ukáže, když je oprava na hraně zoomu víc než 3 % času. Na záběrech z měření mají ty, co vyšly klidné, nejvýš 2 %, ty s viditelným zbytkem 4 až 15 %.
 - **Stack** se měří z hotového složeného obrazu a bez rovnání vlnění, protože každý klip v něm má jinou kameru.
+## 2026-12-23: Barvy textů a vrstev až v 1.6 (INBOX)
+- Texty, podklady, samolepky, obrázky jako vrstva a barva pozadí vycházejí světlejší než zvolená barva. Krystof: opravit "až v 1.6 a jen u nových projektů". Důvod: ve starých projektech by se změnil vzhled titulků, a to ani těsně před vydáním 1.5.2.
 
 ## 2026-12-23: Fotky a GIFy mají barvy originálu (iOS 1.5.2 43)
 - Krystof schválil opravu do 1.5.2 ("ano do 1.5.2").
