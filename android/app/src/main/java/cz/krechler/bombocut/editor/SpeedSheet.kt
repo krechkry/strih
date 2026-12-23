@@ -1413,10 +1413,10 @@ fun SlipSheet(model: EditorModel) {
         v = it
         val c = if (a == null && layer == null) model.project.clips[i ?: return@BSlider] else null
         val f = (layer?.kind as? cz.krechler.bombocut.model.OverlayKind.Video)?.file
-        if (c != null) TrimView.slip(c.mediaFile, v, v + c.outPoint - c.inPoint, v - inPoint)
-        else if (f != null) TrimView.slip(f, v, v + layer.duration * layer.speed, v - inPoint)
-    }, { TrimView.end(); model.slipTo(v) })
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { TrimView.end() } }
+        if (c != null) EdgeViewer.slip(c.mediaFile, v, v + c.outPoint - c.inPoint, v - inPoint)
+        else if (f != null) EdgeViewer.slip(f, v, v + layer.duration * layer.speed, v - inPoint)
+    }, { EdgeViewer.end(); model.slipTo(v) })
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { EdgeViewer.end() } }
 }
 
 

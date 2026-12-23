@@ -1,6 +1,6 @@
 // The trim viewer (iOS TrimTwoUp, SlipTwoUp): while an edge is dragged the preview shows the clip's new first or last
 // frame and how much changed; a roll shows both sides of the cut, a slip the new first and last frame. Whoever drags
-// feeds `TrimView`; the preview only draws it.
+// feeds `EdgeViewer`; the preview only draws it.
 package cz.krechler.bombocut.editor
 
 import android.graphics.Bitmap
@@ -47,7 +47,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 
-/** What the viewer shows. `left` is a clip's last frame, `right` a first one. */
+/** What the viewer shows. `left` is a clip's last frame, `right` a first one (a slip: the new first and last). */
 data class TrimEdge(
     val leading: Boolean, val roll: Boolean = false, val slip: Boolean = false,
     val left: Bitmap? = null, val right: Bitmap? = null, val delta: Double = 0.0,
@@ -59,7 +59,7 @@ data class TrimEdge(
 data class TrimFrames(val left: Pair<String, Double>? = null, val right: Pair<String, Double>? = null)
 
 /** Fed by whoever drags an edge: `begin`, `show` on every move, `end`. The viewer reads the frames itself. */
-object TrimView {
+object EdgeViewer {
     var now by mutableStateOf<TrimEdge?>(null)
         private set
     internal var frames by mutableStateOf(TrimFrames())
@@ -87,7 +87,14 @@ object TrimView {
     /** The footage slid inside a clip or a video layer: `file` plays from `from` to `to` now (iOS slipView). */
     fun slip(file: String, from: Double, to: Double, delta: Double) {
         if (now?.slip != true) begin(leading = false, slip = true)
-        show(delta, left = file to maxOf(from, to - 0.04), right = file to from)
+        show(delta, left = file to from, right = file to maxOf(from, to - 0.04))
+    }
+
+    /** All of it at once, for a state that holds what is at the edge (null frames: that side has none). */
+    fun feed(leading: Boolean, roll: Boolean, slip: Boolean, delta: Double, left: Pair<String, Double>?, right: Pair<String, Double>?, hint: Boolean = false) {
+        val n = now
+        if (n == null || n.leading != leading || n.roll != roll || n.slip != slip) begin(leading, roll, slip, hint)
+        show(delta, left, right)
     }
 
     internal fun got(side: Boolean, b: Bitmap) { now = now?.let { if (side) it.copy(right = b) else it.copy(left = b) } }
@@ -111,20 +118,20 @@ private suspend fun load(file: String, t: Double, first: Boolean, set: (Bitmap) 
 
 @Composable
 fun TrimViewer(tall: Boolean) {
-    val v = TrimView.now ?: return
+    val v = EdgeViewer.now ?: return
     LaunchedEffect(Unit) {
-        snapshotFlow { TrimView.frames }.conflate().collect { w ->
-            w.left?.let { (f, t) -> load(f, t, TrimView.now?.left == null) { TrimView.got(false, it) } }
-            w.right?.let { (f, t) -> load(f, t, TrimView.now?.right == null) { TrimView.got(true, it) } }
+        snapshotFlow { EdgeViewer.frames }.conflate().collect { w ->
+            w.left?.let { (f, t) -> load(f, t, EdgeViewer.now?.left == null) { EdgeViewer.got(false, it) } }
+            w.right?.let { (f, t) -> load(f, t, EdgeViewer.now?.right == null) { EdgeViewer.got(true, it) } }
         }
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         when {
             v.slip && tall -> Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Side(v.right, "Start", Modifier.weight(1f).fillMaxWidth()); Side(v.left, "End", Modifier.weight(1f).fillMaxWidth())
+                Side(v.left, "Start", Modifier.weight(1f).fillMaxWidth()); Side(v.right, "End", Modifier.weight(1f).fillMaxWidth())
             }
             v.slip -> Row(Modifier.fillMaxSize().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Side(v.right, "Start", Modifier.weight(1f).fillMaxHeight()); Side(v.left, "End", Modifier.weight(1f).fillMaxHeight())
+                Side(v.left, "Start", Modifier.weight(1f).fillMaxHeight()); Side(v.right, "End", Modifier.weight(1f).fillMaxHeight())
             }
             // a roll: the left clip's last frame and the right clip's first, side by side
             v.roll -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {

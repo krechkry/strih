@@ -573,7 +573,7 @@ fun EditorModel.dragOverlay(id: UUID, mode: LaneDrag, dt: Double, reach: Double 
         }
         LaneDrag.tail -> o.copy(duration = (snapped(o.end + dt, reach, id) - o.start).coerceIn(0.2, maxOf(0.2, total - o.start)))
     }
-    if (mode != LaneDrag.move) TrimView.layer(n, o, mode == LaneDrag.head)
+    if (mode != LaneDrag.move) EdgeViewer.layer(n, o, mode == LaneDrag.head)
     p.copy(overlays = p.overlays.toMutableList().also { it[i] = n })
 }
 

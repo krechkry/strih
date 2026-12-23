@@ -279,7 +279,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         AndroidView({ surface }, Modifier.onStage(stage)) { it.keepScreenOn = state.playing }
         guides?.let { g -> Box(Modifier.onStage(stage).fillMaxSize()) { g() } }
         marks?.let { m -> Box(Modifier.onStage(stage).fillMaxSize()) { m() } }
-        if (TrimView.now != null) Box(Modifier.onStage(stage)) { TrimViewer(tall = h > w) }
+        if (EdgeViewer.now != null) Box(Modifier.onStage(stage)) { TrimViewer(tall = h > w) }
         // drawing a shape on the picture (Crop: Curve): the line follows the finger, lifting it closes the shape
         if (onDraw != null) {
             val line = remember { androidx.compose.runtime.mutableStateListOf<androidx.compose.ui.geometry.Offset>() }

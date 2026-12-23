@@ -246,7 +246,7 @@ fun PreviewMarks(model: EditorModel, preview: PreviewState, move: PreviewMove, s
         val now = model.currentTime
         val w = size.width.toDouble(); val h = size.height.toDouble()
         if (!playing) {
-            model.selectedIndex?.takeIf { TrimView.now == null && p.clipIndex(now)?.first == it && it < p.clips.size }?.let {
+            model.selectedIndex?.takeIf { EdgeViewer.now == null && p.clipIndex(now)?.first == it && it < p.clips.size }?.let {
                 val t = model.editedTransform ?: return@let
                 val (bw, bh) = model.placeBase(w, h)
                 outline(quad(t.corners(bw, bh, w, h)), 1.5f)

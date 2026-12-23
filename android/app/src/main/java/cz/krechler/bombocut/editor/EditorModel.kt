@@ -568,12 +568,12 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         if (o.hasCurve && o.sticksCurve) c = c.copy(speedCurve = c.stuckCurve(o))
         project = project.copy(clips = project.clips.toMutableList().also { it[i] = c })
         // the preview shows the new first or last frame (iOS trimView)
-        if (TrimView.now?.leading != leading) TrimView.begin(leading)
-        TrimView.show(c.duration - o.duration, left = if (leading) null else c.mediaFile to c.outPoint - 1.0 / 30, right = if (leading) c.mediaFile to c.inPoint else null)
+        if (EdgeViewer.now?.leading != leading) EdgeViewer.begin(leading)
+        EdgeViewer.show(c.duration - o.duration, left = if (leading) null else c.mediaFile to c.outPoint - 1.0 / 30, right = if (leading) c.mediaFile to c.inPoint else null)
     }
 
     fun trimEnded() {
-        TrimView.end()
+        EdgeViewer.end()
         val s = trimSnapshot
         if (s != null && s != project) {
             pushUndo(s)
@@ -601,7 +601,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     fun laneDragEnded() {
         val s = laneSnapshot ?: return
         laneSnapshot = null
-        TrimView.end()
+        EdgeViewer.end()
         if (s != project) { pushUndo(s); commit() }
     }
 
