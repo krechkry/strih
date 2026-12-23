@@ -52,6 +52,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.model.RGBA
@@ -204,7 +206,9 @@ fun TrackPickBar(model: EditorModel, tracked: () -> Unit) {
                 round(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous frame") { model.stepFixFrame(-1) }
                 round(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next frame") { model.stepFixFrame(1) }
             } else round(Icons.Filled.RestartAlt, "Again", TrackPick.rect != null) { TrackPick.again() }
-            Row(Modifier.weight(1f).height(48.dp).background(Theme.accent.copy(alpha = if (TrackPick.ready) 1f else 0.4f), RoundedCornerShape(50))
+            // Bombo's tracking guide: Start, and once a subject is picked
+            Row(Modifier.weight(1f).height(48.dp).helperAnchor(HelperAnchor.panelTrackStart).helperAnchor(HelperAnchor.panelTrackReady, on = TrackPick.ready)
+                    .background(Theme.accent.copy(alpha = if (TrackPick.ready) 1f else 0.4f), RoundedCornerShape(50))
                     .clickable(enabled = TrackPick.ready) { if (model.trackPicked()) tracked() },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 Icon(Icons.Filled.CenterFocusStrong, null, tint = Color.Black, modifier = Modifier.size(20.dp))

@@ -736,8 +736,8 @@ class HelperTest {
 /** Which controls the guides point at that this app doesn't mark (`Modifier.helperAnchor`). A guide goes past such a step
  *  by itself (HelperFlow.notHere). When a control is added, mark it and take it off the list here. */
 class HelperAnchorTest {
-    /** Not in the app: iCloud (no cloud on Android), the Track panel's Fast / Precise and Start. */
-    private val missing = setOf("settings.icloud", "panel.trackMethod", "panel.trackStart")
+    /** Not in the app: iCloud (no cloud on Android) and the tracking's Fast / Precise (hidden on the iPhone too). */
+    private val missing = setOf("settings.icloud", "panel.trackMethod")
     /** Tools Bombo knows about that have no button in the bar yet ("Show me" goes past them). */
     private val missingTools = emptySet<String>()
 

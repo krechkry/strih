@@ -497,7 +497,8 @@ object Helper {
             // a drag or pinch on the video makes what the step waits for while the fingers are still down:
             // the next step comes once the user lets go (Krystof 2026-12-19: Bombo jumped on mid-drag)
             HelperFlow.Move.Done -> if (!HelperTouch.touching) { complete(); return }
-            is HelperFlow.Move.Back -> {
+            // while tracking or captions are being made the picking is over: nothing came undone
+            is HelperFlow.Move.Back -> if (has(HelperAnchor.editorWorking)) undoneSince = null else {
                 // only when it stays undone for a moment: a tool bar redrawing, a drag in progress or a panel
                 // sliding away must not throw the guide back (and then forward, round and round)
                 val since = undoneSince ?: now().also { undoneSince = it }
