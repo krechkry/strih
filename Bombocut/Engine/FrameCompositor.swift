@@ -339,7 +339,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             if hasOverlays {
                 RenderProbe.shared.mark("layers")
                 image = OverlayRenderer.shared.draw(on: image, at: t, size: size, behindOnly: masked ? false : nil,
-                                                    preview: preview, video: video)
+                                                    preview: preview, hdr: Self.hdr, video: video)
             }
             RenderProbe.shared.mark("captions")
             // (captions behind the subject were already drawn under it, when this frame has a subject mask)
@@ -566,7 +566,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             if hasOverlays {
                 // (a clip inside a Stack: the Stack's own layers behind the subject go here too, under the Stack's layer)
                 back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: info.preview,
-                                                   alsoUnder: StackStore.shared.layer(info.clipID)?.id, video: video)
+                                                   alsoUnder: StackStore.shared.layer(info.clipID)?.id, hdr: Self.hdr, video: video)
             }
             // captions set to go behind the subject: on the background, so the subject covers them
             for caps in CaptionStore.shared.all where !p.forMask && caps.style.behindSubject && !caps.isOff {
@@ -629,7 +629,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         var img = img
         if hasOverlays && !s.layerIDs.isEmpty {
             img = OverlayRenderer.shared.draw(on: img, at: t, size: size, behindOnly: masked ? false : nil, preview: preview,
-                                              under: l.id, video: video)
+                                              under: l.id, hdr: Self.hdr, video: video)
         }
         let bypass = preview && LookStore.shared.bypassEffects
         let local = t - l.start
@@ -718,7 +718,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 back = shadow.composited(over: back).cropped(to: frame)
             }
             if hasOverlays {
-                back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: preview, video: video)
+                back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: preview, hdr: Self.hdr, video: video)
             }
             for caps in CaptionStore.shared.all where caps.style.behindSubject && !caps.isOff {
                 if let text = CaptionRenderer.shared.overlay(caps, at: t, canvas: size) {

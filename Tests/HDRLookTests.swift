@@ -154,6 +154,26 @@ final class HDRLookTests: XCTestCase {
         try await same(p, "Invert Color", off: 5, spots: Array(Self.spots[0...2]))
     }
 
+    /// Stop Motion and Slow Shutter on an adjustment layer hold the frame in HLG: the whole export under the layer
+    /// was a third darker (audit 1.5.2).
+    func testHeldFramesAreAsBrightAsInThePreview() async throws {
+        let b = try await base
+        defer { try? FileManager.default.removeItem(at: Paths.mediaURL(b.clips[0].mediaFile)) }
+        for kind in [FXKind.stopMotion, .slowShutter] {
+            var p = b
+            p.clips[0].effects.contrast = 0.4
+            var o = Overlay(kind: .adjustment, start: 0, duration: 2)
+            o.fxs = [ClipFX.factory(kind)]
+            var plain = p
+            plain.overlays = []
+            p.overlays = [o]
+            let want = try await frame(plain, hdr: true), got = try await frame(p, hdr: true)
+            for (i, r) in Self.spots.enumerated() {
+                for (a, b) in zip(mean(want, r), mean(got, r)) { XCTAssertEqual(a, b, accuracy: 3, "\(kind), spot \(i)") }
+            }
+        }
+    }
+
     /// Every mask made in the app is the same amount in an SDR and an HDR export, the soft edges too.
     func testMasksAreTheSameAmounts() throws {
         let side = 200.0, size = CGSize(width: side, height: side), full = CGRect(origin: .zero, size: size)
