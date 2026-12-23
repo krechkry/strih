@@ -72,12 +72,9 @@ U druhé chyby má oprava cenu: když projekt mezitím znovu otevřeš nebo změ
 | Soupis pro Apple (privacy manifest) neuváděl všechna systémová volání. 1.5.1 s tím prošla | i v 1.5.1 | ad0857e0 |
 | Jeden anglický text v českém exportu | i v 1.5.1 | 80af6bb8 |
 
-## Čeká na tvoje rozhodnutí
+## Zásady soukromí (vyřešeno)
 
-Zásady ochrany soukromí na webu tvrdí "žádný cloud" a "nic se nikam nenahrává". Synchronizace přes iCloud tam chybí (text v appce ji zmiňuje, ale nezmiňuje stahování z Knihovny zvuků). Data dál nesbíráme, jen je potřeba to napsat přesně. Návrh:
-
-- CS: "Styly a nastavení se synchronizují přes tvůj vlastní iCloud, jde to vypnout. Když zapneš i synchronizaci projektů, ukládají se do tvého iCloudu i projekty s videi. My nic z toho nevidíme."
-- EN: "Presets and settings sync through your own iCloud, and you can turn that off. If you also turn on project sync, your projects and their videos are stored in your own iCloud. We can't see any of it."
+Na webu stálo "žádný cloud", i když synchronizace přes iCloud existuje. Krystof schválil nové znění a na webu je od 2026-12-23.
 
 ## Počká do 1.6 (ověřené v kódu, neopravené)
 
@@ -113,6 +110,7 @@ Zásady ochrany soukromí na webu tvrdí "žádný cloud" a "nic se nikam nenahr
 | Před opravami (`v1.5`, e09d3e6c, simulátor) | 959 | 932 | 27 | 0 |
 | Po opravách, i s novým Wiggle (tenhle Mac) | 1004 | 977 | 27 | 0 |
 | Po opravách, i s novým Wiggle (GitHub, b08f3ab1) | 1004 | 1004 | 0 | 0 |
+| Po opravách, s Wiggle i Texturou papíru (GitHub, 19e34ae8, tedy `v1.5`) | 1020 | 1020 | 0 | 0 |
 
 - **Přeskočených 27 na Macu:** 16 import starých kamer, 8 zvuk zpomalených záběrů, 2 čištění hlasu, 1 zvuk z videa. Chybí jim tady zkušební videa. Na GitHubu se vyrobí, takže tam běžely a prošly všechny. Schválně vypnutý test jsem nenašel.
 - **37 nových testů.** 36 z nich bez opravy padá (vyzkoušeno na kopii s vypnutými opravami), jeden hlídá, že se práce zavřeného editoru dál uloží.
@@ -154,7 +152,7 @@ Skutečný iPhone nikdo z auditu neměl v ruce. Nejdřív tohle:
 
 ## Wiggle s Držet snímky a Textura papíru
 
-Oba efekty přibyly až během auditu. Wiggle už je ve `v1.5`. Textura papíru je zatím jen ve větvi `ios-152-45-papir` (stav 6fb6e584), prošel jsem ji předem i zkušebně sloučenou s opravami z auditu. Co se v ní změní potom, audit neviděl.
+Oba efekty přibyly až během auditu. Wiggle je ve `v1.5` od 7fb7de42. Textura papíru je tam od 19e34ae8. Prošel jsem ji nejdřív ve větvi a pak i to, co v ní přibylo do sloučení (6fb6e584 a eb444c93). Nic dalšího jsem nenašel.
 
 **V pořádku**
 
@@ -162,19 +160,18 @@ Oba efekty přibyly až během auditu. Wiggle už je ve `v1.5`. Textura papíru 
 - Papír: stejné listy v náhledu i v exportu, v HDR stejně silný jako v náhledu, na průhledných místech nic nepřidá, není vidět roh ani šev.
 - Paměť: 4K snímek se třemi papíry si vzal asi o 13 MB víc než bez nich (měřeno na Macu, grafická paměť v tom být nemusí). S pěti různými papíry najednou to bylo asi o 37 MB víc. Fotky papíru si appka nechává nejvýš v 50 MB.
 - Fotky: licence CC0 ověřená znovu u obou fotek z Wikimedia i u ambientCG, v appce jsou uvedené. Appka naroste o 3,9 MB.
-- Sloučení s opravami z auditu: kolize jen v `docs/decisions.md`. Všechny testy dohromady (papír ještě ve stavu 2437ba4f): 1018 spuštěno, 990 prošlo, 27 přeskočeno, 1 neprošel jen kvůli chybějící domovské obrazovce simulátoru (usínání telefonu, viz Testy).
+- S opravami z auditu se nic nepere, všechny testy dohromady prošly (viz Testy).
 
 **Nálezy v Textuře papíru (žádný neblokuje vydání)**
 
 | Co se děje | Stav |
 |---|---|
-| Držet snímky úplně vlevo slibuje pořád stejný papír, ale za každým střihem (Rozdělit, Odstranit ticho) leží jinak a na střihu viditelně skočí | Upravuje session 45: má zůstat stejný i za střihem |
-| Čtyři a víc různých papírů najednou (jiný typ nebo hodně jiná velikost vrstvy): fotky se načítaly pořád znovu a náhled by se zasekával, v testu s pěti 70 ms na snímek | Opravila session 45 ve větvi s papírem (6fb6e584), po opravě změřeno 8 ms |
+| Držet snímky úplně vlevo slibuje pořád stejný papír, ale za každým střihem (Rozdělit, Odstranit ticho) leží jinak a na střihu viditelně skočí | Opraveno (eb444c93): zůstane stejný i za střihem, hlídá to test `testStillPaperStaysBehindACut` |
+| Čtyři a víc různých papírů najednou (jiný typ nebo hodně jiná velikost vrstvy): fotky se načítaly pořád znovu a náhled by se zasekával, v testu s pěti 70 ms na snímek | Opraveno (6fb6e584), po opravě změřeno 8 ms |
 | Projekt s papírem otevřený v 1.5.1 na druhém zařízení: papír tam není vidět a po úpravě se z projektu ztratí. Platí to pro všechny nové efekty 1.5.2 a zpětně to opravit nejde, pomůže aktualizace všech zařízení | Jen vědět |
 
 ## Build
 
-- `v1.5` se během auditu pohnula (Wiggle s Držet snímky a oprava jeho testů, do 0e4a2edc). Rozdíl jsem prošel, nic špatného v něm není.
-- iPhone build na GitHubu se všemi opravami i s novým Wiggle (b08f3ab1): zelený, na druhý pokus (poprvé GitHub neměl volný Mac).
-- Testy na GitHubu na opravách i s novým Wiggle (b08f3ab1): zelené, prošlo všech 1004, i 16 testů starých kamer.
-- Do TestFlightu ani Applu nic neodešlo.
+- `v1.5` se během auditu pohnula: Wiggle s Držet snímky a Textura papíru. Všechen kód appky, který je ve `v1.5` do 19e34ae8, audit prošel.
+- GitHub na přesně stejném commitu (19e34ae8, spuštěno ve větvi s papírem): iPhone build, testy i Android zelené. Stejné kontroly spuštěné přímo pro `v1.5` čekají ve frontě, GitHub má málo volných Maců.
+- V TestFlightu build s opravami zatím není, Applu nic neodešlo.
