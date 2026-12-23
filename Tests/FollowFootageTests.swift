@@ -152,6 +152,32 @@ final class FollowFootageTests: XCTestCase {
         near([model.project.captionTracks[0].cues[0].start, model.project.overlays[0].start, model.project.audio[0].start], [12, 12, 12])
     }
 
+    /// Reverse on a clip with a trimmed start, and back again: what is over it stays where it was.
+    @MainActor func testReverseMovesNothing() {
+        var p = project()
+        let even = p
+        p.clips[1].speedCurve = [SpeedPoint(t: 0, v: 1), SpeedPoint(t: 0.5, v: 3), SpeedPoint(t: 1, v: 1)]
+        p.follow(from: even)
+        p.overlays = [Overlay(kind: .text("a"), start: 11, duration: 2), Overlay(kind: .text("b"), start: 2, duration: 1)]
+        p.audio = [AudioItem(file: "m.m4a", name: "m", sourceDuration: 60, start: 12, duration: 4)]
+        let id = p.clips[1].id
+        func times(_ q: Project) -> [Double] {
+            q.captionTracks[0].cues.flatMap { [$0.start, $0.end] } + q.captionTracks[0].words.map(\.start) + q.overlays.map(\.start) + q.audio.map(\.start)
+        }
+        var r = p
+        r.clips[1] = p.clips[1].reversing(to: "r.mov", length: 10)
+        r.follow(from: p, held: [id])
+        XCTAssertEqual(r.captionTracks[0].cues.count, 6)
+        near(times(r), times(p))
+        let model = EditorModel(project: r, store: ProjectStore())
+        defer { model.tearDown() }
+        model.selectedClipID = id
+        model.reverseSelected()
+        XCTAssertNil(model.project.clips[1].reversed)
+        XCTAssertEqual(model.project.clips[1].inPoint, 5, accuracy: 0.001)
+        near(times(model.project), times(p))
+    }
+
     private func near(_ a: [Double], _ b: [Double], line: UInt = #line) {
         XCTAssertEqual(a.count, b.count, line: line)
         for (x, y) in zip(a, b) { XCTAssertEqual(x, y, accuracy: 0.01, line: line) }

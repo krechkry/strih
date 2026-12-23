@@ -766,11 +766,11 @@ final class EditorModel: ObservableObject {
 
     // MARK: Edits with undo
 
-    func mutate(_ change: (inout Project) -> Void) {
+    func mutate(held: Set<UUID> = [], _ change: (inout Project) -> Void) {
         let before = project
         pushUndo(project)
         change(&project)
-        project.follow(from: before)
+        project.follow(from: before, held: held)
         commit()
     }
 
@@ -1033,7 +1033,7 @@ final class EditorModel: ObservableObject {
         guard let i = selectedIndex, reversing == nil else { return }
         let c = project.clips[i]
         if c.reversed != nil {
-            mutate { $0.clips[i] = c.unreversed() }
+            mutate(held: [c.id]) { $0.clips[i] = c.unreversed() }
             return
         }
         pause()
@@ -1047,7 +1047,7 @@ final class EditorModel: ObservableObject {
                 }
                 let length = (try? await Media.probe(out).duration) ?? (c.outPoint - c.inPoint)
                 guard let k = project.clips.firstIndex(where: { $0.id == c.id }) else { return }
-                mutate { $0.clips[k] = $0.clips[k].reversing(to: out.lastPathComponent, length: length) }
+                mutate(held: [c.id]) { $0.clips[k] = $0.clips[k].reversing(to: out.lastPathComponent, length: length) }
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             } catch is CancellationError {
             } catch {
