@@ -201,4 +201,23 @@ final class SilentFaultTests: XCTestCase {
         XCTAssertEqual(v.offset.width, 0, accuracy: 1e-6)
         XCTAssertEqual(v.offset.height, 0, accuracy: 1e-6)
     }
+
+    // MARK: Panels
+
+    /// A saved stack of effects with Censor Bar: the eyes are looked for as it goes on (it covered nobody).
+    @MainActor
+    func testSavedCensorBarLooksForTheEyes() async throws {
+        let url = try await video(frames: 15)
+        var p = Project(name: "Bar")
+        p.clips = [Clip(mediaFile: url.lastPathComponent, sourceDuration: 0.5)]
+        let model = EditorModel(project: p, store: ProjectStore(persist: false))
+        defer { model.tearDown() }
+        model.selectedClipID = model.project.clips[0].id
+        model.applyFXStack(SavedFXStack(name: "Bar", effects: [ClipFX.factory(.censorBar), ClipFX.factory(.vhs)]))
+        XCTAssertNotNil(model.analysis)
+        for _ in 0..<500 where model.analysis != nil { try await Task.sleep(for: .milliseconds(20)) }
+        let bar = try XCTUnwrap(model.project.clips[0].fxs.first { $0.kind == .censorBar })
+        XCTAssertEqual(bar.censorSettings.eyeTrack?.file, url.lastPathComponent)
+        XCTAssertNil(model.selectedFX, "no effect's settings opened by it")
+    }
 }
