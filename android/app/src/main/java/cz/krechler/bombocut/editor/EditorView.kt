@@ -46,8 +46,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
@@ -177,15 +179,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) voice.open() else model.toast(loc("BOMBOCUT can't use the microphone. Allow it in Settings."))
     }
-    // remembered like iOS (@AppStorage safeZone / guides / guideFrame)
-    var safeZone by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.safeZoneShown) }
-    var guides by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.guidesShown) }
-    var guideFrame by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.guideFrameShown) }
-    androidx.compose.runtime.LaunchedEffect(safeZone, guides, guideFrame) {
-        cz.krechler.bombocut.model.Defaults.safeZoneShown = safeZone
-        cz.krechler.bombocut.model.Defaults.guideFrameShown = guideFrame
-        cz.krechler.bombocut.model.Defaults.guidesShown = guides
-    }
+    // the social layout and the composition guides on the preview
+    val lines = remember { ViewGuides() }
     var sheet by remember { mutableStateOf<String?>(null) }
     // the red trash on a caption line asks: this line or the whole track (iOS confirmRemoveCaptions)
     var askCaptions by remember { mutableStateOf(false) }
@@ -198,7 +193,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     // small panel
     var previewBottom by remember { mutableStateOf(0f) }
     var panelTop by remember { mutableStateOf(Float.MAX_VALUE) }
-    val lift = if (sheet != null && !cropFolded && !model.cropDraw && panelTop < previewBottom)
+    val lift = if (sheet != null && !cropFolded && panelTop < previewBottom)
         with(androidx.compose.ui.platform.LocalDensity.current) { (previewBottom - panelTop).toDp() } else 0.dp
     // files coming in: the checklist card with Cancel, what didn't come in (home/ImportFlow)
     val importClips = cz.krechler.bombocut.home.rememberImportFlow(game = false) { model.addClips(it.clips) }
@@ -240,7 +235,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
 
     // a finger on an Adjust slider: the preview stops so the change is seen on a still frame (iOS lookEditBegan)
-    LaunchedEffect(model.draft != null) { if (model.draft != null) preview.player?.pause() }
+    LaunchedEffect(model.draft != null) { if (model.draft != null && !model.cutHeld) preview.player?.pause() }
     // a clip being swiped up: the picture stands still under its copy (iOS)
     LaunchedEffect(model.clipLift != null) { if (model.clipLift != null) preview.player?.pause() }
     // Mask > Custom: painting stops the player; leaving the Mask panel or picking something else ends it (iOS)
@@ -256,6 +251,61 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             model.movesSeen = n
         }
     }
+
+    /** The panel still fits what is picked. */
+    fun fits(open: String?): Boolean = when (open) {
+        "text" -> model.selectedOverlay?.isText == true
+        "sound" -> model.selectedAudio != null
+        "silence" -> model.selectedIndex != null || model.project.clips.isNotEmpty()
+        // while picking clips for captions the panel steps aside (it comes back with ✓)
+        "captions" -> model.captionPick == null
+        "canvas", "guides", "layout", "bpm", "background", "automix", "capexport", "translate" -> true
+        "layeranim", "composite", "layervolume", "layerspeed", "overlaytrack" -> model.selectedOverlay != null
+        "easing" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay != null
+        "slip" -> model.selectedAudio != null || model.selectedIndex != null || model.selectedOverlay?.kind?.isVideo == true
+        "stackvolume", "stackspeed" -> model.selectedStack != null
+        "transform", "stacktransform" -> model.selectedStack != null || model.selectedIndex != null || model.selectedOverlay?.isAdjustment == false
+        "motionblur", "transition" -> model.selectedStack != null || model.selectedIndex != null
+        "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
+        "autotune" -> model.canAutotune
+        "picture" -> model.selectedOverlay?.isAdjustment == false
+        // Crop on its own (iOS 1.4 3d01d79b): a clip, a Stack, a picture or video layer
+        "crop" -> model.selectedIndex != null || model.selectedStack != null || model.cropLayer != null
+        "mask", "key" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
+        "autozoom" -> model.editsAutoZoom
+        "stabilize", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
+        "adjust" -> model.hasAdjustTarget
+        "fx" -> model.canFX
+        "stickers" -> true
+        "stickercolor" -> model.selectedOverlay?.sticker != null
+        "filters" -> model.hasFilterTarget
+        null -> false
+        else -> model.selectedIndex != null
+    }
+    // the view of the preview (iOS 1.5.2 30: closer around two fingers), what the fingers move, scrub and tap there
+    val stage = remember { PreviewStage() }
+    val move = remember(model) { PreviewMove(model) }
+    val scrubbing = remember { PreviewScrub() }
+    val pulse = remember { PlayPulseState() }
+    var fullscreen by remember { mutableStateOf(false) }
+    // a subject followed to the clip's ends: its panel (iOS openTrackSheet)
+    LaunchedEffect(TrackPick.done) { if (TrackPick.done > 0 && fits("cliptrack")) sheet = "cliptrack" }
+    androidx.compose.runtime.DisposableEffect(Unit) { TrackPick.done = 0; onDispose { model.cancelTrackPick() } }
+    // the undo above a panel only takes back what was done in it (iOS panelOpened)
+    LaunchedEffect(sheet) { if (sheet != null && fits(sheet)) model.panelOpened() else model.panelClosed() }
+    val panelOpen = sheet?.let { fits(it) } == true
+    // an edge under the finger: the frames it cuts between, on the preview (iOS TrimViewer)
+    LaunchedEffect(model) {
+        androidx.compose.runtime.snapshotFlow { model.trimView }.collect { v ->
+            if (v == null) EdgeViewer.end()
+            else EdgeViewer.feed(v.leading, v.roll, v.slip, v.delta, v.left?.let { it.file to it.time }, v.right?.let { it.file to it.time }, hint = !v.precise)
+        }
+    }
+    // a closed panel lets the video play on past the loop (iOS previewScrubs)
+    LaunchedEffect(sheet) { if (sheet == null) preview.loop = null }
+    // and one that plays round follows its clip's new length (its speed changed)
+    val loopNow = model.loopSpan(sheet)
+    LaunchedEffect(loopNow) { if (preview.loop != null && loopNow != null) preview.loop = loopNow }
 
     fun scrub(t: Double) {
         preview.player?.pause()
@@ -345,24 +395,51 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             }
         }
     }
+    /** Play, or (a panel open on a clip, a Stack or a transition) just that, round and round (iOS togglePlay). */
+    fun togglePlay() {
+        if (model.project.clips.isEmpty()) return
+        val span = if (sheet != null && fits(sheet)) model.loopSpan(sheet) else null
+        if (span != null) preview.playLoop(span) else preview.toggle()
+    }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    fun tapPicture(at: androidx.compose.ui.geometry.Offset) {
+        val q = stage.content(Pt(at.x.toDouble(), at.y.toDouble())); val c = stage.canvas
+        val density = context.resources.displayMetrics.density
+        if (q.x < 0 || q.y < 0 || q.x > c.w || q.y > c.h) { if (sheet != null) sheet = null; return }
+        if (model.textTapped(q, c, 14.0 * density / stage.zoom)) { preview.player?.pause(); haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); sheet = "text"; return }
+        if (model.project.clips.isEmpty()) return
+        val on = !preview.playing
+        togglePlay()
+        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+        pulse.show(on)
+    }
 
     LaunchedEffect(model.pauseAsk) { if (model.pauseAsk > 0) preview.player?.pause() }
     // an animation just picked plays once, then the playhead goes back (iOS playOnce); a tap on Pause or a scrub stops it
     LaunchedEffect(model.playOnceAsk) {
         val ask = model.playOnceAsk ?: return@LaunchedEffect
-        val p = preview.player ?: return@LaunchedEffect
-        p.pause()
+        // a transition that already plays round and round shows its change by itself (iOS previewCut)
+        if (ask.unlessLoop && preview.loop != null && preview.isRunning) return@LaunchedEffect
+        preview.loop = null
+        preview.player?.pause()
+        // the new pictures play, not the ones from before the change (iOS waits for its build)
+        kotlinx.coroutines.withTimeoutOrNull(2000) { while (preview.shows != model.project) kotlinx.coroutines.delay(15) }
         model.currentTime = ask.from; preview.seek(ask.from)
-        p.play()
+        preview.start()
         // wait for it to start (a player still building may take a moment), then for the end of the stretch
-        var waited = 0
-        while (!p.isPlaying && waited < 3000) { kotlinx.coroutines.delay(30); waited += 30 }
-        if (!p.isPlaying) return@LaunchedEffect
+        kotlinx.coroutines.withTimeoutOrNull(3000) { while (!preview.playing) kotlinx.coroutines.delay(15) } ?: return@LaunchedEffect
         val moves = model.moves
-        while (p.isPlaying && model.moves == moves && model.currentTime < ask.to - 0.02) kotlinx.coroutines.delay(15)
-        if (model.moves != moves) return@LaunchedEffect   // scrubbed or something moved the playhead: leave it there
-        p.pause()
+        while (preview.isRunning && preview.loop == null && model.moves == moves && preview.time < ask.to - 0.02) kotlinx.coroutines.delay(15)
+        if (model.moves != moves || preview.loop != null) return@LaunchedEffect   // scrubbed or something moved the playhead: leave it there
+        preview.player?.pause()
         model.currentTime = ask.back; preview.seek(ask.back)
+    }
+    // a slider of a transition is held: the transition plays round and round, every change is seen (iOS cutSliderBegan)
+    LaunchedEffect(model.cutHeld) {
+        if (!model.cutHeld || preview.loop != null && preview.isRunning) return@LaunchedEffect
+        val span = model.loopSpan(sheet) ?: return@LaunchedEffect
+        preview.player?.pause()
+        preview.playLoop(span)
     }
     // the eyedropper waits only while its panel and selection stay (a late tap mustn't color something else)
     LaunchedEffect(sheet, model.selectedClipID, model.selectedOverlayID, model.selectedStackID, model.selectedCue) { model.colorPick = null }
@@ -388,9 +465,11 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
 
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     // the keyboard doesn't squeeze the editor: the panel rises above it and the preview steps up over the panel (lift)
-    Column(Modifier.fillMaxSize().background(Theme.bg)
-        .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.exclude(androidx.compose.foundation.layout.WindowInsets.ime))) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().background(if (fullscreen) Color.Black else Theme.bg)
+        .then(if (fullscreen) Modifier else Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.exclude(androidx.compose.foundation.layout.WindowInsets.ime)))) {
+        // (under an open panel its place is gone: what is being worked out shows over the picture)
+        if (panelOpen && !fullscreen) AnalysisBar(model)
+        Row(Modifier.gone(fullscreen || panelOpen).fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             // an arrow like on iOS (Bombo calls it that), it leaves room for his button and the status
             IconButton(close, Modifier.size(40.dp).helperAnchor(HelperAnchor.editorBack)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBackIos, loc("Projects"), Modifier.size(18.dp), tint = Theme.accent)
@@ -413,26 +492,24 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             } ?: run {
                 if (model.captionsReady) StatusPill(loc("Captions ready"), null, Theme.accent, Modifier.weight(1f), done = true) { model.captionsReady = false; sheet = "captions" }
             }
-            // the social layout on the preview (iOS safeZoneMenu): tap goes through Reels, TikTok, Shorts, Stories, off
+            // the social layout on the preview (iOS safeZoneMenu): tap opens its panel, hold switches it right here
             if (cz.krechler.bombocut.app.UIMode.isPro && cz.krechler.bombocut.model.SafeZone.fits(model.project.canvas.aspect)) {
-                val on = safeZone != cz.krechler.bombocut.model.SafeZone.off
+                val on = lines.zoneOn
                 // a narrow phone: off shows just the icon (iOS ViewThatFits), on shows the app's short name
                 Row(Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                        .clickable { safeZone = cz.krechler.bombocut.model.SafeZone.entries[(safeZone.ordinal + 1) % cz.krechler.bombocut.model.SafeZone.entries.size] }
+                        .tapOrHold({ preview.player?.pause(); sheet = if (sheet == "layout") null else "layout" }) { lines.zoneOn = !lines.zoneOn }
                         .padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.CropFree, loc("Socials overlay"), tint = if (on) Color.Black else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
-                    if (on) Text(loc(safeZone.short), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
+                    if (on) Text(loc(lines.zone.short), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
                                  modifier = Modifier.padding(start = 4.dp))
                 }
             }
-            // composition guides (iOS guidesMenu): opens the Guides panel; lime while some are on
-            if (cz.krechler.bombocut.app.UIMode.isPro) {
-                val on = guides.isNotEmpty() || guideFrame != cz.krechler.bombocut.model.GuideFrame.off
-                Icon(Icons.Filled.GridOn, loc("Guides"), tint = if (on) Color.Black else Color.White.copy(alpha = 0.85f),
-                     modifier = Modifier.padding(start = 6.dp)
-                         .background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                         .clickable { preview.player?.pause(); sheet = "guides" }.padding(horizontal = 9.dp, vertical = 5.dp).size(18.dp))
-            }
+            // composition guides (iOS guidesMenu): tap opens the Guides panel, hold switches them; lime while on
+            if (cz.krechler.bombocut.app.UIMode.isPro) Icon(Icons.Filled.GridOn, loc("Guides"), tint = if (lines.on) Color.Black else Color.White.copy(alpha = 0.85f),
+                 modifier = Modifier.padding(start = 6.dp)
+                     .background(if (lines.on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .tapOrHold({ preview.player?.pause(); sheet = if (sheet == "guides") null else "guides" }) { lines.on = !lines.on }
+                     .padding(horizontal = 9.dp, vertical = 5.dp).size(18.dp))
             if (!pillOn) Spacer(Modifier.weight(1f))
             // undo and redo in one outlined group, the same corner as In / Out (iOS 1.5 20, 22)
             if (!exportOnly) Row(Modifier.padding(end = 8.dp).height(30.dp).helperAnchor(HelperAnchor.editorUndo)
@@ -457,40 +534,68 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // (the same under Bombo's practice project, its editor has the decoders)
         if (exporting || HelperSandbox.session != null && !practice) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
         else Box(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { previewBottom = it.positionInRoot().y + it.size.height }) {
-          PreviewView(model.shown, preview, Modifier.fillMaxSize().padding(bottom = lift).helperAnchor(HelperAnchor.editorPreview), safeZone, guides, guideFrame,
-                         // Track on a layer: the next tap on the picture picks the spot it sticks to
-                         dragPicks = model.keyPick || model.colorPick != null,
-                         // Track: a box dragged over the subject instead of a tap
-                         onBox = if (model.pinPick != null) { a, b, c, d -> model.runPinTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "overlaytrack" }
-                                 else if (model.trackPick != null) { a, b, c, d -> model.runClipTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
-                                 else if (model.stackTrackPick != null) { a, b, c, d -> model.runStackTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
-                                 else null,
-                         onTap = if (model.colorPick != null) { fx, fy -> val done = model.colorPick; preview.colorAt(fx, fy) { c -> c?.let { done?.invoke(it) }; model.colorPick = null } }
-                                 else if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
-                                 else if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy); sheet = "overlaytrack" }
-                                 // Track on a clip: the next tap picks the subject
-                                 else if (model.trackPick != null) { fx, fy -> model.runClipTracking(fx, fy); sheet = "cliptrack" }
-                                 // Track on a Stack: the next tap picks its subject
-                                 else if (model.stackTrackPick != null) { fx, fy -> model.runStackTracking(fx, fy); sheet = "cliptrack" } else null,
-                         // Crop: Curve, the shape drawn with a finger
-                         onDraw = if (model.cropDraw) { path -> model.drawCropCurve(path) }
-                                  // Mask > Custom: painting over the objects (iOS paintOverlay)
-                                  else if (model.maskPaint && model.analysis == null && !preview.playing) { path -> model.addStroke(path) } else null,
+          move.safeZone = lines.shownZone
+          // a layer's AutoZoom being framed: it shows without it (iOS framingClip; clips and Stacks: KeyView.framing)
+          val framed = if (sheet == "autozoom" && !preview.playing) model.autoZoomLayer?.id else null
+          val picture = remember(model.shown, preview.comparing, framed, model.pinPick) {
+              // picking a spot for a layer: it hides meanwhile (iOS OverlayStore.hidden)
+              val p = (if (preview.comparing) model.shown.withoutEffects() else model.shown).let { q -> model.pinPick?.let { id -> q.copy(overlays = q.overlays.filter { it.id != id }) } ?: q }
+              if (framed == null) p else p.copy(overlays = p.overlays.map { if (it.id == framed) it.copy(autoZoom = null) else it })
+          }
+          val picking = model.colorPick != null || model.keyPick || model.isPickingTrack
+          val tool = sheet?.takeIf { fits(it) }
+          PreviewView(picture, preview, Modifier.fillMaxSize().padding(bottom = lift).helperAnchor(HelperAnchor.editorPreview), stage,
+                         touch = PreviewTouch(panel = tool != null, on = !fullscreen && !picking && !model.maskPaint && model.analysis == null,
+                             twoFingers = (tool != null || picking) && !model.maskPaint && !model.isPickingTrack && model.analysis == null
+                                 // (an ellipse crop takes two fingers to size it)
+                                 && !(sheet == "crop" && model.editedCrop?.kind == cz.krechler.bombocut.model.CropKind.ellipse),
+                             // AutoZoom: the playhead stays on the frame being framed (Start / End), no scrubbing
+                             pans = { stage.zoom > 1.02 || sheet == "autozoom" },
+                             tap = { at -> tapPicture(at) }, doubleTap = { if (model.project.clips.isNotEmpty()) { stage.reset(); preview.loop = null; fullscreen = true } },
+                             hold = { on -> if (model.project.hasAnyEffects || !on) preview.comparing = on },
+                             scrub = { dx, ended -> preview.loop = null; scrubbing.drag(model, dx.toDouble(), stage.canvas.w, ended, ::scrub) },
+                             moves = { model.transformTarget.also { if (it) preview.player?.pause() } }, move = move,
+                             beside = { at -> stage.zoom < 1.01 && stage.local(Pt(at.x.toDouble(), at.y.toDouble())).let { it.x < 0 || it.y < 0 || it.x > stage.canvas.w || it.y > stage.canvas.h } },
+                             close = { sheet = null }),
+                         guides = if (fullscreen) null else { {
+                             if (lines.on) FrameGuidesLayer(lines.guides, lines.frame)
+                             if (lines.zoneOn) PlatformMock(lines.zone, active = move.readout != null, danger = move.danger)
+                         } },
+                         marks = if (fullscreen) null else { { PreviewMarks(model, preview, move, sheet) } },
+                         // what the open panel or a pick draws over the picture (iOS Preview tools), paused only
+                         overlay = when {
+                             fullscreen -> null
+                             model.colorPick != null -> { { EyedropperLayer(preview, { model.colorPick = null }) { c -> model.colorPick?.invoke(c); model.colorPick = null } } }
+                             model.keyPick -> { { EyedropperLayer(preview, { model.pickedKeyColor(null) }) { c -> model.pickedKeyColor(c) } } }
+                             model.isPickingTrack -> { { TrackPickLayer(model) } }
+                             TrackPick.live != null -> { { TrackLiveBox() } }
+                             preview.playing || model.analysis != null -> null
+                             else -> when (sheet) {
+                                 "transform", "picture", "stacktransform" -> if (TransformTab.last == TransformTab.Transform && model.placeOnScreen) { { AnchorCross(model, stage) } } else null
+                                 "autozoom" -> { { AutoZoomFrames(model) } }
+                                 "mask" -> if (model.maskPaint) { { MaskOutline(model); PaintTools(model) } }
+                                           else if (model.editedMask != null) { { MaskOutline(model) } } else null
+                                 "cliptrack" -> if (model.editedTracking != null) { { TrackedBox(model) } } else null
+                                 // Captions > Style > Layout: drag and pinch the captions on the picture (iOS)
+                                 "captions" -> if (model.captionLayoutOpen) { { CaptionDrag(model, stage) } } else null
+                                 "crop" -> if (model.editedCrop?.kind != cz.krechler.bombocut.model.CropKind.curve) { { CropEditor(model) } } else null
+                                 // Censor: the area drawn on the picture while its settings are open (iOS 1.5 09)
+                                 "fx" -> if (CensorView.editing == cz.krechler.bombocut.model.FXKind.censor) { { CensorBoxEditor(model) } } else null
+                                 else -> null
+                             }
+                         },
+                         over = if (fullscreen) null else { {
+                             // Crop > Curve: the whole area takes the finger, points can sit beside the canvas
+                             if (sheet == "crop" && !picking && !preview.playing && model.analysis == null && model.editedCrop?.kind == cz.krechler.bombocut.model.CropKind.curve) CurveEditor(model, stage)
+                             MoveReadout(move)
+                             ScrubBar(scrubbing, model, stage)
+                             PlayPulse(pulse)
+                             if (model.project.hasAnyEffects) CompareEye(preview.comparing) { preview.comparing = it }
+                         } },
+                         // Mask > Custom: painting over the objects (iOS paintOverlay)
+                         onDraw = if (model.maskPaint && model.analysis == null && !preview.playing) { path -> model.addStroke(path) } else null,
                          brush = if (model.maskPaint) (if (model.paintAdds) Theme.accent else RemoveTint) else null,
-                         live = model.draft != null,
-                         // what the open panel draws over the picture (iOS Preview tools), paused only
-                         overlay = if (preview.playing || model.analysis != null) null else when (sheet) {
-                             "autozoom" -> { { AutoZoomFrames(model) } }
-                             "mask" -> if (model.maskPaint) { { MaskOutline(model); PaintTools(model) } }
-                                       else if (model.editedMask != null) { { MaskOutline(model) } } else null
-                             "cliptrack" -> if (model.editedTracking != null) { { TrackedBox(model) } } else null
-                             // Captions > Style > Layout: drag and pinch the captions on the picture (iOS)
-                             "captions" -> if (model.captionLayoutOpen) { { CaptionDrag(model) } } else null
-                             "crop" -> if (!model.cropDraw) { { CropEditor(model) } } else null
-                             // Censor: the area drawn on the picture while its settings are open (iOS 1.5 09)
-                             "fx" -> if (CensorView.editing == cz.krechler.bombocut.model.FXKind.censor) { { CensorBoxEditor(model) } } else null
-                             else -> null
-                         })
+                         live = model.draft != null)
         }
         // the Crop panel is open: what the crop leaves out stays faintly visible (iOS cropEditClip)
         androidx.compose.runtime.LaunchedEffect(sheet, model.selectedStackID, model.selectedClipID, model.selectedOverlayID, HelperSandbox.session) {
@@ -503,11 +608,11 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 if (sheet == "autozoom" && !preview.playing && model.editedAutoZoom != null) model.selectedStackID ?: model.selectedClipID else null
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.gone(fullscreen).fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // iOS transport: play, the keyframe diamond and Easing on the left, the time in the middle
-            IconButton({ preview.toggle() }, Modifier.size(44.dp).helperAnchor(HelperAnchor.editorPlay)) {
+            IconButton({ togglePlay() }, Modifier.size(44.dp).helperAnchor(HelperAnchor.editorPlay)) {
                 Icon(if (preview.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (preview.playing) "Pause" else "Play", tint = Color.White)
             }
             // the diamond and Easing: a clip, a Stack or a picture / video / text layer (iOS)
@@ -522,7 +627,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             Spacer(Modifier.width(if (keyed) 124.dp else if (ranged) 110.dp else 44.dp))
         }
         // the + column left of the timeline (iOS addIsland): captions marks, + Text, + Overlay, + clips, + sound
-        Box {
+        Box(Modifier.gone(fullscreen)) {
         TimelineView(model, tl, ::scrub, Modifier.helperAnchor(HelperAnchor.editorTimeline), islandHidden = cropFolded, pick = { preview.player?.pause(); sheet = it }, island = if (exportOnly) null else AddIsland(
             text = { preview.player?.pause(); model.addText(); sheet = "text" },
             overlay = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
@@ -542,9 +647,11 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         if (cropFolded) TimelineViewOnly(model, tl, ::scrub, Modifier.matchParentSize())
         }
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
-        if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
+        if (fullscreen) Unit
+        else if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
         else if (model.voiceover != null) VoiceoverBar(model.voiceover!!, voice)
+        else if (model.isPickingTrack) TrackPickBar(model) { sheet = "cliptrack" }
         else ToolRow(model, { askCaptions = true }, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) },
                      soundOut = { preview.player?.pause(); scope.launch { model.takeSoundOut(context) } },
                      addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
@@ -556,42 +663,17 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                      reverseAudio = ::reverseSound,
                      reverse = ::reverseClip,
                      freeze = ::freezeFrame) { preview.player?.pause(); openTool(it) }
-        preview.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
-        AnalysisBar(model)
+        if (!fullscreen) preview.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
+        if (!fullscreen && !panelOpen) AnalysisBar(model)
     }
+    if (fullscreen) FullscreenPlayer(model, preview, ::scrub) { fullscreen = false }
     // captions for one clip end when their panels close (iOS closeClipCaptions)
     LaunchedEffect(sheet, model.captionPick != null) {
         if (sheet != "captions" && model.captionPick == null) { model.closeClipCaptions(); model.captionsGenerator = false }
     }
     // a panel covers the bottom, the preview stays in view (iOS Panel)
     val open = sheet
-    val fits = when (open) {
-        "text" -> model.selectedOverlay?.isText == true
-        "sound" -> model.selectedAudio != null
-        "silence" -> model.selectedIndex != null || model.project.clips.isNotEmpty()
-        // while picking clips for captions the panel steps aside (it comes back with ✓)
-        "captions" -> model.captionPick == null
-        "canvas", "guides", "bpm", "background", "automix", "capexport", "translate" -> true
-        "layeranim", "composite", "layervolume", "layerspeed", "overlaytrack" -> model.selectedOverlay != null
-        "easing" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay != null
-        "stacktransform", "stackvolume", "stackspeed" -> model.selectedStack != null
-        "motionblur", "transition" -> model.selectedStack != null || model.selectedIndex != null
-        "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
-        "autotune" -> model.canAutotune
-        "picture" -> model.selectedOverlay?.isAdjustment == false
-        // Crop on its own (iOS 1.4 3d01d79b): a clip, a Stack, a picture or video layer
-        "crop" -> model.selectedIndex != null || model.selectedStack != null || model.cropLayer != null
-        "mask", "key" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
-        "stabilize", "autozoom", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
-        "adjust" -> model.hasAdjustTarget
-        "fx" -> model.canFX
-        "stickers" -> true
-        "stickercolor" -> model.selectedOverlay?.sticker != null
-        "filters" -> model.hasFilterTarget
-        null -> false
-        else -> model.selectedIndex != null
-    }
-    if (open != null && fits && !model.cropDraw) {
+    if (open != null && fits(open)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
             if (cropFolded) {
                 BackHandler { sheet = null }
@@ -599,19 +681,20 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             } else Box(Modifier.onGloballyPositioned { panelTop = it.positionInRoot().y }) {
                 // gone (closed, or stepped aside while picking): the preview takes its full size back
                 androidx.compose.runtime.DisposableEffect(Unit) { onDispose { panelTop = Float.MAX_VALUE } }
-                Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 600.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 520.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 330.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "stickers" -> 520.dp; "stickercolor" -> 200.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
-                androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }) {
+                // undo / redo for what was done in this panel (Speed has its own, for the curve)
+                if (open != "speed") PanelUndoBar(model, Modifier.align(Alignment.TopEnd).offset(y = (-52).dp).padding(end = 14.dp))
+                Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 600.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 440.dp; "layout" -> 270.dp; "bpm" -> 520.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 330.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "stickers" -> 520.dp; "stickercolor" -> 200.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }, LocalEditor provides model) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
                     "silence" -> SilenceSheet(model)
                     "captions" -> CaptionsSheet(model, ::scrub)
-                    "picture" -> PictureSheet(model)
                     "adjust" -> AdjustSheet(model)
-                    "speed" -> SpeedSheet(model, ::scrub)
+                    "speed" -> SpeedSheet(model, ::scrub, preview.playing, ::togglePlay)
                     "volume" -> VolumeSheet(model)
                     "canvas" -> CanvasSheet(model) { sheet = null }
-                    "transform" -> TransformSheet(model)
+                    "transform", "picture", "stacktransform" -> TransformPanel(model, ::scrub)
                     "crop" -> CropSheet(model, ::scrub) { cropKeys = true }
                     "easing" -> EasingSheet(model, ::scrub)
                     "transition" -> TransitionSheet(model)
@@ -620,7 +703,6 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "filters" -> FiltersSheet(model)
                     "fx" -> FXSheet(model)
                     "capexport" -> CaptionExportSheet(model)
-                    "stacktransform" -> StackTransformSheet(model)
                     "stackspeed" -> StackSpeedSheet(model)
                     "automix" -> AutoMixSheet(model, mixing, ::runAutoMix) { mixJob?.cancel(); mixing = null }
                     "layeranim" -> LayerAnimSheet(model)
@@ -638,14 +720,15 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                         if (model.startTrackPick()) { preview.player?.pause(); scrub(model.currentTime); sheet = null }
                     }
                     "translate" -> TranslateSheet(model)
-                    "autozoom" -> AutoZoomSheet(model, ::scrub)
+                    "autozoom" -> AutoZoomSheet(model, ::scrub, preview.playing, ::togglePlay)
                     "overlaytrack" -> OverlayTrackSheet(model) {
                         if (model.startPinPick()) { preview.player?.pause(); scrub(model.currentTime); sheet = null }
                         else android.widget.Toast.makeText(context, loc("Put the overlay over a video clip to track it"), android.widget.Toast.LENGTH_SHORT).show()
                     }
                     "layervolume" -> LayerVolumeSheet(model)
                     "layerspeed" -> LayerSpeedSheet(model)
-                    "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
+                    "guides" -> GuidesSheet(lines)
+                    "layout" -> LayoutSheet(lines)
                 }
                 }
             } }
@@ -666,7 +749,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     if (model.holdsEdge) Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) if (awaitPointerEvent().changes.any { it.pressed }) model.openPreciseTrim() } })
     model.preciseTrim?.let { PreciseTrimPopup(model, it) }
     EditorKeyHandler(model, tl, enabled = !exporting && !showLibrary && !askCaptions, sheet = sheet, toggle = { preview.toggle() }, scrub = ::scrub, openSheet = { sheet = it },
-                     delete = pinnedDelete(model) { askCaptions = true }, export = { preview.player?.pause(); exporting = true })
+                     delete = pinnedDelete(model) { askCaptions = true }, fullscreen = fullscreen,
+                     setFullscreen = { on -> if (on) { stage.reset(); preview.loop = null }; fullscreen = on }, export = { preview.player?.pause(); exporting = true })
     if (exporting) ExportSheet(model.project) { exporting = false }
     EditorProxies(model, preview)
     EditorAwake(model, preview, busy = reversing != null || reversingAudio != null || mixing != null || freezing || model.voiceover?.busy == true)
@@ -740,6 +824,9 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
         PickBar(model, cancel = { model.cancelPick { open("captions") } }) { model.finishPick { open("captions") } }
         return
     }
+    // nothing picked and nothing being picked: something just copied can be pasted there
+    val nothingPicked = delete == null && model.stackPick == null && model.captionPick == null && model.applyPick == null && model.stackLayersPick == null &&
+        !model.keyPick && !model.isPickingTrack && model.colorPick == null && model.captionTrackPick == null
     Row(Modifier.fillMaxWidth().height(76.dp), verticalAlignment = Alignment.CenterVertically) {
     Row(
         Modifier.weight(1f).fillMaxHeight().helperAnchor(HelperAnchor.editorTools).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
@@ -753,18 +840,6 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
         val i = model.selectedIndex
         val stack = model.selectedStack
         when {
-            // Crop: drawing the shape on the preview
-            model.cropDraw -> {
-                Text(loc("Draw the shape on the picture"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
-                ToolButton(Icons.Filled.Close, "Cancel") { model.cropDraw = false }
-            }
-            // Track: picking the spot a layer sticks to (iOS pick mode hint)
-            model.pinPick != null -> {
-                Text(loc("Tap or box the spot the overlay sticks to"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
-                ToolButton(Icons.Filled.Close, "Cancel") { model.pinPick = null }
-            }
             // Chroma key: the eyedropper (iOS eyedropper hint)
             model.keyPick -> {
                 Text(loc("Drag on the video to pick a color"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
@@ -777,18 +852,6 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
                      modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
                 ToolButton(Icons.Filled.Close, "Cancel") { model.colorPick = null }
             }
-            // Track on a Stack: picking its subject
-            model.stackTrackPick != null -> {
-                Text(loc("Tap the subject to track"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
-                ToolButton(Icons.Filled.Close, "Cancel") { model.stackTrackPick = null }
-            }
-            // Track on a clip: picking the subject
-            model.trackPick != null -> {
-                Text(loc("Tap the subject to track"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
-                ToolButton(Icons.Filled.Close, "Cancel") { model.trackPick = null }
-            }
             // a Stack of layers only (iOS 1.5 24 layerStackTools): no tools that need clips
             stack != null && stack.isLayersOnly -> {
                 ToolButton(Icons.Filled.UnfoldMore, "Open stack") { model.toggleStackOpen(stack.id) }
@@ -798,7 +861,7 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
                 // iOS 1.5 24: effects on the Stack's layers
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (stack.shownFXs.isNotEmpty()) Theme.accent else Color.White) { model.playheadIntoSelected(); open("fx") }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
-                ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
+                ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
                 ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
@@ -818,7 +881,7 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (stack.shownFXs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
                 ToolButton(Icons.Filled.Speed, "Speed", tint = if (kotlin.math.abs(stack.speed - 1) > 1e-6) Theme.accent else Color.White) { open("stackspeed") }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
-                ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
+                ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
                 ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (stack.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
                 ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
@@ -874,10 +937,14 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (overlay.shownFXs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.Crop, "Crop", tint = if (overlay.crop != null || overlay.cropMoves) Theme.accent else Color.White) { open("crop") }
                 // Transform for texts and stickers too (iOS: every layer but an adjustment layer)
-                if (!overlay.isAdjustment) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
+                if (!overlay.isAdjustment) ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
+                // AutoZoom on layers too, like on a clip (iOS 1.5 26)
+                if (!overlay.isAdjustment) ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (overlay.autoZoom != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("autozoom") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (overlay.mask != null) Theme.accent else Color.White) { open("mask") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.Contrast, "Chroma Key", tint = if (overlay.key != null) Theme.accent else Color.White) { open("key") }
                 if (!overlay.isAdjustment) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
+                // a picture, video or GIF over the whole frame, like Fill on a clip (iOS 1.5 26)
+                if (overlay.isMedia && overlay.sticker == null) ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fillOverlay() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
             }
             // a caption line (iOS caption tools)
@@ -936,7 +1003,7 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
                 }
                 ToolButton(Icons.Filled.OpenInFull, "Fill", menu = listOf("Fill all clips" to { model.fitAll(fill = true) },
                                                                     "Fit all clips" to { model.fitAll(fill = false) })) { model.fitClip(fill = true) }
-                if (clip.fill || !clip.transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
+                if (clip.fill || model.editedTransform?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
                 ToolButton(Icons.Filled.FilterNone, "Copy as overlay") { model.copyClipAsOverlay() }
                 if (!clip.still) ToolButton(Icons.Filled.LibraryMusic, "Sound from video") { soundOut() }
@@ -999,7 +1066,7 @@ private fun ToolRow(model: EditorModel, askCaptions: () -> Unit, voiceover: () -
             contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Delete, loc("Delete"), tint = Color.White, modifier = Modifier.size(22.dp))
         }
-    }
+    } else if (nothingPicked) PasteButton(model)
     }
 }
 

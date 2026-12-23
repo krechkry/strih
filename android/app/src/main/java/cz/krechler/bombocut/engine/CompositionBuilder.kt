@@ -119,6 +119,7 @@ object CompositionBuilder {
         val from = if (h > 0) rt.source(h) else c.inPoint
         val end = if (t > 0) rt.source(rt.outDuration - t) else c.outPoint
         val length = rt.outDuration - h - t
+        // (a clip saved with its end past the end of its file: Media3 throws on it)
         android.util.Log.i("Bombocut", "clip ${c.id}: source ${from}..${end}, plays ${length} s (head $h, tail $t)")
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(audioFile ?: Proxies.file(c.mediaFile, live && !removeVideo)))
@@ -135,14 +136,14 @@ object CompositionBuilder {
         val audio = gain(volume, fades ?: stack?.fades(c) ?: c.fades, length)
         if (audioFile != null) {
             val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
-                .setDurationUs(us(c.sourceDuration))
+                .setDurationUs(us(maxOf(c.sourceDuration, end)))
             speedProvider(rt, from)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
             return b.build()
         }
         // only its sound is wanted
         val video = (if (picture) listOf(LeadIn(start)) else emptyList()) + (if (store == null) emptyList() else clipEffects(c, width, height, start, stack, store))
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
-        val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
+        val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(maxOf(c.sourceDuration, end)))
         speedProvider(rt, from)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
         if (removeVideo) b.setRemoveVideo(true)
         if (picture) b.setRemoveAudio(true)
@@ -150,15 +151,14 @@ object CompositionBuilder {
     }
 
     /**
-     * What happens to a clip's own footage, before the Stage places it (iOS FrameCompositor.source and clipImage's first
-     * steps): held or new frames, its key, color, censors, crop and stabilization, in the iPhone's order.
+     * What needs more than one frame of a clip's footage (iOS FrameCompositor.source): new or held frames, its Motion
+     * Blur. All the rest is the Stage's, so changing it needs no new composition.
      */
     private fun clipEffects(c: Clip, width: Int, height: Int, start: Double, stack: cz.krechler.bombocut.model.ClipStack?, store: StageStore): List<androidx.media3.common.Effect> {
         // Disable: the clip keeps its time, the Stage shows the background instead
         if (c.isOff) return listOf(blank)
         val shown = EarlyShrink.clip(c, stack, width, height)
         val size = if (live) SourceSize() else null
-        val first = c.look(c.inPoint)
         return listOfNotNull(
             size?.let { EarlyShrink(it, shown) },
             // Smooth slow motion: new frames between the slowed source frames (iOS FrameCompositor smoothSlowMo)
@@ -167,15 +167,6 @@ object CompositionBuilder {
             c.fxs.steps?.let { FrameHold(it, start) },
             // Motion blur on the clip's own footage, before anything moves it on the canvas
             c.blurAmount.takeIf { it > 0.001 }?.let { MotionBlur(it) },
-            // Chroma key on the footage before Adjust and filters (iOS KeyRenderer)
-            KeyView.key(c.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(c.id, live)) },
-            // the look; keyframed colors move with the keyframes (a LUT for each moment)
-            AnimatedLook.effect(c, start, null, 0.0) ?: LookLut.effect(first.effects, c.filter),
-            // Censor Blur / Censor Bar: on the upright footage, before it is placed (iOS censorSource)
-            *FXChain.censors(c.fxs, c.mediaFile, FXChain.clipSource(c, start), FXChain.clipPeople(c)),
-            CropMask.clip(c, start, KeyView.ghost(c.id, live)),
-            // Stabilize: the shake undone on the upright footage, zoomed to hide the edges
-            ClipPlacement.stabEffect(c, start),
             TapEffect(store, c.id, size, shown, Proxies.file(c.mediaFile, live)),
         )
     }
@@ -217,7 +208,7 @@ object CompositionBuilder {
             .setUri(Uri.fromFile(SpeechCleanup.ready(a) ?: Paths.mediaFile(a.file)))
             .setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionUs(us(a.inPoint))
+                    .setStartPositionUs(us(minOf(a.inPoint, a.sourceDuration)))
                     .setEndPositionUs(us(minOf(a.sourceDuration, a.inPoint + length * a.speed)))
                     .build()
             )
@@ -409,7 +400,7 @@ object CompositionBuilder {
             .setUri(Uri.fromFile(Proxies.file(v.file, live && !sound)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(s.from)).setEndPositionUs(us(s.to)).setStartsAtKeyFrame(picture).build())
             .build()
-        val b = EditedMediaItem.Builder(media).setDurationUs(us(v.sourceDuration))
+        val b = EditedMediaItem.Builder(media).setDurationUs(us(maxOf(v.sourceDuration, s.to)))
             .setEffects(Effects(gain(o.volume, 0.0 to 0.0, s.length), if (picture) listOf(LeadIn(s.at)) + video else video))
         s.speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         if (sound) b.setRemoveVideo(true) else if (picture) b.setRemoveAudio(true)
@@ -508,13 +499,39 @@ object CompositionBuilder {
     /** The build going on is the preview's (keys: the eyedropper and Show matte only change the preview). */
     @Volatile private var live = false
 
+    /** What is really built: a clip whose file is gone plays a stand-in (MissingClip), Battery saver leaves the heavy things
+     *  out of the preview. */
+    fun prepared(p: Project, livePreview: Boolean): Project = MissingClip.fill(p).let { if (livePreview) PowerSaver.light(it) else it }
+
+    /** What of a project the preview's composition holds: footage, timing, sound (`what`), and how big the pictures were
+     *  kept (`sizes`). Everything else the Stage reads as it draws: the paused frame only has to be drawn again. */
+    class Built(private val what: List<Any?>, private val sizes: List<Double>) {
+        /** Good for `n` too. `rough`: a finger is still moving something, a picture bigger than it was kept may stay soft. */
+        fun holds(n: Built, rough: Boolean): Boolean = what == n.what && (rough || sizes.indices.all { sizes[it] >= n.sizes[it] })
+    }
+
+    fun built(asked: Project, width: Int, height: Int): Built {
+        val p = prepared(asked, true)
+        val aspect = width.toDouble() / height
+        fun file(f: String) = Proxies.file(f, true).path
+        val clips = if (p.clips.isEmpty()) emptyList() else placeRolls(p).map { q ->
+            val c = q.clip
+            listOf(q.k, c.id, q.start, q.roll, q.window, q.fades, c.mediaFile, file(c.mediaFile), c.inPoint, c.outPoint, c.retime.segs, c.pitchCorrect, c.isOff,
+                   c.volume * (p.stack(c.id)?.volume ?: 1.0), SpeechCleanup.ready(c)?.path, c.fxs.steps, c.blurAmount, SmoothSlowMo.wanted(c))
+        }
+        val layers = videoLayers(p)
+        return Built(
+            listOf(width, height, blends(p), clips, p.audio, p.audio.map { SpeechCleanup.ready(it)?.path }, p.autoMix,
+                   layers.map { o -> listOf(o.id, o.kind, file((o.kind as OverlayKind.Video).file), o.start, o.duration, o.speed, o.curveRetime?.segs, o.volume, o.shownFXs.steps) }),
+            p.clips.map { EarlyShrink.zoom(it, p.stack(it.id), aspect) } + layers.map { EarlyShrink.zoom(it, p.stack(ofLayer = it.id)) })
+    }
+
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). `mask`: a clip's
      *  cut-out or matte instead of the finished picture (MaskExporter). */
     fun build(asked: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false,
               mask: MaskOut = MaskOut.none, hdrMode: Int = Composition.HDR_MODE_KEEP_HDR): Composition? {
         if (asked.clips.isEmpty()) return null
-        // (a clip whose file is gone plays a stand-in, MissingClip; Battery saver leaves the heavy things out of the preview)
-        val project = MissingClip.fill(asked).let { if (livePreview) PowerSaver.light(it) else it }
+        val project = prepared(asked, livePreview)
         live = livePreview
         val store = StageStore()
         val placed = placeRolls(project)

@@ -171,12 +171,12 @@ private fun KeyGroup(title: String, content: @Composable () -> Unit) {
     }
 }
 
-/** A slider that changes the key when the finger lifts (one undo step); a double tap on the name goes back to the default. */
+/** A slider that changes the key live (one undo step); a double tap on it or its name goes back to the default. */
 @Composable
 private fun KeySlider(title: String, value: Double, def: Double?, range: ClosedFloatingPointRange<Double> = 0.0..1.0,
                       center: Boolean = false, set: (Double) -> Unit) {
-    var live by remember(title) { mutableStateOf<Double?>(null) }
-    val v = live ?: value
+    var live by remember(title, value) { mutableStateOf<Double?>(null) }
+    val v = (live ?: value).let { if (center && kotlin.math.abs(it) < 0.04) 0.0 else it }
     Column {
         Row {
             Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold,
@@ -184,7 +184,7 @@ private fun KeySlider(title: String, value: Double, def: Double?, range: ClosedF
             Text(if (center && v > 0.005) "+${Math.round(v * 100)}" else "${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
         }
         SliderReset({ set(def ?: if (center) 0.0 else range.start) }) {
-            BSlider(v, range, { live = if (center && kotlin.math.abs(it) < 0.04) 0.0 else it }) { live?.let(set); live = null }
+            LiveSlider(v, range, { live = it }) { n -> set(if (center && kotlin.math.abs(n) < 0.04) 0.0 else n) }
         }
     }
 }

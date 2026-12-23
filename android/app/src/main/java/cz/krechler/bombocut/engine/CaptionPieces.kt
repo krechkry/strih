@@ -10,7 +10,23 @@ import cz.krechler.bombocut.model.Project
 import kotlin.math.pow
 
 /** The preview's layers as they are now (dragging one doesn't build the composition again). */
-object LiveLayers { @Volatile var project: Project? = null }
+object LiveLayers {
+    private class Now(val project: Project, val placed: List<CompositionBuilder.Placed>)
+    @Volatile private var now: Now? = null
+
+    /** The project to draw from now on. */
+    fun show(p: Project) { val q = CompositionBuilder.prepared(p, true); now = Now(q, if (q.clips.isEmpty()) emptyList() else CompositionBuilder.placeRolls(q)) }
+
+    /** What a Stage built for `fixed` draws: the project as it is now, its clips too while they stand where they stood
+     *  (one that moved or got another length comes with the next composition). */
+    internal fun on(fixed: Project, placed: List<CompositionBuilder.Placed>): Pair<Project, List<CompositionBuilder.Placed>> {
+        val n = now ?: return fixed to placed
+        val same = n.placed.size == placed.size && placed.indices.all { i -> val a = placed[i]; val b = n.placed[i]
+            a === b || a.clip.id == b.clip.id && a.start == b.start && a.roll == b.roll && a.window == b.window && a.head == b.head && a.tail == b.tail &&
+                a.clip.mediaFile == b.clip.mediaFile && a.clip.inPoint == b.clip.inPoint && a.clip.outPoint == b.clip.outPoint && a.clip.duration == b.clip.duration }
+        return n.project to (if (same) n.placed else placed)
+    }
+}
 
 object CaptionPieces {
     /** One caption as it shows: `cx`, `cy` its middle on the canvas in pixels, `rotation` clockwise in radians. */

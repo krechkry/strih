@@ -90,6 +90,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var pauseAsk by mutableStateOf(0)
     /** Play a stretch once and go back (iOS playOnce): EditorView runs it on the player. */
     var playOnceAsk by mutableStateOf<PlayOnce?>(null)
+    /** A finger is on a slider of a transition (see [tryCut]). */
+    var cutHeld by mutableStateOf(false)
     /** The picked clips that still exist (null when listening to all of them). */
     val captionClipsLive: Set<UUID>?
         get() { val ids = captionClips ?: return null; val live = ids.intersect(project.clips.map { it.id }.toSet()); return live.ifEmpty { null } }
@@ -270,9 +272,6 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     /** The loudness of the take being recorded (0...1), read by its block on the timeline. */
     val voiceLevels = ArrayList<Float>()
 
-    /** Crop: drawing a curve on the preview (the Transform panel steps aside meanwhile). */
-    var cropDraw by mutableStateOf(false)
-
     /** Track on a layer: picking the spot in the clip it sticks to (a tap on the preview), the layer hidden meanwhile. */
     var pinPick by mutableStateOf<UUID?>(null)
     /** Track on a clip: picking the subject (a tap on the preview) for this clip. */
@@ -315,6 +314,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
      *  placed on the new timeline, like a duplicated Stack's). */
     fun mutate(change: (Project) -> Project, after: ((Project) -> Project)?) {
         if (locked) return
+        if (trying) { tried = change(tried ?: project); return }
         val before = project
         pushUndo(before)
         project = change(before).followFootage(before).followStacks(before).let { after?.invoke(it) ?: it }
@@ -333,6 +333,19 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         draft = change(draft ?: project)
     }
 
+    private var trying = false
+    private var tried: Project? = null
+
+    /** A change that saves itself (`setKey`, `setFX`...), only shown while the finger is still on its slider: every
+     *  call starts again from the project. [tryEnded], then the same change for real. */
+    fun tryLive(change: () -> Unit) {
+        if (locked) return
+        tried = null; trying = true
+        try { change() } finally { trying = false }
+        draft = tried
+    }
+    fun tryEnded() { draft = null }
+
     /** The finger is up: the live change becomes one undo step. */
     fun liveEnded() {
         val d = draft ?: return
@@ -342,7 +355,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
 
     internal fun pushUndo(p: Project) {
         undoStack.addLast(p)
-        if (undoStack.size > 200) undoStack.removeFirst()
+        if (undoStack.size > 200) { undoStack.removeFirst(); panelUndoBase = panelUndoBase?.let { maxOf(0, it - 1) } }
         redoStack.clear()
     }
 
@@ -367,11 +380,30 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         store?.save(project)
     }
 
+    // Panel undo (iOS): the buttons above an open panel only step through what was done in it
+    var panelCanUndo by mutableStateOf(false)
+        private set
+    var panelCanRedo by mutableStateOf(false)
+        private set
+    private var panelUndoBase: Int? = null
+    private var panelRedoBase = 0
+    fun panelOpened() { panelUndoBase = undoStack.size; panelRedoBase = redoStack.size; updatePanelUndo() }
+    fun panelClosed() { panelUndoBase = null; updatePanelUndo() }
+    fun panelUndo() { if (panelCanUndo) undo() }
+    fun panelRedo() { if (panelCanRedo) redo() }
+    private fun updatePanelUndo() {
+        val b = panelUndoBase
+        panelRedoBase = minOf(panelRedoBase, redoStack.size)
+        panelCanUndo = b != null && undoStack.size > b
+        panelCanRedo = b != null && redoStack.size > panelRedoBase
+    }
+
     internal fun commit() {
         project = project.normalizeOverlays().cleanStacks().pruneStackLayers().copy(modified = AppleDate.now())
         store?.save(project)
         canUndo = undoStack.isNotEmpty()
         canRedo = redoStack.isNotEmpty()
+        updatePanelUndo()
         if (selectedClipID != null && project.clips.none { it.id == selectedClipID }) selectedClipID = null
         currentTime = minOf(currentTime, duration)
     }
@@ -669,6 +701,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         setSnap(null)
         val s = laneSnapshot ?: return
         laneSnapshot = null
+        EdgeViewer.end()
         if (s != project) { pushUndo(s); commit() }
     }
 
@@ -819,13 +852,27 @@ fun EditorModel.bringPlayheadToPick() {
 }
 
 /** A stretch to play once and the spot to go back to after it (iOS playOnce). `n`: a new ask each time. */
-data class PlayOnce(val from: Double, val to: Double, val back: Double, val n: Int)
+data class PlayOnce(val from: Double, val to: Double, val back: Double, val n: Int, val unlessLoop: Boolean = false)
 
 /** Plays a stretch once so a just picked In / Out animation shows, then goes back (iOS playOnce). */
-fun EditorModel.playOnce(from: Double, to: Double, back: Double) {
+fun EditorModel.playOnce(from: Double, to: Double, back: Double, unlessLoop: Boolean = false) {
     if (to - from < 0.05) return
-    playOnceAsk = PlayOnce(from, to, back.coerceIn(from, to), (playOnceAsk?.n ?: 0) + 1)
+    playOnceAsk = PlayOnce(from, to, back.coerceIn(from, to), (playOnceAsk?.n ?: 0) + 1, unlessLoop)
 }
+
+/** The transition at cut k once after a change, with a little before and after (iOS previewCut); one that already
+ *  plays round and round shows it by itself. */
+fun EditorModel.previewCut(k: Int) {
+    if (k < 0 || k + 1 >= project.clips.size) return
+    val sh = project.cutShape(k + 1)
+    val from = project.clipStarts[k + 1] - sh.head; val len = sh.head + sh.shrink + sh.tail
+    playOnce(maxOf(0.0, from - 0.6), minOf(duration, from + len + 0.6), from + len / 2, unlessLoop = true)
+}
+
+/** A slider of a transition moves: the change shows while the transition plays round (iOS cutSliderBegan). */
+fun EditorModel.tryCut(change: () -> Unit) { cutHeld = true; tryLive(change) }
+/** The finger is up: the same change for real, one undo step (iOS cutDurationEnded). */
+fun EditorModel.cutDone(k: Int, change: () -> Unit) { tryEnded(); change(); cutHeld = false; previewCut(k) }
 
 /** The selected layer once from its start (iOS previewOverlayAnim). */
 fun EditorModel.previewOverlayAnim() { selectedOverlay?.let { playOnce(it.start, it.end, currentTime) } }

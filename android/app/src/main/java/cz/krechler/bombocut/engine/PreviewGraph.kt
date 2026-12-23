@@ -100,17 +100,20 @@ class PreviewSteps(rows: Int, private val lead: (Long) -> Int) {
 }
 
 class PreviewGraph private constructor(private val context: Context, private val debug: DebugViewProvider, private val listener: VideoGraph.Listener,
-                                       private val listenerOn: Executor) : VideoGraph {
+                                       private val listenerOn: Executor,
+                                       private val drawn: () -> Unit) : VideoGraph {
     class Factory : VideoGraph.Factory {
         @Volatile private var graph: PreviewGraph? = null
         /** The paused picture once more, with the layers and captions as they are now. False: nothing is shown yet. */
         fun redraw(): Boolean = graph?.again() ?: false
+        /** Told (on the drawing thread) whenever a picture went to the screen. */
+        @Volatile var drawn: (() -> Unit)? = null
         /** The moment on the screen (microseconds), null when nothing is shown yet. */
         val shown: Long? get() = graph?.shown?.takeIf { it != PreviewSteps.NONE }
 
         override fun create(context: Context, outputColorInfo: ColorInfo, debugViewProvider: DebugViewProvider, listener: VideoGraph.Listener,
                             listenerExecutor: Executor, initialTimestampOffsetUs: Long, renderFramesAutomatically: Boolean): VideoGraph =
-            PreviewGraph(context, debugViewProvider, listener, listenerExecutor).also { graph = it }
+            PreviewGraph(context, debugViewProvider, listener, listenerExecutor) { drawn?.invoke() }.also { graph = it }
         override fun supportsMultipleInputs() = true
     }
 
@@ -201,6 +204,7 @@ class PreviewGraph private constructor(private val context: Context, private val
             st.drawNow(context, us, i.width, i.height)
             EGLExt.eglPresentationTimeANDROID(display, w, atNs)
             EGL14.eglSwapBuffers(display, w)
+            drawn()
         } finally { EGL14.eglMakeCurrent(display, before, before, ctx) }
     }
 
@@ -247,20 +251,25 @@ class PreviewGraph private constructor(private val context: Context, private val
 
     /** A jump in time: what came before it is forgotten, the screen keeps its picture. */
     override fun flush() {
+        if (released) return
         // the rows run dry first: a processor that still has to start with its next clip waits for the frames held here
         wait { flushing = true; held.forEach(::goOn); held.clear() }
         for (i in 0 until rows.size()) rows.valueAt(i).flush()
         wait { steps?.clear(); shown = PreviewSteps.NONE; overSaid = false; store?.taps?.clear(); flushing = false }
     }
 
+    /** Media3 lets the graph go with the first row's player: the decoders of the others still draw into it, so the rows
+     *  stay a moment longer (a decoder that lost its surface ends with an error). */
     override fun release() {
         if (released) return
         wait { flushing = true; dropWindow(); info = null; shown = PreviewSteps.NONE; store?.leave(); store = null }
-        for (i in 0 until rows.size()) rows.valueAt(i).release()
-        gl.execute { runCatching { objects.release(GlUtil.getDefaultEglDisplay()) } }
         released = true
-        gl.shutdown()
-        runCatching { gl.awaitTermination(1, TimeUnit.SECONDS) }
+        Thread({
+            Thread.sleep(250)
+            for (i in 0 until rows.size()) runCatching { rows.valueAt(i).release() }
+            gl.execute { runCatching { objects.release(GlUtil.getDefaultEglDisplay()) } }
+            gl.shutdown()
+        }, "Preview:Close").start()
     }
 
     // MARK: Handed on to the row's own processor

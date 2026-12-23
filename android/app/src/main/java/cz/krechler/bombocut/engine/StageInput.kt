@@ -18,8 +18,11 @@ import cz.krechler.bombocut.model.Look
 import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.Place
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** The footage's own size, noted by the first effect of a chain that may shrink it. */
@@ -51,18 +54,35 @@ class EarlyShrink(private val note: SourceSize, private val shown: Shown) : Matr
             looks.maxOf { l -> l.transform.let { t -> abs(t.scale) * max(abs(t.sx), abs(t.sy)) * (if (t.has3D) 1.5 else 1.0) } } *
                 (z?.let { max(1.0, max(it.start.zoom, it.end.zoom)) } ?: 1.0)
 
-        /** A clip on a canvas W x H, its own and its Stack's biggest zoom counted. */
-        fun clip(c: Clip, stack: ClipStack?, W: Int, H: Int): Shown {
+        /** In steps, so a growing picture asks for more pixels only now and then. */
+        private fun stepped(k: Double): Double = if (k <= 0.01) 0.01 else 2.0.pow(ceil(log2(k) * 2 - 1e-6) / 2)
+
+        /** The biggest a clip ever shows, times its fitted size (its own and its Stack's zoom counted). */
+        fun zoom(c: Clip, stack: ClipStack?, canvas: Double): Double {
+            val d = max(c.desqueeze ?: 1.0, 0.01)
             val k = zoom(c.keyframes.map { it.look } + c.look(c.inPoint), c.autoZoom) * (stack?.let { s -> max(1.0, zoom(s.keyframes.map { it.look } + s.look(0.0), s.autoZoom)) } ?: 1.0)
+            val r = (c.aspect ?: canvas) / canvas
+            return stepped(k) * (if (c.fill) max(r, 1 / r) else 1.0) * max(d, 1.0)
+        }
+
+        /** The same for a video layer in its own box. */
+        fun zoom(o: Overlay, stack: ClipStack?): Double {
+            val ts = o.keys.map { it.transform } + o.transform
+            return stepped(ts.maxOf { t -> abs(t.scale) * max(abs(t.sx), abs(t.sy)) * (if (t.has3D) 1.5 else 1.0) } * (o.autoZoom?.let { max(1.0, max(it.start.zoom, it.end.zoom)) } ?: 1.0) *
+                (stack?.let { s -> max(1.0, zoom(s.keyframes.map { it.look } + s.look(0.0), s.autoZoom)) } ?: 1.0))
+        }
+
+        /** A clip on a canvas W x H. */
+        fun clip(c: Clip, stack: ClipStack?, W: Int, H: Int): Shown {
             val d = c.desqueeze ?: 1.0
-            return { w, h -> Place.fit(w.toDouble(), h.toDouble(), W.toDouble(), H.toDouble(), c.fill, d) * max(d, 1.0) * k * MARGIN }
+            val k = zoom(c, stack, W.toDouble() / H)
+            // (`zoom` counts Fill against the clip's shape; the fitted size here is the one that leaves bars)
+            return { w, h -> Place.fit(w.toDouble(), h.toDouble(), W.toDouble(), H.toDouble(), false, d) * k * MARGIN }
         }
 
         /** A video layer in its own box. */
         fun layer(o: Overlay, stack: ClipStack?, W: Int, H: Int): Shown {
-            val ts = o.keys.map { it.transform } + o.transform
-            val k = ts.maxOf { t -> abs(t.scale) * max(abs(t.sx), abs(t.sy)) * (if (t.has3D) 1.5 else 1.0) } * (o.autoZoom?.let { max(1.0, max(it.start.zoom, it.end.zoom)) } ?: 1.0) *
-                (stack?.let { s -> max(1.0, zoom(s.keyframes.map { it.look } + s.look(0.0), s.autoZoom)) } ?: 1.0)
+            val k = zoom(o, stack)
             val (bw, bh) = o.baseFraction(W.toDouble() / H)
             val d = max(o.desqueeze ?: 1.0, 0.01)
             return { w, h -> min(bw * W / (w * d), bh * H / h) * max(d, 1.0) * k * MARGIN }

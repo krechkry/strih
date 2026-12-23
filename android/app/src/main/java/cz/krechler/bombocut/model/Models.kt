@@ -350,7 +350,7 @@ data class Clip(
     /** A crop change at source time `s`: the fixed crop, or with keyframes the one there (a new one if none). A crop
      *  that keeps the whole picture stays on a keyframe, and is null as the fixed one (iOS editCrop). */
     fun editCrop(s: Double, change: (CropRect) -> CropRect): Clip {
-        if (keyframes.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { !it.isEmpty })
+        if (keyframes.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { it != CropRect() })
         val rt = retime; val here = rt.local(s)
         return copy(keyframes = cropEdited(keyframes, cropAt(s), s, look(s), { abs(rt.local(it.t) - here) < 0.025 }, change))
     }

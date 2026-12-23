@@ -42,6 +42,7 @@ sealed interface EditorKey {
     data object Close : EditorKey
     data class Zoom(val dir: Int) : EditorKey
     data object Export : EditorKey
+    data object Fullscreen : EditorKey
 
     companion object {
         /** The key pressed, null when it means nothing here. `command`: Ctrl (or the Meta key). */
@@ -58,6 +59,7 @@ sealed interface EditorKey {
                 else -> null
             } else when (code) {
                 KeyEvent.KEYCODE_SPACE -> Play
+                KeyEvent.KEYCODE_F -> Fullscreen
                 KeyEvent.KEYCODE_DPAD_LEFT -> if (shift) Second(-1) else Frame(-1)
                 KeyEvent.KEYCODE_DPAD_RIGHT -> if (shift) Second(1) else Frame(1)
                 KeyEvent.KEYCODE_DPAD_UP -> Cut(-1)
@@ -114,12 +116,14 @@ object EditorKeys {
 /** What the keys do in this editor. `enabled`: nothing covers it (the export); the rest is what only the screen knows. */
 @Composable
 internal fun EditorKeyHandler(model: EditorModel, tl: TimelineState, enabled: Boolean, sheet: String?, toggle: () -> Unit, scrub: (Double) -> Unit,
-                              openSheet: (String?) -> Unit, delete: (() -> Unit)?, export: () -> Unit) {
+                              openSheet: (String?) -> Unit, delete: (() -> Unit)?,
+                              fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, export: () -> Unit) {
     val run by rememberUpdatedState<(EditorKey) -> Boolean> { k ->
         val editing = model.pickKind == null && model.slip == null && !model.locked
         fun to(t: Double) = scrub(model.frameTime(t))
         fun out(keep: Boolean) {
             when {
+                fullscreen -> setFullscreen(false)
                 model.preciseTrim != null -> if (keep) model.applyPreciseTrim(model.preciseLength) else model.cancelPreciseTrim()
                 model.slip != null -> model.finishSlip(apply = keep)
                 model.pickKind != null -> if (!keep) model.cancelPick { openSheet("captions") } else if (model.pickIsEnough) model.finishPick { openSheet("captions") }
@@ -158,6 +162,7 @@ internal fun EditorKeyHandler(model: EditorModel, tl: TimelineState, enabled: Bo
                 // around the playhead, the same range as pinching
                 is EditorKey.Zoom -> tl.pxPerSec = (tl.pxPerSec * (if (k.dir > 0) 1.5f else 1 / 1.5f)).coerceIn(TimelineTouch.minZoom, TimelineTouch.maxZoom)
                 EditorKey.Export -> if (model.project.clips.isNotEmpty()) export()
+                EditorKey.Fullscreen -> if (fullscreen || model.project.clips.isNotEmpty()) setFullscreen(!fullscreen)
             }
             true
         }

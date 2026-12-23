@@ -4,7 +4,7 @@ import cz.krechler.bombocut.editor.EditorModel
 import cz.krechler.bombocut.editor.fitClip
 import cz.krechler.bombocut.editor.resetTransform
 import cz.krechler.bombocut.editor.setCrop
-import cz.krechler.bombocut.editor.setTransform
+import cz.krechler.bombocut.editor.setPlace
 import cz.krechler.bombocut.editor.toggleKeyframe
 import cz.krechler.bombocut.engine.ClipPlacement
 import cz.krechler.bombocut.model.Clip
@@ -81,7 +81,7 @@ class KeyframeTest {
         m.toggleKeyframe()
         assertEquals(1, m.project.clips[0].keyframes.size)
         m.currentTime = 3.0
-        m.setTransform { it.copy(scale = 2.0) }      // with keyframes: a new one here
+        m.setPlace { it.copy(scale = 2.0) }      // with keyframes: a new one here
         val keys = m.project.clips[0].keyframes
         assertEquals(listOf(1.0, 3.0), keys.map { it.t })
         assertEquals(2.0, keys[1].look.transform.scale, 0.0)

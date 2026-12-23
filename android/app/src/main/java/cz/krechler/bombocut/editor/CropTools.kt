@@ -11,7 +11,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +38,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -60,7 +61,6 @@ import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.helper.HelperAnchor
 import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.ClipMap
-import cz.krechler.bombocut.model.CropCurve
 import cz.krechler.bombocut.model.CropEllipse
 import cz.krechler.bombocut.model.CropKind
 import cz.krechler.bombocut.model.CropPoint
@@ -164,20 +164,22 @@ private val EditorModel.croppedAspect: Double
     get() = if (selectedStack != null) project.canvas.aspect else cropLayer?.aspect ?: selectedIndex?.let { project.clips[it].aspect } ?: project.canvas.aspect
 
 /**
- * The crop over the picture (iOS cropEditor): lime edges with handles. Edges and corners drag, inside moves it all; it
- * sticks lightly to the picture's edges and middle. Works in the picture's own coordinates, so a turned or zoomed clip
- * works too. One undo step when the finger lifts.
+ * The crop over the picture (iOS cropFrame, ellipseFrame): lime edges with handles, thirds to frame with and the whole
+ * picture's outline. Edges and corners drag, inside moves it all, two fingers size an ellipse; it sticks lightly to the
+ * picture's edges and middle. Works in the picture's own coordinates, so a turned or zoomed clip works too. One undo
+ * step when the finger lifts. (The curve: CurveEditor.)
  */
 @Composable
 fun CropEditor(model: EditorModel) {
     val map = model.cropMap ?: return
     val c = model.editedCrop(model.shown) ?: CropRect()
-    if (c.kind == CropKind.curve && c.points.size < 3) return
+    if (c.kind == CropKind.curve) return
     val aspect = model.croppedAspect
     var lines by remember { mutableStateOf(emptyList<CropSnapLine>()) }
     val haptic = LocalHapticFeedback.current
     val now by rememberUpdatedState(map)
     val crop by rememberUpdatedState(c)
+    fun live(n: CropRect) = model.editLive { p -> model.cropChanged(p) { it.copy(left = n.left, top = n.top, right = n.right, bottom = n.bottom, ellipse = n.ellipse) } }
     Canvas(Modifier.fillMaxSize().semantics { contentDescription = loc("Crop") }.pointerInput(Unit) {
         val reachPx = 8 * density
         awaitEachGesture {
@@ -188,20 +190,39 @@ fun CropEditor(model: EditorModel) {
             fun source(o: Offset) = ClipMap.apply(inv, o.x / W - 0.5, o.y / H - 0.5)
             val grab = cropHandles(g, aspect, m, W, H, 12.0 * density).filter { (_, p) -> (p - down.position).getDistance() < 30 * density }
                 .minByOrNull { (_, p) -> (p - down.position).getDistance() }?.first
-                ?: (if (cropHolds(g, aspect, source(down.position))) CropGrab.Move else return@awaitEachGesture)
+                ?: if (cropHolds(g, aspect, source(down.position))) CropGrab.Move else null
+            if (grab != null) down.consume()   // (what it leaves alone scrubs)
             // a few points on the screen along each of the picture's sides, so the pull feels the same at any size
             val rx = reachPx / maxOf(hypot(m[0] * W, m[3] * H), 1.0); val ry = reachPx / maxOf(hypot(m[1] * W, m[4] * H), 1.0)
             val a = source(down.position)
             var moved = false
-            drag(down.id) { ch ->
+            // two fingers size an ellipse, wherever on the picture they are
+            var pinch: Pair<Float, CropEllipse>? = null
+            while (true) {
+                val ev = awaitPointerEvent()
+                if (ev.changes.any { it.isConsumed }) break
+                val on = ev.changes.filter { it.pressed }
+                if (on.isEmpty()) { if (grab != null) ev.changes.forEach { it.consume() }; break }
+                if (g.kind == CropKind.ellipse && (pinch != null || on.size > 1)) {
+                    ev.changes.forEach { it.consume() }
+                    if (on.size < 2) continue
+                    val far = (on[1].position - on[0].position).getDistance()
+                    val (far0, e) = pinch ?: (maxOf(far, 1f) to crop.ellipse(aspect)).also { pinch = it; lines = emptyList() }
+                    moved = true
+                    live(crop.copy(ellipse = e.copy(rx = (e.rx * far / far0).coerceIn(0.02, 2.0), ry = (e.ry * far / far0).coerceIn(0.02, 2.0))))
+                    continue
+                }
+                val ch = on.firstOrNull { it.id == down.id } ?: continue
+                val far = (ch.position - down.position).getDistance()
+                if (grab == null) { if (far > 4 * density) break else continue }
                 ch.consume()
-                val q = source(ch.position)
-                val (n, on) = CropDrag.moved(g, grab, q.first - a.first, q.second - a.second, rx, ry, aspect)
-                if (!moved && (ch.position - down.position).getDistance() < 2 * density) return@drag
+                if (!moved && far < 2 * density) continue
                 moved = true
-                if (on.any { it !in lines }) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                lines = on
-                model.editLive { p -> model.cropChanged(p) { it.copy(left = n.left, top = n.top, right = n.right, bottom = n.bottom, ellipse = n.ellipse, points = n.points) } }
+                val q = source(ch.position)
+                val (n, stuck) = CropDrag.moved(g, grab, q.first - a.first, q.second - a.second, rx, ry, aspect)
+                if (stuck.any { it !in lines }) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                lines = stuck
+                live(n)
             }
             lines = emptyList()
             if (moved) model.liveEnded()
@@ -212,42 +233,66 @@ fun CropEditor(model: EditorModel) {
         fun ring(pts: List<Pair<Double, Double>>) = Path().apply {
             pts.forEachIndexed { i, (x, y) -> pt(x, y).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } }; close()
         }
-        val outline = when (c.kind) {
-            CropKind.rect -> c.rect.let { (x, y, w, h) -> listOf(x to y, x + w to y, x + w to y + h, x to y + h) }
-            CropKind.ellipse -> c.ellipse(aspect).let { e -> (0 until 72).map { val t = it * Math.PI / 36; e.cx + e.rx * Math.cos(t) to e.cy + e.ry * Math.sin(t) } }
-            CropKind.curve -> CropCurve.outline(c.points.map { it.x to it.y }, choppy = c.choppy)
-        }
+        val outline = if (c.kind == CropKind.rect) c.rect.let { (x, y, w, h) -> listOf(x to y, x + w to y, x + w to y + h, x to y + h) }
+            else c.ellipse(aspect).let { e -> (0 until 72).map { val t = it * Math.PI / 36; e.cx + e.rx * Math.cos(t) to e.cy + e.ry * Math.sin(t) } }
+        fun dash(a: Float, b: Float) = PathEffect.dashPathEffect(floatArrayOf(a * density, b * density))
         // lines stay on the picture area (a zoomed or turned clip reaches far past it)
         clipRect {
+            if (c.kind == CropKind.rect) {
+                drawPath(ring(listOf(0.0 to 0.0, 1.0 to 0.0, 1.0 to 1.0, 0.0 to 1.0)), Color.White.copy(alpha = 0.35f), style = Stroke(density, pathEffect = dash(4f, 4f)))
+                // thirds, to frame with
+                val (x, y, w, h) = c.rect
+                for (k in 1..2) {
+                    drawLine(Color.White.copy(alpha = 0.3f), pt(x + w * k / 3, y), pt(x + w * k / 3, y + h), 0.75f * density)
+                    drawLine(Color.White.copy(alpha = 0.3f), pt(x, y + h * k / 3), pt(x + w, y + h * k / 3), 0.75f * density)
+                }
+            }
             drawPath(ring(outline), Color.Black.copy(alpha = 0.4f), style = Stroke(4.5f * density))
             drawPath(ring(outline), Theme.accent, style = Stroke(2.5f * density))
             for (l in lines) drawLine(Theme.accent, if (l.vertical) pt(l.at, 0.0) else pt(0.0, l.at), if (l.vertical) pt(l.at, 1.0) else pt(1.0, l.at),
-                                      strokeWidth = 1.5f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6 * density, 4 * density)))
+                                      strokeWidth = 1.5f * density, pathEffect = dash(6f, 4f))
         }
-        for ((_, p) in cropHandles(c, aspect, map, W, H, 12.0 * density)) {
-            drawCircle(Color.Black.copy(alpha = 0.45f), 9.5f * density, p)
-            drawCircle(if (c.kind == CropKind.curve) Color.White else Theme.accent, 8 * density, p)
+        for ((part, p) in cropHandles(c, aspect, map, W, H, 12.0 * density)) {
+            val e = part as? CropGrab.Edge
+            if (c.kind == CropKind.rect && e != null && (e.x == 0 || e.y == 0)) {
+                // the sides: a bar along the edge, the corners a dot
+                val s = if (e.x == 0) Size(30 * density, 8 * density) else Size(8 * density, 30 * density)
+                val o = 1.5f * density
+                drawRoundRect(Color.Black.copy(alpha = 0.45f), Offset(p.x - s.width / 2 - o, p.y - s.height / 2 - o), Size(s.width + 2 * o, s.height + 2 * o), CornerRadius(6 * density))
+                drawRoundRect(Theme.accent, Offset(p.x - s.width / 2, p.y - s.height / 2), s, CornerRadius(4 * density))
+            } else {
+                drawCircle(Color.Black.copy(alpha = 0.45f), 10.5f * density, p)
+                drawCircle(Theme.accent, 9 * density, p)
+            }
         }
     }
 }
 
-/** The handles on the preview (pixels); one past the picture area stays on its border, where a finger can reach it. */
-private fun cropHandles(c: CropRect, aspect: Double, m: DoubleArray, w: Double, h: Double, inset: Double): List<Pair<CropGrab, Offset>> {
-    fun pt(x: Double, y: Double): Offset = ClipMap.apply(m, x, y).let {
-        Offset(((it.first + 0.5) * w).coerceIn(inset, maxOf(inset, w - inset)).toFloat(), ((it.second + 0.5) * h).coerceIn(inset, maxOf(inset, h - inset)).toFloat())
-    }
-    return when (c.kind) {
-        CropKind.rect -> {
-            val (x, y, rw, rh) = c.rect
-            (-1..1).flatMap { j -> (-1..1).mapNotNull { i -> if (i == 0 && j == 0) null else CropGrab.Edge(i, j) to pt(x + rw * (i + 1) / 2, y + rh * (j + 1) / 2) } }
+/** The handles on the preview (pixels); one past the picture area stays on its border, where a finger can reach it, and
+ *  a side's handle sits in the middle of the part of it that shows. */
+fun cropHandles(c: CropRect, aspect: Double, m: DoubleArray, w: Double, h: Double, inset: Double): List<Pair<CropGrab, Offset>> {
+    fun raw(x: Double, y: Double) = ClipMap.apply(m, x, y).let { (it.first + 0.5) * w to (it.second + 0.5) * h }
+    val x1 = maxOf(inset, w - inset); val y1 = maxOf(inset, h - inset)
+    fun inside(p: Pair<Double, Double>) = Offset(p.first.coerceIn(inset, x1).toFloat(), p.second.coerceIn(inset, y1).toFloat())
+    fun side(a: Pair<Double, Double>, b: Pair<Double, Double>): Offset {
+        var t0 = 0.0; var t1 = 1.0
+        val dx = b.first - a.first; val dy = b.second - a.second
+        for ((p, q) in listOf(-dx to a.first - inset, dx to x1 - a.first, -dy to a.second - inset, dy to y1 - a.second)) {
+            if (abs(p) < 1e-6) { if (q < 0) { t0 = 1.0; t1 = 0.0 }; continue }
+            if (p < 0) t0 = maxOf(t0, q / p) else t1 = minOf(t1, q / p)
         }
-        CropKind.ellipse -> c.ellipse(aspect).let { e ->
-            listOf(CropGrab.Edge(1, 0) to pt(e.cx + e.rx, e.cy), CropGrab.Edge(0, 1) to pt(e.cx, e.cy + e.ry),
-                   CropGrab.Edge(-1, 0) to pt(e.cx - e.rx, e.cy), CropGrab.Edge(0, -1) to pt(e.cx, e.cy - e.ry))
-        }
-        // a drawn curve has a point every bit of the way: a dozen at most can be held on their own
-        CropKind.curve -> { val step = maxOf(1, (c.points.size + 11) / 12); c.points.indices.filter { it % step == 0 }.map { CropGrab.Point(it) to pt(c.points[it].x, c.points[it].y) } }
+        val t = if (t0 <= t1) (t0 + t1) / 2 else 0.5
+        return inside(a.first + dx * t to a.second + dy * t)
     }
+    if (c.kind == CropKind.ellipse) return c.ellipse(aspect).let { e ->
+        listOf(CropGrab.Edge(1, 0) to inside(raw(e.cx + e.rx, e.cy)), CropGrab.Edge(0, 1) to inside(raw(e.cx, e.cy + e.ry)),
+               CropGrab.Edge(-1, 0) to inside(raw(e.cx - e.rx, e.cy)), CropGrab.Edge(0, -1) to inside(raw(e.cx, e.cy - e.ry)))
+    }
+    if (c.kind == CropKind.curve) return emptyList()
+    val (x, y, rw, rh) = c.rect
+    val tl = raw(x, y); val tr = raw(x + rw, y); val br = raw(x + rw, y + rh); val bl = raw(x, y + rh)
+    return listOf(CropGrab.Edge(-1, -1) to inside(tl), CropGrab.Edge(1, -1) to inside(tr), CropGrab.Edge(1, 1) to inside(br), CropGrab.Edge(-1, 1) to inside(bl),
+                  CropGrab.Edge(0, -1) to side(tl, tr), CropGrab.Edge(1, 0) to side(tr, br), CropGrab.Edge(0, 1) to side(br, bl), CropGrab.Edge(-1, 0) to side(bl, tl))
 }
 
 /** The spot (parts of the picture) is inside the crop, so a drag there moves all of it. */
@@ -314,7 +359,7 @@ fun TimelineViewOnly(model: EditorModel, tl: TimelineState, scrub: (Double) -> U
     var free by remember { mutableStateOf(model.currentTime) }
     Box(modifier.pointerInput(Unit) {
         detectTransformGestures { _, pan, zoom, _ ->
-            if (zoom != 1f) tl.pxPerSec = (tl.pxPerSec * zoom).coerceIn(8f, 600f)
+            if (zoom != 1f) tl.pxPerSec = (tl.pxPerSec * zoom).coerceIn(TimelineTouch.minZoom, TimelineTouch.maxZoom)
             if (pan.x != 0f) {
                 // the finger's own place (the playhead may sit on a keyframe a bit off it)
                 if (abs(free - model.currentTime) > 12.0 / tl.pxPerSec) free = model.currentTime

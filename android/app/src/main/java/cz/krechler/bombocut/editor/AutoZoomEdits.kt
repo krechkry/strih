@@ -1,14 +1,23 @@
 // Ported from Bombocut/Editor/EasingSheet.swift AutoZoomSheet + EditorModel setAutoZoom / selectAutoZoomFraming /
 // editAutoZoomFraming (iOS 1.4): a slow push in or pull out over the whole clip, from a framing on its first frame
-// to one on its last. iOS drags the lime frame on the preview; Android sets where the view is centered with two
-// sliders (Android obdoba), the zoom with the same slider as iOS.
+// to one on its last. The lime frame on the preview says what a framing shows (AutoZoomFrames in PreviewTools.kt); a
+// clip, a Stack or a layer (iOS 1.5 26).
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Switch
@@ -16,10 +25,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,21 +36,51 @@ import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.model.AutoZoom
 import cz.krechler.bombocut.model.EaseDir
+import cz.krechler.bombocut.model.Overlay
+import cz.krechler.bombocut.model.Project
+
+/** The picked layer, when AutoZoom works on it: a picture, video, GIF or text, not an adjustment layer (iOS 1.5 26). */
+val EditorModel.autoZoomLayer: Overlay? get() = selectedOverlay?.let { o -> shown.overlays.firstOrNull { it.id == o.id } }?.takeIf { !it.isAdjustment }
+
+/** The AutoZoom panel has something to work on. */
+val EditorModel.editsAutoZoom: Boolean get() = selectedStack != null || selectedIndex != null || autoZoomLayer != null
 
 val EditorModel.editedAutoZoom: AutoZoom?
-    get() = selectedStack?.let { return it.autoZoom } ?: selectedIndex?.let { project.clips[it].autoZoom }
+    get() {
+        val p = shown
+        autoZoomLayer?.let { return it.autoZoom }
+        selectedStackID?.let { id -> return p.stacks.firstOrNull { it.id == id }?.autoZoom }
+        return selectedIndex?.let { p.clips.getOrNull(it)?.autoZoom }
+    }
+
+/** The time AutoZoom runs over: the picked layer's, Stack's or clip's. */
+val EditorModel.autoZoomSpan: Pair<Double, Double>? get() = autoZoomLayer?.let { it.start to it.end } ?: selectedSpan
+
+/** `p` with this AutoZoom on what is picked. */
+private fun EditorModel.withAutoZoom(p: Project, z: AutoZoom?): Project {
+    if (selectedOverlayID != null) {
+        val id = autoZoomLayer?.id ?: return p
+        return p.copy(overlays = p.overlays.map { if (it.id == id) it.copy(autoZoom = z) else it })
+    }
+    selectedStackID?.let { id -> return p.copy(stacks = p.stacks.map { if (it.id == id) it.copy(autoZoom = z) else it }) }
+    val id = selectedClipID ?: return p
+    return p.copy(clips = p.clips.map { if (it.id == id) it.copy(autoZoom = z) else it })
+}
 
 fun EditorModel.setAutoZoom(z: AutoZoom?) {
-    if (selectedStack != null) { changeStack { it.copy(autoZoom = z) }; return }
-    val i = selectedIndex ?: return
-    if (project.clips[i].autoZoom == z) return
-    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(autoZoom = z) }) }
+    val n = withAutoZoom(project, z)
+    if (n != project) mutate { n }
 }
 
 /** The framing being set (first frame's or last frame's), changed by `change`. One undo step. */
 fun EditorModel.editAutoZoomFraming(end: Boolean, change: (AutoZoom.Framing) -> AutoZoom.Framing) {
+    editAutoZoomLive(end, change); liveEnded()
+}
+
+/** The same while a finger or a slider moves; `liveEnded` makes it one undo step. */
+fun EditorModel.editAutoZoomLive(end: Boolean, change: (AutoZoom.Framing) -> AutoZoom.Framing) {
     val z = editedAutoZoom ?: return
-    setAutoZoom(if (end) z.copy(end = change(z.end)) else z.copy(start = change(z.start)))
+    editLive { withAutoZoom(it, if (end) z.copy(end = change(z.end)) else z.copy(start = change(z.start))) }
 }
 
 /** Zoom in: the last frame is the closer one. Picking the other way swaps the two framings (iOS setDirection). */
@@ -60,8 +95,9 @@ fun EditorModel.setAutoZoomDirection(zoomIn: Boolean) {
     setAutoZoom(n)
 }
 
-/** Apply to all (iOS ApplyRow .autoZoom): the picked clip's AutoZoom on every video clip. */
+/** Apply to all (iOS ApplyRow .autoZoom): the picked clip's AutoZoom on every video clip, a layer's on every layer that takes it. */
 fun EditorModel.applyAutoZoomAll() {
+    if (selectedOverlay != null) { applyLayerAll(LayerApply.autoZoom); return }
     if (selectedStack != null) return
     val i = selectedIndex ?: return
     val z = project.clips[i].autoZoom
@@ -78,28 +114,46 @@ val EditorModel.selectedSpan: Pair<Double, Double>?
         return s to s + project.clips[i].duration
     }
 
+/** What Play goes round in while `sheet` is open (iOS loopSpan): the transition on a cut with a little before and after,
+ *  the layer whose AutoZoom is set up, else the picked clip or Stack. */
+fun EditorModel.loopSpan(sheet: String?): Pair<Double, Double>? {
+    if (sheet == "transition" && transitionEdge == null) transitionCutForSelection?.let { k ->
+        val sh = project.cutShape(k + 1)
+        val from = project.clipStarts[k + 1] - sh.head; val len = sh.head + sh.shrink + sh.tail
+        return maxOf(0.0, from - 0.4) to minOf(duration, from + len + 0.4)
+    }
+    return if (sheet == "autozoom") autoZoomSpan else selectedSpan
+}
+
+/** The AutoZoom panel (iOS AutoZoomSheet). `play`: the clip, Stack or layer round and round; paused, the framings show. */
 @Composable
-fun AutoZoomSheet(model: EditorModel, seek: (Double) -> Unit) {
-    if (model.selectedIndex == null && model.selectedStack == null) return
-    val who = model.selectedStackID ?: model.selectedClipID
+fun AutoZoomSheet(model: EditorModel, seek: (Double) -> Unit, playing: Boolean = false, play: () -> Unit = {}) {
+    if (!model.editsAutoZoom) return
+    val who = model.selectedOverlayID ?: model.selectedStackID ?: model.selectedClipID
     val z = model.editedAutoZoom
     val end = model.autoZoomEditsEnd
-    var live by remember(who) { mutableStateOf<Triple<Double, Double, Double>?>(null) }
     // Start and End: the playhead sits on that frame, so the preview shows the picture that framing is for
     fun pick(e: Boolean) {
         model.autoZoomEditsEnd = e
-        model.selectedSpan?.let { (a, b) -> seek(if (e) maxOf(a, b - 1.0 / 30) else a + 0.001) }
+        model.autoZoomSpan?.let { (a, b) -> seek(if (e) maxOf(a, b - 1.0 / 30) else a + 0.001) }
     }
     LaunchedEffect(who) { pick(false) }
-    // a tap on the dashed frame in the preview switches too: the playhead follows
-    LaunchedEffect(end) { model.selectedSpan?.let { (a, b) -> seek(if (end) maxOf(a, b - 1.0 / 30) else a + 0.001) } }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(loc("AutoZoom"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
-        if (z != null) Text("↺", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp,
-                            modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable { model.setAutoZoom(AutoZoom()) }
-                                .padding(horizontal = 12.dp, vertical = 4.dp))
-        Switch(z != null, { on -> model.setAutoZoom(if (on) z ?: AutoZoom() else null); if (on) pick(end) },
-               colors = SwitchDefaults.colors(checkedTrackColor = Theme.accent, checkedThumbColor = Color.Black))
+    // a tap on the other framing's label in the preview switches too: the playhead follows
+    LaunchedEffect(end) { model.autoZoomSpan?.let { (a, b) -> seek(if (end) maxOf(a, b - 1.0 / 30) else a + 0.001) } }
+    PanelHeader(0) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(loc("AutoZoom"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
+            if (z != null) {
+                Box(Modifier.size(36.dp).background(Theme.panel2, CircleShape).clickable { model.setAutoZoom(AutoZoom()) }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.RestartAlt, loc("Reset"), tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(20.dp))
+                }
+                Box(Modifier.size(36.dp).background(Theme.accent, CircleShape).clickable(onClick = play), contentAlignment = Alignment.Center) {
+                    Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, loc("Play"), tint = Color.Black, modifier = Modifier.size(22.dp))
+                }
+            }
+            Switch(z != null, { on -> model.setAutoZoom(if (on) z ?: AutoZoom() else null); if (on) pick(end) },
+                   colors = SwitchDefaults.colors(checkedTrackColor = Theme.accent, checkedThumbColor = Color.Black))
+        }
     }
     if (z == null) {
         Text(loc("A slow push in or pull out over the whole clip, like a camera move. Switch it on to set it up."),
@@ -116,33 +170,23 @@ fun AutoZoomSheet(model: EditorModel, seek: (Double) -> Unit) {
                      .clickable { model.setAutoZoomDirection(zin) }.padding(vertical = 9.dp))
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(loc("Zoom"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 4.dp))
-        for ((title, e) in listOf("Start" to false, "End" to true)) {
-            Text(loc(title), color = if (end == e) Color.Black else Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp,
-                 modifier = Modifier.background(if (end == e) Theme.accent else Theme.panel2, RoundedCornerShape(50))
-                     .clickable { pick(e) }.padding(horizontal = 11.dp, vertical = 5.dp))
+    val reset = { model.editAutoZoomFraming(end) { AutoZoom.Framing() } }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(loc("Zoom"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 4.dp))
+            for ((title, e) in listOf("Start" to false, "End" to true)) {
+                Text(loc(title), color = if (end == e) Color.Black else Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp,
+                     modifier = Modifier.background(if (end == e) Theme.accent else Theme.panel2, RoundedCornerShape(50))
+                         .clickable { pick(e) }.padding(horizontal = 11.dp, vertical = 5.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            Text("${Math.round(f.zoom * 100)} %", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.doubleTapNumberReset(reset))
         }
-        Text("${Math.round((live?.first ?: f.zoom) * 100)} %", color = Color.White, fontWeight = FontWeight.Bold,
-             textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-    }
-    val cur = live ?: Triple(f.zoom, f.x, f.y)
-    fun commit() { live?.let { (zz, x, y) -> model.editAutoZoomFraming(end) { AutoZoom.Framing(zz, x, y) } }; live = null }
-    BSlider(cur.first, 1.0..4.0, { live = cur.copy(first = it) }) { commit() }
-    // where the view is centered (iOS: dragging the lime frame); only the part the zoom leaves room for
-    val room = 0.5 * (1 - 1 / maxOf(cur.first, 1.0))
-    if (room > 0.005) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(loc("Left / right"), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        }
-        BSlider(cur.second.coerceIn(-room, room), -room..room, { live = cur.copy(second = it) }) { commit() }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(loc("Up / down"), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        }
-        BSlider(cur.third.coerceIn(-room, room), -room..room, { live = cur.copy(third = it) }) { commit() }
+        SliderReset(reset) { BSlider(f.zoom, 1.0..4.0, { v -> model.editAutoZoomLive(end) { it.copy(zoom = v) } }) { model.liveEnded() } }
     }
     EaseGrid(z.ease, z.easeDir ?: EaseDir.both) { e, d -> model.setAutoZoom(z.copy(ease = e, easeDir = if (d == EaseDir.both) null else d)) }
-    Text(loc("It follows when you trim the clip or change its speed."), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-    ApplyAllRow(model, ApplyKind.autoZoom)
+    Text(loc("Start and End: the preview shows that frame. Drag the lime frame to choose what it shows, its corner to choose how close; it snaps to the edges and the middle. It follows when you trim the clip or change its speed."),
+         color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+    if (model.selectedOverlay != null) LayerApplyRow(model, LayerApply.autoZoom) else ApplyAllRow(model, ApplyKind.autoZoom)
     CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.autoZoom)
 }

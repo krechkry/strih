@@ -1,7 +1,5 @@
-// Ported from Bombocut/Editor/SpeedSheet.swift (iOS ad3827a): Constant (0.1x to 100x on the bent scale, ticks
-// snap) and Curve (the same graph scale, drag points, tap the line to add, delete, reset, playhead snap).
+// The scales of the Speed panel (SpeedPanel.kt, iOS SpeedSheet.swift) and the smaller clip panels.
 // Smooth slow motion: frames mixed between the slowed source frames (engine/SmoothSlowMo.kt).
-// Not yet: the panel's own undo / redo, the speed label beside the finger, Apply to.
 package cz.krechler.bombocut.editor
 
 import cz.krechler.bombocut.model.drawnPose
@@ -125,222 +123,6 @@ object SpeedLength {
     }
 }
 
-@Composable
-fun SpeedSheet(model: EditorModel, scrub: (Double) -> Unit) {
-    val i = model.selectedIndex ?: return
-    val clip = model.project.clips[i]
-    var tab by remember(clip.id) { mutableStateOf(if (clip.hasCurve) 1 else 0) }
-    var speed by remember(clip.id) { mutableStateOf(clip.speed) }
-    var points by remember(clip.id) { mutableStateOf(clip.speedCurve ?: SpeedCurve.flat()) }
-    var selected by remember(clip.id) { mutableStateOf<Int?>(null) }
-    val originalDuration = clip.outPoint - clip.inPoint
-
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Basic: no curve, unless the clip has one already
-        if (!cz.krechler.bombocut.app.UIMode.isPro && tab == 0) Text(loc("Speed"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
-        else listOf("Constant", "Curve").forEachIndexed { k, title ->
-            TextButton({
-                if (tab != k) {
-                    tab = k
-                    if (k == 0) model.setSpeed(speed) else {
-                        if (!clip.hasCurve) points = SpeedCurve.flat(speed)
-                        model.setCurve(points)
-                    }
-                }
-            }, Modifier.helperAnchor(HelperAnchor.panelSpeedTab(k)).background(if (tab == k) Theme.accent else Theme.panel2, RoundedCornerShape(50)).height(36.dp)) {
-                Text(loc(title), color = if (tab == k) Color.Black else Color.White, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-
-    fun durationLine(newDuration: Double) = Fmt.duration(originalDuration) + " → " + Fmt.duration(newDuration) + " ✎"
-    // tap the length to type it: the speed follows (iOS askLength / setLength)
-    var asking by remember(clip.id) { mutableStateOf<Double?>(null) }
-    asking?.let { now ->
-        var typed by remember(now) { mutableStateOf(cz.krechler.bombocut.app.Fmt.cFixed(now, 1)) }
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { asking = null },
-            title = { Text(loc("Clip length")) },
-            text = {
-                Column {
-                    Text(loc("The speed changes to fit it"), color = Theme.muted)
-                    androidx.compose.material3.OutlinedTextField(typed, { typed = it }, singleLine = true, suffix = { Text("s") },
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
-                }
-            },
-            confirmButton = { TextButton({
-                val len = typed.replace(',', '.').toDoubleOrNull()
-                asking = null
-                if (len != null && len > 0) {
-                    if (tab == 0) { speed = SpeedLength.constant(originalDuration, clip.outerSpeed, len); model.setSpeed(speed) }
-                    else { points = SpeedLength.curve(clip, points, len); selected = null; model.setCurve(points) }
-                }
-            }) { Text(loc("Done")) } },
-            dismissButton = { TextButton({ asking = null }) { Text(loc("Cancel")) } })
-    }
-
-    Column(Modifier.helperAnchor(if (tab == 0) HelperAnchor.panelSpeedConstant else HelperAnchor.panelSpeedCurve), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    if (tab == 0) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Text(Fmt.speed(speed), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Black)
-            Spacer(Modifier.weight(1f))
-            Text(durationLine(originalDuration / maxOf(speed, 0.01)), color = Theme.muted, fontWeight = FontWeight.SemiBold,
-                 modifier = Modifier.clickable { asking = originalDuration / maxOf(speed, 0.01) })
-        }
-        BSlider(SpeedScale.position(speed), 0.0..1.0, change = { v ->
-            var s = SpeedScale.speed(v)
-            for (t in SpeedScale.ticks) if (abs(SpeedScale.position(t) - v) < 0.0125) s = t
-            speed = if (s >= 10) Math.round(s).toDouble() else Math.round(s * 100) / 100.0
-        }, done = { model.setSpeed(speed) })
-        BoxWithConstraints(Modifier.fillMaxWidth().height(16.dp)) {
-            for (t in listOf(0.1, 0.5, 1.0, 2.0, 10.0, 100.0)) {
-                Text(Fmt.speed(t), color = if (abs(speed - t) < 0.001) Theme.accent else Theme.muted, fontSize = 11.sp,
-                     fontWeight = FontWeight.Bold,
-                     modifier = Modifier.padding(start = (14.dp + (maxWidth - 28.dp) * SpeedScale.position(t).toFloat() - 10.dp).coerceAtLeast(0.dp)))
-            }
-        }
-    } else {
-        val preview = clip.copy(speedCurve = points).duration
-        Row(Modifier.fillMaxWidth()) {
-            Text(loc("Tap the line to add · slide to scrub"), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                 modifier = Modifier.weight(1f))
-            Text(durationLine(preview), color = Theme.muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { asking = preview })
-        }
-        val head = model.playheadU(i)
-        CurveGraph(points, selected, head,
-            change = { pts, sel -> points = pts; selected = sel },
-            commit = { model.setCurve(points) },
-            scrubU = { u -> scrub(model.timeAtU(i, u)) })
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextButton({ points = SpeedCurve.flat(1.0); selected = null; model.setCurve(points) },
-                Modifier.background(Theme.panel2, RoundedCornerShape(50))) { Text(loc("Reset curve"), color = Color.White) }
-            val sel = selected
-            TextButton({
-                if (sel != null && sel > 0 && sel < points.size - 1) {
-                    points = points.toMutableList().also { it.removeAt(sel) }; selected = null; model.setCurve(points)
-                }
-            }, Modifier.background(Theme.panel2, RoundedCornerShape(50)), enabled = sel != null && sel > 0 && sel < points.size - 1) {
-                Text(loc("Delete"), color = Color.White)
-            }
-        }
-    }
-    }
-    Column(Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
-        OnOffRow("Keep pitch", isOn = clip.pitchCorrect) { model.setPitch(it) }
-        if (tab == 1) OnOffRow("Stick to frames",
-            subtitle = if (clip.sticksCurve) "Trimming keeps the points on their frames" else "The curve stretches with the clip",
-            isOn = clip.sticksCurve) { model.setCurveSticks(it) }
-        OnOffRow("Smooth slow motion", subtitle = "Invents in-between frames",
-            isOn = clip.smoothSlowMo) { model.setSmoothSlowMo(it) }
-    }
-    ApplyAllRow(model, ApplyKind.speed)
-}
-
-@Composable
-private fun CurveGraph(points: List<SpeedPoint>, selected: Int?, head: Double?,
-                       change: (List<SpeedPoint>, Int?) -> Unit, commit: () -> Unit, scrubU: (Double) -> Unit) {
-    var drag by remember { mutableStateOf<Int?>(null) }   // point index, -1 scrubbing
-    var grabHead by remember { mutableStateOf<Double?>(null) }
-    var pts by remember { mutableStateOf(points) }
-    LaunchedEffect(points) { pts = points }
-
-    Box(
-        Modifier.fillMaxWidth().height(190.dp).background(Theme.panel2, RoundedCornerShape(14.dp))
-            .pointerInput(Unit) {
-                val w = size.width.toFloat(); val h = size.height.toFloat()
-                fun yFor(v: Double) = (SpeedScale.graphY(v) * h).toFloat()
-                fun pointAt(o: Offset): Int? = pts.indices.filter { hypot((pts[it].t * w).toFloat() - o.x, yFor(pts[it].v) - o.y) < 26 * density }
-                    .minByOrNull { hypot((pts[it].t * w).toFloat() - o.x, yFor(pts[it].v) - o.y) }
-                fun onLine(o: Offset): Boolean { val u = o.x / w; return abs(yFor(SpeedCurve.value(pts, u.toDouble())) - o.y) < 18 * density && u > 0.02 && u < 0.98 }
-                detectTapGestures { o ->
-                    val p = pointAt(o)
-                    if (p != null) { change(pts, p); scrubU(pts[p].t); return@detectTapGestures }
-                    if (onLine(o)) {
-                        val u = (o.x / w).toDouble()
-                        if (pts.none { abs(it.t - u) < 0.03 }) {
-                            val n = SpeedPoint(u, Math.round(SpeedCurve.value(pts, u) * 100) / 100.0)
-                            val list = (pts + n).sortedBy { it.t }
-                            pts = list; change(list, list.indexOf(n)); commit()
-                        }
-                    } else scrubU((o.x / w).toDouble().coerceIn(0.0, 1.0))
-                }
-            }
-            .pointerInput(Unit) {
-                val w = size.width.toFloat(); val h = size.height.toFloat()
-                fun yFor(v: Double) = (SpeedScale.graphY(v) * h).toFloat()
-                detectDragGestures(
-                    onDragStart = { o ->
-                        grabHead = head
-                        val p = pts.indices.filter { hypot((pts[it].t * w).toFloat() - o.x, yFor(pts[it].v) - o.y) < 26 * density }
-                            .minByOrNull { hypot((pts[it].t * w).toFloat() - o.x, yFor(pts[it].v) - o.y) }
-                        drag = when {
-                            p != null -> p
-                            abs(yFor(SpeedCurve.value(pts, (o.x / w).toDouble())) - o.y) < 18 * density -> {
-                                val u = (o.x / w).toDouble()
-                                val n = SpeedPoint(u, Math.round(SpeedCurve.value(pts, u) * 100) / 100.0)
-                                pts = (pts + n).sortedBy { it.t }
-                                pts.indexOf(n)
-                            }
-                            else -> -1
-                        }
-                        drag?.takeIf { it >= 0 }?.let { change(pts, it) }
-                    },
-                    onDragEnd = { if ((drag ?: -1) >= 0) commit(); drag = null },
-                    onDragCancel = { drag = null },
-                ) { change, _ ->
-                    val i = drag ?: return@detectDragGestures
-                    val at = change.position
-                    if (i < 0) { scrubU((at.x / w).toDouble().coerceIn(0.0, 1.0)); return@detectDragGestures }
-                    var p = pts[i]
-                    if (i > 0 && i < pts.size - 1) {
-                        val lo = pts[i - 1].t + 0.02; val hi = pts[i + 1].t - 0.02
-                        var t = (at.x / w).toDouble()
-                        val gh = grabHead
-                        if (gh != null && abs((gh - t) * w) < 10 * density && gh > lo && gh < hi) t = gh
-                        p = p.copy(t = t.coerceIn(lo, hi))
-                    }
-                    var v = SpeedScale.graphValue((at.y / h).toDouble())
-                    if (abs(log10(v)) < 0.04) v = 1.0
-                    p = p.copy(v = Math.round(v * 100) / 100.0)
-                    val moved = p.t != pts[i].t
-                    pts = pts.toMutableList().also { it[i] = p }
-                    change(pts, i)
-                    if (moved || i == 0 || i == pts.size - 1) scrubU(p.t)
-                }
-            },
-    ) {
-        Canvas(Modifier.fillMaxWidth().height(190.dp)) {
-            val w = size.width; val h = size.height
-            fun yFor(v: Double) = (SpeedScale.graphY(v) * h).toFloat()
-            for (v in listOf(15.0, 4.0, 1.0, 0.5, 0.25, 0.1)) {
-                val y = yFor(v).coerceIn(1f, h - 1)
-                drawLine(Color.White.copy(alpha = if (v == 1.0) 0.3f else 0.12f), Offset(0f, y), Offset(w, y), strokeWidth = density,
-                         pathEffect = if (v == 1.0) null else PathEffect.dashPathEffect(floatArrayOf(4 * density, 4 * density)))
-            }
-            val path = Path()
-            for (k in 0..120) {
-                val u = k / 120.0
-                val x = (u * w).toFloat(); val y = yFor(SpeedCurve.value(pts, u))
-                if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            drawPath(path, Theme.accent, style = Stroke(3 * density))
-            head?.let { val x = (it * w).toFloat().coerceIn(1f, w - 1); drawLine(Color.White, Offset(x, 0f), Offset(x, h), strokeWidth = 2 * density) }
-            pts.forEachIndexed { k, p ->
-                val c = Offset((p.t * w).toFloat(), yFor(p.v))
-                val r = (if (k == selected) 10 else 8) * density
-                drawCircle(if (k == selected) Theme.accent else Theme.panel2, r, c)
-                drawCircle(if (k == selected) Color.Black else Color.White, r, c, style = Stroke(2.5f * density))
-            }
-        }
-        drag?.takeIf { it >= 0 && it < pts.size }?.let {
-            Text(fmtSpeed(pts[it].v), color = Color.Black, fontWeight = FontWeight.Black,
-                 modifier = Modifier.align(Alignment.TopCenter).padding(6.dp).background(Theme.accent, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp))
-        }
-    }
-}
-
-private fun fmtSpeed(v: Double) = cz.krechler.bombocut.app.fmt(if (v < 1) "%.2fx" else "%.1fx", v)
-
 /** Where the playhead is along clip i (0...1 of its source), nil when it is on another clip. */
 fun EditorModel.playheadU(i: Int): Double? {
     val c = project.clips[i]
@@ -453,15 +235,12 @@ fun EditorModel.resetCaptionPlacement(k: Int) {
 fun EditorModel.resetTransform() {
     val i = selectedIndex ?: return
     val t = cz.krechler.bombocut.model.ClipTransform()
-    mutate { p ->
-        val c = p.clips[i]
-        p.copy(clips = p.clips.toMutableList().also {
-            it[i] = c.copy(fill = false, transform = t, keyframes = c.keyframes.map { k -> k.copy(look = k.look.copy(transform = t)) })
-        })
-    }
+    // with keyframes: the one under the playhead (iOS resetTransform)
+    if (project.clips[i].keyframes.isNotEmpty() && !project.clips[i].fill) { setPlace { t }; return }
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(fill = false, transform = t) }) }
 }
 
-// MARK: Transform (iOS TransformTabView, the clip's placement; crop, stretch, anchor and 3D not yet)
+// MARK: The playhead in the picked clip, its keyframes (the Transform panel itself is in TransformPanel.kt)
 
 /** The picked clip's source time under the playhead (null when the playhead is off it). */
 val EditorModel.selectedSource: Double?
@@ -475,6 +254,7 @@ val EditorModel.selectedSource: Double?
 
 /** The playhead moved onto the picked clip when it is elsewhere (iOS playheadIntoSelected, before Transform). */
 fun EditorModel.playheadIntoSelected() {
+    selectedOverlay?.let { o -> if (currentTime < o.start || currentTime >= o.end) currentTime = o.start + minOf(0.01, o.duration / 2); return }
     selectedStack?.let { st -> project.stackTime(st)?.let { (a, b) -> if (currentTime < a || currentTime > b) currentTime = a + 0.01 }; return }
     val i = selectedIndex ?: return
     val start = project.clipStarts[i]
@@ -541,78 +321,6 @@ fun EditorModel.toggleKeyframe() {
     // the last keyframe gone: the look it had stays as the clip's own
     val n = if (keys.isEmpty() && here != null) c.withStaticLook(here.look).copy(keyframes = keys, crop = lastCrop(here.crop, c.crop)) else c.copy(keyframes = keys)
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = n }) }
-}
-
-/** The picked clip's placement, one undo step. With keyframes it changes the keyframe under the playhead (or adds
- *  one there), like iOS; without, the clip's own placement. */
-fun EditorModel.setTransform(change: (cz.krechler.bombocut.model.ClipTransform) -> cz.krechler.bombocut.model.ClipTransform) {
-    val i = selectedIndex ?: return
-    val c = project.clips[i]
-    val n = if (c.keyframes.isEmpty()) {
-        val t = change(c.transform)
-        if (t == c.transform) return
-        c.copy(transform = t)
-    } else {
-        val s = selectedSource ?: return
-        val here = keyframeHere
-        val look = here?.look ?: c.look(s)
-        val t = change(look.transform)
-        if (t == look.transform) return
-        val k = (here ?: c.keyAt(s)).copy(look = look.copy(transform = t))
-        c.copy(keyframes = (c.keyframes.filter { it.id != k.id } + k).sortedBy { it.t })
-    }
-    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = n }) }
-}
-
-@Composable
-fun TransformSheet(model: EditorModel) {
-    val i = model.selectedIndex ?: return
-    val c = model.project.clips[i]
-    val shown = if (c.keyframes.isEmpty()) c.transform else c.look(model.selectedSource ?: c.inPoint).transform
-    var t by remember(c.id, shown) { mutableStateOf(shown) }
-    // the diamond: a keyframe here (lime while the playhead sits on one), how many the clip has
-    val here = model.keyframeHere != null
-    if (cz.krechler.bombocut.app.UIMode.isPro) Row(Modifier.clickable { model.toggleKeyframe() }, verticalAlignment = Alignment.CenterVertically) {
-        Text(loc(if (here) "Delete keyframe" else "Add keyframe"), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-        if (c.keyframes.isNotEmpty()) Text("${c.keyframes.size}", color = Theme.muted, fontWeight = FontWeight.Bold,
-                                           modifier = Modifier.padding(end = 10.dp))
-        Box(Modifier.size(40.dp).clickable { model.toggleKeyframe() }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(18.dp).graphicsLayer { rotationZ = 45f }
-                .background(if (here) Theme.accent else Color.Transparent)
-                .border(2.dp, if (here) Theme.accent else Color.White))
-        }
-    }
-    @Composable
-    fun row(title: String, text: String, value: Double, range: ClosedFloatingPointRange<Double>,
-            set: (cz.krechler.bombocut.model.ClipTransform, Double) -> cz.krechler.bombocut.model.ClipTransform,
-            zero: (cz.krechler.bombocut.model.ClipTransform) -> cz.krechler.bombocut.model.ClipTransform) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            // the value in its own box, lime when keyframed here (iOS TransformSheet)
-            val keyed = model.keyframeHere != null
-            Text(text, color = if (keyed) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                 modifier = Modifier.background(if (keyed) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                     .clickable { model.setTransform(zero) }.widthIn(min = 58.dp).padding(horizontal = 6.dp, vertical = 5.dp))
-        }
-        androidx.compose.runtime.CompositionLocalProvider(LocalSliderKeyed provides (model.keyframeHere != null)) {
-            SliderReset({ model.setTransform(zero) }) { BSlider(value, range, { v -> t = set(t, v) }, { model.setTransform { t } }) }
-        }
-    }
-    Text(loc("Position"), color = Color.White, fontWeight = FontWeight.Black)
-    row("X", "${Math.round(t.x * 100)} %", t.x * 100, -100.0..100.0, { tr, v -> tr.copy(x = v / 100) }, { it.copy(x = 0.0) })
-    row("Y", "${Math.round(t.y * 100)} %", t.y * 100, -100.0..100.0, { tr, v -> tr.copy(y = v / 100) }, { it.copy(y = 0.0) })
-    // scale on a log slider (10 % ... 500 %, even steps for zooming in and out)
-    row("Scale", "${Math.round(t.scale * 100)} %", kotlin.math.log2(maxOf(t.scale, 0.01)), kotlin.math.log2(0.1)..kotlin.math.log2(5.0),
-        { tr, v -> tr.copy(scale = Math.pow(2.0, v)) }, { it.copy(scale = 1.0) })
-    row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0,
-        { tr, v -> tr.copy(rotation = Math.toRadians(v)) }, { it.copy(rotation = 0.0) })
-    // a value tapped goes back to its start; Reset sets everything back
-    Text(loc("Reset"), color = Color.White, fontWeight = FontWeight.Bold,
-         modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-             .clickable { model.resetTransform() }.padding(horizontal = 14.dp, vertical = 8.dp))
-    // its placement on clips of the other kinds, layers and Stacks (iOS 1.5 24)
-    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.transform)
 }
 
 // MARK: Transitions between clips (iOS openTransitionForSelection, setCutTransition, MotionBlurSheet's cut page)
@@ -829,17 +537,19 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
     if (adjusting && style != null) {
         AdjustHeader(style.kind.title) { setAdjusting(false) }
         // the look's own settings (iOS CutStyleControls)
-        CutStyleControls(style) { n -> model.setCutStyleSettings(k, n) }
+        CutStyleControls(style, live = { n -> model.tryCut { model.setCutStyleSettings(k, n) } }) { n -> model.cutDone(k) { model.setCutStyleSettings(k, n) } }
         return
     }
     if (adjusting && cut != null && cut.moves) {
         // a zoom, slide or pop (iOS TRANS-00 cutEditor): how snappy the move is and its motion blur
         AdjustHeader(if (current == cz.krechler.bombocut.model.MotionAnim.fade) "Crossfade" else current.title) { setAdjusting(false) }
-        CutMotionSlider("Snappiness", cut.snapAmount, 0.0..1.0, { "${Math.round(it * 100)}" }, cz.krechler.bombocut.model.CutTransition.defaultSnap) {
-            model.setCutMotion(k, snap = it)
+        CutMotionSlider("Snappiness", cut.snapAmount, 0.0..1.0, { "${Math.round(it * 100)}" }, cz.krechler.bombocut.model.CutTransition.defaultSnap,
+                        { model.tryCut { model.setCutMotion(k, snap = it) } }) {
+            model.cutDone(k) { model.setCutMotion(k, snap = it) }
         }
-        CutMotionSlider("Motion blur", cut.shutterAngle, 0.0..360.0, { "${Math.round(it)}°" }, cz.krechler.bombocut.model.CutTransition.defaultShutter) {
-            model.setCutMotion(k, shutter = Math.round(it).toDouble())
+        CutMotionSlider("Motion blur", cut.shutterAngle, 0.0..360.0, { "${Math.round(it)}°" }, cz.krechler.bombocut.model.CutTransition.defaultShutter,
+                        { model.tryCut { model.setCutMotion(k, shutter = Math.round(it).toDouble()) } }) {
+            model.cutDone(k) { model.setCutMotion(k, shutter = Math.round(it).toDouble()) }
         }
         return
     }
@@ -852,9 +562,12 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
         Column(Modifier.helperAnchor(HelperAnchor.panelTransitionLength), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row {
             Text(loc("Length"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(cz.krechler.bombocut.app.fmt("%.1f s", len), color = Color.White, fontWeight = FontWeight.Bold)
+            Text(cz.krechler.bombocut.app.fmt(if (current == cz.krechler.bombocut.model.MotionAnim.smooth) "%.2f s" else "%.1f s", len), color = Color.White, fontWeight = FontWeight.Bold)
         }
-        BSlider(len.coerceIn(range), range, { len = it }, { model.setCutDuration(k, len) })
+        val usual = if (current == cz.krechler.bombocut.model.MotionAnim.smooth) 0.2 else cz.krechler.bombocut.model.Defaults.transitionLength
+        SliderReset({ model.cutDone(k) { model.setCutDuration(k, usual) } }) {
+            BSlider(len.coerceIn(range), range, { len = it; model.tryCut { model.setCutDuration(k, it) } }, { model.cutDone(k) { model.setCutDuration(k, len) } })
+        }
         }
     }
     // the plain kinds (the moving ones with Fine-tune for snappiness and motion blur), then the 1.4 looks
@@ -873,13 +586,13 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
         when (t) {
             is cz.krechler.bombocut.model.MotionAnim ->
                 LibraryTile(if (t == cz.krechler.bombocut.model.MotionAnim.fade) "Crossfade" else t.title, model.transitionTileOn(k, t),
-                            mod, pick = { model.setCutTransition(k, t) },
+                            mod, pick = { model.setCutTransition(k, t); if (t != cz.krechler.bombocut.model.MotionAnim.none) model.previewCut(k) },
                             adjust = if (cz.krechler.bombocut.model.CutTransition(kind = t).moves) {
-                                { if (!model.transitionTileOn(k, t)) model.setCutTransition(k, t); setAdjusting(true) }
+                                { if (!model.transitionTileOn(k, t)) model.setCutTransition(k, t); setAdjusting(true); model.previewCut(k) }
                             } else null, liked = like, toggleLike = heart)
             is cz.krechler.bombocut.model.CutStyleKind ->
-                LibraryTile(t.title, model.transitionTileOn(k, t), mod, pick = { model.setCutStyle(k, t) },
-                            adjust = { model.setCutStyle(k, t); setAdjusting(true) }, liked = like, toggleLike = heart)
+                LibraryTile(t.title, model.transitionTileOn(k, t), mod, pick = { model.setCutStyle(k, t); model.previewCut(k) },
+                            adjust = { model.setCutStyle(k, t); setAdjusting(true); model.previewCut(k) }, liked = like, toggleLike = heart)
         }
     } }
     }
@@ -915,13 +628,13 @@ fun EditorModel.startCutPick(k: Int) { cutPick(k)?.let { applyPick = it } }
 /** A Fine-tune slider of a move with its value and a tap on the value to go back to `reset` (iOS motionSlider). */
 @Composable
 private fun CutMotionSlider(label: String, value: Double, range: ClosedFloatingPointRange<Double>, text: (Double) -> String, reset: Double,
-                            done: (Double) -> Unit) {
+                            live: (Double) -> Unit = {}, done: (Double) -> Unit) {
     var v by remember(label, value) { mutableStateOf(value) }
     Row {
         Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text(text(v), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { v = reset; done(reset) })
     }
-    SliderReset({ v = reset; done(reset) }) { BSlider(v.coerceIn(range), range, { v = it }, { done(v) }) }
+    SliderReset({ v = reset; done(reset) }) { BSlider(v.coerceIn(range), range, { v = it; live(it) }, { done(v) }) }
 }
 
 /** Snappiness or motion blur of the move at cut k (iOS cutMotionChanged). */
@@ -946,28 +659,6 @@ fun EditorModel.transitionTileOn(k: Int, t: Any): Boolean {
         is cz.krechler.bombocut.model.CutStyleKind -> cut?.style?.kind == t
         is cz.krechler.bombocut.model.MotionAnim -> if (cut == null) t == cz.krechler.bombocut.model.MotionAnim.none else cut.style == null && cut.kind == t
         else -> false
-    }
-}
-
-// MARK: Guides (iOS GuidesSheet, compact): any mix of guides, and a frame for another shape
-
-@Composable
-fun GuidesSheet(on: Set<cz.krechler.bombocut.model.FrameGuide>, set: (Set<cz.krechler.bombocut.model.FrameGuide>) -> Unit,
-                frame: cz.krechler.bombocut.model.GuideFrame, setFrame: (cz.krechler.bombocut.model.GuideFrame) -> Unit) {
-    @Composable
-    fun pill(label: String, lit: Boolean, tap: () -> Unit) {
-        Text(loc(label), color = if (lit) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-             modifier = Modifier.background(if (lit) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                 .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 8.dp))
-    }
-    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-    Text(loc("Guides"), color = Color.White, fontWeight = FontWeight.Black)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
-        for (g in cz.krechler.bombocut.model.FrameGuide.entries) pill(g.title, g in on) { set(if (g in on) on - g else on + g) }
-    }
-    Text(loc("Frame for"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
-        for (f in cz.krechler.bombocut.model.GuideFrame.entries) pill(f.title, f == frame) { setFrame(f) }
     }
 }
 
@@ -1185,16 +876,7 @@ fun LayerAnimSheet(model: EditorModel) {
 }
 
 
-// MARK: Crop (iOS CropSheet's Crop tab; iOS drags the lime edges on the preview, Android uses sliders)
-
-/** A finger's path on the preview (canvas parts, 0..1 from the top left) as the picked clip's, Stack's or layer's drawn
- *  crop: mapped onto its own picture under the playhead, thinned out. One undo step. */
-fun EditorModel.drawCropCurve(path: List<Pair<Double, Double>>) {
-    cropDraw = false
-    val inv = cropMap?.let { cz.krechler.bombocut.model.ClipMap.inverse(it) } ?: return
-    val pts = cz.krechler.bombocut.model.CropCurve.thinned(path.map { (x, y) -> cz.krechler.bombocut.model.ClipMap.apply(inv, x - 0.5, y - 0.5) })
-    if (pts.size >= 3) setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.curve, points = pts) }
-}
+// MARK: Crop: what is cropped and where it shows (its panel: CropPanel.kt, on the preview: CropTools.kt, CurveEditor.kt)
 
 /** From the cropped picture (0..1 from its top left) to the canvas (fractions from the middle, y down) under the
  *  playhead, mirror included; null while the playhead is off it. */
@@ -1226,11 +908,18 @@ val EditorModel.cropLayer: cz.krechler.bombocut.model.Overlay? get() = selectedO
 val EditorModel.editedCrop: cz.krechler.bombocut.model.CropRect?
     get() = editedCrop(project)
 
-/** The same in `p` (the project, or the change under the finger); with keyframes the crop at the playhead. */
+/** The same in `p` (the project, or the change under the finger); with keyframes the crop at the playhead. A shape that
+ *  cuts nothing yet (a curve with its first points) is what the keyframe there holds. */
 fun EditorModel.editedCrop(p: cz.krechler.bombocut.model.Project): cz.krechler.bombocut.model.CropRect? {
-    selectedStack?.let { s -> return p.stacks.firstOrNull { it.id == s.id }?.cropAt(stackLocal ?: 0.0) }
-    cropLayer?.let { o -> return p.overlays.firstOrNull { it.id == o.id }?.cropAt(currentTime) }
-    return selectedIndex?.let { p.clips.getOrNull(it)?.let { c -> c.cropAt(selectedSource ?: c.inPoint) } }
+    selectedStack?.let { s ->
+        val l = stackLocal ?: 0.0
+        return p.stacks.firstOrNull { it.id == s.id }?.let { st -> st.cropAt(l) ?: st.keyframes.firstOrNull { kotlin.math.abs(it.t - l) < 0.025 }?.crop }
+    }
+    cropLayer?.let { o -> return p.overlays.firstOrNull { it.id == o.id }?.let { l -> l.cropAt(currentTime) ?: l.keyIndex(currentTime)?.let { l.keys[it].crop } } }
+    return selectedIndex?.let { p.clips.getOrNull(it)?.let { c ->
+        val s = selectedSource ?: c.inPoint; val rt = c.retime; val here = rt.local(s)
+        c.cropAt(s) ?: c.keyframes.firstOrNull { kotlin.math.abs(rt.local(it.t) - here) < 0.025 }?.crop
+    } }
 }
 
 /** A canvas spot (0..1 from the top left) on layer `o`'s own picture (0..1), through where it shows at the playhead. */
@@ -1269,79 +958,6 @@ fun EditorModel.setCrop(change: (cz.krechler.bombocut.model.CropRect) -> cz.krec
     val now = editedCrop ?: cz.krechler.bombocut.model.CropRect()
     if (change(now) == now) return
     mutate { p -> cropChanged(p, change) }
-}
-
-/** Crop, its own tool (iOS 1.4 3d01d79b: the Transform panel on the crop alone): a clip's, a Stack's or a layer's. */
-@Composable
-fun CropSheet(model: EditorModel, seek: (Double) -> Unit = {}, keyAdded: () -> Unit = {}) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(loc("Crop"), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-        KeyBar(model, seek, keyAdded)
-    }
-    CropControls(model)
-    // Apply to: other clips, or other pictures and videos (a layer's crop), keyframes and all (iOS 1.4.1)
-    if (model.selectedStack == null) { if (model.cropLayer != null) LayerApplyRow(model, LayerApply.crop) else if (model.selectedIndex != null) ApplyAllRow(model, ApplyKind.crop) }
-    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.crop)
-}
-
-@Composable
-fun CropControls(model: EditorModel) {
-    if (model.selectedIndex == null && model.cropLayer == null && model.selectedStack == null) return
-    val c = model.editedCrop(model.shown) ?: cz.krechler.bombocut.model.CropRect()
-    @Composable
-    fun pill(label: String, on: Boolean, tap: () -> Unit) {
-        Text(loc(label), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-             modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                 .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 8.dp))
-    }
-    @Composable
-    fun slider(label: String, value: Double, range: ClosedFloatingPointRange<Double>, set: (cz.krechler.bombocut.model.CropRect, Double) -> cz.krechler.bombocut.model.CropRect) {
-        var v by remember(label, value) { mutableStateOf(value) }
-        Row {
-            Text(if (label.length == 1) label else loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${Math.round(v * 100)} %", color = Color.White, fontWeight = FontWeight.Bold)
-        }
-        BSlider(v, range, { v = it }, { model.setCrop { cr -> set(cr, v) } })
-    }
-    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-    Row(horizontalArrangement = gap) {
-        pill("Rectangle", c.kind == cz.krechler.bombocut.model.CropKind.rect) { model.setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.rect) } }
-        pill("Ellipse", c.kind == cz.krechler.bombocut.model.CropKind.ellipse) { model.setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.ellipse) } }
-        // a drawn shape (iOS Curve): draw it with a finger on the preview
-        pill("Curve", c.kind == cz.krechler.bombocut.model.CropKind.curve) {
-            if (c.kind == cz.krechler.bombocut.model.CropKind.curve && c.points.size >= 3) model.setCrop { it } else model.cropDraw = true
-        }
-    }
-    if (c.kind == cz.krechler.bombocut.model.CropKind.curve) {
-        // the line between the points (iOS 26 CropSheet.lineTab): Choppy straight with sharp corners, Smooth rounded
-        Row(horizontalArrangement = gap) {
-            pill("Choppy", c.choppy) { model.setCrop { it.copy(choppy = true) } }
-            pill("Smooth", !c.choppy) { model.setCrop { it.copy(choppy = false) } }
-        }
-        slider("Feather", c.feather, 0.0..1.0) { cr, v -> cr.copy(feather = v) }
-        Row(horizontalArrangement = gap) {
-            pill("Invert", c.invert) { model.setCrop { it.copy(invert = !it.invert) } }
-            pill("Draw again", false) { model.cropDraw = true }
-        }
-    } else if (c.kind == cz.krechler.bombocut.model.CropKind.ellipse) {
-        val e = c.ellipse(9.0 / 16)
-        slider("Size", e.ry.coerceIn(0.05, 0.7), 0.05..0.7) { cr, v -> val k = v / maxOf(e.ry, 1e-6); cr.copy(ellipse = e.copy(rx = e.rx * k, ry = v)) }
-        slider("Feather", c.feather, 0.0..1.0) { cr, v -> cr.copy(feather = v) }
-        Row(horizontalArrangement = gap) { pill("Invert", c.invert) { model.setCrop { it.copy(invert = !it.invert) } } }
-    } else {
-        // the four edges (iOS: the lime handles on the preview)
-        slider("←", c.left, 0.0..0.95) { cr, v -> cr.copy(left = minOf(v, 1 - cr.right - CropDrag.gap)) }
-        slider("→", c.right, 0.0..0.95) { cr, v -> cr.copy(right = minOf(v, 1 - cr.left - CropDrag.gap)) }
-        slider("↑", c.top, 0.0..0.95) { cr, v -> cr.copy(top = minOf(v, 1 - cr.bottom - CropDrag.gap)) }
-        slider("↓", c.bottom, 0.0..0.95) { cr, v -> cr.copy(bottom = minOf(v, 1 - cr.top - CropDrag.gap)) }
-        slider("Rounded corners", c.radius, 0.0..1.0) { cr, v -> cr.copy(radius = v) }
-        slider("Softness", c.softness, 0.0..1.0) { cr, v -> cr.copy(softness = v) }
-    }
-    Text(loc("Mirror"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Row(horizontalArrangement = gap) {
-        pill("↔", c.flipX) { model.setCrop { it.copy(flipX = !it.flipX) } }
-        pill("↕", c.flipY) { model.setCrop { it.copy(flipY = !it.flipY) } }
-    }
 }
 
 // MARK: Effects (iOS FXSheet, iOS 1.5 13): effects stack. A tap puts an effect on top of the others, a tap on one that
@@ -1463,7 +1079,7 @@ fun FXSlider(label: String, value: Double, range: ClosedFloatingPointRange<Doubl
         Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text(shown?.invoke(v) ?: if (degrees) "${Math.round(v)}°" else "${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
     }
-    BSlider(v.coerceIn(range), range, { v = it }, { set(v) })
+    LiveSlider(v.coerceIn(range), range, { v = it }, set)
 }
 
 /** A gray line under an effect's settings. */
@@ -1716,7 +1332,8 @@ fun EditorModel.slipTo(newIn: Double) {
     if (kotlin.math.abs(shift) < 1e-6) return
     mutate { p ->
         p.copy(clips = p.clips.toMutableList().also {
-            it[i] = c.copy(inPoint = n, outPoint = n + len, keyframes = c.keyframes.map { k -> k.copy(t = k.t + shift) })
+            val moved = c.copy(inPoint = n, outPoint = n + len, keyframes = c.keyframes.map { k -> k.copy(t = k.t + shift) })
+            it[i] = if (c.hasCurve && c.sticksCurve) moved.copy(speedCurve = moved.stuckCurve(c)) else moved
         })
     }
 }
@@ -1729,7 +1346,10 @@ fun EditorModel.setCutStyleSettings(k: Int, st: cz.krechler.bombocut.model.CutSt
 }
 
 @Composable
-fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.bombocut.model.CutStyle) -> Unit) {
+fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, live: (cz.krechler.bombocut.model.CutStyle) -> Unit, done: (cz.krechler.bombocut.model.CutStyle) -> Unit) {
+    // a slider that still moves only shows its change (`live`), the lifted finger and every tap save it (`done`)
+    val moving = remember { booleanArrayOf(false) }
+    val set = { n: cz.krechler.bombocut.model.CutStyle -> if (moving[0]) live(n) else done(n) }
     @Composable
     fun slider(label: String, value: Double, range: ClosedFloatingPointRange<Double> = 0.0..1.0, degrees: Boolean = false, done: (Double) -> Unit) {
         var v by remember(label, value) { mutableStateOf(value) }
@@ -1737,7 +1357,7 @@ fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.
             Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(if (degrees) "${Math.round(v)}°" else "${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
         }
-        BSlider(v.coerceIn(range), range, { v = it }, { done(v) })
+        BSlider(v.coerceIn(range), range, { v = it; moving[0] = true; done(it); moving[0] = false }, { done(v) })
     }
     @Composable
     fun pill(label: String, on: Boolean, tap: () -> Unit) {

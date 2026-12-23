@@ -1,38 +1,55 @@
 // Ported from Bombocut/Editor/Preview.swift (iOS 1.4): the tools a panel draws over the picture. AutoZoom's two
 // framings over the unzoomed picture (drag the lime one to move it, its corner to choose how close, tap the dashed
-// one to set that framing instead), the subject's lime outline while the Mask panel is open, and the tracked box
+// one's label to set that framing instead), the subject's lime outline while the Mask panel is open, and the tracked box
 // while the Track panel is open.
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
+import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.engine.SubjectMasks
 import cz.krechler.bombocut.model.AutoZoom
 import cz.krechler.bombocut.model.ClipMap
@@ -53,13 +70,27 @@ object ZoomFrames {
     fun framing(cx: Double, cy: Double, zoom: Double, t: ClipTransform): AutoZoom.Framing =
         AutoZoom.Framing(zoom, cx - 0.5 - t.x + t.x / zoom, cy - 0.5 - t.y + t.y / zoom)
 
-    /** Moving a window: an edge near a canvas edge, or its middle near the canvas middle, snaps there. */
-    fun snapMove(f: AutoZoom.Framing, t: ClipTransform, reachX: Double, reachY: Double): AutoZoom.Framing {
+    /** Moving a window: an edge near a canvas edge, or its middle near the canvas middle, snaps there (iOS snapZoomMove). */
+    fun snapMove(f: AutoZoom.Framing, t: ClipTransform, reachX: Double, reachY: Double): Pair<AutoZoom.Framing, Set<SnapGuide>> {
         val r = window(f, t)
-        fun snap(cands: List<Double>, reach: Double): Double = cands.filter { kotlin.math.abs(it) < reach }.minByOrNull { kotlin.math.abs(it) } ?: 0.0
-        val sx = snap(listOf(-r[0], 1 - (r[0] + r[2]), 0.5 - (r[0] + r[2] / 2)), reachX)
-        val sy = snap(listOf(-r[1], 1 - (r[1] + r[3]), 0.5 - (r[1] + r[3] / 2)), reachY)
-        return f.copy(x = f.x + sx, y = f.y + sy)
+        fun snap(cands: List<Pair<Double, SnapGuide>>, reach: Double) = cands.filter { kotlin.math.abs(it.first) < reach }.minByOrNull { kotlin.math.abs(it.first) }
+        val sx = snap(listOf(-r[0] to SnapGuide.left, 1 - (r[0] + r[2]) to SnapGuide.right, 0.5 - (r[0] + r[2] / 2) to SnapGuide.centerX), reachX)
+        val sy = snap(listOf(-r[1] to SnapGuide.top, 1 - (r[1] + r[3]) to SnapGuide.bottom, 0.5 - (r[1] + r[3] / 2) to SnapGuide.centerY), reachY)
+        return f.copy(x = f.x + (sx?.first ?: 0.0), y = f.y + (sy?.first ?: 0.0)) to setOfNotNull(sx?.second, sy?.second)
+    }
+
+    /** Resizing a window around its middle (cx, cy): the edge closest to a canvas edge lands on it (iOS snapZoomSize). */
+    fun snapSize(zoom: Double, cx: Double, cy: Double, reachX: Double, reachY: Double): Pair<Double, Set<SnapGuide>> {
+        val half = 0.5 / zoom
+        class Edge(val off: Double, val zoom: Double, val guide: SnapGuide)
+        val options = ArrayList<Edge>()
+        // (how far that edge is from its canvas edge in snap reaches, the zoom that puts it there)
+        if (cx > 0.003) options += Edge(kotlin.math.abs(cx - half) / reachX, 0.5 / cx, SnapGuide.left)
+        if (1 - cx > 0.003) options += Edge(kotlin.math.abs(1 - cx - half) / reachX, 0.5 / (1 - cx), SnapGuide.right)
+        if (cy > 0.003) options += Edge(kotlin.math.abs(cy - half) / reachY, 0.5 / cy, SnapGuide.top)
+        if (1 - cy > 0.003) options += Edge(kotlin.math.abs(1 - cy - half) / reachY, 0.5 / (1 - cy), SnapGuide.bottom)
+        val n = options.filter { it.off < 1 && it.zoom in 1.0..4.0 }.minByOrNull { it.off } ?: return zoom to emptySet()
+        return n.zoom to setOf(n.guide)
     }
 
     /** The zoom for a corner dragged to (qx, qy) around the window's middle (cx, cy), canvas fractions; 1...4. */
@@ -70,90 +101,121 @@ object ZoomFrames {
     }
 }
 
-/** The transform the AutoZoom works from at the playhead: the picked Stack's or clip's. */
+/** The transform the AutoZoom works from at the playhead: the picked layer's, Stack's or clip's; null away from it. */
 private val EditorModel.zoomBase: ClipTransform?
     get() {
+        val p = shown
+        autoZoomLayer?.let { o -> return if (currentTime >= o.start - 0.001 && currentTime <= o.end + 0.001) p.pinnedTransform(o, currentTime) else null }
         selectedStack?.let { return stackTransformNow ?: it.look(0.0).transform }
         val i = selectedIndex ?: return null
-        val c = project.clips[i]
-        return c.look(c.retime.source((currentTime - project.clipStarts[i]).coerceIn(0.0, c.duration))).transform
+        val c = p.clips.getOrNull(i) ?: return null
+        val at = currentTime - p.clipStarts[i]
+        if (at < -0.05 || at > c.duration + 0.05) return null
+        return c.look(c.retime.source(at.coerceIn(0.0, c.duration))).transform
     }
 
-/** AutoZoom's framings on the preview (iOS zoomFrames). */
+/** AutoZoom's framings on the preview (iOS zoomFrames): the lime one is being set (drag it, its corner says how close),
+ *  the dashed one's label switches to it, arrows say which way it goes. */
 @Composable
 fun AutoZoomFrames(model: EditorModel) {
     val z = model.editedAutoZoom ?: return
     val t = model.zoomBase ?: return
     val end = model.autoZoomEditsEnd
-    var live by remember(model.selectedStackID ?: model.selectedClipID, end) { mutableStateOf<AutoZoom.Framing?>(null) }
-    val cur = live ?: if (end) z.end else z.start
+    val cur by rememberUpdatedState(if (end) z.end else z.start)
+    val base by rememberUpdatedState(t)
     val other = if (end) z.start else z.end
     val lime = Theme.accent
-    Canvas(Modifier.fillMaxSize()
-        .pointerInput(z, t, end) {
-            detectTapGestures { o ->
-                // a tap in the dashed framing switches to it
-                val r = ZoomFrames.window(other, t)
-                val x = o.x / size.width; val y = o.y / size.height
-                val c = ZoomFrames.window(cur, t)
-                val inCur = x >= c[0] && x <= c[0] + c[2] && y >= c[1] && y <= c[1] + c[3]
-                // inside the dashed one: switch, unless the lime one is the smaller one there
-                if (x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3] && (!inCur || r[2] < c[2])) model.autoZoomEditsEnd = !end
-            }
-        }
-        .pointerInput(z, t, end) {
-            var mode = 0          // 1 move, 2 corner
-            var start = cur
-            var acc = Offset.Zero
-            detectDragGestures(
-                onDragStart = { o ->
-                    val r = ZoomFrames.window(cur, t)
-                    val corner = Offset(((r[0] + r[2]) * size.width).toFloat(), ((r[1] + r[3]) * size.height).toFloat())
-                    val inside = o.x >= r[0] * size.width && o.x <= (r[0] + r[2]) * size.width && o.y >= r[1] * size.height && o.y <= (r[1] + r[3]) * size.height
-                    mode = if ((o - corner).getDistance() < 40 * density) 2 else if (inside) 1 else 0
-                    start = cur; acc = Offset.Zero
-                },
-                onDrag = { ch, d ->
-                    if (mode == 0) return@detectDragGestures
-                    ch.consume()
-                    acc += d
-                    val r = ZoomFrames.window(start, t)
-                    live = if (mode == 1) {
-                        ZoomFrames.snapMove(start.copy(x = start.x + acc.x / size.width, y = start.y + acc.y / size.height), t,
-                                            8.0 * density / size.width, 8.0 * density / size.height)
-                    } else {
+    val haptic = LocalHapticFeedback.current
+    var guides by remember { mutableStateOf(emptySet<SnapGuide>()) }
+    fun lines(g: Set<SnapGuide>) { if ((g - guides).isNotEmpty()) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick); guides = g }
+    BoxWithConstraints(Modifier.fillMaxSize().pointerInput(end) {
+        awaitEachGesture {
+            val d = awaitFirstDown()
+            val W = size.width.toDouble(); val H = size.height.toDouble()
+            val f0 = cur; val tr = base
+            val r = ZoomFrames.window(f0, tr)
+            val right = (r[0] + r[2]) * W; val bottom = (r[1] + r[3]) * H
+            val corner = kotlin.math.hypot(d.position.x - right, d.position.y - bottom) < 23 * density
+            val inside = d.position.x >= r[0] * W && d.position.x <= right && d.position.y >= r[1] * H && d.position.y <= bottom
+            // (a tap anywhere is Play, like on the rest of the picture)
+            if (!corner && !inside) return@awaitEachGesture
+            var moved = false
+            while (true) {
+                val ev = awaitPointerEvent()
+                val c = ev.changes.firstOrNull { it.id == d.id } ?: ev.changes.first()
+                if (c.isConsumed) break
+                val dx = (c.position.x - d.position.x) / W; val dy = (c.position.y - d.position.y) / H
+                if (!moved && (c.position - d.position).getDistance() > (if (corner) 2 * density else viewConfiguration.touchSlop)) moved = true
+                if (moved) {
+                    val rx = 8 * density / W; val ry = 8 * density / H
+                    if (corner) {
                         val cx = r[0] + r[2] / 2; val cy = r[1] + r[3] / 2
-                        ZoomFrames.zoomFor(cx, cy, r[0] + r[2] + acc.x / size.width, r[1] + r[3] + acc.y / size.height)
-                            ?.let { zoom -> ZoomFrames.framing(cx, cy, zoom, t) } ?: live
+                        ZoomFrames.zoomFor(cx, cy, r[0] + r[2] + dx, r[1] + r[3] + dy)?.let { raw ->
+                            val (zoom, g) = ZoomFrames.snapSize(raw, cx, cy, rx, ry)
+                            lines(g)
+                            model.editAutoZoomLive(end) { ZoomFrames.framing(cx, cy, zoom, tr) }
+                        }
+                    } else {
+                        val (n, g) = ZoomFrames.snapMove(f0.copy(x = f0.x + dx, y = f0.y + dy), tr, rx, ry)
+                        lines(g)
+                        model.editAutoZoomLive(end) { n }
                     }
-                },
-                onDragEnd = { live?.let { f -> model.editAutoZoomFraming(end) { f } }; live = null; mode = 0 },
-                onDragCancel = { live = null; mode = 0 })
-        }) {
-        fun rectOf(f: AutoZoom.Framing): Pair<Offset, Size> {
-            val r = ZoomFrames.window(f, t)
-            return Offset((r[0] * size.width).toFloat(), (r[1] * size.height).toFloat()) to Size((r[2] * size.width).toFloat(), (r[3] * size.height).toFloat())
+                    ev.changes.forEach { it.consume() }
+                }
+                if (!c.pressed) break
+            }
+            guides = emptySet()
+            if (moved) model.liveEnded()
         }
-        val (co, cs) = rectOf(cur)
-        val (oo, os) = rectOf(other)
-        // outside the framing being set: dimmed
-        val dim = Path().apply {
-            fillType = PathFillType.EvenOdd
-            addRect(androidx.compose.ui.geometry.Rect(-400f, -400f, size.width + 400f, size.height + 400f))
-            addRoundRect(androidx.compose.ui.geometry.RoundRect(androidx.compose.ui.geometry.Rect(co, cs), CornerRadius(8 * density)))
+    }) {
+        val W = constraints.maxWidth.toFloat(); val H = constraints.maxHeight.toFloat()
+        fun rectOf(f: AutoZoom.Framing): Rect { val r = ZoomFrames.window(f, t); return Rect(Offset((r[0] * W).toFloat(), (r[1] * H).toFloat()), Size((r[2] * W).toFloat(), (r[3] * H).toFloat())) }
+        val cs = rectOf(cur); val os = rectOf(other)
+        Canvas(Modifier.fillMaxSize()) {
+            // outside the framing being set: dimmed
+            drawPath(Path().apply {
+                fillType = PathFillType.EvenOdd
+                addRect(Rect(minOf(0f, cs.left, os.left), minOf(0f, cs.top, os.top), maxOf(W, cs.right, os.right), maxOf(H, cs.bottom, os.bottom)).inflate(400 * density))
+                addRoundRect(androidx.compose.ui.geometry.RoundRect(cs, CornerRadius(8 * density)))
+            }, Color.Black.copy(alpha = 0.42f))
+            // which way it goes: from each corner of the first framing to the same corner of the last
+            val a = if (end) os else cs; val b = if (end) cs else os
+            val way = Path().apply {
+                for ((s0, e0) in listOf(a.topLeft to b.topLeft, a.topRight to b.topRight, a.bottomRight to b.bottomRight, a.bottomLeft to b.bottomLeft)) {
+                    val v = e0 - s0; val len = v.getDistance()
+                    if (len <= 18 * density) continue
+                    val u = v / len; val e1 = e0 - u * (8 * density); val s1 = s0 + u * (8 * density); val k = e1 - u * (7 * density)
+                    val n = Offset(-u.y, u.x) * (4 * density)
+                    moveTo(s1.x, s1.y); lineTo(e1.x, e1.y); moveTo((k + n).x, (k + n).y); lineTo(e1.x, e1.y); lineTo((k - n).x, (k - n).y)
+                }
+            }
+            drawPath(way, lime.copy(alpha = 0.7f), style = Stroke(2 * density, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawSnapGuides(guides)
+            drawRoundRect(Color.White.copy(alpha = 0.85f), os.topLeft, os.size, CornerRadius(8 * density),
+                          style = Stroke(1.5f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6 * density, 5 * density))))
+            drawRoundRect(lime, cs.topLeft, cs.size, CornerRadius(8 * density), style = Stroke(2.5f * density))
+            // the corner: how close
+            val q = cs.bottomRight; val arm = 4.5f * density; val head = 4 * density
+            drawCircle(Color.Black.copy(alpha = 0.3f), 14.5f * density, q)
+            drawCircle(lime, 13 * density, q)
+            drawPath(Path().apply {
+                moveTo(q.x - arm, q.y - arm); lineTo(q.x + arm, q.y + arm)
+                moveTo(q.x - arm + head, q.y - arm); lineTo(q.x - arm, q.y - arm); lineTo(q.x - arm, q.y - arm + head)
+                moveTo(q.x + arm - head, q.y + arm); lineTo(q.x + arm, q.y + arm); lineTo(q.x + arm, q.y + arm - head)
+            }, Color.Black, style = Stroke(1.8f * density, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        drawPath(dim, Color.Black.copy(alpha = 0.42f))
-        // which way it goes: corner to corner, start to end
-        val (so, ss) = if (end) oo to os else co to cs
-        val (eo, es) = if (end) co to cs else oo to os
-        for ((fx, fy) in listOf(0f to 0f, 1f to 0f, 1f to 1f, 0f to 1f)) {
-            val a = Offset(so.x + ss.width * fx, so.y + ss.height * fy); val b = Offset(eo.x + es.width * fx, eo.y + es.height * fy)
-            if ((b - a).getDistance() > 18 * density) drawLine(lime.copy(alpha = 0.7f), a, b, strokeWidth = 2 * density)
-        }
-        drawRoundRect(Color.White.copy(alpha = 0.85f), oo, os, CornerRadius(8 * density),
-                      style = Stroke(1.5f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6 * density, 5 * density))))
-        drawRoundRect(lime, co, cs, CornerRadius(8 * density), style = Stroke(2.5f * density))
-        drawCircle(lime, 13 * density, Offset(co.x + cs.width, co.y + cs.height))
+        val d = LocalDensity.current.density
+        @Composable
+        fun pill(title: String, color: Color, x: Float, y: Float, tap: (() -> Unit)?) =
+            Box(Modifier.offset { IntOffset((x - 8 * d).toInt(), (y - 8 * d).toInt()) }
+                    .then(if (tap != null) Modifier.clickable(interactionSource = null, indication = null, onClick = tap) else Modifier).padding(8.dp)) {
+                Text(loc(title).uppercase(), color = Color.Black, fontWeight = FontWeight.Black, fontSize = 11.sp, maxLines = 1,
+                     modifier = Modifier.background(color, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp))
+            }
+        pill(if (end) "End" else "Start", lime, cs.left + 8 * d, cs.top + 8 * d, null)
+        // (when both framings start at the same corner, the other label sits just under this one)
+        val stacked = kotlin.math.abs(os.left - cs.left) < 70 * d && kotlin.math.abs(os.top - cs.top) < 30 * d
+        pill(if (end) "Start" else "End", Color.White, os.left + 8 * d, if (stacked) cs.top + 36 * d else os.top + 8 * d) { model.autoZoomEditsEnd = !end }
     }
 }
 
@@ -219,7 +281,7 @@ fun TrackedBox(model: EditorModel) {
  * captionPinchChanged). One undo step a gesture; the middle snaps to the center line. A touch away from them does nothing.
  */
 @Composable
-fun CaptionDrag(model: EditorModel) {
+fun CaptionDrag(model: EditorModel, stage: PreviewStage) {
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
@@ -238,6 +300,7 @@ fun CaptionDrag(model: EditorModel) {
             } ?: return@awaitEachGesture
             val st0 = tracks[k].style
             down.consume()
+            stage.held = true   // a pinch sizes the captions, not the view
             var dx = 0f; var dy = 0f; var zoom = 1f
             var moved = false
             do {
@@ -261,6 +324,7 @@ fun CaptionDrag(model: EditorModel) {
                 }
                 ev.changes.forEach { it.consume() }
             } while (ev.changes.any { it.pressed })
+            stage.held = false
             if (moved) model.liveEnded()
         }
     })

@@ -78,7 +78,8 @@ class Stage(private val fixed: Project, private val placed: List<CompositionBuil
         val r = tools.renderer(W, H, live) { StageRenderer(tools, store.taps, W, H, live, context) }
         val out = tools.gl.bound()
         r.frameTime = 1 / (fps ?: 30.0).coerceAtLeast(1.0)
-        val img = r.frame(fixed, if (live) LiveLayers.project ?: fixed else fixed, placed, us, mask)
+        val (now, clips) = if (live) LiveLayers.on(fixed, placed) else fixed to placed
+        val img = r.frame(fixed, now, clips, us, mask)
         tools.gl.focus(out, w, h)
         tools.gl.pass(GlPasses.COPY, img.tex, null)
         r.frameDone()
@@ -227,6 +228,8 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
         private val stabCurve = stab(c.stabilization, w / h)
         private val trackCurve = track(c.tracking)
         fun src(u: Double) = c.retime.source(u.coerceIn(0.0, c.duration))
+        /** Its Stabilize at a source second, on its own picture; null without a measured path. */
+        fun steady(srcT: Double): DoubleArray? = stabCurve?.pose(srcT)?.let { Place.stab(it, w, h) }
 
         /** Its placement `u` seconds after its first frame (the handle of a transition counted). */
         fun transform(u: Double, shaken: Boolean = true): ClipTransform {
@@ -257,10 +260,11 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
         if (slot == null) { val b = background(); return if (withStack && stack != null && !c.isOff) stackLayer(b, stack, false) else b }
         val steps = c.fxs.steps
         val u = (steps?.held(t - q.start) ?: (t - q.start)).coerceIn(0.0, c.duration)
-        val pic = Pic(slot.target, slot.srcW.toDouble(), slot.srcH.toDouble())
-        val at = ClipPlace(q, pic.w, pic.h)
+        val at = ClipPlace(q, slot.srcW.toDouble(), slot.srcH.toDouble())
         val srcT = at.src(u); val local = u - q.head
         val look = c.look(srcT)
+        val steady = at.steady(srcT)
+        val pic = Pic(footage(c, slot.target, look, srcT, at, steady), at.w, at.h)
         val shake = at.shake
         val now = at.map(u)
         val maps: List<DoubleArray?> = when {
@@ -273,7 +277,9 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
             }
             else -> listOf(now)
         }
-        shown.add(Shown(c, srcT, pic, now))
+        // (a mask is found on the footage as it was shot: steadied first, then placed)
+        shown.add(Shown(c, srcT, pic, now?.let { if (steady == null) it else Place.then(steady, it) }))
+        fun steadied(mask: Tex): Tex = if (steady == null) mask else d.place(Pic(mask, pic.w, pic.h), listOf(steady), to = tools.pool.get(mask.w, mask.h), aw = pic.w, ah = pic.h)
         val drawn = maps.filterNotNull()
         val matte = KeyView.showMatte(c.id, live)
         val m = c.mask; val track = m?.let { SubjectMasks.track(c) }
@@ -286,12 +292,13 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
                     val out = d.over(sh, img); d.done(img, sh); img = out }
             else -> {}
         }
+        d.done(pic.t)
         val shape = if (track != null) img else null
         val alpha = look.opacity * (if (c.anim.isNone) 1.0 else c.anim.pose(local, at.length).opacity)
         img = d.onto(bg, img, alpha)
         if (track != null && now != null) {
             // Mask: the subject over its treated background, with what stands behind the subject between them
-            val maskPic = Pic(maskTexture(track, srcT, m.copy(invert = false)), pic.w, pic.h)
+            val maskPic = Pic(steadied(maskTexture(track, srcT, m.copy(invert = false))), pic.w, pic.h)
             val found = d.place(maskPic, drawn.ifEmpty { listOf(now) })
             var cutout = d.cut(found, shape!!)
             d.done(found, shape)
@@ -313,9 +320,31 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
         // lens and film effects of Adjust and the filter on the finished frame
         img = canvasFX(img, FilterEffects.effects(look.effects, c.filter), "clip${c.id}")
         if (!matte) img = looks(img, c.fxs, local, "clip${c.id}", WiggleFX.key("clip", c.id), clock = RecordedDate.clock(c, { srcT })) { kind ->
-            now?.let { map -> FXChain.clipMask(c, kind)?.let { tr -> d.place(Pic(maskTexture(tr, srcT, SubjectMask(kind, feather = 0.15)), pic.w, pic.h), listOf(map)) } }
+            now?.let { map -> FXChain.clipMask(c, kind)?.let { tr -> d.place(Pic(steadied(maskTexture(tr, srcT, SubjectMask(kind, feather = 0.15))), pic.w, pic.h), listOf(map)) } }
         }
         return if (withStack && stack != null) stackLayer(img, stack, transparent = false) else img
+    }
+
+    private val censorNow = HashMap<UUID, Double>()
+
+    /** The clip's own picture finished, before it is placed (iOS clipImage's first steps, in its order): its key on the
+     *  untouched footage, Adjust and the filter (keyframed colors move), its censors, its crop, the shake undone. */
+    private fun footage(c: Clip, src: Tex, look: cz.krechler.bombocut.model.Look, srcT: Double, at: ClipPlace, steady: DoubleArray?): Tex {
+        var img = key(src, c.key, c.id)
+        if (!KeyView.showMatte(c.id, live)) {
+            img = grade(img, look.effects, c.filter, "clip${c.id}")
+            censorNow[c.id] = srcT
+            c.fxs.mapNotNull { it.censorRendered }.filter { !it.coversNothing || it.eyes }.forEachIndexed { i, x ->
+                val people = if (x.people) FXChain.clipPeople(c) else null
+                img = host(img, "clipCensor${c.id}|$i", Triple(x, c.mediaFile, people?.let { System.identityHashCode(it) }), us) {
+                    CensorEffect(x, c.mediaFile, { censorNow[c.id] ?: 0.0 }, people) }
+            }
+        }
+        img = crop(img, c.cropAt(srcT), "clip${c.id}", KeyView.ghost(c.id, live))
+        if (steady != null) {
+            val n = d.place(Pic(img, at.w, at.h), listOf(steady), to = tools.pool.get(img.w, img.h), aw = at.w, ah = at.h); d.done(img); img = n
+        }
+        return img
     }
 
     /** A stored mask as a texture at a source time, refined. */

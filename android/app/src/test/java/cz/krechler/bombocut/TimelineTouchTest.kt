@@ -204,6 +204,8 @@ class TimelineTouchTest {
         assertEquals(EditorKey.Redo, EditorKey.of(android.view.KeyEvent.KEYCODE_Z, true, true))
         assertEquals(EditorKey.Undo, EditorKey.of(android.view.KeyEvent.KEYCODE_Z, true, false))
         assertNull(EditorKey.of(android.view.KeyEvent.KEYCODE_Z, false, false))
+        assertEquals(EditorKey.Fullscreen, EditorKey.of(android.view.KeyEvent.KEYCODE_F, false, false))
+        assertNull(EditorKey.of(android.view.KeyEvent.KEYCODE_F, true, false))
         assertEquals(EditorKey.Second(-1), EditorKey.of(android.view.KeyEvent.KEYCODE_DPAD_LEFT, false, true))
         assertEquals(4.0, cutFrom(p, 5.0, -1, 15.9)!!, 1e-9)
         assertEquals(8.0, cutFrom(p, 4.0, 1, 15.9)!!, 1e-9)

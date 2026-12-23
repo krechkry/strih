@@ -303,31 +303,6 @@ object PictureImport {
     }
 }
 
-@Composable
-fun PictureSheet(model: EditorModel) {
-    val o = model.selectedOverlay ?: return
-    var op by remember(o.id, o.opacity) { mutableStateOf(o.opacity) }
-    Row {
-        Text(loc("Opacity"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(op * 100).toInt()} %", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(op, 0.0..1.0, { op = it }, { model.changeOverlay(o.id) { it.copy(opacity = op) } })
-    var sc by remember(o.id, o.transform.scale) { mutableStateOf(o.transform.scale) }
-    Row {
-        Text(loc("Scale"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(sc * 100).toInt()} %", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(sc, 0.1..3.0, { sc = it }, { model.changeOverlay(o.id) { it.copy(transform = it.transform.copy(scale = sc)) } })
-    Row {
-        TextButton({ model.duplicateOverlay(o.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
-        TextButton({ model.deleteOverlay(o.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
-    }
-    // its placement (and its keyframed moves) on the other layers (iOS ApplyRow .overlayTransform)
-    LayerApplyRow(model, LayerApply.transform)
-    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.transform)
-    // its own crop (iOS CropSheet on a layer): shapes, soft edge, mirror
-}
-
 object SoundImport {
     /** The picked file's name without its extension (what the sound lane shows). */
     fun name(context: Context, uri: Uri): String = runCatching {
@@ -367,7 +342,8 @@ fun TextSheet(model: EditorModel) {
     var tab by remember { mutableStateOf(TextTab.text) }
     TypingStep(model, text)
     // a text just added opens on the Text tab (its field takes the flag), whatever tab was open before
-    androidx.compose.runtime.LaunchedEffect(o.id) { if (model.focusNewText) tab = TextTab.text }
+    // (or tapped in the picture while its panel was open already)
+    androidx.compose.runtime.LaunchedEffect(o.id, model.focusNewText) { if (model.focusNewText) tab = TextTab.text }
     // another tab: the typing step ends first, so an edit there is its own later undo step
     androidx.compose.runtime.LaunchedEffect(tab) { model.laneDragEnded() }
     // the tabs, and the text's length on the right (iOS OverlaySheet header), staying at the top
@@ -418,11 +394,11 @@ fun TextSheet(model: EditorModel) {
           val focus = remember { androidx.compose.ui.focus.FocusRequester() }
           var typing by remember(o.id) { mutableStateOf(false) }
           // a text just added: typing right away, a moment after the panel is up (iOS focusNewText, 0.35 s)
-          androidx.compose.runtime.LaunchedEffect(o.id) {
+          androidx.compose.runtime.LaunchedEffect(o.id, model.focusNewText) {
               if (!model.focusNewText) return@LaunchedEffect
-              model.focusNewText = false
               kotlinx.coroutines.delay(350)
               runCatching { focus.requestFocus() }
+              model.focusNewText = false
           }
           // the keyboard put away: typing ends, like iOS (Android keeps the field focused otherwise)
           val imeInsets = androidx.compose.foundation.layout.WindowInsets.ime
@@ -437,8 +413,11 @@ fun TextSheet(model: EditorModel) {
           androidx.compose.runtime.DisposableEffect(o.id) {
               onDispose { if (text.isBlank()) { type(loc("Text")); model.laneDragEnded() } }
           }
+          // focused from outside the cursor goes to the end, not in front of the text
+          var field by remember(o.id) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(text.length))) }
+          if (field.text != text) field = androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(text.length))
           OutlinedTextField(
-            text, { t -> type(t) },
+            field, { f -> field = f; if (f.text != text) type(f.text) },
             Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f ->
                 if (f.isFocused == typing) return@onFocusChanged
                 typing = f.isFocused

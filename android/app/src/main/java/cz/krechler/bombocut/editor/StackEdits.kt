@@ -187,34 +187,6 @@ fun EditorModel.setStackTransform(change: (ClipTransform) -> ClipTransform) = ch
     }
 }
 
-// MARK: Stack panels (iOS stackTools: Transform, Filters on the Stack)
-
-@androidx.compose.runtime.Composable
-fun StackTransformSheet(model: EditorModel) {
-    val st = model.selectedStack ?: return
-    val shown = if (st.keyframes.isEmpty()) st.transform else st.look(model.stackLocal ?: 0.0).transform
-    var t by androidx.compose.runtime.remember(st.id, shown) { androidx.compose.runtime.mutableStateOf(shown) }
-    @androidx.compose.runtime.Composable
-    fun row(title: String, text: String, value: Double, range: ClosedFloatingPointRange<Double>,
-            set: (ClipTransform, Double) -> ClipTransform) {
-        androidx.compose.foundation.layout.Row {
-            androidx.compose.material3.Text(cz.krechler.bombocut.app.loc(title), color = cz.krechler.bombocut.app.Theme.muted,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = androidx.compose.ui.Modifier.weight(1f))
-            androidx.compose.material3.Text(text, color = androidx.compose.ui.graphics.Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-        }
-        BSlider(value, range, { v -> t = set(t, v) }, { val now = t; model.setStackTransform { now } })
-    }
-    androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Stack"), color = androidx.compose.ui.graphics.Color.White,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
-    row("X", "${Math.round(t.x * 100)} %", t.x * 100, -100.0..100.0) { tr, v -> tr.copy(x = v / 100) }
-    row("Y", "${Math.round(t.y * 100)} %", t.y * 100, -100.0..100.0) { tr, v -> tr.copy(y = v / 100) }
-    row("Scale", "${Math.round(t.scale * 100)} %", kotlin.math.log2(maxOf(t.scale, 0.01)), kotlin.math.log2(0.1)..kotlin.math.log2(5.0)) { tr, v -> tr.copy(scale = Math.pow(2.0, v)) }
-    row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0) { tr, v -> tr.copy(rotation = Math.toRadians(v)) }
-    // the crop of the whole Stack (iOS CropSheet on a Stack)
-    // its placement onto other Stacks, clips and layers (iOS 1.5 24)
-    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.transform)
-}
-
 // MARK: Clip tools on a whole Stack (iOS StackEdits.swift splitStack / duplicateStack / fitStack, resetStackTransform)
 
 /** Cuts the picked Stack at the playhead into two Stacks (the clip there is split). The second one is picked. */

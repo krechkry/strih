@@ -1,6 +1,7 @@
 package cz.krechler.bombocut
 
 import cz.krechler.bombocut.editor.EditorModel
+import cz.krechler.bombocut.editor.SnapGuide
 import cz.krechler.bombocut.editor.ZoomFrames
 import cz.krechler.bombocut.editor.canvasToSourceBox
 import cz.krechler.bombocut.model.AutoZoom
@@ -29,13 +30,21 @@ class PreviewToolsTest {
     @Test fun movedFrameSnapsToTheEdgesAndMiddle() {
         val t = ClipTransform()
         // a half-size frame whose right edge is 1 % short of the canvas edge: it snaps to it
-        val f = ZoomFrames.snapMove(AutoZoom.Framing(2.0, 0.24, 0.003), t, 0.02, 0.02)
+        val (f, g) = ZoomFrames.snapMove(AutoZoom.Framing(2.0, 0.24, 0.003), t, 0.02, 0.02)
+        assertEquals(setOf(SnapGuide.right, SnapGuide.centerY), g)
         val r = ZoomFrames.window(f, t)
         assertEquals(1.0, r[0] + r[2], 1e-9)
         assertEquals(0.5, r[1] + r[3] / 2, 1e-9)
         // the corner dragged halfway to the edge from the middle: twice as close
         assertEquals(2.0, ZoomFrames.zoomFor(0.5, 0.5, 0.75, 0.75)!!, 1e-9)
         assertEquals(4.0, ZoomFrames.zoomFor(0.5, 0.5, 0.51, 0.51)!!, 1e-9)
+    }
+
+    /** Resized around its middle: the edge nearest to a canvas edge lands on it. */
+    @Test fun sizedFrameSnapsToAnEdge() {
+        val (z, g) = ZoomFrames.snapSize(1.95, 0.25, 0.5, 0.02, 0.02)
+        assertEquals(2.0, z, 1e-9); assertEquals(setOf(SnapGuide.left), g)
+        assertEquals(1.7 to emptySet<SnapGuide>(), ZoomFrames.snapSize(1.7, 0.4, 0.5, 0.02, 0.02))
     }
 
     @Test fun draggedBoxPicksThatPartOfTheSource() {

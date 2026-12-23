@@ -70,7 +70,7 @@ data class ClipStack(
     /** It crops (or mirrors) at some moment. */
     val crops: Boolean get() = crop?.isEmpty == false || keyframes.any { it.crop?.isEmpty == false }
     fun editCrop(local: Double, change: (CropRect) -> CropRect): ClipStack {
-        if (keyframes.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { !it.isEmpty })
+        if (keyframes.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { it != CropRect() })
         return copy(keyframes = cropEdited(keyframes, cropAt(local), local, look(local), { abs(it.t - local) < 0.025 }, change))
     }
     fun keyAt(local: Double): Keyframe = Keyframe(t = local, look = look(local), crop = if (cropMoves) cropAt(local) ?: CropRect() else null)
