@@ -4,9 +4,12 @@ import cz.krechler.bombocut.app.Fmt
 import cz.krechler.bombocut.model.BomboJson
 import cz.krechler.bombocut.model.Canvas
 import cz.krechler.bombocut.model.Fade
+import cz.krechler.bombocut.model.FrameSteps
+import cz.krechler.bombocut.model.HoldFrames
 import cz.krechler.bombocut.model.Retime
 import cz.krechler.bombocut.model.SpeedCurve
 import cz.krechler.bombocut.model.SpeedPoint
+import cz.krechler.bombocut.model.WiggleFX
 import kotlinx.serialization.Serializable
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
@@ -61,6 +64,22 @@ class TimingParityTest {
                 near(c.speeds[i], rt.speed(t), "retime $k speed at $t")
             }
             for ((i, x) in c.sourcePoints.withIndex()) near(c.localsAt[i], rt.local(x), "retime $k local at $x")
+        }
+    }
+
+    @Serializable data class HoldCase(val hold: Int, val stopMotion: Double, val lead: Double, val locals: List<Double>, val drawings: List<Int>, val phases: List<Float>)
+
+    /** Hold frames (iOS 1.5.2 45): every drawing starts on the same frame as on the iPhone, with Stop Motion too. */
+    @Test fun heldDrawings() {
+        val f = File("../../shared/parity/holds.json")
+        assumeTrue("fixtures not written yet", f.exists())
+        val cases = BomboJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(HoldCase.serializer()), f.readText())
+        assertEquals(true, cases.size > 20)
+        for (c in cases) for ((i, t) in c.locals.withIndex()) {
+            val steps = if (c.stopMotion > 0) FrameSteps(c.stopMotion) else null
+            val what = "hold ${c.hold}, stop motion ${c.stopMotion}, lead ${c.lead}, at $t"
+            assertEquals(what, c.drawings[i], HoldFrames.index(t, c.hold, steps, c.lead))
+            assertEquals(what, c.phases[i], WiggleFX(hold = c.hold).phase(t, steps, c.lead), 1e-4f)
         }
     }
 

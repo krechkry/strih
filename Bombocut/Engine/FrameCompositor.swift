@@ -598,7 +598,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             if f.kind == .gaussianBlur { image = FXRenderer.gaussian(image, f.gaussianSettings, size: size) }
             if f.kind == .invertColor { image = FXRenderer.invert(image, f.invertSettings) }
             if f.kind == .wiggle {
-                image = WiggleRenderer.render(image, f.wiggleSettings, at: local, size: size, key: "clip \(info.clipID)")
+                image = WiggleRenderer.render(image, f.wiggleSettings, at: local, size: size, key: "clip \(info.clipID)",
+                                              steps: info.steps, lead: info.lead)
             }
             if let b = f.bokeh {
                 image = BokehRenderer.render(image, b, size: size, preview: info.preview, saving: PowerSaver.on,

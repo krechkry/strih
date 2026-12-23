@@ -107,7 +107,7 @@ struct InvertColorControls: View {
     }
 }
 
-/// Wiggle (iOS 1.5.2 37): Amount, Size and Speed (0: a still warp).
+/// Wiggle (iOS 1.5.2 37): Amount, Size and Hold frames; flowing smoothly (Hold frames all the way left) also Speed.
 struct WiggleControls: View {
     @ObservedObject var model: EditorModel
     let w: WiggleFX
@@ -119,11 +119,48 @@ struct WiggleControls: View {
         FXSliderRow(model: model, title: "Size", value: w.size) { x in
             model.editFX { $0.wiggle = { var n = w; n.size = x; return n }() }
         }
-        FXSliderRow(model: model, title: "Speed", value: w.speed) { x in
-            model.editFX { $0.wiggle = { var n = w; n.speed = x; return n }() }
+        HoldFramesRow(model: model, hold: w.hold, off: "Smooth") { x in
+            model.editFX { $0.wiggle = { var n = w; n.hold = x; return n }() }
         }
-        Text(loc("Moves the picture a little with a living noise, like a hand drawn frame. Size goes from a fine shimmer to big slow waves, Speed 0 holds a still warp. On a GIF, a cut-out or a text the edge wobbles too."))
+        if w.isSmooth {
+            FXSliderRow(model: model, title: "Speed", value: w.speed) { x in
+                model.editFX { $0.wiggle = { var n = w; n.speed = x; return n }() }
+            }
+        }
+        Text(loc("Moves the picture a little, like a hand drawn animation. Hold frames is how long one drawing stays before it jumps to the next, all the way left it flows smoothly. On a GIF, a cut-out or a text the edge wobbles too."))
             .font(.footnote).foregroundStyle(Theme.muted)
+    }
+}
+
+/// Hold frames (iOS 1.5.2 45): how many frames one drawing of an effect stands, a light tick on each. All the way
+/// left (0) it is off, called `off` there.
+struct HoldFramesRow: View {
+    @ObservedObject var model: EditorModel
+    let hold: Int
+    let off: String
+    let set: (Int) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(loc("Hold frames")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Spacer()
+                Text(verbatim: hold <= 0 ? loc(off) : "\(hold)").font(.subheadline.weight(.bold).monospacedDigit())
+            }
+            BSlider(value: Binding(get: { Double(min(max(hold, 0), HoldFrames.most)) }, set: { x in
+                        let n = Int(x.rounded())
+                        guard n != hold else { return }
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        set(n)
+                    }), in: 0...Double(HoldFrames.most),
+                    onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
+            HStack {
+                Text(loc(off))
+                Spacer()
+                Text(verbatim: "\(HoldFrames.most)")
+            }
+            .font(.caption2.weight(.bold)).foregroundStyle(Theme.muted)
+        }
     }
 }
 

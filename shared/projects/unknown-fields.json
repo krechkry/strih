@@ -1210,6 +1210,7 @@
               "a" : 100
             },
             "fromTheFuture" : null,
+            "hold" : 3,
             "size" : 0.4,
             "speed" : 0.35
           }

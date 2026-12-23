@@ -15,6 +15,7 @@ import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import cz.krechler.bombocut.model.ClipFX
 import cz.krechler.bombocut.model.FXKind
+import cz.krechler.bombocut.model.FrameSteps
 import cz.krechler.bombocut.model.LowQualityLook
 import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.SubjectMask
@@ -70,6 +71,8 @@ object LayerLooks {
                val canvasShort: (Long) -> Double,
                /** The tape's clock (VhsEffect). */
                val clock: ((Long) -> Long)? = null,
+               /** Stop Motion or Slow Shutter on the layer: Wiggle jumps with it. */
+               val steps: FrameSteps? = null,
                /** The subject to keep sharp (Lens Blur, Helios), its mask covering the picture without the room. */
                val mask: (SubjectMask.Kind) -> Pair<MaskTrack, (Long) -> Double>? = { null })
 
@@ -91,7 +94,7 @@ object LayerLooks {
                 FXKind.gaussianBlur -> minOf(fx.gaussianSettings.sigma(short), 300.0).takeIf { it > 0.3 }?.let { s ->
                     LayerLook(p, GaussianBlurEffect(fx.gaussianSettings, s), GaussianBlurEffect(fx.gaussianSettings, s)) }
                 FXKind.invertColor -> LayerLook(p, InvertColorEffect(fx.invertSettings), null)
-                FXKind.wiggle -> LayerLook(p, WiggleEffect(fx.wiggleSettings, i.start, i.key, free = true, short = i.canvasShort), null)
+                FXKind.wiggle -> LayerLook(p, WiggleEffect(fx.wiggleSettings, i.start, i.key, free = true, short = i.canvasShort, steps = i.steps), null)
                 FXKind.lensBlur, FXKind.helios -> fx.bokeh?.takeIf { !it.isOff }?.let { b ->
                     // the radius is a part of the short side: given for the bigger room the same in pixels
                     val r = b.copy(radius = b.radius * short / (short + 2 * p))

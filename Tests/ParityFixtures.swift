@@ -91,6 +91,28 @@ final class ParityFixtures: XCTestCase {
         try write(Timing(curves: curveCases, retimes: retimes, fades: fades, canvases: canvases, fmt: fmt), "timing.json")
     }
 
+    // MARK: Hold frames: which drawing of an effect stands when
+
+    /// `stopMotion`: its frames a second on the same clip (0: none), `lead`: the transition's handle before the clip.
+    struct HoldCase: Codable { var hold: Int, stopMotion: Double, lead: Double, locals: [Double], drawings: [Int], phases: [Float] }
+
+    func testWriteHolds() throws {
+        var cases: [HoldCase] = []
+        for hold in [0, 1, 3, 7, 12] {
+            for rate in [0.0] + StopMotionFX.rates {
+                for (lead, fps) in [(0.0, 30.0), (0.4, 24000.0 / 1001)] {
+                    let steps = rate > 0 ? FrameSteps(fps: rate) : nil
+                    let ts = (0..<60).map { Double($0) / fps - lead }.map { t in steps.map { $0.held(t + lead) - lead } ?? t }
+                    let w = WiggleFX(hold: hold)
+                    cases.append(HoldCase(hold: hold, stopMotion: rate, lead: lead, locals: ts,
+                                          drawings: ts.map { HoldFrames.index($0, hold: hold, steps: steps, lead: lead) },
+                                          phases: ts.map { w.phase(at: $0, steps: steps, lead: lead) }))
+                }
+            }
+        }
+        try write(cases, "holds.json")
+    }
+
     // MARK: Projects: decode, encode, timeline
 
     struct ProjectCase: Codable {

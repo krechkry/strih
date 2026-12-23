@@ -510,7 +510,7 @@ final class OverlayRenderer: @unchecked Sendable {
                 // Wiggle (iOS 1.5.2 37): colors and alpha moved together, the edge wobbles out into the see-through
                 // part. Measured on the canvas (like Low Quality), so a small sticker wiggles like the clip under it.
                 looked = WiggleRenderer.layer(own, fx.wiggleSettings, at: local, box: box,
-                                              short: Double(canvasShortInLayer()), key: "layer \(o.id)")
+                                              short: Double(canvasShortInLayer()), key: "layer \(o.id)", steps: fxs.steps)
             } else if let b = fx.bokeh {
                 // the discs reach their radius (plus the fringe and Helios's stretch) past the edge; the radius is a
                 // part of the short side, so it is given for the bigger room the same in pixels
