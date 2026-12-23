@@ -90,6 +90,9 @@ struct PreviewArea: View {
         // the zoom stays when something gets selected or a panel closes (iOS 1.5.2 30): the fingers then move what
         // is selected, one to one at any zoom; tap off it in the timeline and pinch out to see it all again
         .onChange(of: model.fullscreen) { resetViewZoom() }
+        // picking what to track: the box is drawn on the whole picture. On a zoomed one it landed (and tracked)
+        // somewhere else than under the finger (audit 1.5.2)
+        .onChange(of: model.trackPick) { _, on in if on { resetViewZoom() } }
     }
 
     // MARK: Eyedropper
