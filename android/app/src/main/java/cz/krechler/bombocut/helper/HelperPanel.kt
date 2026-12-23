@@ -126,7 +126,7 @@ internal fun HelperPanel(safeTop: Float, safeBottom: Float, top: Float) {
                     Label("questionmark.bubble", loc("I don't know about that yet. Try other words, or pick one of these."),
                         Modifier.fillMaxWidth().padding(bottom = 6.dp).background(Theme.panel2, RoundedCornerShape(12.dp)).padding(10.dp))
                 }
-                items(if (found) results else HelperGuides.all, key = { it.id }) { g -> GuideRow(g) }
+                items(if (found) results else HelperGuides.offered, key = { it.id }) { g -> GuideRow(g) }
                 if (facts.isNotEmpty()) {
                     item { SectionTitle("From the help") }
                     items(facts, key = { "fact|" + it.id }) { e -> FactCard(e) { Helper.start(it, practice = false) } }

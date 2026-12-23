@@ -2,6 +2,9 @@
 // by a script, so a change on iOS goes in here line by line.
 package cz.krechler.bombocut.helper
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import cz.krechler.bombocut.app.loc
 
 object HelperGuides {
@@ -137,7 +140,7 @@ object HelperGuides {
                         closePanel(),
                         HelperStep.selectNothing,
                         HelperStep(anchor = HelperAnchor.editorFadeIn, text = "The half button at the very start opens the way in from black, the one at the end the way out to black. White means a transition is on.",
-                                   icon = "circle.righthalf.filled", taps = listOf(), optional = true),
+                                   icon = "circle.righthalf.filled", taps = listOf(), optional = true, seek = HelperAnchor.editorTimeline),   // seek: Android only
                     ),
                     practice = true),
         HelperGuide(id = "speed", title = "Speed and time", icon = "speedometer",
@@ -306,12 +309,18 @@ object HelperGuides {
                     steps = storageWalk),
     )
 
+    /** The app has the gear (its mark showed up once): without Settings their guide isn't offered. */
+    var settings by mutableStateOf(false)
+
+    /** The guides the user can pick. */
+    val offered: List<HelperGuide> get() = if (settings) all else all.filter { it.id != "settings" }
+
     /** Guides that fit the words typed, best first (all of them for an empty query). Accents, case and Czech
      *  endings don't matter (`HelperSearch`). */
     fun search(query: String, loose: Boolean = false): List<HelperGuide> {
         val words = HelperSearch.words(query)
-        if (words.isEmpty()) return if (query.isBlank()) all else emptyList()
-        return all.mapNotNull { g ->
+        if (words.isEmpty()) return if (query.isBlank()) offered else emptyList()
+        return offered.mapNotNull { g ->
             HelperSearch.score(words, title = loc(g.title) + " " + g.title, body = g.keywords, loose = loose)?.let { g to it }
         }.sortedByDescending { it.second }.map { it.first }
     }

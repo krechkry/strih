@@ -113,6 +113,9 @@ object Helper {
     private var undoneSince: Double? = null
     /** Since when the step's control has been one this app doesn't have (`HelperFlow.notHere`). */
     private var notHereSince: Double? = null
+    /** It never showed up since the step began: no card for it, the ball waits a moment and goes on. */
+    var passing by mutableStateOf(false); private set
+    private var seenControl = false
     private var unfocusedSince: Double? = null
     /** When the current step began. */
     var stepStart = 0.0; private set
@@ -255,6 +258,7 @@ object Helper {
     private fun began() {
         gestureDone = null
         redoSince = null; undoneSince = null; notHereSince = null
+        passing = false; seenControl = false
         stepStart = now()
         gestured = false
         played = false
@@ -521,14 +525,18 @@ object Helper {
         // the step belongs to another screen: the guide pauses (no card of another screen, ever)
         val off = s.place != HelperPlace.ANYWHERE && s.place != here
         // this app has no such control (yet), nothing to do about it: after a moment on to the next step
-        if (!off && !up && !settling && keyboardTop == null && !g.id.startsWith("kb.") && !has(HelperAnchor.editorWorking) && move == HelperFlow.Move.Stay &&
+        if (s.anchor?.let(::has) == true) seenControl = true
+        if (!off && !up && keyboardTop == null && !g.id.startsWith("kb.") && move == HelperFlow.Move.Stay &&
             HelperFlow.notHere(s, ::sees, ::has)) {
-            val since = notHereSince ?: now().also { notHereSince = it }
-            if (now() - since > HelperFlow.undoneFor) {
+            // captions or tracking are being made: the step waits, with no card asking for a button that isn't here
+            val working = has(HelperAnchor.editorWorking)
+            val since = (if (working) null else notHereSince) ?: now().also { notHereSince = it }
+            passing = !seenControl
+            if (!working && now() - since > if (passing) HelperFlow.settle else HelperFlow.undoneFor) {
                 enter(HelperFlow.pastMissing(g.steps, stepIndex))
                 return
             }
-        } else notHereSince = null
+        } else { notHereSince = null; passing = false }
         // the step itself is still changing the screen: wait for it a moment, no "another screen" bubble
         if (off && !offScreen && settling) {
             target = HelperTarget.None
@@ -544,7 +552,8 @@ object Helper {
             return
         }
         // a control further along the bar or down the list (or scrolled out of a panel): it scrolls to it
-        if (s.anchor != null && has(s.anchor) && (new == HelperTarget.Missing || new == HelperTarget.Offscreen) && now() - revealedAt > 0.8) {
+        val away = new == HelperTarget.Missing || new == HelperTarget.Offscreen
+        if (s.anchor != null && has(s.anchor) && if (away) now() - revealedAt > 0.8 else revealedAt < stepStart && cutOff(s.anchor)) {
             revealedAt = now()
             HelperAnchors.reveal(s.anchor)
         }
@@ -552,6 +561,14 @@ object Helper {
         lock = if (roaming) l.copy(free = true) else l
         tapRects = (new as? HelperTarget.Rect)?.let { t -> s.tapTargets.mapNotNull { if (it == s.anchor) t.r else visibleRect(it) } } ?: emptyList()
         if (!new.same(target)) target = new
+    }
+
+    /** A tool at the bar's edge, a part of it scrolled out. */
+    private fun cutOff(id: String): Boolean {
+        if (!id.startsWith("tool.")) return false
+        val r = HelperAnchors.rect(id) ?: return false
+        val bar = HelperAnchors.rect(HelperAnchor.editorTools) ?: return false
+        return r.minX < bar.minX - 2 || r.maxX > bar.maxX + 2
     }
 
     /** What the rules need to know about the screen now. */
@@ -596,6 +613,10 @@ object Helper {
         }
     }
 
+    /** The step's control is there, only further along the timeline: the timeline, to swipe. */
+    fun further(s: HelperStep): HRect? =
+        if (target == HelperTarget.Missing && mainOnTop && s.seek != null && s.anchor != null && has(s.anchor)) visibleRect(s.seek) else null
+
     /** The line under the step when the ball can't point at its control. */
     fun note(s: HelperStep): String? = when (target) {
         HelperTarget.Offscreen -> loc("It's further along the tools: swipe them to find it.")
@@ -604,6 +625,8 @@ object Helper {
             val a = s.anchor
             // only scrolled out of view: the list is on its way to it
             if (a != null && has(a) && listOf("tool.", "settings.", "storage.").any { a.startsWith(it) } && (!HelperAnchor.onSheet(a) || sheetOnTop)) null
+            // further along the timeline: the fingertip shows the swipe
+            else if (further(s) != null) null
             // about to be skipped (`notHere`): no "I can't see it" for a moment
             else if (notHereSince != null || has(HelperAnchor.editorWorking)) null
             else loc(HelperFlow.missingNote(s, screenNow(under = target == HelperTarget.Hidden)))

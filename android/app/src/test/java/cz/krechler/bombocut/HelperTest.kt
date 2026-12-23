@@ -55,6 +55,7 @@ class HelperTest {
     @Before fun knowledge() {
         HelperKnowledge.source = { File("../../Bombocut/Helper/Knowledge.json").readText() }
         Defaults.store = MemorySettings()
+        HelperGuides.settings = true
     }
 
     private fun guide(id: String): HelperGuide = HelperGuides.all.first { it.id == id }
@@ -88,6 +89,11 @@ class HelperTest {
         assertEquals("tracking", HelperGuides.search("sledovani").first().id)
         assertEquals("welcome", HelperGuides.search("prohlidka uvodni obrazovky").first().id)
         assertEquals(HelperGuides.all.size, HelperGuides.search("").size)
+        // an app without the gear doesn't offer a tour of Settings
+        assertTrue(HelperGuides.search("nastaveni").any { it.id == "settings" })
+        HelperGuides.settings = false
+        assertTrue(HelperGuides.search("").none { it.id == "settings" })
+        assertTrue(HelperGuides.search("nastaveni").none { it.id == "settings" })
     }
 
     @Test fun unknownSaysNothing() {
@@ -127,7 +133,7 @@ class HelperTest {
         assertNull(unknown.guide)
     }
 
-    @Test fun noLongDashes() = assertEquals("Tap Speed, then pick one.", HelperAsk.clean(" Tap Speed — then pick one. "))
+    @Test fun noLongDashes() = assertEquals("Tap Speed, then pick one.", HelperAsk.clean(" Tap Speed \u2014 then pick one. "))
 
     // MARK: Voice
 
@@ -149,7 +155,7 @@ class HelperTest {
 
     @Test fun whatGetsReadOut() {
         assertEquals("Přidat titulky. Ukážu ti to, krok po kroku. Tady.",
-            HelperVoiceRules.spoken(HelperAnswer("titulky", title = "Přidat titulky", text = "Ukážu ti to — krok po kroku.\nTady.")))
+            HelperVoiceRules.spoken(HelperAnswer("titulky", title = "Přidat titulky", text = "Ukážu ti to \u2014 krok po kroku.\nTady.")))
         assertEquals("Speed: Select a clip.", HelperVoiceRules.spoken(HelperAnswer("?", title = "Speed:", text = "Select a clip.")))
     }
 
@@ -279,6 +285,22 @@ class HelperTest {
         // a tool still there but scrolled away doesn't undo anything
         val still = setOf(HelperAnchor.editorTimeline, "tool.Filters")
         assertEquals(HelperFlow.Move.Stay, HelperFlow.check(look, 2, still::contains, tapped = false, pointable = false))
+    }
+
+    /** A panel the guide closed itself, or the keyframe it moved off, isn't undone: the last step of Transitions doesn't
+     *  start the guide over when the half button is scrolled out of view. */
+    @Test fun closingAPanelIsNotUndone() {
+        val steps = guide("transitions").steps
+        val here = setOf(HelperAnchor.editorTimeline, "tool.Text")
+        assertEquals(HelperFlow.Move.Stay, HelperFlow.check(steps, steps.lastIndex, here::contains, tapped = false, pointable = false))
+        // a control the open panel doesn't have never sends the guide back
+        val keys = guide("keyframes").steps
+        val diamond = keys.indexOfFirst { it.anchor == HelperAnchor.panelKeys }
+        val panel = setOf(HelperAnchor.editorTimeline, HelperAnchor.editorPanel, "tool.Filters")
+        assertEquals(HelperFlow.Move.Stay, HelperFlow.check(keys, diamond, panel::contains, tapped = false, pointable = false))
+        // the user may swipe to it
+        val timeline = HRect(0f, 600f, 390f, 160f)
+        assertEquals(timeline, HelperFlow.lock(steps.last(), HelperTarget.Missing, paused = false, canLeadBack = false, seek = timeline).open)
     }
 
     @Test fun panelStepsGoOnWhenThePanelCloses() {
@@ -422,7 +444,7 @@ class HelperTest {
         for (g in HelperGuides.all) for (s in g.steps) for (t in listOf(s.text, czech(s.text))) {
             assertFalse(t, "Helper" in t)
             assertFalse(t, "question mark" in t.lowercase() || "otazník" in t)
-            assertFalse(t, '—' in t)
+            assertFalse(t, '\u2014' in t)
         }
     }
 
@@ -716,7 +738,7 @@ class HelperTest {
 class HelperAnchorTest {
     /** Not in the app yet: Settings, the diamond inside panels, the Track panel's Fast / Precise and Start. */
     private val missing = setOf("home.settings", "settings.done", "settings.mode", "settings.icloud", "settings.language",
-        "settings.defaults", "settings.subtitles", "panel.keys", "panel.keyHere", "panel.trackMethod", "panel.trackStart")
+        "settings.defaults", "settings.subtitles", "panel.trackMethod", "panel.trackStart")
     /** Tools Bombo knows about that have no button in the bar yet ("Show me" goes past them). */
     private val missingTools = setOf("tool.Area", "tool.GIFs")
 

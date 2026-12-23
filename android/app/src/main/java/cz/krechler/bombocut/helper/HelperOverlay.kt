@@ -14,6 +14,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -148,6 +150,7 @@ private class HelperStage {
     var safeBottom = 0f
     var cardH = 150f
     var calm = false
+    var mirrored = false; private set
     /** Where the ball last rested by its bubble (it waits there while a step changes the screen). */
     private var rest: HPoint? = null
 
@@ -195,7 +198,7 @@ private class HelperStage {
     /** Where the bubble and the ball go now; null when no bubble shows (another screen, a system screen). */
     private fun layout(screen: HRect, lit: HRect?): HelperBubbleLayout? {
         val s = Helper.step ?: return null
-        if (Helper.systemUp || Helper.panelOpen || Helper.tucked || (Helper.offScreen && Helper.cheering)) return null
+        if (Helper.systemUp || Helper.panelOpen || Helper.tucked || Helper.passing || (Helper.offScreen && Helper.cheering)) return null
         return HelperBubbleLayout.make(screen.w, screen.h, safeTop, safeBottom, min(340f, screen.w - 32), max(60f, cardH),
             target = lit ?: avoid(s), keyboardTop = Helper.keyboardTop,
             alsoClear = if (s.anchor?.startsWith("tool.") == true) Helper.visibleRect(HelperAnchor.editorClips) else null)
@@ -221,8 +224,10 @@ private class HelperStage {
         val s = Helper.step ?: return null
         if (Helper.panelOpen || Helper.cheering || Helper.systemUp || Helper.offScreen || Helper.tucked || Helper.keyboardTop != null) return null
         val t = Helper.target
-        val off = t == HelperTarget.Offscreen
-        val rect = (t as? HelperTarget.Rect)?.r ?: (if (off) Helper.visibleRect(HelperAnchor.editorTools) else null) ?: return null
+        val along = Helper.further(s)
+        mirrored = along != null && s.anchor?.let(HelperAnchors::rect)?.let { it.midX < along.midX } == true
+        val off = t == HelperTarget.Offscreen || along != null
+        val rect = (t as? HelperTarget.Rect)?.r ?: along ?: (if (off) Helper.visibleRect(HelperAnchor.editorTools) else null) ?: return null
         return HelperMime.gesture(s, offscreen = off, done = Helper.gestured)?.let { rect to it }
     }
 
@@ -299,7 +304,10 @@ private fun HelperOverlay() {
         Canvas(Modifier.fillMaxSize()) {
             val now = stage.tick
             onScreen {
-                stage.acting?.let { (r, g, p) -> fingers(r, g, p) }
+                stage.acting?.let { (r, g, p) ->
+                    // to something further left the finger slides the other way
+                    scale(if (stage.mirrored) -1f else 1f, 1f, Offset(r.midX, r.midY)) { fingers(r, g, p) }
+                }
                 if (!Helper.panelOpen) stage.ball.drawBall(this, now)
             }
         }
@@ -317,7 +325,7 @@ private fun HelperOverlay() {
                            exit = fadeOut() + scaleOut(targetScale = 0.9f, transformOrigin = TransformOrigin(1f, 0f))) {
             Box(Modifier.fillMaxSize()) {
                 // a tap next to the list closes it
-                Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) { Helper.close() })
+                Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { Helper.close() } })
                 HelperPanel(stage.safeTop, stage.safeBottom, top)
                 BackHandler { Helper.close() }
             }
@@ -383,7 +391,9 @@ private fun Badge(g: HelperGesture, r: HRect, left: Float, top: Float) {
  *  on it got in the way of the tools and panels at the bottom, round 2 of the review). */
 @Composable
 private fun PracticeFrame() {
-    Canvas(Modifier.fillMaxSize().semantics { contentDescription = loc("Bombo's practice project") }) {
+    // said by TalkBack from a small spot: a description as big as the screen would hide the editor under it from TalkBack
+    Box(Modifier.size(24.dp).semantics { contentDescription = loc("Bombo's practice project") })
+    Canvas(Modifier.fillMaxSize()) {
         // softer and thinner than the outline around what Bombo shows, so that one still stands out
         fun line(inset: Float, width: Float, alpha: Float) = drawRoundRect(Theme.accent.copy(alpha = alpha), Offset(inset, inset),
             Size(size.width - 2 * inset, size.height - 2 * inset), androidx.compose.ui.geometry.CornerRadius(36.dp.toPx() - inset), Stroke(width))

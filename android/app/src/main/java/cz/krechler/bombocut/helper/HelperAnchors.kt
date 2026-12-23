@@ -38,6 +38,7 @@ object HelperAnchors {
     internal fun set(id: String, node: HelperAnchorNode, practice: Boolean) {
         val list = marks.getOrPut(key(id, practice)) { mutableListOf() }
         if (node !in list) list += node
+        if (id == HelperAnchor.homeSettings) HelperGuides.settings = true
     }
 
     internal fun remove(id: String, node: HelperAnchorNode, practice: Boolean) {

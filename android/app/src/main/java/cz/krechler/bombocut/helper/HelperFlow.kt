@@ -149,7 +149,8 @@ object HelperFlow {
             // an open panel covers the control: its check closes it
             target is HelperTarget.Covered -> Lock(open = target.r)
             target == HelperTarget.Offscreen && s.waits -> Lock(open = tools)
-            else -> Lock(open = if (s.waits) seek else null)
+            // (an info step only has a `seek` on Android: the user may swipe to what it shows)
+            else -> Lock(open = seek)
         }
     }
 
@@ -173,14 +174,20 @@ object HelperFlow {
         // there): it counts as done
         val nextUntil = steps.getOrNull(i + 1)?.until
         if (!pointable && !aheadAtStart && nextUntil != null && present(nextUntil, sees, has)) return Move.Done
-        if (!pointable) {
+        // in an open panel the user is where the step wants them, whatever is missing there
+        if (!pointable && !(s.anchor?.startsWith("panel.") == true && sees(HelperAnchor.editorPanel))) {
             // something done earlier on this same screen came undone (the clip isn't selected any more, the
             // editor closed): back to that step. Steps of other screens (Storage, closed long ago) don't count.
             // the latest such step, and the ones right before it that came undone too (left the editor: back
             // to opening a project, not only to selecting a clip)
+            // what a later step closed on purpose (the panel's check, moving off a keyframe) isn't undone
+            fun closedLater(j: Int, u: String) = (j + 1 until i).any { k ->
+                steps[k].untilGone.let { it == u || (it == HelperAnchor.editorPanel && u.startsWith("panel.")) }
+            }
             fun undone(j: Int): Boolean {
                 val u = steps[j].until
-                if (steps[j].optional || u == null) return false
+                // a swipe or pinch did the step, with or without its `until`
+                if (steps[j].optional || steps[j].gestureAction || u == null || closedLater(j, u)) return false
                 return !present(u, sees, has) && HelperPlace.of(u) == s.place
             }
             var j = (0 until i).lastOrNull(::undone)

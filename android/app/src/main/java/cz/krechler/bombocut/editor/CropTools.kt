@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.ClipMap
 import cz.krechler.bombocut.model.CropCurve
 import cz.krechler.bombocut.model.CropEllipse
@@ -267,8 +269,8 @@ fun KeyBar(model: EditorModel, seek: (Double) -> Unit, added: () -> Unit = {}) {
         Text(icon, color = Color.White.copy(alpha = if (to != null) 1f else 0.3f), fontWeight = FontWeight.Bold, fontSize = 22.sp, textAlign = TextAlign.Center,
              modifier = Modifier.size(38.dp).background(Theme.panel2, RoundedCornerShape(50)).clickable(enabled = to != null) { to?.let(seek) })
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).background(Theme.panel2, RoundedCornerShape(50))
+    Row(Modifier.helperAnchor(HelperAnchor.panelKeys), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(38.dp).helperAnchor(HelperAnchor.panelKeyHere, on = here).background(Theme.panel2, RoundedCornerShape(50))
                 .clickable { model.toggleKeyframe(); if (!here) added() }
                 .semantics { contentDescription = loc(if (here) "Delete keyframe" else "Add keyframe") }, contentAlignment = Alignment.Center) {
             Box(Modifier.size(13.dp).graphicsLayer { rotationZ = 45f }.background(if (here) Theme.accent else Color.Transparent)

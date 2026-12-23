@@ -99,6 +99,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -373,7 +374,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     Column(Modifier.fillMaxSize().background(Theme.bg)
         .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.exclude(androidx.compose.foundation.layout.WindowInsets.ime))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(close, Modifier.helperAnchor(HelperAnchor.editorBack)) { Text(loc("Projects"), color = Theme.accent) }
+            // an arrow like on iOS (Bombo calls it that), it leaves room for his button and the status
+            IconButton(close, Modifier.size(40.dp).helperAnchor(HelperAnchor.editorBack)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBackIos, loc("Projects"), Modifier.size(18.dp), tint = Theme.accent)
+            }
             // top-left status while captions are made in the background, you can keep editing (iOS statusPill);
             // it takes the free room of the bar (the spacer steps aside)
             val pillOn = sheet != "captions" && (model.captionJob != null || model.captionsReady)

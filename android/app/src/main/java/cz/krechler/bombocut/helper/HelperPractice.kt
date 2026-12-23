@@ -243,8 +243,8 @@ object HelperPractice {
         try {
             if (!HelperVoice.write(line(lang), lang, spoken)) return false
             val (rate, said) = pcm(spoken.readBytes()) ?: return false
-            // a short breath before he speaks, and as long as the clip
-            val all = ShortArray((clipLength * rate).toInt())
+            // a short breath before he speaks; a little shorter than the clip, so the sound never makes it longer
+            val all = ShortArray(((clipLength - 0.2) * rate).toInt())
             val start = (0.3 * rate).toInt()
             said.copyInto(all, start, 0, min(said.size, all.size - start))
             return addSound(clip, all, rate, out)
