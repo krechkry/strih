@@ -141,18 +141,18 @@ final class Assistant {
                 .text(try await edit(args, propose: true))
             },
             BomboTool(name: "check", title: "Measure the result",
-                      description: "What the app measures on the timeline (or on it with a proposal): cuts inside a word, sentences said twice, fillers, long pauses, very short clips, captions too fast to read.",
-                      schema: Self.object(["project": project, "proposal": Self.prop("string", "Proposal id (p1).")], required: ["project"]), readOnly: true) { [self] args in
+                      description: "What the app measures on the timeline (or on it with a proposal): cuts inside a word, sentences said twice, fillers, long pauses, very short clips, the length against the brief, the same picture twice, noise that can be heard, shouts and greetings that were muted, log without a filter, shaky or blurred parts, cuts off the beat, captions outside the picture, too fast or missing. A finding is a question, not an order.",
+                      schema: Self.object(["project": project, "length": Self.prop("number", "How long the video should be, in seconds."), "proposal": Self.prop("string", "Proposal id (p1).")], required: ["project"]), readOnly: true) { [self] args in
                 let doc = try await copy(args)
-                return .text(Self.report(try (args["proposal"] as? String).map { try doc.result(of: $0).project } ?? doc.project, doc))
+                return .text(Self.list(await Review.timeline(try (args["proposal"] as? String).map { try doc.result(of: $0).project } ?? doc.project, doc, length: (args["length"] as? NSNumber)?.doubleValue)))
             },
             BomboTool(name: "export", title: "Make the video file",
-                      description: "Writes the finished video into the folder the footage came from (its folder BOMBOCUT), never over another file, and says where it is. 720p: a small one for the phone, full: as big as the footage. Run check and look at frames first. It takes about as long as the video. Nothing is published.",
+                      description: "Writes the finished video into the folder the footage came from (its folder BOMBOCUT), never over another file, and says where it is. 720p: a small one for the phone, full: as big as the footage. Run check and look at frames first. The finished file is measured too (black or frozen picture, loudness, silence, whether the words are understood). Nothing is published.",
                       schema: Self.object(["project": project, "size": ["type": "string", "enum": Delivery.Size.allCases.map(\.rawValue), "description": "Default 720p."]], required: ["project"]), readOnly: false) { [self] args in
                 let size = args["size"] as? String ?? "720p"
                 guard let s = Delivery.Size(rawValue: size) else { throw EditError("\"size\" is 720p, 1080p or full") }
                 let doc = try await copy(args, see: .frames), made = try await Delivery.export(doc, s)
-                return .text("\(made.url.path)\n\(made.text)")
+                return .text("\(made.url.path)\n\(made.text)\n\(Self.list(made.wrong))")
             },
             BomboTool(name: "undo", title: "Take your own edit back",
                       description: "Takes back your last edit, if nobody changed anything after it (whole: your whole job). With proposal: withdraws what is still open in your proposal.",
@@ -298,7 +298,11 @@ final class Assistant {
     static func report(_ p: Project, _ doc: ProjectDoc, since: Project? = nil) -> String {
         let before = Set(since.map { Checks.run($0, spoken: doc.spoken, name: doc.name) } ?? [])
         let c = Checks.run(p, spoken: doc.spoken, name: doc.name).filter { !before.contains($0) }
-        return c.isEmpty ? "The app measured nothing \(since == nil ? "" : "new that is ")wrong." : "The app measured:\n" + c.prefix(40).map { "- " + $0 }.joined(separator: "\n") + (c.count > 40 ? "\n- and \(c.count - 40) more" : "")
+        return list(c, new: since != nil)
+    }
+
+    static func list(_ c: [String], new: Bool = false) -> String {
+        c.isEmpty ? "The app measured nothing \(new ? "new that is " : "")wrong." : "The app measured:\n" + c.prefix(40).map { "- " + $0 }.joined(separator: "\n") + (c.count > 40 ? "\n- and \(c.count - 40) more" : "")
     }
 
     static func object(_ props: [String: [String: Any]], required: [String] = []) -> [String: Any] {

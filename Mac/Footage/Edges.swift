@@ -43,7 +43,10 @@ enum Edges {
             let w = out[k], next = k + 1 < out.count ? out[k + 1].from : .infinity
             if let p = pauses.filter({ $0.from > w.from + 0.05 && $0.from < next && $0.to > w.to - 0.2 && $0.from < w.to + (long($0) ? 0.3 : 0.1) && ($0.to >= next - 0.03 || long($0)) }).min(by: { abs($0.from - w.to) < abs($1.from - w.to) }) {
                 out[k].to = p.from
-            } else { out[k].to = min(w.to, next) }
+            } else {
+                // no pause before the next word: it lasts until it
+                out[k].to = next - w.to < 0.2 ? next : w.to
+            }
             out[k].to = max(out[k].to, out[k].from + 0.03)
         }
         return out

@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 @MainActor
 enum Footage {
     /// Goes up when the measuring changes, older results are measured again.
-    nonisolated static let version = 3
+    nonisolated static let version = 4
     nonisolated private static var store: URL { Folders.support.appendingPathComponent("Footage", isDirectory: true) }
 
     /// Where briefs from the phone wait: a folder in iCloud Drive.
@@ -110,13 +110,20 @@ enum Footage {
         try? FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)
         try? Data(levels.map { UInt8(min(200, max(0, ($0 + 100) * 2))) }).write(to: store.appendingPathComponent(key + ".levels"), options: .atomic)
         try? JSONEncoder().encode(Saved(version: version, language: language, file: f)).write(to: at, options: .atomic)
+        open[key] = f
+        heard = [:]
         return f
     }
 
     /// What was measured before about a file in the Media folder.
     static func known(_ key: String) -> FootageFile? {
-        (try? Data(contentsOf: store.appendingPathComponent(key + ".json"))).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }?.file
+        if let f = open[key] { return f }
+        let f = (try? Data(contentsOf: store.appendingPathComponent(key + ".json"))).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }?.file
+        open[key] = f
+        return f
     }
+
+    private static var open: [String: FootageFile] = [:]
 
     private static var heard: [String: [Float]] = [:]
 

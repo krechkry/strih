@@ -45,7 +45,7 @@ enum Delivery {
         return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies", isDirectory: true).appendingPathComponent(folderName, isDirectory: true)
     }
 
-    static func export(_ doc: ProjectDoc, _ size: Size, to folder: URL? = nil, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> (url: URL, text: String) {
+    static func export(_ doc: ProjectDoc, _ size: Size, to folder: URL? = nil, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> (url: URL, text: String, wrong: [String]) {
         var p = doc.project
         guard p.clips.contains(where: { !$0.isOff }) else { throw EditError("the timeline is empty") }
         if p.missingFiles > 0 { throw EditError("\(p.missingFiles) files of this project are missing") }
@@ -60,15 +60,16 @@ enum Delivery {
         s.bitrateMbps = Exporter.autoBitrate(width: s.width, height: s.height, fps: fps, hevc: s.hevc) * (size == .preview ? 1 : 2)
         let to = folder ?? Self.folder(of: doc)
         try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
-        return try await Drawing.alone {
+        let out = try await Drawing.alone {
             let made = try await Exporter().export(project: p, settings: s, progress: progress)
             let name = p.name.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.newlines)).joined(separator: " ") + (size == .preview ? " náhled" : size == .hd ? " 1080p" : "")
             var out = to.appendingPathComponent(name + ".mp4"), k = 2
             while FileManager.default.fileExists(atPath: out.path) { out = to.appendingPathComponent("\(name) \(k).mp4"); k += 1 }
             try FileManager.default.moveItem(at: made, to: out)
-            let mb = Double((try? out.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) / 1_000_000
-            return (out, "\(s.width)x\(s.height), \(Int(fps.rounded())) fps, \(p.duration.short) s, \(Int(mb.rounded())) MB")
+            return out
         }
+        let mb = Double((try? out.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) / 1_000_000, seen = await Review.file(out, p)
+        return (out, "\(s.width)x\(s.height), \(Int(fps.rounded())) fps, \(p.duration.short) s, \(Int(mb.rounded())) MB\(seen.measured.isEmpty ? "" : ", " + seen.measured)", seen.wrong)
     }
 
     /// The shorter side of the biggest footage, and the frame rate most of the video was shot in.

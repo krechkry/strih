@@ -36,7 +36,7 @@ public enum BombocutTool {
       words PROJECT A1                      the transcript of one piece of footage
       frames PROJECT FILE.jpg SECONDS...    pictures from the timeline [--proposal p1]
       raw PROJECT FILE.jpg A1[@SECOND]...   pictures of footage, of its best moment or this second
-      check PROJECT                         what the app measures
+      check PROJECT [--length 90]           what the app measures, also against the length from the brief
       edit PROJECT 'JSON' or @FILE.json     edits, all or none [--job NAME] [--title TEXT] [--base REVISION]
       export PROJECT [--size 720p|1080p|full] [--to FOLDER]
                                             the finished video, into the folder of its footage (never over another file)
@@ -131,7 +131,9 @@ public enum BombocutTool {
                 + doc.proposals.filter(\.open).map { "\nproposal " + t.proposal($0) }.joined()
         }
         case "log": return try await store.session(p.id) { DocText(doc: $0).log(since: 0) }
-        case "check": return try await store.session(p.id) { doc in Assistant.report(try proposal.map { try doc.result(of: $0).project } ?? doc.project, doc) }
+        case "check":
+            let length = try option("length").map(seconds), doc = try await store.copy(p.id)
+            return Assistant.list(await Review.timeline(try proposal.map { try doc.result(of: $0).project } ?? doc.project, doc, length: length))
         case "words":
             try need(1)
             return try await store.session(p.id) { doc in
@@ -176,7 +178,7 @@ public enum BombocutTool {
             let size = option("size") ?? "720p", to = option("to").map { URL(fileURLWithPath: $0, isDirectory: true) }
             guard let s = Delivery.Size(rawValue: size) else { throw EditError("--size is 720p, 1080p or full") }
             let made = try await Delivery.export(try await store.copy(p.id), s, to: to)
-            return "\(made.url.path)\n\(made.text)"
+            return "\(made.url.path)\n\(made.text)\n\(Assistant.list(made.wrong))"
         case "proposal":
             try need(1)
             return try await store.session(p.id) { doc in
