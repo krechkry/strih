@@ -71,6 +71,7 @@ enum StabWay: String, Codable, CaseIterable {
     case flat          // shift, turn and zoom
     case shift         // only shift
     case tripod        // stands still, as far as the zoom allows
+    case subject       // nothing from the camera: the clip's tracking holds a subject in its place
 }
 
 /// Everything the person sets.
@@ -110,6 +111,13 @@ struct SteadyCurve: Hashable {
     var way: StabWay
     /// The biggest zoom in it.
     var zoom: Double
+    /// How much of the time the correction leans on the edge of what the zoom hides (0...1): a lot of it means the
+    /// shake is bigger than the zoom allows and some of it had to stay.
+    var pressed = 0.0
+
+    /// The shake didn't fit into the zoom and a part of it stays. (On the bench clips the ones that came out calm lean
+    /// on the edge at most 2 % of the time, the ones with a visible rest 4 to 15 %. Tripod uses all the room by design.)
+    var isShort: Bool { way != .tripod && pressed > 0.03 }
 
     static func == (l: SteadyCurve, r: SteadyCurve) -> Bool {
         l.aspect == r.aspect && l.lens == r.lens && l.readout == r.readout && l.way == r.way && l.t == r.t && l.frames == r.frames
@@ -407,28 +415,30 @@ extension StabMotion {
         if r.x != 0 || r.y != 0 {
             for i in 0..<n { frames[i].speed = speed[i]; frames[i].bend = bend[i] }
         }
-        var biggest = 1.0
+        var biggest = 1.0, pressed = 0
         for shot in parts {
-            Self.steady(shot, moves: moves, sure: sure, t: t, basis: basis, camera: camera, way: way, set: set, readout: r, frames: &frames,
+            pressed += Self.steady(shot, moves: moves, sure: sure, t: t, basis: basis, camera: camera, way: way, set: set, readout: r, frames: &frames,
                         isCancelled: isCancelled)
             for i in shot { biggest = max(biggest, frames[i].zoom) }
         }
-        return SteadyCurve(aspect: aspect, lens: basis.lens, camera: camera.lens, t: t, frames: frames, readout: r, way: way, zoom: biggest)
+        return SteadyCurve(aspect: aspect, lens: basis.lens, camera: camera.lens, t: t, frames: frames, readout: r, way: way, zoom: biggest,
+                           pressed: Double(pressed) / Double(n))
     }
 
     /// Works out one shot. Where the camera points (shift and turn) goes through the tunnel the zoom makes. The shape of
     /// the picture (zoom, skew, tilt) is calmed first on its own: in the tunnel it would be bent just to make room.
+    /// Returns how many frames lean on the edge of the zoom there is.
     private static func steady(_ shot: Range<Int>, moves: [StabVec], sure: [Double], t: [Double], basis: StabBasis, camera: StabBasis, way: StabWay,
                                set: SteadySettings, readout r: (x: Double, y: Double), frames: inout [SteadyFrame],
-                               isCancelled: () -> Bool) {
+                               isCancelled: () -> Bool) -> Int {
         let n = shot.count, o = shot.lowerBound
-        guard n > 2 else { return }
+        guard n > 2 else { return 0 }
         let dt = max((t[shot.upperBound - 1] - t[o]) / Double(n - 1), 1e-3)
         let d: Int
         switch way {
         case .shift: d = 2
         case .flat: d = 4
-        case .perspective, .tripod, .auto: d = 8
+        case .perspective, .tripod, .auto, .subject: d = 8
         }
         let k = min(d, 3)
         let limit = 1 + max(0.005, set.maxZoom)
@@ -441,7 +451,7 @@ extension StabMotion {
         looser = spread(looser, Int((0.12 / dt).rounded(.up)))
         var own = 1.0
         for round in 0..<3 {
-            if isCancelled() { return }
+            if isCancelled() { return 0 }
             // how the corrected picture moves with the corrections so far (exactly, not as a sum), less their own part
             var flat = [StabVec](repeating: StabVec(), count: n)
             var w0 = basis.move(c[0])
@@ -468,7 +478,7 @@ extension StabMotion {
             if d > k {
                 let room = 1 + (limit - 1) * 0.45
                 for _ in 0..<14 {
-                    if isCancelled() { return }
+                    if isCancelled() { return 0 }
                     guard let shape = solve(k..<d, limits: SteadyLimits(frames: n, rows: 0, d: d - k), looser: looser) else { break }
                     next = shape
                     var over = [Double](repeating: 1, count: n), any = false
@@ -516,6 +526,8 @@ extension StabMotion {
         } else {
             for i in 0..<n { frames[o + i].zoom = most }
         }
+        let edge = 1 + max(limit / own - 1, 0.001) * 0.85
+        return need.count { $0 >= edge }
     }
 
     /// Each frame gets the highest of its neighbours, less and less the further they are.

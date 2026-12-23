@@ -118,6 +118,7 @@ extension Stabilization {
         if let old {
             if old.motion != nil {
                 set = old.steady
+                if set.way == .subject { set.way = .auto }
             } else {
                 if old.mode == .locked { set.way = .tripod }
                 if abs(old.maxZoom - 0.15) > 0.001 { set.maxZoom = old.maxZoom }
@@ -144,6 +145,11 @@ extension Stabilization {
             fixWobble = newValue.fixWobble
             mode = newValue.way == .tripod ? .locked : .smooth
         }
+    }
+
+    /// Another mode. A record from before 1.6 keeps its own two; only holding a subject instead switches it off.
+    mutating func use(_ w: StabWay) {
+        if isNew { steady.way = w } else { way = w == .subject ? .subject : nil }
     }
 
     /// Analyzed by 1.6 or later, and the analysis can be read.

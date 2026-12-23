@@ -169,6 +169,7 @@ extension EditorModel {
                     mutateLook {
                         $0.stacks[j].tracking = Tracking(samples: samples, mode: mode == .off ? .center : mode,
                                                          smooth: smooth, anchor: anchor, noBorders: forStab ? true : nil)
+                        if forStab { $0.stacks[j].stabilization?.use(.subject) }
                     }
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                     if forStab { openStabilizeSheet = true } else { openTrackSheet = true }
@@ -190,6 +191,7 @@ extension EditorModel {
         let length = t.end - t.start
         let snapshot = project
         let cuts = Analyzer.stackCuts(project, id)
+        let held = holdsSubject
         analysis = AnalysisState(title: "Analyzing shake", progress: 0)
         analysisTask = Task {
             let flag = CancelFlag()
@@ -201,7 +203,10 @@ extension EditorModel {
                         }, isCancelled: { flag.isSet })
                     }.value
                     guard let j = project.stacks.firstIndex(where: { $0.id == id }) else { return }
-                    mutateLook { $0.stacks[j].stabilization = Stabilization(motion, like: st.stabilization) }
+                    mutateLook {
+                        $0.stacks[j].stabilization = Stabilization(motion, like: st.stabilization)
+                        if held { $0.stacks[j].tracking?.mode = .off }
+                    }
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                 } catch {
                     if !(error is CancellationError) { showNote(error.localizedDescription) }

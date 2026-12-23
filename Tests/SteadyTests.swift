@@ -115,7 +115,7 @@ final class SteadyTests: XCTestCase {
         for (aspect, size, pan) in [(16.0 / 9, 1.0, 0.0), (9.0 / 16, 1.0, 0.0), (16.0 / 9, 1.0, 0.25), (16.0 / 9, 4.0, 0.0)] {
             let moves = shake(240, size: size, pan: pan)
             let m = motion(moves, aspect: aspect, readout: [0, -0.012])
-            for way in StabWay.allCases {
+            for way in StabWay.allCases where way != .subject {
                 for moving in [false, true] {
                     var set = SteadySettings(way: way)
                     set.movingZoom = moving
@@ -157,6 +157,9 @@ final class SteadyTests: XCTestCase {
         let tight = try zoom { $0.maxZoom = 0.03 }
         XCTAssertLessThanOrEqual(tight.zoom, 1.051)
         XCTAssertGreaterThan(jerk(moves, tight), jerk(moves, full))
+        // and it says so: the shake didn't fit
+        XCTAssertFalse(full.isShort, "\(full.pressed)")
+        XCTAssertTrue(tight.isShort, "\(tight.pressed)")
         // a moving zoom is never bigger than the constant one
         let moving = try zoom { $0.movingZoom = true }
         XCTAssertTrue(moving.frames.allSatisfy { $0.zoom <= full.zoom + 0.002 })
@@ -384,6 +387,11 @@ final class SteadyTests: XCTestCase {
     }
 
     private func frames(_ p: Project, size: CGSize, fps: Double, each: (Double, CVPixelBuffer) -> Void) async throws {
+        // nothing left from another test's project
+        LookStore.shared.clear()
+        StackStore.shared.update(p)
+        CaptionStore.shared.update(p.captionTracks)
+        OverlayStore.shared.update(p)
         let built = try await CompositionBuilder.build(project: p, renderSize: size, fps: fps)
         let reader = try AVAssetReader(asset: built.composition)
         let out = AVAssetReaderVideoCompositionOutput(videoTracks: try await built.composition.loadTracks(withMediaType: .video), videoSettings: [
@@ -496,7 +504,6 @@ final class SteadyTests: XCTestCase {
             p.clips = [c]
             p.canvas = turned ? Canvas(ratioW: 9, ratioH: 16) : Canvas(ratioW: 16, ratioH: 9)
             let size = turned ? CGSize(width: 216, height: 384) : CGSize(width: 384, height: 216)
-            LookStore.shared.clear()
             let before = try await shake(p, size: size)
             let start = Date()
             let motion = try await Analyzer.cameraMotion(.file(file), from: c.inPoint, to: c.outPoint, progress: { _ in }, isCancelled: { false })
@@ -526,7 +533,6 @@ final class SteadyTests: XCTestCase {
             XCTAssertEqual(whole.readout, [0, 0])
             st.stabilization = Stabilization(whole)
             p.stacks = [st]
-            StackStore.shared.update(p)
             let stacked = try await shake(p, size: size)
             StackStore.shared.update(Project(name: "none"))
             // (one real jump stays: the two pieces are different shots for the stabilizer)

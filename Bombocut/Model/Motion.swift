@@ -72,6 +72,7 @@ struct Stabilization: Codable, Hashable {
     /// Per-frame corrections (shake and roll removed, intended moves kept, never more than the zoom allows)
     /// and the one zoom for the whole clip that hides the edges. `aspect`: frame width / height.
     func curve(aspect: Double = 16.0 / 9) -> StabCurve? {
+        if way == .subject { return nil }
         if let motion, isNew {
             // worked out beside; the path's ends tell where on the clip's (or the Stack's) time it belongs
             var c = StabCurve(t: path.count > 1 ? [path[0].t, path[path.count - 1].t] : [], x: [], y: [], a: [], z: [], crop: 1)

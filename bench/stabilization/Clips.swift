@@ -174,7 +174,7 @@ func brief(_ c: Clip, _ list: [(String, SteadySettings)], truth: Truth?) {
             + (g.f.usableAsPictureTruth ? against(c, g).components(separatedBy: ";").prefix(2).joined().replacingOccurrences(of: "   chyba proti gyru na snimek: ", with: "") : "(bez pravdy)") + " |"
     }
     out += " orig " + s(untouched(n)) + " | dnes " + (before(c.old, aspect: A, n: n, times: c.t).map(s) ?? "")
-    for (name, set) in list { if let k = c.motion.curve(set) { out += " | \(name) \(k.way.rawValue.prefix(4)) " + s(after(k)) + String(format: " okraj %.1f", edge(after(k), n, A)) } }
+    for (name, set) in list { if let k = c.motion.curve(set) { out += " | \(name) \(k.way.rawValue.prefix(4)) " + s(after(k)) + String(format: " okraj %.1f na kraji %.0f %%", edge(after(k), n, A), k.pressed * 100) } }
     print(out)
 }
 
