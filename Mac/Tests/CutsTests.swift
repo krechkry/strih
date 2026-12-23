@@ -107,4 +107,47 @@ final class CutsTests: XCTestCase {
         try d.change("x") { $0.remove([c[0]], close: true) }
         XCTAssertEqual(d.project.audio.first { $0.id == s }?.start, 4)
     }
+
+    func testStretchesOutAndOnlyAPartLeft() throws {
+        var (d, _) = start()
+        try d.change("x") { $0.cutOut([2...4, 9...12]) }
+        XCTAssertEqual(shape(d.project), ["a0.00+2.00", "a2.00+5.00", "b7.00+8.00", "a15.00+10.00"])
+        XCTAssertEqual(d.project.clips[1].inPoint, 4, accuracy: 0.001)
+        XCTAssertEqual(d.project.clips[2].inPoint, 7, accuracy: 0.001)
+        XCTAssertFalse(d.project.captionTracks[0].cues.contains { $0.text.contains("slovo2 ") || $0.text.contains("slovo10") }, "what is cut isn't said")
+        _ = try d.undo()
+        try d.change("x") { $0.leave(only: 8...14) }
+        XCTAssertEqual(shape(d.project), ["a0.00+2.00", "b2.00+4.00"])
+        XCTAssertEqual(d.project.clips[0].inPoint, 8, accuracy: 0.001)
+        XCTAssertNil(d.project.clips[0].cut)
+    }
+
+    /// A song that ended with the video ends with it again, one that ended elsewhere stays as it was put.
+    func testMusicEndsWithTheVideo() throws {
+        let (d, c) = start()
+        var p = d.project
+        p.remove([c[1]], close: true)
+        p.musicToEnd(from: d.project)
+        XCTAssertEqual(p.audio[0].end, 20, accuracy: 0.001)
+        let short = p
+        p.clips.append(Clip(mediaFile: "long.mov", sourceDuration: 90))
+        p.musicToEnd(from: short)
+        XCTAssertEqual(p.audio[0].duration, 60, accuracy: 0.001, "no longer than the song is")
+        var q = d.project
+        q.audio[0].duration = 12
+        let was = q
+        q.remove([c[1]], close: true)
+        q.musicToEnd(from: was)
+        XCTAssertEqual(q.audio[0].duration, 12, accuracy: 0.001)
+    }
+
+    /// Footage in the window's list that isn't in the video: a model knows it and can put it there.
+    func testFootageThatIsntInTheVideo() throws {
+        var (d, _) = start()
+        d.know([("a.mov", "Kopec", 40, false), ("c.mov", "Ulice", 9, false), ("n.m4a", "Píseň", 60, true)])
+        d.know([("c.mov", "Ulice", 9, false)])
+        XCTAssertEqual(d.spoken.map(\.name), ["A1", "A2", "A3", "M1"])
+        XCTAssertEqual(d.unused.map(\.media), ["c.mov", "n.m4a"])
+        XCTAssertEqual(d.unused[0].title, "Ulice")
+    }
 }

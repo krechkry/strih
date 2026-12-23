@@ -28,9 +28,11 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 
 ## Claude v okně
 - Dokud není připojený, tlačítko v okně není, jen klidný řádek na startu a v nastavení. Panel říká pravdu o tom, co z Macu odchází.
-- Panel ukazuje, co dělá, co udělal, každé jde vrátit zvlášť a jedním klikem zpět na verzi před ním. Schvalovat nic netřeba.
+- Panel ukazuje, co dělá a co udělal. Poslední věc jde vrátit, u starších "Vrátit až sem", a "Zpět na moji verzi" zahodí všechno, co udělal od poslední úpravy člověka. Schvalovat nic netřeba, návrhy jsou jen možnost.
+- "Zastavit" mu projekt zavře: nevidí do něj a nic v něm nezmění.
 - Nástroje dostanou, co je označené a kde stojí hlava, aby fungovalo "do tohohle stylu".
-- Příkazy, zadání a propojení: `Mac/Edit`, popis v `Mac/README.md`.
+- Program, který Claude spouští, je appka sama (`Bombocut mcp`): stejný sandbox, stejné projekty, žádný port ani server. Připojení je v Nastavení, popis v `Mac/README.md`.
+- Claude zná i záběry, které jsou v seznamu a ještě nejsou ve videu.
 
 ## Jak je to postavené
 - `Mac/App` je okno (SwiftUI panely, AppKit timeline a náhled). Všechno ostatní je společné jádro `BomboCore`: modely, vykreslování, import, přepis, export z iPhonu a vrstva příkazů `Mac/Edit`. Okno nemění projekt bokem, každá změna jde přes ni a má krok zpět.
@@ -39,15 +41,15 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 
 ## Pořadí
 1. [x] Návrh celé cesty, dva kritici
-2. [ ] Kostra appky: start, projekty, import, ukládání, menu, světlý a tmavý vzhled, čeština a angličtina
-3. [ ] Přehrávač a timeline
-4. [ ] Titulky, přepis, styly
-5. [ ] Hudba, čištění hlasu, barvy, efekty, přechody, export
-6. [ ] Claude v okně
+2. [x] Kostra appky: start, projekty, import, ukládání, menu, světlý a tmavý vzhled, čeština a angličtina
+3. [x] Přehrávač a timeline
+4. [x] Titulky, přepis, styly
+5. [x] Hudba, čištění hlasu, barvy, efekty, přechody, export
+6. [x] Claude v okně
 7. [ ] Zkušební appka
 
 ## Co vypadlo proti prvnímu plánu
 Soupeření s Resolve a Premiere, předávání do Resolve jako hlavní cesta, desítky stop, scopes, mixážní pult, schvalování každé úpravy od Clauda, třídění stovek záběrů. Nic z toho se teď nestaví.
 
 ## Co chybí a ví se o tom
-Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih).
+Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), ztlumení celé stopy, HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat.

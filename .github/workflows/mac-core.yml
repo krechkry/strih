@@ -39,3 +39,12 @@ jobs:
           [ -n "$ERR" ] && echo "::error title=Errors::$ERR"
           echo "::notice title=Tests::$(grep -E 'Executed [0-9]+ test' test.log | tail -1)"
           exit $FAILED
+
+      - name: Build the app
+        run: |
+          xcodebuild -project Bombocut.xcodeproj -scheme BombocutMac -configuration Release \
+            -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO build > app.log 2>&1 || {
+            ERR=$(grep -E "^/.*error:" app.log | sed "s#$PWD/##" | sort -u | head -40 | awk '{printf "%s%%0A", $0}')
+            echo "::error title=App::$ERR"
+            exit 1
+          }

@@ -14,6 +14,12 @@ NEW IN MAC 2.0
 - Every video is checked before you get it: captions over a face, silence, a black picture, loudness.
 - Clips from a long talk, with SRT, VTT, plain text and a transcript.
 - One job is one undo step, and there is always a version to go back to.
+- A real Mac app, made for the Mac: a calm window with footage on the left, the picture in the middle, settings on the right and a classic timeline below.
+- Three quick ways to start: captions for a video, a reel from your footage, clips from an interview. Drop a video anywhere and the app asks what to do with it.
+- Captions in one click, with a wall of styles, your own styles, find and replace, and cutting the video by its text.
+- Music with beats, voice cleaning, LUTs and colors, effects and transitions from the iPhone.
+- Export with a real preview, presets by where the video goes, and captions as a separate file.
+- Claude in the window: you see what it does and did, and you can take it back or stop it.
 
 CS
 NOVÉ V MACU 2.0
@@ -23,6 +29,12 @@ NOVÉ V MACU 2.0
 - Každé video se před odevzdáním zkontroluje: titulky přes obličej, ticho, černý obraz, hlasitost.
 - Klipy z dlouhého rozhovoru, k tomu SRT, VTT, čistý text a přepis.
 - Celý úkol je jeden krok zpět a vždycky je verze, ke které se dá vrátit.
+- Opravdová appka pro Mac: klidné okno, vlevo záběry, uprostřed obraz, vpravo nastavení a dole klasická timeline.
+- Tři rychlé začátky: titulky k videu, reelsko ze záběrů, klipy z rozhovoru. Video pustíš kamkoliv do okna a appka se zeptá, co s ním.
+- Titulky jedním klikem, stěna stylů, vlastní styly, najít a nahradit a stříhání videa podle textu.
+- Hudba s rytmem, čištění hlasu, LUT a barvy, efekty a přechody z iPhonu.
+- Export se skutečným náhledem, předvolby podle toho, kam video jde, a titulky jako zvláštní soubor.
+- Claude v okně: vidíš, co dělá a co udělal, a můžeš to vrátit nebo ho zastavit.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

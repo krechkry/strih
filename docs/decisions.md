@@ -14,6 +14,9 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
   - Tlačítko Claude je v okně, až když je Claude připojený. Panel říká, co z Macu odchází, a umí ho zastavit.
 - Timeline kreslí vrstvy systému (Core Animation), ne vlastní Metal. Metal byl potřeba pro tisíce klipů, na jednoduché projekty stačí tohle a je to mnohem méně kódu.
 - Texty okna mají angličtinu a češtinu vedle sebe přímo v kódu (`L("Export", "Export")`), překladač tak nedovolí zapomenout jednu z nich.
+- Program, který Claude spouští, je appka sama (`Bombocut mcp`), ne přibalený druhý program. Má stejný sandbox, projekty i povolené složky a není co instalovat zvlášť. Text z panelu se jen zkopíruje a otevře Claude, sám se nikam neposílá.
+- Hudba, která končila s videem, končí s ním i po zkrácení nebo prodloužení. Hudba položená jinak se nehne.
+- Prázdný nebo neúplný soubor z hudební knihovny appka nevezme, smaže ho a řekne, ať to člověk zkusí za chvíli.
 
 ## 2026-12-23: Zadání z mobilu, hotová videa zpátky (Mac 2.0 02, větev `mac-native`)
 - Krystof: Claude stříhá sám, bez schvalování. Úpravy platí hned, celý úkol je jeden krok zpět a před ním vznikne verze. Návrhy zůstaly jako možnost. Model nic nezveřejňuje, originály jen čte.

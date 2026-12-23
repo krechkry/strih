@@ -1,6 +1,6 @@
-# Nativní Mac: základy
+# Nativní Mac
 
-Větev `mac-native` (z `v1.5`). Na nich stojí nová Mac appka: společný kód iPhonu na nativním Macu, vrstva příkazů a cesta od složky se záběry a pár vět zadání k hotovým videím. **Okno ani timeline tu nejsou**, staví je Mac / 2.0 / 03. Do `v1.5`, `mac-tracks` ani `main` se nic neslučuje. Plán celé appky: `docs/mac-native.md` na větvi `claude/mac-20-01-plan-b82403`.
+Větev `mac-native` (z `v1.5`). Je tu nová Mac appka (`Mac/App`) a pod ní společný kód iPhonu na nativním Macu, vrstva příkazů a cesta od složky se záběry a pár vět zadání k hotovým videím. Do `v1.5`, `mac-tracks` ani `main` se nic neslučuje. Co appka je a jak se chová: [docs/mac-native.md](../docs/mac-native.md).
 
 **Chceš z natočeného udělat videa? Postup pro Claude je v [zadani.md](zadani.md).**
 
@@ -10,6 +10,7 @@ Větev `mac-native` (z `v1.5`). Na nich stojí nová Mac appka: společný kód 
 - `Mac/Core/` nahrazuje to, co má jen iPhone (UIKit a pár věcí z obrazovek).
 - `Mac/Footage/` rozbor záběrů: co je vidět, co je slyšet, co kdo říká.
 - `Mac/Edit/` vrstva příkazů, návrhy, zámky, ukládání, kontrola, snímky, export a propojení s modelem.
+- `Mac/App/` appka: start a projekty, střih, titulky, export, Claude v okně, nastavení. Okno nemění projekt bokem, každá změna jde přes `Mac/Edit` (`Session.change`).
 - `Mac/Tool/` program bez okna `bombocut-edit`.
 - `Mac/edit.sh` ten samý program bez hledání: když se kód změnil, postaví ho, a rovnou ho spustí.
 - `Mac/Tests/` testy. K nim běží na nativním Macu i soubory testů z iPhonu (seznam v `project.yml`).
@@ -24,7 +25,13 @@ xcodegen generate
 xcodebuild -project Bombocut.xcodeproj -scheme BomboCore -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO test
 ```
 
-Na GitHubu to dělá "Native Mac core" (`.github/workflows/mac-core.yml`), jen na téhle větvi. Zkušební videa vyrobí `.github/scripts/make-test-media.sh` (potřebuje ffmpeg, bez něj se část testů přeskočí).
+Appka:
+
+```bash
+xcodebuild -project Bombocut.xcodeproj -scheme BombocutMac -destination 'platform=macOS,arch=arm64' CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual build
+```
+
+Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.yml`), jen na téhle větvi. Zkušební videa vyrobí `.github/scripts/make-test-media.sh` (potřebuje ffmpeg, bez něj se část testů přeskočí).
 
 ## Co umí
 
@@ -87,6 +94,18 @@ claude mcp add bombocut -- "$PWD/Mac/edit.sh" mcp
 
 Claude Code může i rovnou spouštět příkazy. Z okna Terminálu je to člověk, z programu model jménem claude, který smí jen to, co mu projekt dovolí. Do složky se záběry se nástroj pro model dívá jen v `Bombocut zadání` na iCloud Drive a tam, kam ho pustí `mcp --folder "SLOŽKA"`.
 
+### Claude a appka
+
+Appka je sama i program pro model: `Bombocut.app/Contents/MacOS/Bombocut mcp`. Běží bez okna, ve stejném sandboxu a nad stejnými projekty, mluví přes vstup a výstup, žádný port. Nástroje jsou stejné jako u `bombocut-edit` (`BombocutTool.serve`), program bez okna ale do sandboxu appky nevidí a naopak.
+
+- Nastavení > Claude > Připojit vyrobí rozšíření `Bombocut.mcpb` a otevře ho v appce Claude. Pro Claude Code je tam příkaz ke zkopírování.
+- Složky se záběry, do kterých smí, vybere člověk tamtéž. Nová platí, až se Claude příště spustí.
+- Okno píše do `Edits/window.json`, co je otevřené, označené a kde stojí hlava, `look` to modelu řekne.
+
+### Appka se umí projít sama
+
+Jen v ladicím buildu: `BOMBOCUT_DRIVE` je soubor s příkazy (klik, tažení, klávesa, čekání, snímek okna), `BOMBOCUT_SHOTS` složka na snímky, `BOMBOCUT_HOME` vlastní prázdná složka místo té skutečné. Příkazy popisuje `Mac/App/SelfDrive.swift`. Myš a klávesy posílá appka sama sobě, skutečnou ruku to nenahradí.
+
 ## Změřeno (2026-12-23, Mac Studio)
 
 - Začátek slova na umělé řeči (120 slov, česky a anglicky, přesné časy jsou známé): prostřední chyba 0,043 s (dřív 0,094), 90 % slov do 0,110 s (dřív 0,161). U skutečné řeči přesné časy nikdo nezná, měří se jen to, že střih padne do ticha.
@@ -96,7 +115,7 @@ Claude Code může i rovnou spouštět příkazy. Z okna Terminálu je to člov�
 
 - Trim klipu s rychlostní křivkou, keyframy, masky a sledování příkazem.
 - Neslyší hudbu ani náladu, jen měří. Zvuky pod 60 % jistoty jsou tip.
-- Kreslit jde jen jeden projekt najednou (vzhled leží ve společných úložištích, plán kapitola 5). Víc exportů naráz si proto počká ve frontě, i mezi programy. Oprava je domluvená jako společná s Mac / 2.0 / 03.
+- Kreslit jde jen jeden projekt najednou (vzhled leží ve společných úložištích, plán kapitola 5). Víc exportů naráz si proto počká ve frontě, i mezi programy. Okno a Claude jsou dva procesy, takže se navzájem neruší a okno opravu nepotřebuje.
 - Předvolby titulků a LUT z iPhonu Mac sám nevidí, musí ležet ve složce (viz [zadani.md](zadani.md)).
-- Přijímat návrh jde jen v Terminálu. Kontrola, že píše člověk, je plot, ne zámek: program, který smí na Macu všechno, ho obejde.
+- Přijímat návrh jde v okně nebo v Terminálu. Kontrola, že píše člověk, je plot, ne zámek: program, který smí na Macu všechno, ho obejde.
 - Zámek platí pro úpravy na tomhle Macu. Změnu, která přijde z iPhonu, odmítnout nejde, jen se ukáže v deníku a jde vzít zpět.
