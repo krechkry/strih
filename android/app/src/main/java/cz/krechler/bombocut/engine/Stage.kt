@@ -67,7 +67,9 @@ class Stage(private val fixed: Project, private val placed: List<CompositionBuil
     val height get() = H
     private val rolls = placed.map { it.roll }.distinct().sorted()
     val rows = rolls.size + if (blends) CompositionBuilder.videoLayers(fixed).size else 0
-    fun leads(us: Long): Int = rolls.indexOf((placed.firstOrNull { it.end > us / 1e6 + 0.001 } ?: placed.last()).roll)
+    /** How many of them are the rolls. */
+    val clipRows get() = rolls.size
+    fun leads(us: Long): Int = rolls.indexOf((placed.firstOrNull { it.end > us / 1e6 + CompositionBuilder.EARLY } ?: placed.last()).roll)
 
     /** The moment `us` onto the bound surface of w x h. */
     fun drawNow(context: Context, us: Long, w: Int, h: Int) = draw(context, false, us, w, h)
@@ -125,6 +127,8 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
 
     fun frame(fixed: Project, now: Project, placed: List<CompositionBuilder.Placed>, us: Long, out: MaskOut): Tex {
         this.us = us; t = tick(us / 1_000_000.0); p = now; maskOut = out
+        // the preview's cuts are up to a millisecond early (onWholeMs): a clip's first frame is at its start
+        if (live) placed.firstOrNull { it.start > t && it.start - t < CompositionBuilder.EARLY }?.let { t = it.start }
         if (last !== now) { layers.projectChanged(); last = now }
         shown.clear(); masked = false
         var img = clips(placed)
