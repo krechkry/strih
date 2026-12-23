@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.LookParam
 import cz.krechler.bombocut.model.LookTab
 import cz.krechler.bombocut.model.Look
@@ -88,9 +90,9 @@ private fun EditorModel.adjustHint(): String {
 }
 
 @Composable
-private fun Pill(title: String, on: Boolean, onColor: Color = Theme.accent, action: () -> Unit) {
+private fun Pill(title: String, on: Boolean, onColor: Color = Theme.accent, modifier: Modifier = Modifier, action: () -> Unit) {
     Text(loc(title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
-         modifier = Modifier.background(if (on) onColor else Theme.panel2, RoundedCornerShape(50))
+         modifier = modifier.background(if (on) onColor else Theme.panel2, RoundedCornerShape(50))
              .clickable(onClick = action).padding(horizontal = 13.dp, vertical = 7.dp))
 }
 
@@ -103,7 +105,8 @@ fun AdjustSheet(model: EditorModel) {
     var resetMenu by remember { mutableStateOf(false) }
     // Basic / Advanced / Effects (iOS tabs), Reset on the right (tap: this tab; hold: all of them)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for ((k, t) in listOf("Basic", "Advanced", "Effects").withIndex()) Pill(t, tab == k) { tab = k; AdjustPrefs.tab = k }
+        for ((k, t) in listOf("Basic", "Advanced", "Effects").withIndex()) Pill(t, tab == k,
+            modifier = Modifier.helperAnchor(HelperAnchor.panelAdjustTab(k)).helperAnchor(HelperAnchor.panelAdjustIn(k), on = tab == k)) { tab = k; AdjustPrefs.tab = k }
         Spacer(Modifier.weight(1f))
         Box {
             Text("↺", color = Color.White.copy(alpha = 0.8f), fontWeight = FontWeight.Black, fontSize = 18.sp,
@@ -130,11 +133,13 @@ fun AdjustSheet(model: EditorModel) {
         Text(loc("Changes everything under it while it plays."), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     if (saving) { SaveFilterMenu(model, cz.krechler.bombocut.model.MyFilter.look(look.effects)) { saving = false }; return }
     when (tab) {
-        1 -> AdvancedAdjust(model, look.effects)
+        1 -> Column(Modifier.helperAnchor(HelperAnchor.panelAdjustAdvanced), verticalArrangement = Arrangement.spacedBy(16.dp)) { AdvancedAdjust(model, look.effects) }
         else -> {
             val params = if (tab == 0) LookParam.basic
                          else LookParam.effects.flatMap { listOf(it) + if (it.get(look) > 0.001) it.subParams else emptyList() }
-            for (p in params) LookSlider(model, p, look)
+            // Bombo: iOS has a row of chips and one slider, here it's a list (its "pick one" fits the effects)
+            for ((n, p) in params.withIndex()) LookSlider(model, p, look, Modifier.helperAnchor(HelperAnchor.panelAdjustSlider, on = n == 0)
+                .helperAnchor(HelperAnchor.panelAdjustParams, on = tab == 2, part = true))
         }
     }
     // Apply to (iOS ApplyRow .adjust / .overlayAdjust; not on a Stack)
@@ -162,12 +167,12 @@ object AdjustPrefs { var tab = 0; var advanced = 0 }
 
 /** One value: its name and number (double tap the number: back to neutral), the slider live under the finger. */
 @Composable
-private fun LookSlider(model: EditorModel, p: LookParam, look: Look) {
+private fun LookSlider(model: EditorModel, p: LookParam, look: Look, modifier: Modifier = Modifier) {
     val v = p.get(look)
     val sub = p !in LookParam.basic && p !in LookParam.effects
     val neutral = abs(v - p.neutral) < 0.005
     val keyed = model.selectedIndex?.let { i -> model.selectedSource?.let { src -> AdjustMath.isKeyed(model.project.clips[i], src, p) } } == true
-    Column(Modifier.padding(start = if (sub) 16.dp else 0.dp)) {
+    Column(modifier.padding(start = if (sub) 16.dp else 0.dp)) {
         Row {
             Text(loc(if (sub) p.subTitle else p.title), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = if (sub) 13.sp else 14.sp,
                  modifier = Modifier.weight(1f))

@@ -70,6 +70,13 @@ import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.engine.ThumbnailCache
 import cz.krechler.bombocut.engine.missingFiles
+import cz.krechler.bombocut.helper.Helper
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.HelperButton
+import cz.krechler.bombocut.helper.HelperGo
+import cz.krechler.bombocut.helper.HelperLock
+import cz.krechler.bombocut.helper.HelperRouter
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Media
 import cz.krechler.bombocut.model.Paths
@@ -135,14 +142,19 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     // .bbc files from an iPhone (or another Android): each one a project with its clips (ProjectTransfer)
     val bbc = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { ProjectTransfer.add(context, it, store) }
 
+    // Bombo opens a screen for his guide ("Take me there"), and says hello the first time
+    LaunchedEffect(Unit) { HelperRouter.requests.collect { when (it) { HelperGo.Storage -> showStorage = true; HelperGo.Settings -> showSettings = true; else -> {} } } }
+    LaunchedEffect(exportOnly) { if (!exportOnly) Helper.welcomeIfDue() }
+
     Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
             Text("BOMBOCUT", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
             // iOS: the drive icon in the home toolbar
             IconButton({ showAbout = true }, Modifier.align(Alignment.CenterStart).padding(start = 8.dp)) { Icon(Icons.Outlined.Info, loc("About"), tint = Color.White) }
             Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ showStorage = true }) { Icon(Icons.Filled.Storage, loc("Storage"), tint = Color.White) }
-                IconButton({ showSettings = true }) { Icon(Icons.Outlined.Settings, loc("Settings"), tint = Color.White) }
+                HelperButton(HelperAnchor.homeHelp)
+                IconButton({ showStorage = true }, Modifier.helperAnchor(HelperAnchor.homeStorage)) { Icon(Icons.Filled.Storage, loc("Storage"), tint = Color.White) }
+                IconButton({ showSettings = true }, Modifier.helperAnchor(HelperAnchor.homeSettings)) { Icon(Icons.Outlined.Settings, loc("Settings"), tint = Color.White) }
             }
         }
         LazyColumn(
@@ -192,6 +204,8 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
         }
     }
 
+    // (Bombo steps aside while clips or projects come in)
+    if (import.work != null || ProjectTransfer.job != null) Box(Modifier.fillMaxSize().helperAnchor(HelperAnchor.homeBusy))
     ImportLayer(import)
     naming?.let { (p, note) ->
         var text by remember(p.id) { mutableStateOf("") }
@@ -254,13 +268,13 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
 private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
-        Modifier.fillMaxWidth().background(Theme.panel, shape).border(1.dp, Theme.line, shape).padding(16.dp),
+        Modifier.fillMaxWidth().helperAnchor(HelperAnchor.homeNew).background(Theme.panel, shape).border(1.dp, Theme.line, shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(loc("New project"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigButton(loc("Photos"), Theme.accent, Color.Black, Modifier.weight(1f), onPhotos)
-            BigButton(loc("Files"), Theme.panel2, Color.White, Modifier.weight(1f), onFiles)
+            BigButton(loc("Photos"), Theme.accent, Color.Black, Modifier.weight(1f).helperAnchor(HelperAnchor.homePhotos), onPhotos)
+            BigButton(loc("Files"), Theme.panel2, Color.White, Modifier.weight(1f).helperAnchor(HelperAnchor.homeFiles), onFiles)
         }
         Text(loc("Pick clips in the order you want them. Original quality is kept."), color = Theme.muted, fontSize = 13.sp)
     }
@@ -305,10 +319,11 @@ private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit
     }
     val size = android.text.format.Formatter.formatShortFileSize(LocalContext.current, ProjectSort.bytes(p))
     val shape = RoundedCornerShape(14.dp)
-    Box {
+    Box(Modifier.helperAnchor(HelperAnchor.homeProjects, part = true)) {
         Row(
             Modifier.fillMaxWidth().clip(shape).background(Theme.panel)
-                .combinedClickable(onClick = onOpen, onLongClick = { menu = true })
+                // no menu while Bombo waits for a tap here
+                .combinedClickable(onClick = onOpen, onLongClick = { if (!HelperLock.on) menu = true })
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),

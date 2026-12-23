@@ -41,14 +41,15 @@ object Paths {
     fun mediaFile(name: String) = File(media, name)
 }
 
-/** Keeps every project as a JSON file in Projects/ (the same files iOS writes). */
-class ProjectStore {
+/** Keeps every project as a JSON file in Projects/ (the same files iOS writes). `persist` false: the projects live only
+ *  in memory, nothing on the phone changes (Bombo's practice project). */
+class ProjectStore(private val persist: Boolean = true) {
     private val _projects = MutableStateFlow<List<Project>>(emptyList())
     val projects: StateFlow<List<Project>> = _projects
     /** The last save didn't fit on the phone (SaveTrouble tells the user once). */
     val unsaved = MutableStateFlow(false)
 
-    init { Paths.ensure(); load() }
+    init { if (persist) { Paths.ensure(); load() } }
 
     fun load() {
         val files = Paths.projects.listFiles { f -> f.extension == "json" } ?: emptyArray()
@@ -60,6 +61,14 @@ class ProjectStore {
 
     /** `original`: the project as another file had it (a .bbc), when there is no file of it here yet. */
     fun save(p: Project, original: String? = null) {
+        if (persist) write(p, original)
+        val list = _projects.value.toMutableList()
+        val i = list.indexOfFirst { it.id == p.id }
+        if (i >= 0) list[i] = p else list.add(0, p)
+        _projects.value = list.sortedByDescending { it.modified }
+    }
+
+    private fun write(p: Project, original: String?) {
         val file = File(Paths.projects, p.id.toString().uppercase() + ".json")
         val tmp = File(file.path + ".tmp")
         // what iOS stored that Android has no field for yet stays in the file (JsonKeep)
@@ -79,14 +88,10 @@ class ProjectStore {
             android.util.Log.w("Bombocut", "project not saved", e)
             unsaved.value = true
         }
-        val list = _projects.value.toMutableList()
-        val i = list.indexOfFirst { it.id == p.id }
-        if (i >= 0) list[i] = p else list.add(0, p)
-        _projects.value = list.sortedByDescending { it.modified }
     }
 
     fun delete(p: Project) {
-        File(Paths.projects, p.id.toString().uppercase() + ".json").delete()
+        if (persist) File(Paths.projects, p.id.toString().uppercase() + ".json").delete()
         _projects.value = _projects.value.filter { it.id != p.id }
         cleanupMedia()
     }
@@ -112,11 +117,12 @@ class ProjectStore {
         val used = _projects.value.flatMap { it.mediaFiles }.toSet()
         val read = _projects.value.map { it.id.toString().uppercase() }.toSet()
         val unread = Paths.projects.listFiles { f -> f.extension == "json" && f.nameWithoutExtension.uppercase() !in read }?.map { runCatching { it.readText() }.getOrDefault("") } ?: emptyList()
-        return { f -> f.name in used || cz.krechler.bombocut.engine.MissingClip.isHelper(f.name) || unread.any { f.name in it } }
+        return { f -> f.name in used || f.name.startsWith(cz.krechler.bombocut.helper.HelperPractice.prefix) || cz.krechler.bombocut.engine.MissingClip.isHelper(f.name) || unread.any { f.name in it } }
     }
 
     /** Removes imported media no project uses any more (files from the last 10 minutes stay; Storage asks for all but the last 30 s). */
     fun cleanupMedia(keepRecent: Boolean = true) {
+        if (!persist) return
         val used = usedMedia()
         val recent = System.currentTimeMillis() - if (keepRecent) 600_000 else 30_000
         Paths.media.listFiles()?.forEach { f -> if (!used(f) && f.lastModified() < recent) f.delete() }

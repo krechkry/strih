@@ -61,6 +61,8 @@ import androidx.compose.ui.window.DialogProperties
 import cz.krechler.bombocut.app.AppLanguage
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.engine.SpeechDownload
 import cz.krechler.bombocut.engine.TranslationPacks
@@ -97,20 +99,20 @@ fun StorageView(store: ProjectStore, onDone: () -> Unit) {
     // a download starting while a delete question is open: the question goes
     LaunchedEffect(running) { if (running) confirm = null }
 
-    Dialog(onDone, DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDone, DialogProperties(usePlatformDefaultWidth = false)) { cz.krechler.bombocut.helper.HelperHost(dialog = true, close = onDone) {
         Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(88.dp))
                 Text(loc("Storage"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp,
                      modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                TextButton(onDone, Modifier.width(88.dp)) { Text(loc("Done"), color = Theme.accent, fontWeight = FontWeight.Bold) }
+                TextButton(onDone, Modifier.width(88.dp).helperAnchor(HelperAnchor.storageDone)) { Text(loc("Done"), color = Theme.accent, fontWeight = FontWeight.Bold) }
             }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                Column {
+                Column(Modifier.helperAnchor(HelperAnchor.storageTotal)) {
                     Text(loc("BOMBOCUT uses"), color = Theme.muted, fontWeight = FontWeight.Bold)
                     Text(size(report.total), color = Color.White, fontWeight = FontWeight.Black, fontSize = 40.sp)
                 }
-                Section(loc("Clean up")) {
+                Section(loc("Clean up"), HelperAnchor.storageClean) {
                     @Composable fun junk(icon: ImageVector, title: String, detail: String, bytes: Long, what: Confirm) =
                         StorageRow(icon, loc(title), loc(detail), size(bytes), locked = running, onDelete = if (bytes > 0) ({ confirm = what }) else null)
                     CleanAllButton(size(report.junk), enabled = !running && !busy && report.junk > 0) { confirm = Confirm.All }
@@ -120,7 +122,7 @@ fun StorageView(store: ProjectStore, onDone: () -> Unit) {
                     if (report.leftovers > 0) junk(Icons.Filled.Inventory2, "Unfinished downloads", "Leftovers from stopped downloads", report.leftovers, Confirm.Leftovers)
                     if (running) Text(loc("Deleting is off while the voice model downloads."), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Section(loc("AI Models")) {
+                Section(loc("AI Models"), HelperAnchor.storageModels) {
                     val detail = when (download) {
                         SpeechDownload.State.Ready -> loc("Downloaded")
                         is SpeechDownload.State.Downloading -> locf("Downloading %lld %%", (download.fraction * 100).toInt())
@@ -154,7 +156,7 @@ fun StorageView(store: ProjectStore, onDone: () -> Unit) {
                      color = Theme.muted, fontWeight = FontWeight.SemiBold)
             }
         }
-    }
+    } }
 
     confirm?.let { what ->
         AlertDialog(
@@ -200,8 +202,8 @@ fun StorageView(store: ProjectStore, onDone: () -> Unit) {
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Section(title: String, anchor: String = "", content: @Composable () -> Unit) {
+    Column(Modifier.helperAnchor(anchor, on = anchor.isNotEmpty()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title.uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         content()
     }

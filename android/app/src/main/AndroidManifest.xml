@@ -8,6 +8,12 @@
     <!-- Voiceover: records your voice over the video, asked for the first time you tap Voiceover -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Bombo reads his answers with the phone's own offline voice and hears questions with its on-device recognition -->
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

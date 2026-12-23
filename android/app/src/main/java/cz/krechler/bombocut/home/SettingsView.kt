@@ -52,6 +52,7 @@ import cz.krechler.bombocut.engine.LogFootage
 import cz.krechler.bombocut.engine.PowerSaver
 import cz.krechler.bombocut.engine.Proxies
 import cz.krechler.bombocut.model.CaptionLanguage
+import cz.krechler.bombocut.helper.HelperAnchor
 import cz.krechler.bombocut.model.Defaults
 import cz.krechler.bombocut.model.ProjectStore
 import kotlin.math.round
@@ -67,13 +68,13 @@ fun SettingsView(store: ProjectStore, done: () -> Unit) {
     var languages by remember { mutableStateOf(false) }
     var storage by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
-    FullPage("Settings", done) {
-        PageGroup("Interface") {
+    FullPage("Settings", done, HelperAnchor.settingsDone) {
+        PageGroup("Interface", HelperAnchor.settingsMode) {
             UIModeSwitch()
             Text(loc(UIMode.current.summary), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
-        PageGroup("App language") { AppLanguagePicker() }
-        PageGroup("Defaults") { DefaultsSettings() }
+        PageGroup("App language", HelperAnchor.settingsLanguage) { AppLanguagePicker() }
+        PageGroup("Defaults", HelperAnchor.settingsDefaults) { DefaultsSettings() }
         PageGroup("Quick menu") { cz.krechler.bombocut.editor.QuickMenuSettings() }
         PageGroup("Playback") {
             var smooth by remember { mutableStateOf(Proxies.enabled) }
@@ -88,7 +89,7 @@ fun SettingsView(store: ProjectStore, done: () -> Unit) {
             Card { Spaced { OnOffRow("Keep music from other apps playing", "Spotify, Apple Music and others keep playing while you edit. The editor's sound plays on top.",
                                      mix) { mix = it; AudioMix.on = it } } }
         }
-        PageGroup("Subtitles") {
+        PageGroup("Subtitles", HelperAnchor.settingsSubtitles) {
             val mine = remember(languages) { CaptionLanguage.mine(Defaults.store) }
             Card { NavRow("Subtitle languages", mine.sorted().joinToString(", ") { CaptionLanguage.name(it) }) { languages = true } }
         }

@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import cz.krechler.bombocut.app.PrefsSettings
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.engine.SpeechDownload
 import cz.krechler.bombocut.engine.SpeechModel
@@ -85,7 +87,7 @@ fun CaptionGenerator(model: EditorModel) {
     }
     // your languages (names only) and the one in use, then More with all 25 and their flags (iOS)
     val shown = CaptionLanguage.all.filter { it.code in mine || it.code == language }
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.helperAnchor(HelperAnchor.panelCaptionsLanguage).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (l in shown) {
             val on = l.code == language
             Text(l.name, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
@@ -157,7 +159,7 @@ fun CaptionGenerator(model: EditorModel) {
                 Transcriber.Phase.LoadingModel -> loc("Warming up the model (first time can take a minute)…") to null
                 is Transcriber.Phase.Listening -> locf("Listening %lld %%", (p.fraction * 100).toInt()) to p.fraction
             }
-            Text(text, color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text(text, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.helperAnchor(HelperAnchor.editorWorking))
             if (f != null) LinearProgressIndicator(progress = { f.toFloat() }, color = Theme.accent, trackColor = Theme.panel2,
                                                    modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(color = Theme.accent, trackColor = Theme.panel2, modifier = Modifier.fillMaxWidth())
@@ -214,7 +216,7 @@ fun CaptionGenerator(model: EditorModel) {
             model.captionTab = 0
             model.startCaptions(context, language, newTrack = newTrack, names = names)
         }, enabled = model.project.clips.isNotEmpty(),
-                   modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).background(Theme.accent.copy(alpha = if (model.project.clips.isEmpty()) 0.4f else 1f), RoundedCornerShape(16.dp))) {
+                   modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).helperAnchor(HelperAnchor.panelCaptionsGenerate).background(Theme.accent.copy(alpha = if (model.project.clips.isEmpty()) 0.4f else 1f), RoundedCornerShape(16.dp))) {
             androidx.compose.material3.Icon(Icons.Filled.ClosedCaption, null, tint = Color.Black,
                                              modifier = Modifier.padding(end = 8.dp))
             Text(loc(when {

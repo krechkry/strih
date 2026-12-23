@@ -34,24 +34,25 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.helper.helperAnchor
 
 /** A whole page over Home: its title in the middle, Done on the right, the rest scrolls. */
 @Composable
-fun FullPage(title: String, done: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
-    Dialog(done, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+fun FullPage(title: String, done: () -> Unit, doneAnchor: String? = null, content: @Composable ColumnScope.() -> Unit) =
+    Dialog(done, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { cz.krechler.bombocut.helper.HelperHost(dialog = true, close = done) {
         Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
                 Text(loc(title), color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
-                TextButton(done, Modifier.align(Alignment.CenterEnd)) { Text(loc("Done"), color = Theme.accent, fontWeight = FontWeight.Bold) }
+                TextButton(done, Modifier.align(Alignment.CenterEnd).helperAnchor(doneAnchor ?: "", on = doneAnchor != null)) { Text(loc("Done"), color = Theme.accent, fontWeight = FontWeight.Bold) }
             }
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(26.dp), content = content)
         }
-    }
+    } }
 
 /** A group's small grey title and what is in it. */
 @Composable
-fun PageGroup(title: String, content: @Composable ColumnScope.() -> Unit) =
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { SmallTitle(title); content() }
+fun PageGroup(title: String, anchor: String? = null, content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.helperAnchor(anchor ?: "", on = anchor != null), verticalArrangement = Arrangement.spacedBy(10.dp)) { SmallTitle(title); content() }
 
 @Composable
 fun SmallTitle(title: String) = Text(loc(title).uppercase(), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

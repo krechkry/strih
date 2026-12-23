@@ -78,6 +78,8 @@ import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.engine.BeatCache
 import cz.krechler.bombocut.engine.ThumbnailCache
 import cz.krechler.bombocut.engine.WavePart
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.engine.Waveforms
 import cz.krechler.bombocut.engine.timelineMarks
 import cz.krechler.bombocut.model.AudioItem
@@ -272,7 +274,7 @@ private fun Handles(model: EditorModel, place: TimelinePlaces, px: Float, stripY
         val onCut = roll != null && roll.leading == leading && p.clips[i].id == (if (leading) roll.rightID else roll.leftID)
         val w = if (onCut) 22f else TimelineMap.clipHandle
         val x = (edge * px).toFloat() - (if (onCut) w / 2 else if (leading) w else 0f)
-        Canvas(Modifier.zIndex(3f).unclamped().offset(x = x.dp, y = stripY).size(w.dp, LaneLayout.strip).graphicsLayer { alpha = if (roll != null && !onCut) 0.3f else 1f }
+        Canvas(Modifier.zIndex(3f).unclamped().offset(x = x.dp, y = stripY).size(w.dp, LaneLayout.strip).helperAnchor(HelperAnchor.editorTrim, on = !leading).graphicsLayer { alpha = if (roll != null && !onCut) 0.3f else 1f }
                 .semantics { contentDescription = loc(if (leading) "Start of the clip" else "End of the clip") }) {
             handleShape(if (limit) limitRed else Theme.accent, leading || onCut, !leading || onCut, 6f)
             fun chevron(cx: Float, left: Boolean) {
@@ -403,18 +405,18 @@ private fun CutPickMark(source: Boolean, picked: Boolean, modifier: Modifier) {
 private fun CutButtonRow(model: EditorModel, place: TimelinePlaces, px: Float, stripY: Dp, seen: ClosedFloatingPointRange<Double>) {
     val p = model.project
     for (b in remember(p, px) { p.cutButtons(px.toDouble()) }) if (place.cuts[b.cut] in seen)
-        CutTransitionButton(b.hasTransition, (place.cuts[b.cut] * px).dp, stripY, if (b.hasTransition) "Edit transition" else "Add transition", 0)
+        CutTransitionButton(b.hasTransition, (place.cuts[b.cut] * px).dp, stripY, if (b.hasTransition) "Edit transition" else "Add transition", 0, HelperAnchor.editorCut)
     for (b in remember(p, px) { p.edgeButtons(px.toDouble()) })
         CutTransitionButton(b.hasTransition, (if (b.start) 0.0 else place.duration * px).dp, stripY,
-            if (b.start) (if (b.hasTransition) "Edit the way in" else "Add a fade from black") else (if (b.hasTransition) "Edit the way out" else "Add a fade to black"), if (b.start) 1 else -1)
+            if (b.start) (if (b.hasTransition) "Edit the way in" else "Add a fade from black") else (if (b.hasTransition) "Edit the way out" else "Add a fade to black"), if (b.start) 1 else -1, if (b.start) HelperAnchor.editorFadeIn else null)
 }
 
 /** A disc with a circle whose left half is filled (one picture giving way to the other). `side`: 1 = only its right half
  *  (the video's start), -1 = only the left one. Its tap area is much bigger (CutButtons.reaches). */
 @Composable
-private fun CutTransitionButton(filled: Boolean, x: Dp, stripY: Dp, label: String, side: Int) {
+private fun CutTransitionButton(filled: Boolean, x: Dp, stripY: Dp, label: String, side: Int, anchor: String?) {
     val size = CutButtons.size.dp
-    Canvas(Modifier.zIndex(3f).unclamped().offset(x = x - size / 2 - 1.dp, y = stripY + (LaneLayout.strip - size) / 2 - 1.dp).size(size + 2.dp).semantics { contentDescription = loc(label) }) {
+    Canvas(Modifier.zIndex(3f).unclamped().offset(x = x - size / 2 - 1.dp, y = stripY + (LaneLayout.strip - size) / 2 - 1.dp).size(size + 2.dp).helperAnchor(anchor ?: "", on = anchor != null).semantics { contentDescription = loc(label) }) {
         val c = center
         val left = if (side == 1) c.x else 0f
         val right = if (side == -1) c.x else this.size.width
@@ -430,6 +432,11 @@ private fun CutTransitionButton(filled: Boolean, x: Dp, stripY: Dp, label: Strin
         }
     }
 }
+
+/** Marks a lane's place for Bombo (HelperAnchors): it draws nothing and takes no touches. */
+@Composable
+internal fun LaneMark(id: String, from: Double, to: Double, px: Float, y: Dp, height: Dp) =
+    Box(Modifier.unclamped().offset(x = (from * px).dp, y = y).size(((to - from) * px).dp, height).helperAnchor(id))
 
 // MARK: Captions
 

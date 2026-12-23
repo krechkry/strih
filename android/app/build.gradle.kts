@@ -87,6 +87,11 @@ val copyEndCard by tasks.registering(Copy::class) {
     from(rootProject.file("../Bombocut/Resources")) { include("EndCard.mp4") }
     into(layout.buildDirectory.dir("generated/bombo-assets/endcard"))
 }
+/** Copies what Bombo knows (Helper/Knowledge.json, the iPhone app's own help file) into assets/helper: one source for both. */
+val copyKnowledge by tasks.registering(Copy::class) {
+    from(rootProject.file("../Bombocut/Helper")) { include("Knowledge.json") }
+    into(layout.buildDirectory.dir("generated/bombo-assets/helper"))
+}
 /** Copies the Bombo Library starter set (BomboLibrary/: manifest + CC0 / public domain sounds, 5 MB) into assets. */
 val copyLibrary by tasks.registering(Copy::class) {
     from(rootProject.file("../BomboLibrary"))
@@ -125,7 +130,7 @@ val copyMatting by tasks.registering(Copy::class) {
     from(mattingModels.map { file("libs/${it.first}") })
     into(layout.buildDirectory.dir("generated/bombo-assets/matting"))
 }
-tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts, copyEndCard, copyStickers, copyDances, copyLibrary, copyDenoiser, copyMatting, ortJni, copyBergamot) }
+tasks.named("preBuild") { dependsOn(copyStrings, copyKnowledge, copyFonts, copyLuts, copyEndCard, copyStickers, copyDances, copyLibrary, copyDenoiser, copyMatting, ortJni, copyBergamot) }
 
 /**
  * sherpa-onnx (speech model runtime for captions, Apache 2.0): the release AAR, fetched once into app/libs (52 MB, not

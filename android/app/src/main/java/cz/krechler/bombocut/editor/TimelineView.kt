@@ -61,6 +61,8 @@ import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.engine.ThumbnailCache
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.QuickAction
+import cz.krechler.bombocut.helper.HelperAnchor
+import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.cutButtonTime
 import kotlin.math.floor
 
@@ -201,6 +203,11 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         val seen = TimelinePlaces.seen(page, half, px)
         fun shown(a: Double, b: Double) = b >= seen.start && a <= seen.endInclusive
         Box(Modifier.matchParentSize().graphicsLayer { translationX = zero().toPx() }) {
+            // where the clips, captions, layers and sounds are, for Bombo (only when there are some)
+            LaneMark(HelperAnchor.editorClips, 0.0, place.duration, px, stripY, LaneLayout.strip)
+            p.captionTracks.flatMap { it.cues }.let { c -> if (c.isNotEmpty()) LaneMark(HelperAnchor.editorCaptions, c.minOf { it.start }, c.maxOf { it.end }, px, LaneLayout.top, capH) }
+            if (p.overlays.isNotEmpty()) LaneMark(HelperAnchor.editorLayers, p.overlays.minOf { it.start }, p.overlays.maxOf { it.end }, px, layersY, layH - layRowsTop)
+            if (p.audio.isNotEmpty()) LaneMark(HelperAnchor.editorSounds, p.audio.minOf { it.start }, p.audio.maxOf { it.end }, px, soundsY, LaneLayout.stack(soundRows.size, LaneLayout.sound))
             ClipStrip(model, tl, place, px, stripY, seen)
             if (moving == null) {
                 CaptionLanes(model, tl, px, seen)
@@ -265,7 +272,7 @@ private fun View.knock(t: Tick) {
 private fun IslandColumn(model: EditorModel, island: AddIsland, capTracks: Int, layersY: Dp, layH: Dp, stripY: Dp, sndH: Dp,
                          dim: Boolean, pick: (String) -> Unit) {
     val on = !dim
-    Box(Modifier.offset(y = LaneLayout.top).width(68.dp).height(stripY + LaneLayout.strip + LaneLayout.gap + sndH + 10.dp - LaneLayout.top)
+    Box(Modifier.offset(y = LaneLayout.top).width(68.dp).height(stripY + LaneLayout.strip + LaneLayout.gap + sndH + 10.dp - LaneLayout.top).helperAnchor(HelperAnchor.editorAdd)
         .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Theme.bg, 0.62f to Theme.bg, 1f to Theme.bg.copy(alpha = 0f)))
         .graphicsLayer { alpha = if (dim) 0.3f else 1f })
     // captions at the top, one mark per track
