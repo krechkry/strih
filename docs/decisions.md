@@ -2,6 +2,11 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Nová stabilizace až do 1.6, upscaler se zkoumá (INBOX)
+- Krystof schválil novou stabilizaci: nejdřív motor z obrazu pro iPhone, Mac a Android, pak gyro na Macu ([stabilizace.md](stabilizace.md)). "Nový stabilizer bude až na 1.6", do 1.5.2 se neslučuje.
+- Stabilizace čipu při natáčení nemusí být podle dokumentace Gyroflow vypnutá. Ověřuje se měřením na záběrech z FX30, než se to napíše do appky nebo nápovědy.
+- Do 1.6 chce Krystof i upscaler, když bude na mobil moc těžký, tak aspoň na Mac. Průzkum je v [upscaler.md](upscaler.md), o modelu rozhodne srovnání na záběrech.
+
 ## 2026-12-23: Knihovna zvuků si nechá jen celý soubor (iOS 1.5.2 42)
 - Krystof na otázku, jestli to na iPhonu opravit a nahrát nový build 1.5.2: "Ano."
 - **Příčina je na GitHub Pages, ne v knihovně.** Nasazený balík z 2026-12-13 měl 490 MB a všechny zvuky mají dohromady 497 MB, takže byl celý (s prázdnými soubory by měl nejvýš asi 250 MB). Část serverů GitHubu má ale u některých zvuků prázdnou kopii (značka souboru končí `-0`, datum je z nasazení) a posílá ji s kódem 200. Který server odpoví, je náhoda, proto počet kolísá. Od kdy to tak je, nevíme.

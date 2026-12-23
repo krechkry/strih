@@ -523,7 +523,8 @@ Průběžně:
 
 ## 1.6
 
-- [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Průzkum a zadání: [stabilizace.md](stabilizace.md). Nestaví se, čeká na Krystofovo ano
+- [ ] Lepší stabilizace (Krystof 2026-12-23: "stejně dobře jako DaVinci", iPhone, Mac i Android, na Macu navíc gyro). Průzkum a zadání: [stabilizace.md](stabilizace.md). Krystof schválil 2026-12-23, až do 1.6, ne do 1.5.2. Staví se: motor iOS / 1.6 / 01, test gyra Mac / 2.0 / 04
+- [ ] Upscaler (Krystof 2026-12-23, do 1.6, když bude na mobil moc těžký, tak aspoň Mac). Průzkum: [upscaler.md](upscaler.md). Další krok srovnání modelů na záběrech, čeká na Krystofovo ano
 - [ ] Magická maska: připomenout Krystofovi při přípravě 1.6. Kód je ve `v1.5` hotový a vypnutý přepínačem `MagicMask.enabled` (`Bombocut/Engine/MagicMask.swift`). Krystof 2026-12-14: "Není to blízko hotovému." Před zapnutím otestovat na iPhonu (rychlost, kvalita, paměť) a projít body "Později" u Magic Mask v sekci 1.5.
 
 ## Android
