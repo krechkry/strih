@@ -1,0 +1,285 @@
+import AppKit
+import AVFoundation
+import SwiftUI
+@testable import Bombocut
+
+/// What a project starts from. The four ways are also the answers to "What shall we do with it?".
+enum Start: String, CaseIterable, Identifiable {
+    case captions, reel, talk, blank
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .captions: L("Captions for a video", "Titulky k videu")
+        case .reel: L("Reel from footage", "Reelsko ze záběrů")
+        case .talk: L("Clips from an interview", "Klipy z rozhovoru")
+        case .blank: L("Empty project", "Prázdný projekt")
+        }
+    }
+    var note: String {
+        switch self {
+        case .captions: L("Drop a video in, the captions write themselves", "Pustíš video, titulky se napíšou samy")
+        case .reel: L("A short vertical video, you say how long", "Krátké video na výšku, délku si řekneš")
+        case .talk: L("A podcast or a long video, you pick the sentences", "Podcast nebo dlouhé video, vybereš věty")
+        case .blank: L("Just the timeline", "Jen timeline")
+        }
+    }
+    var icon: String {
+        switch self { case .captions: "captions.bubble"; case .reel: "film.stack"; case .talk: "text.quote"; case .blank: "plus" }
+    }
+}
+
+/// The whole app's state: where the person is, the projects, and what is just coming in.
+@MainActor @Observable
+final class Desk {
+    static let shared = Desk()
+
+    enum Place { case home, edit(Session), talk(Session) }
+    private(set) var place = Place.home
+    private(set) var projects: [Project] = []
+    var tab = HomeTab.projects
+    enum HomeTab: Hashable { case projects, styles }
+
+    /// Files dropped on the window, waiting for "What shall we do with it?"
+    var asked: [URL]?
+    /// Footage of a reel, waiting for "How long?"
+    var reel: [Shot]?
+    private(set) var bringing: Bringing?
+    /// One sentence at the bottom of the window (what went wrong, what just happened).
+    var says: Say?
+    struct Say: Equatable { var text: String; var bad = false; var id = UUID() }
+
+    @ObservationIgnored let store = DocStore()
+
+    var session: Session? {
+        switch place { case .home: nil; case .edit(let s), .talk(let s): s }
+    }
+
+    func say(_ text: String, bad: Bool = false) {
+        let s = Say(text: text, bad: bad)
+        withAnimation(.easeOut(duration: 0.2)) { says = s }
+        Task {
+            try? await Task.sleep(for: .seconds(bad ? 9 : 5))
+            if says == s { withAnimation(.easeOut(duration: 0.3)) { says = nil } }
+        }
+    }
+
+    func refresh() {
+        projects = store.projects()
+        Files.reach(projects.reduce(into: []) { $0.formUnion($1.mediaFiles) })
+    }
+
+    // MARK: Starting
+
+    /// Files came into the window on the home screen.
+    func drop(_ urls: [URL]) {
+        let files = Bringing.files(urls)
+        guard !files.isEmpty else { return say(L("There is nothing in it I can put into a video.", "Nic z toho do videa dát nejde."), bad: true) }
+        withAnimation(.easeOut(duration: 0.18)) { asked = files }
+    }
+
+    func choose(for start: Start) {
+        guard start != .blank else { return begin(.blank, []) }
+        let p = NSOpenPanel()
+        p.allowsMultipleSelection = start == .reel
+        p.canChooseDirectories = start == .reel
+        p.allowedContentTypes = start == .reel ? Bringing.types : [.movie, .video]
+        p.message = start.note
+        p.prompt = L("Choose", "Vybrat")
+        guard p.runModal() == .OK else { return }
+        begin(start, Bringing.files(p.urls))
+    }
+
+    func chooseAny() {
+        let p = NSOpenPanel()
+        p.allowsMultipleSelection = true
+        p.canChooseDirectories = true
+        p.allowedContentTypes = Bringing.types
+        p.prompt = L("Choose", "Vybrat")
+        if p.runModal() == .OK { drop(p.urls) }
+    }
+
+    func begin(_ start: Start, _ urls: [URL]) {
+        withAnimation(.easeOut(duration: 0.18)) { asked = nil }
+        guard !urls.isEmpty else { return start == .blank ? make(.blank, [], name: nil) : choose(for: start) }
+        Task {
+            let shots = await bring(urls)
+            guard !shots.isEmpty else { return }
+            if start == .reel, shots.contains(where: { $0.kind != .sound }) {
+                withAnimation(.easeOut(duration: 0.18)) { reel = Self.byTime(shots) }
+            } else { make(start, Self.byTime(shots), name: nil) }
+        }
+    }
+
+    /// Brings files in with a card that says how far it is.
+    func bring(_ urls: [URL]) async -> [Shot] {
+        let b = Bringing()
+        let show = Task { try? await Task.sleep(for: .milliseconds(350)); if !Task.isCancelled { withAnimation { bringing = b } } }
+        let shots = await b.bring(urls)
+        show.cancel()
+        withAnimation { bringing = nil }
+        if !b.problems.isEmpty { say(b.problems.prefix(3).joined(separator: "\n"), bad: true) }
+        return shots
+    }
+
+    /// Footage in the order it was shot, sounds last.
+    static func byTime(_ s: [Shot]) -> [Shot] {
+        s.enumerated().sorted { a, b in
+            if (a.element.kind == .sound) != (b.element.kind == .sound) { return b.element.kind == .sound }
+            if let x = a.element.taken, let y = b.element.taken, x != y { return x < y }
+            return a.element.name == b.element.name ? a.offset < b.offset : a.element.name.localizedStandardCompare(b.element.name) == .orderedAscending
+        }.map(\.element)
+    }
+
+    /// How long each piece is in a video of `total` seconds: the same for all, a shot shorter than that gives the rest
+    /// to the others.
+    nonisolated static func share(_ lengths: [Double], total: Double) -> [Double] {
+        var out = [Double](repeating: 0, count: lengths.count), left = total, open = Array(lengths.indices)
+        while !open.isEmpty {
+            let each = left / Double(open.count), short = open.filter { lengths[$0] <= each }
+            guard !short.isEmpty else { for i in open { out[i] = each }; break }
+            for i in short { out[i] = lengths[i]; left -= lengths[i] }
+            open.removeAll { short.contains($0) }
+        }
+        return out
+    }
+
+    /// `length`: a reel's length, nil leaves the shots whole.
+    func make(_ start: Start, _ shots: [Shot], name: String?, length: Double? = nil) {
+        withAnimation(.easeOut(duration: 0.18)) { reel = nil }
+        let film = shots.filter { $0.kind != .sound }
+        var p = Project(name: name ?? fresh(start, shots))
+        p.canvas = start == .reel ? Canvas(ratioW: 9, ratioH: 16) : Media.canvas(for: film.first?.size)
+        if start != .blank || film.count == 1 {
+            p.clips = film.map { $0.made() }
+            if start == .reel, let length {
+                for (k, d) in Self.share(p.clips.map(\.duration), total: length).enumerated() where p.clips[k].duration > d + 0.02 {
+                    // from the middle: the start and the end of a shot is the hand on the camera
+                    let rest = p.clips[k].duration - d
+                    p.clips[k].inPoint += rest / 2
+                    p.clips[k].outPoint = p.clips[k].inPoint + d
+                }
+            }
+        }
+        if start == .reel, let music = shots.first(where: { $0.kind == .sound }), p.duration > 0 {
+            var a = AudioItem(file: music.file, name: music.name, sourceDuration: music.length, start: 0, duration: min(music.length, p.duration))
+            a.fadeOut = 1.5
+            p.audio = [a]
+        }
+        do {
+            try store.add(ProjectDoc(p))
+            var l = ShotList()
+            l.shots = shots
+            l.save(p.id)
+        } catch { return say(error.localizedDescription, bad: true) }
+        open(p.id, start: start)
+    }
+
+    /// A name nobody has to think about: the file's own, or the day.
+    private func fresh(_ start: Start, _ shots: [Shot]) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: Tongue.czech ? "cs" : "en")
+        f.setLocalizedDateFormatFromTemplate("d MMMM")
+        let base = shots.filter { $0.kind != .sound }.count == 1 ? shots[0].name : (start == .reel ? L("Reel, ", "Reel, ") : L("Video, ", "Video, ")) + f.string(from: Date())
+        let have = Set(store.projects().map(\.name))
+        return have.contains(base) ? (2...).lazy.map { "\(base) \($0)" }.first { !have.contains($0) }! : base
+    }
+
+    // MARK: Opening and closing
+
+    func open(_ id: UUID, start: Start? = nil) {
+        Task {
+            do {
+                let s = try await Session.open(id, store: store)
+                withAnimation(.easeOut(duration: 0.2)) { place = start == .talk ? .talk(s) : .edit(s) }
+                s.began(start)
+            } catch { say(error.localizedDescription, bad: true) }
+        }
+    }
+
+    func goHome() {
+        guard let s = session else { return }
+        s.close()
+        withAnimation(.easeOut(duration: 0.2)) { place = .home }
+        refresh()
+    }
+
+    /// The interview's clips are picked, or the person wants its timeline.
+    func editInstead() { if case .talk(let s) = place { withAnimation { place = .edit(s) } } }
+    func talkInstead() { if case .edit(let s) = place { s.stage.pause(); withAnimation { place = .talk(s) } } }
+
+    // MARK: Projects
+
+    func rename(_ id: UUID, _ name: String) {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty else { return }
+        Task {
+            try? await store.session(id) { d in try d.change("name") { $0.name = n } }
+            refresh()
+        }
+    }
+
+    func duplicate(_ p: Project) {
+        var q = p
+        q.id = UUID()
+        q.created = Date()
+        q.modified = Date()
+        q.name = p.name + L(" copy", " kopie")
+        ShotList.load(p.id).save(q.id)
+        do { try store.add(ProjectDoc(q)) } catch { say(error.localizedDescription, bad: true) }
+        refresh()
+    }
+
+    func delete(_ p: Project) {
+        let a = NSAlert()
+        a.messageText = L("Delete \"\(p.name)\"?", "Smazat \"\(p.name)\"?")
+        a.informativeText = L("Your original files stay where they are.", "Tvoje původní soubory zůstanou, kde jsou.")
+        a.addButton(withTitle: L("Delete", "Smazat")).hasDestructiveAction = true
+        a.addButton(withTitle: L("Cancel", "Zrušit"))
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        remove(p)
+    }
+
+    func remove(_ p: Project) {
+        // only what no other project uses, its list of files included
+        let mine = p.mediaFiles.union(ShotList.load(p.id).shots.map(\.file))
+        let others = projects.filter { $0.id != p.id }.reduce(into: Set<String>()) { $0.formUnion($1.mediaFiles); $0.formUnion(ShotList.load($1.id).shots.map(\.file)) }
+        try? FileManager.default.removeItem(at: Paths.projects.appendingPathComponent(p.id.uuidString + ".json"))
+        try? FileManager.default.removeItem(at: store.root.appendingPathComponent(p.id.uuidString))
+        ShotList.remove(p.id)
+        Posters.shared.forget(p.id)
+        Files.forget(mine.subtracting(others))
+        refresh()
+    }
+}
+
+/// The pictures of projects on the home screen: the last frame seen in the editor, or the first frame of the first clip.
+@MainActor @Observable
+final class Posters {
+    static let shared = Posters()
+    private(set) var images: [UUID: NSImage] = [:]
+    @ObservationIgnored private var asked: Set<UUID> = []
+    private static let folder = Folders.caches.appendingPathComponent("posters", isDirectory: true)
+    private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".jpg") }
+
+    func want(_ p: Project) {
+        guard images[p.id] == nil, asked.insert(p.id).inserted else { return }
+        if let i = NSImage(contentsOf: Self.url(p.id)) { images[p.id] = i; return }
+        guard let c = p.clips.first(where: { !$0.isOff }) else { return }
+        Task {
+            let g = AVAssetImageGenerator(asset: AVURLAsset(url: Paths.mediaURL(c.mediaFile)))
+            g.appliesPreferredTrackTransform = true
+            g.maximumSize = CGSize(width: 900, height: 900)
+            guard let i = try? await g.image(at: CMTime(seconds: c.inPoint + min(0.5, c.duration / 2), preferredTimescale: 600)).image else { return }
+            images[p.id] = NSImage(cgImage: i, size: .zero)
+        }
+    }
+
+    func put(_ id: UUID, _ i: CGImage) {
+        images[id] = NSImage(cgImage: i, size: .zero)
+        asked.insert(id)
+        try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+        try? NSBitmapImageRep(cgImage: i).representation(using: .jpeg, properties: [.compressionFactor: 0.8])?.write(to: Self.url(id))
+    }
+
+    func forget(_ id: UUID) { images[id] = nil; asked.remove(id); try? FileManager.default.removeItem(at: Self.url(id)) }
+}

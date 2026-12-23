@@ -1,0 +1,261 @@
+import AppKit
+import AVFoundation
+import UniformTypeIdentifiers
+@testable import Bombocut
+
+/// One file brought into a project, used in the video or not.
+struct Shot: Codable, Hashable, Identifiable {
+    enum Kind: String, Codable { case video, photo, sound }
+    var file: String              // in the Media folder
+    var name: String              // as the person knows it
+    var kind: Kind
+    var length: Double
+    var aspect: Double?
+    var taken: Date?
+    var hasSound = true
+    /// The picked part (I and O on its thumbnail): what goes into the video.
+    var from: Double?
+    var to: Double?
+    /// Turned from a file the Mac can't play, or a held picture: the clip made for it.
+    var clip: Clip?
+    var id: String { file }
+    var size: CGSize? { aspect.map { CGSize(width: $0 * 1000, height: 1000) } }
+
+    /// A new clip of it (the picked part).
+    func made() -> Clip {
+        var c = clip ?? Clip(mediaFile: file, sourceDuration: length)
+        c.id = UUID()
+        if clip == nil {
+            c.aspect = aspect
+            c.fill = true
+            if let from { c.inPoint = max(0, from) }
+            if let to, to > c.inPoint + 0.05 { c.outPoint = min(length, to) }
+        }
+        return c
+    }
+}
+
+/// The files of a project: kept next to it, the project's own format only knows what is on the timeline.
+struct ShotList: Codable {
+    var shots: [Shot] = []
+
+    private static let folder = Folders.support.appendingPathComponent("Shots", isDirectory: true)
+    private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }
+
+    static func load(_ id: UUID) -> ShotList {
+        (try? JSONDecoder().decode(ShotList.self, from: Data(contentsOf: url(id)))) ?? ShotList()
+    }
+    func save(_ id: UUID) {
+        try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+        try? JSONEncoder().encode(self).write(to: Self.url(id), options: .atomic)
+    }
+    static func remove(_ id: UUID) { try? FileManager.default.removeItem(at: url(id)) }
+
+    /// What is on the timeline and nobody told this list about (a project from the phone, or Claude's import).
+    mutating func add(missing p: Project) {
+        let have = Set(shots.map(\.file))
+        for c in p.clips where !have.contains(c.mediaFile) && !shots.contains(where: { $0.file == c.mediaFile }) && c.stack == nil && c.reversed == nil {
+            shots.append(Shot(file: c.mediaFile, name: Files.name(c.mediaFile), kind: c.still ? .photo : .video, length: c.sourceDuration, aspect: c.aspect, clip: c.still ? c : nil))
+        }
+    }
+}
+
+/// Where the media really is. A file on this disk is a clone in the Media folder and takes no space. One on another disk
+/// stays there: the Media folder has a link to it, and a bookmark that lets the app open it again after a restart.
+@MainActor
+enum Files {
+    private struct Known: Codable {
+        var name: String
+        var bookmark: Data?
+        var path: String?
+        var volume: String?
+    }
+    private static let store = Folders.support.appendingPathComponent("files.json")
+    private static var known: [String: Known] = (try? JSONDecoder().decode([String: Known].self, from: Data(contentsOf: store))) ?? [:]
+    private static var open: Set<String> = []
+
+    private static func keep() {
+        try? FileManager.default.createDirectory(at: Folders.support, withIntermediateDirectories: true)
+        try? JSONEncoder().encode(known).write(to: store, options: .atomic)
+    }
+
+    /// The name the file came with.
+    static func name(_ file: String) -> String { known[file]?.name ?? (file as NSString).deletingPathExtension }
+    static func rename(_ file: String, _ name: String) { known[file, default: Known(name: name)].name = name; keep() }
+
+    static func isHere(_ file: String) -> Bool { FileManager.default.fileExists(atPath: Paths.mediaURL(file).path) }
+
+    /// The disk a missing file is on.
+    static func volume(_ file: String) -> String? { known[file]?.volume }
+
+    /// Lets the app read the linked files of a project (once each while it runs).
+    static func reach(_ files: Set<String>) {
+        for f in files where !open.contains(f) {
+            guard let mark = known[f]?.bookmark else { continue }
+            var stale = false
+            guard let u = try? URL(resolvingBookmarkData: mark, options: [.withSecurityScope, .withoutUI, .withoutMounting], bookmarkDataIsStale: &stale) else { continue }
+            _ = u.startAccessingSecurityScopedResource()
+            open.insert(f)
+            if u.path != known[f]?.path { link(f, to: u) }
+            if stale, let new = try? u.bookmarkData(options: .withSecurityScope) { known[f]?.bookmark = new; keep() }
+        }
+    }
+
+    private static func link(_ file: String, to u: URL) {
+        let at = Paths.mediaURL(file)
+        try? FileManager.default.removeItem(at: at)
+        try? FileManager.default.createSymbolicLink(at: at, withDestinationURL: u)
+        known[file]?.path = u.path
+        known[file]?.volume = (try? u.resourceValues(forKeys: [.volumeNameKey]))?.volumeName
+        keep()
+    }
+
+    /// The person showed where a missing file is now.
+    static func relink(_ file: String, to u: URL) throws {
+        _ = u.startAccessingSecurityScopedResource()
+        known[file, default: Known(name: u.deletingPathExtension().lastPathComponent)].bookmark = try? u.bookmarkData(options: .withSecurityScope)
+        open.insert(file)
+        link(file, to: u)
+        guard isHere(file) else { throw EditError(L("That file can't be opened.", "Ten soubor nejde otevřít.")) }
+    }
+
+    /// Whether the file should stay where it is: another disk, but not a camera card (that goes back into the camera).
+    private nonisolated static func stays(_ u: URL) -> Bool {
+        let v = try? u.resourceValues(forKeys: [.volumeURLKey, .volumeIsRemovableKey, .volumeIsLocalKey])
+        guard let here = try? Paths.media.resourceValues(forKeys: [.volumeURLKey]).volume, let there = v?.volume else { return false }
+        return here != there && v?.volumeIsRemovable != true
+    }
+
+    /// Brings a file into the Media folder and gives back its name there.
+    static func bring(_ u: URL) async throws -> String {
+        Paths.ensure()
+        let name = u.deletingPathExtension().lastPathComponent
+        let ext = u.pathExtension.isEmpty ? "mov" : u.pathExtension.lowercased()
+        // the same file again: the one that is here already
+        if let f = known.first(where: { $0.value.path == u.path && isHere($0.key) })?.key { return f }
+        let file = UUID().uuidString + "." + ext
+        if stays(u) {
+            known[file] = Known(name: name, bookmark: try? u.bookmarkData(options: .withSecurityScope))
+            open.insert(file)
+            link(file, to: u)
+            return file
+        }
+        let to = Paths.mediaURL(file)
+        try await Task.detached(priority: .userInitiated) { try FileManager.default.copyItem(at: u, to: to) }.value
+        known[file] = Known(name: name)
+        keep()
+        return file
+    }
+
+    /// A file made here (a converted video, a held photo) under the name of what it was made from.
+    static func note(_ file: String, name: String) { known[file] = Known(name: name); keep() }
+
+    static func forget(_ files: Set<String>) {
+        for f in files {
+            try? FileManager.default.removeItem(at: Paths.mediaURL(f))
+            known[f] = nil
+        }
+        keep()
+    }
+}
+
+/// Bringing files in: what is what, and turning into something playable what isn't.
+@MainActor @Observable
+final class Bringing {
+    var total = 0, done = 0
+    var note = ""
+    var part: Double?
+    var problems: [String] = []
+    private var stopped = false
+    func stop() { stopped = true }
+
+    static let types: [UTType] = [.movie, .video, .image, .audio, .folder]
+
+    /// The files in what was dropped: folders opened, the rest that makes no sense in a video left out.
+    nonisolated static func files(_ picked: [URL]) -> [URL] {
+        var out: [URL] = []
+        for u in picked {
+            var dir: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: u.path, isDirectory: &dir) else { continue }
+            if dir.boolValue {
+                let all = FileManager.default.enumerator(at: u, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles, .skipsPackageDescendants])
+                while let f = all?.nextObject() as? URL { if kind(f) != nil { out.append(f) } }
+            } else if kind(u) != nil { out.append(u) }
+        }
+        return out
+    }
+
+    nonisolated static func kind(_ u: URL) -> Shot.Kind? {
+        let old: Set<String> = ["mts", "m2ts", "avi", "mkv", "webm", "mpg", "ts", "mod", "tod"]
+        if old.contains(u.pathExtension.lowercased()) { return .video }
+        guard let t = UTType(filenameExtension: u.pathExtension) ?? (try? u.resourceValues(forKeys: [.contentTypeKey]))?.contentType else { return nil }
+        if t.conforms(to: .movie) || t.conforms(to: .video) { return .video }
+        if t.conforms(to: .image) { return .photo }
+        return t.conforms(to: .audio) ? .sound : nil
+    }
+
+    func bring(_ urls: [URL]) async -> [Shot] {
+        total = urls.count
+        var out: [Shot] = []
+        for u in urls {
+            if stopped { break }
+            let name = u.deletingPathExtension().lastPathComponent
+            note = u.lastPathComponent
+            part = nil
+            let open = u.startAccessingSecurityScopedResource()
+            do { out.append(try await one(u, name)) } catch {
+                problems.append("\(u.lastPathComponent): \((error as? EditError)?.text ?? error.localizedDescription)")
+            }
+            _ = open   // stays open while the app runs: the file may be a link
+            done += 1
+        }
+        return out
+    }
+
+    private func one(_ u: URL, _ name: String) async throws -> Shot {
+        let cant = EditError(L("it can't be opened", "nejde otevřít"))
+        if GifVideo.isAnimated(u) {
+            let gif = try await GifVideo.make(from: u), d = try await Media.probe(gif.url).duration
+            let c = Media.gifClip(gif, duration: d)
+            Files.note(c.mediaFile, name: name)
+            return Shot(file: c.mediaFile, name: name, kind: .photo, length: d, aspect: c.aspect, hasSound: false, clip: c)
+        }
+        switch Self.kind(u) {
+        case .photo:
+            let v = try await StillVideo.make(fromImageAt: u), info = try await Media.probe(v)
+            var c = StillVideo.clip(v, size: info.size)
+            c.fill = true
+            Files.note(c.mediaFile, name: name)
+            return Shot(file: c.mediaFile, name: name, kind: .photo, length: c.sourceDuration, aspect: c.aspect, taken: Self.taken(u), hasSound: false, clip: c)
+        case .sound:
+            let f = try await Files.bring(u), a = AVURLAsset(url: Paths.mediaURL(f))
+            guard try await !a.loadTracks(withMediaType: .audio).isEmpty else { throw EditError(L("there is no sound in it", "není v něm zvuk")) }
+            return Shot(file: f, name: name, kind: .sound, length: try await a.load(.duration).seconds)
+        case .video:
+            switch await Task.detached(operation: { LegacyVideo.verdict(u) }).value {
+            case .unsupported(let why): throw EditError(why)
+            case .convert:
+                part = 0
+                let r = try await LegacyVideo.convert(u) { p in Task { @MainActor in self.part = p } }
+                Files.note(r.url.lastPathComponent, name: name)
+                return try await video(r.url.lastPathComponent, name, u)
+            case .native: return try await video(try await Files.bring(u), name, u)
+            }
+        case nil: throw cant
+        }
+    }
+
+    private func video(_ file: String, _ name: String, _ from: URL) async throws -> Shot {
+        let at = Paths.mediaURL(file)
+        guard let info = try? await Media.probe(at), info.duration > 0.05 else { throw EditError(L("it can't be opened", "nejde otevřít")) }
+        if let why = await CameraVideo.problem(at) { throw EditError(why) }
+        let a = AVURLAsset(url: at)
+        let sound = (try? await a.loadTracks(withMediaType: .audio))?.isEmpty == false
+        var taken: Date?
+        if let m = try? await a.load(.creationDate) { taken = try? await m.load(.dateValue) }
+        return Shot(file: file, name: name, kind: .video, length: info.duration, aspect: info.size.height > 0 ? info.size.width / info.size.height : nil,
+                    taken: taken ?? Self.taken(from), hasSound: sound)
+    }
+
+    private static func taken(_ u: URL) -> Date? { (try? u.resourceValues(forKeys: [.creationDateKey]))?.creationDate }
+}

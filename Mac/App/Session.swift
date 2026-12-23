@@ -1,0 +1,371 @@
+import AppKit
+import AVFoundation
+import SwiftUI
+@testable import Bombocut
+
+/// One open project: what the person sees, has picked and does. Every change goes through the command layer
+/// (`ProjectDoc`), has a name and one step back, and is saved right away.
+@MainActor @Observable
+final class Session {
+    enum Tab: String, CaseIterable { case shots, captions, music, effects }
+
+    let id: UUID
+    @ObservationIgnored let store: DocStore
+    let stage = Stage()
+    private(set) var doc: ProjectDoc
+    /// What the hand is just doing (a drag, a slider): shown, not written yet.
+    private(set) var draft: Project?
+    private(set) var shots: [Shot]
+
+    var tab = Tab.shots { didSet { if tab != oldValue { shelfPick = [] } } }
+    /// Clips, layers, sounds and caption lines that are selected on the timeline.
+    var picked: Set<UUID> = []
+    /// Files selected in the panel.
+    var shelfPick: Set<String> = []
+    /// The in and out points on the timeline (I and O).
+    var range: ClosedRange<Double>?
+    var closeGaps: Bool = UserDefaults.standard.object(forKey: "macCloseGaps") as? Bool ?? true { didSet { UserDefaults.standard.set(closeGaps, forKey: "macCloseGaps") } }
+    var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
+    var exporting = false
+    let words = WordsJob()
+
+    /// The project as it shows now.
+    var p: Project { draft ?? doc.project }
+
+    init(_ doc: ProjectDoc, store: DocStore) {
+        self.doc = doc
+        self.store = store
+        id = doc.project.id
+        var l = ShotList.load(doc.project.id)
+        l.add(missing: doc.project)
+        shots = l.shots
+    }
+
+    static func open(_ id: UUID, store: DocStore) async throws -> Session {
+        let doc = try await store.copy(id)
+        let s = Session(doc, store: store)
+        Files.reach(doc.project.mediaFiles.union(s.shots.map(\.file)))
+        return s
+    }
+
+    /// The window shows it for the first time.
+    func began(_ start: Start?) {
+        Proxies.shared.changed = { [weak self] in self?.stage.refresh() }
+        SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in s.p.clips.compactMap { SpeechCleanup.key($0) } + s.p.audio.compactMap { SpeechCleanup.key($0) } } ?? []) }
+        stage.show(p)
+        wantCopies()
+        watch()
+        if start == .captions || (start == nil && p.captions != nil && !p.captions!.cues.isEmpty) { tab = .captions }
+        if start == .captions || start == .talk { words.begin(self) }
+    }
+
+    func close() {
+        words.cancel()
+        eyes?.cancel()
+        eyes = nil
+        let id = id, stage = stage
+        stage.pause()
+        Task {
+            if let i = await stage.picture() { Posters.shared.put(id, i) }
+            stage.close()
+        }
+    }
+
+    private func wantCopies() {
+        Proxies.shared.want(p.clips.filter { !$0.isGap }.map(\.mediaFile) + p.overlays.compactMap { o in if case .video(let f, _, _) = o.kind { f } else { nil } })
+        let speech = SpeechCleanup.shared.missing(in: p)
+        if !speech.isEmpty { SpeechCleanup.shared.process(sources: speech) { [weak self] in self?.stage.refresh() } }
+    }
+
+    // MARK: Changing
+
+    private struct Redo { var what: String; var project: Project }
+    private var undone: [Redo] = []
+    typealias Change = @MainActor (inout ProjectDoc) throws -> Void
+    @ObservationIgnored private var waiting: [Change] = []
+    @ObservationIgnored private var saving = false
+    private(set) var saved = true
+
+    /// Shows a change without writing it.
+    func preview(_ body: (inout Project) throws -> Void) {
+        var q = doc.project
+        guard (try? q.edit(body)) != nil else { return }
+        draft = q
+        stage.show(q)
+    }
+    func dropPreview() { if draft != nil { draft = nil; stage.show(p) } }
+
+    /// Writes a change. `body` runs again on what is saved (Claude may have changed something meanwhile), so it names
+    /// things by their id and makes the same ones every time.
+    @discardableResult
+    func change(_ what: String, at: Double? = nil, _ body: @escaping (inout Project) throws -> Void) -> Bool {
+        draft = nil
+        do { try doc.change(what, body) } catch {
+            stage.show(p)
+            Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true)
+            return false
+        }
+        undone = []
+        after(at) { try $0.change(what, body) }
+        return true
+    }
+
+    private func after(_ at: Double? = nil, _ again: @escaping Change) {
+        let have = p.ids.union(p.audio.map(\.id))
+        picked.formIntersection(have)
+        stage.show(p, at: at)
+        wantCopies()
+        waiting.append(again)
+        save()
+    }
+
+    private func save() {
+        saved = false
+        guard !saving else { return }
+        saving = true
+        Task {
+            while !waiting.isEmpty {
+                let now = waiting
+                waiting = []
+                do {
+                    let d = try await store.session(id) { d in
+                        for c in now { do { try c(&d) } catch { Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) } }
+                        return d
+                    }
+                    if waiting.isEmpty { take(d) }
+                } catch {
+                    Desk.shared.say(L("The project can't be saved: ", "Projekt nejde uložit: ") + ((error as? EditError)?.text ?? error.localizedDescription), bad: true)
+                }
+            }
+            saving = false
+            saved = true
+        }
+    }
+
+    /// Waits until everything is on the disk.
+    func written() async { while saving || !waiting.isEmpty { try? await Task.sleep(for: .milliseconds(10)) } }
+
+    /// What is on the disk, with what someone else did.
+    private func take(_ d: ProjectDoc) {
+        let other = d.project.clips != doc.project.clips || d.project.captionTracks != doc.project.captionTracks || d.project.overlays != doc.project.overlays
+            || d.project.audio != doc.project.audio || d.project.canvas != doc.project.canvas || d.project.name != doc.project.name || d.project.stacks != doc.project.stacks
+        doc = d
+        guard other else { return }
+        undone = []
+        picked.formIntersection(p.ids.union(p.audio.map(\.id)))
+        var l = ShotList(shots: shots)
+        l.add(missing: d.project)
+        shots = l.shots
+        Files.reach(d.project.mediaFiles)
+        if draft == nil { stage.show(p) }
+        wantCopies()
+    }
+
+    var canUndo: Bool { !doc.undoStack.isEmpty }
+    var canRedo: Bool { !undone.isEmpty }
+    var undoName: String? { doc.log.last { $0.rev == doc.undoStack.last?.rev }?.what }
+
+    func undo() {
+        guard canUndo else { return }
+        let was = doc.project
+        do {
+            let what = try doc.undo()
+            undone.append(Redo(what: what, project: was))
+            after { _ = try $0.undo() }
+        } catch { Desk.shared.say((error as? EditError)?.text ?? error.localizedDescription, bad: true) }
+    }
+
+    func redo() {
+        guard let r = undone.popLast() else { return }
+        let rest = undone
+        let back = r.project
+        change(r.what) { q in
+            let id = q.id
+            q = back
+            q.id = id
+        }
+        undone = rest
+    }
+
+    // MARK: Someone else's changes (Claude, the phone)
+
+    @ObservationIgnored private var eyes: DispatchSourceFileSystemObject?
+    private func watch() {
+        let dir = store.root.appendingPathComponent(id.uuidString)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let fd = Darwin.open(dir.path, O_EVTONLY)
+        guard fd >= 0 else { return }
+        let e = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
+        e.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.look() } }
+        e.setCancelHandler { Darwin.close(fd) }
+        e.resume()
+        eyes = e
+    }
+
+    @ObservationIgnored private var looking = false
+    private func look() {
+        guard !looking, !saving else { return }
+        looking = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            looking = false
+            guard !saving, waiting.isEmpty, let d = try? await store.copy(id), d.rev != doc.rev, waiting.isEmpty else { return }
+            take(d)
+        }
+    }
+
+    // MARK: The files
+
+    private func keepShots() { ShotList(shots: shots).save(id) }
+
+    func add(_ new: [Shot]) {
+        for s in new where !shots.contains(where: { $0.file == s.file }) { shots.append(s) }
+        keepShots()
+    }
+
+    /// Files dropped on the panel (`at` nil) or straight on the timeline.
+    func bring(_ urls: [URL], at: Double? = nil, over: Bool = false) {
+        let files = Bringing.files(urls)
+        guard !files.isEmpty else { return Desk.shared.say(L("There is nothing in it I can put into a video.", "Nic z toho do videa dát nejde."), bad: true) }
+        Task {
+            let new = Desk.byTime(await Desk.shared.bring(files))
+            guard !new.isEmpty else { return }
+            add(new)
+            if let at { put(new, at: at, how: over ? .over : .insert) }
+        }
+    }
+
+    func chooseFiles() {
+        let o = NSOpenPanel()
+        o.allowsMultipleSelection = true
+        o.canChooseDirectories = true
+        o.allowedContentTypes = Bringing.types
+        o.prompt = L("Add", "Přidat")
+        if o.runModal() == .OK { bring(o.urls) }
+    }
+
+    func update(_ file: String, _ change: (inout Shot) -> Void) {
+        guard let k = shots.firstIndex(where: { $0.file == file }) else { return }
+        change(&shots[k])
+        keepShots()
+    }
+
+    /// Takes files out of the project's list (those in the video stay).
+    func forget(_ files: Set<String>) {
+        let used = p.mediaFiles
+        if !files.isDisjoint(with: used) { Desk.shared.say(L("What is in the video stays in the list.", "Co je ve videu, zůstane v seznamu.")) }
+        shots.removeAll { files.contains($0.file) && !used.contains($0.file) }
+        shelfPick = []
+        keepShots()
+    }
+
+    enum Put { case end, insert, overwrite, over }
+    /// Footage onto the timeline: at the end, between (F9), over what is there (F10), on the track above (F12).
+    func put(_ new: [Shot], at t: Double, how: Put) {
+        let clips = new.filter { $0.kind != .sound }.map { $0.made() }
+        let at = stage.grid(max(0, t))
+        let sounds = new.filter { $0.kind == .sound }.map { s in
+            var a = AudioItem(file: s.file, name: s.name, sourceDuration: s.length, start: at, duration: (s.to ?? s.length) - (s.from ?? 0))
+            a.inPoint = s.from ?? 0
+            return a
+        }
+        let shape = p.clips.isEmpty && p.overlays.isEmpty ? new.first { $0.kind != .sound }?.size : nil
+        var ids = Set<UUID>()
+        let ok = change(L("Add footage", "Přidat záběr")) { q in
+            if let shape { q.canvas = Media.canvas(for: shape) }
+            switch how {
+            case .end: q.clips += clips
+            case .insert: q.insert(clips, at: min(at, q.duration))
+            case .overwrite: q.overwrite(clips, at: min(at, q.duration))
+            case .over:
+                var s = at
+                for c in clips {
+                    var o = Overlay(kind: .video(file: c.mediaFile, sourceDuration: c.sourceDuration, inPoint: c.inPoint), start: s, duration: c.duration)
+                    o.id = c.id
+                    o.aspect = c.aspect
+                    o.volume = 0
+                    if let a = c.aspect { let b = Clip.baseFraction(aspect: a, fill: false, canvasAspect: q.canvas.aspect); o.transform.scale = 1 / max(0.01, min(b.width, b.height)) }
+                    o.track = 0
+                    q.placeNewOverlay(&o)
+                    q.overlays.append(o)
+                    s += c.duration
+                }
+            }
+            // music as long as the video, not the other way round
+            let end = q.duration
+            for var a in sounds { if end > a.start + 1 { a.duration = min(a.duration, end - a.start) }; q.audio.append(a) }
+        }
+        if ok { ids = Set(clips.map(\.id) + sounds.map(\.id)); picked = ids }
+    }
+
+    // MARK: What the keys and the menus do
+
+    func split() {
+        let t = stage.time, who = picked
+        change(L("Cut", "Rozdělit")) { try $0.split(who, at: t) }
+    }
+
+    /// `close` nil: by the switch.
+    func removePicked(close: Bool? = nil) {
+        if let range, picked.isEmpty { return removeRange(range) }
+        let ids = picked
+        guard !ids.isEmpty else { return }
+        let first = p.starts.first { ids.contains($0.clip.id) }?.start
+        let c = close ?? closeGaps
+        change(L("Delete", "Smazat"), at: first.map { min($0, stage.time) }) { $0.remove(ids, close: c) }
+        picked = []
+    }
+
+    func removeRange(_ r: ClosedRange<Double>) {
+        let c = closeGaps
+        change(L("Delete a part", "Smazat úsek"), at: r.lowerBound) { q in
+            let end = q.duration
+            q.setPlaced(Project.carved(q.placedClips, r))
+            if c { let gap = q.starts.first { $0.clip.isGap && $0.start < r.upperBound && $0.start + $0.clip.duration > r.lowerBound }; if let gap { q.clips.removeAll { $0.id == gap.clip.id } } } else { q.holdEnd(end) }
+        }
+        range = nil
+    }
+
+    /// The edge of the picked clip (or the one under the playhead) comes to the playhead.
+    func trimHere(leading: Bool) {
+        let t = stage.time
+        if let o = p.overlays.first(where: { picked.contains($0.id) }), t > o.start + 0.05, t < o.end - 0.05 {
+            let id = o.id
+            change(L("Trim", "Zkrátit")) { q in
+                guard let k = q.overlays.firstIndex(where: { $0.id == id }), let n = q.overlays[k].trimmed(head: leading ? t - q.overlays[k].start : 0, tail: leading ? 0 : q.overlays[k].end - t) else { return }
+                q.overlays[k] = n
+            }
+            return
+        }
+        guard let (c, start) = p.clip(at: t), t > start + 0.05, t < start + c.duration - 0.05, !c.isGap else { return }
+        let id = c.id, l = leading ? start + c.duration - t : t - start, close = closeGaps
+        change(L("Trim", "Zkrátit"), at: leading && close ? start : t) { $0.trim(id, leading: leading, toLength: l, close: close) }
+    }
+
+    func nudge(_ frames: Int) {
+        let d = Double(frames) * stage.frame, ids = picked
+        guard !ids.isEmpty else { return stage.step(frames) }
+        change(L("Move", "Posunout")) { q in
+            for k in q.overlays.indices where ids.contains(q.overlays[k].id) { q.overlays[k].start = max(0, q.overlays[k].start + d) }
+            for k in q.audio.indices where ids.contains(q.audio[k].id) { q.audio[k].start = max(0, q.audio[k].start + d) }
+            let clips = Set(q.clips.map(\.id)).intersection(ids)
+            if !clips.isEmpty { q.moveOver(clips, by: d) }
+        }
+    }
+
+    func jump(_ d: Int) {
+        let e = stage.frame / 2, t = stage.time
+        var cuts = p.cutTimes + p.overlays.flatMap { [$0.start, $0.end] }
+        cuts.sort()
+        stage.pause()
+        if let to = d > 0 ? cuts.first(where: { $0 > t + e }) : cuts.last(where: { $0 < t - e }) { stage.seek(to) }
+    }
+
+    func mark(start: Bool) {
+        let t = stage.time, end = p.duration
+        let a = start ? t : min(range?.lowerBound ?? 0, t), b = start ? max(range?.upperBound ?? end, t) : t
+        range = b - a > 0.05 ? a...b : nil
+    }
+
+    func pickAll() { picked = Set(p.clips.filter { !$0.isGap }.map(\.id)) }
+}

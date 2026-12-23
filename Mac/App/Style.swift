@@ -1,0 +1,202 @@
+import SwiftUI
+@testable import Bombocut
+
+/// A text of the window in both languages next to each other, so neither can be forgotten.
+func L(_ en: String, _ cs: String) -> String { Tongue.czech ? cs : en }
+
+enum Tongue {
+    nonisolated(unsafe) static var czech = AppLanguage.current == "cs"
+    static func pick(_ code: String) {
+        AppLanguage.set(code)
+        czech = code == "cs"
+    }
+    /// "1 clip", "3 clips": Czech has a form for 2 to 4 of its own.
+    static func count(_ n: Int, _ en: (String, String), _ cs: (String, String, String)) -> String {
+        czech ? "\(n) \(n == 1 ? cs.0 : (2...4).contains(n) ? cs.1 : cs.2)" : "\(n) \(n == 1 ? en.0 : en.1)"
+    }
+}
+
+/// The window's colors: calm neutral greys, lime for the one main button, what is selected and the playhead.
+enum Ink {
+    private static func color(_ dark: UInt32, _ light: UInt32, _ da: CGFloat = 1, _ la: CGFloat = 1) -> NSColor {
+        func c(_ h: UInt32, _ a: CGFloat) -> NSColor {
+            NSColor(srgbRed: CGFloat(h >> 16 & 255) / 255, green: CGFloat(h >> 8 & 255) / 255, blue: CGFloat(h & 255) / 255, alpha: a)
+        }
+        let d = c(dark, da), l = c(light, la)
+        return NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? d : l }
+    }
+    static let nsBack = color(0x141415, 0xE9E9EC)
+    static let nsPanel = color(0x1D1D1F, 0xF8F8F9)
+    static let nsControl = color(0x2A2A2D, 0xFFFFFF)
+    static let nsRaised = color(0x3A3A3E, 0xDEDEE3)
+    static let nsLine = color(0xFFFFFF, 0x000000, 0.08, 0.10)
+    static let nsText = color(0xF3F3F4, 0x1A1A1C)
+    static let nsSoft = color(0xA6A6AD, 0x5A5A61)
+    static let nsFaint = color(0x77777F, 0x85858D)
+    static let nsLime = color(0xE4FF5A, 0xDDF94C)
+    static let nsOnLime = color(0x15160A, 0x15160A)
+    /// Lime as a line or a small sign: on white it needs to be darker to be seen.
+    static let nsPick = color(0xE4FF5A, 0x7A8F00)
+    static let nsWarn = color(0xFF9F45, 0xC2660A)
+    static let nsClip = color(0x3B4A5E, 0xBAC9DB)
+    static let nsWave = color(0x7E95B2, 0x5E7896)
+    static let nsWords = color(0x5A4B7C, 0xCDC1E8)
+    static let nsSound = color(0x2F5A4C, 0xB4DACB)
+    static let nsSoundWave = color(0x79B39F, 0x4E8A75)
+    static let nsLayer = color(0x6B4F3A, 0xE6CFBA)
+
+    static let back = Color(nsColor: nsBack), panel = Color(nsColor: nsPanel), control = Color(nsColor: nsControl)
+    static let raised = Color(nsColor: nsRaised), line = Color(nsColor: nsLine), text = Color(nsColor: nsText)
+    static let soft = Color(nsColor: nsSoft), faint = Color(nsColor: nsFaint), lime = Color(nsColor: nsLime)
+    static let onLime = Color(nsColor: nsOnLime), pick = Color(nsColor: nsPick), warn = Color(nsColor: nsWarn)
+}
+
+extension Font {
+    static let big = Font.system(size: 32, weight: .bold)
+    static let head = Font.system(size: 15, weight: .semibold)
+    static let body13 = Font.system(size: 13)
+    static let small = Font.system(size: 11.5)
+}
+
+/// The usual button of the window: quiet, clearer under the mouse.
+struct Plain: ButtonStyle {
+    var big = false, bare = false, on = false
+    @Environment(\.isEnabled) private var enabled
+    @State private var over = false
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label
+            .font(.system(size: big ? 14 : 13, weight: .medium)).lineLimit(1)
+            .foregroundStyle(on ? Ink.pick : bare && !over ? Ink.soft : Ink.text)
+            .padding(.horizontal, big ? 16 : bare ? 7 : 11).frame(height: big ? 36 : 28)
+            .background(RoundedRectangle(cornerRadius: big ? 9 : 7).fill(c.isPressed ? Ink.raised : over || !bare ? Ink.control : .clear))
+            .overlay(RoundedRectangle(cornerRadius: big ? 9 : 7).stroke(bare ? .clear : Ink.line))
+            .brightness(over && !bare ? 0.04 : 0)
+            .opacity(enabled ? 1 : 0.35)
+            .contentShape(Rectangle())
+            .onHover { over = $0 }
+    }
+}
+
+/// The one main button of a screen.
+struct Main: ButtonStyle {
+    var big = false, wide = false
+    @Environment(\.isEnabled) private var enabled
+    @State private var over = false
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label
+            .font(.system(size: big ? 14 : 13, weight: .semibold)).lineLimit(1)
+            .foregroundStyle(Ink.onLime)
+            .padding(.horizontal, big ? 18 : 13).frame(maxWidth: wide ? .infinity : nil).frame(height: big ? 36 : 28)
+            .background(RoundedRectangle(cornerRadius: big ? 9 : 7).fill(Ink.lime))
+            .brightness(c.isPressed ? -0.12 : over ? 0.06 : 0)
+            .opacity(enabled ? 1 : 0.35)
+            .onHover { over = $0 }
+    }
+}
+
+/// Two or three choices next to each other.
+struct Choice<T: Hashable>: View {
+    @Binding var pick: T
+    let all: [(T, String)]
+    var wide = false
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(all, id: \.0) { v, name in
+                Button { pick = v } label: {
+                    Text(name).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
+                        .foregroundStyle(pick == v ? Ink.text : Ink.soft)
+                        .padding(.horizontal, 11).frame(maxWidth: wide ? .infinity : nil).frame(height: 24)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(pick == v ? Ink.raised : .clear))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityAddTraits(pick == v ? .isSelected : [])
+            }
+        }
+        .padding(2).background(RoundedRectangle(cornerRadius: 8).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Ink.line))
+    }
+}
+
+struct Tick: View {
+    let title: String
+    @Binding var on: Bool
+    var note: String? = nil
+    var body: some View {
+        Button { on.toggle() } label: {
+            HStack(alignment: .top, spacing: 8) {
+                RoundedRectangle(cornerRadius: 4).fill(on ? Ink.lime : .clear)
+                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(on ? .clear : Ink.faint, lineWidth: 1.5))
+                    .overlay { if on { Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(Ink.onLime) } }
+                    .frame(width: 16, height: 16)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.body13).foregroundStyle(Ink.text)
+                    if let note { Text(note).font(.small).foregroundStyle(Ink.soft) }
+                }
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// A card over a dimmed window.
+struct Card<Content: View>: View {
+    var width: CGFloat = 640
+    var close: (() -> Void)?
+    @ViewBuilder let content: Content
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.5).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { close?() }
+            content
+                .frame(width: width)
+                .background(RoundedRectangle(cornerRadius: 18).fill(Ink.panel))
+                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Ink.line))
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .shadow(color: .black.opacity(0.35), radius: 30, y: 14)
+        }
+        .transition(.opacity)
+    }
+}
+
+struct Bar: View {
+    /// nil: it runs, nobody knows how long
+    var part: Double?
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Ink.raised)
+                if let part {
+                    Capsule().fill(Ink.lime).frame(width: max(4, g.size.width * min(1, max(0, part))))
+                } else {
+                    TimelineView(.animation) { t in
+                        let p = t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.4) / 1.4
+                        Capsule().fill(Ink.lime).frame(width: g.size.width * 0.3).offset(x: g.size.width * (p * 1.3 - 0.3))
+                    }
+                }
+            }.clipShape(Capsule())
+        }.frame(height: 5)
+    }
+}
+
+/// Moves the window when dragged, like a title bar. A double click does what the person set for title bars.
+struct DragStrip: NSViewRepresentable {
+    final class V: NSView {
+        override var mouseDownCanMoveWindow: Bool { true }
+        override func mouseUp(with e: NSEvent) {
+            guard e.clickCount == 2 else { return super.mouseUp(with: e) }
+            switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+            case "Minimize": window?.performMiniaturize(nil)
+            case "None": break
+            default: window?.performZoom(nil)
+            }
+        }
+    }
+    func makeNSView(context: Context) -> V { V() }
+    func updateNSView(_ v: V, context: Context) {}
+}
+
+extension Double {
+    /// 0:09, 1:02:03
+    var clock: String {
+        let t = Int(self.rounded(.down))
+        return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) : String(format: "%d:%02d", t / 60, t % 60)
+    }
+    /// 4.4 s, in Czech 4,4 s
+    var secs: String { String(format: self < 10 ? "%.1f s" : "%.0f s", locale: Locale(identifier: Tongue.czech ? "cs" : "en"), self) }
+}
