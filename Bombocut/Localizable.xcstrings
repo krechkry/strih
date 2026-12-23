@@ -20728,6 +20728,114 @@
         }
       }
     },
+    "Paper Texture" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textura papíru"
+          }
+        }
+      }
+    },
+    "Paper" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papír"
+          }
+        }
+      }
+    },
+    "Clean paper" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čistý"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean"
+          }
+        }
+      }
+    },
+    "Worn paper" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použitý"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mid"
+          }
+        }
+      }
+    },
+    "Dirty paper" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Špinavý"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirty"
+          }
+        }
+      }
+    },
+    "Random rotation" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Náhodné otočení"
+          }
+        }
+      }
+    },
+    "Still" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stojí"
+          }
+        }
+      }
+    },
+    "Lays the flaws of real paper over the picture: grain, folds and stains. Hold frames is how long one sheet stays before the next one comes, all the way left it is always the same one. Random rotation is how far each new sheet may turn. The flaws only darken, so they don't show on black." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Položí přes obraz nedokonalosti skutečného papíru: zrno, záhyby a skvrny. Držet snímky určuje, jak dlouho jeden papír zůstane, než přijde další. Úplně vlevo je pořád stejný. Náhodné otočení je, jak moc se každý nový papír smí otočit. Nedokonalosti jen ztmavují, takže na černé vidět nejsou."
+          }
+        }
+      }
+    },
+    "ambientCG and the National Archives of the Netherlands. Photos of real paper and stains for the Paper Texture effect. License: CC0 1.0." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ambientCG a Národní archiv Nizozemska. Fotky skutečného papíru a skvrn pro efekt Textura papíru. Licence: CC0 1.0."
+          }
+        }
+      }
+    },
     "None of these effects work here." : {
       "localizations" : {
         "cs" : {

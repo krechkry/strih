@@ -169,7 +169,8 @@ final class HoldFramesTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
         var stop = ClipFX.factory(.stopMotion)
         stop.stopMotion?.fps = 8
-        let effects = [ClipFX(kind: .wiggle, wiggle: WiggleFX(amount: 0.7, size: 0.3)), stop]
+        let effects = [ClipFX(kind: .wiggle, wiggle: WiggleFX(amount: 0.7, size: 0.3)), stop,
+                       ClipFX(kind: .paper, paper: PaperFX(kind: .dirty, amount: 1))]
         var clip = Clip(mediaFile: file, sourceDuration: 60)
         clip.outPoint = 1.5
         clip.aspect = 9.0 / 16

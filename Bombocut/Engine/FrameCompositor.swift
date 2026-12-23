@@ -586,7 +586,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // Dadcam: on the finished picture too (the whole frame goes through the camcorder), Low Quality too (the toy
         // camera). Lens Blur and Helios: the finished picture through the lens (with Use subject: the subject stays
         // sharp). Gaussian Blur: the finished picture softened. Invert Color: its colors' negative. Wiggle: the finished
-        // picture moved by its noise (seeded by the clip, so the preview and the export match). All in their order.
+        // picture moved by its noise (seeded by the clip, so the preview and the export match). Paper Texture: the
+        // flaws of real paper over it (its sheets drawn by lot from the clip too). All in their order.
         for (i, f) in fxs.enumerated() where !showMatte {
             // the tape's clock: when the clip was shot plus where in the file this frame is (trim and speed)
             if f.kind == .vhs {
@@ -600,6 +601,10 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             if f.kind == .wiggle {
                 image = WiggleRenderer.render(image, f.wiggleSettings, at: local, size: size, key: "clip \(info.clipID)",
                                               steps: info.steps, lead: info.lead)
+            }
+            if f.kind == .paper {
+                image = PaperRenderer.render(image, f.paperSettings, at: local, size: size, key: "clip \(info.clipID)",
+                                             steps: info.steps, lead: info.lead)
             }
             if let b = f.bokeh {
                 image = BokehRenderer.render(image, b, size: size, preview: info.preview, saving: PowerSaver.on,

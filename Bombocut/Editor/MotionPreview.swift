@@ -383,6 +383,22 @@ struct FXPreview: View {
                         let wave = sin(Double(k) * 0.9 + drawing * 2.4) * 0.6 + sin(Double(k) * 2.3 - drawing * 4.1) * 0.4
                         MiniScene.draw(slice, r, MiniScene.a, dx: 0.022 * wave, scale: 1.05)
                     }
+                case .paper:
+                    // the little scene on stained paper, another sheet ten times a second (the app's own photos)
+                    MiniScene.draw(ctx, r, MiniScene.a)
+                    let n = Int((t * 16).rounded(.down))
+                    let sheet = PaperFX(kind: .dirty, rotation: 1).sheet(n, seed: 7)
+                    if let photo = PaperRenderer.thumb(.dirty, sheet.photo) {
+                        var over = ctx
+                        over.clip(to: Path(r))
+                        over.blendMode = .multiply
+                        over.translateBy(x: r.midX, y: r.midY)
+                        over.rotate(by: .radians(sheet.angle))
+                        // big enough to reach over the tile's corners however it is turned
+                        let side = hypot(r.width, r.height) * 1.02
+                        let at = CGRect(x: -side / 2, y: -side / 2, width: side, height: side)
+                        for _ in 0..<2 { over.draw(photo, in: at) }   // twice: the little picture washes the flaws out
+                    }
                 case .invertColor:
                     // the little scene flipping to its negative and back
                     var neg = ctx
