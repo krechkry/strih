@@ -356,4 +356,15 @@ final class SilentFaultTests: XCTestCase {
         XCTAssertEqual(work.problems.count, 3, "\(work.problems)")
         XCTAssertTrue(work.problems.first?.hasPrefix("One.mov: ") == true)
     }
+
+    // MARK: Release
+
+    /// Apple asks why the app uses these system calls: every kind the code uses is in the privacy manifest.
+    func testPrivacyManifestNamesWhatTheAppUses() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let all = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any]
+        let used = (all?["NSPrivacyAccessedAPITypes"] as? [[String: Any]] ?? []).compactMap { $0["NSPrivacyAccessedAPIType"] as? String }
+        XCTAssertEqual(Set(used.map { $0.replacingOccurrences(of: "NSPrivacyAccessedAPICategory", with: "") }),
+                       ["UserDefaults", "FileTimestamp", "DiskSpace", "SystemBootTime"])
+    }
 }
