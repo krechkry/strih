@@ -143,7 +143,7 @@ case "clip":
     let truth = option("truth").flatMap { Truth(URL(fileURLWithPath: $0).appendingPathComponent(u.deletingPathExtension().lastPathComponent + ".json"), from: a) }
     if args.contains("--scan") {
         var l: [(String, SteadySettings)] = []
-        for z in [0.15, 0.25, 0.4] { for q in [0.2, 0.4, 0.6, 0.8] { var s = SteadySettings(); s.way = .perspective; s.calm = q; s.maxZoom = z; l.append(("\(z) \(q)", s)) } }
+        for z in [0.15, 0.2, 0.25, 0.4] { for q in [0.3, 0.4, 0.5, 0.6] { var s = SteadySettings(); s.way = .perspective; s.calm = q; s.maxZoom = z; l.append(("\(z) \(q)", s)) } }
         scan(c, l); break
     }
     if args.contains("--readout") {
@@ -166,8 +166,9 @@ case "clip":
 case "video":
     let (u, a, b) = real()
     let c = kept(u, from: a, to: b, in: option("cache"), fresh: args.contains("--fresh"))
-    var tripod = SteadySettings()
-    tripod.way = .tripod
-    film(c, to: URL(fileURLWithPath: args[2]), log: args.contains("--log"), label: "", sets: [("Nová", SteadySettings()), ("Nová, Stativ", tripod)])
+    var last = SteadySettings()
+    let wide = args.contains("--wide")
+    if wide { last.maxZoom = 0.5 } else { last.way = .tripod }
+    film(c, to: URL(fileURLWithPath: args[2]), log: args.contains("--log"), label: "", sets: [("Nová", SteadySettings()), (wide ? "Nová, max. zoom 50 %" : "Nová, Stativ", last)])
 default: print("synth | clip | video")
 }

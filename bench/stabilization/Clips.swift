@@ -174,8 +174,20 @@ func brief(_ c: Clip, _ list: [(String, SteadySettings)], truth: Truth?) {
             + (g.f.usableAsPictureTruth ? against(c, g).components(separatedBy: ";").prefix(2).joined().replacingOccurrences(of: "   chyba proti gyru na snimek: ", with: "") : "(bez pravdy)") + " |"
     }
     out += " orig " + s(untouched(n)) + " | dnes " + (before(c.old, aspect: A, n: n, times: c.t).map(s) ?? "")
-    for (name, set) in list { if let k = c.motion.curve(set) { out += " | \(name) \(k.way.rawValue.prefix(4)) " + s(after(k)) } }
+    for (name, set) in list { if let k = c.motion.curve(set) { out += " | \(name) \(k.way.rawValue.prefix(4)) " + s(after(k)) + String(format: " okraj %.1f", edge(after(k), n, A)) } }
     print(out)
+}
+
+/// How far outside the footage the worst point of the frame's edge looks, px of 1080 (it would show as a smear).
+func edge(_ r: Result, _ n: Int, _ A: Double) -> Double {
+    var worst = 0.0
+    for i in 0..<n { for k in -8...8 { let f = Double(k) / 8
+        for p in [(x: f * A / 2, y: 0.5), (x: f * A / 2, y: -0.5), (x: A / 2, y: f / 2), (x: -A / 2, y: f / 2)] {
+            let q = r.source(i, p)
+            worst = max(worst, abs(q.x) - A / 2, abs(q.y) - 0.5)
+        }
+    } }
+    return worst * 1080
 }
 
 /// Measurements kept between runs (while tuning the path the footage needn't be read again).
@@ -235,7 +247,7 @@ func film(_ c: Clip, to out: URL, log: Bool, label: String, sets: [(String, Stea
             if log {
                 img = img.applyingFilter("CIToneCurve", parameters: ["inputPoint0": CIVector(x: 0.1, y: 0), "inputPoint1": CIVector(x: 0.27, y: 0.11),
                     "inputPoint2": CIVector(x: 0.41, y: 0.42), "inputPoint3": CIVector(x: 0.6, y: 0.82), "inputPoint4": CIVector(x: 0.85, y: 1)])
-                    .applyingFilter("CIColorControls", parameters: ["inputSaturation": 1.9])
+                    .applyingFilter("CIColorControls", parameters: ["inputSaturation": 1.5])
             }
             var cells = [img]
             if let o = old {

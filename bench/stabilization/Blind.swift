@@ -78,20 +78,18 @@ final class Blind {
     /// Shake and sudden changes like `Scorer`, and how differently the places move (wobble inside the picture).
     func score(_ dt: Double) -> (shake: Double, jerk: Double, wobble: Double) {
         let n = path[0].count
-        var hi = 0.0, je = 0.0, wo = 0.0
+        // the middle one of the places: people walking through some of them don't count
+        var hi: [Double] = [], je: [Double] = [], wo: [Double] = []
         var quick = [[SIMD2<Double>]](repeating: [], count: path.count)
         for (k, p) in path.enumerated() {
             let sx = Scorer.smooth(p.map(\.x), dt), sy = Scorer.smooth(p.map(\.y), dt)
             quick[k] = (0..<n).map { p[$0] - SIMD2(sx[$0], sy[$0]) }
-            hi += quick[k].reduce(0) { $0 + $1.x * $1.x + $1.y * $1.y }
-            for i in 2..<n { let q = p[i] - p[i - 1] * 2 + p[i - 2]; je += q.x * q.x + q.y * q.y }
+            hi.append(quick[k].reduce(0) { $0 + $1.x * $1.x + $1.y * $1.y } / Double(n))
+            je.append((2..<n).reduce(0) { let q = p[$1] - p[$1 - 1] * 2 + p[$1 - 2]; return $0 + q.x * q.x + q.y * q.y } / Double(n))
         }
-        for i in 0..<n {
-            let m = quick.reduce(SIMD2<Double>.zero) { $0 + $1[i] } / Double(path.count)
-            for q in quick { let d = q[i] - m; wo += d.x * d.x + d.y * d.y }
-        }
-        let c = Double(n * path.count)
-        return ((hi / c).squareRoot() * 1080, (je / c).squareRoot() * 1080, (wo / c).squareRoot() * 1080)
+        let mid = (0..<n).map { i in SIMD2(Self.median(quick.map { $0[i].x }), Self.median(quick.map { $0[i].y })) }
+        for q in quick { wo.append((0..<n).reduce(0) { let d = q[$1] - mid[$1]; return $0 + d.x * d.x + d.y * d.y } / Double(n)) }
+        return (Self.median(hi).squareRoot() * 1080, Self.median(je).squareRoot() * 1080, Self.median(wo).squareRoot() * 1080)
     }
 }
 

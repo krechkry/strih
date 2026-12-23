@@ -72,9 +72,9 @@ struct SteadySettings: Hashable {
     /// 0...1: how much of the shake goes (1 all of it).
     var power = 1.0
     /// 0...1: how slowly the camera may change its mind.
-    var calm = 0.6
+    var calm = 0.5
     /// The most it may zoom in.
-    var maxZoom = 0.15
+    var maxZoom = 0.25
     /// The zoom changes through the clip (only as much as each part needs) instead of one for all of it.
     var movingZoom = false
     /// Straightens the wobble of cameras that read the picture out line by line.
@@ -427,7 +427,11 @@ extension StabMotion {
                         // (zooming in or out on its own counts too: it would make room for anything)
                         let own = basis.move(shape[i]).size
                         let z = zoomNeeded(f, basis: basis, camera: camera, readout: r) * max(own, 1 / own)
-                        if z > room { over[i] = min(4, pow((z - 1) / (room - 1), 2) * 1.3); any = true }
+                        // nor may it lean so much that straight things visibly lean with it
+                        var lean = 0.0
+                        for j in 4..<max(4, d) { lean += shape[i][j] * shape[i][j] }
+                        let much = max((z - 1) / (room - 1), lean.squareRoot() / 0.025)
+                        if much > 1 { over[i] = min(4, much * much * 1.3); any = true }
                     }
                     if !any { break }
                     over = spread(over, Int((0.25 / dt).rounded(.up)))
@@ -480,7 +484,7 @@ extension StabMotion {
     static func weights(_ way: StabWay, calm: Double, d: Int) -> SteadyPath.Weights {
         // `hold`: seconds over which the string pulls straight, `ease`: seconds it takes to turn
         let s = min(max(calm, 0), 1)
-        var hold = 0.12 * pow(80, s), ease = 0.08 + 0.42 * s
+        var hold = 0.12 * pow(80, s), ease = 0.06 + 0.34 * s
         if way == .tripod { hold = 12; ease = 0.12 }
         var loose = [Double](repeating: way == .tripod ? 0.01 : 1, count: 8)
         let ten = hold * hold
