@@ -339,6 +339,29 @@ func readoutCheck(_ c: Clip, _ g: Truth) {
     print(String(format: "   cteni: z obrazu %.1f, z gyra %.1f, zkoseni z obrazu a rychlost z gyra %.1f, opravdu %.1f; zmena rychlosti mereno/opravdu ", -r1.y * 1000, -r2.y * 1000, -r3.y * 1000, g.f.readoutSeconds * 1000) + slope(d2, d1))
 }
 
+/// How far the measured moves are from the truth (rms a frame, px of 1080) when the lines are straightened with `r`.
+func missed(_ c: Clip, _ g: Truth, _ r: (x: Double, y: Double)) -> Double {
+    let (t, raw, sure) = c.motion.frames!, A = c.motion.aspect
+    let plain = StabBasis(aspect: A), shots = c.motion.shots(t.count)
+    let cam = StabBasis(aspect: A, lens: StabMotion.lens(raw, sure: sure, shots: shots, basis: plain))
+    let s = StabMotion.straightened(raw.map { cam.strengths(plain.matrix($0)) }, t: t, shots: shots, basis: cam, readout: r)
+    let e = (1..<t.count).compactMap { i in g.step(i).map { pow(plain.strengths(ofMove: cam.move(s.moves[i]) * $0.inverse).size, 2) } }
+    return (e.reduce(0, +) / Double(max(e.count, 1))).squareRoot() * 1080
+}
+
+/// The same by the eight ways.
+func missedWays(_ c: Clip, _ g: Truth, _ r: (x: Double, y: Double)) -> String {
+    let (t, raw, sure) = c.motion.frames!, A = c.motion.aspect
+    let plain = StabBasis(aspect: A), shots = c.motion.shots(t.count)
+    let cam = StabBasis(aspect: A, lens: StabMotion.lens(raw, sure: sure, shots: shots, basis: plain))
+    let s = StabMotion.straightened(raw.map { cam.strengths(plain.matrix($0)) }, t: t, shots: shots, basis: cam, readout: r)
+    let e = (1..<t.count).compactMap { i in g.step(i).map { plain.strengths(ofMove: cam.move(s.moves[i]) * $0.inverse) } }
+    return (0..<8).map { j in
+        let v = e.map { $0[j] * $0[j] }.sorted()
+        return String(format: "%6.3f/%5.3f", (v.reduce(0, +) / Double(v.count)).squareRoot() * 1080, v[v.count / 2].squareRoot() * 1080)
+    }.joined(separator: " ")
+}
+
 func scan(_ c: Clip, _ list: [(String, SteadySettings)]) {
     let n = c.t.count, A = c.motion.aspect, dt = (c.t[n - 1] - c.t[0]) / Double(n - 1), see = measured(c.motion)
     func s(_ r: Result) -> String { let q = Scorer.score(r, frames: n, dt: dt, aspect: A, follow: see); return String(format: "%5.1f/%4.2f z%4.1f", q.shake, q.jerk, q.zoomMost) }

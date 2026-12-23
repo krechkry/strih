@@ -91,6 +91,7 @@ enum Scorer {
 
     /// The calm path: what is slower than about once in a second and a half.
     static func smooth(_ v: [Double], _ dt: Double) -> [Double] {
+        guard v.count > 2, dt > 0, dt.isFinite else { return v }
         let sigma = 0.35 / dt, r = Int(sigma * 3)
         return v.indices.map { i in
             var s = 0.0, w = 0.0

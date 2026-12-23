@@ -535,6 +535,7 @@ Průběžně:
   - [ ] Krystof: podívat se na srovnávací videa a vyzkoušet na iPhonu, až bude build 1.6. Hlavně: rychlost analýzy na telefonu, jestli Automaticky vybírá dobře, jestli výchozí zoom do 25 % není moc, posuvníky při přehrávání, Stativ, Na objekt tam a zpátky, Stack, zpomalený záběr, otevření staršího projektu (musí vypadat stejně)
   - [ ] Změřit čas a paměť na skutečném iPhonu (zatím jen Mac Studio a simulátor)
   - [ ] Srovnání s DaVinci na stejných záběrech (nikdo zatím nedělal)
+  - [ ] Chůze se širokáčem: na 16 ze 74 přeměřených záběrů zbylo otřesu o něco víc než dřív (cukání je menší na 71). Možný další krok i čísla jsou v stabilizace.md, část Čísla. Nejdřív se na to podívat okem na iPhonu
   - [ ] Před vydáním 1.6 nechat ověřit patenty (rozbor je v stabilizace.md)
   - [ ] Mac: panel s režimy a gyro (test gyra je hotový, Mac / 2.0 / 04, větev `claude/mac-20-04-gyro-830b98`, nesloučeno)
   - [ ] Android: přepsat motor podle `shared/parity/stabilizer.json`. Do té doby projekt z 1.6 stabilizuje postaru
