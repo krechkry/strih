@@ -2,6 +2,12 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-23: Upscaler jen PiperSR, Paper texture do 1.5.2 (INBOX)
+- Upscaler v 1.6: jen PiperSR. Krystof: Real-ESRGAN "nepoužívat vůbec", ani jako volbu "Vyčistit" (dělá plastovou pleť a překresluje oči a písmena). Model Applu ne (3 až 7 GB paměti).
+- Wiggle je primárně stop motion s posuvníkem Hold frames, plynulý pohyb zůstává jako možnost.
+- Nový efekt Paper texture jde ještě do 1.5.2. Fotky papíru jen CC0.
+- Jeden build 1.5.2 do TestFlightu, až budou oba efekty ve `v1.5`.
+
 ## 2026-12-23: Barvy textů a vrstev až v 1.6 (INBOX)
 - Texty, podklady, samolepky, obrázky jako vrstva a barva pozadí vycházejí světlejší než zvolená barva. Krystof: opravit "až v 1.6 a jen u nových projektů". Důvod: ve starých projektech by se změnil vzhled titulků, a to ani těsně před vydáním 1.5.2.
 
