@@ -4,7 +4,7 @@
 
 NOVÉ: PRVNÍ SPUŠTĚNÍ
 Uvidí ho jen Apple účet, který BOMBOCUT ještě nezkoušel. Tobě se otevře rovnou Domů. Appku kvůli tomu nemaž, přišel bys o projekty mimo iCloud.
-- Přivítání: obrázek se hýbe, CZ/EN vpravo nahoře hned přepne.
+- Přivítání: obrázek se hýbe, EN/CS vpravo nahoře hned přepne.
 - Cesta: je do 2 sekund jasné, že nejde o předplatné?
 - Okno Applu zavři: appka řekne, že se nic nestalo. Pak ho potvrď: začne 7 dní.
 - V režimu letadlo řekne, ať se připojíš.
