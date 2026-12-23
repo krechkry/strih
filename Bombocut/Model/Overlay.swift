@@ -303,7 +303,8 @@ struct Overlay: Codable, Hashable, Identifiable {
             f = a.ease.apply(f, a.easeDir ?? .both)
             out = CropRect.lerp(value(a), value(b), f)
         }
-        return out.isEmpty ? nil : out
+        // (a curve with too few points yet still is what the Crop panel shows and adds to, inbox 2026-12-23)
+        return out == CropRect() ? nil : out
     }
 
     /// A crop change at timeline time `now`: the fixed crop, or with keyframes the keyframe there (a new one if none).

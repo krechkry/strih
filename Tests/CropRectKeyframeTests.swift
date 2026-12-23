@@ -131,4 +131,41 @@ final class CropRectKeyframeTests: XCTestCase {
             }
         }
     }
+
+    /// A curve tapped point after point on something with crop keyframes: it stays a curve from the first tap on (it
+    /// went back to Rectangle until it had three points, inbox 2026-12-23).
+    func testCurveIsTappedTogetherOnAKeyframe() async throws {
+        var p = Project(name: "Crop curve")
+        let clip = try await stillClip()
+        p.clips = [clip]
+        var o = Overlay(kind: .video(file: clip.mediaFile, sourceDuration: clip.sourceDuration, inPoint: 0), start: 0, duration: 4)
+        o.aspect = 16.0 / 9
+        p.overlays = [o]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        for layer in [false, true] {
+            model.selectedClipID = layer ? nil : clip.id
+            model.selectedOverlayID = layer ? o.id : nil
+            model.transformTab = .crop
+            model.transformPanelOpen = true
+            model.scrub(to: 0.5)
+            model.toggleAnyKeyframe()
+            drag(model) { $0.left = 0.1 }
+            var c = try XCTUnwrap(model.editedCrop)
+            c.kind = .curve
+            model.setCropShape(c)
+            XCTAssertEqual(model.editedCrop?.kind, .curve, "layer \(layer)")
+            for (n, q) in [CropPoint(x: 0.2, y: 0.2), CropPoint(x: 0.8, y: 0.2), CropPoint(x: 0.5, y: 0.8)].enumerated() {
+                model.editCrop { $0.points.append(q) }
+                XCTAssertEqual(model.editedCrop?.kind, .curve)
+                XCTAssertEqual(model.editedCrop?.points.count, n + 1)
+            }
+            // back to Rectangle: it finds its edges as they were
+            c = try XCTUnwrap(model.editedCrop)
+            c.kind = .rect
+            model.setCropShape(c)
+            XCTAssertEqual(model.editedCrop?.left ?? 0, 0.1, accuracy: 1e-6)
+            XCTAssertEqual(model.editedCrop?.points.count, 3)
+        }
+    }
 }
