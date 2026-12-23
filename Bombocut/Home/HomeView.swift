@@ -162,6 +162,8 @@ struct HomeView: View {
                         .toolbar(.hidden, for: .navigationBar)
                 } else {
                     EditorView(project: p, store: store) { openProject = nil }
+                        // another project opened over this one (Open after adding a .bbc): an editor of its own
+                        .id(p.id)
                         .toolbar(.hidden, for: .navigationBar)
                 }
             }

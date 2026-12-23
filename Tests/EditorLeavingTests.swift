@@ -55,4 +55,58 @@ final class EditorLeavingTests: XCTestCase {
         for _ in 0..<50 where drawn != "after" { try await Task.sleep(for: .milliseconds(20)) }
         XCTAssertEqual(drawn, "after")
     }
+
+    // MARK: Closed editor
+
+    /// Captions made for a project that was closed meanwhile are saved to it.
+    func testLateWorkOfAClosedEditorIsSaved() {
+        let p = project()
+        store.save(p)
+        let model = EditorModel(project: p, store: store)
+        model.tearDown()
+        model.setCaptions(captions("late"))
+        XCTAssertEqual(saved(p.id)?.captions?.cues.first?.text, "late")
+    }
+
+    /// The project was opened again and changed: the older editor's late work never goes over it.
+    func testLateWorkNeverOverwritesNewerWork() {
+        let p = project()
+        store.save(p)
+        let old = EditorModel(project: p, store: store)
+        old.tearDown()
+        var q = p
+        q.name = "Changed since"
+        q.modified = Date()
+        store.save(q)
+        old.setCaptions(captions("late"))
+        XCTAssertEqual(saved(p.id)?.name, "Changed since")
+        XCTAssertEqual(saved(p.id)?.captions?.cues.first?.text, "before")
+    }
+
+    func testLateWorkNeverBringsADeletedProjectBack() {
+        let p = project()
+        store.save(p)
+        let old = EditorModel(project: p, store: store)
+        old.tearDown()
+        store.delete(p)
+        old.setCaptions(captions("late"))
+        XCTAssertNil(saved(p.id))
+    }
+
+    /// Late work of a closed editor isn't drawn into the project opened after it, and closing it doesn't take the new
+    /// one's captions off the preview.
+    func testTheNextProjectKeepsItsOwnCaptions() {
+        let a = project("A")
+        var b = project("B")
+        b.captions = captions("of B")
+        store.save(a)
+        store.save(b)
+        let first = EditorModel(project: a, store: store)
+        let second = EditorModel(project: b, store: store)
+        defer { second.tearDown() }
+        first.tearDown()
+        XCTAssertEqual(drawn, "of B")
+        first.setCaptions(captions("late of A"))
+        XCTAssertEqual(drawn, "of B")
+    }
 }

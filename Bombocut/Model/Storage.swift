@@ -112,7 +112,8 @@ final class ProjectStore: ObservableObject {
     }
 
     func rename(_ p: Project, to name: String) {
-        var q = p
+        // as it is now: iCloud may have brought a newer one while the name was being typed
+        var q = projects.first { $0.id == p.id } ?? p
         q.name = name
         q.modified = Date()
         save(q)

@@ -307,6 +307,7 @@ final class EditorModel: ObservableObject {
             .sink { [weak self] _ in if self?.shareLater == true { self?.publishLook() } }
             .store(in: &cancellables)
 
+        Self.front = self
         share()
         if let id = selectedStackID, !project.stacks.contains(where: { $0.id == id }) { selectedStackID = nil }
         rebuild()
@@ -329,6 +330,8 @@ final class EditorModel: ObservableObject {
     /// Bombo's practice project closed over this editor: the shared stores the preview draws from (looks, cuts,
     /// captions, layers) were the practice project's, they're this project's again.
     func retakeShared() {
+        closed = false
+        Self.front = self
         CloudBackup.shared.editing = project.id
         SpeechCleanup.shared.wanted = { [weak self] in self?.speechKeys ?? [] }
         share()
@@ -431,12 +434,39 @@ final class EditorModel: ObservableObject {
         player.status == .failed || (player.error as NSError?)?.code == -11819
     }
 
+    /// The editor on screen: what the preview draws from is its project's (another one may already be up when the
+    /// one before it is taken down).
+    private static weak var front: EditorModel?
+
+    /// The editor was closed. Work it started (captions, a translation, a reversed clip, tracking) can still finish:
+    /// it is saved only when the project is still the way it was left. It used to be written over what was changed
+    /// since, bring a deleted project back, and draw this project's captions and layers into the one opened after it
+    /// (audit 1.5.2).
+    private var closed = false
+    /// The project's `modified` as it was left.
+    private var leftAt = Date.distantPast
+
+    private func saveLate() {
+        guard CloudBackup.shared.editing != project.id, Self.front?.project.id != project.id,
+              let now = store.projects.first(where: { $0.id == project.id }), now.modified == leftAt else { return }
+        project.normalizeOverlays()
+        project.cleanStacks()
+        project.modified = Date()
+        leftAt = project.modified
+        store.save(project)
+    }
+
     func tearDown() {
         closeVoiceover()
+        closed = true
+        leftAt = project.modified
         if store.persist { SpeechCleanup.shared.wanted = nil }
         if CloudBackup.shared.editing == project.id { CloudBackup.shared.editing = nil }
-        LookStore.shared.clear()
-        CaptionStore.shared.update([])
+        if Self.front === self || Self.front == nil {
+            LookStore.shared.clear()
+            CaptionStore.shared.update([])
+            Self.front = nil
+        }
         player.pause()
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
@@ -828,6 +858,7 @@ final class EditorModel: ObservableObject {
     }
 
     private func commit() {
+        if closed { saveLate(); return }
         project.normalizeOverlays()
         project.cleanStacks()
         project.modified = Date()
@@ -853,6 +884,7 @@ final class EditorModel: ObservableObject {
     }
 
     private func commitLook() {
+        if closed { saveLate(); return }
         project.normalizeOverlays()
         project.cleanStacks()
         project.modified = Date()
@@ -868,6 +900,7 @@ final class EditorModel: ObservableObject {
 
     /// Pushes the current looks to the compositor and redraws the paused frame.
     func publishLook() {
+        guard !closed else { return }
         share()
         if let id = selectedOverlayID, !project.overlays.contains(where: { $0.id == id }) { selectedOverlayID = nil }
         refreshFrame()
@@ -925,6 +958,7 @@ final class EditorModel: ObservableObject {
         for i in project.clips.indices where project.clips[i].aspect == nil {
             project.clips[i].aspect = found[project.clips[i].mediaFile]
         }
+        guard !closed else { return }
         store.save(project)
     }
 
