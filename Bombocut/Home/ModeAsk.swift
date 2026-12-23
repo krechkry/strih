@@ -44,8 +44,8 @@ struct ModeAskLook {
     let picture: CGFloat
     let pad: CGFloat
 
-    static let big = ModeAskLook(headline: 36, picture: 128, pad: 22)
-    static let small = ModeAskLook(headline: 29, picture: 96, pad: 14)
+    static let big = ModeAskLook(headline: 34, picture: 112, pad: 24)
+    static let small = ModeAskLook(headline: 28, picture: 88, pad: 14)
 }
 
 struct ModeAskContent: View {
@@ -62,8 +62,8 @@ struct ModeAskContent: View {
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 20)
             VStack(spacing: 14) {
-                card(.basic, .shocked, "I'm just starting", "Only what matters: cutting, text, music and captions.")
-                card(.pro, .smugCat, "I've done this before", "All the tools, nothing hidden.")
+                card(.basic, "I'm just starting", "Only what matters: cutting, text, music and captions.")
+                card(.pro, "I've done this before", "All the tools, nothing hidden.")
             }
             Spacer(minLength: 20)
         }
@@ -71,17 +71,24 @@ struct ModeAskContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func card(_ mode: UIMode, _ meme: Meme, _ title: String, _ text: String) -> some View {
+    private func card(_ mode: UIMode, _ title: String, _ text: String) -> some View {
         Button { pick(mode) } label: {
             HStack(spacing: 16) {
+                // the little one is just starting, the big one has seen it all
                 Group {
-                    if moving { MemeView(meme: meme) } else { MemeFrame(meme: meme, t: 0.3) }
+                    if mode == .basic {
+                        BomboJrView(moving: moving).padding(look.picture * 0.15)
+                    } else if moving {
+                        MemeView(meme: .deadpan)
+                    } else {
+                        MemeFrame(meme: .deadpan, t: 0.3)
+                    }
                 }
                 .frame(width: look.picture, height: look.picture)
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(loc(title)).font(.title2).fontWeight(.heavy).foregroundStyle(.white)
-                    Text(loc(text)).font(.subheadline).fontWeight(.semibold).foregroundStyle(.white.opacity(0.75))
+                    Text(loc(title)).font(.title2).fontWeight(.bold).foregroundStyle(.white)
+                    Text(loc(text)).font(.subheadline).foregroundStyle(.white.opacity(0.65))
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -89,7 +96,6 @@ struct ModeAskContent: View {
             }
             .padding(look.pad)
             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 24))
-            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Theme.accent.opacity(0.7), lineWidth: 2))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -124,7 +130,7 @@ enum ModeNudge {
     }
 
     static var page: AskPage {
-        AskPage(meme: .absoluteCinema, title: loc("You're getting good at this."),
+        AskPage(meme: .deadpan, mood: 1, title: loc("You're getting good at this."),
                 text: loc("You've made 10 projects and more. Want to try Advanced, with all the tools? You can switch back any time in Settings."),
                 button: "Switch to Advanced", second: "Stay in Basic")
     }

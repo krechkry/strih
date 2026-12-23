@@ -115,21 +115,19 @@ final class FirstRunTests: XCTestCase {
         XCTAssertEqual(TrialNote.after(.new, error: "waiting"), .problem("waiting"))
     }
 
-    /// What Apple's rule 3.1.1 wants before the week starts: how long, the price, what stops, and the end card.
+    /// What Apple's rule 3.1.1 wants before the week starts: how long, the price, and what stops without it.
+    /// (The end card is turned off on the export page, it says so there.)
     func testTheOfferSaysEverything() {
         for why in [TrialOffer.first, .next, .settings] {
             let page = TrialNote.offer(why).page(zero: "0 Kč", full: "249 Kč")
             XCTAssertTrue(page.text.contains("0 Kč"))
-            XCTAssertTrue((page.accent ?? "").contains("7"))
+            XCTAssertTrue(page.text.contains("7"))
             XCTAssertNotNil(page.promise)
-            XCTAssertEqual(page.notes.count, 3)
-            XCTAssertTrue(page.notes[0].text.contains("249 Kč"))
-            XCTAssertEqual(page.notes[1], .afterwards)
-            XCTAssertEqual(page.notes[2], .endCard)
+            XCTAssertTrue((page.small ?? "").contains("249 Kč"))
             XCTAssertEqual(page.second, "Not now")
         }
-        // no made up price before the App Store answers
-        XCTAssertEqual(TrialNote.offer(.first).page(zero: "x", full: nil).notes.count, 2)
+        // no made up price before the App Store answers (Apple's window doesn't come up without it either)
+        XCTAssertNil(TrialNote.offer(.first).page(zero: "x", full: nil).small)
     }
 
     // MARK: Basic or Advanced
@@ -231,10 +229,9 @@ final class FirstRunTests: XCTestCase {
 
     func testPricesComeFromTheAppStoreOrNotAtAll() {
         let told = PathTexts(zero: "0 Kč", full: "249 Kč").stops
-        XCTAssertEqual(told.map(\.paid), [false, false, true])
         XCTAssertEqual(told[0].price, "0 Kč")
         XCTAssertEqual(told[1].price, "0 Kč")
-        XCTAssertEqual(told[2].price, "1x 249 Kč")
+        XCTAssertEqual(told[2].price, "249 Kč")
         XCTAssertTrue(told[2].spoken.contains("249 Kč"))
         // offline: no made up number anywhere
         for stop in PathTexts(zero: nil, full: nil).stops {
@@ -245,17 +242,17 @@ final class FirstRunTests: XCTestCase {
 
     /// Every text of these pages (its key is the English one).
     private static let keys: [String] = [
-        "Hi, welcome to", "Come on, I'll show you how it works.", "Let's go", "App language",
+        "Hi, welcome to", "Let's go", "App language",
         "Film it.", "Cut it.", "Add effects.", "Done.",
         "No subscription.", "You pay once, or not at all.", "Now", "Edit as long as you like", "After your first video",
-        "7 days with everything", "After that", "You pay once and never again", "Free", "Once", "1x %@", "Start editing",
+        "7 days with everything, free", "After that", "Pay once and it's yours forever", "Free", "Once", "Start editing",
         "Nothing is ever charged by itself.",
-        "Not buying? You can't edit any more, but you can still export your projects.",
-        "The BOMBOCUT card at the end of a video is turned off in each export.",
-        "Your first video is done.", "Now your 7 free days start.", "Another video?", "First start your 7 free days.",
-        "Try everything for 7 days.",
-        "Apple will show its own window with the price %@. It only confirms that your 7 days start.",
-        "Nothing is charged now, or after 7 days.", "After 7 days you pay %@ once, or nothing.", "Start 7 free days", "Not now",
+        "Apple has a word now.", "Your first video is done, now your 7 free days start.",
+        "Your next video starts your 7 free days.", "Your 7 free days can start.",
+        "Apple's window comes up with the price %@, you only confirm the start.",
+        "Nothing is charged now, or after 7 days.",
+        "Then you pay %@ once, or nothing. Without buying you can't edit any more, only export.",
+        "Got it, start", "Start 7 free days", "Not now",
         "Nothing happened.",
         "Nothing was charged and nothing started. You can keep editing, only the next video waits for your 7 days to start.",
         "The App Store isn't answering.",
@@ -294,34 +291,58 @@ final class FirstRunTests: XCTestCase {
         defer { AppLanguage.bundle = was }
         AppLanguage.bundle = app.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)) ?? app
         let texts = PathTexts(zero: nil, full: nil)
-        var said: [String] = WelcomeArt.scenes.map(\.words)
+        var said: [String] = WelcomeArt.words
         for stop in texts.stops { said += [stop.when, stop.what, stop.price] }
-        said += texts.notes.map(\.text)
         let ends = Date(timeIntervalSince1970: 1_800_000_000)
         let notes: [TrialNote] = [.offer(.first), .offer(.next), .offer(.settings), .closed, .offline, .problem("Try again"), .running(until: ends), .usedUp]
         var pages = notes.map { $0.page(zero: "%@", full: "%@") }
         pages[6].text = "Keep editing"          // has the date in it
         pages.append(ModeNudge.page)
-        for page in pages {
-            said += [page.title, page.text, page.button] + [page.accent, page.promise, page.second].compactMap { $0 } + page.notes.map(\.text)
+        // the offer's text is two sentences put together
+        for i in 0..<3 {
+            XCTAssertTrue(Self.keys.contains { pages[i].text.hasPrefix($0 + " ") }, pages[i].text)
+            pages[i].text = pages[i].text.components(separatedBy: ". ").last ?? ""
         }
+        for page in pages { said += [page.title, page.text, page.button] + [page.promise, page.small, page.second].compactMap { $0 } }
         for text in said { XCTAssertTrue(Self.keys.contains(text), text) }
     }
 
-    // MARK: the picture
+    // MARK: the hello
 
-    func testWelcomePictureGoesRound() {
-        let count = WelcomeArt.scenes.count
-        XCTAssertGreaterThan(count, 2)
+    /// Nothing, the greeting on its own with time to read it, nothing, and then the timeline. Never both.
+    func testTheGreetingComesFirstAndLeaves() {
+        XCTAssertEqual(WelcomeStage.hello(at: 0).shown, 0)
+        for t in stride(from: 1.0, through: 3.0, by: 0.25) {
+            XCTAssertEqual(WelcomeStage.hello(at: t).shown, 1, accuracy: 0.001)
+            XCTAssertEqual(WelcomeStage.hello(at: t).slid, 0, accuracy: 0.001)
+        }
+        XCTAssertEqual(WelcomeStage.hello(at: WelcomeTimes.gone).shown, 0, accuracy: 0.001)
+        for t in stride(from: 0.0, through: 14, by: 0.05) {
+            XCTAssertTrue(WelcomeStage.hello(at: t).shown < 0.001 || WelcomeStage.picture(at: t) < 0.001, "\(t)")
+        }
+        XCTAssertEqual(WelcomeStage.picture(at: WelcomeTimes.picture + WelcomeTimes.fade), 1, accuracy: 0.001)
+    }
+
+    func testTheTimelineGetsMadeAndStartsOver() {
+        let count = WelcomeArt.words.count
         for i in 0..<count {
             let middle = (Double(i) + 0.5) * WelcomeArt.sceneLength
             XCTAssertEqual(WelcomeArtFrame.place(at: middle).index, i)
             XCTAssertEqual(WelcomeArtFrame.place(at: middle + WelcomeArt.loopLength * 3).index, i)
             XCTAssertEqual(WelcomeArtFrame.place(at: middle).part, 0.5, accuracy: 0.001)
         }
-        // Reduce Motion holds the first clip, its caption already there
-        XCTAssertEqual(WelcomeArtFrame.place(at: WelcomeArt.stillTime).index, 0)
-        XCTAssertGreaterThan(WelcomeArt.stillTime, 0.34)
+        // nothing jumps: not between two steps, not when it starts over (it has faded by then)
+        var was = WelcomeArtFrame.moment(at: 0)
+        for t in stride(from: 0.01, through: WelcomeArt.loopLength * 2, by: 0.01) {
+            let now = WelcomeArtFrame.moment(at: t)
+            if was.shown > 0.02 && now.shown > 0.02 {
+                XCTAssertEqual(now.head, was.head, accuracy: 0.05, "\(t)")
+                XCTAssertEqual(now.filmed, was.filmed, accuracy: 0.05, "\(t)")
+                XCTAssertEqual(WelcomeArtFrame.spread(now.head, now), WelcomeArtFrame.spread(was.head, was), accuracy: 0.4, "\(t)")
+                XCTAssertEqual(now.done, was.done, accuracy: 0.05, "\(t)")
+            }
+            was = now
+        }
     }
 
     // MARK: it fits
@@ -345,9 +366,11 @@ final class FirstRunTests: XCTestCase {
             use(language)
             let texts = PathTexts(zero: "0,00\u{a0}Kč", full: "249,00\u{a0}Kč")
             for (w, h, look) in phones {
-                let content = PathContent(texts: texts, look: look, moving: false).padding(.horizontal, 22).dynamicTypeSize(.large)
-                let bar: CGFloat = 14 + 56 + 44 + 10
-                XCTAssertLessThanOrEqual(height(content, width: w) + bar, h, "\(language) \(w)x\(h)")
+                for style in PathStyle.allCases {
+                    let content = PathContent(texts: texts, style: style, look: look, moving: false).padding(.horizontal, 22).dynamicTypeSize(.large)
+                    let bar: CGFloat = 14 + 56 + 10
+                    XCTAssertLessThanOrEqual(height(content, width: w) + bar, h, "\(language) \(style) \(w)x\(h)")
+                }
             }
         }
     }
@@ -371,7 +394,7 @@ final class FirstRunTests: XCTestCase {
         let sizes = [CGSize(width: 320, height: 568), CGSize(width: 375, height: 667), CGSize(width: 402, height: 874), CGSize(width: 1032, height: 1376), CGSize(width: 1194, height: 834)]
         for size in sizes {
             for text in [DynamicTypeSize.large, .accessibility5] {
-                let pages: [AnyView] = [AnyView(WelcomeView {}), AnyView(PathView {}), AnyView(ModeAskView(done: { _ in })),
+                let pages: [AnyView] = [AnyView(WelcomeView {}), AnyView(WelcomeStage(t: 2)), AnyView(WelcomeStage(t: 9)), AnyView(PathView {}), AnyView(ModeAskView(done: { _ in })),
                                         AnyView(AskSheet(page: TrialNote.offer(.first).page(zero: "0 Kč", full: "249 Kč"), go: {}, back: {}))]
                 for page in pages {
                     let c = UIHostingController(rootView: page.dynamicTypeSize(text))
@@ -392,9 +415,9 @@ final class FirstRunTests: XCTestCase {
         for language in ["cs", "en"] {
             use(language)
             let texts = language == "cs" ? PathTexts(zero: "0 Kč", full: "249 Kč") : PathTexts(zero: "$0", full: "$9.99")
-            let words = WelcomeArt.scenes.map { loc($0.words) }
-            let welcome = WelcomeContent(art: AnyView(WelcomeArtFrame(t: 1.3, words: words))).frame(width: 393, height: 660)
-            try draw(welcome, folder + "/" + language + "-welcome.png")
+            for t in [2.0, 5, 8, 10, 12.5] {
+                try draw(WelcomeStage(t: t).frame(width: 393, height: 680), folder + "/" + language + "-welcome-\(t).png")
+            }
             let sizes: [(String, DynamicTypeSize)] = [("standard", .large), ("big", .xxxLarge), ("huge", .accessibility3), ("biggest", .accessibility5)]
             for (name, size) in sizes {
                 let path = PathContent(texts: texts, look: .small, moving: false).padding(.horizontal, 22).padding(.bottom, 20)

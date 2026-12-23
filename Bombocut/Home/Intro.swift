@@ -56,37 +56,88 @@ enum IntroStep: Equatable {
 
 // MARK: - Hello
 
-/// "Hi, welcome to BOMBOCUT": the living picture, one sentence, one button. Nothing about money.
+/// "Hi, welcome to BOMBOCUT", then one small timeline and one button (`WelcomeStage` has the drawing and the times).
+/// A tap anywhere skips the greeting. Nothing about money.
 struct WelcomeView: View {
     let done: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var language = AppLanguage.current
+    @State private var start: Date
+    /// The greeting is over: the button and the languages are there.
+    @State private var arrived: Bool
 
-    var body: some View {
-        FittingPage(looks: [0], width: .infinity, side: 0) { _ in
-            WelcomeContent(art: AnyView(WelcomeArt()))
-        } bar: {
-            IntroButton(title: "Let's go", action: done)
-        }
-        .overlay(alignment: .topTrailing) { languagePick.padding(.trailing, 16).padding(.top, 6) }
-        .onAppear { if UserDefaults.standard.string(forKey: AppLanguage.key) == nil { AppLanguage.set(language) } }
+    /// Picking the other language draws the page anew. The greeting comes only once.
+    @MainActor private static var greeted = false
+
+    init(done: @escaping () -> Void) {
+        self.done = done
+        // VoiceOver reads the greeting right away and doesn't wait for the button
+        let there = Self.greeted || UIAccessibility.isVoiceOverRunning
+        _arrived = State(initialValue: there)
+        _start = State(initialValue: there ? Date().addingTimeInterval(-WelcomeTimes.picture) : Date())
     }
 
-    /// Small, in the corner: the app already starts in the phone's language.
-    private var languagePick: some View {
+    var body: some View {
+        VStack(spacing: 0) {
+            SwiftUI.TimelineView(.animation) { time in
+                WelcomeStage(t: time.date.timeIntervalSince(start), calm: reduceMotion)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: loc("Hi, welcome to") + " BOMBOCUT"))
+            .accessibilityAddTraits(.isHeader)
+            IntroButton(title: "Let's go", action: done)
+                .padding(.horizontal, 22)
+                .padding(.top, 14).padding(.bottom, 10)
+                .readableWidth(600)
+                .opacity(arrived ? 1 : 0)
+                .allowsHitTesting(arrived)
+        }
+        .frame(maxHeight: 1100)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.bg.ignoresSafeArea())
+        .contentShape(Rectangle())
+        .onTapGesture(perform: skip)
+        .overlay(alignment: .topTrailing) {
+            LanguagePick(language: language) { language = $0; AppLanguage.set($0) }
+                .padding(.trailing, 12)
+                .opacity(arrived ? 1 : 0)
+                .allowsHitTesting(arrived)
+        }
+        .onAppear { if UserDefaults.standard.string(forKey: AppLanguage.key) == nil { AppLanguage.set(language) } }
+        .task {
+            guard !arrived else { return }
+            try? await Task.sleep(for: .seconds(WelcomeTimes.picture))
+            if !Task.isCancelled { arrive() }
+        }
+    }
+
+    private func arrive() {
+        Self.greeted = true
+        withAnimation(.easeInOut(duration: WelcomeTimes.fade)) { arrived = true }
+    }
+
+    private func skip() {
+        guard !arrived else { return }
+        // it leaves the same way, only sooner
+        if Date().timeIntervalSince(start) < WelcomeTimes.leave { start = Date().addingTimeInterval(-WelcomeTimes.leave) }
+        arrive()
+    }
+}
+
+/// EN / CS, quiet in the corner: the app already starts in the phone's language.
+struct LanguagePick: View {
+    let language: String
+    let pick: (String) -> Void
+
+    var body: some View {
         HStack(spacing: 0) {
             ForEach(AppLanguage.options, id: \.code) { o in
                 let on = language == o.code
-                Button {
-                    guard language != o.code else { return }
-                    language = o.code
-                    AppLanguage.set(o.code)
-                } label: {
+                Button { if !on { pick(o.code) } } label: {
                     Text(verbatim: o.code.uppercased())
-                        .font(.system(size: 13)).fontWeight(.heavy)
-                        .foregroundStyle(on ? .black : .white.opacity(0.7))
-                        .frame(width: 42, height: 30)
-                        .background(on ? Theme.accent : .clear, in: Capsule())
-                        .frame(height: 44)
+                        .font(.footnote).fontWeight(.semibold)
+                        .foregroundStyle(.white.opacity(on ? 0.9 : 0.4))
+                        .frame(minWidth: 40, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -94,38 +145,8 @@ struct WelcomeView: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 3)
-        .background { Capsule().fill(Theme.panel2).frame(height: 36) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(loc("App language")))
-    }
-}
-
-/// The page without its button (`art` comes from outside, so a test can draw one moment of it).
-struct WelcomeContent: View {
-    let art: AnyView
-
-    var body: some View {
-        VStack(spacing: 0) {
-            art
-                .frame(minHeight: 250, idealHeight: 250, maxHeight: 760)
-                .padding(.top, 52)
-            VStack(spacing: 4) {
-                Text(loc("Hi, welcome to")).font(.title2).fontWeight(.heavy)
-                Text(verbatim: "BOMBOCUT").font(.system(size: 52)).fontWeight(.heavy).foregroundStyle(Theme.accent)
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                Text(loc("Come on, I'll show you how it works.")).font(.title3).fontWeight(.semibold)
-                    .foregroundStyle(.white.opacity(0.75))
-            }
-            .foregroundStyle(.white)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 22)
-            .padding(.horizontal, 22)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-        }
     }
 }
 
@@ -136,26 +157,12 @@ struct WelcomeContent: View {
 struct PathTexts: Equatable {
     struct Stop: Equatable, Identifiable {
         let id: Int
-        let meme: Meme
         let when: String
         let what: String
         let price: String
-        /// The one stop where money changes hands.
-        let paid: Bool
 
         /// How VoiceOver reads the stop.
         var spoken: String { when + ". " + what + ". " + price }
-    }
-
-    struct Note: Equatable, Identifiable {
-        let icon: String
-        let text: String
-        var id: String { icon }
-
-        // What Apple's rule 3.1.1 wants said before the free week starts, besides how long it is and the price.
-        static var nothingByItself: Note { Note(icon: "hand.raised.fill", text: loc("Nothing is ever charged by itself.")) }
-        static var afterwards: Note { Note(icon: "square.and.arrow.up.fill", text: loc("Not buying? You can't edit any more, but you can still export your projects.")) }
-        static var endCard: Note { Note(icon: "rectangle.slash.fill", text: loc("The BOMBOCUT card at the end of a video is turned off in each export.")) }
     }
 
     /// Zero and the full price as the App Store writes them, nil before it answers.
@@ -165,50 +172,58 @@ struct PathTexts: Equatable {
     var free: String { zero ?? loc("Free") }
 
     var stops: [Stop] {
-        let once = full.map { String(format: loc("1x %@"), $0) } ?? loc("Once")
-        return [
-            Stop(id: 0, meme: .cameraGrin, when: loc("Now"), what: loc("Edit as long as you like"), price: free, paid: false),
-            Stop(id: 1, meme: .nerdCat, when: loc("After your first video"), what: loc("7 days with everything"), price: free, paid: false),
-            Stop(id: 2, meme: .thumbsUpCat, when: loc("After that"), what: loc("You pay once and never again"), price: once, paid: true),
+        [
+            Stop(id: 0, when: loc("Now"), what: loc("Edit as long as you like"), price: free),
+            Stop(id: 1, when: loc("After your first video"), what: loc("7 days with everything, free"), price: free),
+            Stop(id: 2, when: loc("After that"), what: loc("Pay once and it's yours forever"), price: full ?? loc("Once")),
         ]
     }
+}
 
-    var notes: [Note] { [.nothingByItself, .afterwards] }
+/// Two drawings of the path, Krystof picks one (2026-12-23). The other one goes away then.
+enum PathStyle: CaseIterable {
+    /// A thin road winds down the page, from Bombo Jr. to Bombo Deadpan.
+    case road
+    /// A straight line with three dots, the prices in a column.
+    case line
+
+    static let picked = PathStyle.road
 }
 
 /// Sizes of the path's drawing. The page takes the biggest one that fits.
 struct PathLook {
     let headline: CGFloat
-    let ring: CGFloat
-    let row: CGFloat
-    let gap: CGFloat
+    /// Bombo Deadpan's height, the rest goes by him.
+    let mark: CGFloat
+    /// Room between two stops.
+    let space: CGFloat
+    var top: CGFloat = 28
     var when: Font = .title2
-    var what: Font = .subheadline
-    var price: Font = .headline
-    var note: Font = .subheadline
+    var what: Font = .body
+    var price: Font = .subheadline
 
-    static let pad = PathLook(headline: 48, ring: 160, row: 196, gap: 30, when: .largeTitle, what: .title3, price: .title2, note: .title3)
-    static let phone = PathLook(headline: 34, ring: 100, row: 120, gap: 14)
+    static let pad = PathLook(headline: 52, mark: 150, space: 84, top: 60, when: .largeTitle, what: .title2, price: .title3)
+    static let phone = PathLook(headline: 34, mark: 104, space: 48)
     /// iPhone mini and the older narrow ones.
-    static let narrow = PathLook(headline: 32, ring: 90, row: 106, gap: 12)
+    static let narrow = PathLook(headline: 32, mark: 92, space: 34, top: 18)
     /// iPhone SE.
-    static let small = PathLook(headline: 28, ring: 80, row: 94, gap: 9, note: .footnote)
+    static let small = PathLook(headline: 28, mark: 78, space: 20, top: 8, when: .title3, what: .subheadline)
     /// Biggest first.
     @MainActor static var all: [PathLook] { Device.pad ? [pad, phone, narrow, small] : [phone, narrow, small] }
 }
 
-/// The path without its button: now, the 7 days, and after that.
+/// The path without its button: a headline and three stops, nothing else.
 struct PathContent: View, Animatable {
     let texts: PathTexts
+    var style = PathStyle.picked
     var look: PathLook = .phone
     /// 0: an empty page, 1: the road is all there and so are the stops.
     var drawn: Double = 1
     var moving = true
-    /// The headline and the icons grow with the text size from Settings like the rest.
+    /// The headline grows with the text size from Settings like the rest.
     @ScaledMetric(relativeTo: .largeTitle) private var headlineScale = 1.0
-    @ScaledMetric(relativeTo: .subheadline) private var iconWidth = 22.0
 
-    // the page is drawn again on every step, so the stops pop in one after another
+    // the page is drawn again on every step, so the stops come in one after another
     var animatableData: Double {
         get { drawn }
         set { drawn = newValue }
@@ -224,102 +239,145 @@ struct PathContent: View, Animatable {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: look.gap)
-            road
-            Spacer(minLength: look.gap)
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(texts.notes) { n in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Image(systemName: n.icon).foregroundStyle(Theme.accent).frame(width: iconWidth).accessibilityHidden(true)
-                        Text(verbatim: n.text.numbersKept).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
-                    }
-                    .font(look.note).fontWeight(.semibold)
-                }
+            Spacer(minLength: look.space)
+            switch style {
+            case .road: road
+            case .line: line
             }
+            Spacer(minLength: look.space * 0.6)
         }
-        .padding(.top, 14)
+        .padding(.top, look.top)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    // MARK: A
+
     private var road: some View {
-        VStack(spacing: look.row - look.ring) {
+        VStack(alignment: .leading, spacing: look.space) {
             ForEach(texts.stops) { stop in
-                HStack(spacing: 14) {
-                    // the road winds: the middle stop sits on the other side
-                    if stop.id == 1 { words(stop, .trailing) }
-                    circle(stop)
-                    if stop.id != 1 { words(stop, .leading) }
+                HStack(spacing: look.mark * 0.24) {
+                    mark(stop)
+                        .frame(width: look.mark, alignment: stop.id == 1 ? .trailing : .center)
+                    VStack(alignment: .leading, spacing: 10) {
+                        words(stop)
+                        price(stop)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .opacity(shown(stop))
                 }
-                .frame(minHeight: look.ring)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: stop.spoken))
             }
         }
         .backgroundPreferenceValue(StopCenters.self) { centers in
             GeometryReader { g in
-                let road = RoadShape(stops: centers.map { g[$0] }).trim(from: 0, to: drawn)
-                road.stroke(Theme.panel2, style: StrokeStyle(lineWidth: look.ring * 0.19, lineCap: .round))
-                road.stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [9, 9]))
+                RoadShape(stops: centers.map { g[$0] }).trim(from: 0, to: drawn)
+                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
             }
             .accessibilityHidden(true)
         }
     }
 
-    /// Every stop pops in when the road reaches it.
+    /// Bombo Jr. sets out, a dot on the way, Bombo Deadpan waits at the end.
+    private func mark(_ stop: PathTexts.Stop) -> some View {
+        // the road ends over Bombo Deadpan's head
+        let hold: UnitPoint = stop.id == 2 ? UnitPoint(x: 0.5, y: 0.16) : .center
+        return figure(stop.id)
+            .anchorPreference(key: StopCenters.self, value: .unitPoint(hold)) { [$0] }
+            .scaleEffect(0.6 + 0.4 * shown(stop))
+            .opacity(shown(stop))
+    }
+
+    @ViewBuilder private func figure(_ stop: Int) -> some View {
+        switch stop {
+        case 0: BomboJrView(moving: moving).frame(width: look.mark * 0.56, height: look.mark * 0.56)
+        case 1: dot(look.mark * 0.17)
+        default: deadpan.frame(width: look.mark, height: look.mark)
+        }
+    }
+
+    @ViewBuilder private var deadpan: some View {
+        if moving { MemeView(meme: .deadpan) } else { MemeFrame(meme: .deadpan, t: 0.3) }
+    }
+
+    // MARK: B
+
+    private var line: some View {
+        VStack(alignment: .leading, spacing: look.space * 1.15) {
+            ForEach(texts.stops) { stop in
+                HStack(spacing: 18) {
+                    Group {
+                        if stop.id == 0 { BomboJrView(moving: moving).frame(width: 40, height: 40) } else { dot(16) }
+                    }
+                    .frame(width: 40)
+                    .anchorPreference(key: StopCenters.self, value: .center) { [$0] }
+                    .opacity(shown(stop))
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            words(stop).frame(minWidth: 170, idealWidth: 170, maxWidth: .infinity, alignment: .leading)
+                            price(stop)
+                        }
+                        VStack(alignment: .leading, spacing: 8) { words(stop); price(stop) }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .opacity(shown(stop))
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: stop.spoken))
+            }
+        }
+        .backgroundPreferenceValue(StopCenters.self) { centers in
+            GeometryReader { g in
+                RoadShape(stops: centers.map { g[$0] }).trim(from: 0, to: drawn)
+                    .stroke(.white.opacity(0.22), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    // MARK: both
+
+    /// Every stop comes in when the road reaches it.
     private func shown(_ stop: PathTexts.Stop) -> Double {
         let reached = Double(stop.id) / 2 * 0.82
         return min(1, max(0, (drawn - reached) / 0.18))
     }
 
-    private func circle(_ stop: PathTexts.Stop) -> some View {
-        ZStack {
-            Circle().fill(Theme.bg)
-            Circle().fill(stop.paid ? Theme.accent.opacity(0.18) : Theme.panel2)
-            Circle().strokeBorder(Theme.accent, lineWidth: 3)
-            Group {
-                if moving { MemeView(meme: stop.meme) } else { MemeFrame(meme: stop.meme, t: 0.3) }
-            }
-            .frame(width: look.ring * 0.71, height: look.ring * 0.71)
-        }
-        .frame(width: look.ring, height: look.ring)
-        .anchorPreference(key: StopCenters.self, value: .center) { [$0] }
-        .scaleEffect(0.6 + 0.4 * shown(stop))
-        .opacity(shown(stop))
+    private func dot(_ size: CGFloat) -> some View {
+        Circle().fill(Theme.accent).padding(size * 0.18)
+            .background { Circle().fill(Theme.bg).padding(-size * 0.2) }
+            .frame(width: size, height: size)
     }
 
-    private func words(_ stop: PathTexts.Stop, _ side: HorizontalAlignment) -> some View {
-        let edge: Alignment = side == .leading ? .leading : .trailing
-        let when = Text(verbatim: stop.when).font(look.when).fontWeight(.heavy).foregroundStyle(.white)
-        return VStack(alignment: side, spacing: 5) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 9) { when.lineLimit(1); price(stop) }
-                VStack(alignment: side, spacing: 4) { when; price(stop) }
-            }
-            Text(verbatim: stop.what).font(look.what).fontWeight(.semibold).foregroundStyle(.white.opacity(0.8))
-                .multilineTextAlignment(side == .leading ? .leading : .trailing)
-                .fixedSize(horizontal: false, vertical: true)
+    private func words(_ stop: PathTexts.Stop) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: stop.when).font(look.when).fontWeight(.bold).foregroundStyle(.white)
+            Text(verbatim: stop.what.numbersKept).font(look.what).foregroundStyle(.white.opacity(0.65))
         }
-        .frame(maxWidth: .infinity, alignment: edge)
-        .opacity(shown(stop))
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// The same for all three.
     private func price(_ stop: PathTexts.Stop) -> some View {
         Text(verbatim: stop.price)
-            .font(look.price).fontWeight(.heavy).monospacedDigit()
+            .font(look.price).fontWeight(.bold).monospacedDigit()
             .lineLimit(1).minimumScaleFactor(0.6)
-            .foregroundStyle(stop.paid ? .black : Theme.accent)
-            .padding(.horizontal, 12).padding(.vertical, 4)
-            .background { if stop.paid { Capsule().fill(Theme.accent) } else { Capsule().strokeBorder(Theme.accent.opacity(0.7), lineWidth: 2) } }
+            .foregroundStyle(Theme.accent)
+            // a tall page with huge text would squeeze it
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 12).padding(.vertical, 5)
+            .background { Capsule().strokeBorder(Theme.accent.opacity(0.7), lineWidth: 1.5) }
     }
 }
 
-/// Where the circles really are (rows get taller with a bigger text size).
+/// Where the stops really are (rows get taller with a bigger text size).
 private struct StopCenters: PreferenceKey {
     static let defaultValue: [Anchor<CGPoint>] = []
     static func reduce(value: inout [Anchor<CGPoint>], nextValue: () -> [Anchor<CGPoint>]) { value += nextValue() }
 }
 
-/// The winding line through the middles of the circles.
+/// The line through the stops, bending softly when they aren't under each other.
 struct RoadShape: Shape {
     let stops: [CGPoint]
 
@@ -328,7 +386,7 @@ struct RoadShape: Shape {
         guard var from = stops.first else { return p }
         p.move(to: from)
         for to in stops.dropFirst() {
-            let bend = (to.y - from.y) * 0.95
+            let bend = (to.y - from.y) * 0.55
             p.addCurve(to: to, control1: CGPoint(x: from.x, y: from.y + bend), control2: CGPoint(x: to.x, y: to.y - bend))
             from = to
         }
@@ -350,7 +408,7 @@ struct PathView: View {
         } bar: {
             IntroButton(title: "Start editing", action: done)
         }
-        .onAppear { withAnimation(.easeInOut(duration: 1.5).delay(0.25)) { drawn = 1 } }
+        .onAppear { withAnimation(.easeInOut(duration: 1.8).delay(0.35)) { drawn = 1 } }
         .task { await purchases.fetchPrices() }
         .onChange(of: scenePhase) { _, p in if p == .active { Task { await purchases.fetchPrices() } } }
     }

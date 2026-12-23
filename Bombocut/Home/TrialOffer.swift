@@ -69,29 +69,29 @@ enum TrialNote: Equatable {
     func page(zero: String, full: String?) -> AskPage {
         switch self {
         case .offer(let why):
-            let price = full.map { PathTexts.Note(icon: "creditcard.fill", text: String(format: loc("After 7 days you pay %@ once, or nothing."), $0)) }
-            return AskPage(meme: why == .first ? .thumbsUpCat : .nerdCat, title: why.title, accent: why.accent,
-                           text: String(format: loc("Apple will show its own window with the price %@. It only confirms that your 7 days start."), zero),
-                           promise: loc("Nothing is charged now, or after 7 days."),
-                           notes: [price, .afterwards, .endCard].compactMap { $0 },
-                           button: "Start 7 free days", second: "Not now")
+            // the full price and what stops without it: Apple's rule 3.1.1 wants them said before the week starts
+            let after = full.map { String(format: loc("Then you pay %@ once, or nothing. Without buying you can't edit any more, only export."), $0) }
+            return AskPage(meme: .nerdCat, title: loc("Apple has a word now."),
+                           text: why.lead + " " + String(format: loc("Apple's window comes up with the price %@, you only confirm the start."), zero),
+                           promise: loc("Nothing is charged now, or after 7 days."), small: after,
+                           button: "Got it, start", second: "Not now")
         case .closed:
             return AskPage(meme: .deadpan, title: loc("Nothing happened."),
                            text: loc("Nothing was charged and nothing started. You can keep editing, only the next video waits for your 7 days to start."),
                            button: "Try again", second: "Not now")
         case .offline:
-            return AskPage(meme: .suspicious, title: loc("The App Store isn't answering."),
+            return AskPage(meme: .deadpan, title: loc("The App Store isn't answering."),
                            text: loc("Starting your 7 days needs the internet for a moment. You can keep editing, your project is safe."),
                            button: "Try again", second: "Not now")
         case .problem(let why):
-            return AskPage(meme: .suspicious, title: loc("That didn't work."), text: why, button: "Try again", second: "Not now")
+            return AskPage(meme: .deadpan, title: loc("That didn't work."), text: why, button: "Try again", second: "Not now")
         case .running(let until):
             let day = until.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: Locale(identifier: AppLanguage.current)))
-            return AskPage(meme: .absoluteCinema, title: loc("Your 7 days are running."),
+            return AskPage(meme: .deadpan, mood: 1, title: loc("Your 7 days are running."),
                            text: String(format: loc("Nothing was charged. Everything is yours until %@."), day),
                            button: "Keep editing")
         case .usedUp:
-            return AskPage(meme: .suspicious, title: loc("Your 7 free days are over"),
+            return AskPage(meme: .deadpan, title: loc("Your 7 free days are over"),
                            text: loc("They were used up with this Apple Account before. You can still export your projects, or buy BOMBOCUT once."),
                            button: "OK")
         }
@@ -99,19 +99,12 @@ enum TrialNote: Equatable {
 }
 
 private extension TrialOffer {
-    var title: String {
+    /// Why Apple speaks up right now.
+    var lead: String {
         switch self {
-        case .first: return loc("Your first video is done.")
-        case .next: return loc("Another video?")
-        case .settings: return loc("No subscription.")
-        }
-    }
-
-    var accent: String {
-        switch self {
-        case .first: return loc("Now your 7 free days start.")
-        case .next: return loc("First start your 7 free days.")
-        case .settings: return loc("Try everything for 7 days.")
+        case .first: return loc("Your first video is done, now your 7 free days start.")
+        case .next: return loc("Your next video starts your 7 free days.")
+        case .settings: return loc("Your 7 free days can start.")
         }
     }
 }
@@ -194,13 +187,14 @@ extension View {
 
 struct AskPage: Equatable {
     var meme: Meme
+    /// Bombo Deadpan's smile (`MemeView.mood`).
+    var mood = 0.0
     var title: String
-    /// The title's second line, in lime.
-    var accent: String?
     var text: String
     /// The line that matters most, in lime.
     var promise: String?
-    var notes: [PathTexts.Note] = []
+    /// One short sentence under it.
+    var small: String?
     var button: String
     /// The quiet way out.
     var second: String?
@@ -242,46 +236,27 @@ struct AskSheet: View {
 struct AskContent: View {
     let page: AskPage
     var moving = true
-    @ScaledMetric(relativeTo: .subheadline) private var iconWidth = 22.0
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
             Group {
-                if moving { MemeView(meme: page.meme) } else { MemeFrame(meme: page.meme, t: 0.3) }
+                if moving { MemeView(meme: page.meme, mood: page.mood) } else { MemeFrame(meme: page.meme, t: 0.3, mood: page.mood) }
             }
-            .frame(width: 92, height: 92)
+            .frame(width: 96, height: 96)
             .accessibilityHidden(true)
-            VStack(spacing: 0) {
-                Text(verbatim: page.title.numbersKept).foregroundStyle(.white)
-                if let accent = page.accent { Text(verbatim: accent.numbersKept).foregroundStyle(Theme.accent) }
-            }
-            .font(.title).fontWeight(.heavy)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
+            Text(verbatim: page.title.numbersKept).font(.title).fontWeight(.heavy).foregroundStyle(.white)
+                .accessibilityAddTraits(.isHeader)
             Text(verbatim: page.text.numbersKept).font(.title3).fontWeight(.semibold).foregroundStyle(.white.opacity(0.85))
             if let promise = page.promise {
-                Text(verbatim: promise.numbersKept).font(.title3).fontWeight(.heavy).foregroundStyle(Theme.accent)
+                Text(verbatim: promise.numbersKept).font(.title3).fontWeight(.semibold).foregroundStyle(Theme.accent)
             }
-            if !page.notes.isEmpty {
-                VStack(alignment: .leading, spacing: 9) {
-                    ForEach(page.notes) { n in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Image(systemName: n.icon).foregroundStyle(Theme.accent).frame(width: iconWidth).accessibilityHidden(true)
-                            Text(verbatim: n.text.numbersKept).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
-                        }
-                        .font(.subheadline).fontWeight(.semibold)
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
-                .padding(.top, 2)
+            if let small = page.small {
+                Text(verbatim: small.numbersKept).font(.subheadline).fontWeight(.semibold).foregroundStyle(.white.opacity(0.7))
             }
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 22).padding(.top, 26).padding(.bottom, 6)
+        .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 12)
         .readableWidth(560)
     }
 }
@@ -298,8 +273,8 @@ struct AskBar: View {
             IntroButton(title: page.button, busy: busy, action: go)
             if let second = page.second {
                 Button(action: back) {
-                    Text(loc(second)).font(.headline).fontWeight(.bold).foregroundStyle(.white.opacity(0.75))
-                        .frame(maxWidth: .infinity, minHeight: 50)
+                    Text(loc(second)).font(.subheadline).fontWeight(.bold).foregroundStyle(.white.opacity(0.7))
+                        .frame(maxWidth: .infinity, minHeight: 48)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
