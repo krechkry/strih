@@ -25,6 +25,7 @@ NEW IN 1.6
 - Adjust on LOG footage works with everything your camera recorded, also under a LOG filter or your own LUT. Exposure is like the aperture on a lens: turn it down and the blown sky or window comes back, turn it up and a dark shot gets brighter instead of burning out. Temp and Tint work like the white balance in the camera.
 - Apple Log is read in full 10 bits, the same as S-Log3, so skies and skin stay smooth. The light preview copies of your Apple Log clips are made again in the background, you don't have to do anything.
 - Clips you have already adjusted look exactly the same. Reset all adjustments on a clip to use the new way.
+- Stack works with any two things: a clip and a text, a photo and a GIF, two texts. You don't need two main clips any more. When they are apart, the clips between them join too.
 
 CS
 NOVINKY V 1.6
@@ -45,6 +46,7 @@ NOVINKY V 1.6
 - Úpravy na LOG záběrech pracují se vším, co kamera natočila, i pod LOG filtrem nebo tvým vlastním LUTem. Expozice je jako clona na objektivu: stáhni ji a přepálená obloha nebo okno se vrátí, přidej a tmavý záběr zesvětlá a nepřepálí se. Teplota a Odstín fungují jako vyvážení bílé v kameře.
 - Apple Log se čte v plných 10 bitech, stejně jako S-Log3, takže obloha a pleť zůstanou hladké. Lehké kopie Apple Log klipů pro náhled se udělají znovu samy na pozadí.
 - Klipy, které už máš upravené, vypadají pořád stejně. Nový způsob zapneš tak, že u klipu resetuješ všechny úpravy.
+- Seskupit jde jakékoliv dvě věci: klip a text, fotka a GIF, dva texty. Už nepotřebuješ dva hlavní klipy. Když neleží u sebe, přidají se do skupiny i klipy mezi nimi.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

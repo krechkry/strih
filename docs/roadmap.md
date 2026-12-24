@@ -552,6 +552,8 @@ Větev je založená 2026-12-23 z `v1.5`, číslo verze 1.6. Opravy 1.5.2 jdou d
 - [x] Křížky a fajfky: jedno tlačítko pro zavření panelů a menu ve vzhledu křížku z GIFů, křížek nebo fajfka podle toho, jestli změny už platí (iOS 1.6 03, 2026-12-24). Tabulka: [decisions.md](decisions.md). Snímky před a po: `assets/nahledy/krizky-2026-12/` (mimo git), jsou z okna na Macu ve velikosti iPhonu, protože se simulátory ten den nerozběhly
   - [ ] Krystof: vyzkoušet na iPhonu, až bude build 1.6. Odstranit ticho má křížek a zavře se bez střihu. Titulky mají křížek, po vytvoření se změní na fajfku, Vytvořit znovu ho vrátí. Stabilizace a Tracking stejně. Úpravy, Rychlost, Hlasitost a Oříznout mají fajfku. GIFy, Knihovna zvuků, Písma, Barva, Nastavení a Úložiště: tlačítko vypadá stejně jako v panelech. Čitelnost nad světlým a pohyblivým videem. Trefí se na něj palcem
   - [ ] Android převzít: [android.md](android.md), "Převzít z iOS 1.6: křížky a fajfky"
+- [x] Skupina z jakýchkoliv dvou médií, iPhone i Android (iOS 1.6 05, 2026-12-24)
+  - [ ] Krystof: na iPhonu v projektu s jedním klipem a textem ťuknout na Seskupit, vybrat oba. Totéž se dvěma GIFy a s klipem a textem, který leží jinde (přidají se klipy mezi nimi)
 - [x] Ikony u Stacku: Layers s plusem, Open stack s pootevřenou vrchní vrstvou (iOS 1.6 03, 2026-12-24)
   - [ ] Krystof: na iPhonu vybrat Stack a podívat se, jestli jdou Otevřít skupinu a Vrstvy v liště od sebe poznat na první pohled. Totéž v rychlé nabídce (druhé ťuknutí na vybraný Stack) a s vrstvami ve Stacku, kdy jsou Vrstvy limetkové
 - [x] Úpravy na LOG záběrech pracují s celým rozsahem kamery, Apple Log v 10 bitech (iOS 1.6 04, na `v1.6`, schváleno Krystofem 2026-12-24). Co se u kterého nástroje rozhodlo a čísla: [decisions.md](decisions.md)

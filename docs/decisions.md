@@ -28,6 +28,13 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Paměť:** snímek Apple Logu ve 4K má 66 MB místo 33 (stejně jako S-Log3 od 1.5.2). Export hlídá volnou paměť jako dosud a radši skončí s nabídkou lehčího exportu, než aby spadl. Na 4GB iPhonu to změřené není.
 - **Neověřeno:** skutečný iPhone (rychlost, paměť), skutečný záběr v Apple Logu (na Macu žádný není, zkoušeno na vyrobeném souboru se správnou značkou) a Apple Log v ProRes (simulátor ProRes nepřehraje). Pozpátku přehraný klip je dál v 8 bitech. Syté barvy v HDR exportu se od náhledu liší až o 13 z 255, i bez Úprav, šedé a pleť do 4.
 
+## 2026-12-24: Skupina z jakýchkoliv dvou médií (iOS 1.6 05)
+- Krystof: "nejde udělat Skupinu pokud nemám dva main clips, což je blbost, mělo by stačit 2 jakékoliv media."
+- **Tlačítko Seskupit** je vidět, když jsou v projektu aspoň dvě média: klipy, fotky, videa, GIFy, texty, vrstvy úprav (`Project.stackableCount`). Zvuky se nepočítají a do skupiny nepatří.
+- **Vrstva, která neleží nad vybraným klipem,** už skupinu nepokazí: přidají se klipy mezi ní a vybraným klipem, stejně jako mezi dvěma klipy, a appka to řekne (`Project.stackOf`). Dřív se vrstva vynechala, u jednoho klipu skupina nevznikla.
+- **Vše** s jedním klipem vybere i vrstvy, jinak by nebylo co seskupit.
+- Úprava hotové skupiny (Vrstvy) beze změny. Android stejně, `StackAnyTwoTest`.
+
 ## 2026-12-24: Ikony Layers a Open stack (iOS 1.6 03)
 - Krystof: "Uprav ikonku Layers u stacku. Přidej plus at se odliší od zbytku. A open Stack by mohl mít "pootevřený" vrchní layer jakože Open."
 - **Layers:** stejné tři vrstvy a malé plus v prázdném rohu vpravo nahoře, v barvě ikony a se stejně silnou čárou.
