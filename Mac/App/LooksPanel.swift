@@ -62,7 +62,7 @@ struct LooksPart: View {
             EffectsPart(s: s, all: all, live: live, set: set)
             if s.has(.mask) { MaskPart(s: s, one: having { $0.mask != nil }, ids: ids, some: some { $0.mask != nil }, live: live, set: set, clip: c != nil, over: over) }
             if s.has(.key) { KeyPart(s: s, one: having { $0.key != nil }, ids: ids, some: some { $0.key != nil }, over: over, live: live, set: set) }
-            if s.has(.steady), !s.steadyClips.isEmpty { SteadyPart(s: s, clips: s.steadyClips, some: onSome(s.steadyClips.filter { $0.stabilization != nil }.count, of: all.count)) }
+            if s.has(.steady), case let some = s.steeredPicks, !some.isEmpty { SteadyPart(s: s, clips: some, some: onSome(some.filter { $0.stabilization != nil }.count, of: all.count)) }
             if s.has(.blur) { if s.kind == .stack { StackBlurPart(s: s, all: s.pickedStacks) } else { motionBlur } }
             colors
         }
