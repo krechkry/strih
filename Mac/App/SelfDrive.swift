@@ -264,7 +264,7 @@ enum SelfDrive {
         case "menu": for m in NSApp.mainMenu!.items { m.submenu!.delegate?.menuNeedsUpdate?(m.submenu!); log("  \(m.submenu!.title): " + m.submenu!.items.filter { !$0.isSeparatorItem && !$0.isHidden && !$0.isAlternate }.map { "\($0.title) [\($0.keyEquivalent)]\(($0.target as? NSMenuItemValidation)?.validateMenuItem($0) == false ? " off" : "")" }.joined(separator: ", ")) }
         case "choose":   // a menu item by its name, as if picked with the mouse
             for m in NSApp.mainMenu!.items { m.submenu!.delegate?.menuNeedsUpdate?(m.submenu!) }
-            let all = NSApp.mainMenu!.items.flatMap { $0.submenu!.items }
+            let all = NSApp.mainMenu!.items.flatMap { $0.submenu!.items }.flatMap { [$0] + ($0.submenu?.items ?? []) }
             guard let i = all.first(where: { $0.title == rest }), let a = i.action else { throw EditError("no such item: \(rest)") }
             guard (i.target as? NSMenuItemValidation)?.validateMenuItem(i) != false else { throw EditError("it can't be picked now: \(rest)") }
             NSApp.sendAction(a, to: i.target, from: i)
@@ -350,6 +350,9 @@ enum SelfDrive {
         case "join", "diamond", "bend", "plus", "slipoff":   // "join 1 start", "diamond 2", "bend 3 2" (clip, point), "plus all"
             guard let q = v.place(of: "\(first)", n.map { Int($0) }, "\(w0.last ?? "")") else { throw EditError("not on the timeline: \(t)") }
             return CGPoint(x: top.x + TimelineView.head + q.x, y: top.y + q.y)
+        case "part":   // "part 2", "part 2 start"
+            guard let q = v.strip.place(Int(n[0]), edge: w0.last == "start") else { throw EditError("no such part: \(t)") }
+            return CGPoint(x: top.x + q.x, y: top.y + TimelineView.ruler + q.y)
         case "track":
             let y: CGFloat = switch w0.last { case "over": highest.y - 20; case "under": lowest.y + lowest.h + 14; default: video.y + 30 }
             return spot(n[0], y)

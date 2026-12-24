@@ -14,6 +14,8 @@ struct PartsGuess {
             case .end: L("End", "Závěr")
             }
         }
+        /// The same kind looks the same wherever it comes.
+        var color: Int { switch self { case .intro: 0; case .interview: 1; case .show: 2; case .end: 3; case .talk: 4 } }
     }
     struct Part: Equatable { var kind: Kind, start: Double }
     /// A word where it is heard on the timeline. `who`: the number of the voice, when somebody can tell.
@@ -110,7 +112,7 @@ extension Project {
         parts = guess.enumerated().map { k, g in
             count[g.kind.name, default: 0] += 1
             let n = count[g.kind.name]!
-            return VideoPart(id: .made(from: seed.uuidString, "part", String(k)), name: n > 1 ? "\(g.kind.name) \(n)" : g.kind.name, color: k % VideoPart.colors, start: g.start)
+            return VideoPart(id: .made(from: seed.uuidString, "part", String(k)), name: n > 1 ? "\(g.kind.name) \(n)" : g.kind.name, color: g.kind.color, start: g.start)
         }
     }
 

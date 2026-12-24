@@ -160,6 +160,10 @@ final class Session {
     var hunting: Double?
     /// A text that was just added, its field waits for the letters.
     @ObservationIgnored var newText: UUID?
+    /// A part of the video that was just made: its name is written first.
+    @ObservationIgnored var newPart: UUID?
+    /// The part made last and where, until it has a name.
+    @ObservationIgnored var newborn: (id: UUID, at: Double)?
     /// What it was opened for.
     @ObservationIgnored private(set) var start: Start?
 
@@ -290,6 +294,7 @@ final class Session {
             let id = q.id
             q = d
             q.id = id
+            Project.hand?.held = true
         }
         if ok, settled { sayAside() }
         return ok
@@ -309,6 +314,7 @@ final class Session {
             q.hear(since: was)
             if q.tracks != nil { q.applySwitches() }
         }
+        let was = p
         do { try doc.change(what, still: still, settled: settled, body) } catch {
             stage.show(played(p))
             Desk.shared.say(inWords(error), bad: true)
@@ -316,6 +322,7 @@ final class Session {
         }
         if Desk.shared.says?.bad == true { Desk.shared.says = nil }   // it worked now, the old complaint is over
         after(at) { try $0.change(what, still: still, settled: settled, body) }
+        sayGone(was)
         return true
     }
 
@@ -403,6 +410,7 @@ final class Session {
     func step(_ go: @escaping Change) {
         guard !isCovered else { return }
         draft = nil
+        if Desk.shared.says?.bad != true { Desk.shared.says = nil }   // what was said about the edit isn't true any more
         do { try go(&doc); after(nil, go) } catch { Desk.shared.say(inWords(error), bad: true) }
         // (unless another part was marked since)
         if let was = spans[p.spanKey], range == nil || spans.values.contains(range) { range = was }

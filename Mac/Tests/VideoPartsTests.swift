@@ -96,6 +96,106 @@ final class VideoPartsTests: XCTestCase {
         XCTAssertEqual(said(up), "A 0-10, B 10-24, C 24-34")
     }
 
+    /// By the hand: as long as nothing behind an edge moves in time, the edge doesn't either.
+    func testTheEdgeStaysWhenNothingMoves() throws {
+        var was = video()
+        was.audio = [AudioItem(file: "m", name: "m", sourceDuration: 200, start: 0, duration: 60)]
+        let c = was.clips.map(\.id), plain = "Úvod 0-20, Rozhovor 20-40, Závěr 40-60"
+        func after(_ body: @escaping (inout Project) throws -> Void, want: String, line: UInt = #line) throws {
+            var p = was
+            try p.edit(settled: true, body)
+            XCTAssertEqual(said(p), want, line: line)
+        }
+        func new(_ d: Double) -> Clip { clip("new", 0, d) }
+        // taken out with the place left empty, the only ones of a part, too
+        for k in 0..<6 { try after({ $0.takeOut([c[k]], close: false) }, want: plain, line: #line) }
+        try after({ $0.takeOut([c[2], c[3]], close: false) }, want: plain)
+        try after({ $0.takeOut([c[4], c[5]], close: false) }, want: plain)
+        try after({ $0.takeOut(18...26, close: false) }, want: plain)
+        // up to a higher track
+        try after({ $0.carry([c[2]], by: 0, up: 1) }, want: plain)
+        try after({ $0.carry([c[4], c[5]], by: 0, up: 1) }, want: plain)
+        // its start cut off
+        try after({ $0.pull(c[2], leading: true, toLength: 7, close: false) }, want: plain)
+        try after({ $0.pull(c[1], leading: false, toLength: 7, close: false) }, want: plain)
+        // another shot over it, right there or across the edge
+        try after({ $0.bring([new(4)], at: 20, lane: 1, insert: false) }, want: plain)
+        try after({ $0.bring([new(4)], at: 18, lane: 1, insert: false) }, want: plain)
+        // the empty place filled again
+        var hole = was
+        try hole.edit(settled: true) { $0.takeOut([c[2]], close: false) }
+        try hole.edit(settled: true) { $0.bring([new(8)], at: 20, lane: 1, insert: false) }
+        XCTAssertEqual(said(hole), plain)
+        // the cut itself moved: the edge is on the cut
+        try after({ $0.moveCut(c[1], c[2], by: 2) }, want: "Úvod 0-22, Rozhovor 22-40, Závěr 40-60")
+        try after({ $0.moveCut(c[1], c[2], by: -2) }, want: "Úvod 0-18, Rozhovor 18-40, Závěr 40-60")
+    }
+
+    func testOneClipTakenElsewhere() throws {
+        let was = video(), c = was.clips.map(\.id)
+        func after(_ body: @escaping (inout Project) throws -> Void, want: String, line: UInt = #line) throws {
+            var p = was
+            try p.edit(settled: true, body)
+            XCTAssertEqual(said(p), want, line: line)
+        }
+        // over the start of the video, its place stays empty
+        try after({ $0.carry([c[2]], by: -20) }, want: "Úvod 0-20, Rozhovor 20-40, Závěr 40-60")
+        // changed places with the last one of the part before: the one in the hand is the one that left
+        try after({ $0.tuck([c[2]], before: c[1], on: 1, up: 0) }, want: "Úvod 0-30, Rozhovor 30-40, Závěr 40-60")
+        try after({ $0.tuck([c[1]], before: c[3], on: 1, up: 0) }, want: "Úvod 0-10, Rozhovor 10-40, Závěr 40-60")
+        try after({ $0.tuck([c[2]], before: c[0], on: 1, up: 0) }, want: "Úvod 0-30, Rozhovor 30-40, Závěr 40-60")
+        // a whole part, between two others and into the middle of one
+        try after({ $0.tuck([c[2], c[3]], before: c[0], on: 1, up: 0) }, want: "Rozhovor 0-20, Úvod 20-40, Závěr 40-60")
+        try after({ $0.tuck([c[4], c[5]], before: c[3], on: 1, up: 0) }, want: "Úvod 0-20, Rozhovor 20-60")
+        // everything from an edge on
+        try after({ $0.carry(Set(c[2...]), by: 5) }, want: "Úvod 0-25, Rozhovor 25-45, Závěr 45-65")
+        try after({ $0.carry([c[2]], by: -2) }, want: "Úvod 0-18, Rozhovor 18-40, Závěr 40-60")
+        try after({ $0.carry([c[2]], by: 2) }, want: "Úvod 0-20, Rozhovor 20-40, Závěr 40-60")
+    }
+
+    /// What is put in at the place where a part begins opens that part. A copy of the clip before stays with it.
+    func testPutInWhereAPartBegins() throws {
+        let was = video()
+        var p = was
+        try p.edit(settled: true) { $0.bring([clip("new", 0, 5)], at: 20, lane: 1, insert: true) }
+        XCTAssertEqual(said(p), "Úvod 0-20, Rozhovor 20-45, Závěr 45-65")
+        p = was
+        try p.edit(settled: true) { $0.bring([clip("b", 10, 15)], at: 20, lane: 1, insert: true) }
+        XCTAssertEqual(said(p), "Úvod 0-25, Rozhovor 25-45, Závěr 45-65")
+        p = was
+        try p.edit(settled: true) { $0.bring([clip("new", 0, 5)], at: 10, lane: 1, insert: true) }
+        XCTAssertEqual(said(p), "Úvod 0-25, Rozhovor 25-45, Závěr 45-65")
+    }
+
+    /// Any edits that leave the time as it is: the edges on the cuts never move.
+    func testRandomHands() throws {
+        for n in 0..<150 {
+            var g = Dice(4100 + n)
+            var p = Project(name: "x")
+            p.clips = (0..<8).map { clip("m\($0)", g.within(0...20), g.within(24...50)) }
+            p.audio = [AudioItem(file: "s", name: "s", sourceDuration: 900, start: 0, duration: p.duration)]
+            let starts = p.clipStarts
+            for k in [0, 2, 5] { p.addPart(at: starts[k]) { "P\($0)" } }
+            let want = said(p)
+            var did = ""
+            for _ in 0..<8 {
+                guard let x = p.placedClips.filter({ !$0.clip.isGap }).randomElement(using: &g) else { break }
+                let id = x.clip.id, way = Int(g.within(0...3.99)), short = x.clip.duration * g.within(0.3...0.9)
+                try p.edit(settled: true) { q in
+                    switch way {
+                    case 0: q.takeOut([id], close: false)
+                    case 1: q.pull(id, leading: true, toLength: short, close: false)
+                    case 2: q.pull(id, leading: false, toLength: short, close: false)
+                    default: q.carry([id], by: 0, up: 1)
+                    }
+                }
+                did += " \(way)@\(x.start)-\(x.end)>\(short)"
+                XCTAssertEqual(said(p), want, "\(n)\(did)")
+                if said(p) != want { break }
+            }
+        }
+    }
+
     func testMakingAndChangingThem() {
         var p = video()
         p.parts = nil

@@ -39,6 +39,7 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 - **Velké záběry na jiném disku** (`start --link --to SLOŽKA`): záběry se nekopírují, projekt má jen odkazy na ně, a hotová videa jdou jinam než k záběrům. Na disk se nic nezapíše. Projekt hraje, jen když je disk připojený, a záloha projektu záběry neobsahuje. Složka na vstupu může být i jen výběr odkazů.
 - **Víc videí z jedné složky** (`start`): jeden projekt na každé video, k tomu LUT, předvolby titulků a zadání, co leží ve složce. Předvolba i LUT jdou vzít taky z projektu sdíleného z iPhonu (`.bbc`).
 - **Střih**: podle slov, na doby hudby, pořadí, délky, rychlost, výřez. Obraz na šířku ve videu na výšku sám najede na toho, kdo mluví.
+- **Pořádek na timeline** (`tidy`, `parts`): roztřídí všechno na stopy podle druhu beze změny obrazu a zvuku, udělá části videa a z nich kapitoly pro YouTube (`write` chapters).
 - **Zvuk**: hudba od těžké doby, hlasitost, vyčištění hlasu, `mix` srovná řeč, hudbu a zvuky na pozadí podle sítě a ztlumí hudbu pod řečí.
 - **Obraz**: filtry a LUT, S-Log3 a Apple Log, úpravy barev, Glow, zrno, efekty, přechody.
 - **Titulky a texty**: karta s titulkem na jednobarevné ploše (`card`), titulky z předvolby, styl jednoho na všechny, soubory SRT a VTT, čistý text, přepis, popis k videu.
@@ -69,6 +70,9 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 | `Footage/Sorting.swift`, `SortPlan.swift` | kam zvuk, video nebo fotka patří a jak se má jmenovat, co je nesmyslné jméno, a převod na složky |
 | `Footage/Edges.swift` | srovná časy slov podle hlasitosti a najde nejtišší místo pro střih |
 | `Edit/EditCommand.swift`, `LookCommands.swift` | všechny příkazy a jediné místo, kde se projekt mění |
+| `Edit/Kinds.swift` | co je věc na timeline zač a jak se jmenuje stopa: jedno pravidlo pro okno, úklid i model |
+| `Edit/Tidy.swift` | Uklidit: co musí zůstat nad čím, nejmíň stop, a kam patří nová věc |
+| `Edit/PartsHold.swift`, `PartsGuess.swift` | části videa drží u svých klipů, jejich návrh z řeči, kapitoly |
 | `Edit/Touch.swift` | porovná projekt před a po a řekne, čeho se změna dotkla |
 | `Edit/ProjectDoc.swift` | verze, krok zpět, návrhy, zámky, deník |
 | `Edit/Held.swift` | co přesně hraje na zamčeném místě. Zámek to porovná před úpravou a po ní |

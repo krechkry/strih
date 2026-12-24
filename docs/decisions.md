@@ -86,6 +86,20 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Lišta zůstala na střed (přání z iPadu), i když se s jiným výběrem posune. Jméno skupiny Rámeček zůstalo taky.
 - Nezávislý kritik ve dvou kolech (67 snímků česky, anglicky, tmavě, světle, tři velikosti okna), opravené je všechno, co dávalo smysl.
 
+## 2026-12-24: Mac 2.0, Uklidit a Části videa (Mac / 2.0 / 09)
+- Krystof: "Bylo by fajn, kdyby existoval režim, že ti to automaticky srovnává, abys to měl přehledný i barvičkama." Není to režim, ale příkaz: spustí ho člověk, sám se nespustí nikdy, na nic se neptá a je to jeden krok zpět.
+- Pořadí odshora: Titulky, Texty a GIFy, Ilustrační, Video, pod tím Komentář, Hudba, Zvuky. Vrstva úprav leží nad tím, co mění.
+- Obraz a zvuk mají přednost před pořádkem. Co se překrývá a záleží na tom, co je nahoře, zůstane nahoře, i když tam pak je stopa navíc. Mimo své místo zůstane co nejmíň věcí, ne celá stopa, na které ležely. Appka jednou větou řekne, co zůstalo a proč.
+- Co je co, určuje jediné pravidlo v celé appce (`Mac/Edit/Kinds.swift`): používá ho Uklidit, jména stop v okně i Claude.
+- Zamčené stopy se nehnou. Skrytí, ztlumení a sólo platí po úklidu pro stejné klipy jako před ním.
+- Nová věc jde na stopu svého druhu, když tam má místo. Když ruka klip přesune, zůstane, kam ho dala, dokud člověk znovu nezmáčkne Uklidit.
+- Části videa jsou proužek nad stopami, klipy si nechávají barvu podle druhu. Hranice drží u svých záběrů: když se za ní nic neposunulo v čase, nehne se ani ona (smazaný klip s mezerou, klip přesunutý o stopu výš, přepsaný začátek). Když se čas zavře nebo otevře, jede s ním. Klip v ruce je ten, který odešel, celá část přesunutá jinam jde i se jménem. Část, které nezbyl žádný čas, zmizí a appka to řekne.
+- Co se vloží přesně na začátek části, patří do ní, protože na něj člověk klikl. Kopie předchozího klipu zůstane u něj. Claude vkládá za klip, takže tam patří nový klip k tomu před ním.
+- V nabídce je "Zrušit označení části (klipy zůstanou)", ne Smazat: slovo smazat u videa znamená záběry.
+- Části appka navrhne, jen když o to člověk požádá, a jen když je to jasné: dlouhé úseky řeči a dlouhé úseky beze slov, mezi nimi střih. Jinak nenavrhne nic a řekne to. Přes části, které už člověk má, nenavrhuje.
+- Nezávislý kritik (střihač z DaVinci, 13 průchodů appkou) našel třináct věcí, opravené jsou všechny kromě jména Komentář. To je z návrhu, který Krystof viděl, kritik navrhuje Hlas.
+- Kapitoly pro YouTube se dělají z částí. Appka upozorní, když je YouTube nevezme (míň než tři, nebo některá kratší než 10 sekund).
+
 ## 2026-12-24: Mac 2.0, přechody, klíčové snímky, křivka a Slip na timeline (Mac / 2.0 / 06)
 - Podle Krystofových poznámek k buildu 2: co se děje v čase, má být vidět a jít chytit přímo na timeline, ne jen v pravém panelu.
 - T je Slip, protože v DaVinci je na T režim Trim. Text se proto přesunul na Shift a T. Sada kláves z Premiere má Slip na Y, tak jak je tam zvyk.

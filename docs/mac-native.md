@@ -185,6 +185,16 @@ Modely: pyannote speaker-diarization-community-1 (kdo kdy mluví), WeSpeaker vox
 - **Rychlostní křivka** je nakreslená přes obraz klipu ve skutečném čase, s čarou normální rychlosti a slovy, kde je zrychleno a kde zpomaleno. Na označeném klipu jdou její body tahat: nahoru a dolů rychlost, do stran místo, se Shiftem jemně. Dvojklik na čáru bod přidá, dvojklik na bod ho smaže, obojí je i pod pravým tlačítkem. Na krátkém klipu se body ukážou až po přiblížení, aby nepřekážely, když ho člověk bere. Když se táhne vpravo, mění se na timeline naživo.
 - Kód: výpočty bez okna jsou v `Mac/App/Trims.swift` (testy `TrimsTests`, náhodné úpravy v `TracksTests`), kreslení v `Joins.swift`, `KeyMoves.swift`, `Bend.swift` a `Slip.swift`, myš v `TimelineView.swift`.
 
+## Uklidit a Části videa (2026-12-24)
+- **Uklidit stopy** (menu Úpravy, Najít funkci, Claude `tidy`) roztřídí všechno na stopy podle druhu: Titulky, Texty a GIFy, Ilustrační, Video, pod tím Komentář, Hudba, Zvuky. V čase se nehne nic. Co se překrývá, zůstane nad sebou tak, jak bylo, i za cenu stopy navíc. Je to jeden krok zpět a podruhé už neudělá nic.
+- Druh věci určuje `Mac/Edit/Kinds.swift`. U zvuku platí to, co o něm appka ví (hudba z knihovny, mikrofon z podcastu), jinak co v něm slyší a kolik je v něm slov.
+- **Části videa** jsou proužek hned pod časem, jen když video nějaké má. Kliknutí na část skočí, dvojklik ji přejmenuje, hranice mezi dvěma se táhne myší a přichytává se na střihy, zbytek je pod pravým tlačítkem. Novou část udělá menu Úpravy, Části videa od playheadu.
+- Hranice části se hne jen tehdy, když se hnul záběr za ní. Pravidlo je v `PartsHold.swift`: nejdřív klip, kterým část začíná, potom nejbližší klip za ním, který zůstal na místě, a bez klipů na V1 to, co leží výš nebo hraje. Který ze dvou prohozených klipů držela ruka, říká `Project.hand`.
+- Návrh částí stojí na přepisu: kde se mluví a kde se dlouho nemluví. Než appka záběry poslechne, řekne to. Když to není jasné, nenavrhne nic.
+- **Kapitoly pro YouTube** jdou z menu do schránky, nebo je Claude uloží vedle videa.
+- Části jsou v projektu nepovinné pole `parts`. iPhone je neukazuje, ale neztratí.
+- Kód: `Tidy.swift` a `PartsHold.swift` jsou výpočty bez okna (testy `TidyTests`, `VideoPartsTests`), `TidyPictureTests` kreslí náhodné projekty před úklidem a po něm a porovná každý snímek a to, co hraje. Proužek je `Mac/App/PartsStrip.swift`.
+
 ## Stopy pod kapotou (2026-12-24)
 Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, liší se jen typem média.
 
