@@ -126,7 +126,7 @@ struct EffectsPanel: View {
         let n = s.aimed.count
         return switch part {
         case 1: s.p.joints.isEmpty ? L("Transitions go between two clips.", "Přechody patří mezi dva klipy.") : L("Click to put it on the cut nearest the playhead, or drag it onto a cut.", "Kliknutí ho dá na střih nejblíž playheadu, nebo ho na střih přetáhni.")
-        default: n > 1 ? L("Applies to what is selected (\(n)).", "Použije se na označené (\(n)).") : s.picked.isDisjoint(with: s.aimed) ? L("Applies to the clip under the playhead.", "Použije se na klip pod playheadem.") : L("Applies to the selected clip.", "Použije se na označený klip.")
+        default: n > 1 ? L("Applies to what is selected (\(n)).", "Použije se na označené (\(n)).") : s.picked.isDisjoint(with: s.aimed) ? L("Applies to the clip under the playhead.", "Použije se na klip pod playheadem.") : s.picksLayer ? L("Applies to the adjustment layer.", "Použije se na vrstvu úprav."): L("Applies to the selected clip.", "Použije se na označený klip.")
         }
     }
 
@@ -270,7 +270,7 @@ extension FXKind {
 extension Session {
     /// What a look, an effect or a slider is for: the selected clips and pictures, or the clip under the playhead.
     var aimed: Set<UUID> {
-        let some = Set(p.clips.filter { picked.contains($0.id) && !$0.isGap }.map(\.id) + p.overlays.filter { picked.contains($0.id) && $0.isMedia }.map(\.id))
+        let some = Set(p.clips.filter { picked.contains($0.id) && !$0.isGap }.map(\.id) + p.overlays.filter { picked.contains($0.id) && $0.takesFilter }.map(\.id))
         return (some.isEmpty ? Set([p.clip(seenAt: stage.time)?.clip.id].compactMap { $0 }) : some).subtracting(p.locked)
     }
     /// The cut a transition would go on: at the start of the selected clip, otherwise the nearest one on any track.

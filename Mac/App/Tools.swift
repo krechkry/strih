@@ -29,11 +29,11 @@ enum ToolGroup: Int, CaseIterable, Comparable {
 /// carries the same name and icon.
 enum Tool: String, CaseIterable {
     // (written in the order they stand in, inside a group the same as on the iPhone)
-    case split, merge, speed, duplicate
+    case split, merge, slip, speed, duplicate
     case text, words, style, captions
     /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
     case crop, transform, zoom, fill, shape, keyframes
-    case adjust, filters, effects, mask, key, blur, transition, opacity, blend, back
+    case adjust, filters, effects, mask, key, blur, transition, opacity, blend, layer, back
     case soundOut, speech, volume, silence, fades, beats, addSound, library, mix
     case freeze, reverse, copyOver
     case off, trash
@@ -43,6 +43,8 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split: "Split"
         case .merge: "Merge"
+        case .slip: "Slip"
+        case .layer: "Adjustment"
         case .blur: "Motion blur"
         case .silence: "Remove silence"
         case .keyframes: "Keyframes"
@@ -89,6 +91,8 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split: "scissors"
         case .merge: "arrow.triangle.merge"
+        case .slip: "arrow.left.and.line.vertical.and.arrow.right"
+        case .layer: "slider.horizontal.3"
         case .blur: "wind"
         case .silence: "waveform.path.badge.minus"
         case .keyframes: "diamond"
@@ -129,11 +133,11 @@ enum Tool: String, CaseIterable {
 
     var group: ToolGroup {
         switch self {
-        case .split, .merge, .speed, .duplicate: .cut
+        case .split, .merge, .slip, .speed, .duplicate: .cut
         case .freeze, .reverse, .copyOver: .rare
         case .text, .words, .style, .captions: .text
         case .transform, .crop, .fill, .zoom, .shape, .keyframes: .frame
-        case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .opacity, .blend, .back: .look
+        case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .opacity, .blend, .layer, .back: .look
         case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
         case .off, .trash: .other
         }
@@ -148,6 +152,8 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split: L("Cuts at the playhead", "Rozdělí na playheadu")
         case .merge: L("With the line before it", "S titulkem před ním")
+        case .slip: L("Another part of the same shot, the clip stays where it is", "Jiná část toho samého záběru, klip zůstane, kde je")
+        case .layer: L("Colors, looks and effects over more clips at once", "Barvy, looky a efekty přes víc klipů najednou")
         case .blur: L("A soft trail behind what moves", "Měkká stopa za tím, co se hýbe")
         case .silence: L("Finds the pauses and cuts them out at once", "Najde pauzy a vystřihne je najednou")
         case .keyframes: L("Size, place, colors and crop that change over time", "Velikost, místo, barvy a ořez, které se v čase mění")
@@ -190,6 +196,8 @@ enum Tool: String, CaseIterable {
     var words: String {
         switch self {
         case .split: "cut blade razor strih strihnout rozstrihnout nuz"
+        case .slip: "slide shift content part posunout posun obsah uvnitr zaberu"
+        case .layer: "adjustment layer upravy vrstva barvy pres vsechno grade"
         case .speed: "slow motion slowmo fast timelapse curve ramp zpomalit zrychlit zpomaleni krivka"
         case .duplicate: "copy repeat kopie zkopirovat znovu"
         case .freeze: "hold still stop frame stopka zastavit obraz fotka"
@@ -254,12 +262,13 @@ extension Session {
         switch kind {
         case .clips: return clipTools(pickedClips, over: !pickedLayers.isEmpty)
         case .layers:
+            if picksLayer { return [.split, .duplicate, .text, .captions, .adjust, .filters, .effects, .opacity, .off, .trash] }
             let moves = pickedLayers.contains { $0.kind.isVideo }
             return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom, .fill, .adjust, .filters, .effects, .mask, .key, .opacity, .blend] + (moves ? [.volume] : []) + [.off, .trash]
         case .text: return [.split, .duplicate, .words, .style, .captions, .blend, .off, .trash]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off, .trash]
-        case .sounds: return [.split, .duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
-        case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .back, .addSound, .library, .mix] + (range == nil ? [] : [.trash])
+        case .sounds: return [.split] + (p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
+        case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .layer, .back, .addSound, .library, .mix] + (range == nil ? [] : [.trash])
         }
     }
     /// `over`: one of them lies on a higher track.
@@ -267,7 +276,7 @@ extension Session {
         let moves = some.contains { !$0.still }
         // (the shot has another shape than the video)
         let off = some.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 }
-        return [.split] + (moves && some.contains { $0.gifLoop == nil } ? [.speed] : []) + [.duplicate, .text, .captions, .crop, .transform, .zoom] + (off ? [.fill] : [])
+        return [.split] + (some.contains(where: \.canSlip) ? [.slip] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.speed] : []) + [.duplicate, .text, .captions, .crop, .transform, .zoom] + (off ? [.fill] : [])
             + [.adjust, .filters, .effects, .mask, .key] + (moves ? [.blur] : []) + [.transition, .opacity] + (over ? [.blend] : [])
             + (moves ? [.soundOut, .speech, .volume, .silence, .fades] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.freeze, .reverse] : []) + [.copyOver, .off, .trash]
     }
@@ -281,6 +290,8 @@ extension Session {
         case .transition: !p.joints.isEmpty
         case .soundOut: clips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
         case .reverse: clips.contains(where: \.canTurn)
+        case .slip: clips.count == 1 ? clips[0].canSlip : clips.isEmpty && picked.count == 1 && p.audio.contains { picked.contains($0.id) && $0.canSlip }
+        case .layer: n > 0
         case .merge: picked.count == 1 && captions?.previous(before: picked.first!) != nil
         case .mix: n > 1 || !p.audio.isEmpty
         default: n > 0 || !p.overlays.isEmpty || !p.audio.isEmpty
@@ -322,7 +333,7 @@ extension Session {
     }
 
     /// Tools that change how the selected thing looks: the playhead comes to it, so the change is seen.
-    private static let seen: Set<Tool> = [.words, .style, .crop, .transform, .zoom, .fill, .adjust, .filters, .effects, .mask, .key, .blur, .opacity, .blend, .speed]
+    private static let seen: Set<Tool> = [.words, .style, .crop, .transform, .zoom, .fill, .adjust, .filters, .effects, .mask, .key, .blur, .opacity, .blend, .speed, .slip]
     func use(_ t: Tool) {
         guard can(t) else { return }
         if Self.seen.contains(t) { show(picked) }
@@ -334,6 +345,7 @@ extension Session {
         case .reverse: reverse()
         case .copyOver: copyOver()
         case .text: addText()
+        case .layer: addLayer()
         case .soundOut: for c in pickedClips where c.volume > 0.001 && !c.hasCurve && c.reversed == nil { splitSound(c.id) }
         case .addSound: chooseSound()
         case .off: toggleOff()
@@ -505,8 +517,9 @@ struct ToolIcon: View {
     var size = 16.0, back = false
     var body: some View {
         Image(systemName: back ? "eye" : tool.icon).font(.system(size: size, weight: .medium)).overlay {
-            // (three the iPhone draws by itself)
+            // (these the iPhone draws by itself)
             switch tool {
+            case .layer: HStack(spacing: size * 1.05) { Image(systemName: "chevron.left"); Image(systemName: "chevron.right") }.font(.system(size: size * 0.5, weight: .bold))
             case .addSound: Image(systemName: "plus").font(.system(size: size * 0.5, weight: .heavy)).offset(x: size * 0.62, y: -size * 0.4)
             case .mix: Image(systemName: "sparkles").font(.system(size: size * 0.55, weight: .bold)).offset(x: size * 0.65, y: -size * 0.35)
             case .library: Image(systemName: "music.note").font(.system(size: size * 0.45, weight: .bold)).offset(y: size * 0.08)

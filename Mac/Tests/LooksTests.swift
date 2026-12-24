@@ -99,4 +99,33 @@ final class LooksTests: XCTestCase {
         c.flipX = true
         XCTAssertEqual(CropBox(c, aspect: 16.0 / 9).x0, 0.2, accuracy: 1e-9)
     }
+
+    /// Slip: another part of the footage in the same place, just as long. The captions go with their words.
+    func testSlip() {
+        var (p, a, b, up, _) = start()
+        XCTAssertFalse(p.clipAnywhere(a)!.canSlip, "all of it plays")
+        XCTAssertFalse(p.clipAnywhere(up)!.canSlip)
+        XCTAssertTrue(p.clipAnywhere(b)!.canSlip)
+        p.addKey(b, at: 12, key: UUID())
+        p.captions = Captions(language: "cs", words: [], cues: [CaptionCue(start: 14, end: 15, text: "x", words: [])], style: CaptionStyle())
+        let was = p, marks = p.keyMarks(b).map(\.at), tracks = p.captionTracks
+        p.editClips([b]) { $0.slip(to: 8) }
+        p.captionTracks = p.captions(tracks, since: was)
+        let c = p.clipAnywhere(b)!
+        XCTAssertEqual(c.inPoint, 8); XCTAssertEqual(c.outPoint, 28)
+        XCTAssertEqual(p.clipStarts, was.clipStarts); XCTAssertEqual(p.duration, was.duration, accuracy: 1e-9)
+        XCTAssertEqual(p.keyMarks(b)[0].at, marks[0], accuracy: 1e-6, "a keyframe stays where it is in the clip")
+        XCTAssertEqual(p.captions?.cues.first?.start ?? 0, 12, accuracy: 0.01, "four seconds of footage at 2x")
+        // no further than the footage goes
+        p.editClips([b]) { $0.slip(to: 100) }
+        XCTAssertEqual(p.clipAnywhere(b)!.outPoint, 40)
+        p.editClips([b]) { $0.slip(to: -3) }
+        XCTAssertEqual(p.clipAnywhere(b)!.inPoint, 0)
+        // the same on a track above
+        p.editClips([up]) { ($0.inPoint, $0.outPoint) = (0, 2) }
+        p.editClips([up]) { $0.slip(to: 3) }
+        XCTAssertEqual(p.clipAnywhere(up)!.inPoint, 3, accuracy: 1e-6)
+        XCTAssertEqual(p.clipAnywhere(up)!.duration, 2, accuracy: 1e-6)
+        XCTAssertEqual(p.overlays.first { $0.id == up }!.start, 12, accuracy: 1e-6)
+    }
 }

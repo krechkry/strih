@@ -1049,7 +1049,7 @@ final class Box: CALayer {
             } else {
                 tiles.isHidden = true
                 backgroundColor = Ink.nsLayer.cgColor
-                text = o.title.replacingOccurrences(of: "\n", with: " ")
+                text = o.isAdjustment ? Tool.layer.name : o.title.replacingOccurrences(of: "\n", with: " ")
                 dark = Self.dark
             }
             wave.isHidden = true

@@ -118,7 +118,7 @@ extension Session {
     }
 
     /// Tools of the whole video, there when nothing is selected.
-    private static let whole: Set<Tool> = [.shape, .back, .addSound, .library, .mix]
+    private static let whole: Set<Tool> = [.shape, .layer, .back, .addSound, .library, .mix]
     /// The clip that is seen under the playhead, for a tool chosen while nothing is selected.
     private var under: Clip? { kind == .none ? p.clip(seenAt: stage.time)?.clip : nil }
 
@@ -145,6 +145,7 @@ extension Session {
         case .blend where kind != .none || under != nil: L("On a higher track", "Jen na vyšší stopě")
         case .fill where kind != .none || under != nil: L("Fills the frame already", "Obraz už vyplňuje")
         case .speed, .freeze, .reverse, .volume, .speech, .silence, .fades, .soundOut, .blur: kind == .clips || under != nil ? L("Not for a photo", "Na fotku nejde") : L("Select a clip", "Vyber klip")
+        case .slip where kind != .none || under != nil: L("All of it plays already", "Hraje už celý")
         case .words, .style: L("Select a text", "Vyber text")
         case .merge: L("Select a caption", "Vyber titulek")
         case .beats: L("Select music", "Vyber hudbu")

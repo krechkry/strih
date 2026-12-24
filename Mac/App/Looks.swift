@@ -271,3 +271,23 @@ struct CropBox: Equatable {
         return CropBox(x0: x0 + dx, y0: y0 + dy, x1: x1 + dx, y1: y1 + dy)
     }
 }
+
+// MARK: - Slip
+
+extension Clip {
+    /// There is footage before or after the part that plays.
+    var canSlip: Bool { !still && !isGap && gifLoop == nil && sourceDuration - (outPoint - inPoint) > 0.05 }
+    /// Another part of the same footage in the same place, just as long (the iPhone's Slip): it starts at `at`, in seconds
+    /// of the footage.
+    mutating func slip(to at: Double) {
+        let was = self, long = outPoint - inPoint, new = min(max(0, at), max(0, sourceDuration - long)), d = new - inPoint
+        (inPoint, outPoint) = (new, new + long)
+        if hasCurve, sticksCurve { speedCurve = stuckCurve(from: was) }
+        // (keyframes stay where they are in the clip, they are kept in the time of the footage)
+        for k in keyframes.indices { keyframes[k].t += d }
+    }
+}
+extension AudioItem {
+    /// (a robo song carries the grid of the project, that stays on the iPhone)
+    var canSlip: Bool { !isRobo && sourceDuration - duration * speed > 0.05 }
+}

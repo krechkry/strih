@@ -199,9 +199,9 @@ struct PeekPicture: View {
     let s: Session, peek: Peek
     var body: some View {
         HStack(spacing: 10) {
-            side(peek.left, s.frames.left, L("ends here", "končí tady"))
-            side(peek.right, s.frames.right, L("starts here", "začíná tady"))
-        }.padding(16).background(Ink.back, ignoresSafeAreaEdges: [])
+            side(peek.left, s.frames.left, peek.whole ? L("starts like this", "bude začínat takhle") : L("ends here", "končí tady"))
+            side(peek.right, s.frames.right, peek.whole ? L("ends like this", "bude končit takhle") : L("starts here", "začíná tady"))
+        }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.back, ignoresSafeAreaEdges: [])
     }
     private func side(_ f: Peek.Side?, _ i: CGImage?, _ what: String) -> some View {
         VStack(spacing: 8) {

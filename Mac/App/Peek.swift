@@ -12,6 +12,8 @@ struct Peek: Equatable {
     }
     var left: Side?
     var right: Side?
+    /// Both are of one clip: how it will start and how it will end (Slip).
+    var whole = false
 }
 
 /// Draws single frames of a clip with its look, without touching the player: for trimming, and for pictures of a shot.
