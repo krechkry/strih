@@ -394,6 +394,7 @@ struct Clip: Identifiable, Codable, Hashable {
     var desqueeze: Double?         // anamorphic de-squeeze (1.33, 1.5, 2...): `aspect` already includes it
     var fx: ClipFX?                // the clip's first video effect (older apps and Android read only this one)
     var moreFX: [ClipFX]?          // the effects on top of it, in order (iOS 1.5 13: effects stack)
+    var audioFX: [AudioFXItem]?    // effects on its sound, in order (Audio FX, 1.6; Autotune is in `speech`, before them)
     /// Every effect on the clip, in order (the first goes on first). See ClipFX.swift.
     var fxs: [ClipFX] {
         get { FXStack.joined(fx, moreFX) }
@@ -499,7 +500,7 @@ struct Clip: Identifiable, Codable, Hashable {
         case curveSticks
         case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
-        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop
+        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, audioFX
     }
 
     var isOff: Bool { disabled == true }
@@ -547,6 +548,7 @@ struct Clip: Identifiable, Codable, Hashable {
         moreFX = FXStack.decodeMore(c, forKey: .moreFX)
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
+        audioFX = try? c.decodeIfPresent([AudioFXItem].self, forKey: .audioFX)
         fadeIn = (try? c.decodeIfPresent(Double.self, forKey: .fadeIn)) ?? 0
         fadeOut = (try? c.decodeIfPresent(Double.self, forKey: .fadeOut)) ?? 0
         // older projects kept motion blur among the Adjust effects

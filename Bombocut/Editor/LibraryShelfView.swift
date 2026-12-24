@@ -20,6 +20,8 @@ struct LibraryShelfView<Content: View>: View {
     /// Favorites has something besides the hearted tiles (the saved effect stacks, iOS 1.5.2 37): it opens there and
     /// shows no "no favorites yet" note.
     var moreFavorites = false
+    /// The heart comes last in the row and the chosen chip is lime (Audio FX, as Krystof approved it 2026-12-24).
+    var heartLast = false
     @ViewBuilder let content: (_ shelf: String, _ favorites: [String], _ toggle: @escaping (String) -> Void) -> Content
 
     @AppStorage private var favoritesRaw: String
@@ -29,7 +31,7 @@ struct LibraryShelfView<Content: View>: View {
 
     init(library: LibraryShelf.Library, categories: [LibraryCategory], emptyHint: String,
          leading: [LibraryCategory] = [], showsAll: Bool = true, fallback: String = LibraryShelf.all,
-         moreFavorites: Bool = false,
+         moreFavorites: Bool = false, heartLast: Bool = false,
          @ViewBuilder content: @escaping (_ shelf: String, _ favorites: [String], _ toggle: @escaping (String) -> Void) -> Content) {
         self.library = library
         self.categories = categories
@@ -38,6 +40,7 @@ struct LibraryShelfView<Content: View>: View {
         self.showsAll = showsAll
         self.fallback = fallback
         self.moreFavorites = moreFavorites
+        self.heartLast = heartLast
         self.content = content
         _favoritesRaw = AppStorage(wrappedValue: "", library.favoritesKey)
         _shelfRaw = AppStorage(wrappedValue: "", library.shelfKey)
@@ -85,9 +88,7 @@ struct LibraryShelfView<Content: View>: View {
                         Text(loc(c.title)).font(.footnote.weight(.bold)).lineLimit(1)
                     }
                 }
-                chip(LibraryShelf.favorites, name: loc("Favorites")) {
-                    Image(systemName: "heart.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
-                }
+                if !heartLast { heart }
                 if showsAll {
                     chip(LibraryShelf.all, name: loc("All")) {
                         Text(loc("All")).font(.footnote.weight(.bold)).lineLimit(1)
@@ -98,8 +99,15 @@ struct LibraryShelfView<Content: View>: View {
                         Text(loc(c.title)).font(.footnote.weight(.bold)).lineLimit(1)
                     }
                 }
+                if heartLast { heart }
             }
             .padding(.vertical, 2)
+        }
+    }
+
+    private var heart: some View {
+        chip(LibraryShelf.favorites, name: loc("Favorites")) {
+            Image(systemName: "heart.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
         }
     }
 
@@ -113,7 +121,7 @@ struct LibraryShelfView<Content: View>: View {
             label()
                 .foregroundStyle(on ? .black : .white.opacity(0.85))
                 .padding(.horizontal, 11).frame(height: 26)
-                .background(on ? Color.white : Theme.panel2, in: Capsule())
+                .background(on ? (heartLast ? Theme.accent : Color.white) : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)

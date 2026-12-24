@@ -23,7 +23,7 @@ final class PanelEndTests: XCTestCase {
     /// Sliders, switches and tiles change the video at once.
     func testPanelsThatChangeAtOnceHaveACheck() {
         let model = editor()
-        for s in [EditorSheet.adjust, .volume, .speed, .crop, .filters, .fx, .animation, .background, .overlay, .mask, .beats] {
+        for s in [EditorSheet.adjust, .volume, .speed, .crop, .filters, .fx, .animation, .background, .overlay, .mask, .beats, .audioFX] {
             XCTAssertEqual(s.end(model), .done, s.rawValue)
         }
     }

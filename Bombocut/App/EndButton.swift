@@ -110,7 +110,7 @@ extension EditorSheet {
         case .autoMix: return model.project.autoMix != nil && model.autoMixWorking == nil ? .done : .close
         // sliders, switches and tiles: every touch already changed the video
         case .volume, .speed, .adjust, .overlay, .mask, .chromaKey, .motionBlur, .animation, .layout, .guides, .audio,
-             .speech, .easing, .autoZoom, .crop, .background, .filters, .beats, .fx, .autotune, .adjustArea:
+             .speech, .easing, .autoZoom, .crop, .background, .filters, .beats, .fx, .audioFX, .adjustArea:
             return .done
         }
     }

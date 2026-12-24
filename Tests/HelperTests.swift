@@ -773,11 +773,11 @@ final class HelperTests: XCTestCase {
         let tools = HelperKnowledge.entries.filter { $0.kind == "tool" }
         // every tool says what it does, in English and Czech
         XCTAssertTrue(tools.allSatisfy { !$0.text.en.isEmpty && !$0.text.cs.isEmpty })
-        // Autotune and Disable live behind small helper views in the bar, the knowledge still finds them
-        XCTAssertTrue(tools.contains { $0.id == "tool.Autotune" })
+        // Audio FX and Disable live behind small helper views in the bar, the knowledge still finds them
+        XCTAssertTrue(tools.contains { $0.id == "tool.Audio FX" })
         XCTAssertTrue(tools.contains { $0.id == "tool.Disable" })
         // the robo song is off in this build: Bombo never talks about it
-        XCTAssertFalse(HelperKnowledge.entries.contains { $0.id.contains("robo") })
+        XCTAssertFalse(HelperKnowledge.entries.contains { $0.kind != "effect" && $0.id.contains("robo") })
         // transitions: the round button on a cut is the way in
         XCTAssertTrue(tools.first { $0.id == "tool.Transition" }?.`where`?.en.contains("round button") == true)
     }

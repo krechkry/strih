@@ -10,7 +10,7 @@ struct HelperEntry: Decodable, Identifiable {
     }
 
     let id: String
-    /// "tool", "tip" or "switch".
+    /// "tool", "tip", "switch" or "effect" (a tile in the Audio FX panel).
     let kind: String
     let title: Words?
     let text: Words
@@ -28,6 +28,7 @@ struct HelperEntry: Decodable, Identifiable {
         switch kind {
         case "tool": return "wrench.and.screwdriver"
         case "switch": return "switch.2"
+        case "effect": return "waveform.path.ecg"
         default: return "lightbulb"
         }
     }
@@ -40,6 +41,8 @@ struct HelperEntry: Decodable, Identifiable {
         let label = anchor.hasPrefix("tool.") ? String(anchor.dropFirst(5)) : "Export"
         if kind == "switch" {
             steps.append(HelperStep(anchor: anchor, text: "Tap %@. The switch is in there.", icon: "switch.2", arg: label))
+        } else if kind == "effect" {
+            steps.append(HelperStep(anchor: anchor, text: "Tap %@. The effect is in there.", icon: icon, arg: label))
         } else {
             steps.append(HelperStep(anchor: anchor, text: "Here it is: %@.", icon: "hand.point.up.left", arg: label))
         }
@@ -61,7 +64,7 @@ enum HelperKnowledge {
     static func search(_ query: String, limit: Int = 8, loose: Bool = false) -> [HelperEntry] {
         let q = HelperSearch.words(query)
         guard !q.isEmpty else { return [] }
-        let order = ["tool": 0, "switch": 1, "tip": 2]
+        let order = ["tool": 0, "effect": 1, "switch": 2, "tip": 3]
         return entries.compactMap { e -> (HelperEntry, Double)? in
             let title = [e.title?.en, e.title?.cs].compactMap { $0 }.joined(separator: " ")
             let body = [e.text.en, e.text.cs, e.where?.current ?? ""].joined(separator: " ")

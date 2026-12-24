@@ -127,6 +127,11 @@ struct Overlay: Codable, Hashable, Identifiable {
     var loop: Double?
     /// Adjustment layers (iOS 1.5.2 28): the part of the picture they work on (nil: the whole frame). See AdjustArea.
     var area: AdjustArea?
+    /// A video layer's sound (1.6): only its Autotune is set here; the effects of Audio FX go on after it.
+    var speech: SpeechFX?
+    var audioFX: [AudioFXItem]?
+    /// A video layer with a sound of its own (a GIF has none).
+    var hasSound: Bool { kind.isVideo && loop == nil }
     /// The GIF loop its edges snap to (a video at a constant speed).
     var gifLoop: Double? { kind.isVideo && !isCurved ? loop.flatMap { $0 > 0.02 ? $0 : nil } : nil }
     /// Timeline moment its footage's first frame would be at (where the loops count from).
@@ -214,7 +219,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case extra, id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area
+        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, speech, audioFX
     }
 
     var isOff: Bool { disabled == true }
@@ -263,6 +268,8 @@ struct Overlay: Codable, Hashable, Identifiable {
         if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
         area = try? c.decodeIfPresent(AdjustArea.self, forKey: .area)
+        speech = try? c.decodeIfPresent(SpeechFX.self, forKey: .speech)
+        audioFX = try? c.decodeIfPresent([AudioFXItem].self, forKey: .audioFX)
         extra = try c.decode(Extra.self, forKey: .extra)
         // what a newer version put into the kind itself (an enum can't hold it)
         if ReadLog.of(d) != nil, let raw = try? c.decode(JSONValue.self, forKey: .kind), !OverlayKind.plain(raw) {

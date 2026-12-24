@@ -47,6 +47,8 @@ enum FullProject {
             s.eyeTrack = CensorEyeTrack(file: "b.mov", t0: 0, t1: 1, eyes: [[EyeSample(t: 0, lx: 0.4, ly: 0.4, rx: 0.6, ry: 0.4)]])
             c.moreFX![k].censor = s
         }
+        // Audio FX: every effect, and one from a newer app
+        c.audioFX = AudioFXKind.allCases.map { AudioFXItem($0) } + [Self.laterEffect]
         p.clips[1] = c
         // a clip per transition look
         for (n, kind) in CutStyleKind.allCases.enumerated() {
@@ -80,11 +82,17 @@ enum FullProject {
         sticker.track = 3
         p.overlays.append(sticker)
 
+        if let v = p.overlays.firstIndex(where: { $0.kind.isVideo }) {
+            p.overlays[v].speech = SpeechFX()
+            p.overlays[v].speech?.autotune = AutotuneFX()
+            p.overlays[v].audioFX = [AudioFXItem(.reverb)]
+        }
         var song = AudioItem(file: "back.m4a", name: "Back", sourceDuration: 9, start: 1, duration: 3)
         song.id = u(450)
         song.reverse = AudioReverse(file: "front.m4a", sourceDuration: 9)
         song.robo = SongMap(id: "robo", title: "T", artist: "A", duration: 9, bpm: 120, firstBeat: 0, key: 1, minor: false,
                             sections: [.init(kind: .verse, startBar: 0, bars: 4)], accents: [.init(kind: .drop, bar: 2, strength: 1)], source: "estimate")
+        song.audioFX = [AudioFXItem(.tape, amount: 0.3, second: 0.9)]
         p.audio.append(song)
         p.autoMix = AutoMixState(settings: AutoMixSettings(),
                                  sources: [AutoMixSource(id: u(10), isClip: true, name: "a", guessed: .dialogue, category: .dialogue, lufs: -20,
@@ -98,10 +106,17 @@ enum FullProject {
         return p
     }
 
+    /// An effect on a sound this version doesn't know.
+    static var laterEffect: AudioFXItem {
+        var f = AudioFXItem(.echo, amount: 0.4, second: 0.6)
+        f.name = "effect-from-1.9"
+        return f
+    }
+
     /// Every type a project is saved from, `extra` holders all (the test fails when one is missing in `make`).
     static let types: Set<String> = [
         "Project", "Canvas", "Clip", "ClipTransform", "SpeedPoint", "Effects", "Look", "Keyframe", "AutoZoom", "Framing", "CropRect", "CropEllipse",
-        "CropPoint", "LookFilter", "ChromaKey", "RGBA", "SpinTrigger", "SpeechFX", "AutotuneFX", "MusicKey", "Stabilization", "StabMotion", "PathSample", "Tracking",
+        "CropPoint", "LookFilter", "ChromaKey", "RGBA", "SpinTrigger", "SpeechFX", "AutotuneFX", "MusicKey", "AudioFXItem", "Stabilization", "StabMotion", "PathSample", "Tracking",
         "TrackSample", "SubjectMask", "MaskPicks", "MaskStroke", "PickSample", "MagicTrack", "ReverseOrigin", "AnimPair", "CutTransition", "CutStyle",
         "FlashCut", "ShakeCut", "LeakCut", "GlitchCut", "FlashMaskCut", "InvertCut", "SlideInCut", "ClipFX", "CameraShakeFX", "VHSFX", "DropShadowFX",
         "ContactShadowFX", "StopMotionFX", "SlowShutterFX", "CensorFX", "CensorBox", "CensorAreaTrack", "CensorFaceTrack", "CensorEyeTrack", "EyeSample",

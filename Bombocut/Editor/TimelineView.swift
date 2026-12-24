@@ -2374,6 +2374,7 @@ struct AudioLane: View {
             Image(systemName: a.volume < 0.01 ? "speaker.slash.fill" : "waveform").font(.system(size: 10, weight: .bold))
             if a.reverse != nil { Image(systemName: "backward.fill").font(.system(size: 8, weight: .bold)) }
             if a.speech != nil { Image(systemName: "person.wave.2.fill").font(.system(size: 8, weight: .bold)) }
+            if a.audioFX?.known.isEmpty == false { Image(systemName: "waveform.path.ecg").font(.system(size: 8, weight: .bold)) }
             Text(a.name).font(.system(size: 9, weight: .bold)).lineLimit(1)
         }
         .foregroundStyle(.black)

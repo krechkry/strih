@@ -24,10 +24,10 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 | Auto Mix: před mixem a během výpočtu / po | křížek / fajfka | stejně |
 | Plátno | křížek | ťuknutí na formát ho nastaví a panel zavře |
 | Export | křížek | dělá ho velké tlačítko |
-| Úpravy, Filtry, Efekty, Autotune, Rychlost, Plynulost, Hlasitost, Zvuk, Řeč | fajfka | každý pohyb už platí |
+| Úpravy, Filtry, Efekty, Audio FX, Rychlost, Plynulost, Hlasitost, Zvuk, Řeč | fajfka | každý pohyb už platí |
 | Oříznout, Maska, Klíčování barvy, Pozadí, Motion blur, Auto Zoom, Animace a přechody | fajfka | každý pohyb už platí |
 | Text a vrstvy, Sociální sítě, Vodítka, Beaty, Oblast vrstvy úprav | fajfka | každý pohyb už platí |
-| Menu přes panel: Barva, Písma, Pořadí efektů, nastavení filtru | fajfka | změna je hned vidět |
+| Menu přes panel: Barva, Písma, Pořadí efektů (obraz i zvuk), nastavení filtru | fajfka | změna je hned vidět |
 | Konec psaní (text, titulky) | fajfka | text už je napsaný |
 | Uložit jako filtr: Zrušit / Uložit | křížek / fajfka | dvojice zrušit a potvrdit |
 | GIFy, Knihovna zvuků, výběr médií | křížek | knihovna, vybírá se ťuknutím |
@@ -36,6 +36,26 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 | O aplikaci, jazyky pro titulky, nákup | křížek | nic se nepotvrzuje |
 
 - **Beze změny zůstaly:** limetková fajfka na hlavní obrazovce (ukončí výběr na timeline) a červený koš vedle ní, křížky, které něco ruší nebo mažou, křížek Bombovy bubliny, dvojice X a OK v malých okýnkách na číslo a systémová okna.
+
+## 2026-12-24: Audio FX, efekty na zvuk (iOS 1.6 02)
+- Krystof: "místo autotune bude celá nová sekce zvukové efekty. Jeden z nich bude autotune." Nejdřív efekty v kódu a ukázky, obrazovka až po jeho výběru. Podrobně v [audio-fx.md](audio-fx.md).
+- **Hlasitost se nemění.** Každý efekt se po výpočtu srovná na stejné LUFS jako před ním a žádná špička nejde nad minus 1 dB. Proto je i Fried naplno jen spálený, ne hlasitý.
+- **Autotune se nestěhuje.** Zůstává uložený, kde byl, se stejným kódem i hotovými soubory, takže staré projekty zní stejně. V nové sekci dostane jen dlaždici a je vždycky první v pořadí.
+- **Klip se neprodlouží.** Co doznívá po jeho konci, se vrací zvlášť a bude hrát přes to, co následuje. Na konci videa se měkce usekne.
+- **Dva druhy výpočtu:** efekty bez dozvuku z celého souboru (střih bez švu, ořez bez čekání), efekty s dozvukem jen z kousku, který klip hraje, aby se do něj neozvalo vystřižené slovo.
+- **Komár a Bzučák:** ze tří pokusů Krystof nechal dva ("1 + 3 jsou super. Zachovej oba."). Komár (Mosquito) je pořád tvůj hlas, jen malý a vysoký. Bzučák (Buzzer) je stroj, který mluví místo tebe. Druhý pokus je z kódu pryč.
+- **Tři nápady navíc:** Větrák, Koktání, Výpadek proudu. Vybrané proto, že je člověk pozná hned.
+- **Jméno Audio FX** česky i anglicky, protože Efekty jsou v appce obraz a Zvukové efekty záložka v Knihovně zvuků.
+- **Krystof schválil slovem "Ano."** všechny efekty z ukázek, jméno i obrazovku podle kresby. Postaveno do appky tentýž den.
+- **Střih nic neblokuje.** Efekty i Autotune se v panelu Audio FX dělají na pozadí a panel ukazuje procenta, mezitím hraje zvuk z doby před změnou. Karta "Pracuju na hlasu" zůstala jen u Řeči.
+- **Dlouhé soubory po kouscích.** Efekty nikdy nedrží v paměti celý zvuk (kousky po 15 s, zbytek leží v dočasném souboru). Z dlouhého souboru se navíc počítají jen minuty kolem klipu.
+- **Dozvuk hraje na vlastní stopě** přes to, co následuje. Není, když je klip na konci ztlumený dozníváním nebo pod přechodem, a na konci videa se usekne.
+- **Hotové zvuky** leží v Caches vedle vyčištěné řeči, dohromady nejvýš asi 1 GB, nejstarší se mažou samy. Projekt je nepotřebuje, vyrobí se znovu.
+- **Panel je o kus vyšší než ostatní** (až 60 % okna místo 47 %): posuvníky zůstávají nahoře a pod nimi jsou vidět aspoň dvě řady efektů. Obraz u zvuku tolik nevadí.
+- **Proti kresbě přibylo srdíčko v rohu každé dlaždice**, stejné jako u Efektů na obraz. Bez něj by nebylo jak dát efekt do Oblíbených.
+- **Video ve vrstvě** umí Audio FX i Autotune, dřív neumělo ani Autotune. Vrstva bez zapnutého zvuku to napíše dole v panelu.
+- **Bombo na Androidu** čte stejné znalosti jako iPhone. Dokud tam Audio FX není, efekty nenabízí a ukazuje na staré tlačítko Autotune.
+- **Starší verze a Android:** pole `audioFX` neznají, ale uloží ho zpátky, jak bylo. Nové verzi proto nestačilo číslo formátu zvedat a projekt jde ve starší appce dál upravovat, jen v ní efekty nehrají.
 
 ## 2026-12-23: Upscaler v 1.6 bude jen PiperSR (Mac 2.0 05)
 - Krystof vybral po srovnání tří modelů na skutečných záběrech: do 1.6 jen PiperSR. Real-ESRGAN vůbec, ani jako volba "Vyčistit". Model Applu taky ne.

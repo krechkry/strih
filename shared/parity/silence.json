@@ -18,6 +18,18 @@
             "outDur" : 0.4
           },
           "aspect" : 0.5625,
+          "audioFX" : [
+            {
+              "amount" : 0.6,
+              "kind" : "echo",
+              "second" : 0.3
+            },
+            {
+              "amount" : 0.4,
+              "kind" : "effect-from-1.9",
+              "second" : 0.6
+            }
+          ],
           "blurDirection" : "both",
           "effects" : {
             "aberration" : 0,
@@ -346,6 +358,18 @@
             "outDur" : 0.4
           },
           "aspect" : 0.5625,
+          "audioFX" : [
+            {
+              "amount" : 0.6,
+              "kind" : "echo",
+              "second" : 0.3
+            },
+            {
+              "amount" : 0.4,
+              "kind" : "effect-from-1.9",
+              "second" : 0.6
+            }
+          ],
           "blurDirection" : "both",
           "effects" : {
             "aberration" : 0,
@@ -654,6 +678,18 @@
             "outDur" : 0.4
           },
           "aspect" : 0.5625,
+          "audioFX" : [
+            {
+              "amount" : 0.6,
+              "kind" : "echo",
+              "second" : 0.3
+            },
+            {
+              "amount" : 0.4,
+              "kind" : "effect-from-1.9",
+              "second" : 0.6
+            }
+          ],
           "blurDirection" : "both",
           "effects" : {
             "aberration" : 0,
@@ -736,7 +772,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0.03,
           "fill" : true,
-          "id" : "5DD6B1C4-C557-4FCE-BB45-F2169DC5F221",
+          "id" : "026B827A-7480-4360-98D4-3AEBF44D1A54",
           "inPoint" : 3.7,
           "keyframes" : [
             {
@@ -966,6 +1002,18 @@
             "outDur" : 0.4
           },
           "aspect" : 0.5625,
+          "audioFX" : [
+            {
+              "amount" : 0.6,
+              "kind" : "echo",
+              "second" : 0.3
+            },
+            {
+              "amount" : 0.4,
+              "kind" : "effect-from-1.9",
+              "second" : 0.6
+            }
+          ],
           "blurDirection" : "both",
           "effects" : {
             "aberration" : 0,
@@ -1048,7 +1096,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0,
           "fill" : true,
-          "id" : "8A6CC556-1A06-4946-B627-DE8A763B6E0C",
+          "id" : "577FC948-8978-45AE-979E-FF471963F149",
           "inPoint" : 5.199999999999999,
           "keyframes" : [
             {
@@ -1286,6 +1334,18 @@
             "outDur" : 0.4
           },
           "aspect" : 0.5625,
+          "audioFX" : [
+            {
+              "amount" : 0.6,
+              "kind" : "echo",
+              "second" : 0.3
+            },
+            {
+              "amount" : 0.4,
+              "kind" : "effect-from-1.9",
+              "second" : 0.6
+            }
+          ],
           "blurDirection" : "both",
           "effects" : {
             "aberration" : 0,
@@ -2028,7 +2088,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0.03,
           "fill" : false,
-          "id" : "EBF36B90-B693-435E-9B17-83F62930FC15",
+          "id" : "A36F0E15-C78E-41D7-B890-25458BD1A36F",
           "inPoint" : 5.7,
           "keyframes" : [
 
@@ -2169,7 +2229,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0,
           "fill" : false,
-          "id" : "61719632-0D7C-4F90-8248-A32360E1EBAE",
+          "id" : "B466485A-4354-4079-AE70-82952DD09E1E",
           "inPoint" : 7.199999999999999,
           "keyframes" : [
 
@@ -2733,7 +2793,7 @@
             "id" : "bw",
             "strength" : 0.8
           },
-          "id" : "546428FB-2063-428F-BF86-F9BA788410AB",
+          "id" : "453F75DC-A0BF-499C-BB40-DCF4D289ED5A",
           "inPoint" : 1.8,
           "key" : {
             "color" : {
@@ -2861,7 +2921,7 @@
             "id" : "bw",
             "strength" : 0.8
           },
-          "id" : "F18F2A57-A4A8-4D59-81D3-3699B09A7B08",
+          "id" : "C737850E-ACAA-4B5D-B38E-BE0FDBBD4FF6",
           "inPoint" : 2.8,
           "key" : {
             "color" : {
@@ -3377,7 +3437,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0.03,
           "fill" : false,
-          "id" : "BA43E3D2-AC17-4A13-8F52-06EF45FD1E26",
+          "id" : "20CBA390-F2CB-4AAC-9938-C694D9702242",
           "inPoint" : 2.7,
           "keyframes" : [
 
@@ -3487,7 +3547,7 @@
           "fadeIn" : 0.03,
           "fadeOut" : 0,
           "fill" : false,
-          "id" : "FEB17AC1-D6EB-4333-9D06-846EE55C4B24",
+          "id" : "8409C955-9BC1-424A-AA20-685EB05C1DF0",
           "inPoint" : 4.199999999999999,
           "keyframes" : [
 

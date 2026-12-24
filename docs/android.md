@@ -206,6 +206,20 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - [ ] Křížek, když zavření nic nepotvrdí, fajfka, když změny už platí. Ikona se přepne, jakmile jsou titulky, stabilizace, tracking nebo Auto Mix hotové. Celá tabulka je v [decisions.md](decisions.md), 2026-12-24. Pravidlo v kódu: `EditorSheet.end` v `Bombocut/App/EndButton.swift`.
 - [ ] TalkBack čte Zavřít, nebo Hotovo. Bombo u panelu s křížkem říká "Ťukni na křížek", texty už jsou ve společném `Localizable.xcstrings`. Staré texty "Tap Done to close Storage." a "Tap Done to close Settings." v něm zůstaly jen kvůli Androidu, pak je smazat.
 
+## Převzít z iOS 1.6: Audio FX (iOS 1.6 02, 2026-12-24)
+
+Dokud to Android nemá, projekt s Audio FX otevře, uloží i pošle dál beze ztráty (`KeepUnknown`, hlídají to `shared/parity/projects.json` a `shared/projects`), jen v něm efekty nehrají. Jak to má fungovat, je v [audio-fx.md](audio-fx.md).
+
+- [ ] **Model:** pole `audioFX` na klipu, vrstvě a zvuku: seznam `{"kind", "amount", "second"}`, čísla 0 až 1, pořadí = pořadí efektů. Vrstva má nově i `speech` (jen Autotune). Pole chybí, když není nic zapnuté. Neznámý `kind` zůstane na svém místě, nehraje a neukazuje se (`Model/AudioFXLibrary.swift`, `reordered`).
+- [ ] **Zvuk:** přepsat `Engine/AudioFX/*.swift` (jen početní operace nad poli vzorků, nic z iOS) do Kotlinu a porovnat s iPhonem na stejném vstupu. Společná čísla do `shared/parity` ještě nejsou, udělají se s portem. Hledání tónů, Vocoder a Robo už Android má z Autotune.
+- [ ] **Výroba:** jako u Řeči jeden soubor na (soubor, řeč, efekty, `AudioFX.version`), efekty až po Autotune (`Engine/AudioFXSound.swift`). Echo, Reverb, Za zdí, Megafon s ulicí a Výpadek proudu jen z kousku, který klip hraje, ostatní z celého souboru, u delších než 90 s z minut kolem klipu.
+- [ ] **Paměť:** zpracovávat po kouscích (`AudioFXTape.swift`), ne celý zvuk najednou.
+- [ ] **Dozvuk** za koncem klipu na vlastní zvukové stopě (`CompositionBuilder.swift`, `Tails`). Ne u klipu s dozníváním, ne pod přechodem, ne za konec videa.
+- [ ] **Panel** (`Editor/AudioFXSheet.swift`): jedno tlačítko Audio FX (skupina zvuk) místo Autotune u klipu, Stacku, zvuku a nově u videa ve vrstvě. Autotune je první dlaždice a vždycky první v pořadí. Ťuknutí zapne a hned přehraje, další vypne. Posuvníky posledního efektu nahoře, čísla pořadí, Pořadí, Vše / Hlas / Prostor / Zařízení / Oblíbené, poslední nastavení každého efektu, Použít na. Nic nesmí blokovat střih.
+- [ ] **Texty** jsou v `Localizable.xcstrings` (česky i anglicky).
+- [ ] **Bombo:** znalosti jsou společné s iPhonem (`Helper/Knowledge.json`). Dokud Android Audio FX nemá, `HelperKnowledge.beforeAudioFX` z nich nechá jen Autotune na jeho starém tlačítku. S portem tuhle funkci smazat a v prohlídce Zvuk a hudba přepsat krok Autotune na Audio FX.
+- Rychlá kontrola proti iPhonu: klip s řečí, Audio FX, Echo. Opakuje se i po konci klipu, v náhledu i v exportu stejně.
+
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.
 

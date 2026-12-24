@@ -486,7 +486,7 @@ enum HelperGuides {
                     ],
                     practice: true),
         HelperGuide(id: "sound", title: "Sound and music", icon: "music.note",
-                    keywords: "music song audio sound voiceover volume fades beats silence hudba pisnicka zvuk audio komentar hlasitost slabnuti beaty ticho",
+                    keywords: "music song audio sound voiceover volume fades beats silence hudba pisnicka zvuk audio komentar hlasitost slabnuti beaty ticho autotune echo reverb ozvena dozvuk robot",
                     steps: [
                         .openProject,
                         .selectNothing,
@@ -500,7 +500,7 @@ enum HelperGuides {
                         look("Volume", "Volume: louder or quieter.", icon: "speaker.wave.2"),
                         look("Fades", "Fades: the sound comes in and goes out softly.", icon: "waveform.path"),
                         look("Beats", "Beats finds the beat of the song, so your cuts can land on it.", icon: "metronome"),
-                        look("Autotune", "Autotune snaps a voice onto the notes of a key. It's lime while it's on.", icon: "music.mic"),
+                        look("Audio FX", "Audio FX: Autotune, echo, reverb, a phone line and more. Tap one and it plays right away. It's lime while one is on.", icon: "waveform.path.ecg"),
                     ],
                     practice: true),
         HelperGuide(id: "look", title: "Look: adjust, filters, effects", icon: "camera.filters",
