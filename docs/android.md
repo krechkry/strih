@@ -207,6 +207,10 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - **Jinak než na iPhonu:** vybraná mezera se drží zvlášť (`gapID`, `selectedGap`), ne ve `selectedClipID`, aby na ni nesáhl žádný nástroj klipu. Mezeru přehrává stejný náhradní klip jako chybějící video, vypnutý, takže je vidět jen pozadí.
 - **Zkoušeno v emulátoru:** projekt s mezerami jako z Macu (délka, počet klipů, nic nechybí), výběr a zavření mezery, vytažení textu před první klip prstem, export do souboru (titul na pozadí, pak klipy).
 
+## Převzít z iOS 1.6: víc timelin z Macu (2026-12-24)
+
+- [ ] Projekt z Macu s víc timelinami: Android ukáže první, ostatní nese s sebou jako pole, které nezná, a jejich soubory při úklidu poznává podle jména. Chybí jen řádek "Další timeliny na Macu" v seznamu a převzetí `Bombocut/Model/Timelines.swift` (velikost projektu a chybějící soubory ze všech timelin).
+
 ## Převzít z iOS 1.6: křížky a fajfky (2026-12-24)
 
 - [ ] Jedno tlačítko pro zavření panelů a menu: tmavé skleněné kolečko, tenký okraj, limetková ikona. V panelu 36, na celé obrazovce 44, dotyk vždy aspoň 44 (na Androidu 48).

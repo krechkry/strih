@@ -740,6 +740,11 @@ private struct ProjectRow: View {
                     detail.font(.footnote)
                     SyncBadge(project: project, trouble: trouble)
                 }
+                // (here only the first one is seen and edited, the Mac keeps the others)
+                if let n = project.timelines?.others.count, n > 0 {
+                    Text(String(format: loc("More timelines on the Mac: %lld"), n))
+                        .font(.footnote).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)
+                }
             }
             Spacer()
             if !selecting { Image(systemName: "chevron.right").foregroundStyle(Theme.muted) }

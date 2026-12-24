@@ -8978,6 +8978,16 @@
         }
       }
     },
+    "More timelines on the Mac: %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Další timeliny na Macu: %lld"
+          }
+        }
+      }
+    },
     "Mix": {
       "localizations": {
         "cs": {

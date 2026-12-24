@@ -70,3 +70,8 @@ AŽ BUDE BUILD 1.6: TIMELINE ZAČÍNÁ A KONČÍ ČÍMKOLIV
 AŽ BUDE BUILD 1.6: SKUPINA Z JAKÝCHKOLIV DVOU MÉDIÍ
 - Projekt s jedním klipem a textem: Seskupit, vyber oba. Pak dva GIFy, a fotka s textem.
 - Klip a text, který leží jinde: přidají se i klipy mezi nimi. Odskupit vrátí všechno na místo.
+
+AŽ BUDE BUILD 1.6: VÍC TIMELIN Z MACU (AŽ BUDE MAC S TIMELINAMI)
+- Na Macu udělej v projektu short na další záložku a počkej na iCloud. Na iPhonu má být u projektu řádek "Další timeliny na Macu: 1".
+- Otevři ho na iPhonu: je vidět první timeline. Něco uprav, exportuj, pak ho otevři na Macu. Short tam má být celý a beze změny.
+- Duplikuj projekt na iPhonu a originál smaž. Kopie na Macu má pořád obě timeliny a nic v ní nechybí.

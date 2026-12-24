@@ -778,6 +778,8 @@ struct Project: Identifiable, Codable, Hashable {
     var tempo: ProjectTempo?
     /// Export part of the timeline: In and Out (iOS 1.5); nil exports the whole video.
     var exportRange: ExportRange?
+    /// The other timelines of the project (Mac 2.0, see Timelines); nil when it has only one.
+    var timelines: Timelines?
 
     /// The caption track being edited (setting nil removes it).
     var captions: Captions? {
@@ -850,7 +852,7 @@ struct Project: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case extra, id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
-        case layerRows, stacks, background, cloudPhotos, autoMix, tempo, exportRange
+        case layerRows, stacks, background, cloudPhotos, autoMix, tempo, exportRange, timelines
         case format, needs
     }
 
@@ -890,6 +892,7 @@ struct Project: Identifiable, Codable, Hashable {
         if let autoMix { try c.encode(autoMix, forKey: .autoMix) }
         if let tempo { try c.encode(tempo, forKey: .tempo) }
         if let exportRange { try c.encode(exportRange, forKey: .exportRange) }
+        if let timelines { try c.encode(timelines, forKey: .timelines) }
     }
 
     init(from d: Decoder) throws {
@@ -927,6 +930,7 @@ struct Project: Identifiable, Codable, Hashable {
         autoMix = try? c.decodeIfPresent(AutoMixState.self, forKey: .autoMix)
         tempo = try? c.decodeIfPresent(ProjectTempo.self, forKey: .tempo)
         exportRange = try? c.decodeIfPresent(ExportRange.self, forKey: .exportRange)
+        timelines = try? c.decodeIfPresent(Timelines.self, forKey: .timelines)
         extra = try c.decode(Extra.self, forKey: .extra)
         // something this version can't do: only to look at, and saved back exactly as it was
         let format = c.contains(.format) ? ((try? c.decode(Int.self, forKey: .format)) ?? ProjectFormat.current + 1) : 1
@@ -949,8 +953,10 @@ struct Project: Identifiable, Codable, Hashable {
         }
     }
 
-    /// Every imported file the project needs (clips and overlays).
-    var mediaFiles: Set<String> {
+    /// Every imported file the project needs (clips and overlays), on any of its timelines.
+    var mediaFiles: Set<String> { videos.reduce(into: []) { $0.formUnion($1.ownFiles) } }
+    /// Those of the timeline it holds.
+    var ownFiles: Set<String> {
         Set(clips.flatMap(\.allMediaFiles))
             .union(overlays.compactMap(\.kind.mediaFile)).union(audio.flatMap { [$0.file] + ($0.reverse.map { [$0.file] } ?? []) })
     }

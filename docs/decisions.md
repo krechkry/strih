@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Projekt s víc timelinami z Macu na iPhonu (iOS 1.6 05)
+- Mac 2.0 umí v jednom projektu víc timelin. Společný kód (`Bombocut/Model/Timelines.swift`, pole `timelines`) je teď i v `v1.6`, převzatý z `mac-native` (e3d6054e, f9984426).
+- **iPhone ukazuje a upravuje jen první timeline.** Ostatní nese s sebou beze změny, i přes úpravy, Zpět, duplikování a uložení. V seznamu projektů je řádek "Další timeliny na Macu: 2".
+- **Soubory ostatních timelin patří projektu:** počítají se do velikosti, jdou do .bbc i do iCloudu a úklid je nesmaže, dokud je nějaká timeline potřebuje.
+- **Doplněno proti Macu:** když se videa vrátí z iCloud Photos, odkaz na Fotky v tomhle zařízení dostanou i ostatní timeliny, jinak by z nich další záloha byla zbytečně velká (`ProjectFile.settle`).
+- **Timeliny v podobě, kterou tahle verze nepřečte,** se neukážou a zapíšou se zpátky tak, jak byly.
+- Prázdné místo (`gap`) v jiné timeline se nepočítá jako soubor ani jako chybějící klip.
+
 ## 2026-12-24: Timeline začíná a končí čímkoliv (iOS 1.6 05)
 - Krystof: "měli bychom mít možnost u iOS (i Android) verze moct začít a končit timeline např. overlay, text i gif. Teď to nejde." A "musí fungovat sync s ios verzí, tzn. že si nesmí protiřečit funkce". Schváleno "Ano, postav", hotové chování podle obrázků **schváleno Krystofem 2026-12-24** (přes INBOX: "Ano do 1.6").
 - **Stejný zápis jako na Macu:** prázdné místo je vypnutý klip se souborem `gap` (`Bombocut/Model/Gap.swift`, na Macu `ProjectDoc.swift` a `Cuts.swift`). Nic nového ve formátu projektu, starší verze (1.5.x) projekt otevře, prázdné místo hraje jako pozadí, jen u něj píše chybějící klip.

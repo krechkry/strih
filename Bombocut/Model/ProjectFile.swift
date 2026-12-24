@@ -120,7 +120,7 @@ enum ProjectFile {
             }
             (c.stack ?? []).forEach(walk)
         }
-        p.clips.forEach(walk)
+        p.videos.forEach { $0.clips.forEach(walk) }
         var seen = Set<String>()
         return out.filter { seen.insert($0.file).inserted }
     }
@@ -160,8 +160,8 @@ enum ProjectFile {
             if let a = c.asset, !c.still { pairs.append((c.reversed?.mediaFile ?? c.mediaFile, a, false)) }
             (c.stack ?? []).forEach(walk)
         }
-        p.clips.forEach(walk)
-        for o in p.overlays {
+        p.videos.forEach { $0.clips.forEach(walk) }
+        for o in p.videos.flatMap(\.overlays) {
             guard let a = o.asset, let file = o.kind.mediaFile else { continue }
             pairs.append((file, a, true))
         }
@@ -236,10 +236,14 @@ enum ProjectFile {
                 c.stack = inner
             }
         }
-        for i in p.clips.indices { walk(&p.clips[i]) }
-        for i in p.overlays.indices {
-            if let f = p.overlays[i].kind.mediaFile, let id = back.found[f] { p.overlays[i].asset = id }
+        func point(_ p: inout Project) {
+            for i in p.clips.indices { walk(&p.clips[i]) }
+            for i in p.overlays.indices {
+                if let f = p.overlays[i].kind.mediaFile, let id = back.found[f] { p.overlays[i].asset = id }
+            }
         }
+        point(&p)
+        p.eachOther(point)
         let used = p.mediaFiles
         var waiting: [String: PhotosRef] = [:]
         for r in (p.cloudPhotos ?? []) + refs + back.missing where used.contains(r.file)

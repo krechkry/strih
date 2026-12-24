@@ -30,6 +30,7 @@ NEW IN 1.6
 - Empty project on the home screen: start with a text or a GIF and add clips later.
 - With the playhead on the very end, a new text or GIF goes after the last clip.
 - Your older projects stay exactly as long as they were, music longer than the picture too.
+- A project from the Mac with more timelines opens here with its first one. The others wait for you on the Mac, the list of projects tells you how many there are.
 
 CS
 NOVINKY V 1.6
@@ -55,6 +56,7 @@ NOVINKY V 1.6
 - Prázdný projekt na úvodní obrazovce: začni textem nebo GIFem a klipy přidej potom.
 - Když je playhead úplně na konci, nový text nebo GIF přijde až za poslední klip.
 - Starší projekty jsou pořád stejně dlouhé, i když je hudba delší než obraz.
+- Projekt z Macu s víc timelinami se tu otevře s tou první. Ostatní na tebe čekají na Macu, kolik jich je, vidíš v seznamu projektů.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 
