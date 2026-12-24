@@ -47,6 +47,14 @@ struct KeysPage: View {
                         Text(name).font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.soft).padding(.top, 14).padding(.bottom, 4)
                         ForEach(some, id: \.self) { line($0) }
                     }
+                    let mouse = Self.mouse.filter { m in asked.isEmpty || Search.rank(title: m.0, words: m.1 + " mouse trackpad mys kolecko", note: Self.mouseName, Search.asked(asked)) != nil }
+                    if !mouse.isEmpty {
+                        Text(Self.mouseName).font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.soft).padding(.top, 14).padding(.bottom, 4)
+                        ForEach(mouse, id: \.0) { m in
+                            HStack(spacing: 5) { Text(m.0).font(.body13); Spacer(); ForEach(m.2, id: \.self) { cap($0) } }
+                                .frame(height: 30).overlay(alignment: .bottom) { Rectangle().fill(Ink.line.opacity(0.6)).frame(height: 1) }.accessibilityElement(children: .combine)
+                        }
+                    }
                 }.padding(.trailing, 14)
             }.frame(height: 380)
             HStack {
@@ -54,6 +62,18 @@ struct KeysPage: View {
                 Spacer()
                 Button(L("Undo my changes", "Zrušit moje změny")) { stop(); said = nil; map.own = [:]; Keys.map = map }.buttonStyle(Plain()).disabled(map.own.isEmpty)
             }
+    }
+
+    /// What the wheel does over the timeline. It is as in DaVinci and can't be set.
+    private static var mouseName: String { L("The mouse over the timeline", "Myš nad timeline") }
+    private static var mouse: [(String, String, [String])] {
+        let wheel = L("wheel", "kolečko")
+        return [
+            (L("Zoom in and out", "Přiblížit a oddálit"), "zoom scroll wheel trackpad", ["⌥", wheel]),
+            (L("Track heights, picture and sound each on its own", "Výška stop, obraz a zvuk každý zvlášť"), "height scroll wheel size vyska velikost klipu", ["⇧", wheel]),
+            (L("Move in time", "Posunout v čase"), "scroll wheel sideways", ["⌘", wheel]),
+            (L("Up and down over the tracks, in time when all of them are seen", "Nahoru a dolů po stopách, v čase když jsou vidět všechny"), "scroll wheel", [wheel]),
+        ]
     }
 
     private var shown: [(String, [Command])] {

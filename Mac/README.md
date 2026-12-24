@@ -136,7 +136,8 @@ Appka je sama i program pro model: `Bombocut.app/Contents/MacOS/Bombocut mcp`. B
 
 Jen v ladicím buildu: `BOMBOCUT_DRIVE` je soubor s příkazy (klik, tažení, klávesa, čekání, snímek okna), `BOMBOCUT_SHOTS` složka na snímky, `BOMBOCUT_HOME` vlastní prázdná složka místo té skutečné. Příkazy popisuje `Mac/App/SelfDrive.swift`. Myš a klávesy posílá appka sama sobě, skutečnou ruku to nenahradí.
 
-- Místo na timeline: `V 2 3.5` (stopa V2 v čase 3,5 s), `A 1 4`, `clip 2 0.5`, `edge 2 end`, `cut 1`, `track 5 over` (nad horní stopou, založí novou), `track 5 under`.
+- Místo na timeline: `V 2 3.5` (stopa V2 v čase 3,5 s), `A 1 4`, `clip 2 0.5`, `edge 2 end`, `cut 1`, `track 5 over` (nad horní stopou, založí novou), `track 5 under`, `head V2` (jméno stopy), `headedge V2` (okraj, který mění výšku), `line 700` (předěl mezi obrazem a zvukem, `line 40` v hlavičkách).
+- `wheel MÍSTO -> 60 shift` otočí kolečkem (`alt`, `cmd`, druhé číslo je do strany: `wheel MÍSTO -> 0 40`).
 - Co na timeline leží: `join 1 start|mid|end` (přechod), `diamond 2` (klíčový snímek), `bend 1 2` (druhý bod křivky na prvním klipu), `plus` a `plus all` (tlačítko u střihu), `slipoff` (značka zapnutého Slipu). Čísla platí pro to, co je zrovna vidět.
 - `press Text` klikne na tlačítko v okénku, které se otevřelo nad oknem, `over jméno` ho vyfotí.
 - `right MÍSTO` vypíše nabídku pravého tlačítka, `times` vypíše, jak dlouho trvá jeden pohyb myši a překreslení timeline.
@@ -146,7 +147,7 @@ Jen v ladicím buildu: `BOMBOCUT_DRIVE` je soubor s příkazy (klik, tažení, k
 
 ### Stopy okna
 
-`App/Tracks.swift` jsou pravidla timeline pro všechny stopy bez okna a přehrávače (testy `TracksTests`), `App/Cuts.swift` totéž pro V1 samotnou, `App/Hands.swift` klávesy a schránka, `App/TimelineView.swift` kreslení a myš. Co mění délku nebo posouvá věci, jde vždycky přes `Session.arrange` (u posuvníku `peek` a `keepPreview(settled: true)`) a uvnitř přes `rippling` (V1) nebo `along` (ostatní stopy). Obyčejné `change` po sobě posouvá věci ještě jednou podle pravidel iPhonu a nezná zámky, hodí se jen na změny, které čas nemění. Obrazové stopy se čtou přes `Project.footage` (klipy ze všech stop), ne přes `clips`: tam je jen V1.
+`App/Tracks.swift` jsou pravidla timeline pro všechny stopy bez okna a přehrávače (testy `TracksTests`), `App/Cuts.swift` totéž pro V1 samotnou, `App/Hands.swift` klávesy a schránka, `App/TimelineView.swift` kreslení a myš, `App/Heads.swift` hlavičky se jmény a přepínači, `App/Lanes.swift` výšky a předěl (testy `LanesTests`), `App/TrackLook.swift` náhledy a nastavení timeline. Co mění délku nebo posouvá věci, jde vždycky přes `Session.arrange` (u posuvníku `peek` a `keepPreview(settled: true)`) a uvnitř přes `rippling` (V1) nebo `along` (ostatní stopy). Obyčejné `change` po sobě posouvá věci ještě jednou podle pravidel iPhonu a nezná zámky, hodí se jen na změny, které čas nemění. Obrazové stopy se čtou přes `Project.footage` (klipy ze všech stop), ne přes `clips`: tam je jen V1.
 
 ## Změřeno (2026-12-23, Mac Studio)
 
