@@ -91,7 +91,7 @@ struct DocText {
             out.append("mixed for \(m.settings.target.rawValue)\(some)\(m.ducks.first.map { ", music \($0.depthDB.short) dB lower under speech" } ?? "")\(behind.isEmpty ? "" : ", in the background \(behind.joined(separator: ", "))")\((whole ?? p).mixIsOld ? " (the sound changed since)" : "")")
         }
         for (k, t) in p.captionTracks.enumerated() {
-            out.append("caption track \(k + 1): \(t.language), \(t.cues.count) lines, size \(t.style.size.short3), y \(t.style.y.short), up to \(t.style.lines) rows of \(t.style.maxChars) letters. \" / \" is a new row")
+            out.append("caption track \(k + 1)\((p.tracks?.names["T\(k + 1)"]).map { " \"\($0)\"" } ?? ""): \(t.language), \(t.cues.count) lines, size \(t.style.size.short3), y \(t.style.y.short), up to \(t.style.lines) rows of \(t.style.maxChars) letters. \" / \" is a new row")
             if captions { for q in t.cues { out.append("\(doc.name(q.id)) \(q.start.short)-\(q.end.short) \"\(q.text.replacingOccurrences(of: "\n", with: " / "))\"") } }
         }
         return out
@@ -108,7 +108,7 @@ struct DocText {
         func one(_ n: Int, _ sound: Bool) -> String {
             let id = Project.name(n, sound: sound), name = s.name(n, sound: sound)
             let on = [(Project.Switch.hidden, "hidden"), (.silent, "muted"), (.alone, "solo"), (.locked, "locked")].filter { p.isOn($0.0, id) }.map(\.1)
-            return id + (name == id ? " (different things)" : " \"\(name)\"") + (on.isEmpty ? "" : " " + on.joined(separator: " "))
+            return id + " \"\(name)\"" + (s.kind(n, sound: sound) == nil && s.most[id] != nil ? " (different things)" : "") + (on.isEmpty ? "" : " " + on.joined(separator: " "))
         }
         let up = Set(lane.values).union([1]).sorted(by: >).map { one($0, false) }, down = Set(ear.values).sorted().map { one($0, true) }
         return "tracks from the top, with the names the person sees: " + (up + down).joined(separator: ", ")

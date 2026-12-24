@@ -44,8 +44,8 @@ final class TidyTests: XCTestCase {
                 switch o.kind { case .text(let t): return t; case .adjustment: return "="; case .sticker: return "*"; case .image: return "i"; case .video(let f, _, _): return String(f.prefix(1)) }
             }
         }
-        let up = (1...max(1, pic.top)).map { n in ([s.name(n)] + (pic.lanes[n] ?? []).map(what)).joined(separator: " ") }
-        let down = Set(ear.values).sorted().map { n in ([s.name(n, sound: true)] + p.audio.filter { ear[$0.id] == n }.sorted { $0.start < $1.start }.map { String($0.file.prefix(1)) }).joined(separator: " ") }
+        let up = (1...max(1, pic.top)).map { n in ([s.label(n)] + (pic.lanes[n] ?? []).map(what)).joined(separator: " ") }
+        let down = Set(ear.values).sorted().map { n in ([s.label(n, sound: true)] + p.audio.filter { ear[$0.id] == n }.sorted { $0.start < $1.start }.map { String($0.file.prefix(1)) }).joined(separator: " ") }
         return (up + down).joined(separator: " | ")
     }
     private func shape(_ p: Project) -> String { Self.shape(p) }
@@ -125,9 +125,9 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(p.overlays.map { s.of[$0.id]! }, [.texts, .pictures, .texts, .texts, .texts, .changes, .pictures, .video, .pictures])
         XCTAssertEqual(p.audio.map { s.of[$0.id]! }, [.voice, .music, .sounds, .music, .sounds, .voice, .sounds, .music])
         XCTAssertNil(s.kind(2))
-        XCTAssertEqual(s.name(2), "V2")
+        XCTAssertEqual(s.name(2), "B-roll")
         XCTAssertEqual(s.name(1), "Video")
-        XCTAssertEqual(s.name(1, sound: true), "A1")
+        XCTAssertEqual(s.name(1, sound: true), "Sounds")
     }
 
     func testTheMockup() {
@@ -155,6 +155,8 @@ final class TidyTests: XCTestCase {
         var r = tidy(Self.project([Self.clip("a", 40)], [Self.text(2, 2, 4), Self.shot(2, 10, 4), Self.shot(3, 3, 2), Self.text(3, 11, 2)]), "Video a | B-roll v | Texts and GIFs T T | B-roll 2 v")
         XCTAssertEqual(r?.did.crossed, [.init(top: .pictures, low: .texts)])
         XCTAssertEqual(r?.did.more, [.pictures])
+        // said by the names at the heads
+        XCTAssertEqual(r?.did.seen, ["B-roll 2", "Texts"])
         // an adjustment layer over one shot and under another
         r = tidy(Self.project([Self.clip("a", 40)], [Self.shot(2, 0, 10), Self.layer(.adjustment, 3, 0, 10), Self.shot(4, 0, 10), Self.text(2, 20, 5)]), "Video a | B-roll v | Adjustments = | B-roll 2 v | Texts and GIFs T")
         XCTAssertEqual(r?.did.crossed, [.init(top: .pictures, low: .changes)])
@@ -184,8 +186,8 @@ final class TidyTests: XCTestCase {
         p.flip(.silent, "A1")
         p.flip(.locked, "V3")
         let r = tidy(p, "Video a | B-roll v | Texts and GIFs T3 | Texts and GIFs 2 T1 | V5 w T2 | Voice s | Voice 2 s | Music m | Music 2 m")
-        XCTAssertEqual(r?.did.locked, [.init(was: "V3", now: "V5")])
-        XCTAssertTrue(r?.did.sentence.contains("V3 (now V5) is locked") ?? false || r?.did.sentence.contains("V3 (teď V5) je zamčená") ?? false)
+        XCTAssertEqual(r?.did.locked, [.init(was: "V3", now: "V5", seen: ["B-roll 2", "B-roll 2"])])
+        XCTAssertTrue(r?.did.sentence.contains("B-roll 2 is locked") ?? false, r?.did.sentence ?? "")
         XCTAssertEqual(r?.did.switched, [.texts, .voice, .music])
         // solo: everything else stays quiet
         p = Self.project([Self.clip("a", 40)], [Self.shot(2, 0, 4), Self.text(2, 5, 1)], [Self.sound("m", 1, 0, 9), Self.sound("s", 1, 10, 9)])
@@ -385,6 +387,48 @@ final class TidyTests: XCTestCase {
 
     // MARK: The command
 
+    /// A name the person gave is never lost without a word: it goes with its things, only two on one track can't both stay.
+    func testNamesInRandomProjects() {
+        var kept = 0, met = 0
+        for n in 0..<200 {
+            var d = Dice(12000 + n)
+            var p = Self.anything(&d, layers: 10, sounds: 6, lanes: 4)
+            p.normalizeOverlays()
+            let lane = p.overlayLanes, ear = p.soundLanes
+            for l in Set(lane.values) where d.chance(0.5) { p.call(track: Project.name(l), "pic \(l)") }
+            for l in Set(ear.values) where d.chance(0.5) { p.call(track: Project.name(l, sound: true), "ear \(l)") }
+            let own = p.tracks?.names ?? [:], r = p.tidied(mostNew: 99), q = r.project
+            guard !r.did.isNothing, !own.isEmpty else { XCTAssertEqual(q.tracks?.names ?? [:], own, "\(n)"); continue }
+            let now = q.tracks?.names ?? [:], on = Set(q.overlayLanes.values.map { Project.name($0) } + q.soundLanes.values.map { Project.name($0, sound: true) })
+            XCTAssertTrue(Set(now.keys).isSubset(of: on.union(["V1"])), "\(n): \(now)")
+            for (t, name) in own {
+                let pics = lane.filter { Project.name($0.value) == t }.keys.map { Project.name(q.overlayLanes[$0]!) }
+                let mine = pics + ear.filter { Project.name($0.value, sound: true) == t }.keys.map { Project.name(q.soundLanes[$0]!, sound: true) }
+                let most = Dictionary(grouping: mine, by: { $0 }).mapValues(\.count).max { $0.value < $1.value }!.value
+                if let to = now.first(where: { $0.value == name })?.key {
+                    XCTAssertEqual(mine.count { $0 == to }, most, "\(n): \(name) is over most of its things")
+                    kept += 1
+                } else {
+                    let on = r.did.unnamed.first { $0.name == name }?.on
+                    XCTAssertTrue(mine.contains { now[$0] == on } && on != nil, "\(n): \(name) is lost without a word, \(own) \(now)")
+                    met += 1
+                }
+            }
+            XCTAssertEqual(r.did.unnamed.count, own.count - now.count, "\(n)")
+            XCTAssertTrue(q.tidied(mostNew: 99).did.isNothing, "\(n)")
+        }
+        // two named tracks become one: the name with more things stays, and the other one is said
+        var p = Self.project([Self.clip("a", 40)], [Self.text(2, 0, 2), Self.shot(3, 15, 9), Self.text(4, 10, 2), Self.text(4, 20, 2)])
+        p.call(track: "V2", "Klient")
+        p.call(track: "V4", "Poznámky")
+        let r = p.tidied()
+        XCTAssertEqual(r.project.tracks?.names, ["V3": "Poznámky"])
+        XCTAssertEqual(r.did.unnamed, [.init(name: "Klient", on: "Poznámky")])
+        XCTAssertTrue(r.did.sentence.contains("Klient") && r.did.words.contains("Klient"))
+        print("NAMES kept \(kept), met on one track \(met)")
+        XCTAssertGreaterThan(kept, 100)
+    }
+
     @MainActor func testTheCommand() async throws {
         let v = Self.clip("a.mov", 30)
         var d = ProjectDoc(Self.project([v], [Self.text(2, 0, 5), Self.shot(3, 6, 5), Self.text(3, 12, 3)], [Self.sound("m1", 1, 0, 30), Self.sound("s1", 2, 0, 20)]))
@@ -399,7 +443,7 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(d.project.touches(since: was), [])
         XCTAssertEqual(shape(d.project), "Video a | B-roll v | Texts and GIFs T T | Voice s | Music m")
         let text = DocText(doc: d).timeline(d.project)
-        XCTAssertTrue(text.contains("tracks from the top, with the names the person sees: V3 \"Texts and GIFs\", V2 \"B-roll\", V1 \"Video\", A1 \"Voice\", A2 \"Music\""), text)
+        XCTAssertTrue(text.contains("tracks from the top, with the names the person sees: V3 \"Texts\", V2 \"B-roll\", V1 \"Video\", A1 \"Voice\", A2 \"Music\""), text)
         XCTAssertTrue(text.contains("text \"T\"") && text.contains(" on V3") && text.contains(" on A2"), text)
         let again = try await EditInput.read([["do": "tidy"]], d, why: false)
         XCTAssertTrue(again.steps.isEmpty)
@@ -426,5 +470,15 @@ final class TidyTests: XCTestCase {
         Tongue.czech = true
         XCTAssertEqual(did.sentence, "Uklizeno. Obraz i zvuk zůstaly stejné. „Ilustrační“ zůstává nad stopou „Texty a GIFy“, protože se tam překrývají.")
         XCTAssertFalse(did.sentence.contains("\u{2014}"))
+    }
+}
+
+extension Sorts {
+    /// The tracks in these tests by what they are sorted by, one with different things on it by its number.
+    func label(_ lane: Int, sound: Bool = false) -> String {
+        let all = sound ? sounds : pictures
+        guard let k = all[lane] else { return Project.name(lane, sound: sound) }
+        let n = all.count { $0.value == k && $0.key <= lane }
+        return n > 1 ? k.name + " \(n)" : k.name
     }
 }

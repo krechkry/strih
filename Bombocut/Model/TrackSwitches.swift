@@ -15,12 +15,14 @@ struct TrackSwitches: Codable, Hashable {
     var off: [UUID] = []
     /// How loud the clips were that their track made silent.
     var volumes: [String: Double] = [:]
+    /// Names the person gave to tracks ("V2": "Drone"). The others are called by what is on them. "T1": the first captions.
+    var names: [String: String] = [:]
 
-    var isPlain: Bool { hidden.isEmpty && silent.isEmpty && alone.isEmpty && locked.isEmpty && off.isEmpty && volumes.isEmpty }
+    var isPlain: Bool { hidden.isEmpty && silent.isEmpty && alone.isEmpty && locked.isEmpty && off.isEmpty && volumes.isEmpty && names.isEmpty }
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case extra, hidden, silent, alone, locked, off, volumes }
+    enum CodingKeys: String, CodingKey { case extra, hidden, silent, alone, locked, off, volumes, names }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -30,6 +32,7 @@ struct TrackSwitches: Codable, Hashable {
         locked = try c.decodeIfPresent([String].self, forKey: .locked) ?? []
         off = try c.decodeIfPresent([UUID].self, forKey: .off) ?? []
         volumes = try c.decodeIfPresent([String: Double].self, forKey: .volumes) ?? [:]
+        names = try c.decodeIfPresent([String: String].self, forKey: .names) ?? [:]
         extra = try c.decode(Extra.self, forKey: .extra)
     }
 }

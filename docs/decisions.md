@@ -12,6 +12,20 @@ Krystof po vyzkoušení buildu 2: pravý panel ukazoval moc věcí najednou, dv�
 - Zpět a znovu jsou u Play jako na iPhonu, In a Out jako závorky. Play se nehýbe.
 - Slip z pravého panelu zmizel, je to režim myši na timeline.
 - Editor klíčových snímků s grafem se zatím nestaví, řekl "zatím to nech být".
+- Nezávislý kritik (pohled střihače) našel hlavně psaní do políček: Cmd A a Cmd Z mířily na timeline místo do políčka a rozepsané číslo se ztratilo. Opraveno, spolu s výběrem více věcí, vrácením rychlosti a hláškami.
+- Více klipů s různou hlasitostí: posuvník hýbe všemi o stejně, nesrovná je na jednu. Jinak by jeden pohyb zničil Auto mix.
+
+## 2026-12-24: Mac 2.0, jména stop, výšky a náhledy (Mac / 2.0 / 06)
+Krystof: "nechci, aby to vypadalo hrozně technicky", "nedá se pohnout tou linkou, která dělí audio a video tracky", "já náhledy v DaVinci nepoužívám a mám to jenom v barvičkách".
+- Stopa se jmenuje podle toho, co v ní převažuje (podle délky). Pravidlo je jedno pro jména, barvy i Uklidit: `Mac/Edit/Kinds.swift`. V1 a A1 zůstaly uvnitř a pro Clauda, který vidí obojí.
+- Ruční jméno je součást projektu a krok zpět. Appka ho nepřepíše, úklid ho odnese i se stopou. Prázdné jméno vrátí to automatické.
+- Během tažení se jména nemění, až po puštění.
+- Hlavička je v klidu jen jméno. Přepínače jsou pod myší, zapnutý zůstává vidět.
+- Shift a kolečko mění výšku, Option a kolečko přibližuje, Cmd a kolečko posouvá v čase. Tak to má i DaVinci (podle jeho uživatelů na fóru, oficiální tabulka kolečka není).
+- Obrazová stopa se zvětšuje za horní okraj hlavičky, zvuková za spodní. Obrazové stopy rostou od předělu nahoru, takže okraj jde s myší. Krystof psal o spodním okraji, u obrazu by se ale pod myší nehnul.
+- Dokud si člověk výšky nenastaví, stopy se vejdou samy. Když si je nastaví, drží je a každá strana se posouvá zvlášť. Předěl a výška jedné stopy patří projektu, náhledy a společné výšky celé appce. Nic z toho není krok zpět, video se tím nemění.
+- Na nízké stopě zůstane jen barva a jméno. Klíčové snímky, křivka, hlasitost i přechody se schovají, aby se nepřekrývaly.
+- Bez náhledů se obrázky ze záběrů vůbec nečtou.
 
 ## 2026-12-24: Mac 2.0, složky a roztřídění záběrů (Mac / 2.0 / 07)
 Krystof: "potřeboval bych rozhodně složky, podobně jako v DaVinci", "aby mi to automaticky roztřídilo a pojmenovalo třeba sound effects, protože ty často jsou stažený a jsou debilně pojmenovaný".
@@ -104,6 +118,7 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Co je co, určuje jediné pravidlo v celé appce (`Mac/Edit/Kinds.swift`): používá ho Uklidit, jména stop v okně i Claude.
 - Zamčené stopy se nehnou. Skrytí, ztlumení a sólo platí po úklidu pro stejné klipy jako před ním.
 - Nová věc jde na stopu svého druhu, když tam má místo. Když ruka klip přesune, zůstane, kam ho dala, dokud člověk znovu nezmáčkne Uklidit.
+- Ruční jméno stopy jde při úklidu tam, kam šlo nejvíc věcí z té stopy. Když se spojí dvě pojmenované stopy, zůstane jméno té, která tam má věcí víc, a appka řekne, které jméno zmizelo.
 - Části videa jsou proužek nad stopami, klipy si nechávají barvu podle druhu. Hranice drží u svých záběrů: když se za ní nic neposunulo v čase, nehne se ani ona (smazaný klip s mezerou, klip přesunutý o stopu výš, přepsaný začátek). Když se čas zavře nebo otevře, jede s ním. Klip v ruce je ten, který odešel, celá část přesunutá jinam jde i se jménem. Část, které nezbyl žádný čas, zmizí a appka to řekne.
 - Co se vloží přesně na začátek části, patří do ní, protože na něj člověk klikl. Kopie předchozího klipu zůstane u něj. Claude vkládá za klip, takže tam patří nový klip k tomu před ním.
 - V nabídce je "Zrušit označení části (klipy zůstanou)", ne Smazat: slovo smazat u videa znamená záběry.

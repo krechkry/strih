@@ -532,7 +532,7 @@ final class TracksTests: XCTestCase {
         Project.aside = .init()
         try go(&d) { $0.pull(c[0], leading: false, toLength: 7, close: true) }
         XCTAssertEqual(sounds(d.project), ["x A1 1+14", "y A1 15+8", "z A1 24+3"], "what lies further goes along")
-        XCTAssertEqual(Project.aside.stayed, ["A1"])
+        XCTAssertEqual(Project.aside.stayed, [1])
         Project.aside = .init()
     }
 

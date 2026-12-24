@@ -5,8 +5,10 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 ## Mac 2.0 (větev `mac-native`)
 
 **Appka** (Mac 2.0 03, 2026-12-23): start, projekty, střih, titulky, hudba, barvy, efekty, export, Claude v okně. Popis a co chybí: [docs/mac-native.md](mac-native.md).
-- [x] Timeline jako ve střižně (Mac 2.0 06, 2026-12-24): V1, V2, V3 a A1, A2, každý klip na kteroukoliv stopu a zpátky, stejné ovládání všude, mezery normální, stopy jde skrýt, ztlumit, pustit samotné a zamknout. Lupa v přehrávači.
+- [x] Timeline jako ve střižně (Mac 2.0 06, 2026-12-24): obrazové a zvukové stopy, každý klip na kteroukoliv stopu a zpátky, stejné ovládání všude, mezery normální, stopy jde skrýt, ztlumit, pustit samotné a zamknout. Lupa v přehrávači.
 - [x] Přechody, klíčové snímky, rychlostní křivka a Slip rukou přímo na timeline (Mac 2.0 06, 2026-12-24), pro build 4
+- [x] Jména stop podle obsahu místo V1 a A1, předěl mezi obrazem a zvukem, výšky stop, náhledy nebo jen barvy, nastavení timeline (Mac 2.0 06, 2026-12-24), pro build 4
+- [ ] Výšky stop, předěl a kolečko se Shiftem vyzkoušet na MacBooku skutečnou myší i trackpadem
 - [x] Složky v panelu Záběry a tlačítko Roztřídit, které zvukům dá lidská jména, totéž umí Claude (Mac 2.0 07, 2026-12-24), pro build 4. Čísla: [docs/mac-native.md](mac-native.md), část Složky a roztřídění
 - [ ] Složky vyzkoušet na MacBooku se skutečným projektem: tažení myší, jak sedí jména u Krystofových stažených zvuků
 - [x] Uklidit stopy a Části videa (Mac 2.0 09, 2026-12-24), pro build 4: úklid podle druhu beze změny obrazu a zvuku, proužek s částmi, kapitoly pro YouTube, oboje umí i Claude
@@ -24,7 +26,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 - [ ] Popisky "Vignette" a "Grain" zůstávají v češtině anglicky, i na iPhonu
 - [ ] iPhone: režim prolnutí "Add" se česky jmenuje "Přidat", má být "Sečíst" (katalog textů, našel Mac 2.0 03)
 - [ ] Vyzkoušet na Macu rukou: najetí myší na skupiny v liště, myš na timeline, přetažení z Finderu, připojení Claude v Nastavení, přiblížení obrazu dvěma prsty na trackpadu
-- [ ] Timeline, co ještě chybí proti DaVinci: F9 a F10 vkládají vždycky na V1 (chybí výběr cílové stopy), pás titulků nemá zámek
+- [ ] Timeline, co ještě chybí proti DaVinci: F9 a F10 vkládají vždycky na nejnižší obrazovou stopu (chybí výběr cílové stopy), pás titulků nemá zámek
 - [ ] Skupiny (Stack), které drží klipy z libovolné stopy: dnes efekty skupiny s klipem na vyšší stopu neodejdou (nápad pro 1.6, všechny platformy)
 - [ ] Zkušební doba a koupě, iCloud mezi iPhonem a Macem
 - [ ] Před iCloudem: iPhone musí poznat prázdné místo z timeline Macu (`Clip.isGap`), jinak ho ukáže jako chybějící soubor

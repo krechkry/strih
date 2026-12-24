@@ -427,14 +427,18 @@ extension Session {
 struct ToolBar: View {
     static let high = 60.0
     /// The timeline's own things at the left (its settings come first, before snapping) and at the right.
-    static let left = 212.0, right = 154.0
+    static let left = 246.0, right = 154.0
     let s: Session
     @State private var way = ToolWay()
+    @State private var looks = false
 
     var body: some View {
         let tools = s.tools
         ZStack {
             HStack(spacing: 2) {
+                Button { looks.toggle() } label: { Image(systemName: "slider.horizontal.3").font(.system(size: 14)).foregroundStyle(looks ? Ink.pick : Ink.soft).frame(width: 32, height: 48).contentShape(Rectangle()) }
+                    .buttonStyle(Plain(bare: true)).accessibilityLabel(L("How the timeline looks", "Nastavení timeline")).help(L("How the timeline looks: thumbnails, heights of the tracks", "Nastavení timeline: náhledy, výška stop"))
+                    .popover(isPresented: $looks, arrowEdge: .bottom) { TrackLookPanel(s: s) }
                 TimeSwitch(name: Act.snap.title, on: s.snapping, note: L("Things snap to cuts and to the playhead", "Věci se přichytávají ke střihům a k playheadu") + "  " + Act.snap.keyName, icon: Magnet().stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .butt)).frame(width: 12, height: 12)) { s.snapping.toggle() }
                 TimeSwitch(name: Act.close.title, on: s.closeGaps, note: L("Close gaps: what you delete or shorten leaves no gap, the rest of its track moves up. Music stays. Off: gaps stay, \(Act.deleteClose.keyName) closes one.", "Zavírat mezery: co smažeš nebo zkrátíš, po tom nezůstane mezera, zbytek stopy se dosune. Hudba stojí. Vypnuté: mezery zůstávají, zavře je ⇧⌫."), icon: Image(systemName: "arrow.right.and.line.vertical.and.arrow.left").font(.system(size: 12, weight: .medium))) { s.closeGaps.toggle() }
                 Spacer()

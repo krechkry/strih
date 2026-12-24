@@ -18,7 +18,7 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 7. **Export.** Skutečný náhled, tři volby podle účelu (Na sítě, Nejvyšší kvalita, Malý náhled) s odhadem velikosti, zvlášť "Titulky v obraze" a "Titulky jako soubor". Na konci AirDrop do iPhonu nebo Finder.
 
 ## Jak se chová střih
-- Obrazové stopy jsou V1, V2, V3 odspoda nahoru, pod nimi zvukové A1, A2. Titulky mají vlastní pás. Žádný klip není hlavní: na každé obrazové stopě vypadá stejně, chytá se stejně a má vpravo stejné nastavení. Zvuk záběru je součást záběru, hudba a další zvuky leží na A.
+- Nahoře jsou obrazové stopy, pod nimi zvukové, mezi nimi předěl. Uvnitř a pro Clauda jsou to V1, V2, V3 odspoda nahoru a A1, A2 odshora dolů, člověk vidí jen jména podle obsahu (část Jména a výšky stop). Titulky mají vlastní pás. Žádný klip není hlavní: na každé obrazové stopě vypadá stejně, chytá se stejně a má vpravo stejné nastavení. Zvuk záběru je součást záběru, hudba a další zvuky leží na A.
 - Klip, fotka, text, GIF i samolepka smí na kteroukoliv obrazovou stopu a na libovolné místo. S Option vznikne kopie. Přetažení nad horní stopu založí novou, prázdná horní stopa zmizí. Klávesou (Option a šipka nahoru nebo dolů) jde klip na nejbližší volnou stopu. Esc při tažení vrátí věc tam, kde byla.
 - Mezery jsou normální. Puštění na jiný klip přepíše, co je pod ním. Smazání nechá mezeru, Shift a Backspace ji zavře. Mezera se dá i označit a smazat.
 - **Zavírat mezery** (vypnuté): přepínač pro toho, kdo chce, aby se zbytek posouval sám. Chová se stejně na všech stopách: tažení vkládá mezi klipy a mění jen stopy, kterých se týká, zkrácení, zrychlení a smazání posune zbytek.
@@ -28,11 +28,21 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 - Cmd Z během výpočtu (třeba Pozpátku) výpočet zastaví.
 - Zpomalení a zdvojení nejdřív zaplní mezeru za klipem. Zrychlení po sobě mezeru nechá.
 - Označený úsek se maže ze všech stop i s hudbou, B bez výběru stříhá všechny stopy.
-- Hlava stopy: skrýt, ztlumit, sólo, zamknout. Zamčená věc se nedá chytit na timeline ani v obraze. Všechno jde vzít zpět.
+- Hlava stopy: skrýt, ztlumit, sólo, zamknout. Přepínače se ukážou po najetí myší, zapnutý zůstává vidět pořád. Zamčená věc se nedá chytit na timeline ani v obraze. Všechno jde vzít zpět.
 - Na střihu jsou tři místa k chycení: konec levého, začátek pravého a uprostřed posun střihu beze změny délky. Při tažení ukazuje náhled dva snímky vedle sebe, nic jiného v okně se nehne.
 - Přichytávání je zapnuté, klávesa N ho vypíná.
 - Klávesy podle Resolve: mezerník, J K L, šipky (nahoru a dolů po střizích), I O, Cmd B rozdělit, Shift [ a Shift ] zkrátit k hlavě, čárka a tečka posun o snímek, F9 vložit, F10 přepsat, F12 nad, Shift Z celé video. K tomu Q a W zkrátit k hlavě. Každou klávesu jde změnit, viz Okno.
 - Titulky: přepínač Opravit text (mění jen slova) a Stříhat podle textu (smazaná slova zmizí z videa). Styl platí pro celou stopu, i po rozdělení věty nebo po načtení SRT. Tažení v obraze hne označenou větou a nabídne použít na všechny.
+
+## Jména a výšky stop (2026-12-24)
+- **Jméno** je podle toho, čeho je na stopě nejvíc: Video, Ilustrační, Texty, GIFy, Fotky, Vrstvy úprav, Titulky, Komentář, Hudba, Zvuky. Dvě stejné mají číslo (Video, Video 2), počítá se od předělu. Jméno se přepočítá až po úpravě, během tažení stojí. Pravidlo: `Mac/Edit/Kinds.swift` (`sorts`, `trackName`), stejné pro barvy i Uklidit.
+- **Vlastní jméno**: dvojklik na jméno nebo pravé tlačítko. Uložené v projektu (`TrackSwitches.names`, klíče "V2", "A1", "T1"), je to krok zpět, úklid ho odnese se stopou. Prázdné vrátí jméno podle obsahu.
+- **Předěl** se chytá kdekoliv po celé šířce, dvojklik ho vrátí. Když se stopy na svou stranu nevejdou, posouvá se jen ta strana (kolečko nad ní, proužek vpravo ukazuje kde).
+- **Výšky**: Shift a kolečko nad obrazem mění všechny obrazové stopy, nad zvukem všechny zvukové. Jedna stopa se táhne za okraj hlavičky dál od předělu, dvojklik na okraj ji vrátí. Nejmenší je 18 bodů, pořád jde vybrat, posunout i zkrátit. Počítá to `Mac/App/Lanes.swift` bez okna (testy `LanesTests`).
+- **Kolečko**: samotné posouvá stopy nahoru a dolů (a když je vidět všechno, tak v čase), Option přibližuje, Cmd posouvá v čase. Je to i v Nastavení, Klávesy, na konci seznamu.
+- **Náhledy** jdou vypnout: klip je pak čistá barva podle druhu se jménem, vlna zůstává a obrázky se vůbec nečtou.
+- **Klip bez zvuku** nemá zvukový pruh. Oddělený zvuk nenechá nic, klip ztlumený na nulu má malý přeškrtnutý reproduktor. Ztlumená stopa pruh má, jen bledý.
+- **Nastavení timeline** je ikona úplně vlevo v liště (`Mac/App/TrackLook.swift`): náhledy, výška obrazu a zvuku, vrátit výšky, Uklidit. Nová volba je jeden řádek navíc. Totéž je v menu Zobrazení.
 
 ## Označený úsek In a Out (2026-12-24)
 Jedno pravidlo pro celou appku i pro Clauda, napsané v `Mac/Edit/Scope.swift`: **co je vybrané, má přednost, potom označený úsek, jinak celé video.** Okno se ptá přes `Mac/App/Reach.swift` (`Session.part`, `aimed`, `coat`, `talkScope`).
@@ -69,7 +79,12 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 - **Pozadí a Auto mix** se nastavují v liště (Úpravy, Zvuk), v menu nebo přes hledání, vpravo se ukážou, teprve když si je člověk otevře, a křížek nebo Esc je zavře.
 - **Přehrávač** (`PlayBar` v `EditorView.swift`): Play má pevné místo, výběr ani šířka okna s ním nehnou. Vlevo od něj orámovaný pár zpět a znovu, In a Out jsou závorky kolem kroků po snímku a svítí, když jsou nastavené. Značka "Označeno 6,0 s" má křížek na zrušení. V úzkém okně jsou objektivy a vodítka pod třemi tečkami.
 - **Formát videa** je jen nahoře vedle jména projektu, modře a s popiskem Poměr stran. V liště není, v menu Rámeček a v hledání ano.
-- **Přichytávání a Zavírat mezery** mají v liště jméno a vypínač, zapnuté svítí. Úplně vlevo před nimi je místo pro nastavení timeline (dělá Mac 2.0 06).
+- **Přichytávání a Zavírat mezery** mají v liště jméno a vypínač, zapnuté svítí. Úplně vlevo před nimi je ikona nastavení timeline.
+- **Víc vybraných věcí:** nahoře je, kolik a čeho (5 věcí: 4 klipy, 1 text), změna platí pro všechny. Kde se liší, je místo čísla "různé". Hlasitost v tu chvíli hýbe všemi o stejný kus, takže vyrovnaný zvuk zůstane vyrovnaný, a co je ztlumené na nulu, zůstane tiché. Napsané číslo platí pro všechny. U oddílu, který nemají všechny, je napsané na kolika klipech je.
+- **Psaní do políček:** v rozepsaném čísle nebo textu patří Cmd A, Cmd Z a Shift Cmd Z políčku. Číslo platí po Enteru, Tabu i po kliknutí jinam, Esc ho vrátí. Políčko s textem ukazuje vždycky to, co je v obraze, i po kroku zpět (`Keys` v `Act.swift`).
+- **Rychlost:** přepnutí z křivky na stálou nechá průměrnou rychlost. Když se zpomalený klip vrátí k původní rychlosti, vezme si zpátky místo, o které odsunul zbytek, i když se mezery nezavírají (`Speed.swift`). Zrychlený klip v tom případě nechá mezeru jako dřív.
+- **Maska** řekne, když v obraze pod hlavou nikoho nenajde, a poradí Hlavní věc.
+- **Malé okno:** Rozdělit a Rychlost zůstávají v liště vidět vždycky, Duplikovat, Vypnout a Slip jsou pak v Ostatní.
 
 - **Lišta** (`Mac/App/Tools.swift`) má ikony, jména, barvy a pořadí z iPhonu (`ToolGroups.swift`). Střih je rozbalený, Text, GIFy a Titulky jsou tlačítka, Rámeček, Úpravy a Zvuk skupiny. Rozbalí se chvilku po najetí myší, nebo hned po kliknutí, dolů přes timeline, takže nezakryjí Play ani nastavení. Na konci zmrazit, pozpátku, Kopie nad klip (na iPhonu Kopírovat jako překrytí), vypnout a červené Smazat. Ukazuje jen to, co s označenou věcí opravdu něco udělá. V úzkém okně se skládá do skupin, nic nezmizí.
 - Když je na klipu něco zapnuté, jeho ikona i skupina svítí limetkově. Co je vpravo vždycky a je to změněné, má tečku a šipku zpět na výchozí, co se přidává, má křížek.
@@ -164,12 +179,12 @@ Změřeno 2026-12-24 přes celou cestu appky, tedy i s jejím přepisem. Slovo j
 | čeština, 3 až 5 hlasů (9) | 9 538 | 0,3 % | 0,7 % | 6 z 9 |
 | angličtina, 1 hlas (5) | 1 968 | 0 % | 0,1 % | 5 z 5 |
 | angličtina, 2 hlasy (5) | 1 994 | 0,4 % | 0,7 % | 5 z 5 |
-| angličtina, porada 4 lidí (6) | 19 727 | 1,2 % | 4,2 % | 4 z 6 |
-| angličtina, porada 4 lidí, mikrofon daleko na stole (2) | 10 044 | 1,7 % | 2,8 % | 1 ze 2 |
+| angličtina, porada 4 lidí (6) | 19 727 | 1,1 % | 4,2 % | 4 z 6 |
+| angličtina, porada 4 lidí, mikrofon daleko na stole (2) | 10 044 | 1,7 % | 3,1 % | 1 ze 2 |
 
 - Když je počet hlasů špatně, je to skoro vždycky jeden malý hlas navíc na pár vteřin.
-- **Dva naráz pozná slabě:** řekne to jen u 21 až 27 % slov, přes která mluví někdo další. Ostatní taková slova dá jednomu z těch dvou.
-- Hodina zvuku trvá asi 19 vteřin (M2 Ultra) a do 500 MB paměti i s přepisem, dlouhý zvuk jde po deseti minutách.
+- **Dva naráz pozná slabě:** řekne to jen u 20 až 27 % slov, přes která mluví někdo další. Ostatní taková slova dá jednomu z těch dvou.
+- Hodina zvuku trvá asi 19 vteřin (M2 Ultra) a do 500 MB paměti i s přepisem, dlouhý zvuk jde po deseti minutách. Každých deset minut se čte zvlášť, aby se časy hlasů ani po hodinách nerozešly se slovy.
 - Stejný hlas jinde: podobnost otisků stejného člověka v jiný den nebo na jiném mikrofonu je 0,74 a víc, u různých lidí nejvýš 0,60 (asi 5 000 dvojic). Hranice je 0,65, nespletla se ani jednou. Neplatí to pro hlasy, které v záběru mluví jen pár vteřin.
 - Nahrávky: čeština z VoxPopuli (Evropský parlament, CC0, 14 lidí, rozhovory z nich složené), angličtina z AMI Meeting Corpus (CC BY 4.0, skutečné porady). V gitu nejsou. Skutečný český rozhovor s kamerou změřený není.
 
@@ -195,6 +210,7 @@ Modely: pyannote speaker-diarization-community-1 (kdo kdy mluví), WeSpeaker vox
 
 ## Uklidit a Části videa (2026-12-24)
 - **Uklidit stopy** (menu Úpravy, Najít funkci, Claude `tidy`) roztřídí všechno na stopy podle druhu: Titulky, Texty a GIFy, Ilustrační, Video, pod tím Komentář, Hudba, Zvuky. V čase se nehne nic. Co se překrývá, zůstane nad sebou tak, jak bylo, i za cenu stopy navíc. Je to jeden krok zpět a podruhé už neudělá nic.
+- Ruční jméno stopy jde s většinou jejích věcí (`tidied()`), ztracené jméno je v `Tidied.unnamed` a v hlášce. Hláška volá stopy tak, jak se jmenují v hlavičkách (`Tidied.seen`). Výšky jednotlivých stop se při úklidu zatím nepřenášejí.
 - Druh věci určuje `Mac/Edit/Kinds.swift`. U zvuku platí to, co o něm appka ví (hudba z knihovny, mikrofon z podcastu), jinak co v něm slyší a kolik je v něm slov.
 - **Části videa** jsou proužek hned pod časem, jen když video nějaké má. Kliknutí na část skočí, dvojklik ji přejmenuje, hranice mezi dvěma se táhne myší a přichytává se na střihy, zbytek je pod pravým tlačítkem. Novou část udělá menu Úpravy, Části videa od playheadu.
 - Hranice části se hne jen tehdy, když se hnul záběr za ní. Pravidlo je v `PartsHold.swift`: nejdřív klip, kterým část začíná, potom nejbližší klip za ním, který zůstal na místě, a bez klipů na V1 to, co leží výš nebo hraje. Který ze dvou prohozených klipů držela ruka, říká `Project.hand`.

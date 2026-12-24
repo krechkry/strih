@@ -238,6 +238,7 @@ targets:
       # the window's arithmetic
       - path: Mac/App/Looks.swift
       - path: Mac/App/Trims.swift
+      - path: Mac/App/Lanes.swift
       - path: Mac/App/Search.swift
       - path: Mac/App/Keymap.swift
       - path: Tests
