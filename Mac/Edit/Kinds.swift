@@ -104,6 +104,8 @@ extension Project {
             case .adjustment: out[o.id] = .changes
             case .image where o.isSmall(A): out[o.id] = .texts
             case .video where o.loop != nil: out[o.id] = .texts
+            // a logo or another picture with see-through parts is a mark on the video too, so it stays over the shots
+            case .video(let f, _, _) where Clip.isClear(f): out[o.id] = .texts
             case .image, .video:
                 out[o.id] = .pictures
                 shots.append(o)

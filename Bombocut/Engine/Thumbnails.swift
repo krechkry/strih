@@ -192,7 +192,9 @@ final class ThumbnailCache: ObservableObject {
 
     nonisolated static func save(_ file: String, _ thumbs: [Thumb]) {
         guard !thumbs.isEmpty else { return }
-        let jpegs = thumbs.compactMap { $0.image.jpegData(compressionQuality: 0.7) }
+        // (a JPEG would put white where a logo or a GIF is see-through)
+        let clear = ["clear-", "gif-", "dance-"].contains { file.hasPrefix($0) }
+        let jpegs = thumbs.compactMap { clear ? $0.image.pngData() : $0.image.jpegData(compressionQuality: 0.7) }
         guard jpegs.count == thumbs.count else { return }
         let s = Stored(times: thumbs.map(\.time), jpegs: jpegs)
         guard let d = try? PropertyListEncoder().encode(s) else { return }

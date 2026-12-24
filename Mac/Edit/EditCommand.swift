@@ -34,6 +34,9 @@ enum EditCommand: Codable, Equatable {
     case deleteCaption(line: UUID)
     /// A text over the picture, from this moment of the clip's footage.
     case addText(new: UUID, text: String, clip: UUID, at: Double, length: Double)
+    /// A GIF, an arrow or one of the person's own things over the picture, from this moment of the clip's footage (its own
+    /// `start` doesn't count).
+    case addPicture(Overlay, clip: UUID, at: Double)
     case deleteLayer(UUID)
     /// Somebody's name and the title under it.
     case lowerThird(LowerThird)
@@ -292,6 +295,19 @@ extension Project {
             o.track = (0...taken.count).first { !taken.contains($0) }
             overlays.append(o)
             sortIn([new])
+
+        case let .addPicture(picture, clip, at):
+            try finite(at, "at"); try finite(picture.duration, "length")
+            guard !overlays.contains(where: { $0.id == picture.id }) else { throw EditError("this one is already there") }
+            guard picture.duration >= 0.1, picture.duration <= 600 else { throw EditError("it shows for 0.1 to 600 s") }
+            let i = try clipAt(clip)
+            guard at >= clips[i].inPoint - 0.001, at < clips[i].outPoint else { throw EditError("the clip plays \(clips[i].span), not \(at.short)") }
+            var o = picture
+            o.start = clipStarts[i] + clips[i].retime.local(atSource: at)
+            o.duration = min(o.duration, max(0.1, duration - o.start))
+            placeNewOverlay(&o)
+            overlays.append(o)
+            sortIn([o.id])
 
         case .tidy: self = tidied().project
         case let .parts(list): try layParts(list)
