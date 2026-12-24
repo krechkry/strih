@@ -15,7 +15,10 @@ extension EditInput {
     /// The words of the footage that is heard, by its file.
     func words() async -> [String: [Spoken.Word]] {
         let all = Dictionary(doc.spoken.map { ($0.media, $0.words) }, uniquingKeysWith: { a, _ in a }).filter { !$0.value.isEmpty }
-        guard now.isRigged, let rig = now.rig else { return all.filter { m, _ in now.clips.contains { $0.mediaFile == m } } }
+        guard now.isRigged, let rig = now.rig else {
+            let used = Set(now.clips.map(\.mediaFile) + now.overlays.filter { $0.kind.isVideo && $0.loop == nil }.compactMap(\.kind.mediaFile))
+            return all.filter { used.contains($0.key) }
+        }
         let ears = rig.parts.filter { $0.heard && $0.at != nil }
         let several = Set(ears.filter { all[$0.file] != nil }.map(\.number)).count > 1
         let said = several ? try? await RigTalk.byMics(of: rig)?.said : nil
@@ -105,12 +108,13 @@ extension EditInput {
     // MARK: Cleaning
 
     /// Pauses, hesitations and sentences said again, as they are on the timeline now.
-    func clean(pause: Double?, fillers: Bool, again: Bool) async throws -> (command: EditCommand?, note: String) {
+    func clean(in r: ClosedRange<Double>? = nil, pause: Double?, fillers: Bool, again: Bool) async throws -> (command: EditCommand?, note: String) {
         let (w, cuts) = await talk()
         guard !w.isEmpty else { throw EditError("nothing is said on the timeline, so there is nothing to clean") }
         let end = now.duration, p = pause ?? 1
         guard p >= 0.3, p <= 30 else { throw EditError("\"pauses\" is how long a silence has to be to go, 0.3 to 30 s, or false") }
-        let found = await Task.detached(priority: .userInitiated) { Cleaning.find(w, end: end, cuts: cuts, pause: p, repeats: again) }.value
+        let all = await Task.detached(priority: .userInitiated) { Cleaning.find(w, end: end, cuts: cuts, pause: p, repeats: again) }.value
+        let found = r.map { all.only(in: [$0]) } ?? all
         let goes = found.all(pauses: pause != nil, fillers: fillers, again: again)
         guard !goes.isEmpty else { return (nil, "the talk is clean already, nothing was taken out") }
         var note = ["\(pause != nil ? found.pauses.count : 0) pauses, \(fillers ? found.fillers.count : 0) hesitations"]
@@ -289,14 +293,35 @@ extension Project {
                 said.append(CaptionWord(text: x.text, start: start + r.local(atSource: a), end: start + r.local(atSource: b)))
             }
         }
+        // a voice on a track of its own, and clips over the first track
+        let A = canvas.aspect, muted = Set(audio.filter { $0.isOff || $0.volume <= 0.001 || $0.reverse != nil }.map(\.id))
+        for o in overlays where o.kind.isVideo && !o.isOff && o.volume > 0.001 && only?.contains(o.id) ?? true {
+            guard let c = o.asClip(canvas: A), c.reversed == nil, let w = words[c.mediaFile] else { continue }
+            let r = c.retime
+            hear(w, c.inPoint, c.outPoint) { o.start + r.local(atSource: $0) }
+        }
+        for a in audio where !muted.contains(a.id) && only?.contains(a.id) ?? true {
+            guard let w = words[a.file] else { continue }
+            hear(w, a.inPoint, a.inPoint + a.duration * a.speed) { a.start + ($0 - a.inPoint) / a.speed }
+        }
+        /// (the same thing heard twice at once is one voice)
+        func hear(_ w: [Spoken.Word], _ from: Double, _ to: Double, _ at: (Double) -> Double) {
+            let there = said
+            for x in w {
+                let a = max(x.from, from), b = min(x.to, to)
+                guard b - a > (x.to - x.from) * 0.5 else { continue }
+                let n = CaptionWord(text: x.text, start: at(a), end: at(b))
+                if !there.contains(where: { abs($0.start - n.start) < 0.1 && $0.text == n.text }) { said.append(n) }
+            }
+        }
         said.sort { $0.start < $1.start }
         return (said, cuts)
     }
 
     /// Stretches of the timeline in seconds of the footage that plays there: of a podcast in one of its recordings.
-    func stretches(_ list: [ClosedRange<Double>]) -> [EditCommand.Stretch] {
+    func stretches(_ list: [ClosedRange<Double>]) -> [EditCommand.Bit] {
         if isRigged, let rig, let ear = rig.parts.first(where: { $0.heard && $0.at != nil }) ?? rig.parts.first(where: { $0.at != nil }) {
-            var out: [EditCommand.Stretch] = [], k = 0
+            var out: [EditCommand.Bit] = [], k = 0
             let spans = rigSpans
             for r in list.sorted(by: { $0.lowerBound < $1.lowerBound }) {
                 while k < spans.count, spans[k].to <= r.lowerBound { k += 1 }
@@ -309,7 +334,7 @@ extension Project {
             }
             return out
         }
-        var out: [EditCommand.Stretch] = []
+        var out: [EditCommand.Bit] = []
         let here = Array(zip(clips, clipStarts))
         for r in list {
             for (c, start) in here where !c.isGap && !c.still && c.reversed == nil && start < r.upperBound && start + c.duration > r.lowerBound {

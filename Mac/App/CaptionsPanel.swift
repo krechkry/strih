@@ -112,19 +112,22 @@ struct CaptionsPanel: View {
     // MARK: Cutting by the text
 
     private var cut: some View {
-        let words = s.spokenWords, gaps = s.pauses(pause)
+        let words = s.spokenWords, x = s.talkScope, loose = s.loose(pause), gaps = loose.pauses, long = Cleaning.length(gaps).secs
         return VStack(spacing: 0) {
-            SpokenText(s: s, text: Transcript(words: words, stage: s.stage, size: 14, find: "", onSelect: { selected = $0 }, onDelete: { s.cutWords($0); selected = nil }))
+            SpokenText(s: s, text: Transcript(words: words, stage: s.stage, size: 14, find: "", only: x == .all ? nil : s.p.stretches(x), onSelect: { selected = $0 }, onDelete: { s.cutWords($0); selected = nil }))
             VStack(alignment: .leading, spacing: 8) {
                 if let r = selected, r.upperBound < words.count {
                     Button(L("Cut \(Tongue.count(r.count, ("word", "words"), ("slovo", "slova", "slov"))) out of the video", "Vystřihnout \(Tongue.count(r.count, ("word", "words"), ("slovo", "slova", "slov"))) z videa")) { s.cutWords(r); selected = nil }.buttonStyle(Main(wide: true))
                 } else {
-                    let um = s.fillers
+                    let um = loose.fillers
+                    if let told = x.told { Text(told).font(.small).foregroundStyle(Ink.pick) }
                     Dial(title: L("Pauses over", "Pauzy nad"), value: pause, range: 0.4...3, times: 1, unit: "s", digits: 1, live: { pause = $0 }, done: {})
-                    HStack {
-                        Button(gaps.isEmpty ? L("No pauses", "Žádné pauzy") : L("Cut \(gaps.count) pauses, \(gaps.reduce(0) { $0 + $1.upperBound - $1.lowerBound }.secs)", "Vystřihnout pauzy (\(gaps.count)), \(gaps.reduce(0) { $0 + $1.upperBound - $1.lowerBound }.secs)")) { s.cutOut(gaps, L("Cut pauses", "Vystřihnout pauzy")) }
+                    // (a longer name with the place in it needs a row of its own)
+                    let row = x == .all ? AnyLayout(HStackLayout()) : AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                    row {
+                        Button(gaps.isEmpty ? L("No pauses", "Žádné pauzy") + x.ending : L("Cut \(gaps.count) pauses\(x.ending), \(long)", "Vystřihnout pauzy\(x.ending) (\(gaps.count)), \(long)")) { s.cutOut(gaps, L("Cut pauses", "Vystřihnout pauzy")) }
                             .buttonStyle(Plain()).disabled(gaps.isEmpty)
-                        if !um.isEmpty { Button(L("Cut \"um\" (\(um.count))", "Vystřihnout ehm (\(um.count))")) { s.cutFillers() }.buttonStyle(Plain()) }
+                        if !um.isEmpty { Button(L("Cut \"um\"\(x.ending) (\(um.count))", "Vystřihnout ehm\(x.ending) (\(um.count))")) { s.cutOut(um, L("Cut \"um\"", "Vystřihnout ehm")) }.buttonStyle(Plain()) }
                     }
                 }
             }.padding(12).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
@@ -148,14 +151,23 @@ struct CaptionsPanel: View {
                 Button(L("Add a line at the playhead", "Přidat titulek na playhead")) { s.writeLine() }
                 Button(c.disabled == true ? L("Show the captions", "Zapnout titulky") : L("Hide the captions", "Vypnout titulky")) { let off = c.disabled == true; s.words(off ? L("Show the captions", "Zapnout titulky") : L("Hide the captions", "Vypnout titulky")) { $0.disabled = off ? nil : true } }
                 Divider()
-                Button(L("Save as SRT…", "Uložit jako SRT…")) { s.saveCaptions(srt: true) }
-                Button(L("Save as text…", "Uložit jako text…")) { s.saveCaptions(srt: false) }
-                Button(L("Copy the text", "Kopírovat text")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(CaptionExport.plainText(c), forType: .string); Desk.shared.say(L("The text is copied.", "Text je zkopírovaný.")) }
+                let r = s.part
+                Section(r == nil ? "" : L("Only the marked part, \(r!.long.length)", "Jen označený úsek, \(r!.long.length)")) {
+                    Button(L("Save as SRT…", "Uložit jako SRT…")) { s.saveCaptions(srt: true) }
+                    Button(L("Save as text…", "Uložit jako text…")) { s.saveCaptions(srt: false) }
+                    Button(L("Copy the text", "Kopírovat text")) {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(s.plainCaptions, forType: .string)
+                        Desk.shared.say(r == nil ? L("The text is copied.", "Text je zkopírovaný.") : L("The text of the marked part is copied.", "Text z označeného úseku je zkopírovaný."))
+                    }
+                }
+                Divider()
                 Button(L("Load SRT…", "Nahrát SRT…")) { s.loadSRT() }
                 Divider()
                 Button(L("Pick clips from the interview…", "Vybrat klipy z rozhovoru…")) { Desk.shared.talkInstead() }
                 Divider()
-                Button(L("Delete all captions", "Smazat všechny titulky")) { let k = min(s.track, s.p.captionTracks.count - 1); s.change(L("Delete captions", "Smazat titulky"), still: true) { if $0.captionTracks.indices.contains(k) { $0.captionTracks.remove(at: k) } } }
+                if s.part != nil { Button(L("Delete captions in the marked part", "Smazat titulky v označeném úseku")) { s.dropCaptions() } }
+                else { Button(L("Delete all captions", "Smazat všechny titulky")) { s.dropCaptions() } }
             } label: { Image(systemName: "ellipsis") }.menuStyle(.button).menuIndicator(.hidden).buttonStyle(Plain()).fixedSize().accessibilityLabel(L("More", "Další"))
         }.padding(10).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
     }
@@ -209,9 +221,10 @@ private struct FindBar: View {
     @State private var a = ""
     @State private var b = ""
     @FocusState private var first: Bool
-    private var n: Int { a.isEmpty ? 0 : s.captions?.cues.filter { $0.text.range(of: a, options: .caseInsensitive) != nil }.count ?? 0 }
+    private var n: Int { s.lines(with: a).count }
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 6) {
+            if let r = s.part { Text(L("Only in the marked part, ", "Jen v označeném úseku, ") + r.long.length).font(.small).foregroundStyle(Ink.pick) }
             field(L("Find", "Najít"), $a).focused($first)
             HStack(spacing: 6) {
                 field(L("Replace with", "Nahradit za"), $b)
@@ -423,26 +436,18 @@ extension Session {
         return c.words
     }
 
-    /// The sounds between words nobody wants. Only those that are never a word.
-    var fillers: [Int] {
-        let w = spokenWords
-        return w.indices.filter { Cleaning.isUm(w[$0].text) }
-    }
-    func cutFillers() {
-        let w = spokenWords
-        cutOut(fillers.map { Self.stretch(w, $0...$0, end: p.duration) }, L("Cut \"um\"", "Vystřihnout ehm"))
-    }
-
     // MARK: Files
 
+    /// Of the marked part when there is one: then the times start at 0, as in the exported part.
     func saveCaptions(srt: Bool) {
         guard let c = captions else { return }
-        let o = NSSavePanel()
+        let o = NSSavePanel(), r = part.map { ExportRange(start: $0.lowerBound, end: $0.upperBound) }
+        if part != nil { o.message = L("Only the marked part. Times start at zero, as in the exported part.", "Jen označený úsek. Časy začínají od nuly, stejně jako vyexportovaný úsek.") }
         o.nameFieldStringValue = (srt ? CaptionExport.fileName(project: p.name) : p.name + ".txt")
         o.allowedContentTypes = srt ? [UTType(filenameExtension: "srt") ?? .plainText] : [.plainText]
         guard o.runModal() == .OK, let u = o.url else { return }
         do {
-            try (srt ? CaptionExport.srt(c, duration: p.duration) : CaptionExport.plainText(c)).write(to: u, atomically: true, encoding: .utf8)
+            try (srt ? CaptionExport.srt(c, duration: p.duration, part: r) : plainCaptions).write(to: u, atomically: true, encoding: .utf8)
             Desk.shared.say(L("Saved: \(u.lastPathComponent)", "Uloženo: \(u.lastPathComponent)"))
         } catch { Desk.shared.say(inWords(error), bad: true) }
     }

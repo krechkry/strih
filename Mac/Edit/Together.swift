@@ -34,6 +34,8 @@ struct InHand: Codable, Equatable {
         if let r = range, r.count == 2 { out += ", marked \(r[0].short)-\(r[1].short) s" }
         return out + ", selected: " + (names.isEmpty ? "nothing" : names.joined(separator: ", "))
     }
+    /// The marked stretch.
+    var marked: ClosedRange<Double>? { range.flatMap { $0.count == 2 && $0[0] < $0[1] ? $0[0]...$0[1] : nil } }
 }
 
 /// What a connected model is doing, for the window. One file for a model and project, the newest thing it did.

@@ -14,18 +14,23 @@ extension Project {
             guard to - from >= 0.1 - 1e-9 else { throw EditError("the clip would be shorter than 0.1 s, delete it instead") }
             (clips[i].inPoint, clips[i].outPoint) = (max(0, from), min(to, clips[i].sourceDuration))
 
+        case let .layer(new, over):
+            guard !overlays.contains(where: { $0.id == new }) else { throw EditError("this layer is already there") }
+            coat(try stretch(over), new: new, but: Set(overlays.map(\.id)))
+
         case let .filter(id, f):
             if let f { try between(f.strength, 0, 1, "strength") }
-            clips[try clipAt(id)].filter = f
+            if let k = coatAt(id) { overlays[k].filter = f } else { clips[try clipAt(id)].filter = f }
 
         case let .adjust(id, e):
+            if let k = coatAt(id) { overlays[k].effects = e; break }
             let i = try clipAt(id)
             clips[i].effects = e
             for k in clips[i].keyframes.indices { clips[i].keyframes[k].look.effects = e }
 
         case let .effects(id, list):
             guard Set(list.map(\.kind)).count == list.count else { throw EditError("a clip has each effect once") }
-            clips[try clipAt(id)].fxs = list
+            if let k = coatAt(id) { overlays[k].fxs = list } else { clips[try clipAt(id)].fxs = list }
 
         case let .frame(id, fill, t):
             let i = try clipAt(id)
@@ -65,9 +70,17 @@ extension Project {
         case let .sound(id, s): try settle(try soundAt(id), s)
         case let .deleteSound(id): audio.remove(at: try soundAt(id))
 
+        case let .captions(plan) where plan.part != nil:
+            // only a stretch: whole lines are made again, all the others stay as they are
+            let r = try stretch(plan.part!), old = captionTracks.first, made = plan.track(for: self)
+            var c = old ?? Captions(language: plan.language, words: [], cues: [], style: plan.style, templateID: plan.template)
+            guard !c.renew(made.words, in: [c.whole(r)], cuts: (made.cuts ?? []).filter { r.contains($0) }, seed: plan.seed).isEmpty else { throw EditError("nothing is said in this part, so there is nothing to caption") }
+            if captionTracks.isEmpty { captionTracks = [c] } else { captionTracks[0] = c }
+            activeCaption = 0
+
         case let .captions(plan):
             // only some clips: the lines of the others stay, and the new ones look like them
-            let spans = plan.clips.map { only in zip(clips, clipStarts).filter { only.contains($0.0.id) }.map { ($0.1, $0.1 + $0.0.duration) } } ?? [(0, .infinity)]
+            let spans = plan.clips.map { places(of: $0).map { ($0.lowerBound, $0.upperBound) } } ?? [(0, .infinity)]
             func stays(_ a: Double, _ b: Double) -> Bool { !spans.contains { (a + b) / 2 >= $0.0 && (a + b) / 2 < $0.1 } }
             let old = captionTracks.first, kept = old?.cues.filter { stays($0.start, $0.end) } ?? []
             var plan = plan
@@ -121,6 +134,9 @@ extension Project {
         return true
     }
 
+    /// An adjustment layer wears a look like a clip.
+    private func coatAt(_ id: UUID) -> Int? { overlays.firstIndex { $0.id == id && $0.isAdjustment } }
+
     private func soundAt(_ id: UUID) throws -> Int {
         guard let i = audio.firstIndex(where: { $0.id == id }) else { throw EditError("the sound is not there any more") }
         return i
@@ -149,7 +165,14 @@ extension Project {
 
     /// Volumes and ducks from what was measured. Muted sounds stay muted.
     private mutating func mix(_ state: AutoMixState) {
-        var st = state, volumes = AutoMixPlan.volumes(st.sources, st.settings)
+        var st = state
+        // only a part: what was mixed before stays, the new levels fit in among it
+        if let only = st.only {
+            let there = Set(clips.map(\.id) + audio.map(\.id) + ears.map(\.id))
+            if let old = autoMix { st.sources = old.sources.filter { !only.contains($0.id) && there.contains($0.id) } + st.sources }
+            st.only = nil
+        }
+        var volumes = AutoMixPlan.volumes(st.sources, st.settings)
         // Music that mostly plays alone is the main thing there: as loud as the voice, and deeper under it when someone
         // talks (the plan for the phone keeps it 4 dB lower all the time).
         for s in st.sources where !s.isClip && s.category == .music {
@@ -158,6 +181,8 @@ extension Project {
         }
         let top = volumes.values.max() ?? 1
         if top > 1 { volumes = volumes.mapValues { $0 / top } }
+        let mine = volumes.filter { state.only?.contains($0.key) ?? true }
+        if st.part != nil { volumes = asLoud(mine, st.sources) } else { volumes = mine }
         for (id, v) in volumes {
             if let i = clips.firstIndex(where: { $0.id == id }), clips[i].volume > 0.001 { clips[i].volume = v }
             if let i = audio.firstIndex(where: { $0.id == id }), audio[i].volume > 0.001 { audio[i].volume = v }
@@ -167,11 +192,29 @@ extension Project {
         autoMix = st
     }
 
+    /// A mix of a part has no loudness of the whole video to reach: its voices get even around the loudness they had, so
+    /// the part doesn't come out quieter than what is next to it.
+    private func asLoud(_ new: [UUID: Double], _ sources: [AutoMixSource]) -> [UUID: Double] {
+        let mics = Dictionary(ears.map { ($0.id, $0.pieces[0].volume) }, uniquingKeysWith: { a, _ in a })
+        func now(_ id: UUID) -> Double { clips.first { $0.id == id }?.volume ?? audio.first { $0.id == id }?.volume ?? mics[id] ?? 1 }
+        let mine = sources.filter { new[$0.id] != nil && now($0.id) > 0.001 }, voices = mine.filter { $0.category == .dialogue }
+        var long = 0.0, off = 0.0
+        for s in voices.isEmpty ? mine : voices {
+            let l = max(0.1, s.span.end - s.span.start)
+            long += l
+            off += l * 20 * log10(now(s.id) / new[s.id]!)
+        }
+        guard long > 0, let top = new.values.max(), top > 0 else { return new }
+        let k = min(pow(10, off / long / 20), 4 / top)
+        return new.mapValues { $0 * k }
+    }
+
     /// The mix was measured on other sounds than those that play now.
     var mixIsOld: Bool {
         guard let m = autoMix else { return false }
         // (cutting doesn't change how loud a microphone is)
-        let now = mixInputs, mine = ears, was = Dictionary(m.sources.map { ($0.id, $0.span) }, uniquingKeysWith: { a, _ in a })
+        let now = mixed(by: m), was = Dictionary(m.sources.map { ($0.id, $0.span) }, uniquingKeysWith: { a, _ in a })
+        let mine = m.part == nil ? ears : ears.filter { was[$0.id] != nil }
         return now.count + mine.count != m.sources.count || !mine.allSatisfy { was[$0.id] != nil } || !now.allSatisfy { i in
             was[i.id].map { abs($0.start - i.timelineStart) < 0.01 && abs($0.end - i.timelineEnd) < 0.01 } ?? false
         }

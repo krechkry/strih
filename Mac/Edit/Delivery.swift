@@ -91,8 +91,7 @@ enum Delivery {
         if let why = Reading.note(await Reading.check(p), doc) { throw EditError("the video was not made, some footage can't be read. " + why) }
         // the person changed something after the mix: the file gets a fresh one, the project stays as they left it
         if p.mixIsOld, let m = p.autoMix {
-            let back = Set(m.sources.filter { $0.isClip && $0.category == .effects && $0.guessed != .effects }.map(\.id))
-            try p.apply(.mix(try await Mixing.measure(p, m.settings, background: back, spoken: doc.spoken)))
+            try p.apply(.mix(try await Mixing.again(p, m, spoken: doc.spoken)))
         }
         let (short, fps) = await footage(of: p)
         let small = size == .mobile ? try fit(p.duration, shape: p.canvas, fps: fps) : nil

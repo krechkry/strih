@@ -109,8 +109,8 @@ enum Vlog {
     private static func place(_ long: Double, _ next: inout Double, _ end: Double, _ starts: [Double], _ over: [ClosedRange<Double>]) -> Double? {
         var t = next
         for _ in 0..<200 {
-            // with a sentence, when one starts soon
-            if let s = starts.first(where: { $0 >= t - 0.01 }), s - t < 5 { t = s }
+            // with a sentence, when one starts soon and there is still room after it
+            if let s = starts.first(where: { $0 >= t - 0.01 }), s - t < 5, s + long <= end - 0.6 { t = s }
             guard t + long <= end - 0.6 else { return nil }
             if let o = over.first(where: { $0.lowerBound < t + long + 1.5 && $0.upperBound > t - 1.5 }) { t = o.upperBound + 1.6; continue }
             next = t + long + 2.5

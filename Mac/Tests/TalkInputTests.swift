@@ -16,6 +16,13 @@ final class TalkInputTests: XCTestCase {
     private func say(_ text: String, from: Double, every: Double = 0.4) -> [Spoken.Word] {
         text.split(separator: " ").enumerated().map { k, w in .init(text: String(w), from: from + Double(k) * every, to: from + Double(k) * every + every * 0.8) }
     }
+    /// A film of its own, others may use the drawn one.
+    private func film(_ seconds: Int) async throws -> String {
+        let name = UUID().uuidString + ".mov", from = Paths.mediaURL(try await Drawn.movie(seconds: seconds))
+        try FileManager.default.copyItem(at: from, to: Paths.mediaURL(name))
+        made.append(Paths.mediaURL(name))
+        return name
+    }
     private func podcast() throws -> ProjectDoc {
         var d = ProjectDoc(RigTests.project())
         d.know(["c1", "c2", "c3a", "c3b"].map { Listed(media: $0, title: $0, length: 600) } + [Listed(media: "m1", title: "Mikrofon Zuzana", length: 600, sound: true), Listed(media: "m2", title: "Mikrofon Laura", length: 590, sound: true)])
@@ -68,8 +75,7 @@ final class TalkInputTests: XCTestCase {
     }
 
     func testAShotOverAPodcast() async throws {
-        let movie = try await LayerClipTests.movie()
-        made.append(Paths.mediaURL(movie))
+        let movie = try await film(6)
         var d = try podcast()
         d.know(["c1", "c2", "c3a", "c3b", "m1", "m2"].map { Listed(media: $0, title: $0, length: 600) } + [Listed(media: movie, title: "ruce", length: 6)])
         try d.heard(say("podívejte se na ruce", from: 100), in: "m1")
@@ -82,7 +88,7 @@ final class TalkInputTests: XCTestCase {
         XCTAssertGreaterThan(o.lane ?? 0, 3, "above all cameras")
         XCTAssertEqual(p.duration, was.duration - 10, accuracy: 0.01)
         XCTAssertEqual(p.rigShots.map(\.camera), was.rigShots.map(\.camera))
-        XCTAssertEqual(p.overlays.count - 1, was.overlays.count + 2, "the cameras are only cut")
+        XCTAssertEqual(p.overlays.count - 1, was.overlays.count + 1, "the cameras are only cut")
         // names and parts by the same words
         try await edit(&d, [["do": "parts", "parts": [["name": "Úvod", "clip": "c1"], ["name": "Ruce", "of": m1, "word": 1]]], ["do": "lower_third", "name": "Zuzana", "of": m1, "at": 100]])
         XCTAssertEqual(d.project.parts?.map(\.start).last ?? 0, 90, accuracy: 0.01)
@@ -148,8 +154,7 @@ final class TalkInputTests: XCTestCase {
 
     func testAVlogFromItsTalk() async throws {
         var files: [String] = []
-        for _ in 0..<4 { files.append(try await LayerClipTests.movie(seconds: 14)) }
-        made += files.map { Paths.mediaURL($0) }
+        for _ in 0..<4 { files.append(try await film(14)) }
         let day = Date(timeIntervalSince1970: 1_790_000_000)
         var d = ProjectDoc(Project(name: "Vlog"))
         // inserted as they came, filmed in another order

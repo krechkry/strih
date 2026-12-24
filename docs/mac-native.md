@@ -34,6 +34,32 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 - Klávesy podle Resolve: mezerník, J K L, šipky (nahoru a dolů po střizích), I O, Cmd B rozdělit, Shift [ a Shift ] zkrátit k hlavě, čárka a tečka posun o snímek, F9 vložit, F10 přepsat, F12 nad, Shift Z celé video. K tomu Q a W zkrátit k hlavě. Každou klávesu jde změnit, viz Okno.
 - Titulky: přepínač Opravit text (mění jen slova) a Stříhat podle textu (smazaná slova zmizí z videa). Styl platí pro celou stopu, i po rozdělení věty nebo po načtení SRT. Tažení v obraze hne označenou větou a nabídne použít na všechny.
 
+## Označený úsek In a Out (2026-12-24)
+Jedno pravidlo pro celou appku i pro Clauda, napsané v `Mac/Edit/Scope.swift`: **co je vybrané, má přednost, potom označený úsek, jinak celé video.** Okno se ptá přes `Mac/App/Reach.swift` (`Session.part`, `aimed`, `coat`, `talkScope`).
+
+- Že se pracuje jen s úsekem, říká vždycky tlačítko nebo hláška ("Vystřihnout pauzy v označeném úseku"), pravý panel (Označený úsek, délka, "Zrušit označení") a značka "Označeno 18,0 s" u přehrávače. Projekt si úsek pamatuje i po zavření.
+- Když se v úseku něco vystřihne, zrychlí nebo přidá, úsek jde se záběry, které v něm byly. Stejně jdou i vrstvy úprav nad nimi, takže filtr nepřeteče za úsek (`Project.keepLooks`).
+- I za starým Out (nebo O před starým In) začne nový úsek, starší značka zmizí.
+- Co je vybrané, má přednost i před úsekem. Panel Vzhled to v tu chvíli napíše. Hudba se do titulků nepočítá, i když je vybraná.
+- **Titulky:** u vytvoření i nového vytvoření je volba Celé video, Označený úsek, Vybrané klipy. Předvybraná je podle pravidla, nedostupná je šedá a řekne proč. Nahradí se jen řádky v rozsahu, ostatní zůstanou do písmene. Řádek na okraji úseku jde celý tam, kde ho je víc, takže se věta nepůlí. Vybraný smí být i klip na vyšší stopě a zvuk na zvukové stopě. Poslouchá se jen potřebný kus.
+
+| Věc | S označeným úsekem |
+|---|---|
+| Filtr, efekt, úpravy barev | vrstva úprav přesně přes úsek, žádný klip se nestříhá |
+| Přechod | na všechny střihy uvnitř |
+| Pauzy a ehm, Odstranit ticho, Vyčisti řeč, přidání záběrů přes řeč | jen uvnitř, pauza přes okraj jen po okraj |
+| Stříhání podle textu, Nahradit | slova mimo úsek jsou bledá, Cmd A vybere jen úsek, Nahradit mění jen úsek. Slova označená rukou jdou smazat kdekoliv, vybrané má přednost |
+| Uložit SRT nebo text, kopírovat text, smazat titulky | jen řádky úseku, čas v SRT od nuly |
+| Auto mix | hlasitost jen klipů a zvuků, které v něm leží, zbytek zůstane. Vypnout ho vypne taky jen v úseku |
+| Rychlost, ztlumení, vypnout a zapnout klip, zrcadlení, vrátit vzhled, vzhled na všechny | celé klipy, které v něm leží, appka to řekne |
+| Vložit vzhled | vrstva úprav přes úsek |
+| Text, GIF, vrstva úprav, hudba | začne na In a trvá do Out |
+| Export | jen úsek, délka je na tlačítku i v závěru, jde to odškrtnout |
+| Delete | vystřihne úsek, tlačítko se jmenuje Smazat úsek |
+| Claude | úpravy beze jména klipu jen v úseku, řekne to; `"part":"all"` je pro celé video |
+
+Pro celé video zůstává: tvar videa, pozadí, styl titulků, zapnout a vypnout titulky, nahrát SRT, rozdělit, vybrat všechno, Uklidit stopy, v průvodci Nechat jen řeč a Hudba a hlasitost. U pozadí, stylu, uklízení a průvodce to appka píše.
+
 ## Okno (2026-12-24)
 Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta ke všemu.** Každý nástroj má jedno místo. Lišta, menu i hledání otevřou vždycky to samé místo a to se na chvilku rozsvítí.
 

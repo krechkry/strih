@@ -69,7 +69,14 @@ final class Session {
         return sorted.filter { (filter.kind == nil || $0.kind == filter.kind) && !(filter.unused && used.contains($0.file)) }
     }
     /// The in and out points on the timeline (I and O). The project remembers them.
-    var range: ClosedRange<Double>? { didSet { if range != oldValue { keepRange() } } }
+    var range: ClosedRange<Double>? {
+        didSet {
+            guard range != oldValue else { return }
+            keepRange()
+            // (the layer made for the last part is picked: the next look is for the new part, not for that layer)
+            if let oldValue, picked.count == 1, let o = p.layer(over: oldValue), picked == [o.id] { picked = [] }
+        }
+    }
     @ObservationIgnored private var keeping: Task<Void, Never>?
     /// The marked stretch before and after an edit that made it shorter or used it up: a step back returns it too.
     @ObservationIgnored var spans: [[Double]: ClosedRange<Double>?] = [:]

@@ -133,6 +133,7 @@ struct StylesPanel: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(L("Caption style", "Styl titulků")).font(.head)
                             if let c = s.captions { Text(styles.named(c.templateID)?.name ?? L("Your own changes", "Tvoje vlastní úprava")).font(.small).foregroundStyle(Ink.soft) }
+                            if s.captions != nil, s.part != nil { Text(L("A style is for all captions, also outside the marked part.", "Styl platí pro všechny titulky, i mimo označený úsek.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
                         }
                         Spacer()
                         Button(L("Edit", "Upravit")) { s.dropPreview(); editing = true }.buttonStyle(Plain()).disabled(s.captions == nil)

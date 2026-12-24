@@ -28,22 +28,28 @@ final class Quiet {
 
 struct QuietPart: View {
     let s: Session, clips: [Clip]
+    /// Only pauses inside the marked stretch.
+    var part: ClosedRange<Double>?
     @State private var o = Silence.Settings.saved
 
     var body: some View {
-        Fold(tool: .silence, open: false) { Inside(s: s, clips: clips, o: $o) }
+        Fold(tool: .silence, open: false) { Inside(s: s, clips: clips, part: part, o: $o) }
     }
 
     /// (made only when the section is open: that is when the sound is measured)
     private struct Inside: View {
-        let s: Session, clips: [Clip]
+        let s: Session, clips: [Clip], part: ClosedRange<Double>?
         @Binding var o: Silence.Settings
         var body: some View {
-            let q = Quiet.shared, all = clips.map { ($0, q.cuts($0, o)) }, ready = all.allSatisfy { $0.1 != nil }
+            let q = Quiet.shared, all = clips.map { ($0, s.pauses(of: $0, o, in: part)) }, ready = all.allSatisfy { $0.1 != nil }
             let count = all.reduce(0) { $0 + ($1.1?.count ?? 0) }
             let gone = all.reduce(0.0) { sum, x in sum + (x.1 ?? []).reduce(0) { $0 + x.0.retime.local(atSource: x.0.inPoint + $1.upperBound) - x.0.retime.local(atSource: x.0.inPoint + $1.lowerBound) } }
             VStack(alignment: .leading, spacing: 6) {
-                if let c = clips.first { Loudness(levels: q.levels[Quiet.key(c)] ?? [], cuts: all[0].1 ?? [], line: q.line(c, o)) }
+                if let part { Text(L("Only in the marked part, ", "Jen v označeném úseku, ") + part.long.length).font(.small).foregroundStyle(Ink.pick) }
+                if let c = clips.first {
+                    Loudness(levels: q.levels[Quiet.key(c)] ?? [], cuts: all[0].1 ?? [], line: q.line(c, o))
+                    if clips.count > 1 { Text(L("The first clip, \(Files.name(c.mediaFile))", "První klip, \(Files.name(c.mediaFile))")).font(.small).foregroundStyle(Ink.faint).lineLimit(1) }
+                }
                 HStack {
                     if !ready { ProgressView().controlSize(.mini) }
                     Text(!ready ? L("Listening for pauses…", "Hledám pauzy…") : count == 0 ? L("There are no pauses like that.", "Žádné takové pauzy tu nejsou.")
@@ -55,7 +61,7 @@ struct QuietPart: View {
                 Dial(title: L("Quieter than", "Tišší než"), value: clips.first.map { q.line($0, o) } ?? -40, range: -60 ... -20, times: 1, unit: "dB", live: { o.threshold = $0 }, done: {})
                 Dial(title: L("Before speech", "Před řečí"), value: o.before, range: 0...0.5, zero: 0.1, times: 1, unit: "s", digits: 2, live: { o.before = $0 }, done: {})
                 Dial(title: L("After speech", "Za řečí"), value: o.after, range: 0...0.5, zero: 0.15, times: 1, unit: "s", digits: 2, live: { o.after = $0 }, done: {})
-                Button { s.cutQuiet(clips, o) } label: { Text(L("Cut the pauses out", "Vystřihnout pauzy")).frame(maxWidth: .infinity) }.buttonStyle(Main()).disabled(count == 0).padding(.top, 2)
+                Button { s.cutQuiet(clips, o, in: part) } label: { Text(L("Cut the pauses out", "Vystřihnout pauzy") + (part.map { Scope.part($0).ending } ?? "")).frame(maxWidth: .infinity) }.buttonStyle(Main()).disabled(count == 0).padding(.top, 2)
             }
             .onAppear { q.read(clips) }
             .onChange(of: clips.map { Quiet.key($0) }) { q.read(clips) }
@@ -86,21 +92,44 @@ private struct Loudness: View {
 }
 
 extension Session {
-    func cutQuiet(_ clips: [Clip], _ o: Silence.Settings) {
-        var plan: [UUID: [Clip]] = [:], count = 0, gone = 0.0
+    /// Clips of the first track with a sound of their own, for pauses out of the whole video or of the marked part.
+    var talking: [Clip] {
+        let some = part.map { p.things(in: $0) }
+        return p.clips.filter { !$0.isGap && !$0.isOff && !$0.still && $0.gifLoop == nil && $0.volume > 0.001 && !p.locked.contains($0.id) && some?.contains($0.id) ?? true }
+    }
+
+    /// The pauses of a clip, in seconds from the start of its footage. In a part of the timeline only what lies inside.
+    func pauses(of c: Clip, _ o: Silence.Settings, in r: ClosedRange<Double>?) -> [ClosedRange<Double>]? {
+        guard let all = Quiet.shared.cuts(c, o), let r else { return Quiet.shared.cuts(c, o) }
+        guard let start = p.clipStart(c.id), r.lowerBound < start + c.duration, r.upperBound > start else { return [] }
+        let rt = c.retime, a = rt.source(atLocal: max(0, r.lowerBound - start)) - c.inPoint, b = rt.source(atLocal: min(c.duration, r.upperBound - start)) - c.inPoint
+        guard b > a else { return [] }
+        return all.flatMap { $0.within([a...b]) }.filter { $0.long >= 0.1 }
+    }
+
+    func cutQuiet(_ clips: [Clip], _ o: Silence.Settings, in r: ClosedRange<Double>? = nil) {
+        var plan: [UUID: [Clip]] = [:], count = 0, gone = 0.0, holes: [ClosedRange<Double>] = []
         for c in clips {
-            guard let cuts = Quiet.shared.cuts(c, o), !cuts.isEmpty, let parts = Silence.pieces(c, cutting: cuts, fade: o.fade) else { continue }
+            guard let cuts = pauses(of: c, o, in: r), !cuts.isEmpty, let parts = Silence.pieces(c, cutting: cuts, fade: o.fade) else { continue }
             plan[c.id] = parts
             count += cuts.count
+            let start = p.clipStart(c.id) ?? 0, rt = c.retime
+            holes += cuts.map { start + rt.local(atSource: c.inPoint + $0.lowerBound)...start + rt.local(atSource: c.inPoint + $0.upperBound) }
             gone += c.duration - parts.reduce(0) { $0 + $1.duration }
         }
         guard !plan.isEmpty else { return }
         Silence.Settings.saved = o
-        guard arrange(Tool.silence.name, { q in
-            let was = q
-            for (id, parts) in plan { try q.fall(id, into: parts) }
-            q.musicToEnd(from: was, all: true)
+        let left = range.flatMap { $0.without(holes) }, shut = p.locked
+        guard shortening(to: left, {
+            arrange(Tool.silence.name) { q in
+                let was = q
+                for k in q.captionTracks.indices { q.captionTracks[k].startAfter(holes) }
+                for (id, parts) in plan { try q.fall(id, into: parts) }
+                q.keepLooks(since: was, but: shut)
+                q.musicToEnd(from: was, all: true)
+            }
         }) else { return }
-        Desk.shared.say(Tongue.czech ? "Vystřiženo, video je o \(gone.secs) kratší." : "Cut out, the video is \(gone.secs) shorter.")
+        let place = r.map { Scope.part($0).ending } ?? ""
+        Desk.shared.say(Tongue.czech ? "Pauzy\(place) jsou vystřižené, video je o \(gone.secs) kratší." : "The pauses\(place) are cut out, the video is \(gone.secs) shorter.")
     }
 }

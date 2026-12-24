@@ -383,9 +383,9 @@ extension Project {
     mutating func musicToEnd(from was: Project, all: Bool = false) {
         let end = duration, before = was.duration
         guard abs(end - before) > 0.02, end > 0.5 else { return }
-        let shut = was.locked
+        let shut = was.locked, talk = isRigged ? Set(rig!.parts.map(\.file)) : []
         func under(_ a: AudioItem) -> Bool { (a.fadeOut ?? 0) > 0 || a.start < 0.02 && a.sourceDuration - a.inPoint - a.duration * a.speed > 0.1 }
-        for a in was.audio where a.duration > (all ? 5 : 1) && (all || under(a)) && abs(a.end - before) < 0.06 && !shut.contains(a.id) {
+        for a in was.audio where a.duration > (all ? 5 : 1) && (all || under(a)) && abs(a.end - before) < 0.06 && !shut.contains(a.id) && !talk.contains(a.file) {
             guard let k = audio.firstIndex(where: { $0.id == a.id }), audio[k].start == a.start, audio[k].duration == a.duration, end - a.start > 1 else { continue }
             audio[k].duration = min(end - a.start, (a.sourceDuration - a.inPoint) / max(a.speed, 0.05))
         }

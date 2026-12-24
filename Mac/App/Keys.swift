@@ -34,7 +34,7 @@ extension Session {
     }
 
     func toggleKey() {
-        guard let id = keyed ?? aimed.first(where: { id in !p.overlays.contains { $0.id == id && $0.isAdjustment } }), let start = p.clipStart(id), let long = p.clipAnywhere(id)?.duration ?? p.overlays.first(where: { $0.id == id })?.duration else {
+        guard let id = keyed ?? atHand.first(where: { id in !p.overlays.contains { $0.id == id && $0.isAdjustment } }), let start = p.clipStart(id), let long = p.clipAnywhere(id)?.duration ?? p.overlays.first(where: { $0.id == id })?.duration else {
             return Desk.shared.say(L("Click a clip first.", "Nejdřív klikni na klip."), bad: true)
         }
         stage.pause()
