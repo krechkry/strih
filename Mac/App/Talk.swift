@@ -56,7 +56,7 @@ struct TalkView: View {
                 Text(s.p.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 Spacer().allowsHitTesting(false)
                 ClaudeButton(s: s)
-                Button(L("Cut it on the timeline", "Stříhat na timeline")) { Desk.shared.editInstead() }.buttonStyle(Plain()).help(L("The whole interview in the editor", "Celý rozhovor ve střižně"))
+                Button(L("Cut it on the timeline", "Stříhat na timeline")) { Desk.shared.editInstead() }.buttonStyle(Plain()).help(s.p.isPodcast ? L("The whole podcast in the editor", "Celý podcast ve střižně") : L("The whole interview in the editor", "Celý rozhovor ve střižně"))
             }.padding(.leading, 86).padding(.trailing, 14)
         }.frame(height: 52).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
     }
@@ -162,7 +162,7 @@ struct TalkView: View {
                 Button(n == 0 ? L("Make vertical videos", "Vytvořit videa na výšku") : L("Make \(Tongue.count(n, ("vertical video", "vertical videos"), ("", "", "")))", "Vytvořit \(Tongue.count(n, ("", ""), ("video", "videa", "videí"))) na výšku")) {
                     if let t = Styles.shared.named(style) { s.makePicks(t) }
                 }.buttonStyle(Main(big: true, wide: true)).disabled(n == 0 || s.making)
-                Text(L("You'll find them in Projects, the interview stays whole.", "Najdeš je v Projektech, rozhovor zůstane celý.")).font(.small).foregroundStyle(Ink.soft)
+                Text(s.p.isPodcast ? L("You'll find them in Projects, the podcast stays whole.", "Najdeš je v Projektech, podcast zůstane celý.") : L("You'll find them in Projects, the interview stays whole.", "Najdeš je v Projektech, rozhovor zůstane celý.")).font(.small).foregroundStyle(Ink.soft)
             }.padding(18).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
         }
     }
@@ -397,7 +397,8 @@ extension Session {
             making = false
             guard !made.isEmpty else { return }
             if made.count == 1, let id = made.values.first { Desk.shared.swap(to: id) } else { Desk.shared.goHome() }
-            Desk.shared.say(L("Done: \(Tongue.count(made.count, ("video", "videos"), ("", "", ""))). The interview stays as it was.", "Hotovo: \(Tongue.count(made.count, ("", ""), ("video", "videa", "videí"))). Rozhovor zůstal, jak byl."))
+            let en = Tongue.count(made.count, ("video", "videos"), ("", "", "")), cs = Tongue.count(made.count, ("", ""), ("video", "videa", "videí"))
+            Desk.shared.say(was.isPodcast ? L("Done: \(en). The podcast stays as it was.", "Hotovo: \(cs). Podcast zůstal, jak byl.") : L("Done: \(en). The interview stays as it was.", "Hotovo: \(cs). Rozhovor zůstal, jak byl."))
         }
     }
 }

@@ -88,13 +88,16 @@ struct SpokenText: View {
             }.padding(.vertical, 8)
         } else if who.cast.people.isEmpty, WordsJob.isReady {
             switch model.state {
-            case .missing where !later, .failed where !later: ask
+            // (a podcast with a microphone for everybody knows it from them)
+            case .missing where !later && !miked, .failed where !later && !miked: ask
             case .downloading(let f), .paused(let f): HStack(spacing: 8) { Text(L("Downloading", "Stahuju")).font(.small).foregroundStyle(Ink.soft); Bar(part: f) }.padding(.vertical, 10)
             case .ready where Ready.shared.works: Text(L("Finding out who speaks…", "Zjišťuju, kdo mluví…")).font(.small).foregroundStyle(Ink.soft).padding(.vertical, 10)
             default: EmptyView()
             }
         }
     }
+
+    private var miked: Bool { Set((s.p.isRigged ? s.p.rig!.parts : []).filter { $0.isMic && $0.heard && $0.at != nil }.map(\.number)).count > 1 }
 
     private var ask: some View {
         VStack(alignment: .leading, spacing: 8) {

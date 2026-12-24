@@ -49,7 +49,7 @@ enum RigAlign {
         }
         for k in new.indices where !new[k].isMic { new[k].heard = false }
         if new.contains(where: { $0.isMic && $0.heard && $0.at != nil }) { for k in known.indices where !known[k].isMic { known[k].heard = false } }
-        return known + new
+        return sorted(known + new)
     }
     /// How much of every file was heard.
     private final class Far: @unchecked Sendable {
@@ -213,7 +213,11 @@ enum RigAlign {
             }
         }
         for k in out.indices where out[k].at != nil { out[k].rests = heard[out[k].file].flatMap { rests($0, out[k].rate) } }
-        return out.sorted { a, b in
+        return sorted(out)
+    }
+    /// Cameras first, then microphones, what lies nowhere behind the others.
+    static func sorted(_ l: [Rig.Part]) -> [Rig.Part] {
+        l.sorted { a, b in
             if a.isMic != b.isMic { return b.isMic }
             if (a.at == nil) != (b.at == nil) { return b.at == nil }
             return (a.number, a.at ?? 0, a.name) < (b.number, b.at ?? 0, b.name)

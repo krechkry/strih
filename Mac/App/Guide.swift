@@ -18,7 +18,8 @@ struct GuidePanel: View {
                     CleanStep(s: s, n: 3)
                     if more == 1 { SwitchStep(s: s, n: 4) }
                     LevelStep(s: s, n: 4 + more, target: .podcast)
-                    ClipsStep(s: s, n: 5 + more)
+                    ChaptersStep(s: s, n: 5 + more)
+                    ClipsStep(s: s, n: 6 + more)
                 }
             } else {
                 BoneStep(s: s, n: 1, films: films)
@@ -294,6 +295,30 @@ private struct ShowWordsStep: View {
                     if on { Button(L("Styles and corrections", "Styly a opravy")) { s.byText = false; s.tab = .captions }.buttonStyle(Plain()) }
                     let name = on ? L("Hide the captions", "Vypnout titulky") : L("Show the captions", "Zapnout titulky")
                     if on { Button(name) { s.words(name) { $0.disabled = true } }.buttonStyle(Plain(bare: true)) } else { Button(name) { s.words(name) { $0.disabled = nil } }.buttonStyle(Plain()) }
+                }
+            }
+        }
+    }
+}
+
+/// What the talk is about where: the app can't tell topics apart, so the person says it, or Claude reads it.
+private struct ChaptersStep: View {
+    let s: Session, n: Int
+    var body: some View {
+        let parts = s.p.parts ?? []
+        GuideStep(n: n, title: L("Chapters", "Kapitoly"), done: parts.count > 2,
+                  note: parts.isEmpty ? L("Listeners jump to what interests them. Put the playhead where a topic begins and add a chapter.", "Posluchač pak skočí na to, co ho zajímá. Dej playhead tam, kde začíná nové téma, a přidej kapitolu.")
+                      : L("Chapters: \(parts.count). They are the colored strip over the tracks, a double click renames one.", "Kapitol: \(parts.count). Jsou v barevném pruhu nad stopami, dvojklikem je přejmenuješ.")) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Button(L("New chapter here", "Nová kapitola tady")) { s.addPart() }.buttonStyle(Plain())
+                    if !parts.isEmpty { Button(L("Copy for YouTube", "Kopírovat na YouTube")) { s.copyChapters() }.buttonStyle(Plain()) }
+                }
+                if parts.isEmpty, ClaudeLink.shared.isKnown, s.claudeMay, s.captions != nil {
+                    Button {
+                        ClaudeLink.shared.hand(L("Read the whole podcast and make chapters in it by topics.", "Přečti celý podcast a udělej v něm kapitoly podle témat."), s.p.name)
+                    } label: { Label(L("Let Claude make them", "Ať je udělá Claude"), systemImage: "sparkles") }
+                        .buttonStyle(Plain()).help(L("Copies the request and opens Claude", "Zkopíruje prosbu a otevře Claude"))
                 }
             }
         }
