@@ -77,8 +77,11 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Co je co, určuje jediné pravidlo v celé appce (`Mac/Edit/Kinds.swift`): používá ho Uklidit, jména stop v okně i Claude.
 - Zamčené stopy se nehnou. Skrytí, ztlumení a sólo platí po úklidu pro stejné klipy jako před ním.
 - Nová věc jde na stopu svého druhu, když tam má místo. Když ruka klip přesune, zůstane, kam ho dala, dokud člověk znovu nezmáčkne Uklidit.
-- Části videa jsou proužek nad stopami, klipy si nechávají barvu podle druhu. Část začíná tam, kde začíná první z jejích klipů, a drží s nimi při střihu. Část, ze které nezbyl žádný klip, zmizí.
+- Části videa jsou proužek nad stopami, klipy si nechávají barvu podle druhu. Hranice drží u svých záběrů: když se za ní nic neposunulo v čase, nehne se ani ona (smazaný klip s mezerou, klip přesunutý o stopu výš, přepsaný začátek). Když se čas zavře nebo otevře, jede s ním. Klip v ruce je ten, který odešel, celá část přesunutá jinam jde i se jménem. Část, které nezbyl žádný čas, zmizí a appka to řekne.
+- Co se vloží přesně na začátek části, patří do ní, protože na něj člověk klikl. Kopie předchozího klipu zůstane u něj. Claude vkládá za klip, takže tam patří nový klip k tomu před ním.
+- V nabídce je "Zrušit označení části (klipy zůstanou)", ne Smazat: slovo smazat u videa znamená záběry.
 - Části appka navrhne, jen když o to člověk požádá, a jen když je to jasné: dlouhé úseky řeči a dlouhé úseky beze slov, mezi nimi střih. Jinak nenavrhne nic a řekne to. Přes části, které už člověk má, nenavrhuje.
+- Nezávislý kritik (střihač z DaVinci, 13 průchodů appkou) našel třináct věcí, opravené jsou všechny kromě jména Komentář. To je z návrhu, který Krystof viděl, kritik navrhuje Hlas.
 - Kapitoly pro YouTube se dělají z částí. Appka upozorní, když je YouTube nevezme (míň než tři, nebo některá kratší než 10 sekund).
 
 ## 2026-12-24: Mac 2.0, přechody, klíčové snímky, křivka a Slip na timeline (Mac / 2.0 / 06)
