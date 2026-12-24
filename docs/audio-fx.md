@@ -78,5 +78,6 @@ Komár a Bzučák jsou v ukázkách pod čísly 01 a 03 (říká se jim tam Kom�
 
 ## Neověřeno
 
-- Rychlost, paměť a zahřívání ve skutečném iPhonu. Měřeno jen na Mac Studiu a krátce v simulátoru.
+- Rychlost, paměť a zahřívání ve skutečném iPhonu. Měřeno jen na Mac Studiu.
+- Ťukání prstem. Panel je prohlédnutý na snímcích z appky (česky i anglicky, malý displej, velké písmo) a to, co dlaždice, posuvníky a Pořadí dělají, hlídají testy. Naživo ho ještě nikdo neproklikal: nové simulátory se 2026-12-24 na Mac Studiu zasekávaly při startu.
 - Android a Mac: kód je čistá matematika (jen Foundation). Komár, Bzučák a Robot si k tomu berou hledání tónů, Vocoder a Robo z Autotune. Mac si soubory vezme, jak jsou. Android je musí přepsat, co přesně je v [android.md](android.md).

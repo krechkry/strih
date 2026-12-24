@@ -19,6 +19,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Panel je o kus vyšší než ostatní** (až 60 % okna místo 47 %): posuvníky zůstávají nahoře a pod nimi jsou vidět aspoň dvě řady efektů. Obraz u zvuku tolik nevadí.
 - **Proti kresbě přibylo srdíčko v rohu každé dlaždice**, stejné jako u Efektů na obraz. Bez něj by nebylo jak dát efekt do Oblíbených.
 - **Video ve vrstvě** umí Audio FX i Autotune, dřív neumělo ani Autotune. Vrstva bez zapnutého zvuku to napíše dole v panelu.
+- **Bombo na Androidu** čte stejné znalosti jako iPhone. Dokud tam Audio FX není, efekty nenabízí a ukazuje na staré tlačítko Autotune.
 - **Starší verze a Android:** pole `audioFX` neznají, ale uloží ho zpátky, jak bylo. Nové verzi proto nestačilo číslo formátu zvedat a projekt jde ve starší appce dál upravovat, jen v ní efekty nehrají.
 
 ## 2026-12-23: Upscaler v 1.6 bude jen PiperSR (Mac 2.0 05)
