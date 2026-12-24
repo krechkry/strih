@@ -197,6 +197,7 @@ Modely: pyannote speaker-diarization-community-1 (kdo kdy mluví), WeSpeaker vox
 
 ## Uklidit a Části videa (2026-12-24)
 - **Uklidit stopy** (menu Úpravy, Najít funkci, Claude `tidy`) roztřídí všechno na stopy podle druhu: Titulky, Texty a GIFy, Ilustrační, Video, pod tím Komentář, Hudba, Zvuky. V čase se nehne nic. Co se překrývá, zůstane nad sebou tak, jak bylo, i za cenu stopy navíc. Je to jeden krok zpět a podruhé už neudělá nic.
+- Ruční jméno stopy jde s většinou jejích věcí (`tidied()`), ztracené jméno je v `Tidied.unnamed` a v hlášce. Hláška volá stopy tak, jak se jmenují v hlavičkách (`Tidied.seen`). Výšky jednotlivých stop se při úklidu zatím nepřenášejí.
 - Druh věci určuje `Mac/Edit/Kinds.swift`. U zvuku platí to, co o něm appka ví (hudba z knihovny, mikrofon z podcastu), jinak co v něm slyší a kolik je v něm slov.
 - **Části videa** jsou proužek hned pod časem, jen když video nějaké má. Kliknutí na část skočí, dvojklik ji přejmenuje, hranice mezi dvěma se táhne myší a přichytává se na střihy, zbytek je pod pravým tlačítkem. Novou část udělá menu Úpravy, Části videa od playheadu.
 - Hranice části se hne jen tehdy, když se hnul záběr za ní. Pravidlo je v `PartsHold.swift`: nejdřív klip, kterým část začíná, potom nejbližší klip za ním, který zůstal na místě, a bez klipů na V1 to, co leží výš nebo hraje. Který ze dvou prohozených klipů držela ruka, říká `Project.hand`.
