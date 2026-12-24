@@ -42,7 +42,7 @@ struct TimelineTabs: View {
         let drag = DragGesture(minimumDistance: 5, coordinateSpace: .global).onChanged { d in
             guard naming == nil else { return }
             if held == nil { s.see(t.id) }
-            held = (t.id, d.translation.width)
+            held = (id: t.id, by: Double(d.translation.width))
         }.onEnded { _ in
             let to = target(k, shown, wide)
             held = nil
