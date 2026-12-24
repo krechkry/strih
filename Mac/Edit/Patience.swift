@@ -19,7 +19,7 @@ final class Patience {
             l?(part, note)
         }
         func listen(_ l: @escaping @Sendable (Double?, String?) -> Void) { lock.withLock { listener = l } }
-        var text: String { lock.withLock { [now.part.map { "\(Int($0 * 100)) %" }, now.note].compactMap { $0 }.joined(separator: ", ") } }
+        var text: String { lock.withLock { [now.part.map { "\(Int($0 * 100)) %" }, now.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ") } }
     }
     @TaskLocal static var meter: Meter?
 

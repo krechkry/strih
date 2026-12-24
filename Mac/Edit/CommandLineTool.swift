@@ -294,7 +294,7 @@ public enum BombocutTool {
         case "export":
             let size = option("size") ?? "720p", to = option("to").map { URL(fileURLWithPath: $0, isDirectory: true) }
             guard let s = Delivery.Size(rawValue: size) else { throw EditError("--size is \(Delivery.Size.names)") }
-            let made = try await model.export(try await store.copy(p.id), s, to: to)
+            let made = try await model.export(try await store.copy(p.id), s, to: to, note: { if !$0.isEmpty { tell($0) } })
             return "\(made.url.path)\n\(made.text)\n\(Assistant.list(made.wrong))"
         case "write":
             let to = option("to").map { URL(fileURLWithPath: $0, isDirectory: true) }

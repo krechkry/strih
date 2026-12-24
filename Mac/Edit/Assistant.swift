@@ -334,9 +334,10 @@ final class Assistant {
         return out.joined(separator: "\n")
     }
 
-    func export(_ doc: ProjectDoc, _ size: Delivery.Size, to folder: URL? = nil) async throws -> (url: URL, text: String, wrong: [String]) {
+    /// `note`: what the export waits for (a model gets it with the answer that says how far it is).
+    func export(_ doc: ProjectDoc, _ size: Delivery.Size, to folder: URL? = nil, note: ((String) -> Void)? = nil) async throws -> (url: URL, text: String, wrong: [String]) {
         let meter = Patience.meter
-        return try await Delivery.export(doc, size, to: folder) { meter?.tell($0, nil) }
+        return try await Delivery.export(doc, size, to: folder, note: note ?? { meter?.tell(nil, $0) }) { meter?.tell($0, nil) }
     }
 
     /// Projects over a folder's footage, and the footage by its names in them.

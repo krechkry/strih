@@ -199,6 +199,17 @@ enum SelfDrive {
             let to = SpeechModel.parakeet.folder
             try FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
             if !FileManager.default.fileExists(atPath: to.path) { try FileManager.default.copyItem(at: URL(fileURLWithPath: rest), to: to) }
+        case "encoder":   // "encoder hangs 2": the next 2 exports get stuck, "encoder goes": it answers again
+            Hang.shared.set(rest == "goes" ? nil : Int(n.first ?? 1))
+        case "busy":   // "busy Reka": Claude is making that video, "busy": it is done
+            if waitsFor == nil {
+                Drawing.lock = Folders.support.appendingPathComponent("export.lock")
+                waitsFor = open(Drawing.lock.path, O_CREAT | O_RDWR, 0o600)
+            }
+            if rest.isEmpty { ftruncate(waitsFor!, 0); flock(waitsFor!, LOCK_UN); return }
+            flock(waitsFor!, LOCK_EX | LOCK_NB)
+            let d = try JSONEncoder().encode(Drawing.Turn(video: rest, claude: true))
+            _ = d.withUnsafeBytes { pwrite(waitsFor!, $0.baseAddress, d.count, 0) }
         case "home": desk.goHome(); await wait(0.5)
         case "settled":
             for _ in 0..<400 where desk.bringing != nil { await wait(0.05) }
@@ -576,6 +587,33 @@ enum SelfDrive {
         await wait(0.5)
     }
     private static var answered = ""
+    private static var waitsFor: Int32?
+
+    /// A hardware encoder that hangs can't be had on purpose.
+    private final class Hang: @unchecked Sendable {
+        static let shared = Hang()
+        private let lock = NSCondition()
+        private var hangs = false, frames = 0
+        @MainActor func set(_ exports: Int?) {
+            lock.lock()
+            (hangs, frames) = (exports != nil, 0)
+            lock.broadcast()
+            lock.unlock()
+            var left = exports ?? 0
+            Delivery.exporter = {
+                let e = Exporter()
+                guard left > 0 else { return e }
+                left -= 1
+                e.stallLimit = 4
+                e.encoding = { [self] at in
+                    lock.lock(); defer { lock.unlock() }
+                    if at == .frame { frames += 1 }
+                    while hangs, at == .cancel || at == .frame && frames > 60 { lock.wait() }
+                }
+                return e
+            }
+        }
+    }
     private static func say() { log("  says: " + (Desk.shared.says?.text ?? "nothing")) }
 
     private static func state(_ note: String) {

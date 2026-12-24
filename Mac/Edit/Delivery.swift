@@ -15,13 +15,46 @@ enum Drawing {
         return try await body()
     }
 
-    static func alone<T>(_ body: () async throws -> T) async throws -> T {
-        let fd = open(FileManager.default.temporaryDirectory.appendingPathComponent("bombocut-export.lock").path, O_CREAT | O_RDWR, 0o600)
+    /// Whose turn it is. It is written in the lock, so the others can say what they wait for.
+    struct Turn: Codable, Equatable {
+        /// The name of the video.
+        var video: String
+        /// Claude makes it, not the person in the window.
+        var claude = false
+
+        var text: String {
+            if claude { return L("Waiting until Claude finishes the video “\(video)”", "Čekám, až Claude dodělá video „\(video)“") }
+            return L("Waiting for another export, “\(video)”", "Čekám na jiný export, „\(video)“")
+        }
+        /// When the other one didn't say (an older version).
+        static var unknown: String { L("Waiting for another export", "Čekám na jiný export") }
+    }
+    nonisolated(unsafe) static var lock = FileManager.default.temporaryDirectory.appendingPathComponent("bombocut-export.lock")
+
+    /// `waits`: says what it waits for, and nil once it goes. The wait ends when its task is cancelled.
+    static func alone<T>(_ me: Turn, waits: (String?) -> Void = { _ in }, _ body: () async throws -> T) async throws -> T {
+        let fd = open(lock.path, O_CREAT | O_RDWR, 0o600)
         guard fd >= 0 else { throw EditError("the temporary folder can't be written to") }
         defer { close(fd) }
-        while flock(fd, LOCK_EX | LOCK_NB) != 0 { try await Task.sleep(for: .milliseconds(300)) }
-        defer { flock(fd, LOCK_UN) }
+        var said: String?
+        while flock(fd, LOCK_EX | LOCK_NB) != 0 {
+            let now = whose(fd)?.text ?? Turn.unknown
+            if now != said { said = now; waits(now) }
+            try await Task.sleep(for: .milliseconds(300))
+        }
+        defer { ftruncate(fd, 0); flock(fd, LOCK_UN) }
+        if said != nil { waits(nil) }
+        if let d = try? JSONEncoder().encode(me) {
+            ftruncate(fd, 0)
+            _ = d.withUnsafeBytes { pwrite(fd, $0.baseAddress, d.count, 0) }
+        }
+        try Task.checkCancellation()
         return try await turn(body)
+    }
+    private static func whose(_ fd: Int32) -> Turn? {
+        var b = [UInt8](repeating: 0, count: 4096)
+        let n = pread(fd, &b, b.count, 0)
+        return n > 0 ? try? JSONDecoder().decode(Turn.self, from: Data(b[0..<n])) : nil
     }
 }
 
@@ -84,7 +117,39 @@ enum Delivery {
         return out
     }
 
-    static func export(_ doc: ProjectDoc, _ size: Size, to folder: URL? = nil, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> (url: URL, text: String, wrong: [String]) {
+    /// Tests put one with an encoder that hangs here.
+    static var exporter: () -> Exporter = { Exporter() }
+
+    /// The export got stuck, and once more when it was tried again.
+    struct Stuck: LocalizedError {
+        /// Where on the timeline, "6:13".
+        let at: String
+        var errorDescription: String? {
+            L("The export got stuck twice, the second time at \(at), so it was stopped. Nothing is lost. Try it again, and if it happens again, restart the Mac.",
+              "Export se dvakrát zasekl, podruhé v čase \(at), a tak se zastavil. O nic nepřijdeš. Zkus to znovu, a kdyby se to opakovalo, restartuj Mac.")
+        }
+    }
+    nonisolated static var again: String { L("The export got stuck, trying it once more", "Export se zasekl, zkouším to ještě jednou") }
+
+    /// The video as a temporary file. Sometimes the hardware encoder stops answering, for no reason of the project's, so
+    /// one that got stuck is made once more. Cancelling the task stops it at once.
+    static func film(_ p: Project, _ s: ExportSettings, range: ExportRange? = nil, stuck: () -> Void = {}, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        var tried = false
+        while true {
+            try Task.checkCancellation()
+            let e = exporter()
+            do {
+                return try await withTaskCancellationHandler { try await e.export(project: p, settings: s, range: range, progress: progress) } onCancel: { e.cancel() }
+            } catch let x as Exporter.Stuck {
+                if tried { throw Stuck(at: String(x.at.prefix { $0 != "." && $0 != "," })) }
+                tried = true
+                stuck()
+            }
+        }
+    }
+
+    /// `note`: what it waits for or does again, "" when there is nothing to say.
+    static func export(_ doc: ProjectDoc, _ size: Size, to folder: URL? = nil, note: (String) -> Void = { _ in }, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> (url: URL, text: String, wrong: [String]) {
         var p = doc.project
         guard p.clips.contains(where: { !$0.isOff }) else { throw EditError("the timeline is empty") }
         // (a video with a hole in it is worse than none)
@@ -100,15 +165,16 @@ enum Delivery {
         s.bitrateMbps = small?.mbps ?? Exporter.autoBitrate(width: s.width, height: s.height, fps: fps, hevc: s.hevc) * (size == .preview ? 1 : 2)
         let to = folder ?? Self.folder(of: doc)
         try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
-        let out = try await Drawing.alone {
-            var made = try await Exporter().export(project: p, settings: s, progress: progress)
+        let out = try await Drawing.alone(.init(video: p.name, claude: true), waits: { note($0 ?? "") }) {
+            func film() async throws -> URL { try await Self.film(p, s, stuck: { note(Self.again) }, progress: progress) }
+            var made = try await film()
             // (the rate is only a wish to the encoder: grain and trees can take more)
             for _ in 0..<2 where size == .mobile {
                 let bytes = Double((try? made.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
                 guard bytes > mobileBytes else { break }
                 try? FileManager.default.removeItem(at: made)
                 s.bitrateMbps *= mobileBytes / bytes * 0.92
-                made = try await Exporter().export(project: p, settings: s, progress: progress)
+                made = try await film()
             }
             let out = free(p.name + size.suffix, "mp4", in: to)
             try FileManager.default.moveItem(at: made, to: out)

@@ -9,7 +9,7 @@ import XCTest
 final class EndCardOverlayTests: XCTestCase {
     private var file = ""
 
-    override func setUp() async throws { file = try await video(seconds: 3) }
+    override func setUp() async throws { Paths.ensure(); file = try await video(seconds: 3) }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
 
     private func project(_ overlays: [(start: Double, duration: Double)]) -> Project {

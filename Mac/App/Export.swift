@@ -29,9 +29,12 @@ final class ExportJob {
     /// How long the marked part is, when only that was made.
     private(set) var partMade: Double?
     private(set) var problem: String?
+    /// What it waits for, or that it tries once more.
+    private(set) var note: String?
+    private(set) var stopping = false
     private(set) var picture: CGImage?
-    @ObservationIgnored private var exporter: Exporter?
-    @ObservationIgnored private var stopped = false
+    @ObservationIgnored private var work: Task<Void, Never>?
+    @ObservationIgnored private var began = Date()
 
     init(_ name: String) { self.name = name }
 
@@ -55,15 +58,15 @@ final class ExportJob {
 
     func start(_ s: Session) {
         guard !running else { return }
-        let set = settings(s.p.canvas), began = Date(), range = part ? s.part.map { ExportRange(start: $0.lowerBound, end: $0.upperBound) } : nil
+        let set = settings(s.p.canvas), range = part ? s.part.map { ExportRange(start: $0.lowerBound, end: $0.upperBound) } : nil
         let clean = name.components(separatedBy: CharacterSet(charactersIn: "/:")).joined(separator: "-").trimmingCharacters(in: .whitespacesAndNewlines), name = clean.isEmpty ? s.p.name : clean
-        (running, stopped, problem, done, left, files) = (true, false, nil, 0, nil, [])
+        (running, problem, note, done, left, files) = (true, nil, nil, 0, nil, [])
         partMade = range?.length
         s.stage.hold()
         // the Mac stays awake until it is done
         let awake = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Export")
-        Task {
-            defer { ProcessInfo.processInfo.endActivity(awake); s.stage.release(); running = false; exporter = nil }
+        work = Task {
+            defer { ProcessInfo.processInfo.endActivity(awake); s.stage.release(); (running, stopping, note, work) = (false, false, nil, nil) }
             do {
                 var q = await Session.leveled(s.p, spoken: s.doc.spoken)
                 let bad = await Reading.check(q)
@@ -71,18 +74,18 @@ final class ExportJob {
                 let track = s.captions
                 if !captions { for k in q.captionTracks.indices { q.captionTracks[k].disabled = true } } else if track?.disabled == true, let k = q.captionTracks.firstIndex(where: { $0 == track }) { q.captionTracks[k].disabled = nil }
                 let project = q
-                let url: URL = try await Drawing.alone {
-                    if stopped { throw CancellationError() }
-                    let e = Exporter()
-                    exporter = e
-                    return try await e.export(project: project, settings: set, range: range) { f in
+                let url: URL = try await Drawing.alone(.init(video: name), waits: { note = $0 }) {
+                    began = Date()
+                    return try await Delivery.film(project, set, range: range, stuck: { (done, left, note, began) = (0, nil, Delivery.again, Date()) }) { f in
                         Task { @MainActor in
                             self.done = max(self.done, f)
-                            let t = Date().timeIntervalSince(began)
+                            let t = Date().timeIntervalSince(self.began)
                             if f > 0.04, t > 3 { self.left = t / f * (1 - f) }
                         }
                     }
                 }
+                // (stopped just as it was done)
+                if Task.isCancelled { try? FileManager.default.removeItem(at: url); return }
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let out = Delivery.free(name, "mp4", in: folder)
                 try FileManager.default.moveItem(at: url, to: out)
@@ -96,11 +99,12 @@ final class ExportJob {
                 done = 1
                 if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) }
             } catch {
-                if !stopped { problem = inWords(error) }
+                if !Task.isCancelled { problem = inWords(error) }
             }
         }
     }
-    func stop() { stopped = true; exporter?.cancel() }
+    /// Never waits, not even for an encoder that hangs.
+    func stop() { stopping = true; work?.cancel() }
 }
 
 extension Captions {
@@ -239,13 +243,14 @@ struct ExportCard: View {
             Text(L("Making the video…", "Dělám video…")).font(.system(size: 20, weight: .bold))
             Bar(part: e.done > 0.001 ? e.done : nil)
             HStack {
-                Text(e.done > 0.001 ? "\(Int(e.done * 100)) %" : L("Getting ready", "Připravuju")).monospacedDigit()
+                Text(e.done > 0.001 ? "\(Int(e.done * 100)) %" : e.note ?? L("Getting ready", "Připravuju")).monospacedDigit().fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 if let t = e.left { Text(t < 60 ? L("less than a minute left", "zbývá méně než minuta") : Tongue.count(Int((t / 60).rounded(.up)), ("minute left", "minutes left"), ("minuta zbývá", "minuty zbývají", "minut zbývá"))) }
             }.font(.body13).foregroundStyle(Ink.soft)
+            if e.done > 0.001, let n = e.note { Text(n).font(.small).foregroundStyle(Ink.soft) }
             Text(L("You can go and do something else, the Mac stays awake.", "Můžeš zatím dělat něco jiného, Mac neusne.")).font(.small).foregroundStyle(Ink.faint)
             Spacer()
-            Button(L("Stop", "Zastavit")) { e.stop() }.buttonStyle(Plain(big: true))
+            Button(e.stopping ? L("Stopping…", "Zastavuju…") : L("Stop", "Zastavit")) { e.stop() }.buttonStyle(Plain(big: true)).disabled(e.stopping)
         }
     }
     private var finished: some View {

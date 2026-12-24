@@ -277,6 +277,7 @@ targets:
           - DadcamTests.swift
           - EndCardOverlayTests.swift
           - ExportRangeTests.swift
+          - ExportStuckTests.swift
           - FXFavoriteStacksTests.swift
           - FilterFoldersTests.swift
           - FilterTests.swift
