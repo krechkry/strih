@@ -184,6 +184,21 @@ final class EditorModel: ObservableObject {
     @Published private(set) var canRedo = false
     @Published private(set) var buildError: String?
 
+    /// Apple's error number and what it happened on, in small print under a message that says the preview can't play:
+    /// a screenshot of it is all we need to look for the reason. nil under any other message.
+    var errorCode: String? { buildError != nil && buildError == codeText ? code : nil }
+    private var code = ""
+    private var codeText: String?
+
+    /// `text` on the preview with the last trouble's number under it.
+    private func showTrouble(_ text: String, seconds: Double? = nil) {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        code = String(format: loc("For support: %@"), [v, Support.model, "iOS \(UIDevice.current.systemVersion)", PlaybackLog.lastTrouble ?? ""]
+            .filter { !$0.isEmpty }.joined(separator: ", "))
+        codeText = text
+        if let seconds { showNote(text, seconds: seconds) } else { buildError = text }
+    }
+
     /// A message about an analysis that didn't work (tracking, stabilizing…): shown on the preview for a few
     /// seconds (tap it to hide it sooner).
     func showNote(_ text: String, seconds: Double = 4) {
@@ -288,7 +303,7 @@ final class EditorModel: ObservableObject {
                 if let last = self.recoveries.last, Date().timeIntervalSince(last) < 2 {
                     self.swapPlayer(play: self.playAfterBuild)
                 } else {
-                    self.replacePlayer(play: false)
+                    self.replacePlayer(play: false, error: NSError(domain: AVFoundationErrorDomain, code: AVError.Code.mediaServicesWereReset.rawValue))
                 }
             }
             .store(in: &cancellables)
@@ -413,7 +428,7 @@ final class EditorModel: ObservableObject {
                     let recent = PlaybackLog.text.split(separator: "\n").suffix(6).joined(separator: "\n")
                     self.trouble(self.player.currentItem?.error)
                     self.findDamage(play: true) { [weak self] in
-                        self?.showNote(loc("Playback stopped by itself") + "\n" + why + "\n" + recent, seconds: 12)
+                        self?.showTrouble(loc("Playback stopped by itself") + "\n" + why + "\n" + recent, seconds: 12)
                     }
                 }
                 if status == .playing { PlaybackLog.add("playing") }
@@ -435,8 +450,8 @@ final class EditorModel: ObservableObject {
     /// iOS's media services reset (error -11819, often after many files decoded at once) or the player failed for
     /// good: an AVPlayer that failed can't play again, only a new one can. Swap one in and build the preview for it,
     /// so playback carries on without closing the project.
-    private func replacePlayer(play: Bool) {
-        trouble(player.error ?? player.currentItem?.error)
+    private func replacePlayer(play: Bool, error: Error? = nil) {
+        trouble(player.error ?? player.currentItem?.error ?? error)
         guard tryAgain() else { giveUp(play: play); return }
         swapPlayer(play: play)
     }
@@ -461,7 +476,7 @@ final class EditorModel: ObservableObject {
         playAfterBuild = false
         gaveUp = true
         findDamage(play: play) { [weak self] in
-            self?.buildError = loc("The preview couldn't play. Tap Play to try again. If it doesn't help, turn off or delete a few video layers, or restart the device.")
+            self?.showTrouble(loc("The preview couldn't play. Tap Play to try again. If it doesn't help, turn off or delete a few video layers, or restart the device."))
         }
     }
 
@@ -977,7 +992,8 @@ final class EditorModel: ObservableObject {
                 }
             } catch {
                 if !Task.isCancelled {
-                    buildError = error.localizedDescription
+                    trouble(error)
+                    showTrouble(error.localizedDescription)
                     if live?.active == false { live = nil }
                 }
             }

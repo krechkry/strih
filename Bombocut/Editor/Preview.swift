@@ -708,7 +708,11 @@ struct PreviewArea: View {
                 }
             }
             if let e = model.buildError {
-                Text(e).font(.footnote).padding(8)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(e).font(.footnote)
+                    if let c = model.errorCode { Text(verbatim: c).font(.caption2).opacity(0.8) }
+                }
+                    .padding(8)
                     .background(.red.opacity(0.8), in: RoundedRectangle(cornerRadius: 8))
                     .padding(12)
                     .onTapGesture { model.hideNote() }
