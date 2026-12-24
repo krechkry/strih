@@ -200,6 +200,13 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - Lehká kopie 10bitového záběru pro náhled je osmibitová (na iOS desetibitová), export jede z originálu.
 - Import videí je přes systémový výběr (H-07), iCloud věci nejsou (H-13), HDR klipy nedostávají lehkou kopii.
 
+## Skupina a timeline podle iOS 1.6 05 (2026-12-24)
+
+- [x] **Skupina z jakýchkoliv dvou médií:** `Project.stackOf` (`model/Stack.kt`), tlačítko podle `stackableCount`, Vše vybere u jednoho klipu i vrstvy.
+- [x] **Timeline začíná a končí textem, fotkou, videem nebo GIFem:** `model/Gap.kt` (stejná pravidla jako `Bombocut/Model/Gap.swift`), společná čísla `shared/parity/gaps.json`, `GapParityTest` a `GapTest`. Prázdné místo se kreslí v `TimelineBlocks.kt` (`GapBlock`), vybírá se ťuknutím, Bez mezery nebo koš ho zavře. Prázdný projekt na Domů.
+- **Jinak než na iPhonu:** vybraná mezera se drží zvlášť (`gapID`, `selectedGap`), ne ve `selectedClipID`, aby na ni nesáhl žádný nástroj klipu. Mezeru přehrává stejný náhradní klip jako chybějící video, vypnutý, takže je vidět jen pozadí.
+- **Zkoušeno v emulátoru:** projekt s mezerami jako z Macu (délka, počet klipů, nic nechybí), výběr a zavření mezery, vytažení textu před první klip prstem, export do souboru (titul na pozadí, pak klipy).
+
 ## Převzít z iOS 1.6: křížky a fajfky (2026-12-24)
 
 - [ ] Jedno tlačítko pro zavření panelů a menu: tmavé skleněné kolečko, tenký okraj, limetková ikona. V panelu 36, na celé obrazovce 44, dotyk vždy aspoň 44 (na Androidu 48).
@@ -278,6 +285,12 @@ Proč emulátor nestačí: obraz mu počítá Mac (o rychlosti a zahřívání n
 **Starší nálezy z emulátoru, kde náhled stál (dnešní vykreslovač je nový, potvrdit)**
 - [ ] 30. Obraz po rozdělení klipu a po smazání kousku ukazuje čas přehrávací hlavy, i u zrychlených a zpomalených klipů a u 24, 25 a 60 snímků (příčina opravena 2026-12-23, na emulátoru 9 z 9). Play přes takový střih: zvuk nepraskne a sedí. Dadcam jen na druhém klipu skupiny je jen na něm. Video vrstva zčásti mimo obraz má správnou velikost.
 - [ ] 31. V náhledu: presety a animace titulků, přechod Maska osoby, zrcadlená skupina s textem a video vrstvou, ořez skupiny při pohybu, průhlednost textu a klipu.
+
+**1.6: skupina a začátek a konec timeline (2026-12-24)**
+- [ ] 32. Text podržet a vytáhnout před první klip a GIF za poslední: na kraji videa se nejdřív zastaví, pak jde dál, je cítit ťuknutí, limetkový rámeček ukazuje novou mezeru. Rychlé přitažení na začátek nic neposune. Potáhnout ven i za levou a pravou úchytku textu.
+- [ ] 33. Přehrát video, které začíná titulem na pozadí: hned od začátku, přechod z titulu do prvního klipu bez zaseknutí, hudba pod ním sedí.
+- [ ] 34. Prázdný projekt, začít textem, přidat klip, exportovat. Totéž video, které končí GIFem.
+- [ ] 35. Skupina z jednoho klipu a textu a ze dvou GIFů.
 
 ## Noční test 2026-12-16 (Android 1.5 02, `v1.5`)
 Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Ráno 16. 12.: panely jako iOS (video celé nad panelem, malý panel při psaní), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků. Titulky srovnané se stejným iOS modelem na Macu.
