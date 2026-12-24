@@ -23,6 +23,12 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [x] Titulky, vrstvy a zvuky drží po střihu stejně jako na iPhonu (2026-12-23, `model/Remap.kt`, `FollowFootageTest`): řádek přežije střih na začátku i uprostřed, slovo zvětšené ťuknutím si to pamatuje, klip vložený do rychlého Stacku neposune nic za ním, Pozpátku nic neposune
 - [ ] Zkouška na skutečném Android telefonu (Krystof zatím žádný nemá): jediný seznam, 31 bodů, je v [android.md](android.md), část Potřebuje skutečný telefon. Nic z něj není ověřené: rychlost exportu, přehrávání pod zátěží, dva prsty, haptika, HDR a LOG ze skutečné kamery
 
+**Google Play** (Android 1.5.2 02, 2026-12-24, [google-play.md](google-play.md)):
+- [x] Pravidla Googlu ověřená z oficiálních stránek, checklist k prvnímu testu, texty EN + CS, pozvánka testerům, technická kontrola
+- [ ] Firemní účet: nejdřív číslo D-U-N-S, pak založení a ověření (Krystof)
+- [ ] Ostrý build Androidu neprojde kontrolou lint, chybí podpis, zmenšení kódu (R8) povinné od 2027-02-15. Seznam je v google-play.md, opravy čekají na domluvu
+- [ ] 7 dní až po prvním videu jako na iPhonu (nestavět, dokud o to Krystof nepožádá)
+
 **1.5.2, vydání** (2026-12-24, [release-1.5.2.md](release-1.5.2.md)):
 - [x] Verze 1.5.2 v App Store Connect: build 2612232116, texty EN + CS, poznámka pro App Review, ruční vydání po schválení
 - [x] Náhled, který nejde přehrát (iOS 1.5.2 47, hlášení z 1.5.1): sdílené stopy, hledání poškozeného souboru, lehčí náhled, srozumitelná hláška, číslo chyby do mailu (`SharedTracksTests`, `DamagedMediaTests`). Není v buildu 2612232116, potřebuje nový
