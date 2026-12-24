@@ -122,6 +122,8 @@ final class Session {
     /// The marked stretch before and after an edit that made it shorter or used it up: a step back returns it too.
     @ObservationIgnored var spans: [[Double]: ClosedRange<Double>?] = [:]
     /// Off to begin with: a gap stays where something was taken away, as on any timeline.
+    /// How far slower clips have pushed what comes after them (see `setSpeed`).
+    @ObservationIgnored var pushed: [UUID: Double] = [:]
     var closeGaps: Bool = UserDefaults.standard.bool(forKey: "macGapsClose") { didSet { UserDefaults.standard.set(closeGaps, forKey: "macGapsClose") } }
     var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
     let words = WordsJob()

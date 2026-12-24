@@ -7,10 +7,10 @@ struct Inspector: View {
     let s: Session
     var body: some View {
         let p = s.p, ids = s.picked
-        let looks = p.looks(ids, at: s.keyTime).filter { l in !(p.overlays.first { $0.id == l.id }?.isText ?? false) }
+        let several = s.kind == .mixed, looks = p.looks(ids, at: s.keyTime).filter { l in several || !(p.overlays.first { $0.id == l.id }?.isText ?? false) }
         VStack(spacing: 0) {
             if s.tab == .captions, !ids.isEmpty, ids == s.brought { StylesPanel(s: s).lit([.style]) }
-            else if let o = p.overlays.first(where: { ids.contains($0.id) && $0.isText }) { TextPart(s: s, o: o).id(o.id) }
+            else if !several, let o = p.overlays.first(where: { ids.contains($0.id) && $0.isText }) { TextPart(s: s, o: o).id(o.id) }
             else if !looks.isEmpty { LooksPart(s: s, all: looks) }
             else if p.audio.contains(where: { ids.contains($0.id) }) { SoundPart(s: s, all: p.audio.filter { ids.contains($0.id) }) }
             else if let id = s.pickedCut, let j = p.joints.first(where: { $0.id == id }) { CutPart(s: s, j: j) }
@@ -47,15 +47,25 @@ private struct Away: View {
     }
 }
 
-/// How loud, in decibels: 0 is as recorded, all the way down is silence.
+/// How loud, in decibels: 0 is as recorded, all the way down is silence. When each of the selected things is as loud as
+/// another, the slider makes all of them louder or quieter by the same, so what was leveled stays leveled.
 private struct LoudDial: View {
-    let value: Double
-    let live: (Double) -> Void
+    let all: [Double]
+    /// What a volume becomes.
+    let live: (@escaping (Double) -> Double) -> Void
     let done: () -> Void
     static let low = -36.0
+    private static func dB(_ v: Double) -> Double { v < 0.016 ? low : max(low, 20 * log10(v)) }
+    private static func loud(_ d: Double) -> Double { d <= low + 0.2 ? 0 : pow(10, min(12, d) / 20) }
     var body: some View {
-        Dial(title: L("Volume", "Hlasitost"), value: value < 0.016 ? Self.low : max(Self.low, 20 * log10(value)), range: Self.low...12, zero: 0, times: 1, unit: "dB",
-             live: { live($0 <= Self.low + 0.2 ? 0 : pow(10, $0 / 20)) }, done: done)
+        let d = all.map(Self.dB), name = L("Volume", "Hlasitost")
+        if let a = d.min(), let b = d.max(), b - a > 0.4 {
+            Dial(title: name, value: 0, range: -24...max(0.5, 12 - b), zero: 0, times: 1, unit: "dB", mixed: true,
+                 written: { v in live { _ in Self.loud(max(Self.low, v)) } }, live: { v in live { was in was < 0.001 ? was : Self.loud(Self.dB(was) + v) } }, done: done)
+            Text(L("Each stays as loud against the others as it is.", "Rozdíly mezi nimi zůstanou.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+        } else {
+            Dial(title: name, value: d.first ?? 0, range: Self.low...12, zero: 0, times: 1, unit: "dB", live: { v in live { _ in Self.loud(v) } }, done: done)
+        }
     }
 }
 
@@ -94,11 +104,12 @@ private struct CutPart: View {
 /// `ids`: the cuts it is set on, `cut`: what the first of them has.
 private struct TransitionRows: View {
     let s: Session, ids: [UUID], cut: CutTransition
+    var some: String?
     var body: some View {
         // (as long as the footage allows, the same as pulling its edge on the timeline)
         let pulls = s.doc.project.joints.filter { ids.contains($0.id) }.compactMap { JoinPull($0) }, one = pulls.first
         let least = pulls.map(\.least).max() ?? 0.1, most = max(least + 0.05, pulls.map(\.most).max() ?? 2.5), now = one?.seen(cut.duration) ?? cut.duration
-        Fold(tool: .transition, remove: { off() }) {
+        Fold(tool: .transition, remove: { off() }, some: some) {
             HStack { Button(cut.name) { s.use(.transition) }.buttonStyle(Plain()).help(L("Pick another one", "Vybrat jiný")); if ids.count == 1, s.pickedCut == nil { Text(L("at its start", "na začátku klipu")).font(.small).foregroundStyle(Ink.soft) } }
             Dial(title: L("Length", "Délka"), value: now, range: least...most, zero: 0.5, times: 1, unit: "s", digits: 1,
                  live: { v in s.peek { q in for x in pulls { var n = x.cut; n.duration = min(max(v, x.least), x.most); try q.setCut(x.joint.id, n) } } },
@@ -119,6 +130,10 @@ private struct LooksPart: View {
     private var ids: Set<UUID> { Set(all.map(\.id)) }
     private var one: Looks { all[0] }
     private var clips: [Clip] { s.pickedClips }
+    /// They don't all have the same value.
+    private func mix(_ get: (Looks) -> Double) -> Bool { all.contains { abs(get($0) - get(one)) > 0.004 } }
+    private func mix<T>(_ some: [T], _ get: (T) -> Double) -> Bool { some.first.map { a in some.contains { abs(get($0) - get(a)) > 0.004 } } ?? false }
+    private func some(_ has: (Looks) -> Bool) -> String? { onSome(all.filter(has).count, of: all.count) }
 
     private func live(_ body: @escaping (inout Looks) -> Void) { let i = ids; s.show(i); let t = s.keyTime; s.preview(still: true) { $0.eachLook(i, at: t, body) } }
     private func set(_ what: String, _ body: @escaping (inout Looks) -> Void) { let i = ids; s.show(i); let t = s.keyTime; s.change(what, still: true) { $0.eachLook(i, at: t, body) } }
@@ -126,8 +141,9 @@ private struct LooksPart: View {
 
     var body: some View {
         let c = clips.first { $0.id == one.id }, layer = c == nil ? s.p.overlays.first { $0.id == one.id } : nil
-        Head(title: all.count > 1 ? Tongue.count(all.count, ("clip", "clips"), ("klip", "klipy", "klipů")) : layer?.isAdjustment == true ? L("Adjustment layer", "Vrstva úprav") : layer?.kind.isSticker == true ? loc(layer!.title) : Files.name(c?.mediaFile ?? layer?.kind.mediaFile ?? ""),
-             note: s.picksLayer && all.count == 1 ? (layer?.duration ?? 0).secs + ", " + L("changes everything under it", "mění všechno, co je pod ní") : all.count > 1 ? L("What you change here changes on all of them.", "Co tady změníš, změní se u všech.") : (c?.duration ?? layer?.duration ?? 0).secs + ", " + Project.name(s.p.overlayLanes[one.id] ?? 1), s: s, ids: ids)
+        let many = s.pickedWords
+        Head(title: many != nil || all.count > 1 ? many?.title ?? Tongue.count(all.count, ("clip", "clips"), ("klip", "klipy", "klipů")) : layer?.isAdjustment == true ? L("Adjustment layer", "Vrstva úprav") : layer?.kind.isSticker == true ? loc(layer!.title) : Files.name(c?.mediaFile ?? layer?.kind.mediaFile ?? ""),
+             note: s.picksLayer && all.count == 1 ? (layer?.duration ?? 0).secs + ", " + L("changes everything under it", "mění všechno, co je pod ní") : many != nil || all.count > 1 ? (many.map { $0.note.isEmpty ? "" : $0.note + ". " } ?? "") + L("What you change here changes on all of them.", "Co tady změníš, změní se u všech.") : (c?.duration ?? layer?.duration ?? 0).secs + ", " + Project.name(s.p.overlayLanes[one.id] ?? 1), s: s, ids: ids)
         PageTabs(s: s)
         let page = s.shownPage
         Rows {
@@ -137,7 +153,7 @@ private struct LooksPart: View {
             case .adjust: adjustments(c, layer)
             default: place(layer)
             }
-        }.id([AnyHashable(page), ids])   // (another clip: from the top)
+        }.id(page)   // (another clip stays where the last one was: colors are set clip by clip)
     }
 
     /// The first of the selected things that has it: what is added is set on all that have it.
@@ -146,21 +162,23 @@ private struct LooksPart: View {
 
     @ViewBuilder private func place(_ layer: Overlay?) -> some View {
         picture(layer != nil)
-        if !s.picksDrawn { CropPart(s: s, one: one, ids: ids, live: live, set: set) }
+        if !s.picksDrawn, s.kind != .mixed { CropPart(s: s, one: one, ids: ids, live: live, set: set) }
         if s.has(.zoom) { zoom }
         if let id = s.keyed { KeysPart(s: s, id: id) }
     }
     @ViewBuilder private func adjustments(_ c: Clip?, _ layer: Overlay?) -> some View {
         if all.count == 1, let layer, layer.kind.isSticker { DrawnColor(s: s, o: layer) }
         CompositePart(s: s, all: all, live: live, set: set)
-        let cuts = clips.filter { $0.cut != nil }
-        if let cut = cuts.first?.cut { TransitionRows(s: s, ids: cuts.map(\.id), cut: cut) }
-        if s.isOn(.filters) { filter(having { $0.filter != nil }) }
-        ForEach(effects, id: \.kind) { effect($0) }
-        if s.has(.mask) { MaskPart(s: s, one: having { $0.mask != nil }, ids: ids, live: live, set: set, clip: c != nil, over: over) }
-        if s.has(.key) { KeyPart(s: s, one: having { $0.key != nil }, ids: ids, over: over, live: live, set: set) }
-        if s.has(.blur) { motionBlur }
-        colors
+        if s.kind != .mixed {
+            let cuts = clips.filter { $0.cut != nil }
+            if let cut = cuts.first?.cut { TransitionRows(s: s, ids: cuts.map(\.id), cut: cut, some: onSome(cuts.count, of: all.count)) }
+            if s.isOn(.filters) { filter(having { $0.filter != nil }) }
+            ForEach(effects, id: \.kind) { effect($0) }
+            if s.has(.mask) { MaskPart(s: s, one: having { $0.mask != nil }, ids: ids, some: some { $0.mask != nil }, live: live, set: set, clip: c != nil, over: over) }
+            if s.has(.key) { KeyPart(s: s, one: having { $0.key != nil }, ids: ids, some: some { $0.key != nil }, over: over, live: live, set: set) }
+            if s.has(.blur) { motionBlur }
+            colors
+        }
     }
     /// Every kind once, as it is on the first that has it.
     private var effects: [ClipFX] { var seen: Set<FXKind> = []; return all.flatMap(\.fxs).filter { seen.insert($0.kind).inserted } }
@@ -187,13 +205,13 @@ private struct LooksPart: View {
                     Spacer(minLength: 0)
                 }.frame(height: 30).place(.fill)
             }
-            PlaceDials(t: t, whole: whole, usual: usual, live: live, keep: keep)
-            HStack(spacing: 6) {
+            PlaceDials(t: t, all: all.map(\.transform), whole: whole, usual: usual, live: live, keep: keep)
+            if s.kind != .mixed { HStack(spacing: 6) {
                 Text(loc("Mirror")).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading)
                 flip("arrow.left.and.right", L("Left to right", "Zleva doprava"), \.flipX)
                 flip("arrow.up.and.down", L("Upside down", "Vzhůru nohama"), \.flipY)
                 Spacer(minLength: 0)
-            }.frame(height: 28)
+            }.frame(height: 28) }
         }
     }
     /// (kept with the crop, as on the iPhone)
@@ -206,66 +224,74 @@ private struct LooksPart: View {
     /// A slow move closer or away over the whole length.
     private var zoom: some View {
         let z = having { $0.autoZoom != nil }.autoZoom, name = Tool.zoom.name, closer = z.map { $0.end.zoom >= $0.start.zoom } ?? true, much = z.map { max($0.start.zoom, $0.end.zoom) } ?? 1.12
-        return Fold(tool: .zoom, remove: { s.drop(.zoom) { [ids] in $0.eachLook(ids) { $0.autoZoom = nil } } }) {
+        return Fold(tool: .zoom, remove: { s.drop(.zoom) { [ids] in $0.eachLook(ids) { $0.autoZoom = nil } } }, some: some { $0.autoZoom != nil }) {
             Choice(pick: Binding { closer } set: { v in set(name) { $0.autoZoom = .slow(closer: v, much, was: $0.autoZoom) } }, all: [(true, L("Closer", "Přiblížit")), (false, L("Away", "Oddálit"))], wide: true)
             Dial(title: L("How much", "Jak moc"), value: much - 1, range: 0.02...0.6, zero: 0.12, unit: "%", live: { v in live { if let was = $0.autoZoom { $0.autoZoom = .slow(closer: closer, 1 + v, was: was) } } }, done: keep(name))
         }
     }
 
     private func filter(_ l: Looks) -> some View {
-        Fold(tool: .filters, remove: { set(L("Filter off", "Filtr pryč")) { $0.filter = nil } }) {
+        Fold(tool: .filters, remove: { set(L("Filter off", "Filtr pryč")) { $0.filter = nil } }, some: some { $0.filter != nil }) {
             if let f = l.filter {
                 Button(FilterLibrary.def(f.id).map { loc($0.name) } ?? Tool.oneFilter) { s.use(.filters) }.buttonStyle(Plain()).help(L("Pick another one", "Vybrat jiný"))
-                Dial(title: L("Strength", "Síla"), value: f.strength, range: 0...1, zero: 1, unit: "%", live: { v in live { $0.filter?.strength = v } }, done: keep(L("Strength of the filter", "Síla filtru")))
+                Dial(title: L("Strength", "Síla"), value: f.strength, range: 0...1, zero: 1, unit: "%", mixed: mix(all.compactMap(\.filter), \.strength), live: { v in live { $0.filter?.strength = v } }, done: keep(L("Strength of the filter", "Síla filtru")))
             }
         }
     }
 
     private var colors: some View {
         let every = Session.light + Session.film
-        return Fold(tool: .adjust, changed: every.contains { !one.effects.isPlain($0) }, reset: { set(L("Reset the colors", "Vrátit barvy")) { l in for k in every { l.effects.put(k, k.neutral) } } }) {
+        return Fold(tool: .adjust, changed: s.isOn(.adjust), reset: { set(L("Reset the colors", "Vrátit barvy")) { l in for k in every { l.effects.put(k, k.neutral) } } }) {
             ForEach(Session.light) { dial($0) }
             Text("Film").font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.faint).padding(.top, 6)
             ForEach(Session.film) { dial($0) }
         }
     }
     private func dial(_ k: LookParam) -> some View {
-        Dial(title: loc(k.title), value: one.effects.value(k), range: k.range, zero: k.neutral, live: { v in live { $0.effects.put(k, v) } }, done: keep(loc(k.title)))
+        Dial(title: loc(k.title), value: one.effects.value(k), range: k.range, zero: k.neutral, mixed: mix { $0.effects.value(k) }, live: { v in live { $0.effects.put(k, v) } }, done: keep(loc(k.title)))
     }
 
     private var volume: some View {
-        Fold(tool: .volume, changed: abs(one.volume - 1) > 0.001, reset: { set(Tool.volume.name) { $0.volume = 1 } }) {
-            LoudDial(value: one.volume, live: { v in live { $0.volume = v } }, done: keep(Tool.volume.name))
+        // (sounds selected with the clips go along)
+        let name = Tool.volume.name, at = s.keyTime, silent = Set(clips.filter(\.still).map(\.id) + s.pickedLayers.filter { !$0.kind.isVideo }.map(\.id)), i = ids.subtracting(silent), sounds = Set(s.p.audio.filter { s.picked.contains($0.id) }.map(\.id))
+        func each(_ q: inout Project, _ to: (Double) -> Double) {
+            q.eachLook(i, at: at) { $0.volume = to($0.volume) }
+            for k in q.audio.indices where sounds.contains(q.audio[k].id) { q.audio[k].volume = to(q.audio[k].volume) }
+        }
+        let now = all.filter { i.contains($0.id) }.map(\.volume) + s.p.audio.filter { sounds.contains($0.id) }.map(\.volume)
+        return Fold(tool: .volume, changed: s.isOn(.volume), reset: { s.change(name, still: true) { each(&$0) { _ in 1 } } }) {
+            LoudDial(all: now, live: { to in s.show(ids); s.preview(still: true) { each(&$0, to) } }, done: keep(name))
         }
     }
     @ViewBuilder private var sound: some View {
         let some = clips.filter { !$0.still }
         volume
-        if !some.isEmpty {
+        if !some.isEmpty, s.kind != .mixed {
             if s.has(.speech) {
-                Fold(tool: .speech, remove: { s.drop(.speech) { [ids] in $0.eachLook(ids) { $0.speech = nil } } }) {
+                Fold(tool: .speech, remove: { s.drop(.speech) { [ids] in $0.eachLook(ids) { $0.speech = nil } } }, some: self.some { $0.speech != nil }) {
                     CleanRows(speech: having { $0.speech != nil }.speech, live: { v in live { $0.speech?.denoise = v } }, done: keep(L("Clean the voice", "Vyčistit hlas")))
                 }
             }
             if s.has(.fades) {
                 let f = (some.first { $0.fades.in + $0.fades.out > 0.001 } ?? some[0]).fades
-                Fold(tool: .fades, remove: { s.drop(.fades) { [ids] in $0.editClips(ids) { ($0.fadeIn, $0.fadeOut) = (0, 0) } } }) {
-                    fade(L("Fade in", "Nástup"), f.in, \.fadeIn)
-                    fade(L("Fade out", "Doznění"), f.out, \.fadeOut)
+                Fold(tool: .fades, remove: { s.drop(.fades) { [ids] in $0.editClips(ids) { ($0.fadeIn, $0.fadeOut) = (0, 0) } } }, some: onSome(some.filter { $0.fades.in + $0.fades.out > 0.001 }.count, of: all.count)) {
+                    fade(L("Fade in", "Nástup"), f.in, \.fadeIn, mix(some) { $0.fades.in })
+                    fade(L("Fade out", "Doznění"), f.out, \.fadeOut, mix(some) { $0.fades.out })
                 }
             }
             if s.has(.silence) { QuietPart(s: s, clips: some).environment(\.shut) { s.drop(.silence) } }
         }
     }
-    private func fade(_ t: String, _ v: Double, _ k: WritableKeyPath<Clip, Double>) -> some View {
+    private func fade(_ t: String, _ v: Double, _ k: WritableKeyPath<Clip, Double>, _ mixed: Bool) -> some View {
         let i = ids
-        return Dial(title: t, value: v, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { n in s.preview(still: true) { q in q.editClips(i) { $0[keyPath: k] = n } } }, done: keep(t))
+        return Dial(title: t, value: v, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, mixed: mixed, live: { n in s.preview(still: true) { q in q.editClips(i) { $0[keyPath: k] = n } } }, done: keep(t))
     }
 
     private var motionBlur: some View {
         let c = clips.first { $0.motionBlurOn } ?? clips[0], i = ids, name = Tool.blur.name
-        return Fold(tool: .blur, remove: { s.drop(.blur) { [i] in $0.editClips(i) { ($0.motionBlurOn, $0.motionBlur) = (false, 0.5) } } }) {
-            Dial(title: L("How much", "Jak moc"), value: c.motionBlur, range: 0.01...1, zero: 0.5, unit: "%", live: { v in s.preview(still: true) { $0.editClips(i) { $0.motionBlur = v } } }, done: keep(name))
+        let on = clips.filter(\.motionBlurOn)
+        return Fold(tool: .blur, remove: { s.drop(.blur) { [i] in $0.editClips(i) { ($0.motionBlurOn, $0.motionBlur) = (false, 0.5) } } }, some: onSome(on.count, of: all.count)) {
+            Dial(title: L("How much", "Jak moc"), value: c.motionBlur, range: 0.01...1, zero: 0.5, unit: "%", mixed: mix(on, \.motionBlur), live: { v in s.preview(still: true) { $0.editClips(i) { $0.motionBlur = v } } }, done: keep(name))
             PickRow(title: L("Which way", "Kam"), value: c.blurDirection, all: BlurDirection.allCases.map { ($0, loc($0.title)) }) { v in s.change(name, still: true) { $0.editClips(i) { $0.blurDirection = v } } }
         }
     }
@@ -274,8 +300,9 @@ private struct LooksPart: View {
         let kind = f.kind, name = loc(kind.name)
         func live(_ body: @escaping (inout ClipFX) -> Void) { self.live { l in for k in l.fxs.indices where l.fxs[k].kind == kind { body(&l.fxs[k]) } } }
         func set(_ body: @escaping (inout ClipFX) -> Void) { self.set(name) { l in for k in l.fxs.indices where l.fxs[k].kind == kind { body(&l.fxs[k]) } } }
-        return Fold(title: name, remove: { set2(name, kind) }) {
-            ForEach(f.dials) { d in Dial(title: d.title, value: d.get(f), range: d.range, times: d.times, unit: d.unit, live: { v in live { d.put(&$0, v) } }, done: keep(name)) }
+        let same = all.flatMap(\.fxs).filter { $0.kind == kind }
+        return Fold(title: name, remove: { set2(name, kind) }, some: some { $0.fxs.contains { $0.kind == kind } }) {
+            ForEach(f.dials) { d in Dial(title: d.title, value: d.get(f), range: d.range, times: d.times, unit: d.unit, mixed: mix(same, d.get), live: { v in live { d.put(&$0, v) } }, done: keep(name)) }
             switch kind {
             case .cameraShake:
                 PickRow(title: L("Kind", "Druh"), value: f.shakeSettings.style, all: ShakeStyle.allCases.map { ($0, loc($0.title)) }) { v in set { var x = $0.shakeSettings; x.style = v; $0.shake = x } }
@@ -301,13 +328,16 @@ private struct LooksPart: View {
 /// Size, place and rotation, the same for a clip and for a text.
 private struct PlaceDials: View {
     let t: ClipTransform
+    /// Of everything that is selected.
+    var all: [ClipTransform] = []
     var whole = 1.0, usual = 1.0
     let live: (@escaping (inout Looks) -> Void) -> Void, keep: (String) -> () -> Void
+    private func mix(_ get: (ClipTransform) -> Double) -> Bool { all.contains { abs(get($0) - get(t)) > 0.004 } }
     var body: some View {
-        Dial(title: L("Size", "Velikost"), value: t.scale, range: 0.1...4 * whole, zero: usual, times: 100 / whole, unit: "%", live: { v in live { $0.transform.scale = v } }, done: keep(L("Size", "Velikost")))
-        Dial(title: L("Sideways", "Do strany"), value: t.x, range: -1...1, zero: 0, unit: "%", live: { v in live { $0.transform.x = v } }, done: keep(L("Move", "Posunout")))
-        Dial(title: L("Up and down", "Nahoru a dolů"), value: t.y, range: -1...1, zero: 0, unit: "%", live: { v in live { $0.transform.y = v } }, done: keep(L("Move", "Posunout")))
-        Dial(title: L("Rotate", "Natočení"), value: t.rotation, range: -Double.pi...Double.pi, zero: 0, times: 180 / .pi, unit: "°", live: { v in live { $0.transform.rotation = v } }, done: keep(L("Rotate", "Natočit")))
+        Dial(title: L("Size", "Velikost"), value: t.scale, range: 0.1...4 * whole, zero: usual, times: 100 / whole, unit: "%", mixed: mix(\.scale), live: { v in live { $0.transform.scale = v } }, done: keep(L("Size", "Velikost")))
+        Dial(title: L("Sideways", "Do strany"), value: t.x, range: -1...1, zero: 0, unit: "%", mixed: mix(\.x), live: { v in live { $0.transform.x = v } }, done: keep(L("Move", "Posunout")))
+        Dial(title: L("Up and down", "Nahoru a dolů"), value: t.y, range: -1...1, zero: 0, unit: "%", mixed: mix(\.y), live: { v in live { $0.transform.y = v } }, done: keep(L("Move", "Posunout")))
+        Dial(title: L("Rotate", "Natočení"), value: t.rotation, range: -Double.pi...Double.pi, zero: 0, times: 180 / .pi, unit: "°", mixed: mix(\.rotation), live: { v in live { $0.transform.rotation = v } }, done: keep(L("Rotate", "Natočit")))
     }
 }
 
@@ -316,16 +346,17 @@ private struct CompositePart: View {
     let s: Session, all: [Looks]
     let live: (@escaping (inout Looks) -> Void) -> Void, set: (String, @escaping (inout Looks) -> Void) -> Void
     var body: some View {
-        let one = all[0], name = Tool.blend.name, see = loc("Opacity"), mode = one.blend ?? .normal, text = s.pickedLayers.first { $0.isText }
+        let one = all[0], name = Tool.blend.name, see = loc("Opacity"), mode = one.blend ?? .normal, texts = s.pickedLayers.filter(\.isText), text = all.count == 1 ? texts.first : nil
+        let modes = Set(all.map { $0.blend ?? .normal })
         let changed = all.contains { $0.opacity < 0.999 || $0.blend ?? .normal != .normal } || text?.behindSubject == true
-        Fold(tool: .blend, changed: changed, reset: { set(name) { ($0.opacity, $0.blend) = (1, .normal) }; if let text, text.behindSubject { behind(text.id, false) } }) {
+        Fold(tool: .blend, changed: changed, reset: { set(name) { $0.opacity = 1; if $0.blend != nil { $0.blend = .normal } }; if let text, text.behindSubject { behind(text.id, false) } }) {
             if !s.picksLayer {
-                PickRow(title: L("Mode", "Režim"), value: mode, all: Blend.words) { v in set(name) { $0.blend = v } }
-                if mode != .normal, !s.p.overlays.contains(where: { $0.id == one.id }) {
+                PickRow(title: L("Mode", "Režim"), value: modes.count > 1 ? nil : mode, all: (modes.count > 1 ? [(nil, L("mixed", "různé"))] : []) + Blend.words.map { ($0.0, $0.1) }) { v in if let v { set(name) { if $0.blend != nil { $0.blend = v } } } }
+                if mode != .normal, all.count == 1, !s.p.overlays.contains(where: { $0.id == one.id }) {
                     Text(L("On the first track it mixes with the background of the video.", "Na první stopě se míchá s pozadím videa.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Dial(title: see, value: one.opacity, range: 0...1, zero: 1, unit: "%", live: { v in live { $0.opacity = v } }, done: { s.keepPreview(see, still: true) })
+            Dial(title: see, value: one.opacity, range: 0...1, zero: 1, unit: "%", mixed: all.contains { abs($0.opacity - one.opacity) > 0.004 }, live: { v in live { $0.opacity = v } }, done: { s.keepPreview(see, still: true) })
             if let text {
                 SwitchRow(title: L("Behind the person", "Za postavou"), on: text.behindSubject, note: L("The person in the shot covers the text.", "Člověk v záběru text zakryje.")) { behind(text.id, $0) }
             }
@@ -379,6 +410,8 @@ private struct TextPart: View {
     let s: Session, o: Overlay
     @State private var text = ""
     @State private var wait: Task<Void, Never>?
+    /// The last words that went from the box to the video.
+    @State private var sent: String?
     @FocusState private var typing: Bool
 
     private func edit(_ q: inout Project, _ body: (inout Overlay) -> Void) { if let k = q.overlays.firstIndex(where: { $0.id == o.id }) { body(&q.overlays[k]) } }
@@ -403,12 +436,16 @@ private struct TextPart: View {
                         .padding(9).background(RoundedRectangle(cornerRadius: 8).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 8).stroke(typing ? Ink.pick : Ink.line))
                         .accessibilityLabel(L("Your text", "Tvůj text")).onExitCommand { typing = false }
                         .onChange(of: text) { _, t in
-                            guard typing else { return }
+                            guard typing, t != inVideo else { return }
+                            sent = t
                             s.preview(still: true) { q in edit(&q) { $0.kind = .text(t) } }
                             wait?.cancel()
                             wait = Task { try? await Task.sleep(for: .milliseconds(900)); if !Task.isCancelled { write() } }
                         }
-                        .onChange(of: typing) { _, on in if !on { write() } else if s.newText != o.id { s.show([o.id]) } }
+                        .onChange(of: typing) { _, on in
+                            if on { Keys.writing = .init(id: o.id, leaves: false) { write() } } else { write(); Keys.wrote(o.id) }
+                            if on, s.newText != o.id { s.show([o.id]) }
+                        }
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible())], spacing: 6) {
                         ForEach(TextLook.all) { l in
                             let on = l.fits(o.style)
@@ -437,9 +474,11 @@ private struct TextPart: View {
                 }
             } }
         .onChange(of: s.aim) { _, a in if a?.tool == .words { typing = true } }
-        .onDisappear { wait?.cancel() }
-        .onChange(of: o.kind) { _, k in if !typing, case .text(let t) = k { text = t } }
+        .onDisappear { wait?.cancel(); Keys.wrote(o.id) }
+        // (a step back, or Claude: the box says what the picture says. What comes from the box itself is left alone.)
+        .onChange(of: o.kind) { if let t = inVideo, t != text, !typing || t != sent { wait?.cancel(); (sent, text) = (nil, t) } }
     }
+    private var inVideo: String? { if case .text(let t) = s.p.overlays.first(where: { $0.id == o.id })?.kind { t } else { nil } }
     @ViewBuilder private var place: some View {
         let t = s.p.looks([o.id], at: s.keyTime).first?.transform ?? o.transform, what = L("Reset the picture", "Vrátit obraz")
         Fold(tool: .transform, changed: t != ClipTransform(), reset: { set(what) { $0.transform = ClipTransform() } }) {
@@ -493,12 +532,12 @@ private struct SoundPart: View {
 
     var body: some View {
         let end = s.p.duration
-        Head(title: all.count > 1 ? Tongue.count(all.count, ("sound", "sounds"), ("zvuk", "zvuky", "zvuků")) : one.name, note: one.duration.secs)
+        Head(title: all.count > 1 ? Tongue.count(all.count, ("sound", "sounds"), ("zvuk", "zvuky", "zvuků")) : one.name, note: all.count > 1 ? L("What you change here changes on all of them.", "Co tady změníš, změní se u všech.") : one.duration.secs)
         Rows {
             Group {
-                Fold(tool: .volume, changed: abs(one.volume - 1) > 0.001) {
-                    LoudDial(value: one.volume, live: { v in live { $0.volume = v } }, done: { s.keepPreview(L("Volume", "Hlasitost"), still: true) })
-                    if let d = s.p.autoMix?.duck(for: one.id), !d.spans.isEmpty { Text(L("Goes down by \(Int(d.depthDB.rounded())) dB when someone talks.", "Když někdo mluví, sama se ztiší o \(Int(d.depthDB.rounded())) dB.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
+                Fold(tool: .volume, changed: s.isOn(.volume)) {
+                    LoudDial(all: all.map(\.volume), live: { to in live { $0.volume = to($0.volume) } }, done: { s.keepPreview(L("Volume", "Hlasitost"), still: true) })
+                    if all.count == 1, let d = s.p.autoMix?.duck(for: one.id), !d.spans.isEmpty { Text(L("Goes down by \(Int(d.depthDB.rounded())) dB when someone talks.", "Když někdo mluví, sama se ztiší o \(Int(d.depthDB.rounded())) dB.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
                     if all.count == 1, abs(one.end - end) > 0.05, one.start < end - 0.5, one.sourceDuration - one.inPoint >= (end - one.start) * one.speed - 0.05 || one.end > end {
                         Button(one.end > end ? L("End with the video", "Skončit s videem") : L("Play to the end of the video", "Hrát do konce videa")) {
                             set(L("Length of the sound", "Délka zvuku")) { $0.duration = min(end - $0.start, ($0.sourceDuration - $0.inPoint) / $0.speed); if $0.fadeOut == nil { $0.fadeOut = min(1.5, $0.duration / 4) } }
@@ -506,25 +545,27 @@ private struct SoundPart: View {
                     }
                 }
                 if s.has(.speech) {
-                    Fold(tool: .speech, remove: { off(.speech) { $0.speech = nil } }) {
+                    Fold(tool: .speech, remove: { off(.speech) { $0.speech = nil } }, some: some { $0.speech != nil }) {
                         CleanRows(speech: having { $0.speech != nil }.speech, live: { v in live { $0.speech?.denoise = v } }, done: { s.keepPreview(L("Clean the voice", "Vyčistit hlas"), still: true) })
                     }
                 }
                 if s.has(.fades) {
                     let f = having { $0.fades.in + $0.fades.out > 0.001 }.fades
-                    Fold(tool: .fades, remove: { off(.fades) { ($0.fadeIn, $0.fadeOut) = (nil, nil) } }) {
-                        Dial(title: L("Fade in", "Nástup"), value: f.in, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { v in live { $0.fadeIn = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade in", "Nástup"), still: true) })
-                        Dial(title: L("Fade out", "Doznění"), value: f.out, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { v in live { $0.fadeOut = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade out", "Doznění"), still: true) })
+                    Fold(tool: .fades, remove: { off(.fades) { ($0.fadeIn, $0.fadeOut) = (nil, nil) } }, some: some { $0.fades.in + $0.fades.out > 0.001 }) {
+                        Dial(title: L("Fade in", "Nástup"), value: f.in, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, mixed: mix { $0.fades.in }, live: { v in live { $0.fadeIn = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade in", "Nástup"), still: true) })
+                        Dial(title: L("Fade out", "Doznění"), value: f.out, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, mixed: mix { $0.fades.out }, live: { v in live { $0.fadeOut = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade out", "Doznění"), still: true) })
                     }
                 }
                 if s.has(.beats) {
                     let b = having { $0.beatsOn == true }
-                    Fold(tool: .beats, remove: { off(.beats) { $0.beatsOn = nil } }) { beat(b) }
+                    Fold(tool: .beats, remove: { off(.beats) { $0.beatsOn = nil } }, some: some { $0.beatsOn == true }) { beat(b) }
                 }
             }
         }
     }
     private func having(_ has: (AudioItem) -> Bool) -> AudioItem { all.first(where: has) ?? one }
+    private func some(_ has: (AudioItem) -> Bool) -> String? { onSome(all.filter(has).count, of: all.count) }
+    private func mix(_ get: (AudioItem) -> Double) -> Bool { all.contains { abs(get($0) - get(one)) > 0.04 } }
     private func off(_ t: Tool, _ body: @escaping (inout AudioItem) -> Void) { s.drop(t) { each(&$0, body) } }
     @ViewBuilder private func beat(_ a: AudioItem) -> some View {
         Text(L("Marks on the timeline that cuts snap to.", "Značky na timeline, střihy se na ně chytají.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)

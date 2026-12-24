@@ -34,6 +34,9 @@ extension Session {
     var pages: [Page] {
         switch kind {
         case .text: return [.text, .transform, .adjust]
+        case .mixed:
+            let loud = pickedClips.contains { !$0.still } || pickedLayers.contains(where: \.kind.isVideo) || p.audio.contains { picked.contains($0.id) }
+            return [.transform, .adjust] + (loud ? [.sound] : [])
         case .clips, .layers:
             if picksLayer { return [.adjust] }
             if picksDrawn { return [.transform, .adjust] }

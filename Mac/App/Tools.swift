@@ -256,10 +256,14 @@ struct Aim: Equatable { var tool: Tool; var n: Int }
 extension EnvironmentValues { @Entry var aim: Aim? = nil }
 
 extension Session {
-    enum Kind { case clips, layers, text, words, sounds, none }
+    /// `mixed`: texts together with something else, or more of them: what they share can be changed.
+    enum Kind { case clips, layers, text, mixed, words, sounds, none }
     /// What is selected decides which tools there are.
     var kind: Kind {
-        if p.overlays.contains(where: { picked.contains($0.id) && $0.isText }) { return .text }
+        if p.overlays.contains(where: { picked.contains($0.id) && $0.isText }) {
+            // (almost always one thing is selected, the rest is looked at only when it isn't)
+            return picked.count > 1 && pickedClips.count + pickedLayers.filter { !$0.kind.isVideo }.count + p.audio.filter({ picked.contains($0.id) }).count > 1 ? .mixed : .text
+        }
         if !pickedClips.isEmpty { return .clips }
         if p.overlays.contains(where: { picked.contains($0.id) }) { return .layers }
         if p.audio.contains(where: { picked.contains($0.id) }) { return .sounds }
@@ -270,6 +274,17 @@ extension Session {
     var pickedClips: [Clip] { picked.isEmpty ? [] : p.footage.map(\.clip).filter { picked.contains($0.id) } }
     private var chosenCut: Project.Joint? { pickedCut.flatMap { id in p.joints.first { $0.id == id } } }
     var pickedLayers: [Overlay] { p.overlays.filter { picked.contains($0.id) } }
+    /// More kinds of things are selected: "5 things", and what they are. nil: all of them are one kind.
+    var pickedWords: (title: String, note: String)? {
+        guard picked.count > 1 else { return nil }
+        let texts = pickedLayers.filter(\.isText).count, pictures = p.clips.filter { picked.contains($0.id) && !$0.isGap }.count + pickedLayers.count - texts, sounds = p.audio.filter { picked.contains($0.id) }.count
+        var all: [String] = []
+        if pictures > 0 { all.append(Tongue.count(pictures, ("clip", "clips"), ("klip", "klipy", "klipů"))) }
+        if texts > 0 { all.append(Tongue.count(texts, ("text", "texts"), ("text", "texty", "textů"))) }
+        if sounds > 0 { all.append(Tongue.count(sounds, ("sound", "sounds"), ("zvuk", "zvuky", "zvuků"))) }
+        if all.count == 1 { return texts > 0 ? (all[0], "") : nil }
+        return (Tongue.count(pictures + texts + sounds, ("thing", "things"), ("věc", "věci", "věcí")), all.joined(separator: ", "))
+    }
 
     /// Only what really does something with what is selected.
     var tools: [Tool] {
@@ -281,6 +296,7 @@ extension Session {
             let moves = pickedLayers.contains { $0.kind.isVideo }
             return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom, .fill, .blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.volume] : []) + [.off, .trash]
         case .text: return [.split, .duplicate, .words, .style, .captions, .transform, .blend, .off, .trash]
+        case .mixed: return [.split, .duplicate, .text, .captions, .transform, .blend] + (pages.contains(.sound) ? [.volume] : []) + [.off, .trash]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off, .trash]
         case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
         // (a cut: what can be done with it)
@@ -431,7 +447,8 @@ struct ToolBar: View {
                 row(tools, ToolButton.wide, folded: [.rare])
                 row(tools, 58, folded: [.rare])
                 row(tools, ToolButton.wide, folded: [.cut, .rare])
-                row(tools, 54, folded: [.cut, .rare])
+                row(tools, 58, folded: [.cut, .rare])
+                row(tools, 52, folded: [.cut, .rare])
             }.padding(.leading, Self.left).padding(.trailing, Self.right)
         }
         .frame(height: Self.high)
@@ -439,7 +456,7 @@ struct ToolBar: View {
         .overlayPreferenceValue(ToolSpots.self) { spots in
             GeometryReader { g in
                 if let open = way.open, let a = spots[open] {
-                    let all = Self.folded(tools, open), wide = all.reduce(12) { $0 + $1.wide(ToolButton.wide) + 2 }, at = Double(g[a].midX)
+                    let all = way.tools, wide = all.reduce(12) { $0 + $1.wide(ToolButton.wide) + 2 }, at = Double(g[a].midX)
                     ToolPanel(s: s, group: open, tools: all, way: way).frame(width: wide)
                         .offset(x: min(max(8, at - wide / 2), Double(g.size.width) - wide - 8), y: Self.high - 4)
                 }
@@ -449,14 +466,20 @@ struct ToolBar: View {
         .zIndex(6)
     }
 
-    /// The tools behind the button of a group. Captions always stand beside it.
-    private static func folded(_ tools: [Tool], _ g: ToolGroup) -> [Tool] { tools.filter { $0.group == g && $0 != .captions } }
+    /// The tools behind the button of a group. Captions always stand beside it. `tight`: splitting and the speed stay at
+    /// hand, the rest of cutting is with the other things.
+    private static func folded(_ tools: [Tool], _ g: ToolGroup, tight: Bool = false) -> [Tool] {
+        tools.filter { t in
+            let away = tight && [.slip, .duplicate, .off].contains(t)
+            return t != .captions && (away ? g == .rare : t.group == g)
+        }
+    }
 
     private func row(_ tools: [Tool], _ wide: Double, folded: Set<ToolGroup> = []) -> some View {
-        let groups = ToolGroup.allCases.filter { g in tools.contains { $0.group == g } }
+        let tight = folded.contains(.cut), groups = ToolGroup.allCases.filter { g in !Self.folded(tools, g, tight: tight).isEmpty || g == .text && tools.contains(.captions) }
         return HStack(spacing: 2) {
             ForEach(groups, id: \.self) { g in
-                let all = Self.folded(tools, g), open = all.count == 1 || g == .other || all.contains(.gifs) || [.cut, .rare].contains(g) && !folded.contains(g)
+                let all = Self.folded(tools, g, tight: tight), open = all.count == 1 || [.cut, .other].contains(g) || all.contains(.gifs) || g == .rare && !folded.contains(g)
                 if [.rare, .other].contains(g), g != groups.first, g == .rare || !groups.contains(.rare) || folded.contains(.rare) { line }
                 if open { ForEach(all, id: \.self) { t in button(t, wide) } } else { GroupButton(s: s, group: g, tools: all, way: way) }
                 if g == .text, tools.contains(.captions) { button(.captions, wide) }
@@ -481,6 +504,9 @@ private struct ToolSpots: PreferenceKey {
 @MainActor @Observable
 private final class ToolWay {
     var open: ToolGroup? { didSet { if open != oldValue { since = Date() } } }
+    /// What is in the open one: the bar as it stands now decides.
+    var tools: [Tool] { open.flatMap { inside[$0] } ?? [] }
+    var inside: [ToolGroup: [Tool]] = [:]
     @ObservationIgnored private var since = Date.distantPast
     @ObservationIgnored private var at: String?
     @ObservationIgnored private var wait: Task<Void, Never>?
@@ -603,6 +629,7 @@ private struct GroupButton: View {
         }
         .buttonStyle(.plain).padding(.horizontal, 1)
         .mouseOver { way.hover(group, $0) }
+        .onAppear { way.inside[group] = tools }.onChange(of: tools) { _, t in way.inside[group] = t }
         .anchorPreference(key: ToolSpots.self, value: .bounds) { [group: $0] }
         .accessibilityLabel(group.short).accessibilityAddTraits(open ? .isSelected : [])
     }

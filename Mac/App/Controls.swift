@@ -9,10 +9,17 @@ struct Dial: View {
     var zero: Double?
     /// How the number reads: 0.5 as 50, with "%" after it.
     var times = 100.0, unit = "", digits = 0
+    /// More things are selected and each has another value: it says so instead of showing the first one.
+    var mixed = false
+    /// The slider changes each by the same (0 is as they are). What is written is for all of them, it goes here.
+    var written: ((Double) -> Void)?
     let live: (Double) -> Void
     let done: () -> Void
     @State private var text = ""
     @State private var now: Double?
+    /// The number as it was before somebody wrote into it. nil: nobody writes.
+    @State private var was: String?
+    @State private var id = UUID()
     @FocusState private var typing: Bool
 
     private func shown(_ v: Double) -> String {
@@ -23,22 +30,44 @@ struct Dial: View {
         HStack(spacing: 8) {
             Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.85).frame(width: 84, alignment: .leading)
             Slide(value: Binding { now ?? value } set: { v in now = v; live(v) }, range: range, zero: zero) { now = nil; done() }.accessibilityLabel(title)
+            let differs = mixed && now == nil && !typing
             HStack(spacing: 1) {
                 TextField("", text: $text).textFieldStyle(.plain).multilineTextAlignment(.trailing).font(.system(size: 12).monospacedDigit()).focused($typing)
-                    .onSubmit { commit(); typing = false }.onExitCommand { typing = false }.onChange(of: typing) { _, on in if on { text = shown(value) } else { text = shown(now ?? value) } }
-                    .accessibilityLabel(title)
-                if !unit.isEmpty { Text(unit).font(.system(size: 11)).foregroundStyle(Ink.faint) }
+                    .onSubmit { keep(); typing = false }.onExitCommand { was = nil; typing = false }.onChange(of: typing) { _, on in on ? begin() : end() }
+                    .opacity(differs ? 0 : 1).overlay(alignment: .center) { if differs { Text(L("mixed", "různé")).font(.system(size: 11.5)).foregroundStyle(Ink.soft).fixedSize().allowsHitTesting(false) } }
+                    .accessibilityLabel(title).accessibilityValue(differs ? L("mixed", "různé") : text)
+                if !unit.isEmpty, !differs { Text(unit).font(.system(size: 11)).foregroundStyle(Ink.faint) }
             }
             .padding(.horizontal, 5).frame(width: 50, height: 22).background(RoundedRectangle(cornerRadius: 5).fill(typing ? Ink.control : .clear)).overlay(RoundedRectangle(cornerRadius: 5).stroke(typing ? Ink.pick : Ink.line))
+            // (the unit and the edge of the box belong to the number too)
+            .contentShape(Rectangle()).onTapGesture { typing = true }
         }
         .frame(height: 26)
         .onAppear { text = shown(value) }
         .onChange(of: value) { _, v in if !typing { text = shown(v) } }
-        .onChange(of: now) { _, v in if let v, !typing { text = shown(v) } }
+        .onChange(of: now) { _, v in if let v, !typing { text = (written != nil && v * times > 0.5 ? "+" : "") + shown(v) } }
+    }
+    // A written number counts however the field is left: Enter, Tab or a click anywhere. Only Esc gives it up.
+    private func begin() {
+        text = mixed ? "" : shown(value)
+        was = text
+        Keys.writing = .init(id: id, leaves: true) { keep() }
+        Keys.pickNumber()
+    }
+    private func end() {
+        keep()
+        Keys.wrote(id)
+        was = nil
+        text = shown(now ?? value)
+    }
+    private func keep() {
+        guard let before = was, before != text else { return }
+        was = text
+        commit()
     }
     private func commit() {
         guard let v = Double(text.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: CharacterSet(charactersIn: " %"))) else { return text = shown(value) }
-        live(range.clamp(v / times))
+        if let written { written(v / times) } else { live(range.clamp(v / times)) }
         done()
     }
 }
@@ -55,6 +84,8 @@ struct Fold<Content: View>: View {
     var remove: (() -> Void)?
     /// The only section of its tab: always open.
     var fixed = false
+    /// How many of the selected things have it, when not all do.
+    var some: String?
     @ViewBuilder let content: Content
     @Environment(\.aim) private var aim
     @Environment(\.reveal) private var reveal
@@ -74,14 +105,16 @@ struct Fold<Content: View>: View {
                         if let tool { ToolIcon(tool: tool, size: 12).foregroundStyle(tool.group.tint).frame(width: 20) }
                         Text(name).font(.system(size: 13, weight: .semibold))
                         if changed { Circle().fill(Ink.pick).frame(width: 5, height: 5) }
+                        if let some { Text(some).font(.system(size: 11)).foregroundStyle(Ink.soft).lineLimit(1) }
                         Spacer(minLength: 0)
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityLabel(name)
                 if changed, let reset { Button { reset() } label: { Image(systemName: "arrow.counterclockwise").font(.system(size: 11)) }.buttonStyle(Plain(bare: true)).help(L("Reset to the original", "Vrátit na původní")).accessibilityLabel(L("Reset", "Vrátit") + " " + name) }
-                if let go = remove ?? shut {
-                    let what = remove == nil ? L("Close", "Zavřít") : L("Remove", "Odebrat")
-                    Button { go() } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)) }.buttonStyle(Plain(bare: true)).help(what).accessibilityLabel(what + " " + name)
-                }
+                // (a cross takes the thing off the clip. What was only opened is closed by a word.)
+                if let remove {
+                    let what = L("Remove", "Odebrat")
+                    Button { remove() } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)) }.buttonStyle(Plain(bare: true)).help(what).accessibilityLabel(what + " " + name)
+                } else if let shut { Button(loc("Done")) { shut() }.buttonStyle(Plain(bare: true)).help(L("Closes it, what you set stays.", "Zavře to, co nastavíš, zůstane.")).accessibilityLabel(L("Close", "Zavřít") + " " + name) }
             }.frame(height: 26)
             if open { content.environment(\.picked) { if let tool { reveal?(tool) } } }
         }
@@ -93,6 +126,11 @@ struct Fold<Content: View>: View {
                 .onChange(of: aim, initial: true) { _, a in if a?.tool == tool, !self.open { flip(true) } }
         } else { all }
     }
+}
+
+/// "on 1 of 3" beside the name of a section that not all of the selected things have.
+func onSome(_ n: Int, of all: Int) -> String? {
+    n == 0 || n == all ? nil : L("on \(n) of \(all)", "jen na " + Tongue.count(n, ("", ""), ("klipu", "klipech", "klipech")))
 }
 
 /// A section opened by its name comes into view with all that is in it.

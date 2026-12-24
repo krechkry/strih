@@ -119,7 +119,7 @@ struct EffectsPanel: View {
             }
         }
         .onChange(of: s.lutsAdded) { luts = LUTLibrary.files() }
-        .task(id: "\(part)\(clip?.id.uuidString ?? "")") { await load() }
+        .task(id: "\(part)\((part == 1 ? s.joint?.id : nil)?.uuidString ?? clip?.id.uuidString ?? "")") { await load() }
     }
 
     private var hint: String {
@@ -145,7 +145,10 @@ struct EffectsPanel: View {
         if s.p.joints.isEmpty { return L("Transitions go between two clips.", "Přechody patří mezi dva klipy.") }
         if let some = s.cutsInPart { return inPart(some) }
         if s.pickedCut != nil { return L("Click to put it on the picked cut.", "Kliknutí ho dá na vybraný střih.") }
-        return L("Click to put it on the cut nearest the playhead, or drag it onto a cut.", "Kliknutí ho dá na střih nejblíž playheadu, nebo ho na střih přetáhni.")
+        // (the cut is named: with a clip selected it is the one at its start, otherwise the nearest one)
+        guard let j = s.joint else { return L("Drag it onto a cut.", "Přetáhni ho na střih.") }
+        let a = Files.name(j.before.mediaFile), b = Files.name(j.after.mediaFile)
+        return L("Click to put it between \(a) and \(b), or drag it onto another cut.", "Kliknutí ho dá mezi \(a) a \(b), nebo ho přetáhni na jiný střih.")
     }
     private func inPart(_ some: [Project.Joint]) -> String {
         switch some.count {
@@ -157,12 +160,18 @@ struct EffectsPanel: View {
 
     private func load() async {
         guard let c = clip else { bases = []; return }
+        // the two pictures that meet where it would go
+        if part == 1, let j = s.joint {
+            var two: [CIImage] = []
+            for x in [j.before, j.after] { if let i = await LookShot.raw(x.mediaFile, (x.inPoint + x.outPoint) / 2) { two.append(i) } }
+            if !Task.isCancelled { bases = two }
+            return
+        }
         let mid = c.inPoint + (c.outPoint - c.inPoint) / 2
         var out = [await LookShot.raw(c.mediaFile, mid)].compactMap { $0 }
         if part == 1 {
-            // the two pictures that meet, or another moment of the same shot
-            let j = s.p.joints, other = j.first { $0.before.id == c.id }?.after ?? j.first { $0.after.id == c.id }?.before ?? c
-            if let b = await LookShot.raw(other.mediaFile, other.id == c.id ? c.inPoint : (other.inPoint + other.outPoint) / 2) { out.append(b) }
+            // (no cut yet: another moment of the same shot)
+            if let b = await LookShot.raw(c.mediaFile, c.inPoint) { out.append(b) }
         }
         if !Task.isCancelled { bases = out }
     }

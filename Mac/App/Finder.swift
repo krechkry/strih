@@ -122,6 +122,7 @@ extension Session {
             if picked.count > 1 { return Tongue.count(picked.count, ("clip", "clips"), ("klip", "klipy", "klipů")) }
             return pickedClips.first.map { Files.name($0.mediaFile) } ?? p.overlays.first { picked.contains($0.id) }?.kind.mediaFile.map { Files.name($0) }
         case .text: return loc("Text")
+        case .mixed: return pickedWords?.title
         case .words: return L("Caption", "Titulek")
         case .sounds: return p.audio.first { picked.contains($0.id) }?.name
         case .none where part != nil: return L("the marked part, \(part!.long.length)", "označený úsek, \(part!.long.length)")

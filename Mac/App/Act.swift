@@ -206,6 +206,7 @@ enum Act: String, CaseIterable {
 
     func run() {
         let desk = Desk.shared
+        Keys.keepWriting()
         switch self {
         case .new: if desk.session != nil { desk.goHome() }; desk.begin(.blank, []); return
         case .open: desk.chooseAny(); return
@@ -288,7 +289,44 @@ enum Act: String, CaseIterable {
 @MainActor
 enum Keys {
     /// Text is being written: plain keys are letters.
-    static var typing: Bool { NSApp.keyWindow?.firstResponder is NSText || App.delegate.window?.firstResponder is NSText }
+    static var typing: Bool { field != nil }
+    private static var field: NSText? { (NSApp.keyWindow?.firstResponder as? NSText) ?? App.delegate.window?.firstResponder as? NSText }
+
+    /// What is being written on the right and may not be in the project yet. It is kept before anything else is done, so
+    /// a number or a word is never lost. `leaves`: a click elsewhere ends it (a number), words are written on.
+    struct Writing { let id: UUID, leaves: Bool, keep: () -> Void }
+    static var writing: Writing?
+    static func keepWriting() { writing?.keep() }
+    static func wrote(_ id: UUID) { if writing?.id == id { writing = nil } }
+    /// A click came at this place of the window.
+    static func clicked(_ at: NSPoint, in w: NSWindow) {
+        guard let x = writing, let t = w.firstResponder as? NSTextView, !t.visibleRect.contains(t.convert(at, from: nil)) else { return }
+        x.keep()
+        if x.leaves { w.makeFirstResponder(nil) }
+    }
+    /// A number that was clicked is picked whole, the next key replaces it.
+    static func pickNumber() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(SelfDrive.on ? 150 : 20))
+            for _ in 0..<80 where NSEvent.pressedMouseButtons & 1 != 0 { try? await Task.sleep(for: .milliseconds(20)) }
+            if let t = field as? NSTextView, t.isFieldEditor, t.selectedRange().length == 0 { t.selectAll(nil) }
+        }
+    }
+    /// Select all, undo and redo belong to the field that is being written in. (Words of a text over the video are in the
+    /// project as they are written, they come back like any other step.)
+    static func isForField(_ a: Act) -> Bool {
+        guard let t = field as? NSTextView else { return false }
+        return switch a {
+        case .selectAll: true
+        case .undo: writing?.leaves != false && t.undoManager?.canUndo == true
+        case .redo: writing?.leaves != false && t.undoManager?.canRedo == true
+        default: false
+        }
+    }
+    static func inField(_ a: Act) {
+        guard let t = field as? NSTextView else { return }
+        switch a { case .selectAll: t.selectAll(nil); case .undo: t.undoManager?.undo(); case .redo: t.undoManager?.redo(); default: break }
+    }
 
     /// Something else was clicked: keys don't go to a field any more. (Its text stays, a name just written is kept.)
     static func leaveText() { if typing { App.delegate.window?.makeFirstResponder(nil) } }

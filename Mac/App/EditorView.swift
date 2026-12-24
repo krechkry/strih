@@ -28,9 +28,9 @@ struct EditorView: View {
                     LeftPanel(s: s).frame(width: l)
                     Divide(value: $left, across: true, sign: 1, range: 300...560)
                     VStack(spacing: 0) {
-                        Picture(s: s)
-                        // (in the middle of the bar, so it hides nothing that is being cropped)
-                        PlayBar(s: s).overlay { if let m = s.inPicture { InPictureLine(s: s, m: m) } }
+                        // (over the picture, away from its edges and gone while one is dragged: Play stays free)
+                        Picture(s: s).overlay(alignment: .bottom) { if case .crop = s.inPicture { CropLine(s: s).padding(.bottom, 44) } }
+                        PlayBar(s: s)
                     }.background(Ink.back, ignoresSafeAreaEdges: [])
                     Divide(value: $right, across: true, sign: -1, range: 270...460)
                     Inspector(s: s).frame(width: r)

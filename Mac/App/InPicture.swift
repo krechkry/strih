@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import SwiftUI
 @testable import Bombocut
 
@@ -54,18 +55,18 @@ extension Session {
     }
 }
 
-/// Says what the mouse does in the picture now, and ends it.
-struct InPictureLine: View {
-    let s: Session, m: Session.InPicture
-    private var crops: Bool { if case .crop = m { true } else { false } }
+/// Says that the edges can be dragged now, and ends it.
+struct CropLine: View {
+    let s: Session
     var body: some View {
         HStack(spacing: 12) {
-            Text(crops ? L("Drag the edges. Grab the middle to move the crop.", "Táhni za okraje. Chytni výřez uprostřed a posuň ho.") : L("Click the color in the picture that should go.", "Klikni v obraze na barvu, která má zmizet.")).font(.body13).foregroundStyle(Ink.text).lineLimit(1)
-            if crops { Button(loc("Done")) { s.inPicture = nil }.buttonStyle(Main()).help("Enter") } else { Button(L("Cancel", "Zrušit")) { s.inPicture = nil }.buttonStyle(Plain()).help("Esc") }
+            Text(L("Drag the edges. Grab the middle to move the crop.", "Táhni za okraje. Chytni výřez uprostřed a posuň ho.")).font(.body13).lineLimit(1).fixedSize()
+            Button(loc("Done")) { s.inPicture = nil }.buttonStyle(Main()).help("Enter")
         }
         .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 7)
         .background(RoundedRectangle(cornerRadius: 11).fill(Ink.control)).overlay(RoundedRectangle(cornerRadius: 11).stroke(Ink.line)).onTop("mode")
         .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
+        .opacity(s.draft == nil ? 1 : 0).animation(.easeOut(duration: 0.12), value: s.draft == nil)
     }
 }
 
@@ -137,7 +138,7 @@ struct CropPart: View {
 }
 
 struct KeyPart: View {
-    let s: Session, one: Looks, ids: Set<UUID>, over: Bool
+    let s: Session, one: Looks, ids: Set<UUID>, some: String?, over: Bool
     let live: (@escaping (inout Looks) -> Void) -> Void, set: (String, @escaping (inout Looks) -> Void) -> Void
     var body: some View {
         let k = one.key, name = Tool.key.name, plain = ChromaKey(), picks = s.inPicture == .color(one.id)
@@ -145,13 +146,14 @@ struct KeyPart: View {
             Dial(title: t, value: k?[keyPath: at] ?? 0, range: r, zero: plain[keyPath: at], unit: "%", live: { v in live { $0.key?[keyPath: at] = v } }, done: { s.keepPreview(name, still: true) })
         }
         let screen = k.map { $0.screen == .green ? 1 : $0.screen == .blue ? 2 : 3 } ?? 0
-        return Fold(tool: .key, remove: { s.drop(.key) { [ids] in $0.eachLook(ids) { $0.key = nil } } }) {
+        return Fold(tool: .key, remove: { s.drop(.key) { [ids] in $0.eachLook(ids) { $0.key = nil } } }, some: some) {
             Choice(pick: Binding { screen } set: { v in s.key(v == 1 ? ChromaKey.green : ChromaKey.blue, on: ids) }, all: [(1, loc("Green")), (2, loc("Blue"))], wide: true)
             if ids.count == 1 {
                 HStack(spacing: 8) {
                     Button { if picks { s.inPicture = nil } else { s.start(.color(one.id)) } } label: { Label(picks ? L("Click in the picture…", "Klikni v obraze…") : L("Pick from the picture", "Vybrat z obrazu"), systemImage: "eyedropper") }.buttonStyle(Plain())
                     if let k { Circle().fill(k.color.color).frame(width: 18, height: 18).overlay(Circle().stroke(Ink.line)).accessibilityHidden(true) }
                 }
+                if picks { Text(L("On the color that should go. Esc leaves it as it was.", "Na barvu, která má zmizet. Esc to nechá, jak to bylo.")).font(.small).foregroundStyle(Ink.pick).fixedSize(horizontal: false, vertical: true) }
             }
             if k != nil {
                 if !over { Text(L("What lies under it shows instead. Put the shot on the track above another one.", "Místo plátna je vidět, co leží pod ním. Dej záběr na stopu nad jiný.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
@@ -167,8 +169,54 @@ struct KeyPart: View {
     }
 }
 
+/// Whether there is anybody (or anything that stands out) in a picture of some footage.
+private enum Somebody {
+    static func isIn(_ file: String, _ t: Double, _ kind: SubjectMask.Kind) async -> Bool? {
+        let g = AVAssetImageGenerator(asset: AVURLAsset(url: Paths.mediaURL(file)))
+        g.appliesPreferredTrackTransform = true
+        g.maximumSize = CGSize(width: 512, height: 512)
+        (g.requestedTimeToleranceBefore, g.requestedTimeToleranceAfter) = (CMTime(value: 1, timescale: 5), CMTime(value: 1, timescale: 5))
+        guard let i = try? await g.image(at: CMTime(seconds: max(0, t), preferredTimescale: 600)).image else { return nil }
+        return await Task.detached(priority: .utility) {
+            let c = CIImage(cgImage: i)
+            guard let m = SubjectMasker.shared.mask(for: c, frame: c.extent, kind: kind) else { return false }
+            // (small on purpose: a few bright points are noise, a person is an area)
+            let k = 64 / max(c.extent.width, c.extent.height), small = m.transformed(by: CGAffineTransform(scaleX: k, y: k)), w = 64
+            var d = [UInt8](repeating: 0, count: w * w * 4)
+            CIContext(options: [.cacheIntermediates: false]).render(small, toBitmap: &d, rowBytes: w * 4, bounds: CGRect(x: 0, y: 0, width: w, height: w), format: .RGBA8, colorSpace: nil)
+            return stride(from: 0, to: d.count, by: 4).filter { d[$0] > 110 }.count >= 4
+        }.value
+    }
+}
+/// Under the choice of a mask: that there is nobody to be found where the playhead stands. Otherwise the whole picture
+/// goes blurred or black and nobody knows why.
+private struct NobodyHere: View {
+    let s: Session, id: UUID, kind: SubjectMask.Kind
+    @State private var none = false
+    private struct Place: Equatable { let file: String, t: Double, kind: SubjectMask.Kind }
+    private var place: Place? {
+        guard !s.stage.playing, let c = s.p.clipAnywhere(id), let from = s.p.clipStart(id) else { return nil }
+        return Place(file: c.mediaFile, t: (c.retime.source(atLocal: min(max(0, s.stage.time - from), max(0, c.duration - 0.05))) * 4).rounded() / 4, kind: kind)
+    }
+    var body: some View {
+        VStack(spacing: 0) {   // (there also when empty, or nobody would look)
+            if none {
+                Label(kind == .person ? L("I don't see anybody in this picture. Try the main thing.", "V tomhle obraze nikoho nevidím. Zkus Hlavní věc.") : L("Nothing stands out in this picture.", "V tomhle obraze nic nevyčnívá."), systemImage: "person.fill.questionmark")
+                    .font(.small).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .task(id: place) {
+            guard let x = place else { return }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            let found = await Somebody.isIn(x.file, x.t, x.kind)
+            if !Task.isCancelled { none = found == false }
+        }
+    }
+}
+
 struct MaskPart: View {
-    let s: Session, one: Looks, ids: Set<UUID>
+    let s: Session, one: Looks, ids: Set<UUID>, some: String?
     let live: (@escaping (inout Looks) -> Void) -> Void, set: (String, @escaping (inout Looks) -> Void) -> Void
     /// A picture has no background to change, it is only cut out. Over the video cutting out is what one wants first.
     let clip: Bool, over: Bool
@@ -177,7 +225,7 @@ struct MaskPart: View {
         func dial(_ t: String, _ at: WritableKeyPath<SubjectMask, Double>, in r: ClosedRange<Double> = 0...1) -> some View {
             Dial(title: t, value: m?[keyPath: at] ?? 0, range: r, zero: 0, unit: "%", live: { v in live { $0.mask?[keyPath: at] = v } }, done: { s.keepPreview(name, still: true) })
         }
-        return Fold(tool: .mask, remove: { s.drop(.mask) { [ids] in $0.eachLook(ids) { $0.mask = nil } } }) {
+        return Fold(tool: .mask, remove: { s.drop(.mask) { [ids] in $0.eachLook(ids) { $0.mask = nil } } }, some: some) {
             Choice(pick: Binding { painted ? 3 : m == nil ? 0 : m!.kind == .person ? 1 : 2 } set: { v in
                 set(name) { l in
                     var n = l.mask ?? { var n = SubjectMask(blur: over ? 0 : 0.5); if clip, over { n.cutOut = true }; return n }()
@@ -185,6 +233,7 @@ struct MaskPart: View {
                     l.mask = n
                 }
             }, all: [(1, loc("People")), (2, L("Main thing", "Hlavní věc"))], wide: true)
+            if let m, ids.count == 1, m.kind == .person || m.kind == .subject { NobodyHere(s: s, id: one.id, kind: m.kind) }
             if let m {
                 if painted { Text(L("A mask painted on the iPhone. It stays as it is until you pick another one.", "Maska namalovaná na iPhonu. Zůstane, dokud nevybereš jinou.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
                 if clip {
