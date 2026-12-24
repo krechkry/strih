@@ -220,7 +220,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                          render: request.size, preview: info.preview)
         // disabled: drawn as the background anyway, no frame engine work. A hot phone / Low Power Mode: the preview
         // shows plain frames (the export still gets smooth slow motion and motion blur)
-        if info.off || (info.preview && PowerSaver.on) { ready(CIImage(video: src)); return }
+        if info.off || info.gone != nil || (info.preview && PowerSaver.on) { ready(CIImage(video: src)); return }
         // Slow Shutter: a long exposure, blurred from the frames at the shutter's opening and closing (both sides)
         let longShutter = (info.steps?.open ?? 0) > 0.0001
         let motionBlur = longShutter ? 1.0 : state.motionBlur
@@ -529,6 +529,15 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let info = p.layer.info, state = p.state, srcT = p.srcT
         // disabled: its place on the timeline shows the background, nothing of the clip
         if info.off { return CIImage(color: StackStore.shared.background).cropped(to: frame) }
+        #if os(macOS)
+        // its file can't be read: black with its name, over the whole frame, on a higher track where the clip lies
+        if let w = info.gone {
+            guard info.over else { return MissingClip.card(w, size) }
+            let high = 540.0, card = MissingClip.card(w, CGSize(width: Canvas.even(high * min(max(w.shape, 0.3), 4)), height: Int(high)))
+            return Self.place(card, prefTransform: .identity, fill: state.fill, transform: p.look.transform, in: size)
+                .composited(over: CIImage(color: .clear).cropped(to: frame)).cropped(to: frame)
+        }
+        #endif
         var look = p.look
         if info.preview && LookStore.shared.bypassEffects { look.effects = Effects() }
         // AutoZoom: from the clip's first frame to its last, on top of its own placement

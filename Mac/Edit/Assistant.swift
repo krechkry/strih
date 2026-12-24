@@ -201,7 +201,7 @@ final class Assistant {
                 if !rest.isEmpty { out += "\nfootage not in the video (footage with this project says what is in it): " + rest.map { "\($0.name)\($0.title.map { " \"\($0)\"" } ?? "")\($0.still == true ? " photo" : $0.length.map { " \($0.short) s" } ?? "")" }.joined(separator: ", ") }
                 for l in doc.locks { out += "\nLOCKED \(doc.spoken.first { $0.media == l.media }?.name ?? l.media) \(l.from.short)-\(l.to.short): \(l.why)" }
                 for p in doc.proposals where p.open { out += "\nproposal " + t.proposal(p) }
-                for n in [left, Ready.shared.unseen(Self.offered(doc)), Ready.shared.missing(Self.offered(doc))].compactMap({ $0 }) { out += "\nNOTE: " + n }
+                for n in [Reading.note(Reading.bad(doc.project.neededFiles), doc), left, Ready.shared.unseen(Self.offered(doc)), Ready.shared.missing(Self.offered(doc))].compactMap({ $0 }) { out += "\nNOTE: " + n }
                 return .text(out)
         })
         all.append(BomboTool(name: "words", title: "Read what is said",
@@ -238,7 +238,9 @@ final class Assistant {
                 let at = (args["at"] as? [NSNumber] ?? []).map(\.doubleValue)
                 if let src = args["src"] as? [String] ?? (args["src"] as? String).map({ [$0] }) { return .image(try await Self.raw(doc, src, at: at), mime: "image/jpeg", note: "raw footage \(src.joined(separator: ", "))") }
                 let p = try (args["proposal"] as? String).map { try doc.result(of: $0).project } ?? doc.project
-                return .image(try await FrameMaker.sheet(p, at: at), mime: "image/jpeg", note: "frames at \(at.map(\.short).joined(separator: ", ")) s")
+                // (what can't be read is black with its name, the rest of the video is as it will be)
+                let bad = Reading.note(Reading.bad(p.neededFiles), doc).map { "\nNOTE: black pictures with a name: " + $0 } ?? ""
+                return .image(try await FrameMaker.sheet(p, at: at), mime: "image/jpeg", note: "frames at \(at.map(\.short).joined(separator: ", ")) s" + bad)
         })
         all.append(BomboTool(name: "edit", title: "Edit",
                       description: "Does these edits at once, all of them or none (in a project set to ask it lays them out as a proposal). Answers with the new revision, names of new clips and what the app newly measures as wrong. " + EditInput.help,
@@ -343,6 +345,7 @@ final class Assistant {
         var list: [(url: URL, file: FootageFile, name: String, at: Double?)] = []
         for n in src {
             let s = try doc.file(n), inside = Paths.mediaURL(s.media), u = FileManager.default.fileExists(atPath: inside.path) ? inside : URL(fileURLWithPath: s.path ?? inside.path)
+            if let why = Reading.note([s.media: Reading.of(u)].filter { $0.value != .fine }, doc) { throw EditError(why) }
             let f: FootageFile
             if let k = Footage.known(s) { f = k } else { f = try await Footage.quick(u) }
             if src.count == 1, !at.isEmpty { list += at.map { (u, f, n, $0) } } else { list.append((u, f, n, nil)) }

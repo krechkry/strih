@@ -767,6 +767,6 @@ extension Clip {
 }
 
 extension Project {
-    /// Footage that isn't on this Mac. An empty place misses nothing.
-    var lost: [String] { mediaFiles.filter { $0 != Clip.gapFile && !FileManager.default.fileExists(atPath: Paths.mediaURL($0).path) }.sorted() }
+    /// Files of the video that can't be read now (see `Reading`). An empty place misses nothing.
+    var lost: [String] { Reading.bad(neededFiles).keys.sorted() }
 }

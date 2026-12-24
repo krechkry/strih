@@ -3,6 +3,7 @@ import AVFoundation
 import UIKit
 #else
 import AppKit
+import os
 #endif
 
 /// What plays where a clip's video isn't on this device (a project from another device whose clips haven't come
@@ -56,7 +57,28 @@ enum MissingClip {
 
     /// Whether this clip's video is missing on this device.
     static func isMissing(_ clip: Clip) -> Bool {
-        !FileManager.default.fileExists(atPath: Paths.mediaURL(clip.mediaFile).path)
+        #if os(macOS)
+        // (on the Mac footage may be a link to a file the app isn't allowed to open: that one is there all the same)
+        if !clip.isGap { return Reading.of(clip.mediaFile) != .fine }
+        #endif
+        return !FileManager.default.fileExists(atPath: Paths.mediaURL(clip.mediaFile).path)
+    }
+
+    /// What plays instead of a clip whose video can't be had (nil: it can). On the Mac also instead of one that is there
+    /// and doesn't open, and it says which clip it is and why (`words`, drawn by the compositor).
+    static func stand(for clip: Clip, open: (URL) -> AVURLAsset) async -> (Clip, URL, Words?)? {
+        #if os(macOS)
+        if !clip.isGap {
+            var r = Reading.of(clip.mediaFile)
+            if r == .fine, await !Reading.plays(open(Paths.mediaURL(clip.mediaFile))) { r = .broken }
+            Reading.miss(clip.mediaFile, r)
+            guard r != .fine, let u = await url() else { return nil }
+            let words = Words(name: Reading.name(clip.mediaFile), why: r.why, shape: clip.aspect ?? 16.0 / 9)
+            return (standIn(for: clip, file: u.lastPathComponent), u, words)
+        }
+        #endif
+        guard isMissing(clip), let u = await url() else { return nil }
+        return (standIn(for: clip, file: u.lastPathComponent), u, nil)
     }
 
     /// The clip, playing the stand-in for as long as it lasts on the timeline (its look and transition stay).
@@ -82,6 +104,38 @@ enum MissingClip {
         c.motionBlurOn = false
         return c
     }
+
+    /// Which clip it is and why it isn't there, and the shape its picture has.
+    struct Words: Hashable, Sendable { var name: String, why: String, shape: Double }
+
+    #if os(macOS)
+    private static let cards = OSAllocatedUnfairLock<[String: CIImage]>(uncheckedState: [:])
+    /// Black with the words in the middle, `size` pixels.
+    static func card(_ w: Words, _ size: CGSize) -> CIImage {
+        let key = "\(w.name)|\(w.why)|\(Int(size.width))x\(Int(size.height))"
+        if let c = cards.withLockUnchecked({ $0[key] }) { return c }
+        let frame = CGRect(origin: .zero, size: size), k = min(size.width, size.height * 1.2)
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        let i = UIGraphicsImageRenderer(size: size, format: f).image { ctx in
+            UIColor.black.setFill()
+            ctx.fill(frame)
+            let style = NSMutableParagraphStyle()
+            style.alignment = .center
+            style.lineBreakMode = .byTruncatingMiddle
+            let small = style.mutableCopy() as! NSMutableParagraphStyle
+            small.lineBreakMode = .byWordWrapping
+            let a = NSAttributedString(string: w.name, attributes: [.font: UIFont.systemFont(ofSize: k * 0.06, weight: .bold), .foregroundColor: UIColor(white: 1, alpha: 0.92), .paragraphStyle: style])
+            let b = NSAttributedString(string: w.why, attributes: [.font: UIFont.systemFont(ofSize: k * 0.036, weight: .medium), .foregroundColor: UIColor(white: 1, alpha: 0.6), .paragraphStyle: small])
+            a.draw(in: CGRect(x: size.width * 0.06, y: size.height / 2 - k * 0.075, width: size.width * 0.88, height: k * 0.078))
+            b.draw(in: CGRect(x: size.width * 0.06, y: size.height / 2 + k * 0.012, width: size.width * 0.88, height: k * 0.14))
+        }
+        guard let cg = i.cgImage else { return CIImage(color: .black).cropped(to: frame) }
+        let c = CIImage(cgImage: cg)
+        cards.withLockUnchecked { if $0.count > 400 { $0 = [:] }; $0[key] = c }
+        return c
+    }
+    #endif
 
     @MainActor
     private static func picture(_ text: String) -> CGImage? {
