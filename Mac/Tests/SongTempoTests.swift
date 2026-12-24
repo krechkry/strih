@@ -2,7 +2,7 @@ import XCTest
 @testable import Bombocut
 
 @MainActor
-final class BeatGridTests: XCTestCase {
+final class SongTempoTests: XCTestCase {
     private func song(_ file: String, start: Double, from: Double = 0, long: Double = 30, bpm: Double = 120, first: Double = 0.25, speed: Double = 1) -> AudioItem {
         BeatCache.shared.seed((0..<200).map { first + Double($0) * 60 / bpm }, file: file)
         var a = AudioItem(file: file, name: "Song", sourceDuration: 100, start: start, duration: long)

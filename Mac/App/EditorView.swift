@@ -30,7 +30,8 @@ struct EditorView: View {
                     Divide(value: $left, across: true, sign: 1, range: 300...560)
                     VStack(spacing: 0) {
                         // (over the picture, away from its edges and gone while one is dragged: Play stays free)
-                        Picture(s: s).overlay(alignment: .bottom) { if case .crop = s.inPicture { CropLine(s: s).padding(.bottom, 44) } }.overlay { VoiceSign(s: s) }
+                        Picture(s: s).overlay(alignment: .bottom) { PictureLine(s: s).padding(.bottom, 44) }
+                            .overlay { VoiceSign(s: s) }
                         PlayBar(s: s)
                     }.background(Ink.back, ignoresSafeAreaEdges: [])
                     Divide(value: $right, across: true, sign: -1, range: 270...460)

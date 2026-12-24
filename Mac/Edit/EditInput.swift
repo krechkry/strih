@@ -172,6 +172,7 @@ struct EditInput {
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}; \
     {"do":"tidy"} sorts the timeline into tracks by what things are, from the top: texts and GIFs, adjustments, b-roll, video, then voice, music, sounds. The picture and the sound stay the same. New things find their track by themselves; \
     {"do":"parts","parts":[{"name":"Intro","clip":"c1"},{"name":"Interview","clip":"c4","at":12.5,"color":"violet"}]} the parts of the video, a colored strip over the tracks: all of them anew, each from the start of a clip or from "at" (seconds in its footage) to the next one. They move along with their clips. YouTube chapters are made of them (write, chapters).
+    \(shapeHelp)
     TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only in these clips, the other lines stay); \
     {"do":"caption_style","preset":"Brainrot","set":{"y":0.7}}; {"do":"caption","line":"t5","text":"one row / another row"}; {"do":"delete_caption","line":"t5"}; \
     {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."} in the middle of the picture; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}; \
@@ -587,6 +588,7 @@ struct EditInput {
                 d.bottom = y
             } else if let old, now.namesAreFree(old) { d.bottom = await bestSpot(now, d) }
             return [.nameStyle(d, side: try Self.side(x))]
+        case _ where Self.shapes.contains(what): return try await shape(x, what)
         default: throw EditError("there is no edit \"\(what)\". " + Self.help)
         }
     }
@@ -864,7 +866,7 @@ struct EditInput {
     }
 
     /// The clips an edit is about, in their order on the timeline: a name, a list, all, or what they are like.
-    private mutating func clips(_ x: [String: Any]) async throws -> [UUID] {
+    mutating func clips(_ x: [String: Any]) async throws -> [UUID] {
         if let s = x["clip"] as? String, s != "all" { return [try own[s] ?? UUID(uuidString: s) ?? doc.id(s)] }
         // (everything, or what something is like: only as far as the part goes. Named clips are what was meant)
         let r = x["clip"] is [String] ? nil : try part(x), some = r.map { inPart($0, x["do"] as? String ?? "") } ?? now.clips

@@ -23,7 +23,7 @@ extension Project {
     /// Where a bar of the song begins (seconds in the file), when the footage was listened to: the finer listening that
     /// looks for bars, not only for beats.
     @MainActor static func bar(of file: String) -> Double? {
-        Footage.note(file).flatMap { Footage.known($0.key) }?.song.flatMap { $0.sure > 0.3 ? $0.bar : nil }
+        Footage.known(Spoken(name: "", media: file, words: []))?.song.flatMap { $0.sure > 0.3 ? $0.bar : nil }
     }
     static func tempo(of a: AudioItem, _ b: [Double], bar: Double? = nil) -> SongTempo {
         let sp = max(a.speed, 0.01), bpm = 60 * Double(b.count - 1) / max(b.last! - b.first!, 0.01) * sp
