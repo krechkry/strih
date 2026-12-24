@@ -270,6 +270,77 @@ final class ParityFixtures: XCTestCase {
         try write(cases, "edits.json")
     }
 
+    // MARK: Empty places on the main track (iOS 1.6 05): Project.settleGaps
+
+    /// `before` and the same project `edited` go in, `settled` and how far everything moved (`shift`) come out. A gap
+    /// made on the way has a random id (compare those by their place).
+    struct GapCase: Codable { var name: String, before: String, edited: String, settled: String, shift: Double }
+
+    func testWriteGaps() throws {
+        func id(_ n: Int) -> UUID { UUID(uuidString: "00000000-0000-0000-0000-0000000006" + String(format: "%02d", n))! }
+        func text(_ n: Int, _ start: Double, _ length: Double) -> Overlay {
+            var o = Overlay(kind: .text("T\(n)"), start: start, duration: length)
+            o.id = id(n)
+            return o
+        }
+        var p = Project(name: "gaps")
+        p.id = id(0)
+        p.created = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        p.modified = p.created
+        p.clips = [1, 2].map { k in
+            var c = Clip(mediaFile: "clip\(k).mov", sourceDuration: 5)
+            c.id = id(10 + k)
+            return c
+        }
+        p.clips[1].cut = CutTransition(kind: .fade, duration: 0.5)
+        p.overlays = [text(1, 1, 2), text(2, 5, 1)]
+        var song = AudioItem(file: "song.m4a", name: "Song", sourceDuration: 60, start: 1, duration: 40)
+        song.id = id(20)
+        p.audio = [song]
+        var line = CaptionCue(start: 1, end: 2, text: "one two", words: [CaptionWord(text: "one", start: 1, end: 1.4), CaptionWord(text: "two", start: 1.5, end: 2)])
+        line.id = id(30)
+        p.captionTracks = [Captions(language: "en", words: line.words, cues: [line], style: CaptionTemplate.builtIns[0].style)]
+        p.tempo = ProjectTempo(bpm: 120, offset: 0.25)
+        p.exportRange = ExportRange(start: 2, end: 6)
+
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.sortedKeys]
+        func json(_ p: Project) throws -> String { String(data: try enc.encode(p), encoding: .utf8)! }
+        var cases: [GapCase] = []
+        /// The edit made to the last result; its result is what the next one starts from.
+        func step(_ name: String, follow: Bool = false, _ change: (inout Project) -> Void) throws {
+            let before = p
+            change(&p)
+            if follow { p.follow(from: before) }
+            let edited = p
+            let shift = p.settleGaps(from: before)
+            cases.append(GapCase(name: name, before: try json(before), edited: try json(edited), settled: try json(p), shift: shift))
+        }
+        func layer(_ n: Int, _ p: Project) -> Int { p.overlays.firstIndex { $0.id == id(n) }! }
+        try step("a layer that hangs over by itself changes nothing", follow: true) { $0.clips[1].outPoint = 1.2 }
+        try step("and neither does a longer clip", follow: true) { $0.clips[1].outPoint = 5 }
+        try step("in front of the first clip") { $0.overlays[layer(1, $0)].start = -2 }
+        try step("past the last clip") { $0.overlays[layer(2, $0)].start = 13 }
+        try step("back over the empty place") { $0.overlays[layer(1, $0)].start = 0.5 }
+        try step("further out again") { $0.overlays[layer(1, $0)].start = -1 }
+        try step("a clip in front of the title", follow: true) { p in let c = p.clips.remove(at: 1); p.clips.insert(c, at: 0) }
+        try step("the title goes") { $0.overlays.remove(at: layer(1, $0)) }
+        try step("the end pulled in") { $0.overlays[layer(2, $0)].start = 9.8 }
+        try step("past the end again") { $0.overlays[layer(2, $0)].start = 11 }
+        try step("closed by hand") { p in p.closeGap(p.clips.last!.id) }
+        try step("an adjustment layer past the end") { p in
+            var o = Overlay(kind: .adjustment, start: 9, duration: 4)
+            o.id = id(3)
+            p.overlays.append(o)
+        }
+        try step("nothing but a title") { p in p.clips = []; p.overlays = []; p.audio = []; p.captionTracks = [] }
+        try step("begun with a title") { $0.overlays = [text(4, 0, 3)] }
+        try step("two titles") { $0.overlays.append(text(5, 3, 2)) }
+        try step("the first one goes") { $0.overlays.removeFirst() }
+        try step("and the other") { $0.overlays = [] }
+        try write(cases, "gaps.json")
+    }
+
     // MARK: Adjust colors: EffectsRenderer.color in the compositor's Core Image setup (working space Rec. 709)
 
     struct ColorCase: Codable { var name: String; var effects: Effects; var output: [[Int]] }

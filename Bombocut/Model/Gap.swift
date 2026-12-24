@@ -158,6 +158,13 @@ extension Project {
         guard hasGaps || old.hasGaps || overlays.contains(where: { $0.holdsVideo && ($0.start < 0 || $0.end > duration) }) else { return 0 }
         var shift = 0.0
 
+        // no transition into or out of nothing: without its overlap what comes after sits later
+        if clips.indices.dropFirst().contains(where: { clips[$0].cut != nil && !isCut($0 - 1) }) {
+            let overlapped = self
+            for k in clips.indices.dropFirst() where !isCut(k - 1) { clips[k].cut = nil }
+            follow(from: overlapped)
+        }
+
         // the layers whose end was put past the end of the video here, not left there by an edit of the clips
         // (a copy or a half of a layer that hung over already is not a new one)
         let was = Dictionary(old.overlays.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -210,10 +217,6 @@ extension Project {
         }
         if let to = overlays.filter({ stretched.contains($0.id) }).map(\.end).max() { reach(to) }
 
-        // no transition into or out of nothing
-        if hasGaps {
-            for k in clips.indices.dropFirst() where clips[k].cut != nil && !isCut(k - 1) { clips[k].cut = nil }
-        }
         return shift
     }
 }
