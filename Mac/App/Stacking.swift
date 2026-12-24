@@ -216,7 +216,10 @@ struct StackSpeedPart: View {
         let one = all[0], ids = all.map(\.id), mixed = all.contains { abs($0.speed - one.speed) > 0.004 }
         Fold(tool: .speed, changed: all.contains { abs($0.speed - 1) > 0.001 }, reset: { s.setStackSpeed(ids, 1) }, fixed: true) {
             Choice(pick: Binding { mixed ? -1 : one.speed } set: { s.setStackSpeed(ids, $0) }, all: [(0.25, "¼"), (0.5, "½"), (1, "1×"), (1.5, L("1.5×", "1,5×")), (2, "2×"), (4, "4×")], wide: true)
-            Dial(title: L("Exactly", "Přesně"), value: one.speed, range: 0.05...15, zero: 1, unit: "%", mixed: mixed, live: { s.tryStackSpeed(ids, $0) }, done: { s.keepPreview(Tool.speed.name, settled: true) })
+            Dial(title: L("Exactly", "Přesně"), value: one.speed, range: 0.05...15, zero: 1, unit: "%", mixed: mixed, scale: .stack, live: { s.tryStackSpeed(ids, $0) }, done: { s.keepPreview(Tool.speed.name, settled: true) })
+            if all.count == 1, let long = s.p.stackLength(one.id) {
+                SecondsRow(title: L("Length", "Délka"), value: long, note: L("The speed changes to fit it.", "Rychlost se jí přizpůsobí.")) { v in s.setStackSpeed(ids, one.speed * long / v) }
+            }
             Text(L("Everything in the Stack goes faster or slower, on top of the speed of each clip.", "Zrychlí nebo zpomalí celou skupinu, k vlastní rychlosti klipů navíc.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
         }
     }

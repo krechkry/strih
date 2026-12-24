@@ -92,6 +92,10 @@ enum EditCommand: Codable, Equatable {
     case kind(String)
     /// Stretches of the talk that go all at once: pauses, hesitations, sentences said again.
     case clean([Bit])
+    /// Clips and layers held together as one thing, and apart again.
+    case stack(new: UUID, of: [UUID])
+    case unstack(UUID)
+    case stackLook(UUID, StackSet)
     /// A silent shot over the talk, which goes on under it.
     case over(Shot)
     case canvas(Canvas)
@@ -250,7 +254,7 @@ extension Project {
     }
 
     private mutating func change(_ command: EditCommand) throws {
-        if try changeLook(command) || changeShape(command) { return }
+        if try changeLook(command) || changeShape(command) || changeStack(command) { return }
         func finite(_ v: Double, _ name: String) throws { if !v.isFinite { throw EditError("\(name) is not a number") } }
         switch command {
         case .cameras, .show, .hear, .onCamera: throw EditError("only a podcast with more cameras has them, line_up makes one")   // (done by `changeRig`)

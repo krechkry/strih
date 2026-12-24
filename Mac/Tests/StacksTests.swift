@@ -278,3 +278,55 @@ final class StacksTests: XCTestCase {
         XCTAssertEqual(d.project.stacks.map(\.id), [id])
     }
 }
+
+extension StacksTests {
+    /// Pauses out: the pieces of a clip hold together, those of a clip in a Stack stay in it.
+    func testPiecesHoldTogether() throws {
+        let was = EditTests.doc(), c = was.project.clips
+        var d = was
+        func pieces(_ x: Clip) -> [Clip] {
+            var a = x, b = x
+            a.outPoint = x.inPoint + 4
+            (b.id, b.inPoint) = (UUID(), x.inPoint + 6)
+            return [a, b]
+        }
+        let one = pieces(c[0]), last = pieces(c[2])
+        try d.change("x", settled: true) { try $0.fall(c[0].id, into: one, stack: true) }
+        XCTAssertEqual(d.project.stacks.map(\.clipIDs), [one.map(\.id)])
+        XCTAssertEqual(d.project.duration, 28, accuracy: 0.001)
+        let id = UUID()
+        try d.change("x", settled: true) { try $0.stackUp([c[1].id, c[2].id], id: id) }
+        try d.change("x", settled: true) { try $0.fall(c[2].id, into: last, stack: true) }
+        XCTAssertEqual(d.project.stacks.count, 2)
+        XCTAssertEqual(d.project.stack(named: id)?.clipIDs, [c[1].id] + last.map(\.id))
+        // on a higher track they are layers that hold together
+        d = was
+        try d.change("x", settled: true) { $0.carry([c[0].id], by: 0, up: 2) }
+        try d.change("x", settled: true) { try $0.fall(c[0].id, into: one, stack: true) }
+        XCTAssertEqual(d.project.stacks.first?.isLayersOnly, true)
+        XCTAssertEqual(d.project.stacks.first?.layerIDs.count, 2)
+    }
+}
+
+extension StacksTests {
+    /// What a model writes about Stacks.
+    @MainActor
+    func testCommandsOfAModel() async throws {
+        var d = EditTests.doc()
+        func run(_ json: String) async throws {
+            let list = try JSONSerialization.jsonObject(with: Data("[\(json)]".utf8)) as! [[String: Any]]
+            let i = try await EditInput.read(list, d, why: false)
+            try d.perform(i.steps.map(\.command), what: "x")
+        }
+        try await run(#"{"do":"stack","things":["c1","c2","l1"],"as":"uvod"},{"do":"stack_look","stack":"uvod","opacity":0.5,"speed":2,"filter":"none"}"#)
+        XCTAssertEqual(d.project.stacks.count, 1)
+        XCTAssertEqual(d.project.stacks[0].opacity, 0.5)
+        XCTAssertEqual(d.project.duration, 20, accuracy: 0.001)
+        XCTAssertEqual(d.name(d.project.stacks[0].id), "g1")
+        XCTAssertTrue(d.stackLines(d.project)[0].contains("in it c1 c2 l1: speed 2.00, opacity 0.50"), d.stackLines(d.project)[0])
+        try await run(#"{"do":"unstack","stack":"g1"}"#)
+        XCTAssertTrue(d.project.stacks.isEmpty)
+        XCTAssertEqual(d.project.duration, 30, accuracy: 0.001)
+        do { try await run(#"{"do":"stack","things":["c1","s1"]}"#); XCTFail("a sound doesn't go into it") } catch {}
+    }
+}

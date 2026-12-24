@@ -94,7 +94,7 @@ final class TimelineView: NSView {
     /// The parts of the video, when it has some. The tracks begin under it.
     let strip: PartsStrip
     private var roof: CGFloat { Self.ruler + (p.parts == nil ? 0 : PartsStrip.high) }
-    private let bubble = Bubble()
+    private let bubble = Bubble(), lengthField = LengthField()
     private var bag: Set<AnyCancellable> = []
     private var dirty = false, unnamed = false
 
@@ -139,6 +139,7 @@ final class TimelineView: NSView {
         strip.guide = { [weak self] in self?.showSnap($0) }
         addSubview(bubble)
         bubble.isHidden = true
+        addSubview(lengthField)
         s.zoom.view = self
         s.stage.ticks.append { [weak self] t in self?.tick(t) }
         ThumbnailCache.shared.objectWillChange.sink { [weak self] in self?.later(names: false) }.store(in: &bag)
@@ -1035,6 +1036,7 @@ final class TimelineView: NSView {
             guard let i = item(id) else { return }
             if !s.picked.contains(id) { s.picked = [id] }
             s.stage.pause()
+            if clicks == 2 { return write(i, leading: l) }
             catching = catches(but: [id])
             drag = .edge(i, leading: l, from: at.x)
             peek(i, leading: l, by: 0)
@@ -1381,10 +1383,36 @@ final class TimelineView: NSView {
         return abs(t - x.end) < abs(t - y.start) ? (x.id, nil, x.end) : (nil, y.id, y.start)
     }
 
-    private func trim(_ i: Item, _ l: Bool, _ by: Double) {
-        var d = by
-        let e = l ? i.start : i.end
-        if let c = snap([e + d], catching) { d += c.0; showSnap(c.1) } else { showSnap(nil); d = s.stage.grid(e + d) - e }
+    /// The length of a thing written with the keyboard, its other edge stays (see LengthField).
+    func write(_ i: Item, leading l: Bool) {
+        let r = lengths(i, l).range, now = i.end - i.start, at = CGPoint(x: x(l ? i.start : i.end) + Self.head, y: top(rows[i.row]) - 40)
+        func read(_ t: String) -> Double? { TypedLength.read(t, now: now, frame: s.stage.frame).map(r.clamp) }
+        var last = now
+        lengthField.open(now, at: at, in: bounds, note: L("+10 is ten frames", "+10 je deset snímků")) { [weak self] t in
+            guard let self, let v = read(t) else { return "" }
+            last = v
+            self.held = [i.id: l ? Held(start: i.end - v, end: i.end) : Held(start: i.start, end: i.start + v)]
+            self.place()
+            self.peek(i, leading: l, by: l ? now - v : v - now)
+            let asked = TypedLength.read(t, now: now, frame: self.s.stage.frame) ?? v
+            return asked > v + 0.005 ? L("only \(v.secs) is there", "víc než \(v.secs) nemá") : self.frames(v - now)
+        } end: { [weak self] keep in
+            guard let self else { return }
+            self.letGo()
+            if keep, abs(last - now) > 0.0005 { self.keepLength(i, l, last) }
+            self.place()
+        }
+    }
+    private func keepLength(_ i: Item, _ l: Bool, _ now: Double) {
+        let closing = s.closeGaps, id = i.id
+        switch i.kind {
+        case .pic: s.arrange(L("Trim", "Zkrátit")) { $0.pull(id, leading: l, toLength: now, close: closing) }
+        case .sound: s.arrange(L("Trim the sound", "Zkrátit zvuk")) { $0.pullSound(id, leading: l, toLength: now) }
+        case .words: s.change(L("Caption timing", "Časování titulku"), settled: true) { q in q.cue(id) { c in if l { c.start = c.end - now } else { c.end = c.start + now } } }
+        }
+    }
+    /// How long it can be when this edge is pulled. `most`: it is the footage that ends there.
+    private func lengths(_ i: Item, _ l: Bool) -> (range: ClosedRange<Double>, most: Bool) {
         let len = i.end - i.start
         var r: ClosedRange<Double> = 0.1...36000, most = false
         switch i.thing {
@@ -1399,6 +1427,15 @@ final class TimelineView: NSView {
         }
         // nothing starts before the video does (with gaps closed the rest of the track makes room instead)
         if l, !(i.kind.isPic && s.closeGaps) { r = min(r.lowerBound, i.end)...max(min(r.lowerBound, i.end), min(r.upperBound, i.end)) }
+        return (r, most)
+    }
+
+    private func trim(_ i: Item, _ l: Bool, _ by: Double) {
+        var d = by
+        let e = l ? i.start : i.end
+        if let c = snap([e + d], catching) { d += c.0; showSnap(c.1) } else { showSnap(nil); d = s.stage.grid(e + d) - e }
+        let len = i.end - i.start
+        let (r, most) = lengths(i, l)
         let want = l ? len - d : len + d, now = r.clamp(want)
         d = l ? len - now : now - len
         amount = now
@@ -1424,13 +1461,7 @@ final class TimelineView: NSView {
         case .press(let id, _, let add): if !add { s.picked = [id] }
         case .edge(let i, let l, _):
             guard was[i.id] != nil, abs(amount - (i.end - i.start)) > 0.0005 else { break }
-            let now = amount, id = i.id
-            switch i.kind {
-            case .pic:
-                s.arrange(L("Trim", "Zkrátit")) { $0.pull(id, leading: l, toLength: now, close: closing) }
-            case .sound: s.arrange(L("Trim the sound", "Zkrátit zvuk")) { $0.pullSound(id, leading: l, toLength: now) }
-            case .words: s.change(L("Caption timing", "Časování titulku"), settled: true) { q in q.cue(id) { c in if l { c.start = c.end - now } else { c.end = c.start + now } } }
-            }
+            keepLength(i, l, amount)
         case .roll(let a, let b, _):
             guard moved, abs(amount) > 0.0005 else { break }
             let by = amount

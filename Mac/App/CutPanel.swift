@@ -33,6 +33,7 @@ struct TransitionRows: View {
             Dial(title: L("Length", "Délka"), value: now, range: least...most, zero: 0.5, times: 1, unit: "s", digits: 1,
                  live: { v in s.peek { q in for x in pulls { var n = x.cut; n.duration = min(max(v, x.least), x.most); try q.setCut(x.joint.id, n) } } },
                  done: { s.keepPreview(L("Length of the transition", "Délka přechodu"), settled: true) })
+            if let st = cut.style { CutStyleRows(s: s, ids: ids, style: st) }
             if let one, ids.count == 1, now > one.most - 0.02, let why = one.whyNoLonger { Text(why + ".").font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
         }
     }

@@ -168,6 +168,8 @@ struct EditInput {
     {"do":"frame","clip":"c3","on":"face"} a wide picture in a tall video goes to the one who talks (new clips do it by themselves); \
     {"do":"composite","layer":"l2","mode":"screen","opacity":0.6} how much of a clip, a picture or a text is seen and how it mixes with what is under it \
     (normal, screen, multiply, overlay, softLight, add, lighten, darken, difference); "clip" instead of "layer" for clips on the first track, they mix with the background; \
+    {"do":"stack","things":["c1","c2","l1"],"as":"intro"} holds clips (with all between them) and layers over them together as one clip, it is called g1; {"do":"unstack","stack":"g1"}; \
+    {"do":"stack_look","stack":"g1","opacity":0.8,"zoom":1.1,"x":0,"y":0,"volume":0.5,"speed":2,"filter":"none","adjust":{"exposure":0.1},"effect":"vhs","fade_in":0.5,"fade_out":1} over the whole of it, name only what changes; \
     {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}; \
     {"do":"size","to":"1080p","fps":25} what the finished video of this timeline is made in, only when the person asks (720p, 1080p, 1440p, 2160p or "auto", the usual one, mostly 1080p; "fps":"auto" as it was shot); \
@@ -456,6 +458,23 @@ struct EditInput {
             var from = try await clips(x)
             if x["clip"] == nil || x["clip"] as? String == "all", let r = try part(x), let o = now.layer(over: r) { from = [o.id] }
             return from.map { id in .effects(clip: id, name == "all" ? [] : worn(id).fxs.filter { $0.kind.rawValue.lowercased() != name && "\($0.kind)".lowercased() != name && $0.kind.title.lowercased() != name }) }
+        case "stack":
+            guard let some = names(x["things"]) else { throw EditError("\"things\" is a list of clips and layers, like [\"c1\",\"c2\",\"l1\"]") }
+            return [.stack(new: try newID(x), of: try some.map { try named($0) })]
+        case "unstack": return [.unstack(try thing("stack"))]
+        case "stack_look":
+            let id = try thing("stack")
+            guard let was = now.stack(named: id) else { throw EditError("that is not a Stack") }
+            var s = EditCommand.StackSet(opacity: try maybe("opacity"), zoom: try maybe("zoom"), x: try maybe("x"), y: try maybe("y"), volume: try maybe("volume"), speed: try maybe("speed"), fadeIn: try maybe("fade_in"), fadeOut: try maybe("fade_out"))
+            if let f = x["filter"] as? String { if let n = try Self.filter(f) { s.filter = LookFilter(id: n, strength: try maybe("strength") ?? 1) } else { s.bare = true } }
+            if let a = x["adjust"] as? [String: Any] { s.effects = try Patch.apply(a, to: was.look.effects, "the picture") }
+            if let n = x["effect"] as? String {
+                if n.lowercased() == "none" { s.fxs = [] } else {
+                    guard let k = FXKind.allCases.first(where: { "\($0)".lowercased() == n.lowercased() || $0.title.lowercased() == n.lowercased() }) else { throw EditError("there is no effect \"\(n)\"") }
+                    if !was.fxs.contains(where: { $0.kind == k }) { s.fxs = was.fxs + [ClipFX.factory(k)] }
+                }
+            }
+            return [.stackLook(id, s)]
         case "copy_look":
             let from = try clip(try thing("from")), parts = x["what"] as? [String] ?? ["filter", "adjust", "effects"]
             guard !parts.isEmpty, Set(parts).isSubset(of: ["filter", "adjust", "effects"]) else { throw EditError("\"what\" is a list of filter, adjust, effects") }
