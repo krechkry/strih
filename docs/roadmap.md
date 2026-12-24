@@ -45,7 +45,9 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 - [x] Jmenovky (`lower_third`), místo mimo titulky a obličeje
 - [x] Víc pokusů o stejnou větu pohromadě (`takes`)
 - [ ] Tlačítko na jmenovku v okně (příkaz je hotový)
-- [ ] Kdo mluví (hlas 1, hlas 2): potřebuje stáhnout další modely, rozhodne Krystof
+- [x] Kdo mluví (hlas 1, hlas 2): v přepisu, v přehledu i pro Clauda, hlasy jdou pojmenovat, stejný hlas se pozná napříč projektem. Krystof schválil stažení 22 MB (2026-12-24). Půjde do buildu 3
+- [ ] Vyzkoušet hlasy na skutečném rozhovoru s kamerou (měřené jsou jen volné nahrávky)
+- [ ] iPhone a Android: FluidAudio má v sobě fastcluster (BSD), jeho licenční text v appce chybí, na Macu už je
 - [ ] Poznat stejného člověka na víc záběrech: nástroje od Applu nestačí (změřeno), cizí model by schválil Krystof
 
 ## 1.5 (větev `v1.5`)

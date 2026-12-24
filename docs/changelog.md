@@ -36,6 +36,7 @@ NEW IN MAC 2.0
 - Claude can suggest clips from an interview: they show marked in the text with a reason, you change them, drop them or make videos from them.
 - Drop a pile of footage into a project and Claude knows all of it: what is said, sounds, calm places. No folders to allow, it gets ready in the background while you cut.
 - Claude sees the whole footage at a glance, finds every try at the same sentence, and asks for a folder with one click when it needs one.
+- Who is speaking: the text of an interview shows voice 1 and voice 2, the same voice across all your footage. Give them names, or tell Claude to keep only the answers. One small download (22 MB), everything stays on your Mac.
 - Names of people in the lower third, one look for the whole video, never over a face or the captions.
 - Save an overview of your footage as a PDF for any other AI.
 
@@ -69,6 +70,7 @@ NOVÉ V MACU 2.0
 - Claude umí navrhnout klipy z rozhovoru: v textu je uvidíš označené i s důvodem, upravíš je, smažeš, nebo z nich uděláš videa.
 - Hoď do projektu hromadu záběrů a Claude je všechny zná: co se říká, zvuky, klidná místa. Žádné povolování složek, připraví se na pozadí, zatímco stříháš.
 - Claude vidí celý materiál na jeden pohled, najde všechny pokusy o stejnou větu, a když potřebuje složku, požádá a stačí jedno kliknutí.
+- Kdo mluví: v přepisu rozhovoru vidíš hlas 1 a hlas 2, stejný hlas na všech záběrech. Pojmenuj si je, nebo řekni Claudovi, ať nechá jen odpovědi. Jedno malé stažení (22 MB), všechno zůstává na tvém Macu.
 - Jmenovky lidí, jeden vzhled pro celé video, nikdy přes obličej ani přes titulky.
 - Přehled záběrů jde uložit jako PDF pro jakoukoliv jinou AI.
 

@@ -6,6 +6,7 @@ struct SettingsCard: View {
     let desk: Desk
     enum Page: Hashable { case app, keys, claude }
     @ObservedObject private var speech = SpeechModels.shared
+    @ObservedObject private var voices = VoicesModel.shared
     @State private var look = Look.current
     private let link = ClaudeLink.shared
 
@@ -60,9 +61,23 @@ struct SettingsCard: View {
                     Button(L("Download (650 MB)", "Stáhnout (650 MB)")) { speech.startDownload(.parakeet) }.buttonStyle(Plain())
                 }
             }
+            row(L("Telling voices apart", "Kdo mluví"), L("Voice 1 and voice 2 in the text of an interview, for you and for Claude. All on this Mac.", "Hlas 1 a hlas 2 v přepisu rozhovoru, pro tebe i pro Claude. Všechno na tomhle Macu.")) {
+                switch voices.state {
+                case .ready:
+                    Text(L("Ready", "Připravené")).font(.body13).foregroundStyle(Ink.soft)
+                    Button(L("Delete (\(VoicesModel.size))", "Smazat (\(VoicesModel.size))")) { voices.delete() }.buttonStyle(Plain())
+                case .downloading(let d), .paused(let d):
+                    Bar(part: d).frame(width: 110)
+                    Text("\(Int(d * 100)) %").font(.small.monospacedDigit()).foregroundStyle(Ink.soft)
+                case .missing, .failed:
+                    if voices.state == .failed { Text(L("It didn't work", "Nepovedlo se")).font(.small).foregroundStyle(Ink.warn) }
+                    Button(L("Download (\(VoicesModel.size))", "Stáhnout (\(VoicesModel.size))")) { voices.download() }.buttonStyle(Plain())
+                }
+            }
             HStack(alignment: .top) {
                 Text(L("Your footage is never changed. Projects are only on this Mac.", "Tvoje záběry se nikdy nepřepíšou. Projekty jsou jen na tomhle Macu."))
                 Spacer()
+                Button(L("Authors and licences", "Autoři a licence")) { Credits.show() }.buttonStyle(.plain).underline()
                 Text(Self.version)
             }.font(.small).foregroundStyle(Ink.faint).padding(.top, 16)
         }

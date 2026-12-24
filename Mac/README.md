@@ -43,6 +43,7 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 - **Obraz**: filtry a LUT, S-Log3 a Apple Log, úpravy barev, Glow, zrno, efekty, přechody.
 - **Titulky a texty**: karta s titulkem na jednobarevné ploše (`card`), titulky z předvolby, styl jednoho na všechny, soubory SRT a VTT, čistý text, přepis, popis k videu.
 - **Přehled záběrů** (`storyboard`): celý projekt, složka nebo jeden záběr v pár obrázcích, s časy, slovy a zvuky. `takes` najde stejnou větu řečenou víckrát.
+- **Kdo mluví** (`voices`): hlas 1, hlas 2 u každé věty, stejné číslo v celém projektu, hlasy jdou pojmenovat. Potřebuje jedno stažení (22 MB), v okně se nabídne samo, bez okna `Mac/edit.sh voices --download`. Čísla a licence: `docs/mac-native.md`, Kdo mluví.
 - **Jmenovky** (`lower_third`, `name_style`): jméno a titul, jeden vzhled pro celý projekt, místo si najdou samy.
 - **Hromadně podle podmínky**: noční záběry, jen hluk, LOG, tváře, co je na obraze, čas natočení.
 - **Kontrola** (`check`): střih ve slově, titulky přes obličej, pod tlačítky Reels nebo mimo obraz, řeč bez titulků, slyšitelný hluk, ztlumený pozdrav, text přes obličej, LOG bez filtru, stejný záběr dvakrát, střih mimo dobu, rozmazaný záběr, délka proti zadání.
@@ -60,6 +61,9 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 | `Footage/Overview.swift`, `OverviewPaper.swift` | přehled záběru, projektu nebo složky pro model a jako PDF |
 | `Footage/Meeting.swift` | kde je kdo poprvé dobře vidět, kde zazní jméno, co je napsané v obraze |
 | `Footage/Takes.swift` | víc pokusů o stejnou větu pohromadě |
+| `Footage/Telling.swift`, `Voices.swift` | kdo kdy mluví: poslech po deseti minutách a roztřídění úseků podle hlasu |
+| `Footage/Cast.swift` | hlasy celého projektu dohromady, jejich čísla a jména |
+| `Footage/VoicesModel.swift` | stažení modelů na hlasy a jejich kontrola |
 | `Footage/Edges.swift` | srovná časy slov podle hlasitosti a najde nejtišší místo pro střih |
 | `Edit/EditCommand.swift`, `LookCommands.swift` | všechny příkazy a jediné místo, kde se projekt mění |
 | `Edit/Touch.swift` | porovná projekt před a po a řekne, čeho se změna dotkla |

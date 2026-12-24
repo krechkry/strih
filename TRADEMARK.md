@@ -27,3 +27,9 @@ The official app is on the App Store as BOMBOCUT: one purchase, no subscription.
 ## Third-party parts
 
 Bundled third-party code, models, fonts and LUTs keep their own licenses: FluidAudio (Apache 2.0), ZIPFoundation (MIT), DeepFilterNet3 Core ML (Apache 2.0 / MIT), Bergamot translator (MPL 2.0), fonts (SIL OFL / Apache 2.0, see `Bombocut/Fonts`), Log LUTs made with Spectral Film LUT (MIT). Speech and translation models are downloaded at runtime under their own terms.
+
+On the Mac, telling voices apart uses models that are downloaded at runtime, all under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): [speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) by pyannote, the speaker embedding model voxceleb-resnet34-LM by [WeSpeaker](https://github.com/wenet-e2e/wespeaker), and PLDA parameters by Brno University of Technology, BUT Speech@FIT. The files are modified: [Core ML conversions by Fluid Inference](https://huggingface.co/FluidInference/speaker-diarization-coreml). FluidAudio contains VBx (Brno University of Technology, Apache 2.0) and fastcluster (Daniel Müllner and Google Inc., BSD 2-Clause, the notice is in `Mac/App/Credits.swift`). Please cite:
+
+- Plaquet, Bredin: Powerset multi-class cross entropy loss for neural speaker diarization. Interspeech 2023.
+- Wang et al.: WeSpeaker: a research and production oriented speaker embedding learning toolkit. ICASSP 2023.
+- Landini et al.: Bayesian HMM clustering of x-vector sequences (VBx) in speaker diarization: theory, implementation and analysis on standard tasks. Computer Speech & Language, 2022.

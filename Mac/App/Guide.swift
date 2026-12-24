@@ -1,0 +1,385 @@
+import SwiftUI
+@testable import Bombocut
+
+/// What a podcast or a vlog needs, one thing after another. Nothing happens by itself: every step says what it would do
+/// and waits for a click, and one step back takes it back. What is done has a tick.
+struct GuidePanel: View {
+    let s: Session
+    @State private var films: [Vlog.Film] = []
+
+    var body: some View {
+        Rows {
+            if s.p.isPodcast {
+                TalkStep(s: s, n: 1)
+                CleanStep(s: s, n: 2)
+                LevelStep(s: s, n: 3, target: .podcast)
+                ClipsStep(s: s, n: 4)
+            } else {
+                BoneStep(s: s, n: 1, films: films)
+                CleanStep(s: s, n: 2)
+                CoverStep(s: s, n: 3, films: films)
+                LevelStep(s: s, n: 4, target: .youtube)
+                ShowWordsStep(s: s, n: 5)
+            }
+        }
+        .task(id: key) { if s.p.isVlog { films = s.films() } }
+    }
+    /// The footage is read again when some more of it is known.
+    private var key: String { "\(Ready.shared.done) \(s.shots.count) \(s.doc.rev)" }
+}
+
+/// One step: a number or a tick, what it is, what it does.
+struct GuideStep<Content: View>: View {
+    let n: Int, title: String
+    var done = false
+    var note: String?
+    @ViewBuilder let content: Content
+    var body: some View {
+        HStack(alignment: .top, spacing: 11) {
+            ZStack {
+                Circle().fill(done ? Ink.lime : Ink.raised)
+                if done { Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(Ink.onLime) } else { Text("\(n)").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Ink.text) }
+            }.frame(width: 22, height: 22)
+            VStack(alignment: .leading, spacing: 9) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Ink.text).frame(minHeight: 22)
+                    if let note { Text(note).font(.system(size: 12)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
+                }
+                content
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 13)
+        .overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
+        .accessibilityElement(children: .contain).accessibilityLabel(title + (done ? L(", done", ", hotovo") : ""))
+    }
+}
+
+// MARK: What is said
+
+/// The transcript of a podcast, and the way to cutting by it.
+private struct TalkStep: View {
+    let s: Session, n: Int
+    var body: some View {
+        let c = s.captions, count = c.map { $0.words.isEmpty ? $0.cues.reduce(0) { $0 + $1.words.count } : $0.words.count } ?? 0
+        GuideStep(n: n, title: L("Cut by reading", "Stříhej čtením"), done: false,
+                  note: count > 0 ? L("Here is everything that was said. What you delete in the text leaves the video.", "Tady je všechno, co padlo. Co v textu smažeš, zmizí i z videa.") : nil) {
+            switch s.words.state {
+            case .asks: ModelAsk(s: s).padding(-16)
+            case .runs(let what, let part):
+                Text(what).font(.body13).foregroundStyle(Ink.text)
+                Bar(part: part)
+                Button(L("Stop", "Zastavit")) { s.words.cancel() }.buttonStyle(Plain())
+            case .failed(let why):
+                Text(why).font(.body13).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true)
+                LanguageRow(s: s)
+                Button(L("Try again", "Zkusit znovu")) { s.words.begin(s) }.buttonStyle(Main())
+            case .none:
+                if count == 0 {
+                    LanguageRow(s: s)
+                    Button(L("Write down what is said", "Přepsat, co se říká")) { s.words.begin(s) }.buttonStyle(Main())
+                } else {
+                    HStack(spacing: 10) {
+                        Button(L("Read and cut", "Číst a stříhat")) { s.readAndCut() }.buttonStyle(Main())
+                        Text(Tongue.count(count, ("word", "words"), ("slovo", "slova", "slov"))).font(.small).foregroundStyle(Ink.soft)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The talk of a vlog as what holds it together.
+private struct BoneStep: View {
+    let s: Session, n: Int, films: [Vlog.Film]
+    @ObservedObject private var speech = SpeechModels.shared
+    var body: some View {
+        let ready = Ready.shared, files = Preparing.files(s.shots.filter { $0.kind == .video })
+        let deaf = files.filter { !Ready.isHeard($0) && ready.trouble[$0.media] == nil }.count
+        let mute = !speech.isReady(.parakeet) && files.contains(where: Footage.isMute)
+        let talks = Set(films.filter(Vlog.talks).map(\.media)), extra = s.p.clips.filter { !$0.isGap && !talks.contains($0.mediaFile) }.count
+        let built = !talks.isEmpty && extra == 0 && !s.p.clips.isEmpty
+        GuideStep(n: n, title: L("What you say", "Co říkáš"), done: built,
+                  note: built ? L("Only the talk is on the timeline. What you delete in the text leaves the video.", "Na timeline je jen řeč. Co v textu smažeš, zmizí i z videa.") : nil) {
+            if mute {
+                Text(L("Somebody speaks in the footage. Your Mac needs speech recognition to write it down, 650 MB, only once.", "V záběrech někdo mluví. Aby to tvůj Mac přepsal, potřebuje rozpoznávání řeči, 650 MB, jen jednou."))
+                    .font(.system(size: 12.5)).foregroundStyle(Ink.text).fixedSize(horizontal: false, vertical: true)
+                if case .downloading(let d) = speech.state(.parakeet) { Bar(part: d) } else { Button(L("Download", "Stáhnout")) { speech.startDownload(.parakeet) }.buttonStyle(Main()) }
+            } else if deaf > 0 {
+                Text(L("Listening to footage, \(files.count - deaf) of \(files.count)", "Poslouchám záběry, \(files.count - deaf) z \(files.count)")).font(.body13).foregroundStyle(Ink.text).monospacedDigit()
+                Bar(part: Double(files.count - deaf) / Double(max(1, files.count)))
+                if s.waitsForTalk {
+                    HStack {
+                        Text(L("Then only the talk stays on the timeline.", "Pak na timeline nechám jen řeč.")).font(.small).foregroundStyle(Ink.soft)
+                        Spacer(minLength: 0)
+                        Button(L("Don't", "Nechat vše")) { s.waitsForTalk = false }.buttonStyle(Plain())
+                    }
+                }
+            } else if talks.isEmpty {
+                Text(L("I can't hear anyone tell anything in this footage. You can put it together by hand.", "V těchhle záběrech neslyším nikoho nic vyprávět. Můžeš to poskládat ručně.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+            } else if built {
+                Button(L("Read and cut", "Číst a stříhat")) { s.readAndCut() }.buttonStyle(Main()).disabled(s.captions == nil)
+            } else {
+                Text(L("Somebody talks in \(talks.count) of \(Tongue.count(s.shots.filter { $0.kind != .sound }.count, ("shot", "shots"), ("", "", ""))).",
+                       "Mluví se v \(talks.count) z \(s.shots.filter { $0.kind != .sound }.count) záběrů.")).font(.body13).foregroundStyle(Ink.text)
+                Button(L("Keep only the talk", "Nechat jen řeč")) { s.keepTalk(films) }.buttonStyle(Main())
+                Text(L("The other shots wait in Footage and I offer them in step 3.", "Ostatní záběry počkají v Záběrech a nabídnu je v kroku 3.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+// MARK: Cleaning
+
+/// Pauses, "um" and repeated sentences, counted first. One button takes out what is ticked.
+struct CleanStep: View {
+    let s: Session, n: Int
+    @State private var pause = 1.0
+    @State private var found: Cleaning?
+    @State private var use = (pauses: true, fillers: true, again: true)
+    @State private var keep: Set<Double> = []
+    private struct Key: Equatable { var rev: Int, words: Int, pause: Double }
+    var body: some View {
+        let w = s.captions == nil ? 0 : s.p.captionTracks.reduce(0) { $0 + $1.words.count + $1.cues.count }
+        let c = found ?? Cleaning(), goes = c.all(pauses: use.pauses, fillers: use.fillers, again: use.again, except: keep)
+        let nothing = c.pauses.isEmpty && c.fillers.isEmpty && c.again.isEmpty
+        GuideStep(n: n, title: L("Clean up the talk", "Vyčisti řeč"), done: found != nil && c.pauses.isEmpty && c.fillers.isEmpty && (c.again.isEmpty || !use.again),
+                  note: w == 0 ? L("Once what is said is written down, I count the pauses and the ums.", "Až bude přepis, spočítám pauzy a ehm.") : nil) {
+            if w > 0 {
+                if found == nil { ProgressView().controlSize(.small) } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if nothing { Text(L("There is nothing to clean.", "Není co čistit.")).font(.body13).foregroundStyle(Ink.soft) }
+                        if !c.pauses.isEmpty {
+                            Tick(title: count(c.pauses.count, L("Pauses", "Pauzy")), on: Binding { use.pauses } set: { use.pauses = $0 }, note: c.pauses.isEmpty ? nil : L("\(Cleaning.length(c.pauses).secs) of silence", "\(Cleaning.length(c.pauses).secs) ticha"))
+                        }
+                        Dial(title: L("Longer than", "Delší než"), value: pause, range: 0.4...3, zero: 1, times: 1, unit: "s", digits: 1, live: { pause = ($0 * 10).rounded() / 10 }, done: {})
+                        if !c.fillers.isEmpty { Tick(title: count(c.fillers.count, L("Um and the like", "Ehm a podobné")), on: Binding { use.fillers } set: { use.fillers = $0 }) }
+                        if !c.again.isEmpty {
+                            Tick(title: count(c.again.count, L("Said more than once", "Řečeno víckrát")), on: Binding { use.again } set: { use.again = $0 }, note: L("The last whole try stays", "Zůstane poslední celý pokus"))
+                            if use.again { ForEach(c.again.prefix(30)) { a in Again(s: s, a: a, on: !keep.contains(a.id)) { keep.formSymmetricDifference([a.id]) } } }
+                        }
+                        if !goes.isEmpty || !c.pauses.isEmpty || !c.fillers.isEmpty {
+                            Button(goes.isEmpty ? L("Clean up", "Vyčistit") : L("Clean up, \(Cleaning.length(goes).secs) shorter", "Vyčistit, o \(Cleaning.length(goes).secs) kratší")) { s.clean(goes) }
+                                .buttonStyle(Main()).disabled(goes.isEmpty)
+                        }
+                    }
+                }
+            }
+        }
+        .task(id: Key(rev: s.doc.rev, words: w, pause: pause)) {
+            guard w > 0 else { found = nil; return }
+            // (a slider that is held asks many times a second)
+            if found != nil { try? await Task.sleep(for: .milliseconds(120)) }
+            guard !Task.isCancelled else { return }
+            let words = s.spokenWords, end = s.p.duration, pause = pause, cuts = s.p.clipStarts
+            let new = await Task.detached(priority: .userInitiated) { Cleaning.find(words, end: end, cuts: cuts, pause: pause) }.value
+            guard !Task.isCancelled else { return }
+            // in a conversation the same words are often an answer: there the person ticks them
+            if found == nil, s.p.isPodcast { use.again = false }
+            found = new
+        }
+    }
+    private func count(_ n: Int, _ name: String) -> String { "\(name) (\(n))" }
+
+    private struct Again: View {
+        let s: Session, a: Cleaning.Again, on: Bool
+        let flip: () -> Void
+        var body: some View {
+            HStack(alignment: .top, spacing: 8) {
+                Button(action: flip) {
+                    Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 13)).foregroundStyle(on ? Ink.pick : Ink.faint)
+                }.buttonStyle(.plain).accessibilityLabel(on ? L("Leave all tries", "Nechat všechny pokusy") : L("Keep one try", "Nechat jeden pokus"))
+                Button { s.stage.pause(); s.stage.seek(max(0, (a.goes.map(\.lowerBound).min() ?? a.stays.lowerBound))) } label: {
+                    Text("\(a.goes.count + 1)×  \(a.text)").font(.system(size: 12)).foregroundStyle(on ? Ink.text : Ink.faint).lineLimit(2).multilineTextAlignment(.leading)
+                }.buttonStyle(.plain).help(L("Go there", "Skočit tam"))
+            }.padding(.leading, 24)
+        }
+    }
+}
+
+// MARK: Shots over the talk
+
+private struct CoverStep: View {
+    let s: Session, n: Int, films: [Vlog.Film]
+    @State private var offers: [Vlog.Offer] = []
+    private struct Key: Equatable { var rev: Int, films: [Vlog.Film] }
+    var body: some View {
+        let over = s.p.overlays.filter { $0.kind.isVideo }.count, left = Vlog.free(films, in: s.p).count - offers.count
+        GuideStep(n: n, title: L("Shots over the talk", "Záběry přes řeč"), done: offers.isEmpty && over > 0, note: note(over, left)) {
+            if !offers.isEmpty {
+                VStack(alignment: .leading, spacing: 7) {
+                    ForEach(offers.prefix(40)) { o in Row(s: s, o: o) }
+                    Button(L("Add all (\(offers.count))", "Přidat všechny (\(offers.count))")) { s.cover(offers) }.buttonStyle(Main()).padding(.top, 2)
+                }
+            }
+        }
+        .task(id: Key(rev: s.doc.rev, films: films)) {
+            let p = s.p, words = s.spokenWords, films = films
+            let new = await Task.detached(priority: .userInitiated) { Vlog.offers(films, in: p, words: words) }.value
+            if !Task.isCancelled { offers = new }
+        }
+    }
+    private func note(_ over: Int, _ left: Int) -> String {
+        let more = left <= 0 ? "" : L(" \(left) more found no room over it, they wait in Footage.", " Další \(left) se přes ni nevejdou, čekají v Záběrech.")
+        if !offers.isEmpty { return L("They cover the picture, the voice goes on. Each is next to what you said when you shot it.", "Zakryjí obraz a hlas jde dál. Každý je u toho, co se říkalo, když vznikl.") + more }
+        if over > 0 {
+            let some = Tongue.czech ? "Přes řeč \(over > 1 && over < 5 ? "jdou" : "jde") \(Tongue.count(over, ("", ""), ("záběr", "záběry", "záběrů")))." : "\(Tongue.count(over, ("shot goes", "shots go"), ("", "", ""))) over the talk."
+            return some + more
+        }
+        return L("Shots without speech show up here, once only the talk is on the timeline.", "Až bude na timeline jen řeč, nabídnu tu záběry beze slov.")
+    }
+    private struct Row: View {
+        let s: Session, o: Vlog.Offer
+        @State private var over = false
+        var body: some View {
+            HStack(spacing: 9) {
+                Button { s.stage.pause(); s.stage.seek(o.at) } label: {
+                    HStack(spacing: 9) {
+                        if let x = s.shots.first(where: { $0.file == o.media }) { ShotPicture(shot: x, at: (o.from + o.to) / 2).frame(width: 58, height: 34).clipShape(RoundedRectangle(cornerRadius: 5)) }
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(o.at.clock).font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.faint)
+                            Text(o.words.isEmpty ? L("no words here", "beze slov") : o.words).font(.system(size: 12)).foregroundStyle(Ink.text).lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain).help(L("Go there", "Skočit tam"))
+                Button { s.cover([o]) } label: { Image(systemName: "plus") }.buttonStyle(Plain()).help(L("Put it over the talk", "Dát přes řeč")).accessibilityLabel(L("Put it over the talk", "Dát přes řeč"))
+            }
+            .padding(4).background(RoundedRectangle(cornerRadius: 7).fill(over ? Ink.control : .clear)).onHover { over = $0 }
+        }
+    }
+}
+
+// MARK: Sound, captions, clips
+
+private struct LevelStep: View {
+    let s: Session, n: Int, target: LoudnessTarget
+    var body: some View {
+        let music = s.p.audio.contains { !$0.isOff && $0.duration > 8 && !$0.isRobo }, done = s.p.autoMix?.settings.target == target
+        let vlog = s.p.isVlog
+        GuideStep(n: n, title: vlog ? L("Music and loudness", "Hudba a hlasitost") : L("Level the loudness", "Srovnej hlasitost"), done: done,
+                  note: done ? vlog ? L("Voices are level and the music goes down under them.", "Hlasy jsou vyrovnané a hudba se pod nimi ztiší.") : L("Everybody is equally loud, at the loudness podcasts have.", "Všichni jsou stejně nahlas a tak hlasitě, jak podcasty mají být.")
+                      : vlog ? L("Every voice equally loud, the music goes down by itself under them.", "Hlasy budou stejně nahlas a hudba se pod nimi sama ztiší.") : L("Everybody equally loud, at the loudness Spotify and Apple ask for.", "Všichni stejně nahlas a tak hlasitě, jak chce Spotify a Apple.")) {
+            HStack(spacing: 8) {
+                if vlog, !music { Button(L("Pick music", "Vybrat hudbu")) { s.tab = .music }.buttonStyle(Plain()) }
+                if s.leveling { ProgressView().controlSize(.small) } else {
+                    let go = { var m = s.p.autoMix?.settings ?? AutoMixSettings(); m.target = target; s.level(m) }
+                    if done { Button(L("Again", "Znovu"), action: go).buttonStyle(Plain()) } else { Button(L("Even out", "Vyrovnat"), action: go).buttonStyle(Main()).disabled(s.p.footage.isEmpty) }
+                }
+            }
+        }
+    }
+}
+
+private struct ShowWordsStep: View {
+    let s: Session, n: Int
+    var body: some View {
+        let c = s.captions, on = c != nil && c?.disabled != true
+        GuideStep(n: n, title: L("Captions", "Titulky"), done: on, note: c == nil ? L("They are made from the same words, once the talk is on the timeline.", "Udělají se ze stejných slov, až bude řeč na timeline.") : on ? nil : L("The words are written already, you can show them in the picture.", "Slova už jsou přepsaná, stačí je ukázat v obraze.")) {
+            if c != nil {
+                HStack(spacing: 8) {
+                    if on { Button(L("Styles and corrections", "Styly a opravy")) { s.byText = false; s.tab = .captions }.buttonStyle(Plain()) }
+                    let name = on ? L("Hide the captions", "Vypnout titulky") : L("Show the captions", "Zapnout titulky")
+                    if on { Button(name) { s.words(name) { $0.disabled = true } }.buttonStyle(Plain(bare: true)) } else { Button(name) { s.words(name) { $0.disabled = nil } }.buttonStyle(Plain()) }
+                }
+            }
+        }
+    }
+}
+
+private struct ClipsStep: View {
+    let s: Session, n: Int
+    var body: some View {
+        GuideStep(n: n, title: L("Short clips from it", "Krátké klipy z dílu"), note: L("Pick the best passages in the text and each becomes a vertical video of its own. The episode stays as it is.", "V textu vybereš nejlepší místa a z každého bude vlastní video na výšku. Díl zůstane, jak je.")) {
+            Button(L("Pick clips", "Vybrat klipy")) { Desk.shared.talkInstead() }.buttonStyle(Plain()).disabled(s.captions == nil)
+        }
+    }
+}
+
+// MARK: What the steps do
+
+extension Session {
+    func readAndCut() { byText = true; tab = .captions }
+
+    /// What is known about every shot, for the talk and the shots over it.
+    func films() -> [Vlog.Film] {
+        shots.filter { $0.kind != .sound }.map { x in
+            let f = Footage.known(Spoken(name: "", media: x.file, words: [], still: x.clip?.still, taken: x.taken))
+            let own = doc.spoken.first { $0.media == x.file }?.words ?? []
+            return Vlog.Film(media: x.file, length: x.length, taken: x.taken ?? f?.shot, words: own.isEmpty ? f?.words ?? [] : own, talk: f?.talk ?? [], good: f?.good ?? [], still: x.kind == .photo)
+        }
+    }
+
+    /// A vlog that starts with its talk: as soon as everything was listened to, unless the person has begun with it by hand.
+    func waitForTalk() {
+        waitsForTalk = true
+        let files = Preparing.files(shots.filter { $0.kind == .video }), key = p.timingKey
+        talkTask = Task {
+            while waitsForTalk, !files.allSatisfy({ (Ready.isHeard($0) && !Footage.isMute($0)) || Ready.shared.trouble[$0.media] != nil }) {
+                do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            }
+            defer { waitsForTalk = false }
+            guard waitsForTalk, p.timingKey == key, p.overlays.isEmpty, !Task.isCancelled else { return }
+            let films = films()
+            if films.contains(where: Vlog.talks) { keepTalk(films) }
+        }
+    }
+
+    /// Only the talk stays on the main track, from the first word of a shot to the last one, and what is said is written
+    /// down for cutting by the text.
+    func keepTalk(_ films: [Vlog.Film]) {
+        let by = Dictionary(films.filter(Vlog.talks).map { ($0.media, $0) }, uniquingKeysWith: { a, _ in a })
+        var plan: [UUID: [Clip]] = [:]
+        for c in p.clips where !c.isGap {
+            guard let f = by[c.mediaFile] else { plan[c.id] = []; continue }
+            let stay = Vlog.spans(f), len = c.outPoint - c.inPoint
+            var cuts: [ClosedRange<Double>] = [], at = 0.0
+            for r in stay {
+                let a = r.lowerBound - c.inPoint, b = r.upperBound - c.inPoint
+                if a > at + 0.05 { cuts.append(at...min(a, len)) }
+                at = max(at, b)
+            }
+            if at < len - 0.05 { cuts.append(max(0, at)...len) }
+            // (nothing is said in the part that is on the timeline)
+            if cuts.count == 1, cuts[0].lowerBound < 0.01, cuts[0].upperBound > len - 0.01 { plan[c.id] = []; continue }
+            if let parts = Silence.pieces(c, cutting: cuts, fade: 0.03) { plan[c.id] = parts }
+        }
+        let t = Styles.last, language = words.language, said = by.mapValues(\.words), seed = UUID()
+        let ok = change(L("Only the talk", "Jen řeč"), at: 0, settled: true) { q in
+            let hidden = q.captionTracks.first.map { $0.disabled == true } ?? true
+            var r = q
+            try r.edit { p in p.clips = p.clips.flatMap { c in c.isGap ? [] : plan[c.id] ?? [c] } }
+            guard !r.clips.isEmpty else { throw EditError(L("Nobody speaks in what is on the timeline.", "V tom, co je na timeline, nikdo nemluví.")) }
+            let words = said.filter { m, _ in r.clips.contains { $0.mediaFile == m } }
+            let plan = EditCommand.CaptionPlan(language: language, style: CaptionPrefs.forNewTrack(t.style, canvas: r.canvas), template: t.id, words: words, clips: nil, seed: seed)
+            try r.apply(.captions(plan))
+            if hidden { r.captionTracks[0].disabled = true }
+            q = r
+        }
+        if ok { stage.seek(0); Desk.shared.say(L("Only the talk is on the timeline. One step back returns everything.", "Na timeline zůstala jen řeč. Krok zpět vrátí všechno.")) }
+    }
+
+    /// Pauses, "um" and tries that didn't work out, all at once.
+    func clean(_ list: [ClosedRange<Double>]) {
+        guard !list.isEmpty else { return }
+        let was = p.duration
+        cutOut(list, L("Clean up the talk", "Vyčistit řeč"))
+        let less = was - p.duration
+        if less > 0.05 { Desk.shared.say(L("Clean, the video is \(less.secs) shorter. One step back returns it.", "Vyčištěno, video je o \(less.secs) kratší. Krok zpět to vrátí.")) }
+    }
+
+    /// Shots over the talk, silent: the voice goes on under them.
+    func cover(_ offers: [Vlog.Offer]) {
+        let new = offers.compactMap { o -> (Clip, Double)? in
+            guard let x = shots.first(where: { $0.file == o.media }) else { return nil }
+            var c = x.made()
+            if x.kind == .photo { c.outPoint = min(c.sourceDuration, c.inPoint + o.length) } else { (c.inPoint, c.outPoint) = (o.from, min(o.to, x.length)) }
+            c.volume = 0
+            return (c, stage.grid(o.at))
+        }
+        guard !new.isEmpty else { return }
+        let ok = arrange(L("Shots over the talk", "Záběry přes řeč")) { q in
+            for (c, at) in new { q.bring([c], at: at, lane: q.freeLane(at...(at + c.duration)), insert: false) }
+        }
+        if ok, let first = new.first { stage.seek(first.1 + min(0.5, first.0.duration / 2)) }
+    }
+}
