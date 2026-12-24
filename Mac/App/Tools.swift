@@ -347,7 +347,7 @@ extension Session {
         let off = clips.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 }, opens: [Tool] = some.count == 1 ? [.openStack, .unstack] : [.unstack]
         guard !clips.isEmpty else { return [.split, .duplicate] + opens + [.text, .captions, .crop, .transform, .zoom, .blend, .adjust, .filters, .effects, .mask, .key, .off, .trash] }
         let look: [Tool] = [.text, .captions, .crop, .transform, .zoom] + (off ? [.fill] : []) + (moves && some.count == 1 ? [.track] : [])
-        let light: [Tool] = [.blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.steady] : []) + [.blur, .transition]
+        let light: [Tool] = [.blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.steady] : []) + [.blur, .transition, .moves]
         return [.split, .speed, .duplicate] + opens + look + light + (moves ? [.soundOut, .speech, .audioFX, .volume, .fades, .freeze] : []) + [.off, .trash]
     }
     private var ownTools: [Tool] {

@@ -48,7 +48,8 @@ struct MovesPart: View {
 extension Session {
     /// Where a thing on any track begins and how long it lasts.
     private func span(_ id: UUID) -> (start: Double, long: Double)? {
-        p.footage.first { $0.clip.id == id }.map { ($0.start, $0.clip.duration) } ?? p.overlays.first { $0.id == id }.map { ($0.start, $0.duration) }
+        if let s = p.stacks.first(where: { $0.id == id }) { return p.stackTime(s).map { ($0.start, $0.end - $0.start) } }
+        return p.footage.first { $0.clip.id == id }.map { ($0.start, $0.clip.duration) } ?? p.overlays.first { $0.id == id }.map { ($0.start, $0.duration) }
     }
     func length(of id: UUID) -> Double { span(id)?.long ?? 1 }
 
