@@ -297,4 +297,25 @@ final class LogGradeTests: XCTestCase {
         let want = Self.numbers(EffectsRenderer.color(FilterRenderer.apply(img, f), e), n)
         XCTAssertEqual(Self.numbers(LogGrade.apply(img, e, f, log: .sLog3), n), want)
     }
+
+    /// An imported LUT on a clip known to be log: Adjust goes before it just like before a LOG filter (here the same LUT
+    /// both ways). On a clip that isn't log it stays the ordinary way.
+    func testImportedLUT() throws {
+        let from = try XCTUnwrap(Bundle.main.url(forResource: "LogNeutral", withExtension: "cube"))
+        let file = "Log test \(UUID().uuidString.prefix(6)).cube"
+        try FileManager.default.createDirectory(at: LUTLibrary.folder, withIntermediateDirectories: true)
+        let to = LUTLibrary.folder.appendingPathComponent(file)
+        try FileManager.default.copyItem(at: from, to: to)
+        defer { try? FileManager.default.removeItem(at: to) }
+        let own = LookFilter(id: FilterLibrary.lutID(file)), built = LookFilter(id: "logNeutral")
+        XCTAssertTrue(FilterRenderer.converts(own))
+        XCTAssertFalse(FilterRenderer.converts(LookFilter(id: "bw")))
+        let img = Self.image(Self.colors), n = Self.colors.count
+        for (name, e) in Self.looks() {
+            let mine = Self.numbers(LogGrade.apply(img, e, own, log: .appleLog), n)
+            XCTAssertEqual(mine, Self.numbers(LogGrade.apply(img, e, built, log: .appleLog), n), name)
+            let ordinary = Self.numbers(LogGrade.apply(img, e, own, log: nil), n)
+            XCTAssertEqual(ordinary, Self.numbers(FilterRenderer.apply(EffectsRenderer.color(img, e), own), n), name)
+        }
+    }
 }

@@ -160,6 +160,7 @@ final class ParityFixtures: XCTestCase {
                                     cues: [CaptionCue(id: u(110), start: 0.2, end: 1.1, text: "Ahoj lidi", words: words)],
                                     style: CaptionStyle(), templateID: nil)]
         p.background = [0.1, 0.2, 0.3]
+        p.settleLooks()   // as after every edit in the app: the keyframes count like their clip
         return p
     }
 
