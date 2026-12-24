@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Audio FX, efekty na zvuk (iOS 1.6 02)
+- Krystof: "místo autotune bude celá nová sekce zvukové efekty. Jeden z nich bude autotune." Nejdřív efekty v kódu a ukázky, obrazovka až po jeho výběru. Podrobně v [audio-fx.md](audio-fx.md).
+- **Hlasitost se nemění.** Každý efekt se po výpočtu srovná na stejné LUFS jako před ním a žádná špička nejde nad minus 1 dB. Proto je i Fried naplno jen spálený, ne hlasitý.
+- **Autotune se nestěhuje.** Zůstává uložený, kde byl, se stejným kódem i hotovými soubory, takže staré projekty zní stejně. V nové sekci dostane jen dlaždici a je vždycky první v pořadí.
+- **Klip se neprodlouží.** Co doznívá po jeho konci, se vrací zvlášť a bude hrát přes to, co následuje. Na konci videa se měkce usekne.
+- **Dva druhy výpočtu:** efekty bez dozvuku z celého souboru (střih bez švu, ořez bez čekání), efekty s dozvukem jen z kousku, který klip hraje, aby se do něj neozvalo vystřižené slovo.
+- **Tři nápady navíc:** Větrák, Koktání, Výpadek proudu. Vybrané proto, že je člověk pozná hned.
+- **Návrh jména Audio FX** česky i anglicky (čeká na Krystofa): Efekty jsou v appce obraz a Zvukové efekty záložka v Knihovně zvuků.
+
 ## 2026-12-23: Upscaler v 1.6 bude jen PiperSR (Mac 2.0 05)
 - Krystof vybral po srovnání tří modelů na skutečných záběrech: do 1.6 jen PiperSR. Real-ESRGAN vůbec, ani jako volba "Vyčistit". Model Applu taky ne.
 - **Co to znamená:** PiperSR je ze tří nejvěrnější, nevymýšlí si a má 0,9 MB, ale neodšumí a kostičky z komprese nechá. Upscaler tedy obraz zvětší, nevyčistí.
