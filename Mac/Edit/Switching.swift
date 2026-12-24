@@ -336,13 +336,16 @@ extension Project {
     }
     /// The cameras by who speaks: `said` on the common clock.
     mutating func switchCameras(_ said: [Speaking], pace: Switching.Pace) -> Bool {
-        guard let rig else { return false }
-        let cams = rig.parts.filter { !$0.isMic && $0.at != nil }
-        var by: [String: Int] = [:]
-        for c in cams.sorted(by: { $0.number < $1.number }) { if !c.wide, let v = c.voice, by[v] == nil { by[v] = c.number } }
-        let list = Switching.shots(.init(said: onTimeline(said), cameras: by, wide: Array(Set(cams.filter(\.wide).map(\.number))).sorted(), length: duration, pace: pace, runs: rigRuns))
+        let list = shots(by: said, pace: pace)
         guard !list.isEmpty else { return false }
         show(list)
         return true
+    }
+    func shots(by said: [Speaking], pace: Switching.Pace) -> [RigShot] {
+        guard let rig else { return [] }
+        let cams = rig.parts.filter { !$0.isMic && $0.at != nil }
+        var by: [String: Int] = [:]
+        for c in cams.sorted(by: { $0.number < $1.number }) { if !c.wide, let v = c.voice, by[v] == nil { by[v] = c.number } }
+        return Switching.shots(.init(said: onTimeline(said), cameras: by, wide: Array(Set(cams.filter(\.wide).map(\.number))).sorted(), length: duration, pace: pace, runs: rigRuns))
     }
 }

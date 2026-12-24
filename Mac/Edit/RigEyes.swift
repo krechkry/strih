@@ -48,15 +48,20 @@ struct RigTalk: Equatable, Sendable {
         func set(_ f: String, _ s: Double) -> Double { lock.lock(); defer { lock.unlock() }; by[f] = s; return by.values.reduce(0, +) }
     }
 
+    /// The voices in the first recorder that is heard: all of them hear the same people.
+    @MainActor static func cast(_ rig: Rig) -> Cast { Footage.cast(first(rig).compactMap { Footage.key(Spoken(name: "", media: $0.file, words: [])) }) }
+    private static func first(_ rig: Rig) -> [Rig.Part] {
+        let parts = rig.parts.filter { $0.heard && $0.at != nil }.sorted { ($0.number, $0.at!) < ($1.number, $1.at!) }
+        return parts.first.map { f in parts.filter { $0.isMic == f.isMic && $0.number == f.number } } ?? []
+    }
+
     /// By the voices told apart in what is heard. Throws what is missing for it.
     @MainActor static func byVoices(_ rig: Rig, czech: Bool) throws -> RigTalk {
-        let parts = rig.parts.filter { $0.heard && $0.at != nil }.sorted { ($0.number, $0.at!) < ($1.number, $1.at!) }
-        guard let first = parts.first else { throw Need.sound }
-        // (one recorder is enough, all of them hear the same people)
-        let own = parts.filter { $0.isMic == first.isMic && $0.number == first.number }
+        let own = first(rig)
+        guard !own.isEmpty else { throw Need.sound }
         let keys = own.map { p in Footage.key(Spoken(name: "", media: p.file, words: [])) }
         guard keys.allSatisfy({ $0.map { Footage.voices($0) != nil } ?? false }) else { throw Footage.tells() ? Need.words : Need.model }
-        let cast = Footage.cast(keys.compactMap { $0 })
+        let cast = cast(rig)
         var said: [Speaking] = []
         for (p, key) in zip(own, keys) {
             guard let key, let v = Footage.voices(key) else { continue }

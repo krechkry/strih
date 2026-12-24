@@ -166,7 +166,9 @@ extension EditCommand {
         case let .sound(s, _), let .deleteSound(s): [.sound(s)]
         case .captions, .captionStyle, .nameStyle, .canvas: [.project]
         case let .parts(l): Set(l.map { .clip($0.clip, .gone) })
-        case .mix, .tidy, .cameras, .show, .hear: []
+        case let .over(x): [.clip(x.clip, .gone)]
+        case let .clean(l): Set(l.map { .footage($0.media, $0.from, $0.to) })
+        case .mix, .tidy, .cameras, .show, .hear, .onCamera, .kind: []
         }
     }
 
@@ -176,6 +178,7 @@ extension EditCommand {
         case let .split(_, _, new), let .insert(_, _, _, _, _, new, _), let .addText(new, _, _, _, _): new
         case let .addSound(a, _, _): a.id
         case let .lowerThird(t): t.new
+        case let .over(x): x.new
         default: nil
         }
     }
@@ -191,7 +194,8 @@ extension EditCommand {
         case let .move(c, after): Set([c] + (after.map { [$0] } ?? []))
         case let .insert(_, _, _, _, after, _, _): Set(after.map { [$0] } ?? [])
         case let .caption(l, _), let .deleteCaption(l), let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _), let .sound(l, _), let .deleteSound(l): [l]
-        case .captions, .captionStyle, .nameStyle, .canvas, .mix, .tidy, .cameras, .show, .hear: []
+        case .captions, .captionStyle, .nameStyle, .canvas, .mix, .tidy, .cameras, .show, .hear, .onCamera, .kind, .clean: []
+        case let .over(x): [x.clip]
         case let .parts(l): Set(l.map(\.clip))
         }
     }

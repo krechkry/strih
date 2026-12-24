@@ -181,21 +181,7 @@ extension Project {
 extension EditCommand.CaptionPlan {
     /// The words where they are heard on the timeline, cut into lines.
     func track(for p: Project) -> Captions {
-        var said: [CaptionWord] = [], cuts: [Double] = []
-        // what was mixed as a sound in the background is not captioned, unless these very clips were asked for
-        let behind = clips != nil ? [] : Set((p.autoMix?.sources ?? []).filter { $0.isClip && $0.category != .dialogue }.map(\.id))
-        for (k, (c, start)) in zip(p.clips, p.clipStarts).enumerated() {
-            // a line never runs over a cut to other footage
-            if k > 0, p.clips[k - 1].mediaFile != c.mediaFile || abs(p.clips[k - 1].outPoint - c.inPoint) > 1 { cuts.append(start) }
-            guard !c.isOff, c.volume > 0.001, !c.still, c.reversed == nil, c.stack == nil, clips?.contains(c.id) ?? !behind.contains(c.id), let w = words[c.mediaFile] else { continue }
-            let r = c.retime
-            for x in w {
-                let a = max(x.from, c.inPoint), b = min(x.to, c.outPoint)
-                guard b - a > (x.to - x.from) * 0.5 else { continue }
-                said.append(CaptionWord(text: x.text, start: start + r.local(atSource: a), end: start + r.local(atSource: b)))
-            }
-        }
-        said.sort { $0.start < $1.start }
+        let (said, cuts) = p.said(words, only: clips)
         var t = Captions(language: language, words: said, cues: CaptionCutter.cues(from: said, style: style, cuts: cuts), style: style, templateID: template, cuts: cuts)
         for k in t.cues.indices {
             t.cues[k].id = UUID.made(from: seed.uuidString, "line", String(k))

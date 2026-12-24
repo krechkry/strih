@@ -556,13 +556,19 @@ final class Assistant {
             switch x["do"] as? String ?? "" {
             case "insert_words", "cut_words": must.formUnion(src)
             case "insert", "music": better.formUnion(src)
-            case "captions", "mix": all = true
+            case "captions", "mix", "clean": all = true
+            // (with a microphone for everybody the loudness says who speaks)
+            case "cameras": all = Set((doc.project.rig?.parts ?? []).filter { $0.isMic && $0.heard && $0.at != nil }.map(\.number)).count < 2
+            case "vlog": must.formUnion(src.isEmpty ? offered(doc).map(\.name) : src)
+            case "over" where x["clip"] == nil && x["of"] == nil: must.formUnion(offered(doc).map(\.name))
             default: if x["clip"] is [String: Any] || x["on"] != nil { all = true }
             }
             // (clips chosen by what is in their picture)
             if !Set((x["clip"] as? [String: Any] ?? [:]).keys).isDisjoint(with: ["night", "faces", "talk", "tag"]) { looks = true }
         }
-        let used = all ? Set(self.used(doc).map(\.media)) : []
+        // (the cameras of a podcast heard the same as its microphones)
+        let ears = Set((doc.project.rig?.parts ?? []).filter { $0.heard && $0.at != nil }.map(\.file))
+        let used = !all ? [] : doc.project.isRigged && !ears.isEmpty ? ears : Set(self.used(doc).map(\.media))
         return (doc.spoken.filter { must.contains($0.name) || used.contains($0.media) || (all && better.contains($0.name)) }, looks ? self.used(doc) : [])
     }
 
@@ -583,7 +589,7 @@ final class Assistant {
         if let left { throw EditError("nothing was \(propose ? "proposed" : "done"): " + left) }
         try counted(doc, list.filter { ["insert_words", "cut_words"].contains($0["do"] as? String ?? "") }.compactMap { $0["src"] as? String })
         let mute = Ready.shared.missing(need.must), spoken = Set(need.must.map(\.media))
-        if let mute, list.contains(where: { ["insert_words", "cut_words", "captions"].contains($0["do"] as? String ?? "") }), !doc.spoken.contains(where: { spoken.contains($0.media) && !$0.words.isEmpty }) {
+        if let mute, list.contains(where: { ["insert_words", "cut_words", "captions", "clean", "vlog"].contains($0["do"] as? String ?? "") }), !doc.spoken.contains(where: { spoken.contains($0.media) && !$0.words.isEmpty }) {
             throw EditError("nothing was \(propose ? "proposed" : "done"): " + mute)
         }
         let base = args["base"] as? Int ?? seen[id] ?? doc.rev

@@ -224,15 +224,8 @@ final class SwitchJob {
                 var guess = RigEyes.Guess()
                 if !told {
                     state = .runs(eyes, 0.5)
-                    let cams = rig.cameras
-                    let looks = await withTaskGroup(of: (Int, RigEyes.Look).self) { g in
-                        for c in cams { let own = rig.camera(c); g.addTask(priority: .userInitiated) { (c, await RigEyes.look(own, t) { Paths.mediaURL($0) }) } }
-                        var out: [Int: RigEyes.Look] = [:]
-                        for await (c, l) in g { out[c] = l; state = .runs(eyes, 0.5 + 0.5 * Double(out.count) / Double(cams.count)) }
-                        return out
-                    }
+                    guess = await RigEyes.find(rig, t) { [weak self] f in if let self, runs { state = .runs(eyes, 0.5 + 0.5 * f) } }
                     guard !Task.isCancelled else { return }
-                    guess = RigEyes.guess(looks, t.voices, names: Dictionary(cams.map { c in (c, rig.camera(c).map(\.name).joined(separator: " ")) }, uniquingKeysWith: { a, _ in a }))
                 }
                 (talk, known, unsure, state, task) = (t, Self.base(rig), guess.unsure, .none, nil)
                 if apply, guess.unsure.isEmpty { s.switchBy(t, pace, guess: told ? nil : guess) } else if !told { s.place(guess) }

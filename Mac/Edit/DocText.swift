@@ -42,7 +42,7 @@ struct DocText {
         var out = ["\(p.canvas.label), \(p.duration.short) s, a podcast: these recordings play the same moments, each on its track. A cut goes through all of them (cut_words and cut with any of them), camera says who is seen:"]
         for x in rig.parts {
             guard let at = x.at else { out.append("\(f(x.file)) \"\(x.name)\" \(x.how == Rig.Part.aside ? "left out by the person" : "not found by its sound, not on the timeline")"); continue }
-            let what = x.isMic ? "microphone" : "camera \(x.number)\(x.wide ? ", everybody is in the picture" : "") on V\(x.number == rig.cameras.first ? 1 : lanes[x.number] ?? x.number)"
+            let what = x.isMic ? "microphone" : "camera \(x.number)\(x.wide ? ", everybody is in the picture" : x.voice.map { ", on it \(f($0))" } ?? "") on V\(x.number == rig.cameras.first ? 1 : lanes[x.number] ?? x.number)"
             out.append("\(f(x.file)) \"\(x.name)\" \(what), \(x.heard ? "heard" : "silent")")
         }
         let ears = rig.parts.filter { $0.heard && $0.at != nil }
@@ -194,6 +194,10 @@ struct DocText {
         case let .cameras(p, _, _): return "line up by the sound: " + p.map { $0.at == nil ? "\(f($0.file)) not found" : "\(f($0.file)) \($0.isMic ? "microphone" : "camera") \($0.number)" }.joined(separator: ", ")
         case let .show(m, l): return "cameras: " + l.prefix(8).map { "\($0.camera) at \(f(m)) \($0.from.short)-\($0.to.short)" }.joined(separator: ", ") + (l.count > 8 ? " and \(l.count - 8) more" : "")
         case let .hear(m, on): return "\(f(m)) \(on ? "is heard" : "is muted")"
+        case let .onCamera(k, v, wide): return "on camera \(k): \(wide ? "everybody" : v.map { m in doc.spoken.first { $0.media == m }?.name ?? m } ?? "nobody in particular")"
+        case let .kind(k): return "this is a \(k)"
+        case let .clean(l): return "take out \(l.count) stretches of the talk, \(l.reduce(0) { $0 + $1.to - $1.from }.short) s together"
+        case let .over(x): return "\(f(x.media)) \(x.from.short)-\(x.to.short) silent over the talk at \(x.at.short) of \(n(x.clip)) as \(n(x.new))"
         case let .mix(m): return "mix for \(m.settings.target.rawValue)"
         case let .canvas(c): return "canvas \(c.label)"
         }
