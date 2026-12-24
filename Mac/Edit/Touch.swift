@@ -61,7 +61,8 @@ extension Project {
         func layers(_ p: Project) -> [UUID: Overlay] {
             Dictionary(p.overlays.map { o in
                 var o = o
-                (o.start, o.track, o.lane) = (0, nil, nil)
+                (o.start, o.track, o.lane, o.log) = (0, nil, nil, nil)
+                o.clip?.clip.log = nil   // (looked up in the file, nobody's edit)
                 return (o.id, o)
             }, uniquingKeysWith: { a, _ in a })
         }
@@ -139,7 +140,7 @@ extension Clip {
         var c = self
         (c.inPoint, c.outPoint, c.speed, c.speedCurve, c.volume, c.disabled) = (0, 0, 1, nil, 1, nil)
         (c.fadeIn, c.fadeOut, c.anim, c.cut, c.stackBlur, c.outerSpeed) = (0, 0, AnimPair(), nil, 0, 1)
-        c.mediaFile = ""
+        (c.mediaFile, c.log) = ("", nil)
         return c
     }
 }

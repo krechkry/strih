@@ -35,7 +35,7 @@ enum class ToolGroup {
         /** Which group a tool belongs to, by its (English) label. Same list as iOS. */
         fun of(label: String): ToolGroup = when (label) {
             "Split", "Merge", "Slip", "Speed", "Duplicate",
-            "Stack", "Open stack", "Close stack", "Unstack", "Join stack", "Layers", "BPM" -> CUT
+            "Stack", "Open stack", "Close stack", "Unstack", "Join stack", "Layers", "BPM", "Close gap" -> CUT
             "Freeze", "Reverse", "Forward", "Copy as overlay" -> RARE
             "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Composite",
             "Opacity", "Adjustment", "Overlay", "GIFs", "Color", "Background" -> LOOK

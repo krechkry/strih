@@ -82,7 +82,7 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
   - místa, kde se zasekává: posílá Krystof, oprava = krok v `HelperGuides` nebo pravidlo v `HelperFlow` + test v `Tests/HelperTests.swift`
 - [x] **Bombo podle 1.4.1** (2026-12-13, iOS 1.5 03, `v1.5`)
   - báze: ke každému nástroji ruční věta, co dělá a co je v jeho panelu (`TOOLS` v `tools/helper-kb.py`, EN + CS). `--check` spadne, když nástroj v liště větu nemá. `WHERE` přepíše "kde to je", když hlavní cesta není lišta (Přechod)
-  - generátor vidí nástroje v pomocných views lišty (`autotuneButton`, `disableButton`): Autotune, Vypnout / Zapnout. Přepínač Autotune patří k nástroji Autotune. Přepínače za vypnutou funkcí (robo písnička) vynechá
+  - generátor vidí nástroje v pomocných views lišty (`audioFXButton`, `disableButton`): Audio FX, Vypnout / Zapnout. Od 1.6 zná i každý efekt v panelu Audio FX (`effect.…`, jména z `Model/AudioFXLibrary.swift`, věty v `EFFECTS`), takže hledání echo, reverb, komár i autotune ukáže na Audio FX. Přepínače za vypnutou funkcí (robo písnička) vynechá
   - nová prohlídka Přechody: vybrat nic, ťuknout na kulaté tlačítko na střihu (kotva `editor.cut`, první tlačítko na obrazovce), panel s knihovnou a fajfkou, pak půlka tlačítka na začátku (`editor.fadeIn`, nástup z černé). V Základním režimu nebo s jedním klipem bublina řekne proč tlačítko není
   - prohlídky: Duplikovat v menu projektu (úvod), Kopírovat jako překrytí a Vypnout (Střih a trimování), Oříznout (Vzhled), Autotune (Zvuk a hudba), knihovna efektů s Oblíbenými, Úpravami a Použít na (Vzhled). Knihovna zvuků jen obecně (předělává ji iOS 1.5 04)
   - bublina kroku jen na koukání nemá "Další", když krok zakrývá jiná obrazovka nebo panel (`HelperFlow.showsNext`)
@@ -123,7 +123,7 @@ Kotvy, které už jsou:
 - domů: `home.busy` (import klipů běží, Helper počká)
 - editor: `editor.back`, `editor.export`, `editor.help`, `editor.preview`, `editor.play`, `editor.undo`, `editor.timeline`, `editor.add`, `editor.tools`
 - timeline: `editor.clips` (řada klipů), `editor.captions`, `editor.layers` (texty, obrázky, videa), `editor.sounds` (prázdný řádek kotvu nemá)
-- panel: `editor.panel` (otevřený panel přes nástroje), `editor.panel.done` (jeho fajfka)
+- panel: `editor.panel` (otevřený panel přes nástroje), `editor.panel.done` (jeho tlačítko pro zavření, fajfka i křížek), `editor.panel.cross` (navíc, jen když je to křížek: Bombo pak mluví o křížku)
 - přechody: `editor.cut` (první kulaté tlačítko na střihu, nic nevybrané, Pokročilý), `editor.fadeIn` (půlka tlačítka na začátku videa)
 - domů: `home.storage` (Úložiště)
 - obrazovky přes appku: `settings.mode` (Základní / Pokročilý), `settings.language`, `settings.done`, `storage.total`, `export.start` (tlačítko Export dole v Exportu)
@@ -238,6 +238,6 @@ Bez Apple Intelligence (vypnutá nebo starší iPhone): pole jen hledá jako v b
 - režim Pokročilý, projekt se dvěma a víc klipy, Bombo > Přechody: Bombo nechá odznačit klip, ukáže kulaté tlačítko na prvním střihu na obrazovce. Ťuknutí na něj otevře přechody, Bombo poskočí. Bublina popisuje Oblíbené a Použít na, po fajfce chce zase nic nevybrat a ukáže půlku tlačítka na začátku videa
 - režim Základní, Bombo > Přechody: bublina řekne, že přechody potřebují Pokročilý a dva klipy
 - hledání "autotune", "vypnout", "kopírovat jako překrytí", "přechod": karta s větou, co nástroj dělá, a "Ukaž mi"
-- prohlídka Zvuk a hudba: Knihovna zvuků jen obecně, na konci Autotune. Střih a trimování: Kopírovat jako překrytí a Vypnout (jen v Pokročilém). Vzhled: Oříznout a nový text u Efektů
+- prohlídka Zvuk a hudba: Knihovna zvuků jen obecně, na konci Audio FX (do 1.5.2 Autotune). Střih a trimování: Kopírovat jako překrytí a Vypnout (jen v Pokročilém). Vzhled: Oříznout a nový text u Efektů
 - úvodní prohlídka, krok Projekty: "podržením ho přejmenuješ, zduplikuješ, nasdílíš nebo smažeš"
 - krok jen na koukání, nad kterým je otevřený panel nebo jiná obrazovka: bublina říká, co zavřít, a "Další" v ní není

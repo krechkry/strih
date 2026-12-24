@@ -3,21 +3,24 @@ import Foundation
 
 /// Draws filters (`LookFilter`): the look's 3D LUT on the picture (after Adjust), mixed with the picture by the
 /// strength, and its film effects folded into the effects drawn after it. The same for preview, export and the
-/// gallery tiles.
+/// gallery tiles. Whoever draws a clip, a Stack or a layer with its Adjust goes through `LogGrade.apply`, which takes
+/// care of log footage and comes here for everything else.
 enum FilterRenderer {
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var cubes: [String: (size: Int, data: Data)] = [:]
+    private struct Cube { var size: Int; var data: Data; var mono: Bool }
+    nonisolated(unsafe) private static var cubes: [String: Cube] = [:]
     nonisolated(unsafe) private static var missing: Set<String> = []
     private static let space = CGColorSpace(name: CGColorSpace.itur_709)
 
     /// The picture with the filter's colors (nil or an unknown filter: as it is).
-    static func apply(_ img: CIImage, _ f: LookFilter?) -> CIImage {
+    /// `log`: the log the picture is in (only a look saved from Adjust cares).
+    static func apply(_ img: CIImage, _ f: LookFilter?, log: LogCurve? = nil) -> CIImage {
         guard let f, f.strength > 0.001 else { return img }
         let filtered: CIImage
         if let e = f.ownEffects {
             // a look saved from Adjust: its color part, the same code as Adjust itself
             guard e.hasColor else { return img }
-            filtered = EffectsRenderer.color(img, e)
+            filtered = LogGrade.adjusted(img, e, log: log)
         } else {
             guard let cube = cube(f.id) else { return img }
             filtered = img.applyingFilter("CIColorCubeWithColorSpace", parameters: [
@@ -76,8 +79,18 @@ enum FilterRenderer {
         id.hasPrefix("my:") ? nil : FilterLibrary.def(id)
     }
 
+    /// The filter brings a log picture to finished colors: a LOG filter, or an imported LUT (that is what they are for on
+    /// log footage). Not a black and white LUT, there are no colors after it, and not the looks made for ordinary
+    /// pictures.
+    static func converts(_ f: LookFilter?) -> Bool {
+        guard let f, f.strength > 0.001 else { return false }
+        if FilterLibrary.logCurves[f.id] != nil { return true }
+        guard f.id.hasPrefix("lut:"), let c = cube(f.id) else { return false }
+        return !c.mono
+    }
+
     /// The LUT of a filter, made or read once and kept.
-    private static func cube(_ id: String) -> (size: Int, data: Data)? {
+    private static func cube(_ id: String) -> Cube? {
         lock.lock()
         if let c = cubes[id] { lock.unlock(); return c }
         if missing.contains(id) { lock.unlock(); return nil }
@@ -99,7 +112,7 @@ enum FilterRenderer {
         defer { lock.unlock() }
         guard let lut else { missing.insert(id); return nil }
         let data = lut.data.withUnsafeBufferPointer { Data(buffer: $0) }
-        let c = (size: lut.size, data: data)
+        let c = Cube(size: lut.size, data: data, mono: lut.isMono)
         if cubes.count > 24 { cubes.removeAll() }
         cubes[id] = c
         return c

@@ -1107,14 +1107,6 @@ struct Spoken: Codable, Equatable {
     func text(_ from: Int, _ to: Int) -> String { words[(from - 1)...(to - 1)].map(\.text).joined(separator: " ") }
 }
 
-/// An empty place on the timeline (the Mac window makes them, see Mac/App/Cuts.swift): a clip that is switched off, with
-/// no file behind it.
-extension Clip {
-    /// The name it has instead of a media file.
-    static let gapFile = "gap"
-    var isGap: Bool { mediaFile == Self.gapFile }
-}
-
 extension Project {
     /// Files of the video that can't be read now (see `Reading`). An empty place misses nothing.
     var lost: [String] { Reading.bad(alone.neededFiles).keys.sorted() }

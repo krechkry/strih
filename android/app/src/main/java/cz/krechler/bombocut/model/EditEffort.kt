@@ -6,7 +6,7 @@ import kotlin.math.abs
 
 object EditEffort {
     enum class Function(val used: (Project) -> Boolean) {
-        cutting({ p -> p.clips.size > 1 || p.clips.any { it.inPoint > 0.05 || it.outPoint < it.sourceDuration - 0.05 } }),
+        cutting({ p -> p.footage.size > 1 || p.footage.any { it.inPoint > 0.05 || it.outPoint < it.sourceDuration - 0.05 } }),
         speed({ p -> p.clips.any { abs(it.speed - 1) > 0.001 || it.hasCurve || it.smoothSlowMo } }),
         sound({ p -> p.audio.isNotEmpty() || p.clips.any { abs(it.volume - 1) > 0.001 } || p.overlays.any { it.kind.isVideo && abs(it.volume - 1) > 0.001 } }),
         color({ p -> p.clips.any { c -> c.effects.hasColor || c.filter != null || c.keyframes.any { it.look.effects.hasColor } } }),
@@ -14,7 +14,7 @@ object EditEffort {
         keyframes({ p -> p.clips.any { it.keyframes.isNotEmpty() } || p.overlays.any { it.keys.isNotEmpty() } }),
         // a new project starts at the first clip's shape, so a different canvas was picked on purpose
         framing({ p ->
-            val a = p.clips.firstOrNull()?.aspect
+            val a = p.footage.firstOrNull()?.aspect
             a != null && a > 0 && abs(a - p.canvas.aspect) / p.canvas.aspect > 0.01 || p.clips.any { it.fill || !it.transform.isIdentity || abs(it.opacity - 1) > 0.001 }
         }),
         stabilize({ p -> p.clips.any { it.stabilization != null } }),

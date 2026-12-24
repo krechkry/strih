@@ -38,7 +38,9 @@ enum RigSound {
         let by = Dictionary(rig.parts.map { ($0.file, $0) }, uniquingKeysWith: { a, _ in a }), ducked = Set((project.autoMix?.ducks ?? []).map(\.audioID))
         var rows: [Key: [AudioItem]] = [:]
         // (another speed than its clock's is the person's own, that goes the way of any other sound)
-        for a in project.audio where !a.isOff && a.volume > 0.001 && a.start < end - 0.02 && !ducked.contains(a.id) {
+        // (nor is one with effects: their sound is a file of its own for each piece)
+        func plain(_ a: AudioItem) -> Bool { (a.audioFX ?? []).allSatisfy(\.idle) }
+        for a in project.audio where !a.isOff && a.volume > 0.001 && a.start < end - 0.02 && !ducked.contains(a.id) && plain(a) {
             guard let p = by[a.file], abs(a.speed - p.rate) < 1e-6 else { continue }
             rows[Key(url: SpeechCleanup.readyURL(a) ?? Paths.mediaURL(a.file), lane: a.lane ?? 1, gain: GainTap.split(a.volume).1), default: []].append(a)
         }

@@ -56,6 +56,7 @@ fun Project.cutButtons(pxPerSec: Double, minWidth: Double = CutButtons.minClipWi
     if (clips.size < 2) return emptyList()
     val out = ArrayList<CutButton>()
     for (k in 0 until clips.size - 1) {
+        if (!isCut(k)) continue   // next to an empty place there is nothing to blend
         val a = clips[k]; val b = clips[k + 1]
         val st = stack(of = a.id)
         if (st != null && !st.open && b.id in st.clipIDs) continue
@@ -68,7 +69,7 @@ fun Project.cutButtons(pxPerSec: Double, minWidth: Double = CutButtons.minClipWi
 /** The default transition (a crossfade of `length` seconds) on cut k when it has none; null when it has one or
  *  there is no such cut. */
 fun Project.withDefaultTransition(cut: Int, length: Double): Project? {
-    if (cut < 0 || cut + 1 >= clips.size || clips[cut + 1].cut != null) return null
+    if (!isCut(cut) || clips[cut + 1].cut != null) return null
     return copy(clips = clips.toMutableList().also { it[cut + 1] = it[cut + 1].copy(cut = CutTransition(MotionAnim.fade, length)) })
 }
 
@@ -93,6 +94,7 @@ sealed class EdgeOwner {
 fun Project.edgeOwner(start: Boolean): EdgeOwner? {
     if (clips.isEmpty()) return null
     val i = if (start) 0 else clips.size - 1
+    if (clips[i].isGap) return null   // a layer is there, it has its own way in and out (iOS 1.6 05)
     val st = stack(of = clips[i].id)
     if (st != null && !st.open) stacks.indexOfFirst { it.id == st.id }.takeIf { it >= 0 }?.let { return EdgeOwner.OfStack(it) }
     return EdgeOwner.OfClip(i)
@@ -110,8 +112,8 @@ fun Project.edgeButtons(pxPerSec: Double, minWidth: Double = CutButtons.minClipW
     val first = clips.firstOrNull() ?: return emptyList()
     val last = clips.last()
     val out = ArrayList<EdgeButton>()
-    if (first.duration * pxPerSec >= minWidth) out += EdgeButton(true, edgeAnim(true) != MotionAnim.none)
-    if (last.duration * pxPerSec >= minWidth) out += EdgeButton(false, edgeAnim(false) != MotionAnim.none)
+    if (!first.isGap && first.duration * pxPerSec >= minWidth) out += EdgeButton(true, edgeAnim(true) != MotionAnim.none)
+    if (!last.isGap && last.duration * pxPerSec >= minWidth) out += EdgeButton(false, edgeAnim(false) != MotionAnim.none)
     return out
 }
 

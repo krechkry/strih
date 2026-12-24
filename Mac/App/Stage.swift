@@ -92,7 +92,7 @@ final class Stage {
         struct C: Equatable {
             var id: UUID, file: String, a: Double, b: Double, speed: Double, curve: [SpeedPoint]?, volume: Double, off: Bool, pitch: Bool
             var at: Double, lane: Int, row: Int, still: Bool
-            var cut: CutTransition?, fades: [Double], sound: String?, picture: String?, near: Bool, smooth: Bool, steps: FrameSteps?
+            var cut: CutTransition?, fades: [Double], picture: String?, near: Bool, smooth: Bool, steps: FrameSteps?
         }
         struct V: Equatable { var id: UUID, kind: OverlayKind, start: Double, length: Double, speed: Double, volume: Double, off: Bool, curve: [SpeedPoint]?, picture: String?, steps: FrameSteps? }
         var clips: [C], layers: [V], sounds: [AudioItem], cleaned: [String?], stacks: [ClipStack], mix: AutoMixState?, size: CGSize, bad: [String: Reading]
@@ -101,7 +101,7 @@ final class Stage {
             // a clip on a higher track is built from the same things
             func made(_ c: Clip, _ at: Double = 0, _ lane: Int = 1, _ row: Int = 0) -> C {
                 C(id: c.id, file: c.mediaFile, a: c.inPoint, b: c.outPoint, speed: c.rate, curve: c.speedCurve, volume: c.volume, off: c.isOff, pitch: c.pitchCorrect,
-                  at: at, lane: lane, row: row, still: c.still, cut: c.cut, fades: [c.fadeIn, c.fadeOut], sound: SpeechCleanup.readyURL(c)?.lastPathComponent, picture: Proxies.ready(c.mediaFile)?.lastPathComponent,
+                  at: at, lane: lane, row: row, still: c.still, cut: c.cut, fades: [c.fadeIn, c.fadeOut], picture: Proxies.ready(c.mediaFile)?.lastPathComponent,
                   near: c.needsNeighbours, smooth: c.smoothSlowMo, steps: c.fxs.steps)
             }
             clips = p.clips.map { made($0) }
@@ -111,8 +111,8 @@ final class Stage {
                 V(id: o.id, kind: o.kind, start: o.start, length: o.duration, speed: o.speed, volume: o.volume, off: o.isOff, curve: o.speedCurve,
                   picture: o.kind.mediaFile.flatMap { Proxies.ready($0)?.lastPathComponent }, steps: o.shownFXs.steps)
             }
-            sounds = p.audio.map { var a = $0; a.speech = nil; a.name = ""; return a }
-            cleaned = p.audio.map { SpeechCleanup.readyURL($0)?.lastPathComponent }
+            sounds = p.audio.map { var a = $0; a.speech = nil; a.audioFX = nil; a.name = ""; return a }
+            cleaned = p.soundSources.map { SpeechCleanup.sound($0)?.url.lastPathComponent }
             stacks = p.stacks
             mix = p.autoMix
             self.size = size

@@ -103,7 +103,8 @@ struct StorageView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }.font(.body.weight(.bold))
+                    // deleting asks on its own and is over by now: nothing waits for this
+                    EndButton(end: .done, inBar: true) { dismiss() }
                         .helperAnchor(HelperAnchor.storageDone)
                 }
             }

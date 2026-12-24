@@ -153,6 +153,32 @@
    "pro": false
   },
   {
+   "id": "tool.Audio FX",
+   "kind": "tool",
+   "title": {
+    "en": "Audio FX",
+    "cs": "Audio FX"
+   },
+   "text": {
+    "en": "Effects on a sound: Autotune, echo, reverb, a phone line, a robot, 8D and more. Tap one and it plays right away, tap it again to take it off. More at once work too, Order says which goes first. The sliders are on top. Lime while one is on.",
+    "cs": "Efekty na zvuk: Autotune, echo, reverb, telefon, robot, 8D a další. Ťukni na efekt a hned se přehraje, dalším ťuknutím ho vypneš. Můžeš jich dát víc naráz, Pořadí řekne, který jde první. Posuvníky jsou nahoře. Když je nějaký zapnutý, svítí limetkově."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Speed",
    "kind": "tool",
    "title": {
@@ -263,8 +289,8 @@
     "cs": "Efekty"
    },
    "text": {
-    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Save to Favorites in Order keeps the whole stack with its settings: it shows first in Favorites as a little deck of effect cards, a tap puts it on instead of the effects there, hold it to rename or delete it. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog. Wiggle moves the picture a little with a living noise, like a hand drawn frame (Amount, Size from a fine shimmer to big slow waves, Speed 0 for a still warp); on a GIF, a cut-out or a text the edge wobbles too. On an adjustment layer the effects go on everything under it (or its Area): Censor finds faces and eyes in the picture under it as it plays, Stop Motion and Slow Shutter hold the whole picture under it. On a Stack they go on its whole picture (Censor, Stop Motion and Slow Shutter go on the clips inside).",
-    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Uložit do oblíbených v Pořadí si uloží celý stack i s nastavením: v Oblíbených je první jako balíček karet efektů, ťuknutí ho dá místo efektů, které tam jsou, podržením ho přejmenuješ nebo smažeš. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům. Wiggle obraz lehce rozvlní živým šumem, jako ručně kreslený snímek (Síla, Velikost od jemného chvění po velké pomalé vlny, Rychlost 0 nechá vlnění stát); na GIFu, vyříznuté postavě nebo textu se vlní i okraj. Na vrstvě úprav jdou efekty na všechno pod ní (nebo na její Oblast): Cenzura hledá obličeje a oči v obraze pod ní za přehrávání, Stop motion a Dlouhá závěrka drží celý obraz pod ní. Na skupině (Stack) jdou na celý její obraz (Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř)."
+    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Tap an effect to put it on, tap it again to take it off. Effects stack: with two or more each tile shows its number and Order (top right) changes the order, the top one goes on last. A short orange note warns about effects that clash. Apply to puts the whole stack on other clips. Save to Favorites in Order keeps the whole stack with its settings: it shows first in Favorites as a little deck of effect cards, a tap puts it on instead of the effects there, hold it to rename or delete it. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog. Wiggle moves the picture a little, like a hand drawn animation (Amount, Size from a fine shimmer to big waves, Hold frames for how long one drawing stays before it jumps to the next, all the way left it flows smoothly at its own Speed); on a GIF, a cut-out or a text the edge wobbles too. Paper Texture lays the flaws of real paper over the picture: Clean (grain and fibers), Mid (folds and wear) or Dirty (stains), Amount, Random rotation for how far each new sheet may turn, Hold frames for how long one sheet stays (all the way left always the same one); the flaws only darken, so they don't show on black. On an adjustment layer the effects go on everything under it (or its Area): Censor finds faces and eyes in the picture under it as it plays, Stop Motion and Slow Shutter hold the whole picture under it. On a Stack they go on its whole picture (Censor, Stop Motion and Slow Shutter go on the clips inside).",
+    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Ťukni na efekt a je zapnutý, další ťuknutí ho vypne. Efekty jdou na sebe: když jich je víc, každý má na dlaždici číslo a Pořadí (vpravo nahoře) mění pořadí, horní jde navrch. Krátká oranžová poznámka upozorní na efekty, co spolu moc nejdou. Použít na dá celý stack dalším klipům. Uložit do oblíbených v Pořadí si uloží celý stack i s nastavením: v Oblíbených je první jako balíček karet efektů, ťuknutí ho dá místo efektů, které tam jsou, podržením ho přejmenuješ nebo smažeš. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům. Wiggle obraz lehce rozvlní jako ručně kreslenou animaci (Síla, Velikost od jemného chvění po velké vlny, Držet snímky je, jak dlouho jedna kresba stojí, než skočí na další, úplně vlevo se vlní plynule vlastní Rychlostí); na GIFu, vyříznuté postavě nebo textu se vlní i okraj. Textura papíru položí přes obraz nedokonalosti skutečného papíru: Čistý (zrno a vlákna), Použitý (záhyby a ošoupání) nebo Špinavý (skvrny), Síla, Náhodné otočení je, jak moc se každý nový papír smí otočit, Držet snímky je, jak dlouho jeden papír zůstane (úplně vlevo pořád stejný); nedokonalosti jen ztmavují, takže na černé vidět nejsou. Na vrstvě úprav jdou efekty na všechno pod ní (nebo na její Oblast): Cenzura hledá obličeje a oči v obraze pod ní za přehrávání, Stop motion a Dlouhá závěrka drží celý obraz pod ní. Na skupině (Stack) jdou na celý její obraz (Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř)."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -968,31 +994,6 @@
    "pro": false
   },
   {
-   "id": "tool.Autotune",
-   "kind": "tool",
-   "title": {
-    "en": "Autotune",
-    "cs": "Autotune"
-   },
-   "text": {
-    "en": "Snaps a voice onto the notes of a key, the typical autotune sound. Vocoder and Robo add more. Lime while it's on.",
-    "cs": "Srovná hlas na tóny stupnice, typický autotune zvuk. Vocoder a Robo přidají víc. Když je zapnutý, svítí limetkově."
-   },
-   "where": {
-    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
-    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
-   },
-   "anchor": "tool.Autotune",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip",
-    "sound",
-    "stack"
-   ],
-   "pro": false
-  },
-  {
    "id": "tool.Remove silence",
    "kind": "tool",
    "title": {
@@ -1047,8 +1048,8 @@
     "cs": "Text"
    },
    "text": {
-    "en": "Adds a text of your own over the video.",
-    "cs": "Přidá vlastní text přes video."
+    "en": "Adds a text of your own over the video. Dragged in front of the first clip or past the last one, the video starts or ends with it.",
+    "cs": "Přidá vlastní text přes video. Když ho přetáhneš před první klip nebo za poslední, video jím začne nebo skončí."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
@@ -1058,7 +1059,8 @@
    "context": "none",
    "until": "tool.Text",
    "contexts": [
-    "none"
+    "none",
+    "gap"
    ],
    "pro": false
   },
@@ -1070,8 +1072,8 @@
     "cs": "Seskupit"
    },
    "text": {
-    "en": "Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to). Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
-    "cs": "Vybereš pár klipů a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na). Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+    "en": "Pick two or more things, clips, photos, videos, GIFs or texts, and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to). Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Vybereš dvě nebo víc věcí, klipy, fotky, videa, GIFy nebo texty, a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na). Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
@@ -1104,7 +1106,8 @@
    "context": "none",
    "until": "tool.Text",
    "contexts": [
-    "none"
+    "none",
+    "gap"
    ],
    "pro": true
   },
@@ -1127,7 +1130,8 @@
    "context": "none",
    "until": "tool.Text",
    "contexts": [
-    "none"
+    "none",
+    "gap"
    ],
    "pro": false
   },
@@ -1293,6 +1297,29 @@
    "pro": false
   },
   {
+   "id": "tool.Close gap",
+   "kind": "tool",
+   "title": {
+    "en": "Close gap",
+    "cs": "Bez mezery"
+   },
+   "text": {
+    "en": "Closes the empty place in front of the first clip or after the last one. What comes after it moves up, the text or GIF over it stays.",
+    "cs": "Zavře prázdné místo před prvním klipem nebo za posledním. Co je za ním, se posune, text nebo GIF nad ním zůstane."
+   },
+   "where": {
+    "en": "Select an empty place on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber prázdné místo v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Close gap",
+   "context": "gap",
+   "until": "tool.Close gap",
+   "contexts": [
+    "gap"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Fades",
    "kind": "tool",
    "title": {
@@ -1426,6 +1453,448 @@
    "context": "stack",
    "until": "tool.Open stack",
    "contexts": [
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.autotune",
+   "kind": "effect",
+   "title": {
+    "en": "Autotune",
+    "cs": "Autotune"
+   },
+   "text": {
+    "en": "Snaps a voice onto the notes of a key, the typical autotune sound. Vocoder and Robo add more. It finds the key by itself.",
+    "cs": "Srovná hlas na tóny stupnice, typický autotune zvuk. Vocoder a Robo přidají víc. Tóninu najde sám."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.mosquito",
+   "kind": "effect",
+   "title": {
+    "en": "Mosquito",
+    "cs": "Komár"
+   },
+   "text": {
+    "en": "Your voice as a mosquito at your ear: tiny, high and hard tuned.",
+    "cs": "Tvůj hlas jako komár u ucha: malý, vysoký a natvrdo naladěný."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.buzzer",
+   "kind": "effect",
+   "title": {
+    "en": "Buzzer",
+    "cs": "Bzučák"
+   },
+   "text": {
+    "en": "A synth buzzes instead of your voice and your words shape it.",
+    "cs": "Místo hlasu bzučí syntezátor a tvoje slova ho tvarují."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.fried",
+   "kind": "effect",
+   "title": {
+    "en": "Fried",
+    "cs": "Fried"
+   },
+   "text": {
+    "en": "Blown out and distorted like a broken speaker, but not louder. Bass adds the boom.",
+    "cs": "Přebuzený a zkreslený zvuk jako z rozbitého repráku, ale ne hlasitější. Basy přidají dunění."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.echo",
+   "kind": "effect",
+   "title": {
+    "en": "Echo",
+    "cs": "Echo"
+   },
+   "text": {
+    "en": "Repeats the sound from side to side. Time sets how far apart.",
+    "cs": "Ozvěna: opakuje zvuk zleva doprava. Čas nastaví, jak daleko od sebe."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.reverb",
+   "kind": "effect",
+   "title": {
+    "en": "Reverb",
+    "cs": "Reverb"
+   },
+   "text": {
+    "en": "The sound of a place: a room, a hall or a church.",
+    "cs": "Dozvuk místa: pokoj, hala nebo kostel."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.voice-pitch",
+   "kind": "effect",
+   "title": {
+    "en": "Voice pitch",
+    "cs": "Výška hlasu"
+   },
+   "text": {
+    "en": "A higher or deeper voice, up to an octave, at the same speed. Natural keeps it the same person. Voice changer.",
+    "cs": "Vyšší nebo hlubší hlas, až o oktávu, ve stejné rychlosti. Přirozeně: zůstane to stejný člověk. Změna hlasu."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.phone",
+   "kind": "effect",
+   "title": {
+    "en": "Phone",
+    "cs": "Telefon"
+   },
+   "text": {
+    "en": "An old telephone line.",
+    "cs": "Stará telefonní linka."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.megaphone",
+   "kind": "effect",
+   "title": {
+    "en": "Megaphone",
+    "cs": "Megafon"
+   },
+   "text": {
+    "en": "A megaphone, Street adds the houses answering.",
+    "cs": "Megafon, Ulice přidá ozvěnu od domů."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.underwater",
+   "kind": "effect",
+   "title": {
+    "en": "Underwater",
+    "cs": "Pod vodou"
+   },
+   "text": {
+    "en": "Muffled and wavy, like under the water, with bubbles.",
+    "cs": "Tlumené a vlní se, jako pod vodou, s bublinami."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.next-door",
+   "kind": "effect",
+   "title": {
+    "en": "Next door",
+    "cs": "Za zdí"
+   },
+   "text": {
+    "en": "The party next door: only the bass comes through the wall.",
+    "cs": "Párty u sousedů: přes zeď projdou jen basy."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.robot",
+   "kind": "effect",
+   "title": {
+    "en": "Robot",
+    "cs": "Robot"
+   },
+   "text": {
+    "en": "A metallic robot voice. One note holds it on a single tone.",
+    "cs": "Kovový hlas robota. Jeden tón ho drží na jedné výšce."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.cassette",
+   "kind": "effect",
+   "title": {
+    "en": "Cassette",
+    "cs": "Kazeta"
+   },
+   "text": {
+    "en": "An old tape: it wobbles, hisses and drops out now and then.",
+    "cs": "Stará kazeta: kolísá, šumí a občas vypadne."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.8d",
+   "kind": "effect",
+   "title": {
+    "en": "8D",
+    "cs": "8D"
+   },
+   "text": {
+    "en": "The sound circles around your head. For headphones.",
+    "cs": "Zvuk krouží kolem hlavy. Do sluchátek."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.fan",
+   "kind": "effect",
+   "title": {
+    "en": "Fan",
+    "cs": "Větrák"
+   },
+   "text": {
+    "en": "Talking into a fan.",
+    "cs": "Mluvení do větráku."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.stutter",
+   "kind": "effect",
+   "title": {
+    "en": "Stutter",
+    "cs": "Koktání"
+   },
+   "text": {
+    "en": "The starts of words get stuck and repeat, the sound stays in time.",
+    "cs": "Začátky slov se zaseknou a opakují, zvuk zůstane v čase."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "effect.power-cut",
+   "kind": "effect",
+   "title": {
+    "en": "Power cut",
+    "cs": "Výpadek proudu"
+   },
+   "text": {
+    "en": "The power goes out: at the end the sound slows down to a stop.",
+    "cs": "Výpadek proudu: na konci se zvuk zpomalí a zastaví."
+   },
+   "where": {
+    "en": "In the Audio FX panel. Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "V panelu Audio FX. Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio FX",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
     "stack"
    ],
    "pro": false
@@ -1812,6 +2281,21 @@
    "text": {
     "en": "Like a look you made in Adjust? Save it as your own filter and find it in the Mine tab.",
     "cs": "Líbí se ti look z Úprav? Ulož ho jako vlastní filtr a najdeš ho v záložce Moje."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.drag-a-text-or-gif-in-front-of-your-first-clip-o",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Drag a text or GIF in front of your first clip or past the last one, and the video starts or ends with it.",
+    "cs": "Přetáhni text nebo GIF před první klip nebo za poslední a video jím začne nebo skončí."
    },
    "where": null,
    "anchor": null,
@@ -2256,29 +2740,6 @@
    "context": null,
    "until": null,
    "contexts": [],
-   "pro": false
-  },
-  {
-   "id": "switch.autotune",
-   "kind": "switch",
-   "title": {
-    "en": "Autotune",
-    "cs": "Autotune"
-   },
-   "text": {
-    "en": "Every note of the voice snaps onto the key at once: the typical autotune sound. Add Vocoder or Robo for more.",
-    "cs": "Každý tón hlasu okamžitě skočí do tóniny: typický autotune zvuk. Pro víc přidej Vocoder nebo Robo."
-   },
-   "where": {
-    "en": "In the Autotune panel",
-    "cs": "V panelu Autotune"
-   },
-   "anchor": "tool.Autotune",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip"
-   ],
    "pro": false
   },
   {

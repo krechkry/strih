@@ -121,7 +121,7 @@ enum HelperFlow {
         // the area to get to it stays open too: a timeline still gliding must not carry the control away
         // where the user can't stop it or swipe back (Krystof 2026-12-19, the round transition button)
         case .rect(let r): return Lock(open: s.waits || s.tryIt ? (s.waits ? seek.map { r.union($0) } ?? r : r) : nil)
-        // an open panel covers the control: its check closes it
+        // an open panel covers the control: its cross or check closes it
         case .covered(let d): return Lock(open: d)
         case .offscreen where s.waits: return Lock(open: tools)
         default: return Lock(open: s.waits ? seek : nil)
@@ -221,6 +221,7 @@ enum HelperFlow {
             case "captions": return "Select the captions first: tap them on the timeline."
             case "sound": return "Select a sound first: tap it on the timeline."
             case "stack": return "Select a Stack first: tap it on the timeline."
+            case "gap": return "Select an empty place first: tap it on the timeline."
             case "adjustment": return "Select an adjustment layer first: tap it on the timeline."
             default: return "I can't see this tool right now."
             }

@@ -42,8 +42,7 @@ struct StickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { dismiss() } label: { Image(systemName: "xmark").font(.body.weight(.bold)) }
-                        .accessibilityLabel(loc("Close"))
+                    EndButton(end: .close, inBar: true) { dismiss() }
                 }
             }
         }

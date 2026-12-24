@@ -64,8 +64,8 @@ enum MissingClip {
         return !FileManager.default.fileExists(atPath: Paths.mediaURL(clip.mediaFile).path)
     }
 
-    /// What plays instead of a clip whose video can't be had (nil: it can). On the Mac also instead of one that is there
-    /// and doesn't open, and it says which clip it is and why (`words`, drawn by the compositor).
+    /// What plays instead of a clip whose video can't be had or is there and doesn't open (nil: it plays). On the Mac it
+    /// also says which clip it is and why (`words`, drawn by the compositor).
     static func stand(for clip: Clip, open: (URL) -> AVURLAsset) async -> (Clip, URL, Words?)? {
         #if os(macOS)
         if !clip.isGap {
@@ -77,7 +77,9 @@ enum MissingClip {
             return (standIn(for: clip, file: u.lastPathComponent), u, words)
         }
         #endif
-        guard isMissing(clip), let u = await url() else { return nil }
+        var out = isMissing(clip)
+        if !out { out = await DamagedMedia.wontOpen(open(Paths.mediaURL(clip.mediaFile))) }
+        guard out, let u = await url() else { return nil }
         return (standIn(for: clip, file: u.lastPathComponent), u, nil)
     }
 
