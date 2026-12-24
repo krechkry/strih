@@ -327,7 +327,7 @@ struct AtHandStrip: View {
             Button { withAnimation(.easeOut(duration: 0.2)) { AtHand.shared.open.insert(f); s.shutNow.remove(f); s.reveal = f } } label: {
                 HStack(spacing: 5) {
                     Image(systemName: f.icon).font(.system(size: 11)).foregroundStyle(aimed ? Ink.pick : Ink.soft)
-                    Text(f.name).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                    Text(f.name).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                     Text("\(count)").font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.faint)
                 }
                 .padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 26)

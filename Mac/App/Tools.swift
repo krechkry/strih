@@ -150,7 +150,7 @@ enum Tool: String, CaseIterable {
     @MainActor var help: String { [note, keyAct?.keyName ?? Command.tool(self).strokes.first?.name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ") }
     /// The command of the window that does the same, or brings its panel.
     var act: Act? { switch self { case .split: .split; case .duplicate: .duplicate; case .text: .text; case .off: .off; case .trash: .delete; default: nil } }
-    private var keyAct: Act? { switch self { case .captions: .tabCaptions; case .filters, .effects, .transition, .gifs: .tabEffects; case .library: .tabMusic; default: act } }
+    private var keyAct: Act? { switch self { case .captions: .tabCaptions; case .filters, .effects, .transition: .tabEffects; case .gifs: .tabShots; case .library: .tabMusic; default: act } }
     var note: String {
         switch self {
         case .split: L("Cuts at the playhead", "Rozdělí na playheadu")
@@ -294,8 +294,7 @@ extension Session {
     func can(_ t: Tool, _ some: [Clip]? = nil) -> Bool {
         let n = p.footage.count, clips = some ?? pickedClips
         return switch t {
-        case .addSound, .library, .shape, .back: true
-        case .gifs: n > 0
+        case .addSound, .library, .shape, .back, .gifs: true
         case .captions, .text: n > 0 || !p.audio.isEmpty || !p.overlays.isEmpty
         case .transition: !p.joints.isEmpty
         case .soundOut: clips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }

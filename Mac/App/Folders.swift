@@ -481,7 +481,8 @@ struct ShelfView: View {
         .onScrollGeometryChange(for: Now.self) { g in
             let y = g.contentOffset.y, high = g.containerSize.height
             seen.at(y, high)
-            return Now(top: folder(at: y > 4 ? y + 16 : 0, rows), below: ends.filter { $0.1 > y + high }.map(\.0))
+            // (in a low window the strip would take all the room the list has)
+            return Now(top: folder(at: y > 4 ? y + 16 : 0, rows), below: high < 170 ? [] : ends.filter { $0.1 > y + high }.map(\.0))
         } action: { _, now in (top, below) = (now.top, now.below) }
         // what was found is seen from its first piece
         .onChange(of: Narrow(s)) { was, now in
