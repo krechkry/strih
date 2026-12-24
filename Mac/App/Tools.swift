@@ -1,0 +1,529 @@
+import SwiftUI
+@testable import Bombocut
+
+/// The groups of the tool bar, in its order: the same ones as on the iPad, with the same colors.
+enum ToolGroup: Int, CaseIterable, Comparable {
+    case cut, text, frame, look, sound, other
+    static func < (a: ToolGroup, b: ToolGroup) -> Bool { a.rawValue < b.rawValue }
+
+    var name: String {
+        switch self {
+        case .cut: L("Cut", "Střih")
+        case .text: L("Text & captions", "Text a titulky")
+        case .frame: L("Frame", "Rámeček")
+        case .look: L("Look", "Vzhled")
+        case .sound: L("Sound", "Zvuk")
+        case .other: L("Other", "Ostatní")
+        }
+    }
+    var icon: String {
+        switch self { case .cut: "scissors"; case .text: "text.bubble"; case .frame: "crop"; case .look: "paintpalette"; case .sound: "waveform"; case .other: "ellipsis.circle" }
+    }
+    var tint: Color {
+        switch self { case .look: Ink.groupLook; case .frame: Ink.groupFrame; case .text: Ink.groupText; case .sound: Ink.groupSound; case .cut, .other: Ink.text }
+    }
+}
+
+/// One tool of the bar. Its name and icon are the iPhone's; what it sets has one place in the window, and that place
+/// carries the same name and icon.
+enum Tool: String, CaseIterable {
+    case split, merge, speed, copyOver
+    case text, words, style, captions
+    case transform, fill, zoom, shape
+    case adjust, filters, effects, transition, opacity, back
+    case volume, speech, fades, beats, soundOut, addSound, library, mix
+    case off
+
+    /// The iPhone's English name: the catalog of the app has the Czech one.
+    private var key: String {
+        switch self {
+        case .split: "Split"
+        case .merge: "Merge"
+        case .speed: "Speed"
+        case .copyOver: "Copy as overlay"
+        case .text: "Text"
+        case .words: "Edit text"
+        case .style: "Style"
+        case .captions: "Captions"
+        case .transform: "Transform"
+        case .fill: "Fill"
+        case .zoom: "AutoZoom"
+        case .shape: "Aspect"
+        case .adjust: "Adjust"
+        case .filters: "Filters"
+        case .effects: "Effects"
+        case .transition: "Transition"
+        case .opacity: "Opacity"
+        case .back: "Background"
+        case .volume: "Volume"
+        case .speech: "Speech"
+        case .fades: "Fades"
+        case .beats: "Beats"
+        case .soundOut: "Sound from video"
+        case .addSound: "Add sound"
+        case .library: "Sound library"
+        case .mix: "Auto Mix"
+        case .off: "Disable"
+        }
+    }
+    var name: String { loc(key) }
+
+    var icon: String {
+        switch self {
+        case .split: "scissors"
+        case .merge: "arrow.triangle.merge"
+        case .speed: "speedometer"
+        case .copyOver: "square.on.square.dashed"
+        case .text: "textformat"
+        case .words: "text.cursor"
+        case .style: "paintbrush"
+        case .captions: "captions.bubble"
+        case .transform: "arrow.up.and.down.and.arrow.left.and.right"
+        case .fill: "arrow.up.left.and.arrow.down.right"
+        case .zoom: "plus.magnifyingglass"
+        case .shape: "aspectratio"
+        case .adjust: "slider.horizontal.3"
+        case .filters: "camera.filters"
+        case .effects: "wand.and.rays"
+        case .transition: "arrow.left.and.right.square"
+        case .opacity: "circle.lefthalf.filled"
+        case .back: "square.fill.on.square"
+        case .volume: "speaker.wave.2"
+        case .speech: "person.wave.2"
+        case .fades: "waveform.path"
+        case .beats: "metronome"
+        case .soundOut: "waveform.badge.plus"
+        case .addSound, .mix: "music.note"
+        case .library: "folder"
+        case .off: "eye.slash"
+        }
+    }
+
+    var group: ToolGroup {
+        switch self {
+        case .split, .merge, .speed, .copyOver: .cut
+        case .text, .words, .style, .captions: .text
+        case .transform, .fill, .zoom, .shape: .frame
+        case .adjust, .filters, .effects, .transition, .opacity, .back: .look
+        case .volume, .speech, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
+        case .off: .other
+        }
+    }
+
+    /// What it does, for the mouse that waits over it.
+    @MainActor var help: String {
+        switch self {
+        case .split: "\(Act.split.title) (B, \(Act.split.keyName))"
+        case .merge: L("With the line before it", "S titulkem před ním")
+        case .speed: L("Slower or faster", "Zpomalit nebo zrychlit")
+        case .copyOver: L("The same shot once more, over the video", "Ten samý záběr ještě jednou, přes video")
+        case .text: L("A text over the video, at the playhead (T)", "Text přes video, na playhead (T)")
+        case .words: L("Rewrite what it says", "Přepsat, co v něm stojí")
+        case .style: L("Font, colors, outline, movement", "Písmo, barvy, obrys, pohyb")
+        case .captions: L("Captions from what is said (⌘2)", "Titulky z toho, co kdo říká (⌘2)")
+        case .transform: L("Size, place and rotation", "Velikost, místo a natočení")
+        case .fill: L("Fill the frame, or show the whole shot", "Vyplnit celý obraz, nebo ukázat celý záběr")
+        case .zoom: L("A slow move closer", "Pomalé přiblížení")
+        case .shape: L("Vertical, horizontal or square", "Na výšku, na šířku nebo čtverec")
+        case .adjust: L("Light and colors", "Světlo a barvy")
+        case .filters: L("Ready looks and LUTs (⌘4)", "Hotové looky a LUTy (⌘4)")
+        case .effects: L("Effects over the shot (⌘4)", "Efekty na záběr (⌘4)")
+        case .transition: L("Between two clips (⌘4)", "Mezi dvěma klipy (⌘4)")
+        case .opacity: L("How much shows through", "Jak moc je vidět skrz")
+        case .back: L("The color where no picture is", "Barva tam, kde není obraz")
+        case .volume: L("How loud", "Jak nahlas")
+        case .speech: L("Clean the voice of noise", "Vyčistit hlas od šumu")
+        case .fades: L("The sound comes in and goes out slowly", "Zvuk pomalu začne a pomalu skončí")
+        case .beats: L("Marks on the beat that cuts snap to", "Značky v rytmu, na které se chytají střihy")
+        case .soundOut: L("The sound as a thing of its own under the video", "Zvuk zvlášť, pod videem")
+        case .addSound: L("Music or a sound from this Mac", "Hudba nebo zvuk z tohohle Macu")
+        case .library: L("Free music and sounds (⌘3)", "Hudba a zvuky zadarmo (⌘3)")
+        case .mix: L("Voices equally loud, music quieter under them", "Hlasy stejně nahlas, hudba pod nimi tišeji")
+        case .off: L("Stays on the timeline, but isn't seen or heard (D)", "Zůstane na timeline, ale není vidět ani slyšet (D)")
+        }
+    }
+}
+
+/// A tool whose place in the window lights up now.
+struct Aim: Equatable { var tool: Tool; var n: Int }
+
+extension EnvironmentValues { @Entry var aim: Aim? = nil }
+
+extension Session {
+    enum Kind { case clips, layers, text, words, sounds, none }
+    /// What is selected decides which tools there are.
+    var kind: Kind {
+        if p.overlays.contains(where: { picked.contains($0.id) && $0.isText }) { return .text }
+        if p.clips.contains(where: { picked.contains($0.id) && !$0.isGap }) { return .clips }
+        if p.overlays.contains(where: { picked.contains($0.id) }) { return .layers }
+        if p.audio.contains(where: { picked.contains($0.id) }) { return .sounds }
+        if p.captionTracks.contains(where: { $0.cues.contains { picked.contains($0.id) } }) { return .words }
+        return .none
+    }
+    private var pickedClips: [Clip] { p.clips.filter { picked.contains($0.id) && !$0.isGap } }
+    private var pickedLayers: [Overlay] { p.overlays.filter { picked.contains($0.id) } }
+
+    /// Only what really does something with what is selected.
+    var tools: [Tool] {
+        switch kind {
+        case .clips:
+            let moves = pickedClips.contains { !$0.still }
+            return [.split] + (moves && pickedClips.contains { $0.gifLoop == nil } ? [.speed] : []) + [.copyOver, .text, .captions, .transform]
+                + (offFrame ? [.fill] : []) + [.zoom, .adjust, .filters, .effects, .transition]
+                + (moves ? [.volume, .speech, .fades, .soundOut] : []) + [.off]
+        case .layers:
+            let moves = pickedLayers.contains { $0.kind.isVideo }
+            return [.split, .text, .captions, .transform, .fill, .zoom, .adjust, .filters, .effects, .opacity] + (moves ? [.volume] : []) + [.off]
+        case .text: return [.split, .words, .style, .captions, .off]
+        case .words: return [.split, .merge, .text, .words, .style, .captions, .off]
+        case .sounds: return [.split, .text, .captions, .volume, .speech, .fades, .beats, .off]
+        case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .back, .addSound, .library, .mix]
+        }
+    }
+    /// The shot has another shape than the video.
+    private var offFrame: Bool { pickedClips.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 } }
+
+    func can(_ t: Tool) -> Bool {
+        let n = p.clips.reduce(0) { $0 + ($1.isGap ? 0 : 1) }
+        return switch t {
+        case .addSound, .library, .shape, .back: true
+        case .captions, .text: n > 0 || !p.audio.isEmpty || !p.overlays.isEmpty
+        case .transition: zip(p.clips, p.clips.dropFirst()).contains { !$0.isGap && !$1.isGap }
+        case .soundOut: pickedClips.contains { $0.volume > 0.001 && !$0.hasCurve }
+        case .merge: picked.count == 1 && captions?.previous(before: picked.first!) != nil
+        case .mix: n > 1 || !p.audio.isEmpty
+        default: n > 0 || !p.overlays.isEmpty || !p.audio.isEmpty
+        }
+    }
+
+    /// It changes something on what is selected right now.
+    func isOn(_ t: Tool) -> Bool {
+        let looks = p.looks(picked), sounds = p.audio.filter { picked.contains($0.id) }
+        return switch t {
+        case .speed: pickedClips.contains { $0.hasCurve || abs($0.speed - 1) > 0.001 }
+        case .captions: p.captions?.cues.isEmpty == false && p.captions?.disabled != true
+        case .zoom: looks.contains { $0.autoZoom != nil }
+        case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } }
+        case .filters: looks.contains { $0.filter != nil }
+        case .effects: looks.contains { !$0.fxs.isEmpty }
+        case .transition: pickedClips.contains { $0.cut != nil }
+        case .opacity: looks.contains { $0.opacity < 0.999 }
+        case .back: p.background != nil
+        case .speech: looks.contains { $0.speech != nil } || sounds.contains { $0.speech != nil }
+        case .beats: sounds.contains { $0.beatsOn == true }
+        case .mix: p.autoMix != nil
+        case .off: isPickedOff
+        default: false
+        }
+    }
+    static let light: [LookParam] = [.exposure, .contrast, .saturation, .temperature, .tint, .highlights, .shadows], film: [LookParam] = [.clarity, .bloom, .halation, .vignette, .grain]
+
+    /// Everything selected is switched off.
+    var isPickedOff: Bool {
+        guard !picked.isEmpty else { return false }
+        let cues = p.captionTracks.flatMap(\.cues).filter { picked.contains($0.id) }
+        return pickedClips.allSatisfy(\.isOff) && pickedLayers.allSatisfy(\.isOff) && p.audio.allSatisfy { !picked.contains($0.id) || $0.isOff } && cues.allSatisfy { $0.disabled == true }
+    }
+
+    func use(_ t: Tool) {
+        guard can(t) else { return }
+        switch t {
+        case .split: split()
+        case .merge: if let id = picked.first, let to = joinLine(id) { picked = [to] }
+        case .copyOver: copyOver()
+        case .text: addText()
+        case .soundOut: for c in pickedClips where c.volume > 0.001 && !c.hasCurve { splitSound(c.id) }
+        case .addSound: chooseSound()
+        case .off: toggleOff()
+        case .words:
+            if kind == .words, let id = picked.first { tab = .captions; picked = [id]; write(id) } else { point(t) }
+        case .captions: tab = .captions; point(t)
+        case .style: if kind == .words { let was = picked; tab = .captions; picked = was }; point(t)
+        case .library, .mix: tab = .music; point(t)
+        case .filters: open(0, t)
+        case .transition: open(1, t)
+        case .effects: open(2, t)
+        // these belong to the whole video: its panel is on the right when nothing is selected
+        case .shape, .back: if tab == .captions { tab = .shots }; point(t)
+        default: point(t)
+        }
+    }
+    private func open(_ part: Int, _ t: Tool) {
+        UserDefaults.standard.set(part, forKey: "macEffects")
+        tab = .effects
+        point(t)
+    }
+    /// The place where the tool is set comes into view and lights up for a moment.
+    func point(_ t: Tool) {
+        let n = (aim?.n ?? 0) + 1
+        aim = Aim(tool: t, n: n)
+        Task { try? await Task.sleep(for: .milliseconds(1200)); if aim?.n == n { aim = nil } }
+    }
+
+    /// The selected clips once more over the video, at the same moment.
+    func copyOver() {
+        let some = p.starts.filter { picked.contains($0.clip.id) && !$0.clip.isGap }
+        guard !some.isEmpty else { return }
+        let new = some.map { ($0.clip, $0.start, UUID()) }
+        let ok = change(Tool.copyOver.name, still: true) { q in
+            for (c, start, id) in new {
+                var o = q.overlay(from: c, at: start)
+                o.id = id
+                o.volume = 0   // the same sound twice would only be louder
+                q.placeNewOverlay(&o)
+                q.overlays.append(o)
+            }
+        }
+        if ok { picked = Set(new.map(\.2)) }
+    }
+}
+
+// MARK: - The bar
+
+/// Between the picture and the timeline: cutting tool by tool, every other group a button whose tools open above it
+/// under the mouse or on a click. What belongs to the timeline itself (snapping, gaps, zoom) sits quietly at its sides.
+struct ToolBar: View {
+    static let high = 58.0, side = 146.0
+    let s: Session
+    @State private var way = ToolWay()
+
+    var body: some View {
+        let tools = s.tools
+        ZStack {
+            HStack(spacing: 2) {
+                quiet(L("Snapping", "Přichytávání"), on: s.snapping, help: L("Things snap to cuts and to the playhead (N)", "Věci se přichytávají ke střihům a k playheadu (N)"), Magnet().stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .butt)).frame(width: 12, height: 12)) { s.snapping.toggle() }
+                quiet(Act.close.title, on: s.closeGaps, help: L("Close gaps: when you delete or shorten something, the rest moves up. Music stays.", "Zavírat mezery: když něco smažeš nebo zkrátíš, zbytek se dosune. Hudba zůstane stát."), Image(systemName: "arrow.right.and.line.vertical.and.arrow.left").font(.system(size: 13))) { s.closeGaps.toggle() }
+                Spacer()
+                Slide(value: Binding { s.zoom.level } set: { s.zoom.level = $0 }, range: 0...1).frame(width: 84).accessibilityLabel(L("Zoom", "Přiblížení"))
+                Button(L("Fit", "Celé")) { s.zoom.fit() }.buttonStyle(Plain(bare: true)).help("\(Act.fit.title) (\(Act.fit.keyName))")
+            }.padding(.horizontal, 12)
+            ViewThatFits(in: .horizontal) {
+                row(tools, ToolButton.wide)
+                row(tools, 57)
+                row(tools, ToolButton.wide, folded: true)
+            }.padding(.horizontal, Self.side)
+        }
+        .frame(height: Self.high)
+        .overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
+        .overlayPreferenceValue(ToolSpots.self) { spots in
+            GeometryReader { g in
+                if let open = way.open, let a = spots[open] {
+                    let all = tools.filter { $0.group == open }, wide = Double(all.count) * (ToolButton.wide + 2) + 14, at = Double(g[a].midX)
+                    ToolPanel(s: s, group: open, tools: all, way: way).frame(width: wide)
+                        .offset(x: min(max(8, at - wide / 2), Double(g.size.width) - wide - 8), y: -ToolPanel.high - 2)
+                }
+            }
+        }
+        .onChange(of: s.kind) { way.open = nil }
+        .zIndex(6)
+    }
+
+    private func quiet(_ name: String, on: Bool, help: String, _ icon: some View, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) { icon.foregroundStyle(on ? Ink.pick : Ink.faint).frame(width: 18, height: 18) }.buttonStyle(Plain(bare: true)).help(help).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func row(_ tools: [Tool], _ wide: Double, folded: Bool = false) -> some View {
+        let groups = ToolGroup.allCases.filter { g in tools.contains { $0.group == g } }
+        return HStack(spacing: 2) {
+            ForEach(groups, id: \.self) { g in
+                let all = tools.filter { $0.group == g }
+                if g == .other, groups.count > 1 { line }
+                if all.count == 1 || g == .other || g == .cut && !folded { ForEach(all, id: \.self) { t in ToolButton(s: s, tool: t, wide: wide) { s.use(t) } } } else { GroupButton(s: s, group: g, tools: all, way: way) }
+                if g == .cut, groups.count > 1 { line }
+            }
+        }.fixedSize()
+    }
+    private var line: some View { Rectangle().fill(Ink.line).frame(width: 1, height: 30).padding(.horizontal, 6) }
+}
+
+private struct ToolSpots: PreferenceKey {
+    static let defaultValue: [ToolGroup: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [ToolGroup: Anchor<CGRect>], nextValue: () -> [ToolGroup: Anchor<CGRect>]) { value.merge(nextValue()) { $1 } }
+}
+
+/// Which group is open: a moment after the mouse comes over it (passing by opens nothing), right away on a click or when
+/// another one is open. Closed a moment after the mouse left both the button and its panel.
+@MainActor @Observable
+private final class ToolWay {
+    var open: ToolGroup? { didSet { if open != oldValue { since = Date() } } }
+    @ObservationIgnored private var since = Date.distantPast
+    @ObservationIgnored private var at: String?
+    @ObservationIgnored private var wait: Task<Void, Never>?
+
+    func hover(_ g: ToolGroup, _ on: Bool, panel: Bool = false) {
+        let name = "\(g)\(panel)"
+        if on {
+            if at == name { return }
+            at = name
+            wait?.cancel()
+            if panel || open == g { return }
+            if open != nil { open = g } else { later(0.25) { $0.open = g } }
+        } else if at == name {
+            at = nil
+            wait?.cancel()
+            later(0.35) { $0.open = nil }
+        }
+    }
+    func click(_ g: ToolGroup) {
+        wait?.cancel()
+        // the mouse has just opened it, the click that comes with it doesn't shut it
+        if open == g, Date().timeIntervalSince(since) > 0.6 { open = nil } else { open = g }
+    }
+    private func later(_ s: Double, _ go: @escaping (ToolWay) -> Void) {
+        wait = Task { try? await Task.sleep(for: .seconds(s)); if !Task.isCancelled { go(self) } }
+    }
+}
+
+/// The icon and the name under it.
+private struct ToolFace: View {
+    let icon: AnyView, name: String, tint: Color
+    var body: some View {
+        VStack(spacing: 3) {
+            icon.frame(height: 19)
+            Text(name).font(.system(size: 10.5, weight: .medium)).multilineTextAlignment(.center).lineLimit(2).lineSpacing(-1).minimumScaleFactor(0.9)
+        }.foregroundStyle(tint)
+    }
+}
+
+struct ToolButton: View {
+    static let wide = 66.0
+    let s: Session, tool: Tool
+    var wide = Self.wide
+    let go: () -> Void
+    @State private var over = false
+    var body: some View {
+        let on = s.isOn(tool), can = s.can(tool), back = tool == .off && on, name = back ? loc("Enable") : tool.name
+        Button(action: go) {
+            ToolFace(icon: AnyView(ToolIcon(tool: tool, back: back)), name: name, tint: on ? Ink.pick : Ink.text)
+                .overlay { if !on, tool.group.tint != Ink.text { ToolFace(icon: AnyView(ToolIcon(tool: tool).foregroundStyle(tool.group.tint)), name: name, tint: .clear) } }
+                .padding(.top, 5).frame(width: wide, height: 54, alignment: .top)
+                .background(RoundedRectangle(cornerRadius: 8).fill(over && can ? Ink.control : .clear)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).disabled(!can).opacity(can ? 1 : 0.35).mouseOver { over = $0 }
+        .help(tool.help).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// The icon of a tool, also beside the name of its place on the right.
+struct ToolIcon: View {
+    let tool: Tool
+    var size = 16.0, back = false
+    var body: some View {
+        Image(systemName: back ? "eye" : tool.icon).font(.system(size: size, weight: .medium)).overlay {
+            // (three the iPhone draws by itself)
+            switch tool {
+            case .addSound: Image(systemName: "plus").font(.system(size: size * 0.5, weight: .heavy)).offset(x: size * 0.62, y: -size * 0.4)
+            case .mix: Image(systemName: "sparkles").font(.system(size: size * 0.55, weight: .bold)).offset(x: size * 0.65, y: -size * 0.35)
+            case .library: Image(systemName: "music.note").font(.system(size: size * 0.45, weight: .bold)).offset(y: size * 0.08)
+            default: EmptyView()
+            }
+        }
+    }
+}
+
+private struct GroupButton: View {
+    let s: Session, group: ToolGroup, tools: [Tool]
+    let way: ToolWay
+    var body: some View {
+        let open = way.open == group, on = tools.contains { s.isOn($0) }
+        Button { way.click(group) } label: {
+            VStack(spacing: 3) {
+                Image(systemName: group.icon).font(.system(size: 16, weight: .medium)).frame(height: 19).foregroundStyle(on ? Ink.pick : group.tint)
+                HStack(spacing: 4) {
+                    Text(group.name).font(.system(size: 10.5, weight: .medium)).lineLimit(1)
+                    Image(systemName: "chevron.up").font(.system(size: 7, weight: .bold)).foregroundStyle(Ink.faint).rotationEffect(.degrees(open ? 180 : 0))
+                }.foregroundStyle(on ? Ink.pick : Ink.text)
+            }
+            .padding(.top, 5).padding(.horizontal, 12).frame(minWidth: 66).frame(height: 46, alignment: .top)
+            .background(RoundedRectangle(cornerRadius: 9).fill(group.tint.opacity(open ? 0.22 : 0.09))).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).padding(.horizontal, 1)
+        .mouseOver { way.hover(group, $0) }
+        .anchorPreference(key: ToolSpots.self, value: .bounds) { [group: $0] }
+        .accessibilityLabel(group.name).accessibilityAddTraits(open ? .isSelected : [])
+    }
+}
+
+private struct ToolPanel: View {
+    static let high = 66.0
+    let s: Session, group: ToolGroup, tools: [Tool]
+    let way: ToolWay
+    var body: some View {
+        HStack(spacing: 2) { ForEach(tools, id: \.self) { t in ToolButton(s: s, tool: t) { way.open = nil; s.use(t) } } }
+            .frame(maxWidth: .infinity).frame(height: Self.high)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Ink.panel).shadow(color: .black.opacity(0.35), radius: 14, y: 5))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(group.tint.opacity(0.7)))
+            // (the gap between the panel and its button belongs to it)
+            .padding(.bottom, 8).contentShape(Rectangle()).padding(.bottom, -8)
+            .mouseOver { way.hover(group, $0, panel: true) }
+            .onTop("tools")
+            .transition(.opacity)
+    }
+}
+
+/// The sign of snapping. (SF Symbols have no magnet.)
+private struct Magnet: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let w = r.width / 2 - 1
+        p.move(to: CGPoint(x: r.midX - w, y: r.minY))
+        p.addLine(to: CGPoint(x: r.midX - w, y: r.maxY - w))
+        p.addArc(center: CGPoint(x: r.midX, y: r.maxY - w), radius: w, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: true)
+        p.addLine(to: CGPoint(x: r.midX + w, y: r.minY))
+        p.move(to: CGPoint(x: r.midX - w - 2, y: r.minY + 3.4)); p.addLine(to: CGPoint(x: r.midX - w + 2, y: r.minY + 3.4))
+        p.move(to: CGPoint(x: r.midX + w - 2, y: r.minY + 3.4)); p.addLine(to: CGPoint(x: r.midX + w + 2, y: r.minY + 3.4))
+        return p
+    }
+}
+
+// MARK: - Its place in the window
+
+private struct Lit: ViewModifier {
+    let tools: Set<Tool>, round: Double
+    @Environment(\.aim) private var aim
+    @State private var glow = 0.0
+    func body(content: Content) -> some View {
+        content
+            .overlay { RoundedRectangle(cornerRadius: round).fill(Ink.pick.opacity(0.16 * glow)).stroke(Ink.pick.opacity(0.9 * glow), lineWidth: 1.5).allowsHitTesting(false) }
+            .onChange(of: aim, initial: true) { _, a in
+                guard let a, tools.contains(a.tool) else { return }
+                glow = 1
+                withAnimation(.easeOut(duration: 0.9).delay(0.25)) { glow = 0 }
+            }
+    }
+}
+extension View {
+    /// The place of a tool: it comes into view and lights up when the tool is pressed in the bar.
+    func place(_ t: Tool, round: Double = 7) -> some View { modifier(Lit(tools: [t], round: round)).id(t) }
+    /// A whole panel that is the place of these tools.
+    func lit(_ t: Set<Tool>) -> some View { modifier(Lit(tools: t, round: 0)) }
+}
+
+/// A group of the bar in the menu Clip: the same tools for the same selection.
+@MainActor
+final class ToolMenu: NSObject, NSMenuDelegate {
+    private static var all: [ToolMenu] = []
+    private let group: ToolGroup
+    private init(_ g: ToolGroup) { group = g }
+
+    static func items() -> [NSMenuItem] {
+        all = [.cut, .text, .frame, .look, .sound].map(ToolMenu.init)
+        return all.map { d in
+            let i = NSMenuItem(title: d.group.name, action: nil, keyEquivalent: ""), m = NSMenu(title: d.group.name)
+            m.delegate = d
+            i.submenu = m
+            return i
+        }
+    }
+    func menuNeedsUpdate(_ m: NSMenu) {
+        m.removeAllItems()
+        guard case .edit(let s) = Desk.shared.place else { return }
+        for t in s.tools where t.group == group {
+            let i = ClosureItem(t.name) { s.use(t) }
+            i.can = { s.can(t) }
+            i.on = { s.isOn(t) }
+            i.image = NSImage(systemSymbolName: t.icon, accessibilityDescription: nil)
+            m.addItem(i)
+        }
+    }
+}

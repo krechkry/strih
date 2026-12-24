@@ -41,6 +41,8 @@ final class Session {
     var peek: Peek? { didSet { frames.show(peek, canvas: p.canvas) } }
     let frames = PeekFrames()
     var fullPicture = false
+    /// The tool that was just pressed in the bar: its place lights up.
+    var aim: Aim?
     /// Safe zones of the networks over the picture.
     var guides = false
     /// The caption track in the panel.
@@ -378,6 +380,12 @@ final class Session {
 
     func split() {
         let t = stage.time, who = picked
+        // a line of the captions that is selected breaks there, the video doesn't
+        if kind == .words, let q = captions?.cues.first(where: { who.contains($0.id) }) {
+            guard t > q.start + 0.05, t < q.end - 0.05 else { return Desk.shared.say(L("Put the playhead inside the caption.", "Posuň playhead do titulku."), bad: true) }
+            words(L("Break a line", "Rozdělit titulek")) { $0.splitCue(q.id, at: t) }
+            return
+        }
         change(L("Cut", "Rozdělit")) { try $0.split(who, at: t) }
     }
 

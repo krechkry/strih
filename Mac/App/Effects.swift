@@ -103,7 +103,7 @@ struct EffectsPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Choice(pick: $part, all: [(0, L("Colors", "Barvy")), (1, L("Transitions", "Přechody")), (2, L("Effects", "Efekty"))], wide: true).padding(.horizontal, 12).padding(.bottom, 8)
+            Choice(pick: $part, all: [(0, Tool.filters.name), (1, L("Transitions", "Přechody")), (2, Tool.effects.name)], wide: true).padding(.horizontal, 12).padding(.bottom, 8)
             if s.p.clips.allSatisfy(\.isGap) {
                 Spacer()
                 Text(L("Put a shot into the video first.", "Nejdřív dej do videa nějaký záběr.")).font(.body13).foregroundStyle(Ink.soft)

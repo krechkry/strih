@@ -10,11 +10,11 @@ struct LeftPanel: View {
             }.padding(10)
             switch s.tab {
             case .shots: ShotsPanel(s: s)
-            case .captions: CaptionsPanel(s: s)
-            case .music: MusicPanel(s: s)
-            case .effects: EffectsPanel(s: s)
+            case .captions: CaptionsPanel(s: s).lit([.captions])
+            case .music: MusicPanel(s: s).lit([.library])
+            case .effects: EffectsPanel(s: s).lit([.filters, .effects, .transition])
             }
-        }
+        }.environment(\.aim, s.aim)
         .frame(maxHeight: .infinity, alignment: .top).background(Ink.panel, ignoresSafeAreaEdges: []).clipped()
     }
 }

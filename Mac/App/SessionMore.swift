@@ -35,11 +35,13 @@ extension Session {
     func toggleOff() {
         let ids = picked.isEmpty ? Set([p.clip(at: stage.time)?.clip.id].compactMap { $0 }) : picked
         let on = p.clips.contains { ids.contains($0.id) && !$0.isOff } || p.overlays.contains { ids.contains($0.id) && !$0.isOff } || p.audio.contains { ids.contains($0.id) && !$0.isOff }
+            || p.captionTracks.contains { $0.cues.contains { ids.contains($0.id) && $0.disabled != true } }
         let v: Bool? = on ? true : nil
         change(on ? L("Switch off", "Vypnout") : L("Switch on", "Zapnout")) { q in
             for k in q.clips.indices where ids.contains(q.clips[k].id) && !q.clips[k].isGap { q.clips[k].disabled = v }
             for k in q.overlays.indices where ids.contains(q.overlays[k].id) { q.overlays[k].disabled = v }
             for k in q.audio.indices where ids.contains(q.audio[k].id) { q.audio[k].disabled = v }
+            for id in ids { q.cue(id) { $0.disabled = v } }
         }
     }
 

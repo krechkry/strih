@@ -43,33 +43,67 @@ struct Dial: View {
     }
 }
 
-/// A part of a panel with a name, open or closed.
+/// A part of a panel with a name, open or closed. The place of a tool carries its name and icon, opens when the tool is
+/// pressed in the bar and stays as the person left it.
 struct Fold<Content: View>: View {
-    let title: String
+    var title = ""
+    var tool: Tool?
     var changed = false
     @State var open = true
     var reset: (() -> Void)?
     /// It can go away as a whole (an effect, a transition).
     var remove: (() -> Void)?
     @ViewBuilder let content: Content
+    @Environment(\.aim) private var aim
+
+    private func flip(_ v: Bool) {
+        withAnimation(.easeOut(duration: 0.12)) { open = v }
+        if let tool { UserDefaults.standard.set(v, forKey: "macFold." + tool.rawValue) }
+    }
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let name = tool?.name ?? title
+        let all = VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Button { withAnimation(.easeOut(duration: 0.12)) { open.toggle() } } label: {
+                Button { flip(!open) } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 90 : 0)).foregroundStyle(Ink.faint)
-                        Text(title).font(.system(size: 13, weight: .semibold))
+                        if let tool { ToolIcon(tool: tool, size: 12).foregroundStyle(tool.group.tint).frame(width: 20) }
+                        Text(name).font(.system(size: 13, weight: .semibold))
                         if changed { Circle().fill(Ink.pick).frame(width: 5, height: 5) }
                         Spacer(minLength: 0)
                     }.contentShape(Rectangle())
-                }.buttonStyle(.plain)
-                if changed, let reset { Button { reset() } label: { Image(systemName: "arrow.counterclockwise").font(.system(size: 11)) }.buttonStyle(Plain(bare: true)).help(L("Reset to the original", "Vrátit na původní")).accessibilityLabel(L("Reset", "Vrátit") + " " + title) }
-                if let remove { Button { remove() } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)) }.buttonStyle(Plain(bare: true)).help(L("Remove", "Odebrat")).accessibilityLabel(L("Remove", "Odebrat") + " " + title) }
+                }.buttonStyle(.plain).accessibilityLabel(name)
+                if changed, let reset { Button { reset() } label: { Image(systemName: "arrow.counterclockwise").font(.system(size: 11)) }.buttonStyle(Plain(bare: true)).help(L("Reset to the original", "Vrátit na původní")).accessibilityLabel(L("Reset", "Vrátit") + " " + name) }
+                if let remove { Button { remove() } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)) }.buttonStyle(Plain(bare: true)).help(L("Remove", "Odebrat")).accessibilityLabel(L("Remove", "Odebrat") + " " + name) }
             }.frame(height: 26)
             if open { content }
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
         .overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
+        if let tool {
+            all.place(tool, round: 0)
+                .onAppear { if let was = UserDefaults.standard.object(forKey: "macFold." + tool.rawValue) as? Bool { open = was } }
+                .onChange(of: aim, initial: true) { _, a in if a?.tool == tool, !open { flip(true) } }
+        } else { all }
+    }
+}
+
+/// The rows of a panel. The place of the tool that was pressed in the bar comes into view.
+struct Rows<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.aim) private var aim
+    var body: some View {
+        ScrollViewReader { r in
+            ScrollView { VStack(spacing: 0) { content } }
+                .onChange(of: aim, initial: true) { _, a in
+                    guard let t = a?.tool else { return }
+                    Task {
+                        // (a section that was closed is open by then)
+                        try? await Task.sleep(for: .milliseconds(140))
+                        withAnimation(.easeOut(duration: 0.2)) { r.scrollTo(t, anchor: .top) }
+                    }
+                }
+        }
     }
 }
 
