@@ -57,6 +57,7 @@ extension Project {
 
         case let .moves(id, a):
             try between(a.inDur, 0.05, 10, "how long it comes"); try between(a.outDur, 0.05, 10, "how long it goes")
+            if let s = stacks.firstIndex(where: { $0.id == id }) { stacks[s].anim = a; break }
             guard let k = overlays.firstIndex(where: { $0.id == id }) else { clips[try clipAt(id)].anim = a; break }
             if overlays[k].isAdjustment { overlays[k].anim = a.fadesOnly; break }
             if overlays[k].clip != nil { editClips([id]) { $0.anim = a } } else { overlays[k].anim = a }
