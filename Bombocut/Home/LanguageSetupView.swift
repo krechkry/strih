@@ -28,12 +28,7 @@ struct LanguageSetupView: View {
                 Text(firstLaunch ? "Your preferred languages" : "Captions").font(.title2.weight(.heavy))
                 Spacer()
                 if !firstLaunch {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark").font(.body.weight(.bold))
-                            .frame(width: 36, height: 36)
-                            .background(Theme.panel2, in: Circle())
-                    }
-                    .buttonStyle(.plain)
+                    EndButton(end: .close, size: EndButton.screen) { dismiss() }
                 }
             }
             Text("Pick the languages you speak in your videos. It's only a preference: they come first when you make captions, and you can still use any of the 25. One speech model covers them all, offline on your iPhone.")

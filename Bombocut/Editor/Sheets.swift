@@ -294,14 +294,7 @@ struct ExportSheet: View {
             Text("Export").font(.headline.weight(.bold))
             HStack {
                 if showsClose {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.8))
-                            .frame(width: 36, height: 36)
-                            .background(Theme.panel2, in: Circle())
-                    }
-                    .buttonStyle(.plain)
+                    EndButton(end: .close, size: EndButton.screen) { dismiss() }
                 }
                 Spacer()
             }

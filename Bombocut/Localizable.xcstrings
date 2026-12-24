@@ -17418,6 +17418,16 @@
         }
       }
     },
+    "First close this panel: tap the cross.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív zavři tenhle panel: ťukni na křížek."
+          }
+        }
+      }
+    },
     "Quick tour of the home screen": {
       "localizations": {
         "cs": {
@@ -20444,6 +20454,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ťukni na fajfku a panel zavřeš."
+          }
+        }
+      }
+    },
+    "Tap the check to close Settings." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na fajfku a Nastavení zavřeš."
+          }
+        }
+      }
+    },
+    "Tap the check to close Storage." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na fajfku a Úložiště zavřeš."
+          }
+        }
+      }
+    },
+    "Tap the cross to close the panel." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na křížek a panel zavřeš."
           }
         }
       }

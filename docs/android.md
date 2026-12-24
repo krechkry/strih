@@ -200,6 +200,12 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - Lehká kopie 10bitového záběru pro náhled je osmibitová (na iOS desetibitová), export jede z originálu.
 - Import videí je přes systémový výběr (H-07), iCloud věci nejsou (H-13), HDR klipy nedostávají lehkou kopii.
 
+## Převzít z iOS 1.6: křížky a fajfky (2026-12-24)
+
+- [ ] Jedno tlačítko pro zavření panelů a menu: tmavé skleněné kolečko, tenký okraj, limetková ikona. V panelu 36, na celé obrazovce 44, dotyk vždy aspoň 44 (na Androidu 48).
+- [ ] Křížek, když zavření nic nepotvrdí, fajfka, když změny už platí. Ikona se přepne, jakmile jsou titulky, stabilizace, tracking nebo Auto Mix hotové. Celá tabulka je v [decisions.md](decisions.md), 2026-12-24. Pravidlo v kódu: `EditorSheet.end` v `Bombocut/App/EndButton.swift`.
+- [ ] TalkBack čte Zavřít, nebo Hotovo. Bombo u panelu s křížkem říká "Ťukni na křížek", texty už jsou ve společném `Localizable.xcstrings`. Staré texty "Tap Done to close Storage." a "Tap Done to close Settings." v něm zůstaly jen kvůli Androidu, pak je smazat.
+
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.
 

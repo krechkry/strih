@@ -176,7 +176,7 @@ struct EditorView: View {
     @ViewBuilder
     private var panelLayer: some View {
         if let s = sheet, s != .export {
-            Panel(height: shownPanelHeight(s), check: !typing,
+            Panel(height: shownPanelHeight(s), end: s.end(model), button: !typing,
                   grabAbove: ![.crop, .autoZoom, .mask, .trackPick].contains(s),
                   close: { sheet = nil }, swipeUp: cropKeysShown ? { foldCrop(false) } : nil) {
                 if cropKeysShown {
@@ -2217,7 +2217,7 @@ struct AdjustmentLayerIcon: View {
     }
 }
 
-/// Lime check: finish editing (closes a panel, or ends the selection on the timeline).
+/// Lime check: ends the selection on the timeline (and the red bin beside it). Panels and menus close with `EndButton`.
 struct DoneCheck: View {
     var size: CGFloat = 44
     var icon = "checkmark"
@@ -2245,12 +2245,14 @@ struct DoneCheck: View {
 /// Editing panel: full width from edge to edge, fixed height, no dimming; the editor above stays usable.
 /// Drag the handle down (or pick another tool) to close.
 private struct Panel<Content: View>: View {
-    /// Handle row with the check on the right (14 pt taller than the old handle row; panels add that).
+    /// Handle row with the closing button on the right (14 pt taller than the old handle row; panels add that).
     static var header: CGFloat { 44 }
     static var extra: CGFloat { 14 }
     let height: CGFloat
+    /// A cross or a check on the button (`EditorSheet.end`).
+    let end: PanelEnd
     /// Off while typing: the panel's own check (stop typing) takes that spot.
-    var check = true
+    var button = true
     /// The extra grab strip just above the panel's edge. Off while handles on the preview sit right there
     /// (Crop, AutoZoom, Mask painting): the strip would take their touches.
     var grabAbove = true
@@ -2264,15 +2266,17 @@ private struct Panel<Content: View>: View {
         VStack(spacing: 0) {
             // a generous grab zone: the handle row, plus a strip just above the panel's edge
             Capsule().fill(.white.opacity(0.3)).frame(width: 38, height: 5)
-                .frame(maxWidth: .infinity, minHeight: check ? Self.header : 30)
+                .frame(maxWidth: .infinity, minHeight: button ? Self.header : 30)
                 .contentShape(Rectangle())
                 .gesture(grab)
-                // finish editing: the check closes the panel (changes are already applied)
+                // the button closes the panel: a check when the changes already hold, a cross when nothing happened yet
                 .overlay(alignment: .topTrailing) {
-                    if check {
-                        DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, action: close)
+                    if button {
+                        EndButton(end: end, action: close)
                             .helperAnchor(HelperAnchor.editorPanelDone)
-                            .padding(.top, 8)
+                            .helperAnchor(HelperAnchor.editorPanelCross, if: end == .close)
+                            // in the middle of the handle row
+                            .padding(.top, (Self.header - EndButton.panel) / 2)
                             .padding(.trailing, 16)
                     }
                 }
@@ -2297,7 +2301,7 @@ private struct Panel<Content: View>: View {
                 .shadow(color: .black.opacity(0.45), radius: 16, y: -2)
         )
         .offset(y: drag)
-        // the Helper knows a panel covers the tools: it shows the check first. Marked inside the safe area
+        // the Helper knows a panel covers the tools: it shows the closing button first. Marked inside the safe area
         // stretch, so the outline sits on the panel as drawn (outside it, it read 34 pt too high on Face ID phones)
         .helperAnchor(HelperAnchor.editorPanel)
         .ignoresSafeArea(.container, edges: .bottom)

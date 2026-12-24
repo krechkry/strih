@@ -2,6 +2,41 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Křížek, nebo fajfka: jedno tlačítko pro zavření všude (iOS 1.6 03)
+- Krystof: šedá fajfka u Odstranit ticho "působí jakože to potvrdí tu operaci a je to matoucí", vzhled podle křížku v GIFech, "Check / cross podle toho kde to jak dává smysl".
+- **Křížek:** zavřením se nic nepotvrdí. Panel má velké tlačítko, které ještě neudělalo svou práci, nebo se z něj jen vybírá ťuknutím.
+- **Fajfka:** změny už platí, tlačítko jen říká "hotovo".
+- **Ikona se přepne sama**, když se panel promění: titulky jsou hotové, klip je stabilizovaný, tracking nebo Auto Mix spočítaný. Vytvořit znovu nebo nový výpočet mixu ji vrátí na křížek.
+- **Jen vzhled a ikona.** Co zavření udělá, zůstalo beze změny. Panely nejsou vyšší, náhled videa je stejně velký.
+- **Jeden kód:** `EndButton` (`Bombocut/App/EndButton.swift`). O ikoně panelů rozhoduje `EditorSheet.end`, schválně bez výchozí možnosti, aby se u nového panelu muselo rozhodnout. Šedá `Theme.check` je pryč. Od iOS 26 je kolečko pravé sklo, na iOS 18 až 25 stejně vypadající kresba.
+- VoiceOver čte Zavřít, nebo Hotovo, podle ikony. Bombo u panelů s křížkem mluví o křížku (kotva `editor.panel.cross`).
+
+| Kde | Ikona | Proč |
+|---|---|---|
+| Odstranit ticho | křížek | stříhá až velké tlačítko, a to panel zavře samo |
+| Titulky: ještě nejsou, vytvářejí se, Vytvořit znovu | křížek | nic hotového, co by se potvrzovalo |
+| Titulky: hotové | fajfka | styl i text se mění hned |
+| Stabilizace: před analýzou | křížek | nic se zatím nestalo |
+| Stabilizace: po analýze, nebo drží objekt | fajfka | posuvníky platí hned |
+| Tracking klipu: před / po | křížek / fajfka | stejně jako stabilizace |
+| Tracking vrstvy: před výběrem bodu / po | křížek / fajfka | stejně |
+| Výběr objektu prstem pro tracking | křížek | spouští až tlačítko |
+| Auto Mix: před mixem a během výpočtu / po | křížek / fajfka | stejně |
+| Plátno | křížek | ťuknutí na formát ho nastaví a panel zavře |
+| Export | křížek | dělá ho velké tlačítko |
+| Úpravy, Filtry, Efekty, Autotune, Rychlost, Plynulost, Hlasitost, Zvuk, Řeč | fajfka | každý pohyb už platí |
+| Oříznout, Maska, Klíčování barvy, Pozadí, Motion blur, Auto Zoom, Animace a přechody | fajfka | každý pohyb už platí |
+| Text a vrstvy, Sociální sítě, Vodítka, Beaty, Oblast vrstvy úprav | fajfka | každý pohyb už platí |
+| Menu přes panel: Barva, Písma, Pořadí efektů, nastavení filtru | fajfka | změna je hned vidět |
+| Konec psaní (text, titulky) | fajfka | text už je napsaný |
+| Uložit jako filtr: Zrušit / Uložit | křížek / fajfka | dvojice zrušit a potvrdit |
+| GIFy, Knihovna zvuků, výběr médií | křížek | knihovna, vybírá se ťuknutím |
+| Robo písnička, Poslouchej | křížek | výsledek vloží až tlačítko |
+| Nastavení, Úložiště | fajfka | přepínače platí hned |
+| O aplikaci, jazyky pro titulky, nákup | křížek | nic se nepotvrzuje |
+
+- **Beze změny zůstaly:** limetková fajfka na hlavní obrazovce (ukončí výběr na timeline) a červený koš vedle ní, křížky, které něco ruší nebo mažou, křížek Bombovy bubliny, dvojice X a OK v malých okýnkách na číslo a systémová okna.
+
 ## 2026-12-23: Upscaler v 1.6 bude jen PiperSR (Mac 2.0 05)
 - Krystof vybral po srovnání tří modelů na skutečných záběrech: do 1.6 jen PiperSR. Real-ESRGAN vůbec, ani jako volba "Vyčistit". Model Applu taky ne.
 - **Co to znamená:** PiperSR je ze tří nejvěrnější, nevymýšlí si a má 0,9 MB, ale neodšumí a kostičky z komprese nechá. Upscaler tedy obraz zvětší, nevyčistí.

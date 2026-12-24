@@ -179,7 +179,7 @@ struct ColorMenu: View {
                 HStack(spacing: 10) {
                     Text("Color").font(.title3.weight(.heavy))
                     Spacer()
-                    DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { if let closeMenu { closeMenu() } else { dismiss() } }
+                    EndButton(end: .done) { if let closeMenu { closeMenu() } else { dismiss() } }
                 }
                 HStack(spacing: 10) {
                     TextField("#FFFFFF", text: $hexText)

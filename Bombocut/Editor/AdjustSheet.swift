@@ -598,15 +598,8 @@ struct SaveFilterMenu: View {
         HStack(spacing: 10) {
             Text("Save as filter").font(.title3.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 4)
-            Button { close() } label: {
-                Image(systemName: "xmark").font(.subheadline.weight(.bold))
-                    .foregroundStyle(.white.opacity(0.8))
-                    .frame(width: 32, height: 32)
-                    .background(Theme.panel2, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(loc("Cancel"))
-            DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, label: "Save") { save() }
+            EndButton(end: .close, label: "Cancel") { close() }
+            EndButton(end: .done, label: "Save") { save() }
                 .disabled(!canSave)
                 .opacity(canSave ? 1 : 0.35)
         }

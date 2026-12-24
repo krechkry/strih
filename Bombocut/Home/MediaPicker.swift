@@ -63,9 +63,7 @@ struct MediaPicker: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { dismiss() } label: { Image(systemName: "xmark").font(.body.weight(.bold)) }
-                        .tint(.white)
-                        .accessibilityLabel(loc("Cancel"))
+                    EndButton(end: .close, inBar: true, label: "Cancel") { dismiss() }
                 }
                 if status == .authorized || status == .limited {
                     ToolbarItem(placement: .topBarTrailing) { sortMenu }

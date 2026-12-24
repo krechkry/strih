@@ -15,6 +15,7 @@ NEW IN 1.6
 - LOG footage is measured properly too.
 - The panel tells you how much it zoomed in, and when more zoom would make the shot calmer.
 - Your older projects look exactly the same. Tap Analyze again on a clip to use the new stabilizer.
+- The buttons that close panels and menus have one look: a dark glass circle with a lime icon, easy to see over any video. A cross closes and confirms nothing (Remove silence, Generate captions, GIFs, Sound library). A check means your changes already hold (Adjust, Speed, Volume, Crop and the rest). Once your captions are made or your clip is stabilized, the cross turns into a check.
 
 CS
 NOVINKY V 1.6
@@ -25,6 +26,7 @@ NOVINKY V 1.6
 - Pořádně se měří i LOG záběry.
 - Panel řekne, o kolik obraz přiblížil a kdy by záběr byl s větším přiblížením klidnější.
 - Starší projekty vypadají pořád stejně. Novou stabilizaci zapneš u klipu tlačítkem Analyzovat znovu.
+- Tlačítka, která zavírají panely a menu, vypadají všude stejně: tmavé skleněné kolečko s limetkovou ikonou, dobře vidět na jakémkoli videu. Křížek jen zavře a nic nepotvrdí (Odstranit ticho, Vytvořit titulky, GIFy, Knihovna zvuků). Fajfka znamená, že změny už platí (Úpravy, Rychlost, Hlasitost, Oříznout a další). Jakmile jsou titulky hotové nebo klip stabilizovaný, křížek se změní na fajfku.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

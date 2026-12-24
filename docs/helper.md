@@ -123,7 +123,7 @@ Kotvy, které už jsou:
 - domů: `home.busy` (import klipů běží, Helper počká)
 - editor: `editor.back`, `editor.export`, `editor.help`, `editor.preview`, `editor.play`, `editor.undo`, `editor.timeline`, `editor.add`, `editor.tools`
 - timeline: `editor.clips` (řada klipů), `editor.captions`, `editor.layers` (texty, obrázky, videa), `editor.sounds` (prázdný řádek kotvu nemá)
-- panel: `editor.panel` (otevřený panel přes nástroje), `editor.panel.done` (jeho fajfka)
+- panel: `editor.panel` (otevřený panel přes nástroje), `editor.panel.done` (jeho tlačítko pro zavření, fajfka i křížek), `editor.panel.cross` (navíc, jen když je to křížek: Bombo pak mluví o křížku)
 - přechody: `editor.cut` (první kulaté tlačítko na střihu, nic nevybrané, Pokročilý), `editor.fadeIn` (půlka tlačítka na začátku videa)
 - domů: `home.storage` (Úložiště)
 - obrazovky přes appku: `settings.mode` (Základní / Pokročilý), `settings.language`, `settings.done`, `storage.total`, `export.start` (tlačítko Export dole v Exportu)

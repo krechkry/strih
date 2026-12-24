@@ -181,9 +181,11 @@ enum HelperAnchor {
     static let editorCaptions = "editor.captions"
     static let editorLayers = "editor.layers"
     static let editorSounds = "editor.sounds"
-    /// An open editor panel (it covers the tools and the timeline) and its check that closes it.
+    /// An open editor panel (it covers the tools and the timeline) and its button that closes it.
     static let editorPanel = "editor.panel"
     static let editorPanelDone = "editor.panel.done"
+    /// The same button while it is a cross (`PanelEnd.close`), so the bubble calls it by its right name.
+    static let editorPanelCross = "editor.panel.cross"
     /// The right edge (trim handle) of the selected clip.
     static let editorTrim = "editor.trim"
     /// The red bin that deletes what's selected.
@@ -314,7 +316,7 @@ enum HelperGuides {
         HelperStep(anchor: HelperAnchor.storageTotal, text: "This is how much space BOMBOCUT takes on your iPhone right now.", icon: "internaldrive"),
         HelperStep(anchor: HelperAnchor.storageClean, text: "Clean up: old exports, unused videos and caches. Clean all does it in one go, your projects stay.", icon: "sparkles"),
         HelperStep(anchor: HelperAnchor.storageModels, text: "AI models for captions and voice. Delete the ones you don't use, they download again when you need them.", icon: "cpu"),
-        HelperStep(anchor: HelperAnchor.storageDone, text: "Tap Done to close Storage.", icon: "checkmark", untilGone: HelperAnchor.storageDone),
+        HelperStep(anchor: HelperAnchor.storageDone, text: "Tap the check to close Storage.", icon: "checkmark", untilGone: HelperAnchor.storageDone),
     ]
 
     /// Settings, from home: open them, what's inside, close them.
@@ -326,7 +328,7 @@ enum HelperGuides {
         HelperStep(anchor: HelperAnchor.settingsLanguage, text: "The app's language.", icon: "globe"),
         HelperStep(anchor: HelperAnchor.settingsDefaults, text: "Defaults: how new clips start out, like how long transitions and photos last. There's more lower down.", icon: "slider.horizontal.below.rectangle"),
         HelperStep(anchor: HelperAnchor.settingsSubtitles, text: "Subtitle languages: the languages BOMBOCUT makes captions in.", icon: "captions.bubble"),
-        HelperStep(anchor: HelperAnchor.settingsDone, text: "Tap Done to close Settings.", icon: "checkmark", untilGone: HelperAnchor.settingsDone),
+        HelperStep(anchor: HelperAnchor.settingsDone, text: "Tap the check to close Settings.", icon: "checkmark", untilGone: HelperAnchor.settingsDone),
     ]
 
     /// A panel the step before opened: the user works in it, the guide goes on when it closes.
@@ -343,7 +345,7 @@ enum HelperGuides {
                    taps: taps ?? [], go: go, optional: optional, untilGone: untilGone, tryIt: tryIt)
     }
 
-    /// The panel's check closes it.
+    /// The panel's check closes it (a cross while there is nothing made in it: `Helper.text(for:)` says that).
     private static func closePanel(_ text: String = "Tap the check to close the panel.") -> HelperStep {
         HelperStep(anchor: HelperAnchor.editorPanelDone, text: text, icon: "checkmark", optional: true,
                    untilGone: HelperAnchor.editorPanel)

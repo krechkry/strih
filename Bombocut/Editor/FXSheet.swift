@@ -682,7 +682,7 @@ struct FXOrderList: View {
             HStack {
                 Text("Order").font(.title3.weight(.heavy))
                 Spacer()
-                DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { if let closeMenu { closeMenu() } else { dismiss() } }
+                EndButton(end: .done) { if let closeMenu { closeMenu() } else { dismiss() } }
             }
             Text(loc("Drag to change the order. The top one goes on last, on top of the others."))
                 .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)

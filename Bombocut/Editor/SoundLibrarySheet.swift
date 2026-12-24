@@ -26,7 +26,7 @@ struct SoundLibrarySheet: View {
             HStack(spacing: 10) {
                 Text(loc("Sound library")).font(.title3.weight(.heavy)).foregroundStyle(.white)
                 Spacer()
-                DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, label: "Close") { stop(); dismiss() }
+                EndButton(end: .close, size: EndButton.screen) { stop(); dismiss() }
             }
             kindSwitch
             searchField

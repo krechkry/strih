@@ -39,7 +39,7 @@ struct CaptionsSheet: View {
     @ViewBuilder private var timedBody: some View {
         Group {
             // the generate page: no captions yet, while listening, or "Regenerate" (to change language and words first)
-            if let caps = model.project.captions, phase == nil, !model.captionsGenerator {
+            if let caps = model.project.captions, model.captionsEditable {
                 editor(caps)
             } else {
                 // scrolls: with a clip's own captions or "Generate again" the page runs taller than the panel and
@@ -288,7 +288,7 @@ struct CaptionsSheet: View {
                 HStack {
                     Text("Captions").font(.headline.weight(.heavy))
                     Spacer()
-                    DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { focusedCue = nil }
+                    EndButton(end: .done) { focusedCue = nil }
                 }
             } else {
             HStack(spacing: 8) {
