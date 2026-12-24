@@ -135,11 +135,14 @@ enum Sorting {
 
     /// What can be said about a sound nobody recognized. Only what is certainly true of it.
     private static func plain(_ e: Ear) -> Both? {
-        if e.hiss < -30, e.at("synthesizer", "keyboard_musical", "beep", "bell", "music") > 0.24 || e.heard < 0.6 {
+        if e.heard < 0.3, e.hiss < -45, e.pitch > 400, e.pitch < 1500 { return Both("Pop", "Lupnutí") }
+        if e.hiss < -36, e.at("synthesizer", "keyboard_musical", "beep", "bell") > 0.6 {
             if e.heard < 0.6 { return Both("Short tone", "Krátký tón") }
             return e.bend > 1.6 ? Both("Rising tone", "Tón, stoupá") : e.bend < 0.5 ? Both("Falling tone", "Tón, klesá") : Both("Tone", "Tón")
         }
-        if e.peak < 0.1, e.heard > 0.15, e.sway > 6.5, e.hits < 3 { return e.low > 0.5 ? Both("Deep hit", "Úder, hluboký") : Both("Hit", "Úder") }
+        if e.peak < 0.1, e.heard > 0.15, e.sway > 6.5, e.hits < 3, e.pitch < 1500, e.at("thump_thud", "drum", "bass_drum", "hammer", "slap_smack", "door_slam") > 0.3 {
+            return e.low > 0.5 ? Both("Deep hit", "Úder, hluboký") : Both("Hit", "Úder")
+        }
         return nil
     }
 
@@ -178,7 +181,7 @@ enum Sorting {
         Sign("toilet_flush", 0.75, "Toilet flush", "Spláchnutí"), Sign("water_tap_faucet sink_filling_washing", 0.75, "Running water", "Tekoucí voda", place: true),
         Sign("liquid_pouring liquid_filling_container", 0.7, "Pouring water", "Nalévání vody"), Sign("liquid_dripping", 0.75, "Dripping water", "Kapání vody"),
         Sign("frying_food", 0.75, "Frying", "Smažení"), Sign("printer", 0.8, "Printer", "Tiskárna"), Sign("sewing_machine", 0.85, "Sewing machine", "Šicí stroj"),
-        Sign("crumpling_crinkling", 0.8, "Rustling", "Šustění"), Sign("tearing", 0.8, "Tearing", "Trhání"), Sign("disc_scratching", 0.6, "Vinyl scratch", "Vinyl scratch"),
+        Sign("crumpling_crinkling", 0.8, "Rustling", "Šustění"), Sign("tearing", 0.8, "Tearing", "Trhání"), Sign("disc_scratching", 0.7, "Vinyl scratch", "Vinyl scratch"),
     ]
     private static let tools: [Sign] = [
         Sign("hammer", 0.75, "Hammer", "Kladivo"), Sign("saw", 0.75, "Saw", "Pila"), Sign("chainsaw", 0.75, "Chainsaw", "Motorová pila"), Sign("drill power_tool", 0.7, "Drill", "Vrtačka"),
@@ -186,9 +189,9 @@ enum Sorting {
         Sign("church_bell", 0.8, "Church bell", "Zvon"), Sign("bicycle_bell", 0.8, "Bicycle bell", "Zvonek na kole"), Sign("gong", 0.85, "Gong", "Gong"),
     ]
     private static let traffic: [Sign] = [
-        Sign("car_horn air_horn", 0.75, "Horn", "Klakson"), Sign("siren police_siren ambulance_siren fire_engine_siren emergency_vehicle", 0.7, "Siren", "Siréna"),
-        Sign("train rail_transport railroad_car subway_metro", 0.75, "Train", "Vlak", place: true), Sign("helicopter", 0.75, "Helicopter", "Vrtulník"), Sign("airplane aircraft", 0.75, "Airplane", "Letadlo", broad: true),
-        Sign("engine engine_accelerating_revving motorcycle race_car car_passing_by engine_idling engine_starting truck bus", 0.65, "Engine", "Motor", wide: Both("Traffic", "Doprava"), broad: true),
+        Sign("car_horn air_horn", 0.75, "Horn", "Klakson"), Sign("siren civil_defense_siren police_siren ambulance_siren fire_engine_siren emergency_vehicle", 0.7, "Siren", "Siréna"),
+        Sign("train rail_transport railroad_car subway_metro", 0.75, "Train", "Vlak", place: true), Sign("helicopter", 0.75, "Helicopter", "Vrtulník"), Sign("airplane", 0.6, "Airplane", "Letadlo", broad: true),
+        Sign("engine engine_accelerating_revving motorcycle race_car car_passing_by engine_idling engine_starting truck bus", 0.65, "Engine", "Motor", broad: true),
         Sign("traffic_noise", 0.6, "Traffic", "Doprava", place: true), Sign("motorboat_speedboat boat_water_vehicle", 0.75, "Boat", "Člun"),
     ]
     private static let nature: [Sign] = [
@@ -198,7 +201,7 @@ enum Sorting {
         Sign("insect fly_buzz mosquito_buzz bee_buzz", 0.8, "Insects", "Hmyz", place: true, broad: true), Sign("frog frog_croak", 0.75, "Frogs", "Žáby", place: true),
         Sign("dog_bark dog_bow_wow dog", 0.72, "Dog", "Pes"), Sign("cat_meow cat", 0.75, "Cat", "Kočka"), Sign("rooster_crow", 0.88, "Rooster", "Kohout"), Sign("chicken_cluck", 0.7, "Hens", "Slepice"),
         Sign("cow_moo", 0.8, "Cow", "Kráva"), Sign("pig_oink", 0.8, "Pig", "Prase"), Sign("sheep_bleat", 0.9, "Sheep", "Ovce"), Sign("horse_clip_clop horse_neigh", 0.8, "Horse", "Kůň"),
-        Sign("crow_caw", 0.72, "Crow", "Vrána"), Sign("owl_hoot", 0.8, "Owl", "Sova"), Sign("duck_quack goose_honk", 0.85, "Ducks", "Kachny"),
+        Sign("crow_caw", 0.72, "Crow", "Vrána", wide: Both("Crows", "Vrány")), Sign("owl_hoot", 0.8, "Owl", "Sova"), Sign("duck_quack", 0.85, "Ducks", "Kachny"), Sign("goose_honk", 0.85, "Geese", "Husy"),
     ]
     static let signs = people + home + tools + traffic + nature
 
@@ -211,11 +214,12 @@ enum Sorting {
             if t >= s.sure { all.append((s, t - s.sure + (s.labels.map { e.mean[$0] ?? 0 }.max() ?? 0) / 2)) }
         }
         if let s = shape(e, all.isEmpty) { return s }
-        if all.contains(where: { !$0.sign.broad }) { all.removeAll { $0.sign.broad } }
+        // (closer doesn't mean surer: birds with one croak among them stay birds)
+        if let near = all.filter({ !$0.sign.broad }).map(\.by).max() { all.removeAll { $0.sign.broad && $0.by < near + 0.15 } }
         all.sort { $0.by > $1.by }
         guard let best = all.first, all.count < 2 || all[1].by < best.by - 0.04 else { return nil }
         // (something that is heard for a moment in a long recording isn't what the recording is)
-        guard e.length < 12 || best.sign.labels.contains(where: { (e.mean[$0] ?? 0) > 0.2 }) else { return nil }
+        guard e.length < 12 || best.sign.labels.contains(where: { (e.mean[$0] ?? 0) > 0.3 }) else { return nil }
         return best.sign
     }
 
@@ -227,12 +231,13 @@ enum Sorting {
         // it grows to its end and stops
         if e.peak > 0.85, e.heard > 0.9, e.hits <= 1, e.sway > 6, free { return Sign("riser", 0, "Riser", "Riser") }
         // all of it is deep, and it is a blow
-        if free, e.low > 0.93, e.pitch < 130, e.peak < 0.25, e.heard > 0.3, e.heard < 5, e.sway > 7 { return Sign("impact", 0, "Impact", "Náraz") }
+        if free, e.low > 0.9, e.pitch < 130, e.peak < 0.35, e.heard > 0.3, e.heard < 5, e.sway > 7 { return Sign("impact", 0, "Impact", "Náraz") }
         // it slides down
         if free, e.bend < 0.32, e.heard > 1, e.heard < 6, tone > 0.7, e.peak < 0.7, e.hiss < -15, e.hits < 4 { return Sign("downer", 0, "Downer", "Downer") }
         // a long deep horn
         if free, e.heard > 3.2, e.heard < 9, e.low > 0.4, e.pitch < 260, e.peak < 0.2, e.at("synthesizer", "brass_instrument", "foghorn") > 0.7, tone > 0.75 { return Sign("braam", 0, "Braam", "Braam") }
-        if free, whoosh > 0.6, e.heard < 6, tone < 0.6 || whoosh > tone + 0.2 { return Sign("whoosh", 0, "Whoosh", "Švih") }
+        // (what is deep and starts at its loudest is a blow, however much air there is in it)
+        if free, whoosh > 0.6, e.heard < 6, e.low < 0.7 || e.peak > 0.3, tone < 0.6 || whoosh > tone + 0.2 { return Sign("whoosh", 0, "Whoosh", "Švih") }
         // a tone that stands
         if free, e.heard > 4, tone > 0.75, e.sway < 6, e.pitch < 450, e.at("percussion", "drum", "guitar") < 0.7, e.hits < Int(e.heard * 2.2) { return Sign("drone", 0, "Drone", "Dron") }
         if e.at("beep") > 0.45, e.heard < 5, tone < 0.6 || e.at("beep") > tone { return Sign("beep", 0, "Beep", "Pípnutí") }
@@ -246,7 +251,7 @@ enum Sorting {
 
     /// Written in the file by who made it, or how it sounds.
     private static func title(_ e: Ear, _ i: Item) -> Both {
-        if let t = e.title, !Words(t).isNonsense, t.count <= 60 {
+        if let t = written(e) {
             let all = e.artist.map { $0.count <= 30 && !t.localizedCaseInsensitiveContains($0) ? "\(t), \($0)" : t } ?? t
             return Both(all, all)
         }
@@ -255,6 +260,13 @@ enum Sorting {
         if let l = lead(e) { en.append(l.en); cs.append(l.cs) }
         if let b = i.said?.bpm { let t = "\(Int(b.rounded())) BPM"; en.append(t); cs.append(t) }
         return Both(en.joined(separator: ", "), cs.joined(separator: ", "))
+    }
+
+    /// The title in the file without its number on the record, when it says something.
+    private static func written(_ e: Ear) -> String? {
+        guard var t = e.title, !Words(t).isNonsense else { return nil }
+        if let r = t.range(of: #"^(\d{1,3}\s*[-.]\s+|0\d\s+)"#, options: .regularExpression) { t.removeSubrange(r) }
+        return t.isEmpty || t.count > 60 ? nil : t
     }
 
     /// Calm or driving, only when it is one of them clearly.
@@ -281,6 +293,7 @@ enum Sorting {
 
     /// A voice is known by how it begins.
     private static func voice(_ i: Item) -> Both {
+        if let t = i.ear.flatMap(written) { return Both(t, t) }
         guard let b = i.said?.begins, !b.isEmpty else { return Both("Voice", "Hlas") }
         return Both("Voice: \(b)", "Hlas: \(b)")
     }
