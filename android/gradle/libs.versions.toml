@@ -9,6 +9,7 @@ media3 = "1.11.1"
 serialization = "1.9.0"
 junit = "4.13.2"
 billing = "8.3.0"
+fragment = "1.8.9"
 
 [libraries]
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -24,6 +25,7 @@ media3-transformer = { group = "androidx.media3", name = "media3-transformer", v
 media3-effect = { group = "androidx.media3", name = "media3-effect", version.ref = "media3" }
 serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 billing = { group = "com.android.billingclient", name = "billing", version.ref = "billing" }
+fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
