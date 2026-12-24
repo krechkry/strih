@@ -9,7 +9,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 **Build 4 je postavený** (Mac 2.0 02, 2026-12-24) z commitu `07c0f164`, leží v `backups/mac-test/Bombocut-2.0.zip`, build 3 vedle jako `Bombocut-2.0-build3.zip`. Co se do `mac-native` dostalo později (timeline, která se sama vejde do okna), jde do buildu 5.
 - [ ] Build 4 vyzkoušet na MacBooku: otevřít projekt z buildu 2 nebo 3, pravý panel, tažení myší na timeline, Média a Moje věci, podcast se skutečnými kamerami
 - [ ] Testy exportu z více sessions najednou si vezmou stejné jméno dočasného souboru (`Exporter`, jméno podle vteřiny) a spadnou. Appky se to netýká, exporty za sebou hlídá zámek (`Drawing.alone`). Stačí přidat do jména náhodnou část
-- [ ] Pomůcka na obrázky z okna (`SelfDrive`) nekreslí vrstvy podle pořadí: přechod na střihu na obrázku chybí, na obrazovce je
+- [x] Přechod na střihu na obrázcích z okna (`SelfDrive`) chyběl, na obrazovce byl: vrstvy timeline mají teď správné pořadí samy, takže je vidět i na obrázku (2026-12-24, po buildu 4)
 - [x] Timeline jako ve střižně (Mac 2.0 06, 2026-12-24): obrazové a zvukové stopy, každý klip na kteroukoliv stopu a zpátky, stejné ovládání všude, mezery normální, stopy jde skrýt, ztlumit, pustit samotné a zamknout. Lupa v přehrávači.
 - [x] Přechody, klíčové snímky, rychlostní křivka a Slip rukou přímo na timeline (Mac 2.0 06, 2026-12-24), pro build 4
 - [x] Podcast z víc kamer a mikrofonů a Vlog, šest začátků na úvodu, totéž umí Claude (Mac 2.0 08, 2026-12-24), pro build 4. Popis a čísla: [docs/mac-native.md](mac-native.md), část Podcast a Vlog
