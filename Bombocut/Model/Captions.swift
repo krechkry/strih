@@ -792,9 +792,10 @@ enum CaptionCutter {
     ]
 
     private struct Limits {
-        let chars: Int, maxDur: Double, gap: Double, minDur: Double
+        let chars: Int, maxDur: Double, gap: Double, minDur: Double, oneRow: Bool
         init(_ style: CaptionStyle) {
             let lines = max(1, style.lines)
+            oneRow = lines == 1
             chars = style.maxChars * lines
             maxDur = lines == 1 ? 2.4 : 6.0
             gap = lines == 1 ? 0.5 : 0.8
@@ -882,8 +883,17 @@ enum CaptionCutter {
         let dur = piece.last!.end - piece.first!.start
         if piece.count > 1 && dur > lim.maxDur { cost += 8 + 10 * (dur - lim.maxDur) }
         if dur < lim.minDur * 0.6 { cost += 1 }
-        for w in piece.dropLast() where endsSentence(w.text) { cost += 2.5 }   // a new sentence starts mid-line
+        for k in piece.indices.dropLast() where endsSentence(piece[k].text) {   // a new sentence starts mid-line
+            cost += lim.oneRow && staysToRead(piece, after: k) ? 9 : 2.5
+        }
         return cost
+    }
+
+    /// One row on the screen ("Krištof" / "Dneska jdeme"): the end of a sentence and the start of the next one read as
+    /// one there, so they go apart, unless one of them would only blink.
+    private static func staysToRead(_ piece: ArraySlice<CaptionWord>, after k: Int) -> Bool {
+        let next = piece[k + 1].start
+        return next - piece.first!.start >= 0.3 && piece.last!.end + 0.15 - next >= 0.3
     }
 
     /// What a new line between word k and k + 1 costs: cheap after a full stop, a comma or a pause, or before

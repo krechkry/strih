@@ -124,8 +124,19 @@ object CaptionCutter {
         val dur = piece.last().end - piece.first().start
         if (piece.size > 1 && dur > lim.maxDur) cost += 8 + 10 * (dur - lim.maxDur)
         if (dur < lim.minDur * 0.6) cost += 1.0
-        for (w in piece.dropLast(1)) if (endsSentence(w.text)) cost += 2.5   // a new sentence starts mid-line
+        for (k in 0 until piece.size - 1) if (endsSentence(piece[k].text)) {   // a new sentence starts mid-line
+            cost += if (lim.lines == 1 && staysToRead(piece, k)) 9.0 else 2.5
+        }
         return cost
+    }
+
+    /**
+     * One row on the screen ("Krištof" / "Dneska jdeme"): the end of a sentence and the start of the next one read as
+     * one there, so they go apart, unless one of them would only blink.
+     */
+    private fun staysToRead(piece: List<CaptionWord>, k: Int): Boolean {
+        val next = piece[k + 1].start
+        return next - piece.first().start >= 0.3 && piece.last().end + 0.15 - next >= 0.3
     }
 
     private fun gapCost(ws: List<CaptionWord>, k: Int): Double {
