@@ -197,34 +197,43 @@ struct PeekPicture: View {
 struct PlayBar: View {
     let s: Session
     var body: some View {
-        ZStack {
-            HStack {
-                (Text(s.stage.time.clock).foregroundStyle(Ink.text) + Text(s.stage.playing ? "" : s.stage.inSecond).foregroundStyle(Ink.soft) + Text(" / " + s.stage.length.clock).foregroundStyle(Ink.faint))
-                    .font(.system(size: 12.5, weight: .medium).monospacedDigit())
-                if s.stage.building { ProgressView().controlSize(.mini).padding(.leading, 6) }
-                if let r = s.range {
-                    HStack(spacing: 6) {
-                        Text(L("Marked", "Označeno") + " " + (r.upperBound - r.lowerBound).secs).font(.system(size: 12).monospacedDigit()).foregroundStyle(Ink.text).lineLimit(1)
-                        Button { s.range = nil } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.soft).padding(3).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(Act.markNone.title)
-                    }.padding(.leading, 8).padding(.trailing, 4).frame(height: 22).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control)).padding(.leading, 8)
-                        .help(L("The marked part. Delete takes it out of the video.", "Označený úsek. Delete ho z videa vystřihne."))
-                }
-                Spacer()
-                LensButton(lens: s.lens)
-                LoudMenu(s: s)
-                GuideButton(s: s)
-                Button { s.fullPicture = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.buttonStyle(Plain(bare: true))
-                    .help(Act.full.hint()).accessibilityLabel(Act.full.title)
+        GeometryReader { g in
+            // Play stays in the middle as long as there is room for that, nothing ever lies over anything
+            if g.size.width > 620 {
+                ZStack {
+                    HStack { times(short: false); Spacer(); right }
+                    HStack(spacing: 6) { Color.clear.frame(width: 84, height: 1); keys; KeyButtons(s: s).frame(width: 84, alignment: .leading) }
+                }.padding(.horizontal, 16).frame(width: g.size.width, height: 44)
+            } else {
+                HStack(spacing: 6) { times(short: true); Spacer(minLength: 2); keys; KeyButtons(s: s).fixedSize(); Spacer(minLength: 2); right }
+                    .padding(.horizontal, 12).frame(width: g.size.width, height: 44)
             }
+        }.frame(height: 44)
+    }
+    @ViewBuilder private func times(short: Bool) -> some View {
+        (Text(s.stage.time.clock).foregroundStyle(Ink.text) + Text(s.stage.playing ? "" : s.stage.inSecond).foregroundStyle(Ink.soft) + Text(short && s.range != nil ? "" : " / " + s.stage.length.clock).foregroundStyle(Ink.faint))
+            .font(.system(size: 12.5, weight: .medium).monospacedDigit()).lineLimit(1).fixedSize()
+        if s.stage.building { ProgressView().controlSize(.mini).padding(.leading, 6) }
+        if let r = s.range {
             HStack(spacing: 6) {
-                Color.clear.frame(width: 84, height: 1)   // Play stays in the middle
-                key("backward.frame.fill", Act.stepBack)
-                Button { s.stage.toggle() } label: { Image(systemName: s.stage.playing ? "pause.fill" : "play.fill").font(.system(size: 19)).frame(width: 34, height: 30).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).help(Act.play.hint()).accessibilityLabel(s.stage.playing ? L("Pause", "Zastavit") : L("Play", "Přehrát"))
-                key("forward.frame.fill", Act.stepOn)
-                KeyButtons(s: s).frame(width: 84, alignment: .leading)
-            }
-        }.padding(.horizontal, 16).frame(height: 44)
+                Text((short ? "" : L("Marked", "Označeno") + " ") + (r.upperBound - r.lowerBound).secs).font(.system(size: 12).monospacedDigit()).foregroundStyle(Ink.text).lineLimit(1)
+                Button { s.range = nil } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.soft).padding(3).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(Act.markNone.title)
+            }.padding(.leading, 8).padding(.trailing, 4).frame(height: 22).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control)).padding(.leading, 8)
+                .help(L("The marked part. Delete takes it out of the video.", "Označený úsek. Delete ho z videa vystřihne."))
+        }
+    }
+    @ViewBuilder private var right: some View {
+        LensButton(lens: s.lens)
+        LoudMenu(s: s)
+        GuideButton(s: s)
+        Button { s.fullPicture = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.buttonStyle(Plain(bare: true))
+            .help(Act.full.hint()).accessibilityLabel(Act.full.title)
+    }
+    @ViewBuilder private var keys: some View {
+        key("backward.frame.fill", Act.stepBack)
+        Button { s.stage.toggle() } label: { Image(systemName: s.stage.playing ? "pause.fill" : "play.fill").font(.system(size: 19)).frame(width: 34, height: 30).contentShape(Rectangle()) }
+            .buttonStyle(.plain).help(Act.play.hint()).accessibilityLabel(s.stage.playing ? L("Pause", "Zastavit") : L("Play", "Přehrát"))
+        key("forward.frame.fill", Act.stepOn)
     }
     private func key(_ icon: String, _ a: Act) -> some View {
         Button { a.run() } label: { Image(systemName: icon).font(.system(size: 13)) }.buttonStyle(Plain(bare: true)).help(a.hint()).accessibilityLabel(a.title)

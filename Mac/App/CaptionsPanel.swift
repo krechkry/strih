@@ -318,7 +318,7 @@ struct LineText: NSViewRepresentable {
             (line, shown, off, marks) = (q.id, q.text, o, m)
             string = q.text
             paint()
-            if let w = Self.wanted, w.id == q.id { DispatchQueue.main.async { Self.write(w.id, w.at) } }
+            if let w = Self.wanted, w.id == q.id { DispatchQueue.main.async { Self.write(w.id, w.at, all: w.all) } }
         }
         private func paint() {
             guard let s = textStorage else { return }
@@ -337,12 +337,13 @@ struct LineText: NSViewRepresentable {
         }
 
         // The line to write in, also when its row isn't made yet.
-        private static var wanted: (id: UUID, at: Int)?
-        static func write(_ id: UUID, _ at: Int) {
-            guard let f = here[id] else { wanted = (id, at); return }
+        private static var wanted: (id: UUID, at: Int, all: Bool)?
+        static func write(_ id: UUID, _ at: Int, all: Bool = false) {
+            guard let f = here[id] else { wanted = (id, at, all); return }
             wanted = nil
             f.window?.makeFirstResponder(f)
-            f.setSelectedRange(NSRange(location: min(at, (f.string as NSString).length), length: 0))
+            let long = (f.string as NSString).length
+            f.setSelectedRange(all ? NSRange(location: 0, length: long) : NSRange(location: min(at, long), length: 0))
         }
 
         override func becomeFirstResponder() -> Bool {
@@ -408,9 +409,9 @@ extension Session {
         preview(still: true) { p in if let i = p.captionTracks[k].cues.firstIndex(where: { $0.id == id }) { p.captionTracks[k].cues[i].correct(w) } }
     }
     /// Writing goes on in this line.
-    func write(_ id: UUID, at: Int = 0) {
+    func write(_ id: UUID, at: Int = 0, all: Bool = false) {
         picked = [id]
-        DispatchQueue.main.async { LineText.Field.write(id, at) }
+        DispatchQueue.main.async { LineText.Field.write(id, at, all: all) }
     }
     func nextLine(_ id: UUID, _ d: Int) {
         guard let c = captions, let k = c.cues.firstIndex(where: { $0.id == id }), c.cues.indices.contains(k + d) else { return }

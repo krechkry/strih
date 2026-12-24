@@ -146,7 +146,8 @@ extension Session {
             p.captionTracks[k].cues.append(q)
             p.captionTracks[k].cues.sort { $0.start < $1.start }
         }
-        picked = [id]
+        // it is there to be written right away
+        if captions?.cues.contains(where: { $0.id == id }) == true { write(id, all: true) }
     }
 
     // MARK: Cutting by the text

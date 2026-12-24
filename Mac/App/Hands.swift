@@ -197,7 +197,7 @@ extension Session {
         guard pickedCut == nil, let ids = free(picked.isEmpty ? underHand : picked), !ids.isEmpty else { return }
         let pics = !p.picture.all.allSatisfy { !ids.contains($0.id) }
         guard let k = p.nearest(ids, way: up) else {
-            let end = up > 0 ? L("It can't go higher from here.", "Výš už to odsud nejde.") : L("Nothing below is free at this place.", "Pod tím není v tomhle místě nic volného.")
+            let end = up > 0 ? L("It can't go higher from here.", "Výš už to odsud nejde.") : L("There is no room on the tracks below here.", "Na stopách pod tím tady není místo.")
             return Desk.shared.say(end, bad: true)
         }
         if pics { carry(ids.intersection(p.picture.all.map(\.id)), by: 0, up: k) } else { carry(ids, by: 0, down: k) }

@@ -1170,7 +1170,7 @@ final class Box: CALayer {
 }
 
 final class RulerLayer: CALayer {
-    private var ox: CGFloat = 0, px = 80.0, ink = NSColor.gray, line = NSColor.gray.cgColor, step = 1.0, fps = 30.0
+    private var ox: CGFloat = 0, px = 80.0, ink = NSColor.gray, line = NSColor.gray.cgColor, step = 1.0, fps = 30.0, parts = 4
     private var range: ClosedRange<Double>?, pick = NSColor.gray.cgColor
     override init() { super.init(); actions = Box.still; needsDisplayOnBoundsChange = true }
     override init(layer: Any) { super.init(layer: layer) }
@@ -1179,7 +1179,11 @@ final class RulerLayer: CALayer {
     func show(ox: CGFloat, px: Double, back: CGColor, ink: NSColor, line: CGColor, frame f: Double, range: ClosedRange<Double>?, pick: CGColor) {
         (self.ox, self.px, self.ink, self.line, self.range, self.pick) = (ox, px, ink.usingColorSpace(.sRGB) ?? ink, line, range, pick)
         fps = (1 / f).rounded()
-        step = [f, f * 2, f * 5, f * 10, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600].first { $0 * px >= 72 } ?? 3600
+        // under a second in steps that fill whole seconds, or the numbers would jump
+        let n = Int(fps), few = (1..<max(2, n)).filter { n % $0 == 0 }
+        step = (few.map { f * Double($0) } + [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600]).first { $0 * px >= 72 } ?? 3600
+        let many = Int((step / f).rounded())
+        parts = step >= 1 ? 4 : many <= 6 ? many : [4, 5, 3, 2].first { many % $0 == 0 } ?? 1
         backgroundColor = back
         setNeedsDisplay()
     }
@@ -1197,7 +1201,7 @@ final class RulerLayer: CALayer {
         for k in max(0, first)...max(0, last) {
             let t = Double(k) * step, x = (CGFloat(t * px) - ox).rounded()
             c.fill(CGRect(x: x, y: 8, width: 1, height: bounds.height - 8))
-            for q in 1..<4 { c.fill(CGRect(x: (x + CGFloat(step * px) * CGFloat(q) / 4).rounded(), y: bounds.height - 6, width: 1, height: 6)) }
+            for q in 1..<max(1, parts) { c.fill(CGRect(x: (x + CGFloat(step * px) * CGFloat(q) / CGFloat(parts)).rounded(), y: bounds.height - 6, width: 1, height: 6)) }
             // under a second it counts frames
             let whole = (t + 0.0001).rounded(.down), fr = Int(((t - whole) * fps).rounded())
             let s = step < 1 && fr > 0 ? "+\(fr)" : (t + 0.0001).clock
