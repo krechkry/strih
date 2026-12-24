@@ -176,25 +176,6 @@ extension Session {
 
 // MARK: - The right panel
 
-/// Following a subject and holding still, set on the phone: they go on working here and can be switched off.
-struct StackFollowPart: View {
-    let s: Session, x: ClipStack
-    var body: some View {
-        let id: Set<UUID> = [x.id]
-        if let t = x.tracking {
-            Fold(tool: .track, remove: { s.change(L("Remove", "Odebrat") + ": " + Tool.track.name, still: true) { $0.editStacks(id) { $0.tracking = nil } } }) {
-                PickRow(title: loc("Follow"), value: t.mode, all: [(.center, loc("Keep centered")), (.inPlace, loc("Keep in place")), (.off, loc("Off"))]) { v in s.change(Tool.track.name, still: true) { $0.editStacks(id) { $0.tracking?.mode = v } } }
-                Dial(title: loc("Smoothness"), value: t.smooth, range: 0...1, zero: 0.5, unit: "%", live: { v in s.preview(still: true) { $0.editStacks(id) { $0.tracking?.smooth = v } } }, done: { s.keepPreview(Tool.track.name, still: true) })
-            }
-        }
-        if x.stabilization != nil {
-            Fold(title: loc("Stabilize"), remove: { s.change(L("Remove", "Odebrat") + ": " + loc("Stabilize"), still: true) { $0.editStacks(id) { $0.stabilization = nil } } }) {
-                Text(L("Set on the iPhone, it plays the same here.", "Nastavené na iPhonu, tady hraje stejně.")).font(.small).foregroundStyle(Ink.soft)
-            }
-        }
-    }
-}
-
 /// What the Stack holds, and the way in and out of it. The first thing on its first tab.
 struct StackPart: View {
     let s: Session, all: [ClipStack]

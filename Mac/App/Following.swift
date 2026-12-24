@@ -27,9 +27,14 @@ final class Follow {
     @ObservationIgnored fileprivate var stop = Following.Stop()
     /// Boxes set by hand on single frames after it was lost.
     @ObservationIgnored fileprivate var byHand: [TrackSample] = []
+    /// What this run has found so far, when it is stopped.
+    @ObservationIgnored fileprivate var soFar: [TrackSample] = []
     @ObservationIgnored fileprivate var shown = Date.distantPast
     /// Where the playhead was when it began.
     @ObservationIgnored fileprivate var from = 0.0
+
+    /// For stabilizing: what is followed stays in its place and the picture fills the frame.
+    @ObservationIgnored fileprivate var steady = false
 
     init(_ id: UUID, _ goals: [Goal], _ first: Goal) { (self.id, self.goals, goal) = (id, goals, first) }
 
@@ -43,29 +48,37 @@ final class Follow {
             phase = .adjust
             return
         }
-        guard let q = s.sight(id), let c = s.p.clipAnywhere(id), let from = s.p.clipStart(id) else { return }
+        guard let q = s.sight(id), let c = s.p.steered(id) else { return }
         let own = q.own(mid)
         guard own.x > 0, own.x < 1, own.y > 0, own.y < 1, let rough = tap ? CGRect(x: own.x - 0.01, y: own.y - 0.01, width: 0.02, height: 0.02) : q.own(r) else {
             return Desk.shared.say(L("Mark something in the picture of this clip.", "Označ něco v obraze tohohle klipu."), bad: true)
         }
-        let t = c.retime.source(atLocal: min(max(0, s.stage.time - from), c.duration))
+        let t = c.own(s.stage.time)
         box = tap ? Following.patch(mid, aspect: A, side: 0.12) : r
         phase = .finding
         task?.cancel()
         task = Task {
             // (the system gets its eyes ready the first time, nobody waits for that for long)
-            let found = await withTaskGroup(of: CGRect?.self) { g in
-                g.addTask(priority: .userInitiated) { try? await Analyzer.detectSubject(file: c.mediaFile, at: t, rough: rough) }
-                g.addTask { try? await Task.sleep(for: .seconds(8)); return nil }
-                let first = await g.next() ?? nil
-                g.cancelAll()
-                return first
-            }
+            let found = await Self.first(within: 8) { try? await Analyzer.detectSubject(c.source, at: t, rough: rough) }
             guard !Task.isCancelled, phase == .finding else { return }
             // (nothing it knows: what was drawn counts, or a box around the click)
             let whole = CGRect(x: 0, y: 0, width: 1, height: 1)
             box = (found.map { q.seen($0) } ?? (tap ? Following.patch(mid, aspect: A, side: 0.3) : r)).intersection(whole)
             phase = .adjust
+        }
+    }
+    /// What comes out, or nil when it takes too long. (It ends by itself later, nobody waits for it.)
+    private static func first(within s: Double, _ go: @escaping @Sendable () async -> CGRect?) async -> CGRect? {
+        final class Once: @unchecked Sendable {
+            private let lock = NSLock()
+            private var c: CheckedContinuation<CGRect?, Never>?
+            init(_ c: CheckedContinuation<CGRect?, Never>) { self.c = c }
+            func give(_ r: CGRect?) { let x = lock.withLock { let x = c; c = nil; return x }; x?.resume(returning: r) }
+        }
+        return await withCheckedContinuation { c in
+            let once = Once(c)
+            Task.detached(priority: .userInitiated) { once.give(await go()) }
+            Task.detached { try? await Task.sleep(for: .seconds(s)); once.give(nil) }
         }
     }
     func again() { task?.cancel(); (phase, box) = (.mark, nil) }
@@ -75,11 +88,11 @@ extension Session {
     /// Something to follow for what is selected.
     var canFollow: Bool {
         guard picked.count == 1, let id = picked.first else { return false }
-        if let c = p.clipAnywhere(id), !c.still, c.gifLoop == nil { return true }
+        if p.steered(id) != nil { return true }
         guard let o = p.overlays.first(where: { $0.id == id }) else { return false }
         return !o.isAdjustment || o.hasDrawnArea
     }
-    var isFollowing: Bool { pickedClips.contains { $0.tracking != nil } || pickedLayers.contains { $0.pin != nil } }
+    var isFollowing: Bool { steeredPicks.contains { $0.tracking != nil } || pickedLayers.contains { $0.pin != nil } }
 
     fileprivate func footageUnder(_ id: UUID, _ x: CGPoint) -> Clip? {
         p.footage(at: stage.time, x, under: id) { LookStore.shared.state($0.id) ?? OverlayStore.shared.clipState($0.id) ?? $0.lookState }
@@ -89,9 +102,10 @@ extension Session {
     }
 
     /// Marking begins. `again`: only this kind, something else is followed instead of what was.
-    func startFollow(_ again: Follow.Goal? = nil) {
+    func startFollow(_ again: Follow.Goal? = nil, steady: Bool = false) {
         guard canFollow, let id = picked.first else { return }
-        let o = p.overlays.first { $0.id == id }, c = p.clipAnywhere(id).flatMap { $0.still || $0.gifLoop != nil ? nil : $0 }
+        endFollow()
+        let o = p.overlays.first { $0.id == id }, c = p.steered(id)
         stage.pause()
         dropPreview()
         show([id])
@@ -104,6 +118,7 @@ extension Session {
         // a clip over the whole picture follows what is in it, a small one or a logo sticks to what is under it
         let whole = c != nil && (sight(id).map { q in [0.03, 0.97].allSatisfy { x in [0.03, 0.97].allSatisfy { y in let z = q.own(CGPoint(x: x, y: y)); return z.x >= 0 && z.x <= 1 && z.y >= 0 && z.y <= 1 } } } ?? false)
         follow = Follow(id, goals, goals.count == 1 ? goals[0] : whole ? .subject : .place)
+        follow?.steady = steady
         inPicture = .track(id)
         hideFollowed()
     }
@@ -119,10 +134,15 @@ extension Session {
         guard let f = follow else { return }
         f.stop.set()
         f.task?.cancel()
-        let left = f.byHand
+        // (the way that was finished counts, and what was set by hand)
+        let left = f.byHand + f.soFar, fresh = f.lost == nil && !f.soFar.isEmpty
         follow = nil
         OverlayStore.shared.hidden = nil
-        if !left.isEmpty, let t = p.clipAnywhere(f.id)?.tracking { keep(Tracking.row(t.samples + left), t, f.id) }
+        guard !left.isEmpty, let c = p.steered(f.id) else { return }
+        var t = c.tracking ?? Tracking(samples: [], anchor: left[0].t)
+        if f.steady { (t.mode, t.noBorders) = (.inPlace, true) }
+        let all = Tracking.row((fresh ? [] : t.samples) + left)
+        if all.count > 1 { keep(all, t, f.id) }
     }
     /// Enter, or the button by the picture.
     func goFollow() {
@@ -130,15 +150,16 @@ extension Session {
         f.goal == .place ? stick(f, b) : followSubject(f, b)
     }
     private func keep(_ all: [TrackSample], _ was: Tracking, _ id: UUID) {
-        change(Tool.track.name, still: true) { q in q.editClips([id]) { var t = $0.tracking ?? was; t.samples = all; $0.tracking = t } }
+        change(Tool.track.name, still: true) { q in q.steer([id]) { var t = $1 ?? was; t.samples = all; $1 = t } }
     }
 
     // MARK: Something in the clip
 
     private func followSubject(_ f: Follow, _ b: CGRect) {
         if f.lost == nil { f.from = stage.time }
-        guard let c = p.clipAnywhere(f.id), let start = p.clipStart(f.id), let q = sight(f.id)?.own(b) else { return Desk.shared.say(L("The box has to be in the picture of the clip.", "Rámeček musí být v obraze klipu."), bad: true) }
-        let at = c.retime.source(atLocal: min(max(0, stage.time - start), c.duration))
+        guard let c = p.steered(f.id), let q = sight(f.id)?.own(b) else { return Desk.shared.say(L("The box has to be in the picture of the clip.", "Rámeček musí být v obraze klipu."), bad: true) }
+        let at = c.own(stage.time)
+        if c.isStack { f.byHand = []; return runStack(f, c, from: at, q) }
         if let l = f.lost {
             f.lost = nil
             run(f, c, from: at, q, [l.forward], l.rest, fresh: false)
@@ -148,36 +169,40 @@ extension Session {
         }
     }
     /// From `at` both ways (or the one that is left) until it is lost. What was found is kept each time.
-    private func run(_ f: Follow, _ c: Clip, from at: Double, _ box: CGRect, _ ways: [Bool], _ rest: [TrackFix.Lost], fresh: Bool) {
-        (f.phase, f.part, f.live) = (.going, 0, sight(f.id)?.seen(box))
+    private func run(_ f: Follow, _ c: Steered, from at: Double, _ box: CGRect, _ ways: [Bool], _ rest: [TrackFix.Lost], fresh: Bool) {
+        (f.phase, f.part, f.live, f.soFar) = (.going, 0, sight(f.id)?.seen(box), [])
         let stop = f.stop, id = f.id
         f.task = job { [self] in
             do {
                 var runs: [(way: Bool, run: TrackRun)] = [], left: [TrackFix.Lost] = []
                 for (n, way) in ways.enumerated() {
                     if runs.contains(where: { $0.run.lostAt != nil }) { left.append(TrackFix.Lost(t: at, forward: way, box: box)); continue }
-                    let end = way ? c.outPoint : c.inPoint, share = 1 / Double(ways.count)
+                    let end = way ? c.to : c.from, share = 1 / Double(ways.count)
                     let r = try await Task.detached(priority: .userInitiated) {
-                        try await Analyzer.trackRun(file: c.mediaFile, from: at, to: end, box: box, memory: TrackMemory.frames, method: .current, stopWhenLost: true,
+                        guard case .file(let file) = c.source else { throw CancellationError() }
+                        return try await Analyzer.trackRun(file: file, from: at, to: end, box: box, memory: TrackMemory.frames, method: .current, stopWhenLost: true,
                                                     live: { t, b in Task { @MainActor in self.seeFollowed(f, c, t, b) } },
                                                     progress: { x in Task { @MainActor in f.part = (Double(n) + x) * share } }, isCancelled: { stop.isSet })
                     }.value
                     runs.append((way, r))
+                    if follow === f { f.soFar += r.samples }
                 }
-                guard follow === f, let now = p.clipAnywhere(id) else { return }
-                let done = runs.map(\.way), over = (done.contains(false) ? c.inPoint : at)...(done.contains(true) ? c.outPoint : at)
+                guard follow === f, let now = p.steered(id) else { return }
+                f.soFar = []
+                let done = runs.map(\.way), over = (done.contains(false) ? c.from : at)...(done.contains(true) ? c.to : at)
                 var t = fresh ? Tracking(samples: [], mode: now.tracking.map { $0.mode == .off ? .center : $0.mode } ?? .center, smooth: now.tracking?.smooth ?? 0.5, anchor: at, noBorders: now.tracking?.noBorders) : now.tracking ?? Tracking(samples: [], anchor: at)
                 t.samples = Tracking.row(t.samples + f.byHand)
                 f.byHand = []
+                if f.steady { (t.mode, t.noBorders, t.retain) = (.inPlace, true, nil) }
                 t = t.joined(runs.flatMap(\.run.samples), over: over)
-                if t.samples.count > 1 { change(Tool.track.name, still: true) { q in q.editClips([id]) { $0.tracking = t } } }
+                if t.samples.count > 1 { change(Tool.track.name, still: true) { [steady = f.steady] q in q.steer([id]) { $1 = t; if steady { $0?.use(.subject) } } } }
                 let lost = runs.compactMap { r in r.run.lostAt.map { TrackFix.Lost(t: $0, forward: r.way) } } + left + rest
                 guard follow === f else { return }
                 guard let first = lost.first else { return followed(f) }
                 if let b = first.box { return run(f, c, from: first.t, b, [first.forward], Array(lost.dropFirst()), fresh: false) }
                 // the playhead waits where it was lost, with the last good box
                 (f.phase, f.live, f.lost) = (.adjust, nil, .init(forward: first.forward, rest: Array(lost.dropFirst())))
-                if let start = p.clipStart(id) { stage.seek(stage.grid(start + min(max(0, c.retime.local(atSource: first.t)), max(0, c.duration - stage.frame)))) }
+                stage.seek(stage.grid(c.seen(first.t)))
                 if let x = t.box(at: first.t) { f.box = sight(id)?.seen(CGRect(x: x.x - x.w / 2, y: x.y - x.h / 2, width: x.w, height: x.h)) }
             } catch {
                 if !(error is CancellationError) { Desk.shared.say(inWords(error), bad: true) }
@@ -185,25 +210,45 @@ extension Session {
             }
         }
     }
+    /// A whole Stack at once: after each of its cuts it is looked for again.
+    private func runStack(_ f: Follow, _ c: Steered, from at: Double, _ box: CGRect) {
+        (f.phase, f.part, f.live) = (.going, 0, sight(f.id)?.seen(box))
+        let stop = f.stop, id = f.id
+        f.task = job { [self] in
+            do {
+                let found = try await Task.detached(priority: .userInitiated) {
+                    try await Analyzer.track(c.source, from: c.from, to: c.to, anchor: at, box: box, cuts: c.cuts, memory: TrackMemory.frames, method: .current, progress: { x in Task { @MainActor in f.part = x } }, isCancelled: { stop.isSet })
+                }.value
+                guard follow === f, let now = p.steered(id) else { return }
+                var t = Tracking(samples: found, mode: now.tracking.map { $0.mode == .off ? .center : $0.mode } ?? .center, smooth: now.tracking?.smooth ?? 0.5, anchor: at, noBorders: now.tracking?.noBorders)
+                if f.steady { (t.mode, t.noBorders, t.retain) = (.inPlace, true, nil) }
+                change(Tool.track.name, still: true) { [t, steady = f.steady] q in q.steer([id]) { $1 = t; if steady { $0?.use(.subject) } } }
+                followed(f)
+            } catch {
+                if !(error is CancellationError) { Desk.shared.say(inWords(error), bad: true) }
+                if follow === f { inPicture = nil }
+            }
+        }
+    }
     /// The picture goes along with what is followed, some times a second.
-    private func seeFollowed(_ f: Follow, _ c: Clip, _ t: Double, _ b: CGRect) {
-        guard follow === f, f.phase == .going, Date().timeIntervalSince(f.shown) > 0.08, let start = p.clipStart(f.id) else { return }
+    private func seeFollowed(_ f: Follow, _ c: Steered, _ t: Double, _ b: CGRect) {
+        guard follow === f, f.phase == .going, Date().timeIntervalSince(f.shown) > 0.08 else { return }
         f.shown = Date()
-        let at = start + c.retime.local(atSource: t)
+        let at = c.seen(t)
         stage.seek(at)
         f.live = sight(f.id, at: at)?.seen(b)
     }
     private func followed(_ f: Follow) {
         inPicture = nil
         stage.seek(f.from)
-        point(.track)
+        point(f.steady ? .steady : .track)
     }
     /// After it was lost: the box counts for this frame, then the next one shows.
     func stepFollow(_ d: Int) {
-        guard let f = follow, f.lost != nil, let b = f.box, let c = p.clipAnywhere(f.id), let start = p.clipStart(f.id), let q = sight(f.id)?.own(b) else { return }
-        let at = c.retime.source(atLocal: min(max(0, stage.time - start), c.duration))
+        guard let f = follow, f.lost != nil, let b = f.box, let c = p.steered(f.id), let q = sight(f.id)?.own(b) else { return }
+        let at = c.own(stage.time)
         f.byHand = f.byHand.filter { abs($0.t - at) > 0.5 / 30 } + [TrackSample(t: at, x: q.midX, y: q.midY, w: q.width, h: q.height)]
-        stage.seek(stage.grid(min(max(start, stage.time + Double(d) * stage.frame), start + c.duration - stage.frame)))
+        stage.seek(stage.grid(min(max(c.seen(c.from), stage.time + Double(d) * stage.frame), c.seen(c.to))))
     }
 
     // MARK: A place of the video
@@ -245,7 +290,7 @@ extension Session {
         for o in p.overlays {
             guard let gap = missing[o.id], let pin = o.pin, let media = p.pinMedia(pin), let first = pin.samples.first, let last = pin.samples.last,
                   let long = p.footage.first(where: { $0.clip.mediaFile == media })?.clip.sourceDuration else { continue }
-            let key = "\(o.id)/\(Int((gap.low ?? 0) * 10))/\(Int((gap.high ?? 0) * 10))"
+            let key = "\(o.id)/\(pin.ref)/\(Int((gap.low ?? 0) * 10))/\(Int((gap.high ?? 0) * 10))"
             guard pinsTried.insert(key).inserted else { continue }
             var ways: [(from: Double, to: Double, seed: PinSample)] = []
             if let a = gap.low, a < first.t { ways.append((max(0, a - 0.5), first.t, first)) }
@@ -263,11 +308,14 @@ extension Session {
                     more += got.filter { $0.t < first.t - 1e-3 || $0.t > last.t + 1e-3 }.map { PinSample(t: $0.t, x: $0.x, y: $0.y, a: $0.a + w.seed.a, z: $0.z + w.seed.z) }
                 }
                 guard !more.isEmpty else { return }
+                await exported()
                 let all = (pin.samples + more).sorted { $0.t < $1.t }
-                change(L("Tracking goes on", "Tracking pokračuje"), still: true) { q in
+                let ok = fill(Tool.track.name) { q in
                     // (both halves of a split thing follow the same place)
                     for k in q.overlays.indices { if let x = q.overlays[k].pin, q.pinMedia(x) == media, abs(x.ref - pin.ref) < 1e-6, x.samples.count <= all.count, x.samples.first?.x == pin.samples.first?.x || q.overlays[k].id == id { q.overlays[k].pin?.samples = all } }
                 }
+                // (somebody was just doing something: once more after that)
+                if !ok { pinsTried.remove(key) }
             }
             return
         }
@@ -291,6 +339,7 @@ struct FollowLine: View {
             case .finding:
                 ProgressView().controlSize(.small)
                 say(loc("Finding it…"))
+                Button(loc("Cancel")) { s.inPicture = nil }.buttonStyle(Plain()).help("Esc")
             case .adjust:
                 say(f.lost == nil ? L("Fit the box, or mark something else.", "Dolaď rámeček, nebo označ něco jiného.") : L("Lost here. Mark it again and go on.", "Tady se to ztratilo. Označ to znovu a pokračuj."))
                 if f.lost != nil {
@@ -329,32 +378,31 @@ struct FollowLine: View {
 struct FollowPart: View {
     let s: Session, id: UUID
     var body: some View {
-        let c = s.p.clipAnywhere(id), o = s.p.overlays.first { $0.id == id }
-        if let t = c?.tracking { subject(t, c!) }
+        let c = s.p.steered(id), o = s.p.overlays.first { $0.id == id }
+        // (what holds a subject for Stabilize is set there)
+        if let c, let t = c.tracking, !c.holds || c.stabilization == nil && s.added[id]?.contains(.steady) != true { subject(t, c) }
         if let pin = o?.pin { place(pin, o!, alone: c?.tracking == nil) }
     }
 
-    private func set(_ body: @escaping (inout Tracking) -> Void) { s.change(Tool.track.name, still: true) { [id] q in q.editClips([id]) { if var t = $0.tracking { body(&t); $0.tracking = t } } } }
-    private func subject(_ t: Tracking, _ c: Clip) -> some View {
-        Fold(tool: .track, remove: { s.change(L("Remove", "Odebrat") + ": " + Tool.track.name, still: true) { [id] in $0.editClips([id]) { $0.tracking = nil } } }) {
+    private func set(_ body: @escaping (inout Tracking) -> Void) { s.change(Tool.track.name, still: true) { [id] q in q.steer([id]) { if var t = $1 { body(&t); $1 = t } } } }
+    private func subject(_ t: Tracking, _ c: Steered) -> some View {
+        Fold(tool: .track, remove: { s.change(L("Remove", "Odebrat") + ": " + Tool.track.name, still: true) { [id] in $0.steer([id]) { $1 = nil } } }) {
             PickRow(title: loc("Follow"), value: t.mode, all: [(.center, loc("Keep centered")), (.inPlace, loc("Keep in place")), (.off, loc("Off"))]) { v in set { $0.mode = v } }
             if t.mode != .off {
                 PickRow(title: loc("Edges"), value: t.retain != nil ? 2 : t.noBorders == true ? 1 : 0, all: [(0, loc("Keep borders")), (1, loc("Fill, no borders")), (2, loc("Retain size"))]) { v in
-                    let here = now(c)
+                    let here = c.own(s.stage.time)
                     set { ($0.noBorders, $0.retain) = (v == 1 ? true : nil, v == 2 ? here : nil) }
                 }
                 if let r = t.retain { size(r, c) }
-                Dial(title: loc("Smoothness"), value: t.smooth, range: 0...1, zero: 0.5, unit: "%", live: { v in s.preview(still: true) { [id] q in q.editClips([id]) { $0.tracking?.smooth = v } } }, done: { s.keepPreview(loc("Smoothness"), still: true) })
+                Dial(title: loc("Smoothness"), value: t.smooth, range: 0...1, zero: 0.5, unit: "%", live: { v in s.preview(still: true) { [id] q in q.steer([id]) { $1?.smooth = v } } }, done: { s.keepPreview(loc("Smoothness"), still: true) })
             }
             Button { s.startFollow(.subject) } label: { Label(loc("Pick again"), systemImage: "viewfinder") }.buttonStyle(Plain())
         }
     }
-    /// The moment of its footage under the playhead.
-    private func now(_ c: Clip) -> Double { c.retime.source(atLocal: min(max(0, s.stage.time - (s.p.clipStart(id) ?? 0)), c.duration)) }
-    @ViewBuilder private func size(_ r: Double, _ c: Clip) -> some View {
-        let on = abs(c.retime.local(atSource: r) - (s.stage.time - (s.p.clipStart(id) ?? 0))) < 0.5 / 30 + 1e-3
+    @ViewBuilder private func size(_ r: Double, _ c: Steered) -> some View {
+        let on = abs(c.seen(r) - s.stage.time) < 0.5 / 30 + 1e-3
         if on { Text(loc("The subject keeps its size from this frame")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
-        else { Button(L("Keep the size from this frame", "Držet velikost z tohohle snímku")) { let here = now(c); set { $0.retain = here } }.buttonStyle(Plain()) }
+        else { Button(L("Keep the size from this frame", "Držet velikost z tohohle snímku")) { let here = c.own(s.stage.time); set { $0.retain = here } }.buttonStyle(Plain()) }
     }
 
     private func pin(_ body: @escaping (inout OverlayPin) -> Void) { s.change(Tool.track.name, still: true) { [id] q in if let k = q.overlays.firstIndex(where: { $0.id == id }), var x = q.overlays[k].pin { body(&x); q.overlays[k].pin = x } } }

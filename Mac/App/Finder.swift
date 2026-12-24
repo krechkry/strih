@@ -184,7 +184,7 @@ extension Session {
         if kind == .stack { return L("Open the Stack first", "Nejdřív otevři skupinu") }
         return switch t {
         case .fill where kind != .none || !under.isEmpty: L("Fills the frame already", "Obraz už vyplňuje")
-        case .speed, .freeze, .reverse, .volume, .speech, .silence, .fades, .soundOut, .blur: kind == .clips || !under.isEmpty ? L("Not for a photo", "Na fotku nejde") : L("Select a clip", "Vyber klip")
+        case .speed, .freeze, .reverse, .volume, .speech, .audioFX, .silence, .fades, .soundOut, .blur: kind == .clips || !under.isEmpty ? L("Not for a photo", "Na fotku nejde") : L("Select a clip", "Vyber klip")
         case .words, .style: L("Select a text", "Vyber text")
         case .merge: L("Select a caption", "Vyber titulek")
         case .beats: L("Select music", "Vyber hudbu")

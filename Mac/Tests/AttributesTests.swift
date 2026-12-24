@@ -133,7 +133,7 @@ final class AttributesTests: XCTestCase {
         p.clips[0].audioFX = [AudioFXItem(.echo)]
         var clean = SpeechFX(); clean.denoise = 0.5
         p.clips[1].speech = clean
-        XCTAssertEqual(try XCTUnwrap(p.attributes(of: c[0], at: 0)).own, [.audio])
+        XCTAssertEqual(try XCTUnwrap(p.attributes(of: c[0], at: 0)).own, [.audioFX])
         var q = try pasted(p, c[0], [c[1], p.audio[0].id])
         XCTAssertEqual(q.clips[1].audioFX, p.clips[0].audioFX)
         XCTAssertEqual(q.clips[1].speech, clean)
@@ -142,6 +142,6 @@ final class AttributesTests: XCTestCase {
         try p.stackUp([c[1], c[2]], id: id)
         q = try pasted(p, c[0], [id])
         XCTAssertEqual(q.clips.filter { $0.audioFX == p.clips[0].audioFX }.count, 3)
-        XCTAssertEqual(q.attributes(of: id, at: 0)?.own.contains(.audio), true)
+        XCTAssertEqual(q.attributes(of: id, at: 0)?.own.contains(.audioFX), true)
     }
 }

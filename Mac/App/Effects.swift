@@ -123,9 +123,11 @@ extension Session {
         let ids = on ?? layer.map { [$0.id] } ?? (r == nil ? text.isEmpty ? aimed : text : [])
         guard !ids.isEmpty || r != nil else { return }
         guard on != nil || fits(k) else { return Desk.shared.say(L("\(loc(k.name)) doesn't work on this.", "\(loc(k.name)) na tomhle nefunguje."), bad: true) }
-        let has = !ids.isEmpty && p.looks(ids).allSatisfy { $0.fxs.contains { $0.kind == k } }, new = k.isCensorOfFaces(ClipFX.remembered(k))
+        let has = !ids.isEmpty && p.looks(ids).allSatisfy { $0.fxs.contains { $0.kind == k } }, plain = ClipFX.remembered(k), aimed = k.isCensorOfFaces(plain)
+        // (faces are found in footage and under an adjustment layer, a text or a drawn thing is covered whole)
+        let faces = Set(p.footage.filter { !$0.clip.still }.map(\.clip.id) + p.overlays.filter(\.isAdjustment).map(\.id))
         if has { return undress(ids, L("Effect off", "Efekt pryč")) { $0.fxs.removeAll { $0.kind == k } } }
-        let what = L("Effect \(loc(k.name))", "Efekt \(loc(k.name))"), put: (inout Looks) -> Void = { x in if !x.fxs.contains(where: { $0.kind == k }) { x.fxs.append(new) } }
+        let what = L("Effect \(loc(k.name))", "Efekt \(loc(k.name))"), put: (inout Looks) -> Void = { x in if !x.fxs.contains(where: { $0.kind == k }) { x.fxs.append(r != nil || faces.contains(x.id) ? aimed : plain) } }
         if let r { return dress(r, what, put) }
         change(what, still: true) { $0.eachLook(ids, put) }
         if picked.isDisjoint(with: ids) { picked = ids }
@@ -135,31 +137,59 @@ extension Session {
     /// Finds the faces (or the eyes) in the footage, so the squares sit on them.
     /// `owner`: the effect it is for (eyes are looked for by the bar and by squares over the eyes).
     func findFaces(_ ids: Set<UUID>, _ k: FXKind, for owner: FXKind? = nil) {
-        let owner = owner ?? k
-        let some = p.footage.map(\.clip).filter { ids.contains($0.id) }
-        guard !some.isEmpty, hunting == nil else { return }
-        hunting = 0
-        job {
-            defer { hunting = nil }
-            var faces: [UUID: CensorFaceTrack] = [:], eyes: [UUID: CensorEyeTrack] = [:]
-            for (n, c) in some.enumerated() {
-                let told: @Sendable (Double) -> Void = { f in Task { @MainActor in if self.hunting != nil { self.hunting = (Double(n) + f) / Double(some.count) } } }
-                do {
-                    if k == .censorBar { eyes[c.id] = try await Task.detached { try await CensorAnalysis.eyes(file: c.mediaFile, from: c.inPoint, to: c.outPoint, progress: told, isCancelled: { false }) }.value }
-                    else { faces[c.id] = try await Task.detached { try await CensorAnalysis.faces(file: c.mediaFile, from: c.inPoint, to: c.outPoint, progress: told, isCancelled: { false }) }.value }
-                } catch { Desk.shared.say(inWords(error), bad: true) }
-            }
-            if faces.values.allSatisfy(\.faces.isEmpty) && eyes.values.allSatisfy(\.eyes.isEmpty) { Desk.shared.say(L("I found no face in it.", "Žádnou tvář jsem v tom nenašel."), bad: true) }
-            let (f, e) = (faces, eyes)
-            change(L("Follow the faces", "Sledovat tváře"), still: true) { q in
-                q.editClips(Set(some.map(\.id))) { c in
-                    guard let n = c.fxs.firstIndex(where: { $0.kind == owner }) else { return }
-                    var x = c.fxs[n].censorSettings
-                    if let t = f[c.id] { x.faceTrack = t } else if let t = e[c.id] { x.eyeTrack = t } else { return }
-                    c.fxs[n].censor = x
+        let owner = owner ?? k, some = p.footage.map(\.clip).filter { ids.contains($0.id) && !$0.still }.map(\.id)
+        for (n, id) in some.enumerated() {
+            search("\(id)\(k)\(owner)", id) { [self] c, stop, told in
+                var faces: CensorFaceTrack?, eyes: CensorEyeTrack?
+                if k == .censorBar { eyes = try await Task.detached { try await CensorAnalysis.eyes(file: c.mediaFile, from: c.inPoint, to: c.outPoint, progress: told, isCancelled: { stop.isSet }) }.value }
+                else { faces = try await Task.detached { try await CensorAnalysis.faces(file: c.mediaFile, from: c.inPoint, to: c.outPoint, progress: told, isCancelled: { stop.isSet }) }.value }
+                await exported()
+                guard !stop.isSet else { return }
+                if faces?.faces.isEmpty ?? true, eyes?.eyes.isEmpty ?? true, n == some.count - 1 { Desk.shared.say(k == .censorBar ? L("I found no eyes in it.", "Žádné oči jsem v tom nenašel.") : L("I found no face in it.", "Žádnou tvář jsem v tom nenašel."), bad: true) }
+                change(L("Follow the faces", "Sledovat tváře"), still: true) { [faces, eyes] q in
+                    q.editClips([id]) { c in
+                        guard let n = c.fxs.firstIndex(where: { $0.kind == owner }) else { return }
+                        var x = c.fxs[n].censorSettings
+                        if let faces { x.faceTrack = faces }
+                        if let eyes { x.eyeTrack = eyes }
+                        c.fxs[n].censor = x
+                    }
                 }
             }
         }
+    }
+}
+
+/// Searches through footage, one after another. The same one asked for again takes the place of the older one.
+@MainActor
+final class Searches {
+    fileprivate var stops: [String: (stop: Following.Stop, clip: UUID)] = [:]
+    fileprivate var last: Task<Void, Never>?
+    func stop(_ gone: (UUID) -> Bool = { _ in true }) { for (k, x) in stops where gone(x.clip) { x.stop.set(); stops[k] = nil } }
+}
+extension Session {
+    /// `body` gets the clip as it is when its turn comes.
+    func search(_ key: String, _ id: UUID, _ body: @escaping (Clip, Following.Stop, @escaping @Sendable (Double) -> Void) async throws -> Void) {
+        let stop = Following.Stop(), all = searches, before = all.last
+        all.stops[key]?.stop.set()
+        all.stops[key] = (stop, id)
+        if hunting == nil { hunting = 0 }
+        all.last = job { [self] in
+            await before?.value
+            defer { if all.stops[key]?.stop === stop { all.stops[key] = nil }; if all.stops.isEmpty { hunting = nil } }
+            guard !stop.isSet, let c = p.clipAnywhere(id) else { return }
+            hunting = 0
+            do { try await body(c, stop) { f in Task { @MainActor in if !stop.isSet, self.hunting != nil { self.hunting = f } } } } catch { if !(error is CancellationError), !stop.isSet { Desk.shared.say(inWords(error), bad: true) } }
+        }
+    }
+    /// While a video is being made nothing may change: what was found waits until it is done.
+    func exported() async { while export?.running == true { try? await Task.sleep(for: .milliseconds(300)) } }
+    /// Work for clips that are in no timeline any more.
+    func dropWork() {
+        guard !searches.stops.isEmpty || !steady.part.isEmpty else { return }
+        let there = Set(doc.project.videos.flatMap { v in v.clips.map(\.id) + v.overlays.map(\.id) + v.stacks.map(\.id) })
+        searches.stop { !there.contains($0) }
+        steady.stop(Set(steady.part.keys).subtracting(there))
     }
 }
 

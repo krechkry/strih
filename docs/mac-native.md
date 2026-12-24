@@ -57,7 +57,6 @@ Skupina (v kódu a v souboru `ClipStack`, stejná jako na iPhonu) drží víc kl
 - **Otevřít** dvojklikem, značkou v rohu nebo z pravého panelu, pak jdou klipy upravovat po jednom. Esc nebo značka ji zavře. Která je otevřená, si pamatuje okno (`ShotList.stacks`), krok zpět to není.
 - **Pravý panel** nastavuje celou skupinu: transformace, ořez, AutoZoom, rychlost, barvy, filtr, efekty, maska, Chroma Key, Motion blur, hlasitost, náběh a doběh, klíčové snímky. Nahoře je seznam, co v ní je, křížek věc vyndá (z klipů jen krajní). Vybraná skupina je v `Session.picked` svým vlastním číslem, `inside` z něj udělá věci uvnitř, `folded` naopak. `looks` a `eachLook` s ní umí pracovat jako s klipem.
 - **Co se do skupiny pustí** (`keepStacks` v `Stacks.swift`, volá se po každé úpravě, `HeldThings.open` říká, které skupiny jsou otevřené): do otevřené se přidá, zavřená se tam rozdělí a nová věc zůstane sama. Klip odtažený z otevřené skupiny od ostatních odejde.
-- **Sledování a stabilizace** celé skupiny z iPhonu hrají stejně a v pravém panelu jdou změnit nebo vypnout. Zapnout je na Macu zatím nejde.
 - **Rychlost skupiny** se násobí s rychlostí klipů. Titulky, texty a hudba za ní zůstanou u svých záběrů, platí stejné pravidlo mezer jako u klipu. Texty a obrázky ve skupině se zkrátí nebo prodlouží s ní.
 - Skupina s klipy drží na první stopě, soubor ji jinam uložit neumí. Skupina jen z vrstev může na kteroukoliv.
 - **Vystřihnout pauzy** má volbu Sloučit do skupiny, kousky každého klipu pak zůstanou pohromadě (na iPhonu Sloučit do Stacku, taky zapnuté od začátku).
@@ -164,6 +163,20 @@ Záložka se jmenuje Média. Nahoře jsou záběry projektu a jejich složky, po
 Zvukové efekty a jejich podsložka Atmosféry se počítají jako jedna složka, hranice mezi nimi není ostrá. Nejslabší jsou ruchy z ateliéru: šíp, meč a vrzání dřeva slyší systém jako dveře. Výstřel si plete s ohňostrojem a odpal rakety s bouřkou. Proto se před potvrzením dá každý zvuk pustit.
 
 Rychlost na Mac Studiu: 216 zvuků poslechne za 11 vteřin, i když vedle běží příprava záběrů. Posouvání panelu s 273 záběry: snímek je hotový za 4 ms, z 800 snímků žádný nepřekročil 16,7 ms (`glide` ve zkušebním skriptu, zrychlený překlad). Když na pozadí běží příprava záběrů, trvá déle 13 snímků z 1800.
+
+## Zvuk (2026-12-24)
+Možnosti, rozsahy a výchozí hodnoty jsou z iPhonu (`v1.5` a `v1.6`), místo v okně je podle pravidla "vlevo vybíráš, vpravo nastavuješ".
+
+- **Nahrát hlas** (skupina Zvuk, klávesa R, `Mac/App/Voice.swift`, `Mac/Core/VoiceInput.swift`): vpravo výběr mikrofonu, ukazatel hlasitosti, červené tlačítko, odpočet 3, 2, 1 a ztlumení videa. Nahrává se od playheadu, nebo přes označený úsek od In do Out. Na timeline roste červený pruh tam, kde nahrávka bude, přes obraz je odpočet a REC. Skončí to mezerníkem, Esc, R nebo na konci videa a nahrávka zůstane (Hlas 1). Pak jde pustit, nahrát znovu na stejném místě, nebo zahodit, krok zpět ji vrátí.
+- Mikrofon poslouchá, jen když je Nahrát hlas otevřené. Bez povolení, bez mikrofonu nebo když mikrofon neodpovídá, okno řekne proč a co s tím. Z karty s víc vstupy se bere ten, do kterého se mluví. Video se při nahrávání samo ztlumí, když nejsou sluchátka.
+- Jméno souboru začíná `voiceover-` jako na iPhonu, podle toho Auto mix ví, že je to hlas.
+- **BPM** (skupina Zvuk, `Mac/App/Beats.swift`, `Mac/Edit/SongTempo.swift`): mřížka dob a taktů přes celou timeline, takty mají značku na pravítku, zdálky zůstanou jen ty silnější. Tempo se vezme z hudby, napíše, nebo vyťuká. **Beaty** na vybrané hudbě dělají značky 1/1 až 1/16 jen na ní. Střihy, texty a zvuky se chytají na mřížku projektu, a když je vypnutá, na značky hudby. První doba taktu je podle jemnějšího poslechu záběrů (`Footage.song`), když už proběhl.
+- **Audio FX** (`Mac/App/AudioFXPanel.swift`): šestnáct efektů a Autotune jako dlaždice, kategorie, Oblíbené a pořadí. Klik efekt zapne a hned ho přehraje, další klik ho vypne. Když na dlaždici myš chvilku počká, zahraje čtyři vteřiny s tím efektem, aniž by se projekt změnil. Autotune už není v Řeči.
+- **Knihovna zvuků** (`Mac/App/Library.swift`): dlaždice kategorií, v nich zvuky podle druhu v pořadí kurátora, srdíčko jako filtr, hledání, autor a licence. Co z knihovny zmizelo, je v Oblíbených šedě.
+- **Řeč:** Odstranit šum, Vylepšit hlas (jedno stažení, asi 585 MB) a hlas z prostorové nahrávky. **Hlasitost** do +32 dB. **Zvuk na stopě** jde zrychlit, zpomalit a pustit pozpátku. **Odstranit ticho** má Auto a měkké střihy.
+- **Auto mix:** dlaždice, kam video půjde, s hlasitostí v LUFS. "Co Auto mix slyšel" ukáže druh každého zvuku, špatný jde opravit. Vypnutí vrátí hlasitosti, jaké byly před prvním vyrovnáním.
+- **Claude:** úpravy `tempo`, `beats` a `audio_fx`. Nahrávat hlas neumí a mikrofon mu okno nepustí.
+- Procházka appky (`SelfDrive`) nikdy neotevře skutečný mikrofon a nic nehraje nahlas. Místo mikrofonu píská na každé celé vteřině timeline (`VoiceMadeUp`, `BOMBOCUT_VOICE`), takže je vidět, jestli nahrávka sedí.
 
 ## Claude v okně
 - Dokud není připojený, tlačítko v okně není, jen klidný řádek na startu a v nastavení. Panel říká pravdu o tom, co z Macu odchází.
@@ -358,3 +371,20 @@ Soupeření s Resolve a Premiere, předávání do Resolve jako hlavní cesta, d
 
 ## Co chybí a ví se o tom
 Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Jmenovky přidává zatím jen Claude, tlačítko v okně chybí (příkaz je hotový, `EditCommand.lowerThird`). Dva lidi naráz pozná appka jen někdy, viz Kdo mluví. Z nástrojů iPhonu v okně zatím není: skupiny (Stack), vlastní GIF vystřižený z videa, sledování, oblast, mřížka BPM, voiceover, autotune, překlad titulků, stabilizace (až 1.6). Ořez křivkou z iPhonu se ukáže, ale nakreslit ho tady nejde. Klíčové snímky se na timeline ještě netahají myší. Zkratky z Premiere se nenačtou ze souboru, je jen hotová sada. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
+
+## Obraz podle iPhonu (2026-12-25)
+Vzor je 1.5.2 a 1.6, nastavení mají stejné rozsahy a výchozí hodnoty. Co se dělá myší v obraze, je v `Mac/App/PictureHand.swift`: každý nástroj má svou "ruku" (co se chytá, co se kreslí, jaký kurzor) a přehrávač jí jen předá myš. Kde záběr v obraze leží, i s klíčovými snímky, zoomem, stabilizací a trackingem, počítá `Mac/Edit/Sight.swift`, pro okno i pro Clauda.
+
+- **Tracking** (Rámeček, `Following.swift`): klik na věc nebo rámeček kolem ní, appka ji najde, rámeček jde doladit, Enter spustí. Klip drží věc uprostřed nebo na místě. Text, GIF, obrázek, menší klip a oblast vrstvy úprav se drží místa ve videu pod sebou, i když to video leží na vyšší stopě (iPhone zná jen hlavní stopu, proto malá úprava v `Pin.swift`). U klipu, který leží nad jiným, se dá přepnout, jestli sledovat jeho obraz, nebo video pod ním. Kde se věc ztratí, tam playhead počká a po opravě se pokračuje. Esc nechá směr, který už doběhl. Když se přilepená věc prodlouží, zbytek se dosleduje sám na pozadí.
+- **Oblast** (u vrstvy úprav, `AreaPart.swift`): obdélník, elipsa, lidé, hlavní objekt. Nakreslená se posouvá, zvětšuje a otáčí v obraze a umí klíčové snímky i Tracking.
+- **Oříznout křivkou**: tah nakreslí tvar najednou, klikáním vzniká bod po bodu, klik na první ho uzavře. Pak se bod táhne, klik na čáru přidá, dvojklik smaže, uvnitř se posouvá celý.
+- **AutoZoom**: začátek i konec se nastaví rámečkem v obraze. **Natočení ve 3D** a **Roztažení a bod otáčení** jsou pod Transformací zavřené, dokud je někdo nepotřebuje.
+- **Barvy** (`ColorsPanel.swift`): k posuvníkům přibyly Textura, Aberace, u záře, halace a zrna jejich velikost a práh, Křivky, Barva po barvě a Uložit jako filtr.
+- **Efekty**: každý má všechna nastavení a šipku zpět na výchozí. Víc efektů na jedné věci má Pořadí, tam se dá uložit celá sada. Fungují i na textech a GIFech, nabízí se jen ty, které na vybrané věci něco dělají. Cenzura umí nakreslenou oblast, která sleduje, co je pod ní.
+- **Oblíbené a kategorie** (`Shelf.swift`): řádek nad filtry, efekty i přechody. Srdíčko je na dlaždici po najetí myší. Vlastní kategorie filtrů se zakládají pravým tlačítkem na filtru.
+- **LOG** (`LogQuestion.swift`): u Apple Log a S-Log3 se appka při přidání jednou zeptá na všechny záběry najednou. Odpověď si drží záběr, takže platí pro každý klip z něj. Změní se v Nastavení. Barvy pak počítají přímo s LOG daty.
+- **Stabilizace** (Úpravy, `Steady.swift`): první klik rovnou začne měřit na pozadí a jde dál pracovat. Šest režimů, Síla, Hladkost, Největší zoom, stálý nebo plynulý zoom, oprava vlnění. Posuvníky už nic znovu neměří. Gyro z FX30 v ní není.
+- **Vodítka** (vedle přiblížení obrazu, `Guides.swift`): třetiny, zlatý řez, středy, bezpečné okraje a rámeček jiného tvaru videa. Do exportu nejdou.
+- **Uložit výřez** (Maska): člověk jako video s průhledností nebo černobílá maska pro jinou appku.
+- **Claude**: `track`, `stick`, `area`, `crop`, `steady` (`Mac/Edit/FollowCommands.swift`), místa v obraze říká v částech obrazu videa, takže se nejdřív podívá na snímek.
+

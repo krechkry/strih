@@ -27,11 +27,13 @@ struct DocText {
             if let t = c.cut, t.kind != .none || t.style != nil { l += " transition \(t.style?.kind.rawValue ?? t.kind.rawValue)" }
             if let f = c.filter { l += " filter \(f.id)\(f.strength < 1 ? " \(f.strength.short)" : "")" }
             if c.effects != Effects() { l += " adjusted (\(Self.changed(c.effects)))" }
+            if let t = c.stabilization { l += " stabilized (\((t.way ?? .auto).rawValue))" }
             if let t = c.tracking { l += " follows (\(t.mode.rawValue))" }
             if let r = c.crop, !r.keepsAll { l += " cropped (\(r.kind.rawValue))" }
             if !c.fxs.isEmpty { l += " effects \(c.fxs.map { "\($0.kind)" }.joined(separator: "+"))" }
             l += Self.mixing(c.keyframes.first?.look.opacity ?? c.opacity, moves: Set(c.keyframes.map(\.look.opacity)).count > 1, c.blend)
-            if let v = c.speech, v.isActive { l += " voice cleaned" }
+            if let v = c.speech, v.cleans { l += " voice cleaned" }
+            l += Self.fx(c.audioFX, c.speech)
             if c.reversed == nil, c.stack == nil, !c.still { l += words(c.mediaFile, c.inPoint, c.outPoint) }
             out.append(l)
         }
@@ -91,7 +93,7 @@ struct DocText {
             out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)\(place)\(Self.mixing(o.keys.first?.opacity ?? o.opacity, moves: Set(o.keys.map(\.opacity)).count > 1, o.blend)) on \(Project.name(lane[o.id] ?? 2))")
         }
         out += doc.stackLines(p)
-        for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short) on \(Project.name(ear[a.id] ?? 1, sound: true))\(a.beatsOn == true ? ", beats marked" : "")") }
+        for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short) on \(Project.name(ear[a.id] ?? 1, sound: true))\(a.beatsOn == true ? ", beats marked" : "")\(Self.fx(a.audioFX, a.speech))") }
         if let t = p.tempo { out.append("grid of the project: \(ProjectTempo.written(t.bpm)) BPM, \(t.beatsPerBar) beats in a bar, a bar begins at \(t.offset.short)\(t.on ? "" : " (switched off)")") }
         if let m = p.autoMix {
             let behind = m.sources.filter { $0.isClip && $0.category == .effects }.map { doc.name($0.id) }
@@ -241,10 +243,12 @@ struct DocText {
         case let .stackLook(id, _): return "changes the look or the speed of the whole Stack \(n(id))"
         case let .composite(id, see, mode): return "\(n(id)) mixes \(mode == .normal ? "normally" : "by \(mode.rawValue)")" + (see.map { ", opacity \($0.short)" } ?? "")
         case let .track(id, t): return t == nil ? "\(n(id)) follows nothing" : "\(n(id)) follows what was marked in it, \(t!.mode.rawValue)"
+        case let .steady(id, t): return "\(n(id)) \(t == nil ? "shakes as it was filmed" : "is stabilized, \(t!.steady.way.rawValue)")"
         case let .stick(id, t): return "\(n(id)) \(t == nil ? "lets go of the video" : "sticks to a place of the video")"
         case let .area(id, a, _): return "\(n(id)) works \(a.map { ($0.invert ? "outside of " : "only on ") + $0.shape.rawValue } ?? "on the whole picture")"
         case let .crop(id, c): return "\(n(id)) \(c == nil ? "isn't cropped" : "is cropped to a \(c!.kind.rawValue)")"
         case let .transition(id, t): return "transition into \(n(id)): \(t.map { $0.style?.kind.rawValue ?? $0.kind.rawValue } ?? "none")"
+        case let .audioFX(id, c, t): return "sound of \(n(id)):" + (c.isEmpty && t == nil ? " no effects" : Self.fx(c, t.map { var f = SpeechFX(); f.autotune = $0; return f }))
         case let .voice(id, v): return "voice of \(n(id)): \(v == nil ? "as recorded" : "cleaned")"
         case let .fades(id, a, b): return "sound of \(n(id)) fades \(a.short) in, \(b.short) out"
         case let .addSound(a, id, at): return "\(n(a.id)) \"\(a.name)\" from \(a.inPoint.short) at \(at.short) of \(n(id))"
@@ -270,5 +274,13 @@ struct DocText {
         case let .tempo(t): return t.map { "grid of \(ProjectTempo.written($0.bpm)) BPM\($0.on ? "" : " (off)")" } ?? "no grid of beats"
         case let .beats(id, note): return note == nil ? "no beat marks on \(n(id))" : "beat marks on \(n(id))"
         }
+    }
+}
+
+extension DocText {
+    /// The effects on a sound, for a line of the timeline.
+    static func fx(_ chain: [AudioFXItem]?, _ speech: SpeechFX?) -> String {
+        let all = (speech?.autotune != nil ? ["autotune"] : []) + (chain ?? []).known.map { "\($0.name) \($0.a.short)" }
+        return all.isEmpty ? "" : " audio effects " + all.joined(separator: ", ")
     }
 }

@@ -23,17 +23,13 @@ extension Session {
     }
     /// The drawn area goes with what is under it. The picture stays.
     func followArea(_ ids: Set<UUID>) {
-        let some = p.footage.map(\.clip).filter { c in ids.contains(c.id) && !c.still && c.fxs.first(.censor)?.censorSettings.area.drawn == true }
-        guard !some.isEmpty, hunting == nil else { return }
-        hunting = 0
-        _ = job { [self] in
-            defer { hunting = nil }
-            for (n, c) in some.enumerated() {
-                guard let x = c.fxs.first(.censor)?.censorSettings else { continue }
-                do {
-                    let t = try await Task.detached { try await CensorAnalysis.area(file: c.mediaFile, from: c.inPoint, to: c.outPoint, anchor: x.anchor, box: x.followed, progress: { f in Task { @MainActor in if self.hunting != nil { self.hunting = (Double(n) + f) / Double(some.count) } } }, isCancelled: { false }) }.value
-                    change(L("Follow the area", "Sledovat oblast"), still: true) { q in q.editClips([c.id]) { c in if let k = c.fxs.firstIndex(where: { $0.kind == .censor }) { var y = c.fxs[k].censorSettings; y.areaTrack = t; c.fxs[k].censor = y } } }
-                } catch { Desk.shared.say(inWords(error), bad: true) }
+        for id in ids where p.clipAnywhere(id)?.still == false {
+            search("\(id)area", id) { [self] c, stop, told in
+                guard let x = c.fxs.first(.censor)?.censorSettings, x.area.drawn else { return }
+                let t = try await Task.detached { try await CensorAnalysis.area(file: c.mediaFile, from: c.inPoint, to: c.outPoint, anchor: x.anchor, box: x.followed, progress: told, isCancelled: { stop.isSet }) }.value
+                await exported()
+                guard !stop.isSet else { return }
+                change(L("Follow the area", "Sledovat oblast"), still: true) { q in q.editClips([id]) { c in if let k = c.fxs.firstIndex(where: { $0.kind == .censor }) { var y = c.fxs[k].censorSettings; y.areaTrack = t; c.fxs[k].censor = y } } }
             }
         }
     }
@@ -72,6 +68,10 @@ struct CensorRows: View {
                 }
             }
         }
+        if live || !s.pickedClips.filter({ !$0.still }).isEmpty { found }
+    }
+    /// What is looked for: only where there is footage to look through.
+    @ViewBuilder private var found: some View {
         SwitchRow(title: loc("Censor faces"), on: c.faces) { v in only(\.faces, v); if v, !live { s.hunt(.faces, ids, .censor) } }
         if c.faces, !live, let x = one { again(c.faceState(file: x.clip.mediaFile, t0: x.clip.inPoint, t1: x.clip.outPoint), loc("Find faces again")) { s.hunt(.faces, ids, .censor) } }
         SwitchRow(title: loc("Censor people"), on: c.people) { v in only(\.people, v) }
@@ -106,7 +106,8 @@ struct CensorRows: View {
             c.box = here
             (c.target, c.anchor, c.boxAt) = (on ? here : nil, x.at, on ? x.at : nil)
         }
-        s.hunt(.area, ids, .censor)
+        // (a new box is put on something first, then it is looked for)
+        if !on { s.hunt(.area, ids, .censor) }
     }
 }
 private struct BarColor: View {
@@ -122,51 +123,55 @@ private struct BarColor: View {
 final class CensorHand: PictureHand {
     let s: Session
     init(s: Session) { self.s = s }
-    private var held: (target: Bool, ex: Int, ey: Int, was: CGRect, from: CGPoint, moved: Bool)?
+    /// In parts of the footage: so it fits on a turned picture too.
+    private var held: (target: Bool, ex: Int, ey: Int, was: CGRect, from: CGPoint, at: CGPoint, moved: Bool)?
 
-    /// What is censored now with a drawn area, and how its picture lies.
-    static func shown(_ s: Session) -> (id: UUID, c: CensorFX, file: String?, at: Double, sight: Sight?)? {
+    struct Shown { var id: UUID, c: CensorFX, file: String? = nil, at = 0.0, sight: Sight? = nil }
+    /// What is censored now with a drawn area, and how its picture lies (nil: the finished frame).
+    static func shown(_ s: Session) -> Shown? {
         guard !s.stage.playing, s.inPicture == nil, s.picked.count == 1, s.shownPage == .adjust, let id = s.picked.first, let x = s.p.looks([id]).first?.fxs.first(.censor)?.censorSettings, x.area.drawn, !s.isAway([id]) else { return nil }
-        if let o = s.p.overlays.first(where: { $0.id == id }), o.isAdjustment { return (id, x, nil, 0, nil) }
-        guard let c = s.censored(id), let q = s.sight(id) else { return nil }
-        return (id, x, c.clip.mediaFile, c.at, q)
+        if let o = s.p.overlays.first(where: { $0.id == id }), o.isAdjustment { return Shown(id: id, c: x) }
+        guard let q = s.sight(id) else { return nil }
+        if let c = s.censored(id) { return Shown(id: id, c: x, file: c.clip.mediaFile, at: c.at, sight: q) }
+        guard let o = s.p.overlays.first(where: { $0.id == id }) else { return nil }
+        return Shown(id: id, c: x, file: o.kind.mediaFile, at: o.sourceTime(at: s.stage.time), sight: q)
     }
-    private func boxes(_ r: CGRect) -> (area: CGRect, target: CGRect?)? {
-        guard let x = Self.shown(s) else { return nil }
-        func put(_ b: CGRect) -> CGRect { r.points(x.sight?.seen(b) ?? b) }
-        let t = x.c.track && x.c.target != nil ? x.c.target!.rect : nil
-        return (put(x.c.areaBox(at: x.at, file: x.file)), t.map(put))
-    }
-    private func grips(_ b: CGRect) -> [CGPoint] { CGRect.edges.map { ex, ey in CGPoint(x: b.midX + Double(ex) * b.width / 2, y: b.midY + Double(ey) * b.height / 2) } }
+    private func seen(_ x: Shown, _ r: CGRect, _ p: CGPoint) -> CGPoint { r.point(x.sight?.seen(p) ?? p) }
+    private func own(_ x: Shown, _ r: CGRect, _ m: CGPoint) -> CGPoint { let q = r.part(m); return x.sight?.own(q) ?? q }
+    private func area(_ x: Shown) -> CGRect { x.c.areaBox(at: x.at, file: x.file) }
+    private func target(_ x: Shown) -> CGRect? { x.c.track ? x.c.targetBox(at: x.at, file: x.file) : nil }
+    private func grips(_ x: Shown, _ r: CGRect, _ b: CGRect) -> [CGPoint] { CGRect.edges.map { ex, ey in seen(x, r, CGPoint(x: b.midX + Double(ex) * b.width / 2, y: b.midY + Double(ey) * b.height / 2)) } }
 
     func down(_ m: CGPoint, in r: CGRect, _ e: Press) -> Bool {
-        guard let b = boxes(r) else { return false }
-        for (t, q) in [(true, b.target), (false, b.area)] {
+        guard let x = Self.shown(s) else { return false }
+        let o = own(x, r, m)
+        for (t, q) in [(true, target(x)), (false, area(x))] {
             guard let q else { continue }
-            let g = grips(q)
-            if let n = g.indices.min(by: { g[$0].far(m) < g[$1].far(m) }), g[n].far(m) < 11 { held = (t, CGRect.edges[n].0, CGRect.edges[n].1, q, m, false); return true }
-            if q.contains(m) { held = (t, 0, 0, q, m, false); return true }
+            let g = grips(x, r, q)
+            if let n = g.indices.min(by: { g[$0].far(m) < g[$1].far(m) }), g[n].far(m) < 11 { held = (t, CGRect.edges[n].0, CGRect.edges[n].1, q, o, m, false); return true }
+            if q.contains(o) { held = (t, 0, 0, q, o, m, false); return true }
         }
         return false
     }
     func dragged(_ m: CGPoint, in r: CGRect, _ e: Press) {
         guard var h = held, let x = Self.shown(s) else { return }
-        if !h.moved, h.from.far(m) < 3 { return }
+        if !h.moved, h.at.far(m) < 3 { return }
         h.moved = true
         held = h
+        let o = own(x, r, m)
         var b = h.was
-        if h.ex == 0, h.ey == 0 { b = b.offsetBy(dx: m.x - h.from.x, dy: m.y - h.from.y) } else {
-            let a = [h.ex < 0 ? m.x : b.minX, h.ex > 0 ? m.x : b.maxX].sorted(), v = [h.ey < 0 ? m.y : b.minY, h.ey > 0 ? m.y : b.maxY].sorted()
-            b = CGRect(x: a[0], y: v[0], width: max(10, a[1] - a[0]), height: max(10, v[1] - v[0]))
+        if h.ex == 0, h.ey == 0 { b = b.offsetBy(dx: o.x - h.from.x, dy: o.y - h.from.y) } else {
+            let a = [h.ex < 0 ? o.x : b.minX, h.ex > 0 ? o.x : b.maxX].map { min(1, max(0, $0)) }.sorted(), v = [h.ey < 0 ? o.y : b.minY, h.ey > 0 ? o.y : b.maxY].map { min(1, max(0, $0)) }.sorted()
+            b = CGRect(x: a[0], y: v[0], width: a[1] - a[0], height: v[1] - v[0])
         }
-        let q = r.parts(b)
-        guard let own = x.sight == nil ? q : x.sight?.own(q) else { return }
+        // (kept on the picture with its size, not cut off at its edge)
+        let new = CensorBox(b).tidy
         s.preview(still: true) { p in
             p.eachLook([x.id]) { l in
                 guard let k = l.fxs.firstIndex(where: { $0.kind == .censor }) else { return }
                 var c = l.fxs[k].censorSettings
-                if h.target { (c.target, c.anchor) = (CensorBox(own).tidy, x.at) } else {
-                    c.box = CensorBox(own).tidy
+                if h.target { (c.target, c.anchor) = (new, x.at) } else {
+                    c.box = new
                     if c.target == nil { c.anchor = x.at } else { c.boxAt = x.at }
                 }
                 l.fxs[k].censor = c
@@ -178,22 +183,26 @@ final class CensorHand: PictureHand {
         guard let h = held, h.moved, let x = Self.shown(s) else { return }
         s.keepPreview(loc(FXKind.censor.name), still: true)
         // (what it follows was moved: look once more)
-        if x.c.track, x.file != nil, h.target || x.c.target == nil { s.hunt(.area, [x.id], .censor) }
+        if x.c.track, h.target || x.c.target == nil { s.hunt(.area, [x.id], .censor) }
     }
     func marks(in r: CGRect) -> HandMarks {
         var k = HandMarks()
-        guard let b = boxes(r), let x = Self.shown(s) else { return k }
-        if x.c.area == .ellipse { k.line.addEllipse(in: b.area) } else { k.line.addRect(b.area) }
-        k.dots.grips(grips(b.area))
-        if let t = b.target { k.dashes.addRect(t); k.dots.grips(grips(t)) }
+        guard let x = Self.shown(s) else { return k }
+        let b = area(x)
+        func corners(_ b: CGRect) -> [CGPoint] { [CGPoint(x: b.minX, y: b.minY), CGPoint(x: b.maxX, y: b.minY), CGPoint(x: b.maxX, y: b.maxY), CGPoint(x: b.minX, y: b.maxY)].map { seen(x, r, $0) } }
+        k.line.addLines(between: x.c.area == .ellipse ? (0..<72).map { i in let a = Double(i) / 36 * .pi; return seen(x, r, CGPoint(x: b.midX + cos(a) * b.width / 2, y: b.midY + sin(a) * b.height / 2)) } : corners(b))
+        k.line.closeSubpath()
+        k.dots.grips(grips(x, r, b))
+        if let t = target(x) { k.dashes.addLines(between: corners(t)); k.dashes.closeSubpath(); k.dots.grips(grips(x, r, t)) }
         return k
     }
     func cursors(in r: CGRect) -> [(CGRect, NSCursor)] {
-        guard let b = boxes(r) else { return [] }
+        guard let x = Self.shown(s) else { return [] }
         var out: [(CGRect, NSCursor)] = []
-        for q in [b.area, b.target].compactMap({ $0 }) {
-            out.append((q.insetBy(dx: 7, dy: 7), .openHand))
-            for (n, g) in grips(q).enumerated() { out.append((CGRect(x: g.x - 9, y: g.y - 9, width: 18, height: 18), CGRect.cursor(CGRect.edges[n].0, CGRect.edges[n].1))) }
+        for q in [area(x), target(x)].compactMap({ $0 }) {
+            let g = grips(x, r, q), a = g.map(\.x), b = g.map(\.y)
+            out.append((CGRect(x: a.min()!, y: b.min()!, width: a.max()! - a.min()!, height: b.max()! - b.min()!).insetBy(dx: 7, dy: 7), .openHand))
+            for (n, g) in g.enumerated() { out.append((CGRect(x: g.x - 9, y: g.y - 9, width: 18, height: 18), CGRect.cursor(CGRect.edges[n].0, CGRect.edges[n].1))) }
         }
         return out
     }
