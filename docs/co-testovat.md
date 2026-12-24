@@ -9,12 +9,15 @@ Zbytek uvidí jen Apple účet, který BOMBOCUT nezkoušel (appku nemaž):
 - Po pozdravu Bombo skáče po klipech, plynule a dokola. Pak cesta a Domů, bez okna Applu.
 - První projekt: otázka na zkušenosti. První titulky: jazyky a model.
 - První export bez otázek, po OK nabídka 7 dní. Teď ne: stříháš dál, zeptá se zase před exportem.
-- Zavři okno Applu, pak ho potvrď. Zkus i v letadle.
+- Zavři okno Applu, pak ho potvrď. I v letadle.
 
 NÁHLED, KTERÝ NEŠEL PŘEHRÁT (hlavní oprava)
 - Projekt s 20 a víc videi jako vrstvami, za sebou i přes sebe, k tomu GIFy a zvuky. Play od začátku i zprostředka, odejdi z appky a zpět. Hraje pořád.
 - Exportuj ho: stejné jako náhled.
-- Když se zastaví, pošli screenshot.
+- Když se zastaví, pošli screenshot i s malým písmem.
+
+HLASITOST KLIPŮ
+- Ztlum prostřední klip ze tří na 10 %. Ostatní drží hlasitost, i v exportu.
 
 OPRAVY Z AUDITU
 - Spusť titulky na delším videu, zavři projekt, otevři a něco uprav. Úpravy zůstanou, i když titulky doběhnou.
@@ -39,7 +42,7 @@ NOVÉ: TEXTURA PAPÍRU
 NOVÉ: BARVY FOTEK A GIFŮ (jen nově přidané)
 - Přidej fotku s tmavými místy a pletí, exportuj a ve Fotkách porovnej s originálem. Totéž GIF.
 - Zmrazit uprostřed klipu: obraz na střihu nesmí zesvětlat ani ztmavnout.
-- Stejná fotka jako vrstva je zatím světlejší, to víme.
+- Fotka jako vrstva je zatím světlejší, to víme.
 
 KNIHOVNA ZVUKŮ
 - Ťukni asi na 20 zvuků s mráčkem. Každý má hrát, někdy až po pár sekundách.
@@ -48,7 +51,6 @@ TITULKY A STŘIH
 - Uřízni začátek řádku titulků nebo kousek uprostřed: zůstanou slova, která jsou pořád slyšet.
 - Stack s rychlostí 2x: přidej a odeber klip přes Vrstvy. Titulky, texty a zvuky za ním zůstanou na místě.
 - Pozpátku na zkráceném klipu: titulky a vrstvy nad ním se nepohnou.
-- Podrž klip vedle stejně dlouhého a jen trochu pohni: nesmí se hned prohodit.
 
 HDR EXPORT (má vypadat jako náhled)
 - Chroma Key, VHS, měkký ořez, vyříznutá postava, Převrátit barvy.
