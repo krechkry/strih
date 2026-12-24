@@ -383,6 +383,7 @@ extension Session {
     }
     /// The place where the tool is set comes into view and lights up for a moment.
     func point(_ t: Tool) {
+        if t != .captions, t != .style { brought = [] }
         let n = (aim?.n ?? 0) + 1
         aim = Aim(tool: t, n: n)
         Task { try? await Task.sleep(for: .milliseconds(1200)); if aim?.n == n { aim = nil } }

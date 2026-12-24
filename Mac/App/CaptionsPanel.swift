@@ -32,8 +32,7 @@ struct CaptionsPanel: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(L("Captions from what is said", "Titulky z toho, co kdo říká")).font(.head)
             Text(L("Your Mac listens and writes them. Nothing leaves it.", "Tvůj Mac to poslechne a napíše. Nic nikam neodesílá.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-            LanguageRow(s: s)
-            Button(L("Make captions", "Udělat titulky")) { s.words.begin(s) }.buttonStyle(Main(big: true, wide: true)).disabled(s.p.footage.isEmpty && s.p.audio.isEmpty)
+            MakeCaptions(s: s)
             HStack(spacing: 8) {
                 Button(L("Write a line", "Napsat vlastní")) { s.writeLine() }.buttonStyle(Plain()).disabled(s.p.duration < 0.1)
                 Button(L("Load SRT…", "Nahrát SRT…")) { s.loadSRT() }.buttonStyle(Plain())
@@ -44,6 +43,7 @@ struct CaptionsPanel: View {
     private func running(_ what: String, _ part: Double?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(what).font(.head)
+            if let t = s.words.scope.told { Text(t).font(.body13).foregroundStyle(Ink.text) }
             Bar(part: part)
             Text(L("You can keep cutting meanwhile.", "Můžeš mezitím dál stříhat.")).font(.body13).foregroundStyle(Ink.soft)
             Button(L("Stop", "Zastavit")) { s.words.cancel() }.buttonStyle(Plain())
@@ -55,7 +55,7 @@ struct CaptionsPanel: View {
             Text(why).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             LanguageRow(s: s)
             HStack {
-                Button(L("Try again", "Zkusit znovu")) { s.words.begin(s) }.buttonStyle(Main())
+                Button(L("Try again", "Zkusit znovu")) { s.words.begin(s, s.words.scope) }.buttonStyle(Main())
                 Button(L("Close", "Zavřít")) { s.words.later() }.buttonStyle(Plain())
             }
         }.padding(16)
@@ -140,10 +140,8 @@ struct CaptionsPanel: View {
                 .popover(isPresented: $again, arrowEdge: .top) {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(L("New captions from the sound", "Nové titulky ze zvuku")).font(.head)
-                        Text(L("Your corrections will be replaced. One step back returns them.", "Tvoje opravy se přepíšou. Krok zpět je vrátí.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-                        LanguageRow(s: s)
-                        Button(loc("Regenerate")) { again = false; s.words.begin(s) }.buttonStyle(Main(wide: true))
-                    }.padding(16).frame(width: 300)
+                        MakeCaptions(s: s, again: true) { again = false }
+                    }.padding(16).frame(width: 320)
                 }
             Spacer(minLength: 0)
             Menu {
