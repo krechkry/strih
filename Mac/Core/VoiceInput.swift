@@ -39,7 +39,8 @@ final class Microphone: NSObject, VoiceSource, AVCaptureAudioDataOutputSampleBuf
 
     func start() throws {
         let input = try AVCaptureDeviceInput(device: device), output = AVCaptureAudioDataOutput()
-        output.audioSettings = [AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMIsFloatKey: true, AVLinearPCMBitDepthKey: 32, AVLinearPCMIsNonInterleaved: true, AVLinearPCMIsBigEndianKey: false]
+        // (48 kHz from all of them: a studio card may run at 192, and AAC can't take that)
+        output.audioSettings = [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 48_000, AVLinearPCMIsFloatKey: true, AVLinearPCMBitDepthKey: 32, AVLinearPCMIsNonInterleaved: true, AVLinearPCMIsBigEndianKey: false]
         output.setSampleBufferDelegate(self, queue: queue)
         guard session.canAddInput(input), session.canAddOutput(output) else { throw VoiceInput.Failure.noInput }
         session.addInput(input)
@@ -142,8 +143,10 @@ final class VoiceInput: @unchecked Sendable {
 
     /// AAC takes only so many bits for how fine the sound is. A headset over Bluetooth is a quarter of a real microphone.
     static func settings(_ rate: Double) -> [String: Any] {
-        let bits = rate >= 44_000 ? 128_000 : rate >= 32_000 ? 96_000 : rate >= 22_000 ? 64_000 : rate >= 16_000 ? 48_000 : 24_000
-        return [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: rate, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: bits]
+        var all: [String: Any] = [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: rate, AVNumberOfChannelsKey: 1]
+        if rate > 48_000 { all[AVFormatIDKey] = kAudioFormatAppleLossless; return all }   // (AAC ends there)
+        all[AVEncoderBitRateKey] = rate >= 44_000 ? 128_000 : rate >= 32_000 ? 96_000 : rate >= 22_000 ? 64_000 : rate >= 16_000 ? 48_000 : 24_000
+        return all
     }
 
     private func take(_ b: AVAudioPCMBuffer, _ at: Double) {

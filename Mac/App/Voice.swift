@@ -268,7 +268,6 @@ final class Voice {
         s.change(L("Discard the recording", "Zahodit nahrávku")) { $0.audio.removeAll { $0.id == l.id } }
         s.stage.pause()
         s.stage.seek(l.from)
-        made = nil
     }
     /// The same place once more.
     func retry() {
@@ -418,14 +417,14 @@ struct VoiceSign: View {
         switch v.phase {
         case .counting(let n) where n > 0:
             Text("\(n)").font(.system(size: 110, weight: .heavy, design: .rounded)).foregroundStyle(.white).shadow(color: .black.opacity(0.55), radius: 14)
-                .contentTransition(.numericText(countsDown: true)).animation(.spring(duration: 0.3), value: n).allowsHitTesting(false)
+                .contentTransition(.numericText(countsDown: true)).animation(.spring(duration: 0.3), value: n).padding(.horizontal, 20).onTop("voice").allowsHitTesting(false)
         case .recording:
             VStack {
                 HStack(spacing: 8) {
                     Circle().fill(Color(red: 1, green: 0.23, blue: 0.2)).frame(width: 9, height: 9)
                     Text("REC").font(.system(size: 13, weight: .heavy))
                     Text(max(0, s.stage.time - v.from).clock).font(.system(size: 13, weight: .semibold).monospacedDigit())
-                }.foregroundStyle(.white).padding(.horizontal, 13).padding(.vertical, 7).background(Capsule().fill(.black.opacity(0.75))).padding(.top, 26)
+                }.foregroundStyle(.white).padding(.horizontal, 13).padding(.vertical, 7).background(Capsule().fill(.black.opacity(0.75))).onTop("voice").padding(.top, 26)
                 Spacer()
             }.allowsHitTesting(false)
         default: EmptyView()
