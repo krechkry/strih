@@ -393,7 +393,7 @@ struct EditInput {
             if let y = try maybe("y") {
                 guard y > 0.1, y <= 1 else { throw EditError("\"y\" is where the names end, 0.1 to 1 of the height") }
                 d.bottom = y
-            } else if let up = now.clearOfCaptions(d) { d.bottom = up }
+            } else if let old, now.namesAreFree(old) { d.bottom = bestSpot(now, d) }
             return [.nameStyle(d, side: try Self.side(x))]
         default: throw EditError("there is no edit \"\(what)\". " + Self.help)
         }
@@ -462,10 +462,27 @@ struct EditInput {
             throw EditError("the name \(o.words) is there from \(o.start.short) to \(o.end.short) s of the timeline. Say \"side\":\"\(o.tag?.side == .left ? "right" : "left")\", or another time")
         }
         var dress = now.nameDress ?? LowerThird.dress(.plain, for: now.canvas)
-        if now.names.isEmpty, let up = now.clearOfCaptions(dress) { dress.bottom = up }
         let clip = now.clips[i], new = try newID(x)
-        return gone + [.lowerThird(LowerThird(new: new, name: name, title: title ?? "", clip: clip.id, at: clip.retime.source(atLocal: start - now.clipStarts[i]), length: long, side: at, dress: dress))]
+        func made() -> LowerThird { LowerThird(new: new, name: name, title: title ?? "", clip: clip.id, at: clip.retime.source(atLocal: start - now.clipStarts[i]), length: long, side: at, dress: dress) }
+        // all names on the line that is the best for all of them, unless somebody chose another
+        var with = now
+        for g in gone { try with.apply(g) }
+        let alone = with.names.isEmpty
+        try with.apply(.lowerThird(made()))
+        guard alone || now.namesAreFree(dress) else { return gone + [.lowerThird(made())] }
+        let best = bestSpot(with, dress)
+        guard abs(best - dress.bottom) > 0.001 else { return gone + [.lowerThird(made())] }
+        dress.bottom = best
+        notes.append(Self.moved(best, now.canvas))
+        return gone + [.lowerThird(made())] + (alone ? [] : [.nameStyle(dress, side: nil)])
     }
+
+    /// The best line for the names of a project, by the captions and by the faces that were measured.
+    private func bestSpot(_ p: Project, _ d: LowerThird.Dress) -> Double {
+        let spoken = doc.spoken
+        return p.bestSpot(d) { o in p.faces(during: o) { m in spoken.first { $0.media == m }.flatMap(Footage.known) } }
+    }
+    private static func moved(_ y: Double, _ c: Canvas) -> String { "the names are \(y < 0.4 ? "at the top" : "at y \(y.short)"), where they lie neither over the captions nor over a face. name_style with \"y\" puts them elsewhere" }
 
     /// The way look shows a new row (" / ") means one here too.
     private static func rows(_ s: String) -> String { s.replacingOccurrences(of: " / ", with: "\n") }
@@ -691,12 +708,15 @@ struct EditInput {
     /// Music goes to the end of the video and not past it, and a mixed project stays mixed.
     private mutating func keepSound() async throws {
         guard !steps.isEmpty else { return }
-        // captions that came under the names: all names go above them
-        if let d = now.nameDress, let up = now.clearOfCaptions(d), steps.contains(where: { if case .captions = $0.command { true } else if case .captionStyle = $0.command { true } else { false } }) {
-            var d = d
-            d.bottom = up
-            try did(.nameStyle(d, side: nil), 0, "", loose: true)
-            notes.append("the names went up, so they don't lie over the captions")
+        // captions that came under the names, or another shape of the video: all names go where they are not in the way
+        let moves = steps.contains { s in switch s.command { case .captions, .captionStyle, .canvas: true; default: false } }
+        if moves, var d = now.nameDress, now.namesAreFree(d) || doc.project.nameDress.map(doc.project.namesAreFree) == true {
+            let best = bestSpot(now, d)
+            if abs(best - d.bottom) > 0.001 {
+                d.bottom = best
+                try did(.nameStyle(d, side: nil), 0, "", loose: true)
+                notes.append(Self.moved(best, now.canvas))
+            }
         }
         let end = now.duration, was = doc.project
         for a in now.audio where end > a.start + 0.1 && a.reverse == nil {

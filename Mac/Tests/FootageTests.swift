@@ -484,6 +484,7 @@ final class FootageTests: XCTestCase {
         // another shape: still at the edge and in the picture
         (d, i) = try await edit(d, [["do": "canvas", "to": "9:16"]])
         for x in d.project.overlays where x.tag?.side == .left { XCTAssertEqual(left(x), 0.065, accuracy: 0.001, x.words) }
+        for x in d.project.overlays where x.tag?.side == .right { XCTAssertEqual(left(x) + LowerThird.room(x.words, x.style, d.project.canvas).w, 0.82, accuracy: 0.001, x.words) }
         for x in d.project.overlays { XCTAssertLessThan(LowerThird.room(x.words, x.style, d.project.canvas).w, 0.87) }
 
         // captions under them: the names go up
@@ -491,10 +492,36 @@ final class FootageTests: XCTestCase {
         var t = Captions(language: "cs", words: [], cues: [CaptionCue(start: 0, end: 5, text: "co se říká", words: [])], style: CaptionStyle())
         t.style.y = 0.76
         p.captionTracks = [t]
-        let clear = try XCTUnwrap(p.clearOfCaptions(try XCTUnwrap(p.nameDress)))
-        XCTAssertLessThan(clear, 0.74)
-        try p.apply(.nameStyle({ var n = p.nameDress!; n.bottom = clear; return n }(), side: nil))
-        XCTAssertNil(p.clearOfCaptions(try XCTUnwrap(p.nameDress)))
+        var dress = LowerThird.dress(.box, for: p.canvas)
+        XCTAssertTrue(p.namesAreFree(dress))
+        let clear = p.bestSpot(dress) { _ in [] }
+        XCTAssertEqual(clear, 0.76 - 0.065 * 9 / 16 * 1.3 / 2 - 0.02, accuracy: 0.002)
+        // a face there: they go to the top, unless it is somewhere else across the picture
+        XCTAssertLessThan(p.bestSpot(dress) { _ in [CGRect(x: 0.1, y: 0.4, width: 0.5, height: 0.35)] }, 0.3)
+        XCTAssertEqual(p.bestSpot(dress) { _ in [CGRect(x: 0.9, y: 0.4, width: 0.1, height: 0.35)] }, clear, accuracy: 0.001)
+        dress.bottom = clear
+        try p.apply(.nameStyle(dress, side: nil))
+        XCTAssertEqual(try XCTUnwrap(p.nameDress).bottom, clear, accuracy: 0.001)
+        XCTAssertTrue(p.namesAreFree(try XCTUnwrap(p.nameDress)))
+        // where the person put them they stay
+        dress.bottom = 0.5
+        XCTAssertFalse(p.namesAreFree(dress))
+        // a face of the footage on the canvas: a wide picture that fills a tall video
+        var q = Project(name: "x")
+        q.canvas = Canvas(ratioW: 9, ratioH: 16)
+        q.clips = [Clip(mediaFile: "w.mov", sourceDuration: 4)]
+        q.clips[0].fill = true
+        q.clips[0].transform.x = 0.2
+        var wide = FootageFile(key: "w", name: "w")
+        (wide.width, wide.height) = (1920, 1080)
+        var m = FootageFile.Moment(at: 1, light: 0.5, sharp: 1, shake: 0, pan: 0, move: 0)
+        m.who = [.init(x: 0.5, y: 0.3, size: 0.4, mouth: 0)]
+        wide.moments = [m]
+        let face = try XCTUnwrap(q.faces(during: Overlay(kind: .text("a"), start: 0, duration: 3)) { _ in wide }.first)
+        XCTAssertEqual(face.midX, 0.7, accuracy: 0.001)
+        XCTAssertEqual(face.midY, 0.3, accuracy: 0.001)
+        XCTAssertEqual(face.height, 0.4, accuracy: 0.001)
+        XCTAssertEqual(face.width, 0.4 * 0.85 * 16 / 9, accuracy: 0.001)
         // and it is all there after the project is saved
         XCTAssertEqual(try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(p)).names.count, 3)
 
