@@ -12,6 +12,8 @@ final class Sorter {
         var own = false
         /// Left out by the person, its old name kept, another folder chosen.
         var on = true, named = true, chosen = false
+        /// It can't be read.
+        var bad = false
         var id: String { shot.file }
     }
     enum Group: Hashable, Identifiable {
@@ -89,6 +91,7 @@ final class Sorter {
             if shot.kind != .photo, let x = spoken[f], let k = Footage.known(x), Footage.isHeard(x) || k.unheard == true { item.said = Sorting.Said(k) }
             let g = Sorting.guess(item)
             var r = Row(shot: shot, drawer: own ? nil : g.drawer, name: called ? nil : g.name?.said(Tongue.czech), why: g.why, own: own)
+            r.bad = item.trouble != nil
             if let n = r.name, n == shot.name || shelf.names[f] != nil && Sorting.isPlain(n) { r.name = nil }
             if let o = was[f] {
                 (r.on, r.named) = (o.on, o.named)
@@ -100,7 +103,8 @@ final class Sorter {
             r.name = r.name.map { names.free($0) }
             out.append(r)
         }
-        rows = out
+        // (what can't be read goes first among the rest: something can be done about it)
+        rows = out.filter(\.bad) + out.filter { !$0.bad }
         if was.isEmpty, rows.count + sounds <= 24 { open = Set(Group.all) }
     }
 
@@ -278,6 +282,7 @@ private struct SortRow: View {
                 }
             }.layoutPriority(1)
             Spacer(minLength: 6)
+            if r.bad { Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(Ink.warn) }
             Text(r.chosen ? L("chosen by you", "vybráno tebou") : r.why.said(Tongue.czech)).font(.system(size: 11)).foregroundStyle(Ink.soft).lineLimit(1).help(r.why.said(Tongue.czech))
             if r.shot.kind != .photo { Text(r.shot.long).font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.soft).fixedSize().frame(minWidth: 40, alignment: .trailing) }
             if !r.own { place }

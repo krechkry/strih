@@ -314,7 +314,7 @@ extension Shot {
     /// How long the used part is. A sound of a second and a half is not "0:01".
     var long: String {
         let t = (to ?? length) - (from ?? 0)
-        return kind == .sound && t < 9.95 ? t.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: Tongue.czech ? "cs" : "en"))) + " s" : t.clock
+        return kind == .sound && t < 9.95 ? max(0.1, t).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: Tongue.czech ? "cs" : "en"))) + " s" : t.clock
     }
 }
 private extension Shot {
