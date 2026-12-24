@@ -103,9 +103,11 @@ enum Glance {
             var files = Assistant.offered(try await desk.store.copy(s.id))
             if !files.allSatisfy(Ready.isDone) { desk.say(L("Getting the footage ready first, then I save the overview.", "Nejdřív připravím záběry, pak přehled uložím.")) }
             _ = await Ready.shared.wait(files, 4 * 3600)
-            files = Assistant.offered(try await desk.store.copy(s.id))
+            let doc = try await desk.store.copy(s.id)
+            files = Assistant.offered(doc)
             var list: [Overview.Shown] = []
             for f in files { if let x = await Overview.shown(f) { list.append(x) } }
+            list = Overview.voices(list, Assistant.cast(doc))
             desk.say(L("Saving the overview…", "Ukládám přehled…"))
             let u = try await Overview.save(list, name, to: Where.folder)
             desk.say(L("The overview is saved: \(u.lastPathComponent)", "Přehled je uložený: \(u.lastPathComponent)"))
