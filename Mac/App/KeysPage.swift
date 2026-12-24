@@ -43,9 +43,9 @@ struct KeysPage: View {
                 }.padding(.trailing, 14)
             }.frame(height: 380)
             HStack {
-                Text(L("You don't need any key: Find has everything too.", "Klávesy nejsou nutné, všechno je i v Najít funkci.")).font(.small).foregroundStyle(Ink.faint)
+                Text(L("You don't need any key: \(Act.find.keyName) finds everything.", "Klávesy nejsou nutné, všechno najde \(Act.find.keyName).")).font(.small).foregroundStyle(Ink.faint)
                 Spacer()
-                Button(L("Undo my changes", "Vrátit moje změny")) { stop(); said = nil; map.own = [:]; Keys.map = map }.buttonStyle(Plain()).disabled(map.own.isEmpty)
+                Button(L("Undo my changes", "Zrušit moje změny")) { stop(); said = nil; map.own = [:]; Keys.map = map }.buttonStyle(Plain()).disabled(map.own.isEmpty)
             }
         }
         .onDisappear { stop() }

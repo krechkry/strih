@@ -19,6 +19,7 @@ NEW IN MAC 2.0
 - Zoom into the picture with a pinch or Cmd and the wheel, down to single pixels.
 - The tools you know from the iPhone, with the same icons, names and order, between the picture and the timeline. Move the mouse over a group and it opens.
 - Crop in the picture, Chroma Key, person mask, freeze, reverse, duplicate, speed curves, motion blur, Remove silence, Slip, adjustment layers and keyframes, the same as on the iPhone.
+- GIFs: arrows, circles and the green guy over your video, in any color.
 - Find a function: press Shift and space and type what you want to do. It knows other names for things too.
 - Your own keyboard shortcuts: start from Bombocut, DaVinci Resolve or Premiere Pro, change any key, or load your own set from DaVinci.
 - Sort your footage by time, name or length, and show only what isn't in the video yet.
@@ -46,6 +47,7 @@ NOVÉ V MACU 2.0
 - Přiblížení obrazu prsty nebo Cmd a kolečkem, až na jednotlivé body.
 - Nástroje, které znáš z iPhonu, se stejnými ikonami, jmény a pořadím, mezi obrazem a timeline. Najeď myší na skupinu a rozbalí se.
 - Ořez přímo v obraze, Chroma Key, maska člověka, zmrazení, pozpátku, duplikování, křivky rychlosti, motion blur, Odstranit ticho, Slip, vrstva úprav a keyframy, stejně jako na iPhonu.
+- GIFy: šipky, kroužky a zelenej týpek přes video, v jakékoliv barvě.
 - Najít funkci: zmáčkni Shift a mezerník a napiš, co chceš udělat. Zná i jiná jména věcí.
 - Vlastní klávesové zkratky: začni z Bombocutu, DaVinci Resolve nebo Premiere Pro, změň kteroukoliv klávesu, nebo si načti svoji sadu z DaVinci.
 - Záběry seřadíš podle času, jména nebo délky a ukážeš si jen ty, co ve videu ještě nejsou.

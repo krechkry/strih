@@ -66,7 +66,7 @@ struct CaptionsPanel: View {
     private func list(_ c: Captions) -> some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                Choice(pick: $way, all: [(.fix, L("Fix the text", "Opravit text")), (.cut, L("Edit by text", "Stříhat podle textu"))], wide: true)
+                Choice(pick: $way, all: [(.fix, L("Edit text", "Upravit text")), (.cut, L("Cut by text", "Stříhat podle textu"))], wide: true)
                 if way == .fix { about(c) } else {
                     Text(L("Select words and press Delete. They leave the video too.", "Označ slova a zmáčkni Delete. Zmizí i z videa.")).font(.small).foregroundStyle(Ink.soft)
                 }
@@ -136,13 +136,13 @@ struct CaptionsPanel: View {
     private func bottom(_ c: Captions) -> some View {
         HStack(spacing: 6) {
             if way == .fix { Button(L("Replace…", "Nahradit…")) { finding.toggle() }.buttonStyle(Plain(on: finding)) }
-            Button(L("Make again…", "Udělat znovu…")) { again = true }.buttonStyle(Plain())
+            Button(loc("Regenerate") + "…") { again = true }.buttonStyle(Plain())
                 .popover(isPresented: $again, arrowEdge: .top) {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(L("New captions from the sound", "Nové titulky ze zvuku")).font(.head)
                         Text(L("Your corrections will be replaced. One step back returns them.", "Tvoje opravy se přepíšou. Krok zpět je vrátí.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
                         LanguageRow(s: s)
-                        Button(L("Make them again", "Udělat znovu")) { again = false; s.words.begin(s) }.buttonStyle(Main(wide: true))
+                        Button(loc("Regenerate")) { again = false; s.words.begin(s) }.buttonStyle(Main(wide: true))
                     }.padding(16).frame(width: 300)
                 }
             Spacer(minLength: 0)

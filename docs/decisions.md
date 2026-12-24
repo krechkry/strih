@@ -30,7 +30,10 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Klávesy: tři hotové sady a vlastní změny nad nimi. Z DaVinci se bere soubor se sadou, kterou si Resolve sám ukládá, appka ho jen čte. Klávesy, které patří systému (Cmd Q, Cmd H, Esc), se přenastavit nedají. Premiere je zatím jen jako hotová sada.
 - Okno po dvojkliku dělalo jen systémovou "správnou velikost", tu appka teď říká sama: celá volná plocha obrazovky.
 - Nový zkušební build má číslo 2 a je vidět v Nastavení. Výměna staré zkušební appky za novou s jiným podpisem ad hoc: projekty, styly i povolené složky zůstaly (zkoušeno v sandboxu pod zkušebním jménem).
-- Nezávislý kritik nad 31 snímky (česky, anglicky, tmavě, světle, tři velikosti okna) našel 20 věcí, opravené jsou všechny, které dávaly smysl.
+- Pravá strana má nástroje ve stejném pořadí jako lišta. Barvy věcí na timeline jsou podle iPhonu.
+- Titulky vlevo: "Upravit text" a "Stříhat podle textu". Dřív se anglické názvy skoro nelišily a jeden z nich stříhá video.
+- Lišta zůstala na střed (přání z iPadu), i když se s jiným výběrem posune. Jméno skupiny Rámeček zůstalo taky.
+- Nezávislý kritik ve dvou kolech (67 snímků česky, anglicky, tmavě, světle, tři velikosti okna), opravené je všechno, co dávalo smysl.
 
 ## 2026-12-24: Mac 2.0, timeline jako ve střižně (Mac / 2.0 / 06)
 - Krystof: "Všechny clips jsou main clips. Jediný rozdíl je v typech médií." Stopy se proto jmenují V1, V2, V3 a A1, A2 a všechny obrazové se chovají stejně. Ruší to rozhodnutí z 2026-12-23, že stopy mají jména Video a Přes video.

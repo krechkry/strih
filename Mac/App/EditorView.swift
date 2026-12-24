@@ -304,7 +304,7 @@ struct FullPicture: View {
             HStack(spacing: 14) {
                 Button { s.stage.toggle() } label: { Image(systemName: s.stage.playing ? "pause.fill" : "play.fill") }.buttonStyle(Plain(big: true))
                 Button(L("Back", "Zpátky")) { s.fullPicture = false }.buttonStyle(Plain(big: true)).help("Esc")
-            }.padding(24)
+            }.onTop("full").padding(24)
         }.ignoresSafeArea()
     }
 }

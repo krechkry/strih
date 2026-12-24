@@ -33,7 +33,7 @@ enum Tool: String, CaseIterable {
     case text, words, style, captions
     /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
     case crop, transform, zoom, fill, shape, keyframes
-    case adjust, filters, effects, mask, key, blur, transition, opacity, blend, layer, back
+    case adjust, filters, effects, mask, key, blur, transition, opacity, blend, layer, gifs, back
     case soundOut, speech, volume, silence, fades, beats, addSound, library, mix
     case freeze, reverse, copyOver
     case off, trash
@@ -45,6 +45,7 @@ enum Tool: String, CaseIterable {
         case .merge: "Merge"
         case .slip: "Slip"
         case .layer: "Adjustment"
+        case .gifs: "GIFs"
         case .blur: "Motion blur"
         case .silence: "Remove silence"
         case .keyframes: "Keyframes"
@@ -94,6 +95,7 @@ enum Tool: String, CaseIterable {
         case .merge: "arrow.triangle.merge"
         case .slip: "arrow.left.and.line.vertical.and.arrow.right"
         case .layer: "slider.horizontal.3"
+        case .gifs: "face.smiling"
         case .blur: "wind"
         case .silence: "waveform.path.badge.minus"
         case .keyframes: "diamond"
@@ -138,7 +140,7 @@ enum Tool: String, CaseIterable {
         case .freeze, .reverse, .copyOver: .rare
         case .text, .words, .style, .captions: .text
         case .transform, .crop, .fill, .zoom, .shape, .keyframes: .frame
-        case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .opacity, .blend, .layer, .back: .look
+        case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .opacity, .blend, .layer, .gifs, .back: .look
         case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
         case .off, .trash: .other
         }
@@ -148,13 +150,14 @@ enum Tool: String, CaseIterable {
     @MainActor var help: String { [note, keyAct?.keyName ?? Command.tool(self).strokes.first?.name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ") }
     /// The command of the window that does the same, or brings its panel.
     var act: Act? { switch self { case .split: .split; case .duplicate: .duplicate; case .text: .text; case .off: .off; case .trash: .delete; default: nil } }
-    private var keyAct: Act? { switch self { case .captions: .tabCaptions; case .filters, .effects, .transition: .tabEffects; case .library: .tabMusic; default: act } }
+    private var keyAct: Act? { switch self { case .captions: .tabCaptions; case .filters, .effects, .transition, .gifs: .tabEffects; case .library: .tabMusic; default: act } }
     var note: String {
         switch self {
         case .split: L("Cuts at the playhead", "Rozdělí na playheadu")
         case .merge: L("With the line before it", "S titulkem před ním")
         case .slip: L("Another part of the same shot, the clip stays where it is", "Jiná část toho samého záběru, klip zůstane, kde je")
         case .layer: L("Colors, looks and effects over more clips at once", "Barvy, looky a efekty přes víc klipů najednou")
+        case .gifs: L("Arrows, circles and the green guy over the video", "Šipky, kroužky a zelenej týpek přes video")
         case .blur: L("A soft trail behind what moves", "Měkká stopa za tím, co se hýbe")
         case .silence: L("Finds the pauses and cuts them out at once", "Najde pauzy a vystřihne je najednou")
         case .keyframes: L("Size, place, colors and crop that change over time", "Velikost, místo, barvy a ořez, které se v čase mění")
@@ -199,6 +202,7 @@ enum Tool: String, CaseIterable {
         case .split: "cut blade razor strih strihnout rozstrihnout nuz"
         case .slip: "slide shift content part posunout posun obsah uvnitr zaberu"
         case .layer: "adjustment layer upravy vrstva barvy pres vsechno grade"
+        case .gifs: "sticker stickers meme emoji arrow circle samolepka samolepky nalepka sipka kruh krouzek mem"
         case .speed: "slow motion slowmo fast timelapse curve ramp zpomalit zrychlit zpomaleni krivka"
         case .duplicate: "copy repeat kopie zkopirovat znovu"
         case .freeze: "hold still stop frame stopka zastavit obraz fotka"
@@ -256,6 +260,7 @@ extension Session {
     }
     /// The selected clips, on any track.
     var pickedClips: [Clip] { picked.isEmpty ? [] : p.footage.map(\.clip).filter { picked.contains($0.id) } }
+    private var chosenCut: Project.Joint? { pickedCut.flatMap { id in p.joints.first { $0.id == id } } }
     private var pickedLayers: [Overlay] { p.overlays.filter { picked.contains($0.id) } }
 
     /// Only what really does something with what is selected.
@@ -264,12 +269,15 @@ extension Session {
         case .clips: return clipTools(pickedClips, over: !pickedLayers.isEmpty)
         case .layers:
             if picksLayer { return [.split, .duplicate, .text, .captions, .adjust, .filters, .effects, .opacity, .off, .trash] }
+            if picksDrawn { return [.split, .duplicate, .text, .captions, .transform, .zoom, .adjust, .effects, .opacity, .blend, .off, .trash] }
             let moves = pickedLayers.contains { $0.kind.isVideo }
             return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom, .fill, .adjust, .filters, .effects, .mask, .key, .opacity, .blend] + (moves ? [.volume] : []) + [.off, .trash]
         case .text: return [.split, .duplicate, .words, .style, .captions, .blend, .off, .trash]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off, .trash]
         case .sounds: return [.split] + (p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
-        case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .layer, .back, .addSound, .library, .mix] + (range == nil ? [] : [.trash])
+        // (a cut: what can be done with it)
+        case .none where pickedCut != nil: return [.split, .text, .captions, .transition] + (chosenCut?.cut == nil ? [] : [.trash])
+        case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .layer, .gifs, .back, .addSound, .library, .mix] + (range == nil ? [] : [.trash])
         }
     }
     /// `over`: one of them lies on a higher track.
@@ -279,7 +287,7 @@ extension Session {
         let off = some.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 }
         return [.split] + (some.contains(where: \.canSlip) ? [.slip] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.speed] : []) + [.duplicate, .text, .captions, .crop, .transform, .zoom] + (off ? [.fill] : [])
             + [.adjust, .filters, .effects, .mask, .key] + (moves ? [.blur] : []) + [.transition, .opacity] + (over ? [.blend] : [])
-            + (moves ? [.soundOut, .speech, .volume, .silence, .fades] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.freeze, .reverse] : []) + [.copyOver, .off, .trash]
+            + (some.contains { !$0.still && $0.gifLoop == nil } ? [.soundOut, .speech, .volume, .silence, .fades] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.freeze, .reverse] : []) + [.copyOver, .off, .trash]
     }
 
     /// `some`: the clips it would be used on.
@@ -287,6 +295,7 @@ extension Session {
         let n = p.footage.count, clips = some ?? pickedClips
         return switch t {
         case .addSound, .library, .shape, .back: true
+        case .gifs: n > 0
         case .captions, .text: n > 0 || !p.audio.isEmpty || !p.overlays.isEmpty
         case .transition: !p.joints.isEmpty
         case .soundOut: clips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
@@ -309,7 +318,7 @@ extension Session {
         case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } }
         case .filters: looks.contains { $0.filter != nil }
         case .effects: looks.contains { !$0.fxs.isEmpty }
-        case .transition: pickedClips.contains { $0.cut != nil }
+        case .transition: pickedClips.contains { $0.cut != nil } || chosenCut?.cut != nil
         case .crop: looks.contains { $0.crop?.keepsAll == false }
         case .key: looks.contains { $0.key != nil }
         case .mask: looks.contains { $0.mask != nil }
@@ -360,6 +369,7 @@ extension Session {
         case .filters: open(0, t)
         case .transition: open(1, t)
         case .effects: open(2, t)
+        case .gifs: open(3, t)
         case .shape: shaping = true
         // it belongs to the whole video: its panel is on the right when nothing is selected
         case .back: if tab == .captions { tab = .shots }; point(t)
@@ -431,7 +441,7 @@ struct ToolBar: View {
             ForEach(groups, id: \.self) { g in
                 let all = tools.filter { $0.group == g }, open = all.count == 1 || g == .other || [.cut, .rare].contains(g) && !folded.contains(g)
                 if [.rare, .other].contains(g), g != groups.first, g == .rare || !groups.contains(.rare) || folded.contains(.rare) { line }
-                if open { ForEach(all, id: \.self) { t in ToolButton(s: s, tool: t, wide: wide, alone: g.tint != Ink.text) { s.use(t) } } } else { GroupButton(s: s, group: g, tools: all, way: way) }
+                if open { ForEach(all, id: \.self) { t in ToolButton(s: s, tool: t, wide: g.tint != Ink.text ? wide + 16 : wide, alone: g.tint != Ink.text) { s.use(t) } } } else { GroupButton(s: s, group: g, tools: all, way: way) }
                 if g == .cut, groups.count > 1 { line }
             }
         }.fixedSize()

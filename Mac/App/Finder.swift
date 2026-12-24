@@ -85,9 +85,12 @@ final class Finder {
                 out.append(Found(id: "effect.\(k.rawValue)", title: loc(k.name), place: Tool.effects.name, icon: symbol(Tool.effects.icon), tint: ToolGroup.look.tint, words: k.name + " efekt effect",
                                  isOn: !looks.isEmpty && looks.allSatisfy { $0.fxs.contains { $0.kind == k } }, why: none) { s.effect(k) })
             }
+            for g in Gifs.groups.flatMap(\.1) {
+                out.append(Found(id: "gif.\(g.id)", title: g.name, place: Tool.gifs.name, icon: symbol(Tool.gifs.icon), tint: ToolGroup.look.tint, words: "gif sticker samolepka", why: s.why(.gifs)) { s.addGif(g) })
+            }
             let cut = s.joint
             for c in CutTransition.groups.flatMap(\.1) {
-                out.append(Found(id: "cut.\(c.key)", title: c.name, note: cut == nil ? "" : L("On the cut nearest the playhead", "Na střih nejblíž playheadu"), place: Tool.transition.name, icon: symbol(Tool.transition.icon), tint: ToolGroup.look.tint, words: "prechod transition",
+                out.append(Found(id: "cut.\(c.key)", title: c.name, note: cut == nil ? "" : s.pickedCut != nil ? L("On the picked cut", "Na označený střih") : L("On the cut nearest the playhead", "Na střih nejblíž playheadu"), place: Tool.transition.name, icon: symbol(Tool.transition.icon), tint: ToolGroup.look.tint, words: "prechod transition",
                                  isOn: cut?.cut?.key == c.key, why: cut == nil ? L("Needs two clips", "Potřebuje dva klipy") : nil) { s.transition(c) })
             }
             let mine = MyFilterStore.load().map { ($0.id, $0.name) } + LUTLibrary.files().map { (FilterLibrary.lutID($0), LUTLibrary.title($0)) }
@@ -118,7 +121,7 @@ extension Session {
     }
 
     /// Tools of the whole video, there when nothing is selected.
-    private static let whole: Set<Tool> = [.shape, .layer, .back, .addSound, .library, .mix]
+    private static let whole: Set<Tool> = [.shape, .layer, .gifs, .back, .addSound, .library, .mix]
     /// The clip that is seen under the playhead, for a tool chosen while nothing is selected.
     private var under: Clip? { kind == .none ? p.clip(seenAt: stage.time)?.clip : nil }
 
