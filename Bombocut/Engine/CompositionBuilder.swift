@@ -249,12 +249,17 @@ enum CompositionBuilder {
         var rampedUntil: CMTime = .zero
     }
 
-    /// The sound of a clip whose next clip doesn't come in over it sinks to silence at its end.
-    private static func fadeOut(_ q: Placed) {
-        guard q.fade.out > 0.01, case let (params, vol)? = q.audio else { return }
+    /// The end of a clip's sound when the next clip doesn't come in over it: it sinks to silence (its fade out), or
+    /// keeps its volume to the last moment. The volume is set at the end too: between two set volumes iOS slides from
+    /// one to the other the whole way, so a clip faded towards the volume of the next one on its track.
+    private static func finish(_ q: Placed) {
+        guard case let (params, vol)? = q.audio else { return }
         let from = max(q.end - time(q.fade.out), q.rampedUntil, q.start)
-        guard q.end > from else { return }
-        params.setVolumeRamp(fromStartVolume: vol, toEndVolume: 0, timeRange: CMTimeRange(start: from, end: q.end))
+        if q.fade.out > 0.01, q.end > from {
+            params.setVolumeRamp(fromStartVolume: vol, toEndVolume: 0, timeRange: CMTimeRange(start: from, end: q.end))
+        } else {
+            params.setVolume(vol, at: q.end)
+        }
     }
 
     /// How much wider than tall one pixel of the file shows (1: square). Anamorphic footage can carry it in the
@@ -515,7 +520,7 @@ enum CompositionBuilder {
             }
             p.rampedUntil = p.start
             // nothing comes in over the clip before: its own fade out plays to its end
-            if cut == nil, let before = placed.last { fadeOut(before) }
+            if cut == nil, let before = placed.last { finish(before) }
             // sound: the clip coming in fades up while the one before fades down (or its own fade in)
             if case let (params, vol)? = p.audio {
                 if cut != nil, p.start < (placed.last?.end ?? .zero) {
@@ -535,7 +540,7 @@ enum CompositionBuilder {
             }
             placed.append(p)
         }
-        if let last = placed.last { fadeOut(last) }
+        if let last = placed.last { finish(last) }
         let contentEnd = placed.last?.end ?? .zero
 
         // the Bombocut end card after the last clip (switch on the export page)
