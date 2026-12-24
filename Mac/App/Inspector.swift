@@ -463,8 +463,8 @@ private struct VideoPart: View {
                 if n > 0 {
                     VStack(alignment: .leading, spacing: 10) {
                         tip("hand.tap", L("Click a clip to change its size, colors, sound and speed here.", "Klikni na klip a tady mu změníš velikost, barvy, zvuk a rychlost."))
-                        tip("scissors", L("The B key cuts at the playhead, Delete removes.", "Klávesa B střihne na playheadu, Delete smaže."))
-                        tip("keyboard", L("All shortcuts: ⌘/", "Všechny zkratky: ⌘/"))
+                        if let cut = Act.split.strokes.last?.name { tip("scissors", L("\(cut) cuts at the playhead, \(Act.delete.keyName) deletes.", "\(cut) střihne na playheadu, \(Act.delete.keyName) smaže.")) }
+                        tip("magnifyingglass", L("Looking for something? \(Act.find.keyName) finds it.", "Něco hledáš? \(Act.find.keyName) to najde."))
                     }.padding(14)
                 }
             }

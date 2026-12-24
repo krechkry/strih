@@ -41,7 +41,7 @@ struct KeyButtons: View {
             let all = s.p.keyMarks(id), t = s.stage.playing && !all.isEmpty ? -1 : s.stage.time, here = all.contains { abs($0.at - t) < 0.025 }
             HStack(spacing: 0) {
                 Button { s.toggleKey() } label: { Image(systemName: here ? "diamond.fill" : "diamond").font(.system(size: 13)).foregroundStyle(here ? Ink.pick : all.isEmpty ? Ink.soft : Ink.text) }.buttonStyle(Plain(bare: true))
-                    .help(here ? L("Remove this keyframe (⌥K)", "Smazat tenhle keyframe (⌥K)") : L("Keyframe: keep how it looks here and change it somewhere else (⌥K)", "Keyframe: zapamatuje si, jak to vypadá tady, a jinde to změníš (⌥K)"))
+                    .help(Act.keyframe.hint(here ? L("Remove this keyframe", "Smazat tenhle keyframe") : L("Keyframe: keep how it looks here and change it somewhere else", "Keyframe: zapamatuje si, jak to vypadá tady, a jinde to změníš")))
                     .accessibilityLabel(here ? L("Remove a keyframe", "Smazat keyframe") : L("Add a keyframe", "Přidat keyframe"))
                 if !all.isEmpty {
                     step("chevron.left", -1, all.contains { $0.at < t - 0.025 }, L("Previous keyframe", "Předchozí keyframe"))

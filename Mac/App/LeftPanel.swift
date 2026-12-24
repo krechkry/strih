@@ -32,7 +32,7 @@ private struct TabButton: View {
             }
             .foregroundStyle(s.tab == tab ? Ink.text : Ink.soft).frame(maxWidth: .infinity).frame(height: 50)
             .background(RoundedRectangle(cornerRadius: 8).fill(s.tab == tab ? Ink.raised : over ? Ink.control : .clear)).contentShape(Rectangle())
-        }.buttonStyle(.plain).onHover { over = $0 }.help("\(act.title) (\(act.keyName))").accessibilityLabel(act.title).accessibilityAddTraits(s.tab == tab ? .isSelected : [])
+        }.buttonStyle(.plain).onHover { over = $0 }.help(act.hint()).accessibilityLabel(act.title).accessibilityAddTraits(s.tab == tab ? .isSelected : [])
     }
 }
 
@@ -55,7 +55,7 @@ struct ShotsPanel: View {
                     Button { list.toggle() } label: { Image(systemName: list ? "square.grid.2x2" : "list.bullet") }.buttonStyle(Plain(bare: true))
                         .help(list ? L("Pictures", "Náhledy") : L("List", "Seznam")).accessibilityLabel(list ? L("Pictures", "Náhledy") : L("List", "Seznam"))
                 }
-                Button { s.chooseFiles() } label: { Label(L("Add", "Přidat"), systemImage: "plus") }.buttonStyle(Plain()).help("⌘I").padding(.leading, 4)
+                Button { s.chooseFiles() } label: { Label(L("Add", "Přidat"), systemImage: "plus") }.buttonStyle(Plain()).help(Act.add.hint()).padding(.leading, 4)
             }.padding(.horizontal, 12).padding(.bottom, 8)
             FilterRow(s: s, used: used)
             PreparingRow(s: s)
@@ -85,8 +85,8 @@ struct ShotsPanel: View {
                 }
                 if !s.shelfPick.isEmpty {
                     HStack(spacing: 6) {
-                        Button(L("Insert", "Vložit")) { s.putPicked(.insert) }.buttonStyle(Main()).help("\(Act.insert.title) (F9)")
-                        Button(L("On top", "Navrch")) { s.putPicked(.over) }.buttonStyle(Plain()).help("\(Act.over.title) (F12)")
+                        Button(L("Insert", "Vložit")) { s.putPicked(.insert) }.buttonStyle(Main()).help(Act.insert.hint())
+                        Button(L("On top", "Navrch")) { s.putPicked(.over) }.buttonStyle(Plain()).help(Act.over.hint())
                         Button(L("At the end", "Na konec")) { s.putPicked(.end) }.buttonStyle(Plain())
                         Spacer(minLength: 0)
                     }.padding(10).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
@@ -182,7 +182,7 @@ private struct ShotCell: View {
                 .overlay(alignment: .topLeading) {
                     if at != nil {
                         Button { s.put([shot], at: s.stage.time, how: .insert) } label: { Image(systemName: "plus").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 20, height: 20).background(Circle().fill(.black.opacity(0.65))) }
-                            .buttonStyle(.plain).padding(4).help(L("Into the video at the playhead (F9)", "Do videa na playhead (F9)")).accessibilityLabel(L("Insert", "Vložit"))
+                            .buttonStyle(.plain).padding(4).help(Act.insert.hint(L("Into the video at the playhead", "Do videa na playhead"))).accessibilityLabel(L("Insert", "Vložit"))
                     }
                 }
                 .overlay { if !here { ZStack { Color.black.opacity(0.65); Image(systemName: "externaldrive.badge.xmark").foregroundStyle(Ink.warn) } } }

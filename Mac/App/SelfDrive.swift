@@ -151,8 +151,9 @@ enum SelfDrive {
         case "state": state(rest)
         case "expect": try expect(rest)
         case "seek": desk.session?.stage.seek(n[0]); await wait(0.25)
-        case "menu": for m in NSApp.mainMenu!.items { log("  \(m.submenu!.title): " + m.submenu!.items.filter { !$0.isSeparatorItem }.map { "\($0.title) [\($0.keyEquivalent)]\(($0.target as? AppDelegate)?.validateMenuItem($0) == false ? " off" : "")" }.joined(separator: ", ")) }
+        case "menu": for m in NSApp.mainMenu!.items { m.submenu!.delegate?.menuNeedsUpdate?(m.submenu!); log("  \(m.submenu!.title): " + m.submenu!.items.filter { !$0.isSeparatorItem && !$0.isHidden && !$0.isAlternate }.map { "\($0.title) [\($0.keyEquivalent)]\(($0.target as? NSMenuItemValidation)?.validateMenuItem($0) == false ? " off" : "")" }.joined(separator: ", ")) }
         case "choose":   // a menu item by its name, as if picked with the mouse
+            for m in NSApp.mainMenu!.items { m.submenu!.delegate?.menuNeedsUpdate?(m.submenu!) }
             let all = NSApp.mainMenu!.items.flatMap { $0.submenu!.items }
             guard let i = all.first(where: { $0.title == rest }), let a = i.action else { throw EditError("no such item: \(rest)") }
             guard (i.target as? NSMenuItemValidation)?.validateMenuItem(i) != false else { throw EditError("it can't be picked now: \(rest)") }
@@ -305,6 +306,7 @@ enum SelfDrive {
             let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil,
                                      characters: flags.contains(.shift) ? chars.uppercased() : chars, charactersIgnoringModifiers: flags.contains(.shift) ? chars.uppercased() : chars, isARepeat: false, keyCode: code)!
             // menus only listen while the app is in front, which it never is here
+            if Keys.catching != nil { NSApp.sendEvent(e); continue }   // (the whole way, as from a keyboard)
             if type == .keyDown, flags.contains(.command), NSApp.mainMenu?.performKeyEquivalent(with: e) == true { break }
             NSApp.sendEvent(e)
         }

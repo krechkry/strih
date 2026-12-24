@@ -46,7 +46,8 @@ final class Desk {
     private(set) var bringing: Bringing?
     /// One sentence at the bottom of the window (what went wrong, what just happened).
     var says: Say?
-    var showsKeys = false
+    /// Find a function, while it is open.
+    var finder: Finder?
     var settings: SettingsCard.Page?
     struct Say: Equatable { var text: String; var bad = false; var id = UUID() }
 

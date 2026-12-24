@@ -1,0 +1,236 @@
+import AppKit
+import SwiftUI
+@testable import Bombocut
+
+/// One thing the window can do, as Find shows it.
+@MainActor
+struct Found: Identifiable {
+    let id: String, title: String
+    /// A line under it: what it does.
+    var note = ""
+    /// Where it is in the window.
+    var place = ""
+    var icon: AnyView
+    var tint = Ink.text
+    /// Other words people look for it by, in both languages.
+    var words = ""
+    var key = ""
+    var isOn = false
+    /// Why it can't be used now. nil: it can.
+    var why: String?
+    let go: () -> Void
+}
+
+/// Find a function (Shift and space): a few letters, and it is used right away on what is selected.
+@MainActor @Observable
+final class Finder {
+    var text = "" { didSet { if text != oldValue { at = 0; found = look() } } }
+    private(set) var found: [Found] = []
+    private(set) var at = 0
+    @ObservationIgnored private let all: [Found]
+    let aim: String?
+    static let recentKey = "macFound"
+
+    init(_ s: Session?) {
+        all = Self.everything(s)
+        aim = s?.aimName
+        found = look()
+    }
+
+    /// The first `recent` of the list were used lately.
+    var recent: Int { text.isEmpty ? min(found.count, lately.count) : 0 }
+    private var lately: [Found] { (UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? []).compactMap { id in all.first { $0.id == id && $0.why == nil } } }
+
+    private func look() -> [Found] {
+        let asked = Search.asked(text)
+        guard !asked.isEmpty else {
+            let some = lately, tools = all.contains { $0.id.hasPrefix("tool.") }   // (none on the first screen)
+            return some + all.filter { x in x.why == nil && (!tools || x.id.hasPrefix("tool.")) && !some.contains { $0.id == x.id } }
+        }
+        return all.enumerated().compactMap { n, x in Search.rank(title: x.title, words: x.words, note: x.note + " " + x.place, asked).map { (x, $0 + (x.why == nil ? 0 : 100), n) } }
+            .sorted { ($0.1, $0.2) < ($1.1, $1.2) }.prefix(40).map(\.0)
+    }
+
+    func move(_ d: Int) {
+        guard !found.isEmpty else { return }
+        at = (at + d + found.count) % found.count
+    }
+    func use(_ n: Int? = nil) {
+        guard found.indices.contains(n ?? at) else { return }
+        let x = found[n ?? at]
+        guard x.why == nil else { return }
+        var some = (UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? []).filter { $0 != x.id }
+        some.insert(x.id, at: 0)
+        UserDefaults.standard.set(Array(some.prefix(4)), forKey: Self.recentKey)
+        Desk.shared.finder = nil
+        x.go()
+    }
+
+    // MARK: What there is
+
+    private static func symbol(_ name: String) -> AnyView { AnyView(Image(systemName: name).font(.system(size: 14, weight: .medium))) }
+
+    private static func everything(_ s: Session?) -> [Found] {
+        var out: [Found] = []
+        if let s {
+            for t in Tool.allCases where t != .merge || s.kind == .words {
+                out.append(Found(id: "tool.\(t.rawValue)", title: t == .off && s.isPickedOff ? loc("Enable") : t.name, note: t.note, place: t.group == .other ? "" : t.group.name, icon: AnyView(ToolIcon(tool: t, size: 14)), tint: t.group.tint,
+                                 words: t.english + " " + t.words, key: (t.act.map { Command.act($0) } ?? .tool(t)).strokes.first?.name ?? "", isOn: s.isOn(t), why: s.why(t)) { s.useAnywhere(t) })
+            }
+            let aimed = s.aimed, looks = s.p.looks(aimed), none = aimed.isEmpty ? L("Select a clip", "Vyber klip") : nil
+            for p in Session.light + Session.film {
+                out.append(Found(id: "param.\(p.rawValue)", title: loc(p.title), place: Tool.adjust.name, icon: symbol(Tool.adjust.icon), tint: ToolGroup.look.tint, words: p.title, why: none) { s.useAnywhere(.adjust) })
+            }
+            for k in FXKind.groups.flatMap(\.1) {
+                out.append(Found(id: "effect.\(k.rawValue)", title: loc(k.name), place: Tool.effects.name, icon: symbol(Tool.effects.icon), tint: ToolGroup.look.tint, words: k.name + " efekt effect",
+                                 isOn: !looks.isEmpty && looks.allSatisfy { $0.fxs.contains { $0.kind == k } }, why: none) { s.effect(k) })
+            }
+            let cut = s.joint
+            for c in CutTransition.groups.flatMap(\.1) {
+                out.append(Found(id: "cut.\(c.key)", title: c.name, note: cut == nil ? "" : L("On the cut nearest the playhead", "Na střih nejblíž playheadu"), place: Tool.transition.name, icon: symbol(Tool.transition.icon), tint: ToolGroup.look.tint, words: "prechod transition",
+                                 isOn: cut?.cut?.key == c.key, why: cut == nil ? L("Needs two clips", "Potřebuje dva klipy") : nil) { s.transition(c) })
+            }
+            let mine = MyFilterStore.load().map { ($0.id, $0.name) } + LUTLibrary.files().map { (FilterLibrary.lutID($0), LUTLibrary.title($0)) }
+            for (id, name) in mine + (FilterLibrary.builtIn + FilterLibrary.log).map({ ($0.id, loc($0.name)) }) {
+                out.append(Found(id: "look.\(id)", title: name, place: Tool.filters.name, icon: symbol(Tool.filters.icon), tint: ToolGroup.look.tint, words: "filtr filter look lut", isOn: !looks.isEmpty && looks.allSatisfy { $0.filter?.id == id }, why: none) { s.look(id) })
+            }
+        }
+        let shown = Set(Tool.allCases.compactMap(\.act))
+        for a in Act.allCases where a != .find && (s == nil || !shown.contains(a)) && (s != nil || a.isPossible) {
+            out.append(Found(id: "act.\(a.rawValue)", title: a.title, place: a.part.name, icon: symbol(a.icon), tint: Ink.soft, words: a.words, key: a.keyName, isOn: a.isOn, why: a.isPossible ? nil : a.missing) { a.run() })
+        }
+        return out
+    }
+}
+
+extension Session {
+    /// What a tool would work on, in words.
+    var aimName: String? {
+        switch kind {
+        case .clips, .layers:
+            if picked.count > 1 { return Tongue.count(picked.count, ("clip", "clips"), ("klip", "klipy", "klipů")) }
+            return pickedClips.first.map { Files.name($0.mediaFile) } ?? p.overlays.first { picked.contains($0.id) }?.kind.mediaFile.map { Files.name($0) }
+        case .text: return loc("Text")
+        case .words: return L("Caption", "Titulek")
+        case .sounds: return p.audio.first { picked.contains($0.id) }?.name
+        case .none: return p.clip(seenAt: stage.time).map { L("\(Files.name($0.clip.mediaFile)), under the playhead", "\(Files.name($0.clip.mediaFile)), pod playheadem") }
+        }
+    }
+
+    /// Tools of the whole video, there when nothing is selected.
+    private static let whole: Set<Tool> = [.shape, .back, .addSound, .library, .mix]
+    /// The clip that is seen under the playhead, for a tool chosen while nothing is selected.
+    private var under: Clip? { kind == .none ? p.clip(seenAt: stage.time)?.clip : nil }
+
+    /// A tool from a menu or from Find. The bar only has those for what is selected; here the clip under the playhead is
+    /// taken when nothing is, and a tool of the whole video lets go of what is.
+    func useAnywhere(_ t: Tool) {
+        guard why(t) == nil else { return }
+        if !tools.contains(t) { if Self.whole.contains(t) { picked = [] } else if let c = under { picked = [c.id] } }
+        use(t)
+    }
+    /// Why the tool can't be used now. nil: it can.
+    func why(_ t: Tool) -> String? {
+        if tools.contains(t) || Self.whole.contains(t) {
+            if can(t) { return nil }
+            return switch t {
+            case .transition: L("Needs two clips", "Potřebuje dva klipy")
+            case .soundOut: L("It has no sound", "Nemá zvuk")
+            case .mix: L("Add a sound first", "Nejdřív přidej zvuk")
+            default: L("Not for this one", "Na tohle nejde")
+            }
+        }
+        if let c = under, clipTools([c], over: p.index(c.id) == nil).contains(t) { return can(t, [c]) ? nil : L("Not for this one", "Na tohle nejde") }
+        return switch t {
+        case .blend where kind != .none || under != nil: L("On a higher track", "Jen na vyšší stopě")
+        case .fill where kind != .none || under != nil: L("Fills the frame already", "Obraz už vyplňuje")
+        case .speed, .freeze, .reverse, .volume, .speech, .silence, .fades, .soundOut, .blur: kind == .clips || under != nil ? L("Not for a photo", "Na fotku nejde") : L("Select a clip", "Vyber klip")
+        case .words, .style: L("Select a text", "Vyber text")
+        case .merge: L("Select a caption", "Vyber titulek")
+        case .beats: L("Select music", "Vyber hudbu")
+        default: L("Select a clip", "Vyber klip")
+        }
+    }
+}
+
+// MARK: - How it looks
+
+struct FinderView: View {
+    @Bindable var f: Finder
+    @FocusState private var typing: Bool
+    private static let row = 42.0
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.black.opacity(0.18).contentShape(Rectangle()).onTapGesture { Desk.shared.finder = nil }
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .medium)).foregroundStyle(Ink.soft)
+                    TextField(L("What do you want to do?", "Co chceš udělat?"), text: $f.text).textFieldStyle(.plain).font(.system(size: 17)).focused($typing)
+                    if let a = f.aim {
+                        Text(a).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).lineLimit(1).truncationMode(.middle).padding(.horizontal, 8).frame(height: 22).frame(maxWidth: 190).fixedSize(horizontal: true, vertical: false)
+                            .background(Capsule().fill(Ink.control)).help(L("What it will be used on", "Na co se to použije"))
+                    }
+                }.padding(.horizontal, 16).frame(height: 52)
+                Rectangle().fill(Ink.line).frame(height: 1)
+                if f.found.isEmpty {
+                    Text(L("Nothing like that here. Try another word, for example crop, music or slow.", "Nic takového tu není. Zkus jiné slovo, třeba oříznout, hudba nebo zpomalit.")).font(.body13).foregroundStyle(Ink.soft)
+                        .multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity)
+                } else {
+                    ScrollViewReader { r in
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 0) {
+                                if f.recent > 0 { title(L("Used lately", "Naposledy použité")) }
+                                ForEach(Array(f.found.enumerated()), id: \.element.id) { n, x in
+                                    if n == f.recent, f.text.isEmpty { title(Desk.shared.session == nil ? L("From here", "Odsud") : L("Tools", "Nástroje")) }
+                                    line(x, n)
+                                }
+                            }.padding(6)
+                        }
+                        .frame(height: min(430, Double(f.found.count) * Self.row + 12 + (f.text.isEmpty ? f.recent > 0 ? 52 : 26 : 0)))
+                        .onChange(of: f.at) { _, n in if f.found.indices.contains(n) { r.scrollTo(f.found[n].id) } }
+                    }
+                }
+                Rectangle().fill(Ink.line).frame(height: 1)
+                HStack(spacing: 14) {
+                    hint("↑↓", L("choose", "vybrat")); hint("↩", L("use", "použít")); hint("esc", L("close", "zavřít"))
+                    Spacer()
+                }.padding(.horizontal, 16).frame(height: 32)
+            }
+            .frame(width: 600)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Ink.panel).shadow(color: .black.opacity(0.4), radius: 28, y: 12))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Ink.line))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .onTop("finder")
+            .padding(.top, 74)
+        }
+        .onAppear { typing = true }
+        .transition(.opacity)
+    }
+
+    private func title(_ t: String) -> some View { Text(t).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Ink.faint).padding(.horizontal, 10).frame(height: 26, alignment: .bottom).padding(.bottom, 2) }
+    private func hint(_ k: String, _ t: String) -> some View { HStack(spacing: 5) { Text(k).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Ink.soft); Text(t).font(.system(size: 11.5)).foregroundStyle(Ink.faint) } }
+
+    private func line(_ x: Found, _ n: Int) -> some View {
+        Button { f.use(n) } label: {
+            HStack(spacing: 11) {
+                x.icon.foregroundStyle(x.isOn ? Ink.pick : x.tint).frame(width: 24)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 6) {
+                        Text(x.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                        if x.isOn { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Ink.pick) }
+                    }
+                    if !x.note.isEmpty { Text(x.note).font(.small).foregroundStyle(Ink.soft).lineLimit(1) }
+                }
+                Spacer(minLength: 8)
+                if let w = x.why { Text(w).font(.small).foregroundStyle(Ink.soft).padding(.horizontal, 7).frame(height: 19).background(Capsule().fill(Ink.control)) }
+                else if !x.key.isEmpty { Text(x.key).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft) }
+                if !x.place.isEmpty { Text(x.place).font(.small).foregroundStyle(Ink.faint).lineLimit(1).frame(minWidth: 70, alignment: .trailing) }
+            }
+            .padding(.horizontal, 10).frame(height: Self.row).opacity(x.why == nil ? 1 : 0.5)
+            .background(RoundedRectangle(cornerRadius: 8).fill(n == f.at ? Ink.control : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).id(x.id).accessibilityLabel(x.title).accessibilityAddTraits(n == f.at ? .isSelected : [])
+    }
+}

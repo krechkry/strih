@@ -83,7 +83,7 @@ struct TopBar: View {
         ZStack {
             DragStrip()
             HStack(spacing: 10) {
-                Button { Desk.shared.goHome() } label: { Label(L("Projects", "Projekty"), systemImage: "chevron.left") }.buttonStyle(Plain(bare: true)).help("⌘W")
+                Button { Desk.shared.goHome() } label: { Label(L("Projects", "Projekty"), systemImage: "chevron.left") }.buttonStyle(Plain(bare: true)).help(Act.projects.hint())
                 VStack(alignment: .leading, spacing: 0) {
                     if naming {
                         TextField("", text: $name).textFieldStyle(.plain).font(.system(size: 13, weight: .semibold)).frame(width: 220).focused($typing)
@@ -102,8 +102,9 @@ struct TopBar: View {
                 if !s.picks.isEmpty || !s.aside.isEmpty {
                     Button(L("Clips from the interview", "Klipy z rozhovoru")) { Desk.shared.talkInstead() }.buttonStyle(Plain()).help(L("Back to the text with what is marked", "Zpátky k textu s označenými místy"))
                 }
+                Button { Act.find.run() } label: { Image(systemName: "magnifyingglass") }.buttonStyle(Plain(bare: true)).help(Act.find.hint()).accessibilityLabel(Act.find.title)
                 ClaudeButton(s: s)
-                Button { s.openExport() } label: { Label("Export", systemImage: "square.and.arrow.up") }.buttonStyle(Main()).disabled(s.p.duration < 0.1).help("⌘E")
+                Button { s.openExport() } label: { Label("Export", systemImage: "square.and.arrow.up") }.buttonStyle(Main()).disabled(s.p.duration < 0.1).help(Act.export.hint())
             }
             .padding(.leading, 86).padding(.trailing, 14)
         }
@@ -213,20 +214,20 @@ struct PlayBar: View {
                 LoudMenu(s: s)
                 GuideButton(s: s)
                 Button { s.fullPicture = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.buttonStyle(Plain(bare: true))
-                    .help(Act.full.title + " (F)").accessibilityLabel(Act.full.title)
+                    .help(Act.full.hint()).accessibilityLabel(Act.full.title)
             }
             HStack(spacing: 6) {
                 Color.clear.frame(width: 84, height: 1)   // Play stays in the middle
                 key("backward.frame.fill", Act.stepBack)
                 Button { s.stage.toggle() } label: { Image(systemName: s.stage.playing ? "pause.fill" : "play.fill").font(.system(size: 19)).frame(width: 34, height: 30).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).help(Act.play.title + " (" + Act.play.keyName + ")").accessibilityLabel(s.stage.playing ? L("Pause", "Zastavit") : L("Play", "Přehrát"))
+                    .buttonStyle(.plain).help(Act.play.hint()).accessibilityLabel(s.stage.playing ? L("Pause", "Zastavit") : L("Play", "Přehrát"))
                 key("forward.frame.fill", Act.stepOn)
                 KeyButtons(s: s).frame(width: 84, alignment: .leading)
             }
         }.padding(.horizontal, 16).frame(height: 44)
     }
     private func key(_ icon: String, _ a: Act) -> some View {
-        Button { a.run() } label: { Image(systemName: icon).font(.system(size: 13)) }.buttonStyle(Plain(bare: true)).help("\(a.title) (\(a.keyName))").accessibilityLabel(a.title)
+        Button { a.run() } label: { Image(systemName: icon).font(.system(size: 13)) }.buttonStyle(Plain(bare: true)).help(a.hint()).accessibilityLabel(a.title)
     }
 }
 
