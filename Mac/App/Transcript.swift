@@ -18,6 +18,8 @@ struct Transcript: NSViewRepresentable {
     /// The words where somebody else starts to speak, and what they are called.
     var voices: [Speakers.Start] = []
     var onVoice: ((Int) -> Void)?
+    /// Where another shot starts, the text goes on in a new paragraph.
+    var breaks: [Double] = []
     let onSelect: (ClosedRange<Int>?) -> Void
     var onDelete: ((ClosedRange<Int>) -> Void)?
 
@@ -29,7 +31,7 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
     private let text = Text()
     private var now: Transcript
     private var ranges: [NSRange] = []
-    private var names: [(range: NSRange, person: Int)] = [], voiced: [Speakers.Start] = []
+    private var names: [(range: NSRange, person: Int)] = [], voiced: [Speakers.Start] = [], broken: [Double] = []
     private var shown: [CaptionWord] = [], sized: CGFloat = 0, lit: Int?, dark: Bool?
     private var selected: ClosedRange<Int>?, aimedAt: [ClosedRange<Double>]?
 
@@ -100,10 +102,12 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); dark = nil; show(now) }
 
     /// Paragraphs: a long pause, or the end of a sentence once there is enough of it.
-    private static func paragraphs(_ w: [CaptionWord], _ turns: Set<Int>) -> Set<Int> {
-        var out: Set<Int> = [0], from = 0
+    private static func paragraphs(_ w: [CaptionWord], _ turns: Set<Int>, _ breaks: [Double]) -> Set<Int> {
+        var out: Set<Int> = [0], from = 0, next = breaks[...]
         for k in w.indices.dropFirst() {
-            if turns.contains(k) { out.insert(k); from = k; continue }
+            var new = false
+            while let b = next.first, b <= (w[k].start + w[k].end) / 2 { next.removeFirst(); new = b > (w[k - 1].start + w[k - 1].end) / 2 }
+            if new || turns.contains(k) { out.insert(k); from = k; continue }
             let gap = w[k].start - w[k - 1].end, ends = w[k - 1].text.last.map { ".?!…".contains($0) } ?? false
             if gap > 1.3 || (ends && k - from > 28) || k - from > 90 { out.insert(k); from = k }
         }
@@ -114,12 +118,12 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
         let old = now
         now = t
         let d = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        if t.words != shown || t.size != sized || d != dark || t.voices != voiced {
+        if t.words != shown || t.size != sized || d != dark || t.voices != voiced || t.breaks != broken {
             // (names come later than the text: it stays where the person reads)
             let same = t.words == shown && t.size == sized, top = same ? word(at: contentView.bounds.minY) : nil
-            (shown, sized, dark, lit, selected, voiced) = (t.words, t.size, d, nil, nil, t.voices)
+            (shown, sized, dark, lit, selected, voiced, broken) = (t.words, t.size, d, nil, nil, t.voices, t.breaks)
             let who = Dictionary(voiced.map { ($0.word, $0) }, uniquingKeysWith: { a, _ in a })
-            let s = NSMutableAttributedString(), start = Self.paragraphs(shown, Set(who.keys))
+            let s = NSMutableAttributedString(), start = Self.paragraphs(shown, Set(who.keys), broken)
             (ranges, names) = ([], [])
             let para = NSMutableParagraphStyle()
             para.lineHeightMultiple = 1.35

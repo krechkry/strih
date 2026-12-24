@@ -100,7 +100,8 @@ extension Session {
     /// Footage onto the timeline: at the end, between (F9), over what is there (F10), on top of everything there (F12).
     /// `sound`: the track for sounds, nil the first free one.
     func put(_ new: [Shot], at t: Double, how: Put, sound: Int? = nil) {
-        let clips = new.filter { $0.kind != .sound }.map { $0.made() }, length = clips.reduce(0) { $0 + $1.duration }
+        var clips = new.filter { $0.kind != .sound }.map { $0.made() }
+        let length = clips.reduce(0) { $0 + $1.duration }
         let at = stage.grid(max(0, t))
         let sounds = new.filter { $0.kind == .sound }.map { s in
             var a = AudioItem(file: s.file, name: s.name, sourceDuration: s.length, start: at, duration: (s.to ?? s.length) - (s.from ?? 0))
@@ -111,17 +112,21 @@ extension Session {
         let lane: Int = if case .track(let n, _) = how { n } else if onTop { p.freeLane(at...(at + max(0.1, length))) } else { 1 }
         if !clips.isEmpty, p.lockedLane(lane) { return sayLocked(p.trackName(lane)) }
         if !sounds.isEmpty, let sound, p.lockedLane(sound, sound: true) { return sayLocked(p.trackName(sound, sound: true)) }
+        // in a vlog a shot goes over the talk, not over the voice in it
+        var hushed = false
+        if p.isVlog, lane > 1 { for k in clips.indices where film(clips[k].mediaFile).map(Vlog.talks) != true && clips[k].volume > 0 && !clips[k].still { (clips[k].volume, hushed) = (0, true) } }
+        let brought = clips
         let shape = p.placedClips.isEmpty && p.overlays.isEmpty ? new.first { $0.kind != .sound }?.size : nil
         let ok = arrange(L("Add footage", "Přidat záběr")) { q in
             if let shape { q.canvas = Media.canvas(for: shape) }
             switch how {
-            case .end: q.bring(clips, at: q.picture.lanes[1]?.last?.end ?? 0, lane: 1, insert: false)
-            case .insert: q.bring(clips, at: at, lane: 1, insert: true)
-            case .overwrite: q.bring(clips, at: at, lane: 1, insert: false)
+            case .end: q.bring(brought, at: q.picture.lanes[1]?.last?.end ?? 0, lane: 1, insert: false)
+            case .insert: q.bring(brought, at: at, lane: 1, insert: true)
+            case .overwrite: q.bring(brought, at: at, lane: 1, insert: false)
             case .over:
-                q.bring(clips, at: at, lane: q.freeLane(at...(at + max(0.1, length))), insert: false)
-                q.sortIn(Set(clips.map(\.id)))
-            case .track(let n, let insert): q.bring(clips, at: at, lane: n, insert: insert)
+                q.bring(brought, at: at, lane: q.freeLane(at...(at + max(0.1, length))), insert: false)
+                q.sortIn(Set(brought.map(\.id)))
+            case .track(let n, let insert): q.bring(brought, at: at, lane: n, insert: insert)
             }
             // music without a place given to it by the hand goes under the video, as from the Music panel
             let end = q.duration, by = if case .track = how { true } else { false }
@@ -132,7 +137,8 @@ extension Session {
             }, lane: sound)
         }
         // one is ready to be worked on; several aren't selected, or the first one that is dragged would take all along
-        if ok { picked = new.count == 1 ? Set(clips.map(\.id) + sounds.map(\.id)) : [] }
+        if ok { picked = new.count == 1 ? Set(brought.map(\.id) + sounds.map(\.id)) : [] }
+        if ok, hushed { Desk.shared.say(L("Over the talk it plays without its own sound. You can turn it up on the right.", "Přes řeč hraje bez vlastního zvuku. Zesílíš ho vpravo.")) }
     }
 
     // MARK: Cutting
@@ -160,7 +166,11 @@ extension Session {
             return transition(nil, at: id)
         }
         if !keysInHand.isEmpty { return removePickedKeys() }
-        guard let ids = free(picked), !ids.isEmpty else { return }
+        guard var ids = free(picked), !ids.isEmpty else { return }
+        if p.isRigged {
+            ids = removeFromPodcast(ids)
+            if ids.isEmpty { return }
+        }
         if close ?? closeGaps, rigLocked() { return }
         let c = close ?? closeGaps, first = p.picture.all.filter { ids.contains($0.id) }.map(\.start).min()
         arrange(L("Delete", "Smazat"), at: c ? first.map { min($0, stage.time) } : nil) { $0.takeOut(ids, close: c) }
@@ -168,12 +178,13 @@ extension Session {
     }
 
     func removeRange(_ r: ClosedRange<Double>, close: Bool? = nil) {
-        let c = close ?? closeGaps
+        // (in a podcast there is nothing under it to be seen: it always closes up, in all cameras and microphones)
+        let rigged = p.isRigged, c = close ?? closeGaps || rigged
         if c, rigLocked() { return }
         // (a step back returns the marks too)
         let had = Desk.shared.says
         guard shortening(to: nil, { arrange(L("Delete a part", "Smazat úsek"), at: r.lowerBound) { $0.takeOut(r, close: c) } }), Desk.shared.says == had || Desk.shared.says == nil else { return }
-        Desk.shared.say(L("The marked part is out, \(r.long.length).", "Označený úsek je smazaný, \(r.long.length)."))
+        Desk.shared.say(rigged ? L("The marked part is out of all cameras and microphones, \(r.long.length).", "Označený úsek je pryč ze všech kamer i mikrofonů, \(r.long.length).") : L("The marked part is out, \(r.long.length).", "Označený úsek je smazaný, \(r.long.length)."))
     }
 
     /// The edge of the selected things (or of the clip that is seen) comes to the playhead.

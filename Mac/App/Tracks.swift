@@ -673,8 +673,11 @@ extension Project {
 
     /// New footage on a track. `insert`: what comes after makes room, otherwise it goes over what is there.
     mutating func bring(_ new: [Clip], at t: Double, lane: Int, insert: Bool) {
-        let t = max(0, t), length = new.reduce(0) { $0 + $1.duration }
+        let length = new.reduce(0) { $0 + $1.duration }
         guard length > Self.gapMin else { return }
+        // (the playhead stands on frames, a cut made by the words doesn't: right next to a cut is on it)
+        let edges = (picture.lanes[lane] ?? []).flatMap { [$0.start, $0.end] }
+        let t = edges.min { abs($0 - t) < abs($1 - t) }.flatMap { abs($0 - t) < 0.021 ? $0 : nil } ?? max(0, t)
         var pic = insert ? room(at: t, length, on: [lane]) : picture
         var at = t, some: [(Int, Piece)] = []
         for var c in new { c.cut = nil; some.append((lane, .clip(c, at: at))); at += c.duration }

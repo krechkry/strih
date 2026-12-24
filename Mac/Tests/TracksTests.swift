@@ -799,4 +799,17 @@ final class TracksTests: XCTestCase {
         XCTAssertEqual(d.project.audio[0].start, 0, accuracy: 0.001)
         XCTAssertEqual(d.project.footage.first { $0.clip.id == c[1] }!.start, 10 - from, accuracy: 0.001)
     }
+
+    /// The playhead stands on frames and a cut made by the words doesn't: next to a cut is on it, nothing gets lost.
+    func testInsertingRightNextToACut() {
+        var p = Project(name: "Cut")
+        func clip(_ m: String, _ long: Double) -> Clip { var c = Clip(mediaFile: m, sourceDuration: 60); c.outPoint = long; return c }
+        p.clips = [clip("a", 20.515), clip("b", 1.95), clip("c", 8)]
+        for at in [20.520, 20.515, 20.5] {
+            var q = p
+            q.bring([clip("new", 4)], at: at, lane: 1, insert: true)
+            XCTAssertEqual(q.clips.map(\.mediaFile), ["a", "new", "b", "c"], "at \(at)")
+            XCTAssertEqual(q.duration, p.duration + 4, accuracy: 0.001)
+        }
+    }
 }

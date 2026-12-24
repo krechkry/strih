@@ -2,6 +2,23 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, celý podcast a vlog (Mac / 2.0 / 08)
+Krystof: "určitě přidej podcast, nejenom klipy z podcastu, ale aby si v tom člověk mohl sestříhat celý podcast. A potom vlog, možná bych tam přidal."
+- Na úvodu je šest voleb, nejčastější první. Po puštění souborů se nabídnou jen ty, co k nim dávají smysl.
+- Podcast a vlog vedou kroky vlevo. Nic se nespustí samo, každý krok řekne, co udělá, a jde vrátit. První použitelná verze ano, hotový střih bez ptaní ne.
+- Kamery leží nad sebou ve stejném čase a zapnutá je jedna. Zvuk hraje jen z mikrofonů, kamery jsou ztlumené. Když mikrofony nejsou, hraje kamera, která slyší nejlíp.
+- Co appka nesrovná s jistotou, to nesrovná vůbec, řekne to a nechá na člověku. Špatně srovnaná kamera je horší než žádná.
+- Srovnání počítá i s tím, že hodiny dvou přístrojů nejdou stejně rychle. Zvuk si appka zmenšuje sama, převod od Applu se na dlouhých souborech rozchází.
+- Smazaná věta zmizí ze všech kamer i mikrofonů a nic se nerozejde. Rukou jde na timeline kamera vypnout, ale ne posunout mimo ostatní.
+- Kamery nepřepíná krátké "jo" ani smích, střih padne do nádechu, dlouhý monolog občas ukáže celek. Která kamera je čí, appka odhadne a člověk to potvrdí nebo změní.
+- Opakované věty nejsou v čištění zaškrtnuté, protože v podcastu bývají schválně.
+- Kapitoly podle témat appka sama nehádá. Udělá je člověk, nebo je přečte Claude.
+- Vlog drží řeč do kamery. Záběry přes ni appka jen nabízí, první věta zůstává na tváři. Záběr, na který u řeči ze stejné doby není místo, čeká, jinak by ukazoval něco jiného, než o čem se mluví.
+- Čištění nikdy nesmaže záběr, ve kterém nikdo nemluví nebo jehož řeč ještě není přepsaná. Pauza je jen ticho v řeči.
+- Kdo mluví, píše se v podcastu do přepisu podle mikrofonů, hlasy se kvůli tomu nestahují. Když jsou všichni v jedné nahrávce, appka netvrdí, že jsou stejně nahlas.
+- Označený úsek se v podcastu maže vždycky ze všech kamer i mikrofonů a čas se zavře, díra by tam nedávala smysl.
+- Žádné kopie záběrů, žádný server, nic se kvůli tomu nestahuje.
+
 ## 2026-12-24: Mac 2.0, okno po buildu 2 (Mac / 2.0 / 03, build 4)
 Krystof po vyzkoušení buildu 2: pravý panel ukazoval moc věcí najednou, dvě malé ikony u timeline byly nejasné, "Look" je zavádějící jméno.
 - Bez výběru je pravý panel prázdný, šířku drží. Pozadí a Auto mix jsou v liště, v menu a v hledání.
