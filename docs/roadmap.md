@@ -14,6 +14,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 - [x] Přechody, klíčové snímky, rychlostní křivka a Slip rukou přímo na timeline (Mac 2.0 06, 2026-12-24), pro build 4
 - [x] Podcast z víc kamer a mikrofonů a Vlog, šest začátků na úvodu, totéž umí Claude (Mac 2.0 08, 2026-12-24), pro build 4. Popis a čísla: [docs/mac-native.md](mac-native.md), část Podcast a Vlog
 - [ ] Podcast vyzkoušet se skutečnými kamerami a mikrofony: srovnání, čí je která kamera podle tváří, přeslech mezi mikrofony v jedné místnosti
+- [ ] `Exporter.removeOldExports` maže ve společné dočasné složce i video, které právě píše jiný proces. Appky se to netýká (okno i Claude exportují přes zámek), ale zkoušky běžící naráz si exporty ničí a `EndCardOverlayTests` pak padají. Stačí číslo procesu ve jménu souboru. Soubor je společný s iPhonem (našel Mac 2.0 08)
 - [ ] Podcast a vlog, nápady od kritiků (Mac 2.0 08): export jen zvuku, čtení dílu přes celé okno, čas u dílu nad hodinu ať se neplete s minutami, srovnat hlasitost dvou lidí v jedné společné nahrávce, vyměnit ilustrační záběr jedním klikem
 - [ ] Další čtení zvuku v 16 kHz (rozbor hlasů, vlna, ticho) používá převod od Applu, který se na mnohahodinových souborech rozchází až o desetiny sekundy. Srovnání a přepis už čtou po svém (`Aligning.read`), ostatní zatím ne (našel Mac 2.0 08)
 - [x] Jména stop podle obsahu místo V1 a A1, předěl mezi obrazem a zvukem, výšky stop, náhledy nebo jen barvy, nastavení timeline (Mac 2.0 06, 2026-12-24), pro build 4

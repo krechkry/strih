@@ -234,9 +234,9 @@ Pravidla výběru jsou ve `Vlog.swift`: záběr trvá 2 až 5 s, začíná s vě
 
 **Claude** má na totéž příkazy `line_up`, `cameras`, `clean`, `vlog`, `over`, `mix` a `parts` a v popisu nástrojů krátká pravidla řemesla. Projekt založí `start` jako jindy, podcast nebo vlog z něj udělá první z těch příkazů.
 
-**Změřeno** (umělé hlasy, šum, různé začátky a hodiny rozjeté o 21 až 80 miliontin): podcast 3 h, tři kamery a dva mikrofony, srovnání 30 s, chyba na začátku i na konci do 1 ms. Skutečné nahrávky schůzek (39 a 34 min, mikrofon na hlavě proti mikrofonu na stole): 2,5 ms na začátku i na konci, což je cesta zvuku ke stolu. Dvě různé schůzky srovnat odmítne. Přepnutí kamer na třech hodinách (501 záběrů) 0,07 s, jeden střih přes všechny kamery 0,03 s, paměť do 620 MB, na disku žádná kopie navíc.
+**Změřeno** (umělé hlasy, šum, různé začátky a hodiny rozjeté o 21 až 80 miliontin): podcast 3 h, tři kamery a dva mikrofony, srovnání 30 s, chyba na začátku i na konci do 1 ms. Skutečné nahrávky schůzek (39 a 34 min, mikrofon na hlavě proti mikrofonu na stole): 2,5 ms na začátku i na konci, což je cesta zvuku ke stolu. Dvě různé schůzky srovnat odmítne. Přepnutí kamer na třech hodinách (501 záběrů) 0,07 s, jeden střih přes všechny kamery 0,03 s, paměť do 620 MB, na disku žádná kopie navíc. Export celých tří hodin v 720p trval 9 minut a 202 MB paměti, v hotovém videu sedí oba mikrofony na 0,2 ms na začátku, uprostřed i na konci a obraz do jednoho snímku.
 
-**Nevyzkoušené:** skutečný podcast z několika kamer, poznání čí je která kamera podle skutečných tváří, dva mikrofony ve skutečné místnosti se silným přeslechem, hlasy podle modelu v podcastu s jedním zvukem, plynulé přehrávání a export tříhodinového dílu.
+**Nevyzkoušené:** skutečný podcast z několika kamer, poznání čí je která kamera podle skutečných tváří, dva mikrofony ve skutečné místnosti se silným přeslechem, hlasy podle modelu v podcastu s jedním zvukem, plynulé přehrávání tříhodinového dílu.
 
 ## Jmenovky
 - Jméno a pod ním titul, společný nástup i odchod. Tři vzhledy: čistý, s podkladem, barevný. Vzhled platí pro celý projekt najednou.
