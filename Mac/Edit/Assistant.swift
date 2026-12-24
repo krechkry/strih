@@ -289,7 +289,7 @@ final class Assistant {
         })
         all.append(BomboTool(name: "export", title: "Make the video file",
                       description: "Writes the finished video into the folder the footage came from (its folder BOMBOCUT), never over another file, and says where it is. 720p: to look at, mobile: under 30 MB, to send to a phone, full: as big as the timeline is set to, or as the footage. Run check and look at frames first. The finished file is measured too (black or frozen picture, loudness, silence, whether the words are understood). Nothing is published.",
-                      schema: Self.object(["project": project, "size": ["type": "string", "enum": Delivery.Size.allCases.map(\.rawValue), "description": "Default 720p."], "timeline": Self.prop("string", "Its name, or all: a file for each of them (default: the one you work on).")], required: ["project"]), readOnly: false) { [self] args in
+                      schema: Self.object(["project": project, "size": ["type": "string", "enum": Delivery.Size.allCases.map(\.rawValue), "description": "Default 720p."], "timeline": Self.prop("string", "Its name, or all: a file for each of them (default: the one you work on)."), "hdr": Self.prop("boolean", "10-bit HEVC in HLG, like the iPhone films: only when the person asks, for footage shot in HDR. Filters and LUTs can flatten the brightest highlights."), "anyway": Self.prop("boolean", "Also without damaged files, after it was refused because of them and the person agrees.")], required: ["project"]), readOnly: false) { [self] args in
                 let size = args["size"] as? String ?? "720p"
                 guard let s = Delivery.Size(rawValue: size) else { throw EditError("\"size\" is \(Delivery.Size.names)") }
                 var one = args, out: [String] = []
@@ -297,7 +297,7 @@ final class Assistant {
                 if all { one["timeline"] = nil }
                 let doc = try await copy(one, see: .frames)
                 for d in all ? doc.whole : [doc] {
-                    let made = try await export(d, s)
+                    let made = try await export(d, s, hdr: args["hdr"] as? Bool ?? false, anyway: args["anyway"] as? Bool ?? false)
                     out.append("\(made.url.path)\n\(made.text)\n\(Self.list(made.wrong))")
                 }
                 return .text(out.joined(separator: "\n\n"))
@@ -363,9 +363,9 @@ final class Assistant {
     }
 
     /// `note`: what the export waits for (a model gets it with the answer that says how far it is).
-    func export(_ doc: ProjectDoc, _ size: Delivery.Size, to folder: URL? = nil, note: ((String) -> Void)? = nil) async throws -> (url: URL, text: String, wrong: [String]) {
+    func export(_ doc: ProjectDoc, _ size: Delivery.Size, hdr: Bool = false, anyway: Bool = false, to folder: URL? = nil, note: ((String) -> Void)? = nil) async throws -> (url: URL, text: String, wrong: [String]) {
         let meter = Patience.meter
-        return try await Delivery.export(doc, size, to: folder, note: note ?? { meter?.tell(nil, $0) }) { meter?.tell($0, nil) }
+        return try await Delivery.export(doc, size, hdr: hdr, anyway: anyway, to: folder, note: note ?? { meter?.tell(nil, $0) }) { meter?.tell($0, nil) }
     }
 
     /// Projects over a folder's footage, and the footage by its names in them.

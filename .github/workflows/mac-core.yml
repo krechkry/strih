@@ -7,6 +7,11 @@ on:
     paths-ignore: ['android/**', 'docs/**']
   workflow_dispatch:
 
+# one run at a time and one waiting: a newer push takes the place of the one that waits
+concurrency:
+  group: mac-core-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   test:
     runs-on: macos-15

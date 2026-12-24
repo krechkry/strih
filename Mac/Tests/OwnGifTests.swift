@@ -64,6 +64,13 @@ final class OwnGifTests: XCTestCase {
         let layer = p.overlays.first { $0.isAdjustment }!.id
         try p.apply(.moves(of: layer, a))
         XCTAssertEqual(p.overlays.first { $0.id == layer }?.anim.outAnim, .fade)
+        // a whole Stack comes and goes as one, its clips stay as they are
+        let stack = UUID()
+        try p.edit(settled: true) { q in try q.stackUp([q.clips[0].id, q.clips[1].id], id: stack) }
+        let was = p.clips.map(\.anim)
+        try p.apply(.moves(of: stack, a))
+        XCTAssertEqual(p.stacks.first { $0.id == stack }?.anim, a)
+        XCTAssertEqual(p.clips.map(\.anim), was)
         a.inDur = -1
         XCTAssertThrowsError(try p.apply(.moves(of: text, a)))
     }

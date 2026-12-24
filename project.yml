@@ -303,6 +303,7 @@ targets:
           - GifTests.swift
           - GuideTests.swift
           - HSLSpeedTests.swift
+          - HDRLookTests.swift
           - HeldFramesShadowTests.swift
           - HoldFramesTests.swift
           - InvertColorFXTests.swift

@@ -61,7 +61,8 @@ public enum BombocutTool {
       check PROJECT [--length 90]           what the app measures, also against the length from the brief
       edit PROJECT 'JSON' or @FILE.json     edits, all or none [--job NAME] [--title TEXT] [--base REVISION]  (base: the revision you looked at, what the person changed since stays)
       help edit                             every edit and how it is written
-      export PROJECT [--size 720p|mobile|1080p|full] [--to FOLDER]  (mobile: under 30 MB, to send to a phone)
+      export PROJECT [--size 720p|mobile|1080p|full] [--hdr] [--anyway] [--to FOLDER]  (mobile: under 30 MB, to send to a phone;
+                                        anyway: also when damaged files will be missing in it)
                                             the finished video, into the folder of its footage (never over another file)
       write PROJECT srt|vtt|text|transcript...  captions and what is said as files next to the video [--to FOLDER]
                                             description TEXT saves a text for the post
@@ -304,9 +305,9 @@ public enum BombocutTool {
             let size = option("size") ?? "720p", to = option("to").map { URL(fileURLWithPath: $0, isDirectory: true) }
             guard let s = Delivery.Size(rawValue: size) else { throw EditError("--size is \(Delivery.Size.names)") }
             var out: [String] = []
-            let doc = try await copy()
+            let doc = try await copy(), hdr = flag("hdr"), anyway = flag("anyway")
             for d in all ? doc.whole : [doc] {
-                let made = try await model.export(d, s, to: to, note: { if !$0.isEmpty { tell($0) } })
+                let made = try await model.export(d, s, hdr: hdr, anyway: anyway, to: to, note: { if !$0.isEmpty { tell($0) } })
                 out.append("\(made.url.path)\n\(made.text)\n\(Assistant.list(made.wrong))")
             }
             return out.joined(separator: "\n\n")

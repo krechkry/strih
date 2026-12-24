@@ -233,7 +233,7 @@ enum DamagedMedia {
     nonisolated(unsafe) static var patience = 6.0
 
     /// How far a reading got, for whoever watches it.
-    private final class Reading: @unchecked Sendable {
+    private final class Progress: @unchecked Sendable {
         private let lock = NSLock()
         private var last: Double
         private var moved = Date()
@@ -256,7 +256,7 @@ enum DamagedMedia {
     /// was no time to get that far.
     private static func watched(_ r: AVAssetReader, _ o: AVAssetReaderTrackOutput, from: Double, until: Date) async -> Double? {
         nonisolated(unsafe) let reader = r, out = o
-        let state = Reading(from)
+        let state = Progress(from)
         Thread.detachNewThread {
             if reader.startReading() {
                 var more = true
@@ -399,7 +399,14 @@ enum DamagedMedia {
             if ends[m] == nil { ends[m] = await cutOff(s.url, s.part) ?? .infinity }
             guard let end = ends[m], end < s.to - 0.05 else { continue }
             let f = Found(suspect: s, source: end)
-            if playsWithout(f) { handle([f]) } else { note(s.url, from: end, onward: true) }
+            if playsWithout(f) { handle([f]); continue }
+            #if BOMBO_NATIVE_MAC
+            // (a Mac reads a little ahead and stops before the last whole picture)
+            let reached = await breaks(s.url, s.part, from: 0, to: max(0.1, end - 0.25)) ?? end
+            note(s.url, from: min(end, reached), onward: true)
+            #else
+            note(s.url, from: end, onward: true)
+            #endif
         }
     }
 
@@ -481,6 +488,59 @@ enum DamagedMedia {
         var seen = Set<String>()
         return String(format: loc("Left out because the file is damaged: %@"), names.filter { seen.insert($0).inserted }.prefix(5).joined(separator: ", "))
     }
+
+    #if BOMBO_NATIVE_MAC
+    /// The same for the Mac, where clips have names and lie on every track: a line for each file, once (`Reading.name`).
+    static func missing(in p: Project) -> [String] {
+        var lines: [String] = []
+        func say(_ s: String) { if !lines.contains(s) { lines.append(s) } }
+        func name(_ f: String) -> String { L("“\(Reading.name(f))”", "„\(Reading.name(f))“") }
+        func left(_ f: String, _ part: Part) -> Bool { isLeftOut(Paths.mediaURL(f), part) }
+        let starts = p.clipStarts, A = p.canvas.aspect
+        let up = p.overlays.compactMap { o in o.clip == nil ? nil : o.asClip(canvas: A).map { ($0, o.start) } }
+        for (c, start) in p.clips.indices.map({ (p.clips[$0], starts[$0]) }) + up where !c.isOff && !c.isGap {
+            let n = name(c.mediaFile), at = clock(start)
+            if left(c.mediaFile, .file) { say(L("the shot \(n) at \(at) can't be opened", "záběr \(n) v čase \(at) nejde otevřít")); continue }
+            if c.volume > 0.001, SpeechCleanup.sound(c.soundSource) == nil, left(c.mediaFile, .sound) { say(L("the sound of \(n) at \(at)", "zvuk záběru \(n) v čase \(at)")) }
+            let rt = c.retime
+            guard let a = rt.segs.first, let z = rt.segs.last else { continue }
+            let own = Suspect(url: Paths.mediaURL(c.mediaFile), part: .picture, owner: .clip(0), own: false, from: a.src0, to: z.src0 + z.srcLen,
+                              start: start, end: start + rt.outDuration, place: { start + rt.local(atSource: $0) })
+            if let from = brokenSpot(own) { say(L("the picture of \(n) from \(clock(own.place(from)))", "obraz záběru \(n) od \(clock(own.place(from)))")) }
+        }
+        for o in p.overlays where !o.isOff && o.clip == nil {
+            guard let f = o.kind.mediaFile else { continue }
+            let n = name(f), at = clock(o.start)
+            if left(f, .picture) { say(L("\(n) at \(at)", "\(n) v čase \(at)")) }
+            else if o.kind.isVideo, o.volume > 0.001, left(f, .sound) { say(L("the sound of \(n) at \(at)", "zvuk záběru \(n) v čase \(at)")) }
+        }
+        for a in p.audio where !a.isOff && a.volume > 0.001 && SpeechCleanup.sound(p.soundSource(a, end: p.duration)) == nil && left(a.file, .sound) {
+            say(L("the sound “\(a.name)”", "zvuk „\(a.name)“"))
+        }
+        return lines
+    }
+
+    /// The second of the file its picture ends at too soon (a copy cut off by a full disk), once that is known.
+    static func endsAt(_ url: URL) -> Double? {
+        lock.lock(); let k = spots[url.path]; lock.unlock()
+        guard let k, k.onward, k.version == version(url) else { return nil }
+        return k.from
+    }
+
+    /// Where the export stopped and what to do about it (nil: only the app's own copies, they are made again).
+    static func stopped(at found: [Found]) -> String? {
+        let some = found.filter { !$0.suspect.own }
+        guard !some.isEmpty else { return nil }
+        let names = some.prefix(3).map { f in L("“\(Reading.name(f.suspect.url.lastPathComponent))” at \(clock(f.at))", "„\(Reading.name(f.suspect.url.lastPathComponent))“ v čase \(clock(f.at))") }
+        let list = names.joined(separator: ", ")
+        guard some.allSatisfy(playsWithout) else {
+            return L("A file is damaged: \(list). Cut that spot out or add the file again, then export once more.",
+                     "Některý soubor je poškozený: \(list). Vystřihni to místo, nebo soubor přidej znovu, a pak exportuj ještě jednou.")
+        }
+        return L("A file is damaged: \(list). Add it again, or export once more and the video is made without it.",
+                 "Některý soubor je poškozený: \(list). Přidej ho znovu, nebo exportuj ještě jednou a video se udělá bez něj.")
+    }
+    #endif
 
     /// 1:05
     static func clock(_ t: Double) -> String {
