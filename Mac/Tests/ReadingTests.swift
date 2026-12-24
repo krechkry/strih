@@ -69,6 +69,9 @@ final class ReadingTests: XCTestCase {
         small.transform.scale = 0.4
         p.overlays = [Overlay.of(small, at: 10.4, canvas: p.canvas.aspect)]
         p.normalizeOverlays()
+        // and a sound and a picture in the picture nobody can read
+        p.audio = [AudioItem(file: c.locked.mediaFile, name: "Zvuk", sourceDuration: 6, start: 0, duration: 4)]
+        p.overlays.append(Overlay(kind: .video(file: c.gone.mediaFile, sourceDuration: 2, inPoint: 0), start: 0.5, duration: 1))
         for preview in [true, false] {
             LookStore.shared.update(p.clips)
             CutLive.shared.update(p.clips)
@@ -130,6 +133,6 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(Reading.roots(["/Volumes/Disk/Akce/K1", "/Volumes/Disk/Akce/K2", "/Volumes/Jiný/Akce"]), ["/Volumes/Disk/Akce", "/Volumes/Jiný/Akce"])
         XCTAssertEqual(Reading.roots(["/Volumes/Disk"]), ["/Volumes/Disk"])
         XCTAssertEqual(Reading.roots([]), [])
-        XCTAssertTrue(Reading.isIn("/a/b/c.mov", "/a/b") && !Reading.isIn("/a/bc/c.mov", "/a/b"))
+        XCTAssertTrue(Reading.isIn("/a/b/c.mov", "/a/b") && !Reading.isIn("/a/bc/c.mov", "/a/b") && Reading.isIn("/private/tmp/a/b.mov", "/tmp/a") && Reading.isIn("/tmp/a/b.mov", "/private/tmp/a"))
     }
 }

@@ -49,7 +49,9 @@ enum Reading: Hashable, Sendable {
 
     // MARK: Folders
 
-    static func isIn(_ path: String, _ folder: String) -> Bool { path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/") }
+    /// One place has two names: /private/tmp/x is /tmp/x.
+    static func plain(_ path: String) -> String { ["/private/tmp/", "/private/var/"].contains { path.hasPrefix($0) } ? String(path.dropFirst(8)) : path }
+    static func isIn(_ path: String, _ folder: String) -> Bool { let f = plain(folder); return plain(path).hasPrefix(f.hasSuffix("/") ? f : f + "/") }
 
     /// The fewest folders these are all in, and never somebody's whole Desktop or disk when nothing lies right on it.
     /// `one`: just what they have in common.

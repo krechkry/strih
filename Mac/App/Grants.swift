@@ -97,6 +97,9 @@ final class Grants {
 
     // MARK: What can be read
 
+    /// All of the open project's video can be read.
+    func isWhole(_ s: Session) -> Bool { bad.isEmpty || !s.p.neededFiles.contains { bad[$0] != nil } }
+
     /// Everything that is on the screen: the open project with its footage, or the videos of all projects.
     private var files: Set<String> {
         if let s = Desk.shared.session { return s.p.neededFiles.union(s.shots.map(\.file)) }
@@ -171,9 +174,9 @@ final class Grants {
 
     static func troubles(_ bad: [String: Reading]) -> [Trouble] {
         Reading.groups(bad).flatMap { g -> [Trouble] in
-            let at = g.files.reduce(into: [String: String]()) { $0[$1] = Reading.target($1).deletingLastPathComponent().path }
+            let at = g.files.reduce(into: [String: String]()) { $0[$1] = Reading.plain(Reading.target($1).deletingLastPathComponent().path) }
             guard g.why == .locked else { return [Trouble(why: g.why, files: g.files, folder: Reading.roots(Set(at.values), one: true).first ?? "")] }
-            let known = (ClaudeLink.shared.folders + own()).map(\.path), dirs = Set(at.values)
+            let known = (ClaudeLink.shared.folders + own()).map { Reading.plain($0.path) }, dirs = Set(at.values)
             // (a folder the person let the app into once and whose mark is no good any more is the one to pick again)
             let top = dirs.reduce(into: [String: String]()) { o, d in o[d] = known.filter { $0 == d || Reading.isIn(d, $0) }.max { $0.count < $1.count } }
             let rest = Reading.roots(dirs.filter { top[$0] == nil })
@@ -226,8 +229,8 @@ final class Grants {
         }
         let rest = left()
         guard !rest.isEmpty else { return Desk.shared.say(L("The footage is back.", "Záběry jsou zpátky.")) }
-        // (a folder that was of no use isn't kept)
-        if rest.count == t.files.count { Self.save(Self.own().filter { $0.path != u.path }); openFolders() }
+        // (a folder that was of no use isn't kept, unless another video is made of what is in it)
+        if rest.count == t.files.count, !Files.links().values.contains(where: { Reading.isIn($0, u.path) }) { Self.save(Self.own().filter { $0.path != u.path }); openFolders() }
         let n = Self.names(rest, 2)
         Desk.shared.say(rest.count == t.files.count ? L("The footage isn't in \"\(u.lastPathComponent)\". I am looking for \(n).", "Ve složce „\(u.lastPathComponent)“ ty záběry nejsou. Hledám \(n).")
             : L("Some of the footage isn't in \"\(u.lastPathComponent)\": \(n).", "Něco ve složce „\(u.lastPathComponent)“ není: \(n)."), bad: true)
@@ -284,8 +287,10 @@ extension Reading {
 struct TroubleBar: View {
     let s: Session
     private var all: [Grants.Trouble] {
+        let bad = Grants.shared.bad
+        guard !bad.isEmpty else { return [] }
         let mine = s.p.neededFiles.union(s.shots.map(\.file))
-        return Grants.troubles(Grants.shared.bad.filter { mine.contains($0.key) })
+        return Grants.troubles(bad.filter { mine.contains($0.key) })
     }
     /// Something in the video can still be played.
     private var plays: Bool { s.p.neededFiles.contains { Grants.shared.bad[$0] == nil } }
