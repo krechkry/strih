@@ -47,12 +47,14 @@ enum Aligning {
 
     // MARK: Reading
 
-    /// The sound of a file as mono, in pieces with the second each starts at.
+    /// The sound of a file as mono, in pieces with the second each starts at. It is read as fast as it was recorded and
+    /// made slower here: the reader's own conversion adds a little to every piece of the file, which is up to half a
+    /// second in three hours of a camera.
     static func read(_ url: URL, rate: Double, from: Double = 0, to: Double? = nil, _ each: ([Float], Double) -> Void) async throws {
         let asset = AVURLAsset(url: url)
         guard let track = await AudioPick.track(asset) else { return }
         let reader = try AVAssetReader(asset: asset)
-        let out = AVAssetReaderTrackOutput(track: track, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVLinearPCMBitDepthKey: 32, AVLinearPCMIsFloatKey: true, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false])
+        let out = AVAssetReaderTrackOutput(track: track, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 32, AVLinearPCMIsFloatKey: true, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false])
         out.alwaysCopiesSampleData = false
         guard reader.canAdd(out) else { return }
         reader.add(out)
@@ -62,18 +64,95 @@ enum Aligning {
         }
         guard reader.startReading() else { throw reader.error ?? CocoaError(.fileReadUnknown) }
         defer { reader.cancelReading() }
+        var slower: Slower?
         while let b = out.copyNextSampleBuffer() {
             try Task.checkCancellation()
             guard let d = CMSampleBufferGetDataBuffer(b), let f = CMSampleBufferGetFormatDescription(b), let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(f) else { continue }
-            let ch = max(1, Int(asbd.pointee.mChannelsPerFrame)), n = CMSampleBufferGetNumSamples(b)
-            guard n > 0 else { continue }
+            let ch = max(1, Int(asbd.pointee.mChannelsPerFrame)), n = CMSampleBufferGetNumSamples(b), own = asbd.pointee.mSampleRate
+            guard n > 0, own > 0 else { continue }
             var raw = [Float](repeating: 0, count: n * ch), mono = [Float](repeating: 0, count: n)
             let got = raw.withUnsafeMutableBytes { CMBlockBufferCopyDataBytes(d, atOffset: 0, dataLength: min(CMBlockBufferGetDataLength(d), $0.count), destination: $0.baseAddress!) }
             guard got == noErr else { continue }
             for c in 0..<ch { raw.withUnsafeBufferPointer { vDSP_vadd(mono, 1, $0.baseAddress! + c, vDSP_Stride(ch), &mono, 1, vDSP_Length(n)) } }
-            each(mono, CMSampleBufferGetPresentationTimeStamp(b).seconds)
+            if ch > 1 { mono = vDSP.divide(mono, Float(ch)) }
+            let t = CMSampleBufferGetPresentationTimeStamp(b).seconds
+            // (a hole in the file, or another rate from here on: a new row of samples)
+            if let s = slower, s.own != own || abs(s.next - t) > 0.005 { slower!.end(each); slower = nil }
+            if slower == nil { slower = Slower(own: own, rate: rate, start: t) }
+            slower!.eat(mono, each)
         }
         if reader.status == .failed { throw reader.error ?? CocoaError(.fileReadUnknown) }
+        slower?.end(each)
+    }
+
+    /// Sound with fewer samples a second. Every sample is counted from the first one, so nothing adds up over hours.
+    struct Slower {
+        let own: Double, rate: Double, start: Double
+        private let step: Double, half: Int, low: [Float]
+        /// The samples not needed up yet, the first of them is number `first`.
+        private var some: [Float], first: Int
+        private var came = 0, made = 0
+        /// When the next sample has to come.
+        var next: Double { start + Double(came) / own }
+
+        init(own: Double, rate: Double, start: Double) {
+            (self.own, self.rate, self.start) = (own, rate, start)
+            step = own / rate
+            // tones the slower sound can't hold have to go first
+            half = step > 1 ? Int((8 * step).rounded(.up)) : 0
+            let cut = 0.45 / step, n = half
+            var h: [Float] = [1]
+            if n > 0 {
+                h = (-n...n).map { k in
+                    let x = Double(k), wave = k == 0 ? 2 * cut : sin(2 * .pi * cut * x) / (.pi * x)
+                    return Float(wave * (0.5 + 0.5 * cos(.pi * x / Double(n + 1))))
+                }
+                h = vDSP.divide(h, vDSP.sum(h))
+            }
+            low = h
+            some = [Float](repeating: 0, count: n)
+            first = -n
+        }
+
+        mutating func eat(_ x: [Float], _ each: ([Float], Double) -> Void) {
+            some += x
+            came += x.count
+            // (in long pieces: most of the work is starting one)
+            if some.count > 32_768 { make(each) }
+        }
+        mutating func end(_ each: ([Float], Double) -> Void) {
+            let last = Int((Double(came) / step).rounded(.up))
+            some += [Float](repeating: 0, count: half + 2)
+            make(each, upTo: last)
+        }
+
+        private mutating func make(_ each: ([Float], Double) -> Void, upTo last: Int = .max) {
+            // sample `k` lies at `k * step` of the fast ones and needs `half` of them around it
+            let have = first + some.count - half - 2
+            let n = min(last, Int((Double(have) / step).rounded(.down)) + 1) - made
+            guard have >= 0, n > 0 else { return }
+            let a = Int((Double(made) * step).rounded(.down)), b = Int((Double(made + n - 1) * step).rounded(.down)) + 1
+            var out = [Float](repeating: 0, count: n)
+            let even = step.rounded() == step, count = b - a + 1
+            some.withUnsafeBufferPointer { p in
+                let x = p.baseAddress! + (a - half - first)
+                if even {
+                    vDSP_desamp(x, vDSP_Stride(step), low, &out, vDSP_Length(n), vDSP_Length(low.count))
+                } else {
+                    var y = [Float](repeating: 0, count: count)
+                    vDSP_conv(x, 1, low, 1, &y, 1, vDSP_Length(count), vDSP_Length(low.count))
+                    for k in 0..<n {
+                        let at = Double(made + k) * step - Double(a), i = Int(at), f = Float(at - Double(i))
+                        out[k] = y[i] + (y[min(i + 1, count - 1)] - y[i]) * f
+                    }
+                }
+            }
+            let t = start + Double(made) / rate
+            made += n
+            let keep = Int((Double(made) * step).rounded(.down)) - half
+            if keep > first { some.removeFirst(min(some.count, keep - first)); first = keep }
+            each(out, t)
+        }
     }
 
     /// Listens to a whole recording. `progress`: seconds of it read so far.

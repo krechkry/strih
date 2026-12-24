@@ -379,6 +379,41 @@ final class RigTests: XCTestCase {
     }
 
     /// Hundreds of pieces of two microphones, one with a clock that runs wrong: heard where they belong, from one track each.
+    /// A tone at the end of a long recording is where it was, however the pieces of the file are cut.
+    func testSlowerSoundLosesNoTime() async throws {
+        for (own, rate) in [(48_000.0, 8000.0), (44_100, 8000), (44_100, 16_000), (8000, 16_000)] {
+            let long = 400.0, all = Int(long * own)
+            var s = Aligning.Slower(own: own, rate: rate, start: 5), out: [Float] = [], first: Double?, k = 0, jump = 0.0
+            func each(_ x: [Float], _ t: Double) {
+                if first == nil { first = t }
+                jump = max(jump, abs(t - 5 - Double(out.count) / rate))
+                out += x
+            }
+            while k < all {
+                let n = min(1 + (k * 7919) % 5003, all - k)
+                s.eat((k..<(k + n)).map { Float(sin(2 * .pi * 300 * Double($0) / own)) }, each)
+                k += n
+            }
+            s.end(each)
+            XCTAssertEqual(first, 5)
+            XCTAssertLessThan(jump, 1e-6)
+            XCTAssertEqual(Double(out.count), long * rate, accuracy: 1, "\(own) to \(rate)")
+            let end = out.count - 2000, off = (end..<(end + 1500)).map { abs(Double(out[$0]) - sin(2 * .pi * 300 * Double($0) / rate)) }.max()!
+            XCTAssertLessThan(off, 0.02, "\(own) to \(rate)")
+        }
+        // a real file
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let f = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2)!, b = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: 48_000)!
+        b.frameLength = 48_000
+        for i in 0..<48_000 { for c in 0..<2 { b.floatChannelData![c][i] = Float(sin(2 * .pi * 300 * Double(i) / 48_000)) } }
+        try { let w = try AVAudioFile(forWriting: url, settings: f.settings); for _ in 0..<300 { try w.write(from: b) } }()
+        var heard = 0, last: [Float] = []
+        try await Aligning.read(url, rate: 8000) { x, _ in heard += x.count; last = x }
+        XCTAssertEqual(heard, 300 * 8000)
+        XCTAssertEqual(last.max() ?? 0, 1, accuracy: 0.02)
+    }
+
     func testTheSoundOfHundredsOfPieces() async throws {
         let id = UUID().uuidString
         var parts: [Rig.Part] = []

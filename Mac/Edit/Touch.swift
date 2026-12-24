@@ -69,9 +69,10 @@ extension Project {
         for (id, v) in o0 where o1[id] != v { out.insert(.layer(id)) }
         for id in o1.keys where o0[id] == nil { out.insert(.layer(id)) }
         // a layer that sits on another moment of the footage now: it moved by itself, or the footage under it went
-        for o in overlays where o0[o.id] != nil {
-            guard let x = old.overlays.first(where: { $0.id == o.id }) else { continue }
-            if let a = old.locate(x.start + 0.001), let b = locate(o.start + 0.001), a.media != b.media || abs(a.src - b.src) > 0.05 { out.insert(.layer(o.id)) }
+        let places = (old: old.places, new: self.places), began = Dictionary(old.overlays.map { ($0.id, $0.start) }, uniquingKeysWith: { a, _ in a })
+        for o in overlays {
+            guard let start = began[o.id] else { continue }
+            if let a = old.locate(start + 0.001, places.old), let b = locate(o.start + 0.001, places.new), a.media != b.media || abs(a.src - b.src) > 0.05 { out.insert(.layer(o.id)) }
         }
 
         func sounds(_ p: Project) -> [UUID: AudioItem] {

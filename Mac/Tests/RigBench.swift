@@ -32,6 +32,15 @@ final class RigBench: XCTestCase {
         let parts = try await RigAlign.align(files, url: url)
         print(String(format: "BENCH align %d files: %.1f s, %.0f MB", files.count, Date().timeIntervalSince(t), memory()))
         for p in parts { print("BENCH part", p.name, p.isMic ? "mic" : "camera", p.number, p.at.map { String(format: "at %.3f rate %.6f", $0, p.rate) } ?? "LOST", p.how ?? "") }
+        // `truth.json`: when each recording began and how much its clock runs wrong (millionths), against the first microphone
+        if let d = try? Data(contentsOf: folder.appendingPathComponent("truth.json")), let truth = try JSONSerialization.jsonObject(with: d) as? [String: [Double]] {
+            func off(_ p: Rig.Part, _ own: Double) -> Double { p.clock(own) - (truth[p.name]![0] + own / (1 + truth[p.name]![1] / 1e6)) }
+            for p in parts where p.at != nil && truth[p.name] != nil {
+                let e = [off(p, 0), off(p, p.length)]
+                print(String(format: "BENCH off %@: %.1f ms at the start, %.1f ms at the end", p.name, e[0] * 1000, e[1] * 1000))
+                XCTAssertLessThan(max(abs(e[0]), abs(e[1])), 0.02, p.name)
+            }
+        }
         var p = Project(name: "Podcast")
         p.canvas = Canvas(ratioW: 16, ratioH: 9)
         timed("lay") { p.layRig(parts, made: made) }

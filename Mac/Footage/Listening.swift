@@ -144,26 +144,27 @@ enum Listening {
 
     /// What is said, straight from a file.
     static func words(_ url: URL, length: Double, language: String) async throws -> [Spoken.Word] {
-        let asset = AVURLAsset(url: url)
-        guard let track = await AudioPick.track(asset) else { return [] }
+        guard await AudioPick.track(AVURLAsset(url: url)) != nil else { return [] }
         let wav = FileManager.default.temporaryDirectory.appendingPathComponent("footage-\(UUID().uuidString).wav")
         defer { try? FileManager.default.removeItem(at: wav) }
         try await Task.detached(priority: Footage.pace) {
-            let reader = try AVAssetReader(asset: asset)
-            let out = AVAssetReaderTrackOutput(track: track, outputSettings: Transcriber.monoSettings)
-            reader.add(out)
-            guard reader.startReading() else { throw reader.error ?? EditError("the sound can't be read") }
             let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
             let file = try AVAudioFile(forWriting: wav, settings: format.settings)
-            var written = 0
-            while let sb = out.copyNextSampleBuffer() {
-                let n = CMSampleBufferGetNumSamples(sb)
-                guard n > 0, let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(n)) else { continue }
-                buf.frameLength = AVAudioFrameCount(n)
-                CMSampleBufferCopyPCMDataIntoAudioBufferList(sb, at: 0, frameCount: Int32(n), into: buf.mutableAudioBufferList)
-                try file.write(from: buf)
-                written += n
+            var written = 0, failed: Error?
+            func write(_ x: ArraySlice<Float>) {
+                guard failed == nil, !x.isEmpty, let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(x.count)) else { return }
+                buf.frameLength = buf.frameCapacity
+                x.withUnsafeBufferPointer { buf.floatChannelData![0].update(from: $0.baseAddress!, count: x.count) }
+                do { try file.write(from: buf) } catch { failed = error }
+                written += x.count
             }
+            // (every word has to be where it is said after three hours too, see `Aligning.read`)
+            try await Aligning.read(url, rate: 16_000) { some, t in
+                let hole = Int((t * 16_000).rounded()) - written
+                if hole > 80, hole < 16_000 * 3600 { write([Float](repeating: 0, count: hole)[...]) }
+                write(hole < -80 ? some.dropFirst(-hole) : some[...])
+            }
+            if let failed { throw failed }
             // (the model needs a second at least)
             if written < 24_000, let quiet = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(24_000 - written)) {
                 quiet.frameLength = quiet.frameCapacity
