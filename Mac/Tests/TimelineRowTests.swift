@@ -121,6 +121,54 @@ final class TimelineRowTests: XCTestCase {
     }
 
     /// Folders and the name of the project belong to all timelines.
+    func testTheOnlyOneIsRenamed() throws {
+        var d = EditTests.doc()
+        let was = d.project
+        try d.turn(.name(d.timeline, "Film", named: true), what: "jméno")
+        XCTAssertEqual(d.project.tabs.map(\.name), ["Film"])
+        try d.perform([.canvas(Canvas(ratioW: 1, ratioH: 1))], what: "tvar")
+        XCTAssertEqual(d.project.timelineName, "Film")
+        try d.undo()
+        XCTAssertEqual(try d.undo(), "jméno")
+        same(d.project, was)
+        XCTAssertEqual(try d.redo(), "jméno")
+        // the next one lies beside it, and it keeps its name
+        try d.turn(.put(NewTimeline.empty(in: d), at: 1, hold: false), what: "nová")
+        XCTAssertEqual(d.project.tabs.map(\.name), ["Film", "Na výšku"])
+    }
+
+    /// Resolution and frame rate: each timeline has its own, a copy takes them along, a step back takes them back.
+    func testSizeOfEveryTimeline() async throws {
+        var d = EditTests.doc()
+        let main = d.timeline
+        try d.perform([.size(side: 2160, fps: 50)], what: "rozlišení")
+        XCTAssertEqual(d.log.last?.touches, [.project])
+        let t = try await NewTimeline.copy(of: d)
+        try d.turn(.put(t, at: 1, hold: true), what: "nová")
+        XCTAssertEqual(d.project.videoSize?.said, "2160p, 50 fps")
+        try d.perform([.size(side: nil, fps: 25)], what: "snímky")
+        XCTAssertEqual(d.project.videoSize?.said, "25 fps")
+        d.look(at: main)
+        XCTAssertEqual(d.project.videoSize?.said, "2160p, 50 fps")
+        XCTAssertTrue(DocText(doc: d).timelines().contains("made in 2160p, 50 fps"))
+        XCTAssertEqual(try d.undo(), "rozlišení")
+        XCTAssertNil(d.project.videoSize)
+        try d.perform([.size(side: 1080, fps: nil)], what: "a"); try d.perform([.size(side: nil, fps: nil)], what: "b")
+        XCTAssertNil(d.project.videoSize, "nothing picked, nothing saved")
+        XCTAssertThrowsError(try d.perform([.size(side: 333, fps: nil)], what: "x"))
+        XCTAssertThrowsError(try d.perform([.size(side: nil, fps: 0)], what: "x"))
+    }
+
+    func testSizeByTheFootage() {
+        var p = Project(name: "x")
+        p.clips = [Clip(mediaFile: "a", sourceDuration: 3), Clip(mediaFile: "b", sourceDuration: 9)]
+        let f = VideoSize.facts(p, ["a": (2160, 50), "b": (720, 23.98)])
+        XCTAssertEqual([Double(f.short), f.fps], [2160, 23.976])
+        XCTAssertEqual([VideoSize.most(720), VideoSize.most(1600), VideoSize.most(3000)], [1080, 1600, 2160])
+        XCTAssertEqual([VideoSize.rate(23.976), VideoSize.rate(23.976, czech: true), VideoSize.rate(25)], ["23.98", "23,98", "25"])
+        XCTAssertEqual(VideoSize.facts(Project(name: ""), [:]).short, 1080)
+    }
+
     func testWhatBelongsToAll() throws {
         var d = EditTests.doc()
         let main = d.timeline, t = copy(d)
@@ -495,6 +543,12 @@ final class TimelineRowTests: XCTestCase {
         let now = try await store.copy(d.project.id)
         XCTAssertEqual(now.project.clips[0].volume, 1)
         XCTAssertEqual(now.project.timelines?.others[0].video.clips[0].volume, 0.1)
+        // what it is made in: only what is named changes
+        _ = try await run("edit", id, "[{\"do\":\"size\",\"to\":\"1440p\",\"fps\":50}]", "--timeline", "2")
+        _ = try await run("edit", id, "[{\"do\":\"size\",\"to\":\"auto\"}]", "--timeline", "2")
+        said = try await run("timelines", id)
+        XCTAssertTrue(said.contains("clips, made in 50 fps"), said)
+        do { _ = try await run("edit", id, "[{\"do\":\"size\",\"to\":\"obrovské\"}]"); XCTFail("no such size") } catch {}
         said = try await run("timelines", id, "delete", "Krátká")
         XCTAssertFalse(said.contains("Krátká"), said)
     }
@@ -512,6 +566,9 @@ final class TimelineRowTests: XCTestCase {
         let t = try await NewTimeline.copy(of: d, part: 0...1, shape: Canvas(ratioW: 16, ratioH: 9))
         try d.turn(.put(t, at: 1, hold: false), what: "nová")
         try d.turn(.put(NewTimeline.empty(in: d), at: 2, hold: false), what: "prázdná")
+        d.look(at: t.id)
+        try d.perform([.size(side: nil, fps: 50)], what: "snímky")
+        d.look(at: d.project.timelineIDs[0])
         let whole = d.whole
         XCTAssertEqual(whole.map { Delivery.name(of: $0) }, ["Reka Na výšku", "Reka Úsek"], "an empty one isn't made")
         var out: [URL] = []
@@ -520,8 +577,9 @@ final class TimelineRowTests: XCTestCase {
         var seen: [String] = []
         for u in out {
             let a = AVURLAsset(url: u), track = try await a.loadTracks(withMediaType: .video)[0], z = try await track.load(.naturalSize), long = try await a.load(.duration).seconds
-            seen.append("\(Int(z.width))x\(Int(z.height)) \(Int(long.rounded())) s")
+            let fps = try await track.load(.nominalFrameRate)
+            seen.append("\(Int(z.width))x\(Int(z.height)) \(Int(long.rounded())) s" + (fps > 45 ? " 50" : ""))
         }
-        XCTAssertEqual(seen, ["720x1280 2 s", "1280x720 1 s"])
+        XCTAssertEqual(seen, ["720x1280 2 s", "1280x720 1 s 50"])
     }
 }

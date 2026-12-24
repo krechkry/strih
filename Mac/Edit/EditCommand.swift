@@ -95,6 +95,8 @@ enum EditCommand: Codable, Equatable {
     /// A silent shot over the talk, which goes on under it.
     case over(Shot)
     case canvas(Canvas)
+    /// What the timeline is made in: the shorter side and frames a second, nil by the footage.
+    case size(side: Int?, fps: Double?)
 
     struct Seen: Codable, Equatable { var camera: Int, from: Double, to: Double }
 

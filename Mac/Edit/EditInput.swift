@@ -168,6 +168,7 @@ struct EditInput {
     (normal, screen, multiply, overlay, softLight, add, lighten, darken, difference); "clip" instead of "layer" for clips on the first track, they mix with the background; \
     {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}; \
+    {"do":"size","to":"1080p","fps":25} what the finished video of this timeline is made in, only when the person asks (720p, 1080p, 1440p, 2160p or "auto": by the footage; "fps" too); \
     {"do":"tidy"} sorts the timeline into tracks by what things are, from the top: texts and GIFs, adjustments, b-roll, video, then voice, music, sounds. The picture and the sound stay the same. New things find their track by themselves; \
     {"do":"parts","parts":[{"name":"Intro","clip":"c1"},{"name":"Interview","clip":"c4","at":12.5,"color":"violet"}]} the parts of the video, a colored strip over the tracks: all of them anew, each from the start of a clip or from "at" (seconds in its footage) to the next one. They move along with their clips. YouTube chapters are made of them (write, chapters).
     TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only in these clips, the other lines stay); \
@@ -493,6 +494,16 @@ struct EditInput {
             let p = try text("to").split(separator: ":").compactMap { Double($0) }
             guard p.count == 2, p[0] > 0, p[1] > 0, p[0] / p[1] < 10, p[1] / p[0] < 10 else { throw EditError("the shape has to be like 9:16") }
             return [.canvas(Canvas(ratioW: p[0], ratioH: p[1]))]
+
+        case "size":
+            guard x["to"] != nil || x["fps"] != nil else { throw EditError("size needs \"to\" (1080p) or \"fps\" (25)") }
+            var side = now.videoSize?.side, fps = now.videoSize?.fps
+            if let to = x["to"] {
+                let word = "\(to)".lowercased()
+                side = word == "auto" ? nil : word == "4k" ? 2160 : Int(word.hasSuffix("p") ? String(word.dropLast()) : word) ?? 0
+            }
+            if let f = x["fps"] { fps = "\(f)".lowercased() == "auto" ? nil : (f as? NSNumber)?.doubleValue ?? Double("\(f)") ?? 0 }
+            return [.size(side: side, fps: fps)]
 
         case "captions":
             let t = try Self.preset(x["preset"] as? String), only = x["clip"] == nil ? nil : Set(try await clips(x))

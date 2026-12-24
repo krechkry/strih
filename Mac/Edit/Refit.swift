@@ -332,6 +332,7 @@ enum NewTimeline {
     static func empty(in doc: ProjectDoc, shape: Canvas? = nil, name: String? = nil) -> OtherTimeline {
         var p = Project(name: "")
         p.canvas = shape ?? doc.project.canvas
+        p.videoSize = doc.project.videoSize
         return OtherTimeline(tab: tab(p, doc.project, name, short: false), video: p)
     }
     private static func tab(_ p: Project, _ among: Project, _ name: String?, short: Bool) -> TimelineTab {
