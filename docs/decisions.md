@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, zvuk jako na iPhonu (Mac / 2.0 / 15, build 6)
+Krystof chce na Macu stejné možnosti, rozsahy a výchozí hodnoty jako v 1.5.2 a 1.6.
+- Mikrofon poslouchá, jen když je Nahrát hlas otevřené a vidět. Export, roztřídění, zavření okna i konec appky ho vypnou, rozdělaná nahrávka zůstane.
+- Mikrofon sluchátek přes Bluetooth se sám nevybere, když je tu jiný. Zhoršil by i zvuk videa.
+- Znovu nahradí nahrávku až ve chvíli, kdy je nová hotová, a je to jeden krok zpět. Kdo si to v odpočtu rozmyslí, o nic nepřijde.
+- Mřížka projektu má přednost před značkami hudby, stejně jako na iPhonu.
+- Vypnutí Auto mixu vrátí hlasitosti, jaké byly před prvním vyrovnáním, jako na iPhonu. Dřív na Macu zůstaly.
+- Audio FX jde na Macu slyšet už při najetí myší, bez zásahu do projektu. Na iPhonu to nejde, prst nenajíždí.
+- Průběh hlasitosti s body v čase není ani na iPhonu, takže se nestavěl.
+
 ## 2026-12-24: Mac 2.0, každá timeline má vlastní slot (Mac / 2.0 / 11, build 6)
 Krystof: "nechci aby zůstávala modrá bublina vlevo a od ní vpravo se vytvářely timeline slots. chci aby každá timeline měla tenhle "modrý" slot a při zakliknutí se zobrazil Název a pod ním specifika (1080p 16:9 60fps) s dropdown menu v každém slotu."
 - Rozlišení a snímky za sekundu patří timeline, ne exportu. Export je bere jako výchozí. Bez volby slot říká, co opravdu vyjde, nic si nevymýšlí: prázdná timeline snímky za sekundu neukáže.
