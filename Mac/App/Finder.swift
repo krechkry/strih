@@ -135,7 +135,7 @@ extension Session {
     }
 
     /// Tools of the whole video, there when nothing is selected.
-    private static let whole: Set<Tool> = [.shape, .layer, .gifs, .back, .addSound, .library, .voice, .tempo, .mix]
+    private static let whole: Set<Tool> = [.shape, .layer, .nameTag, .gifs, .back, .addSound, .library, .voice, .tempo, .mix]
     /// Tools that work at the playhead, or inside one clip.
     private static let oneClip: Set<Tool> = [.freeze, .crop, .keyframes, .split]
     /// The clips a tool of clips takes while nothing is selected: those in the marked part, or the one that is seen under

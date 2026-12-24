@@ -251,6 +251,8 @@ struct DocText {
         case let .deleteSound(id): return "delete sound \(n(id))"
         case let .captions(p): return "captions (\(p.language))" + (p.part.map { " from \($0.from.short) of \(n($0.first)) to \($0.to.short) of \(n($0.last))" } ?? "")
         case let .captionStyle(t, _, _): return "style of caption track \(t + 1)"
+        case let .captionTrack(c, at): return "captions in \(c.language)" + (at.map { " instead of track \($0 + 1)" } ?? " on a track of their own")
+        case let .deleteCaptionTrack(k): return "delete caption track \(k + 1)"
         case let .textStyle(id, _): return "style of \(n(id))"
         case let .placeText(id, x, y): return "\(n(id)) at x \(x.short), y \(y.short)"
         case let .cameras(p, _, _): return "line up by the sound: " + p.map { $0.at == nil ? "\(f($0.file)) not found" : "\(f($0.file)) \($0.isMic ? "microphone" : "camera") \($0.number)" }.joined(separator: ", ")

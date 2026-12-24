@@ -151,6 +151,9 @@ final class Session {
     var closeGaps: Bool = UserDefaults.standard.bool(forKey: "macGapsClose") { didSet { UserDefaults.standard.set(closeGaps, forKey: "macGapsClose") } }
     var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
     let words = WordsJob()
+    /// Captions being put into another language.
+    let translating = TranslateJob()
+    var wantsTranslate = false
     /// Cameras and microphones of a podcast being lined up.
     let cameras = RigJob()
     let switching = SwitchJob()
@@ -302,6 +305,7 @@ final class Session {
 
     func close() {
         words.cancel()
+        translating.cancel()
         cameras.cancel()
         switching.cancel()
         if keeping != nil { keepShots() }

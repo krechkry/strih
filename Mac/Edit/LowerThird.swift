@@ -220,6 +220,7 @@ extension Project {
     }
 
     mutating func add(_ t: LowerThird) throws {
+        let was = self
         let name = t.name.trimmingCharacters(in: .whitespacesAndNewlines), title = t.title.trimmingCharacters(in: .whitespacesAndNewlines)
         try apply(.addText(new: t.new, text: name, clip: t.clip, at: t.at, length: t.length))
         guard let i = overlays.firstIndex(where: { $0.id == t.new }) else { return }
@@ -227,6 +228,7 @@ extension Project {
         guard !title.isEmpty else { return lay(i, nil, t.dress) }
         let under = UUID.made(from: t.new.uuidString, "title")
         try apply(.addText(new: under, text: title, clip: t.clip, at: t.at, length: t.length))
+        closeTracks(since: was)
         // (layers are kept in the order of their rows, the name may have moved)
         guard let k = overlays.firstIndex(where: { $0.id == under }), let i = overlays.firstIndex(where: { $0.id == t.new }) else { return }
         overlays[k].tag = NameTag(group: t.new, title: true, side: t.side)

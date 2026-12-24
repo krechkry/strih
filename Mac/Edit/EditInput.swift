@@ -179,6 +179,7 @@ struct EditInput {
     \(shapeHelp)
     TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only in these clips, the other lines stay); \
     {"do":"caption_style","preset":"Brainrot","set":{"y":0.7}}; {"do":"caption","line":"t5","text":"one row / another row"}; {"do":"delete_caption","line":"t5"}; \
+    {"do":"translate","to":"en","track":1} these captions in another language on a track of their own, a line above, both at once ("instead":true: only the translation stays), {"do":"delete_captions","track":2} takes a whole track away; \
     {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."} in the middle of the picture; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}; \
     {"do":"gif","name":"arrow","clip":"c3","at":7.4,"length":2,"x":0.6,"y":0.4,"size":0.3,"turn":90,"color":"#e4ff5a"} an arrow, a circle or the app's green guy over the picture, or one of the person's own \
     things (T1: a logo, a GIF, a picture), names are in library; x and y say where its middle is (0.5 the middle), arrows point to the right and "turn" is in degrees clockwise. Look at the frame before you point at something and after. To change one, delete the layer and put it in again. \
@@ -576,6 +577,8 @@ struct EditInput {
                 }
                 return .captionStyle(track: k, new, template: like != nil ? nil : t?.id ?? c.templateID)
             }
+        case "translate": return [try await translate(x, track: Int(try maybe("track") ?? 1) - 1, instead: try yes("instead") ?? false)]
+        case "delete_captions": return [.deleteCaptionTrack(Int(try maybe("track") ?? 1) - 1)]
         case "text_style":
             let texts = now.overlays.filter { if case .text = $0.kind { true } else { false } }
             let ids = x["layer"] as? String == "all" ? texts.map(\.id) : try (x["layer"] as? [String] ?? [try text("layer")]).map { try named($0) }
