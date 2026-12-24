@@ -280,7 +280,26 @@ final class EditorModel: ObservableObject {
         // media services reset: every player and decoder is gone, take a new player
         NotificationCenter.default.publisher(for: AVAudioSession.mediaServicesWereResetNotification)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.replacePlayer(play: false) }
+            .sink { [weak self] _ in
+                guard let self else { return }
+                // a file being read right now brought them down: the search says what comes next
+                guard self.search == nil else { self.servicesReset = true; return }
+                // the same reset the player already died of a moment ago: not one more death
+                if let last = self.recoveries.last, Date().timeIntervalSince(last) < 2 {
+                    self.swapPlayer(play: self.playAfterBuild)
+                } else {
+                    self.replacePlayer(play: false)
+                }
+            }
+            .store(in: &cancellables)
+        // playback broke on something it can't decode (a damaged file): the item still says it is ready, and every
+        // next Play stops right away again
+        NotificationCenter.default.publisher(for: AVPlayerItem.failedToPlayToEndTimeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] n in
+                guard let self, let item = n.object as? AVPlayerItem, item === self.player.currentItem else { return }
+                self.playbackBroke(n.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError)
+            }
             .store(in: &cancellables)
         // the phone got hot / cooled down, or Low Power Mode switched: the preview picks its size again
         Publishers.Merge(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification),
@@ -303,7 +322,12 @@ final class EditorModel: ObservableObject {
 
         // the app goes away in the middle of typing or a slider: what is there so far is saved
         NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)
-            .sink { [weak self] _ in MainActor.assumeIsolated { self?.saveOpenEdit() } }
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.saveOpenEdit()
+                    self?.stopSearch()      // in the background files don't read: every one would look damaged
+                }
+            }
             .store(in: &cancellables)
         // an export ended: what changed while it ran shows now
         NotificationCenter.default.publisher(for: ExportHold.ended)
@@ -387,9 +411,13 @@ final class EditorModel: ObservableObject {
                         return
                     }
                     let recent = PlaybackLog.text.split(separator: "\n").suffix(6).joined(separator: "\n")
-                    self.showNote(loc("Playback stopped by itself") + "\n" + why + "\n" + recent, seconds: 12)
+                    self.trouble(self.player.currentItem?.error)
+                    self.findDamage(play: true) { [weak self] in
+                        self?.showNote(loc("Playback stopped by itself") + "\n" + why + "\n" + recent, seconds: 12)
+                    }
                 }
                 if status == .playing { PlaybackLog.add("playing") }
+                if status == .paused, self.isPlaying, !self.pausing { self.stoppedItself = Date() }
                 self.isPlaying = status != .paused
             }
             .store(in: &playerCancellables)
@@ -408,15 +436,144 @@ final class EditorModel: ObservableObject {
     /// good: an AVPlayer that failed can't play again, only a new one can. Swap one in and build the preview for it,
     /// so playback carries on without closing the project.
     private func replacePlayer(play: Bool) {
-        // a player that dies again and again: stop trying and say so (at most 3 in 30 s, shared with item rebuilds)
-        recoveries = recoveries.filter { Date().timeIntervalSince($0) < 30 }
-        guard recoveries.count < 3 else {
-            buildError = loc("The preview couldn't play.")
-            playAfterBuild = false
-            return
+        trouble(player.error ?? player.currentItem?.error)
+        guard tryAgain() else { giveUp(play: play); return }
+        swapPlayer(play: play)
+    }
+
+    /// Counts one more try to get the preview going (at most 3 in 30 s). Each waits a little longer: iOS needs a moment
+    /// to get its media services back up, and a player made before that died right away, using up a try. What ran for
+    /// a while and died again is too much for the phone: the next try is lighter, and the last one always is.
+    /// false: enough tries.
+    private func tryAgain() -> Bool {
+        let now = Date()
+        recoveries = recoveries.filter { now.timeIntervalSince($0) < 30 }
+        guard recoveries.count < 3 else { return false }
+        buildWait = [0.3, 1, 2][recoveries.count]
+        if recoveries.count == 2 || recoveries.last.map({ now.timeIntervalSince($0) > 3 }) == true { lighter = true }
+        recoveries.append(now)
+        return true
+    }
+
+    /// A player that dies again and again: a damaged file is looked for (and left out), else it says what helps. Play
+    /// starts over.
+    private func giveUp(play: Bool) {
+        playAfterBuild = false
+        gaveUp = true
+        findDamage(play: play) { [weak self] in
+            self?.buildError = loc("The preview couldn't play. Tap Play to try again. If it doesn't help, turn off or delete a few video layers, or restart the device.")
         }
-        recoveries.append(Date())
+    }
+
+    /// What went wrong and how much was playing, for the log and the feedback mail.
+    private func trouble(_ error: Error?) {
+        PlaybackLog.trouble(error, video: builtTracks.video, sound: builtTracks.sound,
+                            more: ["\(project.clips.count) clips", "\(project.overlays.count) layers", lighter ? "lighter" : nil]
+                                .compactMap { $0 }.joined(separator: ", "))
+    }
+
+    /// Playback broke in the middle (the item itself stays ready).
+    private func playbackBroke(_ error: NSError?) {
+        guard search == nil, !swappingItem else { return }      // it comes dozens of times in a row
+        trouble(error)
+        if playerDead { replacePlayer(play: true); return }
+        let item = player.currentItem, at = player.currentTime().seconds, began = Date()
+        search = Task { [weak self] in
+            // does it play on? (a sound cut off in the middle just goes silent, a picture can hold still for a moment)
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let self, !Task.isCancelled, !self.closed else { return }
+            self.search = nil
+            guard self.player.currentItem === item, !self.swappingItem else { return }
+            if self.player.timeControlStatus == .playing, self.player.currentTime().seconds > at + 0.2 {
+                self.nameSilentSound()
+                return
+            }
+            let wanted = self.isPlaying || (self.stoppedItself ?? .distantPast) > began.addingTimeInterval(-1)
+            self.pausing = true
+            self.player.pause()
+            self.isPlaying = false
+            self.pausing = false
+            self.findDamage(play: wanted) { [weak self] in
+                guard let self else { return }
+                // every file is fine: built again, like for an item that failed
+                if self.playerDead { self.replacePlayer(play: wanted); return }
+                guard self.tryAgain() else { self.giveUp(play: false); return }
+                self.playAfterBuild = wanted
+                self.rebuild()
+            }
+        }
+    }
+
+    /// Playback goes on, without a sound that is damaged: just says which one it is (reading sounds takes no time).
+    private func nameSilentSound() {
+        let p = project, t = currentTime
+        search = Task { [weak self] in
+            let found = await DamagedMedia.find(in: p, near: t, seconds: 5, only: .sound)
+            guard let self, !Task.isCancelled, !self.closed else { return }
+            self.search = nil
+            DamagedMedia.handle(found)
+            if let said = DamagedMedia.text(found) { self.showNote(said, seconds: 20) }
+        }
+    }
+
+    private var search: Task<Void, Never>?
+    /// Media services restarted during the search: the player is gone.
+    private var servicesReset = false
+    /// When the player last stopped with nobody pausing it.
+    private var stoppedItself: Date?
+    private var gaveUp = false
+    private var builtTracks = (video: 0, sound: 0)
+    /// Clips, layers and sounds the editor already said can't be opened.
+    private var toldUnopened: Set<UUID> = []
+    /// The preview is built simpler (it kept dying in full): a smaller picture, no smooth slow motion, a few video
+    /// layers at once. Until the project is closed.
+    private(set) var lighter = false
+    private var toldLighter = false
+    /// Seconds the next build waits before it starts.
+    private var buildWait = 0.0
+    /// Shown once the preview is built again.
+    private var noteAfterBuild: String?
+    private var said = ""
+
+    private func stopSearch() {
+        search?.cancel()
+        search = nil
+        if buildError == loc("Looking for what stopped it…") { buildError = nil }
+    }
+
+    /// Reads the files that play around the playhead. A damaged one is put out of the way, the preview is built without
+    /// it and the editor says which it was; `otherwise`: every file is fine.
+    private func findDamage(play: Bool, otherwise: @escaping () -> Void) {
+        guard search == nil else { return }
+        let p = project, t = currentTime
+        buildError = loc("Looking for what stopped it…")
+        search = Task { [weak self] in
+            let found = await DamagedMedia.find(in: p, near: t)
+            guard let self, !Task.isCancelled, !self.closed else { return }
+            self.search = nil
+            self.buildError = nil
+            guard !found.isEmpty else { otherwise(); return }
+            for f in found { PlaybackLog.add("damaged: \(f.suspect.part.rawValue), own copy \(f.suspect.own), at \(DamagedMedia.clock(f.at))") }
+            DamagedMedia.handle(found)
+            self.gaveUp = false
+            self.recoveries = []
+            self.noteAfterBuild = DamagedMedia.text(found)
+            // not into a clip's broken spot again
+            let go = play && found.allSatisfy(DamagedMedia.playsWithout)
+            if self.playerDead {
+                self.swapPlayer(play: go)
+            } else {
+                self.builtKey = nil
+                self.playAfterBuild = go
+                self.rebuild()
+            }
+        }
+    }
+
+    /// A new player in place of a dead one, with the preview built for it.
+    private func swapPlayer(play: Bool) {
         PlaybackLog.add("new player")
+        servicesReset = false
         let old = player
         old.pause()
         if let timeObserver { old.removeTimeObserver(timeObserver) }
@@ -435,7 +592,7 @@ final class EditorModel: ObservableObject {
 
     /// The player itself is dead (not just its item).
     private var playerDead: Bool {
-        player.status == .failed || (player.error as NSError?)?.code == -11819
+        servicesReset || player.status == .failed || (player.error as NSError?)?.code == -11819
     }
 
     /// The editor on screen: what the preview draws from is its project's (another one may already be up when the
@@ -475,6 +632,7 @@ final class EditorModel: ObservableObject {
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
         buildTask?.cancel()
+        stopSearch()
         // this project's filmstrip frames leave memory (they come back from disk): a big project followed by
         // another one kept both in memory on 4 GB iPhones
         ThumbnailCache.shared.trim()
@@ -484,6 +642,7 @@ final class EditorModel: ObservableObject {
 
     func togglePlay() {
         if isPlaying { pause(); return }
+        startOver()
         if playerBroken { recoverPlayer(play: true); return }
         // a panel is open on a clip (or Stack): play just that, round and round, like scrubbing stays inside it;
         // the Transition panel on a cut: just the transition
@@ -587,6 +746,7 @@ final class EditorModel: ObservableObject {
     func previewSelected() {
         guard let (start, end) = loopSpan else { return }
         if isPlaying { pause(); return }
+        startOver()
         if playerBroken { recoverPlayer(play: true); return }
         if currentTime < start || currentTime >= end - 0.05 { scrub(to: start) }
         loopSelected = true
@@ -650,25 +810,33 @@ final class EditorModel: ObservableObject {
     }
     private var recoveries: [Date] = []
 
+    /// Play tapped after the editor gave up: it tries again, whatever happened in the last half a minute.
+    private func startOver() {
+        guard gaveUp else { return }
+        gaveUp = false
+        recoveries = []
+        buildError = nil
+    }
+
     /// Builds the player item again (at most 3 times in half a minute, then it says what went wrong).
     private func recoverPlayer(play: Bool) {
+        guard search == nil else { return }
         if playerDead { replacePlayer(play: play); return }
-        recoveries = recoveries.filter { Date().timeIntervalSince($0) < 30 }
-        guard recoveries.count < 3 else {
-            buildError = player.currentItem?.error?.localizedDescription ?? loc("The preview couldn't play.")
-            playAfterBuild = false
-            return
+        let error = player.currentItem?.error
+        trouble(error)
+        func again() {
+            guard tryAgain() else { giveUp(play: play); return }
+            playAfterBuild = play
+            rebuild()
         }
-        recoveries.append(Date())
-        playAfterBuild = play
-        rebuild()
+        if DamagedMedia.isDamage(error) { findDamage(play: play, otherwise: again) } else { again() }
     }
 
     // MARK: Rebuilding the player item
 
     /// Preview renders at 1080 on the short side, 720 when the phone is hot or in Low Power Mode (export picks its
     /// own size).
-    private var previewSize: CGSize { project.canvas.size(shortSide: PowerSaver.previewShortSide) }
+    private var previewSize: CGSize { project.canvas.size(shortSide: lighter ? 540 : PowerSaver.previewShortSide) }
 
     /// Clips that were built with neighbouring-frame tracks (motion blur / smooth slow motion).
     /// (and how their frames are held: Stop Motion / Slow Shutter put held frames in the video itself)
@@ -749,16 +917,21 @@ final class EditorModel: ObservableObject {
         let keep = currentTime
         let scrubs = scrubCount
         building = true
+        let light = lighter, wait = buildWait
+        buildWait = 0
         buildTask = Task {
             defer { if !Task.isCancelled { building = false } }
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            if Task.isCancelled { return }
             guard !p.clips.isEmpty else {
                 player.replaceCurrentItem(with: nil)
                 currentTime = 0
                 return
             }
             do {
-                let built = try await CompositionBuilder.build(project: p, renderSize: size, fps: 30, preview: true)
+                let built = try await CompositionBuilder.build(project: p, renderSize: size, fps: 30, preview: true, light: light)
                 if Task.isCancelled { return }
+                builtTracks = (built.videoTracks, built.soundTracks)
                 let item = AVPlayerItem(asset: built.composition)
                 item.videoComposition = built.videoComposition
                 item.audioMix = built.audioMix
@@ -778,7 +951,9 @@ final class EditorModel: ObservableObject {
                 // a newer build that took over keeps its own swap going
                 defer { if swapGen == mine { swappingItem = false } }
                 player.replaceCurrentItem(with: item)
-                buildError = nil
+                // (what was just said about this same project stays: a light copy that got ready builds it again)
+                if p != builtProject || buildError == nil || buildError != said { buildError = nil }
+                sayAfterBuild(built, light: light)
                 builtKey = key
                 builtProject = p
                 while item.status == .unknown && !Task.isCancelled {
@@ -807,6 +982,24 @@ final class EditorModel: ObservableObject {
                 }
             }
         }
+    }
+
+    /// What the user should know about the preview just built: a damaged file left out, a clip that can't be opened,
+    /// a lighter preview.
+    private func sayAfterBuild(_ built: BuiltComposition, light: Bool) {
+        var lines = [noteAfterBuild].compactMap { $0 }
+        noteAfterBuild = nil
+        for id in built.unopened where toldUnopened.insert(id).inserted {
+            if let line = DamagedMedia.unopened(id, in: project), !lines.contains(line) { lines.append(line) }
+        }
+        if light, !toldLighter {
+            toldLighter = true
+            lines.append(loc("This video is too much for the device at once, so the preview is simpler now. The export doesn't change."))
+            if built.layersLeftOut > 0 { lines.append(loc("Some video layers aren't shown in it.")) }
+        }
+        guard !lines.isEmpty else { return }
+        said = lines.prefix(3).joined(separator: "\n")
+        showNote(said, seconds: 20)
     }
 
     // MARK: Edits with undo

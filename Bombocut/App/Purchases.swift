@@ -198,11 +198,22 @@ enum Support {
     /// The privacy policy (GitHub Pages, from docs/privacy.html in the repo). Also goes into App Store Connect.
     static let privacyURL = URL(string: "https://krechkry.github.io/strih/privacy.html")!
 
+    /// The kind of device, "iPhone17,1".
+    static let model: String = {
+        var u = utsname()
+        uname(&u)
+        return withUnsafeBytes(of: &u.machine) { b in String(decoding: b.prefix { $0 != 0 }, as: UTF8.self) }
+    }()
+
     static func mailURL() -> URL? {
         guard !email.isEmpty else { return nil }
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         let subject = "BOMBOCUT \(v) feedback"
-        let body = "\n\n\n---\niOS \(UIDevice.current.systemVersion)"
+        // what helps to find a bug, at the end of the mail where the user sees it (and can delete it): the kind of
+        // iPhone, the system, and the numbers of the last preview that stopped by itself. Nothing about the user.
+        var facts = ["\(model), iOS \(UIDevice.current.systemVersion)"]
+        if let t = PlaybackLog.lastTrouble { facts.append("Preview: \(t)") }
+        let body = "\n\n\n---\n" + facts.joined(separator: "\n")
         var c = URLComponents()
         c.scheme = "mailto"
         c.path = email
