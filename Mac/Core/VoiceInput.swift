@@ -18,10 +18,12 @@ protocol VoiceSource: AnyObject {
 /// One microphone. A capture session and not the audio engine: any of them can be picked without changing the one the
 /// whole Mac uses, and every piece of sound says when it was heard.
 final class Microphone: NSObject, VoiceSource, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
-    struct Known: Hashable, Identifiable { var id: String, name: String }
+    struct Known: Hashable, Identifiable { var id: String, name: String, wireless = false }
 
     static var all: [Known] {
-        AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external], mediaType: .audio, position: .unspecified).devices.map { Known(id: $0.uniqueID, name: $0.localizedName) }
+        AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external], mediaType: .audio, position: .unspecified).devices.map { d in
+            Known(id: d.uniqueID, name: d.localizedName, wireless: [kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE].contains(UInt32(bitPattern: d.transportType)))
+        }
     }
     /// The one the Mac itself uses.
     static var usual: String? { AVCaptureDevice.default(for: .audio)?.uniqueID }

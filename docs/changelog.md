@@ -29,6 +29,11 @@ NEW IN MAC 2.0
 - Captions for what you choose: the whole video, the marked part, or the selected clips. New captions replace only the lines there, your corrections elsewhere stay.
 - Transitions by hand: click a cut and press + Transition, or use the right button on it. The transition lies over the cut exactly as long as it is, pull its edge and watch the picture change.
 - Keyframes on the timeline: drag the diamonds in time, one or several at once, and show them on every clip if you want.
+- Voiceover: press R, count 3, 2, 1 and speak while the video plays. Pick your microphone, watch how loud you are, do it once more or throw it away.
+- BPM: a grid of beats and bars over the whole timeline, taken from your music, typed in or tapped. Cuts, texts and sounds catch at it.
+- Audio FX: sixteen effects and Autotune for any voice or sound, from echo to a mosquito. Wait over one with the mouse and you hear it before you put it on.
+- The sound library in tiles and kinds, with favorites, and who made each sound.
+- A voice made new as if it was recorded up close, sounds faster, slower and backwards, volume up to 32 dB, and an Auto Mix that shows what it heard and lets you correct it.
 - The speed curve is drawn right on the clip, with words where it slows down and speeds up, and you can pull its points there.
 - Slip on the timeline: press T and drag inside a clip. The clip stays, what plays in it moves, and you see its first and last frame. It works for sound too.
 - Zoom into the picture with a pinch or Cmd and the wheel, down to single pixels.
@@ -51,6 +56,13 @@ NEW IN MAC 2.0
 - Podcast and Vlog have their steps on the left, one after another. Nothing happens by itself, and every step can be taken back.
 - Short vertical clips out of a finished podcast, without adding anything again.
 - Six clear ways to start: captions, a reel, a vlog, a podcast, clips from an interview, or an empty project. Drop files anywhere and the app offers only what makes sense for them.
+- Captions in two languages at once: your Mac translates them by itself, a line above the original. The language is downloaded once (about 37 MB), then it works without the internet.
+- More caption tracks in one video, SRT files added to what is there or on a track of their own, and one line listened to again. Captions of a marked part no longer leave words out, and a sentence in another language isn't skipped.
+- Caption styles have everything from the iPhone: two fonts, words in colors, a sliding box, big and small words, an old tape, captions behind a person.
+- Name tags with one button: a name and who it is, away from faces and captions, all of them in one look.
+- Your own GIFs from a part of a video or from pictures, with a person cut out if you like. GIFs have kinds and hearts.
+- Everything can come in and go out: texts, clips, photos, GIFs. A video can start from black and end in black.
+- Your own looks of texts, favorite fonts and favorite colors, the same as on the iPhone.
 - Captions in one click, with a wall of styles, your own styles, find and replace, and cutting the video by its text.
 - Music with beats, voice cleaning, LUTs and colors, effects and transitions from the iPhone.
 - Export with a real preview, presets by where the video goes, and captions as a separate file.
@@ -93,6 +105,11 @@ NOVÉ V MACU 2.0
 - Titulky pro to, co si vybereš: celé video, označený úsek, nebo vybrané klipy. Nové titulky nahradí jen řádky v něm, tvoje opravy jinde zůstanou.
 - Přechody rukou: klikni na střih a zmáčkni + Přechod, nebo na něj klikni pravým tlačítkem. Přechod leží přes střih přesně tak dlouhý, jak je, zatáhni za jeho okraj a dívej se, jak se obraz mění.
 - Keyframy na timeline: kosočtverce se posouvají myší v čase, jeden nebo víc najednou, a když chceš, ukážou se na všech klipech.
+- Nahrát hlas: zmáčkni R, odpočítá se 3, 2, 1 a mluvíš, zatímco video hraje. Vybereš mikrofon, vidíš, jak jsi nahlas, a nahrávku můžeš udělat znovu nebo zahodit.
+- BPM: mřížka dob a taktů přes celou timeline, podle hudby, napsaná nebo vyťukaná. Střihy, texty a zvuky se na ni chytají.
+- Audio FX: šestnáct efektů a Autotune na hlas i zvuk, od ozvěny po komára. Počkej na efektu myší a uslyšíš ho dřív, než ho zapneš.
+- Knihovna zvuků v dlaždicích a podle druhů, s oblíbenými a s autorem každého zvuku.
+- Vylepšit hlas, jako by byl nahraný zblízka, zvuk rychleji, pomaleji i pozpátku, hlasitost do 32 dB a Auto mix, který ukáže, co slyšel, a jde opravit.
 - Rychlostní křivka je nakreslená přímo na klipu, s popisky, kde zpomaluje a kde zrychluje, a její body jdou tahat rovnou tam.
 - Slip na timeline: zmáčkni T a táhni uvnitř klipu. Klip zůstane, posune se to, co v něm hraje, a vidíš první a poslední snímek. Platí to i pro zvuk.
 - Přiblížení obrazu prsty nebo Cmd a kolečkem, až na jednotlivé body.
@@ -115,6 +132,13 @@ NOVÉ V MACU 2.0
 - Podcast a Vlog mají vlevo kroky jeden za druhým. Nic se nestane samo a každý krok jde vrátit.
 - Krátké klipy na výšku z hotového podcastu, bez dalšího vkládání.
 - Šest jasných začátků: titulky, reelsko, vlog, podcast, klipy z rozhovoru, nebo prázdný projekt. Soubory pustíš kamkoliv do okna a appka nabídne jen to, co s nimi dává smysl.
+- Titulky ve dvou jazycích naráz: Mac je přeloží sám, o řádek nad originál. Jazyk se jednou stáhne (asi 37 MB), pak to jde i bez internetu.
+- Víc stop titulků v jednom videu, SRT přidáš k tomu, co tam je, nebo na vlastní stopu, a jeden titulek jde poslechnout znovu. Titulky pro označený úsek už nevynechávají slova a věta v jiném jazyce se nepřeskočí.
+- Styly titulků umí všechno z iPhonu: dvě písma, barevná slova, posuvný rámeček, velká a malá slova, starou kazetu i titulky za postavou.
+- Jmenovky jedním tlačítkem: jméno a kdo to je, mimo obličeje a titulky, všechny ve stejném vzhledu.
+- Vlastní GIFy z kousku videa nebo z obrázků, třeba s vystřiženou postavou. GIFy mají druhy a srdíčka.
+- Přijít a odejít umí všechno: texty, klipy, fotky i GIFy. Video může začít z černé a skončit do černé.
+- Vlastní vzhledy textů, oblíbená písma a barvy, stejné jako na iPhonu.
 - Titulky jedním klikem, stěna stylů, vlastní styly, najít a nahradit a stříhání videa podle textu.
 - Hudba s rytmem, čištění hlasu, LUT a barvy, efekty a přechody z iPhonu.
 - Export se skutečným náhledem, předvolby podle toho, kam video jde, a titulky jako zvláštní soubor.

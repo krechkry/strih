@@ -61,6 +61,8 @@ enum EditCommand: Codable, Equatable {
     /// How much of it is seen and how it mixes with what is under it: a clip, a picture or a text on any track. An
     /// adjustment layer has only the opacity. `opacity` nil: as it is.
     case composite(of: UUID, opacity: Double?, BlendMode)
+    /// How a clip, a picture, a text or an adjustment layer comes and goes.
+    case moves(of: UUID, AnimPair)
     /// Into this clip, from the one before it.
     case transition(clip: UUID, CutTransition?)
     case voice(clip: UUID, SpeechFX?)
@@ -108,6 +110,8 @@ enum EditCommand: Codable, Equatable {
     case tempo(ProjectTempo?)
     /// Marks on the beats of a sound: 1 every bar, 2 every other beat, 4 every beat, 8 and 16 between them. nil: none.
     case beats(UUID, Int?)
+    /// The effects on the sound of a clip, a layer or a sound on a track, in their order, and its Autotune.
+    case audioFX(of: UUID, [AudioFXItem], AutotuneFX?)
 
     // Parts of the picture (FollowCommands.swift).
 
@@ -351,7 +355,7 @@ extension Project {
 
         case let .volume(id, to):
             try finite(to, "volume")
-            guard to >= 0, to <= 4 else { throw EditError("the volume goes from 0 (silent) through 1 (as recorded) to 4") }
+            guard to >= 0, to <= Gain.max + 0.01 else { throw EditError("the volume goes from 0 (silent) through 1 (as recorded) to 39 (32 dB louder)") }
             clips[try clipAt(id)].volume = to
 
         case let .speed(id, to):

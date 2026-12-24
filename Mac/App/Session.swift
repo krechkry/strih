@@ -61,6 +61,8 @@ final class Session {
             if let m = matte, picked != [m] { matte = nil }
             if !pickedKeys.isEmpty { pickedKeys = [] }
             if !picked.isEmpty { opened = nil }
+            // (a line of the other language was picked: the panel and the style are about that one)
+            if let id = picked.first, p.captionTracks.count > 1, let k = p.captionTracks.firstIndex(where: { $0.cues.contains { $0.id == id } }), k != track { track = k }
         }
     }
     /// What is being pasted from one thing on others, while it is only shown.
@@ -201,9 +203,13 @@ final class Session {
     var longPause = 1.0
     /// The page with the text is the one it opens on.
     @ObservationIgnored var talk = false { didSet { if talk != oldValue { keepShots() } } }
-    var export: ExportJob?
+    var export: ExportJob? { didSet { if export != nil { leaveVoice() } } }
     /// The overview of what would go into which folder.
-    var sorter: Sorter?
+    var sorter: Sorter? { didSet { if sorter != nil { leaveVoice() } } }
+    /// A GIF of the person's own being made.
+    var gif: GifMaking? { didSet { if gif != nil { leaveVoice() } } }
+    /// Something covers the window: the microphone doesn't listen where nobody sees it.
+    private func leaveVoice() { if opened == .voice { opened = nil }; Voice.shared.close() }
     var showsClaude = false
     /// Goes up when the person lets a model in or stops it.
     var allowed = 0
@@ -212,6 +218,8 @@ final class Session {
     /// Where the music goes down when things moved since the sound was leveled.
     @ObservationIgnored var fresh: (key: String, ducks: [AutoMixDuck])?
     @ObservationIgnored var hearing: Task<Void, Never>?
+    /// Waits for a sound with a new effect, to play it.
+    @ObservationIgnored var soundTask: Task<Void, Never>?
     /// What is being made right now.
     var work: Work?
     /// Faces are being looked for (how far).
@@ -302,7 +310,7 @@ final class Session {
         SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in ([s.p] + s.doc.project.videos).flatMap(\.soundSources).compactMap { $0 }.flatMap(\.steps).compactMap { SpeechCleanup.key($0) } } ?? []) }
         tellPicture()
         // who wants to see it play has finished with the crop
-        stage.changes.append { [weak self] in if let self { if stage.playing { inPicture = nil } else { fillPins(); dropWork() } } }
+        stage.changes.append { [weak self] in if let self { if stage.playing { inPicture = nil; Listen.shared.stop(); FXPeek.shared.out(nil) } else { fillPins(); dropWork() } } }
         wantCopies()
         watch()
         // (footage a new project was made from is in it already, but nobody has listened to it)
@@ -314,6 +322,8 @@ final class Session {
     }
 
     func close() {
+        Voice.shared.close()
+        soundTask?.cancel()
         words.cancel()
         translating.cancel()
         cameras.cancel()

@@ -14,7 +14,8 @@ final class Stage {
     /// The new timeline is being put together.
     private(set) var building = false
     private(set) var problem: String?
-    var volume: Float = UserDefaults.standard.object(forKey: "macVolume") as? Float ?? 1 {
+    /// (a walk through the app by itself is silent: somebody may sleep next to the Mac)
+    var volume: Float = SelfDrive.on ? 0 : UserDefaults.standard.object(forKey: "macVolume") as? Float ?? 1 {
         didSet { UserDefaults.standard.set(volume, forKey: "macVolume"); deck.forEach { $0.player.volume = volume } }
     }
 

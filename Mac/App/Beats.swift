@@ -29,12 +29,16 @@ struct TempoRows: View {
         let t = s.p.tempo, on = t?.on == true, song = s.p.songTempo(of), first = s.p.songs(of).first
         SwitchRow(title: L("Grid of beats on the timeline", "Mřížka dob na timeline"), on: on, note: on ? L("Cuts, texts and sounds catch at it.", "Střihy, texty a zvuky se na ni přichytí.") : nil) { v in set { $0.on = v } }
         HStack(spacing: 6) {
-            Text("BPM").font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading)
+            Text("BPM").font(.system(size: 12.5)).foregroundStyle(Ink.soft)
+            Spacer(minLength: 4)
             step("minus", L("Slower by 1", "O 1 pomaleji")) { set { $0.bpm = ProjectTempo.clamped(($0.bpm - 1).rounded()); $0.on = true } }
             BPMField(value: t?.bpm ?? song?.bpm.rounded() ?? 120) { v in set { $0.bpm = v; $0.on = true } }
             step("plus", L("Faster by 1", "O 1 rychleji")) { set { $0.bpm = ProjectTempo.clamped(($0.bpm + 1).rounded()); $0.on = true } }
-            Button(loc("Tap")) { if let v = taps.tap(CACurrentMediaTime()) { set { $0.bpm = (v * 10).rounded() / 10; $0.on = true } } }.buttonStyle(Plain()).help(L("Click in the rhythm of the music and it counts the BPM", "Klikej do rytmu hudby a BPM se spočítá"))
         }.frame(height: 30)
+        HStack(spacing: 6) {
+            wide(loc("Tap"), nil, L("Click in the rhythm of the music and it counts the BPM", "Klikej do rytmu hudby a BPM se spočítá")) { if let v = taps.tap(CACurrentMediaTime()) { set { $0.bpm = (v * 10).rounded() / 10; $0.on = true } } }
+            wide(loc("First beat here"), .infinity, L("A bar begins at the playhead", "Takt začne na playheadu")) { let at = s.stage.time; set { $0.offset = ProjectTempo.tidyOffset(at, bpm: $0.bpm, beatsPerBar: $0.beatsPerBar); $0.on = true } }
+        }.frame(height: 32)
         if let song, let x = song.bpm.rounded() == t?.bpm && on && lies(song, t!) ? nil : song {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(x.name): \(ProjectTempo.written(x.bpm.rounded())) BPM").font(.small).foregroundStyle(Ink.soft).lineLimit(1).truncationMode(.middle)
@@ -48,11 +52,11 @@ struct TempoRows: View {
         }
         if on, let t {
             HStack(spacing: 6) {
-                Text(L("First beat", "První doba")).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading)
+                Text(L("First beat", "První doba")).font(.system(size: 12.5)).foregroundStyle(Ink.soft)
+                Spacer(minLength: 4)
                 step("chevron.left", L("A little earlier", "Kousek dřív")) { nudge(-1) }
                 Text(String(format: "%.2f s", locale: Locale(identifier: Tongue.czech ? "cs" : "en"), t.offset)).font(.system(size: 12).monospacedDigit()).foregroundStyle(Ink.text).frame(minWidth: 46)
                 step("chevron.right", L("A little later", "Kousek později")) { nudge(1) }
-                Button(L("Here", "Tady")) { let at = s.stage.time; set { $0.offset = ProjectTempo.tidyOffset(at, bpm: $0.bpm, beatsPerBar: $0.beatsPerBar) } }.buttonStyle(Plain()).help(L("A bar begins at the playhead", "Takt začne na playheadu"))
             }.frame(height: 30)
             Named(name: L("Bar", "Takt")) { Choice(pick: Binding { t.beatsPerBar } set: { v in set { $0.beatsPerBar = v } }, all: [2, 3, 4, 6].map { ($0, "\($0)/\($0 == 6 ? 8 : 4)") }, wide: true) }
             Named(name: L("Marks", "Značky")) { NotePick(note: t.note ?? 4) { v in set { $0.note = v == 4 ? nil : v } } }
@@ -63,6 +67,10 @@ struct TempoRows: View {
     /// The grid is on this music already.
     private func lies(_ x: SongTempo, _ t: ProjectTempo) -> Bool { abs(t.nearest(x.first, note: 1) - x.first) < 0.02 }
 
+    /// `most`: how wide it may get.
+    private func wide(_ name: String, _ most: CGFloat?, _ help: String, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) { Text(name).minimumScaleFactor(0.75).frame(maxWidth: most) }.buttonStyle(Plain()).help(help)
+    }
     private func step(_ icon: String, _ name: String, _ go: @escaping () -> Void) -> some View {
         Button(action: go) { Image(systemName: icon).font(.system(size: 11, weight: .semibold)).frame(width: 12, height: 14) }.buttonStyle(Plain(bare: true)).help(name).accessibilityLabel(name)
     }

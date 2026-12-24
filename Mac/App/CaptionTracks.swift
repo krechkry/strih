@@ -64,7 +64,7 @@ struct BigWords: View {
                     }.buttonStyle(.plain).accessibilityAddTraits(big[k] ? .isSelected : [])
                 }
             }
-            Text(L("Click a word to make it big or small.", "Kliknutím je slovo velké nebo malé.")).font(.small).foregroundStyle(Ink.faint)
+            Text(L("Click a word to make it big or small.", "Kliknutím slovo zvětšíš nebo zmenšíš.")).font(.small).foregroundStyle(Ink.faint)
         }
     }
 }
@@ -102,6 +102,8 @@ extension Session {
         (track, picked) = (max(0, min(k, p.captionTracks.count - 1)), [])
         Desk.shared.say(L("The track \(name) is deleted. One step back returns it.", "Stopa \(name) je smazaná. Krok zpět ji vrátí."))
     }
+    /// What Delete in the menus takes away: only one of more tracks.
+    var dropName: String { p.captionTracks.count > 1 ? L("Delete the track \(p.captionName(min(track, p.captionTracks.count - 1)))", "Smazat stopu \(p.captionName(min(track, p.captionTracks.count - 1)))") : L("Delete all captions", "Smazat všechny titulky") }
     /// The card with languages, from a menu or from Find.
     func translate() { tab = .captions; byText = false; wantsTranslate = true }
 }

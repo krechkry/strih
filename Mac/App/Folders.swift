@@ -344,6 +344,10 @@ struct ShelfView: View {
         case own(AtHand.Folder, count: Int, open: Bool)
         case title(String)
         case gifs([GifItem], columns: Int)
+        /// The kinds of GIFs, a row of buttons.
+        case kinds
+        /// The way to a GIF of one's own.
+        case make
         /// A sentence where there is nothing yet.
         case none, noneOwn
         var id: String {
@@ -355,15 +359,17 @@ struct ShelfView: View {
             case .own(let f, _, _): f.id.uuidString
             case .title(let t): "title " + t
             case .gifs(let g, _): "row " + g[0].file
+            case .kinds: "kinds"
+            case .make: "make"
             case .none: "none"
             case .noneOwn: "none own"
             }
         }
-        var height: CGFloat { switch self { case .folder, .own: 32; case .shot: 37; case .cells, .gifs: 94; case .always: 44; case .title: 24; case .none: 150; case .noneOwn: 62 } }
+        var height: CGFloat { switch self { case .folder, .own: 32; case .shot: 37; case .cells, .gifs: 94; case .always: 44; case .title: 24; case .kinds, .make: 36; case .none: 150; case .noneOwn: 62 } }
         var depth: Int {
             switch self {
             case .folder(_, let d, _, _), .shot(_, let d), .cells(_, let d, _): d
-            case .title, .gifs, .noneOwn: 1
+            case .title, .kinds, .make, .gifs, .noneOwn: 1
             case .always, .own, .none: 0
             }
         }
@@ -405,11 +411,15 @@ struct ShelfView: View {
             out.append(.own(f, count: count, open: open))
             guard open else { continue }
             if f == .gifs {
+                if s.looked.isEmpty { out.append(.kinds) }
+                let love = s.looked.isEmpty && GifShelf.now == LibraryShelf.favorites
+                if love, s.gifsShown.isEmpty { out.append(.title(L("Nothing yet. The heart on a GIF puts it here.", "Zatím nic. Srdíčko na GIFu ho sem dá."))) }
                 for (title, some) in s.gifsShown {
-                    out.append(.title(title))
+                    if !love { out.append(.title(title)) }
                     for k in stride(from: 0, to: some.count, by: n) { out.append(.gifs(Array(some[k..<min(some.count, k + n)]), columns: n)) }
                 }
-            } else if count == 0 { out.append(.noneOwn) } else {
+            } else if count == 0 { out += [.noneOwn, .make] } else {
+                if s.looked.isEmpty { out.append(.make) }
                 let own = s.ownShown, seen = list ? [] : own.filter { $0.kind != .sound }
                 for k in stride(from: 0, to: seen.count, by: n) { out.append(.cells(Array(seen[k..<min(seen.count, k + n)]), depth: 1, columns: n)) }
                 for x in own where list || x.kind == .sound { out.append(.shot(x, depth: 1)) }
@@ -457,7 +467,7 @@ struct ShelfView: View {
             case .cells(let some, _, _): return some.first.flatMap { belongs($0.file) }
             case .none: return nil
             // (a GIF of one's own dropped among the app's ones belongs to one's own things)
-            case .always, .own, .title, .gifs, .noneOwn: return AtHand.Folder.mine.id
+            case .always, .own, .title, .kinds, .make, .gifs, .noneOwn: return AtHand.Folder.mine.id
             }
         }
         return nil
@@ -580,6 +590,10 @@ struct ShelfView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(.bottom, 6)
                 .overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1).padding(.horizontal, -Self.side).offset(y: 10) }.accessibilityAddTraits(.isHeader)
         case .own(let f, let n, let open): AtHandRow(s: s, f: f, count: n, open: open)
+        case .make:
+            Button { s.makeGif() } label: { Label(L("Make a GIF…", "Vytvořit GIF…"), systemImage: "wand.and.stars") }.buttonStyle(Plain()).help(L("Of a part of a video or of pictures, also with a person cut out", "Z kousku videa nebo z obrázků, třeba i s vystřiženou postavou"))
+                .padding(.leading, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        case .kinds: GifKinds().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         case .title(let t): Text(t).font(.system(size: 11.5)).foregroundStyle(Ink.soft).padding(.leading, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         case .gifs(let some, let n):
             HStack(alignment: .top, spacing: Self.gap) {

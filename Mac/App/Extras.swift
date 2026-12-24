@@ -60,7 +60,10 @@ extension Session {
         out.append(SmallTool(id: "words.text", group: .text, title: part == nil ? L("Save captions as text…", "Uložit titulky jako text…") : L("Save captions of the marked part as text…", "Uložit titulky z označeného úseku jako text…"), words: "export text txt transcript prepis ulozit", icon: Tool.captions.icon, why: noWords) { [self] in saveCaptions(srt: false) })
         out.append(SmallTool(id: "words.load", group: .text, title: L("Load SRT…", "Nahrát SRT…"), words: "import srt captions nacist titulky", icon: Tool.captions.icon) { [self] in tab = .captions; loadSRT() })
         out.append(SmallTool(id: "words.translate", group: .text, title: L("Translate captions…", "Přeložit titulky…"), words: "translate translation language prelozit preklad jazyk anglicky", icon: "character.bubble", why: noWords) { [self] in translate() })
-        out.append(SmallTool(id: "words.drop", group: .text, title: part == nil ? L("Delete all captions", "Smazat všechny titulky") : L("Delete captions in the marked part", "Smazat titulky v označeném úseku"), words: "delete remove captions smazat odstranit titulky", icon: Tool.captions.icon, why: noWords) { [self] in dropCaptions() })
+        out.append(SmallTool(id: "words.drop", group: .text, title: part == nil ? dropName : L("Delete captions in the marked part", "Smazat titulky v označeném úseku"), words: "delete remove captions smazat odstranit titulky", icon: Tool.captions.icon, why: noWords) { [self] in dropCaptions() })
+
+        out.append(SmallTool(id: "gif.clip", group: .text, title: L("GIF of this clip…", "GIF z tohohle klipu…"), words: "gif sticker samolepka vyriznout postava cut out make vlastni vytvorit", icon: Tool.gifs.icon, apart: true, why: gifClip == nil ? L("Select a clip", "Vyber klip") : nil) { [self] in makeGifOfClip() })
+        out.append(SmallTool(id: "gif.file", group: .text, title: L("GIF of a video or pictures…", "GIF z videa nebo obrázků…"), words: "gif sticker samolepka obrazky fotky pictures vlastni vytvorit make", icon: Tool.gifs.icon) { [self] in makeGif() })
 
         let mirror = loc("Mirror")
         for (id, name, k) in [("x", L("left to right", "zleva doprava"), \CropRect.flipX), ("y", L("upside down", "vzhůru nohama"), \CropRect.flipY)] {
@@ -109,6 +112,10 @@ extension Session {
             change(L("Reset adjustments", "Vrátit úpravy"), settled: true) { q in q.eachLook(ids) { ($0.effects, $0.filter, $0.fxs, $0.opacity, $0.blend) = (Effects(), nil, [], 1, .normal) } }
             sayWhole(ids, marked)
         })
+        let empty = ends == nil ? L("Put a shot into the video first", "Nejdřív dej do videa záběr") : nil
+        for atEnd in [false, true] {
+            out.append(SmallTool(id: "black.\(atEnd)", group: .look, title: Self.blackName(atEnd), words: "fade from to black cerna zacatek konec zatmivacka roztmivacka", icon: atEnd ? "circle.righthalf.filled" : "circle.lefthalf.filled", isOn: isBlack(atEnd: atEnd), apart: !atEnd, why: empty) { [self] in black(atEnd: atEnd) })
+        }
         let cut = joint?.cut
         let cuts = part.map { self.cuts(in: $0).count } ?? p.joints.count
         out.append(SmallTool(id: "cut.all", group: .look, title: part == nil ? L("This transition on all cuts", "Tenhle přechod na všechny střihy") : L("This transition on all cuts in the marked part", "Tenhle přechod na všechny střihy v označeném úseku"), words: "transition all prechod vsechny strihy", icon: Tool.transition.icon,

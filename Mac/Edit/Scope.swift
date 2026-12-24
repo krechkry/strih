@@ -417,21 +417,6 @@ extension Captions {
     }
 }
 
-extension Captions {
-    /// Before pauses go out by how loud the sound is: a word written down a little early starts in the silence before it.
-    /// It is still said after the cut, so it starts there and its line keeps it.
-    mutating func startAfter(_ holes: [ClosedRange<Double>]) {
-        func late(_ w: CaptionWord) -> CaptionWord {
-            guard let h = holes.first(where: { w.start >= $0.lowerBound && w.start < $0.upperBound && w.end > $0.upperBound + 0.05 }) else { return w }
-            var n = w
-            n.start = h.upperBound + 0.001
-            return n
-        }
-        words = words.map(late)
-        for k in cues.indices { cues[k].words = cues[k].words.map(late) }
-    }
-}
-
 extension CaptionCue {
     /// Some words of the line in a row (`run`), the rest went.
     fileprivate func piece(_ run: [Int], first: Bool, _ style: CaptionStyle) -> CaptionCue {

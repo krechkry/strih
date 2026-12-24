@@ -385,6 +385,7 @@ enum Keys {
             if desk.settings != nil { desk.settings = nil; return true }
             if let s = desk.session, s.showsClaude { withAnimation { s.showsClaude = false }; return true }
             if let s = desk.session, let x = s.sorter { x.close(); return true }
+            if let g = desk.session?.gif { g.close(); return true }
             if let s = desk.session, let x = s.export, !s.fullPicture { if !x.running { s.export = nil }; return true }
             if LogQuestion.shared.asked != nil { LogQuestion.shared.answer(false, always: false); return true }
             if typing { return false }   // (every field knows by itself what Esc means there)

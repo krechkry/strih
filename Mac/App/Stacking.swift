@@ -156,6 +156,7 @@ extension Session {
                 var a = AudioItem(file: c.mediaFile, name: Files.name(c.mediaFile), sourceDuration: c.sourceDuration, start: x.start, duration: c.duration)
                 a.id = .made(from: c.id.uuidString, "sound")
                 (a.inPoint, a.speed, a.volume, a.speech) = (c.inPoint, c.rate, c.volume * (loud[c.id] ?? 1), c.speech)
+                a.audioFX = c.audioFX
                 q.audio.append(a)
                 q.editClips([c.id]) { $0.volume = 0 }
                 q.sortIn([a.id])

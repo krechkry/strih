@@ -32,7 +32,7 @@ struct Likes {
         let raw = UserDefaults.standard.string(forKey: key) ?? ""
         return key == Self.filters ? raw.split(separator: ",").map(String.init) : LibraryShelf.decode(raw)
     }
-    static let filters = "likedFilters", effects = LibraryShelf.Library.effects.favoritesKey, cuts = LibraryShelf.Library.transitions.favoritesKey
+    static let filters = "likedFilters", effects = LibraryShelf.Library.effects.favoritesKey, cuts = LibraryShelf.Library.transitions.favoritesKey, gifs = LibraryShelf.Library.gifs.favoritesKey
     var all: Set<String> { Set(Self.read(key)) }
     static func flip(_ id: String, _ key: String) {
         UserDefaults.standard.set(LibraryShelf.encode(LibraryShelf.toggling(id, in: read(key))), forKey: key)

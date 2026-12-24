@@ -125,7 +125,7 @@ struct Choice<T: Hashable>: View {
         HStack(spacing: 2) {
             ForEach(all, id: \.0) { v, name in
                 Button { pick = v; picked?() } label: {
-                    Text(name).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
+                    Text(name).font(.system(size: 12.5, weight: .medium)).lineLimit(1).minimumScaleFactor(wide ? 0.8 : 1)
                         .foregroundStyle(pick == v ? Ink.text : Ink.soft)
                         .padding(.horizontal, wide ? 3 : 11).frame(maxWidth: wide ? .infinity : nil).frame(height: 24)
                         .background(RoundedRectangle(cornerRadius: 6).fill(pick == v ? Ink.raised : .clear))

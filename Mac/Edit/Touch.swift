@@ -163,9 +163,10 @@ extension EditCommand {
         case let .lowerThird(t): [.clip(t.clip, .gone)]
         case let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _), let .stick(l, _), let .area(l, _, _): [.layer(l)]
         case let .range(c, _, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .start), .clip(c, .end)]
-        case let .filter(c, _), let .adjust(c, _), let .effects(c, _), let .composite(c, _, _), let .track(c, _), let .steady(c, _), let .crop(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look), .layer(c)]
+        case let .filter(c, _), let .adjust(c, _), let .effects(c, _), let .composite(c, _, _), let .moves(c, _), let .track(c, _), let .steady(c, _), let .crop(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look), .layer(c)]
         case let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look)]
         case let .layer(_, s): [.clip(s.first, .gone), .clip(s.last, .gone)]
+        case let .audioFX(c, _, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look), .layer(c), .sound(c)]
         case let .addSound(_, c, _): [.clip(c, .gone)]
         case let .moveSound(s, c, _): [.sound(s), .clip(c, .gone)]
         case let .sound(s, _), let .deleteSound(s), let .beats(s, _): [.sound(s)]
@@ -197,13 +198,14 @@ extension EditCommand {
         switch self {
         case .cut: []
         case let .split(c, _, _), let .trim(c, _, _), let .delete(c), let .volume(c, _), let .speed(c, _), let .off(c, _), let .addText(_, _, c, _, _), let .range(c, _, _), let .filter(c, _), let .adjust(c, _),
-             let .effects(c, _), let .composite(c, _, _), let .track(c, _), let .steady(c, _), let .crop(c, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _), let .addSound(_, c, _), let .addPicture(_, c, _): [c]
+             let .effects(c, _), let .composite(c, _, _), let .moves(c, _), let .track(c, _), let .steady(c, _), let .crop(c, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _), let .addSound(_, c, _), let .addPicture(_, c, _): [c]
         case let .moveSound(s, c, _): [s, c]
         case let .lowerThird(t): [t.clip]
         case let .layer(_, s): [s.first, s.last]
         case let .move(c, after): Set([c] + (after.map { [$0] } ?? []))
         case let .insert(_, _, _, _, after, _, _): Set(after.map { [$0] } ?? [])
         case let .caption(l, _), let .deleteCaption(l), let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _), let .stick(l, _), let .area(l, _, _), let .sound(l, _), let .deleteSound(l): [l]
+        case let .audioFX(l, _, _): [l]
         case let .beats(l, _), let .unstack(l), let .stackLook(l, _): [l]
         case let .stack(_, l): Set(l)
         case let .captions(p): Set(p.part.map { [$0.first, $0.last] } ?? [])
