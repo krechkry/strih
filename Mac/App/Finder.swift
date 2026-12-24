@@ -82,7 +82,7 @@ final class Finder {
                 out.append(Found(id: "tool.\(t.rawValue)", title: t == .off && s.isPickedOff ? loc("Enable") : t.name, note: t.note, place: t.group == .other ? "" : t.group == .rare ? ToolGroup.cut.name : t.group.name, icon: AnyView(ToolIcon(tool: t, size: 14)), tint: t.group.tint,
                                  words: t.english + " " + Tongue.inCzech(t.english) + " " + t.words, key: (t.act.map { Command.act($0) } ?? .tool(t)).strokes.first?.name ?? "", isOn: s.isOn(t), why: s.why(t)) { s.useAnywhere(t) })
             }
-            let aimed = s.aimed, looks = s.p.looks(aimed), none = aimed.isEmpty ? L("Select a clip", "Vyber klip") : nil
+            let aimed = s.aimed, looks = s.worn, none = aimed.isEmpty && s.coat == nil ? L("Select a clip", "Vyber klip") : nil
             for p in Session.light + Session.film {
                 out.append(Found(id: "param.\(p.rawValue)", title: loc(p.title), place: Tool.adjust.name, icon: symbol(Tool.adjust.icon), tint: ToolGroup.look.tint, words: p.title + " " + Tongue.inCzech(p.title), why: none) { s.useAnywhere(.adjust) })
             }
@@ -96,10 +96,10 @@ final class Finder {
             for g in Gifs.groups.flatMap(\.1) {
                 out.append(Found(id: "gif.\(g.id)", title: g.name, place: Tool.gifs.name, icon: symbol(Tool.gifs.icon), tint: ToolGroup.look.tint, words: "gif sticker samolepka", why: s.why(.gifs)) { s.addGif(g) })
             }
-            let cut = s.joint
+            let cut = s.joint, some = s.cutsInPart, no = some?.isEmpty == true ? L("There is no cut in the marked part", "V označeném úseku žádný střih není") : cut == nil ? L("Needs two clips", "Potřebuje dva klipy") : nil
             for c in CutTransition.groups.flatMap(\.1) {
-                out.append(Found(id: "cut.\(c.key)", title: c.name, note: cut == nil ? "" : s.pickedCut != nil ? L("On the picked cut", "Na označený střih") : L("On the cut nearest the playhead", "Na střih nejblíž playheadu"), place: Tool.transition.name, icon: symbol(Tool.transition.icon), tint: ToolGroup.look.tint, words: "prechod transition",
-                                 isOn: cut?.cut?.key == c.key, why: cut == nil ? L("Needs two clips", "Potřebuje dva klipy") : nil) { s.transition(c) })
+                out.append(Found(id: "cut.\(c.key)", title: c.name, note: some != nil ? L("On all cuts in the marked part", "Na všechny střihy v označeném úseku") : cut == nil ? "" : s.pickedCut != nil ? L("On the picked cut", "Na označený střih") : L("On the cut nearest the playhead", "Na střih nejblíž playheadu"), place: Tool.transition.name, icon: symbol(Tool.transition.icon), tint: ToolGroup.look.tint, words: "prechod transition",
+                                 isOn: some.map { !$0.isEmpty && $0.allSatisfy { $0.cut?.key == c.key } } ?? (cut?.cut?.key == c.key), why: no) { s.transition(c) })
             }
             let mine = MyFilterStore.load().map { ($0.id, $0.name) } + LUTLibrary.files().map { (FilterLibrary.lutID($0), LUTLibrary.title($0)) }
             for (id, name) in mine + (FilterLibrary.builtIn + FilterLibrary.log).map({ ($0.id, loc($0.name)) }) {
@@ -124,20 +124,33 @@ extension Session {
         case .text: return loc("Text")
         case .words: return L("Caption", "Titulek")
         case .sounds: return p.audio.first { picked.contains($0.id) }?.name
+        case .none where part != nil: return L("the marked part, \(part!.long.length)", "označený úsek, \(part!.long.length)")
         case .none: return p.clip(seenAt: stage.time).map { L("\(Files.name($0.clip.mediaFile)), under the playhead", "\(Files.name($0.clip.mediaFile)), pod playheadem") }
         }
     }
 
     /// Tools of the whole video, there when nothing is selected.
     private static let whole: Set<Tool> = [.shape, .layer, .gifs, .back, .addSound, .library, .mix]
-    /// The clip that is seen under the playhead, for a tool chosen while nothing is selected.
-    private var under: Clip? { kind == .none ? p.clip(seenAt: stage.time)?.clip : nil }
+    /// Tools that work at the playhead, or inside one clip.
+    private static let oneClip: Set<Tool> = [.freeze, .slip, .crop, .keyframes, .split]
+    /// The clips a tool of clips takes while nothing is selected: those in the marked part, or the one that is seen under
+    /// the playhead.
+    private func reached(_ t: Tool) -> [Clip] {
+        guard kind == .none else { return [] }
+        if let r = coat, !Self.oneClip.contains(t) { return pictures(in: r) }
+        return p.clip(seenAt: stage.time).map { [$0.clip] } ?? []
+    }
 
     /// A tool from a menu or from Find. The bar only has those for what is selected; here the clip under the playhead is
     /// taken when nothing is, and a tool of the whole video lets go of what is.
     func useAnywhere(_ t: Tool) {
         guard why(t) == nil else { return }
-        if !tools.contains(t) { if Self.whole.contains(t) { picked = [] } else if let c = under { picked = [c.id] } }
+        if t == .adjust, kind == .none, let r = coat { dress(r, Tool.layer.name) { _ in }; return use(t) }
+        guard !tools.contains(t), kind == .none || Self.whole.contains(t) else { return use(t) }
+        if Self.whole.contains(t) { picked = []; return use(t) }
+        let some = reached(t), r = Self.oneClip.contains(t) ? nil : coat
+        if !some.isEmpty { picked = Set(some.map(\.id)) }
+        if let r, !some.isEmpty { Desk.shared.say(L("Selected: \(Tongue.count(some.count, ("clip", "clips"), ("", "", ""))) in the marked part, \(r.long.length). This always holds for whole clips.", "Vybráno v označeném úseku (\(r.long.length)): \(Tongue.count(some.count, ("", ""), ("klip", "klipy", "klipů"))). Tohle platí vždycky pro celý klip.")) }
         use(t)
     }
     /// Why the tool can't be used now. nil: it can.
@@ -151,12 +164,14 @@ extension Session {
             default: L("Not for this one", "Na tohle nejde")
             }
         }
-        if let c = under, clipTools([c], over: p.index(c.id) == nil).contains(t) { return can(t, [c]) ? nil : L("Not for this one", "Na tohle nejde") }
+        let under = reached(t)
+        if t == .adjust, kind == .none, coat != nil { return nil }
+        if !under.isEmpty, clipTools(under, over: under.contains { p.index($0.id) == nil }).contains(t) { return can(t, under) ? nil : L("Not for this one", "Na tohle nejde") }
         return switch t {
-        case .blend where kind != .none || under != nil: L("On a higher track", "Jen na vyšší stopě")
-        case .fill where kind != .none || under != nil: L("Fills the frame already", "Obraz už vyplňuje")
-        case .speed, .freeze, .reverse, .volume, .speech, .silence, .fades, .soundOut, .blur: kind == .clips || under != nil ? L("Not for a photo", "Na fotku nejde") : L("Select a clip", "Vyber klip")
-        case .slip where kind != .none || under != nil: L("All of it plays already", "Hraje už celý")
+        case .blend where kind != .none || !under.isEmpty: L("On a higher track", "Jen na vyšší stopě")
+        case .fill where kind != .none || !under.isEmpty: L("Fills the frame already", "Obraz už vyplňuje")
+        case .speed, .freeze, .reverse, .volume, .speech, .silence, .fades, .soundOut, .blur: kind == .clips || !under.isEmpty ? L("Not for a photo", "Na fotku nejde") : L("Select a clip", "Vyber klip")
+        case .slip where kind != .none || !under.isEmpty: L("All of it plays already", "Hraje už celý")
         case .words, .style: L("Select a text", "Vyber text")
         case .merge: L("Select a caption", "Vyber titulek")
         case .beats: L("Select music", "Vyber hudbu")

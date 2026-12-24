@@ -26,6 +26,102 @@ extension Session {
         return true
     }
 
+    /// The place of these parts after an edit, by the footage under them.
+    private func hull(_ r: ClosedRange<Double>, since was: Project) -> ClosedRange<Double> {
+        let now = was.moved([r], to: p)
+        guard let a = now.first?.lowerBound, let b = now.last?.upperBound, b - a > 0.05 else { return r }
+        return a...b
+    }
+    /// An edit that moves footage in the marked stretch (transitions without spare footage): the stretch goes with it.
+    func following(_ edit: () -> Bool) {
+        guard let r = part else { _ = edit(); return }
+        let was = p, key = p.spanKey
+        guard edit(), p.spanKey != key else { return }
+        let new = hull(r, since: was)
+        spans.updateValue(range, forKey: key)
+        spans.updateValue(new, forKey: p.spanKey)
+        range = new
+    }
+
+    // MARK: Looks
+
+    /// Picked clips and pictures a look can be put on.
+    private var dressable: Set<UUID> {
+        Set(p.clips.filter { picked.contains($0.id) && !$0.isGap }.map(\.id) + p.overlays.filter { picked.contains($0.id) && $0.takesFilter }.map(\.id))
+    }
+    /// The picked ones, otherwise the clip that is seen under the playhead.
+    var atHand: Set<UUID> {
+        let some = dressable
+        return (some.isEmpty ? Set([p.clip(seenAt: stage.time)?.clip.id].compactMap { $0 }) : some).subtracting(p.locked)
+    }
+    /// Clips on any track that lie in the marked stretch.
+    func pictures(in r: ClosedRange<Double>) -> [Clip] {
+        let some = p.things(in: r).subtracting(p.locked)
+        return p.footage.map(\.clip).filter { some.contains($0.id) }
+    }
+    /// What a tool for whole clips takes: the picked ones, those that lie in the marked stretch, or the one under the
+    /// playhead.
+    var aimed: Set<UUID> { coat.map { Set(pictures(in: $0).map(\.id)) } ?? atHand }
+    /// The marked stretch, when nothing is picked that a look could go on. A look goes over it as an adjustment layer.
+    var coat: ClosedRange<Double>? { scope(dressable).part }
+    /// The layer that is over it now.
+    var coatLayer: Overlay? { coat.flatMap { p.layer(over: $0, but: p.locked) } }
+    /// What wears a look now: that is what the galleries show as chosen.
+    var worn: [Looks] { coat == nil ? p.looks(aimed) : coatLayer.map { p.looks([$0.id]) } ?? [] }
+
+    /// Changes the look of the marked stretch: of the layer over it, or of a new one.
+    func dress(_ r: ClosedRange<Double>, _ what: String, _ body: @escaping (inout Looks) -> Void) {
+        let new = UUID(), shut = p.locked, had = p.layer(over: r, but: shut) != nil
+        guard change(what, still: true, { q in let id = q.coat(r, new: new, but: shut); q.eachLook([id], body) }), let o = p.layer(over: r, but: shut) else { return }
+        picked = [o.id]
+        come(into: r)
+        if !had { Desk.shared.say(L("Only over the marked part, \(r.long.length). It is an adjustment layer, no clip was cut.", "Jen přes označený úsek, \(r.long.length). Je to vrstva úprav, žádný klip se nerozstříhal.")) }
+    }
+    /// The same, only to look at.
+    func tryDress(_ r: ClosedRange<Double>, _ body: @escaping (inout Looks) -> Void) {
+        let new = UUID(), shut = p.locked
+        preview(still: true) { q in let id = q.coat(r, new: new, but: shut); q.eachLook([id], body) }
+    }
+    /// A layer made for the marked stretch goes when nothing is left on it.
+    func undress(_ ids: Set<UUID>, _ what: String, _ body: @escaping (inout Looks) -> Void) {
+        let r = part, shut = p.locked
+        change(what, still: true) { q in
+            q.eachLook(ids, body)
+            if let r, let o = q.layer(over: r, but: shut), ids.contains(o.id), o.filter == nil, o.fxs.isEmpty, o.effects == Effects(), o.opacity > 0.999 { q.overlays.removeAll { $0.id == o.id } }
+        }
+    }
+
+    /// Cuts inside the marked stretch, for a transition when neither a cut nor a clip is picked. nil: it is for one cut.
+    var cutsInPart: [Project.Joint]? {
+        guard pickedCut == nil, let r = scope(Set(pickedClips.map(\.id))).part else { return nil }
+        return cuts(in: r)
+    }
+    func cuts(in r: ClosedRange<Double>) -> [Project.Joint] {
+        p.joints.filter { $0.time > r.lowerBound + 0.02 && $0.time < r.upperBound - 0.02 && !p.lockedLane($0.lane) }
+    }
+
+    /// After something that belongs to whole clips was done for the marked stretch: so nobody wonders why it goes on past
+    /// its edges.
+    func sayWhole(_ ids: Set<UUID>, _ r: ClosedRange<Double>?) {
+        guard let r, !ids.isEmpty else { return }
+        let over = p.footage.contains { ids.contains($0.clip.id) && ($0.start < r.lowerBound - 0.05 || $0.end > r.upperBound + 0.05) }
+        let n = Tongue.count(ids.count, ("clip", "clips"), ("klip", "klipy", "klipů"))
+        Desk.shared.say(L("Done in the marked part: \(n).", "Hotovo v označeném úseku: \(n).") + (over ? L(" It always holds for the whole clip, also past the edges of the part.", " Platí to vždycky pro celý klip, i za okrajem úseku.") : ""))
+    }
+
+    /// The playhead comes where the new thing is seen.
+    func come(into r: ClosedRange<Double>) {
+        if stage.time < r.lowerBound + 0.05 || stage.time > r.upperBound - 0.05 { stage.seek(stage.grid(min(r.lowerBound + 0.5, (r.lowerBound + r.upperBound) / 2))) }
+    }
+    func sayOver(_ r: ClosedRange<Double>, _ what: String) {
+        Desk.shared.say(L("\(what) is there for the whole marked part, \(r.long.length).", "\(what) je přes celý označený úsek, \(r.long.length)."))
+    }
+
+    // MARK: The talk
+
+    /// What cutting by the text works on: the picked clips, the marked stretch, or everything.
+    var talkScope: Scope { scope(speakers) }
+
     // MARK: Captions
 
     /// Picked clips and sounds somebody can speak in, on any track.
@@ -69,6 +165,17 @@ extension Scope {
         case .all: nil
         case .part(let r): L("Only the marked part, ", "Jen označený úsek, ") + r.long.length
         case .picked(let ids): L("Only what is selected, ", "Jen to, co je vybrané, ") + Tongue.count(ids.count, ("clip", "clips"), ("klip", "klipy", "klipů"))
+        }
+    }
+}
+
+extension Scope {
+    /// " in the marked part", for the end of the name of a button. Empty: everywhere.
+    @MainActor var ending: String {
+        switch self {
+        case .all: ""
+        case .part: L(" in the marked part", " v označeném úseku")
+        case .picked(let ids): ids.count == 1 ? L(" in the selected clip", " ve vybraném klipu") : L(" in the selected clips", " ve vybraných klipech")
         }
     }
 }

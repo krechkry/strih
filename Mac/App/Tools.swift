@@ -277,7 +277,7 @@ extension Session {
         case .sounds: return [.split] + (p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
         // (a cut: what can be done with it)
         case .none where pickedCut != nil: return [.split, .text, .captions, .transition] + (chosenCut?.cut == nil ? [] : [.trash])
-        case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .layer, .gifs, .back, .addSound, .library, .mix] + (range == nil ? [] : [.trash])
+        case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .layer, .gifs, .back, .addSound, .library] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
         }
     }
     /// `over`: one of them lies on a higher track.
@@ -373,6 +373,7 @@ extension Session {
         case .shape: shaping = true
         // it belongs to the whole video: its panel is on the right when nothing is selected
         case .back: if tab == .captions { tab = .shots }; point(t)
+        case .silence where kind == .none: if tab == .captions { tab = .shots }; point(t)
         default: point(t)
         }
     }

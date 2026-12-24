@@ -153,8 +153,8 @@ extension Session {
 
     func removeRange(_ r: ClosedRange<Double>, close: Bool? = nil) {
         let c = close ?? closeGaps
-        arrange(L("Delete a part", "Smazat úsek"), at: r.lowerBound) { $0.takeOut(r, close: c) }
-        range = nil
+        // (a step back returns the marks too)
+        shortening(to: nil) { arrange(L("Delete a part", "Smazat úsek"), at: r.lowerBound) { $0.takeOut(r, close: c) } }
     }
 
     /// The edge of the selected things (or of the clip that is seen) comes to the playhead.

@@ -186,15 +186,48 @@ extension Session {
         return before
     }
     func replaceAll(_ a: String, _ b: String) -> Int {
-        guard !a.isEmpty, let c = captions else { return 0 }
-        let n = c.cues.filter { $0.text.range(of: a, options: .caseInsensitive) != nil }.count
+        let some = Set(lines(with: a)), n = some.count
         guard n > 0 else { return 0 }
         words(L("Find and replace", "Najít a nahradit")) { c in
-            for k in c.cues.indices where c.cues[k].text.range(of: a, options: .caseInsensitive) != nil {
+            for k in c.cues.indices where some.contains(c.cues[k].id) && c.cues[k].text.range(of: a, options: .caseInsensitive) != nil {
                 c.cues[k].correct(c.cues[k].text.replacingOccurrences(of: a, with: b, options: .caseInsensitive))
             }
         }
         return n
+    }
+    /// Lines where this is written, in the marked part when there is one.
+    func lines(with a: String) -> [UUID] {
+        guard !a.isEmpty, let c = captions else { return [] }
+        return (part.map { linesIn($0) } ?? c.cues).filter { $0.text.range(of: a, options: .caseInsensitive) != nil }.map(\.id)
+    }
+    /// Lines of the marked part: whole ones, most of which lies in it.
+    func linesIn(_ r: ClosedRange<Double>) -> [CaptionCue] {
+        guard let c = captions else { return [] }
+        let w = c.whole(r)
+        return c.cues.filter { let m = ($0.start + $0.end) / 2; return m >= w.lowerBound && m <= w.upperBound }
+    }
+    /// What was said in the marked part, or everything, as plain text.
+    var plainCaptions: String {
+        guard var c = captions else { return "" }
+        if let r = part { c.cues = linesIn(r); c.words = c.cues.flatMap(\.words) }
+        return CaptionExport.plainText(c)
+    }
+    func dropCaptions() {
+        let k = min(track, p.captionTracks.count - 1)
+        guard let r = part else {
+            change(L("Delete captions", "Smazat titulky"), still: true) { if $0.captionTracks.indices.contains(k) { $0.captionTracks.remove(at: k) } }
+            return
+        }
+        let gone = linesIn(r), ids = Set(gone.map(\.id)), n = gone.count
+        guard n > 0 else { return Desk.shared.say(L("There are no captions in the marked part.", "V označeném úseku žádné titulky nejsou.")) }
+        words(L("Delete captions of the marked part", "Smazat titulky v označeném úseku")) { c in
+            c.absorbEdits()
+            let some = c.cues.filter { ids.contains($0.id) }.map { $0.start...max($0.start, $0.end) }
+            c.cues.removeAll { ids.contains($0.id) }
+            c.words.removeAll { w in let m = (w.start + w.end) / 2; return some.contains { $0.contains(m) } }
+        }
+        picked.subtract(ids)
+        Desk.shared.say(L("\(n) lines of the marked part are deleted. The others stay.", "Smazáno v označeném úseku: \(Tongue.count(n, ("", ""), ("titulek", "titulky", "titulků"))). Ostatní zůstaly."))
     }
     /// A line written by hand at the playhead.
     func writeLine() {
@@ -228,15 +261,20 @@ extension Session {
     /// Stretches of the timeline out, the rest closes up (always: it is about the talk, not about places).
     func cutOut(_ list: [ClosedRange<Double>], _ what: String) {
         guard let first = list.map(\.lowerBound).min() else { return }
-        change(what, at: first) { p in
-            let was = p
-            p.cutOut(list)
-            p.musicToEnd(from: was, all: true)
+        // (the marked part stays around what is left of it)
+        shortening(to: range.flatMap { $0.without(list) }) {
+            change(what, at: first) { p in
+                let was = p
+                p.cutOut(list)
+                p.musicToEnd(from: was, all: true)
+            }
         }
     }
-    /// Pauses in the talk longer than `long`, each without what stays of it.
-    func pauses(_ long: Double, keep: Double = 0.25) -> [ClosedRange<Double>] {
-        Cleaning.pauses(spokenWords, longer: long, keep: keep)
+    /// Pauses in the talk longer than `long` and the "um"s, each without what stays of it: of the picked clips, of the marked
+    /// part, or of everything.
+    func loose(_ long: Double) -> Cleaning {
+        let all = Cleaning.find(spokenWords, end: p.duration, pause: long, repeats: false), x = talkScope
+        return x == .all ? all : all.only(in: p.stretches(x))
     }
 }
 

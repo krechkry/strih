@@ -30,20 +30,21 @@ extension Session {
     static let speeds: [(Double, String)] = [(0.25, "¼×"), (0.5, "½×"), (1, "1×"), (1.5, "1.5×"), (2, "2×"), (4, "4×")]
 
     /// All of them, as they stand in the menus. What they work on is what the tools of the bar would take: the selected
-    /// clips, or the one under the playhead.
+    /// clips, those in the marked part, or the one under the playhead.
     var extras: [SmallTool] {
-        let ids = aimed, looks = p.looks(ids), clip = ids.isEmpty ? L("Select a clip", "Vyber klip") : nil
+        let marked = coat, within = marked == nil ? "" : Scope.part(marked!).ending, ids = aimed, looks = p.looks(ids), clip = ids.isEmpty ? L("Select a clip", "Vyber klip") : nil
         let moving = p.footage.map(\.clip).filter { ids.contains($0.id) && !$0.still && $0.gifLoop == nil }
         let film = clip ?? (moving.isEmpty ? L("Not for a photo", "Na fotku nejde") : nil), some = Set(moving.map(\.id))
         let words = captions, noWords = words == nil ? L("There are no captions yet", "Titulky ještě nejsou") : nil
         var out: [SmallTool] = []
 
-        let speed = L("Speed of the clip", "Rychlost klipu")
+        let speed = marked == nil ? L("Speed of the clip", "Rychlost klipu") : L("Speed of the clips", "Rychlost klipů") + within
         for (v, n) in Self.speeds {
             let t = Tongue.czech ? n.replacingOccurrences(of: ".", with: ",") : n
-            out.append(SmallTool(id: "speed.\(v)", group: .cut, title: Tool.speed.name + " " + t, words: "speed rychlost slow motion zpomalit zrychlit \(t) \(t.replacingOccurrences(of: "×", with: "x"))", icon: Tool.speed.icon, under: speed, short: t,
+            out.append(SmallTool(id: "speed.\(v)", group: .cut, title: Tool.speed.name + " " + t + within, words: "speed rychlost slow motion zpomalit zrychlit \(t) \(t.replacingOccurrences(of: "×", with: "x"))", icon: Tool.speed.icon, under: speed, short: t,
                              isOn: !moving.isEmpty && moving.allSatisfy { !$0.hasCurve && abs($0.speed - v) < 0.001 }, apart: true, why: film) { [self] in
-                arrange(Tool.speed.name) { [close = closeGaps] q in try q.setSpeed(Array(some), v, close: close) }
+                following { arrange(Tool.speed.name) { [close = closeGaps] q in try q.setSpeed(Array(some), v, close: close) } }
+                sayWhole(some, marked)
             })
         }
 
@@ -52,47 +53,57 @@ extension Session {
         out.append(SmallTool(id: "words.off", group: .text, title: off ? L("Show the captions", "Zapnout titulky") : L("Hide the captions", "Vypnout titulky"), words: "captions hide show titulky vypnout zapnout skryt", icon: Tool.captions.icon, why: noWords) { [self] in
             _ = self.words(off ? L("Show the captions", "Zapnout titulky") : L("Hide the captions", "Vypnout titulky")) { $0.disabled = off ? nil : true }
         })
-        out.append(SmallTool(id: "words.srt", group: .text, title: L("Save captions as SRT…", "Uložit titulky jako SRT…"), words: "export srt save captions ulozit titulky", icon: Tool.captions.icon, apart: true, why: noWords) { [self] in saveCaptions(srt: true) })
-        out.append(SmallTool(id: "words.text", group: .text, title: L("Save captions as text…", "Uložit titulky jako text…"), words: "export text txt transcript prepis ulozit", icon: Tool.captions.icon, why: noWords) { [self] in saveCaptions(srt: false) })
+        out.append(SmallTool(id: "words.srt", group: .text, title: part == nil ? L("Save captions as SRT…", "Uložit titulky jako SRT…") : L("Save captions of the marked part as SRT…", "Uložit titulky z označeného úseku jako SRT…"), words: "export srt save captions ulozit titulky", icon: Tool.captions.icon, apart: true, why: noWords) { [self] in saveCaptions(srt: true) })
+        out.append(SmallTool(id: "words.text", group: .text, title: part == nil ? L("Save captions as text…", "Uložit titulky jako text…") : L("Save captions of the marked part as text…", "Uložit titulky z označeného úseku jako text…"), words: "export text txt transcript prepis ulozit", icon: Tool.captions.icon, why: noWords) { [self] in saveCaptions(srt: false) })
         out.append(SmallTool(id: "words.load", group: .text, title: L("Load SRT…", "Nahrát SRT…"), words: "import srt captions nacist titulky", icon: Tool.captions.icon) { [self] in tab = .captions; loadSRT() })
 
         let mirror = loc("Mirror")
         for (id, name, k) in [("x", L("left to right", "zleva doprava"), \CropRect.flipX), ("y", L("upside down", "vzhůru nohama"), \CropRect.flipY)] {
             let on = !looks.isEmpty && looks.allSatisfy { $0.crop?[keyPath: k] == true }
-            out.append(SmallTool(id: "mirror.\(id)", group: .frame, title: mirror + " " + name, words: "mirror flip zrcadlit prevratit otocit", icon: id == "x" ? "arrow.left.and.right" : "arrow.up.and.down", isOn: on, apart: id == "x", why: clip) { [self] in
+            out.append(SmallTool(id: "mirror.\(id)", group: .frame, title: mirror + " " + name + within, words: "mirror flip zrcadlit prevratit otocit", icon: id == "x" ? "arrow.left.and.right" : "arrow.up.and.down", isOn: on, apart: id == "x", why: clip) { [self] in
                 show(ids)
                 change(mirror, still: true) { q in q.eachLook(ids) { l in var c = l.crop ?? CropRect(); c[keyPath: k] = !on; l.crop = c.isEmpty ? nil : c } }
+                sayWhole(ids, marked)
             })
         }
         let moved = looks.contains { $0.transform != plainPicture }
-        out.append(SmallTool(id: "frame.reset", group: .frame, title: L("Reset size and place", "Vrátit velikost a místo"), words: "reset transform puvodni vratit velikost pozice", icon: "arrow.counterclockwise", why: clip ?? (moved ? nil : L("Nothing to reset", "Není co vracet"))) { [self] in
+        out.append(SmallTool(id: "frame.reset", group: .frame, title: L("Reset size and place", "Vrátit velikost a místo") + within, words: "reset transform puvodni vratit velikost pozice", icon: "arrow.counterclockwise", why: clip ?? (moved ? nil : L("Nothing to reset", "Není co vracet"))) { [self] in
             show(ids)
             let plain = plainPicture, t = keyTime
             change(L("Reset the picture", "Vrátit obraz"), still: true) { q in q.eachLook(ids, at: t) { $0.transform = plain } }
+            sayWhole(ids, marked)
         })
         for (n, o) in ShapeMenu.all.enumerated() {
             out.append(SmallTool(id: "shape.\(n)", group: .frame, title: Tool.shape.name + ": " + o.name, words: "aspect ratio format pomer stran \(Int(o.w)):\(Int(o.h)) reels", icon: Tool.shape.icon, under: L("Shape of the video", "Formát videa"), short: o.name,
                              isOn: abs(o.w / o.h - p.canvas.aspect) < 0.005, apart: true) { [self] in shape(o.w, o.h) })
         }
 
-        let every = Set(p.footage.map(\.clip.id)).subtracting(p.locked), dressed = looks.contains { $0.effects != Effects() || $0.filter != nil || !$0.fxs.isEmpty }
-        out.append(SmallTool(id: "look.all", group: .look, title: L("This look on all clips", "Tenhle vzhled na všechny klipy"), words: "apply to all look colors vsechny barvy vzhled filtr pouzit",
-                         why: clip ?? (every.count < 2 ? L("There is only one clip", "Klip je jen jeden") : dressed ? nil : L("The clip has no look yet", "Klip ještě žádný vzhled nemá"))) { [self] in
-            guard let from = looks.first else { return }
+        // (the look is taken from one clip, the picked one or the one that is seen, and goes on all or on those in the marked part)
+        let here = p.looks(atHand), every = part.map { Set(pictures(in: $0).map(\.id)) } ?? Set(p.footage.map(\.clip.id)).subtracting(p.locked)
+        func dressed(_ l: Looks) -> Bool { l.effects != Effects() || l.filter != nil || !l.fxs.isEmpty }
+        let few = every.subtracting(here.map(\.id)).isEmpty
+        out.append(SmallTool(id: "look.all", group: .look, title: part == nil ? L("This look on all clips", "Tenhle vzhled na všechny klipy") : L("This look on all clips in the marked part", "Tenhle vzhled na všechny klipy v označeném úseku"), words: "apply to all look colors vsechny barvy vzhled filtr pouzit",
+                         why: here.isEmpty ? L("Select a clip", "Vyber klip") : few ? part == nil ? L("There is only one clip", "Klip je jen jeden") : L("There is no other clip in the marked part", "V označeném úseku jiný klip není") : here.contains(where: dressed) ? nil : L("The clip has no look yet", "Klip ještě žádný vzhled nemá")) { [self] in
+            guard let from = here.first(where: dressed) else { return }
             change(L("The look on all clips", "Vzhled na všechny klipy"), settled: true) { q in q.eachLook(every) { ($0.effects, $0.filter, $0.fxs) = (from.effects, from.filter, from.fxs) } }
-            Desk.shared.say(L("All clips look like this one now.", "Všechny klipy teď vypadají jako tenhle."))
+            if part == nil { Desk.shared.say(L("All clips look like this one now.", "Všechny klipy teď vypadají jako tenhle.")) } else { sayWhole(every, part) }
         })
-        out.append(SmallTool(id: "look.reset", group: .look, title: L("Reset the look", "Vrátit vzhled na původní"), words: "reset look colors remove puvodni barvy vratit zrusit", icon: "arrow.counterclockwise", why: clip ?? (dressed || looks.contains { $0.opacity < 0.999 } ? nil : L("Nothing to reset", "Není co vracet"))) { [self] in
+        let layer = coatLayer, bare = layer.map { p.looks([$0.id]) } ?? looks
+        out.append(SmallTool(id: "look.reset", group: .look, title: L("Reset the look", "Vrátit vzhled na původní") + within, words: "reset look colors remove puvodni barvy vratit zrusit", icon: "arrow.counterclockwise", why: clip ?? (bare.contains { dressed($0) || $0.opacity < 0.999 } ? nil : L("Nothing to reset", "Není co vracet"))) { [self] in
+            if let layer { return undress([layer.id], L("Reset the look", "Vrátit vzhled")) { ($0.effects, $0.filter, $0.fxs, $0.opacity) = (Effects(), nil, [], 1) } }
             show(ids)
             change(L("Reset the look", "Vrátit vzhled"), settled: true) { q in q.eachLook(ids) { ($0.effects, $0.filter, $0.fxs, $0.opacity) = (Effects(), nil, [], 1) } }
+            sayWhole(ids, marked)
         })
         let cut = joint?.cut
-        out.append(SmallTool(id: "cut.all", group: .look, title: L("This transition on all cuts", "Tenhle přechod na všechny střihy"), words: "transition all prechod vsechny strihy", icon: Tool.transition.icon,
-                         why: cut == nil ? L("There is no transition at the playhead", "U playheadu žádný přechod není") : p.joints.count < 2 ? L("There is only one cut", "Střih je jen jeden") : nil) { [self] in if let cut { transitionEverywhere(cut) } })
+        let cuts = part.map { self.cuts(in: $0).count } ?? p.joints.count
+        out.append(SmallTool(id: "cut.all", group: .look, title: part == nil ? L("This transition on all cuts", "Tenhle přechod na všechny střihy") : L("This transition on all cuts in the marked part", "Tenhle přechod na všechny střihy v označeném úseku"), words: "transition all prechod vsechny strihy", icon: Tool.transition.icon,
+                         why: cut == nil ? L("There is no transition at the playhead", "U playheadu žádný přechod není") : cuts == 0 ? L("There is no cut in the marked part", "V označeném úseku žádný střih není") : cuts < 2 && part == nil ? L("There is only one cut", "Střih je jen jeden") : nil) { [self] in if let cut { transitionEverywhere(cut) } })
 
         let quiet = !moving.isEmpty && moving.allSatisfy { $0.volume < 0.001 }
-        out.append(SmallTool(id: "sound.mute", group: .sound, title: quiet ? L("Sound of the clip on", "Zapnout zvuk klipu") : L("Mute the clip", "Ztlumit klip"), words: "mute silent ztlumit vypnout zvuk", icon: "speaker.slash", apart: true, why: film) { [self] in
+        out.append(SmallTool(id: "sound.mute", group: .sound, title: marked != nil ? (quiet ? L("Sound of the clips on", "Zapnout zvuk klipů") : L("Mute the clips", "Ztlumit klipy")) + within : quiet ? L("Sound of the clip on", "Zapnout zvuk klipu") : L("Mute the clip", "Ztlumit klip"), words: "mute silent ztlumit vypnout zvuk", icon: "speaker.slash", apart: true, why: film) { [self] in
             change(quiet ? L("Sound on", "Zapnout zvuk") : L("Mute", "Ztlumit"), settled: true) { q in q.eachLook(some) { $0.volume = quiet ? 1 : 0 } }
+            sayWhole(some, marked)
         })
         return out
     }

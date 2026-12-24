@@ -156,7 +156,7 @@ enum Act: String, CaseIterable {
         case .cut, .copy, .trackUp, .trackDown: s.map { !$0.picked.isEmpty } ?? false
         case .paste: s != nil && Session.clipping != nil
         case .insert, .overwrite, .over: s.map { !$0.shelfPick.isEmpty } ?? false
-        case .keyframe: s.map { $0.keyed != nil || !$0.aimed.isEmpty } ?? false
+        case .keyframe: s.map { $0.keyed != nil || !$0.atHand.isEmpty } ?? false
         case .duplicate: s?.why(.duplicate) == nil && s != nil
         case .pasteStyle: s != nil && Session.copied != nil
         default: s != nil

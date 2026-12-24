@@ -502,20 +502,25 @@ private struct VideoPart: View {
     let s: Session
     var body: some View {
         let p = s.p, n = p.footage.count
-        Head(title: L("The video", "Video"), note: n == 0 ? nil : [p.duration.clock, Tongue.count(n, ("clip", "clips"), ("klip", "klipy", "klipů"))].joined(separator: ", "))
+        if let r = s.part { MarkedHead(s: s, r: r) } else { Head(title: L("The video", "Video"), note: n == 0 ? nil : [p.duration.clock, Tongue.count(n, ("clip", "clips"), ("klip", "klipy", "klipů"))].joined(separator: ", ")) }
         Rows {
             Group {
                 Fold(tool: .back, changed: p.background != nil) {
                     ColorRow(title: L("Color", "Barva"), color: p.background.map { RGBA(r: $0[0], g: $0[1], b: $0[2]) } ?? .black,
                              live: { c in s.preview(still: true) { $0.background = c.near(.black) ? nil : [c.r, c.g, c.b] } }, done: { s.keepPreview(L("Background", "Pozadí"), still: true) })
+                    if s.part != nil { Text(L("For the whole video, also outside the marked part.", "Pro celé video, i mimo označený úsek.")).font(.small).foregroundStyle(Ink.soft) }
                 }
                 if let m = p.autoMix {
                     Fold(tool: .mix, changed: true, reset: { s.level(off: true) }) {
-                        PickRow(title: L("Made for", "Pro"), value: m.settings.target, all: [(.instagram, "Instagram, TikTok"), (.youtube, "YouTube"), (.podcast, "Podcast"), (.tv, "TV"), (.none, L("Only leveled", "Jen vyrovnat"))]) { v in level { $0.target = v } }
+                        if m.part != nil {
+                            // (a mix of a part leaves the loudness of the rest, so there is no target for the whole)
+                            Text(L("Only the part you leveled. The rest of the video stayed as it was.", "Jen v úseku, který jsi vyrovnal. Zbytek videa zůstal, jak byl.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                        } else { PickRow(title: L("Made for", "Pro"), value: m.settings.target, all: [(.instagram, "Instagram, TikTok"), (.youtube, "YouTube"), (.podcast, "Podcast"), (.tv, "TV"), (.none, L("Only leveled", "Jen vyrovnat"))]) { v in level { $0.target = v } } }
                         SwitchRow(title: L("Music down under speech", "Hudba pod řečí tišeji"), on: m.settings.duckMusic) { v in level { $0.duckMusic = v } }
                         if m.settings.duckMusic { DuckDial(s: s, value: m.settings.duckDB) }
                     }
                 }
+                if !s.talking.isEmpty, p.rig == nil { QuietPart(s: s, clips: s.talking, part: s.part) }
                 if n > 0 {
                     VStack(alignment: .leading, spacing: 10) {
                         tip("hand.tap", L("Click a clip to change its size, colors, sound and speed here.", "Klikni na klip a tady mu změníš velikost, barvy, zvuk a rychlost."))
@@ -531,6 +536,22 @@ private struct VideoPart: View {
         HStack(alignment: .firstTextBaseline, spacing: 9) { Image(systemName: icon).font(.system(size: 12)).foregroundStyle(Ink.faint).frame(width: 16); Text(t).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
     }
 }
+/// A part of the video is marked and nothing is selected: tools work only there, and it says so.
+private struct MarkedHead: View {
+    let s: Session, r: ClosedRange<Double>
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 2).fill(Ink.pick).frame(width: 4, height: 16)
+                Text(L("Marked part", "Označený úsek")).font(.head)
+                Spacer(minLength: 0)
+                Text(r.long.length).font(.system(size: 13).monospacedDigit()).foregroundStyle(Ink.soft)
+            }
+            Text(L("Tools now work only between In and Out. For the whole video, take the marks off.", "Nástroje teď pracují jen mezi In a Out. Pro celé video označení zruš.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+            Button(L("Work on the whole video", "Pracovat s celým videem")) { s.range = nil }.buttonStyle(Plain()).help(Act.markNone.hint())
+        }.padding(14).frame(maxWidth: .infinity, alignment: .leading).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
+    }
+}
 private struct DuckDial: View {
     let s: Session, value: Double
     @State private var now: Double?
@@ -540,9 +561,9 @@ private struct DuckDial: View {
 }
 
 extension Session {
-    /// A text over the video, at the playhead, ready to be written.
+    /// A text over the video, at the playhead or for the whole marked part, ready to be written.
     func addText(_ words: String? = nil, look: TextLook? = nil) {
-        let t = stage.grid(min(stage.time, max(0, p.duration - 0.5))), long = p.duration > 0.6 ? min(3, max(0.5, p.duration - t)) : 3, id = UUID()
+        let r = part, t = r?.lowerBound ?? stage.grid(min(stage.time, max(0, p.duration - 0.5))), long = r?.long ?? (p.duration > 0.6 ? min(3, max(0.5, p.duration - t)) : 3), id = UUID()
         let ok = change(L("Add a text", "Přidat text"), still: true) { q in
             var o = Overlay(kind: .text(words ?? L("Your text", "Tvůj text")), start: t, duration: long)
             o.id = id
@@ -552,6 +573,10 @@ extension Session {
             q.placeNewOverlay(&o)
             q.overlays.append(o)
         }
-        if ok { newText = id; picked = [id]; stage.pause(); if stage.time < t + 0.3 { stage.seek(min(t + 0.3, t + long / 2)) } }
+        guard ok else { return }
+        (newText, picked) = (id, [id])
+        stage.pause()
+        if stage.time < t + 0.3 || stage.time > t + long { stage.seek(min(t + 0.3, t + long / 2)) }
+        if let r { sayOver(r, L("The text", "Text")) }
     }
 }

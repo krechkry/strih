@@ -247,8 +247,9 @@ extension Session {
     }
 
     /// Listens to everything, or to the marked part, and sets the volumes: voices level and on top, music down under them.
-    /// `how`: other settings for the mix that is there, those hold for all it was made for.
-    func level(_ how: AutoMixSettings? = nil, off: Bool = false) {
+    /// `how`: other settings for the mix that is there, those hold for all it was made for. `whole`: a new mix of the whole
+    /// video, whatever is marked.
+    func level(_ how: AutoMixSettings? = nil, whole: Bool = false, off: Bool = false) {
         if off { change(L("Leveling off", "Vypnout vyrovnání")) { $0.autoMix = nil }; return }
         guard !leveling else { return }
         leveling = true
@@ -256,7 +257,7 @@ extension Session {
         Task {
             defer { leveling = false }
             do {
-                let m: AutoMixState = if let how, let old = p.autoMix { try await Mixing.again(p, old, how, spoken: spoken) }
+                let m: AutoMixState = if let how, !whole, let old = p.autoMix { try await Mixing.again(p, old, how, spoken: spoken) }
                     else if let r { try await Mixing.measure(p, p.autoMix?.settings ?? AutoMixSettings(), background: Self.behind(p), spoken: spoken, in: r) }
                     else { try await Mixing.measure(p, how ?? p.autoMix?.settings ?? AutoMixSettings(), background: Self.behind(p), spoken: spoken) }
                 guard change(r == nil ? L("Level the sound", "Vyrovnat zvuk") : L("Level the marked part", "Vyrovnat označený úsek"), still: true, { try $0.apply(.mix(m)) }), r != nil else { return }
