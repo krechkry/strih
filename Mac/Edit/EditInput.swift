@@ -153,6 +153,8 @@ struct EditInput {
     SOUND {"do":"music","src":"M1","clip":"c2","at":"start|end|seconds","from":32.1,"as":"song"} a song that begins at this clip, played from \
     this second of the song (moved to the nearest bar line), to the end of the video ("length" for less, "fade_in","fade_out","volume"); \
     {"do":"sound","sound":"s1","from":40,"length":20,"volume":0.5,"fade_out":2} changes it, with "clip" and "at" it moves there; {"do":"delete_sound","sound":"s1"}; \
+    {"do":"tempo"} a grid of beats on the person's timeline by the music there ("sound":"s1" by this one, or "bpm":120 with "first":2.4, the second of the timeline where a bar begins; "bar":3 beats in a bar, "marks":8 how dense, "on":false), \
+    {"do":"beats","sound":"s1","marks":4} only marks on the beats of a sound (1 every bar, 4 every beat, 16; "on":false). Things the person drags catch at both; \
     {"do":"volume","clip":"c3","to":0} (0 mutes); {"do":"fades","clip":"c3","in":0.2,"out":0.5}; \
     {"do":"voice","clip":"c1","clean":0.8} cleans the noise from a voice (0 to 1), "restore":0.5 also repairs a bad recording; \
     {"do":"mix","target":"instagram","background":["c5"],"duck":14} measures all sounds and sets the volumes: speech level and on top, music \
@@ -171,6 +173,7 @@ struct EditInput {
     {"do":"size","to":"1080p","fps":25} what the finished video of this timeline is made in, only when the person asks (720p, 1080p, 1440p, 2160p or "auto", the usual one, mostly 1080p; "fps":"auto" as it was shot); \
     {"do":"tidy"} sorts the timeline into tracks by what things are, from the top: texts and GIFs, adjustments, b-roll, video, then voice, music, sounds. The picture and the sound stay the same. New things find their track by themselves; \
     {"do":"parts","parts":[{"name":"Intro","clip":"c1"},{"name":"Interview","clip":"c4","at":12.5,"color":"violet"}]} the parts of the video, a colored strip over the tracks: all of them anew, each from the start of a clip or from "at" (seconds in its footage) to the next one. They move along with their clips. YouTube chapters are made of them (write, chapters).
+    \(shapeHelp)
     TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only in these clips, the other lines stay); \
     {"do":"caption_style","preset":"Brainrot","set":{"y":0.7}}; {"do":"caption","line":"t5","text":"one row / another row"}; {"do":"delete_caption","line":"t5"}; \
     {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."} in the middle of the picture; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}; \
@@ -347,6 +350,28 @@ struct EditInput {
             return moved + [.sound(id, EditCommand.SoundSet(from: try maybe("from") ?? a.inPoint, length: try maybe("length") ?? a.duration, volume: try maybe("volume") ?? a.volume,
                                                     fadeIn: try maybe("fade_in") ?? a.fadeIn ?? 0, fadeOut: try maybe("fade_out") ?? a.fadeOut ?? 0))]
         case "delete_sound": return [.deleteSound(try thing("sound"))]
+        case "beats":
+            let id = try thing("sound")
+            if try yes("on") == false { return [.beats(id, nil)] }
+            if let a = now.audio.first(where: { $0.id == id }) { _ = await BeatCache.shared.found(a.file) }
+            return [.beats(id, Int(try maybe("marks") ?? 4))]
+        case "tempo":
+            if try yes("on") == false { return [.tempo(now.tempo.map { var t = $0; t.on = false; return t })] }
+            var t = now.tempo ?? ProjectTempo(bpm: 120)
+            let bpm = try maybe("bpm")
+            if x["sound"] != nil || bpm == nil && now.tempo == nil {
+                let id = x["sound"] == nil ? nil : try thing("sound")
+                guard let a = await MainActor.run(body: { now.songs(id.map { [$0] } ?? []) }).first else { throw EditError("there is no music to take the tempo from, say \"bpm\"") }
+                let b = await BeatCache.shared.found(a.file)
+                guard b.count >= 4 else { throw EditError("no steady beat was found in \(a.name), say \"bpm\"") }
+                t = .on(Project.tempo(of: a, b), like: t)
+            }
+            t.on = true
+            if let bpm { t.bpm = bpm }
+            if let n = try maybe("bar") { guard [2, 3, 4, 6].contains(n) else { throw EditError("\"bar\" is 2, 3, 4 or 6 beats") }; t.beatsPerBar = Int(n) }
+            if let n = try maybe("marks") { guard BeatGrid.notes.contains(Int(n)) else { throw EditError("\"marks\" are 1, 2, 4, 8 or 16") }; t.note = n == 4 ? nil : Int(n) }
+            if let at = try maybe("first") { t.offset = ProjectTempo.tidyOffset(at, bpm: ProjectTempo.clamped(t.bpm), beatsPerBar: t.beatsPerBar) }
+            return [.tempo(t)]
         case "voice":
             let (clean, restore) = (try maybe("clean"), try maybe("restore"))
             guard clean != nil || restore != nil else { throw EditError("say how much: \"clean\" or \"restore\", 0 to 1") }
@@ -574,6 +599,7 @@ struct EditInput {
                 d.bottom = y
             } else if let old, now.namesAreFree(old) { d.bottom = await bestSpot(now, d) }
             return [.nameStyle(d, side: try Self.side(x))]
+        case _ where Self.shapes.contains(what): return try await shape(x, what)
         default: throw EditError("there is no edit \"\(what)\". " + Self.help)
         }
     }
@@ -851,7 +877,7 @@ struct EditInput {
     }
 
     /// The clips an edit is about, in their order on the timeline: a name, a list, all, or what they are like.
-    private mutating func clips(_ x: [String: Any]) async throws -> [UUID] {
+    mutating func clips(_ x: [String: Any]) async throws -> [UUID] {
         if let s = x["clip"] as? String, s != "all" { return [try own[s] ?? UUID(uuidString: s) ?? doc.id(s)] }
         // (everything, or what something is like: only as far as the part goes. Named clips are what was meant)
         let r = x["clip"] is [String] ? nil : try part(x), some = r.map { inPart($0, x["do"] as? String ?? "") } ?? now.clips

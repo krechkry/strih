@@ -42,7 +42,6 @@ struct CleanRows: View {
 
 struct SoundPart: View {
     let s: Session, all: [AudioItem]
-    @ObservedObject private var beats = BeatCache.shared
     private var one: AudioItem { all[0] }
     private func each(_ q: inout Project, _ body: (inout AudioItem) -> Void) { let i = Set(all.map(\.id)); for k in q.audio.indices where i.contains(q.audio[k].id) { body(&q.audio[k]) } }
     private func live(_ body: @escaping (inout AudioItem) -> Void) { s.preview(still: true) { each(&$0, body) } }
@@ -75,8 +74,7 @@ struct SoundPart: View {
                     }
                 }
                 if s.has(.beats) {
-                    let b = having { $0.beatsOn == true }
-                    Fold(tool: .beats, remove: { off(.beats) { $0.beatsOn = nil } }, some: some { $0.beatsOn == true }) { beat(b) }
+                    Fold(tool: .beats, remove: { off(.beats) { $0.beatsOn = nil } }, some: some { $0.beatsOn == true }) { BeatRows(s: s, all: all) { set(Tool.beats.name, $0) } }
                 }
             }
         }
@@ -85,12 +83,4 @@ struct SoundPart: View {
     private func some(_ has: (AudioItem) -> Bool) -> String? { onSome(all.filter(has).count, of: all.count) }
     private func mix(_ get: (AudioItem) -> Double) -> Bool { all.contains { abs(get($0) - get(one)) > 0.04 } }
     private func off(_ t: Tool, _ body: @escaping (inout AudioItem) -> Void) { s.drop(t) { each(&$0, body) } }
-    @ViewBuilder private func beat(_ a: AudioItem) -> some View {
-        Text(L("Marks on the timeline that cuts snap to.", "Značky na timeline, střihy se na ně chytají.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-        if let b = beats.known(a.file) {
-            if b.isEmpty { Text(L("I can't hear a steady beat in it.", "Pravidelný rytmus v tom neslyším.")).font(.small).foregroundStyle(Ink.soft) } else {
-                PickRow(title: L("How often", "Jak hustě"), value: a.beatNote ?? 4, all: [(1, L("Every bar", "Každý takt")), (2, L("Every other beat", "Každá druhá doba")), (4, L("Every beat", "Každá doba"))]) { v in set(L("Beats", "Rytmus")) { $0.beatNote = v == 4 ? nil : v } }
-            }
-        } else { HStack(spacing: 6) { ProgressView().controlSize(.mini); Text(L("Listening for the beat…", "Hledám rytmus…")).font(.small).foregroundStyle(Ink.soft) }.task { _ = beats.beats(a.file) } }
-    }
 }

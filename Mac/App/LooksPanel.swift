@@ -42,10 +42,15 @@ struct LooksPart: View {
         picture(layer != nil)
         if !s.picksDrawn, s.kind != .mixed { CropPart(s: s, one: one, ids: ids, live: live, set: set) }
         if s.has(.zoom) { zoom }
+        if all.count == 1 { FollowPart(s: s, id: one.id) }
         if let id = s.keyed { KeysPart(s: s, id: id) }
     }
     @ViewBuilder private func adjustments(_ c: Clip?, _ layer: Overlay?) -> some View {
         if all.count == 1, let layer, layer.kind.isSticker { DrawnColor(s: s, o: layer) }
+        if s.picksLayer, all.count == 1, let layer {
+            if layer.area != nil { AreaPart(s: s, o: layer) }
+            FollowPart(s: s, id: layer.id)
+        }
         CompositePart(s: s, all: all, live: live, set: set)
         if s.kind != .mixed {
             let cuts = clips.filter { $0.cut != nil }
@@ -57,6 +62,7 @@ struct LooksPart: View {
             if s.has(.blur) { motionBlur }
             colors
         }
+        if s.picksLayer, let id = s.keyed { KeysPart(s: s, id: id) }
     }
     /// Every kind once, as it is on the first that has it.
     private var effects: [ClipFX] { var seen: Set<FXKind> = []; return all.flatMap(\.fxs).filter { seen.insert($0.kind).inserted } }
