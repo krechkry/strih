@@ -208,7 +208,7 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - [ ] Ikony u Stacku: Vrstvy mají malé plus vpravo nahoře, Otevřít skupinu má vrchní vrstvu pootevřenou (vlevo leží, vpravo je nahoře). Body kresby jsou v `Bombocut/Editor/StackIcons.swift`. V liště i v rychlé nabídce, Zavřít skupinu, Stack a Odskupit beze změny.
 
 ## Převzít z iOS 1.6: Úpravy na LOG záběrech (iOS 1.6 04, 2026-12-24)
-Zatím ve větvi `claude/ios-16-04-log-upravy-3e6828`, převzít až po sloučení do `v1.6`. Rozhodnutí a důvody: [decisions.md](decisions.md).
+Na iPhonu je to na `v1.6`. Rozhodnutí a důvody: [decisions.md](decisions.md).
 Dokud to Android nemá, projekt z iPhonu otevře a pole `math` a `log` v něm nechá (neznámá pole přežijí), jen Úpravy na LOG klipu nakreslí postaru, takže vypadají jinak než na iPhonu.
 - [ ] **Výpočet** (`Model/LogCurve.swift`, hlavně `LogMath`): přepsat do Kotlinu a shodu hlídat proti `shared/parity/loggrade.json`. `curves` jsou křivky Apple Logu a S-Log3 tam a zpátky, `output` celé Úpravy na logu, `beforeFilter` to, co jde do LOG filtru nebo LUTu. Sytost a HSL pak až po něm, stejně jako u běžného záběru (`colors.json`).
 - [ ] **Vykreslení** (`Engine/LogGrade.swift`): shader světla scény v plovoucí čárce, pak tabulka tónů pro rozsah -0,5 až 2. Nic mezi kroky neuříznout na 0 až 1, jinak se přepal nevrátí.

@@ -3,7 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-24: Úpravy na LOG záběrech (iOS 1.6 04)
-- Zadání z INBOXu: Úpravy u LOG záběru mají pracovat s celým rozsahem původních 10bitových dat, i když je na klipu filtr nebo LUT. Efekty mají dál pracovat s převedeným obrazem. Větev `claude/ios-16-04-log-upravy-3e6828`, **nesloučeno**, dokud se Krystof nepodívá na obrázky (`assets/nahledy/log-upravy-2026-12/`, mimo git).
+- Zadání z INBOXu: Úpravy u LOG záběru mají pracovat s celým rozsahem původních 10bitových dat, i když je na klipu filtr nebo LUT. Efekty mají dál pracovat s převedeným obrazem. **Schváleno Krystofem 2026-12-24** (přes INBOX: "Ano, do 1.6") podle obrázků expozice a teploty před a po. Tabule okno, stůl, odstín a vše dohromady neviděl, leží s ostatními v `assets/nahledy/log-upravy-2026-12/` (mimo git).
 - **Kdy platí:** klip, Stack a video ve vrstvě, o kterých appka ví, že jsou v logu: Apple Log ze značky souboru, S-Log3 z údajů kamery, nebo LOG filtr na klipu. Filtr má přednost před souborem. Jen v logu, ne na běžném Rec.709 záběru.
 
 | Nástroj | Kde se počítá | Proč |
