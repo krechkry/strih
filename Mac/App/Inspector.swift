@@ -126,7 +126,6 @@ private struct LooksPart: View {
             if one.filter != nil { filter }
             ForEach(one.fxs.indices, id: \.self) { k in effect(one.fxs[k], k) }
             let some = clips.filter { !$0.still && $0.gifLoop == nil }
-            if all.count == 1, let c = c ?? s.pickedClips.first, c.canSlip { SlipPart(s: s, c: c).id(c.id) }
             if !some.isEmpty { SpeedPart(s: s, some: some) }
             if let id = s.keyed { KeysPart(s: s, id: id) }
             if s.picksLayer { colors; opacity } else if s.picksDrawn {
@@ -463,7 +462,6 @@ private struct SoundPart: View {
         Head(title: all.count > 1 ? Tongue.count(all.count, ("sound", "sounds"), ("zvuk", "zvuky", "zvuků")) : one.name, note: one.duration.secs)
         Rows {
             Group {
-                if all.count == 1, one.canSlip { SlipSound(s: s, a: one) }
                 Fold(tool: .speech, changed: one.speech != nil, open: false) {
                     CleanRows(speech: one.speech, set: { v in set(L("Clean the voice", "Vyčistit hlas")) { a in a.speech = v.map { d in var f = a.speech ?? SpeechFX(); f.denoise = d; return f } } },
                               live: { v in live { $0.speech?.denoise = v } }, done: { s.keepPreview(L("Clean the voice", "Vyčistit hlas"), still: true) })

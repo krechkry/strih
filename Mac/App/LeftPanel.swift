@@ -25,7 +25,7 @@ private struct TabButton: View {
     @State private var over = false
     private var act: Act? { switch tab { case .guide: nil; case .shots: .tabShots; case .captions: .tabCaptions; case .music: .tabMusic; case .effects: .tabEffects } }
     private var name: String { act?.title ?? (s.p.isPodcast ? Start.podcast : .vlog).title }
-    private var icon: String { switch tab { case .guide: (s.p.isPodcast ? Start.podcast : .vlog).icon; case .shots: "film"; case .captions: "captions.bubble"; case .music: ToolGroup.sound.icon; case .effects: ToolGroup.look.icon } }
+    private var icon: String { switch tab { case .guide: (s.p.isPodcast ? Start.podcast : .vlog).icon; case .shots: "film"; case .captions: "captions.bubble"; case .music: ToolGroup.sound.icon; case .effects: Tool.effects.icon } }
     /// The color its tools have in the bar.
     private var tint: Color { switch tab { case .guide: Ink.pick; case .shots: Ink.text; case .captions: Ink.groupText; case .music: Ink.groupSound; case .effects: Ink.groupLook } }
     var body: some View {

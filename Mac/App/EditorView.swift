@@ -129,15 +129,33 @@ struct ShapeMenu: View {
         let c = s.p.canvas
         return Self.all.first { abs($0.w / $0.h - c.aspect) < 0.005 }?.name ?? TopBar.shape(c)
     }
+    private var tint: Color { Tool.shape.group.tint }
     var body: some View {
-        // (not a system menu: the tool in the bar opens it too)
-        Button { s.shaping.toggle() } label: { Pull(text: now) }.buttonStyle(Plain()).fixedSize().help(Tool.shape.name).accessibilityLabel(Tool.shape.name + ", " + now)
+        // (not a system menu: the one in the menu bar and Find open it too)
+        Button { s.shaping.toggle() } label: {
+            HStack(spacing: 6) {
+                ToolIcon(tool: .shape, size: 12)
+                Text(Tool.shape.name)
+                Pull(text: now).foregroundStyle(Ink.text).padding(.leading, 2)
+            }.foregroundStyle(tint)
+        }.buttonStyle(Tinted(tint: tint)).fixedSize().help(Tool.shape.note).accessibilityLabel(Tool.shape.name + ", " + now)
             .popover(isPresented: Binding { s.shaping } set: { s.shaping = $0 }, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Tool.shape.name).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 5)
                     ForEach(Self.all) { o in ShapeRow(shape: o, on: o.name == now) { s.shaping = false; s.shape(o.w, o.h) } }
                 }.padding(6).frame(width: 190)
             }
+    }
+}
+
+/// A button in the color of its group.
+private struct Tinted: ButtonStyle {
+    let tint: Color
+    @State private var over = false
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(.system(size: 13, weight: .medium)).lineLimit(1).padding(.horizontal, 10).frame(height: 28)
+            .background(RoundedRectangle(cornerRadius: 7).fill(tint.opacity(c.isPressed ? 0.28 : over ? 0.2 : 0.11))).overlay(RoundedRectangle(cornerRadius: 7).stroke(tint.opacity(0.35)))
+            .contentShape(Rectangle()).onHover { over = $0 }
     }
 }
 

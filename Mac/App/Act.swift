@@ -19,7 +19,7 @@ enum Act: String, CaseIterable {
     enum Part: CaseIterable {
         case project, edit, clip, play, view
         var name: String {
-            switch self { case .project: L("File", "Soubor"); case .edit: L("Edit", "Úpravy"); case .clip: ToolGroup.cut.name; case .play: L("Playing", "Přehrávání"); case .view: L("View", "Zobrazení") }
+            switch self { case .project: L("File", "Soubor"); case .edit: L("Edit", "Upravit"); case .clip: ToolGroup.cut.name; case .play: L("Playing", "Přehrávání"); case .view: L("View", "Zobrazení") }
         }
     }
 
@@ -91,8 +91,8 @@ enum Act: String, CaseIterable {
         case .copy: L("Copy", "Kopírovat")
         case .paste: L("Paste", "Vložit")
         case .selectAll: L("Select all", "Vybrat všechno")
-        case .copyStyle: L("Copy the look", "Kopírovat vzhled")
-        case .pasteStyle: L("Paste the look", "Vložit vzhled")
+        case .copyStyle: L("Copy adjustments", "Kopírovat úpravy")
+        case .pasteStyle: L("Paste adjustments", "Vložit úpravy")
         case .tidy: L("Tidy up the tracks", "Uklidit stopy")
         case .trimStart: L("Start of the clip to the playhead", "Začátek klipu na playhead")
         case .trimEnd: L("End of the clip to the playhead", "Konec klipu na playhead")
@@ -132,7 +132,7 @@ enum Act: String, CaseIterable {
         case .tabShots: L("Footage", "Záběry")
         case .tabCaptions: L("Captions", "Titulky")
         case .tabMusic: ToolGroup.sound.name
-        case .tabEffects: ToolGroup.look.name
+        case .tabEffects: Tool.effects.name
         case .keys: L("Keyboard shortcuts", "Klávesové zkratky")
         case .settings: L("Settings…", "Nastavení…")
         case .find: L("Find a function…", "Najít funkci…")
@@ -456,13 +456,13 @@ enum Menus {
             plain(L("Quit Bombocut", "Ukončit Bombocut"), #selector(NSApplication.terminate), "q"),
         ])
         menu(L("File", "Soubor"), [act(.new), act(.open), line(), act(.add), act(.export), Glance.item(), line(), act(.projects)])
-        menu(L("Edit", "Úpravy"), [
+        menu(Act.Part.edit.name, [
             act(.undo), act(.redo), line(),
             // (a text that is being written takes these for itself, otherwise they come to AppDelegate, see below)
             plain(Act.cut.title, #selector(NSText.cut(_:)), "x"), plain(Act.copy.title, #selector(NSText.copy(_:)), "c"), plain(Act.paste.title, #selector(NSText.paste(_:)), "v"), line(),
             act(.delete), act(.deleteClose), act(.selectAll), line(), act(.tidy), line(), act(.find),
         ])
-        group(.cut, L("Clip", "Klip")) { [line(), act(.slip), act(.keyframe), act(.off, title: Desk.shared.session?.isPickedOff == true ? loc("Enable") : Tool.off.name)] }
+        group(.cut, L("Clip", "Klip")) { [line(), act(.keyframe), act(.off, title: Desk.shared.session?.isPickedOff == true ? loc("Enable") : Tool.off.name)] }
         group(.text)
         group(.frame)
         group(.look) { [line(), act(.copyStyle), act(.pasteStyle)] }
