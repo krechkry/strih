@@ -144,6 +144,23 @@ final class SwitchingTests: XCTestCase {
         XCTAssertEqual(once, p.rigShots)
     }
 
+    /// Voices from one recording: where it isn't sure who speaks the camera doesn't change.
+    func testAnUnsureVoiceChangesNothing() {
+        var mic = Rig.Part(file: "m.wav", name: "m", length: 100)
+        mic.at = 2
+        let turns: [FileVoices.Turn] = [
+            .init(voice: 0, from: 0, to: 10, sure: true), .init(voice: 1, from: 10, to: 18, sure: false),
+            .init(voice: 0, from: 18, to: 28, sure: true), .init(voice: 1, from: 28, to: 48, sure: true), .init(voice: 7, from: 48, to: 58, sure: true),
+        ]
+        let names = ["v1", "v2"]
+        let said = RigTalk.heard(turns, on: mic) { names.indices.contains($0) ? names[$0] : nil }
+        XCTAssertEqual(said.map(\.who), ["v1", "v1", "v2"], "the unsure one and a voice of nobody are left out")
+        XCTAssertEqual(said.map(\.from), [2, 20, 30], "on the common clock")
+        let shots = Switching.shots(.init(said: said, cameras: ["v1": 1, "v2": 2], wide: [], length: 50))
+        XCTAssertEqual(shots.map(\.camera), [1, 2], "one change, where the other one surely speaks")
+        XCTAssertEqual(shots.last?.from ?? 0, 30, accuracy: 1.5)
+    }
+
     /// A change of the camera a few frames beside a cut would flash: it lies in the cut.
     func testNoFlashBesideACut() {
         var p = RigTests.project()

@@ -68,6 +68,12 @@ struct RigTalk: Equatable, Sendable {
         return parts.first.map { f in parts.filter { $0.isMic == f.isMic && $0.number == f.number } } ?? []
     }
 
+    /// What the voices of one recording say on the common clock. Where it isn't sure whose voice it is nobody is said to
+    /// speak: the camera stays as it was instead of going to the wrong person.
+    static func heard(_ turns: [FileVoices.Turn], on p: Rig.Part, _ who: (Int) -> String?) -> [Speaking] {
+        turns.filter(\.sure).compactMap { t in who(t.voice).map { Speaking(who: $0, from: p.clock(t.from), to: p.clock(t.to)) } }
+    }
+
     /// By the voices told apart in what is heard. Throws what is missing for it.
     @MainActor static func byVoices(_ rig: Rig, czech: Bool) throws -> RigTalk {
         let own = first(rig)
@@ -78,10 +84,7 @@ struct RigTalk: Equatable, Sendable {
         var said: [Speaking] = []
         for (p, key) in zip(own, keys) {
             guard let key, let v = Footage.voices(key) else { continue }
-            for t in v.turns {
-                guard let n = cast.people.firstIndex(where: { $0.places.contains(.init(key: key, voice: t.voice)) }) else { continue }
-                said.append(Speaking(who: "v\(n + 1)", from: p.clock(t.from), to: p.clock(t.to)))
-            }
+            said += heard(v.turns, on: p) { n in cast.people.firstIndex { $0.places.contains(.init(key: key, voice: n)) }.map { "v\($0 + 1)" } }
         }
         guard !said.isEmpty else { throw Need.sound }
         said.sort { $0.from < $1.from }
