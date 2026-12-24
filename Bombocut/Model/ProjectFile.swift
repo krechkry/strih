@@ -120,7 +120,7 @@ enum ProjectFile {
             }
             (c.stack ?? []).forEach(walk)
         }
-        p.clips.forEach(walk)
+        p.videos.forEach { $0.clips.forEach(walk) }
         var seen = Set<String>()
         return out.filter { seen.insert($0.file).inserted }
     }
@@ -160,8 +160,8 @@ enum ProjectFile {
             if let a = c.asset, !c.still { pairs.append((c.reversed?.mediaFile ?? c.mediaFile, a, false)) }
             (c.stack ?? []).forEach(walk)
         }
-        p.clips.forEach(walk)
-        for o in p.overlays {
+        p.videos.forEach { $0.clips.forEach(walk) }
+        for o in p.videos.flatMap(\.overlays) {
             guard let a = o.asset, let file = o.kind.mediaFile else { continue }
             pairs.append((file, a, true))
         }
