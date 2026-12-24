@@ -96,6 +96,7 @@ extension EnvironmentValues { @Entry var reveal: ((Tool) -> Void)? = nil }
 struct Rows<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.aim) private var aim
+    @Environment(\.colorScheme) private var look
     /// Something is hidden above.
     @State private var under = false
     var body: some View {
@@ -103,7 +104,7 @@ struct Rows<Content: View>: View {
             ScrollView { VStack(spacing: 0) { content } }
                 .environment(\.reveal) { t in Task { try? await Task.sleep(for: .milliseconds(160)); withAnimation(.easeOut(duration: 0.2)) { r.scrollTo(t) } } }
                 .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 3 } action: { _, v in under = v }
-                .overlay(alignment: .top) { LinearGradient(colors: [.black.opacity(0.28), .clear], startPoint: .top, endPoint: .bottom).frame(height: 9).opacity(under ? 1 : 0).allowsHitTesting(false) }
+                .overlay(alignment: .top) { LinearGradient(colors: [.black.opacity(look == .dark ? 0.28 : 0.1), .clear], startPoint: .top, endPoint: .bottom).frame(height: 9).opacity(under ? 1 : 0).allowsHitTesting(false) }
                 .onChange(of: aim, initial: true) { _, a in
                     guard let t = a?.tool else { return }
                     Task {

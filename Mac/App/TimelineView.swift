@@ -1044,7 +1044,7 @@ final class Box: CALayer {
             tile(c.mediaFile, CGRect(x: 0, y: 0, width: f.width, height: film), c.aspect ?? 1.78, from...max(from, to)) { x in rt.source(atLocal: max(0, Double(x) / px + head)) }
             if c.still { wave.isHidden = true; waveKey = "" }
             else { draw(c.mediaFile, CGRect(x: 0, y: film, width: f.width, height: high), from, to, "\(c.id)\(c.inPoint)\(c.speed)\(head)", gain: c.volume, color: Ink.nsWave.cgColor, px) { rt.source(atLocal: $0 + head) } }
-            text = name + ((c.hasCurve ? L("curve", "křivka") : c.speedLabel).map { "  \($0)" } ?? "") + (c.fxs.isEmpty && c.filter == nil ? "" : "  fx")
+            text = name + ((c.hasCurve ? c.isSpeedChanged ? L("curve", "křivka") : nil : c.speedLabel).map { "  \($0)" } ?? "") + (c.fxs.isEmpty && c.filter == nil ? "" : "  fx")
         case .layer(let o, let cut):
             opacity = o.isOff ? 0.35 : 1
             if let file = o.kind.mediaFile {
@@ -1053,8 +1053,9 @@ final class Box: CALayer {
                 text = Files.name(file)
             } else {
                 tiles.isHidden = true
-                backgroundColor = Ink.nsLayer.cgColor
-                text = o.isAdjustment ? Tool.layer.name : o.title.replacingOccurrences(of: "\n", with: " ")
+                // (as on the iPhone: a text violet, a drawing blue as pictures, an adjustment layer grey with stripes)
+                backgroundColor = (o.isAdjustment ? Ink.nsStripes : o.kind.isSticker ? Ink.nsClip : Ink.nsLayer).cgColor
+                text = o.isAdjustment ? Tool.layer.name : (o.kind.isSticker ? loc(o.title) : o.title).replacingOccurrences(of: "\n", with: " ")
                 dark = Self.dark
             }
             wave.isHidden = true
@@ -1101,7 +1102,7 @@ final class Box: CALayer {
         }
         // the name stays in sight while a long clip goes past the edge
         let lx = max(7, 7 - f.minX), lw = f.width - lx - 6
-        label.isHidden = lw < 18
+        label.isHidden = lw < (line == 4 ? 9 : 18)
         label.frame = CGRect(x: lx, y: line == 0 ? 4 : line, width: max(0, lw), height: 16)
         // (words of captions are cut by the edge of the block: dots would take the place of what can be read)
         if case .words = w { label.truncationMode = .none } else { label.truncationMode = .end }

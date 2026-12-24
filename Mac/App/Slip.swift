@@ -8,7 +8,7 @@ struct SlipPart: View {
     var body: some View {
         let long = c.outPoint - c.inPoint, id = c.id
         Fold(tool: .slip, open: false) {
-            Dial(title: L("Starts at", "Začíná v"), value: held ?? c.inPoint, range: 0...max(0.01, c.sourceDuration - long), times: 1, unit: "s", digits: 1, live: { v in
+            Dial(title: L("Plays from", "Hraje od"), value: held ?? c.inPoint, range: 0...max(0.01, c.sourceDuration - long), times: 1, unit: "s", digits: 1, live: { v in
                 held = v
                 s.stage.pause()
                 var n = c
@@ -21,7 +21,7 @@ struct SlipPart: View {
                 s.peek = nil
                 s.arrange(Tool.slip.name) { $0.editClips([id]) { $0.slip(to: v) } }
             })
-            Text(L("Another part of the shot. The clip stays where it is and as long as it is.", "Jiná část záběru. Klip zůstane, kde je, a stejně dlouhý.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+            Text(L("Another part of the shot. The clip stays in its place and just as long.", "Jiná část záběru. Klip zůstane na svém místě a bude stejně dlouhý.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
         }
         .onDisappear { if held != nil { s.peek = nil } }
     }
@@ -33,7 +33,7 @@ struct SlipSound: View {
     var body: some View {
         let id = a.id
         Fold(tool: .slip, changed: false) {
-            Dial(title: L("Starts at", "Začíná v"), value: a.inPoint, range: 0...max(0.01, a.sourceDuration - a.duration * a.speed), times: 1, unit: "s", digits: 1,
+            Dial(title: L("Plays from", "Hraje od"), value: a.inPoint, range: 0...max(0.01, a.sourceDuration - a.duration * a.speed), times: 1, unit: "s", digits: 1,
                  live: { v in s.preview(settled: true) { if let k = $0.audio.firstIndex(where: { $0.id == id }) { $0.audio[k].inPoint = v } } }, done: { s.keepPreview(Tool.slip.name, settled: true) })
             Text(L("Another part of the sound in the same place.", "Jiná část zvuku na stejném místě.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
         }

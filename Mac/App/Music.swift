@@ -185,7 +185,7 @@ private struct LevelBar: View {
             Spacer(minLength: 0)
             if s.leveling { ProgressView().controlSize(.small) } else {
                 if s.p.autoMix != nil { Button(L("Off", "Vypnout")) { s.level(off: true) }.buttonStyle(Plain(bare: true)) }
-                Button(s.p.autoMix == nil ? L("Level", "Vyrovnat") : L("Again", "Znovu")) { s.level() }.buttonStyle(Plain())
+                Button(s.p.autoMix == nil ? L("Even out", "Vyrovnat") : L("Again", "Znovu")) { s.level() }.buttonStyle(Plain())
             }
         }.padding(12).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }.lit([.mix])
     }

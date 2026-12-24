@@ -191,7 +191,8 @@ private struct ProjectCard: View {
         f.doesRelativeDateFormatting = true
         f.dateStyle = .medium
         f.timeStyle = Calendar.current.isDateInToday(p.modified) ? .short : .none
-        return f.string(from: p.modified)
+        let t = f.string(from: p.modified)
+        return Tongue.czech ? t.lowercased() : t   // (it stands after a comma)
     }
 
     var body: some View {

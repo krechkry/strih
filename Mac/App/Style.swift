@@ -34,7 +34,19 @@ enum Ink {
     static let nsWords = color(0x5A4B7C, 0xCDC1E8)
     static let nsSound = color(0x2F5A4C, 0xB4DACB)
     static let nsSoundWave = color(0x79B39F, 0x4E8A75)
-    static let nsLayer = color(0x6B4F3A, 0xE6CFBA)
+    static let nsLayer = color(0x634C94, 0xC6B4EE)
+    /// An adjustment layer: grey with stripes across, so it never reads as a picture or a text.
+    static var nsStripes: NSColor { NSAppearance.currentDrawing().bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? darkStripes : lightStripes }
+    private static let darkStripes = stripes(0x47474C, 0x57575D), lightStripes = stripes(0xC9C9CF, 0xB9B9C0)
+    private static func stripes(_ back: UInt32, _ line: UInt32) -> NSColor {
+        let n = 10.0
+        return NSColor(patternImage: NSImage(size: NSSize(width: n, height: n), flipped: false) { r in
+            color(back, back).setFill(); r.fill()
+            color(line, line).setStroke()
+            for x in [-n, 0, n] { let p = NSBezierPath(); p.lineWidth = 2.5; p.move(to: NSPoint(x: x - 2, y: -2)); p.line(to: NSPoint(x: x + n + 2, y: n + 2)); p.stroke() }
+            return true
+        })
+    }
 
     /// The soft colors of the tool groups (see `ToolGroup`): the iPad's, on white darker so they are seen.
     static let groupLook = Color(nsColor: color(0xCCBDFF, 0x6B4FC0)), groupFrame = Color(nsColor: color(0x9ED6FF, 0x1C6FA8))

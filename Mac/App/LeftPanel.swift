@@ -12,7 +12,7 @@ struct LeftPanel: View {
             case .shots: ShotsPanel(s: s)
             case .captions: CaptionsPanel(s: s).lit([.captions])
             case .music: MusicPanel(s: s).lit([.library])
-            case .effects: EffectsPanel(s: s).lit([.filters, .effects, .transition])
+            case .effects: EffectsPanel(s: s).lit([.filters, .effects, .transition, .gifs])
             }
         }.environment(\.aim, s.aim)
         .frame(maxHeight: .infinity, alignment: .top).background(Ink.panel, ignoresSafeAreaEdges: []).clipped()

@@ -103,7 +103,7 @@ struct EffectsPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Choice(pick: $part, all: [(0, Tool.filters.name), (1, L("Transitions", "Přechody")), (2, Tool.effects.name)], wide: true).padding(.horizontal, 12).padding(.bottom, 8)
+            Choice(pick: $part, all: [(0, Tool.filters.name), (2, Tool.effects.name), (1, L("Transitions", "Přechody")), (3, Tool.gifs.name)], wide: true).padding(.horizontal, 12).padding(.bottom, 8)
             if s.p.footage.isEmpty {
                 Spacer()
                 Text(L("Put a shot into the video first.", "Nejdřív dej do videa nějaký záběr.")).font(.body13).foregroundStyle(Ink.soft)
@@ -112,9 +112,9 @@ struct EffectsPanel: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         Text(hint).font(.small).foregroundStyle(Ink.soft)
-                        switch part { case 0: colors; case 1: cuts; default: effects }
+                        switch part { case 0: colors; case 1: cuts; case 2: effects; default: gifs }
                     }.padding(.horizontal, 12).padding(.bottom, 14)
-                }
+                }.id(part)   // (each starts from its top)
                 bottom
             }
         }
@@ -125,6 +125,7 @@ struct EffectsPanel: View {
     private var hint: String {
         let n = s.aimed.count
         return switch part {
+        case 3: L("Click to put it over the video, at the playhead.", "Kliknutí ho dá přes video, na playhead.")
         case 1: s.p.joints.isEmpty ? L("Transitions go between two clips.", "Přechody patří mezi dva klipy.") : L("Click to put it on the cut nearest the playhead, or drag it onto a cut.", "Kliknutí ho dá na střih nejblíž playheadu, nebo ho na střih přetáhni.")
         default: n > 1 ? L("Applies to what is selected (\(n)).", "Použije se na označené (\(n)).") : s.picked.isDisjoint(with: s.aimed) ? L("Applies to the clip under the playhead.", "Použije se na klip pod playheadem.") : s.picksLayer ? L("Applies to the adjustment layer.", "Použije se na vrstvu úprav."): L("Applies to the selected clip.", "Použije se na označený klip.")
         }
@@ -217,6 +218,17 @@ struct EffectsPanel: View {
         return LookTile(name: loc(k.name), key: "\(k)\(base.map { ObjectIdentifier($0).hashValue } ?? 0)", picked: on, moves: 4, still: 0.6) { t in base.map { LookShot.effect($0, k, at: t) } }
             .onTapGesture { s.effect(k) }
             .onDrag { NSItemProvider(object: PanelDrag.text(.effect, k.rawValue) as NSString) }
+    }
+
+    // MARK: GIFs
+
+    private var gifs: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(Gifs.groups, id: \.0) { title, list in
+                grid(title) { ForEach(list) { g in LookTile(name: g.name, key: g.id, moves: g.moves, still: g.still) { Gifs.picture(g, at: $0) }.onTapGesture { s.addGif(g) } } }
+            }
+            Text(L("Your own GIF? Drop it on the window like any other shot.", "Vlastní GIF? Přetáhni ho do okna jako každý jiný záběr.")).font(.small).foregroundStyle(Ink.soft)
+        }
     }
 
     // MARK: All of it

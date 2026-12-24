@@ -28,7 +28,7 @@ struct WorkLine: View {
 }
 
 extension Session {
-    private func work(_ name: String, _ go: @escaping (Work) async throws -> Void) {
+    func work(_ name: String, _ go: @escaping (Work) async throws -> Void) {
         guard work == nil else { return Desk.shared.say(L("One thing at a time: \(work!.name) isn't done yet.", "Jedno po druhém: \(work!.name) ještě není hotové."), bad: true) }
         let w = Work(name)
         work = w

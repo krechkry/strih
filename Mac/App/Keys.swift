@@ -10,17 +10,27 @@ extension Session {
     /// The moment that changes of the picture belong to: the playhead, once something selected moves by keyframes.
     var keyTime: Double? { picked.contains { p.hasKeys($0) } ? stage.time : nil }
 
+    /// None of them is in the picture now.
+    func isAway(_ ids: Set<UUID>) -> Bool {
+        let t = stage.time, all = spans(ids)
+        return !all.isEmpty && !all.contains { t > $0.from - 0.001 && t < $0.to - 0.001 }
+    }
     /// What is being changed comes to the playhead: elsewhere the change couldn't be seen.
     func show(_ ids: Set<UUID>) {
-        guard !stage.playing else { return }
-        let t = stage.time, all: [(from: Double, to: Double, cut: Double)] = ids.compactMap { id in
+        guard !stage.playing, isAway(ids), let first = spans(ids).min(by: { $0.from < $1.from }) else { return }
+        stage.seek(stage.grid(first.from + min(first.cut, first.to - first.from) / 2))
+    }
+    /// From when to when they are seen, `cut`: how long they come in.
+    private func spans(_ ids: Set<UUID>) -> [(from: Double, to: Double, cut: Double)] {
+        ids.compactMap { id in
             guard let a = p.clipStart(id), let d = p.clipAnywhere(id)?.duration ?? p.overlays.first(where: { $0.id == id })?.duration else { return nil }
             // (past the transition or the coming in, where it isn't seen yet)
-            let comes = p.overlays.first { $0.id == id }.map { $0.anim.inAnim == .none ? 0 : 2 * $0.anim.inDur + 0.04 }
+            let comes = p.overlays.first { $0.id == id }.map { o in
+                if case .sticker(let name, _) = o.kind, let x = Sticker(id: name) { return 2 * x.stillMoment }
+                return o.anim.inAnim == .none ? 0 : 2 * o.anim.inDur + 0.04
+            }
             return (a, a + d, comes ?? p.clipAnywhere(id)?.cut?.duration ?? 0)
         }
-        guard let first = all.min(by: { $0.from < $1.from }), !all.contains(where: { t > $0.from - 0.001 && t < $0.to - 0.001 }) else { return }
-        stage.seek(stage.grid(first.from + min(first.cut, first.to - first.from) / 2))
     }
 
     func toggleKey() {
