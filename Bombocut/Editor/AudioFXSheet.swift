@@ -107,7 +107,7 @@ struct AudioFXSheet: View {
 
     private func header(_ chain: [AudioFXItem], _ tune: AutotuneFX?) -> some View {
         HStack(spacing: 10) {
-            Text("Audio FX").font(.title3.weight(.heavy)).lineLimit(1)
+            Text("Audio FX").font(.title3.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
             Spacer(minLength: 0)
             status
             if chain.count + (tune == nil ? 0 : 1) > 1 {
@@ -115,7 +115,7 @@ struct AudioFXSheet: View {
                     HStack(spacing: 5) {
                         Image(systemName: "square.3.layers.3d").font(.system(size: 12, weight: .heavy))
                         Text("Order").font(.footnote.weight(.heavy)).textCase(.uppercase)
-                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .lineLimit(1).minimumScaleFactor(0.5)
                     }
                     .foregroundStyle(.white.opacity(0.9))
                     .padding(.horizontal, 12).frame(height: 30)
@@ -193,6 +193,8 @@ struct AudioFXSheet: View {
         // the same height with one slider, two or none: the tiles under it don't move away from the finger
         .frame(maxWidth: .infinity, minHeight: 124, alignment: .leading)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
+        // a low panel takes the room from the tiles, never from the sliders
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
@@ -349,7 +351,7 @@ private struct AudioFXTileView: View {
                     .foregroundStyle(on ? Theme.accent : (ToolGroup.sound.tint ?? .white))
                     .frame(maxWidth: .infinity).frame(height: 50)
                     .background(Color.white.opacity(on ? 0.14 : 0.05), in: RoundedRectangle(cornerRadius: 8))
-                Text(loc(tile.title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(loc(tile.title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.5)
                     .foregroundStyle(on ? Theme.accent : .white)
             }
             .padding(6).padding(.bottom, 2)
@@ -365,7 +367,7 @@ private struct AudioFXTileView: View {
         .overlay(alignment: .topLeading) {
             if let number {
                 Text(verbatim: "\(number)")
-                    .font(.caption.weight(.heavy).monospacedDigit()).foregroundStyle(.black)
+                    .font(.system(size: 12, weight: .heavy).monospacedDigit()).foregroundStyle(.black)
                     .frame(width: 20, height: 20)
                     .background(Theme.accent, in: Circle())
                     .padding(9)
@@ -433,7 +435,7 @@ struct AudioFXOrderList: View {
     private func row(_ n: Int, _ t: AudioFXTile) -> some View {
         HStack(spacing: 12) {
             Text(verbatim: "\(n)")
-                .font(.caption.weight(.heavy).monospacedDigit()).foregroundStyle(.black)
+                .font(.system(size: 12, weight: .heavy).monospacedDigit()).foregroundStyle(.black)
                 .frame(width: 22, height: 22).background(Theme.accent, in: Circle())
             Image(systemName: t.icon).font(.subheadline.weight(.bold)).frame(width: 22)
             Text(loc(t.title)).font(.subheadline.weight(.bold))

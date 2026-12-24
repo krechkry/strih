@@ -211,6 +211,7 @@ Dokud to Android nemá, projekt s Audio FX otevře, uloží i pošle dál beze z
 - [ ] **Dozvuk** za koncem klipu na vlastní zvukové stopě (`CompositionBuilder.swift`, `Tails`). Ne u klipu s dozníváním, ne pod přechodem, ne za konec videa.
 - [ ] **Panel** (`Editor/AudioFXSheet.swift`): jedno tlačítko Audio FX (skupina zvuk) místo Autotune u klipu, Stacku, zvuku a nově u videa ve vrstvě. Autotune je první dlaždice a vždycky první v pořadí. Ťuknutí zapne a hned přehraje, další vypne. Posuvníky posledního efektu nahoře, čísla pořadí, Pořadí, Vše / Hlas / Prostor / Zařízení / Oblíbené, poslední nastavení každého efektu, Použít na. Nic nesmí blokovat střih.
 - [ ] **Texty** jsou v `Localizable.xcstrings` (česky i anglicky).
+- [ ] **Bombo:** znalosti jsou společné s iPhonem (`Helper/Knowledge.json`). Dokud Android Audio FX nemá, `HelperKnowledge.beforeAudioFX` z nich nechá jen Autotune na jeho starém tlačítku. S portem tuhle funkci smazat a v prohlídce Zvuk a hudba přepsat krok Autotune na Audio FX.
 - Rychlá kontrola proti iPhonu: klip s řečí, Audio FX, Echo. Opakuje se i po konci klipu, v náhledu i v exportu stejně.
 
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
