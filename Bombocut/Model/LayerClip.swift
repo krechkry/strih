@@ -52,6 +52,7 @@ extension Overlay {
         o.anim = c.anim
         o.asset = c.asset
         o.key = c.key
+        if c.mask?.cutOut == true { o.mask = c.mask }   // a layer's mask always cuts out
         // (a clip's spins are kept in seconds of its footage, a layer's from its start)
         o.spinTrigger = c.spinTrigger.map { $0.moved { rt.local(atSource: $0) } }
         (o.stabilization, o.tracking, o.crop, o.filter, o.autoZoom) = (c.stabilization, c.tracking, c.crop, c.filter, c.autoZoom)

@@ -348,6 +348,8 @@ struct SubjectMask: Codable, Hashable {
     var feather = 0.0       // 0...1 edge softness (0: the sharp edge Vision finds)
     var grow = 0.0          // -1...1 pull the edge in (−) or push it out (+)
     var invert = false      // treat the background as the subject
+    /// Only the subject stays, the rest is gone (Mac 2.0): on a higher track what lies under the clip shows there.
+    var cutOut: Bool?
     var picks: MaskPicks?   // custom: the objects painted over (and followed through the clip); magic: the strokes
     var magic: MagicTrack?  // magic: the analysis of the clip (masks in `MagicMaskStore`)
 
@@ -358,7 +360,7 @@ struct SubjectMask: Codable, Hashable {
         self.desaturate = desaturate
     }
 
-    enum CodingKeys: String, CodingKey { case extra, kind, blur, dim, desaturate, feather, grow, invert, picks, magic }
+    enum CodingKeys: String, CodingKey { case extra, kind, blur, dim, desaturate, feather, grow, invert, cutOut, picks, magic }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -369,6 +371,7 @@ struct SubjectMask: Codable, Hashable {
         feather = try c.decodeIfPresent(Double.self, forKey: .feather) ?? 0.15
         grow = try c.decodeIfPresent(Double.self, forKey: .grow) ?? 0
         invert = try c.decodeIfPresent(Bool.self, forKey: .invert) ?? false
+        cutOut = try? c.decodeIfPresent(Bool.self, forKey: .cutOut)
         picks = try? c.decodeIfPresent(MaskPicks.self, forKey: .picks)
         magic = try? c.decodeIfPresent(MagicTrack.self, forKey: .magic)
         extra = try c.decode(Extra.self, forKey: .extra)
