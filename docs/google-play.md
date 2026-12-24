@@ -273,7 +273,7 @@ No account or sign-in. On first launch start the free 7 days, every feature is t
 
 Potřeba 12 lidí v kuse 14 dní (osobní účet), proto pozvat 18 až 20, někdo vždy odpadne. Musí mít Android a Google účet, a appku opravdu používat: malá aktivita je podle Googlu důvod, proč žádost vrátit.
 
-Stav 2026-12-24: Krystof je už sbírá ve skupinovém chatu na Instagramu. Odkazy na skupinu a test jim pošle, až bude build na Google Play. Jména ani e-maily sem nepatří.
+Stav 2026-12-24: Krystof je už sbírá ve skupinovém chatu na Instagramu, zatím asi 8 lidí (jestli mají všichni Android, není ověřené). Odkazy na skupinu a test jim pošle, až bude build na Google Play. Jména ani e-maily sem nepatří.
 
 Kde je vzít: kamarádi filmaři a BMX, Instagram story s otázkou "Kdo má Android?", lidé, kteří si o Android verzi psali v komentářích a na podporu, české a slovenské skupiny tvůrců a střihačů. Skupiny typu "otestuj mi a já tobě" jen jako záloha, lidé tam appku skoro nepoužívají. Placené testery nebrat.
 
