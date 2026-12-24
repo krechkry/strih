@@ -21,6 +21,7 @@ struct ClipRenderInfo {
     var pixelAspect: CGFloat = 1       // the file's own pixel shape, upright (anamorphic footage that says so itself)
     var media = ""                     // the clip's file (what its transition's mask was found in)
     var over = false                   // on a higher track: nothing behind it, what is under it shows (LayerClip)
+    var gone: MissingClip.Words? = nil // its file can't be read (the Mac): black with these words instead of a picture
 }
 
 /// One clip drawn in a frame: its footage track and, for motion blur / smooth slow motion, the same
@@ -133,6 +134,13 @@ final class OpenFiles: @unchecked Sendable {
         let a = AVURLAsset(url: url)
         entries[url] = Entry(asset: a, changed: changed, used: round)
         return a
+    }
+
+    /// These files are opened anew the next time (one that failed stays failed as long as it is open).
+    func forget(_ urls: Set<URL>) {
+        lock.lock()
+        entries = entries.filter { !urls.contains($0.key) }
+        lock.unlock()
     }
 
     func close() {
@@ -307,7 +315,7 @@ enum CompositionBuilder {
 
         /// Puts one clip on the timeline at `at` on lane `ln`. Returns where it ended (nil: no video in the file).
         func place(_ clip: Clip, asset: AVURLAsset, at start: CMTime, lane ln: Lane, cut: CutTransition?,
-                   lead: Double = 0, trail: Double = 0, over: Bool = false) async throws -> Placed? {
+                   lead: Double = 0, trail: Double = 0, over: Bool = false, gone: MissingClip.Words? = nil) async throws -> Placed? {
             // the preview plays a heavy clip's light copy (Proxies), when it's made; its sound stays the original's
             let videoAsset = preview ? (Proxies.ready(clip.mediaFile).map { opened($0) } ?? asset) : asset
             guard let src = try await videoAsset.loadTracks(withMediaType: .video).first else { return nil }
@@ -426,7 +434,7 @@ enum CompositionBuilder {
                                       smoothSlowMo: clip.smoothSlowMo && steps == nil, preview: preview,
                                       duration: (cursor - start).seconds, lead: lead, trail: trail, light: light,
                                       bare: bare, off: clip.isOff, steps: steps, pixelAspect: pixelAspect,
-                                      media: clip.mediaFile, over: over)
+                                      media: clip.mediaFile, over: over, gone: gone)
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)
@@ -438,10 +446,8 @@ enum CompositionBuilder {
             // a clip whose video isn't on this device plays a stand-in as long as itself (nothing else moves)
             var clip = original
             var url = Paths.mediaURL(original.mediaFile)
-            if MissingClip.isMissing(original), let stand = await MissingClip.url() {
-                clip = MissingClip.standIn(for: original, file: stand.lastPathComponent)
-                url = stand
-            }
+            var gone: MissingClip.Words? = nil
+            if let stand = await MissingClip.stand(for: original, open: opened) { (clip, url, gone) = stand }
             let asset = opened(url)
             var start = placed.last?.end ?? .zero
             var cut: CutTransition? = nil
@@ -458,7 +464,7 @@ enum CompositionBuilder {
             }
             let tail = project.cutShape(k + 1).tail
             guard var p = try await place(clip.withHandles(head: head, tail: tail), asset: asset, at: start, lane: lanes[lane], cut: cut,
-                                          lead: head, trail: tail) else {
+                                          lead: head, trail: tail, gone: gone) else {
                 if cut != nil { lane = 1 - lane }
                 continue
             }
@@ -678,10 +684,8 @@ enum CompositionBuilder {
                 let tail = k + 1 < shown.count
                     ? UpperCut.shape(shown[k + 1].clip, after: own, gap: shown[k + 1].o.start - (item.o.start + length)).tail : 0
                 var url = Paths.mediaURL(clip.mediaFile)
-                if MissingClip.isMissing(clip), let stand = await MissingClip.url() {
-                    clip = MissingClip.standIn(for: clip, file: stand.lastPathComponent)
-                    url = stand
-                }
+                var gone: MissingClip.Words? = nil
+                if let stand = await MissingClip.stand(for: clip, open: opened) { (clip, url, gone) = stand }
                 var at = time(item.o.start - shape.head)
                 if ends[lane] > at {
                     // two at once on one row (a transition, or a tick from rounding): the other set, or right after it
@@ -690,7 +694,7 @@ enum CompositionBuilder {
                     at = max(at, ends[lane])
                 }
                 guard var p = try await place(clip.withHandles(head: shape.head, tail: tail), asset: opened(url), at: at, lane: pair[lane],
-                                              cut: nil, lead: shape.head, trail: tail, over: true) else { continue }
+                                              cut: nil, lead: shape.head, trail: tail, over: true, gone: gone) else { continue }
                 ends[lane] = p.end
                 p.fade = own.fades
                 p.rampedUntil = p.start

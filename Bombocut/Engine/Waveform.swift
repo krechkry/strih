@@ -17,6 +17,9 @@ final class WaveformCache: ObservableObject {
         Folders.caches.appendingPathComponent("Waveforms", isDirectory: true)
     }
 
+    /// These files can be read again (their disk came back): what failed or was found silent is asked for once more.
+    func again(_ files: Set<String>) { for f in files { failures[f] = nil; if store[f]?.isEmpty == true { store[f] = nil } } }
+
     /// The file's peaks, or nil while they are being read (the view updates once they are there).
     func peaks(_ file: String) -> [Float]? {
         if let p = store[file] { return p }

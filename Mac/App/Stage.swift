@@ -92,17 +92,17 @@ final class Stage {
         struct C: Equatable {
             var id: UUID, file: String, a: Double, b: Double, speed: Double, curve: [SpeedPoint]?, volume: Double, off: Bool, pitch: Bool
             var at: Double, lane: Int, row: Int, still: Bool
-            var cut: CutTransition?, fades: [Double], sound: String?, picture: String?, near: Bool, smooth: Bool, steps: FrameSteps?, here: Bool
+            var cut: CutTransition?, fades: [Double], sound: String?, picture: String?, near: Bool, smooth: Bool, steps: FrameSteps?
         }
         struct V: Equatable { var id: UUID, kind: OverlayKind, start: Double, length: Double, speed: Double, volume: Double, off: Bool, curve: [SpeedPoint]?, picture: String?, steps: FrameSteps? }
-        var clips: [C], layers: [V], sounds: [AudioItem], cleaned: [String?], stacks: [ClipStack], mix: AutoMixState?, size: CGSize
+        var clips: [C], layers: [V], sounds: [AudioItem], cleaned: [String?], stacks: [ClipStack], mix: AutoMixState?, size: CGSize, bad: [String: Reading]
 
-        init(_ p: Project, _ size: CGSize) {
+        @MainActor init(_ p: Project, _ size: CGSize) {
             // a clip on a higher track is built from the same things
             func made(_ c: Clip, _ at: Double = 0, _ lane: Int = 1, _ row: Int = 0) -> C {
                 C(id: c.id, file: c.mediaFile, a: c.inPoint, b: c.outPoint, speed: c.rate, curve: c.speedCurve, volume: c.volume, off: c.isOff, pitch: c.pitchCorrect,
                   at: at, lane: lane, row: row, still: c.still, cut: c.cut, fades: [c.fadeIn, c.fadeOut], sound: SpeechCleanup.readyURL(c)?.lastPathComponent, picture: Proxies.ready(c.mediaFile)?.lastPathComponent,
-                  near: c.needsNeighbours, smooth: c.smoothSlowMo, steps: c.fxs.steps, here: !MissingClip.isMissing(c))
+                  near: c.needsNeighbours, smooth: c.smoothSlowMo, steps: c.fxs.steps)
             }
             clips = p.clips.map { made($0) }
             let A = p.canvas.aspect, lanes = p.overlays.contains { $0.clip != nil } ? p.overlayLanes : [:]
@@ -116,6 +116,9 @@ final class Stage {
             stacks = p.stacks
             mix = p.autoMix
             self.size = size
+            // (looked at once for all of them, not asked of the disk with every change)
+            let all = Grants.shared.bad
+            bad = all.isEmpty ? [:] : { need in all.filter { need.contains($0.key) } }(p.neededFiles)
         }
     }
 
