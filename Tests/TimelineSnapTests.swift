@@ -157,7 +157,10 @@ final class TimelineSnapTests: XCTestCase {
         let pic = Overlay(kind: .text("Hi"), start: p.clipStarts[1] + 0.5, duration: 1)
         p.overlays = [pic]
         p.normalizeOverlays()
-        return (EditorModel(project: p, store: ProjectStore()), pic.id)
+        let m = EditorModel(project: p, store: ProjectStore())
+        // closed after the test: an open project holds up cleaning up for the tests after it
+        addTeardownBlock { @MainActor in m.tearDown() }
+        return (m, pic.id)
     }
 
     func testLayerMovedOntoACutStaysOnIt() async throws {

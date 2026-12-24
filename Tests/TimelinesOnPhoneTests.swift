@@ -59,7 +59,10 @@ final class TimelinesOnPhoneTests: XCTestCase {
             try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -86400)], ofItemAtPath: u.path)
         }
         func left() -> [String] { ((try? fm.contentsOfDirectory(atPath: media.path)) ?? []).sorted() }
-        let store = ProjectStore(folder: folder, media: media)
+        // its own sync, off: the shared one waits with the clean up while any project is open (another test's editor)
+        let off = "TimelinesOnPhone." + UUID().uuidString, defaults = try XCTUnwrap(UserDefaults(suiteName: off))
+        addTeardownBlock { defaults.removePersistentDomain(forName: off) }
+        let store = ProjectStore(folder: folder, media: media, cloud: CloudBackup(defaults: defaults, root: { nil }))
         var p = project()
         store.save(p)
         store.cleanupMedia()
