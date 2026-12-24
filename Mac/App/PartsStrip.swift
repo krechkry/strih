@@ -240,7 +240,7 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
 
     private func place(_ part: VideoPart, _ end: Double) -> CGRect {
         let f = frame(part, end), from = max(f.minX, TimelineView.head) + 5
-        return CGRect(x: min(from, bounds.width - 140), y: 4, width: max(130, min(260, f.maxX - from - 3)), height: Self.high - 8)
+        return CGRect(x: min(from, bounds.width - 140) - 1, y: Self.high / 2 - 7.5, width: max(130, min(260, f.maxX - from - 3)), height: 16)
     }
     func rename(_ id: UUID) {
         stopNaming()
@@ -248,8 +248,7 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
         let f = NSTextField(string: q.part.name)
         f.font = .systemFont(ofSize: 11.5, weight: .semibold)
         f.isBordered = false
-        f.drawsBackground = true
-        f.backgroundColor = Ink.nsControl
+        f.drawsBackground = false
         f.textColor = Ink.nsText
         f.focusRingType = .none
         f.usesSingleLineMode = true
@@ -308,7 +307,7 @@ extension Session {
         case .parts(let g):
             let seed = UUID()
             guard change(L("Parts of the video", "Části videa"), settled: true, { $0.take(g, seed: seed) }) else { return }
-            Desk.shared.say(L("\(g.count) parts found. A double click renames one, the edge between two moves with the mouse.", "\(Tongue.count(g.count, ("", ""), ("část nalezená", "části nalezené", "částí nalezeno"))). Dvojklik část přejmenuje, hranici mezi nimi posuneš myší."))
+            Desk.shared.say(L("The video has \(g.count) parts. A double click renames one, the edge between two moves with the mouse.", "Video má \(Tongue.count(g.count, ("part", "parts"), ("část", "části", "částí"))). Dvojklik část přejmenuje, hranici mezi nimi posuneš myší."))
         case .unheard: Desk.shared.say(L("Some of the footage hasn't been listened to yet. Try it again in a while.", "Některé záběry ještě nejsou poslechnuté. Zkus to za chvíli znovu."))
         case .unsure: Desk.shared.say(L("It isn't clear where the parts are here. Put the playhead where one begins and choose New part from the playhead.", "Tady nejde s jistotou poznat, kde jsou části. Dej playhead tam, kde jedna začíná, a zvol Nová část od playheadu."))
         }
