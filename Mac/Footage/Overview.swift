@@ -127,15 +127,18 @@ enum Overview {
 
     /// Pictures side by side, as big as they can be on a sheet that a model still sees whole, their times under them.
     static func sheet(_ frames: [(image: CGImage, text: String)]) throws -> Data {
-        let tall = frames.filter { $0.image.height > $0.image.width }.count * 2 >= frames.count
-        let shape = tall ? 9.0 / 16 : 16.0 / 9, limit = 1540.0, strip = 24.0
+        guard !frames.isEmpty else { throw EditError("there are no pictures") }
+        // how high each is when it is 1 wide. A row is as high as its highest picture
+        let high = frames.map { Double($0.image.height) / Double(max(1, $0.image.width)) }, limit = 1540.0, strip = 24.0
+        let most = Double(frames.map(\.image.width).max() ?? 1)
         var best = (columns: 1, width: 0.0)
-        for c in 1...max(1, frames.count) {
-            let rows = Double((frames.count + c - 1) / c)
-            let w = min(limit / Double(c) - 6, (limit / rows - strip) * shape, Double(Storyboard.side) * min(1, shape))
+        for c in 1...frames.count {
+            let rows = stride(from: 0, to: high.count, by: c).map { high[$0..<min($0 + c, high.count)].max() ?? 1 }
+            let room: Double = limit - Double(rows.count) * strip
+            let w = min(limit / Double(c) - 6, room / rows.reduce(0, +), most)
             if w > best.width { best = (c, w) }
         }
-        let size = CGSize(width: best.width.rounded(.down), height: (best.width / shape).rounded(.down))
+        let size = CGSize(width: max(1, best.width.rounded(.down)), height: max(1, (best.width * (high.max() ?? 1)).rounded(.down)))
         var quality = 0.72, out = Data()
         repeat {
             out = try FrameMaker.lay(frames, size, columns: best.columns, quality: quality)

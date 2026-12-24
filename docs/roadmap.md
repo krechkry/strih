@@ -29,6 +29,17 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 - Víc projektů kreslených naráz (společná úložiště vzhledu): zatím nepotřeba, model běží ve vlastním procesu (domluveno s Mac 2.0 03)
 - [ ] Přepis dlouhé řeči změřit na skutečném podcastu
 
+**Jak Claude vidí záběry** (Mac 2.0 02, 2026-12-24, po první zkoušce Krystofa):
+- [x] Claude zná všechny záběry projektu bez povolené složky, i ve starších projektech
+- [x] Rozbor na pozadí hned po přidání, přežije zavření appky
+- [x] Přehled záběrů (`storyboard`), i jako PDF pro model bez propojení
+- [x] Složka se povolí jedním klikem, když o ni Claude požádá
+- [x] Jmenovky (`lower_third`), místo mimo titulky a obličeje
+- [x] Víc pokusů o stejnou větu pohromadě (`takes`)
+- [ ] Tlačítko na jmenovku v okně (příkaz je hotový)
+- [ ] Kdo mluví (hlas 1, hlas 2): potřebuje stáhnout další modely, rozhodne Krystof
+- [ ] Poznat stejného člověka na víc záběrech: nástroje od Applu nestačí (změřeno), cizí model by schválil Krystof
+
 ## 1.5 (větev `v1.5`)
 
 **1.5 je venku v App Store** (vydaná 2026-12-19, build 2612180920). Další opravy 1.5 jdou na `v1.5`, novinky do 1.6. Magic Mask je schovaná, vrátit v 1.6.

@@ -53,8 +53,15 @@ enum FrameMaker {
     /// Pictures side by side as one JPEG, a line of text under each.
     static func lay(_ pictures: [(image: CGImage, text: String)], _ size: CGSize, columns: Int? = nil, quality: Double = 0.75) throws -> Data {
         let columns = columns ?? min(pictures.count, size.width > size.height ? 3 : 6), rows = (pictures.count + columns - 1) / columns
-        let gap = 6, strip = 18, w = Int(size.width) + gap, h = Int(size.height) + strip + gap
-        guard let ctx = CGContext(data: nil, width: columns * w - gap, height: rows * h - gap, bitsPerComponent: 8, bytesPerRow: 0,
+        let gap = 6, strip = 18, w = Int(size.width) + gap
+        func fit(_ i: CGImage) -> CGSize {
+            let k = min(size.width / Double(i.width), size.height / Double(i.height))
+            return CGSize(width: Double(i.width) * k, height: Double(i.height) * k)
+        }
+        // a row of wide pictures isn't as high as a row with a tall one
+        let high = (0..<rows).map { r in Int(pictures[(r * columns)..<min(pictures.count, (r + 1) * columns)].map { fit($0.image).height }.max() ?? size.height) }
+        let whole = high.reduce(0) { $0 + $1 + strip + gap } - gap
+        guard let ctx = CGContext(data: nil, width: columns * w - gap, height: whole, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
             throw EditError("the picture can't be made")
         }
@@ -63,9 +70,9 @@ enum FrameMaker {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
         for (i, (image, text)) in pictures.enumerated() {
-            let x = i % columns * w, y = ctx.height - (i / columns) * h - Int(size.height)
-            let k = min(size.width / Double(image.width), size.height / Double(image.height)), iw = Double(image.width) * k, ih = Double(image.height) * k
-            ctx.draw(image, in: CGRect(x: Double(x) + (size.width - iw) / 2, y: Double(y) + (size.height - ih) / 2, width: iw, height: ih))
+            let row = i / columns, above = high[..<row].reduce(0) { $0 + $1 + strip + gap }
+            let x = i % columns * w, y = whole - above - high[row], s = fit(image)
+            ctx.draw(image, in: CGRect(x: Double(x) + (size.width - s.width) / 2, y: Double(y) + (Double(high[row]) - s.height) / 2, width: s.width, height: s.height))
             text.draw(at: CGPoint(x: x + 4, y: y - strip + 2), withAttributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor.white])
         }
         NSGraphicsContext.restoreGraphicsState()

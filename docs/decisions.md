@@ -2,6 +2,19 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, jak Claude vidí záběry (Mac / 2.0 / 02)
+Krystofova první zkouška appky se skutečným Claudem: "chtěl bych, abych nahrál prostě hromadu záběrů do projektu a on si s nima mohl pracovat".
+- Záběry v projektu zná Claude vždycky, bez povolené složky. Kdo je dal do projektu, ten je Claudovi ukázal. Povolení složky zůstává jen pro to, co v projektu není.
+- Rozbor dělá okno na pozadí hned po přidání. Okno a Claude jsou dva programy, takže si záběr zamkne ten, kdo na něm dělá.
+- Žádný nástroj nečeká déle než 45 vteřin. Appka Claude čeká asi minutu a potom hlásí chybu, i když práce běží. Radši odpověď "hotové jsou tři záběry z pěti".
+- Přehled: snímky se vybírají tam, kde se obraz mění (porovnává je systém Macu, žádný cizí model). Počet snímků má strop, dlouhý materiál jde po částech.
+- Emoce jen jako měřitelné znaky (smích, zvýšený hlas, zrychlení, dlouhá pauza). Nálada se nehádá, model si ji má přečíst z obrazu a slov.
+- O složku si Claude řekne a člověk ji pustí jedním klikem v okně. Model na otázku odpovědět neumí. Celý domácí adresář a celý disk se takhle pustit nedá.
+- Jmenovky mají jeden vzhled a jedno místo pro celý projekt. Ne přes titulky, ne přes obličej, na výšku ne pod tlačítka sítí. Pravý kraj na výšku je volný kvůli tlačítkům.
+- Jmenovka jsou dvě obyčejné textové vrstvy s poznámkou navíc (`Overlay.tag`, nepovinné pole). iPhone i starší appka je ukážou jako text.
+- **Poznávání stejného člověka v appce není.** Změřeno na vlastních záběrech (81 obličejů, 4 lidé) nástroji, které Apple dává veřejně: podle otisku obrazu se při nejlepším nastavení splete ve 28 % dvojic různých lidí, protože pozná spíš místo a světlo než tvář. Podle poměrů v obličeji se splete v 8 % různých a 12 % stejných dvojic, u stejného člověka v jiný den a na jiné kameře v 8 z 21. To je moc. Vlastní rozpoznávání Applu není pro cizí appky přístupné. Claude proto dostane obrázky a zeptá se.
+- Kdo mluví (hlas 1, hlas 2) v appce není. Apple na to veřejný nástroj nemá. Uměla by to knihovna, která v appce už je na přepis, ale potřebuje stáhnout další modely, a to musí schválit Krystof.
+
 ## 2026-12-24: Mac 2.0, timeline jako ve střižně (Mac / 2.0 / 06)
 - Krystof: "Všechny clips jsou main clips. Jediný rozdíl je v typech médií." Stopy se proto jmenují V1, V2, V3 a A1, A2 a všechny obrazové se chovají stejně. Ruší to rozhodnutí z 2026-12-23, že stopy mají jména Video a Přes video.
 - V souboru zůstávají dva typy (klipy a vrstvy), aby projekt otevřel iPhone i starší appka. Klip na vyšší stopě si s sebou nese celý původní klip, takže se cestou tam a zpátky nic neztratí. V okně ten rozdíl vidět není.

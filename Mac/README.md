@@ -42,6 +42,8 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 - **Zvuk**: hudba od těžké doby, hlasitost, vyčištění hlasu, `mix` srovná řeč, hudbu a zvuky na pozadí podle sítě a ztlumí hudbu pod řečí.
 - **Obraz**: filtry a LUT, S-Log3 a Apple Log, úpravy barev, Glow, zrno, efekty, přechody.
 - **Titulky a texty**: karta s titulkem na jednobarevné ploše (`card`), titulky z předvolby, styl jednoho na všechny, soubory SRT a VTT, čistý text, přepis, popis k videu.
+- **Přehled záběrů** (`storyboard`): celý projekt, složka nebo jeden záběr v pár obrázcích, s časy, slovy a zvuky. `takes` najde stejnou větu řečenou víckrát.
+- **Jmenovky** (`lower_third`, `name_style`): jméno a titul, jeden vzhled pro celý projekt, místo si najdou samy.
 - **Hromadně podle podmínky**: noční záběry, jen hluk, LOG, tváře, co je na obraze, čas natočení.
 - **Kontrola** (`check`): střih ve slově, titulky přes obličej, pod tlačítky Reels nebo mimo obraz, řeč bez titulků, slyšitelný hluk, ztlumený pozdrav, text přes obličej, LOG bez filtru, stejný záběr dvakrát, střih mimo dobu, rozmazaný záběr, délka proti zadání.
 - **Export** (`export`): náhled 720p, `mobile` (náhled do 30 MB, který projde do mobilu), 1080p, plná kvalita. Do podsložky `BOMBOCUT` u záběrů, nikdy nic nepřepíše. Hotový soubor si program sám pustí a změří: černý nebo stojící obraz, hlasitost, ticho, kolika slovům z titulků je rozumět a jestli u střihu nezůstal kus vystřiženého slova.
@@ -53,6 +55,11 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 | `Footage/Footage.swift`, `FootageFile.swift` | rozbor složky, uložený výsledek, založení projektů, LUT a předvolby ze složky |
 | `Footage/Watching.swift`, `Listening.swift` | co je vidět, co je slyšet |
 | `Footage/Moving.swift` | pohyb kamery: kde stojí nebo jede rovnoměrně jedním směrem a kde se třese, škube nebo přejíždí |
+| `Footage/Ready.swift`, `InWork.swift` | rozbor na pozadí: co ještě chybí, kdo na tom dělá (okno nebo Claude) a jak je daleko |
+| `Footage/Storyboard.swift`, `Signs.swift` | snímky tam, kde se obraz mění, a znaky v řeči (smích, zvýšený hlas, zrychlení, pauza) |
+| `Footage/Overview.swift`, `OverviewPaper.swift` | přehled záběru, projektu nebo složky pro model a jako PDF |
+| `Footage/Meeting.swift` | kde je kdo poprvé dobře vidět, kde zazní jméno, co je napsané v obraze |
+| `Footage/Takes.swift` | víc pokusů o stejnou větu pohromadě |
 | `Footage/Edges.swift` | srovná časy slov podle hlasitosti a najde nejtišší místo pro střih |
 | `Edit/EditCommand.swift`, `LookCommands.swift` | všechny příkazy a jediné místo, kde se projekt mění |
 | `Edit/Touch.swift` | porovná projekt před a po a řekne, čeho se změna dotkla |
@@ -63,6 +70,9 @@ Na GitHubu testy i appku dělá "Native Mac core" (`.github/workflows/mac-core.y
 | `Edit/Checks.swift` | střih ve slově, věta dvakrát, vycpávky, dlouhé pauzy, a co je opravdu ticho |
 | `Edit/Review.swift` | sebekontrola: timeline proti záběrům a zadání, pak hotový soubor |
 | `Edit/Delivery.swift` | export, velikosti, kam se ukládá, kreslí se jeden projekt najednou |
+| `Edit/LowerThird.swift` | jmenovky: vzhled, místo mimo titulky a obličeje, nástup |
+| `Edit/Patience.swift` | nástroj odpoví dřív, než appka s modelem přestane čekat |
+| `Edit/FolderAsk.swift` | model požádá o složku, odpovědět může jen člověk v okně |
 | `Edit/Papers.swift` | SRT, VTT, text, přepis, popis a čtení dlouhého rozhovoru po větách |
 | `Edit/Clips.swift` | klipy z rozhovoru, které model navrhne (nástroj `clips`): okno je označí v textu, video se nezmění |
 | `Edit/FrameMaker.swift` | snímky z timeline v jednom obrázku |
@@ -102,7 +112,9 @@ Claude Code může i rovnou spouštět příkazy. Z okna Terminálu je to člov�
 Appka je sama i program pro model: `Bombocut.app/Contents/MacOS/Bombocut mcp`. Běží bez okna, ve stejném sandboxu a nad stejnými projekty, mluví přes vstup a výstup, žádný port. Nástroje jsou stejné jako u `bombocut-edit` (`BombocutTool.serve`), program bez okna ale do sandboxu appky nevidí a naopak.
 
 - Nastavení > Claude > Připojit vyrobí rozšíření `Bombocut.mcpb` a otevře ho v appce Claude. Pro Claude Code je tam příkaz ke zkopírování.
-- Složky se záběry, do kterých smí, vybere člověk tamtéž. Nová i odebraná platí hned.
+- Záběry, které jsou v projektu, zná Claude vždycky, složka se kvůli nim povolovat nemusí. Okno je připravuje na pozadí hned po přidání (`App/Preparing.swift`).
+- Složky navíc vybere člověk tamtéž, nebo klikne na Pustit, když o ně Claude požádá (`App/FolderQuestion.swift`). Nová i odebraná platí hned.
+- Žádná odpověď netrvá déle než 45 vteřin (`Edit/Patience.swift`), protože appka Claude po minutě přestane čekat. Dlouhá práce běží dál a příští volání řekne, jak je daleko.
 - Okno píše do `Edits/window.json`, co je otevřené, označené a kde stojí hlava, `look` to modelu řekne.
 
 ### Appka se umí projít sama

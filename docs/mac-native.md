@@ -34,7 +34,28 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 - "Zastavit" mu projekt zavře: nevidí do něj a nic v něm nezmění.
 - Nástroje dostanou, co je označené a kde stojí hlava, aby fungovalo "do tohohle stylu".
 - Program, který Claude spouští, je appka sama (`Bombocut mcp`): stejný sandbox, stejné projekty, žádný port ani server. Připojení je v Nastavení, popis v `Mac/README.md`.
-- Claude zná i záběry, které jsou v seznamu a ještě nejsou ve videu.
+- Claude zná všechny záběry projektu, na timeline i jen v seznamu, bez povolování složky: slova, ticho, zvuky, klidné a dobré úseky, čas natočení, LOG, tempo hudby. Platí to i pro projekty ze starší appky.
+- Povolit složku je potřeba, jen když má Claude vzít záběry, které v projektu nejsou. Když o ni požádá, okno ukáže otázku s tlačítky Ne a Pustit. Rozhodnout může jen člověk, po "Ne" se Claude na tu složku hodinu znovu neptá.
+
+## Příprava záběrů na pozadí
+- Rozbor začne hned, jak je záběr v okně. U záběru je vidět, že se připravuje. Když člověk stříhá nebo přehrává, rozbor zpomalí.
+- Co je hotové, zůstává uložené. Po zavření projektu i appky se pokračuje příště tam, kde se přestalo.
+- Okno a Claude jsou dva programy. Záběr si vždycky vezme jen jeden z nich, druhý na výsledek počká.
+- Nástroj odpoví nejpozději do 45 vteřin, protože appka Claude déle nečeká. Když rozbor hotový není, řekne, jak je daleko, a příště pokračuje.
+- Když není stažený model na přepis, nástroj řekne, že slova chybí a kde se v okně stáhne. Obraz a zvuky zná i bez něj. Jakmile se model stáhne, slova se doplní sama.
+
+## Přehled záběrů (storyboard)
+- Claude se podívá na jeden záběr, na celý projekt nebo na složku najednou. Appka vybere snímky tam, kde se obraz mění, a ke každému dá čas, co se právě říká, a výrazný zvuk. Potom jde přiblížit úsek po půl vteřině.
+- K tomu dá měřitelné znaky: smích, zvýšený hlas, zrychlení, dlouhá pauza. Náladu nehádá.
+- Snímky zůstávají uložené, podruhé je přehled hned. Dlouhý materiál přijde po částech, aby se odpověď vešla do appky Claude.
+- Soubor > Uložit přehled záběrů pro AI udělá PDF pro model, který s appkou propojený není.
+- Stejná věta řečená víckrát: nástroj `takes` dá všechny pokusy k sobě, i nedokončené, a řekne, čím se liší. Vybírá člověk nebo Claude.
+
+## Jmenovky
+- Jméno a pod ním titul, společný nástup i odchod. Tři vzhledy: čistý, s podkladem, barevný. Vzhled platí pro celý projekt najednou.
+- Místo si appka vybere sama a pro všechny jmenovky stejné: ne přes titulky, ne přes obličej, na výšku ne pod tlačítka Reels, TikToku a Shorts. Kam je dá člověk nebo Claude ručně, tam zůstanou.
+- Jméno se nikdy nehádá podle tváře. Bere se z řeči ("jmenuju se..."), ze zadání nebo z cedulky v obraze. Jinak se Claude zeptá.
+- Appka řekne, kde je kdo poprvé dobře vidět a mluví, kde nejspíš zazní jméno a co je v obraze napsané. Že je to na dvou záběrech stejný člověk, neříká: nástroje od Applu se v tom pletly moc často (čísla jsou v `docs/decisions.md`).
 
 ## Jak je to postavené
 - `Mac/App` je okno (SwiftUI panely, AppKit timeline a náhled). Všechno ostatní je společné jádro `BomboCore`: modely, vykreslování, import, přepis, export z iPhonu a vrstva příkazů `Mac/Edit`. Okno nemění projekt bokem, každá změna jde přes ni a má krok zpět.
@@ -63,4 +84,4 @@ Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, li
 Soupeření s Resolve a Premiere, předávání do Resolve jako hlavní cesta, desítky stop, scopes, mixážní pult, schvalování každé úpravy od Clauda, třídění stovek záběrů. Nic z toho se teď nestaví.
 
 ## Co chybí a ví se o tom
-Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
+Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Jmenovky přidává zatím jen Claude, tlačítko v okně chybí (příkaz je hotový, `EditCommand.lowerThird`). Kdo zrovna mluví (hlas 1, hlas 2), appka nepozná, chtělo by to stáhnout další model. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.

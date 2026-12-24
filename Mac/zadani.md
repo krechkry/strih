@@ -44,6 +44,9 @@ Vypiš si: kolik videí, jak dlouhá, tvar (když chybí, tak podle záběrů), 
 | úvodní nebo závěrečný titulek, předěl mezi částmi | `card` s `"text"`: jednobarevná plocha s textem, tmavě šedá, jinou barvu dá `"color"`. Další karty ve stejném stylu přes `text_style` a `"like"` |
 | záběry s lidmi nebo bez lidí | `"faces"` je jen tvář, která je vidět. Člověk zezadu nebo samotné ruce tvář nemají, proto si záběry prohlédni a vyjmenuj je |
 | větší text, menší titulky | `"scale":1.3` (1,3krát větší). Jakou velikost a místo mají teď, ukáže `look` |
+| jmenovky, kdo je kdo | `lower_third` se jménem, titulem a klipem, vzhled všech najednou `name_style`. Místo si najdou samy |
+| představ lidi, ale jména v zadání nejsou | `storyboard` napíše, kde je kdo poprvé dobře vidět, kde zazní jméno a co je na cedulkách. Podle tváře jméno nikdy nehádej, zeptej se jednou na všechny a přilož obrázek každého člověka |
+| vyber nejlepší pokus, vyhoď přeřeky | `takes` dá všechny pokusy o stejnou větu k sobě |
 | teplo, trocha záře | `adjust` s `temperature` od 0,05 a `glow` od 0,6 (pod tím záře skoro není vidět). Po oteplení se podívej na lampy a bílé stěny: kde je světlo už teplé, zežloutnou při 0,1, venku ve dne snese obraz i 0,2 až 0,3 |
 
 ## 3. Na co se ptát
@@ -54,7 +57,7 @@ Na skoro nic. Co chybí, rozhodni a napiš do zprávy. Zeptej se jen tehdy, kdy�
 
 1. **Rozbor:** `Mac/edit.sh footage "SLOŽKA"`. Poprvé trvá (90 minut záznamu asi 3,5 minuty), podruhé hned. Dlouhé běhy pouštěj na pozadí.
 2. **Projekty:** `Mac/edit.sh start "SLOŽKA" "Název 1" "Název 2"`. Jeden projekt pro každé video, záběry v něm mají jména A1, A2 a hudba M1, M2.
-3. **Podívej se na záběry:** `raw PROJEKT obrazek.jpg A1 A2 A3@4.5`. Rozbor pozná ostrost a tváře, ale co je na záběru zajímavé, musíš vidět.
+3. **Podívej se na záběry:** nejdřív `storyboard PROJEKT prehled.jpg`, celý materiál v pár obrázcích i s tím, co se kde říká. Potom zblízka `raw PROJEKT obrazek.jpg A1 A2 A3@4.5`. Rozbor pozná ostrost a tváře, ale co je na záběru zajímavé, musíš vidět.
 4. **Rozvrhni všechna videa najednou**, ať se v nich neopakují stejné záběry a každé má jiný začátek a hudbu. Do minuty a půl s hudbou je potřeba zhruba 30 až 45 záběrů po 2 až 4 dobách. Když záběry nestačí, udělej radši kratší video a napiš to: stejný záběr dvakrát nebo člověk, co mlčky kouká, video nespraví. Když je rozloučení natočené jen jedno, může být ve všech videích, taky to napiš.
 5. **Střih:** celý seznam úprav do souboru a `edit PROJEKT @soubor.json --job "Název zadání"`. Všechno se stejným `--job` je pro Krystofa jeden krok zpět. Pořadí: slova, hudba, záběry, ztlumení, hlas, barvy, `mix`, `captions`. Příklad celého seznamu je dole.
 6. **Oprav titulky:** nejdřív vzhled (`caption_style`), protože jiná předvolba může řádky rozdělit jinak a dát jim nová jména, a až v dalším volání texty. Přepis komolí jména a slang. Projdi řádky v `look` a oprav je příkazem `caption` podle smyslu a obrazu. Hovorovou češtinu nech. Čím si nejsi jistý, napiš do zprávy.
