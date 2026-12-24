@@ -266,7 +266,7 @@ extension Project {
     mutating func rippling(_ body: (inout Project) throws -> Void) rethrows {
         let was = self, lines = captionTracks, sounds = audio
         try body(&self)
-        let before = overlays, held = Set(before.filter { o in lockedLane(was.overlayLanes[o.id] ?? 2) }.map(\.id))
+        let lane = was.overlayLanes, before = overlays, held = Set(before.filter { lockedLane(lane[$0.id] ?? 2) }.map(\.id))
         follow(from: was)
         (captionTracks, audio) = (lines, sounds)
         // nothing gets lost: what lay over footage that is gone stays where it was
@@ -507,10 +507,10 @@ extension Project {
         }
     }
 
-    /// The clip that is seen at a time: the highest one there.
-    func clip(seenAt t: Double) -> Placed? {
-        let lane = overlayLanes
-        return footage.filter { t >= $0.start - Self.gapMin / 2 && t < $0.end - Self.gapMin / 2 }.max { (lane[$0.clip.id] ?? 1) < (lane[$1.clip.id] ?? 1) }
+    /// The clip that is seen at a time: the highest one there. `off`: also one that is switched off.
+    func clip(seenAt t: Double, off: Bool = false) -> Placed? {
+        let lane = overlayLanes, here = footage.filter { t >= $0.start - Self.gapMin / 2 && t < $0.end - Self.gapMin / 2 }, seen = off ? here : here.filter { !$0.clip.isOff }
+        return (seen.isEmpty ? here : seen).max { (lane[$0.clip.id] ?? 1) < (lane[$1.clip.id] ?? 1) }
     }
 
     /// Two clips next to each other on a track, where a transition can be. `id`: the second one.

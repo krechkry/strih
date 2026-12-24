@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, timeline jako ve střižně (Mac / 2.0 / 06)
+- Krystof: "Všechny clips jsou main clips. Jediný rozdíl je v typech médií." Stopy se proto jmenují V1, V2, V3 a A1, A2 a všechny obrazové se chovají stejně. Ruší to rozhodnutí z 2026-12-23, že stopy mají jména Video a Přes video.
+- V souboru zůstávají dva typy (klipy a vrstvy), aby projekt otevřel iPhone i starší appka. Klip na vyšší stopě si s sebou nese celý původní klip, takže se cestou tam a zpátky nic neztratí. V okně ten rozdíl vidět není.
+- "Zavírat mezery" je nově vypnuté, i pro toho, kdo ho měl zapnuté z první zkušební appky. V normální střižně díra po smazání zůstane. Shift a Backspace ji zavře vždycky.
+- Puštění na jiný klip přepíše, co je pod ním. Vložení mezi klipy dělá F9 nebo zapnuté zavírání mezer.
+- Změna rychlosti posune věci za klipem na stejné stopě vždycky, jinak by se klipy překryly nebo by vznikla díra uprostřed věty.
+- Když se zavře mezera na V1, jede s ní i to, co nad záběrem leží. Hudba stojí, i když se maže označený úsek.
+- Vložená kopie jde na stejné stopy, ze kterých byla, na místo playheadu. "Navrch" (F12) je první volná stopa nad vším, co tam je.
+- Skrytí, ztlumení, sólo a zámek stopy jsou normální úpravy: ukládají se do projektu a jdou vzít zpět.
+- Klip ze skupiny (Stack) ztratí na vyšší stopě efekty skupiny a appka to řekne. Skupiny přes víc stop jsou nápad pro 1.6.
+- Lupa v přehrávači mění jen pohled, nikdy video.
+
 ## 2026-12-23: Mac 2.0, návrh okna (Mac / 2.0 / 03)
 - Směr podle Krystofa: jednoduché projekty hotové rychle, silné titulky, přepis, klipy z rozhovorů a Claude, který stříhá sám. Celá appka od zapnutí, ne jen střih. Popis v `docs/mac-native.md`.
 - Návrh prošel dvěma nezávislými kritiky (člověk, který nikdy nestříhal, a střihač z Resolve). Podle nich:

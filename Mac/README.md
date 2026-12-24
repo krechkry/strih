@@ -109,6 +109,15 @@ Appka je sama i program pro model: `Bombocut.app/Contents/MacOS/Bombocut mcp`. B
 
 Jen v ladicím buildu: `BOMBOCUT_DRIVE` je soubor s příkazy (klik, tažení, klávesa, čekání, snímek okna), `BOMBOCUT_SHOTS` složka na snímky, `BOMBOCUT_HOME` vlastní prázdná složka místo té skutečné. Příkazy popisuje `Mac/App/SelfDrive.swift`. Myš a klávesy posílá appka sama sobě, skutečnou ruku to nenahradí.
 
+- Místo na timeline: `V 2 3.5` (stopa V2 v čase 3,5 s), `A 1 4`, `clip 2 0.5`, `edge 2 end`, `cut 1`, `track 5 over` (nad horní stopou, založí novou), `track 5 under`.
+- `drag MÍSTO -> MÍSTO` táhne, `with alt` drží Option, `carry shot JMÉNO -> V 2 3.5` pustí záběr z panelu, `hold` a `letgo` nechají věc v ruce, aby šla vyfotit.
+- `state` vypíše klipy, vrstvy a zvuky s časy, `expect` je porovná.
+- Když skript a složky leží mimo sandbox appky, postav ji s `CODE_SIGN_ENTITLEMENTS= ENABLE_APP_SANDBOX=NO`.
+
+### Stopy okna
+
+`App/Tracks.swift` jsou pravidla timeline pro všechny stopy bez okna a přehrávače (testy `TracksTests`), `App/Cuts.swift` totéž pro V1 samotnou, `App/Hands.swift` klávesy a schránka, `App/TimelineView.swift` kreslení a myš. Obrazové stopy se čtou přes `Project.footage` (klipy ze všech stop), ne přes `clips`: tam je jen V1.
+
 ## Změřeno (2026-12-23, Mac Studio)
 
 - Začátek slova na umělé řeči (120 slov, česky a anglicky, přesné časy jsou známé): prostřední chyba 0,043 s (dřív 0,094), 90 % slov do 0,110 s (dřív 0,161). U skutečné řeči přesné časy nikdo nezná, měří se jen to, že střih padne do ticha.

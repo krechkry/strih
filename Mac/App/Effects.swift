@@ -271,13 +271,12 @@ extension Session {
     /// What a look, an effect or a slider is for: the selected clips and pictures, or the clip under the playhead.
     var aimed: Set<UUID> {
         let some = Set(p.clips.filter { picked.contains($0.id) && !$0.isGap }.map(\.id) + p.overlays.filter { picked.contains($0.id) && $0.isMedia }.map(\.id))
-        if !some.isEmpty { return some }
-        return Set([p.clip(seenAt: stage.time)?.clip.id].compactMap { $0 })
+        return (some.isEmpty ? Set([p.clip(seenAt: stage.time)?.clip.id].compactMap { $0 }) : some).subtracting(p.locked)
     }
     /// The cut a transition would go on: at the start of the selected clip, otherwise the nearest one on any track.
     var joint: Project.Joint? { joint(near: stage.time) }
     func joint(near t: Double, on lane: Int? = nil) -> Project.Joint? {
-        let all = p.joints.filter { lane == nil || $0.lane == lane }
+        let shut = Set(p.joints.map(\.lane)).filter { p.lockedLane($0) }, all = p.joints.filter { (lane == nil || $0.lane == lane) && !shut.contains($0.lane) }
         if lane == nil, picked.count == 1, let j = all.first(where: { picked.contains($0.id) }) { return j }
         // (a cut of the track the selected clip lies on comes before the others)
         let own = lane == nil ? Set(p.overlayLanes.filter { picked.contains($0.key) }.values).union(p.clips.contains { picked.contains($0.id) } ? [1] : []) : []

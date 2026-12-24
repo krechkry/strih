@@ -88,7 +88,9 @@ struct ShotList: Codable {
     private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }
 
     static func load(_ id: UUID) -> ShotList {
-        (try? JSONDecoder().decode(ShotList.self, from: Data(contentsOf: url(id)))) ?? ShotList()
+        var l = (try? JSONDecoder().decode(ShotList.self, from: Data(contentsOf: url(id)))) ?? ShotList()
+        l.shots.removeAll { $0.file == Clip.gapFile }   // the first builds took an empty place for a shot
+        return l
     }
     func save(_ id: UUID) {
         try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
@@ -100,7 +102,8 @@ struct ShotList: Codable {
     @MainActor
     mutating func add(missing p: Project) {
         let have = Set(shots.map(\.file))
-        for c in p.clips where !have.contains(c.mediaFile) && !shots.contains(where: { $0.file == c.mediaFile }) && c.stack == nil && c.reversed == nil && !Files.isMade(c.mediaFile) {
+        // (an empty place isn't a shot; clips on the higher tracks are)
+        for c in p.footage.map(\.clip) where !have.contains(c.mediaFile) && !shots.contains(where: { $0.file == c.mediaFile }) && c.stack == nil && c.reversed == nil && !Files.isMade(c.mediaFile) {
             shots.append(Shot(file: c.mediaFile, name: Files.name(c.mediaFile), kind: c.still ? .photo : .video, length: c.sourceDuration, aspect: c.aspect, clip: c.still ? c : nil))
         }
     }

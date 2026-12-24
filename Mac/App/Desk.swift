@@ -188,8 +188,13 @@ final class Desk {
 
     // MARK: Opening and closing
 
+    @ObservationIgnored private var opening: UUID?
     func open(_ id: UUID, start: Start? = nil) {
+        // a double click asks twice; two open copies of one project would each show something else
+        guard opening != id, session?.id != id else { return }
+        opening = id
         Task {
+            defer { opening = nil }
             do {
                 let s = try await Session.open(id, store: store)
                 if start == .talk { s.talk = true }
@@ -274,7 +279,7 @@ final class Posters {
     func want(_ p: Project) {
         guard images[p.id] == nil, !asked.contains(p.id) else { return }
         if let i = NSImage(contentsOf: Self.url(p.id)) { images[p.id] = i; return }
-        guard let c = p.clips.first(where: { !$0.isOff }) else { return }
+        guard let c = p.footage.first(where: { !$0.clip.isOff })?.clip else { return }
         asked.insert(p.id)
         Task {
             let g = AVAssetImageGenerator(asset: AVURLAsset(url: Paths.mediaURL(c.mediaFile)))

@@ -231,7 +231,7 @@ extension Session {
     // MARK: On and off, the sound on its own
 
     func toggleOff() {
-        guard let ids = free(picked.isEmpty ? underHand : picked), !ids.isEmpty else { return }
+        guard let ids = free(picked.isEmpty ? Set([p.clip(seenAt: stage.time, off: true)?.clip.id].compactMap { $0 }) : picked), !ids.isEmpty else { return }
         let on = p.clips.contains { ids.contains($0.id) && !$0.isOff } || p.overlays.contains { ids.contains($0.id) && !$0.isOff } || p.audio.contains { ids.contains($0.id) && !$0.isOff }
             || p.captionTracks.contains { $0.cues.contains { ids.contains($0.id) && $0.disabled != true } }
         let v: Bool? = on ? true : nil

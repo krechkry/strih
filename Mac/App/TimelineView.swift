@@ -129,7 +129,8 @@ final class TimelineView: NSView {
     /// The end of the last thing on it.
     private var length: Double { items.map(\.end).max() ?? 0 }
 
-    static let heights: (words: CGFloat, pic: CGFloat, sound: CGFloat) = (24, 64, 44)
+    /// How high the tracks are: all of the same kind the same, lower when there are more of them than fit.
+    private var high: (words: CGFloat, pic: CGFloat, sound: CGFloat) = (24, 64, 44)
 
     func refresh() {
         let p = p, A = p.canvas.aspect, pic = p.picture, sounds = p.soundLanes
@@ -170,7 +171,10 @@ final class TimelineView: NSView {
 
     /// The tracks from the top. Where there is room, some of it stays above the pictures for the next track.
     private func stack() {
-        let h = Self.heights
+        let pics = CGFloat(kinds.count { $0.isPic }), sounds = CGFloat(kinds.count { $0.isSound }), words = CGFloat(kinds.count) - pics - sounds
+        let free = bounds.height - Self.ruler - 30 - words * (24 + Self.between) - (pics + sounds) * Self.between, part = free / max(1, pics * 64 + sounds * 44)
+        let h = (words: CGFloat(24), pic: min(64, max(48, (64 * part).rounded(.down))), sound: min(44, max(38, (44 * part).rounded(.down))))
+        high = h
         func height(_ k: Kind) -> CGFloat { switch k { case .words: h.words; case .pic: h.pic; case .sound: h.sound } }
         let all = kinds.reduce(0) { $0 + height($1) + Self.between }, spare = bounds.height - Self.ruler - all - 14
         var y = Self.ruler + min(max(8, spare / 2), h.pic + Self.between), last: Kind?
@@ -181,7 +185,7 @@ final class TimelineView: NSView {
             return Row(kind: k, y: y, h: height(k), locked: lockedRows.contains(k))
         }
     }
-    private var topPic: Row { rows.first { $0.kind.isPic } ?? Row(kind: .pic(1), y: Self.ruler + 8, h: Self.heights.pic) }
+    private var topPic: Row { rows.first { $0.kind.isPic } ?? Row(kind: .pic(1), y: Self.ruler + 8, h: high.pic) }
     /// Where a track that isn't there yet would be.
     private func y(of lane: Int) -> CGFloat {
         if let r = rows.first(where: { $0.kind == .pic(lane) }) { return r.y - oy }
@@ -597,18 +601,26 @@ final class TimelineView: NSView {
         }
     }
 
-    /// Near the edge of the window the timeline goes on by itself.
+    /// Near the edge of the window the timeline goes on by itself, along and to the tracks that aren't in sight.
     private var puller: Timer?
+    private var pulling: CGPoint {
+        let x = last.x - Self.head
+        var v = CGPoint(x: x > wide - 20 ? min(18, (x - wide + 20) / 4) : x < 12 && ox > -Self.pad ? max(-18, (x - 12) / 4) : 0, y: 0)
+        if case .move = drag {
+            if last.y < Self.ruler + 14, oy > 0 { v.y = -5 } else if last.y > bounds.height - 14, oy < tall - bounds.height { v.y = 5 }
+        }
+        return v
+    }
     private func pull() {
-        let x = last.x - Self.head, speed: CGFloat = x > wide - 20 ? (x - wide + 20) / 4 : x < 12 && ox > -Self.pad ? (x - 12) / 4 : 0
         if case .lasso = drag { return }
-        guard speed != 0, drag != nil else { puller?.invalidate(); puller = nil; return }
+        guard pulling != .zero, drag != nil else { puller?.invalidate(); puller = nil; return }
         guard puller == nil else { return }
         puller = Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.drag != nil else { return }
-                let x = self.last.x - Self.head
-                self.ox = max(-Self.pad, self.ox + (x > self.wide - 20 ? min(18, (x - self.wide + 20) / 4) : max(-18, (x - 12) / 4)))
+                let v = self.pulling
+                self.ox = max(-Self.pad, self.ox + v.x)
+                self.oy = min(max(0, self.oy + v.y), max(0, self.tall - self.bounds.height))
                 self.place()
                 self.go(self.last)
                 self.pull()
@@ -662,8 +674,8 @@ final class TimelineView: NSView {
         for i in m.items {
             var h = Held(start: i.start + to.by, end: i.end + to.by)
             switch i.kind {
-            case .pic(let l): h.y = y(of: l + to.up); h.h = Self.heights.pic
-            case .sound(let l): h.y = y(ofSound: l + to.down); h.h = Self.heights.sound
+            case .pic(let l): h.y = y(of: l + to.up); h.h = high.pic
+            case .sound(let l): h.y = y(ofSound: l + to.down); h.h = high.sound
             case .words: if copying { h.y = rows[i.row].y - oy }
             }
             if to.between != nil { h.y = (h.y ?? 0) - 5 }
@@ -674,13 +686,13 @@ final class TimelineView: NSView {
         dropLine.isHidden = line == nil
         dropLine.opacity = 1
         if let line {
-            dropLine.frame = CGRect(x: x(line.x) - 1.5, y: y(of: line.lane) - 4, width: 3, height: Self.heights.pic + 8)
+            dropLine.frame = CGRect(x: x(line.x) - 1.5, y: y(of: line.lane) - 4, width: 3, height: high.pic + 8)
             dropLine.cornerRadius = 1.5
         }
         // a track that isn't there yet
         let new = to.up != 0 && !rows.contains { $0.kind == .pic(to.lane) } ? y(of: to.lane) : to.down != 0 && !rows.contains { $0.kind == .sound(m.grab.kind.lane + to.down) } ? y(ofSound: m.grab.kind.lane + to.down) : nil
         fresh.isHidden = new == nil
-        if let new { fresh.frame = CGRect(x: -6, y: new, width: wide + 12, height: m.grab.kind.isPic ? Self.heights.pic : Self.heights.sound) }
+        if let new { fresh.frame = CGRect(x: -6, y: new, width: wide + 12, height: m.grab.kind.isPic ? high.pic : high.sound) }
         CATransaction.commit()
         place()
         let track = m.grab.kind.isPic ? Project.name(to.lane) : m.grab.kind.isSound ? Project.name(m.grab.kind.lane + to.down, sound: true) : nil
@@ -822,11 +834,11 @@ final class TimelineView: NSView {
             case .sound:
                 let l = soundLane(at: at.y), r = rows.last { $0.kind.isSound }
                 guard !p.lockedLane(l, sound: true) else { dropLine.isHidden = true; return [] }
-                dropLine.frame = CGRect(x: x(landingFree(at)) - 1.5, y: y(ofSound: l) - 3, width: 3, height: Self.heights.sound + 6)
-                if l > r?.kind.lane ?? 1 { show(new: y(ofSound: l), Self.heights.sound) }
+                dropLine.frame = CGRect(x: x(landingFree(at)) - 1.5, y: y(ofSound: l) - 3, width: 3, height: high.sound + 6)
+                if l > r?.kind.lane ?? 1 { show(new: y(ofSound: l), high.sound) }
             case .cut:
                 guard let j = s.joint(near: time(at.x - Self.head), on: lane(at: at.y)) else { dropLine.isHidden = true; return [] }
-                dropLine.frame = CGRect(x: x(j.time) - 1.5, y: y(of: j.lane) - 4, width: 3, height: Self.heights.pic + 8)
+                dropLine.frame = CGRect(x: x(j.time) - 1.5, y: y(of: j.lane) - 4, width: 3, height: high.pic + 8)
             case .look, .effect:
                 dropLine.isHidden = true
                 guard let id = under(at) else { return [] }
@@ -839,17 +851,17 @@ final class TimelineView: NSView {
         let (pics, sounds) = carried(i.draggingPasteboard)
         if pics == 0, sounds > 0 {
             let l = soundLane(at: at.y)
-            dropLine.frame = CGRect(x: x(to.t), y: y(ofSound: l), width: max(6, CGFloat(sounds * px)), height: Self.heights.sound)
+            dropLine.frame = CGRect(x: x(to.t), y: y(ofSound: l), width: max(6, CGFloat(sounds * px)), height: high.sound)
             (dropLine.cornerRadius, dropLine.opacity) = (5, 0.45)
-            if !rows.contains(where: { $0.kind == .sound(l) }) { show(new: y(ofSound: l), Self.heights.sound) }
+            if !rows.contains(where: { $0.kind == .sound(l) }) { show(new: y(ofSound: l), high.sound) }
             return .copy
         }
-        if to.insert { dropLine.frame = CGRect(x: x(to.t) - 1.5, y: y(of: to.lane) - 4, width: 3, height: Self.heights.pic + 8) } else {
+        if to.insert { dropLine.frame = CGRect(x: x(to.t) - 1.5, y: y(of: to.lane) - 4, width: 3, height: high.pic + 8) } else {
             // as long as it will be
-            dropLine.frame = CGRect(x: x(to.t), y: y(of: to.lane), width: max(6, CGFloat((pics > 0 ? pics : 90 / px) * px)), height: Self.heights.pic)
+            dropLine.frame = CGRect(x: x(to.t), y: y(of: to.lane), width: max(6, CGFloat((pics > 0 ? pics : 90 / px) * px)), height: high.pic)
             (dropLine.cornerRadius, dropLine.opacity) = (5, 0.45)
         }
-        if !rows.contains(where: { $0.kind == .pic(to.lane) }) { show(new: y(of: to.lane), Self.heights.pic) }
+        if !rows.contains(where: { $0.kind == .pic(to.lane) }) { show(new: y(of: to.lane), high.pic) }
         return .copy
     }
     private func show(new y: CGFloat, _ h: CGFloat) { fresh.isHidden = false; fresh.frame = CGRect(x: -6, y: y, width: wide + 12, height: h) }
@@ -1189,7 +1201,7 @@ final class TrackHeads: NSView {
                     case .alone: on ? L("Play everything again", "Hrát zase všechno") : L("Play only \(t)", "Hrát jen \(t)")
                     case .locked: on ? L("Unlock \(t)", "Odemknout \(t)") : L("Lock \(t): nothing on it moves", "Zamknout \(t): nic se na ní nepohne")
                     }
-                    return Spot(row: n, frame: CGRect(x: 7 + CGFloat(k) * 20, y: y + (pic ? 34 : 22), width: 19, height: 18), button: .track(w), on: on, name: name)
+                    return Spot(row: n, frame: CGRect(x: 7 + CGFloat(k) * 20, y: y + (r.h - 38) / 2 + 20, width: 19, height: 18), button: .track(w), on: on, name: name)
                 }
             }
         }
@@ -1206,7 +1218,7 @@ final class TrackHeads: NSView {
             NSGraphicsContext.current?.cgContext.resetClip()
             let name = r.kind.name ?? L("Captions", "Titulky") + (r.kind.lane == 0 ? "" : " \(r.kind.lane + 1)")
             let off = spots.contains { $0.row == n && $0.on && $0.button != .track(.alone) && $0.button != .track(.locked) }
-            (name as NSString).draw(at: CGPoint(x: 11, y: r.kind.name == nil ? y + r.h / 2 - 7 : y + (r.kind.isPic ? 12 : 5)),
+            (name as NSString).draw(at: CGPoint(x: 11, y: r.kind.name == nil ? y + r.h / 2 - 7 : y + (r.h - 38) / 2 + 2),
                                     withAttributes: [.font: NSFont.systemFont(ofSize: r.kind.name == nil ? 11 : 12, weight: r.kind.name == nil ? .medium : .bold), .foregroundColor: off ? Ink.nsFaint : r.kind.name == nil ? Ink.nsSoft : Ink.nsText])
         }
         for b in spots {

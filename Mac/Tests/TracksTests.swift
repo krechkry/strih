@@ -321,6 +321,16 @@ final class TracksTests: XCTestCase {
         }
     }
 
+    func testWhatIsSwitchedOffIsNotSeen() throws {
+        var (d, c) = start()
+        try go(&d) { $0.carry([c[2]], by: -20, up: 2) }
+        XCTAssertEqual(d.project.clip(seenAt: 5)?.clip.id, c[2])
+        try go(&d) { $0.editClips([c[2]]) { $0.disabled = true } }
+        XCTAssertEqual(d.project.clip(seenAt: 5)?.clip.id, c[0], "the one under it is what one sees")
+        XCTAssertEqual(d.project.clip(seenAt: 5, off: true)?.clip.id, c[2], "but it can be switched on again")
+        XCTAssertNil(d.project.clip(seenAt: 25), "an empty place")
+    }
+
     func testEverythingSelectedGoesTogether() throws {
         var (d, c) = start()
         let p = d.project, line = p.captionTracks[0].cues[1].id, sound = p.audio[0].id, from = p.audio[0].start
