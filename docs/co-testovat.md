@@ -46,3 +46,11 @@ Z PŘEDCHOZÍCH BUILDŮ 1.5.2 (KRÁTCE)
 - Wiggle na klipu, GIFu, vyříznuté postavě a textu. Pořadí > Uložit do oblíbených.
 - GIFy > Základní: paprsky, rámeček, podtržení, fajfka, srdíčko a další.
 - Kolečko přechodu, výběr klipů tažením, Odstranit ticho, maska prstem, zoom náhledu.
+
+AŽ BUDE BUILD 1.6: ÚPRAVY NA LOG ZÁBĚRECH
+- LOG záběr s přepálenou oblohou nebo oknem, LOG filtr, Úpravy > Expozice dolů. Kresba venku se má vrátit a obraz nesmí zešednout. Tmavý záběr a Expozice nahoru: zesvětlá a nepřepálí se.
+- Teplota a Odstín: jako vyvážení bílé v kameře, ne barevná fólie přes obraz.
+- Totéž s vlastním LUTem (.cube) místo LOG filtru.
+- Projekt z 1.5 s upraveným LOG klipem: vypadá stejně jako dřív. Podrž Reset > Resetovat všechny úpravy, pak už platí nové počítání.
+- iPhone záběr v Apple Logu (i ProRes, jestli ho máš): v náhledu i exportu hladká obloha, export ve 4K doběhne.
+- Náhled, export, zmrazený snímek a miniatury filtrů mají stejné barvy.

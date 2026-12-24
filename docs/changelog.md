@@ -22,6 +22,9 @@ NEW IN 1.6
 - Autotune works on video layers too.
 - The buttons that close panels and menus have one look: a dark glass circle with a lime icon, easy to see over any video. A cross closes and confirms nothing (Remove silence, Generate captions, GIFs, Sound library). A check means your changes already hold (Adjust, Speed, Volume, Crop and the rest). Once your captions are made or your clip is stabilized, the cross turns into a check.
 - A Stack's Open stack and Layers buttons are easy to tell apart: Open stack has its top layer ajar, Layers has a plus.
+- Adjust on LOG footage works with everything your camera recorded, also under a LOG filter or your own LUT. Exposure is like the aperture on a lens: turn it down and the blown sky or window comes back, turn it up and a dark shot gets brighter instead of burning out. Temp and Tint work like the white balance in the camera.
+- Apple Log is read in full 10 bits, the same as S-Log3, so skies and skin stay smooth. The light preview copies of your Apple Log clips are made again in the background, you don't have to do anything.
+- Clips you have already adjusted look exactly the same. Reset all adjustments on a clip to use the new way.
 
 CS
 NOVINKY V 1.6
@@ -39,6 +42,9 @@ NOVINKY V 1.6
 - Autotune jde i na video ve vrstvě.
 - Tlačítka, která zavírají panely a menu, vypadají všude stejně: tmavé skleněné kolečko s limetkovou ikonou, dobře vidět na jakémkoli videu. Křížek jen zavře a nic nepotvrdí (Odstranit ticho, Vytvořit titulky, GIFy, Knihovna zvuků). Fajfka znamená, že změny už platí (Úpravy, Rychlost, Hlasitost, Oříznout a další). Jakmile jsou titulky hotové nebo klip stabilizovaný, křížek se změní na fajfku.
 - Tlačítka Otevřít skupinu a Vrstvy u Stacku od sebe hned poznáš: Otevřít skupinu má pootevřenou vrchní vrstvu, Vrstvy mají plus.
+- Úpravy na LOG záběrech pracují se vším, co kamera natočila, i pod LOG filtrem nebo tvým vlastním LUTem. Expozice je jako clona na objektivu: stáhni ji a přepálená obloha nebo okno se vrátí, přidej a tmavý záběr zesvětlá a nepřepálí se. Teplota a Odstín fungují jako vyvážení bílé v kameře.
+- Apple Log se čte v plných 10 bitech, stejně jako S-Log3, takže obloha a pleť zůstanou hladké. Lehké kopie Apple Log klipů pro náhled se udělají znovu samy na pozadí.
+- Klipy, které už máš upravené, vypadají pořád stejně. Nový způsob zapneš tak, že u klipu resetuješ všechny úpravy.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 
