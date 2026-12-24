@@ -57,6 +57,7 @@ enum SelfDrive {
         switch word {
         case "wait": await wait(n.first ?? 0.5)
         case "size": w.setFrame(NSRect(x: 60, y: 60, width: n[0], height: n[1]), display: true); await wait(0.3)
+        case "order": if let s = Desk.shared.session { s.order = ShotOrder(rawValue: String(rest.split(separator: " ")[0])) ?? .added; s.orderBack = rest.hasSuffix("back"); log("  order " + s.shown.map(\.name).joined(separator: ", ")) }   // the menu can't be opened here
         case "zoom": NSApp.sendAction(#selector(NSWindow.performZoom), to: w, from: nil); await wait(0.6)   // as the menu does
         case "frame": print("window", w.frame, "zoomed", w.isZoomed, "screen", w.screen?.visibleFrame ?? .zero)
         case "look": Look.current = Look(rawValue: rest) ?? .system; await wait(0.3)

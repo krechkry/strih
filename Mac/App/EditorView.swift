@@ -150,7 +150,7 @@ struct Picture: View {
                 if !s.fullPicture { StageHost(s: s, picture: r) }
                 if let k = s.peek { PeekPicture(s: s, peek: k).frame(width: g.size.width, height: g.size.height) }
                 if s.p.clips.isEmpty && s.p.overlays.isEmpty {
-                    let ready = s.shots.filter { $0.kind != .sound }
+                    let ready = s.sorted.filter { $0.kind != .sound }
                     VStack(spacing: 14) {
                         if ready.isEmpty {
                             Text(L("Nothing here yet", "Zatím tu nic není")).font(.head).foregroundStyle(.white)

@@ -38,6 +38,42 @@ struct Shot: Codable, Hashable, Identifiable {
     }
 }
 
+/// In which order the panel shows the footage.
+enum ShotOrder: String, CaseIterable {
+    case added, taken, name, length
+    var title: String {
+        switch self {
+        case .added: L("As it was added", "Jak byly přidané")
+        case .taken: L("When it was shot", "Čas natočení")
+        case .name: L("Name", "Název")
+        case .length: L("Length", "Délka")
+        }
+    }
+    func sorted(_ all: [Shot], back: Bool) -> [Shot] {
+        let n = all.enumerated().map { $0 }
+        func by(_ less: (Shot, Shot) -> ComparisonResult) -> [Shot] {
+            // (what is the same stays in the order it was added)
+            n.sorted { a, b in switch less(a.element, b.element) { case .orderedAscending: !back; case .orderedDescending: back; case .orderedSame: a.offset < b.offset } }.map(\.element)
+        }
+        func compare<T: Comparable>(_ a: T, _ b: T) -> ComparisonResult { a < b ? .orderedAscending : a > b ? .orderedDescending : .orderedSame }
+        switch self {
+        case .added: return back ? all.reversed() : all
+        case .taken:
+            // nobody knows when some were shot: they are always at the end
+            return by { a, b in a.taken.flatMap { x in b.taken.map { compare(x, $0) } } ?? .orderedSame }.filter { $0.taken != nil } + all.filter { $0.taken == nil }
+        case .name: return by { $0.name.localizedStandardCompare($1.name) }
+        case .length: return by { compare($0.kind == .photo ? 0 : $0.length, $1.kind == .photo ? 0 : $1.length) }
+        }
+    }
+}
+
+/// Which footage the panel shows.
+struct ShotFilter: Codable, Equatable {
+    var kind: Shot.Kind?
+    var unused = false
+    var isOn: Bool { kind != nil || unused }
+}
+
 /// The files of a project: kept next to it, the project's own format only knows what is on the timeline.
 struct ShotList: Codable {
     var shots: [Shot] = []
@@ -45,6 +81,8 @@ struct ShotList: Codable {
     var picks: [Pick]?
     /// It opens on the page with the text.
     var talk: Bool?
+    /// What of it the panel shows.
+    var filter: ShotFilter?
 
     static let folder = Folders.support.appendingPathComponent("Shots", isDirectory: true)
     private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }
