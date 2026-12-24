@@ -56,6 +56,8 @@ struct ProjectDoc: Codable {
     var undoRevs: [Int] = []
     /// Those of them (and of the ones that can be done again) that moved footage between folders too.
     var shelfRevs: [Int] = []
+    /// Where each of them was done, as saved. One without a mark is an edit from before there were more timelines.
+    var marks: [Mark] = []
     /// A fingerprint of the project's file before the last save, see `DocStore`.
     var fileWas: String?
 
@@ -63,11 +65,31 @@ struct ProjectDoc: Codable {
     private(set) var redoStack: [Undone] = []
     var redoNotes: [Undone.Note] = []
 
+    /// What a step back is about. Every timeline goes back by itself: the last step done on it, or one that belongs to all
+    /// of them (`wide`: folders and names of footage, the name of the project, the row of timelines).
+    struct Mark: Codable, Equatable {
+        var rev: Int
+        /// The timeline it was done on.
+        var on: UUID
+        var wide: Bool?
+        /// The name of the project changed.
+        var renamed: Bool?
+        /// A change of the row of timelines (see `TimelineTurn`): the timeline it is about, and which way it goes.
+        var about: UUID?, drops: Bool?, puts: Bool?
+        /// Done together with others on more timelines (the revision of the first one): they go back together.
+        var chain: Int?
+    }
+
     /// A project as it was. One from the disk is read when it is needed, not every time the project opens.
     struct Snapshot {
-        var rev: Int
+        var mark: Mark
+        var rev: Int { mark.rev }
         private let made: Project?
         private let later: Later<Project>?
+        private let turned: TimelineTurn?
+        private let turnLater: Later<TimelineTurn>?
+        /// The change of the row that takes this one back. (Then there is no project here.)
+        var turn: TimelineTurn? { turned ?? turnLater?.value }
         private var shelfMade: Shelf?
         private var shelfLater: Later<Shelf>?
         /// nil: its file can't be read any more.
@@ -76,10 +98,20 @@ struct ProjectDoc: Codable {
         var tidied: Bool { shelfMade != nil || shelfLater != nil }
         var shelf: Shelf? { shelfMade ?? shelfLater?.value }
 
-        init(rev: Int, project: Project, shelf: Shelf? = nil) { (self.rev, made, later, shelfMade) = (rev, project, nil, shelf) }
-        init(rev: Int, read: @escaping () -> Project?, shelf: (() -> Shelf?)? = nil) { (self.rev, made, later, shelfLater) = (rev, nil, Later(read), shelf.map(Later.init)) }
+        init(_ mark: Mark, project: Project, shelf: Shelf? = nil) { (self.mark, made, later, turned, turnLater, shelfMade) = (mark, project.alone, nil, nil, nil, shelf) }
+        init(_ mark: Mark, turn: TimelineTurn) { (self.mark, made, later, turned, turnLater) = (mark, nil, nil, turn, nil) }
+        init(_ mark: Mark, read: @escaping () -> Project?, turn: @escaping () -> TimelineTurn?, shelf: (() -> Shelf?)? = nil) {
+            (self.mark, made, turned, shelfLater) = (mark, nil, nil, shelf.map(Later.init))
+            (later, turnLater) = mark.about == nil ? (Later(read), nil) : (nil, Later(turn))
+        }
         /// The folders of a step that came right after and was dropped: they were the same before this one.
-        mutating func takeShelf(of o: Snapshot) { if !tidied { (shelfMade, shelfLater) = (o.shelfMade, o.shelfLater) } }
+        mutating func takeShelf(of o: Snapshot) {
+            if !tidied { (shelfMade, shelfLater) = (o.shelfMade, o.shelfLater) }
+            if o.mark.renamed == true { mark.renamed = true }
+        }
+        /// It can be taken back from this timeline. (What made a timeline only from that one: it would be gone with all
+        /// that was done on it since.)
+        func shows(on t: UUID) -> Bool { mark.about == nil ? mark.on == t || mark.wide == true : mark.drops != true || mark.about == t }
 
         private final class Later<T> {
             private(set) lazy var value: T? = read()
@@ -118,6 +150,8 @@ struct ProjectDoc: Codable {
         var job: String?
         /// Files and folders it moved or renamed in the list of footage (nothing in the video).
         var tidied: Set<String>?
+        /// The timeline it was done on. nil: the only one there was.
+        var on: UUID?
     }
 
     /// One task of a model, in as many calls as it needs. The person takes it back in one step.
@@ -142,6 +176,8 @@ struct ProjectDoc: Codable {
         var from: Double
         var to: Double
         var why: String
+        /// It holds on this timeline. nil: the only one there was.
+        var on: UUID?
     }
 
     struct Edit: Codable, Equatable {
@@ -164,11 +200,13 @@ struct ProjectDoc: Codable {
         /// The revision its author was looking at.
         var base: Int
         var edits: [Edit]
+        /// The timeline it lies next to. nil: the only one there was.
+        var on: UUID?
         var open: Bool { edits.contains(where: \.open) }
     }
 
     enum CodingKeys: String, CodingKey {
-        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, folder, linked, results, jobs, versions, undoRevs, redoNotes, fileWas, shelf, shelfRevs
+        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, folder, linked, results, jobs, versions, undoRevs, redoNotes, fileWas, shelf, shelfRevs, marks
     }
 
     /// (a state saved by an older version misses what was added since, and still opens)
@@ -196,6 +234,63 @@ struct ProjectDoc: Codable {
         fileWas = try c.decodeIfPresent(String.self, forKey: .fileWas)
         shelf = try get(.shelf, Shelf())
         shelfRevs = try get(.shelfRevs, [])
+        marks = try get(.marks, [])
+    }
+
+    // MARK: Timelines
+
+    /// The timeline everything here works on: `project` holds it. Another one is held by `look(at:)`, that is no change.
+    var timeline: UUID { project.timelineID }
+    /// Something done, locked or proposed belongs to the timeline that is held now.
+    private func isHere(_ on: UUID?) -> Bool { (on ?? project.id) == timeline }
+
+    @discardableResult
+    mutating func look(at id: UUID) -> Bool { project.hold(id) }
+    /// The first one, as the project lies in its file.
+    mutating func lookAtFirst() { project.holdFirst() }
+
+    /// A change of the row of timelines: a new one, one out, another name or place.
+    mutating func turn(_ t: TimelineTurn, what: String, who: Who = .person, job: String? = nil) throws {
+        try commit(t, LogLine(rev: 0, who: who, what: what, job: job))
+    }
+
+    private mutating func commit(_ t: TimelineTurn, _ line: LogLine, chain: Int? = nil) throws {
+        var p = project, line = line
+        let back = try p.turn(t)
+        let mark = Mark(rev: rev + 1, on: timeline, about: back.about, drops: back.drops ? true : nil, puts: back.puts ? true : nil, chain: chain)
+        remember(Snapshot(mark, turn: back))
+        line.on = t.about
+        done(p, line)
+    }
+
+    /// Everything the project was at another moment, on every timeline. Each goes back by itself, and all at once until
+    /// something else is done on one of them.
+    private mutating func become(_ new: Project, _ line: LogLine) throws {
+        let here = timeline
+        func content(_ p: Project, _ id: UUID) -> Project? { p.holding(id)?.alone }
+        func same(_ a: Project?, _ b: Project?) -> Bool {
+            guard var a, let b else { return a == nil && b == nil }
+            (a.modified, a.created) = (b.modified, b.created)
+            return a == b
+        }
+        let ids = new.timelineIDs, now = project.timelineIDs
+        guard project.timelines != nil || new.timelines != nil else { return commit(new, line) }
+        let chain = rev + 1
+        for (k, id) in ids.enumerated() where !now.contains(id) {
+            guard let v = content(new, id), let tab = new.tab(id) else { continue }
+            try commit(.put(OtherTimeline(tab: tab, video: v), at: k, hold: false), line, chain: chain)
+        }
+        for id in ids where now.contains(id) {
+            guard let v = content(new, id), !same(content(project, id), v) else { continue }
+            project.hold(id)
+            var p = v
+            p.timelines = project.timelines
+            commit(p, line, chain: chain)
+        }
+        for id in now where !ids.contains(id) { try commit(.drop(id), line, chain: chain) }
+        for id in ids { if let a = new.tab(id), let b = project.tab(id), a.name != b.name || a.named != b.named { try commit(.name(id, a.name, named: a.named), line, chain: chain) } }
+        for (k, id) in ids.enumerated() where project.timelineIDs[k] != id { try commit(.move(id, k), line, chain: chain) }
+        project.hold(here)
     }
 
     /// Nothing that is kept differs, so it needn't be written again.
@@ -254,7 +349,7 @@ struct ProjectDoc: Codable {
     /// The last change by someone else since `base` that meets what an edit stands on.
     private func changed(_ needs: Set<Touch>, since base: Int, but who: Who) -> LogLine? {
         log.last { l in
-            l.rev > base && l.who != who && !l.undone && (l.undoes ?? 0) <= base && l.touches.contains { t in needs.contains { $0.meets(t) } }
+            l.rev > base && l.who != who && !l.undone && isHere(l.on) && (l.undoes ?? 0) <= base && l.touches.contains { t in needs.contains { $0.meets(t) } }
         }
     }
 
@@ -273,15 +368,23 @@ struct ProjectDoc: Codable {
     mutating func keep(_ name: String) -> SavedVersion {
         let v = SavedVersion(id: "v\((versions.compactMap { Int($0.id.dropFirst()) }.max() ?? 0) + 1)", name: name, rev: rev)
         versions.append(v)
-        unsaved[v.id] = project
+        var whole = project
+        whole.holdFirst()
+        unsaved[v.id] = whole
         if versions.count > Self.versionLimit { versions.removeFirst(versions.count - Self.versionLimit) }
         return v
     }
 
     /// Back to a version (`old`: what `DocStore` has for it). A change like any other: one step takes it back.
     mutating func goBack(to v: SavedVersion, _ old: Project, who: Who = .person) throws {
-        if let l = lock(brokenBy: nil, from: project, to: old) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
-        commit(old, LogLine(rev: 0, who: who, what: "back to \(v.id), \(v.name)"))
+        for l in locks {
+            let on = l.on ?? project.id
+            guard let a = project.holding(on), let b = old.holding(on) else { continue }
+            if !Held(l.media, l.from, l.to, in: a).same(as: Held(l.media, l.from, l.to, in: b)) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
+        }
+        var d = self
+        try d.become(old, LogLine(rev: 0, who: who, what: "back to \(v.id), \(v.name)"))
+        self = d
     }
 
     /// One edit on a project, with the locks watched.
@@ -300,13 +403,23 @@ struct ProjectDoc: Codable {
         try body(&n)
         guard n != shelf else { return false }
         var p = project
-        for f in Set(n.names.keys).union(shelf.names.keys) where n.names[f] != shelf.names[f] {
-            let came = spoken.first { $0.media == f }?.title, was = shelf.names[f] ?? came
-            // (one the person called something else on the timeline keeps that)
-            for k in p.audio.indices where p.audio[k].file == f && p.audio[k].name == was { p.audio[k].name = n.names[f] ?? came ?? p.audio[k].name }
-        }
+        call(&p, from: shelf, to: n)
         commit(p, LogLine(rev: 0, who: who, what: what, job: job, tidied: n.changes(since: shelf)), shelf: n)
         return true
+    }
+    /// The sounds of a project under the names their files have now, on all its timelines.
+    private func call(_ p: inout Project, from old: Shelf, to new: Shelf) {
+        let files = Set(new.names.keys).union(old.names.keys).filter { new.names[$0] != old.names[$0] }
+        guard !files.isEmpty else { return }
+        func name(_ p: inout Project) {
+            for k in p.audio.indices where files.contains(p.audio[k].file) {
+                let f = p.audio[k].file, came = spoken.first { $0.media == f }?.title, was = old.names[f] ?? came
+                // (one the person called something else on the timeline keeps that)
+                if p.audio[k].name == was { p.audio[k].name = new.names[f] ?? came ?? p.audio[k].name }
+            }
+        }
+        name(&p)
+        p.eachOther(name)
     }
 
     /// What the person did to these files and folders in the list since a revision.
@@ -314,64 +427,157 @@ struct ProjectDoc: Codable {
         log.last { l in l.rev > base && l.who != who && !l.undone && (l.undoes ?? 0) <= base && l.tidied?.isDisjoint(with: ids) == false }
     }
 
-    private mutating func commit(_ p: Project, _ line: LogLine, shelf new: Shelf? = nil) {
-        var line = line
-        remember(tidying: new != nil)
+    private mutating func commit(_ p: Project, _ line: LogLine, shelf new: Shelf? = nil, chain: Int? = nil) {
+        var line = line, p = p
+        let renamed = p.name != project.name
+        // (a new name of the project, or of its footage, isn't an edit of one timeline)
+        let wide = new != nil || renamed && { var q = p; q.name = project.name; return q.timingKey == project.timingKey && q.touches(since: project).isEmpty }()
+        remember(Snapshot(Mark(rev: rev + 1, on: timeline, wide: wide ? true : nil, renamed: renamed ? true : nil, chain: chain), project: project, shelf: new == nil ? nil : shelf))
         if let new { shelf = new }
-        redoStack = []
         if line.touches.isEmpty { line.touches = p.touches(since: project) }
         // the person's own hands (or the phone) at footage a model took out: that decision is theirs from now on
         if line.proposal == nil, line.who == .person || line.who == .elsewhere {
             let cuts = log.filter { l in !l.undone && l.undoes == nil && (l.proposal != nil || ![.person, .elsewhere].contains(l.who)) }.flatMap(\.touches)
             returned += line.touches.filter { t in if case .footage = t { cuts.contains { $0.meets(t) } } else { false } }
         }
+        p.nameByShape(since: project.canvas)
+        line.on = timeline
+        done(p, line)
+    }
+
+    /// The project is this from now on, with a line in the log.
+    private mutating func done(_ p: Project, _ line: LogLine) {
+        var line = line
         rev += 1
         line.rev = rev
         log.append(line)
         project = p
         project.modified = Date()
         nameThings(project)
+        bury()
     }
 
-    /// The project as it is now is a step to come back to.
-    private mutating func remember(tidying: Bool = false) {
-        undoStack.append(Snapshot(rev: rev + 1, project: project, shelf: tidying ? shelf : nil))
-        while undoStack.count > Self.undoLimit {
+    /// The project as it is now is a step to come back to. What was taken back here before can't be done again any more.
+    private mutating func remember(_ s: Snapshot) {
+        let here = timeline
+        redoStack.removeAll { $0.before.shows(on: here) || $0.before.mark.about != nil }
+        undoStack.append(s)
+        trim()
+    }
+    private mutating func trim() {
+        let here = timeline
+        while true {
+            let mine = undoStack.indices.filter { undoStack[$0].shows(on: here) }
+            guard mine.count > Self.undoLimit else { return }
             // the way back before a long job stays: its steps in the middle go first
-            let first = job(at: undoStack[0].rev), middle = first != nil && first == job(at: undoStack[1].rev)
-            if middle { undoStack[0].takeShelf(of: undoStack[1]) }
-            undoStack.remove(at: middle ? 1 : 0)
+            let (a, b) = (mine[0], mine[1]), first = job(at: undoStack[a].rev)
+            let middle = first != nil && first == job(at: undoStack[b].rev) && undoStack[a].mark.about == nil && undoStack[b].mark.about == nil
+            if middle { undoStack[a].takeShelf(of: undoStack[b]) }
+            undoStack.remove(at: middle ? b : a)
         }
+    }
+    /// Steps of a timeline that is gone for good.
+    private mutating func bury() {
+        let here = Set(project.timelineIDs), away = Set(undoStack.map(\.mark).filter { $0.on != project.id || $0.about != nil }.map(\.on) + redoStack.map(\.before.mark.on)).subtracting(here)
+        guard !away.isEmpty else { return }
+        let back = here.union((undoStack.map(\.mark) + redoStack.map(\.before.mark)).filter { $0.puts == true }.compactMap(\.about))
+        func dead(_ m: Mark) -> Bool { m.about == nil && m.wide != true && !back.contains(m.on) }
+        undoStack.removeAll { dead($0.mark) }
+        redoStack.removeAll { dead($0.before.mark) }
     }
 
     private func job(at rev: Int) -> String? { log.last { $0.rev == rev }?.job }
 
-    /// Takes back the last change, whoever made it. A model can only take back its own, one step at a time (`whole`: its
-    /// job). For the person a model's job is one step, up to where they or someone else changed something in between.
+    /// The next step back of a timeline, and with it the rest of a long job, or what was done together on others.
+    private func nextUndo(_ here: UUID, whole: Bool) -> [Int] {
+        let mine = undoStack.indices.filter { undoStack[$0].shows(on: here) }
+        guard let last = mine.last else { return [] }
+        var take = [last]
+        if whole, let j = job(at: undoStack[last].rev) {
+            for i in mine.dropLast().reversed() { if job(at: undoStack[i].rev) == j { take.append(i) } else { break } }
+        } else if whole, let c = undoStack[last].mark.chain {
+            for i in undoStack.indices.reversed() where i != last && undoStack[i].mark.chain == c {
+                let m = undoStack[i].mark, on = m.about ?? m.on
+                // (somebody went on working on that one)
+                if !undoStack[(i + 1)...].contains(where: { $0.mark.chain != c && ($0.mark.about ?? $0.mark.on) == on }) { take.append(i) }
+            }
+        }
+        return take.sorted(by: >)
+    }
+
+    /// Takes back the last change of this timeline, whoever made it. A model can only take back its own, one step at a time
+    /// (`whole`: its job). For the person a model's job is one step, up to where they or someone else changed something in
+    /// between.
     @discardableResult
     mutating func undo(who: Who = .person, whole: Bool = false) throws -> String {
-        guard var last = undoStack.last, let k = log.lastIndex(where: { $0.rev == last.rev }) else { throw EditError("nothing to undo") }
+        let take = nextUndo(timeline, whole: who == .person || whole)
+        guard let first = take.first, let k = log.lastIndex(where: { $0.rev == undoStack[first].rev }) else { throw EditError("nothing to undo") }
         if who != .person, log[k].who != who { throw EditError("the last change is not yours, only the person can take it back") }
-        var steps = 1
-        if who == .person || whole, let j = log[k].job {
-            while steps < undoStack.count, job(at: undoStack[undoStack.count - steps - 1].rev) == j { steps += 1 }
-            last = undoStack[undoStack.count - steps]
+        let job = log[k].job, all = take.map { undoStack[$0] }
+        // a run of edits of one timeline goes back at once, a change of the row by itself
+        var runs: [[Snapshot]] = []
+        for s in all {
+            if s.mark.about == nil, let r = runs.last?.last, r.mark.about == nil, r.mark.on == s.mark.on || job != nil { runs[runs.count - 1].append(s) } else { runs.append([s]) }
         }
-        let before = undoStack.suffix(steps).first(where: \.tidied)
-        guard let old = last.project, before == nil || before?.shelf != nil else { throw EditError("this step can't be read any more, so it can't be taken back") }
-        let touched = old.touches(since: project)
-        if let l = lock(brokenBy: nil, from: project, to: old) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
-        undoStack.removeLast(steps)
+        var d = self
+        for i in take { d.undoStack.remove(at: i) }
+        let here = timeline, chain = runs.count > 1 ? rev + 1 : nil
+        var whats: [String] = []
+        for r in runs { whats.append(try d.takeBack(Array(r.reversed()), job: job, who: who, chain: chain)) }
+        // (a step that belongs to another timeline doesn't take the person there, unless this one is gone or came back)
+        if chain != nil, all.contains(where: { $0.mark.chain != nil }) { d.look(at: here) }
+        d.bury()
+        self = d
+        return whats[0]
+    }
+
+    /// `steps`: from the oldest. They are out of the stack already.
+    private mutating func takeBack(_ steps: [Snapshot], job j: String?, who: Who, chain: Int?) throws -> String {
+        let gone = EditError("this step can't be read any more, so it can't be taken back"), first = steps[0]
+        let revs = Set(steps.map(\.rev)), newest = steps.last!.rev
         // (more than the steps when some of a long job's were dropped)
-        let lines = log.indices.filter { log[$0].rev >= last.rev && !log[$0].undone && log[$0].undoes == nil }
-        let what = lines.count > 1 ? jobs.first { $0.id == log[k].job }?.title ?? log[k].what : log[k].what
-        rev += 1
-        redoStack.append(Undone(before: Snapshot(rev: rev, project: project, shelf: before == nil ? nil : shelf), note: .init(rev: rev, what: what, lines: lines.map { log[$0].rev })))
-        for i in lines { log[i].undone = true }
+        let lines = log.indices.filter { i in
+            let l = log[i]
+            return !l.undone && l.undoes == nil && (revs.contains(l.rev) || j != nil && l.job == j && l.rev > first.rev && l.rev < newest && (l.on ?? project.id) == first.mark.on && first.mark.about == nil)
+        }
+        let own = log.last { $0.rev == newest }?.what ?? "", what = lines.count > 1 && j != nil ? jobs.first { $0.id == j }?.title ?? own : own
         let was = shelf
-        if let s = before?.shelf { shelf = s }
-        log.append(LogLine(rev: rev, who: who, what: "undo: " + what, touches: touched, undoes: last.rev, tidied: before == nil ? nil : shelf.changes(since: was)))
-        project = old
+        var line = LogLine(rev: rev + 1, who: who, what: "undo: " + what, undoes: first.rev), undone: Snapshot
+        if first.mark.about != nil {
+            guard let t = first.turn else { throw gone }
+            var p = project
+            let again = try p.turn(t)
+            undone = Snapshot(Mark(rev: rev + 1, on: first.mark.on, about: again.about, drops: again.drops ? true : nil, puts: again.puts ? true : nil, chain: chain), turn: again)
+            line.on = t.about
+            project = p
+        } else {
+            // (what belongs to all timelines can be taken back on another one than it was done on: the edit stays then)
+            if let on = steps.last(where: { $0.mark.wide != true })?.mark.on, on != timeline { project.hold(on) }
+            let mine = steps.first { $0.mark.on == timeline }, tidied = steps.first(where: \.tidied), named = steps.first { $0.mark.renamed == true }
+            var p = project
+            if let mine {
+                guard let old = mine.project else { throw gone }
+                p = old
+                (p.id, p.name, p.timelines, p.cloudPhotos) = (project.id, project.name, project.timelines, project.timelines == nil ? old.cloudPhotos : project.cloudPhotos)
+            }
+            if let named { guard let old = named.project else { throw gone }; p.name = old.name }
+            if let tidied {
+                guard let s = tidied.shelf else { throw gone }
+                if mine == nil { call(&p, from: shelf, to: s) } else { p.eachOther { q in call(&q, from: was, to: s) } }
+                shelf = s
+            }
+            line.touches = p.touches(since: project)
+            if let l = lock(brokenBy: nil, from: project, to: p) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
+            undone = Snapshot(Mark(rev: rev + 1, on: timeline, wide: steps.allSatisfy { $0.mark.wide == true } ? true : nil, renamed: named == nil ? nil : true, chain: chain), project: project, shelf: tidied == nil ? nil : was)
+            line.on = timeline
+            line.tidied = tidied == nil ? nil : shelf.changes(since: was)
+            p.nameByShape(since: project.canvas)
+            project = p
+        }
+        rev += 1
+        redoStack.append(Undone(before: undone, note: .init(rev: rev, what: what, lines: lines.map { log[$0].rev })))
+        for i in lines { log[i].undone = true }
+        log.append(line)
         project.modified = Date()
         nameThings(project)
         // edits of a proposal wait again, and never happen by themselves any more
@@ -385,45 +591,104 @@ struct ProjectDoc: Codable {
         return what
     }
 
+    /// Takes back a whole job on every timeline where nothing was done since.
+    mutating func undo(job j: String) throws {
+        let here = timeline
+        var d = self
+        for id in project.timelineIDs where d.lastJob(on: id) == j { d.look(at: id); try d.undo() }
+        d.look(at: here)
+        self = d
+    }
+    /// The job of the last step on a timeline.
+    func lastJob(on id: UUID) -> String? { undoStack.last { $0.shows(on: id) }.flatMap { job(at: $0.rev) } }
+
+    /// The next step forward of a timeline.
+    private func nextRedo(_ here: UUID) -> [Int] {
+        guard let last = redoStack.lastIndex(where: { $0.before.shows(on: here) || $0.before.mark.about != nil }) else { return [] }
+        guard let c = redoStack[last].before.mark.chain else { return [last] }
+        return redoStack.indices.filter { redoStack[$0].before.mark.chain == c }.reversed()
+    }
+
     /// Does again what was taken back last, a whole job at once. Only the person does this, so it is their change now.
     @discardableResult
     mutating func redo() throws -> String {
-        guard let u = redoStack.last else { throw EditError("nothing to do again") }
-        guard let p = u.before.project, !u.before.tidied || u.before.shelf != nil else { throw EditError("this step can't be read any more, so it can't be done again") }
-        if let l = lock(brokenBy: nil, from: project, to: p) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
-        var line = LogLine(rev: rev + 1, who: .person, what: u.note.what, touches: p.touches(since: project))
-        // edits of a proposal are accepted again, and wait again when this is taken back
-        if u.note.lines.count == 1, let was = log.first(where: { $0.rev == u.note.lines[0] }), let i = proposals.firstIndex(where: { $0.id == was.proposal }) {
-            (line.proposal, line.edits, line.parts) = (was.proposal, was.edits, was.parts)
-            for e in proposals[i].edits.indices where was.edits?.contains(proposals[i].edits[e].id) == true && proposals[i].edits[e].state == .returned { proposals[i].edits[e].state = .accepted }
+        let take = nextRedo(timeline), here = timeline
+        guard !take.isEmpty else { throw EditError("nothing to do again") }
+        let what = redoStack[take[0]].note.what
+        var d = self
+        for i in take { d.redoStack.remove(at: i) }
+        let chain = take.count > 1 ? rev + 1 : nil
+        for i in take { try d.again(redoStack[i], chain: chain) }
+        // (as with the way back: only a timeline that came or went takes the person elsewhere)
+        if take.count > 1, !take.contains(where: { redoStack[$0].before.mark.about != nil }) { d.look(at: here) }
+        self = d
+        return what
+    }
+
+    private mutating func again(_ u: Undone, chain: Int?) throws {
+        let gone = EditError("this step can't be read any more, so it can't be done again"), m = u.before.mark
+        var line = LogLine(rev: rev + 1, who: .person, what: u.note.what)
+        if m.about != nil {
+            guard let t = u.before.turn else { throw gone }
+            var p = project
+            let back = try p.turn(t)
+            undoStack.append(Snapshot(Mark(rev: rev + 1, on: m.on, about: back.about, drops: back.drops ? true : nil, puts: back.puts ? true : nil, chain: chain), turn: back))
+            line.on = t.about
+            project = p
+        } else {
+            if m.wide != true { project.hold(m.on) }
+            guard let old = u.before.project, !u.before.tidied || u.before.shelf != nil else { throw gone }
+            var p = project
+            let was = shelf
+            if m.on == timeline {
+                p = old
+                (p.id, p.name, p.timelines, p.cloudPhotos) = (project.id, project.name, project.timelines, project.timelines == nil ? old.cloudPhotos : project.cloudPhotos)
+            }
+            if m.renamed == true { p.name = old.name }
+            if let l = lock(brokenBy: nil, from: project, to: p) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
+            undoStack.append(Snapshot(Mark(rev: rev + 1, on: timeline, wide: m.wide, renamed: m.renamed, chain: chain), project: project, shelf: u.before.tidied ? shelf : nil))
+            if let s = u.before.shelf {
+                if m.on == timeline { p.eachOther { q in call(&q, from: was, to: s) } } else { call(&p, from: was, to: s) }
+                line.tidied = s.changes(since: shelf)
+                shelf = s
+            }
+            line.touches = p.touches(since: project)
+            line.on = timeline
+            // edits of a proposal are accepted again, and wait again when this is taken back
+            if u.note.lines.count == 1, let was = log.first(where: { $0.rev == u.note.lines[0] }), let i = proposals.firstIndex(where: { $0.id == was.proposal }) {
+                (line.proposal, line.edits, line.parts) = (was.proposal, was.edits, was.parts)
+                for e in proposals[i].edits.indices where was.edits?.contains(proposals[i].edits[e].id) == true && proposals[i].edits[e].state == .returned { proposals[i].edits[e].state = .accepted }
+            }
+            p.nameByShape(since: project.canvas)
+            project = p
         }
-        remember(tidying: u.before.tidied)
-        if let s = u.before.shelf { line.tidied = s.changes(since: shelf); shelf = s }
-        redoStack.removeLast()
+        trim()
         rev += 1
         log.append(line)
-        project = p
         project.modified = Date()
         nameThings(project)
-        return u.note.what
     }
 
     /// What the next step back takes back and the next step forward does again (nil: there is none).
     var undoWhat: String? {
-        guard let last = undoStack.last, let l = log.last(where: { $0.rev == last.rev }) else { return nil }
-        let long = l.job != nil && undoStack.count > 1 && job(at: undoStack[undoStack.count - 2].rev) == l.job
-        return long ? jobs.first { $0.id == l.job }?.title ?? l.what : l.what
+        let take = nextUndo(timeline, whole: true)
+        guard let k = take.first, let l = log.last(where: { $0.rev == undoStack[k].rev }) else { return nil }
+        return take.count > 1 && l.job != nil ? jobs.first { $0.id == l.job }?.title ?? l.what : l.what
     }
-    var redoWhat: String? { redoStack.last?.note.what }
+    var redoWhat: String? { nextRedo(timeline).first.map { redoStack[$0].note.what } }
+    var canUndo: Bool { let here = timeline; return undoStack.contains { $0.shows(on: here) } }
+    var canRedo: Bool { !nextRedo(timeline).isEmpty }
 
     /// The project came back changed from another device. One step back returns this Mac's version.
     mutating func takeChanges(from new: Project) {
         var p = new
+        lookAtFirst()
+        // (an app that lost them never knew them. Only the Mac takes a timeline out)
+        if p.timelines == nil, project.hasMoreTimelines { p.timelines = project.timelines }
         // (the iPhone doesn't move the parts of the video along)
         p.holdParts(since: project)
-        let touched = p.touches(since: project)
         let when = p.modified
-        commit(p, LogLine(rev: 0, who: .elsewhere, what: "changed on another device", touches: touched))
+        do { try become(p, LogLine(rev: 0, who: .elsewhere, what: "changed on another device")) } catch { commit(p, LogLine(rev: 0, who: .elsewhere, what: "changed on another device")) }
         project.modified = when
         listen()
     }
@@ -435,7 +700,7 @@ struct ProjectDoc: Codable {
     mutating func propose(_ title: String, base: Int, _ edits: [(why: String, command: EditCommand)], by: Who) throws -> Proposal {
         guard !edits.isEmpty else { throw EditError("a proposal needs at least one edit") }
         guard base <= rev, base > 0 else { throw EditError("the project is at revision \(rev), there is no \(base). Look at it again") }
-        var n = Proposal(id: "p\((proposals.compactMap { Int($0.id.dropFirst()) }.max() ?? 0) + 1)", title: title, by: by, base: base, edits: [])
+        var n = Proposal(id: "p\((proposals.compactMap { Int($0.id.dropFirst()) }.max() ?? 0) + 1)", title: title, by: by, base: base, edits: [], on: timeline)
         var p = project, made: [UUID: String] = [:], halved: [UUID: Int] = [:], did: [(id: String, touches: Set<Touch>)] = [], wrong: [String] = []
         for (k, x) in edits.enumerated() {
             var e = Edit(id: "e\(k + 1)", why: x.why, command: x.command)
@@ -471,7 +736,7 @@ struct ProjectDoc: Codable {
     private func conflict(_ e: Edit, base: Int, in pr: Proposal) -> String? {
         let needs = e.command.needs
         // (a change taken back since then cancels out; taking back one its author still saw is a change like any other)
-        for l in log where l.rev > base && !l.undone && (l.undoes ?? 0) <= base {
+        for l in log where l.rev > base && !l.undone && (l.undoes ?? 0) <= base && isHere(l.on) {
             if l.proposal == pr.id {
                 let later = pr.edits.drop { $0.id != e.id }.dropFirst()
                 if let x = later.first(where: { l.parts?[$0.id]?.contains { t in needs.contains { $0.meets(t) } } == true }) {
@@ -498,6 +763,12 @@ struct ProjectDoc: Codable {
     /// what stands in the way of the others. Changes nothing. Accepting does exactly this.
     func result(of id: String, only: Set<String>? = nil) throws -> (project: Project, done: [String], problems: [String: String], touches: [String: Set<Touch>]) {
         let pr = try proposal(id), chosen = try only.map { try whole(pr, $0) }
+        // (it is about its own timeline, whichever is held now)
+        if !isHere(pr.on) {
+            var d = self
+            guard d.look(at: pr.on ?? project.id) else { throw EditError("the timeline of \(id) isn't there any more") }
+            return try d.result(of: id, only: only)
+        }
         var p = project, done: [String] = [], problems: [String: String] = [:], touches: [String: Set<Touch>] = [:]
         for e in pr.edits where e.open && chosen?.contains(e.id) ?? true {
             if let c = conflict(e, base: pr.base, in: pr) { problems[e.id] = c; continue }
@@ -548,7 +819,9 @@ struct ProjectDoc: Codable {
     }
 
     private mutating func take(_ id: String, _ edits: Set<String>?, who: Who) throws -> (done: [String], problems: [String: String]) {
-        let pr = try proposal(id)
+        let pr = try proposal(id), here = timeline
+        guard look(at: pr.on ?? project.id) else { throw EditError("the timeline of \(id) isn't there any more") }
+        defer { look(at: here) }
         let chosen = try whole(pr, edits ?? Set(pr.edits.filter(\.open).map(\.id)))
         let r = try result(of: id, only: chosen)
         let i = proposals.firstIndex { $0.id == id }!
@@ -594,7 +867,7 @@ struct ProjectDoc: Codable {
         guard to > from, project.clips.contains(where: { $0.mediaFile == media && $0.inPoint < to && $0.outPoint > from }) else {
             throw EditError("this footage is not on the timeline")
         }
-        let l = Lock(id: "k\((locks.compactMap { Int($0.id.dropFirst()) }.max() ?? 0) + 1)", media: media, from: from, to: to, why: why)
+        let l = Lock(id: "k\((locks.compactMap { Int($0.id.dropFirst()) }.max() ?? 0) + 1)", media: media, from: from, to: to, why: why, on: timeline)
         locks.append(l)
         return l
     }
@@ -606,6 +879,7 @@ struct ProjectDoc: Codable {
 
     private func lock(brokenBy command: EditCommand?, from a: Project, to b: Project) -> Lock? {
         locks.first { l in
+            guard isHere(l.on) else { return false }
             // moving the locked clip itself elsewhere is not "something before it got shorter"
             if case let .move(c, _)? = command, a.clips.map(\.id) != b.clips.map(\.id),
                a.clips.contains(where: { $0.id == c && $0.mediaFile == l.media && $0.inPoint < l.to - 0.001 && $0.outPoint > l.from + 0.001 }) { return true }
@@ -621,11 +895,13 @@ struct ProjectDoc: Codable {
             named[letter, default: 0] += 1
             names[id] = letter + String(named[letter]!)
         }
-        for c in p.clips { give(c.id, "c") }
-        for q in p.captionTracks.flatMap(\.cues) { give(q.id, "t") }
-        for o in p.overlays { give(o.id, "l") }
-        for a in p.audio { give(a.id, "s") }
-        for m in p.clips.map(\.mediaFile) where m != Clip.gapFile && !spoken.contains(where: { $0.media == m }) {
+        for p in p.videos {
+            for c in p.clips { give(c.id, "c") }
+            for q in p.captionTracks.flatMap(\.cues) { give(q.id, "t") }
+            for o in p.overlays { give(o.id, "l") }
+            for a in p.audio { give(a.id, "s") }
+        }
+        for m in p.videos.flatMap(\.clips).map(\.mediaFile) where m != Clip.gapFile && !spoken.contains(where: { $0.media == m }) {
             spoken.append(Spoken(name: "A\((spoken.compactMap { $0.name.hasPrefix("A") ? Int($0.name.dropFirst()) : nil }.max() ?? 0) + 1)", media: m, words: []))
         }
     }
@@ -718,6 +994,8 @@ struct ProjectDoc: Codable {
         d.project.modified = Date()
         (d.log, d.proposals, d.returned, d.undoStack, d.fileWas) = ([], [], [], [], nil)
         (d.jobs, d.versions, d.unsaved, d.redoStack) = ([], [], [:], [])
+        // (its only timeline is called by the project's id)
+        for k in d.locks.indices where d.locks[k].on == nil || d.locks[k].on == project.id { d.locks[k].on = project.timelines == nil ? d.project.id : project.id }
         d.versionOf = project.id
         d.versionBy = model
         return d
@@ -817,5 +1095,5 @@ extension Clip {
 
 extension Project {
     /// Files of the video that can't be read now (see `Reading`). An empty place misses nothing.
-    var lost: [String] { Reading.bad(neededFiles).keys.sorted() }
+    var lost: [String] { Reading.bad(alone.neededFiles).keys.sorted() }
 }

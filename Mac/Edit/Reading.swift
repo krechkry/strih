@@ -157,6 +157,7 @@ extension Project {
             return []
         })
     }
-    /// Everything that is seen or heard in the video (what a clip was before it was turned backwards isn't).
-    var neededFiles: Set<String> { shownFiles.union(audio.filter { !$0.isOff }.map(\.file)).union(overlays.filter { !$0.isOff }.compactMap(\.kind.mediaFile)) }
+    /// Everything that is seen or heard on any timeline (what a clip was before it was turned backwards isn't).
+    var neededFiles: Set<String> { videos.reduce(into: []) { $0.formUnion($1.ownNeeded) } }
+    private var ownNeeded: Set<String> { shownFiles.union(audio.filter { !$0.isOff }.map(\.file)).union(overlays.filter { !$0.isOff }.compactMap(\.kind.mediaFile)) }
 }

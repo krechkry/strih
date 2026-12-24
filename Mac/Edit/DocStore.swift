@@ -85,8 +85,9 @@ final class DocStore {
         if let l = list?(id) { doc.know(l) }
         doc.measured()
         let out = try await body(&doc)
+        doc.lookAtFirst()
         // (made by a newer version with something this one doesn't know: writing it would lose that)
-        if old.project.isSealed, doc.rev != old.rev { throw EditError("this project was made in a newer version of BOMBOCUT and uses something this one doesn't know. Here it can only be looked at") }
+        if old.project.videos.contains(where: \.isSealed), doc.rev != old.rev { throw EditError("this project was made in a newer version of BOMBOCUT and uses something this one doesn't know. Here it can only be looked at") }
         // (the window watches this folder: writing what is there already would wake it up again and again)
         if !kept || stale || !doc.isSame(as: old) { try save(doc, old: old, stale: stale) }
         return out
@@ -111,11 +112,11 @@ final class DocStore {
         var doc: ProjectDoc
         do { doc = try ProjectCoder.decode(ProjectDoc.self, from: saved) } catch { throw EditError("the project's edit history can't be read (\(state.path))") }
         // a step whose file is gone ends the way back (and the way forward): jumping over it would undo two things at once
-        let tidied = Set(doc.shelfRevs)
+        let tidied = Set(doc.shelfRevs), marks = Dictionary(doc.marks.map { ($0.rev, $0) }, uniquingKeysWith: { a, _ in a }), only = doc.project.id
         func step(_ rev: Int, _ url: URL) -> ProjectDoc.Snapshot? {
             guard FileManager.default.fileExists(atPath: url.path) else { return nil }
             func read<T: Codable>(_ u: URL) -> T? { (try? Data(contentsOf: u)).flatMap { try? ProjectCoder.decode(T.self, from: $0) } }
-            return ProjectDoc.Snapshot(rev: rev, read: { read(url) }, shelf: tidied.contains(rev) ? { read(Self.shelfURL(url)) } : nil)
+            return ProjectDoc.Snapshot(marks[rev] ?? .init(rev: rev, on: only, wide: tidied.contains(rev) ? true : nil), read: { read(url) }, turn: { read(url) }, shelf: tidied.contains(rev) ? { read(Self.shelfURL(url)) } : nil)
         }
         var undo: [ProjectDoc.Snapshot] = [], redo: [ProjectDoc.Undone] = []
         for rev in doc.undoRevs.reversed() { if let s = step(rev, undoURL(id, rev)) { undo.insert(s, at: 0) } else { break } }
@@ -141,9 +142,13 @@ final class DocStore {
         for u in [undoURL(id, 0), redoURL(id, 0)] { try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true) }
         // (what is on disk, not what `old` has: a change that came from the phone is in it, but its step isn't saved yet)
         let had = Set(old?.undoRevs ?? []), has = Set(doc.undoStack.map(\.rev))
-        for s in doc.undoStack where !had.contains(s.rev) { if let p = s.project { try ProjectCoder.encode(p).write(to: undoURL(id, s.rev), options: .atomic) } }
+        // (the project before the step, or the change of the row of timelines that takes it back)
+        func write(_ s: ProjectDoc.Snapshot, _ url: URL) throws {
+            if s.mark.about != nil { if let t = s.turn { try ProjectCoder.encode(t).write(to: url, options: .atomic) } } else if let p = s.project { try ProjectCoder.encode(p).write(to: url, options: .atomic) }
+        }
+        for s in doc.undoStack where !had.contains(s.rev) { try write(s, undoURL(id, s.rev)) }
         let hadRedo = Set(old?.redoNotes.map(\.rev) ?? []), hasRedo = Set(doc.redoStack.map(\.note.rev))
-        for u in doc.redoStack where !hadRedo.contains(u.note.rev) { if let p = u.before.project { try ProjectCoder.encode(p).write(to: redoURL(id, u.note.rev), options: .atomic) } }
+        for u in doc.redoStack where !hadRedo.contains(u.note.rev) { try write(u.before, redoURL(id, u.note.rev)) }
         let hadShelf = Set(old?.shelfRevs ?? [])
         let steps = doc.undoStack.map { ($0, undoURL(id, $0.rev)) } + doc.redoStack.map { ($0.before, redoURL(id, $0.note.rev)) }
         for (s, url) in steps where s.tidied && !hadShelf.contains(s.rev) { if let x = s.shelf { try ProjectCoder.encode(x).write(to: Self.shelfURL(url), options: .atomic) } }
@@ -152,14 +157,16 @@ final class DocStore {
             try ProjectCoder.encode(p).write(to: versionURL(id, v), options: .atomic)
         }
         var d = doc
+        d.lookAtFirst()
         d.undoRevs = doc.undoStack.map(\.rev)
         d.redoNotes = doc.redoStack.map(\.note)
+        d.marks = steps.map(\.0.mark)
         d.shelfRevs = steps.filter(\.0.tidied).map(\.0.rev)
         // an untouched project's file stays as it is, to the byte
-        let write = old == nil || doc.rev != old!.rev || stale
-        if write { d.fileWas = Self.print(of: try? Data(contentsOf: projectURL(id))) }
+        let changed = old == nil || doc.rev != old!.rev || stale
+        if changed { d.fileWas = Self.print(of: try? Data(contentsOf: projectURL(id))) }
         try ProjectCoder.encode(d).write(to: dir(id).appendingPathComponent("state.json"), options: .atomic)
-        if write { try ProjectCoder.encode(doc.project).write(to: projectURL(id), options: .atomic) }
+        if changed { try ProjectCoder.encode(d.project).write(to: projectURL(id), options: .atomic) }
         for u in had.subtracting(has).map({ undoURL(id, $0) }) + hadRedo.subtracting(hasRedo).map({ redoURL(id, $0) }) {
             try? FileManager.default.removeItem(at: u)
             try? FileManager.default.removeItem(at: Self.shelfURL(u))

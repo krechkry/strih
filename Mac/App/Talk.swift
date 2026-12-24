@@ -188,7 +188,7 @@ private struct Crop: View {
         .task(id: k.map(key)) {
             guard let k, middles[key(k)] == nil, let (c, start) = s.p.clip(at: k.from + 0.01), !c.isGap else { return }
             let from = c.retime.source(atLocal: k.from - start), to = c.retime.source(atLocal: min(c.duration, k.to - start))
-            if let m = await Face.middle(Paths.mediaURL(c.mediaFile), from: from, to: to) { middles[key(k)] = m }
+            if let m = await Face.spot(Paths.mediaURL(c.mediaFile), Face.moments(from, to)) { middles[key(k)] = m.x }
         }
     }
 }
@@ -400,35 +400,5 @@ extension Session {
             let en = Tongue.count(made.count, ("video", "videos"), ("", "", "")), cs = Tongue.count(made.count, ("", ""), ("video", "videa", "videí"))
             Desk.shared.say(was.isPodcast ? L("Done: \(en). The podcast stays as it was.", "Hotovo: \(cs). Podcast zůstal, jak byl.") : L("Done: \(en). The interview stays as it was.", "Hotovo: \(cs). Rozhovor zůstal, jak byl."))
         }
-    }
-}
-
-/// Where a person is in the picture, so a wide shot can be cropped to a tall one.
-enum Face {
-    /// 0 left, 1 right: the middle of the biggest face, over a few frames. Nil: nobody there.
-    nonisolated static func middle(_ file: URL, from: Double, to: Double) async -> Double? {
-        let g = AVAssetImageGenerator(asset: AVURLAsset(url: file))
-        g.appliesPreferredTrackTransform = true
-        g.maximumSize = CGSize(width: 960, height: 960)
-        (g.requestedTimeToleranceBefore, g.requestedTimeToleranceAfter) = (CMTime(seconds: 0.5, preferredTimescale: 600), CMTime(seconds: 0.5, preferredTimescale: 600))
-        var xs: [Double] = []
-        for k in 0..<5 {
-            guard let i = try? await g.image(at: CMTime(seconds: from + (to - from) * (Double(k) + 0.5) / 5, preferredTimescale: 600)).image else { continue }
-            let r = VNDetectFaceRectanglesRequest()
-            try? VNImageRequestHandler(cgImage: i).perform([r])
-            if let f = r.results?.filter({ $0.confidence > 0.5 }).max(by: { $0.boundingBox.width < $1.boundingBox.width }) { xs.append(f.boundingBox.midX) }
-        }
-        return xs.isEmpty ? nil : xs.sorted()[xs.count / 2]
-    }
-    static func centered(_ c: Clip, canvas: Double) async -> Clip {
-        guard c.transform.isIdentity, c.keyframes.isEmpty, let a = c.aspect, a > canvas * 1.05 else { return c }
-        var n = c
-        n.fill = true
-        let wide = Double(n.baseFraction(canvasAspect: canvas).width)
-        guard let x = await middle(Paths.mediaURL(c.mediaFile), from: c.inPoint, to: c.outPoint) else { return n }
-        // never past the edge of the picture
-        let most = (wide - 1) / 2
-        n.transform.x = min(most, max(-most, (0.5 - x) * wide))
-        return n
     }
 }

@@ -132,7 +132,7 @@ enum Review {
     }
 
     /// Where anything is really drawn, in the picture's points. Looks a third of the picture around it too.
-    private static func drawn(_ img: CIImage, around size: CGSize, _ ctx: CIContext) -> CGRect? {
+    nonisolated static func drawn(_ img: CIImage, around size: CGSize, _ ctx: CIContext) -> CGRect? {
         let m = size.width / 3, area = CGRect(x: -m, y: -m, width: size.width + 2 * m, height: size.height + 2 * m)
         let w = Int(area.width.rounded()), h = Int(area.height.rounded())
         guard !img.extent.isEmpty else { return nil }

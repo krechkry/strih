@@ -316,6 +316,7 @@ targets:
           - StickerTests.swift
           - SubjectTrackerTests.swift
           - ThumbnailCacheTests.swift
+          - TimelinesTests.swift
           - TransitionTests.swift
           - VoiceRestoreTests.swift
           - WiggleFXTests.swift

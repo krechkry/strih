@@ -1,0 +1,414 @@
+import AVFoundation
+import XCTest
+@testable import Bombocut
+
+/// More timelines in one project: every one has its own way back, what belongs to all of them goes back from anywhere, and
+/// a copy in another shape is a timeline of its own.
+@MainActor
+final class TimelineRowTests: XCTestCase {
+    private var store: DocStore!, spoke = false
+
+    override func tearDown() async throws { Tongue.czech = spoke }
+    override func setUp() async throws {
+        (spoke, Tongue.czech) = (Tongue.czech, true)
+        store = DocStore(root: FileManager.default.temporaryDirectory.appendingPathComponent("edits-" + UUID().uuidString))
+        for u in Folders.children(of: Paths.projects) { try? FileManager.default.removeItem(at: u) }
+    }
+
+    private func same(_ a: Project, _ b: Project, _ line: UInt = #line) {
+        var a = a
+        a.modified = b.modified
+        XCTAssertEqual(a, b, line: line)
+    }
+    private func copy(_ d: ProjectDoc, _ name: String = "Short") -> OtherTimeline { OtherTimeline(tab: TimelineTab(id: UUID(), name: name, named: true), video: d.project.alone.renewed()) }
+
+    // MARK: The way back
+
+    func testEveryTimelineGoesBackByItself() throws {
+        var d = EditTests.doc()
+        let main = d.timeline, was = d.project, ids = d.project.clips.map(\.id)
+        try d.perform([.volume(clip: ids[0], to: 0.5)], what: "hlasitost")
+        let t = copy(d)
+        try d.turn(.put(t, at: 1, hold: true), what: "Nová timeline")
+        XCTAssertEqual(d.timeline, t.id)
+        XCTAssertEqual(d.project.tabs.map(\.name), ["Na výšku", "Short"])
+        let first = d.project.clips[0].id
+        XCTAssertFalse(ids.contains(first), "a copy has clips of its own")
+        try d.perform([.delete(clip: first)], what: "kratší")
+        try d.perform([.volume(clip: d.project.clips[0].id, to: 0.1)], what: "tišší")
+        XCTAssertTrue(d.look(at: main))
+        XCTAssertEqual(d.project.clips.map(\.id), ids, "the other one is as it was")
+        XCTAssertEqual(d.undoWhat, "hlasitost")
+        // back on the first one: nothing of the other one changes, and it isn't taken away
+        XCTAssertEqual(try d.undo(), "hlasitost")
+        same(d.project.alone, was)
+        XCTAssertNil(d.undoWhat)
+        XCTAssertFalse(d.canUndo)
+        XCTAssertEqual(d.project.timelineIDs, [main, t.id])
+        XCTAssertTrue(d.look(at: t.id))
+        XCTAssertEqual(d.project.clips.count, 2)
+        XCTAssertNil(d.redoWhat, "what was taken back elsewhere isn't done again here")
+        XCTAssertEqual(try d.undo(), "tišší")
+        XCTAssertEqual(try d.undo(), "kratší")
+        XCTAssertEqual(d.project.clips.map(\.id), t.video.clips.map(\.id))
+        // the last step of a new one is that it was made
+        XCTAssertEqual(try d.undo(), "Nová timeline")
+        XCTAssertNil(d.project.timelines)
+        XCTAssertEqual(d.timeline, main)
+        XCTAssertEqual(try d.redo(), "Nová timeline")
+        XCTAssertEqual(d.timeline, t.id)
+        XCTAssertEqual(try d.redo(), "kratší")
+        XCTAssertEqual(try d.redo(), "tišší")
+        XCTAssertEqual(d.project.clips[0].volume, 0.1)
+        d.look(at: main)
+        XCTAssertEqual(try d.redo(), "hlasitost")
+        XCTAssertEqual(d.project.clips[0].volume, 0.5)
+    }
+
+    func testDeletedOneComesBackWithItsSteps() throws {
+        var d = EditTests.doc()
+        let main = d.timeline, t = copy(d)
+        try d.turn(.put(t, at: 1, hold: true), what: "nová")
+        try d.perform([.delete(clip: d.project.clips[0].id)], what: "kratší")
+        let had = d.project
+        try d.turn(.drop(t.id), what: "smazat timeline")
+        XCTAssertEqual(d.timeline, main)
+        XCTAssertNil(d.project.timelines)
+        XCTAssertEqual(d.undoWhat, "smazat timeline")
+        // an edit in between goes first, as anywhere
+        try d.perform([.volume(clip: d.project.clips[0].id, to: 0.3)], what: "hlasitost")
+        XCTAssertEqual(try d.undo(), "hlasitost")
+        XCTAssertEqual(try d.undo(), "smazat timeline")
+        same(d.project, had)
+        XCTAssertEqual(try d.undo(), "kratší")
+        XCTAssertEqual(d.project.clips.count, 3)
+        // deleted from another one it comes back there without taking the person away
+        d.look(at: main)
+        try d.turn(.drop(t.id), what: "smazat timeline")
+        try d.undo()
+        XCTAssertEqual(d.timeline, main)
+        XCTAssertEqual(d.project.timelineIDs, [main, t.id])
+        XCTAssertEqual(try d.redo(), "smazat timeline")
+        XCTAssertThrowsError(try d.turn(.drop(main), what: "x")) { XCTAssertTrue(($0 as? EditError)?.text.isEmpty == false) }
+    }
+
+    func testNamesAndOrder() throws {
+        var d = EditTests.doc()
+        let main = d.timeline
+        let a = NewTimeline.empty(in: d)
+        try d.turn(.put(a, at: 1, hold: false), what: "a")
+        let b = NewTimeline.empty(in: d, shape: Canvas(ratioW: 16, ratioH: 9), name: "Dlouhá")
+        try d.turn(.put(b, at: 2, hold: false), what: "b")
+        XCTAssertEqual(d.project.tabs.map(\.name), ["Na výšku", "Na výšku 2", "Dlouhá"])
+        try d.turn(.move(b.id, 0), what: "pořadí")
+        try d.turn(.name(b.id, "Film", named: true), what: "jméno")
+        XCTAssertEqual(d.project.timelineIDs, [b.id, main, a.id])
+        XCTAssertEqual(try d.project.timeline(called: "film").id, b.id)
+        XCTAssertEqual(try d.project.timeline(called: "3").id, a.id)
+        XCTAssertThrowsError(try d.project.timeline(called: "nic"))
+        XCTAssertEqual(try d.undo(), "jméno")
+        XCTAssertEqual(try d.undo(), "pořadí")
+        XCTAssertEqual(d.project.tabs.map(\.name), ["Na výšku", "Na výšku 2", "Dlouhá"])
+        // a name from the shape goes with the shape, one from a person stays
+        d.look(at: a.id)
+        try d.perform([.canvas(Canvas(ratioW: 1, ratioH: 1))], what: "tvar")
+        XCTAssertEqual(d.project.timelineName, "Čtverec")
+        try d.undo()
+        XCTAssertEqual(d.project.timelineName, "Na výšku 2")
+        d.look(at: b.id)
+        try d.perform([.canvas(Canvas(ratioW: 1, ratioH: 1))], what: "tvar")
+        XCTAssertEqual(d.project.timelineName, "Dlouhá")
+    }
+
+    /// Folders and the name of the project belong to all timelines.
+    func testWhatBelongsToAll() throws {
+        var d = EditTests.doc()
+        let main = d.timeline, t = copy(d)
+        try d.turn(.put(t, at: 1, hold: false), what: "nová")
+        try d.change("přejmenovat") { $0.name = "Jinak" }
+        d.arrange("pojmenovat") { $0.names["m.m4a"] = "Klavír" }
+        XCTAssertEqual(d.project.videos.map { $0.audio[0].name }, ["hudba", "hudba"], "it is called something else on the timeline")
+        d.look(at: t.id)
+        XCTAssertEqual(d.project.name, "Jinak")
+        try d.perform([.volume(clip: d.project.clips[0].id, to: 0.2)], what: "tady")
+        XCTAssertEqual(try d.undo(), "tady")
+        XCTAssertEqual(d.project.name, "Jinak", "a step of one timeline leaves the name of the project")
+        XCTAssertEqual(try d.undo(), "pojmenovat")
+        XCTAssertNil(d.shelf.names["m.m4a"])
+        XCTAssertEqual(try d.undo(), "přejmenovat")
+        XCTAssertEqual(d.project.name, "Zkouška")
+        XCTAssertEqual(d.timeline, t.id)
+        XCTAssertEqual(try d.redo(), "přejmenovat")
+        d.look(at: main)
+        XCTAssertEqual(try d.redo(), "pojmenovat")
+        XCTAssertEqual([d.project.name, d.shelf.names["m.m4a"]], ["Jinak", "Klavír"])
+    }
+
+    func testAModelWorksOnItsOwnTimeline() throws {
+        var d = EditTests.doc()
+        let m = Who.model("claude"), main = d.timeline, ids = d.project.clips.map(\.id), base = d.rev
+        let j = d.begin("short", by: m), t = copy(d)
+        try d.turn(.put(t, at: 1, hold: false), what: "Short", who: m, job: j)
+        d.look(at: t.id)
+        try d.perform([.delete(clip: d.project.clips[2].id)], what: "kratší", who: m, job: j)
+        try d.perform([.delete(clip: d.project.clips[1].id)], what: "ještě kratší", who: m, job: j)
+        d.look(at: main)
+        XCTAssertFalse(d.canUndo, "the person's timeline has nothing of it")
+        // the person works on the first one meanwhile: that isn't in the model's way on the other one
+        try d.perform([.volume(clip: ids[0], to: 0.2)], what: "ruka")
+        d.look(at: t.id)
+        XCTAssertNoThrow(try d.perform([.cut(media: "a.mov", from: 3, to: 5)], what: "střih", who: m, job: j, base: base))
+        XCTAssertEqual(d.lastJob(on: t.id), j)
+        d.look(at: main)
+        XCTAssertThrowsError(try d.perform([.volume(clip: ids[0], to: 0.9)], what: "x", who: m, job: j, base: base), "here it is")
+        // the whole job goes back, the timeline it made with it, and the person's edit stays
+        try d.undo(job: j)
+        XCTAssertNil(d.project.timelines)
+        XCTAssertEqual(d.project.clips[0].volume, 0.2)
+        XCTAssertEqual(d.timeline, main)
+        // and forward again, all of it
+        XCTAssertNotNil(d.redoWhat)
+        try d.redo()
+        XCTAssertEqual(d.project.timelineIDs, [main, t.id])
+        d.look(at: t.id)
+        XCTAssertEqual(d.project.clips.count, 2)
+        // for the model a step is one edit
+        try d.undo()
+        XCTAssertNil(d.project.timelines)
+    }
+
+    func testProposalAndLockStayOnTheirTimeline() throws {
+        var d = EditTests.doc()
+        let main = d.timeline, t = copy(d)
+        try d.turn(.put(t, at: 1, hold: true), what: "nová")
+        let c = d.project.clips[0].id
+        let p = try d.propose("tišší", base: d.rev, [("ticho", .volume(clip: c, to: 0.1))], by: .model("m"))
+        d.look(at: main)
+        try d.lock("a.mov", 0, 5, why: "nech to")
+        XCTAssertEqual(try d.result(of: p.id).project.clips[0].volume, 0.1)
+        XCTAssertEqual(try d.accept(p.id).done, ["e1"], "it is locked on the other one only")
+        XCTAssertEqual(d.timeline, main)
+        XCTAssertEqual(d.project.clips[0].volume, 1)
+        XCTAssertThrowsError(try d.perform([.cut(media: "a.mov", from: 1, to: 2)], what: "x"))
+        d.look(at: t.id)
+        XCTAssertEqual(d.project.clips[0].volume, 0.1)
+        XCTAssertNoThrow(try d.perform([.cut(media: "a.mov", from: 1, to: 2)], what: "x"))
+    }
+
+    func testBackToAVersionOfAll() throws {
+        var d = EditTests.doc()
+        let main = d.timeline, t = copy(d), u = copy(d, "Druhý")
+        try d.turn(.put(t, at: 1, hold: false), what: "nová")
+        let v = d.keep("verze"), kept = d.project
+        try d.perform([.volume(clip: d.project.clips[0].id, to: 0.4)], what: "tady")
+        d.look(at: t.id)
+        try d.perform([.delete(clip: d.project.clips[0].id)], what: "tam")
+        try d.turn(.put(u, at: 2, hold: false), what: "další")
+        let late = d.project
+        try d.goBack(to: v, kept)
+        d.look(at: main)
+        same(d.project, kept)
+        // one step takes all of it back
+        d.look(at: t.id)
+        try d.undo()
+        same(d.project, late)
+        try d.redo()
+        d.look(at: main)
+        same(d.project, kept)
+    }
+
+    func testManySteps() throws {
+        var d = EditTests.doc()
+        let main = d.timeline, t = copy(d)
+        try d.turn(.put(t, at: 1, hold: false), what: "nová")
+        for on in [main, t.id] {
+            d.look(at: on)
+            for k in 0..<(ProjectDoc.undoLimit + 5) { try d.perform([.volume(clip: d.project.clips[0].id, to: Double(k % 50) / 100 + 0.1)], what: "\(k)") }
+        }
+        var n = 0
+        while d.canUndo { try d.undo(); n += 1 }
+        XCTAssertEqual(n, ProjectDoc.undoLimit)
+        d.look(at: main)
+        XCTAssertTrue(d.canUndo)
+        // what is gone for good leaves no steps behind
+        d.look(at: main)
+        try d.turn(.drop(t.id), what: "pryč")
+        for k in 0..<(ProjectDoc.undoLimit + 1) { try d.perform([.volume(clip: d.project.clips[0].id, to: Double(k % 50) / 100 + 0.1)], what: "\(k)") }
+        XCTAssertEqual(d.undoStack.count, ProjectDoc.undoLimit)
+        XCTAssertTrue(d.undoStack.allSatisfy { $0.mark.on == main })
+    }
+
+    // MARK: On the disk
+
+    func testSavedAndOpened() async throws {
+        let d = EditTests.doc(), id = d.project.id, main = d.timeline, t = copy(d)
+        try store.add(d)
+        try await store.session(id) { d in
+            try d.turn(.put(t, at: 1, hold: true), what: "nová")
+            try d.perform([.delete(clip: d.project.clips[0].id)], what: "kratší")
+        }
+        // the file has the first one on top: that is what a phone opens
+        let file = try ProjectCoder.decode(Project.self, from: Data(contentsOf: Paths.projects.appendingPathComponent(id.uuidString + ".json")))
+        XCTAssertEqual(file.timelineID, main)
+        XCTAssertEqual(file.clips.map(\.id), d.project.clips.map(\.id))
+        // another program opens it and goes back on each of them
+        let other = DocStore(root: store.root)
+        try await other.session(id) { d in
+            XCTAssertEqual(d.timeline, main)
+            XCTAssertFalse(d.canUndo)
+            d.look(at: t.id)
+            XCTAssertEqual(d.project.clips.count, 2)
+            XCTAssertEqual(try d.undo(), "kratší")
+            XCTAssertEqual(try d.undo(), "nová")
+        }
+        try await store.session(id) { d in
+            XCTAssertNil(d.project.timelines)
+            XCTAssertEqual(try d.redo(), "nová")
+            XCTAssertEqual(try d.redo(), "kratší")
+            d.look(at: main)
+            try d.turn(.drop(t.id), what: "smazat")
+        }
+        try await other.session(id) { d in
+            try d.undo()
+            d.look(at: t.id)
+            XCTAssertEqual(d.project.clips.count, 2)
+            XCTAssertEqual(try d.undo(), "kratší")
+        }
+    }
+
+    /// The phone edits the first timeline, and an app that lost the others can't take them from here.
+    func testThePhoneEditsTheFirstOne() async throws {
+        let d = EditTests.doc(), id = d.project.id, t = copy(d)
+        try store.add(d)
+        try await store.session(id) { try $0.turn(.put(t, at: 1, hold: false), what: "nová") }
+        let url = Paths.projects.appendingPathComponent(id.uuidString + ".json")
+        for lost in [false, true] {
+            var p = try ProjectCoder.decode(Project.self, from: Data(contentsOf: url))
+            p.clips[0].volume = lost ? 0.2 : 0.3
+            if lost { p.timelines = nil }
+            p.modified = Date()
+            try ProjectCoder.encode(p).write(to: url)
+            try await store.session(id) { d in
+                XCTAssertEqual(d.project.timelineIDs, [id, t.id])
+                XCTAssertEqual(d.project.clips[0].volume, lost ? 0.2 : 0.3)
+                XCTAssertEqual(d.log.last?.who, .elsewhere)
+            }
+        }
+        try await store.session(id) { d in
+            try d.undo()
+            XCTAssertEqual(d.project.clips[0].volume, 0.3)
+            XCTAssertEqual(d.project.timelineIDs, [id, t.id])
+        }
+    }
+
+    // MARK: Copies
+
+    func testACopyIsItsOwn() throws {
+        // (a project with everything in it, the one the phones are compared by)
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("shared/projects/v152.json")
+        let p = try XCTUnwrap(try ProjectCoder.decode([Project].self, from: Data(contentsOf: file)).first), q = p.renewed()
+        func ids(_ x: Project) -> [UUID] {
+            var out = x.clips.map(\.id)
+            out += x.overlays.map(\.id)
+            out += x.audio.map(\.id)
+            out += x.captionTracks.flatMap(\.cues).map(\.id)
+            out += x.stacks.map(\.id)
+            return out
+        }
+        XCTAssertEqual(ids(p).count, ids(q).count)
+        XCTAssertTrue(Set(ids(p)).isDisjoint(with: ids(q)))
+        // what points at a thing points at its copy
+        func places(_ some: [UUID], _ x: Project) -> [Int?] { some.map { id in x.clips.firstIndex { $0.id == id } } }
+        XCTAssertEqual(places(q.stacks.flatMap(\.clipIDs), q), places(p.stacks.flatMap(\.clipIDs), p))
+        XCTAssertEqual(places(q.autoMix?.sources.map(\.id) ?? [], q), places(p.autoMix?.sources.map(\.id) ?? [], p))
+        XCTAssertEqual(q.mediaFiles, p.mediaFiles)
+        XCTAssertEqual(q.duration, p.duration)
+        XCTAssertEqual(q.captionTracks.first?.templateID, p.captionTracks.first?.templateID)
+    }
+
+    func testAPart() throws {
+        var p = EditTests.doc().project
+        p.tracks = TrackSwitches()
+        p.tracks?.locked = ["A1"]
+        let q = try p.part(12...22)
+        XCTAssertEqual(q.duration, 10, accuracy: 0.02)
+        let plays: [String] = q.clips.map { c in "\(c.mediaFile) \(c.inPoint.short) \(c.outPoint.short)" }
+        XCTAssertEqual(plays, ["b.mov 7.00 15.00", "a.mov 20.00 22.00"])
+        XCTAssertEqual(q.overlays.map(\.start), [0])
+        XCTAssertEqual(q.audio.count, 1)
+        XCTAssertEqual(q.audio[0].start, 0, accuracy: 0.01)
+        XCTAssertEqual(q.audio[0].inPoint, 12, accuracy: 0.02)
+        XCTAssertEqual(q.audio[0].duration, 10, accuracy: 0.05)
+        XCTAssertEqual(q.tracks?.locked, ["A1"])
+        XCTAssertEqual(q.captionTracks[0].cues.first?.start ?? 9, 0.2, accuracy: 0.25)
+        XCTAssertLessThanOrEqual(q.captionTracks[0].cues.last?.end ?? 99, 10.05)
+        XCTAssertEqual(try p.part(0...30).duration, 30, accuracy: 0.01)
+    }
+
+    func testAnotherShape() async throws {
+        var p = EditTests.doc().project
+        p.canvas = Canvas(ratioW: 16, ratioH: 9)
+        for k in p.clips.indices { p.clips[k].aspect = 16.0 / 9; p.clips[k].fill = false }
+        p.clips[1].transform = ClipTransform(x: 0.3, scale: 2)
+        p.overlays[0].transform = ClipTransform(x: 0.42, y: 0.4)
+        p.captionTracks[0].style.maxChars = 42
+        p.captionTracks[0].style.y = 0.88
+        p.captionTracks[0].recut()
+        var small = Clip(mediaFile: "b.mov", sourceDuration: 40)
+        (small.outPoint, small.aspect) = (5, 16.0 / 9)
+        small.transform = ClipTransform(x: 0.3, y: -0.3, scale: 0.3)
+        p.overlays.append(Overlay.of(small, at: 0, canvas: p.canvas.aspect))
+        // the face is on the left in one file, nobody is known in the other
+        let q = try await p.reshaped(Canvas(ratioW: 9, ratioH: 16), spoken: [])
+        XCTAssertEqual(q.canvas.label, "9:16")
+        XCTAssertTrue(q.clips.allSatisfy(\.fill), "the picture fills it")
+        XCTAssertEqual(q.duration, p.duration, accuracy: 0.001)
+        // what was in the middle of the zoomed clip still is: 0.3 of a picture 2 wide, now of one 6.3 wide
+        XCTAssertEqual(q.clips[1].transform.scale, 2)
+        XCTAssertEqual(q.clips[1].transform.x / (256.0 / 81 * 2), 0.3 / 2, accuracy: 0.001)
+        // the title is inside, and so are the lines
+        XCTAssertEqual(Review.texts(q, ProjectDoc(q)), [])
+        XCTAssertFalse(Review.captions(q, ProjectDoc(q)).contains { $0.contains("out of the picture") })
+        XCTAssertLessThanOrEqual(q.captionTracks[0].style.y, 0.76)
+        XCTAssertTrue(q.captionTracks[0].cues.allSatisfy { $0.text.count <= CaptionPrefs.shortChars + 6 })
+        XCTAssertEqual(q.captionTracks[0].cues.flatMap(\.words).count, 30)
+        // the small picture stays small and in its corner
+        let c = try XCTUnwrap(q.overlays.last?.asClip(canvas: q.canvas.aspect))
+        XCTAssertEqual(c.transform.scale, 0.3, accuracy: 0.01)
+        XCTAssertGreaterThan(c.transform.x, 0.2)
+        // a wide one again: the tall picture fills it
+        for k in p.clips.indices { p.clips[k].aspect = 9.0 / 16; p.clips[k].transform = ClipTransform() }
+        p.canvas = Canvas(ratioW: 9, ratioH: 16)
+        let wide = try await p.reshaped(Canvas(ratioW: 16, ratioH: 9), spoken: [])
+        XCTAssertTrue(wide.clips.allSatisfy(\.fill))
+        XCTAssertEqual(wide.captionTracks[0].style.maxChars, 42)
+    }
+
+    func testTheFaceStaysInThePicture() {
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 10)
+        c.aspect = 16.0 / 9
+        let r = Refit(from: 16.0 / 9, to: 9.0 / 16), wide = 256.0 / 81
+        XCTAssertEqual(r.clip(c, face: CGPoint(x: 0.7, y: 0.4)).transform.x, -0.2 * wide, accuracy: 0.001)
+        XCTAssertEqual(r.clip(c, face: CGPoint(x: 0.99, y: 0.4)).transform.x, -(wide - 1) / 2, accuracy: 0.001, "never past the edge")
+        XCTAssertEqual(r.clip(c, face: CGPoint(x: 0.7, y: 0.9)).transform.y, 0, accuracy: 0.001)
+        XCTAssertEqual(r.clip(c, face: nil).transform.x, 0)
+        // a tall picture in a wide video: the face goes a little above the middle
+        c.aspect = 9.0 / 16
+        let t = Refit(from: 9.0 / 16, to: 16.0 / 9).clip(c, face: CGPoint(x: 0.5, y: 0.3)).transform
+        XCTAssertEqual(0.5 + t.y + (0.3 - 0.5) * wide, 0.42, accuracy: 0.001)
+        // moves between keyframes stay moves
+        c.aspect = 16.0 / 9
+        c.keyframes = [Keyframe(t: 0, look: Look()), Keyframe(t: 5, look: { var l = Look(); l.transform.scale = 1.5; l.transform.x = 0.1; return l }())]
+        let k = r.clip(c, face: CGPoint(x: 0.7, y: 0.4)).keyframes.map(\.look.transform)
+        XCTAssertEqual(k.map(\.scale), [1, 1.5])
+        XCTAssertEqual(k[1].x, 0.1 * wide, accuracy: 0.001)
+    }
+
+    func testNewOnes() async throws {
+        let d = EditTests.doc()
+        let a = try await NewTimeline.copy(of: d, part: 5...12), b = try await NewTimeline.copy(of: d, part: 5...12, shape: Canvas(ratioW: 16, ratioH: 9)), c = try await NewTimeline.copy(of: d, shape: Canvas(ratioW: 1, ratioH: 1))
+        XCTAssertEqual([a.tab.name, b.tab.name, c.tab.name, NewTimeline.empty(in: d).tab.name], ["Short", "Úsek", "Čtverec", "Na výšku 2"])
+        XCTAssertEqual(a.video.duration, 7, accuracy: 0.02)
+        do { _ = try await NewTimeline.copy(of: d, part: 50...60); XCTFail("nothing is there") } catch {}
+    }
+}
