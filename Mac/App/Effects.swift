@@ -323,6 +323,7 @@ extension Session {
         let long = trackEnds
         arrange(c == nil ? L("Transition off", "Přechod pryč") : L("Transition \(c!.name)", "Přechod \(c!.name)")) { try $0.setCut(id, c) }
         sayShorter(long)
+        if let c { Session.used(c) }
         if let start = p.joints.first(where: { $0.id == id })?.time, c != nil {
             pickCut(before: id)
             // a look at it right away

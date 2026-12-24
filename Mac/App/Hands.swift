@@ -41,6 +41,14 @@ extension Session {
         if ok { sayAside() }
         return ok
     }
+    /// Everything into tracks by what it is (see Tidy.swift). Nothing moves in time, the picture and the sound stay the same.
+    func tidy() {
+        let did = p.tidied().did
+        if !did.isNothing {
+            guard change(L("Tidy up the tracks", "Uklidit stopy"), settled: true, { $0 = $0.tidied().project }) else { return }
+        }
+        Desk.shared.say(did.sentence)
+    }
     /// What gave way or stayed behind, so nothing on the other tracks changes without a word.
     func sayAside() {
         let a = Project.aside, lanes = p.picture.lanes, ear = p.soundLanes
@@ -106,7 +114,9 @@ extension Session {
             case .end: q.bring(clips, at: q.picture.lanes[1]?.last?.end ?? 0, lane: 1, insert: false)
             case .insert: q.bring(clips, at: at, lane: 1, insert: true)
             case .overwrite: q.bring(clips, at: at, lane: 1, insert: false)
-            case .over: q.bring(clips, at: at, lane: q.freeLane(at...(at + max(0.1, length))), insert: false)
+            case .over:
+                q.bring(clips, at: at, lane: q.freeLane(at...(at + max(0.1, length))), insert: false)
+                q.sortIn(Set(clips.map(\.id)))
             case .track(let n, let insert): q.bring(clips, at: at, lane: n, insert: insert)
             }
             // music without a place given to it by the hand goes under the video, as from the Music panel
@@ -145,6 +155,7 @@ extension Session {
             guard p.cut(before: id)?.after.cut != nil else { return Desk.shared.say(L("A cut is picked, there is nothing to delete on it. Click on a clip.", "Vybraný je jen střih, na něm není co smazat. Klikni na klip.")) }
             return transition(nil, at: id)
         }
+        if !keysInHand.isEmpty { return removePickedKeys() }
         guard let ids = free(picked), !ids.isEmpty else { return }
         if close ?? closeGaps, rigLocked() { return }
         let c = close ?? closeGaps, first = p.picture.all.filter { ids.contains($0.id) }.map(\.start).min()
@@ -191,6 +202,8 @@ extension Session {
         }
         guard let ids = free(picked) else { return }
         let d = Double(frames) * stage.frame
+        if !keysInHand.isEmpty { return moveKeys(keysInHand, by: d) }
+        if slipping, p.canSlip(ids) { return slip(ids, by: d) }
         arrange(L("Move", "Posunout")) { $0.carry(all: ids, by: d) }
     }
 
@@ -243,7 +256,10 @@ extension Session {
         range = b - a > 0.05 ? a...b : nil
     }
 
-    func pickAll() { picked = Set(p.picture.all.map(\.id) + p.audio.map(\.id)).subtracting(p.locked) }
+    func pickAll() {
+        if !pickedKeys.isEmpty { return pickedKeys = Set(picked.flatMap { p.keyMarks($0) }.map(\.id)) }
+        picked = Set(p.picture.all.map(\.id) + p.audio.map(\.id)).subtracting(p.locked)
+    }
 
     // MARK: Copies
 
@@ -262,7 +278,7 @@ extension Session {
         Session.clipping = Clipping(pieces: some, sounds: sounds, start: first)
         return true
     }
-    func cutPicked() { if copyPicked() { removePicked() } }
+    func cutPicked() { pickedKeys = []; if copyPicked() { removePicked() } }
 
     /// At the playhead, everything on the track it came from. The playhead goes behind it, so it can be pasted again.
     func paste() {
@@ -321,6 +337,7 @@ extension Session {
             a.speech = c.speech
             q.audio.append(a)
             q.editClips([id]) { $0.volume = 0 }
+            q.sortIn([a.id])
         }
     }
 
@@ -353,13 +370,19 @@ extension Session {
 
     // MARK: The menu of the right button
 
-    func menu(for id: UUID?, at t: Double) -> NSMenu {
+    /// `cut`: the cut it was pressed on or close to, what it offers goes first.
+    func menu(for id: UUID?, at t: Double, cut: Project.Joint? = nil) -> NSMenu {
         let m = NSMenu()
-        func add(_ a: Act) { let i = ClosureItem(a.title) { a.run() }; i.can = { a.isPossible }; m.addItem(i) }
+        if let cut {
+            cutItems(cut).forEach(m.addItem)
+            if id == nil { return m }
+            m.addItem(.separator())
+        }
+        func add(_ a: Act) { let i = ClosureItem(a.title) { a.run() }; i.can = { a.isPossible }; i.on = { a.isOn }; m.addItem(i) }
         func add(_ title: String, _ go: @escaping () -> Void) { m.addItem(ClosureItem(title, go)) }
         let line = { m.addItem(.separator()) }
         guard let id else {
-            add(.paste); add(.selectAll); add(.fit); line(); add(.snap); add(.close)
+            add(.paste); add(.selectAll); add(.fit); line(); add(.snap); add(.close); add(.allKeys)
             return m
         }
         if p.gaps.contains(id) { add(L("Close the gap", "Zavřít mezeru")) { [self] in picked = [id]; removePicked(close: true) }; add(.paste); return m }

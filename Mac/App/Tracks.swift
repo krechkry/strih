@@ -1,5 +1,4 @@
 import Foundation
-@testable import Bombocut
 
 // The timeline's tracks as the person sees them (Krystof 2026-12-24: "všechny clips jsou main clips"): V1, V2, V3 from
 // the bottom up, everything on them moves, trims and cuts the same way. Plain arithmetic like Cuts.swift, see TracksTests.
@@ -723,13 +722,23 @@ extension Project {
     }
 
     /// Two clips next to each other on a track, where a transition can be. `id`: the second one.
-    struct Joint { var id: UUID; var lane: Int; var time: Double; var cut: CutTransition?; var before: Clip; var after: Clip }
+    struct Joint {
+        var id: UUID; var lane: Int; var time: Double; var cut: CutTransition?; var before: Clip; var after: Clip
+        /// Where the second clip starts, `time` is the middle of what they share.
+        var start: Double
+        /// From where to where the transition is seen.
+        var span: ClosedRange<Double>? {
+            guard cut != nil else { return nil }
+            let s = Project.cutShape(cut, before, after)
+            return (start - s.head)...(start + s.shrink + s.tail)
+        }
+    }
     var joints: [Joint] {
         let A = canvas.aspect
         return picture.lanes.sorted { $0.key < $1.key }.flatMap { l, some in
             zip(some, some.dropFirst()).compactMap { a, b in
                 guard b.start <= a.end + Self.gapMin, let x = a.clip(A), let y = b.clip(A) else { return nil }
-                return Joint(id: b.id, lane: l, time: (max(b.start, min(a.end, b.end)) + b.start) / 2, cut: b.cut, before: x, after: y)
+                return Joint(id: b.id, lane: l, time: (max(b.start, min(a.end, b.end)) + b.start) / 2, cut: b.cut, before: x, after: y, start: b.start)
             }
         }
     }
@@ -822,6 +831,7 @@ extension Project {
                 // (a locked track in the way: the others keep their places, too)
                 if (1..<max(2, l)).contains(where: { lockedLane($0, sound: true) }) { keepSoundLanes(); n.lane = l }
                 audio.append(n)
+                sortIn([n.id])
             }
             return
         }

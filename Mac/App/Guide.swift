@@ -384,7 +384,7 @@ extension Session {
         }
         guard !new.isEmpty else { return }
         let ok = arrange(L("Shots over the talk", "Záběry přes řeč")) { q in
-            for (c, at) in new { q.bring([c], at: at, lane: q.freeLane(at...(at + c.duration)), insert: false) }
+            for (c, at) in new { q.bring([c], at: at, lane: q.freeLane(at...(at + c.duration)), insert: false); q.sortIn([c.id]) }
         }
         if ok, let first = new.first { stage.seek(first.1 + min(0.5, first.0.duration / 2)) }
     }

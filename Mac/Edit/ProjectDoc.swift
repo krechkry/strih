@@ -374,7 +374,10 @@ struct ProjectDoc: Codable {
     var redoWhat: String? { redoStack.last?.note.what }
 
     /// The project came back changed from another device. One step back returns this Mac's version.
-    mutating func takeChanges(from p: Project) {
+    mutating func takeChanges(from new: Project) {
+        var p = new
+        // (the iPhone doesn't move the parts of the video along)
+        p.holdParts(since: project)
         let touched = p.touches(since: project)
         let when = p.modified
         commit(p, LogLine(rev: 0, who: .elsewhere, what: "changed on another device", touches: touched))

@@ -31,6 +31,9 @@ struct DocText {
             if c.reversed == nil, c.stack == nil, !c.still { l += words(c.mediaFile, c.inPoint, c.outPoint) }
             out.append(l)
         }
+        let lane = p.overlayLanes, ear = p.soundLanes
+        if !p.overlays.isEmpty || !p.audio.isEmpty { out.append(tracks(p, lane, ear)) }
+        if p.parts != nil { out.append("parts of the video: " + p.partSpans.map { "\"\($0.part.name)\" \($0.part.start.short)-\($0.end.short) \($0.part.colorName)" }.joined(separator: ", ")) }
         for o in p.overlays.sorted(by: { $0.start < $1.start }) {
             let what: String
             switch o.kind {
@@ -42,9 +45,9 @@ struct DocText {
             }
             var place = ""
             if case .text = o.kind { place = ", size \(o.style.size.short3)" + (o.keys.isEmpty ? " at x \((o.transform.x + 0.5).short) y \((o.transform.y + 0.5).short)" : ", moves") }
-            out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)\(place)")
+            out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)\(place) on \(Project.name(lane[o.id] ?? 2))")
         }
-        for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short)") }
+        for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short) on \(Project.name(ear[a.id] ?? 1, sound: true))") }
         if let m = p.autoMix {
             let behind = m.sources.filter { $0.isClip && $0.category == .effects }.map { doc.name($0.id) }
             out.append("mixed for \(m.settings.target.rawValue)\(m.ducks.first.map { ", music \($0.depthDB.short) dB lower under speech" } ?? "")\(behind.isEmpty ? "" : ", in the background \(behind.joined(separator: ", "))")\(p.mixIsOld ? " (the sound changed since)" : "")")
@@ -54,6 +57,18 @@ struct DocText {
             if captions { for q in t.cues { out.append("\(doc.name(q.id)) \(q.start.short)-\(q.end.short) \"\(q.text.replacingOccurrences(of: "\n", with: " / "))\"") } }
         }
         return out.joined(separator: "\n")
+    }
+
+    /// The tracks as the person sees them: from the top, with the names at their heads.
+    private func tracks(_ p: Project, _ lane: [UUID: Int], _ ear: [UUID: Int]) -> String {
+        let s = p.sorts(lanes: lane, ear: ear)
+        func one(_ n: Int, _ sound: Bool) -> String {
+            let id = Project.name(n, sound: sound), name = s.name(n, sound: sound)
+            let on = [(Project.Switch.hidden, "hidden"), (.silent, "muted"), (.alone, "solo"), (.locked, "locked")].filter { p.isOn($0.0, id) }.map(\.1)
+            return id + (name == id ? " (different things)" : " \"\(name)\"") + (on.isEmpty ? "" : " " + on.joined(separator: " "))
+        }
+        let up = Set(lane.values).union([1]).sorted(by: >).map { one($0, false) }, down = Set(ear.values).sorted().map { one($0, true) }
+        return "tracks from the top, with the names the person sees: " + (up + down).joined(separator: ", ")
     }
 
     /// Only what differs from an untouched picture, by the names "adjust" takes.
@@ -122,6 +137,8 @@ struct DocText {
         case let .deleteLayer(id): return "delete layer \(n(id))"
         case let .lowerThird(t): return "name \(n(t.new)) \"\(t.name)\(t.title.isEmpty ? "" : " / \(t.title)")\" at \(t.at.short) of \(n(t.clip)) for \(t.length.short) s"
         case .nameStyle: return "the look of all names"
+        case let .parts(l): return l.isEmpty ? "no parts of the video" : "parts of the video: " + l.map { "\"\($0.name)\" from \($0.at.short) of \(n($0.clip))" }.joined(separator: ", ")
+        case .tidy: return "sort everything into tracks by what it is, the picture and the sound stay the same"
         case let .range(id, a, b): return "\(n(id)) plays \(a.short)-\(b.short)"
         case let .filter(id, f): return "filter of \(n(id)): \(f?.id ?? "none")"
         case let .adjust(id, _): return "adjust \(n(id))"

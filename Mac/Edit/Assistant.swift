@@ -278,7 +278,7 @@ final class Assistant {
                 return .text("\(made.url.path)\n\(made.text)\n\(Self.list(made.wrong))")
         })
         all.append(BomboTool(name: "write", title: "Save captions and texts as files",
-                      description: "Next to the finished video, never over another file: srt and vtt (captions with times, for YouTube and others), text (what is said, to paste), transcript (paragraphs with times), description (your text for the post or under the video, in \"text\"). Nothing is published.",
+                      description: "Next to the finished video, never over another file: srt and vtt (captions with times, for YouTube and others), text (what is said, to paste), transcript (paragraphs with times), description (your text for the post or under the video, in \"text\"), chapters (the parts of the video as YouTube wants them in the description). Nothing is published.",
                       schema: Self.object(["project": project, "what": ["type": "array", "items": ["type": "string", "enum": Papers.Kind.allCases.map(\.rawValue)]],
                                            "text": Self.prop("string", "The description you wrote.")], required: ["project", "what"]), readOnly: false) { [self] args in
                 let doc = try await copy(args)
@@ -589,6 +589,9 @@ final class Assistant {
         let title = args["title"] as? String ?? "Edit", waits = propose || a.trust == .ask || a.trust == .clear
         let input: EditInput
         do { input = try await EditInput.read(list, doc, why: waits) } catch { throw EditError("nothing was \(waits ? "proposed" : "done"). " + ((error as? EditError)?.text ?? "\(error)")) }
+
+        // (tidy tracks, clips that end on beats already)
+        if input.steps.isEmpty { return "nothing was changed, the project stays at revision \(doc.rev)" + input.notes.map { "\nnote: \($0)" }.joined() }
 
         if waits, !(doc.versionBy == client && a.trust == .version) {
             let edits = input.steps.map { (why: $0.why, command: $0.command) }

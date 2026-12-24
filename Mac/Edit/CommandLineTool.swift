@@ -324,6 +324,7 @@ public enum BombocutTool {
                 return try await model.edit(args)
             }
             let input = try await EditInput.read(list, try await store.copy(p.id), why: false), steps = input.steps
+            guard !steps.isEmpty else { return (["nothing was changed"] + input.notes).joined(separator: "\n") }
             return try await store.session(p.id) { doc in
                 try doc.perform(steps.map(\.command), what: title ?? (steps.count == 1 ? DocText(doc: doc).describe(steps[0].command) : "\(steps.count) edits"), loose: Set(steps.indices.filter { steps[$0].loose }))
                 return "revision \(doc.rev), \(doc.project.duration.short) s" + input.notes.map { "\n\($0)" }.joined()
