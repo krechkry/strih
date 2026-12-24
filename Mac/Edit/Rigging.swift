@@ -60,6 +60,7 @@ extension Project {
         for o in overlays { if let f = o.clip?.clip.mediaFile, let n = files[f], n > 1, let l = o.lane { many[n, default: [:]][l, default: 0] += 1 } }
         return many.compactMapValues { by in by.max { ($0.value, -$0.key) < ($1.value, -$1.key) }?.key }.merging([1: 1]) { a, _ in a }
     }
+    func rigCamera(_ o: Overlay, _ lanes: [Int: Int]) -> Int? { isRigLayer(o, cameraFiles, lanes) }
     /// The camera this thing on the timeline is a piece of.
     func rigCamera(_ id: UUID) -> Int? {
         let files = cameraFiles
@@ -187,6 +188,7 @@ extension Project {
         let ears = rig.parts.filter { $0.heard && $0.at != nil }.sorted { ($0.isMic ? 0 : 1, $0.number, $0.at!) < ($1.isMic ? 0 : 1, $1.number, $1.at!) }
         let numbers = ears.map { [$0.isMic ? 0 : 1, $0.number] }, lanes = numbers.reduce(into: [[Int]]()) { if !$0.contains($1) { $0.append($1) } }
         for (p, n) in zip(ears, numbers) { sound(p, spans, lane: lanes.firstIndex(of: n)! + 1) }
+        guard !ears.isEmpty else { return }
         // nobody's microphone ran here
         let spare = rig.parts.filter { !$0.isMic && !$0.heard && $0.at != nil }.sorted { $0.sure > $1.sure }
         for s in spans {
@@ -242,6 +244,17 @@ extension Project {
         guard let k = rig?.parts.firstIndex(where: { $0.file == file }), rig!.parts[k].heard != on else { return }
         rig!.parts[k].heard = on
         rigSounds(rigSpans)
+    }
+
+    /// What new cameras and microphones are laid to: the podcast as it is, or the one camera it began with. nil: there
+    /// is nothing yet, or something that is no podcast.
+    func rigBase(_ name: (String) -> String) -> [Rig.Part]? {
+        if let p = rig?.parts, p.contains(where: { $0.at != nil }) { return p }
+        let on = clips.filter { !$0.isGap }
+        guard rig?.kind != Rig.vlog, let c = on.first, on.allSatisfy({ $0.mediaFile == c.mediaFile && !$0.still && $0.reversed == nil }) else { return nil }
+        var p = Rig.Part(file: c.mediaFile, name: name(c.mediaFile), length: c.sourceDuration)
+        (p.at, p.how, p.sure, p.heard) = (0, Rig.Part.sound, 1, true)
+        return [p]
     }
 
     // MARK: By hand
@@ -446,6 +459,10 @@ extension Project {
             }
         }
         captionTracks = captionTracks.map { $0.without(time) }
+        if let l = parts, !l.isEmpty {
+            let moved = l.map { x in var x = x; x.start = time(x.start); return x }
+            setParts(moved.indices.filter { $0 == moved.count - 1 || moved[$0 + 1].start - moved[$0].start > 0.001 }.map { moved[$0] })
+        }
         tidyRig()
         noFlashes(at: out.map { time($0.lowerBound) })
     }

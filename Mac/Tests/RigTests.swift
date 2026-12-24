@@ -270,6 +270,63 @@ final class RigTests: XCTestCase {
         XCTAssertEqual(p.rigShots.filter { $0.camera == 2 }.count, 1)
     }
 
+    /// The same from a model: what changes the time goes through everything, what would move one alone is refused.
+    @MainActor func testCommands() throws {
+        var p = Project(name: "")
+        try p.apply(.cameras(Self.parts(), made: [:], fresh: true))
+        XCTAssertEqual(p.rigShots.map(\.camera), [1])
+        XCTAssertThrowsError(try p.apply(.cameras(Self.parts(), made: [:], fresh: true)))
+        try p.apply(.show(media: "m1", [.init(camera: 2, from: 100, to: 120), .init(camera: 3, from: 120, to: 130)]))
+        XCTAssertEqual(p.rigShots.map(\.camera), [1, 2, 3, 1])
+        p.setParts([VideoPart(name: "One", start: 0), VideoPart(name: "Two", start: 200)])
+        // m2 began four seconds later and its clock runs otherwise
+        try p.apply(.cut(media: "m2", from: 46, to: 56))
+        XCTAssertEqual(p.duration, 590, accuracy: 0.01)
+        XCTAssertEqual(p.rigShots[1].from, 90, accuracy: 0.01)
+        XCTAssertEqual(p.parts?.last?.start ?? 0, 190, accuracy: 0.01)
+        check(p)
+        XCTAssertThrowsError(try p.apply(.show(media: "m1", [.init(camera: 4, from: 1, to: 9)])))
+        XCTAssertThrowsError(try p.apply(.trim(clip: p.clips[0].id, side: .end, to: 20)))
+        XCTAssertThrowsError(try p.apply(.cut(media: "stranger", from: 1, to: 9)))
+        XCTAssertThrowsError(try p.apply(.cut(media: "m1", from: 0, to: 600)))
+        try p.apply(.hear(media: "m2", false))
+        XCTAssertEqual(Set(p.audio.map(\.file)), ["m1"])
+        XCTAssertThrowsError(try p.apply(.hear(media: "m1", false)))
+        try p.apply(.delete(clip: p.clips[1].id))
+        XCTAssertEqual(p.duration, 50, accuracy: 0.05)
+        check(p)
+        XCTAssertNotNil(try? JSONDecoder().decode(EditCommand.self, from: JSONEncoder().encode(EditCommand.cameras(Self.parts(), made: [:], fresh: true))))
+    }
+
+    /// Sorting the timeline leaves the cameras and microphones where they are.
+    @MainActor func testTidyKnowsThem() {
+        var p = Self.project()
+        p.show(camera: 2, 100...110)
+        p.cutThrough([200...210])
+        let q = p.tidied().project
+        XCTAssertEqual(q.rigShots, p.rigShots)
+        XCTAssertEqual(Set(q.overlays.map { "\($0.id) \($0.lane ?? 0)" }), Set(p.overlays.map { "\($0.id) \($0.lane ?? 0)" }))
+        XCTAssertEqual(Set(q.audio.map { "\($0.id) \($0.lane ?? 0)" }), Set(p.audio.map { "\($0.id) \($0.lane ?? 0)" }))
+    }
+
+    /// A microphone in pieces is one sound in the mix.
+    @MainActor func testTheMixOfPieces() throws {
+        var p = Self.project()
+        p.cutThrough([100...110, 200...210])
+        XCTAssertEqual(p.ears.count, 2)
+        XCTAssertTrue(p.mixInputs.isEmpty)
+        func source(_ e: Project.Ear, _ lufs: Double) -> AutoMixSource {
+            AutoMixSource(id: e.id, isClip: false, name: e.name, guessed: .dialogue, category: .dialogue, lufs: lufs, speechLUFS: lufs, peakLUFS: lufs + 3, span: TimeSpan(start: 0, end: 500), speech: [], before: 1)
+        }
+        try p.apply(.mix(AutoMixState(settings: AutoMixSettings(), sources: [source(p.ears[0], -16), source(p.ears[1], -26)], ducks: [])))
+        XCTAssertFalse(p.mixIsOld)
+        let by = Dictionary(grouping: p.audio, by: \.file).mapValues { Set($0.map(\.volume)) }
+        XCTAssertTrue(by.values.allSatisfy { $0.count == 1 })
+        XCTAssertEqual(20 * log10(by["m2"]!.first! / by["m1"]!.first!), 10, accuracy: 0.1)
+        p.cutThrough([300...310])
+        XCTAssertFalse(p.mixIsOld, "cutting doesn't change how loud a microphone is")
+    }
+
     /// A short clip out of the podcast: one row of pictures, the sound under it.
     func testAClipOutOfIt() {
         var p = Self.project()

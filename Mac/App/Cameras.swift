@@ -22,18 +22,11 @@ final class RigJob {
         guard !some.isEmpty else { return }
         var base: [Rig.Part] = []
         if adding != nil {
-            base = s.p.rig?.parts ?? []
-            if base.isEmpty {
-                // it began with one camera
-                let on = s.p.clips.filter { !$0.isGap }, files = Set(on.map(\.mediaFile))
-                guard files.count == 1, let c = on.first else {
-                    state = .failed(L("This works while only one camera is on the timeline.", "Tohle jde, dokud je na timeline jen jedna kamera."))
-                    return
-                }
-                var p = Rig.Part(file: c.mediaFile, name: Files.name(c.mediaFile), length: c.sourceDuration)
-                (p.at, p.how, p.sure, p.heard) = (0, Rig.Part.sound, 1, true)
-                base = [p]
+            guard let b = s.p.rigBase({ Files.name($0) }) else {
+                state = .failed(L("This works while only one camera is on the timeline.", "Tohle jde, dokud je na timeline jen jedna kamera."))
+                return
             }
+            base = b
         }
         let files = some.map { RigAlign.File(file: $0.file, name: $0.name, isSound: $0.kind == .sound, length: $0.length, aspect: $0.aspect, taken: $0.taken) }
         let made = Dictionary(some.map { ($0.file, $0.whole) }, uniquingKeysWith: { a, _ in a })

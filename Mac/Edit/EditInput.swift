@@ -263,6 +263,18 @@ struct EditInput {
                 fx.restore = restore ?? fx.restore
                 return .voice(clip: id, fx.isActive ? fx : nil)
             }
+        case "line_up": return try await lineUp(x["src"])
+        case "camera":
+            guard now.isRigged else { throw EditError("only a podcast with more cameras has them, line_up makes one") }
+            let s = try doc.file(try text("src")), n = try whole("show")
+            guard x["words"] == nil else {
+                guard let w = x["words"] as? [Int], w.count == 2 else { throw EditError("\"words\" is the first and the last word, like [12, 40]") }
+                let r = try s.range(w[0], w[1], length: try length(of: s))
+                return [.show(media: s.media, [.init(camera: n, from: r.from, to: r.to)])]
+            }
+            return [.show(media: s.media, [.init(camera: n, from: try number("from"), to: try number("to"))])]
+        case "hear": return [.hear(media: try doc.file(try text("src")).media, try yes("on") ?? true)]
+
         case "mix":
             var set = AutoMixSettings()
             if let t = x["target"] as? String {
@@ -574,6 +586,46 @@ struct EditInput {
         guard let path = s.path, let key = s.key else { throw EditError("the file of \(s.name) is missing") }
         guard FileManager.default.fileExists(atPath: path) else { throw EditError("\(s.name) is not in its folder any more (\(path))") }
         return try await Footage.copyIn(URL(fileURLWithPath: path), key: key, link: doc.linked)
+    }
+
+    /// The cameras and microphones of a podcast found on one clock by their sound.
+    private mutating func lineUp(_ src: Any?) async throws -> [EditCommand] {
+        let names = src as? [String] ?? (src as? String).map { [$0] }
+        var some = try names?.map { try doc.file($0) } ?? Assistant.offered(doc).filter { $0.still != true }
+        let base = now.rigBase { m in doc.spoken.first { $0.media == m }?.title ?? m }
+        guard base != nil || now.clips.allSatisfy(\.isGap) else { throw EditError("line_up needs an empty timeline or a podcast. Start a new project for it") }
+        some.removeAll { s in base?.contains { $0.file == s.media && $0.at != nil } == true }
+        guard some.count + (base?.count ?? 0) > 1 else { throw EditError("there has to be more than one recording to line up") }
+        var files: [RigAlign.File] = [], made: [String: Clip] = [:]
+        for s in some {
+            guard s.still != true else { throw EditError("\(s.name) is a photo") }
+            let url = Paths.mediaURL(try await bring(s))
+            let sound = Footage.kind(url) == .sound, length = try await length(of: s, url)
+            var c = Clip(mediaFile: s.media, sourceDuration: length)
+            if !sound, let l = try await like(s) { (c.aspect, c.fill, c.filter) = (l.aspect, l.fill, l.filter.map { LookFilter(id: $0) }) }
+            c.motionBlurOn = false
+            made[s.media] = c
+            files.append(.init(file: s.media, name: s.title ?? s.name, isSound: sound, length: length, aspect: c.aspect, taken: s.taken))
+        }
+        let meter = Patience.meter
+        let parts = try await RigAlign.align(files, known: base ?? [], url: { Paths.mediaURL($0) }) { step in
+            Task { @MainActor in
+                switch step {
+                case .listening(let f): meter?.tell(f * 0.7, "listening")
+                case .laying(let k, let n): meter?.tell(0.7 + 0.3 * Double(k) / Double(max(1, n)), "lining up")
+                }
+            }
+        }
+        func name(_ f: String) -> String { doc.spoken.first { $0.media == f }?.name ?? f }
+        for p in parts where files.contains(where: { $0.file == p.file }) {
+            if p.at == nil { notes.append("\(name(p.file)) \(p.name): its sound has nothing in common with the others, it is not on the timeline. Tell the person, they can lay it by hand in the window") }
+            else if p.torn { notes.append("\(name(p.file)) was stopped on the way, only a part of it lies right") }
+        }
+        return [.cameras(parts, made: made, fresh: base == nil)]
+    }
+    private func length(of s: Spoken, _ url: URL) async throws -> Double {
+        if let l = s.length, l > 0 { return l }
+        return try await AVURLAsset(url: url).load(.duration).seconds
     }
 
     /// How a file nobody used yet goes on the timeline: log footage in normal colors, filling the picture.
