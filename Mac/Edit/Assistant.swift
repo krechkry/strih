@@ -154,8 +154,8 @@ final class Assistant {
                                            "folder": Self.prop("string", "Instead of a project: the folder's path, or the name of a folder with a brief from the phone. When you may not look into it yet, the person gets a question in the Bombocut window and lets you in with one click."),
                                            "language": Self.prop("string", "What is spoken in the folder (cs, en...).")]), readOnly: true) { [self] args in
                 if args["project"] != nil { return .text(try await footage(args)) }
-                let u = try await folder(args), found = try await Footage.look(at: u, language: args["language"] as? String, progress: files), o = Footage.others(in: u)
-                return .text((found.map { $0.file.text() } + o.notes.map { "note \($0.name):\n\($0.text)" } + (o.luts + o.presets).map { "also here: \($0.lastPathComponent)" }).joined(separator: "\n"))
+                let u = try await folder(args), (found, note) = try await look(u, args["language"] as? String, progress: files), o = Footage.others(in: u)
+                return .text(((note.map { ["NOTE: " + $0] } ?? []) + found.map { $0.file.text() } + o.notes.map { "note \($0.name):\n\($0.text)" } + (o.luts + o.presets).map { "also here: \($0.lastPathComponent)" }).joined(separator: "\n"))
             },
             BomboTool(name: "storyboard", title: "See footage at a glance",
                       description: "Footage as pictures with text: the app takes a frame wherever the picture changes and puts beside it the time, what is said there, sounds (laughter, a shout) and what it measures about the voice against the rest of the file (louder, faster, a long pause; what that means is for you to judge from the words and the picture), and what is written in the frame. Under a file it says where a face is first seen well while someone speaks (a good place for lower_third) and where a name may be said; whether it is the same person as in another file you see from the pictures, the app doesn't know faces. Start with this. Only project: all its footage, 24 pictures a page. With src: one file in more pictures. With src, from and to: a part of it from near, every half a second. timeline: the edited video, a frame of every clip. save: also a file (PDF) with everything that is said, for the person or for another model. Frames are kept, a second look is quick.",
@@ -185,7 +185,7 @@ final class Assistant {
                                            "proposal": Self.prop("string", "Proposal id (p1)."),
                                            "captions": Self.prop("boolean", "Also list every caption line.")], required: ["project"]), readOnly: true) { [self] args in
                 var doc = try await copy(args)
-                let left = await Ready.shared.wait(Self.offered(doc), min(6, Patience.limit / 4))
+                let left = await Ready.shared.wait(Self.offered(doc), min(6, Patience.limit / 4), words: true)
                 doc = try await copy(args)
                 let t = DocText(doc: doc)
                 seen[doc.project.id] = doc.rev
@@ -201,7 +201,7 @@ final class Assistant {
                 if !rest.isEmpty { out += "\nfootage not in the video (footage with this project says what is in it): " + rest.map { "\($0.name)\($0.title.map { " \"\($0)\"" } ?? "")\($0.still == true ? " photo" : $0.length.map { " \($0.short) s" } ?? "")" }.joined(separator: ", ") }
                 for l in doc.locks { out += "\nLOCKED \(doc.spoken.first { $0.media == l.media }?.name ?? l.media) \(l.from.short)-\(l.to.short): \(l.why)" }
                 for p in doc.proposals where p.open { out += "\nproposal " + t.proposal(p) }
-                for n in [left, Ready.shared.missing(Self.offered(doc))].compactMap({ $0 }) { out += "\nNOTE: " + n }
+                for n in [left, Ready.shared.unseen(Self.offered(doc)), Ready.shared.missing(Self.offered(doc))].compactMap({ $0 }) { out += "\nNOTE: " + n }
                 return .text(out)
             },
             BomboTool(name: "words", title: "Read what is said",
@@ -211,7 +211,7 @@ final class Assistant {
                                            "sentences": Self.prop("boolean", "Whole sentences with word numbers and times, laughter and applause between them. For long footage: read all of it like this first, then the words around the places you want.")], required: ["project", "src"]), readOnly: true) { [self] args in
                 let src = args["src"] as? String ?? "", (a, b) = (args["from"] as? Int, args["to"] as? Int)
                 var doc = try await copy(args)
-                let file = try doc.file(src), left = await Ready.shared.wait([file], Patience.limit * 0.8)
+                let file = try doc.file(src), left = await Ready.shared.wait([file], Patience.limit * 0.8, words: true)
                 doc = try await copy(args)
                 let now = try doc.file(src)
                 if now.words.isEmpty {
@@ -259,9 +259,9 @@ final class Assistant {
                       description: "What the app measures on the timeline (or on it with a proposal): cuts inside a word, sentences said twice, fillers, long pauses, very short clips, the length against the brief, the same picture twice, noise that can be heard, shouts and greetings that were muted, log without a filter, shaky or blurred parts, cuts off the beat, captions outside the picture, too fast or missing. A finding is a question, not an order.",
                       schema: Self.object(["project": project, "length": Self.prop("number", "How long the video should be, in seconds."), "proposal": Self.prop("string", "Proposal id (p1).")], required: ["project"]), readOnly: true) { [self] args in
                 var doc = try await copy(args)
-                let used = Self.used(doc), left = await Ready.shared.wait(used, Patience.limit * 0.6)
+                let used = Self.used(doc), left = await ready(used, Patience.limit * 0.6)
                 doc = try await copy(args)
-                let notes: [String] = [left, Ready.shared.missing(used)].compactMap { $0 }
+                let notes: [String] = [left, Ready.shared.unseen(used), Ready.shared.missing(used)].compactMap { $0 }
                 return .text(notes.map { "NOTE: \($0)\n" }.joined() + Self.list(await Review.timeline(try (args["proposal"] as? String).map { try doc.result(of: $0).project } ?? doc.project, doc, length: (args["length"] as? NSNumber)?.doubleValue)))
             },
             BomboTool(name: "export", title: "Make the video file",
@@ -308,7 +308,7 @@ final class Assistant {
     /// Projects over a folder's footage, and the footage by its names in them.
     func start(_ folder: URL, _ names: [String], canvas: String? = nil, language: String? = nil, link: Bool = false, results: URL? = nil, short: Bool = false, progress: @escaping (String) -> Void = { _ in }) async throws -> String {
         guard !names.isEmpty, names.count <= 20, names.allSatisfy({ !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else { throw EditError("\"names\" is a list of 1 to 20 names") }
-        let found = try await Footage.look(at: folder, language: language, progress: progress), added = try await Footage.takeLooks(from: folder)
+        let found = try await look(folder, language, progress: progress).found, added = try await Footage.takeLooks(from: folder)
         guard found.contains(where: { $0.file.kind != .sound && $0.file.problem == nil }) else { throw EditError("there is no usable video or photo in this folder") }
         var shape = Footage.canvas(found)
         if let canvas {
@@ -370,16 +370,40 @@ final class Assistant {
     }
     static func used(_ doc: ProjectDoc) -> [Spoken] { let m = doc.project.mediaFiles; return doc.spoken.filter { m.contains($0.media) } }
 
+    /// Footage of a folder. A command in a terminal waits for all of it, a model gets the words and the picture comes later
+    /// (`note` says so).
+    private func look(_ folder: URL, _ language: String?, progress: @escaping (String) -> Void) async throws -> (found: [Footage.Found], note: String?) {
+        guard Patience.limit <= 100 else { return (try await Footage.look(at: folder, language: language, progress: progress), nil) }
+        let found = try await Footage.look(at: folder, language: language, words: true, progress: progress)
+        let files = found.filter { $0.file.unseen == true }.map { Spoken(name: $0.file.name, media: Footage.media($0.url, key: $0.file.key), words: [], path: $0.url.path, key: $0.file.key) }
+        guard !files.isEmpty else { return (found, nil) }
+        _ = await Ready.shared.wait(files, Patience.limit / 4)
+        return (found.map { x in
+            guard var f = Footage.known(x.file.key) else { return x }
+            f.name = x.file.name
+            return Footage.Found(url: x.url, file: f)
+        }, Ready.shared.unseen(files))
+    }
+
+    /// Waits for the words, then a little for the picture: that of long footage takes minutes, and what is said is enough
+    /// to work with.
+    private func ready(_ files: [Spoken], _ limit: Double) async -> String? {
+        let began = Date()
+        if let left = await Ready.shared.wait(files, limit, words: true) { return left }
+        _ = await Ready.shared.wait(files, min(limit / 3, max(0, limit + began.timeIntervalSinceNow)))
+        return nil
+    }
+
     /// What is known about the footage of a project, wherever it came from.
     func footage(_ args: [String: Any]) async throws -> String {
         var doc = try await copy(args)
         let src = args["src"] as? [String] ?? (args["src"] as? String).map { [$0] }
         let files = try src?.map { try doc.file($0) } ?? Self.offered(doc)
         guard !files.isEmpty else { throw EditError("there is no footage in this project yet. The person drops it into the window") }
-        let left = await Ready.shared.wait(files, Patience.limit * 0.8)
+        let left = await ready(files, Patience.limit * 0.8)
         doc = try await copy(args)
         let now = files.map { f in doc.spoken.first { $0.media == f.media } ?? f }
-        return ([left.map { "NOTE: \($0)" }, Ready.shared.missing(now).map { "NOTE: \($0)" }].compactMap { $0 }
+        return ([left, Ready.shared.unseen(now), Ready.shared.missing(now)].compactMap { $0.map { "NOTE: \($0)" } }
             + now.map { s in Footage.known(s).map { $0.text(s.name, words: now.count > 30 ? 12 : 40) } ?? "\(s.name) \(s.title ?? "")  not measured yet" }).joined(separator: "\n")
     }
 
@@ -392,14 +416,16 @@ final class Assistant {
             see = try find(args, see: .text).1.see
             let files = try src?.map { try doc.file($0) } ?? Self.offered(doc)
             guard !files.isEmpty else { throw EditError("there is no footage in this project yet. The person drops it into the window") }
-            let left = await Ready.shared.wait(files, Patience.limit * 0.7)
+            let left = await ready(files, Patience.limit * 0.5)
             doc = try await copy(args)
             for f in files { if let s = doc.spoken.first(where: { $0.media == f.media }), let x = await Overview.shown(s) { list.append(x) } }
-            notes = [left, Ready.shared.missing(files)].compactMap { $0 }
+            notes = [left, Ready.shared.unseen(files), Ready.shared.missing(files)].compactMap { $0 }
             (title, to) = (doc.project.name, Delivery.folder(of: doc))
         } else {
             let u = try await folder(args)
-            for x in try await Footage.look(at: u, progress: files) where src?.contains(x.file.name) ?? true { list.append(await Overview.shown(x)) }
+            let (found, note) = try await look(u, nil, progress: files)
+            notes = [note].compactMap { $0 }
+            for x in found where src?.contains(x.file.name) ?? true { list.append(await Overview.shown(x)) }
             (title, to) = (u.lastPathComponent, u.appendingPathComponent(Delivery.folderName, isDirectory: true))
         }
         guard !list.isEmpty else { throw EditError(notes.first ?? "there is no such footage, see look or footage") }
@@ -453,10 +479,10 @@ final class Assistant {
         } }
     }
 
-    /// Footage these edits can't be read without (words by their numbers, captions, what clips are like), and footage that
-    /// is only better known.
-    private static func needs(_ edits: [[String: Any]], _ doc: ProjectDoc) -> (must: [Spoken], better: [Spoken]) {
-        var must: Set<String> = [], better: Set<String> = [], all = false
+    /// Footage these edits can't be read without: its words (by their numbers, captions, what clips are like), and what is
+    /// in its picture. Where faces are in a new clip the edit finds out by itself.
+    private static func needs(_ edits: [[String: Any]], _ doc: ProjectDoc) -> (must: [Spoken], sight: [Spoken]) {
+        var must: Set<String> = [], better: Set<String> = [], all = false, looks = false
         for x in edits {
             let src = x["src"] as? [String] ?? (x["src"] as? String).map { [$0] } ?? []
             switch x["do"] as? String ?? "" {
@@ -465,10 +491,11 @@ final class Assistant {
             case "captions", "mix": all = true
             default: if x["clip"] is [String: Any] || x["on"] != nil { all = true }
             }
+            // (clips chosen by what is in their picture)
+            if !Set((x["clip"] as? [String: Any] ?? [:]).keys).isDisjoint(with: ["night", "faces", "talk", "tag"]) { looks = true }
         }
         let used = all ? Set(self.used(doc).map(\.media)) : []
-        func files(_ n: Set<String>) -> [Spoken] { doc.spoken.filter { n.contains($0.name) } }
-        return (doc.spoken.filter { must.contains($0.name) || used.contains($0.media) || (all && better.contains($0.name)) }, files(better))
+        return (doc.spoken.filter { must.contains($0.name) || used.contains($0.media) || (all && better.contains($0.name)) }, looks ? self.used(doc) : [])
     }
 
     /// What a model asks to change. Whether it happens now, in a version of its own or after the person says yes is up to
@@ -479,7 +506,11 @@ final class Assistant {
         let (p, a) = try find(args, see: .text), id = p.id
         var doc = try await store.copy(id)
         let need = Self.needs(list, doc)
-        let left = await Ready.shared.wait(need.must, Patience.limit * 0.6), more = await Ready.shared.wait(need.better, Patience.limit * 0.3)
+        let left = await Ready.shared.wait(need.must, Patience.limit * 0.6, words: true)
+        if left == nil, !need.sight.isEmpty {
+            _ = await Ready.shared.wait(need.sight, Patience.limit * 0.3)
+            if let u = Ready.shared.unseen(need.sight) { throw EditError("nothing was \(propose ? "proposed" : "done"): these edits need to know what is in the picture, and " + u) }
+        }
         doc = try await store.copy(id)
         if let left { throw EditError("nothing was \(propose ? "proposed" : "done"): " + left) }
         try counted(doc, list.filter { ["insert_words", "cut_words"].contains($0["do"] as? String ?? "") }.compactMap { $0["src"] as? String })
@@ -517,7 +548,7 @@ final class Assistant {
             let made = input.own.sorted { $0.key < $1.key }.map { "\($0.key) is \(doc.name($0.value))" }
             return "revision \(doc.rev), \(doc.project.duration.short) s\(made.isEmpty ? "" : ", " + made.joined(separator: ", "))\n"
                 + left.sorted { $0.key < $1.key }.map { "left out: \(DocText(doc: doc).describe(steps[$0.key].command)): \($0.value)\n" }.joined()
-                + (input.notes + [mute, more.map { _ in "the new footage isn't measured yet, so a wide picture isn't turned to the one who speaks" }].compactMap { $0 }).map { "note: \($0)\n" }.joined()
+                + (input.notes + [mute].compactMap { $0 }).map { "note: \($0)\n" }.joined()
                 + Self.report(doc.project, doc, since: was)
         }
         if a.trust == .version, doc.versionBy != client {
@@ -534,7 +565,7 @@ final class Assistant {
     func clips(_ args: [String: Any]) async throws -> String {
         let (p, a) = try find(args, see: .text)
         var doc = try await store.copy(p.id)
-        if let left = await Ready.shared.wait([try doc.file(args["src"] as? String ?? "")], Patience.limit * 0.8) { throw EditError("nothing was marked: " + left) }
+        if let left = await Ready.shared.wait([try doc.file(args["src"] as? String ?? "")], Patience.limit * 0.8, words: true) { throw EditError("nothing was marked: " + left) }
         doc = try await store.copy(p.id)
         try counted(doc, [args["src"] as? String ?? ""])
         let list = try ClipIdea.read(args["clips"] as? [[String: Any]] ?? [], args["src"] as? String ?? "", doc, who: client)

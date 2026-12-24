@@ -80,7 +80,7 @@ struct MusicPanel: View {
                 HStack(spacing: 6) {
                     HStack(spacing: 5) {
                         Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(Ink.faint)
-                        TextField(L("Search", "Hledat"), text: $search).textFieldStyle(.plain).font(.system(size: 12.5))
+                        TextField("", text: $search, prompt: Text(L("Search", "Hledat")).foregroundStyle(Ink.soft)).textFieldStyle(.plain).font(.system(size: 12.5)).onExitCommand { App.delegate.window?.makeFirstResponder(nil) }
                         if !search.isEmpty { Button { search = "" } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 11)).foregroundStyle(Ink.faint) }.buttonStyle(.plain).accessibilityLabel(L("Clear", "Smazat hledání")) }
                     }.padding(.horizontal, 8).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line))
                     Button { s.chooseSound() } label: { Label(L("My file", "Můj soubor"), systemImage: "plus") }.buttonStyle(Plain()).help(L("Music or a sound from this Mac", "Hudba nebo zvuk z tohohle Macu"))

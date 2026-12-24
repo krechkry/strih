@@ -19,6 +19,8 @@ struct PictureBoard: Codable, Equatable, Sendable {
     var cells: [Cell]
     /// Somebody looked for what is written in the frames.
     var read: Bool?
+    /// Its frames were chosen before the picture was measured: from the middle of every part, not where it is sharpest.
+    var rough: Bool?
 
     /// Fewer parts: the ones most alike, next to each other, become one first. `all`: parts of more files in a row, they
     /// share the pictures there is room for.
@@ -62,17 +64,25 @@ enum Storyboard {
         let b = (try? Data(contentsOf: folder(key).appendingPathComponent("board.json"))).flatMap { try? JSONDecoder().decode(PictureBoard.self, from: $0) }
         return b?.version == version ? b : nil
     }
-    static func isReady(_ f: FootageFile) -> Bool { f.kind != .video || f.problem != nil || isReady(f.key) }
-    static func isReady(_ key: String) -> Bool { saved(key)?.read == true }
+    static func isReady(_ f: FootageFile) -> Bool { f.kind != .video || f.problem != nil || (f.unseen == true ? saved(f.key)?.read == true : isReady(f.key)) }
+    static func isReady(_ key: String) -> Bool { saved(key).map { $0.read == true && $0.rough != true } ?? false }
 
     /// The parts of a file, looked for now when nobody did yet, with their frames kept.
     static func board(_ url: URL, _ f: FootageFile) async throws -> PictureBoard {
         guard f.kind == .video, f.problem == nil, f.length > 0 else { return PictureBoard(version: version, cells: f.kind == .photo ? [.init(from: 0, to: 0, at: 0, change: 1)] : []) }
-        if let b = saved(f.key) { return b }
+        func good(_ b: PictureBoard) -> Bool { b.rough != true || f.unseen == true }
+        if let b = saved(f.key), good(b) { return b }
         return try await InWork.alone("board-" + f.key, "") { _ in
-            if let b = saved(f.key) { return b }
+            let was = saved(f.key)
+            if let was, good(was) { return was }
             guard FileManager.default.fileExists(atPath: url.path) else { throw EditError("its file isn't on this Mac now (is its disk connected?)") }
-            let b = PictureBoard(version: version, cells: try await parts(url, f))
+            var b: PictureBoard
+            if let was {
+                // (the parts stay, now it is known where each of them looks best)
+                b = was
+                b.rough = nil
+                for k in b.cells.indices { b.cells[k].at = r(best(b.cells[k].from, b.cells[k].to, f.moments)) }
+            } else { b = PictureBoard(version: version, cells: try await parts(url, f), rough: f.unseen) }
             // (one bad place in a file doesn't take the others with it)
             var bad: Error?, good = 0
             for c in b.cells { do { _ = try await frame(url, f, c.at); good += 1 } catch { bad = error } }

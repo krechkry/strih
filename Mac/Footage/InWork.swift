@@ -5,6 +5,8 @@ import Foundation
 enum InWork {
     /// How far one file is: the picture takes longer than the sound.
     final class Meter: @unchecked Sendable {
+        /// The share of the sound and words in the work on a file.
+        static let ear = 0.35
         private let lock = NSLock(), fd: Int32, name: String
         private var parts = (picture: 0.0, sound: 0.0), told = Date.distantPast
 
@@ -17,7 +19,7 @@ enum InWork {
             lock.withLock {
                 guard Date().timeIntervalSince(told) > 0.3 else { return }
                 told = Date()
-                let d = Data("\(Int((parts.picture * 0.65 + parts.sound * 0.35) * 100)) \(name)".utf8)
+                let d = Data("\(Int((parts.picture * (1 - Self.ear) + parts.sound * Self.ear) * 100)) \(name)".utf8)
                 d.withUnsafeBytes { _ = pwrite(fd, $0.baseAddress, d.count, 0) }
                 ftruncate(fd, off_t(d.count))
             }

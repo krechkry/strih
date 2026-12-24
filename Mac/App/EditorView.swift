@@ -13,12 +13,14 @@ struct EditorView: View {
 
     var body: some View {
         GeometryReader { g in
-            let tall = Double(g.size.height), wide = Double(g.size.width), auto: Double = min(346, max(252, tall * 0.37)), wish: Double = down == 0 ? auto : down
+            let tall = Double(g.size.height), wide = Double(g.size.width), auto: Double = min(346, max(284, tall * 0.37)), wish: Double = down == 0 ? auto : down
             let low: Double = min(max(206, wish), tall - 312)
+            // (as wide as they are from the start they give way to the picture in a small window)
+            let l: Double = left == 350 ? max(300, min(left, wide * 0.27)) : left, r: Double = right == 312 ? max(270, min(right, wide * 0.24)) : right
             VStack(spacing: 0) {
                 TopBar(s: s)
                 HStack(spacing: 0) {
-                    LeftPanel(s: s).frame(width: min(max(300, left), wide * 0.4))
+                    LeftPanel(s: s).frame(width: min(max(300, l), wide * 0.4))
                     Divide(value: $left, across: true, sign: 1, range: 300...560)
                     VStack(spacing: 0) {
                         Picture(s: s)
@@ -26,7 +28,7 @@ struct EditorView: View {
                         PlayBar(s: s).overlay { if let m = s.inPicture { InPictureLine(s: s, m: m) } }
                     }.background(Ink.back, ignoresSafeAreaEdges: [])
                     Divide(value: $right, across: true, sign: -1, range: 270...460)
-                    Inspector(s: s).frame(width: min(max(270, right), wide * 0.34))
+                    Inspector(s: s).frame(width: min(max(270, r), wide * 0.34))
                 }.frame(maxHeight: .infinity)
                 Divide(value: Binding { low } set: { down = $0 }, across: false, sign: -1, range: 206...700)
                 ToolBar(s: s)
@@ -121,7 +123,7 @@ struct TopBar: View {
 
 struct ShapeMenu: View {
     let s: Session
-    private struct Shape: Identifiable { var w: Double; var h: Double; var name: String; var id: String { name } }
+    struct Shape: Identifiable { var w: Double; var h: Double; var name: String; var id: String { name } }
     private var all: [Shape] {
         [Shape(w: 9, h: 16, name: L("Vertical 9:16", "Na výšku 9:16")), Shape(w: 4, h: 5, name: L("Vertical 4:5", "Na výšku 4:5")), Shape(w: 1, h: 1, name: L("Square 1:1", "Čtverec 1:1")),
          Shape(w: 16, h: 9, name: L("Horizontal 16:9", "Na šířku 16:9")), Shape(w: 21, h: 9, name: L("Cinema 21:9", "Kino 21:9"))]
@@ -131,11 +133,30 @@ struct ShapeMenu: View {
         return all.first { abs($0.w / $0.h - c.aspect) < 0.005 }?.name ?? TopBar.shape(c)
     }
     var body: some View {
-        Menu {
-            ForEach(all) { o in
-                Button(o.name) { s.shape(o.w, o.h) }
+        // (not a system menu: the tool in the bar opens it too)
+        Button { s.shaping.toggle() } label: { Pull(text: now) }.buttonStyle(Plain()).fixedSize().help(Tool.shape.name).accessibilityLabel(Tool.shape.name + ", " + now)
+            .popover(isPresented: Binding { s.shaping } set: { s.shaping = $0 }, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(Tool.shape.name).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 5)
+                    ForEach(all) { o in ShapeRow(shape: o, on: o.name == now) { s.shaping = false; s.shape(o.w, o.h) } }
+                }.padding(6).frame(width: 190)
             }
-        } label: { Pull(text: now) }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
+    }
+}
+
+private struct ShapeRow: View {
+    let shape: ShapeMenu.Shape, on: Bool, go: () -> Void
+    @State private var over = false
+    var body: some View {
+        Button(action: go) {
+            HStack(spacing: 9) {
+                let k = 15 / max(shape.w, shape.h)
+                RoundedRectangle(cornerRadius: 2).stroke(on ? Ink.pick : Ink.soft, lineWidth: 1.4).frame(width: shape.w * k, height: shape.h * k).frame(width: 18, height: 18)
+                Text(shape.name).font(.system(size: 13)).foregroundStyle(Ink.text)
+                Spacer(minLength: 0)
+                if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.pick) }
+            }.padding(.horizontal, 8).frame(height: 28).background(RoundedRectangle(cornerRadius: 6).fill(over ? Ink.control : .clear)).contentShape(Rectangle())
+        }.buttonStyle(.plain).onHover { over = $0 }.accessibilityLabel(shape.name).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -178,9 +199,9 @@ struct PeekPicture: View {
     let s: Session, peek: Peek
     var body: some View {
         HStack(spacing: 10) {
-            side(peek.left, s.frames.left, L("ends here", "končí tady"))
-            side(peek.right, s.frames.right, L("starts here", "začíná tady"))
-        }.padding(16).background(Ink.back, ignoresSafeAreaEdges: [])
+            side(peek.left, s.frames.left, peek.whole ? L("starts like this", "bude začínat takhle") : L("ends here", "končí tady"))
+            side(peek.right, s.frames.right, peek.whole ? L("ends like this", "bude končit takhle") : L("starts here", "začíná tady"))
+        }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.back, ignoresSafeAreaEdges: [])
     }
     private func side(_ f: Peek.Side?, _ i: CGImage?, _ what: String) -> some View {
         VStack(spacing: 8) {
@@ -198,42 +219,51 @@ struct PlayBar: View {
     let s: Session
     var body: some View {
         GeometryReader { g in
-            // Play stays in the middle as long as there is room for that, nothing ever lies over anything
-            if g.size.width > 620 {
+            // Play belongs in the middle. In a narrow player everything stands next to each other.
+            if g.size.width > 520 {
                 ZStack {
-                    HStack { times(short: false); Spacer(); right }
-                    HStack(spacing: 6) { Color.clear.frame(width: 84, height: 1); keys; KeyButtons(s: s).frame(width: 84, alignment: .leading) }
-                }.padding(.horizontal, 16).frame(width: g.size.width, height: 44)
+                    HStack { left; Spacer(); right(LensButton(lens: s.lens)) }
+                    HStack(spacing: 6) { Color.clear.frame(width: 84, height: 1); middle; keys.frame(width: 84, alignment: .leading) }
+                }.frame(maxHeight: .infinity)
             } else {
-                HStack(spacing: 6) { times(short: true); Spacer(minLength: 2); keys; KeyButtons(s: s).fixedSize(); Spacer(minLength: 2); right }
-                    .padding(.horizontal, 12).frame(width: g.size.width, height: 44)
+                HStack(spacing: 0) {
+                    left
+                    Spacer(minLength: 4)
+                    HStack(spacing: 2) { middle; keys.frame(minWidth: 27, alignment: .leading) }
+                    Spacer(minLength: 4)
+                    right(Group { if !s.lens.isWhole { LensButton(lens: s.lens) } })
+                }.frame(maxHeight: .infinity)
             }
-        }.frame(height: 44)
+        }.padding(.horizontal, 16).frame(height: 44)
     }
-    @ViewBuilder private func times(short: Bool) -> some View {
-        (Text(s.stage.time.clock).foregroundStyle(Ink.text) + Text(s.stage.playing ? "" : s.stage.inSecond).foregroundStyle(Ink.soft) + Text(short && s.range != nil ? "" : " / " + s.stage.length.clock).foregroundStyle(Ink.faint))
+    @ViewBuilder private var left: some View {
+        (Text(s.stage.time.clock).foregroundStyle(Ink.text) + Text(s.stage.playing ? "" : s.stage.inSecond).foregroundStyle(Ink.soft) + Text(" / " + s.stage.length.clock).foregroundStyle(Ink.faint))
             .font(.system(size: 12.5, weight: .medium).monospacedDigit()).lineLimit(1).fixedSize()
         if s.stage.building { ProgressView().controlSize(.mini).padding(.leading, 6) }
         if let r = s.range {
             HStack(spacing: 6) {
-                Text((short ? "" : L("Marked", "Označeno") + " ") + (r.upperBound - r.lowerBound).secs).font(.system(size: 12).monospacedDigit()).foregroundStyle(Ink.text).lineLimit(1)
+                Text(L("Marked", "Označeno") + " " + (r.upperBound - r.lowerBound).secs).font(.system(size: 12).monospacedDigit()).foregroundStyle(Ink.text).lineLimit(1)
                 Button { s.range = nil } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.soft).padding(3).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(Act.markNone.title)
             }.padding(.leading, 8).padding(.trailing, 4).frame(height: 22).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control)).padding(.leading, 8)
                 .help(L("The marked part. Delete takes it out of the video.", "Označený úsek. Delete ho z videa vystřihne."))
         }
     }
-    @ViewBuilder private var right: some View {
-        LensButton(lens: s.lens)
-        LoudMenu(s: s)
-        GuideButton(s: s)
-        Button { s.fullPicture = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.buttonStyle(Plain(bare: true))
-            .help(Act.full.hint()).accessibilityLabel(Act.full.title)
-    }
-    @ViewBuilder private var keys: some View {
+    /// (its place is kept when nothing is selected, so Play stays where it is)
+    private var keys: some View { ZStack(alignment: .leading) { Color.clear.frame(width: 1, height: 1); KeyButtons(s: s) } }
+    @ViewBuilder private var middle: some View {
         key("backward.frame.fill", Act.stepBack)
         Button { s.stage.toggle() } label: { Image(systemName: s.stage.playing ? "pause.fill" : "play.fill").font(.system(size: 19)).frame(width: 34, height: 30).contentShape(Rectangle()) }
             .buttonStyle(.plain).help(Act.play.hint()).accessibilityLabel(s.stage.playing ? L("Pause", "Zastavit") : L("Play", "Přehrát"))
         key("forward.frame.fill", Act.stepOn)
+    }
+    private func right(_ lens: some View) -> some View {
+        HStack(spacing: 8) {
+            lens
+            LoudMenu(s: s)
+            GuideButton(s: s)
+            Button { s.fullPicture = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.buttonStyle(Plain(bare: true))
+                .help(Act.full.hint()).accessibilityLabel(Act.full.title)
+        }
     }
     private func key(_ icon: String, _ a: Act) -> some View {
         Button { a.run() } label: { Image(systemName: icon).font(.system(size: 13)) }.buttonStyle(Plain(bare: true)).help(a.hint()).accessibilityLabel(a.title)

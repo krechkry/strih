@@ -31,7 +31,7 @@ struct KeysPage: View {
             }
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Ink.faint)
-                TextField(L("Find a command", "Najít příkaz"), text: $asked).textFieldStyle(.plain).font(.body13).accessibilityLabel(L("Find a command", "Najít příkaz"))
+                TextField("", text: $asked, prompt: Text(L("Find a command", "Najít příkaz")).foregroundStyle(Ink.soft)).textFieldStyle(.plain).font(.body13).accessibilityLabel(L("Find a command", "Najít příkaz"))
             }.padding(.horizontal, 10).frame(height: 30).background(RoundedRectangle(cornerRadius: 8).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Ink.line))
             Text(said?.0 ?? L("Click a command and press the key you want.", "Klikni na příkaz a zmáčkni klávesu, jakou chceš.")).font(.small).foregroundStyle(said.map { $0.bad ? Ink.warn : Ink.text } ?? Ink.soft).lineLimit(2)
             ScrollView {

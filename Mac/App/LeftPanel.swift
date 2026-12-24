@@ -23,11 +23,13 @@ private struct TabButton: View {
     let s: Session, tab: Session.Tab
     @State private var over = false
     private var act: Act { switch tab { case .shots: .tabShots; case .captions: .tabCaptions; case .music: .tabMusic; case .effects: .tabEffects } }
-    private var icon: String { switch tab { case .shots: "film"; case .captions: "captions.bubble"; case .music: "music.note"; case .effects: "sparkles" } }
+    private var icon: String { switch tab { case .shots: "film"; case .captions: "captions.bubble"; case .music: ToolGroup.sound.icon; case .effects: ToolGroup.look.icon } }
+    /// The color its tools have in the bar.
+    private var tint: Color { switch tab { case .shots: Ink.text; case .captions: Ink.groupText; case .music: Ink.groupSound; case .effects: Ink.groupLook } }
     var body: some View {
         Button { s.tab = tab } label: {
             VStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 14, weight: .medium)).frame(height: 17)
+                Image(systemName: icon).font(.system(size: 14, weight: .medium)).frame(height: 17).foregroundStyle(s.tab == tab ? tint : tint.opacity(0.75))
                 Text(act.title).font(.system(size: 12, weight: .medium)).lineLimit(1)
             }
             .foregroundStyle(s.tab == tab ? Ink.text : Ink.soft).frame(maxWidth: .infinity).frame(height: 50)
@@ -119,20 +121,21 @@ private struct FilterRow: View {
         if s.filter.isOn || s.shots.count > 1 && (kinds.count > 1 || n > 0) {
             HStack(spacing: 4) {
                 if kinds.count > 1 || s.filter.kind != nil {
-                    chip(L("All", "Vše"), s.filter.kind == nil) { s.filter.kind = nil }
+                    chip(L("All", "Vše"), s.filter.kind == nil, ring: false) { s.filter.kind = nil }
                     ForEach(kinds, id: \.self) { k in chip(name(k), s.filter.kind == k) { s.filter.kind = s.filter.kind == k ? nil : k } }
                     Spacer(minLength: 0)
-                } else { chip(L("All", "Vše"), !s.filter.unused) { s.filter.unused = false } }
+                } else { chip(L("All", "Vše"), !s.filter.unused, ring: false) { s.filter.unused = false } }
                 if n > 0 || s.filter.unused { chip(L("Unused", "Nepoužité"), s.filter.unused) { s.filter.unused.toggle() }.help(L("Only what isn't in the video yet", "Jen to, co ještě není ve videu")) }
                 Spacer(minLength: 0).layoutPriority(-1)
             }.padding(.horizontal, 12).padding(.bottom, 10)
         }
     }
     private func name(_ k: Shot.Kind) -> String { switch k { case .video: L("Video", "Video"); case .photo: L("Photos", "Fotky"); case .sound: L("Sound", "Zvuk") } }
-    private func chip(_ name: String, _ on: Bool, _ go: @escaping () -> Void) -> some View {
+    /// `ring`: it hides something now, so it has to be noticed.
+    private func chip(_ name: String, _ on: Bool, ring: Bool = true, _ go: @escaping () -> Void) -> some View {
         Button(action: go) {
             Text(name).font(.system(size: 12)).foregroundStyle(on ? Ink.text : Ink.soft).lineLimit(1).fixedSize().padding(.horizontal, 9).frame(height: 24)
-                .background(Capsule().fill(on ? Ink.raised : Ink.control)).overlay(Capsule().stroke(on ? Ink.pick.opacity(0.6) : .clear)).contentShape(Capsule())
+                .background(Capsule().fill(on ? Ink.raised : Ink.control)).overlay(Capsule().stroke(on && ring ? Ink.pick.opacity(0.6) : .clear)).contentShape(Capsule())
         }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }

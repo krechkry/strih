@@ -7,7 +7,7 @@ import SwiftUI
 /// (`ProjectDoc`), has a name and one step back, and is saved right away.
 @MainActor @Observable
 final class Session {
-    enum Tab: String, CaseIterable { case shots, captions, music, effects }
+    enum Tab: String, CaseIterable { case shots, captions, effects, music }
 
     let id: UUID
     @ObservationIgnored let store: DocStore
@@ -71,6 +71,8 @@ final class Session {
     var fullPicture = false
     /// The tool that was just pressed in the bar: its place lights up.
     var aim: Aim?
+    /// The list of shapes of the video is open.
+    var shaping = false
     /// Safe zones of the networks over the picture.
     var guides = false
     /// The caption track in the panel.

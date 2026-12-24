@@ -135,7 +135,9 @@ final class AssistantTests: XCTestCase {
         let back = try await call("undo", ["project": short, "proposal": "p1"])
         XCTAssertFalse(back.error, back.text)
         let after = try await call("look", ["project": short])
-        XCTAssertEqual(after.text, look.text)
+        // (whether the picture of the footage is measured yet has nothing to do with the project)
+        func same(_ t: String) -> [Substring] { t.split(separator: "\n").filter { !$0.hasPrefix("NOTE: ") } }
+        XCTAssertEqual(same(after.text), same(look.text))
         // nothing of its own to take back, and no tool to say yes
         let no = try await call("undo", ["project": short])
         XCTAssertTrue(no.error)

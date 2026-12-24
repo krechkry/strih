@@ -74,7 +74,7 @@ final class Finder {
         var out: [Found] = []
         if let s {
             for t in Tool.allCases where t != .merge || s.kind == .words {
-                out.append(Found(id: "tool.\(t.rawValue)", title: t == .off && s.isPickedOff ? loc("Enable") : t.name, note: t.note, place: t.group == .other ? "" : t.group.name, icon: AnyView(ToolIcon(tool: t, size: 14)), tint: t.group.tint,
+                out.append(Found(id: "tool.\(t.rawValue)", title: t == .off && s.isPickedOff ? loc("Enable") : t.name, note: t.note, place: t.group == .other ? "" : t.group == .rare ? ToolGroup.cut.name : t.group.name, icon: AnyView(ToolIcon(tool: t, size: 14)), tint: t.group.tint,
                                  words: t.english + " " + t.words, key: (t.act.map { Command.act($0) } ?? .tool(t)).strokes.first?.name ?? "", isOn: s.isOn(t), why: s.why(t)) { s.useAnywhere(t) })
             }
             let aimed = s.aimed, looks = s.p.looks(aimed), none = aimed.isEmpty ? L("Select a clip", "Vyber klip") : nil
@@ -118,7 +118,7 @@ extension Session {
     }
 
     /// Tools of the whole video, there when nothing is selected.
-    private static let whole: Set<Tool> = [.shape, .back, .addSound, .library, .mix]
+    private static let whole: Set<Tool> = [.shape, .layer, .back, .addSound, .library, .mix]
     /// The clip that is seen under the playhead, for a tool chosen while nothing is selected.
     private var under: Clip? { kind == .none ? p.clip(seenAt: stage.time)?.clip : nil }
 
@@ -145,6 +145,7 @@ extension Session {
         case .blend where kind != .none || under != nil: L("On a higher track", "Jen na vyšší stopě")
         case .fill where kind != .none || under != nil: L("Fills the frame already", "Obraz už vyplňuje")
         case .speed, .freeze, .reverse, .volume, .speech, .silence, .fades, .soundOut, .blur: kind == .clips || under != nil ? L("Not for a photo", "Na fotku nejde") : L("Select a clip", "Vyber klip")
+        case .slip where kind != .none || under != nil: L("All of it plays already", "Hraje už celý")
         case .words, .style: L("Select a text", "Vyber text")
         case .merge: L("Select a caption", "Vyber titulek")
         case .beats: L("Select music", "Vyber hudbu")
@@ -166,9 +167,9 @@ struct FinderView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .medium)).foregroundStyle(Ink.soft)
-                    TextField(L("What do you want to do?", "Co chceš udělat?"), text: $f.text).textFieldStyle(.plain).font(.system(size: 17)).focused($typing)
+                    TextField("", text: $f.text, prompt: Text(L("What do you want to do?", "Co chceš udělat?")).foregroundStyle(Ink.soft)).textFieldStyle(.plain).font(.system(size: 17)).focused($typing)
                     if let a = f.aim {
-                        Text(a).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).lineLimit(1).truncationMode(.middle).padding(.horizontal, 8).frame(height: 22).frame(maxWidth: 190).fixedSize(horizontal: true, vertical: false)
+                        Text(L("For", "Pro") + " " + a).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).lineLimit(1).truncationMode(.middle).padding(.horizontal, 8).frame(height: 22).frame(maxWidth: 220).fixedSize(horizontal: true, vertical: false)
                             .background(Capsule().fill(Ink.control)).help(L("What it will be used on", "Na co se to použije"))
                     }
                 }.padding(.horizontal, 16).frame(height: 52)

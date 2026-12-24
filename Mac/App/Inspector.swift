@@ -97,31 +97,34 @@ private struct LooksPart: View {
     private var one: Looks { all[0] }
     private var clips: [Clip] { s.pickedClips }
 
-    private func live(_ body: @escaping (inout Looks) -> Void) { let i = ids, t = s.keyTime; s.preview(still: true) { $0.eachLook(i, at: t, body) } }
-    private func set(_ what: String, _ body: @escaping (inout Looks) -> Void) { let i = ids, t = s.keyTime; s.change(what, still: true) { $0.eachLook(i, at: t, body) } }
+    private func live(_ body: @escaping (inout Looks) -> Void) { let i = ids; s.show(i); let t = s.keyTime; s.preview(still: true) { $0.eachLook(i, at: t, body) } }
+    private func set(_ what: String, _ body: @escaping (inout Looks) -> Void) { let i = ids; s.show(i); let t = s.keyTime; s.change(what, still: true) { $0.eachLook(i, at: t, body) } }
     private func keep(_ what: String) -> () -> Void { { s.keepPreview(what, still: true) } }
 
     var body: some View {
         let c = clips.first { $0.id == one.id }, layer = c == nil ? s.p.overlays.first { $0.id == one.id } : nil
-        Head(title: all.count > 1 ? Tongue.count(all.count, ("clip", "clips"), ("klip", "klipy", "klipů")) : Files.name(c?.mediaFile ?? layer?.kind.mediaFile ?? ""),
-             note: all.count > 1 ? L("What you change here changes on all of them.", "Co tady změníš, změní se u všech.") : (c?.duration ?? layer?.duration ?? 0).secs + ", " + Project.name(s.p.overlayLanes[one.id] ?? 1))
+        Head(title: all.count > 1 ? Tongue.count(all.count, ("clip", "clips"), ("klip", "klipy", "klipů")) : layer?.isAdjustment == true ? Tool.layer.name : Files.name(c?.mediaFile ?? layer?.kind.mediaFile ?? ""),
+             note: s.picksLayer && all.count == 1 ? (layer?.duration ?? 0).secs + ", " + L("changes everything under it", "mění všechno, co je pod ní") : all.count > 1 ? L("What you change here changes on all of them.", "Co tady změníš, změní se u všech.") : (c?.duration ?? layer?.duration ?? 0).secs + ", " + Project.name(s.p.overlayLanes[one.id] ?? 1))
         let sounds = clips.contains { !$0.still } || s.p.overlays.contains { ids.contains($0.id) && $0.kind.isVideo && $0.clip?.clip.still != true }
         Rows {
             if all.count == 1, let c, let cut = c.cut { transition(c, cut) }
             if one.filter != nil { filter }
             ForEach(one.fxs.indices, id: \.self) { k in effect(one.fxs[k], k) }
             let some = clips.filter { !$0.still && $0.gifLoop == nil }
+            if all.count == 1, let c = c ?? s.pickedClips.first, c.canSlip { SlipPart(s: s, c: c).id(c.id) }
             if !some.isEmpty { SpeedPart(s: s, some: some) }
             if let id = s.keyed { KeysPart(s: s, id: id) }
-            picture(layer != nil)
-            CropPart(s: s, one: one, ids: ids, live: live, set: set)
-            zoom
-            colors
-            KeyPart(s: s, one: one, ids: ids, live: live, set: set)
-            MaskPart(s: s, one: one, ids: ids, live: live, set: set, clip: c != nil, over: one.blend != nil)
-            if clips.contains(where: { !$0.still }) { motionBlur }
-            opacity
-            if one.blend != nil { blend }
+            if s.picksLayer { colors; opacity } else {
+                picture(layer != nil)
+                CropPart(s: s, one: one, ids: ids, live: live, set: set)
+                zoom
+                colors
+                KeyPart(s: s, one: one, ids: ids, live: live, set: set)
+                MaskPart(s: s, one: one, ids: ids, live: live, set: set, clip: c != nil, over: one.blend != nil)
+                if clips.contains(where: { !$0.still }) { motionBlur }
+                opacity
+                if one.blend != nil { blend }
+            }
             if sounds { sound }
         }
     }
@@ -208,7 +211,7 @@ private struct LooksPart: View {
 
     private var colors: some View {
         let every = Session.light + Session.film
-        return Fold(tool: .adjust, changed: every.contains { !one.effects.isPlain($0) }, reset: { set(L("Reset the colors", "Vrátit barvy")) { l in for k in every { l.effects.put(k, k.neutral) } } }) {
+        return Fold(tool: .adjust, changed: every.contains { !one.effects.isPlain($0) }, open: s.picksLayer, reset: { set(L("Reset the colors", "Vrátit barvy")) { l in for k in every { l.effects.put(k, k.neutral) } } }) {
             ForEach(Session.light) { dial($0) }
             Text("Film").font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.faint).padding(.top, 6)
             ForEach(Session.film) { dial($0) }
@@ -342,23 +345,26 @@ private struct TextPart: View {
                 VStack(alignment: .leading, spacing: 8) {
                     TextField(L("Your text", "Tvůj text"), text: $text, axis: .vertical).textFieldStyle(.plain).font(.system(size: 14)).lineLimit(2...6).focused($typing)
                         .padding(9).background(RoundedRectangle(cornerRadius: 8).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 8).stroke(typing ? Ink.pick : Ink.line))
-                        .accessibilityLabel(L("Your text", "Tvůj text"))
+                        .accessibilityLabel(L("Your text", "Tvůj text")).onExitCommand { typing = false }
                         .onChange(of: text) { _, t in
                             guard typing else { return }
                             s.preview(still: true) { q in edit(&q) { $0.kind = .text(t) } }
                             wait?.cancel()
                             wait = Task { try? await Task.sleep(for: .milliseconds(900)); if !Task.isCancelled { write() } }
                         }
-                        .onChange(of: typing) { _, on in if !on { write() } }
+                        .onChange(of: typing) { _, on in if !on { write() } else if s.newText != o.id { s.show([o.id]) } }
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible())], spacing: 6) {
                         ForEach(TextLook.all) { l in
+                            let on = l.fits(o.style)
                             Button { dress(l) } label: {
-                                Text(l.name).font(.system(size: 12)).frame(maxWidth: .infinity).frame(height: 28).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control)).contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+                                Text(l.name).font(.system(size: 12, weight: on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 5).frame(maxWidth: .infinity).frame(height: 28).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control))
+                                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(on ? Ink.pick : Ink.line, lineWidth: on ? 1.5 : 1)).contentShape(Rectangle())
+                            }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
                 }.padding(14).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }.place(.style, round: 0)
                 KeysPart(s: s, id: o.id)
+                StyleEditor(style: o.style, text: true, live: { n in s.show([o.id]); s.preview(still: true) { q in edit(&q) { $0.style = n } } }, done: { s.keepPreview(L("Style of the text", "Vzhled textu"), still: true) })
                 Fold(title: L("In and out", "Příchod a odchod")) {
                     PickRow(title: L("Comes in", "Přijde"), value: o.anim.inAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.inAnim = v } } }
                     PickRow(title: L("Goes out", "Odejde"), value: o.anim.outAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.outAnim = v } } }
@@ -369,7 +375,6 @@ private struct TextPart: View {
                     PickRow(title: Tool.blend.name, value: o.blend, all: Blend.words) { v in s.change(Tool.blend.name, still: true) { q in edit(&q) { $0.blend = v } } }
                     SwitchRow(title: L("Behind the person", "Za postavou"), on: o.behindSubject, note: L("The person in the shot covers the text.", "Člověk v záběru text zakryje.")) { v in s.change(L("Text behind the person", "Text za postavou"), still: true) { q in q.behind(o.id, v) } }
                 }
-                StyleEditor(style: o.style, text: true, live: { n in s.preview(still: true) { q in edit(&q) { $0.style = n } } }, done: { s.keepPreview(L("Style of the text", "Vzhled textu"), still: true) })
             }
         }
         .onAppear { if case .text(let t) = o.kind { text = t }; if s.newText == o.id { s.newText = nil
@@ -385,6 +390,7 @@ private struct TextPart: View {
         .onChange(of: o.kind) { _, k in if !typing, case .text(let t) = k { text = t } }
     }
     private func dress(_ l: TextLook) {
+        s.show([o.id])
         s.change(L("Style of the text", "Vzhled textu"), still: true) { q in edit(&q) { o in var n = l.style; n.size = o.style.size; o.style = n } }
     }
 }
@@ -393,6 +399,8 @@ private struct TextPart: View {
 struct TextLook: Identifiable {
     let name: String, style: CaptionStyle
     var id: String { name }
+    /// The text wears it now (its size is its own).
+    func fits(_ s: CaptionStyle) -> Bool { var n = style; n.size = s.size; return n == s }
     @MainActor static var all: [TextLook] {
         func made(_ name: String, _ from: String?, _ change: (inout CaptionStyle) -> Void = { _ in }) -> TextLook {
             var st = Overlay.defaultTextStyle
@@ -443,6 +451,7 @@ private struct SoundPart: View {
                     CleanRows(speech: one.speech, set: { v in set(L("Clean the voice", "Vyčistit hlas")) { a in a.speech = v.map { d in var f = a.speech ?? SpeechFX(); f.denoise = d; return f } } },
                               live: { v in live { $0.speech?.denoise = v } }, done: { s.keepPreview(L("Clean the voice", "Vyčistit hlas"), still: true) })
                 }
+                if all.count == 1, one.canSlip { SlipSound(s: s, a: one) }
                 Fold(tool: .fades, changed: one.fades.in + one.fades.out > 0.001) {
                     Dial(title: L("Fade in", "Nástup"), value: one.fades.in, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { v in live { $0.fadeIn = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade in", "Nástup"), still: true) })
                     Dial(title: L("Fade out", "Doznění"), value: one.fades.out, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { v in live { $0.fadeOut = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade out", "Doznění"), still: true) })
@@ -471,9 +480,6 @@ private struct VideoPart: View {
         Head(title: L("The video", "Video"), note: n == 0 ? nil : [p.duration.clock, Tongue.count(n, ("clip", "clips"), ("klip", "klipy", "klipů"))].joined(separator: ", "))
         Rows {
             Group {
-                Fold(tool: .shape) {
-                    HStack(spacing: 8) { Text(L("Shape", "Tvar")).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading); ShapeMenu(s: s); Spacer(minLength: 0) }.frame(height: 30)
-                }
                 Fold(tool: .back, changed: p.background != nil) {
                     ColorRow(title: L("Color", "Barva"), color: p.background.map { RGBA(r: $0[0], g: $0[1], b: $0[2]) } ?? .black,
                              live: { c in s.preview(still: true) { $0.background = c.near(.black) ? nil : [c.r, c.g, c.b] } }, done: { s.keepPreview(L("Background", "Pozadí"), still: true) })
@@ -488,7 +494,7 @@ private struct VideoPart: View {
                 if n > 0 {
                     VStack(alignment: .leading, spacing: 10) {
                         tip("hand.tap", L("Click a clip to change its size, colors, sound and speed here.", "Klikni na klip a tady mu změníš velikost, barvy, zvuk a rychlost."))
-                        if let cut = Act.split.strokes.last?.name { tip("scissors", L("\(cut) cuts at the playhead, \(Act.delete.keyName) deletes.", "\(cut) střihne na playheadu, \(Act.delete.keyName) smaže.")) }
+                        if let cut = Act.split.strokes.last?.name { tip("scissors", L("The \(cut) key cuts at the playhead, \(Act.delete.keyName) deletes the selected clip.", "Klávesa \(cut) střihne tam, kde je playhead, \(Act.delete.keyName) smaže vybraný klip.")) }
                         tip("magnifyingglass", L("Looking for something? \(Act.find.keyName) finds it.", "Něco hledáš? \(Act.find.keyName) to najde."))
                     }.padding(14)
                 }

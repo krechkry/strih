@@ -60,7 +60,7 @@ struct InPictureLine: View {
     private var crops: Bool { if case .crop = m { true } else { false } }
     var body: some View {
         HStack(spacing: 12) {
-            Text(crops ? L("Drag the edges, or the middle to move it.", "Táhni za okraje, uprostřed ho posuneš.") : L("Click the color in the picture that should go.", "Klikni v obraze na barvu, která má zmizet.")).font(.body13).foregroundStyle(Ink.text).lineLimit(1)
+            Text(crops ? L("Drag the edges. Grab the middle to move the crop.", "Táhni za okraje. Chytni výřez uprostřed a posuň ho.") : L("Click the color in the picture that should go.", "Klikni v obraze na barvu, která má zmizet.")).font(.body13).foregroundStyle(Ink.text).lineLimit(1)
             if crops { Button(loc("Done")) { s.inPicture = nil }.buttonStyle(Main()).help("Enter") } else { Button(L("Cancel", "Zrušit")) { s.inPicture = nil }.buttonStyle(Plain()).help("Esc") }
         }
         .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 7)
@@ -115,7 +115,8 @@ struct CropPart: View {
         }
         return Fold(tool: .crop, changed: !c.keepsAll, open: false, reset: { set(name) { l in Self.on(&l) { n in let was = n; n = CropRect(); (n.flipX, n.flipY) = (was.flipX, was.flipY) } } }) {
             if ids.count == 1 {
-                Button { if here { s.inPicture = nil } else { s.start(.crop(one.id)) } } label: { Label(here ? loc("Done") : L("Crop in the picture", "Oříznout v obraze"), systemImage: here ? "checkmark" : "crop") }.buttonStyle(Plain())
+                // (Done is by the picture, only there)
+                Button { s.start(.crop(one.id)) } label: { Label(L("Crop in the picture", "Oříznout v obraze"), systemImage: "crop") }.buttonStyle(Plain()).disabled(here)
             }
             Choice(pick: Binding { c.kind } set: { k in set(name) { l in var n = l.crop ?? CropRect(); n.kind = k; l.crop = n.isEmpty ? nil : n } }, all: [(.rect, loc("Rectangle")), (.ellipse, loc("Ellipse"))], wide: true)
             switch c.kind {

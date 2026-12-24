@@ -185,7 +185,7 @@ struct EditInput {
             let (f, t) = (try whole("from"), try whole("to"))
             let r = await Self.calm(s, f, t, try s.around(f, t, length: length), out: false)
             let new = try newID(x), put = EditCommand.insert(media: s.media, from: r.from, to: r.to, length: length, after: try place(), new: new, like: try await like(s))
-            return [put] + reframe(new, s, r.from, r.to, after: put)
+            return [put] + (await reframe(new, s, r.from, r.to, after: put))
         case "insert":
             let s = try doc.file(try text("src")), length = try length(of: s), after = try place()
             var from = try number("from"), to: Double
@@ -202,7 +202,7 @@ struct EditInput {
             // a song that began where the new shot comes begins with the shot, it isn't pushed behind it
             let here = after.flatMap { id in now.clips.firstIndex { $0.id == id } }.map { now.clipStarts[$0] + now.clips[$0].duration } ?? 0
             let songs = now.audio.filter { abs($0.start - here) < 0.02 && $0.duration > 8 }.map { EditCommand.moveSound($0.id, clip: new, at: from) }
-            return [put] + reframe(new, s, from, to, after: put) + songs
+            return [put] + (await reframe(new, s, from, to, after: put)) + songs
         case "card":
             // a plain picture made here, so nobody has to look for one or put it next to the footage
             let after = try place(), length = try maybe("length") ?? 2.5
@@ -229,7 +229,7 @@ struct EditInput {
 
         case "music":
             let s = try doc.file(try text("src")), url = Paths.mediaURL(try await bring(s)), (id, at) = try moment()
-            let known = try await Footage.measure(url)
+            let known = try await Footage.measure(url, words: true)
             guard known.length > 0, known.hasSound else { throw EditError("\(s.name) has no sound") }
             var from = try maybe("from") ?? 0
             if let song = known.song, song.sure > 0.3 {
@@ -308,6 +308,7 @@ struct EditInput {
                 let c = try clip(id)
                 var t = c.transform
                 (t.scale, t.x, t.y) = (zoom ?? t.scale, dx ?? t.x, dy ?? t.y)
+                if face, let s = doc.spoken.first(where: { $0.media == c.mediaFile }) { await Footage.glimpse(s, c.inPoint, c.outPoint) }
                 if face { t.x = await facts(c).flatMap { Self.onSpeaker($0, c.inPoint, c.outPoint, zoom: t.scale, canvas: now.canvas.aspect) } ?? t.x }
                 out.append(.frame(clip: id, fill: face ? true : fill ?? c.fill, t))
             }
@@ -366,7 +367,7 @@ struct EditInput {
         case "delete_layer":
             let id = try thing("layer"), under = now.overlays.first { $0.tag?.title == true && $0.tag?.group == id && $0.id != id }
             return [.deleteLayer(id)] + (under.map { [.deleteLayer($0.id)] } ?? [])
-        case "lower_third": return try lowerThird(x)
+        case "lower_third": return try await lowerThird(x)
         case "name_style":
             let old = now.nameDress
             guard var d = old else { throw EditError("there are no names on the picture yet. Add one with lower_third, then name_style changes how all of them look") }
@@ -393,7 +394,7 @@ struct EditInput {
             if let y = try maybe("y") {
                 guard y > 0.1, y <= 1 else { throw EditError("\"y\" is where the names end, 0.1 to 1 of the height") }
                 d.bottom = y
-            } else if let old, now.namesAreFree(old) { d.bottom = bestSpot(now, d) }
+            } else if let old, now.namesAreFree(old) { d.bottom = await bestSpot(now, d) }
             return [.nameStyle(d, side: try Self.side(x))]
         default: throw EditError("there is no edit \"\(what)\". " + Self.help)
         }
@@ -412,7 +413,7 @@ struct EditInput {
     }
 
     /// Somebody's name on a clip, dressed like the ones that are there already.
-    private mutating func lowerThird(_ x: [String: Any]) throws -> [EditCommand] {
+    private mutating func lowerThird(_ x: [String: Any]) async throws -> [EditCommand] {
         func words(_ k: String) throws -> String? {
             guard let v = x[k] else { return nil }
             guard let s = v as? String else { throw EditError("\"\(k)\" is a text") }
@@ -470,7 +471,7 @@ struct EditInput {
         let alone = with.names.isEmpty
         try with.apply(.lowerThird(made()))
         guard alone || now.namesAreFree(dress) else { return gone + [.lowerThird(made())] }
-        let best = bestSpot(with, dress)
+        let best = await bestSpot(with, dress)
         guard abs(best - dress.bottom) > 0.001 else { return gone + [.lowerThird(made())] }
         dress.bottom = best
         notes.append(Self.moved(best, now.canvas))
@@ -478,8 +479,13 @@ struct EditInput {
     }
 
     /// The best line for the names of a project, by the captions and by the faces that were measured.
-    private func bestSpot(_ p: Project, _ d: LowerThird.Dress) -> Double {
+    private func bestSpot(_ p: Project, _ d: LowerThird.Dress) async -> Double {
         let spoken = doc.spoken
+        for n in p.names { for (c, start) in zip(p.clips, p.clipStarts) where !c.isGap && c.reversed == nil {
+            let o = p.overlays[n.name], a = max(o.start, start) - start, b = min(o.end, start + c.duration) - start
+            guard b > a, let s = spoken.first(where: { $0.media == c.mediaFile }) else { continue }
+            await Footage.glimpse(s, c.retime.source(atLocal: a), c.retime.source(atLocal: b))
+        } }
         return p.bestSpot(d) { o in p.faces(during: o) { m in spoken.first { $0.media == m }.flatMap(Footage.known) } }
     }
     private static func moved(_ y: Double, _ c: Canvas) -> String { "the names are \(y < 0.4 ? "at the top" : "at y \(y.short)"), where they lie neither over the captions nor over a face. name_style with \"y\" puts them elsewhere" }
@@ -570,8 +576,9 @@ struct EditInput {
         return min(max((0.5 - x) * wide, -(wide - 1) / 2), (wide - 1) / 2)
     }
 
-    private func reframe(_ id: UUID, _ s: Spoken, _ from: Double, _ to: Double, after put: EditCommand) -> [EditCommand] {
+    private func reframe(_ id: UUID, _ s: Spoken, _ from: Double, _ to: Double, after put: EditCommand) async -> [EditCommand] {
         var p = now
+        if let f = Footage.known(s), f.unseen == true, Double(f.width) / Double(max(1, f.height)) > now.canvas.aspect * 1.2 { await Footage.glimpse(s, from, to) }
         guard let f = Footage.known(s), f.height > 0, Double(f.width) / Double(f.height) > now.canvas.aspect * 1.2, (try? p.apply(put)) != nil,
               let c = p.clips.first(where: { $0.id == id }), c.fill, var t = Optional(c.transform), let x = Self.onSpeaker(f, from, to, zoom: t.scale, canvas: p.canvas.aspect), abs(x - t.x) > 0.01 else { return [] }
         t.x = x
@@ -581,7 +588,7 @@ struct EditInput {
     /// What is known about the footage of a clip.
     private func facts(_ c: Clip) async -> FootageFile? {
         if let f = doc.spoken.first(where: { $0.media == c.mediaFile }).flatMap(Footage.known) { return f }
-        return try? await Footage.measure(Paths.mediaURL(c.mediaFile))
+        return try? await Footage.measure(Paths.mediaURL(c.mediaFile), words: true)
     }
 
     /// The clips an edit is about, in their order on the timeline: a name, a list, all, or what they are like.
@@ -711,7 +718,7 @@ struct EditInput {
         // captions that came under the names, or another shape of the video: all names go where they are not in the way
         let moves = steps.contains { s in switch s.command { case .captions, .captionStyle, .canvas: true; default: false } }
         if moves, var d = now.nameDress, now.namesAreFree(d) || doc.project.nameDress.map(doc.project.namesAreFree) == true {
-            let best = bestSpot(now, d)
+            let best = await bestSpot(now, d)
             if abs(best - d.bottom) > 0.001 {
                 d.bottom = best
                 try did(.nameStyle(d, side: nil), 0, "", loose: true)

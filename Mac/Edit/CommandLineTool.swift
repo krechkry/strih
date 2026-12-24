@@ -228,7 +228,7 @@ public enum BombocutTool {
             return Assistant.list(await Review.timeline(try proposal.map { try doc.result(of: $0).project } ?? doc.project, doc, length: length))
         case "words":
             try need(1)
-            let left = await Ready.shared.wait([try await store.copy(p.id).file(rest[0])], Patience.limit)
+            let left = await Ready.shared.wait([try await store.copy(p.id).file(rest[0])], Patience.limit, words: true)
             return try await store.session(p.id) { doc in
                 let s = try doc.file(rest[0])
                 if s.words.isEmpty, let n = left ?? Ready.shared.missing([s]) { throw EditError("\(s.name): \(n)") }

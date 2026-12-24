@@ -123,8 +123,8 @@ enum Act: String, CaseIterable {
         case .wholePicture: L("Whole picture in the player", "Celý obraz v přehrávači")
         case .tabShots: L("Footage", "Záběry")
         case .tabCaptions: L("Captions", "Titulky")
-        case .tabMusic: L("Music", "Hudba")
-        case .tabEffects: L("Effects", "Efekty")
+        case .tabMusic: ToolGroup.sound.name
+        case .tabEffects: ToolGroup.look.name
         case .keys: L("Keyboard shortcuts", "Klávesové zkratky")
         case .settings: L("Settings…", "Nastavení…")
         case .find: L("Find a function…", "Najít funkci…")
@@ -142,7 +142,8 @@ enum Act: String, CaseIterable {
 
     var isPossible: Bool {
         switch self {
-        case .new, .open, .keys, .settings, .find: true
+        case .new, .open: true
+        case .keys, .settings, .find: Desk.shared.session?.export == nil
         case .projects, .undo, .redo, .play, .export, .full:
             switch self {
             case .undo: Desk.shared.session.map { $0.canUndo && $0.export == nil } ?? false
@@ -262,11 +263,11 @@ enum Keys {
             if desk.session?.zoom.view?.putBack() == true { return true }
             if desk.settings != nil { desk.settings = nil; return true }
             if let s = desk.session, s.showsClaude { withAnimation { s.showsClaude = false }; return true }
-            if typing { return false }
+            if let s = desk.session, let x = s.export, !s.fullPicture { if !x.running { s.export = nil }; return true }
+            if typing { return false }   // (every field knows by itself what Esc means there)
             if desk.asked != nil || desk.reel != nil { desk.asked = nil; desk.reel = nil; return true }
             if let s = desk.session {
                 if s.fullPicture { s.fullPicture = false; return true }
-                if s.export != nil { if s.export?.running != true { s.export = nil }; return true }
                 if s.inPicture != nil { s.inPicture = nil; return true }
                 if !s.picked.isEmpty { s.picked = []; return true }
                 if s.range != nil { s.range = nil; return true }
@@ -326,7 +327,7 @@ enum Command: Hashable {
     static var groups: [(String, [Command])] {
         func acts(_ p: Act.Part) -> [Command] { Act.allCases.filter { $0.part == p }.map { .act($0) } }
         func tools(_ g: ToolGroup) -> [Command] { Tool.allCases.filter { $0.group == g && $0.act == nil && ![.keyframes, .merge].contains($0) }.map { .tool($0) } }
-        return [(ToolGroup.cut.name, acts(.clip) + tools(.cut)), (Act.Part.play.name, acts(.play)), (Act.Part.view.name, acts(.view)), (Act.Part.edit.name, acts(.edit)), (Act.Part.project.name, acts(.project))]
+        return [(ToolGroup.cut.name, acts(.clip) + tools(.cut) + tools(.rare)), (Act.Part.play.name, acts(.play)), (Act.Part.view.name, acts(.view)), (Act.Part.edit.name, acts(.edit)), (Act.Part.project.name, acts(.project))]
             + [ToolGroup.text, .frame, .look, .sound].map { ($0.name, tools($0)) }
     }
 }

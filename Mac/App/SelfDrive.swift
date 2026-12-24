@@ -101,6 +101,19 @@ enum SelfDrive {
             guard t.performDragOperation(f) else { throw EditError("it was not taken") }
             t.draggingEnded(f)
             await wait(0.4)
+        case "access":   // what the app may read: the folders for Claude and the footage of the open project
+            for f in ClaudeLink.shared.folders {
+                var stale = false
+                do {
+                    let u = try URL(resolvingBookmarkData: f.mark, options: [.withSecurityScope, .withoutUI, .withoutMounting], bookmarkDataIsStale: &stale)
+                    let ok = u.startAccessingSecurityScopedResource()
+                    log("  folder \(f.name): \(ok ? "let in" : "NOT let in")\(stale ? ", stale" : ""), \((try? FileManager.default.contentsOfDirectory(atPath: u.path).count).map(String.init) ?? "NOTHING") files")
+                } catch { log("  folder \(f.name): LOST, \(error.localizedDescription)") }
+            }
+            for x in desk.session?.shots ?? [] {
+                let u = Paths.mediaURL(x.file), n = (try? FileHandle(forReadingFrom: u))?.readData(ofLength: 16).count ?? 0
+                log("  shot \(x.name): \(n == 16 ? "can be read" : "CAN'T be read") at \(u.resolvingSymlinksInPath().path)")
+            }
         case "folder": ClaudeLink.shared.letIn(URL(fileURLWithPath: rest))
         case "claude":   // "claude edit {...}": what Claude would do, through the same line. PROJECT is the open one. "claude quit" hangs up.
             let i = rest.firstIndex(of: " ") ?? rest.endIndex
@@ -150,6 +163,13 @@ enum SelfDrive {
         case "lines": for t in desk.session?.p.captionTracks ?? [] { log("  \(t.style.fontName ?? "system") lines \(t.style.lines)x\(t.style.maxChars): " + t.cues.map { String(format: "%.2f-%.2f ", $0.start, $0.end) + $0.text.replacingOccurrences(of: "\n", with: "/") + ($0.disabled == true ? " (off)" : "") }.joined(separator: " | ")) }
         case "state": state(rest)
         case "expect": try expect(rest)
+        case "over":   // "over name": a picture of the list that has opened from a button
+            let all = NSApp.windows.filter { $0 !== w && $0.isVisible && $0.frame.width > 60 && $0.frame.height > 30 }
+            log("  over: " + all.map { "\(type(of: $0)) \(Int($0.frame.width))x\(Int($0.frame.height))" }.joined(separator: ", "))
+            if let v = all.first?.contentView?.superview ?? all.first?.contentView, let dir = ProcessInfo.processInfo.environment["BOMBOCUT_SHOTS"], let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+                v.cacheDisplay(in: v.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent(rest + ".png"))
+            }
         case "seek": desk.session?.stage.seek(n[0]); await wait(0.25)
         case "menu": for m in NSApp.mainMenu!.items { m.submenu!.delegate?.menuNeedsUpdate?(m.submenu!); log("  \(m.submenu!.title): " + m.submenu!.items.filter { !$0.isSeparatorItem && !$0.isHidden && !$0.isAlternate }.map { "\($0.title) [\($0.keyEquivalent)]\(($0.target as? NSMenuItemValidation)?.validateMenuItem($0) == false ? " off" : "")" }.joined(separator: ", ")) }
         case "choose":   // a menu item by its name, as if picked with the mouse
@@ -166,22 +186,25 @@ enum SelfDrive {
 
     // MARK: Things on the screen
 
-    private struct Element { var label: String; var frame: CGRect; var role: String }
+    private struct Element { var label: String; var frame: CGRect; var role: String; var seen = true }
     /// What assistive technology would read, with places in the window (from the top left).
     private static func elements() -> [Element] {
         var out: [Element] = []
         let high = w.contentView!.bounds.height, origin = w.contentRect(forFrameRect: w.frame).origin
         func get(_ o: NSObject, _ k: String) -> Any? { o.responds(to: NSSelectorFromString(k)) ? o.value(forKey: k) : nil }
-        func walk(_ o: Any, _ deep: Int) {
+        func walk(_ o: Any, _ deep: Int, _ room: CGRect) {
             guard deep < 80, let e = o as? NSObject else { return }
             let f = (get(e, "accessibilityFrame") as? NSValue)?.rectValue ?? .zero
             let texts = ["accessibilityLabel", "accessibilityTitle", "accessibilityValue"].compactMap { get(e, $0) as? String }.filter { !$0.isEmpty }
+            let role = get(e, "accessibilityRole") as? String ?? ""
+            // (what is scrolled out of its panel has a place too, but the mouse can't reach it there)
+            let room = role == NSAccessibility.Role.scrollArea.rawValue && f.width > 0 ? room.intersection(f) : room
             if let t = texts.first, f.width > 0 {
-                out.append(Element(label: t, frame: CGRect(x: f.minX - origin.x, y: high - (f.maxY - origin.y), width: f.width, height: f.height), role: get(e, "accessibilityRole") as? String ?? ""))
+                out.append(Element(label: t, frame: CGRect(x: f.minX - origin.x, y: high - (f.maxY - origin.y), width: f.width, height: f.height), role: role, seen: room.contains(CGPoint(x: f.midX, y: f.midY))))
             }
-            for c in get(e, "accessibilityChildren") as? [Any] ?? [] { walk(c, deep + 1) }
+            for c in get(e, "accessibilityChildren") as? [Any] ?? [] { walk(c, deep + 1, room) }
         }
-        walk(w!, 0)
+        walk(w!, 0, .infinite)
         return out
     }
     private static func find(_ t: String) -> [Element] {
@@ -190,12 +213,14 @@ enum SelfDrive {
         return same.isEmpty ? all.filter { $0.label.localizedCaseInsensitiveContains(t) } : same
     }
 
-    /// "120 300" a point from the top left, "@Text" the thing with this text, "clip 2 0.5" half way through the second
+    /// "120 300" a point from the top left, "@Text" the thing with this text ("@Text#2" the second one), "clip 2 0.5" half way through the second
     /// clip, "edge 2 start", "cut 2", "time 3.5" on the ruler, "V 2 3.5" on a track, "track 3.5 over" above the highest one.
     private static func at(_ t: String) throws -> CGPoint {
         if t.hasPrefix("@") {
-            let name = String(t.dropFirst())
-            guard let e = find(name).first else { throw EditError("not on the screen: \(name)") }
+            // ("@Sound#2": the second thing with this text)
+            let part = t.dropFirst().split(separator: "#", maxSplits: 1).map(String.init), name = part[0], n = part.count > 1 ? Int(part[1]) ?? 1 : 1, all = find(name).filter(\.seen)
+            guard all.count >= n else { throw EditError("not on the screen: \(name)") }
+            let e = all[n - 1]
             return CGPoint(x: e.frame.midX, y: e.frame.midY)
         }
         let w0 = t.split(separator: " ").map(String.init), n = w0.compactMap { Double($0) }
@@ -295,7 +320,7 @@ enum SelfDrive {
             for (n, f) in [("cmd+", NSEvent.ModifierFlags.command), ("shift+", .shift), ("alt+", .option), ("ctrl+", .control)] where c.contains(n) { flags.insert(f); c = c.replacingOccurrences(of: n, with: "") }
         }
         let named: [String: (String, UInt16)] = [
-            "space": (" ", 49), "return": ("\r", 36), "esc": ("\u{1b}", 53), "back": ("\u{7f}", 51), "delete": ("\u{F728}", 117), "left": ("\u{F702}", 123), "right": ("\u{F703}", 124),
+            "space": (" ", 49), "return": ("\r", 36), "escape": ("\u{1b}", 53), "esc": ("\u{1b}", 53), "back": ("\u{7f}", 51), "delete": ("\u{F728}", 117), "left": ("\u{F702}", 123), "right": ("\u{F703}", 124),
             "up": ("\u{F700}", 126), "down": ("\u{F701}", 125), "f9": ("\u{F70C}", 101), "f10": ("\u{F70D}", 109), "f12": ("\u{F70F}", 111), "[": ("[", 33), "]": ("]", 30), ",": (",", 43), ".": (".", 47), "tab": ("\t", 48),
         ]
         let letters: [Character: UInt16] = ["a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "3": 20,

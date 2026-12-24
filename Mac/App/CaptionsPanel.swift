@@ -135,8 +135,8 @@ struct CaptionsPanel: View {
 
     private func bottom(_ c: Captions) -> some View {
         HStack(spacing: 6) {
-            if way == .fix { Button(L("Find and replace", "Najít a nahradit")) { finding.toggle() }.buttonStyle(Plain(on: finding)) }
-            Button(L("Transcribe again…", "Udělat znovu…")) { again = true }.buttonStyle(Plain())
+            if way == .fix { Button(L("Replace…", "Nahradit…")) { finding.toggle() }.buttonStyle(Plain(on: finding)) }
+            Button(L("Make again…", "Udělat znovu…")) { again = true }.buttonStyle(Plain())
                 .popover(isPresented: $again, arrowEdge: .top) {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(L("New captions from the sound", "Nové titulky ze zvuku")).font(.head)

@@ -34,6 +34,12 @@ struct SettingsCard: View {
         }.padding(.vertical, 12).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
     }
 
+    /// "Bombocut 2.0, build 2"
+    static var version: String {
+        func about(_ k: String) -> String { Bundle.main.object(forInfoDictionaryKey: k) as? String ?? "" }
+        return "Bombocut \(about("CFBundleShortVersionString")), build \(about("CFBundleVersion"))"
+    }
+
     private var app: some View {
         VStack(alignment: .leading, spacing: 0) {
             row(L("Language", "Jazyk")) {
@@ -54,11 +60,10 @@ struct SettingsCard: View {
                     Button(L("Download (650 MB)", "Stáhnout (650 MB)")) { speech.startDownload(.parakeet) }.buttonStyle(Plain())
                 }
             }
-            row(L("Keyboard shortcuts", "Klávesové zkratky")) { Button(L("Show", "Ukázat")) { desk.settings = .keys }.buttonStyle(Plain()) }
             HStack(alignment: .top) {
                 Text(L("Your footage is never changed. Projects are only on this Mac.", "Tvoje záběry se nikdy nepřepíšou. Projekty jsou jen na tomhle Macu."))
                 Spacer()
-                Text("Bombocut " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
+                Text(Self.version)
             }.font(.small).foregroundStyle(Ink.faint).padding(.top, 16)
         }
     }

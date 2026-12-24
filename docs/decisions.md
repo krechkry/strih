@@ -13,9 +13,24 @@ Krystofova první zkouška appky se skutečným Claudem: "chtěl bych, abych nah
 - Jmenovky mají jeden vzhled a jedno místo pro celý projekt. Ne přes titulky, ne přes obličej, na výšku ne pod tlačítka sítí. Pravý kraj na výšku je volný kvůli tlačítkům.
 - Jmenovka jsou dvě obyčejné textové vrstvy s poznámkou navíc (`Overlay.tag`, nepovinné pole). iPhone i starší appka je ukážou jako text.
 - **Poznávání stejného člověka v appce není.** Změřeno na vlastních záběrech (81 obličejů, 4 lidé) nástroji, které Apple dává veřejně: podle otisku obrazu se při nejlepším nastavení splete ve 28 % dvojic různých lidí, protože pozná spíš místo a světlo než tvář. Podle poměrů v obličeji se splete v 8 % různých a 12 % stejných dvojic, u stejného člověka v jiný den a na jiné kameře v 8 z 21. To je moc. Vlastní rozpoznávání Applu není pro cizí appky přístupné. Claude proto dostane obrázky a zeptá se.
+- Příprava záběrů jde nadvakrát: nejdřív zvuk a slova u všech, potom obraz. Přepis hodiny trvá asi minutu, obraz mnohonásobně déle, a ke střihu řeči stačí slova. Nové záběry nečekají na obraz těch starších.
+- Rychlejší měření pohybu kamery jsem zkusila a nechala být: u záběrů z ruky stejně potřebovalo ten pomalý výpočet a výsledky se lišily.
 - Claude může poslat víc věcí naráz. Dlouhá práce nezdržuje krátkou, úpravy jednoho projektu jdou po sobě a co je zadané po úpravě, vidí stav po ní. Když appka Claude volání vzdá, výsledek počká na to samé volání a nic se neudělá dvakrát.
 - Jeden soubor, který nejde přečíst (odpojený disk, poškozený záběr), nesmí zastavit přehled ostatních.
 - Kdo mluví (hlas 1, hlas 2) v appce není. Apple na to veřejný nástroj nemá. Uměla by to knihovna, která v appce už je na přepis, ale potřebuje stáhnout další modely, a to musí schválit Krystof.
+
+## 2026-12-24: Mac 2.0, ucelenější okno (Mac / 2.0 / 03)
+Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony jako na iPhonu, menu podle skupin, vlastní klávesy, hledání funkcí.
+- Lišta má pořadí a jména z iPhonu, i zmrazit, pozpátku a kopírovat jako překrytí na konci (jeho rozhodnutí z 2026-12-15). Skupiny se otevírají najetím i kliknutím, jak chtěl. Otevírají se dolů přes timeline: nahoru zakrývaly Play a nastavení.
+- Smazat je vidět v liště. Dřív to bylo jen na klávese a v menu, začátečník by to nenašel.
+- Záložky vlevo se jmenují jako skupiny v liště (Vzhled, Zvuk), aby jedna věc neměla dvě jména.
+- Tvar videa je na jednom místě, nahoře. Nástroj Poměr stran v liště otevře stejný seznam.
+- Motion blur, křivka rychlosti, klíčové snímky, vrstva úprav a odstranění ticha používají přesně stejný kód jako iPhone, okno je jen ovládá.
+- Přehrávání a krokování není v menu (přání Krystofa), zůstaly klávesy a Najít funkci.
+- Klávesy: tři hotové sady a vlastní změny nad nimi. Z DaVinci se bere soubor se sadou, kterou si Resolve sám ukládá, appka ho jen čte. Klávesy, které patří systému (Cmd Q, Cmd H, Esc), se přenastavit nedají. Premiere je zatím jen jako hotová sada.
+- Okno po dvojkliku dělalo jen systémovou "správnou velikost", tu appka teď říká sama: celá volná plocha obrazovky.
+- Nový zkušební build má číslo 2 a je vidět v Nastavení. Výměna staré zkušební appky za novou s jiným podpisem ad hoc: projekty, styly i povolené složky zůstaly (zkoušeno v sandboxu pod zkušebním jménem).
+- Nezávislý kritik nad 31 snímky (česky, anglicky, tmavě, světle, tři velikosti okna) našel 20 věcí, opravené jsou všechny, které dávaly smysl.
 
 ## 2026-12-24: Mac 2.0, timeline jako ve střižně (Mac / 2.0 / 06)
 - Krystof: "Všechny clips jsou main clips. Jediný rozdíl je v typech médií." Stopy se proto jmenují V1, V2, V3 a A1, A2 a všechny obrazové se chovají stejně. Ruší to rozhodnutí z 2026-12-23, že stopy mají jména Video a Přes video.

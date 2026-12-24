@@ -39,7 +39,7 @@ struct HomeView: View {
                 HStack(spacing: 18) {
                     Button(L("Choose files…", "Vybrat soubory…")) { desk.chooseAny() }.buttonStyle(Plain(big: true))
                     Button(L("or start with an empty project", "nebo začít s prázdným projektem")) { desk.begin(.blank, []) }
-                        .buttonStyle(.plain).font(.system(size: 14)).foregroundStyle(Ink.soft)
+                        .buttonStyle(.plain).font(.system(size: 14)).underline().foregroundStyle(Ink.soft)
                 }.padding(.top, 32)
                 Spacer(minLength: 20)
                 HStack {
@@ -259,7 +259,7 @@ struct AskCard: View {
         [(.captions, L("Add captions", "Přidat titulky"), L("They write themselves, you just check them", "Napíšou se samy, ty je jen projdeš")),
          (.reel, L("Make a reel", "Udělat reelsko"), L("A short vertical video", "Krátké video na výšku")),
          (.talk, L("Pick clips", "Vybrat klipy"), L("From a long interview", "Když je to dlouhý rozhovor")),
-         (.blank, L("Just edit", "Jen stříhat"), L("An empty project with this in it", "Prázdný projekt s tímhle uvnitř"))]
+         (.blank, L("Just edit", "Jen stříhat"), L("Your footage is ready, the cut is up to you", "Záběry se připraví, střih je na tobě"))]
             .filter { o in urls.count == 1 || o.0 == .reel || o.0 == .blank }
     }
     var body: some View {
