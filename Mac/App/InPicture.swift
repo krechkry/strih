@@ -278,6 +278,7 @@ struct MaskPart: View {
                 dial(L("Edge", "Okraj"), \.grow, in: -1...1)
                 dial(loc("Softness"), \.feather)
                 SwitchRow(title: loc("Invert"), on: m.invert, note: L("The other way round: the background stays, the person changes.", "Naopak: zůstane pozadí a změní se člověk.")) { v in set(name) { $0.mask?.invert = v } }
+                if clip, ids.count == 1, s.p.clipAnywhere(one.id)?.still == false { CutoutButton(s: s, id: one.id) }
             }
         }
     }

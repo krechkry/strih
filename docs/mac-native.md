@@ -340,3 +340,20 @@ Soupeření s Resolve a Premiere, předávání do Resolve jako hlavní cesta, d
 
 ## Co chybí a ví se o tom
 Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Jmenovky přidává zatím jen Claude, tlačítko v okně chybí (příkaz je hotový, `EditCommand.lowerThird`). Dva lidi naráz pozná appka jen někdy, viz Kdo mluví. Z nástrojů iPhonu v okně zatím není: skupiny (Stack), vlastní GIF vystřižený z videa, sledování, oblast, mřížka BPM, voiceover, autotune, překlad titulků, stabilizace (až 1.6). Ořez křivkou z iPhonu se ukáže, ale nakreslit ho tady nejde. Klíčové snímky se na timeline ještě netahají myší. Zkratky z Premiere se nenačtou ze souboru, je jen hotová sada. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
+
+## Obraz podle iPhonu (2026-12-25)
+Vzor je 1.5.2 a 1.6, nastavení mají stejné rozsahy a výchozí hodnoty. Co se dělá myší v obraze, je v `Mac/App/PictureHand.swift`: každý nástroj má svou "ruku" (co se chytá, co se kreslí, jaký kurzor) a přehrávač jí jen předá myš. Kde záběr v obraze leží, i s klíčovými snímky, zoomem, stabilizací a trackingem, počítá `Mac/Edit/Sight.swift`, pro okno i pro Clauda.
+
+- **Tracking** (Rámeček, `Following.swift`): klik na věc nebo rámeček kolem ní, appka ji najde, rámeček jde doladit, Enter spustí. Klip drží věc uprostřed nebo na místě. Text, GIF, obrázek, menší klip a oblast vrstvy úprav se drží místa ve videu pod sebou, i když to video leží na vyšší stopě (iPhone zná jen hlavní stopu, proto malá úprava v `Pin.swift`). U klipu, který leží nad jiným, se dá přepnout, jestli sledovat jeho obraz, nebo video pod ním. Kde se věc ztratí, tam playhead počká a po opravě se pokračuje. Esc nechá směr, který už doběhl. Když se přilepená věc prodlouží, zbytek se dosleduje sám na pozadí.
+- **Oblast** (u vrstvy úprav, `AreaPart.swift`): obdélník, elipsa, lidé, hlavní objekt. Nakreslená se posouvá, zvětšuje a otáčí v obraze a umí klíčové snímky i Tracking.
+- **Oříznout křivkou**: tah nakreslí tvar najednou, klikáním vzniká bod po bodu, klik na první ho uzavře. Pak se bod táhne, klik na čáru přidá, dvojklik smaže, uvnitř se posouvá celý.
+- **AutoZoom**: začátek i konec se nastaví rámečkem v obraze. **Natočení ve 3D** a **Roztažení a bod otáčení** jsou pod Transformací zavřené, dokud je někdo nepotřebuje.
+- **Barvy** (`ColorsPanel.swift`): k posuvníkům přibyly Textura, Aberace, u záře, halace a zrna jejich velikost a práh, Křivky, Barva po barvě a Uložit jako filtr.
+- **Efekty**: každý má všechna nastavení a šipku zpět na výchozí. Víc efektů na jedné věci má Pořadí, tam se dá uložit celá sada. Fungují i na textech a GIFech, nabízí se jen ty, které na vybrané věci něco dělají. Cenzura umí nakreslenou oblast, která sleduje, co je pod ní.
+- **Oblíbené a kategorie** (`Shelf.swift`): řádek nad filtry, efekty i přechody. Srdíčko je na dlaždici po najetí myší. Vlastní kategorie filtrů se zakládají pravým tlačítkem na filtru.
+- **LOG** (`LogQuestion.swift`): u Apple Log a S-Log3 se appka při přidání jednou zeptá na všechny záběry najednou. Odpověď si drží záběr, takže platí pro každý klip z něj. Změní se v Nastavení. Barvy pak počítají přímo s LOG daty.
+- **Stabilizace** (Úpravy, `Steady.swift`): první klik rovnou začne měřit na pozadí a jde dál pracovat. Šest režimů, Síla, Hladkost, Největší zoom, stálý nebo plynulý zoom, oprava vlnění. Posuvníky už nic znovu neměří. Gyro z FX30 v ní není.
+- **Vodítka** (vedle přiblížení obrazu, `Guides.swift`): třetiny, zlatý řez, středy, bezpečné okraje a rámeček jiného tvaru videa. Do exportu nejdou.
+- **Uložit výřez** (Maska): člověk jako video s průhledností nebo černobílá maska pro jinou appku.
+- **Claude**: `track`, `stick`, `area`, `crop`, `steady` (`Mac/Edit/FollowCommands.swift`), místa v obraze říká v částech obrazu videa, takže se nejdřív podívá na snímek.
+

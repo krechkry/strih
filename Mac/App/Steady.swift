@@ -32,6 +32,7 @@ extension Session {
                     let m = try await Task.detached(priority: .userInitiated) {
                         try await Analyzer.cameraMotion(.file(c.mediaFile), from: c.inPoint, to: c.outPoint, progress: { f in Task { @MainActor in if work.stops[id] === stop { work.part[id] = f } } }, isCancelled: { stop.isSet })
                     }.value
+                    await exported()
                     guard !stop.isSet else { return }
                     change(Tool.steady.name, still: true) { q in
                         q.editClips([id]) { c in
