@@ -110,7 +110,10 @@ extension Project {
         case let .mix(state): mix(state)
         case let .canvas(c):
             guard c.ratioW > 0, c.ratioH > 0 else { throw EditError("the shape has to be like 9:16") }
+            // (names keep their edge and their look in the new shape)
+            let dress = nameDress
             canvas = c
+            if let dress { dressNames(dress) }
 
         default: return false
         }

@@ -61,7 +61,7 @@ struct EditInput {
             // (of many clips the ones that can't be changed are left out, but what was asked to be put in has to be there)
             var loose = many
             switch c {
-            case .insert, .captions: loose = false
+            case .insert, .captions, .lowerThird: loose = false
             default: break
             }
             try did(c, k, because, loose: loose)
@@ -106,7 +106,11 @@ struct EditInput {
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}.
     TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only in these clips, the other lines stay); \
     {"do":"caption_style","preset":"Brainrot","set":{"y":0.7}}; {"do":"caption","line":"t5","text":"one row / another row"}; {"do":"delete_caption","line":"t5"}; \
-    {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."} in the middle of the picture; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}. \
+    {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."} in the middle of the picture; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}; \
+    {"do":"lower_third","name":"Jana Nová","title":"ředitelka","clip":"c3","at":7.4,"length":4.5,"as":"jana"} somebody's name and under it who they are, at the first moment they are well seen and speak \
+    ("title", "at" and "length" may be missing, "side":"right" when somebody else's name is on the left; with "layer":"jana" instead of "clip" it changes the words of one that is there). \
+    All names of a project look the same: {"do":"name_style","look":"plain|box|color","color":"#e4ff5a","scale":1.1,"side":"left|center|right","y":0.85,"in":"slideRight","out":"fade","set":{"fontName":"..."}} \
+    changes all of them and the next ones, only what you name. A name comes only from what is said, from the brief or from a sign in the picture, never from a face: when you don't know it, ask the person and show them a picture. \
     Both styles take "scale":1.3 (1.3 times bigger) and in "set": size (a part of the shorter side of the picture, usually 0.05 to 0.12), y (0 top, 1 bottom, the middle of the text), x, \
     fontName, fontWeight (100 to 900), text, highlight and boxColor ({"r":1,"g":0.9,"b":0,"a":1}), box, stroke and strokeWidth, shadow, caps, lines (rows at most), maxChars (letters in a row), \
     punctuation. look says the size and place they have now. "like" between a text and "captions" takes the look and leaves size, place and rows. \
@@ -359,9 +363,108 @@ struct EditInput {
         case "text":
             let (id, at) = try moment()
             return [.addText(new: try newID(x), text: Self.rows(try text("text")), clip: id, at: at, length: try number("length"))]
-        case "delete_layer": return [.deleteLayer(try thing("layer"))]
+        case "delete_layer":
+            let id = try thing("layer"), under = now.overlays.first { $0.tag?.title == true && $0.tag?.group == id && $0.id != id }
+            return [.deleteLayer(id)] + (under.map { [.deleteLayer($0.id)] } ?? [])
+        case "lower_third": return try lowerThird(x)
+        case "name_style":
+            let old = now.nameDress
+            guard var d = old else { throw EditError("there are no names on the picture yet. Add one with lower_third, then name_style changes how all of them look") }
+            let color = try (x["color"] as? String).map { try Self.color($0) }
+            if let l = x["look"] {
+                guard let look = (l as? String).flatMap(LowerThird.Look.init) else { throw EditError("\"look\" is \(LowerThird.Look.allCases.map(\.rawValue).joined(separator: ", "))") }
+                let new = LowerThird.dress(look, color, for: now.canvas)
+                (d.name, d.title) = (new.name, new.title)
+            } else if let color {
+                // the color belongs to whatever has one in this look
+                if !d.name.box { d.title.text = color } else if d.title.box, d.title.boxOpacity > 0.95 { (d.title.boxColor, d.title.text) = (color, LowerThird.ink(color)) } else { (d.name.boxColor, d.name.text) = (color, LowerThird.ink(color)) }
+            }
+            if let s = try maybe("scale") {
+                guard s > 0.3, s < 4 else { throw EditError("\"scale\" is how many times bigger, like 1.2") }
+                (d.name.size, d.title.size) = (d.name.size * s, d.title.size * s)
+            }
+            var set = try values()
+            for k in ["size", "x", "y"] where set.removeValue(forKey: k) != nil { throw EditError("names have \"scale\", \"side\" and \"y\" next to \"set\", not \"\(k)\" in it") }
+            (d.name, d.title) = (try Self.look(set, nil, on: d.name, "the look of names"), try Self.look(set, nil, on: d.title, "the look of names"))
+            for (key, path) in [("in", \AnimPair.inAnim), ("out", \AnimPair.outAnim)] where x[key] != nil {
+                guard let a = (x[key] as? String).flatMap(MotionAnim.init), MotionAnim.animations.contains(a) else { throw EditError("\"\(key)\" is \(MotionAnim.animations.map(\.rawValue).joined(separator: ", "))") }
+                d.anim[keyPath: path] = a
+            }
+            if let y = try maybe("y") {
+                guard y > 0.1, y <= 1 else { throw EditError("\"y\" is where the names end, 0.1 to 1 of the height") }
+                d.bottom = y
+            } else if let up = now.clearOfCaptions(d) { d.bottom = up }
+            return [.nameStyle(d, side: try Self.side(x))]
         default: throw EditError("there is no edit \"\(what)\". " + Self.help)
         }
+    }
+
+    private static func side(_ x: [String: Any]) throws -> NameTag.Side? {
+        guard let s = x["side"] else { return nil }
+        guard let side = (s as? String).flatMap(NameTag.Side.init) else { throw EditError("\"side\" is left, center or right") }
+        return side
+    }
+
+    private static func color(_ s: String) throws -> RGBA {
+        let hex = s.hasPrefix("#") ? s.dropFirst() : s[...]
+        guard hex.count == 6, let v = Int(hex, radix: 16) else { throw EditError("\"color\" is like #e4ff5a") }
+        return RGBA(r: Double(v >> 16) / 255, g: Double(v >> 8 & 255) / 255, b: Double(v & 255) / 255)
+    }
+
+    /// Somebody's name on a clip, dressed like the ones that are there already.
+    private mutating func lowerThird(_ x: [String: Any]) throws -> [EditCommand] {
+        func words(_ k: String) throws -> String? {
+            guard let v = x[k] else { return nil }
+            guard let s = v as? String else { throw EditError("\"\(k)\" is a text") }
+            let t = s.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
+            guard t.count <= 80 else { throw EditError("\"\(k)\" is one short row, 80 letters at most") }
+            return t
+        }
+        var name = try words("name"), title = try words("title"), side = try Self.side(x), gone: [EditCommand] = []
+        let i: Int, start: Double
+        func number(_ k: String) throws -> Double? {
+            guard let v = x[k], v as? String != "start" else { return nil }
+            guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { throw EditError("\"\(k)\" has to be a number in lower_third") }
+            return n.doubleValue
+        }
+        var length = try number("length")
+        if let l = x["layer"] as? String {
+            let id = try own[l] ?? doc.id(l)
+            guard let g = now.overlays.first(where: { $0.id == id })?.tag?.group, let pair = now.names.first(where: { now.overlays[$0.name].tag?.group == g }) else { throw EditError("\(l) is not a name, that is what lower_third adds") }
+            let old = now.overlays[pair.name], under = pair.title.map { now.overlays[$0] }
+            (name, title, side, length) = (name ?? old.words, title ?? under?.words, side ?? old.tag?.side, length ?? old.duration)
+            gone = [.deleteLayer(old.id)] + (under.map { [.deleteLayer($0.id)] } ?? [])
+            guard let k = now.clips.indices.last(where: { now.clipStarts[$0] <= old.start + 0.001 }) else { throw EditError("no clip plays under \(l)") }
+            (i, start) = (k, old.start)
+        } else {
+            guard let c = x["clip"] as? String else { throw EditError("\"clip\" is missing in lower_third") }
+            let id = try own[c] ?? doc.id(c)
+            guard let k = now.clips.firstIndex(where: { $0.id == id }) else { throw EditError("the clip is not on the timeline any more") }
+            let clip = now.clips[k]
+            if let at = try number("at") {
+                guard at >= clip.inPoint - 0.001, at < clip.outPoint else { throw EditError("\(c) plays \(clip.span), not \(at.short)") }
+                start = now.clipStarts[k] + clip.retime.local(atSource: at)
+            } else { start = now.clipStarts[k] + (clip.duration > 3 ? 0.4 : 0) }
+            i = k
+        }
+        guard let name, !name.isEmpty else { throw EditError("\"name\" is missing in lower_third") }
+        // the name stays while the same footage goes on, also over cuts in it, and is gone before somebody else comes
+        var last = i
+        while last + 1 < now.clips.count, now.clips[last + 1].mediaFile == now.clips[i].mediaFile { last += 1 }
+        let room = now.clipStarts[last] + now.clips[last].duration - start
+        guard room >= 1 else { throw EditError("only \(room.short) s of this footage are left there, a name needs 1 s at least and 3 s to be read well. Begin sooner or take a longer clip") }
+        let want = length ?? 4.5, long = min(want, room)
+        guard want >= 1, want <= 60 else { throw EditError("a name shows for 1 to 60 s") }
+        if long < want - 0.05, length != nil || long < 2.5 { notes.append("the name \(name) shows only for \(long.short) s, then other footage comes") }
+        let others = now.names.map { now.overlays[$0.name] }.filter { o in !gone.contains(.deleteLayer(o.id)) && o.start < start + long - 0.05 && o.end > start + 0.05 }
+        let at = side ?? now.names.last.flatMap { now.overlays[$0.name].tag?.side } ?? .left
+        if let o = others.first(where: { $0.tag?.side == at || $0.tag?.side == .center || at == .center }) {
+            throw EditError("the name \(o.words) is there from \(o.start.short) to \(o.end.short) s of the timeline. Say \"side\":\"\(o.tag?.side == .left ? "right" : "left")\", or another time")
+        }
+        var dress = now.nameDress ?? LowerThird.dress(.plain, for: now.canvas)
+        if now.names.isEmpty, let up = now.clearOfCaptions(dress) { dress.bottom = up }
+        let clip = now.clips[i], new = try newID(x)
+        return gone + [.lowerThird(LowerThird(new: new, name: name, title: title ?? "", clip: clip.id, at: clip.retime.source(atLocal: start - now.clipStarts[i]), length: long, side: at, dress: dress))]
     }
 
     /// The way look shows a new row (" / ") means one here too.
@@ -588,6 +691,13 @@ struct EditInput {
     /// Music goes to the end of the video and not past it, and a mixed project stays mixed.
     private mutating func keepSound() async throws {
         guard !steps.isEmpty else { return }
+        // captions that came under the names: all names go above them
+        if let d = now.nameDress, let up = now.clearOfCaptions(d), steps.contains(where: { if case .captions = $0.command { true } else if case .captionStyle = $0.command { true } else { false } }) {
+            var d = d
+            d.bottom = up
+            try did(.nameStyle(d, side: nil), 0, "", loose: true)
+            notes.append("the names went up, so they don't lie over the captions")
+        }
         let end = now.duration, was = doc.project
         for a in now.audio where end > a.start + 0.1 && a.reverse == nil {
             var s = EditCommand.SoundSet(from: a.inPoint, length: a.duration, volume: a.volume, fadeIn: a.fadeIn ?? 0, fadeOut: a.fadeOut ?? 0)

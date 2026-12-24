@@ -82,6 +82,15 @@ enum OverlayKind: Codable, Hashable {
 
 /// A layer above the clips: text, a picture or a video. It belongs to the clip it starts on, so it
 /// moves with that footage when clips are trimmed, moved or sped up.
+/// A text that is somebody's name (or the title under it) in the lower third of the picture.
+struct NameTag: Codable, Hashable {
+    /// The layer with the name, the same for the name and its title.
+    var group: UUID
+    var title: Bool
+    var side: Side
+    enum Side: String, Codable { case left, center, right }
+}
+
 struct Overlay: Codable, Hashable, Identifiable {
     var extra = Extra()
     var id = UUID()
@@ -132,6 +141,8 @@ struct Overlay: Codable, Hashable, Identifiable {
     /// The picture track it lies on in the Mac's timeline, counted from the bottom (1: the one the clips are on, over
     /// an empty place there). What is on top of what still goes by `track`; one that doesn't match it is not used.
     var lane: Int?
+    /// Somebody's name, or the title under it (Mac 2.0): the two belong together, and all of them look the same.
+    var tag: NameTag?
     /// The GIF loop its edges snap to (a video at a constant speed).
     var gifLoop: Double? { kind.isVideo && !isCurved ? loop.flatMap { $0 > 0.02 ? $0 : nil } : nil }
     /// Timeline moment its footage's first frame would be at (where the loops count from).
@@ -219,7 +230,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case extra, id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, clip, lane
+        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop, area, clip, lane, tag
     }
 
     var isOff: Bool { disabled == true }
@@ -270,6 +281,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         area = try? c.decodeIfPresent(AdjustArea.self, forKey: .area)
         clip = try? c.decodeIfPresent(LayerClip.self, forKey: .clip)
         lane = try? c.decodeIfPresent(Int.self, forKey: .lane)
+        tag = try? c.decodeIfPresent(NameTag.self, forKey: .tag)
         extra = try c.decode(Extra.self, forKey: .extra)
         // what a newer version put into the kind itself (an enum can't hold it)
         if ReadLog.of(d) != nil, let raw = try? c.decode(JSONValue.self, forKey: .kind), !OverlayKind.plain(raw) {

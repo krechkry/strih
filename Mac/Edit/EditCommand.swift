@@ -35,6 +35,10 @@ enum EditCommand: Codable, Equatable {
     /// A text over the picture, from this moment of the clip's footage.
     case addText(new: UUID, text: String, clip: UUID, at: Double, length: Double)
     case deleteLayer(UUID)
+    /// Somebody's name and the title under it.
+    case lowerThird(LowerThird)
+    /// How all names in the project look.
+    case nameStyle(LowerThird.Dress, side: NameTag.Side?)
 
     // Below: the look, the sound and the captions (LookCommands.swift). Each says the whole new state of its thing.
 
@@ -259,6 +263,11 @@ extension Project {
             let taken = Set(overlays.filter { $0.start < o.end && $0.end > o.start }.map { $0.track ?? 0 })
             o.track = (0...taken.count).first { !taken.contains($0) }
             overlays.append(o)
+
+        case let .lowerThird(t): try add(t)
+        case let .nameStyle(d, side):
+            guard !names.isEmpty else { throw EditError("there are no names on the picture yet") }
+            dressNames(d, side: side)
 
         case let .deleteLayer(id):
             guard let k = overlays.firstIndex(where: { $0.id == id }) else { throw EditError("the layer is not there any more") }

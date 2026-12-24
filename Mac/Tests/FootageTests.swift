@@ -418,6 +418,92 @@ final class FootageTests: XCTestCase {
         }
     }
 
+    /// Names in the lower third: all look the same, a long one gets smaller, none lies over the captions or another name.
+    func testNamesUnderPeople() async throws {
+        let found = try await Footage.look(at: folder), doc = try Footage.start(["Jména"], from: folder, found, canvas: Canvas(ratioW: 16, ratioH: 9), in: store)[0]
+        var (d, i) = try await edit(doc, [
+            ["do": "insert", "src": "A1", "from": 0.0, "to": 3.5, "after": "start", "as": "a"],
+            ["do": "insert", "src": "A1", "from": 4.0, "to": 6.0, "after": "a", "as": "b"],
+            ["do": "card", "length": 3.0, "after": "b", "as": "c"],
+            ["do": "lower_third", "name": "Jana Nová", "title": "ředitelka", "clip": "a", "at": 1, "as": "jana"],
+            ["do": "lower_third", "name": "Maxmilián Přemysl Nejedlý z Dlouhé Lhoty nad Sázavou", "title": "kuchař", "clip": "c", "at": 0, "as": "max"],
+        ])
+        func left(_ o: Overlay) -> Double { o.transform.x + 0.5 - LowerThird.room(o.words, o.style, d.project.canvas).w / 2 }
+        func top(_ o: Overlay) -> Double { o.transform.y + 0.5 - LowerThird.room(o.words, o.style, d.project.canvas).h / 2 }
+        func bottom(_ o: Overlay) -> Double { o.transform.y + 0.5 + LowerThird.room(o.words, o.style, d.project.canvas).h / 2 }
+        /// Names and their titles as they come.
+        func all() -> [Overlay] { d.project.names.sorted { (d.project.overlays[$0.name].start, $0.name) < (d.project.overlays[$1.name].start, $1.name) }.flatMap { [$0.name, $0.title].compactMap { $0 } }.map { d.project.overlays[$0] } }
+        var o = all()
+        XCTAssertEqual(o.map(\.words), ["Jana Nová", "ředitelka", "Maxmilián Přemysl Nejedlý z Dlouhé Lhoty nad Sázavou", "kuchař"])
+        let (a, c) = (d.name(d.project.clips[0].id), d.name(d.project.clips[2].id))
+        // over the cut in the same footage, and gone before somebody else comes
+        XCTAssertEqual(o[0].start, 1, accuracy: 0.01)
+        XCTAssertEqual(o[0].end, 5.5, accuracy: 0.01)
+        XCTAssertEqual(o[2].end, 8.5, accuracy: 0.01)
+        XCTAssertEqual(o[1].end, o[0].end, accuracy: 0.001)
+        // the same edge and the same lowest line, the title under the name, all of it in the picture
+        for x in o { XCTAssertEqual(left(x), 0.065, accuracy: 0.001, x.words) }
+        XCTAssertEqual(bottom(o[1]), bottom(o[3]), accuracy: 0.001)
+        XCTAssertEqual(bottom(o[0]), top(o[1]), accuracy: 0.001)
+        XCTAssertLessThan(o[2].style.size, o[0].style.size)
+        XCTAssertLessThan(left(o[2]) + LowerThird.room(o[2].words, o[2].style, d.project.canvas).w, 0.95)
+        XCTAssertFalse(o[0].anim.isNone)
+        // the place says what is really drawn
+        let whole = d.project.canvas.size(shortSide: 1080), drawn = try XCTUnwrap(CaptionRenderer.shared.textImage(o[0].words, style: o[0].style, canvas: whole)).extent.width / whole.width
+        XCTAssertEqual(drawn, LowerThird.room(o[0].words, o[0].style, d.project.canvas).w, accuracy: 0.05)
+
+        // one look for all, also for the next one; the long name doesn't make the others small
+        (d, i) = try await edit(d, [
+            ["do": "name_style", "look": "color", "color": "#0033cc", "scale": 1.1, "y": 0.8],
+            ["do": "lower_third", "name": "Petr", "clip": a, "at": 1.0, "side": "right", "as": "petr"],
+        ])
+        o = all()
+        XCTAssertEqual(o.count, 5)
+        let petr = try XCTUnwrap(o.first { $0.words == "Petr" })
+        o.removeAll { $0.words == "Petr" }
+        XCTAssertEqual(o[0].style.size, 0.066, accuracy: 0.0001)
+        XCTAssertEqual(petr.style, o[0].style)
+        XCTAssertEqual([o[0].anim.inAnim, petr.anim.inAnim], [.slideRight, .slideLeft])
+        XCTAssertEqual(o[1].style.boxColor.b, 0.8, accuracy: 0.01)
+        XCTAssertEqual(o[1].style.text, .white)
+        XCTAssertEqual(bottom(o[1]), 0.8, accuracy: 0.001)
+        XCTAssertEqual(left(petr) + LowerThird.room("Petr", petr.style, d.project.canvas).w, 0.935, accuracy: 0.001)
+
+        // other words, the same time and look; a name is deleted with its title
+        (d, i) = try await edit(d, [["do": "lower_third", "layer": d.name(o[0].id), "title": "ředitelka školy"]])
+        XCTAssertEqual(Set(d.project.overlays.map(\.words)).subtracting(o.map(\.words) + ["Petr"]), ["ředitelka školy"])
+        let jana = try XCTUnwrap(d.project.overlays.first { $0.words == "Jana Nová" })
+        XCTAssertEqual(jana.start, 1, accuracy: 0.01)
+        XCTAssertEqual(jana.end, 5.5, accuracy: 0.01)
+        XCTAssertEqual(jana.style, o[0].style)
+        XCTAssertTrue(DocText(doc: d).timeline(d.project, captions: false).contains("name \"Jana Nová\""))
+        let (gone, _) = try await edit(d, [["do": "delete_layer", "layer": d.name(jana.id)]])
+        XCTAssertEqual(gone.project.names.count, 2)
+        XCTAssertEqual(gone.project.overlays.count, 3)
+
+        // another shape: still at the edge and in the picture
+        (d, i) = try await edit(d, [["do": "canvas", "to": "9:16"]])
+        for x in d.project.overlays where x.tag?.side == .left { XCTAssertEqual(left(x), 0.065, accuracy: 0.001, x.words) }
+        for x in d.project.overlays { XCTAssertLessThan(LowerThird.room(x.words, x.style, d.project.canvas).w, 0.87) }
+
+        // captions under them: the names go up
+        var p = d.project
+        var t = Captions(language: "cs", words: [], cues: [CaptionCue(start: 0, end: 5, text: "co se říká", words: [])], style: CaptionStyle())
+        t.style.y = 0.76
+        p.captionTracks = [t]
+        let clear = try XCTUnwrap(p.clearOfCaptions(try XCTUnwrap(p.nameDress)))
+        XCTAssertLessThan(clear, 0.74)
+        try p.apply(.nameStyle({ var n = p.nameDress!; n.bottom = clear; return n }(), side: nil))
+        XCTAssertNil(p.clearOfCaptions(try XCTUnwrap(p.nameDress)))
+        // and it is all there after the project is saved
+        XCTAssertEqual(try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(p)).names.count, 3)
+
+        for (bad, why) in [(["name": "Eva", "clip": a, "at": 2.0], "side"), (["clip": c], "name"), (["name": "Eva", "clip": c, "at": 2.5], "are left"), (["name": "Eva", "clip": c, "side": "up"], "left, center or right")] as [([String: Any], String)] {
+            do { _ = try await edit(d, [["do": "lower_third"].merging(bad) { a, _ in a }]); XCTFail("\(bad)") } catch { XCTAssertTrue((error as? EditError)?.text.contains(why) == true, "\(error)") }
+        }
+        _ = i
+    }
+
     /// A model changes many things at once by what they are like, through the same line it really uses, while the person
     /// edits in the window (another process with the same files). What the person touched since stays as they left it.
     func testManyThingsAtOnceWhileThePersonEdits() async throws {

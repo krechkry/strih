@@ -34,7 +34,7 @@ struct DocText {
         for o in p.overlays.sorted(by: { $0.start < $1.start }) {
             let what: String
             switch o.kind {
-            case let .text(t): what = "text \"\(t.replacingOccurrences(of: "\n", with: " / "))\""
+            case let .text(t): what = "\(o.tag.map { $0.title ? "title under \(doc.name($0.group))" : "name" } ?? "text") \"\(t.replacingOccurrences(of: "\n", with: " / "))\""
             case .image: what = "picture"
             case .video: what = "video"
             case .adjustment: what = "adjustment"
@@ -120,6 +120,8 @@ struct DocText {
         case let .deleteCaption(id): return "delete caption \(n(id))"
         case let .addText(new, t, id, at, l): return "text \(n(new)) \"\(t)\" at \(at.short) of \(n(id)) for \(l.short) s"
         case let .deleteLayer(id): return "delete layer \(n(id))"
+        case let .lowerThird(t): return "name \(n(t.new)) \"\(t.name)\(t.title.isEmpty ? "" : " / \(t.title)")\" at \(t.at.short) of \(n(t.clip)) for \(t.length.short) s"
+        case .nameStyle: return "the look of all names"
         case let .range(id, a, b): return "\(n(id)) plays \(a.short)-\(b.short)"
         case let .filter(id, f): return "filter of \(n(id)): \(f?.id ?? "none")"
         case let .adjust(id, _): return "adjust \(n(id))"
