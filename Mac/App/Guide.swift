@@ -160,7 +160,10 @@ struct CleanStep: View {
                             if use.again { ForEach(c.again.prefix(30)) { a in Again(s: s, a: a, on: !keep.contains(a.id)) { keep.formSymmetricDifference([a.id]) } } }
                         }
                         if !goes.isEmpty || !c.pauses.isEmpty || !c.fillers.isEmpty {
-                            Button(goes.isEmpty ? L("Clean up", "Vyčistit") + x.ending : L("Clean up\(x.ending), \(Cleaning.length(goes).secs) shorter", "Vyčistit\(x.ending), o \(Cleaning.length(goes).secs) kratší")) { s.clean(goes) }
+                            // (said where, there is no room for how much on the button)
+                            let less = Cleaning.length(goes).secs, some = x.told != nil
+                            if some, !goes.isEmpty { Text(L("The video will be \(less) shorter.", "Video bude o \(less) kratší.")).font(.small).foregroundStyle(Ink.soft) }
+                            Button(goes.isEmpty || some ? L("Clean up", "Vyčistit") + x.ending : L("Clean up, \(less) shorter", "Vyčistit, o \(less) kratší")) { s.clean(goes) }
                                 .buttonStyle(Main()).disabled(goes.isEmpty)
                         }
                     }

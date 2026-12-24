@@ -160,7 +160,7 @@ struct EditInput {
     in their window does, and the answer says so. "part":"all" is for the whole video anyway, "part":[12,20] for another part (seconds of the timeline, as look shows them). \
     {"do":"captions","part":[12,20]} makes only the lines there again, the others stay with their corrections; filter, adjust and effect put an adjustment layer exactly over the part (no clip is cut); \
     transition goes on the cuts inside it; mix sets the volumes only of what lies in it (always of whole clips) and leaves the loudness of the rest; volume, speed, voice, off and the like take the whole clips that lie in it; \
-    music and text without "clip" begin where it begins and last as long.
+    music and text without "clip" begin where it begins and last as long. What the person has selected goes before the marked part: "this clip" is the selected one, so name it.
     MANY CLIPS AT ONCE: "clip" can be a name, a list, "all", or what the clips are like, all of it true: \
     {"src":"A3","night":true,"talk":false,"words":false,"only_noise":true,"log":true,"faces":true,"tag":"forest","shot_after":"18:00","shot_before":"20:30"}. \
     "faces" are faces that can be seen: someone from behind, or only their hands, has none, so for clips with or without people look at them and list them. \
