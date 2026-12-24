@@ -156,12 +156,12 @@ Změřeno 2026-12-24 přes celou cestu appky, tedy i s jejím přepisem. Slovo j
 | čeština, 3 až 5 hlasů (9) | 9 538 | 0,3 % | 0,7 % | 6 z 9 |
 | angličtina, 1 hlas (5) | 1 968 | 0 % | 0,1 % | 5 z 5 |
 | angličtina, 2 hlasy (5) | 1 994 | 0,4 % | 0,7 % | 5 z 5 |
-| angličtina, porada 4 lidí (6) | 19 727 | 1,2 % | 4,2 % | 4 z 6 |
-| angličtina, porada 4 lidí, mikrofon daleko na stole (2) | 10 044 | 1,7 % | 2,8 % | 1 ze 2 |
+| angličtina, porada 4 lidí (6) | 19 727 | 1,1 % | 4,2 % | 4 z 6 |
+| angličtina, porada 4 lidí, mikrofon daleko na stole (2) | 10 044 | 1,7 % | 3,1 % | 1 ze 2 |
 
 - Když je počet hlasů špatně, je to skoro vždycky jeden malý hlas navíc na pár vteřin.
-- **Dva naráz pozná slabě:** řekne to jen u 21 až 27 % slov, přes která mluví někdo další. Ostatní taková slova dá jednomu z těch dvou.
-- Hodina zvuku trvá asi 19 vteřin (M2 Ultra) a do 500 MB paměti i s přepisem, dlouhý zvuk jde po deseti minutách.
+- **Dva naráz pozná slabě:** řekne to jen u 20 až 27 % slov, přes která mluví někdo další. Ostatní taková slova dá jednomu z těch dvou.
+- Hodina zvuku trvá asi 19 vteřin (M2 Ultra) a do 500 MB paměti i s přepisem, dlouhý zvuk jde po deseti minutách. Každých deset minut se čte zvlášť, aby se časy hlasů ani po hodinách nerozešly se slovy.
 - Stejný hlas jinde: podobnost otisků stejného člověka v jiný den nebo na jiném mikrofonu je 0,74 a víc, u různých lidí nejvýš 0,60 (asi 5 000 dvojic). Hranice je 0,65, nespletla se ani jednou. Neplatí to pro hlasy, které v záběru mluví jen pár vteřin.
 - Nahrávky: čeština z VoxPopuli (Evropský parlament, CC0, 14 lidí, rozhovory z nich složené), angličtina z AMI Meeting Corpus (CC BY 4.0, skutečné porady). V gitu nejsou. Skutečný český rozhovor s kamerou změřený není.
 
