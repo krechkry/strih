@@ -81,7 +81,7 @@ extension Session {
         func clips(_ body: @escaping (inout Clip) -> Void) -> Bool { change(name, still: true) { $0.editClips(ids, body) } }
         func looks(_ body: @escaping (inout Looks) -> Void) -> Bool { change(name, still: true) { $0.eachLook(ids, body) } }
         let ok: Bool = switch t {
-        case .zoom: looks { $0.autoZoom = .slow(closer: true, 1.12) }
+        case .zoom: looks { $0.autoZoom = AutoZoom() }
         case .moves: looks { $0.anim.inAnim = .fade }
         case .key: looks { if $0.key == nil { $0.key = ChromaKey() } }
         case .mask:

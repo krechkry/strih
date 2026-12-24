@@ -26,9 +26,15 @@ struct ColorsPart: View {
         BandsPart(all: all, live: live, set: set, keep: keep)
     }
     private func dial(_ k: LookParam, under: Bool = false) -> some View {
-        Dial(title: under ? loc(k.subTitle) : k == .aberration ? L("Color edges", "Aberace") : loc(k.title), value: one.effects.value(k), range: k.range, zero: k.neutral, mixed: mix(k), live: { v in live { $0.effects.put(k, v) } }, done: keep(loc(k.title)))
+        Dial(title: under ? loc(k.subTitle) : loc(k.title), value: one.effects.value(k), range: k.range, zero: k.neutral, mixed: mix(k), live: { v in live { $0.effects.put(k, v) } }, done: keep(loc(k.title)))
             .padding(.leading, under ? 14 : 0)
     }
+}
+
+extension Effects {
+    func value(_ k: LookParam) -> Double { k.get(Bombocut.Look(effects: self)) }
+    mutating func put(_ k: LookParam, _ v: Double) { var l = Bombocut.Look(effects: self); k.set(&l, v); self = l.effects }
+    func isPlain(_ k: LookParam) -> Bool { abs(value(k) - k.neutral) < 0.001 }
 }
 
 // MARK: - Curves

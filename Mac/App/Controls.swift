@@ -7,8 +7,12 @@ struct Dial: View {
     let value: Double
     let range: ClosedRange<Double>
     var zero: Double?
+    /// Where a double click takes it, when that isn't `zero`.
+    var usual: Double?
     /// How the number reads: 0.5 as 50, with "%" after it.
     var times = 100.0, unit = "", digits = 0
+    /// What it says instead of the number when that is 0.
+    var atZero: String?
     /// More things are selected and each has another value: it says so instead of showing the first one.
     var mixed = false
     /// The slider changes each by the same (0 is as they are). What is written is for all of them, it goes here.
@@ -23,6 +27,7 @@ struct Dial: View {
     @State private var was: String?
     @State private var id = UUID()
     @FocusState private var typing: Bool
+    @Environment(\.nameWidth) private var wide
 
     private func place(_ v: Double) -> Double { scale.map { $0.place(v) } ?? v }
     private func shown(_ v: Double) -> String {
@@ -31,15 +36,15 @@ struct Dial: View {
     }
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.85).frame(width: 84, alignment: .leading)
-            Slide(value: Binding { place(now ?? value) } set: { v in let v = scale.map { $0.value(v) } ?? v; now = v; live(v) }, range: scale == nil ? range : 0...1, zero: zero.map(place)) { now = nil; done() }.accessibilityLabel(title)
-            let differs = mixed && now == nil && !typing
+            Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.85).frame(width: wide, alignment: .leading)
+            Slide(value: Binding { place(now ?? value) } set: { v in let v = scale.map { $0.value(v) } ?? v; now = v; live(v) }, range: scale == nil ? range : 0...1, zero: zero.map(place), usual: usual.map(place)) { now = nil; done() }.accessibilityLabel(title)
+            let differs = mixed && now == nil && !typing, says = differs ? L("mixed", "různé") : typing || abs(now ?? value) > 0.0001 ? nil : atZero
             HStack(spacing: 1) {
                 TextField("", text: $text).textFieldStyle(.plain).multilineTextAlignment(.trailing).font(.system(size: 12).monospacedDigit()).focused($typing)
                     .onSubmit { keep(); typing = false }.onExitCommand { was = nil; typing = false }.onChange(of: typing) { _, on in on ? begin() : end() }
-                    .opacity(differs ? 0 : 1).overlay(alignment: .center) { if differs { Text(L("mixed", "různé")).font(.system(size: 11.5)).foregroundStyle(Ink.soft).fixedSize().allowsHitTesting(false) } }
-                    .accessibilityLabel(title).accessibilityValue(differs ? L("mixed", "různé") : text)
-                if !unit.isEmpty, !differs { Text(unit).font(.system(size: 11)).foregroundStyle(Ink.faint) }
+                    .opacity(says == nil ? 1 : 0).overlay(alignment: .center) { if let says { Text(says).font(.system(size: 11.5)).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.7).allowsHitTesting(false) } }
+                    .accessibilityLabel(title).accessibilityValue(says ?? text)
+                if !unit.isEmpty, says == nil { Text(unit).font(.system(size: 11)).foregroundStyle(Ink.faint) }
             }
             .padding(.horizontal, 5).frame(width: 50, height: 22).background(RoundedRectangle(cornerRadius: 5).fill(typing ? Ink.control : .clear)).overlay(RoundedRectangle(cornerRadius: 5).stroke(typing ? Ink.pick : Ink.line))
             // (the unit and the edge of the box belong to the number too)
@@ -77,6 +82,11 @@ struct Dial: View {
 
 struct DialScale {
     let place: (Double) -> Double, value: (Double) -> Double
+    /// Only these, as far from each other.
+    static func steps(_ all: [Double]) -> DialScale {
+        let last = Double(max(1, all.count - 1))
+        return DialScale(place: { v in Double(all.indices.min { abs(all[$0] - v) < abs(all[$1] - v) } ?? 0) / last }, value: { p in all[min(max(Int((p * last).rounded()), 0), all.count - 1)] })
+    }
     /// How fast: a third of the way is slower than filmed, the rest up to a hundred times faster. It stops at the speeds
     /// people say (the iPhone's slider is the same).
     private static func fast(_ v: Double) -> Double {
@@ -298,11 +308,18 @@ struct PickRow<T: Hashable>: View {
     let title: String, value: T
     let all: [(T, String)]
     let set: (T) -> Void
+    @Environment(\.nameWidth) private var wide
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading)
+            Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.85).frame(width: wide, alignment: .leading)
             Menu { ForEach(all, id: \.0) { v, n in Button(n) { set(v) } } } label: { Pull(text: all.first { $0.0 == value }?.1 ?? "") }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
             Spacer(minLength: 0)
         }.frame(height: 28)
     }
+}
+
+private struct NameWidth: EnvironmentKey { static let defaultValue: CGFloat = 84 }
+extension EnvironmentValues {
+    /// How much room the names of rows have.
+    var nameWidth: CGFloat { get { self[NameWidth.self] } set { self[NameWidth.self] = newValue } }
 }

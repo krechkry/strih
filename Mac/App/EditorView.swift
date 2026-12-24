@@ -400,6 +400,8 @@ struct Slide: View {
     let range: ClosedRange<Double>
     /// the value a double click goes back to, and the one the line fills from
     var zero: Double?
+    /// where a double click goes instead (an effect's own setting when it was new)
+    var usual: Double?
     var ended: (() -> Void)?
     @State private var over = false
     var body: some View {
@@ -418,7 +420,7 @@ struct Slide: View {
                 if let zero, abs(v - zero) < span * 0.02 { v = zero }
                 value = v
             }.onEnded { _ in ended?() })
-            .simultaneousGesture(TapGesture(count: 2).onEnded { if let zero { value = zero; ended?() } })
+            .simultaneousGesture(TapGesture(count: 2).onEnded { if let v = usual ?? zero { value = v; ended?() } })
         }.frame(height: 20)
         .accessibilityElement().accessibilityValue(String(format: "%.2f", value))
         .accessibilityAdjustableAction { d in value = range.clamp(value + (d == .increment ? 1 : -1) * (range.upperBound - range.lowerBound) / 20); ended?() }

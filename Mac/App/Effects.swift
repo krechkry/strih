@@ -123,15 +123,18 @@ extension Session {
         let ids = on ?? layer.map { [$0.id] } ?? (r == nil ? text.isEmpty ? aimed : text : [])
         guard !ids.isEmpty || r != nil else { return }
         guard on != nil || fits(k) else { return Desk.shared.say(L("\(loc(k.name)) doesn't work on this.", "\(loc(k.name)) na tomhle nefunguje."), bad: true) }
-        let has = !ids.isEmpty && p.looks(ids).allSatisfy { $0.fxs.contains { $0.kind == k } }, plain = ClipFX.remembered(k), aimed = k.isCensorOfFaces(plain)
-        // (faces are found in footage and under an adjustment layer, a text or a drawn thing is covered whole)
-        let faces = Set(p.footage.filter { !$0.clip.still }.map(\.clip.id) + p.overlays.filter(\.isAdjustment).map(\.id))
+        let has = !ids.isEmpty && p.looks(ids).allSatisfy { $0.fxs.contains { $0.kind == k } }, new = ClipFX.remembered(k)
         if has { return undress(ids, L("Effect off", "Efekt pryč")) { $0.fxs.removeAll { $0.kind == k } } }
-        let what = L("Effect \(loc(k.name))", "Efekt \(loc(k.name))"), put: (inout Looks) -> Void = { x in if !x.fxs.contains(where: { $0.kind == k }) { x.fxs.append(r != nil || faces.contains(x.id) ? aimed : plain) } }
-        if let r { return dress(r, what, put) }
+        let what = L("Effect \(loc(k.name))", "Efekt \(loc(k.name))"), put: (inout Looks) -> Void = { x in if !x.fxs.contains(where: { $0.kind == k }) { x.fxs.append(new) } }
+        let was = (ids.isEmpty ? [] : p.looks(ids)).first.flatMap { FXStack.warning($0.fxs) }
+        if let r { dress(r, what, put); return point(.effects) }
         change(what, still: true) { $0.eachLook(ids, put) }
         if picked.isDisjoint(with: ids) { picked = ids }
-        if k == .censor || k == .censorBar { findFaces(ids, k) }
+        point(.effects)
+        // (it doesn't go well with what is there: said once, as on the iPhone)
+        if let w = p.looks(ids).first.flatMap({ FXStack.warning($0.fxs) }), w != was { Desk.shared.say(loc(w)) }
+        // (the bar shows nothing until the eyes are found)
+        if k == .censorBar { findFaces(ids, k) }
     }
 
     /// Finds the faces (or the eyes) in the footage, so the squares sit on them.
@@ -190,16 +193,5 @@ extension Session {
         let there = Set(doc.project.videos.flatMap { v in v.clips.map(\.id) + v.overlays.map(\.id) + v.stacks.map(\.id) })
         searches.stop { !there.contains($0) }
         steady.stop(Set(steady.part.keys).subtracting(there))
-    }
-}
-
-extension FXKind {
-    /// Censoring starts on the faces, not on the whole picture.
-    fileprivate func isCensorOfFaces(_ f: ClipFX) -> ClipFX {
-        guard self == .censor else { return f }
-        var n = f, c = f.censorSettings
-        (c.area, c.faces) = (.none, true)
-        n.censor = c
-        return n
     }
 }

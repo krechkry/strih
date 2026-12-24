@@ -35,8 +35,9 @@ extension Session {
     }
 }
 
+/// What of censoring isn't a plain setting: the area, what is looked for and what was found.
 struct CensorRows: View {
-    let s: Session, f: ClipFX, ids: Set<UUID>
+    let s: Session, f: ClipFX, ids: Set<UUID>, part: FXRow.CensorPart
     let set: (@escaping (inout ClipFX) -> Void) -> Void
     private var c: CensorFX { f.censorSettings }
     private func put(_ b: @escaping (inout CensorFX) -> Void) { set { var n = $0.censorSettings; b(&n); $0.censor = n } }
@@ -45,38 +46,46 @@ struct CensorRows: View {
     private var one: (clip: Clip, at: Double)? { ids.count == 1 ? ids.first.flatMap { s.censored($0) }.flatMap { $0.clip.still ? nil : $0 } : nil }
 
     var body: some View {
-        if f.kind == .censorBar { bar } else { blur }
+        switch part {
+        case .area: drawn
+        case .found: found; if f.kind == .censor { looking }
+        case .eyes:
+            if !live, let x = one { again(c.eyeState(file: x.clip.mediaFile, t0: x.clip.inPoint, t1: x.clip.outPoint), loc("Find eyes again")) { s.hunt(.eyes, ids, .censorBar) } }
+            looking
+        }
+    }
+    @ViewBuilder private var looking: some View {
         if let h = s.hunting {
             VStack(alignment: .leading, spacing: 4) { Text(L("Looking through the clip…", "Procházím klip…")).font(.small).foregroundStyle(Ink.soft); Bar(part: h) }
         }
     }
-    @ViewBuilder private var bar: some View {
-        BarColor(color: c.barColor) { v in put { $0.barColor = v } }
-        if !live, let x = one { again(c.eyeState(file: x.clip.mediaFile, t0: x.clip.inPoint, t1: x.clip.outPoint), loc("Find eyes again")) { s.hunt(.eyes, ids, .censorBar) } }
-    }
-    @ViewBuilder private var blur: some View {
-        PickRow(title: L("With", "Čím"), value: c.style, all: CensorStyle.allCases.map { ($0, loc($0.title)) }) { v in put { $0.style = v } }
-        PickRow(title: L("Cover", "Zakrýt"), value: c.area, all: [(.none, L("Only what is below", "Jen co je níž")), (.whole, L("Whole picture", "Celý obraz")), (.rect, loc("Rectangle")), (.ellipse, loc("Ellipse"))]) { v in area(v) }
+    @ViewBuilder private var drawn: some View {
+        // (with only faces covered no area is picked, as on the iPhone)
+        PickRow(title: loc("Area"), value: c.area, all: (c.area == .none ? [(.none, L("Only what is below", "Jen co je níž"))] : []) + [CensorArea.whole, .rect, .ellipse].map { ($0, loc($0.title)) }) { v in area(v) }
         if c.area.drawn {
-            Text(L("Move it and size it in the picture.", "Posuneš a zvětšíš ho v obraze.")).font(.small).foregroundStyle(Ink.soft)
+            Text(loc("Move and resize the area on the picture.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             if !live, let x = one {
                 SwitchRow(title: loc("Follow the area"), on: c.track, note: loc("The area moves with what is under it, the picture stays still")) { v in put { $0.track = v }; if v { s.hunt(.area, ids, .censor) } }
                 if c.track {
                     SwitchRow(title: loc("Pick what to follow"), on: c.target != nil, note: loc("A second box: put it on the thing to follow, the area keeps its own place")) { v in target(v) }
-                    SwitchRow(title: loc("Grow and shrink with it"), on: c.scale) { v in put { $0.scale = v } }
+                    SwitchRow(title: loc("Grow and shrink with it"), on: c.scale, note: loc("Off: the area keeps its size and only moves")) { v in put { $0.scale = v } }
                     again(c.areaState(file: x.clip.mediaFile, t0: x.clip.inPoint, t1: x.clip.outPoint), loc("Follow again")) { s.hunt(.area, ids, .censor) }
                 }
             }
         }
-        if live || !s.pickedClips.filter({ !$0.still }).isEmpty { found }
     }
-    /// What is looked for: only where there is footage to look through.
+    /// What is looked for. Faces and eyes only where there is footage to look through, people in any picture.
     @ViewBuilder private var found: some View {
-        SwitchRow(title: loc("Censor faces"), on: c.faces) { v in only(\.faces, v); if v, !live { s.hunt(.faces, ids, .censor) } }
-        if c.faces, !live, let x = one { again(c.faceState(file: x.clip.mediaFile, t0: x.clip.inPoint, t1: x.clip.outPoint), loc("Find faces again")) { s.hunt(.faces, ids, .censor) } }
-        SwitchRow(title: loc("Censor people"), on: c.people) { v in only(\.people, v) }
-        SwitchRow(title: loc("Blur only the eyes"), on: c.eyeBlur) { v in only(\.eyeBlur, v); if v, !live { s.hunt(.eyes, ids, .censor) } }
-        if c.eyeBlur, !live, let x = one { again(c.eyeState(file: x.clip.mediaFile, t0: x.clip.inPoint, t1: x.clip.outPoint), loc("Find eyes again")) { s.hunt(.eyes, ids, .censor) } }
+        let moves = live || !s.pickedClips.filter({ !$0.still }).isEmpty
+        if moves {
+            SwitchRow(title: loc("Censor faces"), on: c.faces, note: loc(live ? "Finds the faces in the picture under the layer, frame by frame" : "Finds every face in the clip and covers each one as it moves")) { v in only(\.faces, v); if v, !live { s.hunt(.faces, ids, .censor) } }
+            if c.faces, !live, let x = one { again(c.faceState(file: x.clip.mediaFile, t0: x.clip.inPoint, t1: x.clip.outPoint), loc("Find faces again")) { s.hunt(.faces, ids, .censor) } }
+        }
+        SwitchRow(title: loc("Censor people"), on: c.people, note: loc("Covers whole people, frame by frame")) { v in only(\.people, v) }
+        if moves {
+            SwitchRow(title: loc("Blur only the eyes"), on: c.eyeBlur, note: loc("Squares or blur over the eyes of every person, cat and dog")) { v in only(\.eyeBlur, v); if v, !live { s.hunt(.eyes, ids, .censor) } }
+            if c.eyeBlur, !live, let x = one { again(c.eyeState(file: x.clip.mediaFile, t0: x.clip.inPoint, t1: x.clip.outPoint), loc("Find eyes again")) { s.hunt(.eyes, ids, .censor) } }
+        }
     }
     /// The clip got longer or the box was moved since: it has to look once more.
     @ViewBuilder private func again(_ st: CensorTrackState, _ name: String, _ go: @escaping () -> Void) -> some View {
@@ -110,12 +119,6 @@ struct CensorRows: View {
         if !on { s.hunt(.area, ids, .censor) }
     }
 }
-private struct BarColor: View {
-    let color: RGBA, set: (RGBA) -> Void
-    @State private var now: RGBA?
-    var body: some View { ColorRow(title: L("Color", "Barva"), color: now ?? color, live: { now = $0 }, done: { if let c = now { set(c) }; now = nil }) }
-}
-
 // MARK: - The area in the picture
 
 /// The covered area and, when it follows something else, the box on that thing: moved and sized with the mouse.

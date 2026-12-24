@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-25: Mac 2.0, efekty přesně jako na iPhonu (Mac / 2.0 / 14)
+Krystof: "několik efektů nemá všechny nastavení jako má iphone (...) porovnávej prosím s 1.5.2 / 1.6".
+- Nastavení každého efektu jdou v pořadí iPhonu a používají jeho názvy ze sdíleného slovníku, ne vlastní.
+- Cenzura 1 začíná na celém obraze a AutoZoom končí na 120 %, jako na iPhonu. Dřív Mac začínal na obličejích a na 112 %.
+- Po přidání efektu se vpravo otevře jeho nastavení. Dřív zůstala otevřená Transformace a efekt vypadal, že nastavení nemá.
+- Schválně jinak zůstává Maska: na Macu začíná s rozmazaným pozadím, protože Mac nekreslí obrys člověka a bez toho by po zapnutí nebylo nic vidět.
+
 ## 2026-12-25: Mac 2.0, titulky, texty a GIFy (Mac / 2.0 / 16)
 - Titulky na jeden řádek nespojují konec věty se začátkem další, i když je řádek pak kratší. Výjimka: slovo, které by jen probliklo (pod 0,3 s), zůstane u věty za ním. Platí pro iPhone, Mac i Android, titulky na dva řádky se nemění.
 - Překlad je stejný motor jako na iPhonu (modely Mozilly na Macu), žádný server. Stahuje se jen po kliknutí na tlačítko s velikostí. Claude jazyk stáhnout nesmí, řekne si o to člověku.

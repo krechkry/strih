@@ -192,7 +192,7 @@ final class LayerClipTests: XCTestCase {
         c.effects.bloom = 0.5
         c.effects.grain = 0.4
         try await same(c, "vignette, glow and grain")
-        for k in [FXKind.vhs, .wiggle, .gaussianBlur, .dadcam, .lowQuality, .cameraShake, .stopMotion, .invertColor] {
+        for k in FXKind.allCases where k != .censorBar {   // (the bar needs eyes)
             var c = try await Drawn.clip()
             c.fxs = [ClipFX.factory(k)]
             try await same(c, k.rawValue)
@@ -223,18 +223,20 @@ final class LayerClipTests: XCTestCase {
         over.transform.scale = 0.4
         over.effects.vignette = 1
         over.effects.grain = 0.8
-        over.fxs = [ClipFX.factory(.gaussianBlur)]
-        var p = Project(name: "x")
-        p.clips = [under]
-        let plain = try await frames(p, at: [1])[0]
-        p.overlays = [Overlay.of(over, at: 0, canvas: p.canvas.aspect)]
-        p.normalizeOverlays()
-        let with = try await frames(p, at: [1])[0]
-        func at(_ d: [UInt8], _ x: Int, _ y: Int) -> [Int] { (0..<3).map { Int(d[(y * 180 + x) * 4 + $0]) } }
-        for (x, y) in [(4, 4), (175, 4), (4, 315), (90, 20)] {
-            for (a, b) in zip(at(plain, x, y), at(with, x, y)) { XCTAssertEqual(Double(a), Double(b), accuracy: 2, "\(x) \(y)") }
+        for k in FXKind.wholeFrame.sorted(by: { $0.rawValue < $1.rawValue }) {
+            over.fxs = [ClipFX.factory(k)]
+            var p = Project(name: "x")
+            p.clips = [under]
+            let plain = try await frames(p, at: [1])[0]
+            p.overlays = [Overlay.of(over, at: 0, canvas: p.canvas.aspect)]
+            p.normalizeOverlays()
+            let with = try await frames(p, at: [1])[0]
+            func at(_ d: [UInt8], _ x: Int, _ y: Int) -> [Int] { (0..<3).map { Int(d[(y * 180 + x) * 4 + $0]) } }
+            for (x, y) in [(4, 4), (175, 4), (4, 315), (90, 20)] {
+                for (a, b) in zip(at(plain, x, y), at(with, x, y)) { XCTAssertEqual(Double(a), Double(b), accuracy: 2, "\(k) \(x) \(y)") }
+            }
+            XCTAssertNotEqual(at(plain, 90, 160), at(with, 90, 160), "\(k)")
         }
-        XCTAssertNotEqual(at(plain, 90, 160), at(with, 90, 160))
     }
 
     // MARK: Sound

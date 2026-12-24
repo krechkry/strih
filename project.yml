@@ -250,6 +250,7 @@ targets:
       - path: Mac/App/Lanes.swift
       - path: Mac/App/Search.swift
       - path: Mac/App/Keymap.swift
+      - path: Mac/App/EffectDials.swift
       - path: Tests
         includes:
           - AdjustTests.swift
