@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, build 4 (Mac / 2.0 / 02)
+Krystof: "Postav rovnou build 4 na Mac."
+- V buildu je, co bylo hotové a vyzkoušené, když se stavělo: okno po buildu 2, timeline, Média, podcast a vlog, Uklidit, In a Out, kdo mluví. Na rozdělané se nečekalo.
+- Projekt z buildu 2 nebo 3 se otevře stejný. Ověřeno na projektech z buildu 3: obraz i zvuk z exportu jsou stejné, krok zpět funguje.
+- Když se kamera v podcastu má změnit do 0,4 s od střihu, změní se přímo ve střihu. Jinak v obraze na jeden snímek cukla stará kamera.
+- Když appka neví, kdo je na které kameře, a Claude jí to řekne, otázka zmizí. Dřív svítila dál.
+- V PDF přehledu mají záběry stejná jména jako v okně, ne jméno souboru uvnitř appky.
+
 ## 2026-12-24: Mac 2.0, GIFy a Moje věci v Médiích (Mac / 2.0 / 07)
 Krystof: "nedává smysl, že gify jsou v kategorii look ... je to typ médií a zároveň tam můžeš mít nějaký svoje assets", "nehledal bych gify v kategorii úprav".
 - Záložka Záběry se jmenuje Média. Stálé složky jsou pod záběry projektu, oddělené čarou a nadpisem, protože patří všem projektům.
