@@ -71,7 +71,8 @@ final class SmoothFrames: @unchecked Sendable {
     func interpolate(cur: CVPixelBuffer, next: CVPixelBuffer, phase: Double, time: CMTime, work: CGSize,
                      preview: Bool = false, completion: @escaping (CIImage) -> Void) {
         #if !targetEnvironment(simulator)
-        if #available(iOS 26.0, *), VTFrameRateConversionConfiguration.isSupported {
+        // (macOS 15 has the class but not this question, asking it there ends the app)
+        if #available(iOS 26.0, macOS 26.0, *), VTFrameRateConversionConfiguration.isSupported {
             let slot = acquire()
             queue.async {
                 let out = autoreleasepool {
@@ -93,7 +94,7 @@ final class SmoothFrames: @unchecked Sendable {
     func motionBlur(cur: CVPixelBuffer, prev: CVPixelBuffer?, next: CVPixelBuffer?, strength: Double, time: CMTime,
                     work: CGSize, preview: Bool = false, completion: @escaping (CIImage) -> Void) {
         #if !targetEnvironment(simulator)
-        if #available(iOS 26.0, *), VTMotionBlurConfiguration.isSupported {
+        if #available(iOS 26.0, macOS 26.0, *), VTMotionBlurConfiguration.isSupported {
             let slot = acquire()
             queue.async {
                 let out = autoreleasepool {

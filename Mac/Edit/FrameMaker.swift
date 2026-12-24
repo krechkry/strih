@@ -72,7 +72,10 @@ enum FrameMaker {
         for (i, (image, text)) in pictures.enumerated() {
             let row = i / columns, above = high[..<row].reduce(0) { $0 + $1 + strip + gap }
             let x = i % columns * w, y = whole - above - high[row], s = fit(image)
-            ctx.draw(image, in: CGRect(x: Double(x) + (size.width - s.width) / 2, y: Double(y) + (Double(high[row]) - s.height) / 2, width: s.width, height: s.height))
+            // (in steps: the older compiler of the CI can't tell the types apart in one line)
+            let left: CGFloat = CGFloat(x) + (size.width - s.width) / 2
+            let low: CGFloat = CGFloat(y) + (CGFloat(high[row]) - s.height) / 2
+            ctx.draw(image, in: CGRect(x: left, y: low, width: s.width, height: s.height))
             text.draw(at: CGPoint(x: x + 4, y: y - strip + 2), withAttributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor.white])
         }
         NSGraphicsContext.restoreGraphicsState()
