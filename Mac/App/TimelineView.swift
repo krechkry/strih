@@ -47,7 +47,7 @@ final class TimelineView: NSView {
     private var copying = false
     private(set) var px = 80.0
     private(set) var ox: CGFloat = -TimelineView.pad
-    private var oy: CGFloat = 0
+    private(set) var oy: CGFloat = 0
     private var fitted = false
     /// How wide it was the last time.
     private var laid = 0.0

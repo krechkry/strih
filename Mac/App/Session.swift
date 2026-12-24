@@ -321,6 +321,7 @@ final class Session {
             q.musicToEnd(from: was)
             q.hear(since: was)
             if q.tracks != nil { q.applySwitches() }
+            if q.isRigged, was.isRigged, !q.isInStep, was.isInStep { throw EditError(Self.together) }
         }
         let was = p
         do { try doc.change(what, still: still, settled: settled, body) } catch {
@@ -332,6 +333,12 @@ final class Session {
         after(at) { try $0.change(what, still: still, settled: settled, body) }
         sayGone(was)
         return true
+    }
+
+    /// What would put a camera of a podcast out of step with the sound isn't done at all.
+    nonisolated static var together: String {
+        L("The cameras and microphones of a podcast hold together, so one of them can't move alone. Take a passage out in the text, change the camera with a click on another one.",
+          "Kamery a mikrofony podcastu drží pohromadě, jedna sama se posunout nedá. Kus vystřihneš v textu, kameru změníš kliknutím na jinou.")
     }
 
     /// A change of the folders and names only: nothing in the video moves, so the player isn't touched.

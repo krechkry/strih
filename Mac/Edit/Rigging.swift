@@ -47,6 +47,36 @@ extension Project {
         return out
     }
 
+    /// Do all cameras and microphones still play the same moment at the same time?
+    var isInStep: Bool {
+        guard let rig else { return true }
+        let by = Dictionary(rig.parts.filter { $0.at != nil }.map { ($0.file, $0) }, uniquingKeysWith: { a, _ in a })
+        let files = cameraFiles, lanes = rigLanes
+        var some: [RigSpan] = []
+        /// false: it doesn't run at its own speed any more
+        func add(_ c: Clip, _ start: Double) -> Bool {
+            guard let p = by[c.mediaFile] else { return true }
+            guard c.reversed == nil, !c.still, abs(c.duration * p.rate - (c.outPoint - c.inPoint)) < 0.03 else { return false }
+            some.append(RigSpan(from: start, to: start + c.duration, clock: p.clock(c.inPoint)))
+            return true
+        }
+        for (c, start) in zip(clips, clipStarts) where files[c.mediaFile] == 1 && !add(c, start) { return false }
+        for o in overlays where isRigLayer(o, files, lanes) != nil { if let c = o.clip?.clip, !add(c, o.start) { return false } }
+        for a in audio {
+            guard let p = by[a.file] else { continue }
+            guard abs(a.speed - p.rate) < 0.001 else { return false }
+            some.append(RigSpan(from: a.start, to: a.end, clock: p.clock(a.inPoint)))
+        }
+        some.sort { $0.from < $1.from }
+        var last: RigSpan?
+        for s in some {
+            guard let l = last else { last = s; continue }
+            if l.to - s.from > 0.03, abs(l.clock + s.from - l.from - s.clock) > 0.03 { return false }
+            if s.to > l.to { last = s }
+        }
+        return true
+    }
+
     /// The camera a layer is, by its track: a piece of the same recording put somewhere else by hand is a picture like
     /// any other.
     private func isRigLayer(_ o: Overlay, _ files: [String: Int], _ lanes: [Int: Int]) -> Int? {
@@ -222,28 +252,38 @@ extension Project {
     /// More cameras or microphones to a podcast that may be cut already: they play the same moments as what is there.
     /// `parts`: all of it. A camera that has its place keeps it, the sounds are laid anew.
     mutating func joinRig(_ parts: [Rig.Part], made: [String: Clip]) {
-        let was = Set(rig?.cameras ?? [])
+        let was = Set(rig?.cameras ?? []), heard = earFiles
         rig?.parts = parts
         let spans = rigSpans
         guard !spans.isEmpty else { return layRig(parts, made: made) }
         let files = Set(parts.map(\.file))
         for k in clips.indices where files.contains(clips[k].mediaFile) { clips[k].volume = 0 }
         for n in rig!.cameras where !was.contains(n) { layCamera(n, spans, made) }
-        rigSounds(spans)
+        rigSounds(spans, before: heard)
         coverRig()
     }
-    /// The sounds of the podcast as `heard` of its parts says, as loud as each was.
-    private mutating func rigSounds(_ spans: [RigSpan]) {
-        let files = Set((rig?.parts ?? []).map(\.file)), was = Dictionary(audio.filter { files.contains($0.file) }.map { ($0.file, $0) }, uniquingKeysWith: { a, _ in a })
+    /// The sounds of the podcast as `heard` of its parts says, as loud as each was. What was heard `before` stays as it
+    /// is, also where the person took a cough out of it.
+    private mutating func rigSounds(_ spans: [RigSpan], before: Set<String>) {
+        let files = Set((rig?.parts ?? []).map(\.file)), was = Dictionary(grouping: audio.filter { files.contains($0.file) }, by: \.file)
         audio.removeAll { files.contains($0.file) }
         laySounds(spans)
-        for k in audio.indices { if let w = was[audio[k].file] { (audio[k].volume, audio[k].speech) = (w.volume, w.speech) } }
+        for (f, old) in was {
+            guard let k = audio.firstIndex(where: { $0.file == f }) else { continue }
+            if before.contains(f), earFiles.contains(f) {
+                let lane = audio[k].lane
+                audio.removeAll { $0.file == f }
+                audio += old.map { var a = $0; a.lane = lane; return a }
+            } else { for i in audio.indices where audio[i].file == f { (audio[i].volume, audio[i].speech) = (old[0].volume, old[0].speech) } }
+        }
     }
+    private var earFiles: Set<String> { Set((rig?.parts ?? []).filter { $0.heard && $0.at != nil }.map(\.file)) }
     /// This recording is heard, or not.
     mutating func hear(_ file: String, _ on: Bool) {
         guard let k = rig?.parts.firstIndex(where: { $0.file == file }), rig!.parts[k].heard != on else { return }
+        let was = earFiles
         rig!.parts[k].heard = on
-        rigSounds(rigSpans)
+        rigSounds(rigSpans, before: was)
     }
 
     /// What new cameras and microphones are laid to: the podcast as it is, or the one camera it began with. nil: there
@@ -494,6 +534,27 @@ extension Project {
         for o in overlays where ids.contains(o.id) { guard let f = o.clip?.clip.mediaFile, files.contains(f) else { return nil }; out.append(o.start...o.end) }
         for a in audio where ids.contains(a.id) { guard files.contains(a.file) else { return nil }; out.append(a.start...a.end) }
         return out.isEmpty ? nil : out
+    }
+
+    /// What to delete means here. Camera 1 is the talk itself: a piece of it goes out of everything. A piece of another
+    /// camera is only its picture, a piece of a microphone only its sound.
+    struct RigDelete: Equatable { var talk: [ClosedRange<Double>] = [], pictures: [RigShot] = [], hidden = 0, sounds: Set<UUID> = [], rest: Set<UUID> = [] }
+    func rigDelete(_ ids: Set<UUID>) -> RigDelete {
+        let files = cameraFiles, lanes = rigLanes, mics = Set(rig?.parts.filter { $0.at != nil }.map(\.file) ?? [])
+        var d = RigDelete()
+        for (c, start) in zip(clips, clipStarts) where ids.contains(c.id) { if files[c.mediaFile] == 1 { d.talk.append(start...(start + c.duration)) } else { d.rest.insert(c.id) } }
+        for o in overlays where ids.contains(o.id) {
+            guard let n = isRigLayer(o, files, lanes) else { d.rest.insert(o.id); continue }
+            if o.isOff { d.hidden += 1 } else { d.pictures.append(RigShot(from: o.start, to: o.end, camera: n)) }
+        }
+        for a in audio where ids.contains(a.id) { if mics.contains(a.file) { d.sounds.insert(a.id) } else { d.rest.insert(a.id) } }
+        d.rest.formUnion(ids.subtracting(clips.map(\.id)).subtracting(overlays.map(\.id)).subtracting(audio.map(\.id)))
+        return d
+    }
+    /// A microphone that has nothing left isn't heard any more.
+    mutating func quietRig() {
+        let left = Set(audio.map(\.file))
+        for k in rig?.parts.indices ?? 0..<0 where rig!.parts[k].heard && !left.contains(rig!.parts[k].file) { rig!.parts[k].heard = false }
     }
 
     /// Only this part of the timeline stays.

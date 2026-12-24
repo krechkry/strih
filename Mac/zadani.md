@@ -90,6 +90,18 @@ Pravidla jsou z porovnání s ručním střihem Krystofa, na skutečném projekt
 - **Velké záběry na disku:** `start --link --to "SLOŽKA"`, na disk se nic nezapíše.
 - **K náhledu patří seznam:** použité záběry (soubor, od, do, pohyb, jiné pokusy) a vyřazené s důvodem jedním slovem. Zvlášť napiš vyřazené, které ve videu nic nenahrazuje (námět v něm úplně chybí), a záběry, u kterých není jasné, do které části patří. Na to se Krystof ptá nejdřív.
 
+## Celý podcast nebo vlog
+
+**Podcast** (kamery, k tomu třeba mikrofony, jeden projekt na díl):
+1. `start` nad složkou, potom `edit` s `line_up`. Odpověď řekne, co se srovnalo a co ne. Co se nesrovnalo, nehádej a napiš to do odevzdání.
+2. Přečti celý přepis (`sentences`) a vystřihni, co tam být nemusí (`cut_words` s kterýmkoliv mikrofonem platí pro všechno naráz). Potom `clean`.
+3. `cameras`, u klidného rozhovoru `"pace":"calm"`. Podívej se na pár střihů (`frames`), jestli je vidět ten, kdo mluví.
+4. `mix` s cílem podcast, `parts` podle témat a `write PROJEKT chapters`.
+
+**Vlog**: `start`, `edit` s `vlog`, přečti a zkrať, `clean` i s opakovanými větami, `over` (nejdřív se podívej, co na záběrech je, ať sedí k větě), hudba a `mix`.
+
+Obojí je jen první verze. Dobrý díl dělá až čtení.
+
 ## Klipy z dlouhého podcastu
 
 1. `footage` a `start` jako výš, jeden projekt pro každý klip. Tvar `--canvas 9:16`, obraz na šířku sám najede na toho, kdo mluví.

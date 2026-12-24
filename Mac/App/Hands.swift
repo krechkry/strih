@@ -158,7 +158,11 @@ extension Session {
             return transition(nil, at: id)
         }
         if !keysInHand.isEmpty { return removePickedKeys() }
-        guard let ids = free(picked), !ids.isEmpty else { return }
+        guard var ids = free(picked), !ids.isEmpty else { return }
+        if p.isRigged {
+            ids = removeFromPodcast(ids)
+            if ids.isEmpty { return }
+        }
         if close ?? closeGaps, rigLocked() { return }
         let c = close ?? closeGaps, first = p.picture.all.filter { ids.contains($0.id) }.map(\.start).min()
         arrange(L("Delete", "Smazat"), at: c ? first.map { min($0, stage.time) } : nil) { $0.takeOut(ids, close: c) }

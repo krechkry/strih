@@ -36,7 +36,13 @@ NEW IN MAC 2.0
 - Sort in one click: talking, b-roll, photos, music, sound effects, ambience and voice go into folders, and downloaded sounds called by numbers get a name you understand, like "Whoosh" or "Music, calm, piano". You see everything first and can leave anything out. Works offline, files on the disk never change, and it is all one step back.
 - Claude can tidy the footage too: it makes folders, moves and names many things at once by what is in them. What you put somewhere or named by hand stays yours.
 - Taking footage out of a project can be undone. Select all works in the Footage panel, and Enter renames footage and folders.
-- Three quick ways to start: captions for a video, a reel from your footage, clips from an interview. Drop a video anywhere and the app asks what to do with it.
+- A whole podcast from several cameras: drop in the cameras and the microphones and the app lines them up by their sound, exactly, even after three hours. Then you cut by reading: a deleted sentence leaves every camera and every microphone at once.
+- The cameras change by who speaks: calm, normal or lively, a wide shot now and then, and never because of a short "yes". Every change can be moved or made by hand, with the number keys too.
+- Clean up a talk in one step: long pauses, every "um" and sentences said again, each of them only if you want.
+- Vlog: the shots line up by when they were filmed, what you say to the camera holds the video together, and the app offers the other shots over it, by one or all at once.
+- Podcast and Vlog have their steps on the left, one after another. Nothing happens by itself, and every step can be taken back.
+- Short vertical clips out of a finished podcast, without adding anything again.
+- Six clear ways to start: captions, a reel, a vlog, a podcast, clips from an interview, or an empty project. Drop files anywhere and the app offers only what makes sense for them.
 - Captions in one click, with a wall of styles, your own styles, find and replace, and cutting the video by its text.
 - Music with beats, voice cleaning, LUTs and colors, effects and transitions from the iPhone.
 - Export with a real preview, presets by where the video goes, and captions as a separate file.
@@ -80,7 +86,13 @@ NOVÉ V MACU 2.0
 - Roztřídit jedním klikem: mluvené, ilustrační, fotky, hudba, zvukové efekty, atmosféry a hlas jdou do složek a stažené zvuky s nesmyslnými čísly dostanou jméno, kterému rozumíš, třeba "Švih" nebo "Hudba, klidná, klavír". Nejdřív všechno vidíš a cokoliv můžeš vynechat. Funguje bez internetu, soubory na disku se nemění a celé je to jeden krok zpět.
 - Záběry umí uklidit i Claude: založí složky, přesune a pojmenuje hodně věcí najednou podle toho, co v nich je. Co jsi zařadil nebo pojmenoval ručně, to nechá být.
 - Vyřazení záběru z projektu jde vrátit. Vybrat vše funguje i v panelu Záběry a Enter přejmenuje záběr i složku.
-- Tři rychlé začátky: titulky k videu, reelsko ze záběrů, klipy z rozhovoru. Video pustíš kamkoliv do okna a appka se zeptá, co s ním.
+- Celý podcast z několika kamer: hoď dovnitř kamery i mikrofony a appka je sama srovná podle zvuku, přesně i po třech hodinách. Pak stříháš čtením: smazaná věta zmizí ze všech kamer i mikrofonů naráz.
+- Kamery se střídají podle toho, kdo mluví: klidně, normálně nebo svižně, občas celek, a nikdy kvůli krátkému "jo". Každý střih jde posunout nebo udělat ručně, i klávesou s číslem.
+- Vyčistit řeč jedním krokem: dlouhé pauzy, každé "ehm" a věty řečené znovu, každé zvlášť a jen když chceš.
+- Vlog: záběry se seřadí podle času natočení, video drží pohromadě to, co říkáš do kamery, a ostatní záběry appka nabídne přes řeč, po jednom nebo všechny.
+- Podcast a Vlog mají vlevo kroky jeden za druhým. Nic se nestane samo a každý krok jde vrátit.
+- Krátké klipy na výšku z hotového podcastu, bez dalšího vkládání.
+- Šest jasných začátků: titulky, reelsko, vlog, podcast, klipy z rozhovoru, nebo prázdný projekt. Soubory pustíš kamkoliv do okna a appka nabídne jen to, co s nimi dává smysl.
 - Titulky jedním klikem, stěna stylů, vlastní styly, najít a nahradit a stříhání videa podle textu.
 - Hudba s rytmem, čištění hlasu, LUT a barvy, efekty a přechody z iPhonu.
 - Export se skutečným náhledem, předvolby podle toho, kam video jde, a titulky jako zvláštní soubor.

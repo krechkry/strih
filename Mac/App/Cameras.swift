@@ -168,6 +168,36 @@ extension Session {
         return true
     }
 
+    /// Delete in a podcast, by what it is a piece of. What is left over is nothing of the podcast.
+    func removeFromPodcast(_ ids: Set<UUID>) -> Set<UUID> {
+        let d = p.rigDelete(ids), long = p.duration
+        if !d.talk.isEmpty {
+            if rigLocked() { return [] }
+            let all = p.clips.filter { !$0.isGap }.reduce(0) { $0 + $1.duration }, gone = d.talk.reduce(0) { $0 + $1.upperBound - $1.lowerBound }
+            guard gone < all - 0.5 else {
+                Desk.shared.say(L("This is the whole episode. Split it with the B key at the start and at the end of what should go, then delete only that piece.",
+                                  "Tohle je celý díl. Rozděl ho klávesou B na začátku a na konci toho, co má pryč, a smaž jen ten kus."), bad: true)
+                return []
+            }
+            guard change(L("Delete", "Smazat"), at: min(d.talk.map(\.lowerBound).min()!, stage.time), settled: true, { $0.cutThrough(d.talk) }) else { return [] }
+            let s = (long - p.duration).secs
+            Desk.shared.say(L("\(s) out of all cameras and microphones.", "Vystřiženo ze všech kamer i mikrofonů: \(s)."))
+        } else if !d.pictures.isEmpty || !d.sounds.isEmpty {
+            change(L("Delete", "Smazat"), settled: true) { q in
+                q.show(d.pictures.map { Project.RigShot(from: $0.from, to: $0.to, camera: 1) })
+                q.takeOut(d.sounds, close: false)
+                q.quietRig()
+            }
+            if d.pictures.isEmpty {
+                Desk.shared.say(L("Only this microphone is silent there, the talk goes on.", "Ztichl tu jen tenhle mikrofon, povídání běží dál."))
+            } else { Desk.shared.say(L("Another camera is seen there now. To take out the talk too, delete it in the text or on V1.", "Je tu teď vidět jiná kamera. Když má zmizet i řeč, smaž ji v textu nebo na V1.")) }
+        } else if d.hidden > 0 {
+            Desk.shared.say(L("This camera isn't seen here, so there is nothing to delete. To take out the talk, delete it in the text or on V1.", "Tahle kamera tu není vidět, není co smazat. Řeč smažeš v textu nebo na V1."))
+        }
+        picked = d.rest
+        return d.rest
+    }
+
     /// A track of the podcast that is locked would stay where it is while the others move.
     func rigLocked() -> Bool {
         guard p.isRigged, let t = p.tracks, !t.locked.isEmpty else { return false }
@@ -286,7 +316,7 @@ struct CamerasStep: View {
                     ForEach(lost, id: \.file) { LostRow(s: s, x: $0) }
                 }
                 if !more.isEmpty {
-                    Button(more.count == 1 ? L("Line up \(more[0].name) too", "Srovnat i \(more[0].name)") : L("Line up \(more.count) more from the footage", "Srovnat další ze záběrů (\(more.count))")) { job.begin(s, adding: more) }.buttonStyle(Plain())
+                    Button(more.count == 1 ? L("Line up \(more[0].name) too", "Srovnat taky: \(more[0].name)") : L("Line up \(more.count) more from the footage", "Srovnat další ze záběrů (\(more.count))")) { job.begin(s, adding: more) }.buttonStyle(Plain())
                 }
                 if !waits { Button(L("Add a camera or sound…", "Přidat kameru nebo zvuk…")) { s.addCameras() }.buttonStyle(Plain()) }
             }

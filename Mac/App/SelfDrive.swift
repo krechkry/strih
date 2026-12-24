@@ -339,7 +339,7 @@ enum SelfDrive {
         }
         guard let s = Desk.shared.session, let v = s.zoom.view else { throw EditError("no timeline") }
         let o = v.convert(CGPoint.zero, to: w.contentView), top = CGPoint(x: o.x, y: w.contentView!.isFlipped ? o.y : w.contentView!.bounds.height - o.y)
-        func spot(_ time: Double, _ y: CGFloat, _ dx: CGFloat = 0) -> CGPoint { CGPoint(x: top.x + TimelineView.head + CGFloat(time * v.px) - v.ox + dx, y: top.y + y) }
+        func spot(_ time: Double, _ y: CGFloat, _ dx: CGFloat = 0) -> CGPoint { CGPoint(x: top.x + TimelineView.head + CGFloat(time * v.px) - v.ox + dx, y: top.y + y - (y > TimelineView.ruler ? v.oy : 0)) }
         let video = v.rows.first { $0.kind == .pic(1) }!, highest = v.rows.first { $0.kind.isPic }!, lowest = v.rows.last!
         let clips = v.items.filter { $0.kind == .pic(1) }.sorted { $0.start < $1.start }
         switch first {
