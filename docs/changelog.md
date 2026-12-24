@@ -20,8 +20,9 @@ NEW IN MAC 2.0
 - The tools you know from the iPhone, with the same icons, names and order, between the picture and the timeline. Move the mouse over a group and it opens.
 - Crop in the picture, Chroma Key, person mask, freeze, reverse, duplicate, speed curves, motion blur, Remove silence, Slip, adjustment layers and keyframes, the same as on the iPhone.
 - GIFs: arrows, circles and the green guy over your video, in any color.
-- Find a function: press Shift and space and type what you want to do. It knows other names for things too.
-- Your own keyboard shortcuts: start from Bombocut, DaVinci Resolve or Premiere Pro, change any key, or load your own set from DaVinci.
+- Find a function: press Shift and space and type what you want to do. It knows other names for things too, in English and Czech, and it forgives typing mistakes.
+- Your own keyboard shortcuts: start from Bombocut, DaVinci Resolve or Premiere Pro, change any key, or load your own set from DaVinci. You see what will change before it does.
+- Everything is in the menus too, with smaller things on top: speeds in one click, mirror, one look or transition on the whole video, captions as SRT.
 - Sort your footage by time, name or length, and show only what isn't in the video yet.
 - Three quick ways to start: captions for a video, a reel from your footage, clips from an interview. Drop a video anywhere and the app asks what to do with it.
 - Captions in one click, with a wall of styles, your own styles, find and replace, and cutting the video by its text.
@@ -48,8 +49,9 @@ NOVÉ V MACU 2.0
 - Nástroje, které znáš z iPhonu, se stejnými ikonami, jmény a pořadím, mezi obrazem a timeline. Najeď myší na skupinu a rozbalí se.
 - Ořez přímo v obraze, Chroma Key, maska člověka, zmrazení, pozpátku, duplikování, křivky rychlosti, motion blur, Odstranit ticho, Slip, vrstva úprav a keyframy, stejně jako na iPhonu.
 - GIFy: šipky, kroužky a zelenej týpek přes video, v jakékoliv barvě.
-- Najít funkci: zmáčkni Shift a mezerník a napiš, co chceš udělat. Zná i jiná jména věcí.
-- Vlastní klávesové zkratky: začni z Bombocutu, DaVinci Resolve nebo Premiere Pro, změň kteroukoliv klávesu, nebo si načti svoji sadu z DaVinci.
+- Najít funkci: zmáčkni Shift a mezerník a napiš, co chceš udělat. Zná i jiná jména věcí, česky i anglicky, a odpustí překlep.
+- Vlastní klávesové zkratky: začni z Bombocutu, DaVinci Resolve nebo Premiere Pro, změň kteroukoliv klávesu, nebo si načti svoji sadu z DaVinci. Nejdřív uvidíš, co se změní.
+- Všechno je i v horních menu, a k tomu menší věci: rychlost jedním klikem, zrcadlení, jeden vzhled nebo přechod na celé video, titulky jako SRT.
 - Záběry seřadíš podle času, jména nebo délky a ukážeš si jen ty, co ve videu ještě nejsou.
 - Tři rychlé začátky: titulky k videu, reelsko ze záběrů, klipy z rozhovoru. Video pustíš kamkoliv do okna a appka se zeptá, co s ním.
 - Titulky jedním klikem, stěna stylů, vlastní styly, najít a nahradit a stříhání videa podle textu.

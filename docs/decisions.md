@@ -28,6 +28,9 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Motion blur, křivka rychlosti, klíčové snímky, vrstva úprav a odstranění ticha používají přesně stejný kód jako iPhone, okno je jen ovládá.
 - Přehrávání a krokování není v menu (přání Krystofa), zůstaly klávesy a Najít funkci.
 - Klávesy: tři hotové sady a vlastní změny nad nimi. Z DaVinci se bere soubor se sadou, kterou si Resolve sám ukládá, appka ho jen čte. Klávesy, které patří systému (Cmd Q, Cmd H, Esc), se přenastavit nedají. Premiere je zatím jen jako hotová sada.
+- Sada z DaVinci se nejdřív ukáže (stará a nová klávesa u každého příkazu) a použije se až po potvrzení. Stejné klávesy v jiném pořadí se za změnu nepočítají.
+- Menší věci bez vlastního místa v liště (hotové rychlosti, zrcadlit, vzhled na všechny klipy, vrátit na původní, SRT) jsou v horním menu a v Najít funkci, do lišty nepatří.
+- Najít funkci odpouští překlepy, jen když přesně nic nesedí: jedno písmeno, u slov od osmi písmen dvě, záměna i a y se nepočítá.
 - Okno po dvojkliku dělalo jen systémovou "správnou velikost", tu appka teď říká sama: celá volná plocha obrazovky.
 - Nový zkušební build má číslo 2 a je vidět v Nastavení. Výměna staré zkušební appky za novou s jiným podpisem ad hoc: projekty, styly i povolené složky zůstaly (zkoušeno v sandboxu pod zkušebním jménem).
 - Pravá strana má nástroje ve stejném pořadí jako lišta. Barvy věcí na timeline jsou podle iPhonu.
