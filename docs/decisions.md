@@ -13,6 +13,17 @@ Krystof: "potřeboval bych rozhodně složky, podobně jako v DaVinci", "aby mi 
 - Hlas a mluvené záběry se pojmenují podle toho, co se v nich říká, ne podle toho, kdo to je. Jméno člověka appka neodhaduje.
 - Bez vlastních pravidel a chytrých složek. Nejdřív ať je jasné, že stačí tohle.
 
+## 2026-12-24: Mac 2.0, označený úsek In a Out (Mac / 2.0 / 10)
+Krystof: "jakmile mám in and out sekci zvolenou, tak všechny efekty nebo operace, které se vztahují na celou timeline, se budou vztahovat jenom na ten výřez".
+- Jedno pravidlo na jednom místě pro okno i Clauda: vybraná věc, potom úsek, jinak celé video.
+- Filtr a efekt přes úsek je vrstva úprav, klipy se nestříhají. Další filtr ve stejném úseku mění tu samou vrstvu, nepřibývají další. Vrstva se zkrátí s vystřiženými pauzami a s rychlostí.
+- Nový In za starým Out začíná nový úsek, jako v DaVinci.
+- Co umí jen celý klip (hlasitost, rychlost, ztlumení), platí pro klipy v úseku a appka to napíše.
+- Řádek titulků na okraji úseku se bere celý podle toho, kde ho je víc. Úsek označený od oka jinak půlí věty.
+- Uklidit stopy je vždycky pro celé video: stopa a její vypínače jdou přes celé video, úklid jen kousku by změnil obraz jinde. Appka to řekne.
+- Auto mix úseku nesrovnává celkovou hlasitost souboru při exportu, jinak by se změnil i zbytek videa. Změna je ve společném kódu s iPhonem, tam se nic nemění, dokud úsek nikdo nepošle.
+- Slovo, které má v přepisu začátek ještě v tichu, po Odstranit ticho z titulků nezmizí. Podle kódu je ta chyba i na iPhonu, na zařízení to nikdo nezkoušel.
+
 ## 2026-12-24: Mac 2.0, kdo mluví (Mac / 2.0 / 02)
 Krystof schválil, že Mac smí stáhnout další model na rozlišení hlasů ("Ano, přidej to").
 - Stahuje se 22 MB a jen po kliknutí. Appka se zeptá nad přepisem rozhovoru, protože tam to je potřeba, a jednou odmítnuté už nenabízí.

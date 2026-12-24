@@ -13,6 +13,8 @@ struct Transcript: NSViewRepresentable {
     var find = ""
     /// The selection is a passage right away (picking clips), otherwise it waits for Backspace.
     var marksOnSelect = false
+    /// Only words in these stretches of the timeline are worked with, the others are pale. nil: all of them.
+    var only: [ClosedRange<Double>]?
     /// The words where somebody else starts to speak, and what they are called.
     var voices: [Speakers.Start] = []
     var onVoice: ((Int) -> Void)?
@@ -29,7 +31,7 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
     private var ranges: [NSRange] = []
     private var names: [(range: NSRange, person: Int)] = [], voiced: [Speakers.Start] = []
     private var shown: [CaptionWord] = [], sized: CGFloat = 0, lit: Int?, dark: Bool?
-    private var selected: ClosedRange<Int>?
+    private var selected: ClosedRange<Int>?, aimedAt: [ClosedRange<Double>]?
 
     final class Text: NSTextView {
         var word: ((Int) -> Void)?, keys: ((NSEvent) -> Bool)?, done: (() -> Void)?
@@ -144,11 +146,23 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
             text.selectedTextAttributes = [.backgroundColor: Ink.nsLime.withAlphaComponent(d ? 0.35 : 0.7)]
             paint()
             if let top, let y = place(of: top) { contentView.scroll(to: NSPoint(x: 0, y: y)); reflectScrolledClipView(contentView) }
-        } else if old.marks != t.marks || old.find != t.find { paint() }
+        } else if old.marks != t.marks || old.find != t.find || old.only != t.only { paint() }
         if old.find != t.find, !t.find.isEmpty, let k = found.first { text.scrollRangeToVisible(ranges[k]) }
+        // the marked part comes into view
+        if t.only != aimedAt {
+            aimedAt = t.only
+            if t.only != nil, let k = shown.indices.first(where: { !isOut($0) }) { DispatchQueue.main.async { [weak self] in self?.top(k) } }
+        }
     }
 
     private var found: [Int] { now.find.count < 2 ? [] : shown.indices.filter { shown[$0].text.range(of: now.find, options: [.caseInsensitive, .diacriticInsensitive]) != nil } }
+
+    /// The word lies outside of what is worked with.
+    private func isOut(_ k: Int) -> Bool {
+        guard let some = now.only else { return false }
+        let m = (shown[k].start + shown[k].end) / 2
+        return !some.contains { $0.contains(m) }
+    }
 
     private func paint() {
         guard let s = text.textStorage, s.length > 0 else { return }
@@ -156,7 +170,7 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
         marker.removeTemporaryAttribute(.foregroundColor, forCharacterRange: all)
         marker.marks = []
         s.beginEditing()
-        for r in ranges { s.addAttribute(.foregroundColor, value: Ink.nsText, range: r) }
+        for (k, r) in ranges.enumerated() { s.addAttribute(.foregroundColor, value: isOut(k) ? Ink.nsFaint : Ink.nsText, range: r) }
         for m in now.marks where m.upperBound < ranges.count {
             marker.marks.append((NSUnionRange(ranges[m.lowerBound], ranges[m.upperBound]), Ink.nsLime))
             for k in m { s.addAttribute(.foregroundColor, value: Ink.nsOnLime, range: ranges[k]) }
@@ -189,7 +203,9 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
     /// The selection always holds whole words.
     private func select() {
         let r = text.selectedRange()
-        let hit = ranges.indices.filter { NSIntersectionRange(ranges[$0], r).length > 0 }
+        var hit = ranges.indices.filter { NSIntersectionRange(ranges[$0], r).length > 0 }
+        // (all of it is all of the marked part)
+        if now.only != nil, !hit.isEmpty, hit.count == ranges.count { hit = hit.filter { !isOut($0) } }
         guard let a = hit.first, let b = hit.last else { return pick(nil) }
         if now.marksOnSelect { text.setSelectedRange(NSRange(location: r.location + r.length, length: 0)) } else { text.setSelectedRange(NSUnionRange(ranges[a], ranges[b])) }
         pick(a...b)
@@ -200,6 +216,11 @@ final class TranscriptScroll: NSScrollView, NSTextViewDelegate {
         guard y > 1, let l = text.layoutManager, let c = text.textContainer else { return nil }
         let at = l.characterIndex(for: NSPoint(x: 60, y: y - text.textContainerInset.height + 4), in: c, fractionOfDistanceBetweenInsertionPoints: nil)
         return word(at)
+    }
+    private func top(_ k: Int) {
+        guard let y = place(of: k) else { return }
+        contentView.scroll(to: NSPoint(x: 0, y: max(0, min(y - 8, text.frame.height - contentView.bounds.height))))
+        reflectScrolledClipView(contentView)
     }
     private func place(of k: Int) -> CGFloat? {
         guard ranges.indices.contains(k), let l = text.layoutManager, let c = text.textContainer else { return nil }

@@ -59,7 +59,8 @@ extension GifItem {
 extension Session {
     /// Over the video at the playhead, for three seconds. A dance lasts whole rounds.
     func addGif(_ g: GifItem) {
-        let t = stage.grid(min(stage.time, max(0, p.duration - 0.5))), room = max(0.5, p.duration - t), id = UUID(), name = L("Add a GIF", "Přidat GIF")
+        // (in the marked part it is there for all of it)
+        let r = part, t = r?.lowerBound ?? stage.grid(min(stage.time, max(0, p.duration - 0.5))), room = max(0.5, p.duration - t), id = UUID(), name = L("Add a GIF", "Přidat GIF")
         func put(_ o: Overlay, still: Bool) {
             var o = o
             o.id = id
@@ -67,10 +68,11 @@ extension Session {
             guard change(name, still: still, { q in var n = made; q.placeNewOverlay(&n); q.overlays.append(n); q.sortIn([id]) }) else { return }
             stage.pause()
             picked = [id]
+            if let r { come(into: r); sayOver(r, "GIF") }
         }
         switch g {
         case .sticker(let s):
-            var o = Overlay(kind: .sticker(s.id, color: .lime), start: t, duration: min(Defaults.layerLength, room))
+            var o = Overlay(kind: .sticker(s.id, color: .lime), start: t, duration: r?.long ?? min(Defaults.layerLength, room))
             o.aspect = 1
             o.transform.scale = Gifs.size
             put(o, still: true)
@@ -84,7 +86,7 @@ extension Session {
                 Files.rename(gif.url.lastPathComponent, d.title, made: true)
                 let speed = BomboDance.speed(for: self.p.tempo)
                 var o = Overlay(kind: .video(file: gif.url.lastPathComponent, sourceDuration: info.duration, inPoint: 0), start: t,
-                                duration: GifLoop.startLength(loop: gif.loop / speed, atLeast: min(Defaults.layerLength, room), most: min(room, info.duration / speed)))
+                                duration: r.map { min($0.long, info.duration / speed) } ?? GifLoop.startLength(loop: gif.loop / speed, atLeast: min(Defaults.layerLength, room), most: min(room, info.duration / speed)))
                 (o.loop, o.speed, o.volume) = (gif.loop, speed, 0)
                 if gif.size.height > 0 { o.aspect = gif.size.width / gif.size.height }
                 put(o, still: false)

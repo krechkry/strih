@@ -555,6 +555,7 @@ enum SelfDrive {
         if !p.overlays.isEmpty { out += ", layers " + p.overlays.map { o -> String in n(o.start) + "+" + n(o.duration) + "r\(o.track ?? -1)" }.joined(separator: " ") }
         if !p.audio.isEmpty { out += ", sounds " + p.audio.map { a -> String in n(a.start) + "+" + n(a.duration) }.joined(separator: " ") }
         if !p.captionTracks.isEmpty { out += ", lines \(p.captionTracks.map(\.cues.count))" }
+        if let r = s.range { out += ", marked \(n(r.lowerBound))...\(n(r.upperBound))" }
         out += ", picked \(s.picked.count), edit took \(Int(s.stage.took)) ms"
         log(out)
     }

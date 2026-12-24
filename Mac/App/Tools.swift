@@ -277,7 +277,7 @@ extension Session {
         case .sounds: return [.split] + (p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
         // (a cut: what can be done with it)
         case .none where pickedCut != nil: return [.split, .text, .captions, .transition] + (chosenCut?.cut == nil ? [] : [.trash])
-        case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .layer, .gifs, .back, .addSound, .library, .mix] + (range == nil ? [] : [.trash])
+        case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .layer, .gifs, .back, .addSound, .library] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
         }
     }
     /// `over`: one of them lies on a higher track.
@@ -373,6 +373,7 @@ extension Session {
         case .shape: shaping = true
         // it belongs to the whole video: its panel is on the right when nothing is selected
         case .back: if tab == .captions { tab = .shots }; point(t)
+        case .silence where kind == .none: if tab == .captions { tab = .shots }; point(t)
         default: point(t)
         }
     }
@@ -510,7 +511,8 @@ struct ToolButton: View {
     let go: () -> Void
     @State private var over = false
     var body: some View {
-        let on = s.isOn(tool), can = s.can(tool), back = tool == .off && on, name = back ? loc("Enable") : tool.name, tint = tool == .trash ? Ink.red : tool.group.tint
+        let on = s.isOn(tool), can = s.can(tool), back = tool == .off && on, cuts = tool == .trash && s.kind == .none && s.pickedCut == nil && s.part != nil
+        let name = back ? loc("Enable") : cuts ? L("Delete part", "Smazat úsek") : tool.name, tint = tool == .trash ? Ink.red : tool.group.tint
         Button(action: go) {
             ToolFace(icon: AnyView(ToolIcon(tool: tool, back: back)), name: name, tint: on ? Ink.pick : Ink.text)
                 .overlay { if !on, tint != Ink.text { ToolFace(icon: AnyView(ToolIcon(tool: tool).foregroundStyle(tint)), name: name, tint: .clear) } }
@@ -519,7 +521,7 @@ struct ToolButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(!can).opacity(can ? 1 : 0.35).mouseOver { over = $0 }
-        .help(tool.help).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
+        .help(cuts ? L("The marked part goes out of the video.", "Označený úsek vystřihne z videa.") + "  " + Act.delete.keyName : tool.help).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
