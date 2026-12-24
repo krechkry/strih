@@ -307,6 +307,7 @@ extension Session {
         let sounds = p.audio.filter { picked.contains($0.id) }.map { a in var a = a; a.lane = lane[a.id]; return a }
         guard let first = (some.map(\.piece.start) + sounds.map(\.start)).min() else { return false }
         Session.clipping = Clipping(pieces: some, sounds: sounds, start: first, stacks: p.wholeStacks(picked))
+        copyLook(quietly: true)
         return true
     }
     func cutPicked() { pickedKeys = []; if copyPicked() { removePicked() } }
@@ -375,23 +376,6 @@ extension Session {
         }
     }
 
-    // MARK: The look from one clip to others
-
-    @MainActor static var copied: Looks?
-
-    func copyLook() {
-        guard let l = p.looks(picked).first ?? p.looks(underHand).first else { return }
-        Session.copied = l
-        Desk.shared.say(L("The adjustments are copied. Select clips and paste them.", "Úpravy jsou zkopírované. Vyber klipy a vlož je."))
-    }
-    func pasteLook() {
-        guard let from = Session.copied else { return }
-        let what = L("Paste adjustments", "Vložit úpravy"), put: (inout Looks) -> Void = { ($0.effects, $0.filter, $0.fxs, $0.opacity, $0.blend) = (from.effects, from.filter, from.fxs, from.opacity, from.blend ?? $0.blend) }
-        if picked.isEmpty, let r = coat { return dress(r, what, put) }
-        guard let ids = free(picked.isEmpty ? underHand : picked) else { return }
-        change(what, settled: true) { $0.eachLook(ids, put) }
-    }
-
     // MARK: The heads of the tracks
 
     func flip(_ w: Project.Switch, _ track: String) {
@@ -448,7 +432,7 @@ extension Session {
             add(.trackUp); add(.trackDown)
             line()
         }
-        if clip != nil || layer?.isMedia == true { add(.copyStyle); add(.pasteStyle); line() }
+        if clip != nil || layer != nil || p.audio.contains(where: { $0.id == id }) { add(.copyStyle); add(.pasteStyle); line() }
         add(.delete)
         if clip != nil || layer != nil {
             if closeGaps { add(L("Delete and leave a gap", "Smazat a nechat mezeru")) { [self] in removePicked(close: false) } } else { add(.deleteClose) }

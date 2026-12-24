@@ -9,7 +9,8 @@ struct Inspector: View {
         let p = s.p, ids = s.picked
         let several = s.kind == .mixed, looks = p.looks(ids, at: s.keyTime).filter { l in several || !(p.overlays.first { $0.id == l.id }?.isText ?? false) }
         VStack(spacing: 0) {
-            if s.tab == .captions, !ids.isEmpty, ids == s.brought { StylesPanel(s: s).lit([.style]) }
+            if let x = s.pasting, let a = Session.worn { PastePart(s: s, a: a, x: x) }
+            else if s.tab == .captions, !ids.isEmpty, ids == s.brought { StylesPanel(s: s).lit([.style]) }
             else if !several, let o = p.overlays.first(where: { ids.contains($0.id) && $0.isText }) { TextPart(s: s, o: o).id(o.id) }
             else if !looks.isEmpty { LooksPart(s: s, all: looks) }
             else if p.audio.contains(where: { ids.contains($0.id) }) { SoundPart(s: s, all: p.audio.filter { ids.contains($0.id) }) }

@@ -56,7 +56,7 @@ enum Act: String, CaseIterable {
         case .keyframe: "animate animation animace pohyb klicovy snimek"
         case .slip: "trim edit mode content inside obsah uvnitr posunout zaber"
         case .allKeys: "keyframes show timeline klicove snimky ukazat"
-        case .copyStyle, .pasteStyle: "style attributes effects barvy styl"
+        case .copyStyle, .pasteStyle: "style attributes adjustments effects speed keyframes vlastnosti upravy barvy styl efekty rychlost"
         case .snap: "magnet snap pritahovat"
         case .pictures: "previews images film strip color timeline nahledy obrazky barvy klipy"
         case .picHigher, .picLower: "video track height size bigger smaller vyska stopy velikost obraz zvetsit zmensit"
@@ -111,8 +111,8 @@ enum Act: String, CaseIterable {
         case .copy: L("Copy", "Kopírovat")
         case .paste: L("Paste", "Vložit")
         case .selectAll: L("Select all", "Vybrat všechno")
-        case .copyStyle: L("Copy adjustments", "Kopírovat úpravy")
-        case .pasteStyle: L("Paste adjustments", "Vložit úpravy")
+        case .copyStyle: L("Copy attributes", "Kopírovat vlastnosti")
+        case .pasteStyle: L("Paste attributes…", "Vložit vlastnosti…")
         case .tidy: L("Tidy up the tracks", "Uklidit stopy")
         case .videoPart: L("New part from the playhead", "Nová část od playheadu")
         case .guessParts: L("Suggest the parts of the video", "Navrhnout části videa")
@@ -200,7 +200,7 @@ enum Act: String, CaseIterable {
         case .duplicate: s?.why(.duplicate) == nil && s != nil
         case .stack: s.map { $0.whyNoStack == nil } ?? false
         case .unstack: s.map { !$0.pickedStacks.isEmpty || $0.stackAround != nil } ?? false
-        case .pasteStyle: s != nil && Session.copied != nil
+        case .pasteStyle: s != nil && Session.worn != nil
         case .videoPart: s.map { $0.p.duration > 0 } ?? false
         case .guessParts: s.map { $0.p.duration > 0 && $0.p.parts == nil } ?? false
         case .chapters: s?.p.parts != nil
@@ -389,6 +389,7 @@ enum Keys {
             if desk.asked != nil || desk.reel != nil { desk.asked = nil; desk.reel = nil; return true }
             if let s = desk.session {
                 if s.fullPicture { s.fullPicture = false; return true }
+                if s.pasting != nil { s.endPaste(false); return true }
                 if s.inPicture != nil { s.inPicture = nil; return true }
                 if !s.pickedKeys.isEmpty { s.pickedKeys = []; return true }
                 if s.slipping { s.slipping = false; return true }
@@ -401,6 +402,8 @@ enum Keys {
             }
             return false
         }
+        // Enter: what is only shown is pasted
+        if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.pasting != nil, !s.isCovered { s.endPaste(true); return true }
         // Enter: the crop is done
         if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.inPicture != nil, !s.isCovered { if case .track = s.inPicture { s.goFollow() } else { s.inPicture = nil }; return true }
         // Enter on one selected piece of footage or a folder: its name, as in the Finder

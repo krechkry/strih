@@ -63,6 +63,8 @@ final class Session {
             if !picked.isEmpty { opened = nil }
         }
     }
+    /// What is being pasted from one thing on others, while it is only shown.
+    var pasting: Pasting?
     /// Stacks whose clips are edited one by one. The window remembers it, no step back does.
     var openStacks: Set<UUID> = []
     /// The tab of the right panel, see `Page`. It stays when another clip is picked.
