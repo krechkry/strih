@@ -118,10 +118,15 @@ final class LiveCensor: @unchecked Sendable {
 final class FrameHold: @unchecked Sendable {
     static let shared = FrameHold()
     private let lock = NSLock()
-    private let ctx = CIContext(options: [.cacheIntermediates: false])
+    // the compositor's own working spaces (HLG in an HDR export): rendered in Core Image's usual, linear one, every
+    // Adjust, filter, fade and negative under the layer came out in other colors for as long as the layer ran, and
+    // an HDR export darker (audit 1.5.2)
+    private let ctx = CIContext(options: [.workingColorSpace: FrameCompositor.videoSpace, .cacheIntermediates: false])
+    private static let hdrCtx = CIContext(options: [.workingColorSpace: FrameCompositor.hlgSpace,
+                                                    .workingFormat: CIFormat.RGBAh, .cacheIntermediates: false])
     private var pool: CVPixelBufferPool?
     private var poolSize = CGSize.zero
-    private let space = CGColorSpace(name: CGColorSpace.itur_709)!
+    private var poolHDR = false
 
     private struct Held {
         var frame: Int        // the frame (since the layer starts) the picture was taken at
@@ -139,7 +144,7 @@ final class FrameHold: @unchecked Sendable {
     }
 
     /// The picture shown at `local` seconds into the layer for the frame `under` there.
-    func held(_ under: CIImage, key: String, local: Double, steps: FrameSteps, size: CGSize) -> CIImage {
+    func held(_ under: CIImage, key: String, local: Double, steps: FrameSteps, size: CGSize, hdr: Bool = false) -> CIImage {
         let f = Int((local * 30).rounded())
         let k = steps.index(local)
         lock.lock()
@@ -158,10 +163,10 @@ final class FrameHold: @unchecked Sendable {
             if local >= opens - 0.5 / 30, local < steps.start(next) - 1e-6 {
                 var e = st.exposure[next]
                 if e == nil {
-                    if let img = keep(under, size) { st.exposure[next] = (img, [f]) }
+                    if let img = keep(under, size, hdr) { st.exposure[next] = (img, [f]) }
                 } else if !e!.frames.contains(f) {
                     let n = CGFloat(e!.frames.count + 1)
-                    if let img = keep(Self.mix(e!.image, under, 1 / n, size), size) {
+                    if let img = keep(Self.mix(e!.image, under, 1 / n, size), size, hdr) {
                         e!.image = img
                         e!.frames.insert(f)
                         st.exposure[next] = e
@@ -175,7 +180,7 @@ final class FrameHold: @unchecked Sendable {
         if let e = st.exposure[k] {
             picture = Self.mix(e.image, under, 1 / CGFloat(e.frames.count + 1), size)
         }
-        guard let img = keep(picture, size) else { return picture }
+        guard let img = keep(picture, size, hdr) else { return picture }
         st.held[k] = Held(frame: f, image: img)
         return img
     }
@@ -187,20 +192,21 @@ final class FrameHold: @unchecked Sendable {
     }
 
     /// The picture rendered into memory of its own (the frame's own pixels go back to the video engine).
-    private func keep(_ img: CIImage, _ size: CGSize) -> CIImage? {
+    private func keep(_ img: CIImage, _ size: CGSize, _ hdr: Bool) -> CIImage? {
         let w = Int(size.width.rounded()), h = Int(size.height.rounded())
-        guard w > 0, h > 0, let buf = buffer(w, h) else { return nil }
-        ctx.render(img.cropped(to: CGRect(x: 0, y: 0, width: w, height: h)), to: buf,
+        guard w > 0, h > 0, let buf = buffer(w, h, hdr) else { return nil }
+        let space = hdr ? FrameCompositor.hlgSpace : FrameCompositor.videoSpace
+        (hdr ? Self.hdrCtx : ctx).render(img.cropped(to: CGRect(x: 0, y: 0, width: w, height: h)), to: buf,
                    bounds: CGRect(x: 0, y: 0, width: w, height: h), colorSpace: space)
         return CIImage(cvPixelBuffer: buf, options: [.colorSpace: space])
     }
 
-    private func buffer(_ w: Int, _ h: Int) -> CVPixelBuffer? {
+    private func buffer(_ w: Int, _ h: Int, _ hdr: Bool) -> CVPixelBuffer? {
         lock.lock()
         defer { lock.unlock() }
-        if pool == nil || poolSize != CGSize(width: w, height: h) {
+        if pool == nil || poolSize != CGSize(width: w, height: h) || poolHDR != hdr {
             let attrs: [String: Any] = [
-                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+                kCVPixelBufferPixelFormatTypeKey as String: hdr ? kCVPixelFormatType_64RGBAHalf : kCVPixelFormatType_32BGRA,
                 kCVPixelBufferWidthKey as String: w,
                 kCVPixelBufferHeightKey as String: h,
                 kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any],
@@ -210,6 +216,7 @@ final class FrameHold: @unchecked Sendable {
             CVPixelBufferPoolCreate(nil, nil, attrs as CFDictionary, &p)
             pool = p
             poolSize = CGSize(width: w, height: h)
+            poolHDR = hdr
         }
         guard let pool else { return nil }
         var out: CVPixelBuffer?

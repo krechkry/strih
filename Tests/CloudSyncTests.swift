@@ -388,6 +388,118 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertEqual(CloudBackup.readNote(b.notes.appendingPathComponent(id.uuidString + ".json")).note?.holdsProject, true)
     }
 
+    // MARK: Audit 1.5.2
+
+    /// No room on the device: the project is on the screen, but only in memory. That is said, and it is tried again.
+    func testAFailedSaveIsKnownAndTriedAgain() throws {
+        let d = try Device("iPhone", Ether(), on: false)
+        let p = project()
+        let fm = FileManager.default
+        try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: d.folder.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: d.folder.path) }
+        XCTAssertFalse(d.store.save(p))
+        XCTAssertEqual(d.store.unsaved, [p.id])
+        XCTAssertNotNil(d.project(p.id), "still there to work on")
+        try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: d.folder.path)
+        d.store.saveUnsaved()
+        XCTAssertEqual(d.store.unsaved, [])
+        XCTAssertEqual(ProjectStore(folder: d.folder, media: d.media, cloud: d.sync).projects.map(\.id), [p.id])
+    }
+
+    /// Both changed it and this device has no room for the other version: it isn't taken for saved (it was gone the
+    /// next time the app started, and iCloud had already let go of it).
+    func testAVersionThatCannotBeWrittenIsNotSettled() async throws {
+        let (e, a, b) = try pair()
+        let id = try await shared(e, a, b)
+        // (here only this project syncs: with all of them the copy would go up to iCloud from memory)
+        b.defaults.set(false, forKey: CloudBackup.enabledKey)
+        b.sync.startSyncing([id]); try await b.rest()
+        try a.edit(id, 0.1); try await a.look()
+        try b.edit(id, 0.2); try await b.look()
+        e.pass(a); e.pass(b)
+        let fm = FileManager.default
+        try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: b.folder.path)
+        try await b.look()
+        try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: b.folder.path)
+        try await b.look()
+        // the app starts again: only what was written is there
+        b.store.load()
+        try await settle(e)
+        XCTAssertEqual(a.edits, [0.1, 0.2])
+        XCTAssertEqual(b.edits, [0.1, 0.2])
+    }
+
+    /// Deleted for good here while another device had just brought the project back: it stays.
+    func testDeletedForGoodAfterItWasBroughtBack() async throws {
+        let (e, a, b) = try pair()
+        let id = try await shared(e, a, b)
+        a.sync.deleteEverywhere(try XCTUnwrap(a.project(id)), store: a.store)
+        try await Task.sleep(nanoseconds: 500_000_000)
+        try await a.rest()
+        try await settle(e)
+        let note = try XCTUnwrap(a.sync.recentlyDeleted.first { $0.id == id })
+        b.sync.bringBack(try XCTUnwrap(b.sync.recentlyDeleted.first { $0.id == id }))
+        try await Task.sleep(nanoseconds: 500_000_000)
+        try await b.rest()
+        XCTAssertNotNil(b.project(id))
+        e.pass(b); e.pass(a)
+        // A still shows the older list
+        a.sync.deleteForGood([note])
+        try await Task.sleep(nanoseconds: 500_000_000)
+        try await a.rest()
+        try await settle(e)
+        XCTAssertNotNil(b.project(id), "brought back, so it stays")
+        XCTAssertNotNil(a.project(id))
+    }
+
+    /// Sync turned off before everything came down, then on again: the project comes (it was never seen again).
+    func testSyncOnAgainBringsWhatHadNotComeYet() async throws {
+        let (e, a, b) = try pair()
+        let p = project()
+        a.store.save(p)
+        try await a.look(); e.pass(a); e.pass(b)
+        b.sync.setEnabled(false, store: b.store)
+        try await b.rest()
+        XCTAssertNil(b.project(p.id))
+        XCTAssertEqual(CloudBackup.readNote(b.notes.appendingPathComponent(p.id.uuidString + ".json")).note?.live, false)
+        b.sync.setEnabled(true, store: b.store)
+        try await b.look()
+        try await b.look()
+        XCTAssertNotNil(b.project(p.id))
+        b.sync.setEnabled(false, store: b.store)
+        try await b.rest()
+    }
+
+    /// "Remove from this device, it stays in iCloud" is offered only for a project that is there as it is now.
+    func testOnlyAProjectThatIsInICloudCanBeRemovedHere() async throws {
+        let (_, a, _) = try pair()
+        let p = project()
+        a.store.save(p)
+        XCTAssertFalse(a.sync.isUp(p), "not sent yet: the only copy is here")
+        try await a.look()
+        XCTAssertTrue(a.sync.isUp(try XCTUnwrap(a.project(p.id))))
+        try a.edit(p.id, 0.4)
+        XCTAssertFalse(a.sync.isUp(try XCTUnwrap(a.project(p.id))), "the last change isn't there")
+        try await a.look()
+        XCTAssertTrue(a.sync.isUp(try XCTUnwrap(a.project(p.id))))
+    }
+
+    /// A file just copied in for a project being added carries the date of the original: a clean up running meanwhile
+    /// took it for an old one nobody uses.
+    func testCleanUpLeavesAFileThatJustCame() throws {
+        let original = FileManager.default.temporaryDirectory.appendingPathComponent("old-\(UUID().uuidString).mov")
+        try Data([1]).write(to: original)
+        defer { try? FileManager.default.removeItem(at: original) }
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -30 * 86400)], ofItemAtPath: original.path)
+        let copy = try Media.copyIn(original)
+        defer { try? FileManager.default.removeItem(at: copy) }
+        let d = try Device("iPhone", Ether(), on: false)
+        let inside = d.media.appendingPathComponent(copy.lastPathComponent)
+        try FileManager.default.copyItem(at: copy, to: inside)   // (copying keeps its date)
+        d.store.cleanupMedia()
+        XCTAssertEqual(left(d), [copy.lastPathComponent])
+    }
+
     // MARK: Files on the device
 
     private func put(_ d: Device, _ names: [String]) throws {

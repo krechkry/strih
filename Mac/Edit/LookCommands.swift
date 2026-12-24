@@ -20,17 +20,18 @@ extension Project {
 
         case let .filter(id, f):
             if let f { try between(f.strength, 0, 1, "strength") }
-            if let k = coatAt(id) { overlays[k].filter = f } else { clips[try clipAt(id)].filter = f }
+            if let k = coatAt(id) { overlays[k].filter = f } else if !upper(id, { $0.filter = f }) { clips[try clipAt(id)].filter = f }
 
         case let .adjust(id, e):
             if let k = coatAt(id) { overlays[k].effects = e; break }
+            if upper(id, { c in c.effects = e; for k in c.keyframes.indices { c.keyframes[k].look.effects = e } }) { break }
             let i = try clipAt(id)
             clips[i].effects = e
             for k in clips[i].keyframes.indices { clips[i].keyframes[k].look.effects = e }
 
         case let .effects(id, list):
             guard Set(list.map(\.kind)).count == list.count else { throw EditError("a clip has each effect once") }
-            if let k = coatAt(id) { overlays[k].fxs = list } else { clips[try clipAt(id)].fxs = list }
+            if let k = coatAt(id) { overlays[k].fxs = list } else if !upper(id, { $0.fxs = list }) { clips[try clipAt(id)].fxs = list }
 
         case let .frame(id, fill, t):
             let i = try clipAt(id)
@@ -175,6 +176,13 @@ extension Project {
 
     /// An adjustment layer wears a look like a clip.
     private func coatAt(_ id: UUID) -> Int? { overlays.firstIndex { $0.id == id && $0.isAdjustment } }
+
+    /// A clip on a higher track wears it the same way. False: it isn't one.
+    private mutating func upper(_ id: UUID, _ body: (inout Clip) -> Void) -> Bool {
+        guard overlays.contains(where: { $0.id == id && $0.asClip(canvas: canvas.aspect) != nil }) else { return false }
+        editClips([id], body)
+        return true
+    }
 
     private func soundAt(_ id: UUID) throws -> Int {
         guard let i = audio.firstIndex(where: { $0.id == id }) else { throw EditError("the sound is not there any more") }

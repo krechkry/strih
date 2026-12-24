@@ -404,4 +404,58 @@ final class LayerClipTests: XCTestCase {
 
 private func XCTAssertEqual(_ a: Int, _ b: Int, accuracy: Int, _ what: String = "", line: UInt = #line) {
     XCTAssertTrue(abs(a - b) <= accuracy, "\(a) is not \(b) \(what)", line: line)
+
+    /// Adjust in the keyframes of a clip on a higher track, saved before clips knew how their Adjust is counted (build 5):
+    /// the first keyframe has none, so the layer itself says nothing about it.
+    func testKeyframesWithColorsFromBefore() throws {
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 6)
+        (c.outPoint, c.aspect) = (3, 1)
+        var warm = Look()
+        warm.effects.temperature = 0.5
+        warm.effects.math = 1
+        c.keyframes = [Keyframe(t: 0.2, look: Look()), Keyframe(t: 1.6, look: warm)]
+        var p = Project(name: "build 5")
+        p.clips = [Clip.gap(4)]
+        p.overlays = [Overlay.of(c, at: 0.5, canvas: p.canvas.aspect)]
+        for _ in 0..<2 {
+            p = try ProjectCoder.decode(Project.self, from: try ProjectCoder.encode(p))
+            let got = try XCTUnwrap(p.overlays[0].asClip(canvas: p.canvas.aspect))
+            XCTAssertEqual(got.keyframes.map(\.look.effects.temperature), [0, 0.5])
+            XCTAssertEqual(got.keyframes.map(\.look.effects.math), [1, 1], "it keeps looking as it did")
+            try p.edit { $0.overlays[0].start = 1 }
+        }
+        // changed on the iPhone: what it shows there counts for the whole clip
+        p.overlays[0].effects.temperature = -0.3
+        XCTAssertEqual(try XCTUnwrap(p.overlays[0].asClip(canvas: p.canvas.aspect)).keyframes.map(\.look.effects.temperature), [-0.3, -0.3])
+    }
+
+    /// What the iPhone's 1.6 knows of a video layer comes along both ways: its log, effects on its sound, Autotune.
+    func testLogAndSoundEffectsComeAlong() throws {
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 6)
+        (c.outPoint, c.aspect, c.log) = (3, 1, .sLog3)
+        c.audioFX = [AudioFXItem(.echo)]
+        c.speech = SpeechFX()
+        c.speech?.denoise = 0.5
+        c.speech?.autotune = AutotuneFX()
+        let A = 9.0 / 16
+        var o = Overlay.of(c, at: 0, canvas: A)
+        XCTAssertEqual(o.log, .sLog3)
+        XCTAssertEqual(o.audioFX, c.audioFX)
+        XCTAssertEqual(o.speech?.denoise, 0)
+        XCTAssertNotNil(o.speech?.autotune)
+        XCTAssertEqual(o.asClip(canvas: A), o.clip?.clip)
+        // taken off on the phone
+        (o.audioFX, o.speech) = (nil, nil)
+        let back = try XCTUnwrap(o.asClip(canvas: A))
+        XCTAssertNil(back.audioFX)
+        XCTAssertNil(back.speech?.autotune)
+        XCTAssertEqual(back.speech?.denoise, 0.5, "the phone doesn't show the cleaned voice of a layer, so it stays")
+        // and the sound of a clip up there is made like one on the first track
+        var p = Project(name: "fx")
+        p.clips = [Clip.gap(3)]
+        p.overlays = [Overlay.of(c, at: 0, canvas: p.canvas.aspect)]
+        let made = try XCTUnwrap(p.soundSources.compactMap { $0 }.first)
+        XCTAssertEqual(made, c.soundSource)
+        XCTAssertEqual(made.steps.count, 2, "the cleaned voice, then the effects on it")
+    }
 }

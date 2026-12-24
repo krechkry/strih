@@ -169,26 +169,37 @@ final class HelperBall {
         let n = 3
         let h = CGFloat(dt) / CGFloat(n)
         for _ in 0..<n {
-            spring(&pos.x, &vel.dx, to: wantPos.x, k: 95, zeta: 0.72, h: h)
-            spring(&pos.y, &vel.dy, to: wantPos.y, k: 95, zeta: 0.72, h: h)
-            spring(&size.width, &sizeVel.dx, to: wantSize.width, k: 260, zeta: 0.62, h: h)
-            spring(&size.height, &sizeVel.dy, to: wantSize.height, k: 260, zeta: 0.62, h: h)
-            spring(&corner, &cornerVel, to: wantCorner, k: 260, zeta: 0.9, h: h)
-            spring(&fill, &fillVel, to: wantFill, k: 220, zeta: 1, h: h)
-            spring(&split, &splitVel, to: wantSplit, k: 160, zeta: 0.75, h: h)
-            spring(&press, &pressVel, to: wantPress, k: pressK, zeta: 0.8, h: h)
-            spring(&lift, &liftVel, to: wantLift, k: 220, zeta: 1, h: h)
-            spring(&areaAlpha, &areaVel, to: wantArea, k: 160, zeta: 1, h: h)
+            Self.fly(&pos, &vel, to: wantPos, h: h)
+            Self.spring(&size.width, &sizeVel.dx, to: wantSize.width, k: 260, zeta: 0.62, h: h)
+            Self.spring(&size.height, &sizeVel.dy, to: wantSize.height, k: 260, zeta: 0.62, h: h)
+            Self.spring(&corner, &cornerVel, to: wantCorner, k: 260, zeta: 0.9, h: h)
+            Self.spring(&fill, &fillVel, to: wantFill, k: 220, zeta: 1, h: h)
+            Self.spring(&split, &splitVel, to: wantSplit, k: 160, zeta: 0.75, h: h)
+            Self.spring(&press, &pressVel, to: wantPress, k: pressK, zeta: 0.8, h: h)
+            Self.spring(&lift, &liftVel, to: wantLift, k: 220, zeta: 1, h: h)
+            Self.spring(&areaAlpha, &areaVel, to: wantArea, k: 160, zeta: 1, h: h)
             // stretch follows speed; it's a loose spring, so a sudden stop overshoots into a squash
             let speed = hypot(vel.dx, vel.dy)
             let wantStretch = min(0.55, speed / 1900)
-            spring(&stretch, &stretchVel, to: wantStretch, k: 300, zeta: 0.22, h: h)
+            Self.spring(&stretch, &stretchVel, to: wantStretch, k: 300, zeta: 0.22, h: h)
         }
         size.width = max(0, size.width); size.height = max(0, size.height)
         fill = min(1, max(0, fill))
         split = min(1.15, max(0, split)); lift = min(1, max(0, lift)); areaAlpha = min(1, max(0, areaAlpha))
         stretch = min(0.7, max(-0.35, stretch))
+        Self.turn(&angle, &look, going: vel)
+    }
 
+    // MARK: How he moves, for whoever else moves him (`WelcomeFilm`)
+
+    /// A flight towards a point.
+    static func fly(_ pos: inout CGPoint, _ vel: inout CGVector, to p: CGPoint, h: CGFloat) {
+        spring(&pos.x, &vel.dx, to: p.x, k: 95, zeta: 0.72, h: h)
+        spring(&pos.y, &vel.dy, to: p.y, k: 95, zeta: 0.72, h: h)
+    }
+
+    /// Where he's stretched and where he looks. Once every 60th of a second.
+    static func turn(_ angle: inout CGFloat, _ look: inout CGVector, going vel: CGVector) {
         let speed = hypot(vel.dx, vel.dy)
         if speed > 40 {
             angle = atan2(vel.dy, vel.dx)
@@ -215,8 +226,8 @@ final class HelperBall {
         }
         let h = dt / 3
         for _ in 0..<3 {
-            spring(&lightAlpha, &lightVel, to: r == nil ? 0 : 1, k: 160, zeta: 1, h: h)
-            spring(&lightPress, &lightPressVel, to: press, k: 500, zeta: 0.8, h: h)
+            Self.spring(&lightAlpha, &lightVel, to: r == nil ? 0 : 1, k: 160, zeta: 1, h: h)
+            Self.spring(&lightPress, &lightPressVel, to: press, k: 500, zeta: 0.8, h: h)
         }
         lightAlpha = min(1, max(0, lightAlpha))
         lightPress = min(1, max(0, lightPress))
@@ -228,7 +239,7 @@ final class HelperBall {
         return Path(roundedRect: r, cornerRadius: min(16, r.height / 2), style: .continuous)
     }
 
-    private func spring(_ x: inout CGFloat, _ v: inout CGFloat, to target: CGFloat, k: CGFloat, zeta: CGFloat, h: CGFloat) {
+    static func spring(_ x: inout CGFloat, _ v: inout CGFloat, to target: CGFloat, k: CGFloat, zeta: CGFloat, h: CGFloat) {
         let c = 2 * zeta * sqrt(k)
         v += (-(x - target) * k - v * c) * h
         x += v * h

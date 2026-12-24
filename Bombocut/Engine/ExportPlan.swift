@@ -25,7 +25,7 @@ struct ExportPlan {
         let ts = CompositionBuilder.timescale
         let totalT = CMTime(seconds: total, preferredTimescale: ts)
         func grid(_ t: Double) -> CMTime {
-            CMTimeMultiply(fd, multiplier: Int32(max(0, (t / fd.seconds).rounded())))
+            CMTimeMultiply(fd, multiplier: Int32(ExportRange.frame(atOrAfter: t, fd.seconds)))
         }
         let clipsEnd = cardStart ?? total
         var part = range.timeRange(frameDuration: fd)

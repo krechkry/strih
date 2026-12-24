@@ -461,6 +461,15 @@ struct ProjectDoc: Codable {
         bury()
     }
 
+    /// A change that only completes the last one (more of a followed place). No step of its own: it goes back with that
+    /// one, and what was taken back here can still be done again.
+    mutating func fill(_ what: String, _ body: (inout Project) throws -> Void) throws {
+        let undone = redoStack, was = Set(undoStack.map(\.rev))
+        try change(what, still: true, body)
+        if let last = undoStack.last, !was.contains(last.rev) { undoStack.removeLast() }
+        redoStack = undone
+    }
+
     /// The project as it is now is a step to come back to. What was taken back here before can't be done again any more.
     private mutating func remember(_ s: Snapshot) {
         let here = timeline
@@ -920,6 +929,7 @@ struct ProjectDoc: Codable {
             for q in p.captionTracks.flatMap(\.cues) { give(q.id, "t") }
             for o in p.overlays { give(o.id, "l") }
             for a in p.audio { give(a.id, "s") }
+            for x in p.stacks { give(x.id, "g") }
         }
         for m in p.videos.flatMap(\.clips).map(\.mediaFile) where m != Clip.gapFile && !spoken.contains(where: { $0.media == m }) {
             spoken.append(Spoken(name: "A\((spoken.compactMap { $0.name.hasPrefix("A") ? Int($0.name.dropFirst()) : nil }.max() ?? 0) + 1)", media: m, words: []))
@@ -929,7 +939,7 @@ struct ProjectDoc: Codable {
     /// The thing with this short name.
     func id(_ name: String) throws -> UUID {
         guard let id = names.first(where: { $0.value == name })?.key else { throw EditError("there is no \(name)") }
-        func has(_ p: Project) -> Bool { p.clips.contains { $0.id == id } || p.overlays.contains { $0.id == id } || p.audio.contains { $0.id == id } || p.captionTracks.contains { $0.cues.contains { $0.id == id } } }
+        func has(_ p: Project) -> Bool { p.stacks.contains { $0.id == id } || p.clips.contains { $0.id == id } || p.overlays.contains { $0.id == id } || p.audio.contains { $0.id == id } || p.captionTracks.contains { $0.cues.contains { $0.id == id } } }
         if project.hasMoreTimelines, !has(project), let other = project.timelines?.others.first(where: { has($0.video) }) { throw EditError("\(name) is on another timeline, \"\(other.tab.name)\"") }
         return id
     }
@@ -1105,14 +1115,6 @@ struct Spoken: Codable, Equatable {
     }
 
     func text(_ from: Int, _ to: Int) -> String { words[(from - 1)...(to - 1)].map(\.text).joined(separator: " ") }
-}
-
-/// An empty place on the timeline (the Mac window makes them, see Mac/App/Cuts.swift): a clip that is switched off, with
-/// no file behind it.
-extension Clip {
-    /// The name it has instead of a media file.
-    static let gapFile = "gap"
-    var isGap: Bool { mediaFile == Self.gapFile }
 }
 
 extension Project {

@@ -179,6 +179,7 @@ struct ImportTip: Equatable {
         ImportTip(text: "Tip: Keep pitch in Speed stops sped-up voices from sounding like chipmunks.", icon: "waveform"),
         ImportTip(text: "Tip: an Adjustment layer changes the look of everything under it on the timeline, and it can fade in and out.", icon: "square.stack.3d.up"),
         ImportTip(text: "Tip: like a look you made in Adjust? Save it as your own filter and find it in the Mine tab.", icon: "camera.filters"),
+        ImportTip(text: "Tip: drag a text or GIF in front of your first clip or past the last one, and the video starts or ends with it.", icon: "textformat"),
         ImportTip(text: "Tip: select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.", icon: "square.stack"),
         ImportTip(text: "Tip: flip a clip left to right or upside down with Mirror, at the top of the Crop panel.", icon: "arrow.left.and.right.righttriangle.left.righttriangle.right"),
         ImportTip(text: "Tip: Guides next to Socials overlay show thirds, the center, the golden ratio and frames for other shapes.", icon: "squareshape.split.3x3"),

@@ -235,7 +235,7 @@ struct ListenSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(loc("Cancel")) { listen.cancel(); dismiss() }
+                    EndButton(end: .close, inBar: true, label: "Cancel") { listen.cancel(); dismiss() }
                 }
             }
         }

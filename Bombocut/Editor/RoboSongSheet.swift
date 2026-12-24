@@ -47,7 +47,7 @@ struct RoboSongSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(loc("Cancel")) { task?.cancel(); stop(); dismiss() }
+                    EndButton(end: .close, inBar: true, label: "Cancel") { task?.cancel(); stop(); dismiss() }
                 }
             }
         }

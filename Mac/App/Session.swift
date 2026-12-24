@@ -53,6 +53,9 @@ final class Session {
     var picked: Set<UUID> = [] {
         didSet {
             guard picked != oldValue else { return }
+            // (a clip in a closed Stack stands for the whole of it)
+            let all = p.folded(picked, open: openStacks)
+            if all != picked { picked = all; return }
             if picked != brought, !brought.isEmpty { brought = [] }
             if let m = inPicture, picked != [m.id] { inPicture = nil }
             if let m = matte, picked != [m] { matte = nil }
@@ -60,6 +63,10 @@ final class Session {
             if !picked.isEmpty { opened = nil }
         }
     }
+    /// What is being pasted from one thing on others, while it is only shown.
+    var pasting: Pasting?
+    /// Stacks whose clips are edited one by one. The window remembers it, no step back does.
+    var openStacks: Set<UUID> = []
     /// The tab of the right panel, see `Page`. It stays when another clip is picked.
     var page = UserDefaults.standard.string(forKey: "macPage").flatMap(Page.init) ?? .transform { didSet { UserDefaults.standard.set(page.rawValue, forKey: "macPage") } }
     var textPage = Page.text
@@ -77,6 +84,10 @@ final class Session {
     var inPicture: InPicture? { didSet { if inPicture != oldValue { tellPicture() } } }
     /// What is being marked and followed in the picture (Following.swift).
     var follow: Follow?
+    /// Clips whose shake is being measured (Steady.swift).
+    let steady = SteadyWork()
+    /// Faces, eyes and areas being looked for (Effects.swift).
+    @ObservationIgnored let searches = Searches()
     /// Places that things stick to being followed further, and stretches that were tried already.
     @ObservationIgnored var pinning = false
     @ObservationIgnored var pinsTried: Set<String> = []
@@ -239,6 +250,7 @@ final class Session {
         talk = l.talk == true && !doc.project.isPodcast || !ClipIdea.waiting(doc.project.id, store).isEmpty
         if let m = l.marked, m.count == 2, m[0] < m[1] { range = doc.project.marked(m[0]...m[1]) }
         (heights, line) = (l.heights ?? [:], l.line)
+        openStacks = l.stacks ?? Set(doc.project.stacks.filter(\.open).map(\.id))
         spots = (l.rest ?? [:]).mapValues(Spot.init)
         // (the video may have changed without the window, and marks cut out of it are kept too)
         placePicks()
@@ -287,10 +299,10 @@ final class Session {
     func began(_ start: Start?) {
         self.start = start
         Proxies.shared.changed = { [weak self] in self?.stage.refresh() }
-        SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in s.p.footage.map(\.clip).compactMap { SpeechCleanup.key($0) } + s.p.audio.compactMap { SpeechCleanup.key($0) } } ?? []) }
+        SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in ([s.p] + s.doc.project.videos).flatMap(\.soundSources).compactMap { $0 }.flatMap(\.steps).compactMap { SpeechCleanup.key($0) } } ?? []) }
         tellPicture()
         // who wants to see it play has finished with the crop
-        stage.changes.append { [weak self] in if let self { if stage.playing { inPicture = nil } else { fillPins() } } }
+        stage.changes.append { [weak self] in if let self { if stage.playing { inPicture = nil } else { fillPins(); dropWork() } } }
         wantCopies()
         watch()
         // (footage a new project was made from is in it already, but nobody has listened to it)
@@ -309,6 +321,8 @@ final class Session {
         if keeping != nil { keepShots() }
         talkTask?.cancel()
         (inPicture, matte) = (nil, nil)
+        steady.stop(Set(steady.part.keys))
+        searches.stop()
         work?.task?.cancel()
         eyes?.cancel()
         eyes = nil
@@ -326,6 +340,8 @@ final class Session {
         let long = p.isPodcast ? Set(p.footage.map(\.clip).filter { $0.sourceDuration > 1200 }.map(\.mediaFile)) : []
         let files = p.clips.filter { !$0.isGap }.map(\.mediaFile) + p.overlays.compactMap { o in if case .video(let f, _, _) = o.kind { f } else { nil } }
         Proxies.shared.want(files.filter { !long.contains($0) })
+        let logs = p.filesWithoutLog
+        if !logs.isEmpty { Task { await LogFiles.look(logs) } }   // (Adjust counts differently on them, see `settleLight`)
         let speech = SpeechCleanup.shared.missing(in: p)
         if !speech.isEmpty { SpeechCleanup.shared.process(sources: speech) { [weak self] in self?.stage.refresh() } }
     }
@@ -406,6 +422,17 @@ final class Session {
         guard doc.rev != was else { return false }
         waiting.append((timeline, go))
         save()
+        return true
+    }
+
+    /// Fills in what the last change needs. It is no step of its own: it goes back together with that change, and what
+    /// was taken back can still be done again.
+    @discardableResult
+    func fill(_ what: String, _ body: @escaping (inout Project) throws -> Void) -> Bool {
+        guard export?.running != true, draft == nil, Self.home == nil || Self.home == timeline else { return false }
+        let here = timeline
+        do { try doc.fill(what, body) } catch { return false }
+        after(on: here) { try $0.fill(what, body) }
         return true
     }
 
@@ -527,6 +554,7 @@ final class Session {
         if AtHand.shared.goBack(in: self) { return }
         let what = undoName
         step { _ = try $0.undo() }
+        pinsTried = []
         forgetAdded(what)
     }
     func redo() { step { _ = try $0.redo() } }
@@ -584,6 +612,7 @@ final class Session {
         var l = ShotList(shots: every, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil, filter: filter.isOn ? filter : nil, closed: closed.isEmpty ? nil : closed)
         l.marked = range.map { [$0.lowerBound, $0.upperBound] }
         (l.heights, l.line) = (heights.isEmpty ? nil : heights, line)
+        l.stacks = openStacks.isEmpty && !doc.project.stacks.contains(where: \.open) ? nil : openStacks
         if doc.project.timelines != nil {
             l.on = timeline
             let rest = spots.filter { doc.project.timelineIDs.contains($0.key) && $0.key != timeline }.mapValues(\.kept)

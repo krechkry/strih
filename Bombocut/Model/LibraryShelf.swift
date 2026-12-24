@@ -19,7 +19,7 @@ enum LibraryShelf {
 
     /// Which libraries keep favorites (their own list each).
     enum Library: String {
-        case effects = "fx", transitions = "cut", gifs = "gif"
+        case effects = "fx", transitions = "cut", gifs = "gif", audioFX = "audio"
         var favoritesKey: String { "favorites.\(rawValue)" }
         var shelfKey: String { "libraryShelf.\(rawValue)" }
     }
@@ -79,7 +79,7 @@ enum LibraryShelf {
 extension FXKind {
     /// The library's order (All and every category): Dadcam second, among the first ones you see (Krystof 2026-12-07:
     /// "posuň dadcam efekt někam mezi prvních 6 efektů"). The enum's own order stays as it was.
-    static let library: [FXKind] = [.cameraShake, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle, .censor, .censorBar, .vhs, .dropShadow, .contactShadow, .stopMotion, .slowShutter]
+    static let library: [FXKind] = [.cameraShake, .dadcam, .lowQuality, .lensBlur, .helios, .gaussianBlur, .invertColor, .wiggle, .paper, .censor, .censorBar, .vhs, .dropShadow, .contactShadow, .stopMotion, .slowShutter]
 
     static let categories: [LibraryCategory] = [
         LibraryCategory(id: "retro", title: "Retro"),
@@ -100,6 +100,7 @@ extension FXKind {
         case .gaussianBlur: return ["camera", "stylize"]
         case .invertColor: return ["stylize"]
         case .wiggle: return ["stylize"]
+        case .paper: return ["stylize"]
         case .slowShutter: return ["camera", "time"]
         case .stopMotion: return ["time"]
         case .censor, .censorBar: return ["stylize"]

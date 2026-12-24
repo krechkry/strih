@@ -310,12 +310,13 @@ struct MemeGallery: View {
 struct MemeFrame: View {
     let meme: Meme
     let t: Double
+    var mood: Double = 0
     var color: Color = Theme.accent
 
     var body: some View {
         let layers = MemeCache.shared.layers(meme)
         SwiftUI.Canvas { g, size in
-            MemeView.draw(layers, in: g, size: size, t: t, mood: 0, color: color)
+            MemeView.draw(layers, in: g, size: size, t: t, mood: mood, color: color)
         }
         .aspectRatio(1, contentMode: .fit)
     }

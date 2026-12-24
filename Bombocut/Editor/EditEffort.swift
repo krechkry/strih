@@ -11,8 +11,8 @@ enum EditEffort {
         func used(in p: Project) -> Bool {
             switch self {
             case .cutting:
-                return p.clips.count > 1
-                    || p.clips.contains { $0.inPoint > 0.05 || $0.outPoint < $0.sourceDuration - 0.05 }
+                return p.footage.count > 1
+                    || p.footage.contains { $0.inPoint > 0.05 || $0.outPoint < $0.sourceDuration - 0.05 }
             case .speed:
                 return p.clips.contains { abs($0.speed - 1) > 0.001 || $0.hasCurve || $0.smoothSlowMo }
             case .sound:
@@ -32,7 +32,7 @@ enum EditEffort {
             case .framing:
                 // a new project starts at the first clip's shape, so a different canvas was picked on purpose
                 let reshaped: Bool = {
-                    guard let a = p.clips.first?.aspect, a > 0 else { return false }
+                    guard let a = p.footage.first?.aspect, a > 0 else { return false }
                     return abs(a - p.canvas.aspect) / p.canvas.aspect > 0.01
                 }()
                 return reshaped || p.clips.contains { $0.fill || !$0.transform.isIdentity || abs($0.opacity - 1) > 0.001 }

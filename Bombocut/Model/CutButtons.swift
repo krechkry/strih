@@ -17,6 +17,7 @@ extension Project {
         guard clips.count > 1 else { return [] }
         var out: [CutButton] = []
         for k in 0..<(clips.count - 1) {
+            guard isCut(k) else { continue }   // next to an empty place there is nothing to blend
             let a = clips[k], b = clips[k + 1]
             if let st = stack(of: a.id), !st.open, st.clipIDs.contains(b.id) { continue }
             if a.duration * pxPerSec < minWidth || b.duration * pxPerSec < minWidth { continue }
@@ -35,12 +36,14 @@ struct EdgeButton: Equatable {
 
 extension Project {
     /// Whose way in (start) or out (end) the video's edge is: the first / last clip, or its closed Stack
-    /// (a closed Stack acts as one clip and has its own way in and out). Nil without clips.
+    /// (a closed Stack acts as one clip and has its own way in and out). Nil without clips, and where the video
+    /// begins or ends with an empty place (iOS 1.6 05: a layer is there, it has its own way in and out).
     enum EdgeOwner: Equatable { case clip(Int), stack(Int) }
 
     func edgeOwner(start: Bool) -> EdgeOwner? {
         guard !clips.isEmpty else { return nil }
         let i = start ? 0 : clips.count - 1
+        guard !clips[i].isGap else { return nil }
         if let st = stack(of: clips[i].id), !st.open, let k = stacks.firstIndex(where: { $0.id == st.id }) {
             return .stack(k)
         }
@@ -60,8 +63,8 @@ extension Project {
     func edgeButtons(pxPerSec: Double, minWidth: Double = CutButtons.minClipWidth) -> [EdgeButton] {
         guard let first = clips.first, let last = clips.last else { return [] }
         var out: [EdgeButton] = []
-        if first.duration * pxPerSec >= minWidth { out.append(EdgeButton(start: true, hasTransition: edgeAnim(start: true) != .none)) }
-        if last.duration * pxPerSec >= minWidth { out.append(EdgeButton(start: false, hasTransition: edgeAnim(start: false) != .none)) }
+        if !first.isGap, first.duration * pxPerSec >= minWidth { out.append(EdgeButton(start: true, hasTransition: edgeAnim(start: true) != .none)) }
+        if !last.isGap, last.duration * pxPerSec >= minWidth { out.append(EdgeButton(start: false, hasTransition: edgeAnim(start: false) != .none)) }
         return out
     }
 }

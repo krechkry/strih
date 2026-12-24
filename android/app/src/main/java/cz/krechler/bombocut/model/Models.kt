@@ -363,7 +363,7 @@ data class Clip(
     fun keyAt(s: Double): Keyframe = Keyframe(t = s, look = look(s), crop = if (cropMoves) cropAt(s) ?: CropRect() else null)
 
     val allMediaFiles: List<String>
-        get() = listOf(mediaFile) + (reversed?.let { listOf(it.mediaFile) } ?: emptyList()) + (stack ?: emptyList()).flatMap { it.allMediaFiles }
+        get() = (if (isGap) emptyList() else listOf(mediaFile)) + (reversed?.let { listOf(it.mediaFile) } ?: emptyList()) + (stack ?: emptyList()).flatMap { it.allMediaFiles }
 
     val retime: Retime get() = Retime(inPoint, outPoint - inPoint, speedCurve, speed, outerSpeed)
 

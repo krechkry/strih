@@ -53,7 +53,7 @@ extension Project {
             var l = Looks(c, at: at.flatMap { c.keyed(at: $0, from: o.start) })
             l.id = o.id
             return l
-        }
+        } + stackLooks(ids, at: at)
     }
     /// Changes them. What moves by keyframes and is under `at` gets the change into the keyframe there (a new one when
     /// there is none). Otherwise it keeps its movement, all its keyframes change by the same.
@@ -113,6 +113,7 @@ extension Project {
             }
             overlays[i] = o
         }
+        eachStackLook(ids, at: at, body)
     }
 }
 extension ClipTransform {
@@ -120,6 +121,11 @@ extension ClipTransform {
         var n = self
         (n.x, n.y, n.rotation) = (x + b.x - a.x, y + b.y - a.y, rotation + b.rotation - a.rotation)
         n.scale = scale * b.scale / max(0.001, a.scale)
+        // (each only when it was changed, so nothing else of a movement gets lost in rounding)
+        if a.stretchX != b.stretchX { n.stretchX = stretchX * b.stretchX / max(0.001, a.stretchX) }
+        if a.stretchY != b.stretchY { n.stretchY = stretchY * b.stretchY / max(0.001, a.stretchY) }
+        for k in [\ClipTransform.anchorX, \.anchorY, \.tiltX, \.tiltY, \.roll, \.perspective, \.depth] where a[keyPath: k] != b[keyPath: k] { n[keyPath: k] = self[keyPath: k] + b[keyPath: k] - a[keyPath: k] }
+        if a.hideBack != b.hideBack { n.hideBack = b.hideBack }
         return n
     }
 }
@@ -137,15 +143,17 @@ extension Project {
             let rt = c.retime
             return c.keyframes.filter { $0.t >= c.inPoint - 0.001 && $0.t <= c.outPoint + 0.001 }.map { KeyMark(id: $0.id, at: start + rt.local(atSource: $0.t), ease: $0.ease, dir: $0.easeDir) }
         }
+        if let s = stack(named: id) { return stackMarks(s) }
         guard let o = overlays.first(where: { $0.id == id }) else { return [] }
         return o.keys.filter { $0.t >= -0.001 && $0.t <= o.duration + 0.001 }.map { KeyMark(id: $0.id, at: o.start + $0.t, ease: $0.ease, dir: $0.easeDir) }
     }
     /// It moves by keyframes (also when all of them were cut off).
-    func hasKeys(_ id: UUID) -> Bool { clips.contains { $0.id == id && !$0.keyframes.isEmpty } || overlays.contains { $0.id == id && !$0.keys.isEmpty } }
-    func clipStart(_ id: UUID) -> Double? { placedClips.first { $0.clip.id == id }?.start ?? overlays.first { $0.id == id }?.start }
+    func hasKeys(_ id: UUID) -> Bool { clips.contains { $0.id == id && !$0.keyframes.isEmpty } || overlays.contains { $0.id == id && !$0.keys.isEmpty } || stack(named: id)?.keyframes.isEmpty == false }
+    func clipStart(_ id: UUID) -> Double? { placedClips.first { $0.clip.id == id }?.start ?? overlays.first { $0.id == id }?.start ?? stack(named: id).flatMap(stackTime)?.start }
 
     /// Keeps how it is at `t`: from there it can change.
     mutating func addKey(_ id: UUID, at t: Double, key: UUID) {
+        if stackKeys(id, at: t, { $0.setKey(at: $1, id: key) }) { return }
         guard let start = clipStart(id) else { return }
         if clipAnywhere(id) != nil {
             editClips([id]) { c in c.setKey(at: c.retime.source(atLocal: t - start), id: key) }
@@ -157,6 +165,7 @@ extension Project {
     }
     /// The last one gone: it stays as it was there.
     mutating func removeKey(_ id: UUID, _ key: UUID) {
+        if stackKeys(id, { s, _ in s.removeKey(key) }) { return }
         if clipAnywhere(id) != nil {
             editClips([id]) { c in
                 guard let k = c.keyframes.firstIndex(where: { $0.id == key }) else { return }
@@ -170,6 +179,7 @@ extension Project {
     }
     /// Without keyframes, as it is at `t`.
     mutating func removeKeys(_ id: UUID, at t: Double) {
+        if stackKeys(id, at: t, { s, t in let (l, c) = (s.look(at: t), s.crop(at: t)); s.keyframes = []; s.rest(l, c ?? CropRect()) }) { return }
         guard let start = clipStart(id) else { return }
         if clipAnywhere(id) != nil {
             editClips([id]) { c in
@@ -185,6 +195,7 @@ extension Project {
     }
     /// How it goes from this keyframe to the next one.
     mutating func easeKey(_ id: UUID, _ key: UUID, _ e: Ease, _ dir: EaseDir?) {
+        if stackKeys(id, { s, _ in if let k = s.keyframes.firstIndex(where: { $0.id == key }) { (s.keyframes[k].ease, s.keyframes[k].easeDir) = (e, dir) } }) { return }
         if clipAnywhere(id) != nil {
             editClips([id]) { c in if let k = c.keyframes.firstIndex(where: { $0.id == key }) { (c.keyframes[k].ease, c.keyframes[k].easeDir) = (e, dir) } }
         } else if let k = overlays.firstIndex(where: { $0.id == id }), let n = overlays[k].keys.firstIndex(where: { $0.id == key }) {

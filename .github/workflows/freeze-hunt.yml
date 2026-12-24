@@ -66,7 +66,7 @@ jobs:
             for MODE in edit; do
               OUT="out/$TAG-$MODE"
               if [ "$MODE" = real ]; then
-                LINE=$(xcrun simctl launch "$UDID" cz.krechler.bombocut -onboarded YES -icloudAsked YES)
+                LINE=$(xcrun simctl launch "$UDID" cz.krechler.bombocut -onboarded YES -introSeen YES)
               else
                 LINE=$(xcrun simctl launch "$UDID" cz.krechler.bombocut -demo "$MODE")
               fi

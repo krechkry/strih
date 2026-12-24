@@ -31,11 +31,11 @@ enum ToolGroup: Int, CaseIterable, Comparable {
 /// carries the same name and icon.
 enum Tool: String, CaseIterable {
     // (written in the order they stand in, inside a group the same as on the iPhone)
-    case split, merge, slip, speed, duplicate
+    case split, merge, slip, speed, duplicate, stack, openStack, unstack
     case text, nameTag, gifs, words, style, captions
     /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
     case crop, transform, zoom, area, track, fill, shape, keyframes
-    case blend, adjust, filters, effects, mask, key, blur, transition, layer, back
+    case blend, adjust, filters, effects, mask, key, steady, blur, transition, layer, back
     case soundOut, speech, volume, silence, fades, beats, addSound, library, voice, tempo, mix
     case freeze, reverse, copyOver
     case off, trash
@@ -46,9 +46,13 @@ enum Tool: String, CaseIterable {
         case .split: "Split"
         case .merge: "Merge"
         case .slip: "Slip"
+        case .stack: "Stack"
+        case .openStack: "Open stack"
+        case .unstack: "Unstack"
         case .layer: "Adjustment"
         case .gifs: "GIFs"
         case .blur: "Motion blur"
+        case .steady: "Stabilize"
         case .silence: "Remove silence"
         case .keyframes: "Keyframes"
         case .speed: "Speed"
@@ -109,9 +113,13 @@ enum Tool: String, CaseIterable {
         case .split: "scissors"
         case .merge: "arrow.triangle.merge"
         case .slip: "arrow.left.and.line.vertical.and.arrow.right"
+        case .stack: "square.stack.3d.up"
+        case .openStack: "square.stack.3d.up.badge.automatic"
+        case .unstack: "square.stack.3d.up.slash"
         case .layer: "slider.horizontal.3"
         case .gifs: "face.smiling"
         case .blur: "wind"
+        case .steady: "gyroscope"
         case .silence: "waveform.path.badge.minus"
         case .keyframes: "diamond"
         case .speed: "speedometer"
@@ -154,11 +162,11 @@ enum Tool: String, CaseIterable {
 
     var group: ToolGroup {
         switch self {
-        case .split, .merge, .slip, .speed, .duplicate: .cut
+        case .split, .merge, .slip, .speed, .duplicate, .stack, .openStack, .unstack: .cut
         case .freeze, .reverse, .copyOver: .rare
         case .text, .nameTag, .gifs, .words, .style, .captions: .text
         case .transform, .crop, .fill, .zoom, .area, .track, .shape, .keyframes: .frame
-        case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .blend, .layer, .back: .look
+        case .adjust, .filters, .effects, .transition, .key, .mask, .steady, .blur, .blend, .layer, .back: .look
         case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .voice, .tempo, .mix: .sound
         case .off, .trash: .other
         }
@@ -167,7 +175,7 @@ enum Tool: String, CaseIterable {
     /// What it does, for the mouse that waits over it.
     @MainActor var help: String { [note, keyAct?.keyName ?? Command.tool(self).strokes.first?.name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ") }
     /// The command of the window that does the same, or brings its panel.
-    var act: Act? { switch self { case .split: .split; case .slip: .slip; case .duplicate: .duplicate; case .text: .text; case .off: .off; case .trash: .delete; default: nil } }
+    var act: Act? { switch self { case .split: .split; case .slip: .slip; case .duplicate: .duplicate; case .stack: .stack; case .unstack: .unstack; case .text: .text; case .off: .off; case .trash: .delete; default: nil } }
     /// One of the filters, in the name of a step.
     static var oneFilter: String { L("Filter", "Filtr") }
     private var keyAct: Act? { switch self { case .captions: .tabCaptions; case .filters, .effects, .transition: .tabEffects; case .gifs: .tabShots; case .library: .tabMusic; default: act } }
@@ -176,8 +184,12 @@ enum Tool: String, CaseIterable {
         case .split: L("Cuts at the playhead", "Rozdělí na playheadu")
         case .merge: L("With the line before it", "S titulkem před ním")
         case .slip: L("Drag inside a clip: it stays where it is and what plays in it moves", "Táhni uvnitř klipu, klip zůstane a posune se, co v něm hraje")
+        case .stack: L("Selected things hold together and act as one clip", "Vybrané věci drží pohromadě a chovají se jako jeden klip")
+        case .openStack: L("Change what is in it one by one, Esc closes it", "Upravovat po jednom, co je v něm, Esc ho zavře")
+        case .unstack: L("What is in it stands by itself again", "Co je v něm, bude zase samo za sebe")
         case .layer: L("Colors, filters and effects over more clips at once", "Barvy, filtry a efekty přes víc klipů najednou")
         case .gifs: L("Arrows, circles and the green guy in the picture", "Šipky, kroužky a zelenej týpek do obrazu")
+        case .steady: L("Takes the shake of the camera out", "Odstraní třes kamery")
         case .blur: L("A soft trail behind what moves", "Měkká stopa za tím, co se hýbe")
         case .silence: L("Finds the pauses and cuts them out at once", "Najde pauzy a vystřihne je najednou")
         case .keyframes: L("Size, place, colors and crop that change over time", "Velikost, místo, barvy a ořez, které se v čase mění")
@@ -225,6 +237,9 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split: "cut blade razor strih strihnout rozstrihnout nuz"
         case .slip: "slide shift content part posunout posun obsah uvnitr zaberu"
+        case .stack: "group compound nest together skupina seskupit spojit dohromady stack"
+        case .openStack: "group edit inside skupina otevrit upravit uvnitr stack"
+        case .unstack: "ungroup separate skupina zrusit rozdelit rozpustit stack"
         case .layer: "adjustment layer upravy vrstva barvy pres vsechno grade"
         case .gifs: "sticker stickers meme emoji arrow circle samolepka samolepky nalepka sipka kruh krouzek mem"
         case .speed: "slow motion slowmo slowmotion fast timelapse curve ramp zpomalit zrychlit zpomaleni krivka"
@@ -237,19 +252,20 @@ enum Tool: String, CaseIterable {
         case .words: "napis prepsat"
         case .style: "font color outline pismo barva obrys animace"
         case .captions: "subtitles transcribe srt prepis rec"
-        case .transform: "size position scale rotate mirror flip zoom velikost zvetsit zmensit pozice posunout natocit otocit zrcadlit"
+        case .transform: "size position scale rotate mirror flip zoom velikost zvetsit zmensit pozice posunout natocit otocit zrcadlit 3d tilt perspective naklonit perspektiva hloubka stretch roztahnout pivot anchor kotva bod otaceni anamorphic desqueeze"
         case .crop: "trim cut orez oriznuti vyrez"
         case .fill: "fit cover cele okraje"
         case .zoom: "ken burns zoom priblizeni priblizit pohyb"
         case .area: "power window vignette shape part oblast cast vyrez okno maska"
         case .track: "tracking tracker follow pin stick subject object point sledovani sledovat drzet prilepit pripnout objekt bod clovek"
         case .shape: "aspect ratio format vertical square canvas platno na vysku na sirku reels"
-        case .adjust: "color grading correction light barvy barva svetlo expozice jas korekce"
+        case .adjust: "color grading correction light barvy barva svetlo expozice jas korekce curves krivky krivka hsl hue odstin wheels barva po barve save filter"
         case .filters: "lut look preset"
-        case .effects: "fx vhs"
+        case .effects: "fx vhs favorites oblibene sada poradi order stack"
         case .transition: "dissolve fade prolnuti prolinacka"
         case .key: "green screen greenscreen zelene platno pozadi klic klicovani"
-        case .mask: "background remove person cutout pozadi clovek vyriznout osoba"
+        case .mask: "background remove person cutout pozadi clovek vyriznout osoba matte alpha pruhledne ulozit vyrez"
+        case .steady: "stabilization stabilizer stabilizace stabilizovat shake shaky smooth gimbal tripod warp tres trese roztresene stativ"
         case .blur: "shutter rozmazani rozmazat pohyb zaverka"
         case .blend: "opacity transparent transparency alpha kryti pruhlednost pruhledny pruhledne blend mode screen multiply rezim prolnuti michani"
         case .back: "color canvas platno barva"
@@ -277,9 +293,11 @@ extension EnvironmentValues { @Entry var aim: Aim? = nil }
 
 extension Session {
     /// `mixed`: texts together with something else, or more of them: what they share can be changed.
-    enum Kind { case clips, layers, text, mixed, words, sounds, none }
+    /// `stack`: only whole closed Stacks.
+    enum Kind { case clips, layers, text, mixed, words, sounds, stack, none }
     /// What is selected decides which tools there are.
     var kind: Kind {
+        if !p.stacks.isEmpty, case let n = pickedStacks.count, n > 0 { return n == picked.count ? .stack : .mixed }
         if p.overlays.contains(where: { picked.contains($0.id) && $0.isText }) {
             // (almost always one thing is selected, the rest is looked at only when it isn't)
             return picked.count > 1 && pickedClips.count + pickedLayers.filter { !$0.kind.isVideo }.count + p.audio.filter({ picked.contains($0.id) }).count > 1 ? .mixed : .text
@@ -297,18 +315,33 @@ extension Session {
     /// More kinds of things are selected: "5 things", and what they are. nil: all of them are one kind.
     var pickedWords: (title: String, note: String)? {
         guard picked.count > 1 else { return nil }
+        let whole = pickedStacks.count
         let texts = pickedLayers.filter(\.isText).count, pictures = p.clips.filter { picked.contains($0.id) && !$0.isGap }.count + pickedLayers.count - texts, sounds = p.audio.filter { picked.contains($0.id) }.count
         var all: [String] = []
         if pictures > 0 { all.append(Tongue.count(pictures, ("clip", "clips"), ("klip", "klipy", "klipů"))) }
+        if whole > 0 { all.append(Tongue.count(whole, ("Stack", "Stacks"), ("skupina", "skupiny", "skupin"))) }
         if texts > 0 { all.append(Tongue.count(texts, ("text", "texts"), ("text", "texty", "textů"))) }
         if sounds > 0 { all.append(Tongue.count(sounds, ("sound", "sounds"), ("zvuk", "zvuky", "zvuků"))) }
-        if all.count == 1 { return texts > 0 ? (all[0], "") : nil }
-        return (Tongue.count(pictures + texts + sounds, ("thing", "things"), ("věc", "věci", "věcí")), all.joined(separator: ", "))
+        if all.count == 1 { return texts > 0 || whole > 0 ? (all[0], "") : nil }
+        return (Tongue.count(pictures + whole + texts + sounds, ("thing", "things"), ("věc", "věci", "věcí")), all.joined(separator: ", "))
     }
 
     /// Only what really does something with what is selected.
     var tools: [Tool] {
+        let more: [Tool] = (picked.count > 1 && pickedCut == nil && whyNoStack == nil ? [.stack] : []) + (kind != .stack && stackAround != nil ? [.openStack] : [])
+        guard !more.isEmpty, case let some = ownTools, let k = some.firstIndex(of: .duplicate) else { return ownTools }
+        return some[...k] + more + some[(k + 1)...]
+    }
+    /// A whole Stack: what goes over all of it, as on the iPhone.
+    func stackTools(_ some: [ClipStack]) -> [Tool] {
+        let own = Set(some.flatMap(\.clipIDs)), clips = p.clips.filter { own.contains($0.id) && !$0.isGap }, moves = clips.contains { !$0.still }
+        guard !clips.isEmpty else { return [.split, .duplicate, .openStack, .unstack, .text, .captions, .crop, .transform, .zoom, .blend, .adjust, .filters, .effects, .mask, .key, .off, .trash] }
+        return [.split, .speed, .duplicate, .openStack, .unstack, .text, .captions, .crop, .transform, .zoom, .blend, .adjust, .filters, .effects, .mask, .key, .blur, .transition]
+            + (moves ? [.soundOut, .speech, .volume, .fades, .freeze] : []) + [.off, .trash]
+    }
+    private var ownTools: [Tool] {
         switch kind {
+        case .stack: return stackTools(pickedStacks)
         case .clips: return clipTools(pickedClips)
         case .layers:
             if picksLayer { return [.split, .duplicate, .text, .captions, .area] + (canFollow ? [.track] : []) + [.blend, .adjust, .filters, .effects, .off, .trash] }
@@ -329,7 +362,7 @@ extension Session {
         // (the shot has another shape than the video)
         let off = some.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 }
         return [.split] + (slipping || some.contains(where: \.canSlip) ? [.slip] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.speed] : []) + [.duplicate, .text, .captions, .crop, .transform, .zoom] + (some.count == 1 && moves && some[0].gifLoop == nil ? [.track] : []) + (off ? [.fill] : [])
-            + [.blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.blur] : []) + [.transition]
+            + [.blend, .adjust, .filters, .effects, .mask, .key] + (some.contains { !$0.still && $0.gifLoop == nil } ? [.steady] : []) + (moves ? [.blur] : []) + [.transition]
             + (some.contains { !$0.still && $0.gifLoop == nil } ? [.soundOut, .speech, .volume, .silence, .fades] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.freeze, .reverse] : []) + [.copyOver, .off, .trash]
     }
 
@@ -340,6 +373,8 @@ extension Session {
         case .addSound, .library, .shape, .back, .gifs: true
         case .captions, .text, .nameTag: n > 0 || !p.audio.isEmpty || !p.overlays.isEmpty
         case .transition: !p.joints.isEmpty
+        case .stack: whyNoStack == nil
+        case .soundOut where kind == .stack: stackedClips.contains { !$0.still && $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
         case .soundOut: clips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
         case .reverse: kind == .sounds || clips.contains(where: \.canTurn)
         case .layer: n > 0
@@ -355,12 +390,13 @@ extension Session {
         let looks = p.looks(picked, at: keyTime), sounds = p.audio.filter { picked.contains($0.id) }
         return switch t {
         case .slip: slipping
-        case .speed: pickedClips.contains(where: \.isSpeedChanged) || sounds.contains { abs($0.speed - 1) > 0.001 }
+        case .speed: pickedClips.contains(where: \.isSpeedChanged) || pickedStacks.contains { abs($0.speed - 1) > 0.001 } || sounds.contains { abs($0.speed - 1) > 0.001 }
         case .reverse: pickedClips.contains { $0.reversed != nil } || sounds.contains { $0.reverse != nil }
         case .transform: looks.contains { l in l.transform != usual(l.id) || l.crop.map { $0.flipX || $0.flipY } == true }
         case .zoom: looks.contains { $0.autoZoom != nil }
         case .area: pickedLayers.contains { $0.isAdjustment && $0.area != nil }
         case .track: isFollowing
+        case .steady: steadyClips.contains { $0.stabilization != nil || Self.holds($0) && added[$0.id]?.contains(.steady) == true }
         case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } || l.effects.hasCurves || l.effects.hasHSL }
         case .filters: looks.contains { $0.filter != nil }
         case .effects: looks.contains { !$0.fxs.isEmpty }
@@ -368,12 +404,12 @@ extension Session {
         case .crop: looks.contains { $0.crop?.keepsAll == false }
         case .key: looks.contains { $0.key != nil }
         case .mask: looks.contains { $0.mask != nil }
-        case .blur: pickedClips.contains { $0.motionBlurOn }
+        case .blur: pickedClips.contains { $0.motionBlurOn } || pickedStacks.contains(where: \.motionBlurOn)
         case .blend: looks.contains { $0.opacity < 0.999 || $0.blend ?? .normal != .normal } || pickedLayers.contains(where: \.behindSubject)
         case .back: p.background != nil
         case .speech: looks.contains { $0.speech != nil } || sounds.contains { $0.speech != nil }
         case .volume: looks.contains { abs($0.volume - 1) > 0.001 } || sounds.contains { abs($0.volume - 1) > 0.001 }
-        case .fades: pickedClips.contains { $0.fades.in + $0.fades.out > 0.001 } || sounds.contains { $0.fades.in + $0.fades.out > 0.001 }
+        case .fades: pickedStacks.contains { $0.fadeIn + $0.fadeOut > 0.001 } || pickedClips.contains { $0.fades.in + $0.fades.out > 0.001 } || sounds.contains { $0.fades.in + $0.fades.out > 0.001 }
         case .beats: sounds.contains { $0.beatsOn == true }
         case .mix: p.autoMix != nil
         case .tempo: p.tempo?.on == true
@@ -388,12 +424,12 @@ extension Session {
     /// Everything selected is switched off.
     var isPickedOff: Bool {
         guard !picked.isEmpty else { return false }
-        let cues = p.captionTracks.flatMap(\.cues).filter { picked.contains($0.id) }
-        return p.clips.allSatisfy { !picked.contains($0.id) || $0.isOff } && pickedLayers.allSatisfy(\.isOff) && p.audio.allSatisfy { !picked.contains($0.id) || $0.isOff } && cues.allSatisfy { $0.disabled == true }
+        let picked = p.inside(picked), cues = p.captionTracks.flatMap(\.cues).filter { picked.contains($0.id) }
+        return p.clips.allSatisfy { !picked.contains($0.id) || $0.isOff } && p.overlays.allSatisfy { !picked.contains($0.id) || $0.isOff } && p.audio.allSatisfy { !picked.contains($0.id) || $0.isOff } && cues.allSatisfy { $0.disabled == true }
     }
 
     /// Tools that change how the selected thing looks: the playhead comes to it, so the change is seen.
-    private static let seen: Set<Tool> = [.words, .style, .crop, .transform, .zoom, .area, .track, .fill, .adjust, .filters, .effects, .mask, .key, .blur, .blend, .speed]
+    private static let seen: Set<Tool> = [.words, .style, .crop, .transform, .zoom, .area, .track, .fill, .adjust, .filters, .effects, .mask, .key, .steady, .blur, .blend, .speed]
     func use(_ t: Tool) {
         guard can(t) else { return }
         if Self.seen.contains(t) { show(picked) }
@@ -402,6 +438,10 @@ extension Session {
         case .merge: if let id = picked.first, let to = joinLine(id) { picked = [to] }
         case .slip: slipping.toggle()
         case .duplicate: duplicate()
+        case .stack: stackUp()
+        case .unstack: unstack()
+        case .openStack: if let x = pickedStack { open(stack: x.id, at: stage.time) } else if let x = stackAround { close(stack: x.id) }
+        case .soundOut where kind == .stack: splitStackSound()
         case .freeze: freeze()
         case .reverse: if kind == .sounds { turnSounds(picked) } else { reverse() }
         case .copyOver: copyOver()
@@ -413,6 +453,10 @@ extension Session {
         case .off: toggleOff()
         case .trash: removePicked()
         case .crop: point(t); if picked.count == 1, let id = picked.first { start(.crop(id)) }
+        case .steady:
+            // (the first press starts it, there is nothing to set before)
+            if !has(t) { let ids = Set(steadyClips.map(\.id)); for id in ids { added[id, default: []].insert(t) }; measureShake(ids) }
+            point(t)
         case .area: if !isOn(.area) { setArea(.rect) }; point(t)
         case .track: if isFollowing { point(t) } else { startFollow() }
         case .words:
@@ -612,7 +656,7 @@ struct ToolButton: View {
     @State private var over = false
     var body: some View {
         let on = s.isOn(tool), can = s.can(tool), back = tool == .off && on, cuts = tool == .trash && s.kind == .none && s.pickedCut == nil && s.part != nil
-        let name = back ? loc("Enable") : cuts ? L("Delete part", "Smazat úsek") : tool.name, tint = tool == .trash ? Ink.red : tool.group.tint
+        let name = back ? loc("Enable") : tool == .openStack && s.kind != .stack ? loc("Close stack") : cuts ? L("Delete part", "Smazat úsek") : tool.name, tint = tool == .trash ? Ink.red : tool.group.tint
         Button(action: go) {
             ToolFace(icon: AnyView(ToolIcon(tool: tool, back: back)), name: name, tint: on ? Ink.pick : Ink.text)
                 .overlay { if !on, tint != Ink.text { ToolFace(icon: AnyView(ToolIcon(tool: tool).foregroundStyle(tint)), name: name, tint: .clear) } }

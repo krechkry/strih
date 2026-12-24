@@ -27,7 +27,8 @@ fun Project.timeline(id: UUID, media: String, src: Double, oldIndex: Int, held: 
     }
     fun fits(c: Clip) = src >= c.inPoint - 0.02 && src <= c.outPoint + 0.02
     var pick: Int? = clips.indexOfFirst { it.id == id && fits(it) }.takeIf { it >= 0 }
-    if (pick == null) pick = clips.indices.filter { clips[it].mediaFile == media && fits(clips[it]) }.minByOrNull { abs(it - oldIndex) }
+    // (gaps have no footage: one is never a piece of another)
+    if (pick == null && media != GAP_FILE) pick = clips.indices.filter { clips[it].mediaFile == media && fits(clips[it]) }.minByOrNull { abs(it - oldIndex) }
     val i = pick ?: return null
     val c = clips[i]
     val s = src.coerceIn(c.inPoint, c.outPoint)

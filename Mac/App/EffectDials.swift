@@ -46,7 +46,14 @@ extension ClipFX {
         case .helios:
             return [d(strength, \.helios, \.heliosSettings, \.amount), d(L("Swirl", "Víření"), \.helios, \.heliosSettings, \.swirl), d(L("Sharp middle", "Ostrý střed"), \.helios, \.heliosSettings, \.sharpArea), d(L("Lights", "Světla"), \.helios, \.heliosSettings, \.highlights)]
         case .gaussianBlur: return [d(strength, \.gaussian, \.gaussianSettings, \.amount)]
-        case .wiggle: return [d(strength, \.wiggle, \.wiggleSettings, \.amount), d(size, \.wiggle, \.wiggleSettings, \.size), d(speed, \.wiggle, \.wiggleSettings, \.speed)]
+        case .wiggle:
+            let w = [d(strength, \.wiggle, \.wiggleSettings, \.amount), d(size, \.wiggle, \.wiggleSettings, \.size)]
+            let hold = FXDial(title: L("Hold frames", "Držet snímky"), range: 0...Double(HoldFrames.most), times: 1, unit: "", get: { Double($0.wiggleSettings.hold) }, put: { f, v in var x = f.wiggleSettings; x.hold = Int(v.rounded()); f.wiggle = x })
+            // (held drawings jump by themselves, a speed belongs only to the smooth one)
+            return w + [hold] + (wiggleSettings.isSmooth ? [d(speed, \.wiggle, \.wiggleSettings, \.speed)] : [])
+        case .paper:
+            let hold = FXDial(title: L("Hold frames", "Držet snímky"), range: 0...Double(HoldFrames.most), times: 1, unit: "", get: { Double($0.paperSettings.hold) }, put: { f, v in var x = f.paperSettings; x.hold = Int(v.rounded()); f.paper = x })
+            return [d(strength, \.paper, \.paperSettings, \.amount), d(L("Turning", "Natáčení"), \.paper, \.paperSettings, \.rotation, times: 180, unit: "°"), hold]
         case .invertColor: return []
         }
     }

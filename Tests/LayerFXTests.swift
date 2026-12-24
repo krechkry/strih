@@ -173,4 +173,40 @@ final class LayerFXTests: XCTestCase {
         o.fx = nil
         XCTAssertEqual(OverlayRenderer.held(o, at: 2.3, preview: false), 2.3, accuracy: 1e-9)
     }
+
+    /// A picture layer with a filter (or Adjust, a mask) keeps its finished look in memory. Censor put on it later
+    /// has to show, not the look kept from before: the preview and the export went on showing the face (audit 1.5.2).
+    func testCensorShowsOnAPictureWithAFilter() throws {
+        let file = "test-censor-\(UUID().uuidString).png"
+        let png = Paths.mediaURL(file)
+        defer { try? FileManager.default.removeItem(at: png) }
+        let side = CGSize(width: 200, height: 200)
+        // black and white stripes: any censor turns them gray
+        let img = UIGraphicsImageRenderer(size: side).image { c in
+            UIColor.white.setFill()
+            c.fill(CGRect(origin: .zero, size: side))
+            UIColor.black.setFill()
+            for k in 0..<20 { c.fill(CGRect(x: k * 10, y: 0, width: 5, height: 200)) }
+        }
+        try img.pngData()!.write(to: png)
+
+        var o = Overlay(kind: .image(file: file), start: 0, duration: 2)
+        o.effects.contrast = 0.3
+        let context = CIContext(options: [.workingColorSpace: FrameCompositor.videoSpace])
+        func contrast(_ o: Overlay) throws -> Int {
+            let out = try XCTUnwrap(OverlayRenderer.shared.layer(o, at: 1, size: CGSize(width: 200, height: 200), canvasAspect: 1,
+                                                                  preview: false) { _ in nil })
+            var px = [UInt8](repeating: 0, count: 40 * 4)
+            context.render(out, toBitmap: &px, rowBytes: 160, bounds: CGRect(x: 80, y: 100, width: 40, height: 1), format: .RGBA8,
+                           colorSpace: FrameCompositor.videoSpace)
+            let v = stride(from: 0, to: px.count, by: 4).map { Int(px[$0]) }
+            return v.max()! - v.min()!
+        }
+        XCTAssertGreaterThan(try contrast(o), 150, "the stripes")
+        var fx = ClipFX.factory(.censor)
+        fx.censor?.style = CensorStyle.blur
+        fx.censor?.blockSize = 1
+        o.fxs = [fx]
+        XCTAssertLessThan(try contrast(o), 60, "the stripes under the censor")
+    }
 }

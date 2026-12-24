@@ -24,6 +24,9 @@ struct Effects: Codable, Hashable {
     var clarity = 0.0       // -1...1  local contrast in the midtones (− = soft, dreamy)
     var texture = 0.0       // -1...1  fine detail (− = smoother skin and surfaces)
     var motionBlur = 0.0    //  old projects only: motion blur now lives on the clip (Clip.motionBlur)
+    /// How the light and color part is counted on log footage (see `Effects.newestMath`). In the file only next to
+    /// adjustments that count the new way: a project without them, or from before iOS 1.6, reads and writes as it did.
+    var math = Effects.newestMath
 
     /// Tone curves as points (see `ToneCurve`): `curve` acts on all channels, then each channel's own.
     static let flatCurve: [Double] = [0, 0, 1, 1]
@@ -84,11 +87,13 @@ struct Effects: Codable, Hashable {
         e.hslHue = ms(a.hslHue, b.hslHue)
         e.hslSat = ms(a.hslSat, b.hslSat)
         e.hslLum = ms(a.hslLum, b.hslLum)
+        e.math = min(a.math, b.math)
         e.extra = f < 0.5 ? a.extra : b.extra
         return e
     }
 
     enum CodingKeys: String, CodingKey {
+        case math
         case extra, exposure, contrast, saturation, temperature, tint, highlights, shadows, vignette, aberration, grain, grainSize
         case motionBlur, bloom, halation, clarity, texture, curve, curveR, curveG, curveB, hslHue, hslSat, hslLum
         case bloomSize, bloomThreshold, halationSize, halationThreshold
@@ -135,6 +140,43 @@ struct Effects: Codable, Hashable {
         hslSat = arr(.hslSat, Self.flatHSL)
         hslLum = arr(.hslLum, Self.flatHSL)
         extra = try c.decode(Extra.self, forKey: .extra)
+        // adjustments without the mark were made before iOS 1.6
+        let mark = try? c.decodeIfPresent(Int.self, forKey: .math)
+        math = hasColor ? max(mark ?? 1, 1) : Self.newestMath
+    }
+
+    /// Like the built-in encoding, but `math` only when there is something it counts and it isn't the old way.
+    func encode(to e: Encoder) throws {
+        var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(extra, forKey: .extra)
+        if hasColor && math >= 2 { try c.encode(math, forKey: .math) }
+        try c.encode(exposure, forKey: .exposure)
+        try c.encode(contrast, forKey: .contrast)
+        try c.encode(saturation, forKey: .saturation)
+        try c.encode(temperature, forKey: .temperature)
+        try c.encode(tint, forKey: .tint)
+        try c.encode(highlights, forKey: .highlights)
+        try c.encode(shadows, forKey: .shadows)
+        try c.encode(vignette, forKey: .vignette)
+        try c.encode(aberration, forKey: .aberration)
+        try c.encode(grain, forKey: .grain)
+        try c.encode(grainSize, forKey: .grainSize)
+        try c.encode(motionBlur, forKey: .motionBlur)
+        try c.encode(bloom, forKey: .bloom)
+        try c.encode(bloomSize, forKey: .bloomSize)
+        try c.encode(bloomThreshold, forKey: .bloomThreshold)
+        try c.encode(halation, forKey: .halation)
+        try c.encode(halationSize, forKey: .halationSize)
+        try c.encode(halationThreshold, forKey: .halationThreshold)
+        try c.encode(clarity, forKey: .clarity)
+        try c.encode(texture, forKey: .texture)
+        try c.encode(curve, forKey: .curve)
+        try c.encode(curveR, forKey: .curveR)
+        try c.encode(curveG, forKey: .curveG)
+        try c.encode(curveB, forKey: .curveB)
+        try c.encode(hslHue, forKey: .hslHue)
+        try c.encode(hslSat, forKey: .hslSat)
+        try c.encode(hslLum, forKey: .hslLum)
     }
 }
 
@@ -268,6 +310,8 @@ struct LookState: Hashable {
     var autoZoom: AutoZoom? = nil
     var crop: CropRect? = nil
     var filter: LookFilter? = nil
+    /// The log its footage was shot in (nil: ordinary footage).
+    var log: LogCurve? = nil
     var key: ChromaKey? = nil
     var spin: SpinPlan? = nil
     /// Anamorphic de-squeeze: the picture is this much wider than its pixels.

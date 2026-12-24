@@ -48,6 +48,8 @@ final class Helper: ObservableObject {
     @Published private(set) var offScreen = false
     /// Which screen the user is on now.
     @Published private(set) var place: HelperPlace = .home
+    /// The open panel closes with a cross, not a check (`PanelEnd.close`): the bubble says which one to tap.
+    @Published private(set) var panelCross = false
     /// Bombo stepped aside: no bubble, no dimming, he floats out of the video's way. After Play the user watches
     /// what they made, as often as they like; in a panel the user picks and tries things with the video in view
     /// (Krystof 2026-12-18: Play is the reward, the bubble must not cover the player). A tap on him brings the
@@ -500,7 +502,7 @@ final class Helper: ObservableObject {
         let sheet = HelperAnchor.onSheet(a)
         if !sheet, let panel, let raw, a != HelperAnchor.editorPanelDone, a != HelperAnchor.editorPanel,
            !a.hasPrefix("panel."), a.hasPrefix("tool.") || raw.maxY > panel.minY + 4 {
-            // an open panel covers the tools and the timeline: first close it (its check)
+            // an open panel covers the tools and the timeline: first close it (its cross or check)
             if let d = visibleRect(HelperAnchor.editorPanelDone) { return .covered(d) }
             return .hidden
         }
@@ -524,6 +526,8 @@ final class Helper: ObservableObject {
         if up != systemUp { withAnimation(.snappy(duration: 0.3)) { systemUp = up } }
         let here = placeNow()
         if here != place { place = here }
+        let cross = has(HelperAnchor.editorPanelCross)
+        if cross != panelCross { panelCross = cross }
         if cheering {
             // the step itself may change the screen (tapping a project opens the editor): its card goes
             let off = g.steps[stepIndex].place != .anywhere && g.steps[stepIndex].place != here
@@ -684,7 +688,7 @@ final class Helper: ObservableObject {
     // MARK: The first time
 
     /// The first time the app opens (and once after the update that brought the Helper, for everyone), the
-    /// home screen tour starts by itself. Waits until nothing is open over home (the iCloud page, a sheet).
+    /// home screen tour starts by itself. Waits until nothing is open over home (a sheet).
     func welcomeIfDue() async {
         guard HelperWelcome.due, Demo.mode == nil else { return }
         try? await Task.sleep(for: .seconds(1.2))
@@ -705,13 +709,19 @@ final class Helper: ObservableObject {
     /// Nothing is open over the app's main screen, and no system screen either.
     private var appClear: Bool { HelperScreen.mainOnTop(appWindow) && keyboardTop == nil }
 
+    /// The step as the bubble says it. Closing a panel goes by the button that panel shows right now: the captions
+    /// panel has a cross again once the user taps Generate again.
+    func text(for s: HelperStep) -> String { crosses(s) ? loc("Tap the cross to close the panel.") : s.display }
+    func icon(for s: HelperStep) -> String { crosses(s) ? PanelEnd.close.icon : s.icon }
+    private func crosses(_ s: HelperStep) -> Bool { panelCross && s.anchor == HelperAnchor.editorPanelDone }
+
     /// The line under the step when the ball can't point at its control.
     func note(for s: HelperStep) -> String? {
         switch target {
         case .offscreen:
             return loc("It's further along the tools: swipe them to find it.")
         case .covered:
-            return loc("First close this panel: tap the check.")
+            return loc(panelCross ? "First close this panel: tap the cross." : "First close this panel: tap the check.")
         case .hidden, .missing:
             // it's being tracked: no card asking to open a panel that comes back by itself
             if has(HelperAnchor.editorWorking) { return nil }
@@ -800,7 +810,7 @@ enum HelperTarget: Equatable {
     case rect(CGRect)
     /// There, but scrolled out of view (a tool further along the bar).
     case offscreen
-    /// Under an open editor panel: the ball shows the panel's check (here) instead.
+    /// Under an open editor panel: the ball shows the panel's closing button (here) instead.
     case covered(CGRect)
     /// There, but another screen is on top of it (a sheet, a picker).
     case hidden

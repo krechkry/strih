@@ -80,6 +80,7 @@ final class LookStore: @unchecked Sendable {
             s.autoZoom = c.autoZoom
             s.crop = c.crop
             s.filter = c.filter
+            s.log = c.log
             s.key = c.key
             s.blend = c.blend ?? .normal
             states[c.id] = s
@@ -117,6 +118,8 @@ final class StackStore: @unchecked Sendable {
         var start: Double
         var duration: Double
         var stack: ClipStack
+        /// The log its picture is in: its clips' one, when none of them has a filter that already converts it.
+        var log: LogCurve? = nil
         var stab: StabCurve? = nil     // on Stack time, canvas aspect
         var track: TrackCurve? = nil
     }
@@ -131,7 +134,7 @@ final class StackStore: @unchecked Sendable {
         var d: [UUID: Layer] = [:]
         for s in p.stacks where s.hasLayer {
             guard let t = p.stackTime(s) else { continue }
-            let l = Layer(id: s.id, start: t.start, duration: max(t.end - t.start, 0.01), stack: s,
+            let l = Layer(id: s.id, start: t.start, duration: max(t.end - t.start, 0.01), stack: s, log: p.log(of: s),
                           stab: s.stabilization?.curve(aspect: p.canvas.aspect), track: s.tracking?.curve())
             for id in s.clipIDs { d[id] = l }
         }
@@ -149,7 +152,8 @@ final class StackStore: @unchecked Sendable {
 
 /// Core Image implementation of the effects (GPU, per frame).
 enum EffectsRenderer {
-    /// Color adjustments, applied to the clip before it is placed on the canvas.
+    /// Color adjustments, applied to the clip before it is placed on the canvas. On ordinary footage; log footage is
+    /// adjusted in the light of the scene (`LogGrade`, which comes here for the rest).
     static func color(_ img: CIImage, _ e: Effects) -> CIImage {
         guard e.hasColor else { return img }
         var out = img
@@ -226,7 +230,7 @@ enum EffectsRenderer {
     private static var cubes: [[Double]: Data] = [:]
 
     /// Hue / saturation / lightness per color band, as a 3D color lookup table (made once per setting).
-    private static func hsl(_ img: CIImage, _ e: Effects) -> CIImage {
+    static func hsl(_ img: CIImage, _ e: Effects) -> CIImage {
         // two decimals are plenty, and keyframes in between then mostly hit the cache
         let key = (e.hslHue + e.hslSat + e.hslLum).map { ($0 * 100).rounded() / 100 }
         cubeLock.lock()
@@ -494,9 +498,13 @@ enum EffectsRenderer {
     }
 
     /// Color effects baked into a still (for the live transform overlay).
-    static func still(_ image: UIImage, _ e: Effects) -> UIImage {
-        guard e.hasColor, let cg = image.cgImage else { return image }
-        let out = color(CIImage(cgImage: cg), e)
+    static func still(_ image: UIImage, _ e: Effects, _ f: LookFilter? = nil, log: LogCurve? = nil) -> UIImage {
+        guard e.hasColor || f != nil, let cg = image.cgImage else { return image }
+        if LogCurve.of(f, file: log) != nil {
+            let out = LogGrade.apply(LogGrade.frame(cg), e, f, log: log)
+            return LogGrade.shown(out).map { UIImage(cgImage: $0) } ?? image
+        }
+        let out = LogGrade.apply(CIImage(cgImage: cg), e, f, log: log)
         guard let rendered = stillContext.createCGImage(out, from: out.extent) else { return image }
         return UIImage(cgImage: rendered)
     }

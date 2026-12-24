@@ -5,6 +5,7 @@ Kód je ve složce `android/` (Kotlin, Media3), sdílené testovací fixtures v 
 - Podrobný stav každého souboru: [../android/PORTING.md](../android/PORTING.md) (Swift soubor, jeho Kotlin dvojče, iOS commit, stav).
 - Kredity modelů: [../android/model-credits.md](../android/model-credits.md).
 - CI: `.github/workflows/android.yml`, `android-captions.yml`, `parity.yml` (parity testy hlídají, že Android počítá stejně jako iOS).
+- Google Play (účet, test, texty do obchodu, co chybí v buildu): [google-play.md](google-play.md).
 - Nákup: Play Billing, trial drží telefon (Play má trial jen pro předplatné), jednorázový produkt `cz.krechler.bombocut.full`.
 
 Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.md`) jsou v claude.ai Projektu. Až budou v `project-docs/`, shrnout sem.
@@ -200,6 +201,43 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - Lehká kopie 10bitového záběru pro náhled je osmibitová (na iOS desetibitová), export jede z originálu.
 - Import videí je přes systémový výběr (H-07), iCloud věci nejsou (H-13), HDR klipy nedostávají lehkou kopii.
 
+## Skupina a timeline podle iOS 1.6 05 (2026-12-24)
+
+- [x] **Skupina z jakýchkoliv dvou médií:** `Project.stackOf` (`model/Stack.kt`), tlačítko podle `stackableCount`, Vše vybere u jednoho klipu i vrstvy.
+- [x] **Timeline začíná a končí textem, fotkou, videem nebo GIFem:** `model/Gap.kt` (stejná pravidla jako `Bombocut/Model/Gap.swift`), společná čísla `shared/parity/gaps.json`, `GapParityTest` a `GapTest`. Prázdné místo se kreslí v `TimelineBlocks.kt` (`GapBlock`), vybírá se ťuknutím, Bez mezery nebo koš ho zavře. Prázdný projekt na Domů.
+- **Jinak než na iPhonu:** vybraná mezera se drží zvlášť (`gapID`, `selectedGap`), ne ve `selectedClipID`, aby na ni nesáhl žádný nástroj klipu. Mezeru přehrává stejný náhradní klip jako chybějící video, vypnutý, takže je vidět jen pozadí.
+- **Zkoušeno v emulátoru:** projekt s mezerami jako z Macu (délka, počet klipů, nic nechybí), výběr a zavření mezery, vytažení textu před první klip prstem, export do souboru (titul na pozadí, pak klipy).
+
+## Převzít z iOS 1.6: křížky a fajfky (2026-12-24)
+
+- [ ] Jedno tlačítko pro zavření panelů a menu: tmavé skleněné kolečko, tenký okraj, limetková ikona. V panelu 36, na celé obrazovce 44, dotyk vždy aspoň 44 (na Androidu 48).
+- [ ] Křížek, když zavření nic nepotvrdí, fajfka, když změny už platí. Ikona se přepne, jakmile jsou titulky, stabilizace, tracking nebo Auto Mix hotové. Celá tabulka je v [decisions.md](decisions.md), 2026-12-24. Pravidlo v kódu: `EditorSheet.end` v `Bombocut/App/EndButton.swift`.
+- [ ] TalkBack čte Zavřít, nebo Hotovo. Bombo u panelu s křížkem říká "Ťukni na křížek", texty už jsou ve společném `Localizable.xcstrings`. Staré texty "Tap Done to close Storage." a "Tap Done to close Settings." v něm zůstaly jen kvůli Androidu, pak je smazat.
+- [ ] Ikony u Stacku: Vrstvy mají malé plus vpravo nahoře, Otevřít skupinu má vrchní vrstvu pootevřenou (vlevo leží, vpravo je nahoře). Body kresby jsou v `Bombocut/Editor/StackIcons.swift`. V liště i v rychlé nabídce, Zavřít skupinu, Stack a Odskupit beze změny.
+
+## Převzít z iOS 1.6: Úpravy na LOG záběrech (iOS 1.6 04, 2026-12-24)
+Na iPhonu je to na `v1.6`. Rozhodnutí a důvody: [decisions.md](decisions.md).
+Dokud to Android nemá, projekt z iPhonu otevře a pole `math` a `log` v něm nechá (neznámá pole přežijí), jen Úpravy na LOG klipu nakreslí postaru, takže vypadají jinak než na iPhonu.
+- [ ] **Výpočet** (`Model/LogCurve.swift`, hlavně `LogMath`): přepsat do Kotlinu a shodu hlídat proti `shared/parity/loggrade.json`. `curves` jsou křivky Apple Logu a S-Log3 tam a zpátky, `output` celé Úpravy na logu, `beforeFilter` to, co jde do LOG filtru nebo LUTu. Sytost a HSL pak až po něm, stejně jako u běžného záběru (`colors.json`).
+- [ ] **Vykreslení** (`Engine/LogGrade.swift`): shader světla scény v plovoucí čárce, pak tabulka tónů pro rozsah -0,5 až 2. Nic mezi kroky neuříznout na 0 až 1, jinak se přepal nevrátí.
+- [ ] **Projekt:** `math` v Úpravách (chybí = starý výpočet, zapsat 2 jen u nastavených barev), `log` na klipu a vrstvě (`appleLog`, `sLog3`, `sGamut3`), srovnání po každé úpravě (`Effects.settle`): jeden starý keyframe = celý klip postaru.
+- [ ] **Přesnost:** Apple Log číst v 10 bitech jako S-Log3 a kopii pro náhled dělat desetibitovou (dnes je na Androidu osmibitová i u S-Log3).
+- Rychlá kontrola proti iPhonu: záběr s přepáleným oknem, LOG filtr, Expozice -100. Venku se musí vrátit kresba.
+
+## Převzít z iOS 1.6: Audio FX (iOS 1.6 02, 2026-12-24)
+
+Dokud to Android nemá, projekt s Audio FX otevře, uloží i pošle dál beze ztráty (`KeepUnknown`, hlídají to `shared/parity/projects.json` a `shared/projects`), jen v něm efekty nehrají. Jak to má fungovat, je v [audio-fx.md](audio-fx.md).
+
+- [ ] **Model:** pole `audioFX` na klipu, vrstvě a zvuku: seznam `{"kind", "amount", "second"}`, čísla 0 až 1, pořadí = pořadí efektů. Vrstva má nově i `speech` (jen Autotune). Pole chybí, když není nic zapnuté. Neznámý `kind` zůstane na svém místě, nehraje a neukazuje se (`Model/AudioFXLibrary.swift`, `reordered`).
+- [ ] **Zvuk:** přepsat `Engine/AudioFX/*.swift` (jen početní operace nad poli vzorků, nic z iOS) do Kotlinu a porovnat s iPhonem na stejném vstupu. Společná čísla do `shared/parity` ještě nejsou, udělají se s portem. Hledání tónů, Vocoder a Robo už Android má z Autotune.
+- [ ] **Výroba:** jako u Řeči jeden soubor na (soubor, řeč, efekty, `AudioFX.version`), efekty až po Autotune (`Engine/AudioFXSound.swift`). Echo, Reverb, Za zdí, Megafon s ulicí a Výpadek proudu jen z kousku, který klip hraje, ostatní z celého souboru, u delších než 90 s z minut kolem klipu.
+- [ ] **Paměť:** zpracovávat po kouscích (`AudioFXTape.swift`), ne celý zvuk najednou.
+- [ ] **Dozvuk** za koncem klipu na vlastní zvukové stopě (`CompositionBuilder.swift`, `Tails`). Ne u klipu s dozníváním, ne pod přechodem, ne za konec videa.
+- [ ] **Panel** (`Editor/AudioFXSheet.swift`): jedno tlačítko Audio FX (skupina zvuk) místo Autotune u klipu, Stacku, zvuku a nově u videa ve vrstvě. Autotune je první dlaždice a vždycky první v pořadí. Ťuknutí zapne a hned přehraje, další vypne. Posuvníky posledního efektu nahoře, čísla pořadí, Pořadí, Vše / Hlas / Prostor / Zařízení / Oblíbené, poslední nastavení každého efektu, Použít na. Nic nesmí blokovat střih.
+- [ ] **Texty** jsou v `Localizable.xcstrings` (česky i anglicky).
+- [ ] **Bombo:** znalosti jsou společné s iPhonem (`Helper/Knowledge.json`). Dokud Android Audio FX nemá, `HelperKnowledge.beforeAudioFX` z nich nechá jen Autotune na jeho starém tlačítku. S portem tuhle funkci smazat a v prohlídce Zvuk a hudba přepsat krok Autotune na Audio FX.
+- Rychlá kontrola proti iPhonu: klip s řečí, Audio FX, Echo. Opakuje se i po konci klipu, v náhledu i v exportu stejně.
+
 ## Potřebuje skutečný telefon (jediný seznam, 2026-12-23)
 Krystof zatím Android telefon nemá, takže se všechno zkouší jen na emulátoru. **Nic z tohoto seznamu není ověřené.** Bod se odškrtne až po zkoušce na skutečném telefonu, s modelem telefonu a datem. Nové body patří sem, nikam jinam.
 
@@ -257,6 +295,12 @@ Proč emulátor nestačí: obraz mu počítá Mac (o rychlosti a zahřívání n
 **Starší nálezy z emulátoru, kde náhled stál (dnešní vykreslovač je nový, potvrdit)**
 - [ ] 30. Obraz po rozdělení klipu a po smazání kousku ukazuje čas přehrávací hlavy, i u zrychlených a zpomalených klipů a u 24, 25 a 60 snímků (příčina opravena 2026-12-23, na emulátoru 9 z 9). Play přes takový střih: zvuk nepraskne a sedí. Dadcam jen na druhém klipu skupiny je jen na něm. Video vrstva zčásti mimo obraz má správnou velikost.
 - [ ] 31. V náhledu: presety a animace titulků, přechod Maska osoby, zrcadlená skupina s textem a video vrstvou, ořez skupiny při pohybu, průhlednost textu a klipu.
+
+**1.6: skupina a začátek a konec timeline (2026-12-24)**
+- [ ] 32. Text podržet a vytáhnout před první klip a GIF za poslední: na kraji videa se nejdřív zastaví, pak jde dál, je cítit ťuknutí, limetkový rámeček ukazuje novou mezeru. Rychlé přitažení na začátek nic neposune. Potáhnout ven i za levou a pravou úchytku textu.
+- [ ] 33. Přehrát video, které začíná titulem na pozadí: hned od začátku, přechod z titulu do prvního klipu bez zaseknutí, hudba pod ním sedí.
+- [ ] 34. Prázdný projekt, začít textem, přidat klip, exportovat. Totéž video, které končí GIFem.
+- [ ] 35. Skupina z jednoho klipu a textu a ze dvou GIFů.
 
 ## Noční test 2026-12-16 (Android 1.5 02, `v1.5`)
 Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Ráno 16. 12.: panely jako iOS (video celé nad panelem, malý panel při psaní), živé barvy a tloušťka písma titulků, nabídka barvy přes panel, názvy stop v exportu titulků. Titulky srovnané se stejným iOS modelem na Macu.

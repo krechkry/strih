@@ -95,6 +95,10 @@ enum EditCommand: Codable, Equatable {
     case kind(String)
     /// Stretches of the talk that go all at once: pauses, hesitations, sentences said again.
     case clean([Bit])
+    /// Clips and layers held together as one thing, and apart again.
+    case stack(new: UUID, of: [UUID])
+    case unstack(UUID)
+    case stackLook(UUID, StackSet)
     /// A silent shot over the talk, which goes on under it.
     case over(Shot)
     case canvas(Canvas)
@@ -113,6 +117,8 @@ enum EditCommand: Codable, Equatable {
     case stick(layer: UUID, OverlayPin?)
     /// Where an adjustment layer works (nil: everywhere) and, for a drawn one, its place.
     case area(layer: UUID, AdjustArea?, place: ClipTransform?)
+    /// What was measured of a clip's shake, and how it is taken out.
+    case steady(clip: UUID, Stabilization?)
     /// On any track. nil: the whole picture.
     case crop(of: UUID, CropRect?)
 
@@ -198,13 +204,23 @@ extension Project {
         if try p.changeRig(command) {
             p.cleanStacks()
             p.holdParts(since: self)
+            p.settleLight(since: self)
             self = p
             return
         }
         try p.change(command)
         p.settle(from: self, trimmed: { if case .trim = command { return true } else { return false } }())
         p.holdParts(since: self, carried: { if case let .move(id, _) = command { return [id] } else { return [] } }(), opens: false)
+        p.settleLight(since: self)
         self = p
+    }
+
+    /// Adjust on log footage counts in the light of the scene: every clip knows which log it was shot in, and one that
+    /// was set in an older version keeps looking as it did (the iPhone does the same after each edit).
+    private mutating func settleLight(since old: Project) {
+        guard self != old else { return }
+        settleLooks()
+        fillLogs()
     }
 
     /// Everything that belongs to the footage finds its place again after the clips changed from `old`.
@@ -214,6 +230,7 @@ extension Project {
         follow(from: old, trimmed: trimmed, held: Set(clips.filter { c in was[c.id].map { ($0.reversed == nil) != (c.reversed == nil) } ?? false }.map(\.id)))
         normalizeOverlays()
         cleanStacks()
+        keepStackTime(since: old)
     }
 
     /// An edit of the hand in the window, which has no command of its own (a drag, a slider, typing). Captions and
@@ -225,10 +242,13 @@ extension Project {
         let hand = HeldThings()
         try Self.$hand.withValue(hand) { try body(&p) }
         if settled {
+            p.keepStacksApart()
             p.settleStacks()
             p.normalizeOverlays()
             p.cleanStacks()
+            p.keepStackTime(since: self)
             if !hand.held { p.holdParts(since: self, carried: hand.ids) }
+            p.settleLight(since: self)
             self = p
             return
         }
@@ -246,11 +266,12 @@ extension Project {
             p.normalizeOverlays()
         }
         if !hand.held { p.holdParts(since: self, carried: hand.ids) }
+        p.settleLight(since: self)
         self = p
     }
 
     private mutating func change(_ command: EditCommand) throws {
-        if try changeLook(command) || changeShape(command) { return }
+        if try changeLook(command) || changeShape(command) || changeStack(command) { return }
         func finite(_ v: Double, _ name: String) throws { if !v.isFinite { throw EditError("\(name) is not a number") } }
         switch command {
         case .cameras, .show, .hear, .onCamera: throw EditError("only a podcast with more cameras has them, line_up makes one")   // (done by `changeRig`)
@@ -312,7 +333,7 @@ extension Project {
             // it looks like the footage around it: the same fill, color and effects as another clip of the same file
             var c = Clip(mediaFile: media, sourceDuration: length)
             c.motionBlurOn = false
-            if let l = like { (c.aspect, c.still, c.fill, c.filter) = (l.aspect, l.still, l.fill, l.filter.map { LookFilter(id: $0) }) }
+            if let l = like { (c.aspect, c.still, c.fill, c.filter) = (l.aspect, l.still, l.fill, l.filter.map { LookFilter(id: $0) }); c.log = LogCurve.of(c.filter, file: nil) }
             if let like = clips.first(where: { $0.mediaFile == media && $0.stack == nil }) {
                 c = like
                 c.cut = nil

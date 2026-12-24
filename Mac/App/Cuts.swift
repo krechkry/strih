@@ -9,18 +9,6 @@ import Foundation
 // name things by their id and a piece they make gets the same id both times.
 
 extension Clip {
-    /// How long a gap can be at most (seconds).
-    static let gapLength = 36_000.0
-
-    static func gap(_ length: Double) -> Clip {
-        var c = Clip(mediaFile: gapFile, sourceDuration: gapLength)
-        c.outPoint = min(max(0, length), gapLength)
-        c.disabled = true
-        c.still = true
-        c.volume = 0
-        return c
-    }
-
     /// The part of the clip between two times on the timeline counted from its start (`from` and `to` inside it).
     /// Its look, curve and keyframes stay on their frames. nil: shorter than a gap worth keeping.
     func part(from: Double, to: Double) -> Clip? {
@@ -48,14 +36,12 @@ extension Clip {
 }
 
 extension Project {
-    /// Shorter than this, an empty place is closed (half a frame at 60 fps).
-    static let gapMin = 1.0 / 120
-
     /// A clip and where it starts on the timeline.
     struct Placed {
         var clip: Clip
         var start: Double
         var end: Double { start + clip.duration }
+        var mediaFile: String { clip.mediaFile }
     }
 
     /// The clips with their places, gaps left out.
@@ -63,8 +49,6 @@ extension Project {
         let starts = clipStarts
         return clips.indices.filter { !clips[$0].isGap }.map { Placed(clip: clips[$0], start: starts[$0]) }
     }
-
-    var hasGaps: Bool { clips.contains(where: \.isGap) }
 
     /// The clips back on the main track at their places, with gaps where nothing is. Where one starts before the clip
     /// before it ends (a transition's overlap), it simply follows. A transition into a clip that now comes after an
@@ -85,6 +69,8 @@ extension Project {
                 if length > Self.gapMin {
                     var g = Clip.gap(length)
                     g.id = .made(from: "gap", c.id.uuidString, String(length))
+                    // (between two clips of a fast Stack it plays fast with them)
+                    if let v = out.last?.outerSpeed, abs(v - 1) > 1e-9, v == c.outerSpeed, let s = stack(of: c.id), out.last.map({ s.clipIDs.contains($0.id) }) == true { (g.outerSpeed, g.outPoint) = (v, length * v) }
                     if let same = old.first(where: { !used.contains($0.id) && abs($0.duration - length) < Self.gapMin }) { g.id = same.id }
                     used.insert(g.id)
                     out.append(g)
@@ -464,7 +450,8 @@ extension Project {
         if !inside, local <= 0.05 { clips[k].cut = clips[k + 1].cut; clips[k + 1].cut = nil }
         joinStack(still.id, with: id)
         // a Stack's keyframes after the held picture stay with their footage
-        if let held, let n = stacks.firstIndex(where: { $0.id == held.0 }) { stacks[n].insertTime(at: held.1, still.duration) }
+        // (before its first one: the whole Stack starts sooner, see `keepStackTime`)
+        if let held, held.1 > 0.05, let n = stacks.firstIndex(where: { $0.id == held.0 }) { stacks[n].insertTime(at: held.1, still.duration) }
     }
 }
 
@@ -484,8 +471,9 @@ extension Project {
 
 extension Project {
     /// A clip on any track falls apart into these pieces of it, one right after another. The time between them closes
-    /// by the same rule as anywhere (see `along`).
-    mutating func fall(_ id: UUID, into parts: [Clip]) throws {
+    /// by the same rule as anywhere (see `along`). Pieces of a clip in a Stack stay in it, `stack`: those of any other clip
+    /// become one.
+    mutating func fall(_ id: UUID, into parts: [Clip], stack: Bool = false) throws {
         guard !parts.isEmpty else { return }
         let was = self
         guard let x = footage.first(where: { $0.clip.id == id }) else { throw EditError(L("The clip is gone.", "Klip už tu není.")) }
@@ -499,6 +487,11 @@ extension Project {
         if x.clip.duration - at > 0.001 { steps.append(Step(t: x.end, d: at - x.clip.duration, lane: lane)) }
         if let k = index(id) {
             clips.replaceSubrange(k...k, with: parts)
+            if self.stack(of: id) != nil { for c in parts where c.id != id { joinStack(c.id, with: id) } } else if stack, parts.count > 1 {
+                var s = ClipStack(clipIDs: parts.map(\.id))
+                s.id = .made(from: id.uuidString, "pieces")
+                putStack(s)
+            }
             along(steps, since: was, moved: true)
             return tidyGaps()
         }
@@ -507,6 +500,11 @@ extension Project {
         for c in parts { new.append(Overlay.of(c, at: t, canvas: canvas.aspect, was: overlays[k])); t += c.duration }
         for n in new.indices { (new[n].track, new[n].lane) = (overlays[k].track, lane) }
         overlays.replaceSubrange(k...k, with: new)
+        if let n = stacks.firstIndex(where: { $0.layerIDs.contains(id) }) { stacks[n].layerIDs += new.map(\.id).filter { $0 != id } } else if stack, new.count > 1 {
+            var s = ClipStack(clipIDs: [])
+            (s.id, s.layerIDs) = (.made(from: id.uuidString, "pieces"), new.map(\.id))
+            stacks.append(s)
+        }
         along(steps, since: was, keep: Set(parts.map(\.id)))
     }
 }

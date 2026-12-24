@@ -91,6 +91,32 @@ final class ParityFixtures: XCTestCase {
         try write(Timing(curves: curveCases, retimes: retimes, fades: fades, canvases: canvases, fmt: fmt), "timing.json")
     }
 
+    // MARK: Hold frames: which drawing of an effect stands when
+
+    /// `stopMotion`: its frames a second on the same clip (0: none), `lead`: the transition's handle before the clip.
+    struct HoldCase: Codable { var hold: Int, stopMotion: Double, lead: Double, locals: [Double], drawings: [Int], phases: [Float] }
+
+    func testWriteHolds() throws {
+        var cases: [HoldCase] = []
+        for hold in [0, 1, 3, 7, 12] {
+            for rate in [0.0] + StopMotionFX.rates {
+                for (lead, fps) in [(0.0, 30.0), (0.4, 24000.0 / 1001)] {
+                    let steps = rate > 0 ? FrameSteps(fps: rate) : nil
+                    let ts: [Double] = (0..<60).map { (n: Int) -> Double in
+                        let t: Double = Double(n) / fps - lead
+                        guard let steps else { return t }
+                        return steps.held(t + lead) - lead
+                    }
+                    let w = WiggleFX(hold: hold)
+                    cases.append(HoldCase(hold: hold, stopMotion: rate, lead: lead, locals: ts,
+                                          drawings: ts.map { HoldFrames.index($0, hold: hold, steps: steps, lead: lead) },
+                                          phases: ts.map { w.phase(at: $0, steps: steps, lead: lead) }))
+                }
+            }
+        }
+        try write(cases, "holds.json")
+    }
+
     // MARK: Projects: decode, encode, timeline
 
     struct ProjectCase: Codable {
@@ -118,10 +144,13 @@ final class ParityFixtures: XCTestCase {
         a.id = u(10); a.inPoint = 1; a.outPoint = 7; a.volume = 0.8; a.fill = true; a.aspect = 9.0 / 16
         a.speedCurve = [SpeedPoint(t: 0, v: 1), SpeedPoint(t: 0.5, v: 4), SpeedPoint(t: 1, v: 1)]
         a.effects.exposure = 0.2; a.effects.curve = [0, 0.05, 0.5, 0.55, 1, 1]
+        a.effects.math = 1   // Adjust from before iOS 1.6 (`math` 2 is in loggrade.json, Android doesn't write it yet)
         a.keyframes = [Keyframe(id: u(11), t: 2, look: Look(), ease: .smooth),
                        Keyframe(id: u(12), t: 5, look: Look(transform: ClipTransform(x: 0.1, y: -0.2, scale: 1.5, rotation: 0.3), opacity: 0.7, effects: Effects()), ease: .bezier, easeDir: .out)]
         a.fadeIn = 0.5
         a.speech = { var f = SpeechFX(); f.denoise = 0.7; f.restore = 0.5; return f }()
+        // Audio FX (iOS 1.6), one of them from a newer app: Android keeps them
+        a.audioFX = [AudioFXItem(.echo, amount: 0.6, second: 0.3), FullProject.laterEffect]
         var b = Clip(mediaFile: "b.mov", sourceDuration: 20)
         b.id = u(20); b.inPoint = 3; b.outPoint = 9; b.speed = 2
         b.cut = CutTransition(kind: .slideLeft, duration: 0.8, handles: true)
@@ -148,17 +177,21 @@ final class ParityFixtures: XCTestCase {
         img.id = u(70); img.track = 1; img.blend = .screen; img.aspect = 1.5
         var vid = Overlay(kind: .video(file: "v.mov", sourceDuration: 10, inPoint: 2), start: 2, duration: 4)
         vid.id = u(80); vid.track = 1; vid.speedCurve = [SpeedPoint(t: 0, v: 1), SpeedPoint(t: 1, v: 3)]; vid.curveIn = 1; vid.curveSpan = 8
+        vid.speech = { var f = SpeechFX(); f.autotune = AutotuneFX(); return f }()
+        vid.audioFX = [AudioFXItem(.phone)]
         var adj = Overlay(kind: .adjustment, start: 0, duration: 5)
-        adj.id = u(90); adj.track = 2; adj.effects.saturation = -1
+        adj.id = u(90); adj.track = 2; adj.effects.saturation = -1; adj.effects.math = 1
         p.overlays = [t, img, vid, adj]
         var song = AudioItem(file: "song.m4a", name: "Song", sourceDuration: 180, start: 0, duration: 9)
         song.id = u(100); song.inPoint = 30; song.fadeOut = 2; song.beatsOn = true
+        song.audioFX = [AudioFXItem(.reverb), AudioFXItem(.pitch, amount: 0.25)]
         p.audio = [song]
         let words = [CaptionWord(text: "Ahoj", start: 0.2, end: 0.6, confidence: 0.9), CaptionWord(text: "lidi", start: 0.7, end: 1.1)]
         p.captionTracks = [Captions(language: "cs", words: words,
                                     cues: [CaptionCue(id: u(110), start: 0.2, end: 1.1, text: "Ahoj lidi", words: words)],
                                     style: CaptionStyle(), templateID: nil)]
         p.background = [0.1, 0.2, 0.3]
+        p.settleLooks()   // as after every edit in the app: the keyframes count like their clip
         return p
     }
 
@@ -265,6 +298,77 @@ final class ParityFixtures: XCTestCase {
         try write(cases, "edits.json")
     }
 
+    // MARK: Empty places on the main track (iOS 1.6 05): Project.settleGaps
+
+    /// `before` and the same project `edited` go in, `settled` and how far everything moved (`shift`) come out. A gap
+    /// made on the way has a random id (compare those by their place).
+    struct GapCase: Codable { var name: String, before: String, edited: String, settled: String, shift: Double }
+
+    func testWriteGaps() throws {
+        func id(_ n: Int) -> UUID { UUID(uuidString: "00000000-0000-0000-0000-0000000006" + String(format: "%02d", n))! }
+        func text(_ n: Int, _ start: Double, _ length: Double) -> Overlay {
+            var o = Overlay(kind: .text("T\(n)"), start: start, duration: length)
+            o.id = id(n)
+            return o
+        }
+        var p = Project(name: "gaps")
+        p.id = id(0)
+        p.created = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        p.modified = p.created
+        p.clips = [1, 2].map { k in
+            var c = Clip(mediaFile: "clip\(k).mov", sourceDuration: 5)
+            c.id = id(10 + k)
+            return c
+        }
+        p.clips[1].cut = CutTransition(kind: .fade, duration: 0.5)
+        p.overlays = [text(1, 1, 2), text(2, 5, 1)]
+        var song = AudioItem(file: "song.m4a", name: "Song", sourceDuration: 60, start: 1, duration: 40)
+        song.id = id(20)
+        p.audio = [song]
+        var line = CaptionCue(start: 1, end: 2, text: "one two", words: [CaptionWord(text: "one", start: 1, end: 1.4), CaptionWord(text: "two", start: 1.5, end: 2)])
+        line.id = id(30)
+        p.captionTracks = [Captions(language: "en", words: line.words, cues: [line], style: CaptionTemplate.builtIns[0].style)]
+        p.tempo = ProjectTempo(bpm: 120, offset: 0.25)
+        p.exportRange = ExportRange(start: 2, end: 6)
+
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.sortedKeys]
+        func json(_ p: Project) throws -> String { String(data: try enc.encode(p), encoding: .utf8)! }
+        var cases: [GapCase] = []
+        /// The edit made to the last result; its result is what the next one starts from.
+        func step(_ name: String, follow: Bool = false, _ change: (inout Project) -> Void) throws {
+            let before = p
+            change(&p)
+            if follow { p.follow(from: before) }
+            let edited = p
+            let shift = p.settleGaps(from: before)
+            cases.append(GapCase(name: name, before: try json(before), edited: try json(edited), settled: try json(p), shift: shift))
+        }
+        func layer(_ n: Int, _ p: Project) -> Int { p.overlays.firstIndex { $0.id == id(n) }! }
+        try step("a layer that hangs over by itself changes nothing", follow: true) { $0.clips[1].outPoint = 1.2 }
+        try step("and neither does a longer clip", follow: true) { $0.clips[1].outPoint = 5 }
+        try step("in front of the first clip") { $0.overlays[layer(1, $0)].start = -2 }
+        try step("past the last clip") { $0.overlays[layer(2, $0)].start = 13 }
+        try step("back over the empty place") { $0.overlays[layer(1, $0)].start = 0.5 }
+        try step("further out again") { $0.overlays[layer(1, $0)].start = -1 }
+        try step("a clip in front of the title", follow: true) { p in let c = p.clips.remove(at: 1); p.clips.insert(c, at: 0) }
+        try step("the title goes") { $0.overlays.remove(at: layer(1, $0)) }
+        try step("the end pulled in") { $0.overlays[layer(2, $0)].start = 9.8 }
+        try step("past the end again") { $0.overlays[layer(2, $0)].start = 11 }
+        try step("closed by hand") { p in p.closeGap(p.clips.last!.id) }
+        try step("an adjustment layer past the end") { p in
+            var o = Overlay(kind: .adjustment, start: 9, duration: 4)
+            o.id = id(3)
+            p.overlays.append(o)
+        }
+        try step("nothing but a title") { p in p.clips = []; p.overlays = []; p.audio = []; p.captionTracks = [] }
+        try step("begun with a title") { $0.overlays = [text(4, 0, 3)] }
+        try step("two titles") { $0.overlays.append(text(5, 3, 2)) }
+        try step("the first one goes") { $0.overlays.removeFirst() }
+        try step("and the other") { $0.overlays = [] }
+        try write(cases, "gaps.json")
+    }
+
     // MARK: Adjust colors: EffectsRenderer.color in the compositor's Core Image setup (working space Rec. 709)
 
     struct ColorCase: Codable { var name: String; var effects: Effects; var output: [[Int]] }
@@ -285,7 +389,7 @@ final class ParityFixtures: XCTestCase {
             ctx.render(out, toBitmap: &buf, rowBytes: n * 4, bounds: CGRect(x: 0, y: 0, width: n, height: 1), format: .RGBA8, colorSpace: space)
             return (0..<n).map { [Int(buf[$0 * 4]), Int(buf[$0 * 4 + 1]), Int(buf[$0 * 4 + 2])] }
         }
-        func fx(_ set: (inout Effects) -> Void) -> Effects { var e = Effects(); set(&e); return e }
+        func fx(_ set: (inout Effects) -> Void) -> Effects { var e = Effects(); set(&e); e.math = 1; return e }
         let cases: [(String, Effects)] = [
             ("none", Effects()),
             ("exposure+0.5", fx { $0.exposure = 0.5 }), ("exposure-0.5", fx { $0.exposure = -0.5 }),
@@ -298,6 +402,57 @@ final class ParityFixtures: XCTestCase {
             ("combo", fx { $0.exposure = 0.2; $0.contrast = 0.3; $0.saturation = -0.4; $0.temperature = 0.3; $0.shadows = 0.4 }),
         ]
         try write(ColorFixture(input: colors, cases: cases.map { ColorCase(name: $0.0, effects: $0.1, output: render($0.1)) }), "colors.json")
+    }
+
+    // MARK: Adjust on log footage (iOS 1.6): LogMath, what the picture is before the LOG filter or LUT
+
+    struct LogCurveCase: Codable { var curve: String; var lights: [Double]; var signals: [Double]; var backToLight: [Double] }
+    /// `output`: nothing converts the picture, the whole Adjust is in it. `beforeFilter`: a LOG filter or a color LUT
+    /// comes next, Saturation and HSL wait until after it and are counted like on ordinary footage (colors.json).
+    struct LogGradeCase: Codable {
+        var name: String, curve: String, effects: Effects
+        var output: [[Double]], beforeFilter: [[Double]]
+    }
+    struct LogGradeFixture: Codable { var curves: [LogCurveCase]; var input: [[Double]]; var cases: [LogGradeCase] }
+
+    func testWriteLogGrade() throws {
+        /// Six decimals: the same on every machine.
+        func short(_ v: Double) -> Double { (v * 1_000_000).rounded() / 1_000_000 }
+        let lights: [Double] = [0, 0.001, 0.005, 0.01, 0.01125, 0.02, 0.045, 0.09, 0.18, 0.36, 0.9, 1.8, 4, 10]
+        let curves = LogCurve.allCases.map { c in
+            LogCurveCase(curve: c.rawValue, lights: lights, signals: lights.map { short(c.signal($0)) },
+                         backToLight: lights.map { short(c.light(c.signal($0))) })
+        }
+        let greys: [[Double]] = (0...20).map { i in [Double](repeating: Double(i) / 20, count: 3) }
+        let input: [[Double]] = greys + [[0.62, 0.35, 0.32], [0.35, 0.6, 0.33], [0.3, 0.38, 0.62], [0.9, 0.45, 0.4], [0.55, 0.47, 0.42]]
+        func fx(_ set: (inout Effects) -> Void) -> Effects { var e = Effects(); set(&e); return e }
+        let looks: [(String, Effects)] = [
+            ("exposure+1", fx { $0.exposure = 1 }), ("exposure+0.5", fx { $0.exposure = 0.5 }),
+            ("exposure-0.5", fx { $0.exposure = -0.5 }), ("exposure-1", fx { $0.exposure = -1 }),
+            ("temperature+0.6", fx { $0.temperature = 0.6 }), ("temperature-1", fx { $0.temperature = -1 }),
+            ("tint+0.6", fx { $0.tint = 0.6 }), ("tint-0.6", fx { $0.tint = -0.6 }),
+            ("contrast+0.6", fx { $0.contrast = 0.6 }), ("contrast-0.6", fx { $0.contrast = -0.6 }),
+            ("saturation+0.7", fx { $0.saturation = 0.7 }), ("saturation-1", fx { $0.saturation = -1 }),
+            ("shadows+0.8", fx { $0.shadows = 0.8 }), ("shadows-0.8", fx { $0.shadows = -0.8 }),
+            ("highlights+0.8", fx { $0.highlights = 0.8 }), ("highlights-0.8", fx { $0.highlights = -0.8 }),
+            ("curves", fx { $0.curve = [0, 0.1, 0.2, 0.55, 0.8, 0.9]; $0.curveR = [0, 0.3, 0.5, 0.7, 1] }),
+            ("combo", fx { $0.exposure = 0.6; $0.contrast = 0.3; $0.saturation = -0.4; $0.temperature = 0.3; $0.shadows = 0.4; $0.highlights = -0.7 }),
+        ]
+        var cases: [LogGradeCase] = []
+        for curve in LogCurve.allCases {
+            for (name, e) in looks {
+                func run(_ e: Effects) -> [[Double]] {
+                    let m = LogMath(e, curve)
+                    return input.map { c in
+                        let v = m.value(LogMath.RGB(c[0], c[1], c[2]))
+                        return [short(v.x), short(v.y), short(v.z)]
+                    }
+                }
+                cases.append(LogGradeCase(name: name, curve: curve.rawValue, effects: e, output: run(e),
+                                          beforeFilter: run(e.halves(converted: true).before)))
+            }
+        }
+        try write(LogGradeFixture(curves: curves, input: input, cases: cases), "loggrade.json")
     }
 
     // MARK: Captions: CaptionCutter (lines from timed words) and restyle after an edit
@@ -488,5 +643,178 @@ final class ParityFixtures: XCTestCase {
             slides.append(SlideCase(settings: s, ps: ps, dx: poses.map(\.dx), dy: poses.map(\.dy), fill: poses.map(\.fill)))
         }
         try write(TransitionFixture(minNegativeSeconds: InvertCut.minSeconds, inverts: inverts, slides: slides), "transitions.json")
+    }
+
+    // MARK: Stabilizer (iOS 1.6 01): the math, the saved record, the paths of every mode, the warp, the measuring
+
+    struct StabMathCase: Codable { var aspect: Double, lens: Double, strengths: [Double], move: [Double], back: [Double], size: Double, points: [Double] }
+    struct StabWarpCase: Codable { var t: Double, forward: [Double], terms: [[Double]], lx: Double, ly: Double, places: [Double], source: [Double], target: [Double], plain: [Double] }
+    struct StabCurveCase: Codable {
+        var name: String, motion: Int, way: String, power: Double, calm: Double, maxZoom: Double, movingZoom: Bool, fixWobble: Bool
+        var picked: String, lens: Double, camera: Double, zoom: Double, pressed: Double
+        /// Every fifth frame: its eight strengths and its zoom.
+        var c: [[Double]], zooms: [Double]
+        var warps: [StabWarpCase]
+    }
+    struct StabMotionCase: Codable { var record: StabMotion, t: [Double], first: [[Double]], sure: [Double], path: [PathSample], repeated: [Bool] }
+    struct StabPathCase: Codable { var moved: [Double], dt: Double, loose: [Double], tension: [Double], stiffness: [Double], g: [Double], h: [Double], rows: Int, x: [Double] }
+    /// Pictures made by `stabPicture`, `w` x `h`, moved by `moves`; what was measured (compare loosely: 0.002).
+    struct StabMeasureCase: Codable { var w: Int, h: Int, moves: [[Double]], measured: [[Double]], sure: [Double] }
+    struct StabFixture: Codable {
+        var math: [StabMathCase], motions: [StabMotionCase], paths: [StabPathCase], curves: [StabCurveCase]
+        var shownIn: [Double], shown: [Double], measure: StabMeasureCase
+    }
+
+    /// Eight strengths of a hand-held camera at t seconds: a slow move and a tremble.
+    private func stabCamera(_ t: Double, pan: Double, shake: Double) -> StabVec {
+        var v = StabVec()
+        for j in 0..<8 {
+            let a: Double = (j < 3 ? 0.011 : 0.0014) * shake
+            for k in 0..<3 {
+                // (in small typed steps for the older compiler on GitHub)
+                let often: Double = 1.3 + 1.7 * Double(k) + 0.13 * Double(j)
+                let turn: Double = 2 * Double.pi * often * t + Double(j * 3 + k)
+                v[j] += a / Double(k + 1) * sin(turn)
+            }
+        }
+        v[0] += pan * t
+        return v
+    }
+
+    /// The scene the measuring looks at: brightness (0...1) at a place, in picture heights from the middle, Y up.
+    private func stabPicture(_ x: Double, _ y: Double) -> Double {
+        var v = 0.5
+        let waves: [(Double, Double, Double)] = [(7.0, 3.0, 0.4), (-4.0, 9.0, 1.1), (15.0, -6.0, 2.0), (11.0, 17.0, 0.2), (-23.0, 12.0, 2.6), (19.0, 29.0, 1.7)]
+        let bent: Double = sin(2.3 * x - 1.7 * y) * 1.5
+        for (k, (fx, fy, p)) in waves.enumerated() {
+            let turn: Double = fx * x + fy * y + p + bent
+            let strong: Double = 0.16 / (1 + Double(k) * 0.35)
+            v += strong * sin(turn)
+        }
+        return min(max(v, 0), 1)
+    }
+
+    func testWriteStabilizer() throws {
+        func list(_ v: StabVec) -> [Double] { v.array }
+        // when `n` frames are, at `fps` (sums in small steps with their types: GitHub's older compiler gives up on longer ones)
+        func when(_ n: Int, _ fps: Double) -> [Double] {
+            var t: [Double] = []
+            for i in 0..<n { t.append(Double(i) / fps) }
+            return t
+        }
+        // what moved from one frame to the next
+        func moves(_ at: [StabVec], cuts: [Int] = []) -> [StabVec] {
+            var out = [StabVec](repeating: StabVec(), count: at.count)
+            for i in 1..<at.count where !cuts.contains(i) { out[i] = at[i].minus(at[i - 1]) }
+            return out
+        }
+        var math: [StabMathCase] = []
+        let aspects: [Double] = [16.0 / 9, 9.0 / 16, 1.0]
+        for aspect in aspects {
+            for lens in [0.0, 0.6] {
+                for q in [0.3, 1.7] {
+                    let b = StabBasis(aspect: aspect, lens: lens), v = stabCamera(q, pan: 0.05, shake: 4), m = b.move(v)
+                    let p = m.apply(0.4, 0.3), r = m.apply(-0.2, -0.45)
+                    math.append(StabMathCase(aspect: aspect, lens: lens, strengths: list(v), move: m.values, back: list(b.strengths(ofMove: m)),
+                                             size: m.size, points: [p.x, p.y, r.x, r.y]))
+                }
+            }
+        }
+
+        // the footage: a hand-held pan with wobbling lines, a camera that stood (a cut in it), 24 frames shown as 30
+        func shot(_ n: Int, fps: Double, aspect: Double, pan: Double, shake: Double, readout: [Double], cuts: [Int] = [], unsure: Range<Int>? = nil,
+                  shown: (Int) -> Int = { $0 }) -> StabMotion {
+            var at: [StabVec] = [], sure: [Double] = []
+            for i in 0..<n {
+                let t: Double = Double(shown(i)) / fps
+                at.append(stabCamera(t, pan: pan, shake: shake))
+                sure.append(unsure?.contains(i) == true ? 0.2 : 0.95)
+            }
+            return StabMotion(aspect: aspect, t: when(n, fps), moves: moves(at, cuts: cuts), sure: sure, cuts: cuts, readout: readout)
+        }
+        let motions = [shot(90, fps: 30, aspect: 16.0 / 9, pan: 0.12, shake: 1, readout: [0, -0.015], unsure: 40..<44),
+                       shot(80, fps: 25, aspect: 9.0 / 16, pan: 0, shake: 0.35, readout: [0, 0], cuts: [45]),
+                       shot(90, fps: 30, aspect: 16.0 / 9, pan: 0.1, shake: 1, readout: [0, 0], shown: { $0 * 4 / 5 })]
+        let motionCases = try motions.map { m -> StabMotionCase in
+            let f = try XCTUnwrap(m.frames)
+            return StabMotionCase(record: m, t: f.t, first: f.moves.prefix(12).map(list), sure: f.sure, path: m.plainPath(),
+                                  repeated: StabMotion.repeated(f.moves, m.shots(f.t.count)))
+        }
+
+        var paths: [StabPathCase] = []
+        for half in [1.0, 0.012] {
+            let n = 60, walk = moves(when(n, 30).map { (t: Double) -> StabVec in stabCamera(t, pan: 0.1, shake: 1) })
+            var moved: [Double] = []
+            for v in walk { moved.append(v[0]); moved.append(v[1]) }
+            var lim = SteadyLimits(frames: n, rows: 4, d: 2)
+            for i in 0..<n {
+                let sides: [[Double]] = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+                for (r, g) in sides.enumerated() {
+                    let row: Int = i * 4 + r
+                    lim.g[row * 2] = g[0]
+                    lim.g[row * 2 + 1] = g[1]
+                    lim.h[row] = half
+                }
+            }
+            let w = SteadyPath.Weights(loose: [1, 1], tension: [0.4, 0.4], stiffness: [2, 2])
+            paths.append(StabPathCase(moved: moved, dt: 1.0 / 30, loose: w.loose, tension: w.tension, stiffness: w.stiffness, g: lim.g, h: lim.h, rows: 4,
+                                      x: SteadyPath.solve(moved: moved, d: 2, dt: 1.0 / 30, weights: w, limits: lim)))
+        }
+
+        var curves: [StabCurveCase] = []
+        func add(_ name: String, _ k: Int, _ set: SteadySettings) throws {
+            let c = try XCTUnwrap(motions[k].curve(set)), size = CGSize(width: 1920, height: 1920 / motions[k].aspect)
+            let picks = Array(stride(from: 0, to: c.t.count, by: 5)), places: [(Double, Double)] = [(0, 0), (0.25, 0.4), (-0.27, -0.3)]
+            let late: Double = c.t[33] + 0.01
+            let warps = [c.t[7], late].map { (t: Double) -> StabWarpCase in
+                let w = c.warp(at: t), a = w.plain(size)
+                var at: [Double] = [], source: [Double] = [], target: [Double] = []
+                for (x, y) in places {
+                    let s = w.source(x, y), g = w.target(x, y)
+                    at += [x, y]
+                    source += [s.x, s.y]
+                    target += [g.x, g.y]
+                }
+                let plain: [CGFloat] = [a.a, a.b, a.c, a.d, a.tx, a.ty]
+                return StabWarpCase(t: t, forward: w.forward.values, terms: w.terms.map(\.values), lx: w.lx, ly: w.ly, places: at,
+                                    source: source, target: target, plain: plain.map { Double($0) })
+            }
+            let strengths: [[Double]] = picks.map { (i: Int) -> [Double] in list(c.frames[i].c) }
+            let zooms: [Double] = picks.map { (i: Int) -> Double in c.frames[i].zoom }
+            curves.append(StabCurveCase(name: name, motion: k, way: set.way.rawValue, power: set.power, calm: set.calm, maxZoom: set.maxZoom,
+                                        movingZoom: set.movingZoom, fixWobble: set.fixWobble, picked: c.way.rawValue, lens: c.lens, camera: c.camera,
+                                        zoom: c.zoom, pressed: c.pressed, c: strengths, zooms: zooms, warps: warps))
+        }
+        try add("as it comes", 0, SteadySettings())
+        for way in [StabWay.perspective, .flat, .shift, .tripod] { try add(way.rawValue, 0, SteadySettings(way: way)) }
+        try add("the calmest", 0, SteadySettings(way: .perspective, calm: 1))
+        try add("half of it, zoom that moves, no lines", 0, SteadySettings(way: .perspective, power: 0.5, calm: 0.2, movingZoom: true, fixWobble: false))
+        try add("little room", 0, SteadySettings(way: .perspective, maxZoom: 0.03))
+        try add("stood, with a cut", 1, SteadySettings())
+        try add("24 in 30", 2, SteadySettings())
+
+        let shownIn: [Double] = [0, 1.0 / 30, 0.5, 1.8666666, 2.0666667, 7.4, 1001.0 / 24000 * 31, 1001.0 / 60000 * 77]
+
+        let w = 320, h = 180, b = StabBasis(aspect: 16.0 / 9), measure = SteadyMeasure(w: w, h: h)
+        let at = when(14, 30).map { (t: Double) -> StabVec in stabCamera(t, pan: 0.1, shake: 0.8) }
+        let steps = moves(at)
+        var place = Mat3.identity
+        for i in at.indices {
+            if i > 0 { place = b.move(steps[i]).times(place) }
+            let back = place.inverse
+            measure.add(Double(i) / 30) { out in
+                for y in 0..<h { for x in 0..<w {
+                    let px: Double = (Double(x) + 0.5 - Double(w) / 2) / Double(h)
+                    let py: Double = (Double(h) / 2 - Double(y) - 0.5) / Double(h)
+                    let p = back.apply(px, py)
+                    out[y * w + x] = Float((stabPicture(p.x, p.y) * 255).rounded())
+                } }
+            }
+        }
+        let got = try XCTUnwrap(measure.finish(lines: false).frames)
+        for i in 1..<at.count { XCTAssertLessThan(got.moves[i].minus(steps[i]).size, 0.002, "frame \(i)") }
+        try write(StabFixture(math: math, motions: motionCases, paths: paths, curves: curves, shownIn: shownIn, shown: shownIn.map { StabCurve.shown($0) },
+                              measure: StabMeasureCase(w: w, h: h, moves: steps.map(list),
+                                                       measured: got.moves.map(list), sure: got.sure)), "stabilizer.json")
     }
 }

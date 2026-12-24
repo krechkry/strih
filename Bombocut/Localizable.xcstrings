@@ -2,6 +2,1072 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Calmness" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hladkost"
+          }
+        }
+      }
+    },
+    "Constant zoom" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stálý zoom"
+          }
+        }
+      }
+    },
+    "Moving zoom" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plynulý zoom"
+          }
+        }
+      }
+    },
+    "Fix wobble" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opravit vlnění"
+          }
+        }
+      }
+    },
+    "Straightens the jelly look of quick moves" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narovná rosolovitý obraz při rychlých pohybech"
+          }
+        }
+      }
+    },
+    "No wobble found in this shot" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V tomhle záběru se žádné vlnění nenašlo"
+          }
+        }
+      }
+    },
+    "Hold a subject in place" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Držet objekt na místě"
+          }
+        }
+      }
+    },
+    "The picked subject stays where it is, the rest of the picture moves around it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybraný objekt zůstane na místě a zbytek obrazu se hýbe kolem něj."
+          }
+        }
+      }
+    },
+    "Analyzed by an older version. Analyze again for the new stabilizer: calmer, without jerks and wobble, with more modes." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analyzováno starší verzí. Nová stabilizace je klidnější, bez cukání a vlnění a má víc režimů: dej Analyzovat znovu."
+          }
+        }
+      }
+    },
+    "No perspective" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bez perspektivy"
+          }
+        }
+      }
+    },
+    "Shift only" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jen posun"
+          }
+        }
+      }
+    },
+    "Tripod" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stativ"
+          }
+        }
+      }
+    },
+    "On subject" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na objekt"
+          }
+        }
+      }
+    },
+    "Picks the mode by how the camera moved." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybere režim podle toho, jak se kamera hýbala."
+          }
+        }
+      }
+    },
+    "Evens out shift, turn, zoom and perspective. The best one for most handheld shots." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyrovná posun, natočení, zoom i perspektivu. Pro většinu záběrů z ruky nejlepší."
+          }
+        }
+      }
+    },
+    "Evens out shift, turn and zoom. Try it when the picture leans or bends with Perspective." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyrovná posun, natočení a zoom. Zkus ho, když se obraz s Perspektivou naklání nebo ohýbá."
+          }
+        }
+      }
+    },
+    "Only moves the picture, never turns or bends it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obraz jen posouvá, nikdy ho nenatáčí ani neohýbá."
+          }
+        }
+      }
+    },
+    "Stands still as if on a tripod. For a camera that stayed in one place: in a walking shot the picture would lean." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stojí jako na stativu. Pro kameru, která zůstala na místě: při chůzi by se obraz nakláněl."
+          }
+        }
+      }
+    },
+    "Now: %@." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď: %@."
+          }
+        }
+      }
+    },
+    "Zoomed in %lld %%, all that Max zoom allows. With more of it this shot would be calmer." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přiblíženo o %lld %%, víc Max. přiblížení nedovolí. S vyšším by byl tenhle záběr klidnější."
+          }
+        }
+      }
+    },
+    "Zoomed in %lld %% to hide the moving edges." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přiblíženo o %lld %%, aby nebyly vidět okraje."
+          }
+        }
+      }
+    },
+    "Close gap": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez mezery"
+          }
+        }
+      }
+    },
+    "Empty place": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prázdné místo"
+          }
+        }
+      }
+    },
+    "Empty project": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prázdný projekt"
+          }
+        }
+      }
+    },
+    "Add a clip, text or GIF to start": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začni klipem, textem nebo GIFem"
+          }
+        }
+      }
+    },
+    "Tap an empty place on the timeline to select it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na prázdné místo v timeline, ať je vybrané."
+          }
+        }
+      }
+    },
+    "No empty place on the timeline now. One is there when a text or GIF starts the video or ends it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď na timeline žádné prázdné místo není. Je tam, když video začíná nebo končí textem nebo GIFem."
+          }
+        }
+      }
+    },
+    "Select an empty place first: tap it on the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vyber prázdné místo: ťukni na něj na timeline."
+          }
+        }
+      }
+    },
+    "Tip: drag a text or GIF in front of your first clip or past the last one, and the video starts or ends with it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: přetáhni text nebo GIF před první klip nebo za poslední a video jím začne nebo skončí."
+          }
+        }
+      }
+    },
+    "First close this panel: tap the cross.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív zavři tenhle panel: ťukni na křížek."
+          }
+        }
+      }
+    },
+    "Tap the check to close Settings." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na fajfku a Nastavení zavřeš."
+          }
+        }
+      }
+    },
+    "Tap the check to close Storage." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na fajfku a Úložiště zavřeš."
+          }
+        }
+      }
+    },
+    "Tap the cross to close the panel." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na křížek a panel zavřeš."
+          }
+        }
+      }
+    },
+    "Audio FX" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio FX"
+          }
+        }
+      }
+    },
+    "Voice" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlas"
+          }
+        }
+      }
+    },
+    "Space" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prostor"
+          }
+        }
+      }
+    },
+    "Devices" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zařízení"
+          }
+        }
+      }
+    },
+    "Mosquito" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komár"
+          }
+        }
+      }
+    },
+    "Buzzer" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bzučák"
+          }
+        }
+      }
+    },
+    "Fried" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fried"
+          }
+        }
+      }
+    },
+    "Echo" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Echo"
+          }
+        }
+      }
+    },
+    "Reverb" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reverb"
+          }
+        }
+      }
+    },
+    "Voice pitch" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Výška hlasu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pitch"
+          }
+        }
+      }
+    },
+    "Phone" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon"
+          }
+        }
+      }
+    },
+    "Megaphone" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megafon"
+          }
+        }
+      }
+    },
+    "Underwater" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pod vodou"
+          }
+        }
+      }
+    },
+    "Next door" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Za zdí"
+          }
+        }
+      }
+    },
+    "Robot" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Robot"
+          }
+        }
+      }
+    },
+    "Cassette" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kazeta"
+          }
+        }
+      }
+    },
+    "8D" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8D"
+          }
+        }
+      }
+    },
+    "Fan" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Větrák"
+          }
+        }
+      }
+    },
+    "Stutter" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koktání"
+          }
+        }
+      }
+    },
+    "Power cut" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Výpadek proudu"
+          }
+        }
+      }
+    },
+    "How long it takes" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jak dlouho trvá"
+          }
+        }
+      }
+    },
+    "Pitch" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Výška"
+          }
+        }
+      }
+    },
+    "Bass" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basy"
+          }
+        }
+      }
+    },
+    "Natural" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přirozeně"
+          }
+        }
+      }
+    },
+    "Street" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulice"
+          }
+        }
+      }
+    },
+    "Bubbles" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bubliny"
+          }
+        }
+      }
+    },
+    "One note" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden tón"
+          }
+        }
+      }
+    },
+    "Piece length" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délka kousku"
+          }
+        }
+      }
+    },
+    "Room" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokoj"
+          }
+        }
+      }
+    },
+    "Hall" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hala"
+          }
+        }
+      }
+    },
+    "Church" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostel"
+          }
+        }
+      }
+    },
+    "Octave down" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O oktávu níž"
+          }
+        }
+      }
+    },
+    "Octave up" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O oktávu výš"
+          }
+        }
+      }
+    },
+    "Tap an effect: it goes on and plays right away. Tap it again to take it off." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na efekt: zapne se a hned se přehraje. Dalším ťuknutím ho vypneš."
+          }
+        }
+      }
+    },
+    "It circles around your head, so listen with headphones." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krouží kolem hlavy, poslouchej ve sluchátkách."
+          }
+        }
+      }
+    },
+    "The sound slows down to a stop at the very end." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na úplném konci se zvuk zpomalí a zastaví."
+          }
+        }
+      }
+    },
+    "Its sound is off. Turn it up in Volume to hear the effects." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk je vypnutý. Přidej ho v Hlasitosti, ať efekty slyšíš."
+          }
+        }
+      }
+    },
+    "Works best on a voice on its own. Everything is made on your iPhone once and kept, so playback and export play the same sound." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejlíp funguje na samotném hlase. Všechno se vyrobí jednou v tvém iPhonu a uloží, takže náhled i export hrají stejný zvuk."
+          }
+        }
+      }
+    },
+    "The sound goes through them from the top down. Drag to change the order." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk jimi projde shora dolů. Přetažením změníš pořadí."
+          }
+        }
+      }
+    },
+    "The sound goes through them from the top down. Drag to change the order. Autotune is always first, it needs the clean voice." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk jimi projde shora dolů. Přetažením změníš pořadí. Autotune je vždycky první, potřebuje čistý hlas."
+          }
+        }
+      }
+    },
+    "Making the sound effects…" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyrábím zvukové efekty…"
+          }
+        }
+      }
+    },
+    "Tap %@. The effect is in there." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na %@. Efekt je uvnitř."
+          }
+        }
+      }
+    },
+    "Audio FX: Autotune, echo, reverb, a phone line and more. Tap one and it plays right away. It's lime while one is on." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio FX: Autotune, echo, reverb, telefon a další. Ťukni na efekt a hned se přehraje. Když je nějaký zapnutý, svítí limetkově."
+          }
+        }
+      }
+    },
+    "The GIF at %@ is damaged, so it's left out. Add it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF v čase %@ je poškozený, video hraje bez něj. Přidej ho znovu."
+          }
+        }
+      }
+    },
+    "The picture at %@ is damaged, so it's left out. Add it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrázek v čase %@ je poškozený, video hraje bez něj. Přidej ho znovu."
+          }
+        }
+      }
+    },
+    "the GIF at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF v čase %@"
+          }
+        }
+      }
+    },
+    "the picture at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "obrázek v čase %@"
+          }
+        }
+      }
+    },
+    "For support: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro podporu: %@"
+          }
+        }
+      }
+    },
+    "Something will be missing": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Něco bude chybět"
+          }
+        }
+      }
+    },
+    "Export anyway": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přesto exportovat"
+          }
+        }
+      }
+    },
+    "Add it again and it will be there.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Když to přidáš znovu, ve videu to bude."
+          }
+        }
+      }
+    },
+    "The sound “%@” is damaged, so it's left out. Add it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk „%@“ je poškozený, video hraje bez něj. Přidej ho znovu."
+          }
+        }
+      }
+    },
+    "The video layer at %@ is damaged, so it's left out. Add it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrstva s videem v čase %@ je poškozená, video hraje bez ní. Přidej ji znovu."
+          }
+        }
+      }
+    },
+    "The sound of the video layer at %@ is damaged, so it plays silent.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk vrstvy s videem v čase %@ je poškozený, vrstva hraje potichu."
+          }
+        }
+      }
+    },
+    "The sound of clip %lld is damaged, so it plays silent.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk klipu %lld je poškozený, klip hraje potichu."
+          }
+        }
+      }
+    },
+    "Clip %lld is damaged at %@. Cut that spot out, or add the clip again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip %lld je v čase %@ poškozený. Vystřihni to místo, nebo klip přidej znovu."
+          }
+        }
+      }
+    },
+    "The video of clip %lld can't be opened. Add it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video klipu %lld nejde otevřít. Přidej ho znovu."
+          }
+        }
+      }
+    },
+    "Looking for what stopped it…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám, co to zastavilo…"
+          }
+        }
+      }
+    },
+    "The preview couldn't play. Tap Play to try again. If it doesn't help, turn off or delete a few video layers, or restart the device.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Náhled nejde přehrát. Zkus znovu Play. Když to nepomůže, vypni nebo smaž pár vrstev s videem, nebo restartuj zařízení."
+          }
+        }
+      }
+    },
+    "This video is too much for the device at once, so the preview is simpler now. The export doesn't change.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tohle video je na zařízení moc najednou, náhled je teď jednodušší. Export se nemění."
+          }
+        }
+      }
+    },
+    "Some video layers aren't shown in it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Některé vrstvy s videem v něm nejsou vidět."
+          }
+        }
+      }
+    },
+    "Left out because the file is damaged: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ve videu chybí, protože je soubor poškozený: %@"
+          }
+        }
+      }
+    },
+    "the video of clip %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "video klipu %lld"
+          }
+        }
+      }
+    },
+    "the sound of the video layer at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zvuk vrstvy s videem v čase %@"
+          }
+        }
+      }
+    },
+    "the picture of clip %lld from %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "obraz klipu %lld od %@"
+          }
+        }
+      }
+    },
+    "the sound of clip %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zvuk klipu %lld"
+          }
+        }
+      }
+    },
+    "the video layer at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vrstva s videem v čase %@"
+          }
+        }
+      }
+    },
+    "Then export again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pak exportuj znovu."
+          }
+        }
+      }
+    },
+    "H.264 plays everywhere. HEVC is about 40% smaller at the same quality.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "H.264 jde přehrát všude. HEVC má při stejné kvalitě asi o 40 % menší soubor."
+          }
+        }
+      }
+    },
+    "%@: the file is damaged, only the beginning could be read.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: soubor je poškozený, šel přečíst jen začátek."
+          }
+        }
+      }
+    },
+    "Some of the sound couldn't be cleaned up, enhanced or autotuned: it's in the video as it was recorded.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Část zvuku se nepodařilo vyčistit, vylepšit nebo doladit Autotunem: ve videu je tak, jak byl nahraný."
+          }
+        }
+      }
+    },
+    "This device is out of space. Free up some, then come back here without closing BOMBOCUT: it saves them by itself.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V zařízení došlo místo. Uvolni trochu a vrať se sem, aniž bys BOMBOCUT zavřel: změny se uloží samy."
+          }
+        }
+      }
+    },
+    "Your last changes aren't saved": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslední změny nejsou uložené"
+          }
+        }
+      }
+    },
     "Made in a newer BOMBOCUT" : {
       "localizations" : {
         "cs" : {
@@ -2946,16 +4012,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Přidat LUT"
-          }
-        }
-      }
-    },
-    "Add a clip to start": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Přidej první klip"
           }
         }
       }
@@ -11888,6 +12944,510 @@
         }
       }
     },
+    "Hi, welcome to": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahoj, vítá tě"
+          }
+        }
+      }
+    },
+    "Let's go": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jdeme na to"
+          }
+        }
+      }
+    },
+    "Film it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natočíš."
+          }
+        }
+      }
+    },
+    "Cut it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sestříháš."
+          }
+        }
+      }
+    },
+    "Add effects.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidáš efekty."
+          }
+        }
+      }
+    },
+    "Done.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotovo."
+          }
+        }
+      }
+    },
+    "No subscription.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádné předplatné."
+          }
+        }
+      }
+    },
+    "You pay once, or not at all.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaplatíš jednou, nebo vůbec."
+          }
+        }
+      }
+    },
+    "After that": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potom"
+          }
+        }
+      }
+    },
+    "Free": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdarma"
+          }
+        }
+      }
+    },
+    "Once": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jednou"
+          }
+        }
+      }
+    },
+    "Nothing is ever charged by itself.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samo se nic nestrhne, ani po 7 dnech."
+          }
+        }
+      }
+    },
+    "Start 7 free days": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začít 7 dní zdarma"
+          }
+        }
+      }
+    },
+    "Nothing happened.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic se nestalo."
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď ne"
+          }
+        }
+      }
+    },
+    "The App Store isn't answering.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store neodpovídá."
+          }
+        }
+      }
+    },
+    "That didn't work.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepovedlo se to."
+          }
+        }
+      }
+    },
+    "Now": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď"
+          }
+        }
+      }
+    },
+    "Edit as long as you like": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stříhej, jak dlouho chceš"
+          }
+        }
+      }
+    },
+    "After your first video": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po prvním videu"
+          }
+        }
+      }
+    },
+    "Start editing": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začít stříhat"
+          }
+        }
+      }
+    },
+    "Nothing was charged and nothing started. You can keep editing, only the next video waits for your 7 days to start.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic se nestrhlo ani nespustilo. Stříhat můžeš dál, jen další video počká, až si 7 dní spustíš."
+          }
+        }
+      }
+    },
+    "Starting your 7 days needs the internet for a moment. You can keep editing, your project is safe.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na spuštění 7 dní je na chvíli potřeba internet. Stříhat můžeš dál, projekt se neztratí."
+          }
+        }
+      }
+    },
+    "Your 7 days are running.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvých 7 dní běží."
+          }
+        }
+      }
+    },
+    "Nothing was charged. Everything is yours until %@.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic se nestrhlo. Všechno máš zdarma do %@."
+          }
+        }
+      }
+    },
+    "Keep editing": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stříhat dál"
+          }
+        }
+      }
+    },
+    "They were used up with this Apple Account before. You can still export your projects, or buy BOMBOCUT once.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S tímhle Apple účtem už dřív proběhly. Projekty můžeš dál exportovat, nebo si BOMBOCUT jednou koupíš."
+          }
+        }
+      }
+    },
+    "Your BOMBOCUT": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvůj BOMBOCUT"
+          }
+        }
+      }
+    },
+    "Edit as long as you like. After your first video you get 7 days with everything for free. Then you pay once, or not at all.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stříhej, jak dlouho chceš. Po prvním videu máš 7 dní se vším zdarma. Potom zaplatíš jednou, nebo vůbec."
+          }
+        }
+      }
+    },
+    "1 free day left": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdarma už jen poslední den"
+          }
+        }
+      }
+    },
+    "It's not a subscription. You pay %@ once and BOMBOCUT is yours, with all updates. Nothing is ever charged by itself. Not buying? You can always export your projects as they are.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Není to předplatné. Zaplatíš jednou %@ a BOMBOCUT je tvůj, i se všemi aktualizacemi. Samo se nikdy nic nestrhne. Nekoupíš? Projekty můžeš vždycky exportovat, jak jsou."
+          }
+        }
+      }
+    },
+    "How are you with editing?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jak jsi na tom se střihem?"
+          }
+        }
+      }
+    },
+    "I'm just starting": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úplně začínám"
+          }
+        }
+      }
+    },
+    "Only what matters: cutting, text, music and captions.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jen to hlavní: střih, text, hudba a titulky."
+          }
+        }
+      }
+    },
+    "I've done this before": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Už něco umím"
+          }
+        }
+      }
+    },
+    "All the tools, nothing hidden.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny nástroje, nic se neschovává."
+          }
+        }
+      }
+    },
+    "You're getting good at this.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Už ti to fakt jde."
+          }
+        }
+      }
+    },
+    "You've made 10 projects and more. Want to try Advanced, with all the tools? You can switch back any time in Settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máš za sebou už 10 projektů. Nechceš zkusit režim Pokročilý se všemi nástroji? Zpátky přepneš kdykoli v Nastavení."
+          }
+        }
+      }
+    },
+    "Switch to Advanced": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přepnout na Pokročilý"
+          }
+        }
+      }
+    },
+    "Stay in Basic": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zůstat v Základním"
+          }
+        }
+      }
+    },
+    "%lld free days left": {
+      "localizations": {
+        "cs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zdarma ještě %lld den"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zdarma ještě %lld dny"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zdarma ještě %lld dne"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zdarma ještě %lld dní"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "iCloud: turn it on here and your projects, presets and fonts are on all your devices. It goes to your own iCloud, never to us.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud: zapni ho tady a projekty, presety i písma máš na všech zařízeních. Jde to do tvého iCloudu, nikdy k nám."
+          }
+        }
+      }
+    },
+    "7 days with everything, free": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 dní se vším zdarma"
+          }
+        }
+      }
+    },
+    "Apple has a word now.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď se ozve Apple."
+          }
+        }
+      }
+    },
+    "Got it, start": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozumím, spustit"
+          }
+        }
+      }
+    },
+    "Your 7 free days start now. Nothing is charged automatically, this is just a confirmation.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď začne tvých 7 dní zdarma, nic se automaticky nestrhne ani nezaplatí, tohle je jen potvrzení."
+          }
+        }
+      }
+    },
+    "Pay once and it's yours forever": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jednou zaplatíš a je navždy tvůj"
+          }
+        }
+      }
+    },
+    "Then you pay %@ once, or nothing. Without buying you can't edit any more, only export.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potom zaplatíš jednou %@, nebo nic. Bez koupě už nejde stříhat, jen exportovat."
+          }
+        }
+      }
+    },
     "Start 7-day free trial": {
       "localizations": {
         "cs": {
@@ -12624,16 +14184,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alfa maska je hotová"
-          }
-        }
-      }
-    },
-    "The preview couldn't play.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Náhled nejde přehrát."
           }
         }
       }
@@ -18903,7 +20453,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tónina"
+            "value": "Tónina písničky"
           }
         }
       }
@@ -20718,12 +22268,130 @@
         }
       }
     },
-    "Moves the picture a little with a living noise, like a hand drawn frame. Size goes from a fine shimmer to big slow waves, Speed 0 holds a still warp. On a GIF, a cut-out or a text the edge wobbles too." : {
+    "Hold frames" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obraz se lehce vlní podle živého šumu, jako ručně kreslený snímek. Velikost jde od jemného chvění po velké pomalé vlny, Rychlost 0 nechá vlnění stát. Na GIFu, vyříznuté postavě nebo textu se vlní i jejich okraj."
+            "value" : "Držet snímky"
+          }
+        }
+      }
+    },
+    "Moves the picture a little, like a hand drawn animation. Hold frames is how long one drawing stays before it jumps to the next, all the way left it flows smoothly. On a GIF, a cut-out or a text the edge wobbles too." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obraz se lehce vlní jako ručně kreslená animace. Držet snímky určuje, jak dlouho jedna kresba stojí, než skočí na další. Úplně vlevo se obraz vlní plynule. Na GIFu, vyříznuté postavě nebo textu se vlní i jejich okraj."
+          }
+        }
+      }
+    },
+    "Paper Texture" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textura papíru"
+          }
+        }
+      }
+    },
+    "Paper" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papír"
+          }
+        }
+      }
+    },
+    "Clean paper" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čistý"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean"
+          }
+        }
+      }
+    },
+    "Worn paper" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použitý"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mid"
+          }
+        }
+      }
+    },
+    "Dirty paper" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Špinavý"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirty"
+          }
+        }
+      }
+    },
+    "Random rotation" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Náhodné otočení"
+          }
+        }
+      }
+    },
+    "Still" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stojí"
+          }
+        }
+      }
+    },
+    "Lays the flaws of real paper over the picture: grain, folds and stains. Hold frames is how long one sheet stays before the next one comes, all the way left it is always the same one. Random rotation is how far each new sheet may turn. The flaws only darken, so they don't show on black." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Položí přes obraz nedokonalosti skutečného papíru: zrno, záhyby a skvrny. Držet snímky určuje, jak dlouho jeden papír zůstane, než přijde další. Úplně vlevo je pořád stejný. Náhodné otočení je, jak moc se každý nový papír smí otočit. Nedokonalosti jen ztmavují, takže na černé vidět nejsou."
+          }
+        }
+      }
+    },
+    "ambientCG and the National Archives of the Netherlands. Photos of real paper and stains for the Paper Texture effect. License: CC0 1.0." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ambientCG a Národní archiv Nizozemska. Fotky skutečného papíru a skvrn pro efekt Textura papíru. Licence: CC0 1.0."
           }
         }
       }

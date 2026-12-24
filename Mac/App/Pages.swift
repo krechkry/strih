@@ -23,7 +23,7 @@ enum Page: String, CaseIterable {
         case .transform, .crop, .fill, .zoom, .keyframes, .track: .transform
         case .area: .adjust
         case .speed: .speed
-        case .adjust, .filters, .effects, .mask, .key, .blur, .transition, .blend: .adjust
+        case .adjust, .filters, .effects, .mask, .key, .steady, .blur, .transition, .blend: .adjust
         case .speech, .volume, .silence, .fades, .beats: .sound
         default: nil
         }
@@ -34,6 +34,7 @@ extension Session {
     /// The tabs that have something for what is selected.
     var pages: [Page] {
         switch kind {
+        case .stack: return [.transform] + (stackedClips.isEmpty ? [] : [.speed]) + [.adjust] + (stackedClips.contains { !$0.still } ? [.sound] : [])
         case .text: return [.text, .transform, .adjust]
         case .mixed:
             let loud = pickedClips.contains { !$0.still } || pickedLayers.contains(where: \.kind.isVideo) || p.audio.contains { picked.contains($0.id) }
@@ -63,7 +64,7 @@ extension Session {
         case .text: false
         case .transform: [.transform, .crop, .zoom, .track].contains(where: isOn) || picked.contains { p.hasKeys($0) }
         case .speed: isOn(.speed)
-        case .adjust: [.blend, .area, .transition, .filters, .effects, .mask, .key, .blur, .adjust].contains(where: isOn)
+        case .adjust: [.blend, .area, .transition, .filters, .effects, .mask, .key, .steady, .blur, .adjust].contains(where: isOn)
         case .sound: [.volume, .speech, .fades, .beats].contains(where: isOn)
         }
     }
@@ -93,6 +94,7 @@ extension Session {
                     l.mask = n
                 }
             }
+        case .blur where kind == .stack: change(name, still: true) { $0.editStacks(ids) { $0.motionBlurOn = true } }
         case .blur: clips { if !$0.still { $0.motionBlurOn = true } }
         case .speech:
             change(name, still: true) { q in
@@ -102,6 +104,7 @@ extension Session {
             }
         case .fades:
             change(name, still: true) { q in
+                q.editStacks(ids) { ($0.fadeIn, $0.fadeOut) = (0.5, 0.5) }
                 q.editClips(ids) { if !$0.still { let d = min(0.5, $0.duration / 4); ($0.fadeIn, $0.fadeOut) = (d, d) } }
                 for k in q.audio.indices where ids.contains(q.audio[k].id) { let d = min(0.5, q.audio[k].duration / 4); (q.audio[k].fadeIn, q.audio[k].fadeOut) = (d, d) }
             }

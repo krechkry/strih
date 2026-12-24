@@ -325,7 +325,7 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
         }
         // lens and film effects of Adjust and the filter on the finished frame
         img = canvasFX(img, FilterEffects.effects(look.effects, c.filter), "clip${c.id}")
-        if (!matte) img = looks(img, c.fxs, local, "clip${c.id}", WiggleFX.key("clip", c.id), clock = RecordedDate.clock(c, { srcT })) { kind ->
+        if (!matte) img = looks(img, c.fxs, local, "clip${c.id}", WiggleFX.key("clip", c.id), clock = RecordedDate.clock(c, { srcT }), lead = q.head) { kind ->
             now?.let { map -> FXChain.clipMask(c, kind)?.let { tr -> d.place(Pic(steadied(maskTexture(tr, srcT, SubjectMask(kind, feather = 0.15))), pic.w, pic.h), listOf(map)) } }
         }
         return if (withStack && stack != null) stackLayer(img, stack, transparent = false) else img
@@ -386,7 +386,7 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
     private val clocks = HashMap<String, (Long) -> Long>()
 
     /** The looks of a whole frame in their order (iOS frameLooks), `local` seconds into what they are on. */
-    fun looks(img0: Tex, fxs: List<ClipFX>, local: Double, who: String, wiggle: String, clock: ((Long) -> Long)? = null,
+    fun looks(img0: Tex, fxs: List<ClipFX>, local: Double, who: String, wiggle: String, clock: ((Long) -> Long)? = null, lead: Double = 0.0,
               subject: (SubjectMask.Kind) -> Tex? = { null }): Tex {
         var img = img0
         val at = (local * 1_000_000).toLong()
@@ -401,7 +401,7 @@ class StageRenderer(val tools: StageStore.Tools, val taps: Taps, val W: Int, val
                 FXKind.lowQuality -> if (!f.lowQualitySettings.isOff) img = host(img, key, f.lowQualitySettings, at) { LowQualityEffect(f.lowQualitySettings) }
                 FXKind.gaussianBlur -> img = host(img, key, f.gaussianSettings, at) { GaussianBlurEffect(f.gaussianSettings) }
                 FXKind.invertColor -> img = host(img, key, f.invertSettings, at) { InvertColorEffect(f.invertSettings) }
-                FXKind.wiggle -> img = host(img, key, f.wiggleSettings to wiggle, at) { WiggleEffect(f.wiggleSettings, 0.0, wiggle) }
+                FXKind.wiggle -> img = host(img, key, listOf(f.wiggleSettings, wiggle, fxs.steps, lead), at) { WiggleEffect(f.wiggleSettings, 0.0, wiggle, steps = fxs.steps, lead = lead) }
                 FXKind.lensBlur, FXKind.helios -> f.bokeh?.takeIf { !it.isOff }?.let { b ->
                     val m = b.subject?.let { subject(it.maskKind) }?.let { s -> tools.pool.get(s.w, s.h).also { gl.pass(StageShaders.FLIP, s.tex, it) } }
                     if (m != null) found[key] = m.tex

@@ -43,6 +43,7 @@ import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.engine.SpeechDownload
 import cz.krechler.bombocut.engine.SpeechModel
 import cz.krechler.bombocut.engine.Transcriber
+import cz.krechler.bombocut.model.footage
 import cz.krechler.bombocut.model.CaptionImport
 import cz.krechler.bombocut.model.CaptionLanguage
 
@@ -132,8 +133,8 @@ fun CaptionGenerator(model: EditorModel) {
     val some = model.captionClipsLive
     if (scoped) Text(loc("Listens to this clip only. Captions on the other clips stay as they are."), color = Theme.muted,
                      fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-    else if (model.project.clips.size > 1 && !running) Text(loc("Listen to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-    if (!scoped && model.project.clips.size > 1 && !running) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (model.project.footage.size > 1 && !running) Text(loc("Listen to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+    if (!scoped && model.project.footage.size > 1 && !running) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((label, on, act) in listOf(
             Triple(loc("All clips"), some == null) { model.captionClips = null },
             Triple(some?.let { locf("Selected clips (%lld)", it.size) } ?: loc("Selected clips"), some != null) {

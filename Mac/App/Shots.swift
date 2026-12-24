@@ -96,6 +96,8 @@ struct ShotList: Codable {
     var marked: [Double]?
     /// How high single tracks are, and where the line between pictures and sounds is.
     var heights: [String: Double]?, line: Double?
+    /// Stacks that are open.
+    var stacks: Set<UUID>?
     /// The timeline that was open, all of the above belongs to it, and how the others were left.
     var on: UUID?, rest: [UUID: Left]?
     struct Left: Codable { var marked: [Double]?, heights: [String: Double]?, line: Double?, picks: [Pick]? }

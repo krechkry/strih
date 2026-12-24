@@ -56,7 +56,7 @@ final class Purchases: ObservableObject {
                 await self?.refresh()
             }
         }
-        Task { await load() }
+        Task { await load(quiet: true) }
     }
 
     /// Everything works (trial running or bought).
@@ -82,15 +82,26 @@ final class Purchases: ObservableObject {
     /// 9.99 (from the App Store, in the buyer's currency). The fallback shows only when the App Store did not answer.
     var price: String { full?.displayPrice ?? "$9.99" }
 
-    func load() async {
+    /// `quiet`: nobody asked for the prices (the start of the app), so being offline is no news. Said out loud it
+    /// waited and came up as an alert over the export page, with nothing being bought (iOS 1.5.2 46).
+    func load(quiet: Bool = false, from store: ([String]) async throws -> [Product] = { try await Product.products(for: $0) }) async {
         do {
-            let products = try await Product.products(for: [Self.trialID, Self.fullID])
+            let products = try await store([Self.trialID, Self.fullID])
             trial = products.first { $0.id == Self.trialID }
             full = products.first { $0.id == Self.fullID }
         } catch {
-            self.error = loc("Can't reach the App Store. Check your connection.")
+            if !quiet { self.error = Self.noStore }
         }
         await refresh()
+    }
+
+    private static var noStore: String { loc("Can't reach the App Store. Check your connection.") }
+
+    /// Why it didn't work. No connection has words of our own: the system's can be just a code
+    /// ("NSURLErrorDomain error -1009").
+    static func why(_ error: Error) -> String {
+        if case StoreKitError.networkError = error { return noStore }
+        return error is URLError ? noStore : error.localizedDescription
     }
 
     func refresh() async {
@@ -125,17 +136,19 @@ final class Purchases: ObservableObject {
         return ends > Date() ? .trial(ends: ends) : .expired
     }
 
-    func startTrial() async { await buy(trial) }
-    func buyFull() async { await buy(full) }
+    func startTrial() async { await buy { $0.trial } }
+    func buyFull() async { await buy { $0.full } }
 
-    private func buy(_ product: Product?) async {
-        guard let product else {
-            await load()
-            if trial == nil || full == nil { error = loc("Can't reach the App Store. Check your connection.") }
-            return
-        }
+    private func buy(_ wanted: (Purchases) -> Product?) async {
         busy = true
         defer { busy = false }
+        // the products didn't come at the start (offline): fetched now and the same tap goes on (it used to do
+        // nothing the first time, audit 1.5.2)
+        if wanted(self) == nil { await load(quiet: true) }
+        guard let product = wanted(self) else {
+            error = Self.noStore
+            return
+        }
         do {
             switch try await product.purchase() {
             case .success(let result):
@@ -149,20 +162,24 @@ final class Purchases: ObservableObject {
                 break
             }
         } catch {
-            self.error = error.localizedDescription
+            self.error = Self.why(error)
         }
     }
 
     func restore() async {
         busy = true
         defer { busy = false }
+        var answer: String? = loc("No purchase found for this Apple Account.")
         do {
             try await AppStore.sync()
+        } catch StoreKitError.userCancelled {
+            answer = nil
         } catch {
-            self.error = error.localizedDescription
+            // no connection and the like: "no purchase found" sent people who had paid to pay again
+            answer = Self.why(error)
         }
         await refresh()
-        if access != .owned { error = loc("No purchase found for this Apple Account.") }
+        error = access == .owned ? nil : answer
     }
 
     /// The trial is ticking: check again when the app comes back.
@@ -192,11 +209,22 @@ enum Support {
     /// The privacy policy (GitHub Pages, from docs/privacy.html in the repo). Also goes into App Store Connect.
     static let privacyURL = URL(string: "https://krechkry.github.io/strih/privacy.html")!
 
+    /// The kind of device, "iPhone17,1".
+    static let model: String = {
+        var u = utsname()
+        uname(&u)
+        return withUnsafeBytes(of: &u.machine) { b in String(decoding: b.prefix { $0 != 0 }, as: UTF8.self) }
+    }()
+
     static func mailURL() -> URL? {
         guard !email.isEmpty else { return nil }
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         let subject = "BOMBOCUT \(v) feedback"
-        let body = "\n\n\n---\niOS \(UIDevice.current.systemVersion)"
+        // what helps to find a bug, at the end of the mail where the user sees it (and can delete it): the kind of
+        // iPhone, the system, and the numbers of the last preview that stopped by itself. Nothing about the user.
+        var facts = ["\(model), iOS \(UIDevice.current.systemVersion)"]
+        if let t = PlaybackLog.lastTrouble { facts.append("Preview: \(t)") }
+        let body = "\n\n\n---\n" + facts.joined(separator: "\n")
         var c = URLComponents()
         c.scheme = "mailto"
         c.path = email

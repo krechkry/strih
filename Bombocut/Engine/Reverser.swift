@@ -25,6 +25,7 @@ enum Reverser {
         Paths.ensure()
         let out = Paths.mediaURL("reversed-" + UUID().uuidString + ".mov")
         let writer = try AVAssetWriter(outputURL: out, fileType: .mov)
+        if let shot = await RecordedDate.found(in: url) { writer.metadata = [RecordedDate.stamp(shot)] }
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: (isHEVC || max(w, h) > 4096) ? AVVideoCodecType.hevc : AVVideoCodecType.h264,
             AVVideoWidthKey: w,
@@ -70,6 +71,8 @@ enum Reverser {
                           let b = CMSampleBufferGetImageBuffer(s) else { continue }
                     frames.append((t, b))
                 }
+                // a file that can't be read on: say so (the copy used to hold a still picture there, audit 1.5.2)
+                if reader.status == .failed { throw reader.error ?? Failure() }
                 reader.cancelReading()
                 for f in frames.sorted(by: { $0.t > $1.t }) {
                     // the last frame of the range shows first

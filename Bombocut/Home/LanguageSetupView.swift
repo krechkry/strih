@@ -1,14 +1,15 @@
 import SwiftUI
 
-/// First launch (and Settings): which languages you caption, and the one speech model that covers them.
+/// The first time captions open (and Settings): which languages you caption, and the one speech model that covers them.
 struct LanguageSetupView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var speech = SpeechModels.shared
     @State private var askCellular = false
     @State private var picked: Set<String> = Prefs.languages
-    var firstLaunch = false
-    /// Onboarding: called instead of closing.
-    var onDone: (() -> Void)? = nil
+    var firstTime = false
+
+    /// Nothing was picked yet.
+    static func due(_ defaults: UserDefaults = .standard) -> Bool { defaults.string(forKey: "captionLanguages") == nil }
 
     /// Your languages on top (as they were when the screen opened), then the rest.
     @State private var order: [CaptionLanguage.Item] = {
@@ -16,24 +17,15 @@ struct LanguageSetupView: View {
         return CaptionLanguage.all.filter { mine.contains($0.code) } + CaptionLanguage.all.filter { !mine.contains($0.code) }
     }()
 
-    private func finish() {
-        if let onDone { onDone() } else { dismiss() }
-    }
-
     private var model: SpeechModel { SpeechModel.needed(for: picked) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack {
-                Text(firstLaunch ? "Your preferred languages" : "Captions").font(.title2.weight(.heavy))
+                Text(firstTime ? "Your preferred languages" : "Captions").font(.title2.weight(.heavy))
                 Spacer()
-                if !firstLaunch {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark").font(.body.weight(.bold))
-                            .frame(width: 36, height: 36)
-                            .background(Theme.panel2, in: Circle())
-                    }
-                    .buttonStyle(.plain)
+                if !firstTime {
+                    EndButton(end: .close, size: EndButton.screen) { dismiss() }
                 }
             }
             Text("Pick the languages you speak in your videos. It's only a preference: they come first when you make captions, and you can still use any of the 25. One speech model covers them all, offline on your iPhone.")
@@ -73,7 +65,7 @@ struct LanguageSetupView: View {
                     askCellular = true
                 } else {
                     speech.startDownload(model)
-                    finish()
+                    dismiss()
                 }
             } label: {
                 Text(speech.isReady(model) ? "Done" : "Download now")
@@ -86,7 +78,7 @@ struct LanguageSetupView: View {
             if !speech.isReady(model) {
                 Button {
                     Prefs.languages = picked
-                    finish()
+                    dismiss()
                 } label: {
                     Text("Later")
                         .font(.headline.weight(.bold))
@@ -99,7 +91,7 @@ struct LanguageSetupView: View {
         }
         .padding(22)
         .background(Theme.panel.ignoresSafeArea())
-        .interactiveDismissDisabled(firstLaunch)
+        .interactiveDismissDisabled(firstTime)
         .task {
             // first time: English + the language of the country the app came from
             guard UserDefaults.standard.string(forKey: "captionLanguages") == nil else { return }
@@ -108,7 +100,7 @@ struct LanguageSetupView: View {
             order = CaptionLanguage.all.filter { s.contains($0.code) } + CaptionLanguage.all.filter { !s.contains($0.code) }
         }
         .alert("Download on mobile data?", isPresented: $askCellular) {
-            Button("Download anyway") { speech.startDownload(model); finish() }
+            Button("Download anyway") { speech.startDownload(model); dismiss() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("The speech model is about 650 MB. Wi-Fi is better.")
@@ -135,7 +127,7 @@ struct LanguageSetupView: View {
                 .foregroundStyle(Theme.muted)
             }
             Spacer()
-            if case .ready = speech.state(model), !firstLaunch {
+            if case .ready = speech.state(model), !firstTime {
                 Button(role: .destructive) { speech.delete(model) } label: {
                     Image(systemName: "trash").font(.body.weight(.semibold))
                 }

@@ -36,6 +36,7 @@ extension Session {
 
     /// The playhead comes to a thing that isn't under it.
     func come(to id: UUID) {
+        if p.stack(named: id) != nil { return show([id]) }
         guard let (_, x) = p.picture.find(id), stage.time < x.start - 0.001 || stage.time >= x.end - 0.02 else { return }
         stage.seek(x.start + min(0.5, x.length / 2))
     }
@@ -278,6 +279,7 @@ struct MaskPart: View {
                 dial(L("Edge", "Okraj"), \.grow, in: -1...1)
                 dial(loc("Softness"), \.feather)
                 SwitchRow(title: loc("Invert"), on: m.invert, note: L("The other way round: the background stays, the person changes.", "Naopak: zůstane pozadí a změní se člověk.")) { v in set(name) { $0.mask?.invert = v } }
+                if clip, ids.count == 1, s.p.clipAnywhere(one.id)?.still == false { CutoutButton(s: s, id: one.id) }
             }
         }
     }
