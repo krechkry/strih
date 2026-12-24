@@ -115,7 +115,7 @@ Chybí nebo vadí (body 1 a 2 jsou hotové, zbytek čeká na domluvu):
 4. **Zkušebních 7 dní je kratší než 14denní test.** Testerům se osmý den zavře střih. Řešení bez zásahu do kódu: přidat je do License testing, koupí pak zadarmo. Napsat jim to do pozvánky.
 5. **Záloha zkušební doby nejspíš nefunguje.** Kód počítá s tím, že začátek týdne obnoví Android Backup. Ten má limit 25 MB a při překročení nezálohuje nic, a projekty s videi leží ve stejné složce. Přeinstalace tak u většiny lidí dá nový týden. Menší projekty se naopak zálohují do Google účtu uživatele, což text "nikdy neopustí telefon" neříká. Zálohovat jen záznam o nákupu.
 6. **Vrácené peníze.** Appka si zapamatuje koupi napořád, i když Google nákup později vrátí.
-7. **Ikona** není adaptivní, launcher ji nejspíš zmenší do bílého kolečka. Ověřit a dodělat.
+7. **Ikona v telefonu** není adaptivní. Ověřeno na emulátoru 2026-12-24: launcher ji zmenší na malý čtvereček v bílém kolečku. Dodělat před testem.
 8. **Číslo buildu.** `versionCode` je 1 a musí s každým nahráním růst. Číslování z iPhonu (2612232116) je nad limitem 2100000000. Návrh: rok, měsíc, den, hodina, třeba 26122416.
 9. **Limity paměti** od 15. 2. 2027 (u telefonu s 8 GB nejvýš 2,25 GB v popředí). Jde změřit až na skutečných telefonech.
 10. **Stavový řádek ve světlém režimu telefonu.** Hodiny a baterie jsou tmavé na tmavém pozadí appky, skoro nejsou vidět (emulátor, Android 16). V tmavém režimu v pořádku. Malá oprava.
