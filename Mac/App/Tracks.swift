@@ -815,6 +815,7 @@ extension Project {
                 // (a locked track in the way: the others keep their places, too)
                 if (1..<max(2, l)).contains(where: { lockedLane($0, sound: true) }) { keepSoundLanes(); n.lane = l }
                 audio.append(n)
+                sortIn([n.id])
             }
             return
         }

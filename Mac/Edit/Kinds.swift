@@ -91,11 +91,12 @@ extension Project {
     }
 
     /// Titles, stickers, GIFs and small pictures are one kind, adjustment layers another. A shot over the video is an
-    /// illustration. It is the video itself when nothing plays under it and somebody talks in it, or when the first track
-    /// is empty altogether.
+    /// illustration. It is the video itself when nothing plays under it and somebody talks in it, when the first track is
+    /// empty altogether, and when it is another camera of a podcast.
     private func layerKinds(_ lane: [UUID: Int]) -> [UUID: TrackKind] {
         guard !overlays.isEmpty else { return [:] }
         let A = canvas.aspect, base = placedClips.map { $0.start...max($0.start, $0.end) }, loud = tracks?.volumes ?? [:]
+        let cameras = isPodcast ? Set((rig?.parts ?? []).filter { !$0.isMic }.map(\.file)) : []
         var out: [UUID: TrackKind] = [:], shots: [Overlay] = []
         for o in overlays {
             switch o.kind {
@@ -110,7 +111,7 @@ extension Project {
         }
         func over(_ o: Overlay, _ r: ClosedRange<Double>) -> Bool { min(o.end, r.upperBound) - max(o.start, r.lowerBound) > 0.1 }
         for (k, o) in shots.enumerated() {
-            if lane[o.id] == 1 { out[o.id] = .video; continue }
+            if lane[o.id] == 1 || o.kind.mediaFile.map(cameras.contains) == true { out[o.id] = .video; continue }
             // (`overlays` is in the order they are drawn: what comes before lies under it)
             guard !base.contains(where: { over(o, $0) }), !shots[..<k].contains(where: { over(o, $0.start...max($0.start, $0.end)) }) else { continue }
             let talks = { (loud[o.id.uuidString] ?? o.volume) > 0.01 && o.kind.mediaFile.map { TrackKind.heard($0) == .voice } == true }
@@ -141,11 +142,12 @@ extension Project {
         guard !audio.isEmpty else { return [:] }
         let mixed = Dictionary((autoMix?.sources ?? []).filter { !$0.isClip }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let films = Set(clips.map(\.mediaFile)).union(overlays.compactMap { $0.kind.isVideo ? $0.kind.mediaFile : nil })
+        let people = Set((rig?.parts ?? []).filter { $0.isMic || isPodcast }.map(\.file))
         func kind(_ c: MixCategory) -> TrackKind { switch c { case .dialogue: .voice; case .music: .music; case .effects, .ambience: .sounds } }
         return Dictionary(audio.map { a -> (UUID, TrackKind) in
             if let m = mixed[a.id], m.category != m.guessed { return (a.id, kind(m.category)) }
             if let k = a.said { return (a.id, k) }
-            if a.file.hasPrefix("voiceover-") { return (a.id, .voice) }
+            if a.file.hasPrefix("voiceover-") || people.contains(a.file) { return (a.id, .voice) }
             if a.isRobo { return (a.id, .music) }
             if let k = TrackKind.heard(a.file) { return (a.id, k) }
             if let m = mixed[a.id] { return (a.id, kind(m.category)) }

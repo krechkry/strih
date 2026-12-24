@@ -227,7 +227,7 @@ extension Session {
         Files.note(file, name: name)
         let asset = AVURLAsset(url: Paths.mediaURL(file))
         guard try await !asset.loadTracks(withMediaType: .audio).isEmpty else { throw EditError(L("There is no sound in it.", "Není v tom žádný zvuk.")) }
-        let long = try await asset.load(.duration).seconds, music = music ?? (long > 20), end = p.duration
+        let long = try await asset.load(.duration).seconds, known = music, music = music ?? (long > 20), end = p.duration
         let first = music && !p.audio.contains { !$0.isOff && $0.duration > 8 }
         let t = stage.grid(at ?? (first ? 0 : stage.time))
         var a = AudioItem(file: file, name: name, sourceDuration: long, start: t, duration: long)
@@ -237,6 +237,7 @@ extension Session {
         }
         // music under someone who talks starts quieter, "Level the sound" does the rest
         if music, p.footage.contains(where: { !$0.clip.isOff && !$0.clip.still && $0.clip.volume > 0.01 }) { a.volume = 0.35 }
+        if known != nil { a.said = music ? .music : .sounds }
         let new = a
         if change(music ? L("Add music", "Přidat hudbu") : L("Add a sound", "Přidat zvuk"), { $0.bringSounds([new], lane: lane) }) { picked = [new.id] }
     }

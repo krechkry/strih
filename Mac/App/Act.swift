@@ -8,7 +8,7 @@ enum Act: String, CaseIterable {
     // the project
     case new, open, add, export, projects
     // editing
-    case undo, redo, cut, copy, paste, split, delete, deleteClose, selectAll, copyStyle, pasteStyle
+    case undo, redo, cut, copy, paste, split, delete, deleteClose, selectAll, copyStyle, pasteStyle, tidy
     case trimStart, trimEnd, nudgeBack, nudgeOn, trackUp, trackDown, duplicate, keyframe, insert, overwrite, over, off, text
     // playing
     case play, back, stop, forth, stepBack, stepOn, cutBack, cutOn, toStart, toEnd, markIn, markOut, markNone
@@ -26,7 +26,7 @@ enum Act: String, CaseIterable {
     var part: Part {
         switch self {
         case .new, .open, .add, .export, .projects: .project
-        case .undo, .redo, .cut, .copy, .paste, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle: .edit
+        case .undo, .redo, .cut, .copy, .paste, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle, .tidy: .edit
         case .split, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .duplicate, .keyframe, .insert, .overwrite, .over, .off, .text: .clip
         case .play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn, .toStart, .toEnd, .markIn, .markOut, .markNone: .play
         case .fit, .bigger, .smaller, .snap, .close, .full, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings, .find: .view
@@ -37,6 +37,7 @@ enum Act: String, CaseIterable {
         switch self {
         case .new: "plus"; case .open, .add: "folder.badge.plus"; case .export: "square.and.arrow.up"; case .projects: "chevron.left"
         case .undo: "arrow.uturn.backward"; case .redo: "arrow.uturn.forward"; case .delete, .deleteClose: "trash"; case .cut: "scissors"; case .copy, .copyStyle: "doc.on.doc"; case .paste, .pasteStyle: "doc.on.clipboard"
+        case .tidy: "square.3.layers.3d"
         case .keyframe: "diamond"; case .trackUp: "arrow.up"; case .trackDown: "arrow.down"; case .settings: "gearshape"; case .keys: "keyboard"
         case .fit, .bigger, .smaller: "arrow.left.and.right"; case .full, .wholePicture: "arrow.up.left.and.arrow.down.right"
         default: part == .play ? "play" : part == .clip ? "scissors" : "macwindow"
@@ -51,6 +52,7 @@ enum Act: String, CaseIterable {
         case .copyStyle, .pasteStyle: "style attributes effects barvy styl"
         case .snap: "magnet snap pritahovat"
         case .close: "ripple gaps diry"
+        case .tidy: "clean up arrange organize sort tracks layers colors srovnat usporadat seradit poradek stopy vrstvy barvy"
         case .markIn: "in point range"; case .markOut: "out point range"
         case .off: "hide disable skryt"
         case .keys: "keyboard hotkeys klavesnice"
@@ -66,6 +68,7 @@ enum Act: String, CaseIterable {
         case .pasteStyle, .paste: L("Copy something first", "Nejdřív něco zkopíruj")
         case .insert, .overwrite, .over: L("Select footage on the left", "Vyber záběr vlevo")
         case .export: L("The video is empty", "Video je prázdné")
+        case .tidy: L("There is only one track", "Je tu jen jedna stopa")
         default: L("Select something", "Něco vyber")
         }
     }
@@ -88,6 +91,7 @@ enum Act: String, CaseIterable {
         case .selectAll: L("Select all", "Vybrat všechno")
         case .copyStyle: L("Copy the look", "Kopírovat vzhled")
         case .pasteStyle: L("Paste the look", "Vložit vzhled")
+        case .tidy: L("Tidy up the tracks", "Uklidit stopy")
         case .trimStart: L("Start of the clip to the playhead", "Začátek klipu na playhead")
         case .trimEnd: L("End of the clip to the playhead", "Konec klipu na playhead")
         case .nudgeBack: L("Move one frame back", "Posunout o snímek zpátky")
@@ -159,6 +163,7 @@ enum Act: String, CaseIterable {
         case .keyframe: s.map { $0.keyed != nil || !$0.aimed.isEmpty } ?? false
         case .duplicate: s?.why(.duplicate) == nil && s != nil
         case .pasteStyle: s != nil && Session.copied != nil
+        case .tidy: s.map { !$0.p.overlays.isEmpty || !$0.p.audio.isEmpty } ?? false
         default: s != nil
         }
     }
@@ -224,6 +229,7 @@ enum Act: String, CaseIterable {
         case .smaller: s.zoom.by(1 / 1.5)
         case .snap: s.snapping.toggle()
         case .close: s.closeGaps.toggle()
+        case .tidy: s.tidy()
         case .full: s.fullPicture.toggle()
         case .wholePicture: s.lens.reset()
         case .tabShots: s.tab = .shots
@@ -431,7 +437,7 @@ enum Menus {
             act(.undo), act(.redo), line(),
             // (a text that is being written takes these for itself, otherwise they come to AppDelegate, see below)
             plain(Act.cut.title, #selector(NSText.cut(_:)), "x"), plain(Act.copy.title, #selector(NSText.copy(_:)), "c"), plain(Act.paste.title, #selector(NSText.paste(_:)), "v"), line(),
-            act(.delete), act(.deleteClose), act(.selectAll), line(), act(.find),
+            act(.delete), act(.deleteClose), act(.selectAll), line(), act(.tidy), line(), act(.find),
         ])
         group(.cut, L("Clip", "Klip")) { [line(), act(.keyframe), act(.off, title: Desk.shared.session?.isPickedOff == true ? loc("Enable") : Tool.off.name)] }
         group(.text)

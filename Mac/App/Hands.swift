@@ -41,6 +41,14 @@ extension Session {
         if ok { sayAside() }
         return ok
     }
+    /// Everything into tracks by what it is (see Tidy.swift). Nothing moves in time, the picture and the sound stay the same.
+    func tidy() {
+        let did = p.tidied().did
+        if !did.isNothing {
+            guard change(L("Tidy up the tracks", "Uklidit stopy"), settled: true, { $0 = $0.tidied().project }) else { return }
+        }
+        Desk.shared.say(did.sentence)
+    }
     /// What gave way or stayed behind, so nothing on the other tracks changes without a word.
     func sayAside() {
         let a = Project.aside, lanes = p.picture.lanes, ear = p.soundLanes
@@ -106,7 +114,9 @@ extension Session {
             case .end: q.bring(clips, at: q.picture.lanes[1]?.last?.end ?? 0, lane: 1, insert: false)
             case .insert: q.bring(clips, at: at, lane: 1, insert: true)
             case .overwrite: q.bring(clips, at: at, lane: 1, insert: false)
-            case .over: q.bring(clips, at: at, lane: q.freeLane(at...(at + max(0.1, length))), insert: false)
+            case .over:
+                q.bring(clips, at: at, lane: q.freeLane(at...(at + max(0.1, length))), insert: false)
+                q.sortIn(Set(clips.map(\.id)))
             case .track(let n, let insert): q.bring(clips, at: at, lane: n, insert: insert)
             }
             // music without a place given to it by the hand goes under the video, as from the Music panel
@@ -318,6 +328,7 @@ extension Session {
             a.speech = c.speech
             q.audio.append(a)
             q.editClips([id]) { $0.volume = 0 }
+            q.sortIn([a.id])
         }
     }
 

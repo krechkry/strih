@@ -266,4 +266,153 @@ final class TidyTests: XCTestCase {
         for _ in 0..<100 { _ = p.sorts() }
         print("SORTS of 200 clips in \(Date().timeIntervalSince(look) * 10) ms")
     }
+
+    // MARK: New things
+
+    /// `new` came where it lies, and finds its track.
+    private func came(_ p: Project, _ new: Overlay, _ want: String, line: UInt = #line) {
+        var p = p, o = new
+        p.placeNewOverlay(&o)
+        p.overlays.append(o)
+        p.normalizeOverlays()
+        let was = p
+        p.sortIn([o.id])
+        XCTAssertEqual(shape(p), want, "from \(shape(was))", line: line)
+        // what covered what still does, except the new thing
+        for (n, b) in was.overlays.enumerated() where b.id != o.id {
+            for a in was.overlays[..<n] where a.id != o.id && a.start < b.end - 0.001 && b.start < a.end - 0.001 {
+                XCTAssertLessThan(p.overlays.firstIndex { $0.id == a.id }!, p.overlays.firstIndex { $0.id == b.id }!, line: line)
+            }
+        }
+    }
+    private func heard(_ p: Project, _ new: AudioItem, _ want: String, line: UInt = #line) {
+        var p = p, a = new
+        a.lane = nil
+        p.bringSounds([a])
+        XCTAssertEqual(shape(p), want, line: line)
+    }
+
+    func testNewThingsFindTheirTrack() {
+        let v = Self.clip("a", 30)
+        var free = Self.text(1, 10, 3, "N")
+        (free.lane, free.track) = (nil, nil)
+        let order = Self.project([v], [Self.shot(2, 0, 5), Self.text(3, 0, 5)], [Self.sound("s1", 1, 0, 20), Self.sound("m1", 2, 0, 30)])
+        came(order, free, "Video a | B-roll v | Texts and GIFs T N | Voice s | Music m")
+        // over the same moment: a track of its kind right above
+        var over = free
+        over.start = 2
+        came(order, over, "Video a | B-roll v | Texts and GIFs T | Texts and GIFs 2 N | Voice s | Music m")
+        // a shot goes under the titles, above the shot it covers
+        var shot = Self.shot(1, 2, 2, "w.mov")
+        (shot.lane, shot.track) = (nil, nil)
+        came(order, shot, "Video a | B-roll v | B-roll 2 w | Texts and GIFs T | Voice s | Music m")
+        shot.start = 10
+        came(order, shot, "Video a | B-roll v w | Texts and GIFs T | Voice s | Music m")
+        // it isn't slipped under a shot it should cover
+        let two = Self.project([v], [Self.shot(2, 0, 5), Self.shot(3, 8, 6), Self.text(4, 0, 5)])
+        came(two, shot, "Video a | B-roll v | B-roll 2 v | B-roll 3 w | Texts and GIFs T")
+        // tracks that aren't in order stay, the new one goes above everything it meets
+        let mixed = Self.project([v], [Self.text(2, 0, 5), Self.shot(3, 0, 5), Self.text(3, 6, 2)])
+        came(mixed, over, "Video a | Texts and GIFs T | V3 v T | Texts and GIFs 2 N")
+        // sounds
+        heard(order, Self.sound("x1", 1, 3, 1), "Video a | B-roll v | Texts and GIFs T | Voice s | Music m | Sounds x")
+        heard(order, Self.sound("s2", 1, 22, 3), "Video a | B-roll v | Texts and GIFs T | Voice s s | Music m")
+        heard(order, Self.sound("s2", 1, 3, 3), "Video a | B-roll v | Texts and GIFs T | Voice s | Voice 2 s | Music m")
+    }
+
+    /// A track that is new between the others takes no switch from them.
+    func testANewTrackBetweenKeepsTheSwitches() {
+        var p = Self.project([Self.clip("a", 30)], [Self.shot(2, 0, 5), Self.text(3, 0, 5)], [Self.sound("s1", 1, 0, 20), Self.sound("m1", 2, 0, 30)])
+        p.flip(.locked, "V3")
+        p.flip(.silent, "A2")
+        var shot = Self.shot(1, 2, 2, "w.mov")
+        (shot.lane, shot.track) = (nil, nil)
+        p.placeNewOverlay(&shot)
+        p.overlays.append(shot)
+        p.sortIn([shot.id])
+        p.bringSounds([Self.sound("s2", 1, 3, 3)])
+        XCTAssertEqual(p.tracks?.locked, ["V4"], shape(p))
+        XCTAssertEqual(p.tracks?.silent, ["A3"], shape(p))
+        XCTAssertEqual(p.audio.filter(\.isOff).map(\.file), ["m1"])
+    }
+
+    /// Random projects: a new thing never changes what the others cover, tidy ones stay tidy.
+    func testNewThingsInRandomProjects() {
+        var tidy = 0
+        for n in 0..<200 {
+            var d = Dice(9000 + n)
+            var p = Self.anything(&d, layers: 10, sounds: 5, lanes: 5).tidied(mostNew: 99).project
+            guard p.tracks == nil, p.tidied(mostNew: 99).did.isNothing else { continue }
+            let clean = p.tidied(mostNew: 99).did.crossed.isEmpty
+            for _ in 0..<4 {
+                let t = d.within(0...20), was = p
+                if d.chance(0.6) {
+                    var o = d.chance(0.5) ? Self.text(1, t, 2) : Self.shot(1, t, 2)
+                    (o.lane, o.track) = (nil, nil)
+                    p.placeNewOverlay(&o)
+                    p.overlays.append(o)
+                    p.sortIn([o.id])
+                    let at = Dictionary(p.overlays.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
+                    for (k, b) in was.overlays.enumerated() {
+                        for a in was.overlays[..<k] where a.start < b.end - 0.001 && b.start < a.end - 0.001 { XCTAssertLessThan(at[a.id]!, at[b.id]!, "\(n)") }
+                    }
+                    let lane = p.overlayLanes
+                    p.normalizeOverlays()
+                    XCTAssertEqual(p.overlayLanes, lane, "\(n): it is settled")
+                } else {
+                    p.bringSounds([Self.sound(d.one(["s9", "m9", "x9"]), 1, t, 3)].map { var a = $0; a.lane = nil; return a })
+                    let ear = p.soundLanes
+                    for (k, a) in p.audio.enumerated() { for b in p.audio[..<k] where ear[a.id] == ear[b.id] { XCTAssertFalse(a.start < b.end - 0.001 && b.start < a.end - 0.001, "\(n): sounds over each other") } }
+                }
+                if clean, p.tidied(mostNew: 99).did.isNothing { tidy += 1 }
+            }
+        }
+        print("TIDY new things: still in order after \(tidy)")
+        XCTAssertGreaterThan(tidy, 100)
+    }
+
+    // MARK: The command
+
+    @MainActor func testTheCommand() async throws {
+        let v = Self.clip("a.mov", 30)
+        var d = ProjectDoc(Self.project([v], [Self.text(2, 0, 5), Self.shot(3, 6, 5), Self.text(3, 12, 3)], [Self.sound("m1", 1, 0, 30), Self.sound("s1", 2, 0, 20)]))
+        // a lock on the footage doesn't mind, nothing in it plays differently
+        try d.lock("a.mov", 1, 14, why: "x")
+        let was = d.project, read = try await EditInput.read([["do": "tidy"]], d, why: false)
+        XCTAssertEqual(read.steps.map(\.command), [.tidy])
+        XCTAssertTrue(read.notes[0].hasPrefix("tidied, 5 tracks before and 5 now, 4 things"), "\(read.notes)")
+        try d.perform(read.steps.map(\.command), what: "tidy")
+        func same(_ a: Project, _ b: Project, line: UInt = #line) { var a = a; a.modified = b.modified; XCTAssertEqual(a, b, line: line) }
+        same(d.project, was.tidied().project)
+        XCTAssertEqual(d.project.touches(since: was), [])
+        XCTAssertEqual(shape(d.project), "Video a | B-roll v | Texts and GIFs T T | Voice s | Music m")
+        let text = DocText(doc: d).timeline(d.project)
+        XCTAssertTrue(text.contains("tracks from the top, with the names the person sees: V3 \"Texts and GIFs\", V2 \"B-roll\", V1 \"Video\", A1 \"Voice\", A2 \"Music\""), text)
+        XCTAssertTrue(text.contains("text \"T\"") && text.contains(" on V3") && text.contains(" on A2"), text)
+        let again = try await EditInput.read([["do": "tidy"]], d, why: false)
+        XCTAssertTrue(again.steps.isEmpty)
+        XCTAssertEqual(again.notes, ["nothing to tidy"])
+        try d.undo()
+        same(d.project, was)
+        // what lies over what in a lock does matter
+        var other = was
+        other.overlays[0].start = 6
+        other.normalizeOverlays()
+        var e = ProjectDoc(other)
+        try e.lock("a.mov", 1, 14, why: "x")
+        XCTAssertThrowsError(try e.change("x", settled: true) { p in
+            let top = p.overlays.map { $0.track ?? 0 }
+            for k in p.overlays.indices { p.overlays[k].track = 50 - top[k] }
+        })
+    }
+
+    func testWhatItSays() {
+        var did = Tidied()
+        XCTAssertEqual(did.sentence, "Nothing to tidy, the tracks are in order.")
+        did.moved = 3
+        did.crossed = [.init(top: .pictures, low: .texts)]
+        Tongue.czech = true
+        XCTAssertEqual(did.sentence, "Uklizeno. Obraz i zvuk zůstaly stejné. Stopa Ilustrační zůstala nad stopou Texty a GIFy, překrývají se.")
+        XCTAssertFalse(did.sentence.contains("\u{2014}"))
+    }
 }

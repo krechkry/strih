@@ -49,6 +49,7 @@ extension Session {
             o.id = id
             q.placeNewOverlay(&o)
             q.overlays.append(o)
+            q.sortIn([id])
         }
         if ok { stage.pause(); picked = [id]; point(.adjust) }
     }

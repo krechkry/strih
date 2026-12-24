@@ -343,6 +343,40 @@ extension Project {
     }
 }
 
+extension Tidied {
+    /// What to say to the person: what happened, and what stayed where it was and why.
+    var sentence: String {
+        var out: [String] = []
+        if let n = tangled {
+            out.append(L("The picture tracks stayed as they are: so much lies over each other that sorting them would take \(n) tracks.", "Obrazové stopy zůstaly, jak jsou: tolik věcí leží přes sebe, že by srovnané zabraly \(n) stop."))
+            if !isNothing { out.append(L("The sound is tidied.", "Zvuk je uklizený.")) }
+        } else if isNothing {
+            out.append(L("Nothing to tidy, the tracks are in order.", "Není co uklízet, stopy jsou srovnané."))
+        } else {
+            out.append(L("Tidied. The picture and the sound stayed the same.", "Uklizeno. Obraz i zvuk zůstaly stejné."))
+        }
+        if let c = crossed.first {
+            out.append(L("\(c.top.name) stayed above \(c.low.name), they cover each other there.", "Stopa \(c.top.name) zůstala nad stopou \(c.low.name), překrývají se."))
+        }
+        if locked.count == 1 { out.append(L("\(locked[0]) is locked, it wasn't touched.", "Stopa \(locked[0]) je zamčená, té se to netýkalo.")) }
+        if locked.count > 1 { out.append(L("\(locked.joined(separator: ", ")) are locked, they weren't touched.", "Stopy \(locked.joined(separator: ", ")) jsou zamčené, těch se to netýkalo.")) }
+        if let k = switched.first, locked.isEmpty { out.append(L("\(k.name) has more tracks, because some of them are switched off at their heads.", "\(k.name) má víc stop, protože některé jsou na začátku vypnuté.")) }
+        return out.joined(separator: " ")
+    }
+
+    /// The same for a model, with everything.
+    var words: String {
+        func names(_ k: [TrackKind]) -> String { k.map { "\"\($0.name)\"" }.joined(separator: ", ") }
+        var out = [isNothing ? "nothing to tidy" : "tidied, \(was) tracks before and \(now) now, \(moved) things on another track, the picture and the sound are the same"]
+        if let n = tangled { out.append("the picture tracks stayed as they are, sorted they would be \(n)") }
+        for c in crossed { out.append("\"\(c.top.name)\" stayed over \"\(c.low.name)\", they cover each other") }
+        if !more.isEmpty { out.append("more tracks of \(names(more)), because some of it plays at the same time") }
+        if !switched.isEmpty { out.append("more tracks of \(names(switched)), because their switches differ") }
+        if !locked.isEmpty { out.append("locked and not touched: \(locked.joined(separator: ", "))") }
+        return out.joined(separator: "; ")
+    }
+}
+
 private extension Tidied {
     /// Why there is more than one track of a kind.
     mutating func count(_ tracks: [(TrackKind, Int)]) {
@@ -351,5 +385,88 @@ private extension Tidied {
             if ways > 1 { switched.append(k) }
             if some.count > ways { more.append(k) }
         }
+    }
+}
+
+// MARK: New things
+
+extension Project {
+    /// New things nobody put on a certain track go to the one of their kind, where there is room on it. When the tracks
+    /// are in order and none has room, they get a new one in its right place. Anything else stays where it came.
+    mutating func sortIn(_ new: Set<UUID>) {
+        for o in overlays.filter({ new.contains($0.id) }).sorted(by: { $0.start < $1.start }) { sortIn(o) }
+        for a in audio.filter({ new.contains($0.id) }).sorted(by: { $0.start < $1.start }) { sortIn(a) }
+    }
+
+    /// The tracks (without `id`) and what is on them, nil: different things. Locked ones don't count.
+    private func laid(_ lane: [UUID: Int], _ s: Sorts, but id: UUID, sound: Bool) -> [Int: TrackKind?] {
+        var out: [Int: Set<TrackKind>] = [:]
+        for (x, l) in lane where x != id && !lockedLane(l, sound: sound) { out[l, default: []].insert(s.of[x] ?? .video) }
+        return out.mapValues { $0.count == 1 ? $0.first : nil }
+    }
+    /// Every track has one kind of things and they follow each other as Tidy would lay them.
+    private static func ordered(_ laid: [Int: TrackKind?]) -> Bool {
+        let all = laid.sorted { $0.key < $1.key }.map(\.value)
+        return !all.contains(nil) && zip(all, all.dropFirst()).allSatisfy { $0! <= $1! }
+    }
+
+    private mutating func sortIn(_ o: Overlay) {
+        let s = sorts()
+        guard let k = s.of[o.id], k != .video else { return }
+        var lane = overlayLanes
+        let own = lane[o.id] ?? 2, laid = laid(lane, s, but: o.id, sound: false).filter { $0.key > 1 }, ordered = Self.ordered(laid)
+        let others = overlays.filter { $0.id != o.id }, met = others.compactMap { x in Self.meeting(x, o).map { (lane: lane[x.id] ?? 2, how: $0) } }
+        // it is never put under what it should cover: in order that is its own kind and the lower ones, otherwise everything
+        let top = met.filter { m in m.how != .apart && (!ordered || (laid[m.lane] ?? .video).map { $0 <= k } ?? true) }.map(\.lane).max() ?? 1
+        let room = laid.filter { l, kind in kind == k && switches(l) == 0 && l > top && !met.contains { $0.lane == l && $0.how != .near } }.keys
+        if let l = room.min() {
+            guard l != own else { return }
+            lane[o.id] = l
+        } else {
+            guard ordered else { return }
+            let n = 1 + (laid.filter { $0.value! <= k }.keys.max() ?? 1)
+            // alone on a track right there
+            if own == n, !others.contains(where: { lane[$0.id] == n }) { return }
+            lane = lane.mapValues { $0 >= n ? $0 + 1 : $0 }
+            lane[o.id] = n
+            openName(n, sound: false)
+        }
+        lieOn(lane)
+        applySwitches()
+    }
+
+    private mutating func sortIn(_ a: AudioItem) {
+        let s = sorts()
+        guard let k = s.of[a.id] else { return }
+        var ear = soundLanes
+        let own = ear[a.id] ?? 1, laid = laid(ear, s, but: a.id, sound: true), ordered = Self.ordered(laid)
+        let others = audio.filter { $0.id != a.id }
+        func free(_ l: Int) -> Bool { !others.contains { ear[$0.id] == l && $0.start < a.end - 0.001 && $0.end > a.start + 0.001 } }
+        if let l = laid.filter({ $0.value == k && switches($0.key, sound: true) == 0 && free($0.key) }).keys.min() {
+            guard l != own else { return }
+            ear[a.id] = l
+        } else {
+            guard ordered else { return }
+            let n = 1 + (laid.filter { $0.value! <= k }.keys.max() ?? 0)
+            if own == n, !others.contains(where: { ear[$0.id] == n }) { return }
+            ear = ear.mapValues { $0 >= n ? $0 + 1 : $0 }
+            ear[a.id] = n
+            openName(n, sound: true)
+        }
+        for i in audio.indices { audio[i].lane = ear[audio[i].id] }
+        applySwitches()
+    }
+
+    /// The switches of the tracks from `n` on belong to the next one.
+    private mutating func openName(_ n: Int, sound: Bool) {
+        guard var t = tracks else { return }
+        func later(_ l: [String]) -> [String] {
+            l.map { x in
+                guard x.hasPrefix(sound ? "A" : "V"), let i = Int(x.dropFirst()), i >= n else { return x }
+                return Self.name(i + 1, sound: sound)
+            }
+        }
+        (t.hidden, t.silent, t.alone, t.locked) = (later(t.hidden), later(t.silent), later(t.alone), later(t.locked))
+        tracks = t
     }
 }
