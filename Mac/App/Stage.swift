@@ -20,6 +20,8 @@ final class Stage {
 
     /// Told the time on every tick, for what draws itself (the timeline).
     @ObservationIgnored var ticks: [(Double) -> Void] = []
+    /// Told when the picture under the playhead may look different.
+    @ObservationIgnored var changes: [() -> Void] = []
 
     final class Deck {
         let player = AVPlayer()
@@ -75,6 +77,8 @@ final class Stage {
         files.close()
         Proxies.shared.changed = nil
         ticks = []
+        changes = []
+        big = nil
     }
 
     // MARK: What it plays
@@ -126,6 +130,7 @@ final class Stage {
         length = p.duration
         if let at { place(at) }
         let k = Key(p, Self.size(p.canvas))
+        for f in changes { f() }
         if k == key, !building {
             if at != nil { go(time) } else { redraw() }
             return
@@ -230,6 +235,7 @@ final class Stage {
         if r > 0, time >= lastFrame - 0.001 { seek(0) }
         rate = r
         playing = true
+        for f in changes { f() }
         if r > 0 {
             player.rate = r
             tick()
@@ -330,6 +336,24 @@ final class Stage {
     func grid(_ t: Double) -> Double { (t / frame).rounded() * frame }
 
     // MARK: Pictures
+
+    @ObservationIgnored private var big: (key: Key, built: BuiltComposition)?
+    /// The paused frame as the export would draw it, `side` pixels on its short side.
+    func fine(side: Double) async -> CGImage? {
+        guard let p = shown, !held else { return nil }
+        let short = max(1080, (side / 270).rounded(.up) * 270)
+        let k = Key(p, p.canvas.size(shortSide: Int(short))), t = time
+        if big?.key != k {
+            guard let b = try? await CompositionBuilder.build(project: p, renderSize: k.size, fps: (1 / frame).rounded(), preview: false) else { return nil }
+            big = (k, b)
+        }
+        guard !Task.isCancelled, let b = big?.built else { return nil }
+        let g = AVAssetImageGenerator(asset: b.composition)
+        g.videoComposition = b.videoComposition
+        g.requestedTimeToleranceBefore = .zero
+        g.requestedTimeToleranceAfter = .zero
+        return try? await g.image(at: cm(min(t, max(0, b.duration - 0.02)))).image
+    }
 
     /// The picture at a time as it plays, for the poster on the home screen and for the walk-through tests.
     func picture(at t: Double? = nil, side: CGFloat = 900) async -> CGImage? {

@@ -48,6 +48,8 @@ final class Session {
     var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
     let words = WordsJob()
     let zoom = Zoom()
+    /// How close the player looks at the picture.
+    let lens = Lens()
     /// The frames at the cut whose edge is in the hand.
     var peek: Peek? { didSet { frames.show(peek, canvas: p.canvas) } }
     let frames = PeekFrames()

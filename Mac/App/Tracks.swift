@@ -109,7 +109,7 @@ extension AudioItem {
 }
 
 /// What lies on the picture tracks, 1 is V1. Empty places are just empty.
-struct Picture: Equatable {
+struct Board: Equatable {
     var lanes: [Int: [Piece]] = [:]
     var top: Int { lanes.filter { !$0.value.isEmpty }.keys.max() ?? 1 }
     var all: [Piece] { lanes.values.flatMap { $0 } }
@@ -181,9 +181,9 @@ extension Project {
         return out
     }
 
-    var picture: Picture {
+    var picture: Board {
         let lane = overlayLanes
-        var p = Picture()
+        var p = Board()
         p.lanes[1] = placedClips.map { .clip($0.clip, at: $0.start) }
         for o in overlays { p.lanes[lane[o.id] ?? 2, default: []].append(.layer(o)) }
         for l in p.lanes.keys { p.lanes[l]!.sort { $0.start < $1.start } }
@@ -208,7 +208,7 @@ extension Project {
 
     /// The picture tracks as they are now. `was`: how they were before the hand touched them (which clips were next to
     /// each other). The video lasts as long as anything the hand put somewhere.
-    mutating func lay(_ new: Picture, was: Picture? = nil, end: Double? = nil) {
+    mutating func lay(_ new: Board, was: Board? = nil, end: Double? = nil) {
         let was = was ?? picture, A = canvas.aspect, end = end ?? duration
         let old = Dictionary(was.all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }), beside = was.before(A)
         var base: [Placed] = [], layers: [Overlay] = [], row = 0
@@ -282,7 +282,7 @@ extension Project {
             for l in pic.lanes.keys {
                 let gone = pic.lanes[l]!.filter { p in ids.contains(p.id) && !(l == 1 && low.allSatisfy { $0.id != p.id }) }.map { $0.start...$0.end }
                 var rest = pic.lanes[l]!.filter { p in l == 1 ? low.allSatisfy { $0.id != p.id } : !ids.contains(p.id) }
-                if l > 1 { rest = Picture.closed(rest, empty.filter { $0.lane == l }.map(\.range) + (close && !first ? gone : [])) }
+                if l > 1 { rest = Board.closed(rest, empty.filter { $0.lane == l }.map(\.range) + (close && !first ? gone : [])) }
                 new.lanes[l] = rest
             }
             lay(new)
@@ -304,7 +304,7 @@ extension Project {
             pic.lanes[l] = was.lanes[l]!.flatMap { p -> [Piece] in
                 // a title over all of it stays one title
                 if close, case .layer(let o) = p, !o.kind.isVideo, p.start < r.lowerBound - Self.gapMin, p.end > r.upperBound + Self.gapMin { return [p.sized(p.length - length, leading: false, A)] }
-                let some = Picture.carved([p], r, A)
+                let some = Board.carved([p], r, A)
                 return close ? some.map { $0.start >= r.upperBound - Self.gapMin ? $0.at($0.start - length) : $0 } : some
             }
         }
@@ -323,7 +323,7 @@ extension Project {
             let pic = picture, some = pic.lanes[1] ?? []
             guard let me = some.first(where: { $0.id == id }), some.contains(where: { if case .layer = $0 { $0.start < me.end - Self.gapMin && $0.end > me.start + Self.gapMin } else { false } }) else { return }
             var new = pic
-            new.lanes[1] = some.flatMap { p -> [Piece] in if case .layer = p { Picture.carved([p], me.start...me.end, canvas.aspect) } else { [p] } }
+            new.lanes[1] = some.flatMap { p -> [Piece] in if case .layer = p { Board.carved([p], me.start...me.end, canvas.aspect) } else { [p] } }
             return lay(new)
         }
         var pic = picture
@@ -335,7 +335,7 @@ extension Project {
             if leading { n.start = p.start }
             rest = rest.map { $0.start >= p.end - Self.gapMin ? $0.at($0.start + d) : $0 }
         } else {
-            rest = Picture.carved(rest, n.start...n.end, canvas.aspect)
+            rest = Board.carved(rest, n.start...n.end, canvas.aspect)
         }
         pic.lanes[lane] = rest + [n]
         lay(pic)
@@ -377,8 +377,8 @@ extension Project {
         lay(pic, was: was)
     }
 
-    private func put(_ some: [(Int, Piece)], _ copy: UUID?, into pic: inout Picture) {
-        for (l, p) in some { pic.lanes[l] = Picture.carved(pic.lanes[l] ?? [], p.start...p.end, canvas.aspect) }
+    private func put(_ some: [(Int, Piece)], _ copy: UUID?, into pic: inout Board) {
+        for (l, p) in some { pic.lanes[l] = Board.carved(pic.lanes[l] ?? [], p.start...p.end, canvas.aspect) }
         for (l, p) in some { pic.lanes[l, default: []].append(copy.map { p.named(.made(from: p.id.uuidString, "copy", $0.uuidString)) } ?? p) }
     }
 
@@ -395,7 +395,7 @@ extension Project {
         let lanes = Set(mine.map { $0.lane + u })
         if lanes.contains(1) { rippling { $0.setPlaced($0.opened(at: t, to - from)) } }
         var pic = picture
-        if !lanes.contains(1) { for l in lanes { pic.lanes[l] = Picture.opened(pic.lanes[l] ?? [], at: t, to - from, canvas.aspect) } }
+        if !lanes.contains(1) { for l in lanes { pic.lanes[l] = Board.opened(pic.lanes[l] ?? [], at: t, to - from, canvas.aspect) } }
         put(mine.map { ($0.lane + u, $0.piece.at(t + $0.piece.start - from)) }, copy, into: &pic)
         lay(pic, was: was)
     }
@@ -421,7 +421,7 @@ extension Project {
         guard length > Self.gapMin else { return }
         if insert, lane == 1 { rippling { $0.setPlaced($0.opened(at: t, length)) } }
         var pic = picture
-        if insert, lane > 1 { pic.lanes[lane] = Picture.opened(pic.lanes[lane] ?? [], at: t, length, canvas.aspect) }
+        if insert, lane > 1 { pic.lanes[lane] = Board.opened(pic.lanes[lane] ?? [], at: t, length, canvas.aspect) }
         var at = t, some: [(Int, Piece)] = []
         for var c in new { c.cut = nil; some.append((lane, .clip(c, at: at))); at += c.duration }
         put(some, nil, into: &pic)

@@ -5,26 +5,124 @@ import SwiftUI
 /// The player's picture. Texts, captions, layers and the selected clip can be moved and resized in it with the mouse.
 struct StageHost: NSViewRepresentable {
     let s: Session, picture: CGRect
-    func makeNSView(context: Context) -> StageView { StageView(s) }
+    /// A look closer at a part of the picture (nil: the whole picture always).
+    var lens: Lens?
+    func makeNSView(context: Context) -> StageView { StageView(s, lens) }
     func updateNSView(_ v: StageView, context: Context) {
-        _ = (s.picked, s.p, s.guides, s.track, s.tab)
-        v.picture = picture
+        _ = (s.picked, s.p, s.guides, s.track, s.tab, lens?.zoom, lens?.x, lens?.y)
+        v.whole = picture
         v.needsMarks()
+    }
+}
+
+/// How close the player looks at its picture. Only for the eyes: neither the video nor its export changes.
+@MainActor @Observable
+final class Lens {
+    /// 1: the whole picture.
+    private(set) var zoom = 1.0
+    /// What is in the middle of the player, in parts of the picture from its middle.
+    private(set) var x = 0.0
+    private(set) var y = 0.0
+    var isWhole: Bool { zoom <= 1.0001 }
+    static let most = 24.0
+    /// The place for the whole picture, the room around it that is seen, and how many pixels of the video go across it.
+    @ObservationIgnored fileprivate var fit = CGRect.zero
+    @ObservationIgnored fileprivate var room = CGRect.zero
+    @ObservationIgnored fileprivate var pixels = 1.0
+    /// Goes up when the player gets another size, for the percents.
+    private(set) var sized = 0
+    fileprivate func put(_ f: CGRect, in r: CGRect, _ px: Double) {
+        guard f != fit || r != room || px != pixels else { return }
+        (fit, room, pixels) = (f, r, px)
+        (x, y) = held(x, y, zoom)
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.sized += 1 } }
+    }
+
+    /// Where the picture lies when seen like this.
+    func rect() -> CGRect {
+        let w = fit.width * zoom, h = fit.height * zoom
+        return CGRect(x: fit.midX - w / 2 - x * w, y: fit.midY - h / 2 - y * h, width: w, height: h)
+    }
+    /// 100: one pixel of the video on one pixel of the screen.
+    var percent: Int { _ = sized; return Int((zoom * 100 * fit.width / max(1, pixels)).rounded()) }
+
+    /// The picture never leaves the player: as soon as it is bigger than the room its edge stops at the edge.
+    private func held(_ x: Double, _ y: Double, _ z: Double) -> (Double, Double) {
+        guard z > 1.0001, fit.width > 0, fit.height > 0 else { return (0, 0) }
+        func one(_ v: Double, _ size: Double, _ a: Double, _ b: Double) -> Double {
+            // a, b: how far the room goes before and after the middle of the whole picture
+            let most = (size / 2 - a) / size, least = -(size / 2 - b) / size
+            return most <= 0 && least >= 0 ? 0 : min(max(v, min(least, 0)), max(most, 0))
+        }
+        let w = fit.width * z, h = fit.height * z
+        return (one(x, w, room.maxX - fit.midX, fit.midX - room.minX), one(y, h, room.maxY - fit.midY, fit.midY - room.minY))
+    }
+
+    /// Closer or further, the point `at` of the player stays under the mouse.
+    func zoom(to new: Double, at: CGPoint? = nil) {
+        guard fit.width > 0 else { return }
+        var z = min(max(new, 1), Self.most)
+        if z < 1.02, z < zoom { z = 1 }
+        let r = rect(), at = at ?? CGPoint(x: room.midX, y: room.midY)
+        let u = (at.x - r.midX) / r.width, v = (at.y - r.midY) / r.height
+        // u and v have to be under the mouse again
+        let nx = u - (at.x - fit.midX) / (fit.width * z), ny = v - (at.y - fit.midY) / (fit.height * z)
+        zoom = z
+        (x, y) = held(nx, ny, z)
+    }
+    func by(_ f: Double, at: CGPoint? = nil) { zoom(to: zoom * f, at: at) }
+    func move(_ dx: Double, _ dy: Double) {
+        guard !isWhole else { return }
+        (x, y) = held(x - dx / (fit.width * zoom), y - dy / (fit.height * zoom), zoom)
+    }
+    func percent(_ p: Double) { zoom(to: p / 100 * pixels / max(1, fit.width)) }
+    func reset() { (zoom, x, y) = (1, 0, 0) }
+}
+
+/// The percents next to the player and a choice of them.
+struct LensButton: View {
+    let lens: Lens
+    @State private var open = false
+    static var help: String { L("How close you look at the picture here, the video doesn't change. Spread two fingers on it or turn the wheel with ⌘, a double click shows all of it.",
+                                "Jak zblízka se tady na obraz díváš, video se nemění. Roztáhni na něm dva prsty nebo toč kolečkem s ⌘, dvojklik ukáže zase celý.") }
+    var body: some View {
+        Button { open.toggle() } label: {
+            Text("\(lens.percent) %").font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(lens.isWhole ? Ink.soft : Ink.pick).frame(minWidth: 42)
+        }.buttonStyle(Plain(bare: true)).help(Self.help).accessibilityLabel(L("Zoom of the picture", "Přiblížení obrazu"))
+            .popover(isPresented: $open, arrowEdge: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    row(L("Whole picture", "Celý obraz"), lens.isWhole) { lens.reset() }
+                    ForEach([50, 100, 200, 400], id: \.self) { n in row("\(n) %", !lens.isWhole && lens.percent == n) { lens.percent(Double(n)) } }
+                }.padding(8)
+            }
+    }
+    private func row(_ t: String, _ on: Bool, _ go: @escaping () -> Void) -> some View {
+        Button { go(); open = false } label: { Text(t).font(.body13).foregroundStyle(on ? Ink.pick : Ink.text).frame(width: 110, alignment: .leading).padding(.vertical, 4).padding(.horizontal, 8).contentShape(Rectangle()) }
+            .buttonStyle(.plain)
     }
 }
 
 final class StageView: NSView {
     let s: Session
-    var picture = CGRect.zero { didSet { if picture != oldValue { needsLayout = true } } }
+    let lens: Lens
+    /// The picture's place when all of it is seen, and where it lies now.
+    var whole = CGRect.zero { didSet { if whole != oldValue { needsLayout = true }; look() } }
+    private(set) var picture = CGRect.zero
+    /// The paused picture drawn finer, from the footage itself, while it is seen from close.
+    private let fine = CALayer()
     /// What is drawn over the picture: the frame of the selected thing, lines it snaps to, safe zones.
     let marks = CALayer()
     private let zone = CAShapeLayer(), frameLine = CAShapeLayer(), snapLine = CAShapeLayer(), dots = CAShapeLayer()
 
-    init(_ s: Session) {
+    init(_ s: Session, _ lens: Lens?) {
         self.s = s
+        self.lens = lens ?? Lens()
+        zooms = lens != nil
         super.init(frame: .zero)
         wantsLayer = true
-        s.stage.ticks.append { [weak self] _ in self?.needsMarks() }
+        layer!.masksToBounds = true
+        s.stage.ticks.append { [weak self] _ in self?.needsMarks(); self?.finer() }
+        s.stage.changes.append { [weak self] in self?.finer() }
         setAccessibilityElement(true)
         setAccessibilityLabel(L("Picture", "Obraz"))
     }
@@ -39,22 +137,124 @@ final class StageView: NSView {
         if marks.superlayer == nil {
             layer!.addSublayer(marks)
             marks.masksToBounds = true
+            fine.actions = ["contents": NSNull(), "hidden": NSNull(), "position": NSNull(), "bounds": NSNull()]
+            fine.isHidden = true
+            layer!.insertSublayer(fine, below: marks)
             for l in [zone, frameLine, snapLine, dots] { l.fillColor = nil; l.actions = ["path": NSNull(), "position": NSNull(), "bounds": NSNull()]; marks.addSublayer(l) }
             zone.fillRule = .evenOdd
             frameLine.lineWidth = 1.5
             snapLine.lineWidth = 1
         }
+        listen()
         needsLayout = true
     }
     override func layout() {
         super.layout()
+        look()
+    }
+
+    // MARK: Closer
+
+    private let zooms: Bool
+    /// The picture where the lens has it.
+    private func look() {
+        lens.put(whole, in: bounds, Double(canvas.width) / Double(window?.backingScaleFactor ?? 2))
+        let was = picture
+        picture = zooms ? lens.rect() : whole
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for d in s.stage.deck where d.layer.superlayer === layer { d.layer.frame = picture }
+        fine.frame = picture
         marks.frame = bounds
         CATransaction.commit()
         needsMarks()
+        if was != picture { window?.invalidateCursorRects(for: self); finer() }
     }
+    private func change(_ go: () -> Void) {
+        guard zooms else { return }
+        go()
+        look()
+    }
+
+    override func magnify(with e: NSEvent) { change { lens.by(1 + Double(e.magnification), at: convert(e.locationInWindow, from: nil)) } }
+    override func smartMagnify(with e: NSEvent) { change { lens.isWhole ? lens.zoom(to: 2, at: convert(e.locationInWindow, from: nil)) : lens.reset() } }
+    override func scrollWheel(with e: NSEvent) {
+        guard zooms else { return super.scrollWheel(with: e) }
+        let dy = Double(e.scrollingDeltaY), at = convert(SelfDrive.wheelAt ?? e.locationInWindow, from: nil)
+        if e.modifierFlags.contains(.command) || e.modifierFlags.contains(.option) || !e.hasPreciseScrollingDeltas {
+            // a mouse with a wheel has nothing else to do here, so it goes closer without a key too
+            change { lens.by(pow(1.01, (e.hasPreciseScrollingDeltas ? 1 : 12) * dy), at: at) }
+        } else { change { lens.move(Double(e.scrollingDeltaX), dy) } }
+    }
+
+    /// The space bar held over the picture seen from close: the mouse moves the picture. Let go without moving it, it
+    /// plays as always.
+    private var space = false, moved = false, panning: CGPoint?
+    nonisolated(unsafe) private var keys: Any?
+    private func listen() {
+        guard zooms, keys == nil else { return }
+        keys = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] e in
+            nonisolated(unsafe) let e = e
+            let mine = MainActor.assumeIsolated { self?.took(e) ?? false }
+            return mine ? nil : e
+        }
+    }
+    private func took(_ e: NSEvent) -> Bool {
+        guard e.keyCode == 49, let w = window, e.window === w else { return false }
+        if e.type == .keyUp {
+            guard space else { return false }
+            space = false
+            panning = nil
+            NSCursor.arrow.set()
+            if !moved { s.stage.toggle() }
+            return true
+        }
+        if space { return true }
+        guard !lens.isWhole, !Keys.typing, !s.stage.playing, e.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
+              bounds.contains(convert(SelfDrive.wheelAt ?? w.mouseLocationOutsideOfEventStream, from: nil)), Desk.shared.session === s, s.export == nil else { return false }
+        (space, moved) = (true, false)
+        NSCursor.openHand.set()
+        return true
+    }
+    deinit { if let keys { NSEvent.removeMonitor(keys) } }
+
+    private func pan(_ e: NSEvent) -> Bool {
+        guard let from = panning else { return false }
+        let m = convert(e.locationInWindow, from: nil)
+        moved = true
+        change { lens.move(m.x - from.x, m.y - from.y) }
+        panning = m
+        return true
+    }
+    // the wheel pressed down moves the picture too, as in DaVinci
+    override func otherMouseDown(with e: NSEvent) { if zooms, !lens.isWhole { panning = convert(e.locationInWindow, from: nil); NSCursor.closedHand.set() } }
+    override func otherMouseDragged(with e: NSEvent) { _ = pan(e) }
+    override func otherMouseUp(with e: NSEvent) { panning = nil; NSCursor.arrow.set() }
+
+    private var drawing: Task<Void, Never>?, shown = 0
+    /// The player plays the video at its own size and heavy footage from a light copy. Seen from close and paused, the
+    /// frame is drawn once more from the footage, as big as it is seen.
+    private func finer() {
+        shown += 1
+        let n = shown
+        fine.isHidden = true
+        drawing?.cancel()
+        let side = min(picture.width, picture.height) * (window?.backingScaleFactor ?? 2), usual = min(canvas.width, canvas.height)
+        guard zooms, !lens.isWhole, side > usual * 0.9, !s.stage.playing, held == nil, window != nil else { return }
+        drawing = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(220))
+            guard !Task.isCancelled, let self else { return }
+            await self.s.stage.settled()
+            guard !Task.isCancelled, let i = await self.s.stage.fine(side: min(2160, Double(side))), !Task.isCancelled, n == self.shown, !self.s.stage.playing else { return }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            self.fine.contents = i
+            self.fine.isHidden = false
+            CATransaction.commit()
+        }
+    }
+    /// For the walk-through tests.
+    var isFine: Bool { !fine.isHidden }
 
     // MARK: What lies where
 
@@ -170,8 +370,10 @@ final class StageView: NSView {
 
     override func mouseDown(with e: NSEvent) {
         (window as? MainWindow)?.endTyping()
-        s.stage.pause()
         let m = convert(e.locationInWindow, from: nil)
+        if space { panning = m; NSCursor.closedHand.set(); return }
+        if e.clickCount == 2, zooms, !lens.isWhole { change { lens.reset() }; return }
+        s.stage.pause()
         s.dropPreview()
         if let t = chosen, let q = place(t), grips(q).contains(where: { hypot($0.x - m.x, $0.y - m.y) < 9 }) {
             held = Held(thing: t, scales: true, from: m, was: q, project: s.p)
@@ -191,6 +393,7 @@ final class StageView: NSView {
     }
 
     override func mouseDragged(with e: NSEvent) {
+        if pan(e) { return }
         guard var h = held else { return }
         let m = convert(e.locationInWindow, from: nil)
         if !h.moved, hypot(m.x - h.from.x, m.y - h.from.y) < 3 { return }
@@ -210,7 +413,8 @@ final class StageView: NSView {
         needsMarks()
     }
     override func mouseUp(with e: NSEvent) {
-        defer { held = nil; snapX = nil; snapY = nil; needsMarks() }
+        if panning != nil { panning = nil; if space { NSCursor.openHand.set() }; return }
+        defer { held = nil; snapX = nil; snapY = nil; needsMarks(); finer() }
         guard let h = held, h.moved else { return }
         s.keepPreview(h.scales ? L("Size", "Velikost") : L("Move in the picture", "Posunout v obraze"), still: true)
     }
