@@ -10,6 +10,11 @@ extension Session {
     func joint(near t: Double, on lane: Int? = nil) -> Project.Joint? {
         let shut = Set(p.joints.map(\.lane)).filter { p.lockedLane($0) }, all = p.joints.filter { (lane == nil || $0.lane == lane) && !shut.contains($0.lane) }
         if lane == nil, let id = pickedCut, let j = all.first(where: { $0.id == id }) { return j }
+        // (a Stack: the cut before its first clip, or the one after its last)
+        if lane == nil, let x = pickedStack, let r = p.stackRange(x) {
+            if let j = all.first(where: { $0.id == p.clips[r.lowerBound].id }) { return j }
+            if r.upperBound + 1 < p.clips.count, let j = all.first(where: { $0.id == p.clips[r.upperBound + 1].id }) { return j }
+        }
         if lane == nil, picked.count == 1, let j = all.first(where: { picked.contains($0.id) }) { return j }
         // (a cut of the track the selected clip lies on comes before the others)
         let own = lane == nil ? Set(p.overlayLanes.filter { picked.contains($0.key) }.values).union(p.clips.contains { picked.contains($0.id) } ? [1] : []) : []

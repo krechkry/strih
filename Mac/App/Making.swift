@@ -46,6 +46,8 @@ extension Session {
         let stamp = UUID()
         func new(_ id: UUID) -> UUID { .made(from: id.uuidString, "copy", stamp.uuidString) }
         let ok = arrange(Tool.duplicate.name) { q in
+            // (whole Stacks from the last one, so none pushes another that is still to come)
+            for x in q.stacks.filter({ ids.contains($0.id) }).sorted(by: { (q.stackTime($0)?.start ?? 0) > (q.stackTime($1)?.start ?? 0) }) { q.doubleStack(x.id, new) }
             let some = q.clips.filter { ids.contains($0.id) && !$0.isGap }
             if let last = q.clips.lastIndex(where: { c in some.contains { $0.id == c.id } }) {
                 let end = last + 1 < q.clips.count ? q.clipStarts[last + 1] : q.clipStarts[last] + q.clips[last].duration
@@ -76,7 +78,7 @@ extension Session {
 
     /// The picture under the playhead held for two seconds, between the two halves of its clip.
     func freeze() {
-        let now = stage.time, under = p.footage.first { picked.contains($0.clip.id) && now >= $0.start && now < $0.end } ?? p.clip(seenAt: now)
+        let now = stage.time, mine = p.inside(picked), under = p.footage.first { mine.contains($0.clip.id) && now >= $0.start && now < $0.end } ?? p.clip(seenAt: now)
         guard let c = under?.clip, let start = under?.start, !c.still else { return Desk.shared.say(L("Put the playhead on the moment of a clip you want to hold.", "Posuň playhead na okamžik klipu, který chceš zastavit."), bad: true) }
         guard free([c.id]) != nil else { return }
         let src = min(max(c.retime.source(atLocal: stage.time - start), c.inPoint), c.outPoint - 0.001)

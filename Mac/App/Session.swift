@@ -53,6 +53,9 @@ final class Session {
     var picked: Set<UUID> = [] {
         didSet {
             guard picked != oldValue else { return }
+            // (a clip in a closed Stack stands for the whole of it)
+            let all = p.folded(picked, open: openStacks)
+            if all != picked { picked = all; return }
             if picked != brought, !brought.isEmpty { brought = [] }
             if let m = inPicture, picked != [m.id] { inPicture = nil }
             if let m = matte, picked != [m] { matte = nil }
@@ -60,6 +63,10 @@ final class Session {
             if !picked.isEmpty { opened = nil }
         }
     }
+    /// What is being pasted from one thing on others, while it is only shown.
+    var pasting: Pasting?
+    /// Stacks whose clips are edited one by one. The window remembers it, no step back does.
+    var openStacks: Set<UUID> = []
     /// The tab of the right panel, see `Page`. It stays when another clip is picked.
     var page = UserDefaults.standard.string(forKey: "macPage").flatMap(Page.init) ?? .transform { didSet { UserDefaults.standard.set(page.rawValue, forKey: "macPage") } }
     var textPage = Page.text
@@ -243,6 +250,7 @@ final class Session {
         talk = l.talk == true && !doc.project.isPodcast || !ClipIdea.waiting(doc.project.id, store).isEmpty
         if let m = l.marked, m.count == 2, m[0] < m[1] { range = doc.project.marked(m[0]...m[1]) }
         (heights, line) = (l.heights ?? [:], l.line)
+        openStacks = l.stacks ?? Set(doc.project.stacks.filter(\.open).map(\.id))
         spots = (l.rest ?? [:]).mapValues(Spot.init)
         // (the video may have changed without the window, and marks cut out of it are kept too)
         placePicks()
@@ -604,6 +612,7 @@ final class Session {
         var l = ShotList(shots: every, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil, filter: filter.isOn ? filter : nil, closed: closed.isEmpty ? nil : closed)
         l.marked = range.map { [$0.lowerBound, $0.upperBound] }
         (l.heights, l.line) = (heights.isEmpty ? nil : heights, line)
+        l.stacks = openStacks.isEmpty && !doc.project.stacks.contains(where: \.open) ? nil : openStacks
         if doc.project.timelines != nil {
             l.on = timeline
             let rest = spots.filter { doc.project.timelineIDs.contains($0.key) && $0.key != timeline }.mapValues(\.kept)
