@@ -162,7 +162,10 @@ final class TimelineView: NSView {
         for a in p.audio { let k = Kind.sound(sounds[a.id] ?? 1); if let r = row[k] { out.append(Item(id: a.id, row: r, start: a.start, end: a.end, kind: k, thing: .sound(a))) } }
         items = out.sorted { ($0.row, $0.isGap ? 0 : 1, $0.start) < ($1.row, $1.isGap ? 0 : 1, $1.start) }
         joints = p.joints
+        // a track more or less on top: V1 stays where it is on the screen
+        let v1 = rows.first { $0.kind == .pic(1) }?.y
         stack()
+        if let v1, let now = rows.first(where: { $0.kind == .pic(1) })?.y { oy += now - v1 }
         if let h = hover, item(h) == nil { hover = nil }
         if bounds.width > 200, !items.isEmpty {
             let part = length * px / Double(max(1, wide))
@@ -249,7 +252,11 @@ final class TimelineView: NSView {
 
     override func layout() {
         super.layout()
-        if drag == nil { stack() }
+        if drag == nil {
+            stack()
+            // a lower window: V1 doesn't go out of sight
+            if let v = rows.first(where: { $0.kind == .pic(1) }), v.y + v.h - oy > bounds.height { toV1() }
+        }
         if !fitted, bounds.width > 200, !items.isEmpty { toV1(); fitted = true; fit() } else { clampScroll(); place() }
     }
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); boxes.values.forEach { $0.forget() }; place() }
@@ -1248,10 +1255,8 @@ final class TrackHeads: NSView {
         bounds.fill()
         for (n, r) in rows.enumerated() {
             let y = r.y - oy
-            NSBezierPath(roundedRect: CGRect(x: 4, y: y, width: bounds.width - 5, height: r.h), xRadius: 5, yRadius: 5).addClip()
             Ink.nsPanel.withAlphaComponent(r.locked ? 0.4 : 1).setFill()
-            CGRect(x: 4, y: y, width: bounds.width - 5, height: r.h).fill()
-            NSGraphicsContext.current?.cgContext.resetClip()
+            NSBezierPath(roundedRect: CGRect(x: 4, y: y, width: bounds.width - 5, height: r.h), xRadius: 5, yRadius: 5).fill()
             let name = r.kind.name ?? L("Captions", "Titulky") + (r.kind.lane == 0 ? "" : " \(r.kind.lane + 1)")
             let off = spots.contains { $0.row == n && $0.on && $0.button != .track(.alone) && $0.button != .track(.locked) }
             (name as NSString).draw(at: CGPoint(x: 11, y: r.kind.name == nil ? y + r.h / 2 - 7 : y + (r.h - 38) / 2 + 2),
