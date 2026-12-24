@@ -147,6 +147,20 @@ Zvukové efekty a jejich podsložka Atmosféry se počítají jako jedna složka
 
 Rychlost na Mac Studiu: 216 zvuků poslechne za 11 vteřin, i když vedle běží příprava záběrů. Posouvání panelu s 273 záběry: snímek je hotový za 4 ms, z 800 snímků žádný nepřekročil 16,7 ms (`glide` ve zkušebním skriptu, zrychlený překlad). Když na pozadí běží příprava záběrů, trvá déle 13 snímků z 1800.
 
+## Zvuk (2026-12-24)
+Možnosti, rozsahy a výchozí hodnoty jsou z iPhonu (`v1.5` a `v1.6`), místo v okně je podle pravidla "vlevo vybíráš, vpravo nastavuješ".
+
+- **Nahrát hlas** (skupina Zvuk, klávesa R, `Mac/App/Voice.swift`, `Mac/Core/VoiceInput.swift`): vpravo výběr mikrofonu, ukazatel hlasitosti, červené tlačítko, odpočet 3, 2, 1 a ztlumení videa. Nahrává se od playheadu, nebo přes označený úsek od In do Out. Na timeline roste červený pruh tam, kde nahrávka bude, přes obraz je odpočet a REC. Skončí to mezerníkem, Esc, R nebo na konci videa a nahrávka zůstane (Hlas 1). Pak jde pustit, nahrát znovu na stejném místě, nebo zahodit, krok zpět ji vrátí.
+- Mikrofon poslouchá, jen když je Nahrát hlas otevřené. Bez povolení, bez mikrofonu nebo když mikrofon neodpovídá, okno řekne proč a co s tím. Z karty s víc vstupy se bere ten, do kterého se mluví. Video se při nahrávání samo ztlumí, když nejsou sluchátka.
+- Jméno souboru začíná `voiceover-` jako na iPhonu, podle toho Auto mix ví, že je to hlas.
+- **BPM** (skupina Zvuk, `Mac/App/Beats.swift`, `Mac/Edit/SongTempo.swift`): mřížka dob a taktů přes celou timeline, takty mají značku na pravítku, zdálky zůstanou jen ty silnější. Tempo se vezme z hudby, napíše, nebo vyťuká. **Beaty** na vybrané hudbě dělají značky 1/1 až 1/16 jen na ní. Střihy, texty a zvuky se chytají na mřížku projektu, a když je vypnutá, na značky hudby. První doba taktu je podle jemnějšího poslechu záběrů (`Footage.song`), když už proběhl.
+- **Audio FX** (`Mac/App/AudioFXPanel.swift`): šestnáct efektů a Autotune jako dlaždice, kategorie, Oblíbené a pořadí. Klik efekt zapne a hned ho přehraje, další klik ho vypne. Když na dlaždici myš chvilku počká, zahraje čtyři vteřiny s tím efektem, aniž by se projekt změnil. Autotune už není v Řeči.
+- **Knihovna zvuků** (`Mac/App/Library.swift`): dlaždice kategorií, v nich zvuky podle druhu v pořadí kurátora, srdíčko jako filtr, hledání, autor a licence. Co z knihovny zmizelo, je v Oblíbených šedě.
+- **Řeč:** Odstranit šum, Vylepšit hlas (jedno stažení, asi 585 MB) a hlas z prostorové nahrávky. **Hlasitost** do +32 dB. **Zvuk na stopě** jde zrychlit, zpomalit a pustit pozpátku. **Odstranit ticho** má Auto a měkké střihy.
+- **Auto mix:** dlaždice, kam video půjde, s hlasitostí v LUFS. "Co Auto mix slyšel" ukáže druh každého zvuku, špatný jde opravit. Vypnutí vrátí hlasitosti, jaké byly před prvním vyrovnáním.
+- **Claude:** úpravy `tempo`, `beats` a `audio_fx`. Nahrávat hlas neumí a mikrofon mu okno nepustí.
+- Procházka appky (`SelfDrive`) nikdy neotevře skutečný mikrofon a nic nehraje nahlas. Místo mikrofonu píská na každé celé vteřině timeline (`VoiceMadeUp`, `BOMBOCUT_VOICE`), takže je vidět, jestli nahrávka sedí.
+
 ## Claude v okně
 - Dokud není připojený, tlačítko v okně není, jen klidný řádek na startu a v nastavení. Panel říká pravdu o tom, co z Macu odchází.
 - Panel ukazuje, co dělá a co udělal. Poslední věc jde vrátit, u starších "Vrátit až sem", a "Zpět na moji verzi" zahodí všechno, co udělal od poslední úpravy člověka. Schvalovat nic netřeba, návrhy jsou jen možnost.
