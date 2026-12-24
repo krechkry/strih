@@ -1301,7 +1301,7 @@
    "kind": "tool",
    "title": {
     "en": "Close gap",
-    "cs": "Zavřít mezeru"
+    "cs": "Bez mezery"
    },
    "text": {
     "en": "Closes the empty place in front of the first clip or after the last one. What comes after it moves up, the text or GIF over it stays.",

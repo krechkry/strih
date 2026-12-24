@@ -165,7 +165,8 @@ struct TimelineView: View {
                             // the Helper points at the texts and pictures themselves (an empty row isn't marked)
                             .helperAnchor(HelperAnchor.editorLayers)
                     }
-                    .clipped()
+                    // (cut off at the video's ends, except for a layer just being dragged out over them)
+                    .clipShape(OutsetX(dx: model.openingGaps.isEmpty ? 0 : 5000))
                     .opacity(reorder == nil ? (model.mergePick == nil && !model.trackPick ? 1 : (model.trackPick ? 0 : 0.3)) : 0)
                     .allowsHitTesting(reorder == nil && !model.trackPick)
                     let overlaps = overlapsPx(shown)
