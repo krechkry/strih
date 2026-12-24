@@ -30,7 +30,8 @@ final class ScopeTests: XCTestCase {
 
     /// Pauses and "um"s of a part: only what lies in it, a pause over its edge only up to the edge.
     func testCleaningOfAPart() {
-        let all = Cleaning(pauses: [1...3, 8...12, 20...22], fillers: [4...4.5, 14...14.5], again: [])
+        var all = Cleaning()   // (GitHub's compiler keeps the whole initializer private)
+        (all.pauses, all.fillers) = ([1...3, 8...12, 20...22], [4...4.5, 14...14.5])
         let some = all.only(in: [10...15])
         XCTAssertEqual(some.pauses, [10...12])
         XCTAssertEqual(some.fillers, [14...14.5])

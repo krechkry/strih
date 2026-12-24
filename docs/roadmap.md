@@ -15,7 +15,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 - [x] Podcast z víc kamer a mikrofonů a Vlog, šest začátků na úvodu, totéž umí Claude (Mac 2.0 08, 2026-12-24), pro build 4. Popis a čísla: [docs/mac-native.md](mac-native.md), část Podcast a Vlog
 - [ ] Podcast vyzkoušet se skutečnými kamerami a mikrofony: srovnání, čí je která kamera podle tváří, přeslech mezi mikrofony v jedné místnosti
 - [x] Zaseknutý hardwarový kodér (`VTEncoderXPCService`): export skončí po hlídači (45 s), rušení doběhne stranou, zámek je hned volný, appka to jednou sama zopakuje, Zastavit zabere hned a čekající export napíše na co (Mac 2.0 07, 2026-12-24), pro build 5. Popis: [docs/mac-native.md](mac-native.md), Zaseknutý export
-- [ ] Zaseknutý export přenést na iPhone: `Bombocut/Engine/Exporter.swift` a `Tests/ExportStuckTests.swift` jsou v jednom commitu, na `v1.6` sedí beze změny. Přenos domlouvá INBOX
+- [ ] Zaseknutý export přenést na iPhone: `Bombocut/Engine/Exporter.swift` a `Tests/ExportStuckTests.swift` jsou samostatný commit `c31f7bb4`, na `v1.6` i `v1.5` se přiloží bez konfliktu, přeložený tam ještě není. Přenos domlouvá INBOX
 - [ ] U skutečně zaseknutého kodéru ověřit, že druhý pokus ve stejné appce opravdu projde. Naschvál to vyvolat nejde, zatím je vyzkoušený jen napodobený
 - [x] `Exporter.removeOldExports` už nemaže video, které právě píše někdo jiný (Mac 2.0 07, 2026-12-24), pro build 5
 - [ ] Podcast a vlog, nápady od kritiků (Mac 2.0 08): export jen zvuku, čtení dílu přes celé okno, čas u dílu nad hodinu ať se neplete s minutami, srovnat hlasitost dvou lidí v jedné společné nahrávce, vyměnit ilustrační záběr jedním klikem
