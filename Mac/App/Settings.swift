@@ -49,6 +49,7 @@ struct SettingsCard: View {
             row(L("Appearance", "Vzhled")) {
                 Choice(pick: Binding { look } set: { look = $0; Look.current = $0 }, all: Look.allCases.map { ($0, $0.title) })
             }
+            row(loc("LOG footage"), L("Apple Log and Sony S-Log3. Converting puts the filter made for that log on it.", "Apple Log a Sony S-Log3. Převod na ně dá filtr udělaný přímo pro ten LOG.")) { LogSetting() }
             row(L("Writing captions from speech", "Přepis řeči na titulky"), L("25 languages, all on this Mac, without the internet.", "25 jazyků, všechno na tomhle Macu, bez internetu.")) {
                 switch speech.state(.parakeet) {
                 case .ready:
@@ -117,5 +118,12 @@ struct SettingsCard: View {
                    "Videa zůstávají na tomhle Macu. Přes internet jde ke Claude jen to, na co se dívá: přepis řeči a jednotlivé snímky. V každém projektu ho můžeš zastavit."))
                 .font(.small).foregroundStyle(Ink.faint).fixedSize(horizontal: false, vertical: true).padding(.top, 16)
         }
+    }
+}
+
+private struct LogSetting: View {
+    @State private var pick = LogFootage.choice
+    var body: some View {
+        Menu { ForEach(LogFootage.Choice.allCases) { c in Button(loc(c.title)) { pick = c; LogFootage.choice = c } } } label: { Pull(text: loc(pick.title)) }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
     }
 }
