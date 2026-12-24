@@ -10,31 +10,19 @@ struct LoudDial: View {
     /// What a volume becomes.
     let live: (@escaping (Double) -> Double) -> Void
     let done: () -> Void
-    static let low = -36.0
+    /// All the way down it is silent, up it goes as far as on the iPhone.
+    static let low = Gain.minDB - 4, most = Gain.maxDB
     private static func dB(_ v: Double) -> Double { v < 0.016 ? low : max(low, 20 * log10(v)) }
-    private static func loud(_ d: Double) -> Double { d <= low + 0.2 ? 0 : pow(10, min(12, d) / 20) }
+    private static func loud(_ d: Double) -> Double { d <= low + 0.2 ? 0 : pow(10, min(most, d) / 20) }
     var body: some View {
         let d = all.map(Self.dB), name = L("Volume", "Hlasitost")
         if let a = d.min(), let b = d.max(), b - a > 0.4 {
-            Dial(title: name, value: 0, range: -24...max(0.5, 12 - b), zero: 0, times: 1, unit: "dB", mixed: true,
+            Dial(title: name, value: 0, range: -24...max(0.5, Self.most - b), zero: 0, times: 1, unit: "dB", mixed: true,
                  written: { v in live { _ in Self.loud(max(Self.low, v)) } }, live: { v in live { was in was < 0.001 ? was : Self.loud(Self.dB(was) + v) } }, done: done)
             Text(L("Each stays as loud against the others as it is.", "Rozdíly mezi nimi zůstanou.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
         } else {
-            Dial(title: name, value: d.first ?? 0, range: Self.low...12, zero: 0, times: 1, unit: "dB", live: { v in live { _ in Self.loud(v) } }, done: done)
+            Dial(title: name, value: d.first ?? 0, range: Self.low...Self.most, zero: 0, times: 1, unit: "dB", live: { v in live { _ in Self.loud(v) } }, done: done)
         }
-    }
-}
-
-/// Cleaning a voice: how much, and what it is just doing.
-struct CleanRows: View {
-    let speech: SpeechFX?
-    let live: (Double) -> Void
-    let done: () -> Void
-    @ObservedObject private var work = SpeechCleanup.shared
-    var body: some View {
-        Dial(title: L("How much", "Jak moc"), value: speech?.denoise ?? 0, range: 0...1, zero: 0.85, unit: "%", live: live, done: done)
-        Text(L("Takes away noise, wind and hum.", "Odstraní šum, vítr a hučení.")).font(.small).foregroundStyle(Ink.soft)
-        if !work.progress.isEmpty { HStack(spacing: 6) { ProgressView().controlSize(.mini); Text(L("Cleaning…", "Čistím…")).font(.small).foregroundStyle(Ink.soft) } }
     }
 }
 
@@ -61,16 +49,18 @@ struct SoundPart: View {
                         }.buttonStyle(Plain()).padding(.top, 2)
                     }
                 }
+                SoundSpeedPart(s: s, all: all)
                 if s.has(.speech) {
                     Fold(tool: .speech, remove: { off(.speech) { $0.speech = nil } }, some: some { $0.speech != nil }) {
-                        CleanRows(speech: having { $0.speech != nil }.speech, live: { v in live { $0.speech?.denoise = v } }, done: { s.keepPreview(L("Clean the voice", "Vyčistit hlas"), still: true) })
+                        let h = having { $0.speech != nil }
+                        SpeechRows(s: s, speech: h.speech, sound: h, edit: { b in live { b(&$0.speech) } }, keep: { s.keepPreview(Tool.speech.name, still: true) })
                     }
                 }
                 if s.has(.fades) {
                     let f = having { $0.fades.in + $0.fades.out > 0.001 }.fades
                     Fold(tool: .fades, remove: { off(.fades) { ($0.fadeIn, $0.fadeOut) = (nil, nil) } }, some: some { $0.fades.in + $0.fades.out > 0.001 }) {
-                        Dial(title: L("Fade in", "Nástup"), value: f.in, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, mixed: mix { $0.fades.in }, live: { v in live { $0.fadeIn = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade in", "Nástup"), still: true) })
-                        Dial(title: L("Fade out", "Doznění"), value: f.out, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, mixed: mix { $0.fades.out }, live: { v in live { $0.fadeOut = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade out", "Doznění"), still: true) })
+                        Dial(title: L("Fade in", "Nástup"), value: f.in, range: 0...Fade.room(all.map(\.duration)), zero: 0, times: 1, unit: "s", digits: 1, mixed: mix { $0.fades.in }, live: { v in live { $0.fadeIn = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade in", "Nástup"), still: true) })
+                        Dial(title: L("Fade out", "Doznění"), value: f.out, range: 0...Fade.room(all.map(\.duration)), zero: 0, times: 1, unit: "s", digits: 1, mixed: mix { $0.fades.out }, live: { v in live { $0.fadeOut = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade out", "Doznění"), still: true) })
                     }
                 }
                 if s.has(.beats) {

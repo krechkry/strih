@@ -197,6 +197,7 @@ struct Root: View {
             if let v = desk.vlog { VlogCard(desk: desk, shots: v) }
             if let b = desk.bringing { BringCard(b: b) }
             FolderQuestion()
+            if let q = LogQuestion.shared.asked { LogCard(kinds: q.kinds) }
             if let f = desk.finder { FinderView(f: f) }
             if desk.settings != nil { SettingsCard(desk: desk) }
             if let s = desk.says { SayLine(say: s).padding(.bottom, 26).transition(.move(edge: .bottom).combined(with: .opacity)) }

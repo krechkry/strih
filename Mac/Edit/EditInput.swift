@@ -168,6 +168,8 @@ struct EditInput {
     {"do":"frame","clip":"c3","on":"face"} a wide picture in a tall video goes to the one who talks (new clips do it by themselves); \
     {"do":"composite","layer":"l2","mode":"screen","opacity":0.6} how much of a clip, a picture or a text is seen and how it mixes with what is under it \
     (normal, screen, multiply, overlay, softLight, add, lighten, darken, difference); "clip" instead of "layer" for clips on the first track, they mix with the background; \
+    {"do":"stack","things":["c1","c2","l1"],"as":"intro"} holds clips (with all between them) and layers over them together as one clip, it is called g1; {"do":"unstack","stack":"g1"}; \
+    {"do":"stack_look","stack":"g1","opacity":0.8,"zoom":1.1,"x":0,"y":0,"volume":0.5,"speed":2,"filter":"none","adjust":{"exposure":0.1},"effect":"vhs","fade_in":0.5,"fade_out":1} over the whole of it, name only what changes; \
     {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}; \
     {"do":"size","to":"1080p","fps":25} what the finished video of this timeline is made in, only when the person asks (720p, 1080p, 1440p, 2160p or "auto", the usual one, mostly 1080p; "fps":"auto" as it was shot); \
@@ -176,6 +178,7 @@ struct EditInput {
     \(shapeHelp)
     TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only in these clips, the other lines stay); \
     {"do":"caption_style","preset":"Brainrot","set":{"y":0.7}}; {"do":"caption","line":"t5","text":"one row / another row"}; {"do":"delete_caption","line":"t5"}; \
+    {"do":"translate","to":"en","track":1} these captions in another language on a track of their own, a line above, both at once ("instead":true: only the translation stays), {"do":"delete_captions","track":2} takes a whole track away; \
     {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."} in the middle of the picture; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}; \
     {"do":"gif","name":"arrow","clip":"c3","at":7.4,"length":2,"x":0.6,"y":0.4,"size":0.3,"turn":90,"color":"#e4ff5a"} an arrow, a circle or the app's green guy over the picture, or one of the person's own \
     things (T1: a logo, a GIF, a picture), names are in library; x and y say where its middle is (0.5 the middle), arrows point to the right and "turn" is in degrees clockwise. Look at the frame before you point at something and after. To change one, delete the layer and put it in again. \
@@ -456,6 +459,23 @@ struct EditInput {
             var from = try await clips(x)
             if x["clip"] == nil || x["clip"] as? String == "all", let r = try part(x), let o = now.layer(over: r) { from = [o.id] }
             return from.map { id in .effects(clip: id, name == "all" ? [] : worn(id).fxs.filter { $0.kind.rawValue.lowercased() != name && "\($0.kind)".lowercased() != name && $0.kind.title.lowercased() != name }) }
+        case "stack":
+            guard let some = names(x["things"]) else { throw EditError("\"things\" is a list of clips and layers, like [\"c1\",\"c2\",\"l1\"]") }
+            return [.stack(new: try newID(x), of: try some.map { try named($0) })]
+        case "unstack": return [.unstack(try thing("stack"))]
+        case "stack_look":
+            let id = try thing("stack")
+            guard let was = now.stack(named: id) else { throw EditError("that is not a Stack") }
+            var s = EditCommand.StackSet(opacity: try maybe("opacity"), zoom: try maybe("zoom"), x: try maybe("x"), y: try maybe("y"), volume: try maybe("volume"), speed: try maybe("speed"), fadeIn: try maybe("fade_in"), fadeOut: try maybe("fade_out"))
+            if let f = x["filter"] as? String { if let n = try Self.filter(f) { s.filter = LookFilter(id: n, strength: try maybe("strength") ?? 1) } else { s.bare = true } }
+            if let a = x["adjust"] as? [String: Any] { s.effects = try Patch.apply(a, to: was.look.effects, "the picture") }
+            if let n = x["effect"] as? String {
+                if n.lowercased() == "none" { s.fxs = [] } else {
+                    guard let k = FXKind.allCases.first(where: { "\($0)".lowercased() == n.lowercased() || $0.title.lowercased() == n.lowercased() }) else { throw EditError("there is no effect \"\(n)\"") }
+                    if !was.fxs.contains(where: { $0.kind == k }) { s.fxs = was.fxs + [ClipFX.factory(k)] }
+                }
+            }
+            return [.stackLook(id, s)]
         case "copy_look":
             let from = try clip(try thing("from")), parts = x["what"] as? [String] ?? ["filter", "adjust", "effects"]
             guard !parts.isEmpty, Set(parts).isSubset(of: ["filter", "adjust", "effects"]) else { throw EditError("\"what\" is a list of filter, adjust, effects") }
@@ -547,6 +567,8 @@ struct EditInput {
                 }
                 return .captionStyle(track: k, new, template: like != nil ? nil : t?.id ?? c.templateID)
             }
+        case "translate": return [try await translate(x, track: Int(try maybe("track") ?? 1) - 1, instead: try yes("instead") ?? false)]
+        case "delete_captions": return [.deleteCaptionTrack(Int(try maybe("track") ?? 1) - 1)]
         case "text_style":
             let texts = now.overlays.filter { if case .text = $0.kind { true } else { false } }
             let ids = x["layer"] as? String == "all" ? texts.map(\.id) : try (x["layer"] as? [String] ?? [try text("layer")]).map { try named($0) }
@@ -1116,7 +1138,9 @@ enum Mixing {
             var s = s
             let by = i.timelineStart - s.span.start
             s.name = i.name
-            s.before = 1
+            // (the volume from before the first mix, to go back to)
+            let was = p.autoMix?.sources.first { $0.id == i.id }
+            s.before = was?.before ?? i.volume
             s.span = TimeSpan(start: i.timelineStart, end: i.timelineEnd)
             s.speech = s.speech.map { TimeSpan(start: $0.start + by, end: $0.end + by) }
             // a short sentence is easily heard as a noise, the words in it say what it is
@@ -1131,7 +1155,8 @@ enum Mixing {
                 s.speech = s.speech.flatMap { x in (x.start...max(x.start, x.end)).within(places).map { TimeSpan(start: $0.lowerBound, end: $0.upperBound) } }
             }
             // the person's own word is what they said it is
-            if background.contains(i.id) { s.category = .effects } else if !i.isClip, i.timelineEnd - i.timelineStart > 8, s.category != .dialogue { s.category = .music }
+            if background.contains(i.id) { s.category = .effects } else if !i.isClip, i.timelineEnd - i.timelineStart > 8, s.category != .dialogue { (s.guessed, s.category) = (.music, .music) }
+            if let was, was.category != was.guessed { s.category = was.category }
             return s
         }
         state.sources = sources

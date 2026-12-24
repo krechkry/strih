@@ -90,6 +90,7 @@ struct DocText {
             if let t = o.clip?.clip.tracking { place += ", follows (\(t.mode.rawValue))" }
             out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)\(place)\(Self.mixing(o.keys.first?.opacity ?? o.opacity, moves: Set(o.keys.map(\.opacity)).count > 1, o.blend)) on \(Project.name(lane[o.id] ?? 2))")
         }
+        out += doc.stackLines(p)
         for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short) on \(Project.name(ear[a.id] ?? 1, sound: true))\(a.beatsOn == true ? ", beats marked" : "")") }
         if let t = p.tempo { out.append("grid of the project: \(ProjectTempo.written(t.bpm)) BPM, \(t.beatsPerBar) beats in a bar, a bar begins at \(t.offset.short)\(t.on ? "" : " (switched off)")") }
         if let m = p.autoMix {
@@ -235,6 +236,9 @@ struct DocText {
         case let .adjust(id, _): return "adjust \(n(id))"
         case let .effects(id, l): return "effects of \(n(id)): \(l.isEmpty ? "none" : l.map { "\($0.kind)" }.joined(separator: ", "))"
         case let .frame(id, fill, t): return "\(n(id)) \(fill ? "fills" : "fits in") the picture, zoom \(t.scale.short)"
+        case let .stack(_, of): return "holds \(of.map(n).joined(separator: ", ")) together as a Stack"
+        case let .unstack(id): return "takes the Stack \(n(id)) apart"
+        case let .stackLook(id, _): return "changes the look or the speed of the whole Stack \(n(id))"
         case let .composite(id, see, mode): return "\(n(id)) mixes \(mode == .normal ? "normally" : "by \(mode.rawValue)")" + (see.map { ", opacity \($0.short)" } ?? "")
         case let .track(id, t): return t == nil ? "\(n(id)) follows nothing" : "\(n(id)) follows what was marked in it, \(t!.mode.rawValue)"
         case let .stick(id, t): return "\(n(id)) \(t == nil ? "lets go of the video" : "sticks to a place of the video")"
@@ -249,6 +253,8 @@ struct DocText {
         case let .deleteSound(id): return "delete sound \(n(id))"
         case let .captions(p): return "captions (\(p.language))" + (p.part.map { " from \($0.from.short) of \(n($0.first)) to \($0.to.short) of \(n($0.last))" } ?? "")
         case let .captionStyle(t, _, _): return "style of caption track \(t + 1)"
+        case let .captionTrack(c, at): return "captions in \(c.language)" + (at.map { " instead of track \($0 + 1)" } ?? " on a track of their own")
+        case let .deleteCaptionTrack(k): return "delete caption track \(k + 1)"
         case let .textStyle(id, _): return "style of \(n(id))"
         case let .placeText(id, x, y): return "\(n(id)) at x \(x.short), y \(y.short)"
         case let .cameras(p, _, _): return "line up by the sound: " + p.map { $0.at == nil ? "\(f($0.file)) not found" : "\(f($0.file)) \($0.isMic ? "microphone" : "camera") \($0.number)" }.joined(separator: ", ")

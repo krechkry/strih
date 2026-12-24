@@ -23,8 +23,8 @@ struct SmallTool {
 enum ShapeMenu {
     struct Shape: Identifiable { var w: Double; var h: Double; var name: String; var id: String { name } }
     static var all: [Shape] {
-        [Shape(w: 9, h: 16, name: L("Vertical 9:16", "Na výšku 9:16")), Shape(w: 4, h: 5, name: L("Vertical 4:5", "Na výšku 4:5")), Shape(w: 1, h: 1, name: L("Square 1:1", "Čtverec 1:1")),
-         Shape(w: 16, h: 9, name: L("Horizontal 16:9", "Na šířku 16:9")), Shape(w: 21, h: 9, name: L("Cinema 21:9", "Kino 21:9"))]
+        [Shape(w: 9, h: 16, name: L("Vertical 9:16", "Na výšku 9:16")), Shape(w: 4, h: 5, name: L("Vertical 4:5", "Na výšku 4:5")), Shape(w: 1, h: 1, name: L("Square 1:1", "Čtverec 1:1")), Shape(w: 4, h: 3, name: L("Old TV 4:3", "Stará televize 4:3")),
+         Shape(w: 16, h: 9, name: L("Horizontal 16:9", "Na šířku 16:9")), Shape(w: 21, h: 9, name: L("Wide 21:9", "Široké 21:9")), Shape(w: 2.39, h: 1, name: L("Cinema 2.39:1", "Kino 2,39:1"))]
     }
     static func name(_ c: Canvas) -> String { all.first { abs($0.w / $0.h - c.aspect) < 0.005 }?.name ?? c.label }
 }
@@ -59,6 +59,7 @@ extension Session {
         out.append(SmallTool(id: "words.srt", group: .text, title: part == nil ? L("Save captions as SRT…", "Uložit titulky jako SRT…") : L("Save captions of the marked part as SRT…", "Uložit titulky z označeného úseku jako SRT…"), words: "export srt save captions ulozit titulky", icon: Tool.captions.icon, apart: true, why: noWords) { [self] in saveCaptions(srt: true) })
         out.append(SmallTool(id: "words.text", group: .text, title: part == nil ? L("Save captions as text…", "Uložit titulky jako text…") : L("Save captions of the marked part as text…", "Uložit titulky z označeného úseku jako text…"), words: "export text txt transcript prepis ulozit", icon: Tool.captions.icon, why: noWords) { [self] in saveCaptions(srt: false) })
         out.append(SmallTool(id: "words.load", group: .text, title: L("Load SRT…", "Nahrát SRT…"), words: "import srt captions nacist titulky", icon: Tool.captions.icon) { [self] in tab = .captions; loadSRT() })
+        out.append(SmallTool(id: "words.translate", group: .text, title: L("Translate captions…", "Přeložit titulky…"), words: "translate translation language prelozit preklad jazyk anglicky", icon: "character.bubble", why: noWords) { [self] in translate() })
         out.append(SmallTool(id: "words.drop", group: .text, title: part == nil ? L("Delete all captions", "Smazat všechny titulky") : L("Delete captions in the marked part", "Smazat titulky v označeném úseku"), words: "delete remove captions smazat odstranit titulky", icon: Tool.captions.icon, why: noWords) { [self] in dropCaptions() })
 
         let mirror = loc("Mirror")

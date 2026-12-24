@@ -9,7 +9,7 @@ enum Act: String, CaseIterable {
     case new, open, add, newFolder, sortShots, export, projects
     // editing
     case undo, redo, cut, copy, paste, split, delete, deleteClose, selectAll, copyStyle, pasteStyle, tidy, videoPart, guessParts, chapters
-    case trimStart, trimEnd, nudgeBack, nudgeOn, trackUp, trackDown, duplicate, keyframe, slip, insert, overwrite, over, off, text
+    case trimStart, trimEnd, nudgeBack, nudgeOn, trackUp, trackDown, duplicate, keyframe, slip, insert, overwrite, over, off, text, stack, unstack
     // playing
     case play, back, stop, forth, stepBack, stepOn, cutBack, cutOn, toStart, toEnd, markIn, markOut, markNone
     // the view
@@ -27,7 +27,7 @@ enum Act: String, CaseIterable {
         switch self {
         case .new, .open, .add, .newFolder, .sortShots, .export, .projects: .project
         case .undo, .redo, .cut, .copy, .paste, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle, .tidy, .videoPart, .guessParts, .chapters: .edit
-        case .split, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .duplicate, .keyframe, .slip, .insert, .overwrite, .over, .off, .text: .clip
+        case .split, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .duplicate, .keyframe, .slip, .insert, .overwrite, .over, .off, .text, .stack, .unstack: .clip
         case .play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn, .toStart, .toEnd, .markIn, .markOut, .markNone: .play
         case .fit, .bigger, .smaller, .pictures, .picHigher, .picLower, .soundHigher, .soundLower, .evenTracks, .snap, .close, .allKeys, .full, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings, .find: .view
         }
@@ -38,6 +38,7 @@ enum Act: String, CaseIterable {
         case .new: "plus"; case .open, .add, .newFolder: "folder.badge.plus"; case .sortShots: "wand.and.stars"; case .export: "square.and.arrow.up"; case .projects: "chevron.left"
         case .undo: "arrow.uturn.backward"; case .redo: "arrow.uturn.forward"; case .delete, .deleteClose: "trash"; case .cut: "scissors"; case .copy, .copyStyle: "doc.on.doc"; case .paste, .pasteStyle: "doc.on.clipboard"
         case .tidy: "square.3.layers.3d"
+        case .stack: Tool.stack.icon; case .unstack: Tool.unstack.icon
         case .videoPart: "rectangle.split.3x1"; case .guessParts: "text.magnifyingglass"; case .chapters: "list.number"
         case .keyframe, .allKeys: "diamond"; case .slip: "arrow.left.and.line.vertical.and.arrow.right"; case .trackUp: "arrow.up"; case .trackDown: "arrow.down"; case .settings: "gearshape"; case .keys: "keyboard"
         case .pictures: "photo.on.rectangle"; case .picHigher, .soundHigher: "arrow.up.and.down"; case .picLower, .soundLower: "arrow.down.and.line.horizontal.and.arrow.up"; case .evenTracks: "arrow.counterclockwise"
@@ -55,7 +56,7 @@ enum Act: String, CaseIterable {
         case .keyframe: "animate animation animace pohyb klicovy snimek"
         case .slip: "trim edit mode content inside obsah uvnitr posunout zaber"
         case .allKeys: "keyframes show timeline klicove snimky ukazat"
-        case .copyStyle, .pasteStyle: "style attributes effects barvy styl"
+        case .copyStyle, .pasteStyle: "style attributes adjustments effects speed keyframes vlastnosti upravy barvy styl efekty rychlost"
         case .snap: "magnet snap pritahovat"
         case .pictures: "previews images film strip color timeline nahledy obrazky barvy klipy"
         case .picHigher, .picLower: "video track height size bigger smaller vyska stopy velikost obraz zvetsit zmensit"
@@ -69,6 +70,7 @@ enum Act: String, CaseIterable {
         case .markIn: "in point range"; case .markOut: "out point range"
         case .off: "hide disable skryt"
         case .keys: "keyboard hotkeys klavesnice"
+        case .stack: Tool.stack.words; case .unstack: Tool.unstack.words
         case .settings: "preferences language dark light jazyk tmavy svetly"
         case .full: "fullscreen"
         default: ""
@@ -85,6 +87,8 @@ enum Act: String, CaseIterable {
         case .guessParts: s?.p.parts != nil ? L("The video already has parts", "Video už části má") : L("The video is empty", "Video je prázdné")
         case .chapters: L("Add parts of the video first", "Nejdřív přidej části videa")
         case .tidy: L("There is only one track", "Je tu jen jedna stopa")
+        case .stack: s?.whyNoStack ?? ""
+        case .unstack: L("Select a Stack", "Vyber skupinu")
         default: L("Select something", "Něco vyber")
         }
     }
@@ -107,8 +111,8 @@ enum Act: String, CaseIterable {
         case .copy: L("Copy", "Kopírovat")
         case .paste: L("Paste", "Vložit")
         case .selectAll: L("Select all", "Vybrat všechno")
-        case .copyStyle: L("Copy adjustments", "Kopírovat úpravy")
-        case .pasteStyle: L("Paste adjustments", "Vložit úpravy")
+        case .copyStyle: L("Copy attributes", "Kopírovat vlastnosti")
+        case .pasteStyle: L("Paste attributes…", "Vložit vlastnosti…")
         case .tidy: L("Tidy up the tracks", "Uklidit stopy")
         case .videoPart: L("New part from the playhead", "Nová část od playheadu")
         case .guessParts: L("Suggest the parts of the video", "Navrhnout části videa")
@@ -118,6 +122,8 @@ enum Act: String, CaseIterable {
         case .nudgeBack: L("Move one frame back", "Posunout o snímek zpátky")
         case .nudgeOn: L("Move one frame forward", "Posunout o snímek dopředu")
         case .duplicate: Tool.duplicate.name
+        case .stack: L("Make a Stack", "Seskupit")
+        case .unstack: L("Take the Stack apart", "Odskupit")
         case .trackUp: L("Move up a track", "O stopu výš")
         case .trackDown: L("Move down a track", "O stopu níž")
         case .keyframe: L("Add or remove a keyframe", "Přidat nebo smazat keyframe")
@@ -192,7 +198,9 @@ enum Act: String, CaseIterable {
         case .sortShots: s.map { !$0.shots.isEmpty && !$0.isCovered } ?? false
         case .keyframe: s.map { $0.keyed != nil || !$0.atHand.isEmpty } ?? false
         case .duplicate: s?.why(.duplicate) == nil && s != nil
-        case .pasteStyle: s != nil && Session.copied != nil
+        case .stack: s.map { $0.whyNoStack == nil } ?? false
+        case .unstack: s.map { !$0.pickedStacks.isEmpty || $0.stackAround != nil } ?? false
+        case .pasteStyle: s != nil && Session.worn != nil
         case .videoPart: s.map { $0.p.duration > 0 } ?? false
         case .guessParts: s.map { $0.p.duration > 0 && $0.p.parts == nil } ?? false
         case .chapters: s?.p.parts != nil
@@ -256,6 +264,8 @@ enum Act: String, CaseIterable {
         case .nudgeBack: s.nudge(-1)
         case .nudgeOn: s.nudge(1)
         case .duplicate: s.useAnywhere(.duplicate)
+        case .stack: s.stackUp()
+        case .unstack: s.unstack()
         case .keyframe: s.toggleKey()
         case .slip: s.slipping.toggle()
         case .insert: s.putPicked(.insert)
@@ -376,13 +386,17 @@ enum Keys {
             if let s = desk.session, s.showsClaude { withAnimation { s.showsClaude = false }; return true }
             if let s = desk.session, let x = s.sorter { x.close(); return true }
             if let s = desk.session, let x = s.export, !s.fullPicture { if !x.running { s.export = nil }; return true }
+            if LogQuestion.shared.asked != nil { LogQuestion.shared.answer(false, always: false); return true }
             if typing { return false }   // (every field knows by itself what Esc means there)
             if desk.asked != nil || desk.reel != nil { desk.asked = nil; desk.reel = nil; return true }
             if let s = desk.session {
                 if s.fullPicture { s.fullPicture = false; return true }
+                if s.pasting != nil { s.endPaste(false); return true }
                 if s.inPicture != nil { s.inPicture = nil; return true }
                 if !s.pickedKeys.isEmpty { s.pickedKeys = []; return true }
                 if s.slipping { s.slipping = false; return true }
+                // (in an open Stack it closes it, the Stack is selected then)
+                if s.stackAround != nil || s.picked.isEmpty, s.closeOpenStack() { return true }
                 if !s.picked.isEmpty { s.picked = []; return true }
                 if s.opened != nil { s.opened = nil; return true }
                 if s.hasShelfPick { s.unpickShelf(); return true }
@@ -390,6 +404,8 @@ enum Keys {
             }
             return false
         }
+        // Enter: what is only shown is pasted
+        if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.pasting != nil, !s.isCovered { s.endPaste(true); return true }
         // Enter: the crop is done
         if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.inPicture != nil, !s.isCovered { if case .track = s.inPicture { s.goFollow() } else { s.inPicture = nil }; return true }
         // Enter on one selected piece of footage or a folder: its name, as in the Finder

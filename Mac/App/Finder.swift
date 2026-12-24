@@ -122,6 +122,7 @@ extension Session {
     /// What a tool would work on, in words.
     var aimName: String? {
         switch kind {
+        case .stack: return pickedStacks.count == 1 ? L("Stack", "Skupina") : pickedWords?.title
         case .clips, .layers:
             if picked.count > 1 { return Tongue.count(picked.count, ("clip", "clips"), ("klip", "klipy", "klipů")) }
             return pickedClips.first.map { Files.name($0.mediaFile) } ?? p.overlays.first { picked.contains($0.id) }?.kind.mediaFile.map { Files.name($0) }
@@ -135,7 +136,7 @@ extension Session {
     }
 
     /// Tools of the whole video, there when nothing is selected.
-    private static let whole: Set<Tool> = [.shape, .layer, .gifs, .back, .addSound, .library, .voice, .tempo, .mix]
+    private static let whole: Set<Tool> = [.shape, .layer, .nameTag, .gifs, .back, .addSound, .library, .voice, .tempo, .mix]
     /// Tools that work at the playhead, or inside one clip.
     private static let oneClip: Set<Tool> = [.freeze, .crop, .keyframes, .split]
     /// The clips a tool of clips takes while nothing is selected: those in the marked part, or the one that is seen under
@@ -154,6 +155,7 @@ extension Session {
         if t == .adjust, kind == .none, let r = coat { dress(r, Tool.layer.name) { _ in }; return use(t) }
         guard !tools.contains(t), kind == .none || Self.whole.contains(t) else { return use(t) }
         if Self.whole.contains(t) { picked = []; return use(t) }
+        if t == .stack || t == .openStack { return use(t) }
         let some = reached(t), r = Self.oneClip.contains(t) ? nil : coat
         if !some.isEmpty { picked = Set(some.map(\.id)) }
         if let r, !some.isEmpty { Desk.shared.say(L("Selected: \(Tongue.count(some.count, ("clip", "clips"), ("", "", ""))) in the marked part, \(r.long.length). This always holds for whole clips.", "Vybráno v označeném úseku (\(r.long.length)): \(Tongue.count(some.count, ("", ""), ("klip", "klipy", "klipů"))). Tohle platí vždycky pro celý klip.")) }
@@ -161,6 +163,9 @@ extension Session {
     }
     /// Why the tool can't be used now. nil: it can.
     func why(_ t: Tool) -> String? {
+        if t == .stack { return whyNoStack }
+        if t == .openStack { return pickedStack == nil && stackAround == nil ? L("Select a Stack", "Vyber skupinu") : nil }
+        if t == .unstack { return pickedStacks.isEmpty && stackAround == nil ? L("Select a Stack", "Vyber skupinu") : nil }
         if t == .slip { return p.footage.isEmpty && p.audio.isEmpty ? L("Put a shot on the timeline first", "Nejdřív dej na timeline záběr") : nil }
         if tools.contains(t) || Self.whole.contains(t) {
             if can(t) { return nil }
@@ -174,6 +179,7 @@ extension Session {
         }
         let under = reached(t)
         if t == .adjust, kind == .none, coat != nil { return nil }
+        if under.count == 1, let x = p.stack(with: under[0].id), !openStacks.contains(x.id) { return stackTools([x]).contains(t) ? nil : L("Open the Stack first", "Nejdřív otevři skupinu") }
         if !under.isEmpty, clipTools(under).contains(t) { return can(t, under) ? nil : L("Not for this one", "Na tohle nejde") }
         return switch t {
         case .fill where kind != .none || !under.isEmpty: L("Fills the frame already", "Obraz už vyplňuje")

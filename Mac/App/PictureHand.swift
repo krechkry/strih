@@ -27,6 +27,7 @@ extension Session {
         switch inPicture {
         case .track: FollowHand(s: self)
         case .curve(let id): CurveHand(s: self, id: id)
+        case .zoom(let id, let end): ZoomHand(s: self, id: id, end: end)
         default: nil
         }
     }

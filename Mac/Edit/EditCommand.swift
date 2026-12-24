@@ -74,6 +74,9 @@ enum EditCommand: Codable, Equatable {
     /// The captions made anew from what is said on the timeline. The first track is replaced.
     case captions(CaptionPlan)
     case captionStyle(track: Int, CaptionStyle, template: UUID?)
+    /// A whole track of captions made beforehand (a translation): instead of number `at`, nil: next to the others.
+    case captionTrack(Captions, at: Int?)
+    case deleteCaptionTrack(Int)
     case textStyle(layer: UUID, CaptionStyle)
     /// Where the middle of a text is, in parts of the picture from the left top.
     case placeText(layer: UUID, x: Double, y: Double)
@@ -92,6 +95,10 @@ enum EditCommand: Codable, Equatable {
     case kind(String)
     /// Stretches of the talk that go all at once: pauses, hesitations, sentences said again.
     case clean([Bit])
+    /// Clips and layers held together as one thing, and apart again.
+    case stack(new: UUID, of: [UUID])
+    case unstack(UUID)
+    case stackLook(UUID, StackSet)
     /// A silent shot over the talk, which goes on under it.
     case over(Shot)
     case canvas(Canvas)
@@ -221,6 +228,7 @@ extension Project {
         follow(from: old, trimmed: trimmed, held: Set(clips.filter { c in was[c.id].map { ($0.reversed == nil) != (c.reversed == nil) } ?? false }.map(\.id)))
         normalizeOverlays()
         cleanStacks()
+        keepStackTime(since: old)
     }
 
     /// An edit of the hand in the window, which has no command of its own (a drag, a slider, typing). Captions and
@@ -232,9 +240,11 @@ extension Project {
         let hand = HeldThings()
         try Self.$hand.withValue(hand) { try body(&p) }
         if settled {
+            p.keepStacksApart()
             p.settleStacks()
             p.normalizeOverlays()
             p.cleanStacks()
+            p.keepStackTime(since: self)
             if !hand.held { p.holdParts(since: self, carried: hand.ids) }
             p.settleLight(since: self)
             self = p
@@ -259,7 +269,7 @@ extension Project {
     }
 
     private mutating func change(_ command: EditCommand) throws {
-        if try changeLook(command) || changeShape(command) { return }
+        if try changeLook(command) || changeShape(command) || changeStack(command) { return }
         func finite(_ v: Double, _ name: String) throws { if !v.isFinite { throw EditError("\(name) is not a number") } }
         switch command {
         case .cameras, .show, .hear, .onCamera: throw EditError("only a podcast with more cameras has them, line_up makes one")   // (done by `changeRig`)
