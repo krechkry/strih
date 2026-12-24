@@ -22,11 +22,13 @@ struct Shelf: Codable, Equatable {
     /// Nothing sorts or renames these by itself.
     var mine: Set<String> = []
     var called: Set<String> = []
+    /// Taken out of the project: the list doesn't show it, a step back returns it. The file on the disk stays.
+    var gone: Set<String> = []
 
     var isEmpty: Bool { self == Shelf() }
 
     init() {}
-    enum CodingKeys: String, CodingKey { case folders, place, names, mine, called }
+    enum CodingKeys: String, CodingKey { case folders, place, names, mine, called, gone }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         folders = try c.decodeIfPresent([Folder].self, forKey: .folders) ?? []
@@ -34,6 +36,7 @@ struct Shelf: Codable, Equatable {
         names = try c.decodeIfPresent([String: String].self, forKey: .names) ?? [:]
         mine = try c.decodeIfPresent(Set<String>.self, forKey: .mine) ?? []
         called = try c.decodeIfPresent(Set<String>.self, forKey: .called) ?? []
+        gone = try c.decodeIfPresent(Set<String>.self, forKey: .gone) ?? []
         // (a folder inside one that isn't there, or in a ring, would never show)
         var have: Set<UUID> = []
         folders = folders.filter { have.insert($0.id).inserted }
@@ -171,6 +174,12 @@ struct Shelf: Codable, Equatable {
         for (m, at) in place where at == id { place[m] = f.inside }
     }
 
+    /// This folder and those in it go when nothing is left in them.
+    mutating func clear(_ id: UUID) {
+        let full = Set(place.filter { !gone.contains($0.key) }.values)
+        for f in below(id) where full.isDisjoint(with: below(f)) { remove(f) }
+    }
+
     /// `hand`: the person did it, so it stays where they put it.
     mutating func put(_ files: some Sequence<String>, in id: UUID?, hand: Bool) {
         guard id == nil || folder(id) != nil else { return }
@@ -191,6 +200,7 @@ struct Shelf: Codable, Equatable {
     func changes(since o: Shelf) -> Set<String> {
         var out = Set(Set(place.keys).union(o.place.keys).filter { place[$0] != o.place[$0] })
         out.formUnion(Set(names.keys).union(o.names.keys).filter { names[$0] != o.names[$0] })
+        out.formUnion(gone.symmetricDifference(o.gone))
         func byID(_ s: Shelf) -> [UUID: Folder] { Dictionary(s.folders.map { ($0.id, $0) }) { a, _ in a } }
         let a = byID(self), b = byID(o)
         out.formUnion(Set(a.keys).union(b.keys).filter { a[$0] != b[$0] }.map(\.uuidString))

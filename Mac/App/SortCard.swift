@@ -29,19 +29,28 @@ final class Sorter {
     /// Sounds listened to and all of them.
     private(set) var heard = 0
     private(set) var sounds = 0
+    /// Folders on the top that the person has filled, or that came from the Finder: what is in them isn't touched, only
+    /// when they say so here.
+    struct Filled: Identifiable { let id: UUID, name: String, count: Int }
+    private(set) var filled: [Filled] = []
+    private(set) var taken: Set<UUID> = []
+    func take(_ id: UUID) { taken.formSymmetricDifference([id]); build() }
     /// Already where they belong.
     private(set) var settled = 0
     var open: Set<Group> = []
     @ObservationIgnored private var ears: [String: Ear?] = [:]
     @ObservationIgnored private var files: [String]
     @ObservationIgnored private var work: Task<Void, Never>?
-    @ObservationIgnored private var chose = false
+    /// Only what was selected is sorted.
+    let chose: Bool
+    /// How much it was asked to sort.
+    var all: Int { files.count }
     var listens: Bool { heard < sounds }
 
     init(_ s: Session, files some: Set<String> = [], root: UUID? = nil) {
-        (self.s, self.root) = (s, root)
+        (self.s, self.root, chose) = (s, root, root == nil && some.count > 1)
         let all = s.laid(true).map(\.file)
-        if let root { files = s.doc.shelf.all(all, in: root) } else if some.count > 1 { files = all.filter(some.contains); chose = true } else { files = all }
+        if let root { files = s.doc.shelf.all(all, in: root) } else if some.count > 1 { files = all.filter(some.contains) } else { files = all }
         build()
         listen()
     }
@@ -70,7 +79,14 @@ final class Sorter {
     /// Looks at everything again: another sound was heard, or somebody's words were written down meanwhile.
     func build() {
         let shelf = s.doc.shelf, by = Dictionary(s.shots.map { ($0.file, $0) }) { a, _ in a }, was = Dictionary(rows.map { ($0.id, $0) }) { a, _ in a }
-        let ours = Set(root != nil || chose ? files : shelf.sortable(files))
+        var ours = Set(root != nil || chose ? files : shelf.sortable(files))
+        if root == nil, !chose {
+            filled = shelf.inside(nil).filter { $0.sort == nil }.compactMap { f in
+                let n = shelf.all(files, in: f.id).filter { !ours.contains($0) || taken.contains(f.id) }.count
+                return n > 0 ? Filled(id: f.id, name: f.name, count: n) : nil
+            }
+            for f in taken { ours.formUnion(shelf.all(files, in: f)) }
+        }
         let spoken = Dictionary(Preparing.files(files.compactMap { by[$0] }).map { ($0.media, $0) }) { a, _ in a }
         var names = Sorting.Names(s.shots.map(\.name)), out: [Row] = []
         settled = 0
@@ -92,8 +108,9 @@ final class Sorter {
             let g = Sorting.guess(item)
             var r = Row(shot: shot, drawer: own ? nil : g.drawer, name: called ? nil : g.name?.said(Tongue.czech), why: g.why, own: own)
             r.bad = item.trouble != nil
+            if g.nameless, !called, !own { r.drawer = .unnamed }
             if let n = r.name, n == shot.name || shelf.names[f] != nil && Sorting.isPlain(n) { r.name = nil }
-            if let o = was[f] {
+            if let o = was[f], o.own == own {
                 (r.on, r.named) = (o.on, o.named)
                 if o.chosen { (r.drawer, r.chosen) = (o.drawer, true) }
             } else { r.on = !own || ours.isEmpty }
@@ -105,7 +122,7 @@ final class Sorter {
         }
         // (what can't be read goes first among the rest: something can be done about it)
         rows = out.filter(\.bad) + out.filter { !$0.bad }
-        if was.isEmpty, rows.count + sounds <= 24 { open = Set(Group.all) }
+        if was.isEmpty, files.count <= 24 { open = Set(Group.all) }
     }
 
     func rows(_ g: Group) -> [Row] {
@@ -119,6 +136,7 @@ final class Sorter {
     }
     /// What the button would do.
     var count: Int { rows.filter { $0.on && ($0.drawer != nil || $0.name != nil && $0.named) }.count }
+    var moves: Int { rows.filter { $0.on && $0.drawer != nil }.count }
     var renames: Int { rows.filter { $0.on && $0.name != nil }.count }
 
     func set(_ files: [String], _ go: (inout Row) -> Void) { let f = Set(files); for k in rows.indices where f.contains(rows[k].id) { go(&rows[k]) } }
@@ -131,16 +149,23 @@ final class Sorter {
 
     func go() {
         let some = rows.filter(\.on).map { Shelf.Sorted(file: $0.id, to: $0.drawer, name: $0.named ? $0.name : nil) }.filter { $0.to != nil || $0.name != nil }
-        let czech = Tongue.czech, root = root, was = Set(s.doc.shelf.folders.map(\.id)), moved = some.filter { $0.to != nil }.count, called = some.filter { $0.name != nil }.count
+        let czech = Tongue.czech, root = root, taken = taken, was = Set(s.doc.shelf.folders.map(\.id)), moved = some.filter { $0.to != nil }.count, called = some.filter { $0.name != nil }.count
+        let nameless = some.filter { $0.to == .unnamed }.count, rest = rows(.rest).count
         close()
-        guard !some.isEmpty, s.arrange(L("Sort the footage", "Roztřídit záběry"), { shelf, id in shelf.sort(some, in: root, czech: czech, id: id) }) else { return }
+        guard !some.isEmpty, s.arrange(L("Sort the footage", "Roztřídit záběry"), { shelf, id in
+            shelf.sort(some, in: root, czech: czech, id: id)
+            // (a folder that gave everything away would stay there empty)
+            for f in shelf.folders.map(\.id) where taken.contains(f) { shelf.clear(f) }
+        }) else { return }
         // closed they say at once what came where
         s.closed.formUnion(s.doc.shelf.folders.map(\.id).filter { !was.contains($0) })
         if let root { s.closed.subtract(s.doc.shelf.way(root).map(\.id)) }
-        s.shelfPick = []
+        s.unpickShelf()
         var t: [String] = []
         if moved > 0 { t.append(L("Sorted: \(moved)", "Roztříděno: \(moved)")) }
         if called > 0 { t.append(L("new names: \(called)", "nových jmen: \(called)")) }
+        if nameless > 0 { t.append(L("without a name: \(nameless)", "bez jména: \(nameless)")) }
+        if rest > 0 { t.append(L("not recognized: \(rest)", "nepoznaných: \(rest)")) }
         Desk.shared.say(t.joined(separator: ", ") + ". " + L("\(Act.undo.keyName) takes it back.", "\(Act.undo.keyName) to vrátí."))
     }
 }
@@ -166,6 +191,7 @@ struct SortCard: View {
                 Text(title).font(.system(size: 20, weight: .bold)).lineLimit(1)
                 Text(L("Files on the disk stay where they are and keep their names. All of it is one step back.", "Soubory na disku zůstanou, kde jsou, a jméno si nechají. Všechno se vrátí jedním krokem zpět."))
                     .font(.body13).foregroundStyle(Ink.soft).padding(.top, 5).padding(.bottom, 14)
+                if !x.filled.isEmpty { filled }
                 if x.listens {
                     HStack(spacing: 10) {
                         Text(L("Listening to sounds, \(x.heard) of \(x.sounds)", "Poslouchám zvuky, \(x.heard) z \(x.sounds)")).font(.small.monospacedDigit()).foregroundStyle(Ink.soft)
@@ -181,7 +207,34 @@ struct SortCard: View {
         .onDisappear { Listen.shared.stop() }
     }
 
-    private var title: String { x.root.flatMap { s.doc.shelf.folder($0) }.map { L("Sort what is in \($0.name)", "Roztřídit, co je v \($0.name)") } ?? L("Sort the footage", "Roztřídit záběry") }
+    private var title: String {
+        if let f = s.doc.shelf.folder(x.root) { return L("Sort what is in \(f.name)", "Roztřídit, co je v \(f.name)") }
+        return x.chose ? L("Sort the selected (\(x.all))", "Roztřídit vybrané (\(x.all))") : L("Sort all the footage", "Roztřídit všechny záběry")
+    }
+
+    /// Folders of the person: only what they tick here is sorted too.
+    private var filled: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text(L("Also from your folders:", "Vzít i z tvých složek:")).font(.body13).foregroundStyle(Ink.text).fixedSize()
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(x.filled) { f in
+                            let on = x.taken.contains(f.id)
+                            Button { x.take(f.id) } label: {
+                                HStack(spacing: 2) {
+                                    SortBox(on: on)
+                                    Text(f.name).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Ink.text).lineLimit(1).frame(maxWidth: 170, alignment: .leading).fixedSize()
+                                    Text("\(f.count)").font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.soft).padding(.leading, 4)
+                                }.padding(.leading, 3).padding(.trailing, 10).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(on ? Ink.raised : Ink.control)).contentShape(Rectangle())
+                            }.buttonStyle(.plain).accessibilityLabel(f.name).accessibilityValue("\(f.count)").accessibilityAddTraits(on ? .isSelected : [])
+                        }
+                    }
+                }
+            }
+            if !x.taken.isEmpty { Text(L("What is known in them moves to the folders below. A folder that ends up empty goes.", "Co v nich poznám, přejde do složek níž. Složka, která zůstane prázdná, zmizí.")).font(.small).foregroundStyle(Ink.soft) }
+        }.padding(.bottom, 12)
+    }
 
     private var nothing: some View {
         VStack(spacing: 8) {
@@ -199,7 +252,7 @@ struct SortCard: View {
                     Section { if x.open.contains(g) { ForEach(rows) { SortRow(x: x, r: $0) } } } header: { SortHead(x: x, g: g, rows: rows) }
                 }
             }
-        }.frame(height: min(430, max(76, high)))
+        }.frame(height: min(430, max(38, high)))
             .background(RoundedRectangle(cornerRadius: 10).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 10).stroke(Ink.line)).clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
@@ -209,7 +262,7 @@ struct SortCard: View {
             else if x.settled > 0 { Text(L("\(x.settled) are where they belong already.", "\(x.settled) už je na svém místě.")).font(.small).foregroundStyle(Ink.soft) }
             Spacer()
             Button(L("Cancel", "Zrušit")) { x.close() }.buttonStyle(Plain(big: true))
-            Button(x.count > 0 ? L("Sort \(x.count)", "Roztřídit \(x.count)") : L("Sort", "Roztřídit")) { x.go() }.buttonStyle(Main(big: true)).keyboardShortcut(.defaultAction).disabled(x.count == 0 || x.listens)
+            Button(x.count == 0 ? L("Sort", "Roztřídit") : x.moves > 0 ? L("Sort \(x.count)", "Roztřídit \(x.count)") : L("Rename \(x.count)", "Přejmenovat \(x.count)")) { x.go() }.buttonStyle(Main(big: true)).keyboardShortcut(.defaultAction).disabled(x.count == 0 || x.listens)
         }.padding(.top, 18)
     }
 }

@@ -17,18 +17,21 @@ final class Session {
         didSet {
             if oldValue.project.timingKey != doc.project.timingKey { movePicks() }
             if oldValue.shelf.names != doc.shelf.names { nameShots() }
+            if oldValue.shelf.gone != doc.shelf.gone || !doc.shelf.gone.isEmpty && oldValue.rev != doc.rev { showShots() }
         }
     }
     /// What the hand is just doing (a drag, a slider): shown, not written yet.
     private(set) var draft: Project?
     private(set) var shots: [Shot]
+    /// With what was taken out of the project too: a step back returns it where it was.
+    @ObservationIgnored private var every: [Shot]
 
     /// LUT files came in: the panel lists them again.
     var lutsAdded = 0
     var tab = Tab.shots {
         didSet {
             guard tab != oldValue else { return }
-            shelfPick = []
+            unpickShelf()
             // captions open with their styles on the right, not with a clip picked before. It stays picked: the captions can
             // be made only for it.
             brought = tab == .captions ? picked.filter { id in !p.captionTracks.contains { $0.cues.contains { $0.id == id } } } : []
@@ -60,18 +63,28 @@ final class Session {
     var inPicture: InPicture? { didSet { if inPicture != oldValue { tellPicture() } } }
     /// The clip whose chroma key shows in black and white.
     var matte: UUID? { didSet { if matte != oldValue { tellPicture() } } }
-    /// Files selected in the panel.
-    var shelfPick: Set<String> = []
+    /// Files selected in the panel, or folders there: never both.
+    var shelfPick: Set<String> = [] { didSet { if !shelfPick.isEmpty, !folderPick.isEmpty { folderPick = [] } } }
+    var folderPick: Set<UUID> = [] { didSet { if !folderPick.isEmpty, !shelfPick.isEmpty { shelfPick = [] } } }
+    var hasShelfPick: Bool { !shelfPick.isEmpty || !folderPick.isEmpty }
+    func unpickShelf() { (shelfPick, folderPick) = ([], []) }
     /// How the panel shows them.
     var order = UserDefaults.standard.string(forKey: "macShotsOrder").flatMap(ShotOrder.init) ?? .added { didSet { UserDefaults.standard.set(order.rawValue, forKey: "macShotsOrder") } }
     var orderBack = UserDefaults.standard.bool(forKey: "macShotsBack") { didSet { UserDefaults.standard.set(orderBack, forKey: "macShotsBack") } }
-    var filter = ShotFilter() { didSet { if filter != oldValue { shelfPick.formIntersection(shown.map(\.file)); keepShots() } } }
+    var filter = ShotFilter() { didSet { if filter != oldValue { narrow(); keepShots() } } }
     /// What is written in the search field of the panel.
-    var looked = "" { didSet { if looked != oldValue { shelfPick.formIntersection(shown.map(\.file)) } } }
+    var looked = "" { didSet { if looked != oldValue { narrow() } } }
+    /// Only a part of the footage is shown. All folders are open then, and one that is closed meanwhile is closed only for now.
+    var isNarrow: Bool { filter.isOn || !looked.isEmpty }
+    private var closedNow: Set<UUID> = []
+    private func narrow() { closedNow = []; shelfPick.formIntersection(shown.map(\.file)); folderPick = [] }
+    var shut: Set<UUID> { get { isNarrow ? closedNow : closed } set { if isNarrow { closedNow = newValue } else { closed = newValue } } }
     /// Folders of the panel that are closed.
     var closed: Set<UUID> = [] { didSet { if closed != oldValue { keepShots() } } }
     /// The folder (its id) or the file whose name is just being written.
     var naming: String?
+    /// The folder made last, that still waits for its first name, and what it was made with.
+    @ObservationIgnored var justMade: (id: UUID, rev: Int, at: UUID?, files: Set<String>)?
     /// Where in the panel something carried would land.
     var landing: Landing?
     var sorted: [Shot] { order.sorted(shots, back: orderBack) }
@@ -160,6 +173,7 @@ final class Session {
         Files.learn(doc)
         var l = ShotList.load(doc.project.id)
         l.add(missing: doc.project)
+        every = l.shots
         shots = l.shots
         picks = (l.picks ?? []).map { k in
             var k = k
@@ -175,20 +189,29 @@ final class Session {
         filter = l.filter ?? ShotFilter()
         closed = l.closed ?? []
         nameShots()
+        showShots()
     }
 
     /// Every file is called what the person (or Claude, or the sorting) called it. The name it came with stays known.
     private func nameShots() {
         let given = doc.shelf.names
         Files.given = given
-        var n = shots
+        var n = every
         for k in n.indices {
             let came = n[k].original ?? n[k].name, now = given[n[k].file]
             (n[k].name, n[k].original) = (now ?? came, now == nil ? nil : came)
         }
+        guard n != every else { return }
+        every = n
+        showShots()
+        keepShots()
+    }
+    /// The panel has everything but what was taken out. (What came to the video since is back.)
+    private func showShots() {
+        let gone = doc.shelf.gone.subtracting(doc.shelf.gone.isEmpty ? [] : doc.project.mediaFiles), n = gone.isEmpty ? every : every.filter { !gone.contains($0.file) }
         guard n != shots else { return }
         shots = n
-        keepShots()
+        shelfPick.formIntersection(n.map(\.file))
     }
 
     static func open(_ id: UUID, store: DocStore) async throws -> Session {
@@ -356,10 +379,11 @@ final class Session {
         Files.learn(d)
         guard other else { return }
         picked = p.still(picked, cut: cutAt)
-        var l = ShotList(shots: shots)
+        var l = ShotList(shots: every)
         l.add(missing: d.project)
-        shots = l.shots
+        every = l.shots
         nameShots()
+        showShots()
         Files.reach(d.project.mediaFiles)
         if draft == nil { stage.show(played(p)) }
         wantCopies()
@@ -424,7 +448,7 @@ final class Session {
     func keepShots() {
         keeping?.cancel()
         keeping = nil
-        var l = ShotList(shots: shots, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil, filter: filter.isOn ? filter : nil, closed: closed.isEmpty ? nil : closed)
+        var l = ShotList(shots: every, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil, filter: filter.isOn ? filter : nil, closed: closed.isEmpty ? nil : closed)
         l.marked = range.map { [$0.lowerBound, $0.upperBound] }
         l.save(id)
     }
@@ -435,7 +459,10 @@ final class Session {
     }
 
     func add(_ new: [Shot]) {
-        for s in new where !shots.contains(where: { $0.file == s.file }) { shots.append(s) }
+        for s in new where !every.contains(where: { $0.file == s.file }) { every.append(s) }
+        showShots()
+        let back = doc.shelf.gone.intersection(new.map(\.file))
+        if !back.isEmpty { arrange(L("Add footage", "Přidat záběry")) { s, _ in s.gone.subtract(back) } }
         keepShots()
         tellShots()
     }
@@ -481,17 +508,20 @@ final class Session {
     }
 
     func update(_ file: String, _ change: (inout Shot) -> Void) {
-        guard let k = shots.firstIndex(where: { $0.file == file }) else { return }
-        change(&shots[k])
+        guard let k = every.firstIndex(where: { $0.file == file }) else { return }
+        change(&every[k])
+        showShots()
         keepShots()
     }
 
-    /// Takes files out of the project's list (those in the video stay).
+    /// Takes files out of the project's list (those in the video stay). One step back, the files on the disk stay too.
     func forget(_ files: Set<String>) {
-        let used = p.mediaFiles
-        if !files.isDisjoint(with: used) { Desk.shared.say(L("What is in the video stays in the list.", "Co je ve videu, zůstane v seznamu.")) }
-        shots.removeAll { files.contains($0.file) && !used.contains($0.file) }
+        let used = files.intersection(p.mediaFiles), go = files.subtracting(used)
+        let stay = L("What is in the video stays in the list.", "Co je ve videu, zůstane v seznamu.")
+        guard !go.isEmpty else { return Desk.shared.say(stay) }
+        guard arrange(L("Take footage out of the project", "Vyřadit z projektu"), { s, _ in s.gone.formUnion(go) }) else { return }
         shelfPick = []
-        keepShots()
+        let n = Tongue.count(go.count, ("shot", "shots"), ("záběr", "záběry", "záběrů"))
+        Desk.shared.say(L("\(n) taken out of the project. ", "Z projektu vyřazeno: \(n). ") + (used.isEmpty ? "" : stay + " ") + L("\(Act.undo.keyName) takes it back.", "\(Act.undo.keyName) to vrátí."))
     }
 }

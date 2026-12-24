@@ -81,15 +81,14 @@ struct ShotsPanel: View {
                 }.padding(.horizontal, 40)
             } else {
                 ShelfView(s: s, list: list, used: used)
-                if !s.shelfPick.isEmpty {
-                    HStack(spacing: 6) {
-                        Button(L("Insert", "Vložit")) { s.putPicked(.insert) }.buttonStyle(Main()).help(Act.insert.hint())
-                        Button(L("On top", "Navrch")) { s.putPicked(.over) }.buttonStyle(Plain()).help(Act.over.hint())
-                        Button(L("At the end", "Na konec")) { s.putPicked(.end) }.buttonStyle(Plain())
-                        Spacer(minLength: 0)
-                        PlaceMenu(s: s)
-                    }.padding(10).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
-                }
+                // (always there: one that came only with a selection covered what was just clicked)
+                HStack(spacing: 6) {
+                    Button(L("Insert", "Vložit")) { s.putPicked(.insert) }.buttonStyle(Main()).help(Act.insert.hint())
+                    Button(L("On top", "Navrch")) { s.putPicked(.over) }.buttonStyle(Plain()).help(Act.over.hint())
+                    Button(L("At the end", "Na konec")) { s.putPicked(.end) }.buttonStyle(Plain())
+                    Spacer(minLength: 0)
+                    PlaceMenu(s: s)
+                }.disabled(s.shelfPick.isEmpty).padding(.horizontal, 10).padding(.vertical, 8).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
             }
         }
     }
@@ -106,8 +105,8 @@ private struct OrderMenu: View {
             Toggle(L("The other way round", "Obráceně"), isOn: Binding { s.orderBack } set: { s.orderBack = $0 })
             if !s.doc.shelf.folders.isEmpty {
                 Divider()
-                Button(L("Open all folders", "Otevřít všechny složky")) { s.closed = [] }
-                Button(L("Close all folders", "Zavřít všechny složky")) { s.closed = Set(s.doc.shelf.folders.map(\.id)); s.shelfPick = s.shelfPick.filter { s.doc.shelf.place[$0] == nil } }
+                Button(L("Open all folders", "Otevřít všechny složky")) { s.shut = [] }
+                Button(L("Close all folders", "Zavřít všechny složky")) { s.shut = Set(s.doc.shelf.folders.map(\.id)); s.shelfPick = s.shelfPick.filter { s.doc.shelf.place[$0] == nil } }
             }
         } label: { Image(systemName: "arrow.up.arrow.down").foregroundStyle(changed ? Ink.pick : Ink.soft) }
             .menuStyle(.button).menuIndicator(.hidden).buttonStyle(Plain(bare: true)).fixedSize()
@@ -145,6 +144,7 @@ private struct FilterRow: View {
 @MainActor
 private func click(_ s: Session, _ shot: Shot) {
     let m = NSEvent.modifierFlags.union(NSApp.currentEvent?.modifierFlags ?? [])
+    Keys.leaveText()
     s.picked = []
     if m.contains(.command) { if s.shelfPick.contains(shot.file) { s.shelfPick.remove(shot.file) } else { s.shelfPick.insert(shot.file) }; return }
     if m.contains(.shift) {

@@ -131,7 +131,7 @@ enum SelfDrive {
             let f: Carried
             if parts[0].hasPrefix("/") { f = Carried(parts[0], p, w) } else if parts[0].hasPrefix("folder ") {
                 guard let x = s.doc.shelf.folders.first(where: { $0.name == parts[0].dropFirst(7) }) else { throw EditError("no such folder") }
-                _ = Held.take(.folder(x.id), s.doc.shelf.all(s.shots.map(\.file), in: x.id))
+                _ = Held.take(.folders([x.id]), s.doc.shelf.all(s.shots.map(\.file), in: x.id))
                 f = Carried(Held.text, p, w)
             } else {
                 let some = parts[0].dropFirst(5).components(separatedBy: "|").compactMap { n in s.shots.first { $0.name == n }?.file }

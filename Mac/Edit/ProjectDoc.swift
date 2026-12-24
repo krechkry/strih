@@ -697,7 +697,7 @@ struct ProjectDoc: Codable {
     /// Footage that isn't in the video (yet).
     var unused: [Spoken] {
         let used = project.mediaFiles
-        return spoken.filter { s in !used.contains(s.media) && (s.path != nil || listed?.contains(s.media) ?? true) }
+        return spoken.filter { s in !used.contains(s.media) && !shelf.gone.contains(s.media) && (s.path != nil || listed?.contains(s.media) ?? true) }
     }
 
     /// The words of a file from a speech model.

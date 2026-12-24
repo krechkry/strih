@@ -44,6 +44,7 @@ import XCTest
         // nobody knows what it is: a short one is an effect without a name, a longer one stays where it is
         let short = sound("001", ear(1.5, ["tap": 0.3]) { $0.hiss = -20; $0.sway = 4 })
         XCTAssertEqual(short.drawer, .effects)
+        XCTAssertTrue(short.nameless)
         XCTAssertNil(short.name)
         XCTAssertNil(sound("001", ear(12, ["tap": 0.3])).drawer)
         // two things heard the same: it doesn't choose
@@ -79,6 +80,7 @@ import XCTest
         XCTAssertEqual(Sorting.Words("mixkit-fast-whoosh-transition-1490.wav").cleaned, "Fast whoosh transition")
         XCTAssertEqual(Sorting.Words("ES_Gentle Rain - Epidemic Sound").cleaned, "Gentle Rain")
         XCTAssertEqual(Sorting.Words("123456__somebody__door-front-closing-a").cleaned, "Door front closing")
+        XCTAssertFalse(sound("krk", ear(1.5, ["tap": 0.3])).nameless)
         // a good name stays, whatever is heard
         XCTAssertNil(sound("potlesk sál", ear(5, ["applause": 0.9])).name)
         var n = Sorting.Names(["Švih", "Klik"])

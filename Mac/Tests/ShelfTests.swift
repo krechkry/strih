@@ -168,6 +168,32 @@ import XCTest
         XCTAssertFalse(file.contains("Zvuky"))
     }
 
+    /// Footage taken out of the project comes back with one step, to the same folder.
+    func testTakenOut() throws {
+        var d = EditTests.doc()
+        d.arrange("Složka") { s in s.put(["a", "b"], in: s.make("Zvuky"), hand: true) }
+        d.arrange("Vyřadit") { $0.gone.formUnion(["a"]) }
+        XCTAssertEqual(d.shelf.gone, ["a"])
+        XCTAssertEqual(try JSONDecoder().decode(Shelf.self, from: JSONEncoder().encode(d.shelf)), d.shelf)
+        XCTAssertNotNil(d.shelf.place["a"])
+        XCTAssertEqual(d.log.last?.tidied, ["a"])
+        _ = try d.undo()
+        XCTAssertTrue(d.shelf.gone.isEmpty)
+    }
+
+    /// Folders that sorting has emptied go, one with something in it stays with the way to it.
+    func testEmptiedFolders() {
+        var s = Shelf()
+        let a = s.make("Kamera"), b = s.make("Karta", in: a), c = s.make("Zvuk", in: a), d = s.make("Fotky")
+        s.put(["x"], in: b, hand: true)
+        s.clear(a)
+        XCTAssertEqual(Set(s.folders.map(\.id)), [a, b, d])
+        s.put(["x"], in: d, hand: false)
+        s.clear(a)
+        XCTAssertEqual(s.folders.map(\.id), [d])
+        XCTAssertNil(s.folder(c))
+    }
+
     /// A state saved by build 2 has no folders in it.
     func testAnOlderProjectOpensTheSame() async throws {
         let p = EditTests.doc().project

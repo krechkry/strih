@@ -13,7 +13,7 @@ enum Sorting {
 
     /// The folders it sorts into. The word in the project (`Shelf.Folder.sort`) is the same in every language.
     enum Drawer: String, CaseIterable, Codable, Sendable {
-        case video, spoken, illustrative, photos, music, effects, ambience, voice
+        case video, spoken, illustrative, photos, music, effects, ambience, unnamed, voice
         var name: Both {
             switch self {
             case .video: Both("Video", "Video")
@@ -23,12 +23,15 @@ enum Sorting {
             case .music: Both("Music", "Hudba")
             case .effects: Both("Sound effects", "Zvukové efekty")
             case .ambience: Both("Ambience", "Atmosféry")
+            case .unnamed: Both("Without a name", "Bez jména")
             case .voice: Both("Voice", "Hlas")
             }
         }
+        /// Sounds are looked for by name, the order they were added in says nothing.
+        var byName: Bool { [.music, .effects, .ambience, .unnamed, .voice].contains(self) }
         /// The folder it lies in.
         var inside: Drawer? {
-            switch self { case .spoken, .illustrative: .video; case .ambience: .effects; default: nil }
+            switch self { case .spoken, .illustrative: .video; case .ambience, .unnamed: .effects; default: nil }
         }
     }
 
@@ -64,6 +67,8 @@ enum Sorting {
         var name: Both?
         /// What it was told by, or why it stays where it is.
         var why: Both
+        /// An effect whose name says nothing and nobody knows a better one: those are kept apart from the named ones.
+        var nameless = false
     }
 
     // MARK: Where it belongs
@@ -120,7 +125,11 @@ enum Sorting {
         }
         if told == .effects || told == .ambience, let told, e.length < 25 || told == .ambience { return named(told, nil, Both("by its name", "podle názvu")) }
         // Nothing this short is a song or a talk: it is an effect, only nobody knows which one.
-        if e.length < 6, talk < 0.2 { return named(.effects, plain(e), Both("a short sound, it isn't clear which", "krátký zvuk, není jasné jaký")) }
+        if e.length < 6, talk < 0.2 {
+            var g = named(.effects, plain(e), Both("a short sound, it isn't clear which", "krátký zvuk, není jasné jaký"))
+            g.nameless = bad && g.name == nil
+            return g
+        }
         // A place: many quiet things at once, nobody near and no music.
         if e.length >= 15, music < 0.42, talk < 0.6, place(e) > 0.45 { return named(.ambience, nil, Both("sounds of a place", "zvuky místa")) }
         return Guess(why: Both("it isn't clear what it is", "není jasné, co to je"))

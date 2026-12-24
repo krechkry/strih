@@ -164,7 +164,7 @@ enum Act: String, CaseIterable {
             case .export: s.map { !$0.p.clips.isEmpty || !$0.p.overlays.isEmpty } ?? false
             default: Desk.shared.session != nil
             }
-        case .delete, .deleteClose: s.map { !$0.picked.isEmpty || $0.range != nil || !$0.shelfPick.isEmpty } ?? false
+        case .delete, .deleteClose: s.map { !$0.picked.isEmpty || $0.range != nil || $0.hasShelfPick } ?? false
         case .cut, .copy, .trackUp, .trackDown: s.map { !$0.picked.isEmpty } ?? false
         case .paste: s != nil && Session.clipping != nil
         case .insert, .overwrite, .over: s.map { !$0.shelfPick.isEmpty } ?? false
@@ -178,7 +178,7 @@ enum Act: String, CaseIterable {
     }
     /// The name with what it will do now: with nothing selected some of them work on the marked part.
     var titleNow: String {
-        guard let s, s.picked.isEmpty, s.pickedCut == nil, s.part != nil, s.shelfPick.isEmpty || self != .delete else { return title }
+        guard let s, s.picked.isEmpty, s.pickedCut == nil, s.part != nil, !s.hasShelfPick || self != .delete else { return title }
         return switch self {
         case .delete: L("Delete the marked part", "Smazat označený úsek")
         case .deleteClose: L("Delete the marked part and close the gap", "Smazat označený úsek a zavřít mezeru")
@@ -214,6 +214,7 @@ enum Act: String, CaseIterable {
         case .split: s.split()
         // (held down it deletes once: after a keyframe the clip would go)
         case .delete where NSApp.currentEvent.map { $0.type == .keyDown && $0.isARepeat } ?? false: break
+        case .delete where s.picked.isEmpty && !s.folderPick.isEmpty: s.remove(folders: s.folderPick)
         case .delete: s.shelfPick.isEmpty || !s.picked.isEmpty ? s.removePicked() : s.forget(s.shelfPick)
         case .deleteClose: s.removePicked(close: true)
         case .cut: s.cutPicked()
@@ -221,7 +222,8 @@ enum Act: String, CaseIterable {
         case .paste: s.paste()
         case .trackUp: s.shift(1)
         case .trackDown: s.shift(-1)
-        case .selectAll: s.pickAll()
+        // (in the panel when something is selected there, on the timeline otherwise)
+        case .selectAll: if s.tab == .shots, s.picked.isEmpty, s.hasShelfPick { s.pickShelf() } else { s.pickAll() }
         case .copyStyle: s.copyLook()
         case .pasteStyle: s.pasteLook()
         case .trimStart: s.trimHere(leading: true)
@@ -272,6 +274,9 @@ enum Keys {
     /// Text is being written: plain keys are letters.
     static var typing: Bool { NSApp.keyWindow?.firstResponder is NSText || App.delegate.window?.firstResponder is NSText }
 
+    /// Something else was clicked: keys don't go to a field any more. (Its text stays, a name just written is kept.)
+    static func leaveText() { if typing { App.delegate.window?.makeFirstResponder(nil) } }
+
     /// A key is being chosen in Settings, everything goes there.
     static var catching: ((NSEvent) -> Bool)?
     /// A file of keys without the panel that picks one (only for the walks).
@@ -307,16 +312,17 @@ enum Keys {
                 if !s.pickedKeys.isEmpty { s.pickedKeys = []; return true }
                 if s.slipping { s.slipping = false; return true }
                 if !s.picked.isEmpty { s.picked = []; return true }
+                if s.hasShelfPick { s.unpickShelf(); return true }
                 if s.range != nil { s.range = nil; return true }
             }
             return false
         }
         // Enter: the crop is done
         if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.inPicture != nil, !s.isCovered { s.inPicture = nil; return true }
-        // Enter on one selected piece of footage: its name, as in the Finder
-        if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.tab == .shots, s.picked.isEmpty, s.shelfPick.count == 1, !s.isCovered, desk.settings == nil, let f = s.shelfPick.first {
-            s.naming = f
-            return true
+        // Enter on one selected piece of footage or a folder: its name, as in the Finder
+        if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.tab == .shots, s.picked.isEmpty, !s.isCovered, desk.settings == nil {
+            let some = s.shelfPick + s.folderPick.map(\.uuidString)
+            if some.count == 1 { s.naming = some[0]; return true }
         }
         // (with Cmd the menu takes it first, what isn't in the menu comes here)
         guard !typing, desk.session?.isCovered != true, desk.settings == nil else { return false }

@@ -715,7 +715,7 @@ final class TimelineView: NSView {
         let at = convert(e.locationInWindow, from: nil)
         last = at
         flags = e.modifierFlags
-        s.shelfPick = []
+        s.unpickShelf()
         take(spot(at), at, clicks: e.clickCount)
     }
     private func take(_ sp: Spot, _ at: CGPoint, clicks: Int) {

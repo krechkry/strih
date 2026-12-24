@@ -14,15 +14,18 @@ extension Session {
         return tidy { d in try d.arrange(what) { try body(&$0, id) } }
     }
 
-    /// What the panel shows, with the folders. Closed ones say how much is in them, a search opens them all.
-    var lines: [Shelf.Line] {
-        let some = filter.isOn || !looked.isEmpty
-        return doc.shelf.lines(asSeen(shown), closed: looked.isEmpty ? closed : [], some: some)
-    }
-    /// Among pictures the sounds come last: they have none, so they are lines there too.
+    /// What the panel shows, with the folders. Closed ones say how much is in them, a search or a filter opens them all.
+    var lines: [Shelf.Line] { doc.shelf.lines(asSeen(shown), closed: shut, some: isNarrow) }
+    /// Among pictures the sounds come last: they have none, so they are lines there too. Folders of sounds that sorting
+    /// has made go by name, as long as nobody asked for another order.
     private func asSeen(_ some: [Shot]) -> [String] {
-        if UserDefaults.standard.bool(forKey: ShotsPanel.asList) { return some.map(\.file) }
-        return (some.filter { $0.kind != .sound } + some.filter { $0.kind == .sound }).map(\.file)
+        var l = some
+        if !UserDefaults.standard.bool(forKey: ShotsPanel.asList) { l = l.filter { $0.kind != .sound } + l.filter { $0.kind == .sound } }
+        guard order == .added, !orderBack else { return l.map(\.file) }
+        let named = Set(doc.shelf.folders.filter { $0.sort.flatMap(Sorting.Drawer.init)?.byName == true }.map(\.id)), place = doc.shelf.place
+        guard !named.isEmpty else { return l.map(\.file) }
+        let inNamed = { (x: Shot) in place[x.file].map(named.contains) ?? false }
+        return (l.filter { !inNamed($0) } + ShotOrder.name.sorted(l.filter(inNamed), back: false)).map(\.file)
     }
     /// Footage in the order it has in the panel, folder after folder. `all`: in the closed ones too.
     func laid(_ all: Bool = false) -> [Shot] {
@@ -33,7 +36,16 @@ extension Session {
     /// What a menu or a drag is about: the one under the mouse, or everything selected when it is a part of it.
     func meant(_ shot: Shot) -> [Shot] { shelfPick.contains(shot.file) && shelfPick.count > 1 ? laid(true).filter { shelfPick.contains($0.file) } : [shot] }
 
-    /// A new folder, with what is selected in it. It waits for its name.
+    /// Select all in the panel: everything that can be seen there, or everything in the selected folders.
+    func pickShelf() {
+        guard !folderPick.isEmpty else { shelfPick = Set(laid().map(\.file)); return }
+        let all = isNarrow ? shown.map(\.file) : shots.map(\.file), files = Set(folderPick.flatMap { doc.shelf.all(all, in: $0) })
+        guard !files.isEmpty else { return }
+        shut.subtract(folderPick.reduce(into: Set<UUID>()) { $0.formUnion(doc.shelf.below($1)) })
+        shelfPick = files
+    }
+
+    /// A new folder, with what is selected in it. It waits for its name and is selected then, not what is in it.
     func newFolder(with files: Set<String> = [], in id: UUID? = nil) {
         tab = .shots
         let places = Set(files.map { doc.shelf.place[$0] }), at = id ?? (places.count == 1 ? places.first! : nil), name = L("New folder", "Nová složka")
@@ -44,6 +56,8 @@ extension Session {
             shelf.put(files, in: made, hand: true)
         }), let made else { return }
         closed.subtract(doc.shelf.way(made).map(\.id))
+        justMade = (made, doc.rev, at, files)
+        folderPick = [made]
         naming = made.uuidString
     }
 
@@ -52,7 +66,17 @@ extension Session {
         naming = nil
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines), word = L("Rename", "Přejmenovat")
         if let id = UUID(uuidString: what), let f = doc.shelf.folder(id) {
-            if f.name != n { arrange(word) { s, _ in s.rename(id, n) } }
+            guard f.name != n, !n.isEmpty else { return }
+            if let m = justMade, m.id == id, m.rev == doc.rev {
+                // made and named is one step back, not two. (Unless somebody did something in between.)
+                justMade = nil
+                let made = doc.undoWhat ?? word
+                tidy { d in
+                    guard d.rev == m.rev else { d.arrange(word) { $0.rename(id, n) }; return }
+                    _ = try d.undo()
+                    d.arrange(made) { s in s.make(n, in: m.at, id: id); s.put(m.files, in: id, hand: true) }
+                }
+            } else { arrange(word) { s, _ in s.rename(id, n) } }
             return
         }
         guard let shot = shots.first(where: { $0.file == what }), shot.name != n else { return }
@@ -64,24 +88,37 @@ extension Session {
         guard files.contains(where: { doc.shelf.place[$0] != id }) else { return }
         arrange(id == nil ? L("Out of the folder", "Ven ze složky") : L("Into a folder", "Do složky")) { s, _ in s.put(files, in: id, hand: true) }
         // (what can't be seen any more isn't selected either)
-        if let id, !closed.isDisjoint(with: doc.shelf.way(id).map(\.id)) { shelfPick.subtract(files) }
+        if let id, !shut.isDisjoint(with: doc.shelf.way(id).map(\.id)) { shelfPick.subtract(files) }
     }
-    func move(folder id: UUID, to: UUID?) { arrange(L("Move a folder", "Přesunout složku")) { s, _ in s.move(id, into: to) } }
+    func move(folders some: [UUID], to: UUID?) {
+        arrange(some.count > 1 ? L("Move folders", "Přesunout složky") : L("Move a folder", "Přesunout složku")) { s, _ in for f in some { s.move(f, into: to) } }
+    }
+    /// What a menu or a drag of a folder is about: that one, or all the selected when it is one of them. A folder inside
+    /// another one goes with it.
+    func meant(_ f: Shelf.Folder) -> [UUID] {
+        guard folderPick.contains(f.id), folderPick.count > 1 else { return [f.id] }
+        return doc.shelf.folders.map(\.id).filter { i in folderPick.contains(i) && !doc.shelf.way(i).dropLast().contains { folderPick.contains($0.id) } }
+    }
 
-    /// The folder goes, the footage stays: it is one level up.
-    func remove(folder id: UUID) {
-        guard let f = doc.shelf.folder(id) else { return }
-        let n = doc.shelf.all(shots.map(\.file), in: id).count
-        guard arrange(L("Delete a folder", "Smazat složku"), { s, _ in s.remove(id) }) else { return }
-        closed.remove(id)
-        if n > 0 { Desk.shared.say(L("The folder \(f.name) is gone, what was in it is one level up.", "Složka \(f.name) je pryč, co v ní bylo, je o úroveň výš.")) }
+    /// The folders go, the footage stays: it is one level up.
+    func remove(folders some: Set<UUID>) {
+        let gone = doc.shelf.folders.filter { some.contains($0.id) }, files = shots.map(\.file), one = gone.count == 1
+        guard !gone.isEmpty else { return }
+        let full = gone.contains { !doc.shelf.all(files, in: $0.id).isEmpty }
+        guard arrange(one ? L("Delete a folder", "Smazat složku") : L("Delete folders", "Smazat složky"), { s, _ in for f in gone { s.remove(f.id) } }) else { return }
+        closed.subtract(some)
+        folderPick = []
+        guard full else { return }
+        let back = L("\(Act.undo.keyName) takes it back.", "\(Act.undo.keyName) to vrátí.")
+        Desk.shared.say((one ? L("The folder \(gone[0].name) is gone, what was in it is one level up. ", "Složka \(gone[0].name) je pryč, co v ní bylo, je o úroveň výš. ")
+            : L("The folders are gone, what was in them is one level up. ", "Složky jsou pryč, co v nich bylo, je o úroveň výš. ")) + back)
     }
 
     /// Opens or closes a folder. `deep`: with everything in it.
     func fold(_ id: UUID, deep: Bool = false) {
         let some = deep ? doc.shelf.below(id) : [id]
-        if closed.contains(id) { closed.subtract(some) } else {
-            closed.formUnion(some)
+        if shut.contains(id) { shut.subtract(some) } else {
+            shut.formUnion(some)
             shelfPick.subtract(doc.shelf.all(Array(shelfPick), in: id))
         }
     }
@@ -96,7 +133,7 @@ extension Session {
 /// What is just carried from the panel. (The text that travels with it is for the timeline.)
 @MainActor
 enum Held {
-    enum What: Equatable { case files([String]), folder(UUID) }
+    enum What: Equatable { case files([String]), folders([UUID]) }
     private(set) static var what: What?
     private(set) static var text = ""
     static func take(_ w: What, _ files: [String]) -> NSItemProvider {
@@ -116,14 +153,14 @@ extension Session {
     func land(_ what: Held.What, in id: UUID?) {
         switch what {
         case .files(let f): move(f, to: id)
-        case .folder(let f): if doc.shelf.fits(f, into: id) { move(folder: f, to: id) }
+        case .folders(let f): move(folders: f.filter { doc.shelf.fits($0, into: id) }, to: id)
         }
     }
     /// Whether letting go here changes anything.
     func moves(_ what: Held.What, to id: UUID?) -> Bool {
         switch what {
         case .files(let f): f.contains { doc.shelf.place[$0] != id }
-        case .folder(let f): doc.shelf.fits(f, into: id) && doc.shelf.folder(f)?.inside != id
+        case .folders(let f): f.contains { doc.shelf.fits($0, into: id) && doc.shelf.folder($0)?.inside != id }
         }
     }
 }
@@ -132,6 +169,8 @@ extension Session {
 struct ShelfDrop: DropDelegate {
     let s: Session, folder: (CGPoint) -> UUID?
     static let types: [UTType] = [.fileURL, .plainText]
+    /// When something was let go here last: what the system still asks right after it isn't a new drag.
+    @MainActor private static var landed = Date.distantPast
     init(s: Session, into: UUID?) { (self.s, folder) = (s, { _ in into }) }
     /// One for a whole list, that knows what lies where: one of its own on every row makes scrolling three times slower.
     init(s: Session, at folder: @escaping (CGPoint) -> UUID?) { (self.s, self.folder) = (s, folder) }
@@ -139,15 +178,16 @@ struct ShelfDrop: DropDelegate {
     func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [.fileURL]) || info.hasItemsConforming(to: [.plainText]) && Held.what != nil }
     func dropEntered(info: DropInfo) { aim(info) }
     private func aim(_ info: DropInfo) {
+        guard Date().timeIntervalSince(Self.landed) > 0.4 else { return }
         let into = folder(info.location)
         guard info.hasItemsConforming(to: [.fileURL]) || Held.what.map({ s.moves($0, to: into) }) == true else { if s.landing != nil { s.landing = nil }; return }
         guard s.landing != Landing(into) else { return }
         s.landing = Landing(into)
-        guard let into, s.closed.contains(into) else { return }
+        guard let into, s.shut.contains(into) else { return }
         // a closed folder opens after a moment, the way to one inside it
         Task {
             try? await Task.sleep(for: .seconds(0.9))
-            if s.landing == .folder(into) { withAnimation(.easeOut(duration: 0.15)) { _ = s.closed.remove(into) } }
+            if s.landing == .folder(into) { withAnimation(.easeOut(duration: 0.15)) { _ = s.shut.remove(into) } }
         }
     }
     func dropUpdated(info: DropInfo) -> DropProposal? {
@@ -155,12 +195,13 @@ struct ShelfDrop: DropDelegate {
         aim(info)
         let into = folder(info.location)
         if info.hasItemsConforming(to: [.fileURL]) { return DropProposal(operation: .copy) }
-        if case .folder(let f)? = Held.what, f != into, !s.doc.shelf.fits(f, into: into) { return DropProposal(operation: .forbidden) }
+        if case .folders(let f)? = Held.what, !f.contains(where: { $0 == into || s.doc.shelf.fits($0, into: into) }) { return DropProposal(operation: .forbidden) }
         return DropProposal(operation: .move)
     }
     func dropExited(info: DropInfo) { s.landing = nil }
     func performDrop(info: DropInfo) -> Bool {
         s.landing = nil
+        Self.landed = Date()
         let into = folder(info.location)
         // (asked for files it can hand over a text too, so its kind is asked first)
         if info.hasItemsConforming(to: [.fileURL]) {
@@ -223,6 +264,11 @@ struct ShelfView: View {
     @State private var wide: CGFloat = 320
     /// The folder the rows at the top of the view belong to, once its own row is out of sight.
     @State private var top: UUID?
+    /// Goes up when the list has to begin from its start again.
+    @State private var turn = 0
+    @State private var seen = Seen()
+    /// Where in the list one is. (Not shown anywhere, so nothing is drawn again when it changes.)
+    private final class Seen { var y = 0.0, high = 0.0 }
 
     enum Row: Identifiable {
         case folder(Shelf.Folder, depth: Int, count: Int, open: Bool)
@@ -260,6 +306,19 @@ struct ShelfView: View {
         return out
     }
 
+    /// What of the footage is looked for.
+    private struct Narrow: Equatable {
+        let kind: Shot.Kind?, unused: Bool, looked: String
+        @MainActor init(_ s: Session) { (kind, unused, looked) = (s.filter.kind, s.filter.unused, s.looked) }
+        var all: Bool { kind == nil && !unused && looked.isEmpty }
+    }
+    /// The row a file is on.
+    private func place(_ file: String) -> String {
+        rows.first { r in
+            switch r { case .folder: false; case .shot(let x, _): x.file == file; case .cells(let some, _, _): some.contains { $0.file == file } }
+        }?.id ?? file
+    }
+
     /// The folder of the row that is at this height, when its own row is above.
     private func folder(at y: CGFloat, _ rows: [Row]) -> UUID? {
         guard y > 4 else { return nil }
@@ -290,7 +349,7 @@ struct ShelfView: View {
     }
 
     var body: some View {
-        let rows = rows
+        let rows = rows, total = rows.reduce(24) { $0 + $1.height }
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -301,7 +360,19 @@ struct ShelfView: View {
                     .padding(.horizontal, Self.side).padding(.bottom, 24).background(ShelfScroll.Finder())
                     .frame(maxWidth: .infinity, alignment: .top)
             }
-            .onScrollGeometryChange(for: UUID?.self) { g in folder(at: g.contentOffset.y, rows) } action: { _, id in top = id }
+            .onScrollGeometryChange(for: UUID?.self) { g in
+                (seen.y, seen.high) = (g.contentOffset.y, g.containerSize.height)
+                return folder(at: g.contentOffset.y, rows)
+            } action: { _, id in top = id }
+            .id(turn)
+            // what was found is seen from its first piece, and a list that got shorter than where one is begins again: the
+            // system would leave an empty place there
+            .onChange(of: Narrow(s)) { was, now in
+                turn += 1
+                guard now.all, !was.all, let f = s.shelfPick.first, s.shelfPick.count == 1 else { return }
+                DispatchQueue.main.async { reader.scrollTo(place(f), anchor: .center) }
+            }
+            .onChange(of: total) { was, now in if now < was, seen.y > max(0, now - seen.high) { turn += 1 } }
             .overlay(alignment: .top) { pinned(rows, reader) }
             .overlay { if s.landing == .top { RoundedRectangle(cornerRadius: 8).stroke(Ink.pick, lineWidth: 2).padding(3).allowsHitTesting(false) } }
             .onChange(of: s.naming) { _, n in if let n, list || UUID(uuidString: n) != nil { withAnimation { reader.scrollTo(n) } } }
@@ -357,9 +428,43 @@ struct FolderRow: View {
     let s: Session, f: Shelf.Folder, count: Int, open: Bool
     @State private var over = false
     var body: some View {
-        let aimed = s.landing == .folder(f.id), id = f.id.uuidString
+        let aimed = s.landing == .folder(f.id), id = f.id.uuidString, picked = s.folderPick.contains(f.id)
+        HStack(spacing: 0) {
+            // (the arrow only opens it: what is selected stays selected)
+            Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.faint).rotationEffect(.degrees(open ? 90 : 0))
+                .frame(width: 25, height: 30).contentShape(Rectangle()).onTapGesture(perform: fold)
+            name(id, aimed: aimed)
+        }
+        .padding(.trailing, 7).frame(maxWidth: .infinity).frame(height: 30)
+        .background(RoundedRectangle(cornerRadius: 6).fill(aimed ? Ink.pick.opacity(0.18) : picked ? Ink.raised : over ? Ink.control : .clear))
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(aimed ? Ink.pick : .clear, lineWidth: 1.5))
+        .onDrag {
+            let some = s.meant(f), files = s.laid(true).map(\.file)
+            return Held.take(.folders(some), some.flatMap { s.doc.shelf.all(files, in: $0) })
+        } preview: { Label(s.meant(f).count > 1 ? L("Folders: \(s.meant(f).count)", "Složky: \(s.meant(f).count)") : f.name, systemImage: "folder.fill").font(.system(size: 13, weight: .medium)).padding(8) }
+        .contextMenu { FolderMenu(s: s, f: f) }
+        .mouseOver { over = $0 }
+        .help(L("Click opens or closes it, with Option everything in it too. Enter gives it another name.", "Kliknutím se otevře nebo zavře, s Alt i všechno uvnitř. Enter ji přejmenuje."))
+        .accessibilityElement(children: .combine).accessibilityLabel(f.name).accessibilityValue("\(count)").accessibilityHint(open ? L("Open", "Otevřená") : L("Closed", "Zavřená"))
+        .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton).accessibilityAction { fold() }
+    }
+
+    private func fold() {
+        withAnimation(.easeOut(duration: 0.15)) { s.fold(f.id, deep: NSEvent.modifierFlags.contains(.option)) }
+    }
+    /// It is selected and opens or closes. With Cmd more of them are selected and nothing opens.
+    private func click() {
+        guard s.naming != f.id.uuidString else { return }
+        Keys.leaveText()
+        s.picked = []
+        if NSEvent.modifierFlags.union(NSApp.currentEvent?.modifierFlags ?? []).isDisjoint(with: [.command, .shift]) {
+            s.folderPick = [f.id]
+            fold()
+        } else if s.folderPick.contains(f.id) { s.folderPick.remove(f.id) } else { s.folderPick.insert(f.id) }
+    }
+
+    private func name(_ id: String, aimed: Bool) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.faint).rotationEffect(.degrees(open ? 90 : 0)).frame(width: 11)
             Image(systemName: open ? "folder" : "folder.fill").font(.system(size: 12)).foregroundStyle(aimed ? Ink.pick : Ink.soft).frame(width: 16)
             if s.naming == id { NameField(name: f.name) { s.rename(id, $0) } stop: { s.naming = nil } } else {
                 Text(f.name).font(.system(size: 12.5, weight: .semibold)).lineLimit(1).truncationMode(.middle)
@@ -371,16 +476,7 @@ struct FolderRow: View {
             }
             Text("\(count)").font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.faint)
         }
-        .padding(.horizontal, 7).frame(maxWidth: .infinity).frame(height: 30)
-        .background(RoundedRectangle(cornerRadius: 6).fill(aimed ? Ink.pick.opacity(0.18) : over ? Ink.control : .clear))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(aimed ? Ink.pick : .clear, lineWidth: 1.5))
-        .contentShape(Rectangle())
-        .onTapGesture { if s.naming != id { withAnimation(.easeOut(duration: 0.15)) { s.fold(f.id, deep: NSEvent.modifierFlags.contains(.option)) } } }
-        .onDrag { Held.take(.folder(f.id), s.doc.shelf.all(s.laid(true).map(\.file), in: f.id)) } preview: { Label(f.name, systemImage: "folder.fill").font(.system(size: 13, weight: .medium)).padding(8) }
-        .contextMenu { FolderMenu(s: s, f: f) }
-        .mouseOver { over = $0 }
-        .help(L("Click opens or closes it, with Option everything in it too", "Kliknutím se otevře nebo zavře, s Alt i všechno uvnitř"))
-        .accessibilityElement(children: .combine).accessibilityLabel(f.name).accessibilityValue("\(count)").accessibilityHint(open ? L("Open", "Otevřená") : L("Closed", "Zavřená")).accessibilityAddTraits(.isButton)
+        .frame(maxHeight: .infinity).contentShape(Rectangle()).onTapGesture(perform: click)
     }
 }
 
@@ -408,31 +504,33 @@ struct NameField: View {
 struct FolderMenu: View {
     let s: Session, f: Shelf.Folder
     var body: some View {
-        let inside = s.doc.shelf.all(s.laid(true).map(\.file), in: f.id)
-        Button(L("Rename", "Přejmenovat")) { s.naming = f.id.uuidString }
-        Button(L("New folder in it", "Nová složka uvnitř")) { s.newFolder(in: f.id) }
-        MoveMenu(s: s, now: f.inside, but: f.id) { s.move(folder: f.id, to: $0) }
-        if !inside.isEmpty {
+        let inside = s.doc.shelf.all(s.laid(true).map(\.file), in: f.id), some = s.meant(f), one = some.count == 1
+        if one {
+            Button(L("Rename (Enter)", "Přejmenovat (Enter)")) { s.naming = f.id.uuidString }
+            Button(L("New folder in it", "Nová složka uvnitř")) { s.newFolder(in: f.id) }
+        }
+        MoveMenu(s: s, now: f.inside, but: Set(some)) { s.move(folders: some, to: $0) }
+        if one, !inside.isEmpty {
             Button(L("Sort what is in it…", "Roztřídit, co je uvnitř…")) { s.sort(in: f.id) }
             Divider()
-            Button(L("Select everything in it (\(inside.count))", "Vybrat všechno uvnitř (\(inside.count))")) { s.closed.subtract(s.doc.shelf.below(f.id)); s.picked = []; s.shelfPick = Set(inside) }
+            Button(L("Select everything in it (\(inside.count))", "Vybrat všechno uvnitř (\(inside.count))")) { s.shut.subtract(s.doc.shelf.below(f.id)); s.picked = []; s.shelfPick = Set(inside) }
             Button(L("Put all of it at the end of the video", "Dát všechno na konec videa")) { s.put(s.laid(true).filter { inside.contains($0.file) }, at: s.stage.time, how: .end) }
         }
         Divider()
-        Button(L("Delete the folder, the footage stays", "Smazat složku, záběry zůstanou")) { s.remove(folder: f.id) }
+        Button(one ? L("Delete the folder, the footage stays", "Smazat složku, záběry zůstanou") : L("Delete the folders (\(some.count)), the footage stays", "Smazat složky (\(some.count)), záběry zůstanou")) { s.remove(folders: Set(some)) }
     }
 }
 
 /// Every folder as a place to go. `but`: not into this one and what is in it.
 struct MoveMenu: View {
     let s: Session, now: UUID?
-    var but: UUID?
+    var but: Set<UUID> = []
     var files: Set<String>?
     let go: (UUID?) -> Void
     private var all: [(id: UUID, name: String)] {
         var out: [(UUID, String)] = []
         func add(_ id: UUID?, _ depth: Int) {
-            for f in s.doc.shelf.inside(id) where f.id != but && depth < 40 { out.append((f.id, String(repeating: "    ", count: depth) + f.name)); add(f.id, depth + 1) }
+            for f in s.doc.shelf.inside(id) where !but.contains(f.id) && depth < 40 { out.append((f.id, String(repeating: "    ", count: depth) + f.name)); add(f.id, depth + 1) }
         }
         add(nil, 0)
         return out
