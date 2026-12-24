@@ -83,7 +83,8 @@ enum Tool: String, CaseIterable {
         case .trash: "Delete"
         }
     }
-    var name: String { loc(english) }
+    /// (no picture is an overlay here, every track is the same: that one name differs from the iPhone)
+    var name: String { self == .copyOver ? L("Copy above", "Kopie nad klip") : loc(english) }
     /// Its place in the bar. A longer name gets more, so it doesn't shrink.
     func wide(_ w: Double) -> Double { self == .copyOver || self == .transform && Tongue.czech ? max(w, 78) : w }
 

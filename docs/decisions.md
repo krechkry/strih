@@ -51,6 +51,8 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Skrytí, ztlumení, sólo a zámek stopy jsou normální úpravy: ukládají se do projektu a jdou vzít zpět.
 - Klip ze skupiny (Stack) ztratí na vyšší stopě efekty skupiny a appka to řekne. Skupiny přes víc stop jsou nápad pro 1.6.
 - Lupa v přehrávači mění jen pohled, nikdy video.
+- Tlačítko z iPhonu "Kopírovat jako překrytí" se na Macu jmenuje "Kopie nad klip". Krystof nechce v timeline slovo překrytí, ikona a místo v liště zůstaly.
+- Na macOS 15 appka na motion blur a plynulé zpomalení spadla (našel to test v CI): systém tam ještě neumí odpovědět, jestli je umí. Tam se teď použije jednodušší výpočet, na macOS 26 a novějším a na iPhonu se nemění nic.
 
 ## 2026-12-23: Mac 2.0, návrh okna (Mac / 2.0 / 03)
 - Směr podle Krystofa: jednoduché projekty hotové rychle, silné titulky, přepis, klipy z rozhovorů a Claude, který stříhá sám. Celá appka od zapnutí, ne jen střih. Popis v `docs/mac-native.md`.

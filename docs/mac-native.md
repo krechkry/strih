@@ -37,7 +37,7 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 ## Okno (2026-12-24)
 Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta ke všemu.** Každý nástroj má jedno místo. Lišta, menu i hledání otevřou vždycky to samé místo a to se na chvilku rozsvítí.
 
-- **Lišta** (`Mac/App/Tools.swift`) má ikony, jména, barvy a pořadí z iPhonu (`ToolGroups.swift`). Střih je rozbalený, Text a titulky, Rámeček, Vzhled a Zvuk jsou skupiny. Rozbalí se chvilku po najetí myší, nebo hned po kliknutí, dolů přes timeline, takže nezakryjí Play ani nastavení. Na konci zmrazit, pozpátku, kopírovat jako překrytí, vypnout a červené Smazat. Ukazuje jen to, co s označenou věcí opravdu něco udělá. V úzkém okně se skládá do skupin, nic nezmizí.
+- **Lišta** (`Mac/App/Tools.swift`) má ikony, jména, barvy a pořadí z iPhonu (`ToolGroups.swift`). Střih je rozbalený, Text a titulky, Rámeček, Vzhled a Zvuk jsou skupiny. Rozbalí se chvilku po najetí myší, nebo hned po kliknutí, dolů přes timeline, takže nezakryjí Play ani nastavení. Na konci zmrazit, pozpátku, Kopie nad klip (na iPhonu Kopírovat jako překrytí), vypnout a červené Smazat. Ukazuje jen to, co s označenou věcí opravdu něco udělá. V úzkém okně se skládá do skupin, nic nezmizí.
 - Když je na klipu něco zapnuté, jeho ikona i skupina svítí limetkově, vpravo má sekce tečku a šipku zpět na výchozí.
 - Nástroj, který mění obraz, přesune hlavu na věc, kterou mění. Jinak by člověk hýbal posuvníkem a nic neviděl.
 - **Záložky vlevo** mají jména a barvy skupin z lišty: Titulky, Vzhled (filtry, přechody, efekty), Zvuk (hudba, zvuky, oblíbené, Auto mix).
