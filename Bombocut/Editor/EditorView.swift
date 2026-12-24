@@ -1070,7 +1070,9 @@ struct EditorView: View {
                         ToolButton(icon: o.volume < 0.01 ? "speaker.slash" : "speaker.wave.2", label: "Volume") {
                             model.pause(); sheet = .volume
                         }
-                        if o.hasSound { audioFXButton }
+                        if o.hasSound {
+                            audioFXButton
+                        }
                         ToolButton(icon: "speedometer", label: "Speed") { openOverlay(.speed) }
                         if model.canSlip {
                             ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") {

@@ -19103,7 +19103,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tónina"
+            "value": "Tónina písničky"
           }
         }
       }
@@ -20984,6 +20984,442 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uložená sada efektů"
+          }
+        }
+      }
+    },
+    "Audio FX" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio FX"
+          }
+        }
+      }
+    },
+    "Voice" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlas"
+          }
+        }
+      }
+    },
+    "Space" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prostor"
+          }
+        }
+      }
+    },
+    "Devices" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zařízení"
+          }
+        }
+      }
+    },
+    "Mosquito" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komár"
+          }
+        }
+      }
+    },
+    "Buzzer" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bzučák"
+          }
+        }
+      }
+    },
+    "Fried" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fried"
+          }
+        }
+      }
+    },
+    "Echo" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Echo"
+          }
+        }
+      }
+    },
+    "Reverb" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reverb"
+          }
+        }
+      }
+    },
+    "Voice pitch" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Výška hlasu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pitch"
+          }
+        }
+      }
+    },
+    "Phone" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon"
+          }
+        }
+      }
+    },
+    "Megaphone" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megafon"
+          }
+        }
+      }
+    },
+    "Underwater" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pod vodou"
+          }
+        }
+      }
+    },
+    "Next door" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Za zdí"
+          }
+        }
+      }
+    },
+    "Robot" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Robot"
+          }
+        }
+      }
+    },
+    "Cassette" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kazeta"
+          }
+        }
+      }
+    },
+    "8D" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8D"
+          }
+        }
+      }
+    },
+    "Fan" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Větrák"
+          }
+        }
+      }
+    },
+    "Stutter" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koktání"
+          }
+        }
+      }
+    },
+    "Power cut" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Výpadek proudu"
+          }
+        }
+      }
+    },
+    "How long it takes" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jak dlouho trvá"
+          }
+        }
+      }
+    },
+    "Pitch" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Výška"
+          }
+        }
+      }
+    },
+    "Bass" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basy"
+          }
+        }
+      }
+    },
+    "Natural" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přirozeně"
+          }
+        }
+      }
+    },
+    "Street" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulice"
+          }
+        }
+      }
+    },
+    "Bubbles" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bubliny"
+          }
+        }
+      }
+    },
+    "One note" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden tón"
+          }
+        }
+      }
+    },
+    "Piece length" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délka kousku"
+          }
+        }
+      }
+    },
+    "Room" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokoj"
+          }
+        }
+      }
+    },
+    "Hall" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hala"
+          }
+        }
+      }
+    },
+    "Church" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostel"
+          }
+        }
+      }
+    },
+    "Octave down" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O oktávu níž"
+          }
+        }
+      }
+    },
+    "Octave up" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O oktávu výš"
+          }
+        }
+      }
+    },
+    "Tap an effect: it goes on and plays right away. Tap it again to take it off." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na efekt: zapne se a hned se přehraje. Dalším ťuknutím ho vypneš."
+          }
+        }
+      }
+    },
+    "It circles around your head, so listen with headphones." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krouží kolem hlavy, poslouchej ve sluchátkách."
+          }
+        }
+      }
+    },
+    "The sound slows down to a stop at the very end." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na úplném konci se zvuk zpomalí a zastaví."
+          }
+        }
+      }
+    },
+    "Its sound is off. Turn it up in Volume to hear the effects." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk je vypnutý. Přidej ho v Hlasitosti, ať efekty slyšíš."
+          }
+        }
+      }
+    },
+    "Works best on a voice on its own. Everything is made on your iPhone once and kept, so playback and export play the same sound." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejlíp funguje na samotném hlase. Všechno se vyrobí jednou v tvém iPhonu a uloží, takže náhled i export hrají stejný zvuk."
+          }
+        }
+      }
+    },
+    "The sound goes through them from the top down. Drag to change the order." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk jimi projde shora dolů. Přetažením změníš pořadí."
+          }
+        }
+      }
+    },
+    "The sound goes through them from the top down. Drag to change the order. Autotune is always first, it needs the clean voice." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk jimi projde shora dolů. Přetažením změníš pořadí. Autotune je vždycky první, potřebuje čistý hlas."
+          }
+        }
+      }
+    },
+    "Making the sound effects…" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyrábím zvukové efekty…"
+          }
+        }
+      }
+    },
+    "Tap %@. The effect is in there." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni na %@. Efekt je uvnitř."
+          }
+        }
+      }
+    },
+    "Audio FX: Autotune, echo, reverb, a phone line and more. Tap one and it plays right away. It's lime while one is on." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio FX: Autotune, echo, reverb, telefon a další. Ťukni na efekt a hned se přehraje. Když je nějaký zapnutý, svítí limetkově."
           }
         }
       }

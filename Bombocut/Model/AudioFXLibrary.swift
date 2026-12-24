@@ -63,7 +63,7 @@ extension AudioFXKind {
         case .echo: return "Echo"
         case .reverb: return "Reverb"
         case .pitch: return "Voice pitch"
-        case .phone: return "Telephone"
+        case .phone: return "Phone"
         case .megaphone: return "Megaphone"
         case .underwater: return "Underwater"
         case .wall: return "Next door"
@@ -109,15 +109,15 @@ extension AudioFXKind {
     /// The other slider (English key), nil: there is none.
     var secondTitle: String? {
         switch self {
-        case .mosquito, .buzzer: return "Pitch height"
+        case .mosquito, .buzzer: return "Pitch"
         case .fried: return "Bass"
-        case .echo: return "Echo time"
-        case .reverb: return "Room size"
+        case .echo: return "Time"
+        case .reverb: return "Size"
         case .pitch: return "Natural"
         case .megaphone: return "Street"
         case .underwater: return "Bubbles"
         case .robot: return "One note"
-        case .tape: return "Tape noise"
+        case .tape: return "Noise"
         case .orbit, .fan: return "Speed"
         case .stutter: return "Piece length"
         case .phone, .wall, .brake: return nil
