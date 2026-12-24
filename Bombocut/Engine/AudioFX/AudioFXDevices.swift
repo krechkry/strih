@@ -124,7 +124,7 @@ enum Megaphone {
 /// A cassette that has been in the car for twenty years: the speed drifts, the top end is gone, it hisses and
 /// sometimes drops out.
 enum OldTape {
-    nonisolated static func apply(_ s: inout FXSound, rate: Double, amount a: Double, hiss b: Double, loudness: Double) {
+    nonisolated static func apply(_ s: inout FXSound, rate: Double, amount a: Double, loudness: Double) {
         let n = s.count
         let into = FXMath.gain(-18 - loudness)
         // how far off the speed gets, as a share of the speed, for each of the movements
@@ -164,14 +164,16 @@ enum OldTape {
         }
         s.l = play(s.l)
         s.r = same ? s.l : play(s.r)
-        guard b > 0.005, let now = Loudness.of(s) else { return }
-        // the hiss sits at the same distance under every sound
-        let far = FXMath.gain(now - 0.691 + FXMath.mix(-38, -17, b.squareRoot()))
+    }
+
+    /// The hiss, at the same distance under every sound (`loudness`: how loud the sound is).
+    nonisolated static func hiss(_ s: inout FXSound, rate: Double, amount b: Double, loudness: Double) {
+        let far = FXMath.gain(loudness - 0.691 + FXMath.mix(-38, -17, b.squareRoot()))
         for side in 0..<2 {
             var noise = FXNoise(side == 0 ? 0x1234_5677 : 0x7F4A_7C15)
             var f = FilterBank([.high(900, rate: rate), .peak(5200, db: 5, q: 0.7, rate: rate), .low(9500, rate: rate)])
             var y = side == 0 ? s.l : s.r
-            for i in 0..<n where i < s.body { y[i] += Float(f.run(noise.next()) * far * 0.6) }
+            for i in 0..<min(s.count, s.body) { y[i] += Float(f.run(noise.next()) * far * 0.6) }
             if side == 0 { s.l = y } else { s.r = y }
         }
     }
@@ -214,19 +216,35 @@ enum Fan {
 /// St-st-stutter: the start of a word repeats, then the rest runs a little faster until it has caught up, so no word
 /// is lost and everything after stays in sync.
 enum Stutter {
-    nonisolated static func apply(_ s: inout FXSound, rate: Double, amount a: Double, slice b: Double) {
-        let n = s.count
+    nonisolated private static let faster = 1.45
+    /// Seconds from the start of a word to where the sound is itself again, at most.
+    nonisolated static let longest = 2.4
+
+    /// How long the repeated piece is, how many times it comes again, how long it takes to catch up (samples).
+    nonisolated private static func shape(rate: Double, amount a: Double, slice b: Double) -> (piece: Int, times: Int, chase: Int) {
         let piece = Int(FXMath.mix(0.06, 0.15, b) * rate), times = 2 + Int((2.4 * a).rounded())
+        return (piece, times, Int(Double(piece * times) * faster / (faster - 1)))
+    }
+
+    /// The words that stutter, out of how loud the sound is moment by moment (`levels`).
+    nonisolated static func spots(_ levels: [Double], count n: Int, rate: Double, amount a: Double, slice b: Double) -> [Int] {
+        let (piece, _, chase) = shape(rate: rate, amount: a, slice: b)
         let pause = FXMath.mix(1.8, 0.35, a)
-        let faster = 1.45
-        let extra = piece * times
-        let chase = Int(Double(extra) * faster / (faster - 1))
-        var spots: [Int] = []
+        var out: [Int] = []
         var free = 0
-        for o in onsets(FXMath.mono(s), rate: rate) where o >= free && o + piece + chase < n {
-            spots.append(o)
+        for o in onsets(levels, hop: Int(rate * 0.01)) where o >= free && o + piece + chase < n {
+            out.append(o)
             free = o + piece + chase + Int(pause * rate)
         }
+        return out
+    }
+
+    nonisolated static func apply(_ s: inout FXSound, rate: Double, amount a: Double, slice b: Double) {
+        let n = s.count
+        let (piece, times, chase) = shape(rate: rate, amount: a, slice: b)
+        let extra = piece * times
+        let spots = (s.known?.spots ?? spots(levels(FXMath.mono(s), rate: rate), count: n, rate: rate, amount: a, slice: b))
+            .filter { $0 >= 0 && $0 + piece + chase < n }
         guard !spots.isEmpty else { return }
         let xf = max(4, Int(rate * 0.004))
         let src = s
@@ -259,15 +277,20 @@ enum Stutter {
         s.l = l; s.r = r
     }
 
-    /// Where words start: the level jumps up after a quieter moment.
-    nonisolated static func onsets(_ x: [Float], rate: Double) -> [Int] {
+    /// How loud every hundredth of a second is.
+    nonisolated static func levels(_ x: [Float], rate: Double) -> [Double] {
         let hop = Int(rate * 0.01)
-        guard hop > 0, x.count > hop * 12 else { return [] }
-        let e: [Double] = (0..<(x.count / hop)).map { f in
+        guard hop > 0 else { return [] }
+        return (0..<(x.count / hop)).map { f in
             var v = 0.0
             for i in (f * hop)..<((f + 1) * hop) { v += Double(x[i]) * Double(x[i]) }
             return (v / Double(hop)).squareRoot()
         }
+    }
+
+    /// Where words start: the level jumps up after a quieter moment.
+    nonisolated static func onsets(_ e: [Double], hop: Int) -> [Int] {
+        guard e.count >= 12 else { return [] }
         let loud = e.sorted()[Int(Double(e.count - 1) * 0.95)]
         guard loud > 1e-5 else { return [] }
         var out: [Int] = []

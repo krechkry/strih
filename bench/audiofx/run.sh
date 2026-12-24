@@ -2,6 +2,7 @@
 # Audio FX on the Mac, without the simulator. Usage:
 #   bench/audiofx/run.sh test                 the effect tests (Tests/AudioFXTests.swift)
 #   bench/audiofx/run.sh speed [FILE [part]]  time for a minute of sound, every effect (part: a clip of 10 s out of it)
+#   bench/audiofx/run.sh long FILE MIN [KIND] a long sound piece by piece: time and the most memory it took
 #   bench/audiofx/run.sh demo VOICES OUT      listening samples: every sound in VOICES through every effect
 # Everything it builds goes to $AUDIOFX_BUILD (default: the temporary folder).
 set -e

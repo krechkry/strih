@@ -6,10 +6,11 @@ import Foundation
 /// Two effects made of the same parts, both picked by Krystof (2026-12-24): the mosquito is still a voice, the buzzer a machine.
 enum Mosquito {
     /// The key and the pitch of the voice.
-    nonisolated private static func listen(_ mono: [Float], rate: Double) -> (track: Autotune.PitchTrack, key: MusicKey, middle: Double)? {
+    nonisolated private static func listen(_ mono: [Float], rate: Double, known: FXKnown?) -> (track: Autotune.PitchTrack, key: MusicKey, middle: Double)? {
         let track = Autotune.pitch(mono, rate: rate)
-        guard let middle = VoiceShift.middle(track) else { return nil }
-        return (VoiceShift.filled(track, mono: mono, rate: rate), KeyDetect.key(fromPitch: track) ?? MusicKey(tonic: 0, minor: false), middle)
+        guard let middle = known == nil ? VoiceShift.middle(track) : known?.middle else { return nil }
+        let key = known == nil ? KeyDetect.key(fromPitch: track) : known?.key
+        return (VoiceShift.filled(track, mono: mono, rate: rate), key ?? MusicKey(tonic: 0, minor: false), middle)
     }
 
     nonisolated private static func midi(_ hz: Double) -> Double { 69 + 12 * log2(hz / 440) }
@@ -59,7 +60,7 @@ enum Mosquito {
     /// Mosquito: the voice itself, far up and hard tuned, with a small head.
     nonisolated static func apply(_ s: inout FXSound, rate: Double, amount a: Double, height b: Double) {
         let mono = FXMath.mono(s)
-        if let v = listen(mono, rate: rate) {
+        if let v = listen(mono, rate: rate, known: s.known) {
             let to = notes(v, target: v.middle * pow(FXMath.glide(300, 560, b) / v.middle, 0.35 + 0.65 * a))
             let ratio = zip(v.track.f0, to).map { $0 > 0 ? $1 / $0 : 1 }
             (s.l, s.r) = VoiceShift.run(s, mono: mono, rate: rate, track: v.track, ratio: ratio, throat: 1 + 0.32 * a)
@@ -73,7 +74,7 @@ enum Mosquito {
     nonisolated static func buzzer(_ s: inout FXSound, rate: Double, amount a: Double, height b: Double) {
         let n = s.count
         var mono = FXMath.mono(s)
-        guard let v = listen(mono, rate: rate) else {
+        guard let v = listen(mono, rate: rate, known: s.known) else {
             nasal(&s, rate: rate, low: 200 + 220 * a, amount: a, top: 9500)
             return
         }
@@ -132,13 +133,15 @@ enum PitchFX {
 enum RobotFX {
     nonisolated static func apply(_ s: inout FXSound, rate: Double, amount: Double, oneNote: Double) {
         guard oneNote > 0.005 else {
-            (s.l, s.r) = Autotune.process(s.l, s.r, rate: rate, fx: AutotuneFX(robo: amount))
+            var tune = AutotuneFX(robo: amount)
+            tune.found = s.known?.key
+            (s.l, s.r) = Autotune.process(s.l, s.r, rate: rate, fx: tune)
             return
         }
         let mono = FXMath.mono(s)
         let heard = Autotune.pitch(mono, rate: rate)
-        if let middle = VoiceShift.middle(heard) {
-            let key = KeyDetect.key(fromPitch: heard) ?? MusicKey(tonic: 0, minor: false)
+        if let middle = s.known == nil ? VoiceShift.middle(heard) : s.known?.middle {
+            let key = (s.known == nil ? KeyDetect.key(fromPitch: heard) : s.known?.key) ?? MusicKey(tonic: 0, minor: false)
             let track = VoiceShift.filled(heard, mono: mono, rate: rate)
             func midi(_ hz: Double) -> Double { 69 + 12 * log2(hz / 440) }
             let flat = Autotune.snap(midi(middle), notes: key.notes, last: nil)

@@ -42,31 +42,49 @@ enum AudioFXKind: String, Codable, CaseIterable, Hashable, Sendable {
 /// One effect as set on a clip or a sound.
 struct AudioFXItem: Codable, Hashable, Sendable {
     var extra = Extra()
-    var kind: AudioFXKind
+    /// The effect's name in files. One this version doesn't know (from a newer app) stays in its place, plays nothing
+    /// and goes back into the file as it was.
+    var name: String
     /// The main slider, 0 to 1 (0: no effect; Pitch: 0.5 is the voice as it is, 0 an octave down, 1 an octave up).
     var amount: Double
     /// The other slider, 0 to 1 (what it does depends on the effect).
     var second: Double
 
+    var kind: AudioFXKind? { AudioFXKind(rawValue: name) }
+
     init(_ kind: AudioFXKind, amount: Double? = nil, second: Double? = nil) {
-        self.kind = kind
+        name = kind.rawValue
         self.amount = amount ?? kind.defaults.amount
         self.second = second ?? kind.defaults.second
+    }
+
+    enum CodingKeys: String, CodingKey { case extra, name = "kind", amount, second }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        let usual: (amount: Double, second: Double) = AudioFXKind(rawValue: name)?.defaults ?? (0, 0)
+        amount = (try? c.decodeIfPresent(Double.self, forKey: .amount)) ?? usual.amount
+        second = (try? c.decodeIfPresent(Double.self, forKey: .second)) ?? usual.second
+        extra = try c.decode(Extra.self, forKey: .extra)
     }
 
     var a: Double { min(max(amount.isFinite ? amount : 0, 0), 1) }
     var b: Double { min(max(second.isFinite ? second : 0, 0), 1) }
 
-    /// It changes nothing at this setting.
-    var idle: Bool { kind == .pitch ? abs(a - 0.5) < 0.005 : a < 0.005 }
+    /// It changes nothing at this setting (or this version doesn't know it).
+    var idle: Bool {
+        guard let kind else { return true }
+        return kind == .pitch ? abs(a - 0.5) < 0.005 : a < 0.005
+    }
 
     /// It rings on after the clip, or it depends on where the clip starts and ends: made from the clip's own stretch
-    /// only (a word that was cut out must not echo into it). The others are made from the whole file, so trimming
+    /// only (a word that was cut out must not echo into it). The others are made from more than the clip, so trimming
     /// needs no new sound.
     var placed: Bool {
         switch kind {
-        case .echo, .reverb, .wall, .brake: return true
-        case .megaphone: return b > 0.005
+        case .echo?, .reverb?, .wall?, .brake?: return true
+        case .megaphone?: return b > 0.005
         default: return false
         }
     }
@@ -80,16 +98,11 @@ struct FXSound {
     var body: Int
     /// Which sample of the source the first one is (slow movements go on over a cut).
     var start = 0
+    /// What was heard in the whole sound, when this is only a piece of a long one (nil: this is all of it).
+    var known: FXKnown?
 
     var count: Int { l.count }
     var same: Bool { l == r }
-
-    /// Makes room for `n` more samples of silence at the end.
-    mutating func ring(_ n: Int) {
-        guard n > 0 else { return }
-        l.append(contentsOf: repeatElement(0, count: n))
-        r.append(contentsOf: repeatElement(0, count: n))
-    }
 }
 
 enum AudioFX {
@@ -105,49 +118,60 @@ enum AudioFX {
 
     /// The sound with the effects on it. `range`: the clip's stretch of the source (nil: all of it). Comes back
     /// `range` long plus the tail; `body` says where the tail starts. No effects: the stretch as it was.
-    ///
-    /// How much louder or quieter an effect has to be made is always measured on the whole source, so the pieces of
-    /// a clip that was cut up all have the same level, and a clip split in two has no seam.
     nonisolated static func render(_ l: [Float], _ r: [Float], rate: Double, chain: [AudioFXItem],
                                    range: Range<Int>? = nil) -> FXSound {
         let n = min(l.count, r.count)
+        let whole = FXSound(l: l.count == n ? l : Array(l[0..<n]), r: r.count == n ? r : Array(r[0..<n]), body: n)
+        let tape = FXTape(whole, rate: rate)
+        if let out = try? run(tape, chain: chain, range: range), let s = try? out.sound(0..<out.count) { return s }
         let cut = (range ?? 0..<n).clamped(to: 0..<n)
-        let items = chain.filter { !$0.idle }
-        guard !cut.isEmpty, !items.isEmpty else {
-            return FXSound(l: Array(l[cut]), r: Array(r[cut]), body: cut.count, start: cut.lowerBound)
-        }
+        return FXSound(l: Array(whole.l[cut]), r: Array(whole.r[cut]), body: cut.count, start: cut.lowerBound)
+    }
+
+    /// The same for a sound of any length (it is changed on the way). `tick` hears how far it is, 0 to 1, and stops
+    /// it by throwing.
+    ///
+    /// How much louder or quieter an effect has to be made is always measured on the whole source, so the pieces of
+    /// a clip that was cut up all have the same level, and a clip split in two has no seam.
+    nonisolated static func run(_ source: FXTape, chain: [AudioFXItem], range: Range<Int>? = nil,
+                                tick: (Double) throws -> Void = { _ in }) throws -> FXTape {
+        let n = source.count, rate = source.rate
+        let cut = (range ?? 0..<n).clamped(to: 0..<n)
+        let steps = chain.filter { !$0.idle }.flatMap(Self.steps)
+        guard !cut.isEmpty, !steps.isEmpty else { return try source.copy(cut, body: cut.count) }
         // the whole source on its way through the effects, and from the first effect that rings on also the clip's piece
-        var whole = FXSound(l: l.count == n ? l : Array(l[0..<n]), r: r.count == n ? r : Array(r[0..<n]), body: n)
+        var whole = source
         // a file that starts in the middle of a sound: the effects shouldn't hear a knock
-        fadeIn(&whole, rate: rate)
-        var piece: FXSound?
+        try fadeIn(whole)
+        var piece: FXTape?
         var bent = false
-        let steps = items.flatMap(Self.steps)
         for (i, step) in steps.enumerated() {
-            if step.placed && piece == nil { piece = stretch(whole, cut, rate: rate) }
-            guard var p = piece else {
-                level(step, &whole, rate: rate)
+            func part(_ f: Double) throws { try tick((Double(i) + f) / Double(steps.count + 1)) }
+            if step.placed && piece == nil { piece = try stretch(whole, cut) }
+            guard let p = piece else {
+                whole = try level(step, whole, tick: part)
                 continue
             }
             // all of the source is the clip: nothing else to measure
             if cut.count == n || step.part == .brake {
-                level(step, &p, rate: rate)
-            } else if let before = Loudness.of(whole) {
-                apply(step, to: &whole, rate: rate, loudness: before)
-                let k = same(before, Loudness.of(whole))
-                apply(step, to: &p, rate: rate, loudness: before)
-                p.gain(k)
+                piece = try level(step, p, tick: part)
+            } else if let before = try whole.loudness() {
+                let after = try apply(step, to: whole, loudness: before) { try part($0 * 0.5) }
+                let k = same(before, try after.loudness())
+                let q = try apply(step, to: p, loudness: before) { try part(0.5 + $0 * 0.5) }
+                q.turn(k)
+                piece = q
                 // the last step: the whole one was only needed to measure
-                if i < steps.count - 1 { whole.gain(k) }
+                if i < steps.count - 1 { after.turn(k); whole = after }
             }
             bent = bent || step.bends
-            piece = p
         }
-        var s = piece ?? stretch(whole, cut, rate: rate)
+        var s = try piece ?? stretch(whole, cut)
         // an effect that overdrives makes a jump out of the soft edge: the start gets it again
-        if bent { fadeIn(&s, rate: rate) }
-        limit(&s, rate: rate)
-        trimTail(&s, rate: rate)
+        if bent { try fadeIn(s) }
+        s = try limit(s)
+        try trimTail(s)
+        try tick(1)
         return s
     }
 
@@ -158,38 +182,59 @@ enum AudioFX {
 
     // MARK: One effect
 
-    /// An effect is one step, the megaphone two: the horn, then the street that answers.
+    /// An effect is one step, some are two: the horn of the megaphone, then the street that answers; the water, then
+    /// the bubbles; the cassette, then its hiss.
     private struct Step {
-        enum Part { case effect, street, brake }
+        enum Part { case effect, street, brake, bubbles, hiss }
         var item: AudioFXItem
+        var kind: AudioFXKind
         var part = Part.effect
         var placed: Bool
         /// It overdrives: soft edges don't stay soft.
         var bends: Bool {
-            switch item.kind {
+            switch kind {
             case .mosquito, .buzzer, .fried, .phone, .tape: return true
             case .megaphone: return part != .street
             default: return false
             }
         }
+        /// Seconds it has to hear before and after a piece of a long sound.
+        var around: (before: Double, after: Double) {
+            switch kind {
+            case .echo, .reverb, .wall: return (AudioFX.ringing(item), 0.1)
+            case .megaphone: return part == .street ? (AudioFX.ringing(item), 0.1) : (0.4, 0.1)
+            case .mosquito, .buzzer, .robot: return (0.7, 0.5)
+            case .fried, .phone: return (0.8, 0.1)
+            case .orbit: return (1, 0.1)
+            case .stutter: return (Stutter.longest, Stutter.longest)
+            case .pitch: return (0.4, 0.4)
+            case .underwater, .tape, .fan, .brake: return (0.4, 0.1)
+            }
+        }
     }
 
     nonisolated private static func steps(_ item: AudioFXItem) -> [Step] {
-        switch item.kind {
+        guard let kind = item.kind else { return [] }
+        let main = Step(item: item, kind: kind, placed: item.placed)
+        func more(_ part: Step.Part) -> Step { Step(item: item, kind: kind, part: part, placed: item.placed) }
+        switch kind {
         case .megaphone:
-            let horn = Step(item: item, placed: false)
-            return item.placed ? [horn, Step(item: item, part: .street, placed: true)] : [horn]
-        case .brake: return [Step(item: item, part: .brake, placed: true)]
-        default: return [Step(item: item, placed: item.placed)]
+            let horn = Step(item: item, kind: kind, placed: false)
+            return item.placed ? [horn, more(.street)] : [horn]
+        case .underwater: return item.b > 0.005 ? [main, more(.bubbles)] : [main]
+        case .tape: return item.b > 0.005 ? [main, more(.hiss)] : [main]
+        case .brake: return [more(.brake)]
+        default: return [main]
         }
     }
 
     /// One step, as loud after it as before (the brake only touches the end: the rest stays as it was).
-    nonisolated private static func level(_ step: Step, _ s: inout FXSound, rate: Double) {
+    nonisolated private static func level(_ step: Step, _ s: FXTape, tick: (Double) throws -> Void) throws -> FXTape {
         // very short or silent: nothing to work on
-        guard s.body > 0, let before = Loudness.of(s) else { return }
-        apply(step, to: &s, rate: rate, loudness: before)
-        if step.part != .brake { s.gain(same(before, Loudness.of(s))) }
+        guard s.body > 0, let before = try s.loudness() else { return s }
+        let out = try apply(step, to: s, loudness: before, tick: tick)
+        if step.part != .brake { out.turn(same(before, try out.loudness())) }
+        return out
     }
 
     /// The gain that brings a sound back to the loudness it had.
@@ -198,11 +243,30 @@ enum AudioFX {
         return pow(10, min(max(before - after, -60), 40) / 20)
     }
 
-    nonisolated private static func apply(_ step: Step, to s: inout FXSound, rate: Double, loudness: Double) {
-        let item = step.item, a = item.a, b = item.b
+    nonisolated private static func apply(_ step: Step, to s: FXTape, loudness: Double, tick: (Double) throws -> Void) throws -> FXTape {
+        let rate = s.rate, item = step.item
+        if step.part == .brake { return try s.ending(10) { Brake.apply(&$0, rate: rate, amount: item.a) } }
         let rings = step.placed ? ringing(item) : 0
-        s.ring(min(max(0, Int(rate * longestTail) - (s.count - s.body)), Int(rate * rings)))
-        switch item.kind {
+        let ring = min(max(0, Int(rate * longestTail) - (s.count - s.body)), Int(rate * rings))
+        var known: FXKnown?
+        if !s.short {
+            var k = FXKnown()
+            switch step.kind {
+            case .mosquito, .buzzer, .robot: (k.middle, k.key) = try s.voice()
+            case .stutter: k.spots = Stutter.spots(try s.levels(), count: s.count, rate: rate, amount: item.a, slice: item.b)
+            default: break
+            }
+            known = k
+        }
+        let around = step.around
+        return try s.through(ring: ring, before: around.before, after: around.after, known: known, tick: tick) {
+            play(step, on: &$0, rate: rate, loudness: loudness)
+        }
+    }
+
+    nonisolated private static func play(_ step: Step, on s: inout FXSound, rate: Double, loudness: Double) {
+        let a = step.item.a, b = step.item.b
+        switch step.kind {
         case .mosquito: Mosquito.apply(&s, rate: rate, amount: a, height: b)
         case .buzzer: Mosquito.buzzer(&s, rate: rate, amount: a, height: b)
         case .fried: Fried.apply(&s, rate: rate, amount: a, bass: b, loudness: loudness)
@@ -213,19 +277,23 @@ enum AudioFX {
         case .megaphone:
             if step.part == .street { Megaphone.street(&s, rate: rate, amount: b) }
             else { Megaphone.horn(&s, rate: rate, amount: a, loudness: loudness) }
-        case .underwater: Underwater.apply(&s, rate: rate, amount: a, bubbles: b, loudness: loudness)
+        case .underwater:
+            if step.part == .bubbles { Underwater.bubbles(&s, rate: rate, amount: b, loudness: loudness) }
+            else { Underwater.apply(&s, rate: rate, amount: a) }
         case .wall: Wall.apply(&s, rate: rate, amount: a)
         case .robot: RobotFX.apply(&s, rate: rate, amount: a, oneNote: b)
-        case .tape: OldTape.apply(&s, rate: rate, amount: a, hiss: b, loudness: loudness)
+        case .tape:
+            if step.part == .hiss { OldTape.hiss(&s, rate: rate, amount: b, loudness: loudness) }
+            else { OldTape.apply(&s, rate: rate, amount: a, loudness: loudness) }
         case .orbit: Orbit.apply(&s, rate: rate, amount: a, speed: b)
         case .fan: Fan.apply(&s, rate: rate, amount: a, speed: b)
         case .stutter: Stutter.apply(&s, rate: rate, amount: a, slice: b)
-        case .brake: Brake.apply(&s, rate: rate, amount: a)
+        case .brake: break
         }
     }
 
     /// Seconds an effect rings on after the sound ends.
-    nonisolated private static func ringing(_ item: AudioFXItem) -> Double {
+    nonisolated fileprivate static func ringing(_ item: AudioFXItem) -> Double {
         switch item.kind {
         case .echo: return Echo.tail(amount: item.a, time: item.b)
         case .reverb: return Room.tail(size: item.b)
@@ -238,63 +306,67 @@ enum AudioFX {
     // MARK: Edges
 
     /// The clip's stretch out of the whole sound, with soft edges (see `edge`).
-    nonisolated private static func stretch(_ s: FXSound, _ cut: Range<Int>, rate: Double) -> FXSound {
-        let e = min(Int(rate * edge), cut.count)
+    nonisolated private static func stretch(_ s: FXTape, _ cut: Range<Int>) throws -> FXTape {
+        let e = min(Int(s.rate * edge), cut.count)
         let more = min(e, s.count - cut.upperBound)
-        var out = FXSound(l: Array(s.l[cut.lowerBound..<(cut.upperBound + more)]),
-                          r: Array(s.r[cut.lowerBound..<(cut.upperBound + more)]),
-                          body: cut.count, start: s.start + cut.lowerBound)
+        let out = try s.copy(cut.lowerBound..<(cut.upperBound + more), body: cut.count)
         guard e > 0 else { return out }
-        fadeIn(&out, rate: rate)
+        try fadeIn(out)
         // past the end the source plays on while it fades; at the end of the file there is nothing to play on
-        let from = more == e ? cut.count : out.count - e
-        for i in max(0, from)..<out.count {
-            let g = 1 - Float(i - from) / Float(e)
-            out.l[i] *= g; out.r[i] *= g
+        let from = max(0, more == e ? cut.count : out.count - e)
+        var end = try out.sound(from..<out.count)
+        for i in 0..<end.count {
+            let g = 1 - Float(i) / Float(e)
+            end.l[i] *= g; end.r[i] *= g
         }
+        try out.put(end, at: from)
         return out
     }
 
-    nonisolated private static func fadeIn(_ s: inout FXSound, rate: Double) {
-        let e = min(Int(rate * edge), s.body)
+    nonisolated private static func fadeIn(_ s: FXTape) throws {
+        let e = min(Int(s.rate * edge), s.body, s.count)
+        guard e > 0 else { return }
+        var x = try s.sound(0..<e)
         for i in 0..<e {
             let g = Float(i) / Float(e)
-            s.l[i] *= g; s.r[i] *= g
+            x.l[i] *= g; x.r[i] *= g
         }
+        try s.put(x, at: 0)
     }
 
     /// Cuts the tail where it can't be heard any more, with a soft end.
-    nonisolated private static func trimTail(_ s: inout FXSound, rate: Double) {
-        guard s.count - s.body > Int(rate * edge) else { return }
-        var peak: Float = 0
-        for i in 0..<s.body { peak = max(peak, abs(s.l[i]), abs(s.r[i])) }
-        let quiet = max(peak * 0.0004, 1e-5)          // -68 dB under the loudest sample
-        var end = s.count
-        while end > s.body && abs(s.l[end - 1]) < quiet && abs(s.r[end - 1]) < quiet { end -= 1 }
-        s.l.removeLast(s.count - end)
-        s.r.removeLast(s.r.count - end)
-        let tail = end - s.body
+    nonisolated private static func trimTail(_ s: FXTape) throws {
+        let rate = s.rate, body = s.body
+        guard s.count - body > Int(rate * edge) else { return }
+        let quiet = Float(max(try s.peak(0..<body) * 0.0004, 1e-5))          // -68 dB under the loudest sample
+        var x = try s.sound(body..<s.count)
+        var tail = x.count
+        while tail > 0 && abs(x.l[tail - 1]) < quiet && abs(x.r[tail - 1]) < quiet { tail -= 1 }
+        s.cut(to: body + tail)
         let fade = min(tail, tail > Int(rate * 0.2) ? Int(rate * 0.1) : tail / 2)
         guard fade > 1 else { return }
         for k in 0..<fade {
             let g = Float(k) / Float(fade)
-            s.l[end - 1 - k] *= g; s.r[end - 1 - k] *= g
+            x.l[tail - 1 - k] *= g; x.r[tail - 1 - k] *= g
         }
+        try s.put(FXSound(l: Array(x.l[0..<tail]), r: Array(x.r[0..<tail]), body: 0), at: body)
     }
 
     // MARK: Peaks
 
     /// Keeps every sample under the ceiling: the gain goes down just before a peak and comes back in about 40 ms,
     /// the same on both sides. If that made the whole sound quieter, it is turned up again, a few times at most.
-    nonisolated static func limit(_ s: inout FXSound, rate: Double) {
-        guard s.peak > ceiling else { return }
-        let want = Loudness.of(s)
+    nonisolated static func limit(_ tape: FXTape) throws -> FXTape {
+        guard try tape.peak() > ceiling else { return tape }
+        let want = try tape.loudness()
+        var s = tape
         for turn in 0..<5 {
-            squash(&s, rate: rate)
-            guard turn < 4, let want, let now = Loudness.of(s), want - now > 0.15 else { return }
-            s.gain(pow(10, min(want - now, 6) / 20))
-            if s.peak <= ceiling { return }
+            s = try s.through(before: 0.5, after: 0.1) { squash(&$0, rate: tape.rate) }
+            guard turn < 4, let want, let now = try s.loudness(), want - now > 0.15 else { return s }
+            s.turn(pow(10, min(want - now, 6) / 20))
+            if try s.peak() <= ceiling { return s }
         }
+        return s
     }
 
     nonisolated private static func squash(_ s: inout FXSound, rate: Double) {
@@ -374,6 +446,17 @@ enum Loudness {
         guard n > 0 else { return nil }
         var meter = LoudnessMeter(channels: 2)
         let chunk = 4800
+        add(l, r, count: n, to: &meter)
+        if n >= 4 * chunk { return meter.integrated() }
+        if n >= chunk { return meter.momentaryMax() }
+        var e = 0.0
+        for k in 0..<n { e += Double(l[k]) * Double(l[k]) + Double(r[k]) * Double(r[k]) }
+        let lufs = -0.691 + 10 * log10(max(e / Double(n), 1e-12))
+        return lufs > -70 ? lufs : nil
+    }
+
+    nonisolated static func add(_ l: [Float], _ r: [Float], count n: Int, to meter: inout LoudnessMeter) {
+        let chunk = 4800
         var buf = [Float](repeating: 0, count: 2 * chunk)
         var i = 0
         while i < n {
@@ -382,11 +465,5 @@ enum Loudness {
             buf.withUnsafeBufferPointer { meter.add(UnsafeBufferPointer(rebasing: $0[0..<(2 * m)])) }
             i += m
         }
-        if n >= 4 * chunk { return meter.integrated() }
-        if n >= chunk { return meter.momentaryMax() }
-        var e = 0.0
-        for k in 0..<n { e += Double(l[k]) * Double(l[k]) + Double(r[k]) * Double(r[k]) }
-        let lufs = -0.691 + 10 * log10(max(e / Double(n), 1e-12))
-        return lufs > -70 ? lufs : nil
     }
 }

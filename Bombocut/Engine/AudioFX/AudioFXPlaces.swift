@@ -76,7 +76,7 @@ enum Wall {
 
 /// Head under water: dull and wobbling, with bubbles going by.
 enum Underwater {
-    nonisolated static func apply(_ s: inout FXSound, rate: Double, amount a: Double, bubbles b: Double, loudness: Double) {
+    nonisolated static func apply(_ s: inout FXSound, rate: Double, amount a: Double) {
         let base = FXMath.glide(2600, 430, a)
         for side in 0..<2 {
             let x = side == 0 ? s.l : s.r
@@ -103,8 +103,10 @@ enum Underwater {
             }
             if side == 0 { s.l = out } else { s.r = out }
         }
-        guard b > 0.005 else { return }
-        if let now = Loudness.of(s) { s.gain(FXMath.gain(loudness - now)) }
+    }
+
+    /// `loudness`: how loud the sound under them is.
+    nonisolated static func bubbles(_ s: inout FXSound, rate: Double, amount b: Double, loudness: Double) {
         blow(&s, rate: rate, level: FXMath.gain(loudness + 7) * (0.25 + 0.95 * b), often: 0.35 + 0.6 * b)
     }
 

@@ -85,8 +85,9 @@ func level(_ s: Sound, to lufs: Double) -> Sound {
     guard let now = Loudness.of(s.l, s.r) else { return s }
     var f = FXSound(l: s.l, r: s.r, body: s.l.count)
     f.gain(pow(10, (lufs - now) / 20))
-    AudioFX.limit(&f, rate: rate)
-    return (f.l, f.r)
+    let t = FXTape(f, rate: rate)
+    guard let out = try? AudioFX.limit(t), let y = try? out.sound(0..<out.count) else { return (f.l, f.r) }
+    return (y.l, y.r)
 }
 
 /// Without the silence at the end: what rings on is heard past the last word.
@@ -159,6 +160,38 @@ case "speed":
     }
     print("all: \(String(format: "%.2f", sum)) s")
 
+case "long":
+    // a long sound out of a file played over and over, piece by piece: file minutes [kind]. Time and memory (run one
+    // kind at a time: the highest memory is the whole run's)
+    let v = try read(args[2])
+    let minutes = Double(args[3])!
+    for s in samples where args.count < 5 || s.fx.name == args[4] {
+        let n = Int(minutes * 60 * rate)
+        let tape = try FXTape(rate: rate, room: n, body: n)
+        while tape.count < n {
+            let m = min(v.l.count, n - tape.count)
+            try tape.append(v.l[0..<m], v.r[0..<m].map { $0 * 0.9 }[...])
+        }
+        let t = Date()
+        let out = try AudioFX.run(tape, chain: [s.fx])
+        let d = Date().timeIntervalSince(t)
+        var info = rusage()
+        getrusage(RUSAGE_SELF, &info)
+        print("\(s.file.padding(toLength: 20, withPad: " ", startingAt: 0)) \(String(format: "%.2f", d)) s  \(info.ru_maxrss / 1_048_576) MB  \(String(format: "%.2f", Double(out.count) / rate)) s long")
+    }
+
+case "diff":
+    // how far two files are apart (dB, the first one's level and the level of what is different)
+    let a = try read(args[2]), b = try read(args[3])
+    let n = min(a.l.count, b.l.count)
+    var own = 0.0, off = 0.0
+    for i in 0..<n {
+        own += pow(Double(a.l[i]), 2) + pow(Double(a.r[i]), 2)
+        off += pow(Double(a.l[i] - b.l[i]), 2) + pow(Double(a.r[i] - b.r[i]), 2)
+    }
+    func level(_ e: Double) -> String { db(10 * log10(max(e / Double(2 * max(n, 1)), 1e-15))) }
+    print("\(a.l.count) / \(b.l.count) samples, sound \(level(own)) dB, difference \(level(off)) dB")
+
 case "fx":
     // one effect on one file: in out kind amount second
     let v = try read(args[2])
@@ -189,5 +222,5 @@ case "cut":
     try write(p, args[3])
 
 default:
-    print("test | speed [FILE [part]] | table FILE | demo VOICES OUT [NAMES] | fx IN OUT KIND AMOUNT SECOND | cut IN OUT FROM SECONDS")
+    print("test | speed [FILE [part]] | long FILE MINUTES [KIND] | table FILE | demo VOICES OUT [NAMES] | fx IN OUT KIND AMOUNT SECOND | diff A B | cut IN OUT FROM SECONDS")
 }

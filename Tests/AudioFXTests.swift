@@ -193,6 +193,87 @@ final class AudioFXTests: XCTestCase {
         }
     }
 
+    // MARK: Long sounds
+
+    /// A long sound goes through piece by piece. Every effect that does the same thing each time comes out as if it
+    /// had gone through at once, the others (a voice put together again, noise) as loud, as long and without a click.
+    func testLongSoundInPiecesIsTheSameSound() {
+        let l = speech(seconds: 52, level: 0.03), r = speech(seconds: 52, hz: 131, level: 0.025)
+        let same: Set<AudioFXKind> = [.fried, .echo, .reverb, .phone, .megaphone, .underwater, .wall, .orbit, .fan, .stutter, .brake]
+        for kind in AudioFXKind.allCases {
+            let item = AudioFXItem(kind)
+            FXTape.whole = 1000
+            let once = AudioFX.render(l, r, rate: rate, chain: [item])
+            FXTape.whole = 24
+            let y = AudioFX.render(l, r, rate: rate, chain: [item])
+            XCTAssertEqual(y.body, once.body, "\(kind)")
+            XCTAssertEqual(Double(y.count), Double(once.count), accuracy: 200, "\(kind)")
+            XCTAssertEqual(Loudness.of(y) ?? -99, Loudness.of(once) ?? 99, accuracy: 0.2, "\(kind)")
+            XCTAssertNotEqual(y.l, l, "\(kind)")
+            guard same.contains(kind) else { continue }
+            var most: Float = 0
+            for i in 0..<min(y.count, once.count) { most = max(most, abs(y.l[i] - once.l[i]), abs(y.r[i] - once.r[i])) }
+            XCTAssertLessThan(most, Float(once.peak) * 0.004, "\(kind)")
+        }
+        FXTape.whole = 24
+    }
+
+    /// Where two pieces meet there is no click, not even in a tone that never pauses.
+    func testNoClickBetweenThePieces() {
+        let x = (0..<Int(52 * rate)).map { Float(0.3 * sin(2 * .pi * 220 * Double($0) / rate)) }
+        for kind in [AudioFXKind.echo, .reverb, .pitch, .underwater, .wall, .tape, .orbit, .fan] {
+            let y = AudioFX.render(x, x, rate: rate, chain: [AudioFXItem(kind, second: [.underwater, .tape].contains(kind) ? 0 : nil)])
+            XCTAssertLessThan(corner(y.l), 0.012, "\(kind)")
+            XCTAssertLessThan(corner(y.r), 0.012, "\(kind)")
+        }
+    }
+
+    /// A clip out of a long file: only its own stretch comes back, with its tail, and a stop is heard.
+    func testClipOutOfALongSound() throws {
+        let x = speech(seconds: 45)
+        let cut = Int(30 * rate)..<Int(38 * rate)
+        let chain = [AudioFXItem(.robot), AudioFXItem(.echo), AudioFXItem(.brake)]
+        let y = AudioFX.render(x, x, rate: rate, chain: chain, range: cut)
+        XCTAssertEqual(y.body, cut.count)
+        XCTAssertEqual(y.start, cut.lowerBound)
+        XCTAssertTrue(finite(y))
+        let tape = FXTape(FXSound(l: x, r: x, body: x.count), rate: rate)
+        var heard: [Double] = []
+        XCTAssertThrowsError(try AudioFX.run(tape, chain: chain, range: cut) { f in
+            heard.append(f)
+            if f > 0.3 { throw CancellationError() }
+        })
+        XCTAssertEqual(heard, heard.sorted())
+        XCTAssertLessThan(heard.last ?? 1, 0.8)
+    }
+
+    /// The tape itself: what goes in comes out, from memory and from the disk.
+    func testTapeKeepsItsSamples() throws {
+        for seconds in [2.0, 40.0] {
+            let n = Int(seconds * rate)
+            let t = try FXTape(rate: rate, room: n, body: n, start: 7)
+            let x = (0..<n).map { Float($0 % 1000) / 1000 }
+            var i = 0
+            while i < n {
+                let e = min(n, i + 77_777)
+                try t.append(x[i..<e], x[i..<e])
+                i = e
+            }
+            t.turn(0.5)
+            let s = try t.sound(-10..<20)
+            XCTAssertEqual(s.count, 30)
+            XCTAssertEqual(s.l[9], 0)
+            XCTAssertEqual(s.l[29], 0.0095, accuracy: 1e-6)
+            XCTAssertEqual(try t.sound((n - 5)..<(n + 5)).l[4], x[n - 1] * 0.5, accuracy: 1e-6)
+            XCTAssertEqual(try t.sound((n - 5)..<(n + 5)).l[5], 0)
+            try t.put(FXSound(l: [0.25, 0.5], r: [0.25, 0.5], body: 2), at: 1000)
+            XCTAssertEqual(try t.sound(1000..<1002).r, [0.25, 0.5])
+            t.cut(to: n - 100)
+            XCTAssertEqual(t.count, n - 100)
+            XCTAssertEqual(try t.peak(), 0.4995, accuracy: 1e-3)
+        }
+    }
+
     // MARK: Nothing, silence, a blink
 
     func testEmptySilentAndTinySounds() {
@@ -288,7 +369,7 @@ final class AudioFXTests: XCTestCase {
         XCTAssertNotEqual(y.l, x)
         // the last second is the sound itself again
         XCTAssertEqual(y.body, x.count)
-        let spots = Stutter.onsets(x, rate: rate)
+        let spots = Stutter.onsets(Stutter.levels(x, rate: rate), hop: 480)
         XCTAssertGreaterThan(spots.count, 2)
     }
 
@@ -300,5 +381,18 @@ final class AudioFXTests: XCTestCase {
         XCTAssertTrue(item.idle, "a broken number is no effect")
         item.amount = 7
         XCTAssertEqual(item.a, 1)
+    }
+
+    /// An effect from a newer app: it stays with everything it says, plays nothing and is written back.
+    func testUnknownEffectIsKept() throws {
+        let file = Data(#"[{"kind":"echo","amount":0.4,"second":0.2},{"kind":"zzz","amount":0.7,"second":0.1,"third":[1,2]}]"#.utf8)
+        let chain = try ProjectCoder.decode([AudioFXItem].self, from: file)
+        XCTAssertEqual(chain.map(\.name), ["echo", "zzz"])
+        XCTAssertNil(chain[1].kind)
+        XCTAssertTrue(chain[1].idle)
+        let back = try JSONDecoder().decode(JSONValue.self, from: ProjectCoder.encode(chain))
+        XCTAssertEqual(back, try JSONDecoder().decode(JSONValue.self, from: file))
+        let x = speech(seconds: 1)
+        XCTAssertEqual(AudioFX.render(x, x, rate: rate, chain: [chain[1]]).l, x)
     }
 }
