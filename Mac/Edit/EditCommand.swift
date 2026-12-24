@@ -39,6 +39,8 @@ enum EditCommand: Codable, Equatable {
     case lowerThird(LowerThird)
     /// How all names in the project look.
     case nameStyle(LowerThird.Dress, side: NameTag.Side?)
+    /// Everything into tracks by what it is (Tidy.swift). The picture and the sound stay the same.
+    case tidy
 
     // Below: the look, the sound and the captions (LookCommands.swift). Each says the whole new state of its thing.
 
@@ -126,6 +128,7 @@ extension Project {
         var p = self
         try p.change(command)
         p.settle(from: self, trimmed: { if case .trim = command { return true } else { return false } }())
+        p.holdParts(since: self)
         self = p
     }
 
@@ -149,6 +152,7 @@ extension Project {
             p.settleStacks()
             p.normalizeOverlays()
             p.cleanStacks()
+            p.holdParts(since: self)
             self = p
             return
         }
@@ -165,6 +169,7 @@ extension Project {
             }
             p.normalizeOverlays()
         }
+        p.holdParts(since: self)
         self = p
     }
 
@@ -274,6 +279,9 @@ extension Project {
             let taken = Set(overlays.filter { $0.start < o.end && $0.end > o.start }.map { $0.track ?? 0 })
             o.track = (0...taken.count).first { !taken.contains($0) }
             overlays.append(o)
+            sortIn([new])
+
+        case .tidy: self = tidied().project
 
         case let .lowerThird(t): try add(t)
         case let .nameStyle(d, side):

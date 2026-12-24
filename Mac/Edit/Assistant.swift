@@ -590,6 +590,9 @@ final class Assistant {
         let input: EditInput
         do { input = try await EditInput.read(list, doc, marked: InHand.now(id, store)?.marked, why: waits) } catch { throw EditError("nothing was \(waits ? "proposed" : "done"). " + ((error as? EditError)?.text ?? "\(error)")) }
 
+        // (tidy tracks, clips that end on beats already)
+        if input.steps.isEmpty { return "nothing was changed, the project stays at revision \(doc.rev)" + input.notes.map { "\nnote: \($0)" }.joined() }
+
         if waits, !(doc.versionBy == client && a.trust == .version) {
             let edits = input.steps.map { (why: $0.why, command: $0.command) }
             return try await change(id, a) { doc in

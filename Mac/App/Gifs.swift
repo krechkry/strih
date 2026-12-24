@@ -65,7 +65,7 @@ extension Session {
             var o = o
             o.id = id
             let made = o
-            guard change(name, still: still, { q in var n = made; q.placeNewOverlay(&n); q.overlays.append(n) }) else { return }
+            guard change(name, still: still, { q in var n = made; q.placeNewOverlay(&n); q.overlays.append(n); q.sortIn([id]) }) else { return }
             stage.pause()
             picked = [id]
             if let r { come(into: r); sayOver(r, "GIF") }

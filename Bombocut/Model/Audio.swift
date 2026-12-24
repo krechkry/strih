@@ -35,6 +35,9 @@ struct AudioItem: Codable, Hashable, Identifiable {
     /// The sound track on the Mac's timeline it lies on, 1 = A1 (nil: the first one that is free). Nothing but its
     /// place on the timeline.
     var lane: Int?
+    /// What it is, when whoever put it in said so ("voice", "music", "sounds"; Mac 2.0). nil: by how it sounds. It says
+    /// only which track it belongs on, never how it plays.
+    var role: String?
 
     var end: Double { start + duration }
     /// The sound as the speech tools see it: always the forward file (the result is turned round for a reversed one).

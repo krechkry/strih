@@ -61,7 +61,7 @@ extension Project {
         func layers(_ p: Project) -> [UUID: Overlay] {
             Dictionary(p.overlays.map { o in
                 var o = o
-                (o.start, o.track) = (0, nil)
+                (o.start, o.track, o.lane) = (0, nil, nil)
                 return (o.id, o)
             }, uniquingKeysWith: { a, _ in a })
         }
@@ -75,7 +75,7 @@ extension Project {
         }
 
         func sounds(_ p: Project) -> [UUID: AudioItem] {
-            Dictionary(p.audio.map { a in var a = a; a.start = 0; return (a.id, a) }, uniquingKeysWith: { a, _ in a })
+            Dictionary(p.audio.map { a in var a = a; (a.start, a.lane) = (0, nil); return (a.id, a) }, uniquingKeysWith: { a, _ in a })
         }
         let (s0, s1) = (sounds(old), sounds(self))
         for (id, v) in s0 where s1[id] != v { out.insert(.sound(id)) }
@@ -167,7 +167,7 @@ extension EditCommand {
         case let .moveSound(s, c, _): [.sound(s), .clip(c, .gone)]
         case let .sound(s, _), let .deleteSound(s): [.sound(s)]
         case .captions, .captionStyle, .nameStyle, .canvas: [.project]
-        case .mix: []
+        case .mix, .tidy: []
         }
     }
 
@@ -195,7 +195,7 @@ extension EditCommand {
         case let .insert(_, _, _, _, after, _, _): Set(after.map { [$0] } ?? [])
         case let .caption(l, _), let .deleteCaption(l), let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _), let .sound(l, _), let .deleteSound(l): [l]
         case let .captions(p): Set(p.part.map { [$0.first, $0.last] } ?? [])
-        case .captionStyle, .nameStyle, .canvas, .mix: []
+        case .captionStyle, .nameStyle, .canvas, .mix, .tidy: []
         }
     }
 }

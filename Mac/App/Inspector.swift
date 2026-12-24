@@ -572,6 +572,7 @@ extension Session {
             (o.anim.inAnim, o.anim.inDur) = (.fade, 0.25)
             q.placeNewOverlay(&o)
             q.overlays.append(o)
+            q.sortIn([id])
         }
         guard ok else { return }
         (newText, picked) = (id, [id])

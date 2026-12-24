@@ -1,5 +1,4 @@
 import Foundation
-@testable import Bombocut
 
 /// A text of the window in both languages next to each other, so neither can be forgotten.
 func L(_ en: String, _ cs: String) -> String { Tongue.czech ? cs : en }

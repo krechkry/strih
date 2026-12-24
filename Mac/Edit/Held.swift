@@ -13,7 +13,11 @@ struct Held {
         var cuts: [CutTransition] = []
         var running: [Double]   // its speed, and how far its zoom, animations, fades and transitions are (-1: not running)
     }
-    private struct Over { var layer: Overlay? = nil, sound: AudioItem? = nil, words = "", times: [Double] }
+    private struct Over {
+        var layer: Overlay? = nil, sound: AudioItem? = nil, words = "", times: [Double]
+        /// What the layer covers here.
+        var covers: Set<UUID> = []
+    }
     private struct Run { var first: Double, last: Double, start: Double, end: Double, clip: Int, moments: [Moment] = [], over: [Over] = [] }
     private var runs: [Run] = []
     /// (a piece that was split off has another id and plays the same)
@@ -64,18 +68,23 @@ struct Held {
         }
         for k in runs.indices {
             let (a, b) = (runs[k].start, runs[k].end)
-            for o in p.overlays where min(o.end, b) - max(o.start, a) > 0.02 {
+            // (on which track they lie doesn't matter, only what covers what)
+            let layers = p.overlays.enumerated().filter { min($1.end, b) - max($1.start, a) > 0.02 }
+            func drawn(_ x: (offset: Int, element: Overlay)) -> (Int, Int) { (-(x.element.track ?? 0), x.offset) }
+            for l in layers.sorted(by: { $0.element.id.uuidString < $1.element.id.uuidString }) {
+                let o = l.element
                 var x = o, times = [max(o.start, a) - a, min(o.end, b) - a]
-                (x.start, x.duration, x.track) = (0, 0, nil)
+                (x.start, x.duration, x.track, x.lane) = (0, 0, nil, nil)
                 // a picture that moves is at another moment when its start slid, a still text over the whole part isn't
                 let moves = o.kind.isVideo || o.kind.isSticker || !o.keys.isEmpty || o.autoZoom != nil || o.spinTrigger != nil
                 if moves || o.anim.inAnim != .none && o.start + o.anim.inDur > a { times.append(o.start - a) }
                 if o.autoZoom != nil || o.anim.outAnim != .none && o.end - o.anim.outDur < b { times.append(o.end - a) }
-                runs[k].over.append(Over(layer: x, times: times))
+                let covers = layers.filter { min($0.element.end, o.end) - max($0.element.start, o.start) > 0.02 && drawn($0) < drawn(l) }.map(\.element.id)
+                runs[k].over.append(Over(layer: x, times: times, covers: Set(covers)))
             }
-            for s in p.audio where s.start > a - 0.02 && s.start < b - 0.02 {
+            for s in p.audio.sorted(by: { $0.id.uuidString < $1.id.uuidString }) where s.start > a - 0.02 && s.start < b - 0.02 {
                 var x = s
-                (x.start, x.duration) = (0, 0)
+                (x.start, x.duration, x.lane, x.role) = (0, 0, nil, nil)
                 runs[k].over.append(Over(sound: x, times: [s.start - a, min(s.end, b) - a]))
             }
             for q in p.captionTracks.flatMap(\.cues) where q.start < b && q.end > a {
@@ -94,7 +103,7 @@ struct Held {
                     abs(x.at - y.at) < 0.03 && x.look == y.look && x.stack == y.stack && x.cuts == y.cuts && near(x.running, y.running)
                 }
                 && a.over.count == b.over.count && zip(a.over, b.over).allSatisfy { x, y in
-                    x.layer == y.layer && x.sound == y.sound && x.words == y.words && near(x.times, y.times)
+                    x.layer == y.layer && x.sound == y.sound && x.words == y.words && x.covers == y.covers && near(x.times, y.times)
                 }
         }
     }

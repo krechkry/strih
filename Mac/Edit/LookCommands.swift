@@ -63,6 +63,7 @@ extension Project {
             var a = item
             a.start = try moment(clip, at)
             audio.append(a)
+            sortIn([a.id])
             try settle(audio.count - 1, EditCommand.SoundSet(from: a.inPoint, length: a.duration, volume: a.volume, fadeIn: a.fadeIn ?? 0, fadeOut: a.fadeOut ?? 0))
 
         case let .moveSound(id, clip, at): audio[try soundAt(id)].start = try moment(clip, at)
