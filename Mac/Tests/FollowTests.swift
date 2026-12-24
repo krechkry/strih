@@ -150,4 +150,21 @@ final class FollowTests: XCTestCase {
         let turned = try XCTUnwrap(Sight(base: CGSize(width: 0.2, height: 0.1), t, flip: (-1, 1), canvas: Canvas(ratioW: 16, ratioH: 9)))
         XCTAssertEqual(turned.seen(CGPoint(x: 0.5, y: 0.5)).x, 0.6, accuracy: 1e-9)
     }
+
+    /// A clip on a higher track takes a filter, colors and effects by its name, as one on the first track.
+    func testLooksOnHigherTrack() throws {
+        var p = Project(name: "x")
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 10)
+        c.aspect = 1.5
+        p.clips = [c]
+        var o = Overlay.of(c, at: 1, canvas: p.canvas.aspect)
+        o.id = UUID()
+        p.overlays = [o]
+        var e = Effects()
+        e.exposure = 0.3
+        for x: EditCommand in [.filter(clip: o.id, LookFilter(id: "bw")), .adjust(clip: o.id, e), .effects(clip: o.id, [.factory(.vhs)])] { try p.apply(x) }
+        let now = try XCTUnwrap(p.clipAnywhere(o.id))
+        XCTAssertEqual(now.filter?.id, "bw"); XCTAssertEqual(now.effects.exposure, 0.3); XCTAssertEqual(now.fxs.map(\.kind), [.vhs])
+        XCTAssertNil(p.clips[0].filter)
+    }
 }
