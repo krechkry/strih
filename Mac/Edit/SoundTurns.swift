@@ -37,3 +37,8 @@ extension AudioItem {
         return a
     }
 }
+
+extension SpeechFX {
+    /// Something of Speech is on. (Autotune is kept here too, but it belongs to Audio FX.)
+    var cleans: Bool { denoise > 0.001 || restore > 0.001 || mix != nil }
+}

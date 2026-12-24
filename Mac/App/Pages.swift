@@ -24,7 +24,7 @@ enum Page: String, CaseIterable {
         case .area: .adjust
         case .speed: .speed
         case .adjust, .filters, .effects, .mask, .key, .blur, .transition, .blend: .adjust
-        case .speech, .volume, .silence, .fades, .beats: .sound
+        case .speech, .audioFX, .volume, .silence, .fades, .beats: .sound
         default: nil
         }
     }
@@ -64,7 +64,7 @@ extension Session {
         case .transform: [.transform, .crop, .zoom, .track].contains(where: isOn) || picked.contains { p.hasKeys($0) }
         case .speed: isOn(.speed)
         case .adjust: [.blend, .area, .transition, .filters, .effects, .mask, .key, .blur, .adjust].contains(where: isOn)
-        case .sound: [.volume, .speech, .fades, .beats].contains(where: isOn)
+        case .sound: [.volume, .speech, .audioFX, .fades, .beats].contains(where: isOn)
         }
     }
 
@@ -96,7 +96,7 @@ extension Session {
         case .blur: clips { if !$0.still { $0.motionBlurOn = true } }
         case .speech:
             change(name, still: true) { q in
-                func clean(_ was: SpeechFX?) -> SpeechFX { var f = was ?? SpeechFX(); if !f.isActive { f.denoise = 1 }; return f }
+                func clean(_ was: SpeechFX?) -> SpeechFX { var f = was ?? SpeechFX(); if !f.cleans { f.denoise = 1 }; return f }
                 q.eachLook(ids) { $0.speech = clean($0.speech) }
                 for k in q.audio.indices where ids.contains(q.audio[k].id) { q.audio[k].speech = clean(q.audio[k].speech) }
             }
@@ -106,7 +106,7 @@ extension Session {
                 for k in q.audio.indices where ids.contains(q.audio[k].id) { let d = min(0.5, q.audio[k].duration / 4); (q.audio[k].fadeIn, q.audio[k].fadeOut) = (d, d) }
             }
         case .beats: change(name, still: true) { q in for k in q.audio.indices where ids.contains(q.audio[k].id) { q.audio[k].beatsOn = true } }
-        case .silence: true
+        case .silence, .audioFX: true
         default: false
         }
         if ok { for id in ids { added[id, default: []].insert(t) } }

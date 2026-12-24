@@ -140,6 +140,22 @@ extension Project {
         case let .tempo(t):
             if let t { try between(t.bpm, ProjectTempo.range.lowerBound, ProjectTempo.range.upperBound, "bpm") }
             tempo = t
+        case let .audioFX(id, chain, tune):
+            for f in chain where f.kind != nil { try between(f.amount, 0, 1, "amount"); try between(f.second, 0, 1, "second") }
+            func tuned(_ s: SpeechFX?) -> SpeechFX? { var f = s ?? SpeechFX(); f.autotune = tune; return f.isActive ? f : nil }
+            let list = chain.isEmpty ? nil : chain
+            if let k = audio.firstIndex(where: { $0.id == id }) { (audio[k].audioFX, audio[k].speech) = (list, tuned(audio[k].speech)); break }
+            if let k = overlays.firstIndex(where: { $0.id == id }) {
+                guard overlays[k].kind.isVideo else { throw EditError("only a video has a sound") }
+                if var c = overlays[k].asClip(canvas: canvas.aspect) {
+                    (c.audioFX, c.speech) = (list, tuned(c.speech))
+                    overlays[k] = .of(c, at: overlays[k].start, canvas: canvas.aspect, was: overlays[k])
+                } else { (overlays[k].audioFX, overlays[k].speech) = (list, tuned(overlays[k].speech)) }
+                break
+            }
+            let i = try clipAt(id)
+            guard !clips[i].still else { throw EditError("a picture has no sound") }
+            (clips[i].audioFX, clips[i].speech) = (list, tuned(clips[i].speech))
         case let .beats(id, note):
             let k = try soundAt(id)
             guard note.map(BeatGrid.notes.contains) ?? true else { throw EditError("marks are 1, 2, 4, 8 or 16") }

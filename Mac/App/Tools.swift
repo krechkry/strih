@@ -36,7 +36,7 @@ enum Tool: String, CaseIterable {
     /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
     case crop, transform, zoom, area, track, fill, shape, keyframes
     case blend, adjust, filters, effects, mask, key, blur, transition, layer, back
-    case soundOut, speech, volume, silence, fades, beats, addSound, library, voice, tempo, mix
+    case soundOut, speech, audioFX, volume, silence, fades, beats, addSound, library, voice, tempo, mix
     case freeze, reverse, copyOver
     case off, trash
 
@@ -77,6 +77,7 @@ enum Tool: String, CaseIterable {
         case .back: "Background"
         case .volume: "Volume"
         case .speech: "Speech"
+        case .audioFX: "Audio FX"
         case .fades: "Fades"
         case .beats: "Beats"
         case .soundOut: "Sound from video"
@@ -138,6 +139,7 @@ enum Tool: String, CaseIterable {
         case .back: "square.fill.on.square"
         case .volume: "speaker.wave.2"
         case .speech: "person.wave.2"
+        case .audioFX: "waveform.path.ecg"
         case .fades: "waveform.path"
         case .beats, .tempo: "metronome"
         case .soundOut: "waveform.badge.plus"
@@ -156,7 +158,7 @@ enum Tool: String, CaseIterable {
         case .text, .gifs, .words, .style, .captions: .text
         case .transform, .crop, .fill, .zoom, .area, .track, .shape, .keyframes: .frame
         case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .blend, .layer, .back: .look
-        case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .voice, .tempo, .mix: .sound
+        case .volume, .speech, .audioFX, .silence, .fades, .beats, .soundOut, .addSound, .library, .voice, .tempo, .mix: .sound
         case .off, .trash: .other
         }
     }
@@ -176,6 +178,7 @@ enum Tool: String, CaseIterable {
         case .layer: L("Colors, filters and effects over more clips at once", "Barvy, filtry a efekty přes víc klipů najednou")
         case .gifs: L("Arrows, circles and the green guy in the picture", "Šipky, kroužky a zelenej týpek do obrazu")
         case .blur: L("A soft trail behind what moves", "Měkká stopa za tím, co se hýbe")
+        case .audioFX: L("Echo, reverb, a phone, a robot, Autotune and other effects on the sound", "Echo, dozvuk, telefon, robot, Autotune a další efekty na zvuk")
         case .silence: L("Finds the pauses and cuts them out at once", "Najde pauzy a vystřihne je najednou")
         case .keyframes: L("Size, place, colors and crop that change over time", "Velikost, místo, barvy a ořez, které se v čase mění")
         case .speed: L("Slower or faster", "Zpomalit nebo zrychlit")
@@ -250,6 +253,7 @@ enum Tool: String, CaseIterable {
         case .back: "color canvas platno barva"
         case .volume: "loud quiet mute gain level zvuk nahlas tise ztlumit"
         case .speech: "noise denoise voice clean sum hlas vycistit"
+        case .audioFX: "autotune echo reverb pitch vocoder robot phone telefon megafon komar ozvena dozvuk vyska hlasu efekt na hlas"
         case .silence: "pauses jump cut pauzy mezery ticho"
         case .fades: "fade in out nabeh ztrata doznit"
         case .beats: "rhythm tempo rytmus doby"
@@ -309,11 +313,11 @@ extension Session {
             if picksLayer { return [.split, .duplicate, .text, .captions, .area] + (canFollow ? [.track] : []) + [.blend, .adjust, .filters, .effects, .off, .trash] }
             if picksDrawn { return [.split, .duplicate, .text, .captions, .transform, .zoom] + (canFollow ? [.track] : []) + [.blend, .adjust, .effects, .off, .trash] }
             let moves = pickedLayers.contains { $0.kind.isVideo }
-            return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom] + (canFollow ? [.track] : []) + [.fill, .blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.volume] : []) + [.off, .trash]
+            return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom] + (canFollow ? [.track] : []) + [.fill, .blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.audioFX, .volume] : []) + [.off, .trash]
         case .text: return [.split, .duplicate, .words, .style, .captions, .transform] + (canFollow ? [.track] : []) + [.blend, .off, .trash]
         case .mixed: return [.split, .duplicate, .text, .captions, .transform, .blend] + (pages.contains(.sound) ? [.volume] : []) + [.off, .trash]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off, .trash]
-        case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.speed, .duplicate, .text, .captions, .speech, .volume, .fades, .beats, .reverse, .off, .trash]
+        case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.speed, .duplicate, .text, .captions, .speech, .audioFX, .volume, .fades, .beats, .reverse, .off, .trash]
         // (a cut: what can be done with it)
         case .none where pickedCut != nil: return [.split, .text, .captions, .transition] + (chosenCut?.cut == nil ? [] : [.trash])
         case .none: return [.split, .text, .gifs, .captions, .filters, .effects, .transition, .layer, .back, .addSound, .library, .voice, .tempo] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
@@ -325,7 +329,7 @@ extension Session {
         let off = some.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 }
         return [.split] + (slipping || some.contains(where: \.canSlip) ? [.slip] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.speed] : []) + [.duplicate, .text, .captions, .crop, .transform, .zoom] + (some.count == 1 && moves && some[0].gifLoop == nil ? [.track] : []) + (off ? [.fill] : [])
             + [.blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.blur] : []) + [.transition]
-            + (some.contains { !$0.still && $0.gifLoop == nil } ? [.soundOut, .speech, .volume, .silence, .fades] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.freeze, .reverse] : []) + [.copyOver, .off, .trash]
+            + (some.contains { !$0.still && $0.gifLoop == nil } ? [.soundOut, .speech, .audioFX, .volume, .silence, .fades] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.freeze, .reverse] : []) + [.copyOver, .off, .trash]
     }
 
     /// `some`: the clips it would be used on.
@@ -366,7 +370,8 @@ extension Session {
         case .blur: pickedClips.contains { $0.motionBlurOn }
         case .blend: looks.contains { $0.opacity < 0.999 || $0.blend ?? .normal != .normal } || pickedLayers.contains(where: \.behindSubject)
         case .back: p.background != nil
-        case .speech: looks.contains { $0.speech != nil } || sounds.contains { $0.speech != nil }
+        case .speech: looks.contains { $0.speech?.cleans == true } || sounds.contains { $0.speech?.cleans == true }
+        case .audioFX: looks.contains { $0.speech?.autotune != nil || $0.audioFX?.known.isEmpty == false } || sounds.contains { $0.speech?.autotune != nil || $0.audioFX?.known.isEmpty == false }
         case .volume: looks.contains { abs($0.volume - 1) > 0.001 } || sounds.contains { abs($0.volume - 1) > 0.001 }
         case .fades: pickedClips.contains { $0.fades.in + $0.fades.out > 0.001 } || sounds.contains { $0.fades.in + $0.fades.out > 0.001 }
         case .beats: sounds.contains { $0.beatsOn == true }
@@ -423,7 +428,7 @@ extension Session {
         case .tempo: openWhole(t)
         case .voice: if opened == .voice, Voice.shared.isOpen { Voice.shared.toggle() } else { openWhole(t) }
         case .silence where kind == .none: openWhole(t)
-        case .zoom, .key, .mask, .blur, .speech, .fades, .beats, .silence: add(t); point(t)
+        case .zoom, .key, .mask, .blur, .speech, .audioFX, .fades, .beats, .silence: add(t); point(t)
         default: point(t)
         }
     }

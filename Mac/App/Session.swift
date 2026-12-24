@@ -196,6 +196,8 @@ final class Session {
     /// Where the music goes down when things moved since the sound was leveled.
     @ObservationIgnored var fresh: (key: String, ducks: [AutoMixDuck])?
     @ObservationIgnored var hearing: Task<Void, Never>?
+    /// Waits for a sound with a new effect, to play it.
+    @ObservationIgnored var soundTask: Task<Void, Never>?
     /// What is being made right now.
     var work: Work?
     /// Faces are being looked for (how far).

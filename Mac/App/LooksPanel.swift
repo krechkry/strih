@@ -138,10 +138,11 @@ struct LooksPart: View {
     @ViewBuilder private var sound: some View {
         let some = clips.filter { !$0.still }
         volume
+        if s.kind != .mixed, s.has(.audioFX), !s.soundingIDs.isEmpty { AudioFXPart(s: s, ids: s.soundingIDs, some: self.some { $0.speech?.autotune != nil || $0.audioFX?.known.isEmpty == false }) }
         if !some.isEmpty, s.kind != .mixed {
             if s.has(.speech) {
-                Fold(tool: .speech, remove: { s.drop(.speech) { [ids] in $0.eachLook(ids) { $0.speech = nil } } }, some: self.some { $0.speech != nil }) {
-                    let h = having { $0.speech != nil }
+                Fold(tool: .speech, remove: { s.drop(.speech) { [ids] in $0.eachLook(ids) { $0.speech = .voiceCopy(nil, onto: $0.speech) } } }, some: self.some { $0.speech?.cleans == true }) {
+                    let h = having { $0.speech?.cleans == true }
                     SpeechRows(s: s, speech: h.speech, clip: some.first { $0.id == h.id }, edit: { b in live { b(&$0.speech) } }, keep: keep(Tool.speech.name))
                 }
             }

@@ -22,6 +22,7 @@ final class Listen: NSObject, AVAudioPlayerDelegate {
                 guard on == id else { return }
                 let p = try AVAudioPlayer(contentsOf: u)
                 p.delegate = self
+                if SelfDrive.on { p.volume = 0 }
                 p.play()
                 player = p
                 clock = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
