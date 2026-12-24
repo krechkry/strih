@@ -162,7 +162,7 @@ enum Review {
         if let ear = await Listening.listen(url) {
             if let l = ear.loudness {
                 facts.append("\(l.short) LUFS")
-                if let want = p.autoMix?.settings.target.lufs, abs(l - want) > 2.5 { out.append("loudness \(l.short) LUFS, it should be about \(Int(want))") }
+                if let mix = p.autoMix, mix.setsLoudness, let want = mix.settings.target.lufs, abs(l - want) > 2.5 { out.append("loudness \(l.short) LUFS, it should be about \(Int(want))") }
             }
             var since: Int?
             let nothing = Float(min(-55, (ear.loudness ?? -15) - 40))

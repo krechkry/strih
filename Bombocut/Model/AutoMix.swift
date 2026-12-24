@@ -109,12 +109,27 @@ struct AutoMixSource: Codable, Hashable, Identifiable {
     var before: Double
 }
 
+/// A piece of a file the mix was asked for (seconds in the file, so it goes with the footage when it moves).
+struct AutoMixPart: Codable, Hashable {
+    var extra = Extra()
+    var file: String
+    var start: Double
+    var end: Double
+}
+
 /// What the project keeps after Auto Mix ran.
 struct AutoMixState: Codable, Hashable {
     var extra = Extra()
     var settings = AutoMixSettings()
     var sources: [AutoMixSource] = []
     var ducks: [AutoMixDuck] = []
+    /// The Mac mixes also only a marked part: what of the footage was in it. nil: the mix is for everything.
+    var part: [AutoMixPart]?
+    /// It was for everything until it was turned off in a stretch: the finished file still gets its loudness.
+    var whole: Bool?
+    var setsLoudness: Bool { part == nil || whole == true }
+    /// Only these get their volume from it now, the others keep what they have (it isn't kept).
+    var only: Set<UUID>?
 
     func duck(for audio: UUID) -> AutoMixDuck? { ducks.first { $0.audioID == audio } }
 }

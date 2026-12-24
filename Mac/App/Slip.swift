@@ -47,7 +47,8 @@ extension Session {
     }
     /// An adjustment layer at the playhead, over everything that is there: colors, filters and effects for more clips at once.
     func addLayer() {
-        let t = stage.grid(min(stage.time, max(0, p.duration - 0.5))), long = min(Defaults.layerLength, max(0.5, p.duration - t)), id = UUID()
+        // (over the marked part when there is one)
+        let r = part, t = r?.lowerBound ?? stage.grid(min(stage.time, max(0, p.duration - 0.5))), long = r?.long ?? min(Defaults.layerLength, max(0.5, p.duration - t)), id = UUID()
         let ok = change(Tool.layer.name, still: true) { q in
             var o = Overlay(kind: .adjustment, start: t, duration: long)
             o.id = id
@@ -55,7 +56,7 @@ extension Session {
             q.overlays.append(o)
             q.sortIn([id])
         }
-        if ok { stage.pause(); picked = [id]; point(.adjust) }
+        if ok { stage.pause(); picked = [id]; point(.adjust); if let r { come(into: r); sayOver(r, L("The adjustment layer", "Vrstva úprav")) } }
     }
     /// Only adjustment layers are selected: they have no picture of their own to move, crop or mask.
     var picksLayer: Bool { let some = p.overlays.filter { picked.contains($0.id) }; return !some.isEmpty && some.count == picked.count && some.allSatisfy(\.isAdjustment) }

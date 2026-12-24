@@ -91,6 +91,21 @@ struct Cleaning: Equatable {
         return out.sorted { $0.stays.lowerBound < $1.stays.lowerBound }
     }
 
+    /// Only what lies in these stretches of the timeline. A pause over an edge goes as far as the edge, an "um" or a
+    /// sentence belongs to the side most of it is on.
+    func only(in some: [ClosedRange<Double>]) -> Cleaning {
+        func inside(_ r: ClosedRange<Double>) -> Bool { let m = (r.lowerBound + r.upperBound) / 2; return some.contains { $0.contains(m) } }
+        var out = Cleaning()
+        out.pauses = pauses.flatMap { $0.within(some) }.filter { $0.long >= 0.1 }
+        out.fillers = fillers.filter(inside)
+        out.again = again.compactMap { a in
+            var n = a
+            n.goes = a.goes.filter(inside)
+            return n.goes.isEmpty ? nil : n
+        }
+        return out
+    }
+
     /// Everything that goes, as stretches that don't touch. What is said in a sentence that stays never goes with one that
     /// doesn't.
     func all(pauses p: Bool = true, fillers f: Bool = true, again a: Bool = true, except: Set<Double> = []) -> [ClosedRange<Double>] {

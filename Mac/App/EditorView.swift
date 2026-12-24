@@ -239,10 +239,11 @@ struct PlayBar: View {
         if s.stage.building { ProgressView().controlSize(.mini).padding(.leading, 6) }
         if let r = s.range {
             HStack(spacing: 6) {
-                Text(L("Marked", "Označeno") + " " + (r.upperBound - r.lowerBound).secs).font(.system(size: 12).monospacedDigit()).foregroundStyle(Ink.text).lineLimit(1)
+                RoundedRectangle(cornerRadius: 1.5).fill(Ink.pick).frame(width: 3, height: 12)
+                Text(L("Marked", "Označeno") + " " + r.long.length).font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(Ink.text).lineLimit(1)
                 Button { s.range = nil } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.soft).padding(3).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(Act.markNone.title)
             }.padding(.leading, 8).padding(.trailing, 4).frame(height: 22).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control)).padding(.leading, 8)
-                .help(L("The marked part. Delete takes it out of the video.", "Označený úsek. Delete ho z videa vystřihne."))
+                .help(L("The marked part. With nothing selected, the tools work only in it. Delete takes it out of the video.", "Označený úsek. Když není nic vybrané, nástroje pracují jen v něm. Delete ho z videa vystřihne."))
         }
     }
     /// (its place is kept when nothing is selected, so Play stays where it is)

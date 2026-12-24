@@ -47,7 +47,9 @@ extension Session {
         if !did.isNothing {
             guard change(L("Tidy up the tracks", "Uklidit stopy"), settled: true, { $0 = $0.tidied().project }) else { return }
         }
-        Desk.shared.say(did.sentence)
+        // (a track and its switches go through the whole video, so a part of it can't be tidied alone)
+        let all = part == nil || did.isNothing ? "" : L(" Tracks go through the whole video, so it is tidy outside the marked part too.", " Stopy jdou přes celé video, uklizené je tedy i mimo označený úsek.")
+        Desk.shared.say(did.sentence + all)
     }
     /// What gave way or stayed behind, so nothing on the other tracks changes without a word.
     func sayAside() {
@@ -164,8 +166,10 @@ extension Session {
 
     func removeRange(_ r: ClosedRange<Double>, close: Bool? = nil) {
         let c = close ?? closeGaps
-        arrange(L("Delete a part", "Smazat úsek"), at: r.lowerBound) { $0.takeOut(r, close: c) }
-        range = nil
+        // (a step back returns the marks too)
+        let had = Desk.shared.says
+        guard shortening(to: nil, { arrange(L("Delete a part", "Smazat úsek"), at: r.lowerBound) { $0.takeOut(r, close: c) } }), Desk.shared.says == had || Desk.shared.says == nil else { return }
+        Desk.shared.say(L("The marked part is out, \(r.long.length).", "Označený úsek je smazaný, \(r.long.length)."))
     }
 
     /// The edge of the selected things (or of the clip that is seen) comes to the playhead.
@@ -249,9 +253,10 @@ extension Session {
     }
 
     func mark(start: Bool) {
-        let t = stage.time, end = p.duration
-        let a = start ? t : min(range?.lowerBound ?? 0, t), b = start ? max(range?.upperBound ?? end, t) : t
-        range = b - a > 0.05 ? a...b : nil
+        guard let r = p.marking(range, start: start, at: stage.time) else {
+            return Desk.shared.say(start ? L("The video ends here, there is nothing to mark.", "Tady video končí, není co označit.") : L("The video starts here, there is nothing to mark.", "Tady video začíná, není co označit."))
+        }
+        range = r
     }
 
     func pickAll() {
@@ -307,7 +312,9 @@ extension Session {
     // MARK: On and off, the sound on its own
 
     func toggleOff() {
-        guard pickedCut == nil, let ids = free(picked.isEmpty ? Set([p.clip(seenAt: stage.time, off: true)?.clip.id].compactMap { $0 }) : picked), !ids.isEmpty else { return }
+        let r = picked.isEmpty && pickedCut == nil ? part : nil
+        let mine = r.map { Set(pictures(in: $0).map(\.id)) } ?? (picked.isEmpty ? Set([p.clip(seenAt: stage.time, off: true)?.clip.id].compactMap { $0 }) : picked)
+        guard pickedCut == nil, let ids = free(mine), !ids.isEmpty else { return }
         let on = p.clips.contains { ids.contains($0.id) && !$0.isOff } || p.overlays.contains { ids.contains($0.id) && !$0.isOff } || p.audio.contains { ids.contains($0.id) && !$0.isOff }
             || p.captionTracks.contains { $0.cues.contains { ids.contains($0.id) && $0.disabled != true } }
         let v: Bool? = on ? true : nil
@@ -317,6 +324,7 @@ extension Session {
             for k in q.audio.indices where ids.contains(q.audio[k].id) { q.audio[k].disabled = v }
             for id in ids { q.cue(id) { $0.disabled = v } }
         }
+        sayWhole(ids, r)
     }
 
     /// The sound of a clip as a thing of its own under it.
@@ -348,8 +356,11 @@ extension Session {
         Desk.shared.say(L("The look is copied. Select clips and paste it.", "Vzhled je zkopírovaný. Vyber klipy a vlož ho."))
     }
     func pasteLook() {
-        guard let from = Session.copied, let ids = free(picked.isEmpty ? underHand : picked) else { return }
-        change(L("Paste the look", "Vložit vzhled"), settled: true) { q in q.eachLook(ids) { ($0.effects, $0.filter, $0.fxs, $0.opacity) = (from.effects, from.filter, from.fxs, from.opacity) } }
+        guard let from = Session.copied else { return }
+        let what = L("Paste the look", "Vložit vzhled"), put: (inout Looks) -> Void = { ($0.effects, $0.filter, $0.fxs, $0.opacity) = (from.effects, from.filter, from.fxs, from.opacity) }
+        if picked.isEmpty, let r = coat { return dress(r, what, put) }
+        guard let ids = free(picked.isEmpty ? underHand : picked) else { return }
+        change(what, settled: true) { $0.eachLook(ids, put) }
     }
 
     // MARK: The heads of the tracks
@@ -375,7 +386,7 @@ extension Session {
             if id == nil { return m }
             m.addItem(.separator())
         }
-        func add(_ a: Act) { let i = ClosureItem(a.title) { a.run() }; i.can = { a.isPossible }; i.on = { a.isOn }; m.addItem(i) }
+        func add(_ a: Act) { let i = ClosureItem(a.titleNow) { a.run() }; i.can = { a.isPossible }; i.on = { a.isOn }; m.addItem(i) }
         func add(_ title: String, _ go: @escaping () -> Void) { m.addItem(ClosureItem(title, go)) }
         let line = { m.addItem(.separator()) }
         guard let id else {

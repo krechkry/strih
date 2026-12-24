@@ -124,6 +124,7 @@ Appka je sama i program pro model: `Bombocut.app/Contents/MacOS/Bombocut mcp`. B
 - Složky navíc vybere člověk tamtéž, nebo klikne na Pustit, když o ně Claude požádá (`App/FolderQuestion.swift`). Nová i odebraná platí hned.
 - Povolené složky otevírá okno i program pro Claude hned na začátku (`App/Grants.swift`). Složky vybrané jen kvůli přehrávání jsou v `footage-folders.json` a Claude do nich nevidí.
 - Žádná odpověď netrvá déle než 45 vteřin (`Edit/Patience.swift`), protože appka Claude po minutě přestane čekat. Dlouhá práce běží dál a příští volání řekne, jak je daleko.
+- Když má člověk označený úsek In a Out, úpravy beze jména klipu (nebo `"clip":"all"`) pracují jen v něm a odpověď to řekne. `"part":"all"` je celé video, `"part":[12,20]` jiný úsek. Pravidlo: `Edit/Scope.swift`, tabulka v `docs/mac-native.md`.
 - Okno píše do `Edits/window.json`, co je otevřené, označené a kde stojí hlava, `look` to modelu řekne.
 
 ### Appka se umí projít sama
@@ -132,6 +133,7 @@ Jen v ladicím buildu: `BOMBOCUT_DRIVE` je soubor s příkazy (klik, tažení, k
 
 - Místo na timeline: `V 2 3.5` (stopa V2 v čase 3,5 s), `A 1 4`, `clip 2 0.5`, `edge 2 end`, `cut 1`, `track 5 over` (nad horní stopou, založí novou), `track 5 under`.
 - Co na timeline leží: `join 1 start|mid|end` (přechod), `diamond 2` (klíčový snímek), `bend 1 2` (druhý bod křivky na prvním klipu), `plus` a `plus all` (tlačítko u střihu), `slipoff` (značka zapnutého Slipu). Čísla platí pro to, co je zrovna vidět.
+- `press Text` klikne na tlačítko v okénku, které se otevřelo nad oknem, `over jméno` ho vyfotí.
 - `right MÍSTO` vypíše nabídku pravého tlačítka, `times` vypíše, jak dlouho trvá jeden pohyb myši a překreslení timeline.
 - `drag MÍSTO -> MÍSTO` táhne, `with alt` drží Option, `carry shot JMÉNO -> V 2 3.5` pustí záběr z panelu, `hold` a `letgo` nechají věc v ruce, aby šla vyfotit.
 - `state` vypíše klipy, vrstvy a zvuky s časy, `expect` je porovná.

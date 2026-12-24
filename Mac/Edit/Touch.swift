@@ -160,7 +160,9 @@ extension EditCommand {
         case let .lowerThird(t): [.clip(t.clip, .gone)]
         case let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _): [.layer(l)]
         case let .range(c, _, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .start), .clip(c, .end)]
-        case let .filter(c, _), let .adjust(c, _), let .effects(c, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look)]
+        case let .filter(c, _), let .adjust(c, _), let .effects(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look), .layer(c)]
+        case let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look)]
+        case let .layer(_, s): [.clip(s.first, .gone), .clip(s.last, .gone)]
         case let .addSound(_, c, _): [.clip(c, .gone)]
         case let .moveSound(s, c, _): [.sound(s), .clip(c, .gone)]
         case let .sound(s, _), let .deleteSound(s): [.sound(s)]
@@ -176,6 +178,7 @@ extension EditCommand {
         case let .split(_, _, new), let .insert(_, _, _, _, _, new, _), let .addText(new, _, _, _, _): new
         case let .addSound(a, _, _): a.id
         case let .lowerThird(t): t.new
+        case let .layer(new, _): new
         default: nil
         }
     }
@@ -188,11 +191,13 @@ extension EditCommand {
              let .effects(c, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _), let .addSound(_, c, _): [c]
         case let .moveSound(s, c, _): [s, c]
         case let .lowerThird(t): [t.clip]
+        case let .layer(_, s): [s.first, s.last]
         case let .move(c, after): Set([c] + (after.map { [$0] } ?? []))
         case let .insert(_, _, _, _, after, _, _): Set(after.map { [$0] } ?? [])
         case let .caption(l, _), let .deleteCaption(l), let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _), let .sound(l, _), let .deleteSound(l): [l]
-        case .captions, .captionStyle, .nameStyle, .canvas, .mix, .tidy: []
+        case let .captions(p): Set(p.part.map { [$0.first, $0.last] } ?? [])
         case let .parts(l): Set(l.map(\.clip))
+        case .captionStyle, .nameStyle, .canvas, .mix, .tidy: []
         }
     }
 }
