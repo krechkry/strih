@@ -273,6 +273,9 @@ final class BeatCache: ObservableObject {
         return nil
     }
 
+    /// These files can be read again: where nothing was found it is looked for once more.
+    func again(_ files: Set<String>) { for f in files where store[f]?.isEmpty == true { store[f] = nil } }
+
     /// Already found (no reading).
     func known(_ file: String) -> [Double]? { store[file] }
 
