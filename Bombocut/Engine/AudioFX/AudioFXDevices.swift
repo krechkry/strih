@@ -187,29 +187,40 @@ enum Fan {
     nonisolated static func apply(_ s: inout FXSound, rate: Double, amount a: Double, speed: Double) {
         let hz = blades(speed)
         let same = s.same
-        func chop(_ x: [Float]) -> [Float] {
-            var out = [Float](repeating: 0, count: x.count)
-            var lp = 0.0
-            x.withUnsafeBufferPointer { x in
-                for i in 0..<x.count {
-                    let t = Double(i + s.start) / rate
-                    // not every blade is the same
-                    let turn = hz * t + 0.06 * sin(2 * .pi * hz / 4 * t)
-                    let u = 0.5 + 0.5 * cos(2 * .pi * turn)
-                    // open between the blades, quickly shut by one
-                    let shut = u * u * (3 - 2 * u)
-                    let move = a * rate * 0.00055 * sin(2 * .pi * turn)
-                    let v = FXMath.read(x, Double(i) + move)
-                    // behind a blade the high end is gone too
-                    lp += (v - lp) * 0.16
-                    let k = a * shut
-                    out[i] = Float((v + (lp - v) * k) * (1 - 0.88 * k))
-                }
-            }
-            return out
+        s.l = chop(s.l, from: s.start, hz: hz, rate: rate, amount: a)
+        s.r = same ? s.l : chop(s.r, from: s.start, hz: hz, rate: rate, amount: a)
+    }
+
+    nonisolated private static func chop(_ sound: [Float], from start: Int, hz: Double, rate: Double, amount a: Double) -> [Float] {
+        var out = [Float](repeating: 0, count: sound.count)
+        sound.withUnsafeBufferPointer { (x: UnsafeBufferPointer<Float>) -> Void in
+            chop(x, into: &out, from: start, hz: hz, rate: rate, amount: a)
         }
-        s.l = chop(s.l)
-        s.r = same ? s.l : chop(s.r)
+        return out
+    }
+
+    /// The loop on its own, in short typed steps: GitHub's older compiler gave up on it inside the closure.
+    nonisolated private static func chop(_ x: UnsafeBufferPointer<Float>, into out: inout [Float], from start: Int, hz: Double,
+                                         rate: Double, amount a: Double) {
+        let around: Double = 2 * Double.pi
+        let slow: Double = around * hz / 4
+        let reach: Double = a * rate * 0.00055
+        var lp: Double = 0
+        for i in 0..<x.count {
+            let t: Double = Double(i + start) / rate
+            // not every blade is the same
+            let turn: Double = hz * t + 0.06 * sin(slow * t)
+            let u: Double = 0.5 + 0.5 * cos(around * turn)
+            // open between the blades, quickly shut by one
+            let shut: Double = u * u * (3 - 2 * u)
+            let move: Double = reach * sin(around * turn)
+            let v: Double = FXMath.read(x, Double(i) + move)
+            // behind a blade the high end is gone too
+            lp += (v - lp) * 0.16
+            let k: Double = a * shut
+            let dull: Double = v + (lp - v) * k
+            out[i] = Float(dull * (1 - 0.88 * k))
+        }
     }
 }
 

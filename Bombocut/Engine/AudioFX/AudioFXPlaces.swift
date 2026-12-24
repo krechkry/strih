@@ -77,31 +77,44 @@ enum Wall {
 /// Head under water: dull and wobbling, with bubbles going by.
 enum Underwater {
     nonisolated static func apply(_ s: inout FXSound, rate: Double, amount a: Double) {
-        let base = FXMath.glide(2600, 430, a)
         for side in 0..<2 {
-            let x = side == 0 ? s.l : s.r
-            var out = [Float](repeating: 0, count: x.count)
-            // a resonant lowpass that moves (state variable filter, twice)
-            var s1 = 0.0, s2 = 0.0, t1 = 0.0, t2 = 0.0
-            var g = 0.0
-            let k1 = 1 / 1.3, k2 = 1 / 0.75
-            x.withUnsafeBufferPointer { x in
-                for i in 0..<x.count {
-                    let t = Double(i + s.start) / rate
-                    let sway = 0.6 * sin(2 * .pi * 0.41 * t + Double(side) * 0.6) + 0.4 * sin(2 * .pi * 1.13 * t)
-                    if i % 32 == 0 { g = tan(.pi * min(base * pow(2, 0.55 * a * sway), rate * 0.45) / rate) }
-                    let move = a * rate * (0.0022 * sin(2 * .pi * 0.8 * t) + 0.00035 * sin(2 * .pi * 4.1 * t + Double(side)))
-                    let v = FXMath.read(x, Double(i) + move)
-                    let h = (v - (k1 + g) * s1 - s2) / (1 + g * (g + k1))
-                    let bp = g * h + s1; s1 = g * h + bp
-                    let lp = g * bp + s2; s2 = g * bp + lp
-                    let h2 = (lp - (k2 + g) * t1 - t2) / (1 + g * (g + k2))
-                    let bp2 = g * h2 + t1; t1 = g * h2 + bp2
-                    let lp2 = g * bp2 + t2; t2 = g * bp2 + lp2
-                    out[i] = Float(lp2 + 0.012 * v)
-                }
+            let sound = side == 0 ? s.l : s.r
+            var out = [Float](repeating: 0, count: sound.count)
+            sound.withUnsafeBufferPointer { (x: UnsafeBufferPointer<Float>) -> Void in
+                sink(x, into: &out, from: s.start, side: Double(side), rate: rate, amount: a)
             }
             if side == 0 { s.l = out } else { s.r = out }
+        }
+    }
+
+    /// A resonant lowpass that moves (state variable filter, twice), and the pitch sways with it.
+    /// On its own and in short typed steps: GitHub's older compiler gives up on long sums inside a closure.
+    nonisolated private static func sink(_ x: UnsafeBufferPointer<Float>, into out: inout [Float], from start: Int, side: Double,
+                                         rate: Double, amount a: Double) {
+        let base: Double = FXMath.glide(2600, 430, a)
+        let around: Double = 2 * Double.pi
+        let k1: Double = 1 / 1.3, k2: Double = 1 / 0.75
+        var s1: Double = 0, s2: Double = 0, t1: Double = 0, t2: Double = 0
+        var g: Double = 0
+        for i in 0..<x.count {
+            let t: Double = Double(i + start) / rate
+            let slow: Double = sin(around * 0.41 * t + side * 0.6)
+            let quick: Double = sin(around * 1.13 * t)
+            let sway: Double = 0.6 * slow + 0.4 * quick
+            if i % 32 == 0 {
+                let open: Double = base * pow(2, 0.55 * a * sway)
+                g = tan(Double.pi * min(open, rate * 0.45) / rate)
+            }
+            let swell: Double = 0.0022 * sin(around * 0.8 * t)
+            let shiver: Double = 0.00035 * sin(around * 4.1 * t + side)
+            let v: Double = FXMath.read(x, Double(i) + a * rate * (swell + shiver))
+            let h: Double = (v - (k1 + g) * s1 - s2) / (1 + g * (g + k1))
+            let bp: Double = g * h + s1; s1 = g * h + bp
+            let lp: Double = g * bp + s2; s2 = g * bp + lp
+            let h2: Double = (lp - (k2 + g) * t1 - t2) / (1 + g * (g + k2))
+            let bp2: Double = g * h2 + t1; t1 = g * h2 + bp2
+            let lp2: Double = g * bp2 + t2; t2 = g * bp2 + lp2
+            out[i] = Float(lp2 + 0.012 * v)
         }
     }
 

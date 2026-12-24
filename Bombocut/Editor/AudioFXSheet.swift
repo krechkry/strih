@@ -135,10 +135,11 @@ struct AudioFXSheet: View {
         let keys = steps.compactMap { SpeechCleanup.key($0) }
         let running = keys.filter { cleanup.progress[$0] != nil }
         if !running.isEmpty {
-            let left = running.reduce(0.0) { $0 + 1 - (cleanup.progress[$1] ?? 0) }
+            let left: Double = running.reduce(0.0) { sum, key in sum + 1 - (cleanup.progress[key] ?? 0) }
+            let done: Double = 1 - left / Double(keys.count)
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small).tint(Theme.accent)
-                Text(verbatim: "\(Int(100 * (1 - left / Double(keys.count)))) %")
+                Text(verbatim: "\(Int(100 * done)) %")
                     .font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(Theme.muted)
             }
         } else if keys.contains(where: { cleanup.failed.contains($0) }) {
