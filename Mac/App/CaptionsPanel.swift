@@ -67,11 +67,11 @@ struct CaptionsPanel: View {
             VStack(alignment: .leading, spacing: 8) {
                 Choice(pick: Binding { way } set: { s.byText = $0 == .cut }, all: [(.fix, L("Edit text", "Upravit text")), (.cut, L("Cut by text", "Stříhat podle textu"))], wide: true)
                 if way == .fix { about(c) } else {
-                    Text(L("Select words and press Delete. They leave the video too.", "Označ slova a zmáčkni Delete. Zmizí i z videa.")).font(.small).foregroundStyle(Ink.soft)
+                    // (with a translation next to them: the words that are really spoken)
+                    let lang = s.p.captionTracks.count > 1 ? " (\(s.p.captionName(s.p.spokenTrack(s.track))))" : ""
+                    Text(L("Select words\(lang) and press Delete. They leave the video too.", "Označ slova\(lang) a zmáčkni Delete. Zmizí i z videa.")).font(.small).foregroundStyle(Ink.soft)
                 }
-                if way == .fix { CaptionTracksRow(s: s) } else if s.p.captionTracks.count > 1 {
-                    Text(L("Cut by what is spoken: \(s.p.captionName(s.p.spokenTrack(s.track))).", "Stříhá se podle toho, co se říká: \(s.p.captionName(s.p.spokenTrack(s.track))).")).font(.small).foregroundStyle(Ink.soft)
-                }
+                if way == .fix { CaptionTracksRow(s: s) }
                 TranslateLine(s: s)
                 if finding, way == .fix { FindBar(s: s) { finding = false } }
             }.padding(.horizontal, 12).padding(.bottom, 8)
