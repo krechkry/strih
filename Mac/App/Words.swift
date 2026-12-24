@@ -37,7 +37,7 @@ final class WordsJob {
     func listen(_ s: Session) {
         task?.cancel()
         s.stage.pause()
-        let was = s.p, language = language, names = names, talk = s.start == .talk
+        let was = s.p, language = language, names = names, talk = s.start == .talk || s.p.rig != nil && s.captions?.disabled != false
         state = .runs(L("Getting ready…", "Připravuju…"), nil)
         task = Task { [weak s] in
             do {
@@ -158,13 +158,7 @@ extension Session {
         guard w.indices.contains(r.lowerBound), w.indices.contains(r.upperBound) else { return }
         cutOut([Self.stretch(w, r, end: p.duration)], L("Cut words", "Vystřihnout slova"))
     }
-    /// From the middle of the pause before to the middle of the pause after, but never far from the words.
-    static func stretch(_ w: [CaptionWord], _ r: ClosedRange<Int>, end: Double) -> ClosedRange<Double> {
-        let a = w[r.lowerBound].start, b = w[r.upperBound].end
-        let from = r.lowerBound > 0 ? max(a - 0.12, (w[r.lowerBound - 1].end + a) / 2) : max(0, a - 0.12)
-        let to = r.upperBound + 1 < w.count ? min(max(b, (b + w[r.upperBound + 1].start) / 2), w[r.upperBound + 1].start) : min(end, b + 0.25)
-        return min(from, a)...max(to, b)
-    }
+    static func stretch(_ w: [CaptionWord], _ r: ClosedRange<Int>, end: Double) -> ClosedRange<Double> { Cleaning.stretch(w, r, end: end) }
     /// Stretches of the timeline out, the rest closes up (always: it is about the talk, not about places).
     func cutOut(_ list: [ClosedRange<Double>], _ what: String) {
         guard let first = list.map(\.lowerBound).min() else { return }
@@ -176,9 +170,7 @@ extension Session {
     }
     /// Pauses in the talk longer than `long`, each without what stays of it.
     func pauses(_ long: Double, keep: Double = 0.25) -> [ClosedRange<Double>] {
-        let w = spokenWords
-        guard w.count > 1 else { return [] }
-        return zip(w, w.dropFirst()).compactMap { a, b in b.start - a.end > long ? (a.end + keep / 2)...(b.start - keep / 2) : nil }
+        Cleaning.pauses(spokenWords, longer: long, keep: keep)
     }
 }
 

@@ -6,9 +6,10 @@ struct LeftPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
-                ForEach(Session.Tab.allCases, id: \.self) { TabButton(s: s, tab: $0) }
+                ForEach(Session.Tab.allCases.filter { $0 != .guide || s.p.rig != nil }, id: \.self) { TabButton(s: s, tab: $0) }
             }.padding(10)
             switch s.tab {
+            case .guide: if s.p.rig != nil { GuidePanel(s: s) } else { ShotsPanel(s: s) }
             case .shots: ShotsPanel(s: s)
             case .captions: CaptionsPanel(s: s).lit([.captions])
             case .music: MusicPanel(s: s).lit([.library])
@@ -22,19 +23,20 @@ struct LeftPanel: View {
 private struct TabButton: View {
     let s: Session, tab: Session.Tab
     @State private var over = false
-    private var act: Act { switch tab { case .shots: .tabShots; case .captions: .tabCaptions; case .music: .tabMusic; case .effects: .tabEffects } }
-    private var icon: String { switch tab { case .shots: "film"; case .captions: "captions.bubble"; case .music: ToolGroup.sound.icon; case .effects: ToolGroup.look.icon } }
+    private var act: Act? { switch tab { case .guide: nil; case .shots: .tabShots; case .captions: .tabCaptions; case .music: .tabMusic; case .effects: .tabEffects } }
+    private var name: String { act?.title ?? (s.p.isPodcast ? Start.podcast : .vlog).title }
+    private var icon: String { switch tab { case .guide: (s.p.isPodcast ? Start.podcast : .vlog).icon; case .shots: "film"; case .captions: "captions.bubble"; case .music: ToolGroup.sound.icon; case .effects: ToolGroup.look.icon } }
     /// The color its tools have in the bar.
-    private var tint: Color { switch tab { case .shots: Ink.text; case .captions: Ink.groupText; case .music: Ink.groupSound; case .effects: Ink.groupLook } }
+    private var tint: Color { switch tab { case .guide: Ink.pick; case .shots: Ink.text; case .captions: Ink.groupText; case .music: Ink.groupSound; case .effects: Ink.groupLook } }
     var body: some View {
         Button { s.tab = tab } label: {
             VStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 14, weight: .medium)).frame(height: 17).foregroundStyle(s.tab == tab ? tint : tint.opacity(0.75))
-                Text(act.title).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                Text(name).font(.system(size: 12, weight: .medium)).lineLimit(1)
             }
             .foregroundStyle(s.tab == tab ? Ink.text : Ink.soft).frame(maxWidth: .infinity).frame(height: 50)
             .background(RoundedRectangle(cornerRadius: 8).fill(s.tab == tab ? Ink.raised : over ? Ink.control : .clear)).contentShape(Rectangle())
-        }.buttonStyle(.plain).onHover { over = $0 }.help(act.hint()).accessibilityLabel(act.title).accessibilityAddTraits(s.tab == tab ? .isSelected : [])
+        }.buttonStyle(.plain).onHover { over = $0 }.help(act?.hint() ?? L("What to do, one after another", "Co udělat, jedno po druhém")).accessibilityLabel(name).accessibilityAddTraits(s.tab == tab ? .isSelected : [])
     }
 }
 
