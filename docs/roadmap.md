@@ -10,6 +10,7 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 - [ ] Další nástroje z iPhonu do okna, podle užitku: voiceover, BPM, překlad titulků, skupiny, GIFy, sledování
 - [ ] iPhone: režim prolnutí "Add" se česky jmenuje "Přidat", má být "Sečíst" (katalog textů, našel Mac 2.0 03)
 - [ ] Vyzkoušet na Macu rukou: najetí myší na skupiny v liště, myš na timeline, přetažení z Finderu, připojení Claude v Nastavení, přiblížení obrazu dvěma prsty na trackpadu
+- [ ] Timeline, co ještě chybí proti DaVinci: F9 a F10 vkládají vždycky na V1 (chybí výběr cílové stopy), pás titulků nemá zámek, zvuk záběru nejde oddělit na stopu A
 - [ ] Skupiny (Stack), které drží klipy z libovolné stopy: dnes efekty skupiny s klipem na vyšší stopu neodejdou (nápad pro 1.6, všechny platformy)
 - [ ] Zkušební doba a koupě, iCloud mezi iPhonem a Macem
 - [ ] Před iCloudem: iPhone musí poznat prázdné místo z timeline Macu (`Clip.isGap`), jinak ho ukáže jako chybějící soubor

@@ -22,7 +22,10 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 - Klip, fotka, text, GIF i samolepka smí na kteroukoliv obrazovou stopu a na libovolné místo. S Option vznikne kopie. Přetažení nad horní stopu založí novou, prázdná horní stopa zmizí. Klávesou (Option a šipka nahoru nebo dolů) jde klip na nejbližší volnou stopu. Esc při tažení vrátí věc tam, kde byla.
 - Mezery jsou normální. Puštění na jiný klip přepíše, co je pod ním. Smazání nechá mezeru, Shift a Backspace ji zavře. Mezera se dá i označit a smazat.
 - **Zavírat mezery** (vypnuté): přepínač pro toho, kdo chce, aby se zbytek posouval sám. Chová se stejně na všech stopách: tažení vkládá mezi klipy a mění jen stopy, kterých se týká, zkrácení, zrychlení a smazání posune zbytek.
-- Když se čas zavře nebo otevře, jede stopa, na které se pracuje, a všechno nad ní. Titulky zůstanou na svých slovech. Stopy pod ní a zvuky se zavřou jen tam, kde nic nehraje, takže hudba přes střih stojí. Zamčená stopa se nehne nikdy.
+- Když se čas zavře nebo otevře, jede stopa, na které se pracuje, a všechno nad ní. Titulky zůstanou na svých slovech. Zvuky jedou taky, hudba přes střih zůstane vcelku, a co by překáželo, přejde na volnou stopu a okno to řekne. Stopy pod ní jedou, jen když se na nich nic neroztrhne. Zamčená stopa se nehne nikdy.
+- Video trvá, dokud je něco vidět nebo slyšet. Hudba položená rukou má celou délku, appka ji sama nezkrátí.
+- Střih se dá označit kliknutím: čárka a tečka ho posunou o snímek, vpravo je jeho přechod, Delete přechod smaže.
+- Cmd Z během výpočtu (třeba Pozpátku) výpočet zastaví.
 - Zpomalení a zdvojení nejdřív zaplní mezeru za klipem. Zrychlení po sobě mezeru nechá.
 - Označený úsek se maže ze všech stop i s hudbou, B bez výběru stříhá všechny stopy.
 - Hlava stopy: skrýt, ztlumit, sólo, zamknout. Zamčená věc se nedá chytit na timeline ani v obraze. Všechno jde vzít zpět.
