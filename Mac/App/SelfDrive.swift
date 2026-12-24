@@ -408,7 +408,7 @@ enum SelfDrive {
         let c = ctx.cgContext, high = v.bounds.height
         c.saveGState()
         if let s = Desk.shared.session {
-            if let t = s.zoom.view, t.window != nil, s.export == nil, !s.fullPicture {
+            if let t = s.zoom.view, t.window != nil, !s.isCovered, !s.fullPicture {
                 let f = t.convert(t.bounds, to: v), y = v.isFlipped ? high - f.maxY : f.minY
                 c.saveGState()
                 c.translateBy(x: f.minX, y: y + f.height)
@@ -418,7 +418,7 @@ enum SelfDrive {
                 c.restoreGState()
             }
             func stage(_ v0: NSView) -> StageView? { if let x = v0 as? StageView { return x }; for q in v0.subviews { if let x = stage(q) { return x } }; return nil }
-            if s.peek == nil, s.export == nil, let st = stage(v), let i = st.isFine ? await s.stage.fine(side: 2160) : await s.stage.picture(side: 1400) {
+            if s.peek == nil, !s.isCovered, let st = stage(v), let i = st.isFine ? await s.stage.fine(side: 2160) : await s.stage.picture(side: 1400) {
                 let f = st.convert(st.picture, to: v), b = st.convert(st.bounds, to: v)
                 c.saveGState()
                 c.clip(to: CGRect(x: b.minX, y: v.isFlipped ? high - b.maxY : b.minY, width: b.width, height: b.height))

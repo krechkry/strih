@@ -202,6 +202,7 @@ private struct ShotMenu: View {
         }
         Button(n > 1 ? L("New folder with the selected (\(n))", "Nová složka z vybraných (\(n))") : L("New folder with it", "Nová složka s ním")) { s.newFolder(with: files) }
         MoveMenu(s: s, now: places.count == 1 ? places.first! : nil, files: files) { s.move(all.map(\.file), to: $0) }
+        if n > 1 { Button(L("Sort the selected (\(n))…", "Roztřídit vybrané (\(n))…")) { s.sort(files) } }
         Divider()
         if !Files.isHere(shot.file) { Button(L("Find the file…", "Najít soubor…")) { s.find(shot.file) } }
         Button(L("Show in Finder", "Ukázat ve Finderu")) { NSWorkspace.shared.activateFileViewerSelecting([Paths.mediaURL(shot.file).resolvingSymlinksInPath()]) }

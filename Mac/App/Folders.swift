@@ -390,6 +390,7 @@ struct FolderMenu: View {
         Button(L("New folder in it", "Nová složka uvnitř")) { s.newFolder(in: f.id) }
         MoveMenu(s: s, now: f.inside, but: f.id) { s.move(folder: f.id, to: $0) }
         if !inside.isEmpty {
+            Button(L("Sort what is in it…", "Roztřídit, co je uvnitř…")) { s.sort(in: f.id) }
             Divider()
             Button(L("Select everything in it (\(inside.count))", "Vybrat všechno uvnitř (\(inside.count))")) { s.closed.subtract(s.doc.shelf.below(f.id)); s.picked = []; s.shelfPick = Set(inside) }
             Button(L("Put all of it at the end of the video", "Dát všechno na konec videa")) { s.put(s.laid(true).filter { inside.contains($0.file) }, at: s.stage.time, how: .end) }
@@ -435,6 +436,9 @@ struct ShelfTools: View {
                 if !s.looked.isEmpty { Button { s.looked = "" } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 11)).foregroundStyle(Ink.faint) }.buttonStyle(.plain).accessibilityLabel(L("Clear", "Smazat hledání")) }
             }.padding(.horizontal, 8).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line))
                 .contentShape(Rectangle()).onTapGesture { writing = true }
+            Button { s.sort(s.shelfPick) } label: { Text(L("Sort", "Roztřídit")) }.buttonStyle(Plain())
+                .help(s.shelfPick.count > 1 ? L("Sorts the selected into folders by what they are. First it shows what goes where.", "Vybrané roztřídí do složek podle toho, co to je. Nejdřív ukáže, co kam půjde.")
+                    : L("Sorts video, photos, music, effects and voices into folders and names sounds that are called by numbers. First it shows what goes where.", "Roztřídí video, fotky, hudbu, efekty a hlas do složek a pojmenuje zvuky, které se jmenují jen čísly. Nejdřív ukáže, co kam půjde."))
             Button { s.newFolder(with: s.shelfPick) } label: { Image(systemName: "folder.badge.plus") }.buttonStyle(Plain(bare: true))
                 .help(Act.newFolder.hint(s.shelfPick.isEmpty ? L("New folder", "Nová složka") : L("New folder with what is selected", "Nová složka z vybraných"))).accessibilityLabel(Act.newFolder.title)
         }.padding(.horizontal, 12).padding(.bottom, 8)

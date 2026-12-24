@@ -51,8 +51,8 @@ enum Sorting {
         var words = 0
         /// How much of the file is talk (0 to 1), and how it begins.
         var share = 0.0, begins = ""
-        /// Somebody can be heard (also when there are no words).
-        var voice = false
+        /// Somebody can be heard (also when there are no words), and nobody has written it down yet.
+        var voice = false, unwritten = false
         /// Beats a minute, when it is a song and they are certain.
         var bpm: Double?
     }
@@ -79,8 +79,10 @@ enum Sorting {
 
     private static func video(_ i: Item) -> Guess {
         guard let s = i.said else { return Guess(drawer: .video, why: Both("a video, nobody listened to it yet", "video, ještě neposlechnuté")) }
+        if s.unwritten { return Guess(drawer: .video, why: Both("somebody talks in it, what they say isn't written down yet", "někdo v něm mluví, přepis řeči ještě není")) }
         if s.words >= 8, s.share > 0.3 { return Guess(drawer: .spoken, why: Both("somebody talks in it", "mluví se v něm")) }
-        if s.words == 0, !s.voice { return Guess(drawer: .illustrative, why: Both("nobody talks in it", "nemluví se v něm")) }
+        // (a word or two from behind the camera belong to every shot)
+        if s.words == 0 && !s.voice || s.words > 0 && s.words <= 3 && s.share < 0.1 { return Guess(drawer: .illustrative, why: Both("nobody talks in it", "nemluví se v něm")) }
         return Guess(drawer: .video, why: Both("a few words are heard in it", "je v něm slyšet pár slov"))
     }
 
@@ -282,12 +284,15 @@ enum Sorting {
         guard let b = i.said?.begins, !b.isEmpty else { return Both("Voice", "Hlas") }
         return Both("Voice: \(b)", "Hlas: \(b)")
     }
+    /// A name it gave to a voice before anybody knew what is said.
+    static func isPlain(_ name: String) -> Bool { name.range(of: #"^(Voice|Hlas)( \d+)?$"#, options: .regularExpression) != nil }
 
     // MARK: Names
 
     /// A name of a file in words, without what only the shop or a computer understands.
     struct Words {
         let raw: String
+        private let stem: String
         /// Words with a meaning, as they are written.
         private(set) var good: [String] = []
 
@@ -296,12 +301,12 @@ enum Sorting {
             var t = name.removingPercentEncoding ?? name
             if let k = t.firstIndex(of: "?") { t = String(t[..<k]) }
             t = (t as NSString).deletingPathExtension.isEmpty || (t as NSString).pathExtension.count > 4 ? t : (t as NSString).deletingPathExtension
+            stem = t
             // "ES_Whoosh 3 - SFX Producer": the author after the dash isn't what it is
             if t.hasPrefix("ES_"), let r = t.range(of: " - ", options: .backwards) { t = String(t[t.index(t.startIndex, offsetBy: 3)..<r.lowerBound]) }
             // "123456__somebody__name": the last part is the name
             let parts = t.components(separatedBy: "__")
             if parts.count >= 3, parts[0].allSatisfy(\.isNumber) { t = parts[2...].joined(separator: " ") }
-            // (a name of a person in the name of a download)
             for w in Self.pieces(t) where Self.says(w) { good.append(w) }
         }
 
@@ -310,7 +315,7 @@ enum Sorting {
             var out: [String] = [], now = "", was: Character?
             for c in t {
                 guard c.isLetter || c.isNumber || c == "'" else { if !now.isEmpty { out.append(now) }; now = ""; was = nil; continue }
-                if let w = was, w.isNumber != c.isNumber || w.isLowercase && c.isUppercase { out.append(now); now = "" }
+                if let w = was, w.isNumber != c.isNumber || w.isLowercase && c.isUppercase && now != "Mac" && now != "Mc" { out.append(now); now = "" }
                 now.append(c)
                 was = c
             }
@@ -321,22 +326,22 @@ enum Sorting {
         private static let empty: Set<String> = Set("""
             mixkit pixabay freesound zapsplat epidemic artlist soundstripe uppbeat envato elements motionarray videohive audiojungle storyblocks bensound youtube videoplayback soundcloud spotify tiktok \
             instagram facebook whatsapp telegram ssstik snaptik savefrom mate com net org www http https audio sound sounds sfx fx track tracks file files download downloads downloaded untitled unnamed new final \
-            copy version recording record rec nahravka zvuk zvuky soubor sample samples music hudba song vo voice memo export render mix mixdown master stereo mono wav mp mp3 m4a aif aiff flac ogg kbps hz khz bit \
+            copy version recording record rec nahravka zvuk zvuky soubor sample samples example examples ukazka music hudba song vo voice memo export render mix mixdown master stereo mono wav mp mp3 m4a aif aiff flac ogg kbps hz khz bit \
             img vid mov dji gopr gx clip video media output input temp tmp test loop full short long preview free royalty edit take ep pt part vol no id utm source campaign content original unknown artist title kopie kopia \
-            bez nazvu stazeno stazene ab cc by the and of a an s v z na
+            bez nazvu stazeno stazene zaznam novy nova zoom community multimedia universfield floraphonic soundreality creatorshome soundeffect soundeffects effect effects efekt efekty sampled ab cc by the and of a an s v z na
             """.split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init))
         private static let vowels = Set("aeiouyáéíóúůýěöüäôrl")
 
         /// A word a person can read: letters only, long enough, with vowels, not one of the empty ones, not a piece of a code.
         private static func says(_ w: String) -> Bool {
             let l = w.lowercased(), plain = l.folding(options: .diacriticInsensitive, locale: nil)
-            guard w.count >= 3, w.allSatisfy({ $0.isLetter || $0 == "'" }), !empty.contains(plain) else { return false }
+            guard w.count >= 3, Set(l).count > 1, w.allSatisfy({ $0.isLetter || $0 == "'" }), !empty.contains(plain) else { return false }
             let v = l.filter { vowels.contains($0) && $0 != "r" && $0 != "l" }.count
             // ("krk", "vlk": r and l make a syllable too, in a short word)
             guard v > 0 || w.count <= 4 && l.contains(where: { vowels.contains($0) }) else { return false }
             var run = 0
             for c in l { run = "aeiouyáéíóúůýěöüäô".contains(c) ? 0 : run + 1; if run > 4 { return false } }
-            return !(w.count > 3 && w.dropFirst().contains(where: \.isUppercase) && w.contains(where: \.isLowercase))
+            return w.hasPrefix("Mac") || w.hasPrefix("Mc") || !(w.count > 3 && w.dropFirst().contains(where: \.isUppercase) && w.contains(where: \.isLowercase))
         }
 
         /// Whether the name says nothing: digits, a code, or only the name of a shop.
@@ -353,10 +358,10 @@ enum Sorting {
             guard !isNonsense else { return nil }
             let l = raw.lowercased()
             let shop = ["mixkit", "pixabay", "freesound", "zapsplat", "epidemic", "artlist", "soundstripe", "uppbeat", "envato", "motionarray", "audiojungle", "storyblocks", "utm_source", "ssstik", "snaptik", "y2mate"].contains { l.contains($0) }
-            let coded = raw.hasPrefix("ES_") || raw.contains("__") || raw.removingPercentEncoding != raw || raw.range(of: #"[-_ ]\d{4,}$"#, options: .regularExpression) != nil
+            let coded = raw.hasPrefix("ES_") || raw.contains("__") || raw.removingPercentEncoding != raw || stem.range(of: #"[-_ ]\d{4,}$"#, options: .regularExpression) != nil
             guard shop || coded else { return nil }
             let t = good.joined(separator: " ")
-            return t.prefix(1).uppercased() + t.dropFirst().lowercased()
+            return t.prefix(1).uppercased() + (t == t.uppercased() ? t.dropFirst().lowercased() : String(t.dropFirst()))
         }
 
         /// The folder its words point to.

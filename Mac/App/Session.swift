@@ -117,6 +117,8 @@ final class Session {
     /// The page with the text is the one it opens on.
     @ObservationIgnored var talk = false { didSet { if talk != oldValue { keepShots() } } }
     var export: ExportJob?
+    /// The overview of what would go into which folder.
+    var sorter: Sorter?
     var showsClaude = false
     /// Goes up when the person lets a model in or stops it.
     var allowed = 0
@@ -358,7 +360,7 @@ final class Session {
     }
     func redo() { step { _ = try $0.redo() } }
     func step(_ go: @escaping Change) {
-        guard export == nil else { return }
+        guard !isCovered else { return }
         draft = nil
         do { try go(&doc); after(nil, go) } catch { Desk.shared.say(inWords(error), bad: true) }
         // (unless another part was marked since)
