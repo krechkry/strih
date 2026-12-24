@@ -512,7 +512,7 @@ private struct VideoPart: View {
                 }
                 if let m = p.autoMix {
                     Fold(tool: .mix, changed: true, reset: { s.level(off: true) }) {
-                        if m.part != nil {
+                        if !m.setsLoudness {
                             // (a mix of a part leaves the loudness of the rest, so there is no target for the whole)
                             Text(L("Only the part you leveled. The rest of the video stayed as it was.", "Jen ve vyrovnaném úseku. Zbytek videa zůstal, jak byl.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
                         } else { PickRow(title: L("Made for", "Pro"), value: m.settings.target, all: [(.instagram, "Instagram, TikTok"), (.youtube, "YouTube"), (.podcast, "Podcast"), (.tv, "TV"), (.none, L("Only leveled", "Jen vyrovnat"))]) { v in level { $0.target = v } } }

@@ -864,7 +864,9 @@ enum Mixing {
     /// The mix a project has, measured again: for what it was made for.
     static func again(_ p: Project, _ m: AutoMixState, _ settings: AutoMixSettings? = nil, spoken: [Spoken]) async throws -> AutoMixState {
         let back = Set(m.sources.filter { $0.isClip && $0.category == .effects && $0.guessed != .effects }.map(\.id))
-        return try await measure(p, settings ?? m.settings, background: back, spoken: spoken, part: m.part)
+        var new = try await measure(p, settings ?? m.settings, background: back, spoken: spoken, part: m.part)
+        new.whole = m.whole
+        return new
     }
 
     /// Only what lies in a stretch of the timeline. Volumes belong to whole clips, so those that lie in it get theirs
@@ -874,6 +876,7 @@ enum Mixing {
         let part = p.autoMix == nil ? new : p.autoMix?.part.map { AutoMixPart.merged($0 + new) }
         var m = try await measure(p, settings, background: background, spoken: spoken, part: part, of: ids)
         m.only = ids
+        m.whole = p.autoMix?.whole
         return m
     }
 

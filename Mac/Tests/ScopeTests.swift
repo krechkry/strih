@@ -406,6 +406,7 @@ final class ScopeTests: XCTestCase {
         XCTAssertEqual(p.clips[1].volume, 1, accuracy: 0.001, "one voice alone keeps the loudness it had")
         XCTAssertLessThan(p.audio[0].volume, 0.5, "the music fits under it")
         XCTAssertNotNil(p.autoMix?.part)
+        XCTAssertEqual(p.autoMix?.setsLoudness, false, "a mix of a part leaves the loudness of the rest")
         XCTAssertNil(p.autoMix?.only)
         XCTAssertFalse(p.mixIsOld)
         XCTAssertEqual(p.heard(c[1], p.autoMix!.part!), [12...18])
@@ -426,6 +427,7 @@ final class ScopeTests: XCTestCase {
         XCTAssertEqual(p.heard(c[0], m?.part ?? []), [0...10])
         XCTAssertEqual(p.heard(c[1], m?.part ?? []), [10...12, 18...20])
         XCTAssertEqual(p.heard(c[2], m?.part ?? []), [20...30])
+        XCTAssertEqual(m?.setsLoudness, true, "the finished video is as loud as before")
         // twice: only what is left of it
         p.autoMix = m
         XCTAssertEqual(p.heard(c[1], p.mix(without: 0...19)?.part ?? []), [19...20])

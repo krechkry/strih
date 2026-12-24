@@ -125,6 +125,9 @@ struct AutoMixState: Codable, Hashable {
     var ducks: [AutoMixDuck] = []
     /// The Mac mixes also only a marked part: what of the footage was in it. nil: the mix is for everything.
     var part: [AutoMixPart]?
+    /// It was for everything until it was turned off in a stretch: the finished file still gets its loudness.
+    var whole: Bool?
+    var setsLoudness: Bool { part == nil || whole == true }
     /// Only these get their volume from it now, the others keep what they have (it isn't kept).
     var only: Set<UUID>?
 

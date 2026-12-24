@@ -206,6 +206,7 @@ extension Project {
         guard var m = autoMix else { return nil }
         let rest = (m.part ?? mixParts(in: 0...duration)).flatMap { $0.without(mixParts(in: r)) }
         guard !rest.isEmpty else { return nil }
+        if m.part == nil { m.whole = true }
         m.part = rest
         return m
     }

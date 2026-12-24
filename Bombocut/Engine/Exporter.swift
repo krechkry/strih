@@ -238,7 +238,7 @@ final class Exporter: @unchecked Sendable {
         // and kept under its peak ceiling while it's written (float samples, so nothing clips on the way)
         var master: MasterLimiter?
         // (a mix of only a part, on the Mac, leaves the loudness of the rest alone)
-        let mixed = project.autoMix?.part == nil ? project.autoMix : nil
+        let mixed = project.autoMix?.setsLoudness == true ? project.autoMix : nil
         if !aTracks.isEmpty, let target = mixed?.settings.target, let lufs = target.lufs,
            let measured = await AutoMixAnalyzer.mixLoudness(built.composition, mix: built.audioMix,
                                                             range: plan?.segments[0].source) {
