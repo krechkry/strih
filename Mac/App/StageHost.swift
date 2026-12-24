@@ -304,10 +304,11 @@ final class StageView: NSView {
     private func thing(at m: CGPoint) -> Thing? {
         if covers(.captions, m, margin: 4) { return .captions }
         let now = s.stage.time
-        let over = s.p.overlays.filter { now >= $0.start && now < $0.end && !$0.isOff && !$0.isAdjustment }
+        let shut = s.p.tracks == nil ? [] : s.p.locked
+        let over = s.p.overlays.filter { now >= $0.start && now < $0.end && !$0.isOff && !$0.isAdjustment && !shut.contains($0.id) }
             .sorted { a, b in a.isText != b.isText ? a.isText : (a.track ?? 0) < (b.track ?? 0) }
         if let o = over.first(where: { covers(.layer($0.id), m, margin: $0.isText ? 4 : 0) }) { return .layer(o.id) }
-        return s.p.clip(at: now).flatMap { $0.clip.isGap ? nil : .clip($0.clip.id) }
+        return s.p.clip(at: now).flatMap { $0.clip.isGap || shut.contains($0.clip.id) ? nil : .clip($0.clip.id) }
     }
     /// The one selected thing that is in the picture now.
     var chosen: Thing? {

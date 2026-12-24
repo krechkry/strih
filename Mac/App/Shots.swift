@@ -100,7 +100,8 @@ struct ShotList: Codable {
     @MainActor
     mutating func add(missing p: Project) {
         let have = Set(shots.map(\.file))
-        for c in p.clips where !have.contains(c.mediaFile) && !shots.contains(where: { $0.file == c.mediaFile }) && c.stack == nil && c.reversed == nil && !Files.isMade(c.mediaFile) {
+        // (an empty place isn't a shot; clips on the higher tracks are)
+        for c in p.footage.map(\.clip) where !have.contains(c.mediaFile) && !shots.contains(where: { $0.file == c.mediaFile }) && c.stack == nil && c.reversed == nil && !Files.isMade(c.mediaFile) {
             shots.append(Shot(file: c.mediaFile, name: Files.name(c.mediaFile), kind: c.still ? .photo : .video, length: c.sourceDuration, aspect: c.aspect, clip: c.still ? c : nil))
         }
     }

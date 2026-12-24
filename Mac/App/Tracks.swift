@@ -507,10 +507,10 @@ extension Project {
         }
     }
 
-    /// The clip that is seen at a time: the highest one there.
-    func clip(seenAt t: Double) -> Placed? {
-        let lane = overlayLanes
-        return footage.filter { t >= $0.start - Self.gapMin / 2 && t < $0.end - Self.gapMin / 2 }.max { (lane[$0.clip.id] ?? 1) < (lane[$1.clip.id] ?? 1) }
+    /// The clip that is seen at a time: the highest one there. `off`: also one that is switched off.
+    func clip(seenAt t: Double, off: Bool = false) -> Placed? {
+        let lane = overlayLanes, here = footage.filter { t >= $0.start - Self.gapMin / 2 && t < $0.end - Self.gapMin / 2 }, seen = off ? here : here.filter { !$0.clip.isOff }
+        return (seen.isEmpty ? here : seen).max { (lane[$0.clip.id] ?? 1) < (lane[$1.clip.id] ?? 1) }
     }
 
     /// Two clips next to each other on a track, where a transition can be. `id`: the second one.

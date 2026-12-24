@@ -178,7 +178,7 @@ struct Root: View {
         ZStack(alignment: .bottom) {
             switch desk.place {
             case .home: HomeView(desk: desk).transition(.opacity)
-            case .edit(let s): EditorView(s: s).id(s.id).transition(.opacity)
+            case .edit(let s): EditorView(s: s).id(ObjectIdentifier(s)).transition(.opacity)
             case .talk(let s): TalkView(s: s).id(s.id).transition(.opacity)
             }
             if over { DropGlow().allowsHitTesting(false) }
