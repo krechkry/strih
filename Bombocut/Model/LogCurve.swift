@@ -117,7 +117,7 @@ extension ClipStack {
 extension Overlay {
     mutating func settleLook() {
         // (a whole clip in a layer: the layer shows the clip's own Adjust, both count the same way)
-        if let c = clip?.clip, effects == (c.keyframes.first?.look ?? c.staticLook).effects {
+        if let c = clip?.clip, effects.isSame(as: (c.keyframes.first?.look ?? c.staticLook).effects) {
             var c = c
             c.settleLook()
             clip?.clip = c
