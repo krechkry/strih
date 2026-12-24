@@ -178,12 +178,12 @@ Změřeno 2026-12-24 přes celou cestu appky, tedy i s jejím přepisem. Slovo j
 | čeština, 3 až 5 hlasů (9) | 9 538 | 0,3 % | 0,7 % | 6 z 9 |
 | angličtina, 1 hlas (5) | 1 968 | 0 % | 0,1 % | 5 z 5 |
 | angličtina, 2 hlasy (5) | 1 994 | 0,4 % | 0,7 % | 5 z 5 |
-| angličtina, porada 4 lidí (6) | 19 727 | 1,2 % | 4,2 % | 4 z 6 |
-| angličtina, porada 4 lidí, mikrofon daleko na stole (2) | 10 044 | 1,7 % | 2,8 % | 1 ze 2 |
+| angličtina, porada 4 lidí (6) | 19 727 | 1,1 % | 4,2 % | 4 z 6 |
+| angličtina, porada 4 lidí, mikrofon daleko na stole (2) | 10 044 | 1,7 % | 3,1 % | 1 ze 2 |
 
 - Když je počet hlasů špatně, je to skoro vždycky jeden malý hlas navíc na pár vteřin.
-- **Dva naráz pozná slabě:** řekne to jen u 21 až 27 % slov, přes která mluví někdo další. Ostatní taková slova dá jednomu z těch dvou.
-- Hodina zvuku trvá asi 19 vteřin (M2 Ultra) a do 500 MB paměti i s přepisem, dlouhý zvuk jde po deseti minutách.
+- **Dva naráz pozná slabě:** řekne to jen u 20 až 27 % slov, přes která mluví někdo další. Ostatní taková slova dá jednomu z těch dvou.
+- Hodina zvuku trvá asi 19 vteřin (M2 Ultra) a do 500 MB paměti i s přepisem, dlouhý zvuk jde po deseti minutách. Každých deset minut se čte zvlášť, aby se časy hlasů ani po hodinách nerozešly se slovy.
 - Stejný hlas jinde: podobnost otisků stejného člověka v jiný den nebo na jiném mikrofonu je 0,74 a víc, u různých lidí nejvýš 0,60 (asi 5 000 dvojic). Hranice je 0,65, nespletla se ani jednou. Neplatí to pro hlasy, které v záběru mluví jen pár vteřin.
 - Nahrávky: čeština z VoxPopuli (Evropský parlament, CC0, 14 lidí, rozhovory z nich složené), angličtina z AMI Meeting Corpus (CC BY 4.0, skutečné porady). V gitu nejsou. Skutečný český rozhovor s kamerou změřený není.
 
@@ -209,6 +209,7 @@ Modely: pyannote speaker-diarization-community-1 (kdo kdy mluví), WeSpeaker vox
 
 ## Uklidit a Části videa (2026-12-24)
 - **Uklidit stopy** (menu Úpravy, Najít funkci, Claude `tidy`) roztřídí všechno na stopy podle druhu: Titulky, Texty a GIFy, Ilustrační, Video, pod tím Komentář, Hudba, Zvuky. V čase se nehne nic. Co se překrývá, zůstane nad sebou tak, jak bylo, i za cenu stopy navíc. Je to jeden krok zpět a podruhé už neudělá nic.
+- Ruční jméno stopy jde s většinou jejích věcí (`tidied()`), ztracené jméno je v `Tidied.unnamed` a v hlášce. Hláška volá stopy tak, jak se jmenují v hlavičkách (`Tidied.seen`). Výšky jednotlivých stop se při úklidu zatím nepřenášejí.
 - Druh věci určuje `Mac/Edit/Kinds.swift`. U zvuku platí to, co o něm appka ví (hudba z knihovny, mikrofon z podcastu), jinak co v něm slyší a kolik je v něm slov.
 - **Části videa** jsou proužek hned pod časem, jen když video nějaké má. Kliknutí na část skočí, dvojklik ji přejmenuje, hranice mezi dvěma se táhne myší a přichytává se na střihy, zbytek je pod pravým tlačítkem. Novou část udělá menu Úpravy, Části videa od playheadu.
 - Hranice části se hne jen tehdy, když se hnul záběr za ní. Pravidlo je v `PartsHold.swift`: nejdřív klip, kterým část začíná, potom nejbližší klip za ním, který zůstal na místě, a bez klipů na V1 to, co leží výš nebo hraje. Který ze dvou prohozených klipů držela ruka, říká `Project.hand`.

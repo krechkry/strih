@@ -31,26 +31,35 @@ enum Telling {
     private static func hear(_ url: URL, _ file: FootageFile) async throws -> FileVoices {
         let asset = AVURLAsset(url: url)
         guard !file.words.isEmpty, let track = await AudioPick.track(asset) else { return FileVoices() }
-        let model = try manager(), reader = try AVAssetReader(asset: asset)
-        let out = AVAssetReaderTrackOutput(track: track, outputSettings: Transcriber.monoSettings)
-        reader.add(out)
-        guard reader.startReading() else { throw reader.error ?? EditError("the sound can't be read") }
-        defer { reader.cancelReading() }
-
-        let whole = Int(file.length * rate), size = Int(piece * rate)
-        var sound: [Float] = [], at = 0, breath = Breath(), heard: [VoiceSorting.Heard] = []
-        while let b = out.copyNextSampleBuffer() {
-            add(b, to: &sound)
-            // (a short rest goes with the piece before it)
-            guard sound.count >= size, whole - at - sound.count > size / 3 else { continue }
-            heard += try await turns(model, sound, from: Double(at) / rate)
-            at += sound.count
-            sound.removeAll(keepingCapacity: true)
+        let model = try manager()
+        var breath = Breath(), heard: [VoiceSorting.Heard] = []
+        // (a short rest goes with the piece before it)
+        let pieces = max(1, Int(((file.length - piece / 3) / piece).rounded(.up)))
+        for k in 0..<pieces {
+            let from = Double(k) * piece
+            let part = try sound(asset, track, from: from, length: k == pieces - 1 ? nil : piece)
+            heard += try await turns(model, part, from: from)
             await breath.take()
         }
-        if reader.status == .failed { throw reader.error ?? EditError("the sound can't be read") }
-        heard += try await turns(model, sound, from: Double(at) / rate)
         return VoiceSorting.sort(spoken(heard, file.words))
+    }
+
+    /// Every piece is read by its own reader: a reader that goes through hours and resamples may give some samples more
+    /// than it should, and the times would run away from the words.
+    private static func sound(_ asset: AVAsset, _ track: AVAssetTrack, from: Double, length: Double?) throws -> [Float] {
+        let reader = try AVAssetReader(asset: asset)
+        let out = AVAssetReaderTrackOutput(track: track, outputSettings: Transcriber.monoSettings)
+        reader.add(out)
+        let start = CMTime(seconds: from, preferredTimescale: 48_000)
+        let long = length.map { CMTime(seconds: $0, preferredTimescale: 48_000) } ?? .positiveInfinity
+        reader.timeRange = CMTimeRange(start: start, duration: long)
+        guard reader.startReading() else { throw reader.error ?? EditError("the sound can't be read") }
+        defer { reader.cancelReading() }
+        var sound: [Float] = []
+        sound.reserveCapacity(Int((length ?? piece) * rate))
+        while let b = out.copyNextSampleBuffer() { add(b, to: &sound) }
+        if reader.status == .failed { throw reader.error ?? EditError("the sound can't be read") }
+        return sound
     }
 
     private static func add(_ b: CMSampleBuffer, to sound: inout [Float]) {
