@@ -289,8 +289,10 @@ struct ExportCard: View {
     private func said(_ k: ExportJob.Kind, _ x: ExportSettings) -> String {
         guard e.all else { return "\(x.width) × \(x.height), \(Self.rate(x.fps)) fps" }
         let all: [Facts] = ExportJob.videos(s).map { ExportJob.size($0.video, k, e.each[$0.tab.id] ?? e.facts) }
-        let sides: [Int] = Set(all.map(\.short)).sorted(), rates: [Double] = Set(all.map(\.fps)).sorted()
-        return sides.map { "\($0)p" }.joined(separator: ", ") + ", " + rates.map { Self.rate($0) }.joined(separator: ", ") + " fps"
+        let sides: [Int] = all.map(\.short).sorted(), rates: [Double] = all.map(\.fps).sorted()
+        guard let small = sides.first, let big = sides.last, let slow = rates.first, let fast = rates.last else { return "" }
+        let size: String = small == big ? "\(big)p" : "\(small)-\(big)p", rate: String = slow == fast ? Self.rate(fast) : Self.rate(slow) + "-" + Self.rate(fast)
+        return size + ", " + rate + " fps"
     }
     private var own: some View {
         VStack(spacing: 4) {
