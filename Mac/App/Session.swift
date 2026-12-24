@@ -7,7 +7,8 @@ import SwiftUI
 /// (`ProjectDoc`), has a name and one step back, and is saved right away.
 @MainActor @Observable
 final class Session {
-    enum Tab: String, CaseIterable { case shots, captions, effects, music }
+    /// `guide`: what a podcast or a vlog needs, step by step. Only those have it.
+    enum Tab: String, CaseIterable { case guide, shots, captions, effects, music }
 
     let id: UUID
     @ObservationIgnored let store: DocStore
@@ -84,6 +85,11 @@ final class Session {
     var guides = false
     /// The caption track in the panel.
     var track = 0
+    /// The captions show as a text, what is deleted there leaves the video.
+    var byText = false
+    /// A vlog that will be put together from the talk as soon as it is known what is said.
+    var waitsForTalk = false
+    @ObservationIgnored var talkTask: Task<Void, Never>?
     /// Passages of an interview that will be videos.
     var picks: [Pick] = []
     /// Marks whose words are cut out of the video.
@@ -152,12 +158,15 @@ final class Session {
         watch()
         if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() }
         if start == .captions || (start == nil && p.captions != nil && !p.captions!.cues.isEmpty) { tab = .captions }
-        if start == .captions || start == .talk { words.begin(self) }
+        if p.rig != nil { tab = .guide; byText = true }
+        if p.isVlog { Preparing.take(shots) }   // its steps stand on what is said in every shot
+        if start == .captions || start == .talk || start == .podcast { words.begin(self) }
     }
 
     func close() {
         words.cancel()
         if keeping != nil { keepShots() }
+        talkTask?.cancel()
         (inPicture, matte) = (nil, nil)
         work?.task?.cancel()
         eyes?.cancel()
