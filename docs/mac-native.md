@@ -302,7 +302,7 @@ Krystof: "určitě chci mít možnost mít víc timelines v jednom projektu, pri
 
 **Soubor a mobil** (`Bombocut/Model/Timelines.swift`, společné s iPhonem)
 - **Hlavní pro mobil je první v řadě.** Ta leží v souboru přesně tam, kde projekt ležel vždycky, ostatní jsou v nepovinném poli `timelines`. Když si člověk dá na první místo jinou, okno mu to řekne.
-- iPhone a Android ukážou a upraví jen ji. Ostatní neznají, ale neztratí, a záběry použité jen v nich nesmažou, zálohují je a posílají do iCloudu (`Project.mediaFiles` je bere ze všech). Vyzkoušené skutečným kódem iPhonu z `v1.6`: projekt otevřený, upravený, uložený a zkopírovaný v simulátoru má ostatní timeliny do písmene stejné.
+- iPhone a Android ukážou a upraví jen ji. Ostatní neznají, ale neztratí, a záběry použité jen v nich nesmažou, zálohují je a posílají do iCloudu (`Project.mediaFiles` je bere ze všech). Vyzkoušené ukládáním iPhonu z doby, kdy to pole ještě neznal (`ProjectStore`, `ProjectCoder`, spuštěné na Macu), a testem v kódu Androidu z `v1.6`: projekt otevřený, upravený a uložený má ostatní timeliny do písmene stejné, na iPhonu i zkopírovaný projekt, a Mac ho zase otevře i s nimi. Celá appka iPhonu v simulátoru vyzkoušená není.
 - Kdyby nějaká appka to pole ztratila, Mac si timeliny nechá.
 - V okně je otevřená timeline vždycky nahoře v `ProjectDoc.project` (`look(at:)`), všechno ostatní tedy pracuje s jedinou, jako dřív. `Project.alone` je jen ona sama: to se hraje, kreslí a exportuje.
 
