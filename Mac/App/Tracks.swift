@@ -266,7 +266,7 @@ extension Project {
     mutating func rippling(_ body: (inout Project) throws -> Void) rethrows {
         let was = self, lines = captionTracks, sounds = audio
         try body(&self)
-        let before = overlays, held = Set(before.filter { o in lockedLane(was.overlayLanes[o.id] ?? 2) }.map(\.id))
+        let lane = was.overlayLanes, before = overlays, held = Set(before.filter { lockedLane(lane[$0.id] ?? 2) }.map(\.id))
         follow(from: was)
         (captionTracks, audio) = (lines, sounds)
         // nothing gets lost: what lay over footage that is gone stays where it was
