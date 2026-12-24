@@ -125,12 +125,13 @@ extension Session {
             defer { leveling = false }
             do {
                 let m: AutoMixState = if let how, !whole, let old = p.autoMix { try await Mixing.again(p, old, how, spoken: spoken) }
-                    else if let r { try await Mixing.measure(p, p.autoMix?.settings ?? AutoMixSettings(), background: Self.behind(p), spoken: spoken, in: r) }
-                    else { try await Mixing.measure(p, how ?? p.autoMix?.settings ?? AutoMixSettings(), background: Self.behind(p), spoken: spoken) }
+                    else if let r { try await Mixing.measure(p, p.autoMix?.settings ?? .saved, background: Self.behind(p), spoken: spoken, in: r) }
+                    else { try await Mixing.measure(p, how ?? p.autoMix?.settings ?? .saved, background: Self.behind(p), spoken: spoken) }
                 guard change(r == nil ? L("Level the sound", "Vyrovnat zvuk") : L("Level the marked part", "Vyrovnat označený úsek"), still: true, { try $0.apply(.mix(m)) }) else { return }
+                AutoMixSettings.saved = m.settings
                 if r == nil {
                     // (a change of one setting shows by itself)
-                    guard how == nil else { return }
+                    guard how == nil || p.autoMix == nil else { return }
                     let n = Tongue.count(m.sources.count, ("clip or sound", "clips and sounds"), ("klip nebo zvuk", "klipy a zvuky", "klipů a zvuků")), down = m.settings.duckMusic && m.ducks.contains { !$0.spans.isEmpty }, d = Int(m.settings.duckDB.rounded())
                     return Desk.shared.say(L("Leveled: \(n).", "Vyrovnáno: \(n).") + (down ? L(" The music goes down by \(d) dB under speech.", " Hudba jde pod řečí o \(d) dB níž.") : ""))
                 }
@@ -143,10 +144,17 @@ extension Session {
         }
     }
 
-    /// The music stops going down: everywhere, or only in the marked part. Volumes stay as they are.
+    /// The music stops going down: everywhere, or only in the marked part. Without the whole mix the volumes are again what
+    /// they were before the first one, as on the iPhone (what was muted since stays silent). In a part they stay.
     private func levelOff() {
         guard let r = part, let old = p.autoMix, let m = p.mix(without: r) else {
-            change(L("Leveling off", "Vypnout vyrovnání")) { $0.autoMix = nil }
+            change(L("Leveling off", "Vypnout vyrovnání")) { q in
+                for x in q.autoMix?.sources ?? [] {
+                    if let i = q.clips.firstIndex(where: { $0.id == x.id }), q.clips[i].volume > 0.001 { q.clips[i].volume = x.before }
+                    if let i = q.audio.firstIndex(where: { $0.id == x.id }), q.audio[i].volume > 0.001 { q.audio[i].volume = x.before }
+                }
+                q.autoMix = nil
+            }
             return
         }
         var q = p

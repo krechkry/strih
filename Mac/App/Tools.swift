@@ -313,7 +313,7 @@ extension Session {
         case .text: return [.split, .duplicate, .words, .style, .captions, .transform] + (canFollow ? [.track] : []) + [.blend, .off, .trash]
         case .mixed: return [.split, .duplicate, .text, .captions, .transform, .blend] + (pages.contains(.sound) ? [.volume] : []) + [.off, .trash]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off, .trash]
-        case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
+        case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.speed, .duplicate, .text, .captions, .speech, .volume, .fades, .beats, .reverse, .off, .trash]
         // (a cut: what can be done with it)
         case .none where pickedCut != nil: return [.split, .text, .captions, .transition] + (chosenCut?.cut == nil ? [] : [.trash])
         case .none: return [.split, .text, .gifs, .captions, .filters, .effects, .transition, .layer, .back, .addSound, .library, .voice, .tempo] + (talking.isEmpty || p.rig != nil ? [] : [.silence]) + [.mix] + (part == nil ? [] : [.trash])
@@ -336,7 +336,7 @@ extension Session {
         case .captions, .text: n > 0 || !p.audio.isEmpty || !p.overlays.isEmpty
         case .transition: !p.joints.isEmpty
         case .soundOut: clips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
-        case .reverse: clips.contains(where: \.canTurn)
+        case .reverse: kind == .sounds || clips.contains(where: \.canTurn)
         case .layer: n > 0
         case .merge: picked.count == 1 && captions?.previous(before: picked.first!) != nil
         case .mix: n > 1 || !p.audio.isEmpty
@@ -350,8 +350,8 @@ extension Session {
         let looks = p.looks(picked, at: keyTime), sounds = p.audio.filter { picked.contains($0.id) }
         return switch t {
         case .slip: slipping
-        case .speed: pickedClips.contains(where: \.isSpeedChanged)
-        case .reverse: pickedClips.contains { $0.reversed != nil }
+        case .speed: pickedClips.contains(where: \.isSpeedChanged) || sounds.contains { abs($0.speed - 1) > 0.001 }
+        case .reverse: pickedClips.contains { $0.reversed != nil } || sounds.contains { $0.reverse != nil }
         case .transform: looks.contains { l in l.transform != usual(l.id) || l.crop.map { $0.flipX || $0.flipY } == true }
         case .zoom: looks.contains { $0.autoZoom != nil }
         case .area: pickedLayers.contains { $0.isAdjustment && $0.area != nil }
@@ -398,7 +398,7 @@ extension Session {
         case .slip: slipping.toggle()
         case .duplicate: duplicate()
         case .freeze: freeze()
-        case .reverse: reverse()
+        case .reverse: if kind == .sounds { turnSounds(picked) } else { reverse() }
         case .copyOver: copyOver()
         case .text: addText(); textPage = .text
         case .layer: addLayer()

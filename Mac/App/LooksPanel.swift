@@ -153,7 +153,8 @@ struct LooksPart: View {
         if !some.isEmpty, s.kind != .mixed {
             if s.has(.speech) {
                 Fold(tool: .speech, remove: { s.drop(.speech) { [ids] in $0.eachLook(ids) { $0.speech = nil } } }, some: self.some { $0.speech != nil }) {
-                    CleanRows(speech: having { $0.speech != nil }.speech, live: { v in live { $0.speech?.denoise = v } }, done: keep(L("Clean the voice", "Vyčistit hlas")))
+                    let h = having { $0.speech != nil }
+                    SpeechRows(s: s, speech: h.speech, clip: some.first { $0.id == h.id }, edit: { b in live { b(&$0.speech) } }, keep: keep(Tool.speech.name))
                 }
             }
             if s.has(.fades) {
@@ -168,7 +169,7 @@ struct LooksPart: View {
     }
     private func fade(_ t: String, _ v: Double, _ k: WritableKeyPath<Clip, Double>, _ mixed: Bool) -> some View {
         let i = ids
-        return Dial(title: t, value: v, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, mixed: mixed, live: { n in s.preview(still: true) { q in q.editClips(i) { $0[keyPath: k] = n } } }, done: keep(t))
+        return Dial(title: t, value: v, range: 0...Fade.room(clips.map(\.duration)), zero: 0, times: 1, unit: "s", digits: 1, mixed: mixed, live: { n in s.preview(still: true) { q in q.editClips(i) { $0[keyPath: k] = n } } }, done: keep(t))
     }
 
     private var motionBlur: some View {
