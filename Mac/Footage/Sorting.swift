@@ -346,13 +346,17 @@ enum Sorting {
             return out
         }
 
-        private static let empty: Set<String> = Set("""
+        private static let nothings: String = """
             mixkit pixabay freesound zapsplat epidemic artlist soundstripe uppbeat envato elements motionarray videohive audiojungle storyblocks bensound youtube videoplayback soundcloud spotify tiktok \
             instagram facebook whatsapp telegram ssstik snaptik savefrom mate com net org www http https audio sound sounds sfx fx track tracks file files download downloads downloaded untitled unnamed new final \
             copy version recording record rec nahravka zvuk zvuky soubor sample samples example examples ukazka music hudba song vo voice memo export render mix mixdown master stereo mono wav mp mp3 m4a aif aiff flac ogg kbps hz khz bit \
             img vid mov dji gopr gx clip video media output input temp tmp test loop full short long preview free royalty edit take ep pt part vol no id utm source campaign content original unknown artist title kopie kopia \
             bez nazvu stazeno stazene zaznam novy nova zoom community multimedia universfield floraphonic soundreality creatorshome soundeffect soundeffects effect effects efekt efekty sampled ab cc by the and of a an s v z na
-            """.split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init))
+            """
+        private static let empty: Set<String> = {
+            let all: [Substring] = nothings.split { $0.isWhitespace }
+            return Set(all.map { String($0) })
+        }()
         private static let vowels = Set("aeiouyáéíóúůýěöüäôrl")
 
         /// A word a person can read: letters only, long enough, with vowels, not one of the empty ones, not a piece of a code.
