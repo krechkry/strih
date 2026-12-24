@@ -377,14 +377,16 @@ extension Project {
         return min(lo, 0)...max(hi, 0)
     }
 
-    /// Music the app put under the whole video (it fades out at its end) ends with it again after the video got shorter
-    /// or longer. What the hand put somewhere stays as long as it is. `all`: any music that ended with the video, after
+    /// Music the app put under the whole video (it fades out at its end, or it begins with the video and is cut where the
+    /// video ends) ends with it again after the video got shorter or longer. What the hand put somewhere stays as long as
+    /// it is. `all`: any music that ended with the video, after
     /// a tool went through all of it (pauses out).
     mutating func musicToEnd(from was: Project, all: Bool = false) {
         let end = duration, before = was.duration
         guard abs(end - before) > 0.02, end > 0.5 else { return }
         let shut = was.locked
-        for a in was.audio where a.duration > (all ? 5 : 1) && (all || (a.fadeOut ?? 0) > 0) && abs(a.end - before) < 0.06 && !shut.contains(a.id) {
+        func under(_ a: AudioItem) -> Bool { (a.fadeOut ?? 0) > 0 || a.start < 0.02 && a.sourceDuration - a.inPoint - a.duration * a.speed > 0.1 }
+        for a in was.audio where a.duration > (all ? 5 : 1) && (all || under(a)) && abs(a.end - before) < 0.06 && !shut.contains(a.id) {
             guard let k = audio.firstIndex(where: { $0.id == a.id }), audio[k].start == a.start, audio[k].duration == a.duration, end - a.start > 1 else { continue }
             audio[k].duration = min(end - a.start, (a.sourceDuration - a.inPoint) / max(a.speed, 0.05))
         }
