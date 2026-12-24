@@ -4939,8 +4939,10 @@ final class EditorModel: ObservableObject {
             pick = p
             return
         }
-        // a Stack: all the clips (layers are tapped in one by one)
-        p.picked = Set(p.kind == .stack ? project.clips.map(\.id) : pickable(p.kind, source: p.source)).subtracting([p.source])
+        // a Stack: all the clips (layers are tapped in one by one); with one clip or none the layers too
+        let clips = project.clips.map(\.id)
+        let all = p.kind == .stack && clips.count > 1 ? clips : pickable(p.kind, source: p.source)
+        p.picked = Set(all).subtracting([p.source])
         pick = p
     }
 
@@ -6564,37 +6566,18 @@ extension EditorModel {
 
     /// The picked clips (and any between them) become a Stack: nothing is rendered, they are held together and
     /// act as one clip (a clip already in another Stack moves over to this one).
-    /// Picked texts, pictures and videos join it too, when they sit over its clips (at least a frame).
+    /// Picked texts, pictures and videos join it too; one that sits over other clips brings the clips between along
+    /// (`Project.stackOf`). Layers only make a Stack of layers (iOS 1.5 24).
     func stackClips(_ ids: Set<UUID>) {
-        let idx = project.clips.indices.filter { ids.contains(project.clips[$0].id) }
-        guard let a = idx.min(), let b = idx.max() else {
-            // no clips: a Stack of layers only (iOS 1.5 24), two layers or more, in their drawing order
-            let layers = project.overlays.filter { ids.contains($0.id) }.map(\.id)
-            guard layers.count >= 2 else { return }
-            var st = ClipStack(clipIDs: [])
-            st.layerIDs = layers
-            mutateLook { $0.putStack(st) }
-            selectStack(st.id)
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            return
-        }
-        let members = project.clips[a...b].map(\.id)
-        var st = ClipStack(clipIDs: members)
-        // the layers: the ones over the new Stack's clips, in the order they are drawn
-        var probe = project
-        probe.stacks.append(st)
-        let picked = project.overlays.filter { ids.contains($0.id) }
-        let fits = picked.filter { probe.layerFits($0, in: st) }
-        // one clip makes a Stack only with a layer over it
-        guard b > a || !fits.isEmpty else {
+        guard let new = project.stackOf(ids) else {
             showNote(loc("Only a layer over the Stack's clips can join it."))
             return
         }
-        st.layerIDs = fits.map(\.id)
         // clips (and layers) that were in another Stack move over to this one, cleanly (`Project.putStack`)
-        mutateLook { $0.putStack(st) }
-        selectStack(st.id)
-        if fits.count < picked.count { showNote(loc("Only a layer over the Stack's clips can join it.")) }
+        mutateLook { $0.putStack(new.stack) }
+        selectStack(new.stack.id)
+        if new.dropped > 0 { showNote(loc("Only a layer over the Stack's clips can join it.")) }
+        else if new.reached { showNote(loc("The clips between joined the Stack too.")) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 

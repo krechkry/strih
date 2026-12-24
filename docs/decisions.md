@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Skupina z jakýchkoliv dvou médií (iOS 1.6 05)
+- Krystof: "nejde udělat Skupinu pokud nemám dva main clips, což je blbost, mělo by stačit 2 jakékoliv media."
+- **Tlačítko Seskupit** je vidět, když jsou v projektu aspoň dvě média: klipy, fotky, videa, GIFy, texty, vrstvy úprav (`Project.stackableCount`). Zvuky se nepočítají a do skupiny nepatří.
+- **Vrstva, která neleží nad vybraným klipem,** už skupinu nepokazí: přidají se klipy mezi ní a vybraným klipem, stejně jako mezi dvěma klipy, a appka to řekne (`Project.stackOf`). Dřív se vrstva vynechala, u jednoho klipu skupina nevznikla.
+- **Vše** s jedním klipem vybere i vrstvy, jinak by nebylo co seskupit.
+- Úprava hotové skupiny (Vrstvy) beze změny. Android stejně, `StackAnyTwoTest`.
+
 ## 2026-12-24: Ikony Layers a Open stack (iOS 1.6 03)
 - Krystof: "Uprav ikonku Layers u stacku. Přidej plus at se odliší od zbytku. A open Stack by mohl mít "pootevřený" vrchní layer jakože Open."
 - **Layers:** stejné tři vrstvy a malé plus v prázdném rohu vpravo nahoře, v barvě ikony a se stejně silnou čárou.

@@ -1071,8 +1071,8 @@
     "cs": "Seskupit"
    },
    "text": {
-    "en": "Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to). Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
-    "cs": "Vybereš pár klipů a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na). Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+    "en": "Pick two or more things, clips, photos, videos, GIFs or texts, and stack them, so Speed, Mask, Track and keyframes work on all of them at once. Picking many small clips is quicker by holding a finger on one until it buzzes and sliding over the others (the same works whenever you pick clips, like Apply to). Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Vybereš dvě nebo víc věcí, klipy, fotky, videa, GIFy nebo texty, a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz. Hodně malých klipů vybereš rychleji, když na jednom podržíš prst, až zavibruje, a přejedeš přes další (jde to při každém výběru klipů, třeba u Použít na). Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",

@@ -1223,7 +1223,7 @@ struct EditorView: View {
                         }
                     }
                     ToolButton(icon: "textformat", label: "Text") { model.pause(); model.addText() }
-                    if pro && model.project.clips.count > 1 {
+                    if pro && model.project.stackableCount > 1 {
                         ToolButton(icon: "square.stack.3d.up", label: "Stack") { sheet = nil; model.startStackPick() }
                     }
                     if pro {

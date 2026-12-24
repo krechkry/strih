@@ -22,6 +22,7 @@ NEW IN 1.6
 - Autotune works on video layers too.
 - The buttons that close panels and menus have one look: a dark glass circle with a lime icon, easy to see over any video. A cross closes and confirms nothing (Remove silence, Generate captions, GIFs, Sound library). A check means your changes already hold (Adjust, Speed, Volume, Crop and the rest). Once your captions are made or your clip is stabilized, the cross turns into a check.
 - A Stack's Open stack and Layers buttons are easy to tell apart: Open stack has its top layer ajar, Layers has a plus.
+- Stack works with any two things: a clip and a text, a photo and a GIF, two texts. You don't need two main clips any more. When they are apart, the clips between them join too.
 
 CS
 NOVINKY V 1.6
@@ -39,6 +40,7 @@ NOVINKY V 1.6
 - Autotune jde i na video ve vrstvě.
 - Tlačítka, která zavírají panely a menu, vypadají všude stejně: tmavé skleněné kolečko s limetkovou ikonou, dobře vidět na jakémkoli videu. Křížek jen zavře a nic nepotvrdí (Odstranit ticho, Vytvořit titulky, GIFy, Knihovna zvuků). Fajfka znamená, že změny už platí (Úpravy, Rychlost, Hlasitost, Oříznout a další). Jakmile jsou titulky hotové nebo klip stabilizovaný, křížek se změní na fajfku.
 - Tlačítka Otevřít skupinu a Vrstvy u Stacku od sebe hned poznáš: Otevřít skupinu má pootevřenou vrchní vrstvu, Vrstvy mají plus.
+- Seskupit jde jakékoliv dvě věci: klip a text, fotka a GIF, dva texty. Už nepotřebuješ dva hlavní klipy. Když neleží u sebe, přidají se do skupiny i klipy mezi nimi.
 
 ## 1.5.2 (rozpracovaná na `v1.5`, ještě nevydaná)
 

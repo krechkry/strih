@@ -137,7 +137,11 @@ fun EditorModel.pickAll() {
         }
         PickKind.apply -> applyPick = everyone(applyPick!!)
         PickKind.cuts -> putPicked(project.clips.drop(1).map { it.id }.filterTo(HashSet()) { canPick(it) })
-        PickKind.stack, PickKind.captions -> putPicked(project.clips.mapTo(HashSet()) { it.id })
+        PickKind.stack, PickKind.captions -> {
+            // a Stack from one clip or none: the layers too (iOS 1.6 05)
+            val layers = if (pickKind == PickKind.stack && project.clips.size < 2) project.overlays.map { it.id } else emptyList()
+            putPicked((project.clips.map { it.id } + layers).toHashSet())
+        }
     }
     tick(Tick.select)
 }

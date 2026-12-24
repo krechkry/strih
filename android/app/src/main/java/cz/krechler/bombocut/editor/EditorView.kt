@@ -136,6 +136,7 @@ import cz.krechler.bombocut.helper.helperAnchor
 import cz.krechler.bombocut.model.hasDrawnArea
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.ProjectStore
+import cz.krechler.bombocut.model.stackableCount
 
 @Composable
 fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false, close: () -> Unit) {
@@ -1038,7 +1039,7 @@ private fun ToolRow(model: EditorModel, flow: cz.krechler.bombocut.home.ImportFl
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitAll() }
                 if (model.project.clips.isNotEmpty()) ToolButton(Icons.Filled.Exposure, "Adjustment") { model.addAdjustment(); open("adjust") }
                 ToolButton(Icons.Filled.TextFields, "Text") { model.addText(); open("text") }
-                if (model.project.clips.size > 1) ToolButton(Icons.Filled.Layers, "Stack") {
+                if (model.project.stackableCount > 1) ToolButton(Icons.Filled.Layers, "Stack") {
                     model.selectedClipID = null; model.stackPick = emptySet()
                 }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
