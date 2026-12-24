@@ -9,7 +9,7 @@ import AppKit
 @MainActor @Observable
 final class Stage {
     private(set) var time = 0.0
-    private(set) var playing = false
+    private(set) var playing = false { didSet { if playing != oldValue { told() } } }
     private(set) var length = 0.0
     /// The new timeline is being put together.
     private(set) var building = false
@@ -70,11 +70,15 @@ final class Stage {
             }
         }
         for d in deck { d.player.volume = volume }
+        SmoothFrames.shared.ready = { [weak self] in Task { @MainActor in if let self, !self.playing, !self.moves, !self.held { self.redraw() } } }
+        Task.detached(priority: .utility) { _ = SmoothFrames.hasQuick }   // (its GPU programs are put together once)
     }
 
     func close() {
         task?.cancel()
         pause()
+        rest?.cancel()
+        SmoothFrames.shared.ready = nil
         for d in deck { d.player.replaceCurrentItem(with: nil) }
         if let ends { NotificationCenter.default.removeObserver(ends) }
         files.close()
@@ -82,6 +86,38 @@ final class Stage {
         ticks = []
         changes = []
         big = nil
+    }
+
+    // MARK: Light while it moves
+
+    /// Somebody scrubs, trims or turns a slider: pictures come one after another and have to be there at once.
+    @ObservationIgnored private(set) var moves = false
+    @ObservationIgnored private var rest: Task<Void, Never>?
+
+    /// As on the iPhone: heavy effects draw lighter while the picture moves, and what works in the background leaves the
+    /// video decoders to the player.
+    private func told() {
+        ThumbnailCache.shared.playing = playing
+        Proxies.shared.playing = playing
+        let mask = CutStyleRenderer.live.setPlaying(playing)
+        if playing { rest?.cancel(); moves = false; HeavyFX.shared.setPlaying(true) } else { stir(); exact = exact || mask }
+    }
+    @ObservationIgnored private var exact = false
+
+    /// The picture moves now. Once it rests, the frame is drawn again the way the video will have it.
+    func stir() {
+        guard !playing, !held else { return }
+        moves = true
+        HeavyFX.shared.setPlaying(true)
+        rest?.cancel()
+        rest = Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            while (building || seeking || drawing), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(10)) }
+            guard !Task.isCancelled, !playing, !held else { return }
+            moves = false
+            let heavy = HeavyFX.shared.setPlaying(false), quick = SmoothFrames.shared.tookQuick()
+            if heavy || quick || exact { exact = false; redraw() }
+        }
     }
 
     // MARK: What it plays
@@ -139,6 +175,7 @@ final class Stage {
         let p = all.alone
         shown = p
         if held { heldAt = at ?? heldAt; return }
+        stir()
         Self.put(p)
         length = p.duration
         if let at { place(at) }
@@ -158,7 +195,13 @@ final class Stage {
     /// While a video is being made nothing else draws: the drawing reads one project at a time (see `put`).
     @ObservationIgnored private var held = false
     @ObservationIgnored private var heldAt: Double?
-    func hold() { pause(); held = true }
+    func hold() {
+        pause()
+        rest?.cancel()
+        moves = false
+        HeavyFX.shared.setPlaying(false)
+        held = true
+    }
     func release() {
         held = false
         if let shown { show(shown, at: heldAt) }
@@ -222,6 +265,11 @@ final class Stage {
 
     /// Waits until the player shows the last edit (the walk-through tests).
     func settled() async { while building || seeking { try? await Task.sleep(for: .milliseconds(10)) } }
+
+    /// The picture of the last wanted place is drawn.
+    var isThere: Bool { !building && !seeking }
+    /// And until the paused picture is the exact one.
+    func rested() async { while building || seeking || moves || drawing { try? await Task.sleep(for: .milliseconds(10)) } }
 
     @ObservationIgnored private var drawing = false
     /// Draws the paused frame again with the looks as they are now.
@@ -322,6 +370,7 @@ final class Stage {
     }
 
     func seek(_ t: Double) {
+        stir()
         place(min(max(0, t), max(0, length)))
         go(min(time, max(0, length - 0.001)))
     }

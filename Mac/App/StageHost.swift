@@ -519,7 +519,7 @@ final class StageView: NSView {
             finer()
             guard picksColor else { return }
             Task {
-                await s.stage.settled()
+                await s.stage.rested()
                 if let i = await s.stage.picture(side: 1080), picksColor { pixels = Pixels(i) }
             }
         }

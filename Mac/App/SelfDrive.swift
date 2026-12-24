@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import SwiftUI
 @testable import Bombocut
@@ -210,11 +211,44 @@ enum SelfDrive {
             flock(waitsFor!, LOCK_EX | LOCK_NB)
             let d = try JSONEncoder().encode(Drawing.Turn(video: rest, claude: true))
             _ = d.withUnsafeBytes { pwrite(waitsFor!, $0.baseAddress, d.count, 0) }
+        case "plays":   // "plays 5": plays that many seconds from the playhead and says how many pictures there were to see
+            guard let st = desk.session?.stage, let item = st.player.currentItem else { throw EditError("nothing to play") }
+            let look = AVPlayerItemVideoOutput(pixelBufferAttributes: nil), long = n.first ?? 4
+            item.add(look)
+            st.play()
+            let began = CACurrentMediaTime()
+            var last = -1.0, seen = 0, gap = 0.0, before = began
+            while CACurrentMediaTime() - began < long {
+                let t = look.itemTime(forHostTime: CACurrentMediaTime())
+                var at = CMTime.zero
+                if look.hasNewPixelBuffer(forItemTime: t), look.copyPixelBuffer(forItemTime: t, itemTimeForDisplay: &at) != nil, at.seconds > last + 0.0005 {
+                    let now = CACurrentMediaTime()
+                    (gap, before, last) = (max(gap, now - before), now, at.seconds)
+                    seen += 1
+                }
+                try? await Task.sleep(for: .milliseconds(4))
+            }
+            st.pause()
+            item.remove(look)
+            let stopped = CACurrentMediaTime()
+            await st.rested()
+            log(String(format: "  played %.0f s: %d pictures of %d, longest wait %.0f ms, the exact one %.0f ms after the stop", long, seen, Int(long / st.frame), gap * 1000, (CACurrentMediaTime() - stopped) * 1000))
+        case "scrubs":   // "scrubs 40": the playhead goes that many places, one every 1/60 s, and how many pictures it drew
+            guard let st = desk.session?.stage else { throw EditError("nothing to scrub") }
+            var waits: [Double] = []
+            for k in 0..<Int(n.first ?? 40) {
+                let t = CACurrentMediaTime()
+                st.seek(st.length * Double((k * 7) % 97) / 97)
+                while !st.isThere { try? await Task.sleep(for: .milliseconds(1)) }
+                waits.append((CACurrentMediaTime() - t) * 1000)
+            }
+            waits.sort()
+            log(String(format: "  scrubbed: a picture after %.0f ms, the slowest %.0f ms", waits[waits.count / 2], waits.last!))
         case "home": desk.goHome(); await wait(0.5)
         case "settled":
             for _ in 0..<400 where desk.bringing != nil { await wait(0.05) }
             await wait(0.2)
-            await desk.session?.stage.settled()
+            await desk.session?.stage.rested()
             await desk.session?.written()
             await wait(0.25)
         case "until":   // text on the screen
