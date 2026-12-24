@@ -46,7 +46,7 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 - **Najít funkci** (Shift a mezerník, `Finder.swift`, `Search.swift`): každý nástroj, posuvník, filtr, efekt, přechod a příkaz, česky, anglicky, bez háčků, i podle toho, jak se tomu říká jinde. Když něco použít nejde, řekne proč.
 - **Klávesy** (`Keymap.swift`, `KeysPage.swift`): hotové sady Bombocut, DaVinci Resolve a Premiere Pro, každý příkaz jde přenastavit kliknutím a zmáčknutím. Načíst z DaVinci vezme vlastní sadu z Resolve na tomhle Macu nebo ze souboru, jen čte. Klávesa patří vždycky jen jednomu příkazu.
 - **Klíčové snímky:** kosočtverec vedle Play a šipky na předchozí a další. Velikost, místo, natočení, barvy, krytí a ořez se mění v čase. Pohyb mezi nimi se nastaví vpravo. Snímky z iPhonu fungují stejně.
-- **Slip:** posuvník Začíná v vybere jinou část záběru nebo hudby, klip zůstane na místě a stejně dlouhý. Dokud ho člověk drží, je v přehrávači vidět, čím bude klip začínat a čím končit. Titulky jdou se svými slovy.
+- **Slip:** posuvník Hraje od vybere jinou část záběru nebo hudby, klip zůstane na místě a stejně dlouhý. Dokud ho člověk drží, je v přehrávači vidět, čím bude klip začínat a čím končit. Titulky jdou se svými slovy.
 - **Vrstva úprav** je ve Vzhledu, když není nic označené. Barvy, filtry, efekty a krytí platí pro všechno, co leží pod ní.
 - **GIFy** jsou čtvrtá část Vzhledu: kreslené šipky, kroužky a podtržení, zelenej týpek a jeho tance. Klik je dá přes video, barva se mění vpravo. Vlastní GIF se přetáhne do okna jako záběr.
 - Na timeline je text fialový, GIF modrý jako obrázky a vrstva úprav šedá s proužky, stejně jako na iPhonu.

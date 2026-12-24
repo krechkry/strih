@@ -357,7 +357,7 @@ enum SelfDrive {
         let c = ctx.cgContext, high = v.bounds.height
         c.saveGState()
         if let s = Desk.shared.session {
-            if let t = s.zoom.view, t.window != nil, s.export == nil {
+            if let t = s.zoom.view, t.window != nil, s.export == nil, !s.fullPicture {
                 let f = t.convert(t.bounds, to: v), y = v.isFlipped ? high - f.maxY : f.minY
                 c.saveGState()
                 c.translateBy(x: f.minX, y: y + f.height)
