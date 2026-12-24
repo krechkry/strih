@@ -46,6 +46,7 @@ Vypiš si: kolik videí, jak dlouhá, tvar (když chybí, tak podle záběrů), 
 | větší text, menší titulky | `"scale":1.3` (1,3krát větší). Jakou velikost a místo mají teď, ukáže `look` |
 | jmenovky, kdo je kdo | `lower_third` se jménem, titulem a klipem, vzhled všech najednou `name_style`. Místo si najdou samy |
 | představ lidi, ale jména v zadání nejsou | `storyboard` napíše, kde je kdo poprvé dobře vidět, kde zazní jméno a co je na cedulkách. Podle tváře jméno nikdy nehádej, zeptej se jednou na všechny a přilož obrázek každého člověka |
+| nech jen odpovědi, otázky vystřihni | `words` se `sentences` napíše před každou větu, který hlas ji říká (v1, v2). Podle obsahu poznej, kdo se ptá, a jeho slova vystřihni přes `cut_words`. U `v2?` a `v1+v2` si nejdřív přečti, co se tam říká. Když hlasy chybí, je potřeba je jednou stáhnout (22 MB), řekni si o to |
 | vyber nejlepší pokus, vyhoď přeřeky | `takes` dá všechny pokusy o stejnou větu k sobě |
 | teplo, trocha záře | `adjust` s `temperature` od 0,05 a `glow` od 0,6 (pod tím záře skoro není vidět). Po oteplení se podívej na lampy a bílé stěny: kde je světlo už teplé, zežloutnou při 0,1, venku ve dne snese obraz i 0,2 až 0,3 |
 

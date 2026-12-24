@@ -125,10 +125,11 @@ enum Footage {
     static func measure(_ url: URL, language: String? = nil, again: Bool = false, words: Bool = false, step: (FootageFile) -> Void = { _ in }) async throws -> FootageFile {
         let key = try key(url)
         func named(_ f: FootageFile) -> FootageFile { var f = f; f.name = url.lastPathComponent; return f }
-        if !again, let s = saved(key, language), words ? s.heard : s.whole { return named(s.saved.file) }
+        if !again, let s = saved(key, language), words ? s.heard : s.whole, isTold(key, words: s.saved.file.words.count) { return named(s.saved.file) }
         return try await InWork.alone(key, url.lastPathComponent) { meter in
             let was = again ? nil : saved(key, language), spoken = language ?? was?.saved.language ?? Self.language()
-            if let was, words ? was.heard : was.whole { return named(was.saved.file) }
+            if let was, words ? was.heard : was.whole, isTold(key, words: was.saved.file.words.count) { return named(was.saved.file) }
+            if again { forgetVoices(key) }
             var f: FootageFile, levels: [Float]
             // (every part is kept as soon as it is known: the next one takes long, or it fails)
             @MainActor func keep() {
@@ -157,6 +158,11 @@ enum Footage {
                     f.talk = Watching.talk(f.moments, f.words)
                     keep()
                 } catch { failed = error }
+            }
+            if !isTold(key, words: f.words.count) {
+                meter.sound = 0.85
+                try await tell(url, f)
+                step(f)
             }
             meter.sound = 1
             if !words, f.unseen == true {
@@ -210,10 +216,10 @@ enum Footage {
 
     /// Someone speaks in it and nobody could write it down yet.
     static func isMute(_ s: Spoken) -> Bool { note(s.media)?.mute ?? (known(s)?.unheard == true) }
-    /// What is said and heard in a file is known, or as much of it as this Mac can tell.
+    /// What is said and heard in a file and by which voice is known, or as much of it as this Mac can tell.
     static func isHeard(_ s: Spoken) -> Bool {
-        guard let n = note(s.media), n.version == version else { return known(s) != nil && (!isMute(s) || !hears()) }
-        return !n.mute || !hears()
+        guard let n = note(s.media), n.version == version else { return known(s).map { ($0.unheard != true || !hears()) && isTold($0.key, words: $0.words.count) } ?? false }
+        return (!n.mute || !hears()) && isTold(n.key, words: n.words)
     }
     /// The picture isn't measured, only the sound.
     static func isBlind(_ s: Spoken) -> Bool { note(s.media).map { $0.blind == true } ?? (known(s)?.unseen == true) }

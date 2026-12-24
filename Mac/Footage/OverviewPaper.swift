@@ -24,6 +24,18 @@ extension Overview {
         }
     }
 
+    /// What is said in a part, by one voice after another.
+    private static func voices(_ s: Shown, _ a: Double, _ b: Double) -> [(who: String?, text: String)] {
+        let said = s.words.indices.filter { let m = (s.words[$0].from + s.words[$0].to) / 2; return m >= a && m < b }
+        guard let i = said.first, let j = said.last else { return [] }
+        func text(_ r: Range<Int>) -> String { s.words[r].map(\.text).joined(separator: " ") }
+        let here = s.runs.compactMap { r -> (who: String?, text: String)? in
+            let c = r.words.clamped(to: i..<(j + 1))
+            return c.isEmpty ? nil : (s.cast.label(r.who, czech: czech), text(c))
+        }
+        return here.isEmpty ? [(nil, text(i..<(j + 1)))] : here
+    }
+
     /// "1:05.3": minutes and tenths, a person looks for it in a player.
     static func clock(_ t: Double) -> String {
         let tenths = Int((max(0, t) * 10).rounded()), s = tenths / 10
@@ -108,7 +120,12 @@ extension Overview {
                 let signs = s.signs.filter { $0.from >= x.from && $0.from < x.to }
                 if !signs.isEmpty { parts.append((signs.map { "\(clock($0.from)) \(says($0))" }.joined(separator: ", ") + "\n", font(9, .medium), 0.75)) }
                 let said = s.words.filter { let m = ($0.from + $0.to) / 2; return m >= x.from && m < x.to }
-                if !said.isEmpty { parts.append((said.map(\.text).joined(separator: " "), font(10.5), 1)) }
+                if !said.isEmpty {
+                    for (k, p) in voices(s, x.from, x.to).enumerated() {
+                        if let w = p.who { parts.append(((k > 0 ? "\n" : "") + w + "  ", font(9, .semibold), 0.75)) }
+                        parts.append((p.text, font(10.5), 1))
+                    }
+                }
                 let t = text(parts), column = edge + size.width + 14, high = size.height, top = y
                 var from = 0, first = true
                 while from < t.length {

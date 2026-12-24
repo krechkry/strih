@@ -7,7 +7,8 @@ import SwiftUI
 /// (`ProjectDoc`), has a name and one step back, and is saved right away.
 @MainActor @Observable
 final class Session {
-    enum Tab: String, CaseIterable { case shots, captions, effects, music }
+    /// `guide`: what a podcast or a vlog needs, step by step. Only those have it.
+    enum Tab: String, CaseIterable { case guide, shots, captions, effects, music }
 
     let id: UUID
     @ObservationIgnored let store: DocStore
@@ -28,10 +29,13 @@ final class Session {
         didSet {
             guard tab != oldValue else { return }
             shelfPick = []
-            // captions open with their styles on the right, not with a clip picked before
-            if tab == .captions { picked = picked.filter { id in p.captionTracks.contains { $0.cues.contains { $0.id == id } } } }
+            // captions open with their styles on the right, not with a clip picked before. It stays picked: the captions can
+            // be made only for it.
+            brought = tab == .captions ? picked.filter { id in !p.captionTracks.contains { $0.cues.contains { $0.id == id } } } : []
         }
     }
+    /// What was picked when the captions opened.
+    var brought: Set<UUID> = []
     /// Clips, layers, sounds and caption lines that are selected on the timeline.
     /// A cut that was clicked on: what comes after it. Picked is the cut, not the two clips.
     @ObservationIgnored private(set) var cutAt: UUID?
@@ -40,6 +44,7 @@ final class Session {
     var picked: Set<UUID> = [] {
         didSet {
             guard picked != oldValue else { return }
+            if picked != brought, !brought.isEmpty { brought = [] }
             if let m = inPicture, picked != [m.id] { inPicture = nil }
             if let m = matte, picked != [m] { matte = nil }
         }
@@ -75,8 +80,11 @@ final class Session {
             return words.allSatisfy { all.contains($0) }
         }
     }
-    /// The in and out points on the timeline (I and O).
-    var range: ClosedRange<Double>?
+    /// The in and out points on the timeline (I and O). The project remembers them.
+    var range: ClosedRange<Double>? { didSet { if range != oldValue { keepRange() } } }
+    @ObservationIgnored private var keeping: Task<Void, Never>?
+    /// The marked stretch before and after an edit that made it shorter or used it up: a step back returns it too.
+    @ObservationIgnored var spans: [[Double]: ClosedRange<Double>?] = [:]
     /// Off to begin with: a gap stays where something was taken away, as on any timeline.
     var closeGaps: Bool = UserDefaults.standard.bool(forKey: "macGapsClose") { didSet { UserDefaults.standard.set(closeGaps, forKey: "macGapsClose") } }
     var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
@@ -96,6 +104,11 @@ final class Session {
     var guides = false
     /// The caption track in the panel.
     var track = 0
+    /// The captions show as a text, what is deleted there leaves the video.
+    var byText = false
+    /// A vlog that will be put together from the talk as soon as it is known what is said.
+    var waitsForTalk = false
+    @ObservationIgnored var talkTask: Task<Void, Never>?
     /// Passages of an interview that will be videos.
     var picks: [Pick] = []
     /// Marks whose words are cut out of the video.
@@ -132,8 +145,6 @@ final class Session {
         var l = ShotList.load(doc.project.id)
         l.add(missing: doc.project)
         shots = l.shots
-        filter = l.filter ?? ShotFilter()
-        closed = l.closed ?? []
         picks = (l.picks ?? []).map { k in
             var k = k
             if k.at == nil { k.at = Heard.under(min(k.from, k.to)...max(k.from, k.to), doc.project) }
@@ -141,8 +152,12 @@ final class Session {
         }
         // (clips somebody suggested are on the page with the text)
         talk = l.talk == true || !ClipIdea.waiting(doc.project.id, store).isEmpty
+        if let m = l.marked, m.count == 2, m[0] < m[1] { range = doc.project.marked(m[0]...m[1]) }
         // (the video may have changed without the window, and marks cut out of it are kept too)
         placePicks()
+        // (these save the list as they change, so only once all of it is here)
+        filter = l.filter ?? ShotFilter()
+        closed = l.closed ?? []
         nameShots()
     }
 
@@ -177,13 +192,18 @@ final class Session {
         stage.changes.append { [weak self] in if let self, stage.playing { inPicture = nil } }
         wantCopies()
         watch()
-        if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() }
+        // (footage a new project was made from is in it already, but nobody has listened to it)
+        if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() } else { Preparing.take(shots) }
         if start == .captions || (start == nil && p.captions != nil && !p.captions!.cues.isEmpty) { tab = .captions }
-        if start == .captions || start == .talk { words.begin(self) }
+        if p.rig != nil { tab = .guide; byText = true }
+        if p.isVlog { Preparing.take(shots) }   // its steps stand on what is said in every shot
+        if start == .captions || start == .talk || start == .podcast { words.begin(self) }
     }
 
     func close() {
         words.cancel()
+        if keeping != nil { keepShots() }
+        talkTask?.cancel()
         (inPicture, matte) = (nil, nil)
         work?.task?.cancel()
         eyes?.cancel()
@@ -301,7 +321,10 @@ final class Session {
     }
 
     /// Waits until everything is on the disk.
-    func written() async { while saving || !waiting.isEmpty { try? await Task.sleep(for: .milliseconds(10)) } }
+    func written() async {
+        if keeping != nil { keepShots() }
+        while saving || !waiting.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+    }
 
     /// What is on the disk, with what someone else did.
     private func take(_ d: ProjectDoc) {
@@ -338,6 +361,8 @@ final class Session {
         guard export == nil else { return }
         draft = nil
         do { try go(&doc); after(nil, go) } catch { Desk.shared.say(inWords(error), bad: true) }
+        // (unless another part was marked since)
+        if let was = spans[p.spanKey], range == nil || spans.values.contains(range) { range = was }
     }
 
     // MARK: Someone else's changes (Claude, the phone)
@@ -377,7 +402,18 @@ final class Session {
         Preparing.take(shots)
     }
 
-    func keepShots() { ShotList(shots: shots, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil, filter: filter.isOn ? filter : nil, closed: closed.isEmpty ? nil : closed).save(id) }
+    func keepShots() {
+        keeping?.cancel()
+        keeping = nil
+        var l = ShotList(shots: shots, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil, filter: filter.isOn ? filter : nil, closed: closed.isEmpty ? nil : closed)
+        l.marked = range.map { [$0.lowerBound, $0.upperBound] }
+        l.save(id)
+    }
+    /// (an edge pulled over the ruler changes it many times a second)
+    private func keepRange() {
+        keeping?.cancel()
+        keeping = Task { try? await Task.sleep(for: .milliseconds(300)); if !Task.isCancelled { keepShots() } }
+    }
 
     func add(_ new: [Shot]) {
         for s in new where !shots.contains(where: { $0.file == s.file }) { shots.append(s) }

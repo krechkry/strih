@@ -89,6 +89,8 @@ struct ShotList: Codable {
     var filter: ShotFilter?
     /// Its folders that are closed.
     var closed: Set<UUID>?
+    /// The stretch of the timeline marked with In and Out, from and to.
+    var marked: [Double]?
 
     static let folder = Folders.support.appendingPathComponent("Shots", isDirectory: true)
     private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }

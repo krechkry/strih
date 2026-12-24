@@ -3,14 +3,16 @@ import AVFoundation
 import SwiftUI
 @testable import Bombocut
 
-/// What a project starts from. The four ways are also the answers to "What shall we do with it?".
+/// What a project starts from, the most usual first. The same ways are the answers to "What shall we do with it?".
 enum Start: String, CaseIterable, Identifiable {
-    case captions, reel, talk, blank
+    case captions, reel, vlog, podcast, talk, blank
     var id: String { rawValue }
     var title: String {
         switch self {
         case .captions: L("Captions for a video", "Titulky k videu")
         case .reel: L("Reel from footage", "Reelsko ze záběrů")
+        case .vlog: L("Vlog", "Vlog")
+        case .podcast: L("Podcast", "Podcast")
         case .talk: L("Clips from an interview", "Klipy z rozhovoru")
         case .blank: L("Empty project", "Prázdný projekt")
         }
@@ -19,13 +21,24 @@ enum Start: String, CaseIterable, Identifiable {
         switch self {
         case .captions: L("Drop a video in, the captions write themselves", "Vložíš video, titulky se napíšou samy")
         case .reel: L("A short vertical video, as long as you say", "Krátké video na výšku, délku si řekneš")
-        case .talk: L("A podcast or a long video, you pick the sentences", "Podcast nebo dlouhé video, vybereš věty")
+        case .vlog: L("You talk to the camera, your other shots go over it", "Mluvíš na kameru a ostatní záběry jdou přes řeč")
+        case .podcast: L("A whole episode. Cross out a sentence and it leaves the video", "Celý díl. Škrtneš větu v textu a zmizí i z videa")
+        case .talk: L("Short videos picked out of a long talk", "Z dlouhého povídání vybereš krátká videa")
         case .blank: L("Just the timeline", "Jen timeline")
         }
     }
     var icon: String {
-        switch self { case .captions: "captions.bubble"; case .reel: "film.stack"; case .talk: "text.quote"; case .blank: "plus" }
+        switch self {
+        case .captions: "captions.bubble"
+        case .reel: "film.stack"
+        case .vlog: "person.crop.rectangle"
+        case .podcast: "mic"
+        case .talk: "text.quote"
+        case .blank: "plus"
+        }
     }
+    /// More files at once make sense.
+    var takesMore: Bool { self == .reel || self == .vlog }
 }
 
 /// The whole app's state: where the person is, the projects, and what is just coming in.
@@ -43,6 +56,8 @@ final class Desk {
     var asked: [URL]?
     /// Footage of a reel, waiting for "How long?"
     var reel: [Shot]?
+    /// Footage of a vlog, waiting for "What shall it start with?"
+    var vlog: [Shot]?
     private(set) var bringing: Bringing?
     /// One sentence at the bottom of the window (what went wrong, what just happened).
     var says: Say?
@@ -83,9 +98,9 @@ final class Desk {
     func choose(for start: Start) {
         guard start != .blank else { return begin(.blank, []) }
         let p = NSOpenPanel()
-        p.allowsMultipleSelection = start == .reel
-        p.canChooseDirectories = start == .reel
-        p.allowedContentTypes = start == .reel ? Bringing.types : [.movie, .video]
+        p.allowsMultipleSelection = start.takesMore
+        p.canChooseDirectories = start.takesMore
+        p.allowedContentTypes = start.takesMore ? Bringing.types : [.movie, .video]
         p.message = start.note
         p.prompt = L("Choose", "Vybrat")
         guard p.runModal() == .OK else { return }
@@ -107,9 +122,12 @@ final class Desk {
         Task {
             let shots = await bring(urls)
             guard !shots.isEmpty else { return }
-            if start == .reel, shots.contains(where: { $0.kind != .sound }) {
-                withAnimation(.easeOut(duration: 0.18)) { reel = Self.byTime(shots) }
-            } else { make(start, Self.byTime(shots), name: nil) }
+            let list = Self.byTime(shots), film = list.contains { $0.kind != .sound }
+            if start == .reel, film {
+                withAnimation(.easeOut(duration: 0.18)) { reel = list }
+            } else if start == .vlog, film {
+                withAnimation(.easeOut(duration: 0.18)) { vlog = list }
+            } else { make(start, list, name: nil) }
         }
     }
 
@@ -146,14 +164,30 @@ final class Desk {
         return out
     }
 
-    /// `length`: a reel's length, nil leaves the shots whole.
-    func make(_ start: Start, _ shots: [Shot], name: String?, length: Double? = nil) {
-        withAnimation(.easeOut(duration: 0.18)) { reel = nil }
+    /// The shape of a podcast and a vlog: lying, as the first camera that lies. Standing only when everything stands.
+    nonisolated static func shape(_ film: [Shot]) -> Canvas {
+        let lying = film.first { ($0.aspect ?? 1.78) >= 1 }
+        return Media.canvas(for: (lying ?? film.first)?.size)
+    }
+
+    /// `length`: a reel's length, nil leaves the shots whole. `talk`: a vlog keeps only what is said once it is known.
+    func make(_ start: Start, _ shots: [Shot], name: String?, length: Double? = nil, talk: Bool = false) {
+        withAnimation(.easeOut(duration: 0.18)) { reel = nil; vlog = nil }
         let film = shots.filter { $0.kind != .sound }
         var p = Project(name: name ?? fresh(start, shots))
-        p.canvas = start == .reel ? Canvas(ratioW: 9, ratioH: 16) : Media.canvas(for: film.first?.size)
+        p.canvas = switch start {
+        case .reel: Canvas(ratioW: 9, ratioH: 16)
+        case .vlog, .podcast: Self.shape(film)
+        default: Media.canvas(for: film.first?.size)
+        }
+        if start == .vlog { p.rig = Rig(Rig.vlog) }
+        if start == .podcast { p.rig = Rig(Rig.podcast) }
         if start != .blank || film.count == 1 {
             p.clips = film.map { $0.made() }
+            if p.rig != nil, p.canvas.aspect > 1 {
+                // a standing shot in a lying video is seen whole
+                for k in p.clips.indices where (p.clips[k].aspect ?? 1.78) < 1 { p.clips[k].fill = false }
+            }
             if start == .reel, let length {
                 for (k, d) in Self.share(p.clips.map(\.duration), total: length).enumerated() where p.clips[k].duration > d + 0.02 {
                     // from the middle: the start and the end of a shot is the hand on the camera
@@ -177,7 +211,7 @@ final class Desk {
             l.shots = shots
             l.save(p.id)
         } catch { return say(inWords(error), bad: true) }
-        open(p.id, start: start)
+        open(p.id, start: start, talk: talk)
     }
 
     /// A name nobody has to think about: the file's own, or the day.
@@ -185,7 +219,8 @@ final class Desk {
         let f = DateFormatter()
         f.locale = Locale(identifier: Tongue.czech ? "cs" : "en")
         f.setLocalizedDateFormatFromTemplate("d MMMM")
-        let base = shots.filter { $0.kind != .sound }.count == 1 ? shots[0].name : (start == .reel ? L("Reel, ", "Reel, ") : L("Video, ", "Video, ")) + f.string(from: Date())
+        let kind = switch start { case .reel: "Reel, "; case .vlog: "Vlog, "; case .podcast: "Podcast, "; default: "Video, " }
+        let base = shots.filter { $0.kind != .sound }.count == 1 ? shots[0].name : kind + f.string(from: Date())
         let have = Set(store.projects().map(\.name))
         return have.contains(base) ? (2...).lazy.map { "\(base) \($0)" }.first { !have.contains($0) }! : base
     }
@@ -193,7 +228,7 @@ final class Desk {
     // MARK: Opening and closing
 
     @ObservationIgnored private var opening: UUID?
-    func open(_ id: UUID, start: Start? = nil) {
+    func open(_ id: UUID, start: Start? = nil, talk: Bool = false) {
         // a double click asks twice; two open copies of one project would each show something else
         guard opening != id, session?.id != id else { return }
         opening = id
@@ -204,6 +239,7 @@ final class Desk {
                 if start == .talk { s.talk = true }
                 withAnimation(.easeOut(duration: 0.2)) { place = s.talk ? .talk(s) : .edit(s) }
                 s.began(start)
+                if talk { s.waitForTalk() }
             } catch { say(inWords(error), bad: true) }
         }
     }

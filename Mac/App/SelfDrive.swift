@@ -199,6 +199,17 @@ enum SelfDrive {
                 v.cacheDisplay(in: v.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent(rest + ".png"))
             }
+        case "press":   // "press Text": a button in what has opened over the window (a popover is a window of its own)
+            let all = NSApp.windows.filter { $0 !== w && $0.isVisible && $0.contentView != nil }
+            guard let (o, e) = all.lazy.compactMap({ o in elements(o).first { $0.label.localizedCaseInsensitiveContains(rest) }.map { (o, $0) } }).first else { throw EditError("not in what is open: \(rest)") }
+            let p = NSPoint(x: e.frame.midX, y: o.contentView!.bounds.height - e.frame.midY)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                number += 1
+                guard let x = NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: o.windowNumber, context: nil, eventNumber: number, clickCount: 1, pressure: 1) else { continue }
+                NSApp.postEvent(x, atStart: false)
+                await wait(0.05)
+            }
+            await wait(0.4)
         case "seek": desk.session?.stage.seek(n[0]); await wait(0.25)
         case "menu": for m in NSApp.mainMenu!.items { m.submenu!.delegate?.menuNeedsUpdate?(m.submenu!); log("  \(m.submenu!.title): " + m.submenu!.items.filter { !$0.isSeparatorItem && !$0.isHidden && !$0.isAlternate }.map { "\($0.title) [\($0.keyEquivalent)]\(($0.target as? NSMenuItemValidation)?.validateMenuItem($0) == false ? " off" : "")" }.joined(separator: ", ")) }
         case "choose":   // a menu item by its name, as if picked with the mouse
@@ -225,7 +236,8 @@ enum SelfDrive {
 
     private struct Element { var label: String; var frame: CGRect; var role: String; var seen = true }
     /// What assistive technology would read, with places in the window (from the top left).
-    private static func elements() -> [Element] {
+    private static func elements(_ other: NSWindow? = nil) -> [Element] {
+        let w: NSWindow = other ?? Self.w
         var out: [Element] = []
         let high = w.contentView!.bounds.height, origin = w.contentRect(forFrameRect: w.frame).origin
         func get(_ o: NSObject, _ k: String) -> Any? { o.responds(to: NSSelectorFromString(k)) ? o.value(forKey: k) : nil }
@@ -241,7 +253,7 @@ enum SelfDrive {
             }
             for c in get(e, "accessibilityChildren") as? [Any] ?? [] { walk(c, deep + 1, room) }
         }
-        walk(w!, 0, .infinite)
+        walk(w, 0, .infinite)
         return out
     }
     private static func find(_ t: String) -> [Element] {

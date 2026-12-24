@@ -29,8 +29,10 @@ final class Ready {
     /// What is said and heard in it is known, that is enough to cut talk.
     static func isHeard(_ s: Spoken) -> Bool { isNone(s) || Footage.isHeard(s) }
 
-    /// Measures what isn't yet. `first`: someone waits for these, `words`: only for what is said in them.
-    func want(_ files: [Spoken], first: Bool = false, words: Bool = false) {
+    /// Measures what isn't yet. `first`: someone waits for these, `words`: only for what is said in them. `ahead`: they
+    /// belong to the project that is open, so they go before older ones (when voices can be told apart for the first
+    /// time, all the older footage waits for that).
+    func want(_ files: [Spoken], first: Bool = false, words: Bool = false, ahead: Bool = false) {
         var new: [String] = [], seen: [String] = []
         for s in files where jobs[s.media] == nil && !Self.isDone(s) && (first || trouble[s.media] == nil) && !new.contains(s.media) {
             let inside = Paths.mediaURL(s.media)
@@ -45,7 +47,7 @@ final class Ready {
             places[s.media] = inside
             glances.append(s.media)
         } }
-        if first { line = new + line.filter { !new.contains($0) } } else { line += new.filter { !line.contains($0) } }
+        if first || ahead { line = new + line.filter { !new.contains($0) } } else { line += new.filter { !line.contains($0) } }
         looks += seen.filter { !looks.contains($0) }
         if first, !words { rush = new + seen }
         go()
@@ -73,7 +75,9 @@ final class Ready {
                 } catch { trouble[m] = (error as? EditError)?.text ?? error.localizedDescription }
                 jobs[m] = nil
                 done += 1
-                if words, Footage.isBlind(Spoken(name: "", media: m, words: [])) { if !looks.contains(m) { looks.append(m) } } else { glances.append(m) }
+                let s = Spoken(name: "", media: m, words: [])
+                // (the model that tells voices apart came while its picture was measured)
+                if trouble[m] == nil, !Self.isHeard(s) { if !line.contains(m) { line.append(m) } } else if words, Footage.isBlind(s) { if !looks.contains(m) { looks.append(m) } } else { glances.append(m) }
                 go()
             })
         }

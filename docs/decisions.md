@@ -2,6 +2,17 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, kdo mluví (Mac / 2.0 / 02)
+Krystof schválil, že Mac smí stáhnout další model na rozlišení hlasů ("Ano, přidej to").
+- Stahuje se 22 MB a jen po kliknutí. Appka se zeptá nad přepisem rozhovoru, protože tam to je potřeba, a jednou odmítnuté už nenabízí.
+- Licence ověřené na původních stránkách i u převedené verze: všechno CC BY 4.0, smí do placené appky, stahuje se bez přihlášení. Autoři jsou uvedení v O aplikaci, na Macu to do teď chybělo, tak je tam rovnou celý seznam.
+- Knihovna, kterou už máme na přepis, dává krátké otázky tomu, kdo mluví kolem nich (3,5 % řeči špatně, u krátkých záběrů až 15 %). Appka proto úseky třídí sama: každý porovná s hlasy z celého záběru. Špatně je teď 0,1 až 0,5 % řeči v českém rozhovoru.
+- Stejný hlas napříč záběry projektu v appce je, změřeno na asi 5 000 dvojicích bez jediné záměny. Mezi různými projekty se hlasy nespojují a jména se nepřenášejí jinam než na stejný soubor: appka nemá být databáze lidí.
+- Hlas je číslo, ne člověk. Jméno mu dá člověk nebo Claude podle toho, co v záběru zazní. Co napsal člověk, Claude nemění.
+- Když si appka není jistá, řekne to otazníkem. Dva hlasy naráz pozná jen asi ve čtvrtině případů, to je slabé místo.
+- Barevné titulky podle mluvčích nejsou, nikdo je nechtěl.
+- Při zkoušce se našlo: záběr, ze kterého vznikl nový projekt, se na pozadí připravil až po dalším spuštění appky. Teď hned.
+
 ## 2026-12-24: Mac 2.0, jak Claude vidí záběry (Mac / 2.0 / 02)
 Krystofova první zkouška appky se skutečným Claudem: "chtěl bych, abych nahrál prostě hromadu záběrů do projektu a on si s nima mohl pracovat".
 - Záběry v projektu zná Claude vždycky, bez povolené složky. Kdo je dal do projektu, ten je Claudovi ukázal. Povolení složky zůstává jen pro to, co v projektu není.
@@ -17,7 +28,7 @@ Krystofova první zkouška appky se skutečným Claudem: "chtěl bych, abych nah
 - Rychlejší měření pohybu kamery jsem zkusila a nechala být: u záběrů z ruky stejně potřebovalo ten pomalý výpočet a výsledky se lišily.
 - Claude může poslat víc věcí naráz. Dlouhá práce nezdržuje krátkou, úpravy jednoho projektu jdou po sobě a co je zadané po úpravě, vidí stav po ní. Když appka Claude volání vzdá, výsledek počká na to samé volání a nic se neudělá dvakrát.
 - Jeden soubor, který nejde přečíst (odpojený disk, poškozený záběr), nesmí zastavit přehled ostatních.
-- Kdo mluví (hlas 1, hlas 2) v appce není. Apple na to veřejný nástroj nemá. Uměla by to knihovna, která v appce už je na přepis, ale potřebuje stáhnout další modely, a to musí schválit Krystof.
+- Kdo mluví (hlas 1, hlas 2): Apple na to veřejný nástroj nemá. Umí to knihovna, která v appce už je na přepis, a potřebuje stáhnout další modely. Krystof to schválil, viz nahoře.
 
 ## 2026-12-24: Mac 2.0, ucelenější okno (Mac / 2.0 / 03)
 Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony jako na iPhonu, menu podle skupin, vlastní klávesy, hledání funkcí.

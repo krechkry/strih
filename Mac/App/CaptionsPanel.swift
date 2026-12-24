@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 struct CaptionsPanel: View {
     let s: Session
     enum Way { case fix, cut }
-    @State private var way = Way.fix
+    private var way: Way { s.byText ? .cut : .fix }
     @State private var now: UUID?
     @State private var finding = false
     @State private var again = false
@@ -32,8 +32,7 @@ struct CaptionsPanel: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(L("Captions from what is said", "Titulky z toho, co kdo říká")).font(.head)
             Text(L("Your Mac listens and writes them. Nothing leaves it.", "Tvůj Mac to poslechne a napíše. Nic nikam neodesílá.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-            LanguageRow(s: s)
-            Button(L("Make captions", "Udělat titulky")) { s.words.begin(s) }.buttonStyle(Main(big: true, wide: true)).disabled(s.p.footage.isEmpty && s.p.audio.isEmpty)
+            MakeCaptions(s: s)
             HStack(spacing: 8) {
                 Button(L("Write a line", "Napsat vlastní")) { s.writeLine() }.buttonStyle(Plain()).disabled(s.p.duration < 0.1)
                 Button(L("Load SRT…", "Nahrát SRT…")) { s.loadSRT() }.buttonStyle(Plain())
@@ -44,6 +43,7 @@ struct CaptionsPanel: View {
     private func running(_ what: String, _ part: Double?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(what).font(.head)
+            if let t = s.words.scope.told { Text(t).font(.body13).foregroundStyle(Ink.text) }
             Bar(part: part)
             Text(L("You can keep cutting meanwhile.", "Můžeš mezitím dál stříhat.")).font(.body13).foregroundStyle(Ink.soft)
             Button(L("Stop", "Zastavit")) { s.words.cancel() }.buttonStyle(Plain())
@@ -55,7 +55,7 @@ struct CaptionsPanel: View {
             Text(why).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             LanguageRow(s: s)
             HStack {
-                Button(L("Try again", "Zkusit znovu")) { s.words.begin(s) }.buttonStyle(Main())
+                Button(L("Try again", "Zkusit znovu")) { s.words.begin(s, s.words.scope) }.buttonStyle(Main())
                 Button(L("Close", "Zavřít")) { s.words.later() }.buttonStyle(Plain())
             }
         }.padding(16)
@@ -66,7 +66,7 @@ struct CaptionsPanel: View {
     private func list(_ c: Captions) -> some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                Choice(pick: $way, all: [(.fix, L("Edit text", "Upravit text")), (.cut, L("Cut by text", "Stříhat podle textu"))], wide: true)
+                Choice(pick: Binding { way } set: { s.byText = $0 == .cut }, all: [(.fix, L("Edit text", "Upravit text")), (.cut, L("Cut by text", "Stříhat podle textu"))], wide: true)
                 if way == .fix { about(c) } else {
                     Text(L("Select words and press Delete. They leave the video too.", "Označ slova a zmáčkni Delete. Zmizí i z videa.")).font(.small).foregroundStyle(Ink.soft)
                 }
@@ -114,7 +114,7 @@ struct CaptionsPanel: View {
     private var cut: some View {
         let words = s.spokenWords, gaps = s.pauses(pause)
         return VStack(spacing: 0) {
-            Transcript(words: words, stage: s.stage, size: 14, find: "", onSelect: { selected = $0 }, onDelete: { s.cutWords($0); selected = nil })
+            SpokenText(s: s, text: Transcript(words: words, stage: s.stage, size: 14, find: "", onSelect: { selected = $0 }, onDelete: { s.cutWords($0); selected = nil }))
             VStack(alignment: .leading, spacing: 8) {
                 if let r = selected, r.upperBound < words.count {
                     Button(L("Cut \(Tongue.count(r.count, ("word", "words"), ("slovo", "slova", "slov"))) out of the video", "Vystřihnout \(Tongue.count(r.count, ("word", "words"), ("slovo", "slova", "slov"))) z videa")) { s.cutWords(r); selected = nil }.buttonStyle(Main(wide: true))
@@ -140,10 +140,8 @@ struct CaptionsPanel: View {
                 .popover(isPresented: $again, arrowEdge: .top) {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(L("New captions from the sound", "Nové titulky ze zvuku")).font(.head)
-                        Text(L("Your corrections will be replaced. One step back returns them.", "Tvoje opravy se přepíšou. Krok zpět je vrátí.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-                        LanguageRow(s: s)
-                        Button(loc("Regenerate")) { again = false; s.words.begin(s) }.buttonStyle(Main(wide: true))
-                    }.padding(16).frame(width: 300)
+                        MakeCaptions(s: s, again: true) { again = false }
+                    }.padding(16).frame(width: 320)
                 }
             Spacer(minLength: 0)
             Menu {
@@ -426,10 +424,9 @@ extension Session {
     }
 
     /// The sounds between words nobody wants. Only those that are never a word.
-    private static let ums: Set<String> = ["ehm", "ehmm", "ehh", "eh", "hmm", "hm", "mhm", "ee", "eee", "éé", "ééé", "um", "umm", "uh", "uhh", "uhm", "erm", "äh", "ähm", "euh"]
     var fillers: [Int] {
         let w = spokenWords
-        return w.indices.filter { Self.ums.contains(w[$0].text.lowercased().trimmingCharacters(in: .punctuationCharacters)) }
+        return w.indices.filter { Cleaning.isUm(w[$0].text) }
     }
     func cutFillers() {
         let w = spokenWords
