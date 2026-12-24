@@ -21,7 +21,7 @@ extension VideoPart {
 }
 
 @MainActor
-final class PartsStrip: NSView, NSTextFieldDelegate {
+final class PartsStrip: NSView, NSTextFieldDelegate, NSViewToolTipOwner {
     static let high: CGFloat = 26, bar: CGFloat = 4, reach: CGFloat = 6
     private let s: Session
     private var ox: CGFloat = 0, px = 80.0
@@ -38,7 +38,9 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
     private var field: NSTextField?, naming: UUID?
     /// Where the playhead was before the first click of a double click.
     private var before: Double?
-    private var tips: [CGRect] = []
+    /// What each tool tip says. AppKit doesn't keep the owner of one, so the owner is the strip, never a text.
+    private var tips: [NSView.ToolTipTag: String] = [:], tipped: [Tip] = []
+    private struct Tip: Equatable { var frame: CGRect, text: String }
 
     init(_ s: Session) {
         self.s = s
@@ -72,11 +74,12 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
         (self.ox, self.px) = (ox, px)
         needsDisplay = true
         putPlayhead()
-        let new = spans.map { frame($0.part, $0.end).intersection(CGRect(x: TimelineView.head, y: 0, width: 1e6, height: Self.high)) }
-        if new != tips {
+        let room = CGRect(x: TimelineView.head, y: 0, width: 1e6, height: Self.high)
+        let new = spans.map { Tip(frame: frame($0.part, $0.end).intersection(room), text: Self.words($0.part, $0.end)) }.filter { $0.frame.width > 1 }
+        if new != tipped {
             removeAllToolTips()
-            for (r, q) in zip(new, spans) where r.width > 1 { addToolTip(r, owner: Self.words(q.part, q.end) as NSString, userData: nil) }
-            tips = new
+            tips = Dictionary(new.map { (addToolTip($0.frame, owner: self, userData: nil), $0.text) }, uniquingKeysWith: { a, _ in a })
+            tipped = new
         }
         setAccessibilityLabel(L("Video parts", "Části videa") + ": " + spans.map { Self.words($0.part, $0.end) }.joined(separator: "; "))
         if let id = naming { if let f = field, let q = spans.first(where: { $0.part.id == id }) { f.frame = place(q.part, q.end); ground(f, q.part, q.end) } else { stopNaming() } }
@@ -85,6 +88,7 @@ final class PartsStrip: NSView, NSTextFieldDelegate {
             DispatchQueue.main.async { MainActor.assumeIsolated { self.rename(id) } }
         }
     }
+    func view(_ v: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData: UnsafeMutableRawPointer?) -> String { tips[tag] ?? "" }
     private static func words(_ p: VideoPart, _ end: Double) -> String { "\(p.name)  \(p.start.clock) - \(end.clock)" }
 
     private func putPlayhead() {
