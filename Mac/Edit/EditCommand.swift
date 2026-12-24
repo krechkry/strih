@@ -95,6 +95,10 @@ enum EditCommand: Codable, Equatable {
     /// A silent shot over the talk, which goes on under it.
     case over(Shot)
     case canvas(Canvas)
+    /// The BPM of the project and its grid, nil: none.
+    case tempo(ProjectTempo?)
+    /// Marks on the beats of a sound: 1 every bar, 2 every other beat, 4 every beat, 8 and 16 between them. nil: none.
+    case beats(UUID, Int?)
 
     struct Seen: Codable, Equatable { var camera: Int, from: Double, to: Double }
 

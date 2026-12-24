@@ -85,7 +85,8 @@ struct DocText {
             if case .text = o.kind { place = ", size \(o.style.size.short3)" + (o.keys.isEmpty ? " at x \((o.transform.x + 0.5).short) y \((o.transform.y + 0.5).short)" : ", moves") }
             out.append("\(doc.name(o.id)) \(o.start.short)-\(o.end.short) \(what)\(place)\(Self.mixing(o.keys.first?.opacity ?? o.opacity, moves: Set(o.keys.map(\.opacity)).count > 1, o.blend)) on \(Project.name(lane[o.id] ?? 2))")
         }
-        for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short) on \(Project.name(ear[a.id] ?? 1, sound: true))") }
+        for a in p.audio { out.append("\(doc.name(a.id)) \(a.start.short)-\(a.end.short) sound \(doc.spoken.first { $0.media == a.file }?.name ?? "") \"\(a.name)\" from \(a.inPoint.short) volume \(a.volume.short) on \(Project.name(ear[a.id] ?? 1, sound: true))\(a.beatsOn == true ? ", beats marked" : "")") }
+        if let t = p.tempo { out.append("grid of the project: \(ProjectTempo.written(t.bpm)) BPM, \(t.beatsPerBar) beats in a bar, a bar begins at \(t.offset.short)\(t.on ? "" : " (switched off)")") }
         if let m = p.autoMix {
             let behind = m.sources.filter { $0.isClip && $0.category == .effects }.map { doc.name($0.id) }
             let some = m.part == nil ? "" : ", only a part of the video: \(p.mixed(by: m).map { doc.name($0.id) }.joined(separator: ", "))"
@@ -249,6 +250,8 @@ struct DocText {
         case let .over(x): return "\(f(x.media)) \(x.from.short)-\(x.to.short) silent over the talk at \(x.at.short) of \(n(x.clip)) as \(n(x.new))"
         case let .mix(m): return "mix for \(m.settings.target.rawValue)" + (m.only.map { " of \($0.map(n).sorted().joined(separator: ", "))" } ?? "")
         case let .canvas(c): return "canvas \(c.label)"
+        case let .tempo(t): return t.map { "grid of \(ProjectTempo.written($0.bpm)) BPM\($0.on ? "" : " (off)")" } ?? "no grid of beats"
+        case let .beats(id, note): return note == nil ? "no beat marks on \(n(id))" : "beat marks on \(n(id))"
         }
     }
 }

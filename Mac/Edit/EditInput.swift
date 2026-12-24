@@ -153,6 +153,8 @@ struct EditInput {
     SOUND {"do":"music","src":"M1","clip":"c2","at":"start|end|seconds","from":32.1,"as":"song"} a song that begins at this clip, played from \
     this second of the song (moved to the nearest bar line), to the end of the video ("length" for less, "fade_in","fade_out","volume"); \
     {"do":"sound","sound":"s1","from":40,"length":20,"volume":0.5,"fade_out":2} changes it, with "clip" and "at" it moves there; {"do":"delete_sound","sound":"s1"}; \
+    {"do":"tempo"} a grid of beats on the person's timeline by the music there ("sound":"s1" by this one, or "bpm":120 with "first":2.4, the second of the timeline where a bar begins; "bar":3 beats in a bar, "marks":8 how dense, "on":false), \
+    {"do":"beats","sound":"s1","marks":4} only marks on the beats of a sound (1 every bar, 4 every beat, 16; "on":false). Things the person drags catch at both; \
     {"do":"volume","clip":"c3","to":0} (0 mutes); {"do":"fades","clip":"c3","in":0.2,"out":0.5}; \
     {"do":"voice","clip":"c1","clean":0.8} cleans the noise from a voice (0 to 1), "restore":0.5 also repairs a bad recording; \
     {"do":"mix","target":"instagram","background":["c5"],"duck":14} measures all sounds and sets the volumes: speech level and on top, music \
@@ -346,6 +348,28 @@ struct EditInput {
             return moved + [.sound(id, EditCommand.SoundSet(from: try maybe("from") ?? a.inPoint, length: try maybe("length") ?? a.duration, volume: try maybe("volume") ?? a.volume,
                                                     fadeIn: try maybe("fade_in") ?? a.fadeIn ?? 0, fadeOut: try maybe("fade_out") ?? a.fadeOut ?? 0))]
         case "delete_sound": return [.deleteSound(try thing("sound"))]
+        case "beats":
+            let id = try thing("sound")
+            if try yes("on") == false { return [.beats(id, nil)] }
+            if let a = now.audio.first(where: { $0.id == id }) { _ = await BeatCache.shared.found(a.file) }
+            return [.beats(id, Int(try maybe("marks") ?? 4))]
+        case "tempo":
+            if try yes("on") == false { return [.tempo(now.tempo.map { var t = $0; t.on = false; return t })] }
+            var t = now.tempo ?? ProjectTempo(bpm: 120)
+            let bpm = try maybe("bpm")
+            if x["sound"] != nil || bpm == nil && now.tempo == nil {
+                let id = x["sound"] == nil ? nil : try thing("sound")
+                guard let a = await MainActor.run(body: { now.songs(id.map { [$0] } ?? []) }).first else { throw EditError("there is no music to take the tempo from, say \"bpm\"") }
+                let b = await BeatCache.shared.found(a.file)
+                guard b.count >= 4 else { throw EditError("no steady beat was found in \(a.name), say \"bpm\"") }
+                t = .on(Project.tempo(of: a, b), like: t)
+            }
+            t.on = true
+            if let bpm { t.bpm = bpm }
+            if let n = try maybe("bar") { guard [2, 3, 4, 6].contains(n) else { throw EditError("\"bar\" is 2, 3, 4 or 6 beats") }; t.beatsPerBar = Int(n) }
+            if let n = try maybe("marks") { guard BeatGrid.notes.contains(Int(n)) else { throw EditError("\"marks\" are 1, 2, 4, 8 or 16") }; t.note = n == 4 ? nil : Int(n) }
+            if let at = try maybe("first") { t.offset = ProjectTempo.tidyOffset(at, bpm: ProjectTempo.clamped(t.bpm), beatsPerBar: t.beatsPerBar) }
+            return [.tempo(t)]
         case "voice":
             let (clean, restore) = (try maybe("clean"), try maybe("restore"))
             guard clean != nil || restore != nil else { throw EditError("say how much: \"clean\" or \"restore\", 0 to 1") }

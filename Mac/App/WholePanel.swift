@@ -14,6 +14,7 @@ struct WholePart: View {
                 switch tool {
                 case .mix: mix
                 case .voice: VoicePart(s: s)
+                case .tempo: TempoPart(s: s)
                 case .silence: if !s.talking.isEmpty { QuietPart(s: s, clips: s.talking, part: s.part) }
                 default:
                     Fold(tool: .back, changed: p.background != nil, reset: { s.change(Tool.back.name, still: true) { $0.background = nil } }, fixed: true) {
