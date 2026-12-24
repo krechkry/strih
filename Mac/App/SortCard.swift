@@ -82,7 +82,8 @@ final class Sorter {
             var item = Sorting.Item(file: f, name: shot.original ?? shot.name, way: shot.way ?? [], kind: FootageFile.Kind(rawValue: shot.kind.rawValue) ?? .video, length: shot.length)
             if shot.kind == .sound {
                 if let e = ears[f] ?? nil { item.ear = e } else {
-                    item.trouble = Files.isHere(f) ? Sorting.Both("the file can't be read", "soubor nejde přečíst") : Sorting.Both("the file isn't here: its disk or permission is missing", "soubor tu není: chybí disk nebo povolení")
+                    let r = Grants.shared.bad[f] ?? Reading.of(f), why = (r == .fine ? .broken : r).why
+                    item.trouble = Sorting.Both(why, why)
                 }
             }
             if shot.kind != .photo, let x = spoken[f], let k = Footage.known(x), Footage.isHeard(x) || k.unheard == true { item.said = Sorting.Said(k) }
@@ -265,7 +266,7 @@ private struct SortRow: View {
                 Button { x.set([r.id]) { $0.on.toggle() } } label: { SortBox(on: r.on) }.buttonStyle(.plain).accessibilityLabel(L("Take in: ", "Zahrnout: ") + (new ?? was)).accessibilityAddTraits(r.on ? .isSelected : [])
             }
             ShotPicture(shot: r.shot, at: r.shot.from ?? min(1, r.shot.length / 2)).frame(width: 46, height: 28)
-                .overlay { if r.shot.kind == .sound, Files.isHere(r.id) { PlaySound(file: r.id, over: true) } }.clipShape(RoundedRectangle(cornerRadius: 4))
+                .overlay { if r.shot.kind == .sound, Grants.shared.bad[r.id] == nil { PlaySound(file: r.id, over: true) } }.clipShape(RoundedRectangle(cornerRadius: 4))
             VStack(alignment: .leading, spacing: 2) {
                 Text(new ?? was).font(.system(size: 12.5, weight: new == nil ? .regular : .semibold)).foregroundStyle(Ink.text).lineLimit(1).truncationMode(.middle)
                 if let name = r.name {

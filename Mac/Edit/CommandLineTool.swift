@@ -226,7 +226,7 @@ public enum BombocutTool {
             // an own copy: the project of the same id that may be here already stays
             if store.projects().contains(where: { $0.id == p.id }) { p.id = UUID() }
             try store.add(ProjectDoc(p))
-            return "\(p.id.uuidString.prefix(8))  \(p.name)" + (!p.lost.isEmpty ? "  (\(p.lost.count) files missing)" : "")
+            return "\(p.id.uuidString.prefix(8))  \(p.name)" + { $0.isEmpty ? "" : "  (\($0.count) files can't be read)" }(p.lost)
 
         default: break
         }
@@ -329,6 +329,7 @@ public enum BombocutTool {
                 return try await model.edit(args)
             }
             let input = try await EditInput.read(list, try await store.copy(p.id), why: false), steps = input.steps
+            guard !steps.isEmpty else { return (["nothing was changed"] + input.notes).joined(separator: "\n") }
             return try await store.session(p.id) { doc in
                 try doc.perform(steps.map(\.command), what: title ?? (steps.count == 1 ? DocText(doc: doc).describe(steps[0].command) : "\(steps.count) edits"), loose: Set(steps.indices.filter { steps[$0].loose }))
                 return "revision \(doc.rev), \(doc.project.duration.short) s" + input.notes.map { "\n\($0)" }.joined()

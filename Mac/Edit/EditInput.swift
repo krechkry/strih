@@ -103,7 +103,9 @@ struct EditInput {
     {"do":"frame","clip":"c3","fill":true,"zoom":1.1,"x":0,"y":0} (x and y: parts of the picture to the right and down), \
     {"do":"frame","clip":"c3","on":"face"} a wide picture in a tall video goes to the one who talks (new clips do it by themselves); \
     {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
-    {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}.
+    {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}; \
+    {"do":"tidy"} sorts the timeline into tracks by what things are, from the top: texts and GIFs, adjustments, b-roll, video, then voice, music, sounds. The picture and the sound stay the same. New things find their track by themselves; \
+    {"do":"parts","parts":[{"name":"Intro","clip":"c1"},{"name":"Interview","clip":"c4","at":12.5,"color":"violet"}]} the parts of the video, a colored strip over the tracks: all of them anew, each from the start of a clip or from "at" (seconds in its footage) to the next one. They move along with their clips. YouTube chapters are made of them (write, chapters).
     TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only in these clips, the other lines stay); \
     {"do":"caption_style","preset":"Brainrot","set":{"y":0.7}}; {"do":"caption","line":"t5","text":"one row / another row"}; {"do":"delete_caption","line":"t5"}; \
     {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."} in the middle of the picture; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}; \
@@ -242,6 +244,7 @@ struct EditInput {
             a.inPoint = from
             a.volume = try maybe("volume") ?? 1
             (a.fadeIn, a.fadeOut) = (try maybe("fade_in"), try maybe("fade_out"))
+            if known.song != nil { a.said = .music }
             return [.addSound(a, clip: id, at: at)]
         case "sound":
             let id = try thing("sound")
@@ -324,6 +327,23 @@ struct EditInput {
                 }
             }
             return try await clips(x).map { .transition(clip: $0, cut) }
+        case "tidy":
+            let did = now.tidied().did
+            notes.append(did.words)
+            return did.isNothing ? [] : [.tidy]
+        case "parts":
+            guard let list = x["parts"] as? [[String: Any]] else { throw EditError("\"parts\" is a list like [{\"name\":\"Intro\",\"clip\":\"c1\"}], an empty one takes them away") }
+            let seed = UUID()
+            return [.parts(try list.enumerated().map { k, l in
+                guard let name = l["name"] as? String, let c = l["clip"] as? String else { throw EditError("every part needs \"name\" and \"clip\"") }
+                let id = try named(c), clip = try clip(id)
+                var color: Int?
+                if let w = l["color"] as? String {
+                    guard let n = VideoPart.colorNames.firstIndex(of: w) else { throw EditError("\"color\" is \(VideoPart.colorNames.joined(separator: ", "))") }
+                    color = n
+                }
+                return EditCommand.NewPart(id: .made(from: seed.uuidString, "part", String(k)), name: name, color: color, clip: id, at: (l["at"] as? NSNumber)?.doubleValue ?? clip.inPoint)
+            })]
         case "canvas":
             let p = try text("to").split(separator: ":").compactMap { Double($0) }
             guard p.count == 2, p[0] > 0, p[1] > 0, p[0] / p[1] < 10, p[1] / p[0] < 10 else { throw EditError("the shape has to be like 9:16") }

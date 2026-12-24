@@ -595,7 +595,7 @@ final class TracksTests: XCTestCase {
                 let was = d.project, pic = was.picture, all = pic.lanes.sorted { $0.key < $1.key }.flatMap(\.value).filter { !was.locked.contains($0.id) }
                 let t = (Double.random(in: 0...max(1, was.duration), using: &g) * 25).rounded() / 25, shut = Bool.random(using: &g), ids = all.map(\.id)
                 guard let one = all.randomElement(using: &g) else { break }
-                let lane = pic.find(one.id)!.lane, what = Int.random(in: 0..<13, using: &g), stamp = UUID.made(from: "stamp", String(seed), String(step))
+                let lane = pic.find(one.id)!.lane, what = Int.random(in: 0..<16, using: &g), stamp = UUID.made(from: "stamp", String(seed), String(step))
                 var gone: Set<UUID>? = []   // nil: something may go under something else
                 defer { if (self.testRun?.failureCount ?? 0) > 0 { print("LOG \(seed)\n" + log.suffix(2).joined(separator: "\n")) } }
                 log.append("\(step): \(what) \(shape(was))  \(t) \(shut) \(one.start) V\(lane) locked \(was.tracks?.locked.sorted() ?? [])")
@@ -623,6 +623,39 @@ final class TracksTests: XCTestCase {
                 case 9: try go(&d) { $0.paste([(lane: lane, piece: one)], at: one.end, insert: true, fill: true, copy: stamp) }
                 case 10: try go(&d) { $0.flip(.locked, ["V1", "V2", "V3", "A1", "A2"].randomElement(using: &g)!) }; continue
                 case 11: guard let h = was.gaps.subtracting(was.locked).sorted(by: { $0.uuidString < $1.uuidString }).first else { continue }; try go(&d) { $0.takeOut([h], close: false) }
+                case 13:   // an edge of a transition pulled: nothing gets shorter
+                    guard let j = was.joints.filter({ $0.cut != nil && !was.lockedLane($0.lane) }).randomElement(using: &g), let u = JoinPull(j) else { continue }
+                    let n = u.pulled(leading: Bool.random(using: &g), Double.random(in: -0.5...1.5, using: &g), frame: 0.04).length
+                    var cut = u.cut
+                    cut.duration = n
+                    let new = cut
+                    try go(&d) { try $0.setCut(j.id, new) }
+                    XCTAssertGreaterThan(d.project.duration, was.duration - 0.03, say("the length of a transition"))
+                    let seen = d.project.joints.first { $0.id == j.id }?.span
+                    XCTAssertEqual((seen?.upperBound ?? 0) - (seen?.lowerBound ?? 0), u.seen(n), accuracy: 0.03, say("a transition as long as pulled"))
+                case 14:   // keyframes put there and some of them moved
+                    let at = (1...4).map { one.start + one.length * (Double($0) - Double.random(in: 0...0.8, using: &g)) / 4 }
+                    try go(&d) { q in for (n, t) in at.enumerated() { q.addKey(one.id, at: t, key: .made(from: stamp.uuidString, String(n))) } }
+                    let before = d.project.keyMarks(one.id), some = Set(before.map(\.id).filter { _ in Bool.random(using: &g) }), by = Double.random(in: -3...3, using: &g)
+                    guard !before.isEmpty else { continue }
+                    let mid = d.project, room = mid.keyRoom(some)
+                    try go(&d) { $0.moveKeys(some, by: by) }
+                    let after = d.project.keyMarks(one.id)
+                    XCTAssertEqual(after.map(\.id), before.map(\.id), say("keyframes in their order"))
+                    for (x, y) in zip(before, after) { XCTAssertEqual(y.at, x.at + (some.contains(x.id) ? room.clamp(by) : 0), accuracy: 0.011, say("a keyframe")) }
+                    if d.project != mid { _ = try d.undo(); XCTAssertEqual(d.project.keyMarks(one.id), before, say("keyframes back")) }
+                    // (two steps: the check of the way back below is about one)
+                    if d.project != was { _ = try d.undo() }
+                    let k = d.project.keyMarks(one.id).map(\.id)
+                    guard !k.isEmpty else { continue }
+                    try go(&d) { $0.moveKeys([k[0]], by: by) }
+                case 15:   // what plays inside of some, they stay where they are
+                    let some = Set(ids.filter { _ in Bool.random(using: &g) } + was.audio.filter { !was.locked.contains($0.id) }.map(\.id)), by = Double.random(in: -4...4, using: &g)
+                    guard was.canSlip(some) else { continue }
+                    try go(&d) { $0.slip(some, by: by) }
+                    // (clips that overlap for want of footage may have some now)
+                    if !was.joints.contains(where: { Project.cutShape($0.cut, $0.before, $0.after).shrink > 0.001 }) { XCTAssertEqual(shape(d.project), shape(was), say("slip moves nothing")) }
+                    for (x, y) in zip(was.audio, d.project.audio) { XCTAssertEqual(x.duration, y.duration, accuracy: 0.001, say("a sound is as long")) }
                 default: let k = Set(ids.filter { _ in Bool.random(using: &g) }); gone = k; try go(&d) { $0.takeOut(k, close: shut) }
                 }
                 let now = d.project, held = was.locked, new = now.picture

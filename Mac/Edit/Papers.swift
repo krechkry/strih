@@ -3,7 +3,7 @@ import Foundation
 /// Everything written that goes with a video: captions as files, what is said as a text, the description for the post.
 @MainActor
 enum Papers {
-    enum Kind: String, CaseIterable { case srt, vtt, text, transcript, description }
+    enum Kind: String, CaseIterable { case srt, vtt, text, transcript, description, chapters }
 
     static func save(_ doc: ProjectDoc, _ what: [String], text: String?, to folder: URL? = nil) throws -> [URL] {
         let kinds = try what.map { w -> Kind in
@@ -17,6 +17,11 @@ enum Papers {
             if k == .description {
                 guard let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { throw EditError("\"text\" is missing, write the description") }
                 made.append((p.name + " popis", "txt", t + "\n"))
+                continue
+            }
+            if k == .chapters {
+                guard let c = Chapters(p) else { throw EditError("the video has no parts yet, make them with edit: parts") }
+                made.append((p.name + " kapitoly", "txt", c.text + "\n"))
                 continue
             }
             guard !tracks.isEmpty else { throw EditError("there are no captions yet, add them with captions first") }

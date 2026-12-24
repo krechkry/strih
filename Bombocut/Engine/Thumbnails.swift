@@ -50,6 +50,9 @@ final class ThumbnailCache: ObservableObject {
         return arr[lo].image
     }
 
+    /// These files can be read again: asked for as if they had never failed.
+    func again(_ files: Set<String>) { for f in files { failures[f] = nil; request(f) } }
+
     func request(_ file: String) {
         guard frames[file] == nil, !pending.contains(file) else { return }
         if let f = failures[file] {

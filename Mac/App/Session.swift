@@ -47,8 +47,15 @@ final class Session {
             if picked != brought, !brought.isEmpty { brought = [] }
             if let m = inPicture, picked != [m.id] { inPicture = nil }
             if let m = matte, picked != [m] { matte = nil }
+            if !pickedKeys.isEmpty { pickedKeys = [] }
         }
     }
+    /// Keyframes that were clicked on. They are moved and deleted together, the clips stay as they are.
+    var pickedKeys: Set<UUID> = []
+    /// Keyframes are seen on every clip, not only on what is selected.
+    var allKeys = UserDefaults.standard.bool(forKey: "macAllKeys") { didSet { UserDefaults.standard.set(allKeys, forKey: "macAllKeys") } }
+    /// The mouse moves what plays inside a clip and the clip stays (Slip), until Esc.
+    var slipping = false { didSet { if slipping, !oldValue { pickedKeys = [] } } }
     /// The crop is dragged or a color is clicked in the picture.
     var inPicture: InPicture? { didSet { if inPicture != oldValue { tellPicture() } } }
     /// The clip whose chroma key shows in black and white.
@@ -181,6 +188,8 @@ final class Session {
         let doc = try await store.copy(id)
         let s = Session(doc, store: store)
         Files.reach(doc.project.mediaFiles.union(s.shots.map(\.file)))
+        Reading.learn(doc)
+        await Grants.shared.looks(doc.project.neededFiles.union(s.shots.map(\.file)))
         return s
     }
 
@@ -210,15 +219,16 @@ final class Session {
         work?.task?.cancel()
         eyes?.cancel()
         eyes = nil
-        let id = id, stage = stage
+        // (a picture of what can't be read would stay on the home screen after it is back)
+        let id = id, stage = stage, whole = Grants.shared.isWhole(self)
         stage.pause()
         Task {
-            if let i = await stage.picture() { Posters.shared.put(id, i) }
+            if whole, let i = await stage.picture() { Posters.shared.put(id, i) }
             stage.close()
         }
     }
 
-    private func wantCopies() {
+    func wantCopies() {
         Proxies.shared.want(p.clips.filter { !$0.isGap }.map(\.mediaFile) + p.overlays.compactMap { o in if case .video(let f, _, _) = o.kind { f } else { nil } })
         let speech = SpeechCleanup.shared.missing(in: p)
         if !speech.isEmpty { SpeechCleanup.shared.process(sources: speech) { [weak self] in self?.stage.refresh() } }
@@ -460,8 +470,7 @@ final class Session {
         o.allowedContentTypes = [.movie, .video, .image, .audio]
         guard o.runModal() == .OK, let u = o.url else { return }
         do { try Files.relink(file, to: u) } catch { return Desk.shared.say(inWords(error), bad: true) }
-        ThumbnailCache.shared.request(file)
-        stage.show(played(p))
+        Grants.shared.look([file])
     }
 
     func update(_ file: String, _ change: (inout Shot) -> Void) {

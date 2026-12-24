@@ -46,7 +46,7 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 - **Najít funkci** (Shift a mezerník, `Finder.swift`, `Search.swift`): každý nástroj, posuvník, filtr, efekt, přechod a příkaz, česky, anglicky, bez háčků, i podle toho, jak se tomu říká jinde. Rozumí oběma jazykům bez ohledu na jazyk appky. Když přesně nic nesedí, odpustí překlep. Když něco použít nejde, řekne proč.
 - **Klávesy** (`Keymap.swift`, `KeysPage.swift`): hotové sady Bombocut, DaVinci Resolve a Premiere Pro, každý příkaz jde přenastavit kliknutím a zmáčknutím. Načíst z DaVinci vezme vlastní sadu z Resolve na tomhle Macu nebo ze souboru, jen čte. Nejdřív ukáže, které příkazy dostanou jinou klávesu a kolik jich Bombocut nemá, a změní je až po potvrzení. Klávesa patří vždycky jen jednomu příkazu.
 - **Klíčové snímky:** kosočtverec vedle Play a šipky na předchozí a další. Na označeném klipu jsou vidět i na timeline u spodního okraje, ten pod playheadem limetkově. Velikost, místo, natočení, barvy, krytí a ořez se mění v čase. Pohyb mezi nimi se nastaví vpravo. Snímky z iPhonu fungují stejně.
-- **Slip:** posuvník Hraje od vybere jinou část záběru nebo hudby, klip zůstane na místě a stejně dlouhý. Dokud ho člověk drží, je v přehrávači vidět, čím bude klip začínat a čím končit. Titulky jdou se svými slovy.
+- **Slip** je režim myši na timeline: klávesa T, menu Klip nebo Slip v liště. Tažením uvnitř klipu se posouvá, co v něm hraje, klip zůstane na místě a stejně dlouhý. V přehrávači je vedle sebe první a poslední snímek, kolem klipu rámeček celého záběru, takže je vidět, kolik ho ještě zbývá. Platí i pro zvuk a pro víc klipů najednou. Že je zapnutý, říká limetkový proužek a značka nahoře na timeline. Končí ho Esc, znovu T, šipka (A) nebo klik na značku. Čárka a tečka posouvají po snímku.
 - **Vrstva úprav** je ve Vzhledu, když není nic označené. Barvy, filtry, efekty a krytí platí pro všechno, co leží pod ní.
 - **GIFy** jsou čtvrtá část Vzhledu: kreslené šipky, kroužky a podtržení, zelenej týpek a jeho tance. Klik je dá do obrazu, barva se mění vpravo. Vlastní GIF se přetáhne do okna jako záběr.
 - Na timeline je text fialový, GIF modrý jako obrázky a vrstva úprav šedá s proužky, stejně jako na iPhonu.
@@ -71,6 +71,12 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 - Okno a Claude jsou dva programy. Záběr si vždycky vezme jen jeden z nich, druhý na výsledek počká.
 - Nástroj odpoví nejpozději do 45 vteřin, protože appka Claude déle nečeká. Když rozbor hotový není, řekne, jak je daleko, a příště pokračuje.
 - Když není stažený model na přepis, nástroj řekne, že slova chybí a kde se v okně stáhne. Obraz a zvuky zná i bez něj. Jakmile se model stáhne, slova se doplní sama.
+
+## Záběry mimo appku
+- Projekt může na záběry jen odkazovat: když je tam propojil Claude ze složky, nebo když jsou z jiného disku. Právo je číst má appka od člověka, uložené po složkách nebo po souborech, a po každém startu ho musí znovu otevřít. Dělá to `Grants` v okně (`Mac/App/Grants.swift`), dřív než se otevře první projekt.
+- Jestli jde soubor číst, se pozná jen tak, že se opravdu otevře (`Mac/Edit/Reading.swift`). Důvody jsou čtyři: chybí povolení, disk není připojený, soubor tam není, soubor nejde přehrát.
+- Nečitelný záběr nic neshodí. Zbytek hraje, místo něj je černá se jménem a důvodem, na timeline má klip oranžový okraj a nahoře v okně je proužek s jedním tlačítkem. Export se zastaví a řekne, co chybí. Claude to samé dostane slovy.
+- Jakmile záběr zase jde číst (disk je zpátky, složka je povolená, soubor se vrátil), obraz, náhledy i zvuk se doplní samy.
 
 ## Přehled záběrů (storyboard)
 - Claude se podívá na jeden záběr, na celý projekt nebo na složku najednou. Appka vybere snímky tam, kde se obraz mění, a ke každému dá čas, co se právě říká, a výrazný zvuk. Potom jde přiblížit úsek po půl vteřině.
@@ -119,6 +125,13 @@ Modely: pyannote speaker-diarization-community-1 (kdo kdy mluví), WeSpeaker vox
 - `Mac/App` je okno (SwiftUI panely, AppKit timeline a náhled). Všechno ostatní je společné jádro `BomboCore`: modely, vykreslování, import, přepis, export z iPhonu a vrstva příkazů `Mac/Edit`. Okno nemění projekt bokem, každá změna jde přes ni a má krok zpět.
 - Hraje systémový přehrávač. Zkracování a krokování kreslí vlastní čtečka snímků stejným kreslením jako přehrávač a export (`FrameRequest` ve `FrameCompositor`). Soubory zůstávají mezi úpravami otevřené (`OpenFiles` v `CompositionBuilder`).
 - Import ze stejného disku je klon (nezabere místo). Z jiného disku se nekopíruje, projekt si soubor pamatuje a řekne, když disk chybí.
+
+## Rukou na timeline (2026-12-24)
+- **Přechod** je fialový pruh přes střih, široký přesně podle délky, se jménem, když se vejde. Za kraj se natahuje, u myši běží délka a v přehrávači je živý obraz. Za prostředek se posouvá střih. Klik ho označí, Delete smaže. Když záběru za střihem dojde materiál, tažení se zastaví a řekne, kterému záběru.
+- **Střih bez přechodu** po kliknutí ukáže čáru a u ní tlačítko "+ Přechod". Dá ten naposledy použitý, šipka vedle otevře všechny. Mezi krátkými klipy je tlačítko jen plus, aby šlo na klipy kliknout, a tažením přes něj se dál posouvá střih. Pravé tlačítko na střihu nebo blízko něj nabízí totéž, u hotového přechodu druh, délku, na všechny střihy a smazat.
+- **Klíčové snímky** jsou kosočtverce u spodního okraje. Pod myší se zvětší, klik je označí a přesune na ně hlavu, Shift přidá další, tažení je posune společně s přichytáváním a s časem u myši. Delete smaže. Na všech klipech je ukáže menu Zobrazení, Keyframy na všech klipech.
+- **Rychlostní křivka** je nakreslená přes obraz klipu ve skutečném čase, s čarou normální rychlosti a slovy, kde je zrychleno a kde zpomaleno. Na označeném klipu jdou její body tahat: nahoru a dolů rychlost, do stran místo, se Shiftem jemně. Dvojklik na čáru bod přidá, dvojklik na bod ho smaže, obojí je i pod pravým tlačítkem. Na krátkém klipu se body ukážou až po přiblížení, aby nepřekážely, když ho člověk bere. Když se táhne vpravo, mění se na timeline naživo.
+- Kód: výpočty bez okna jsou v `Mac/App/Trims.swift` (testy `TrimsTests`, náhodné úpravy v `TracksTests`), kreslení v `Joins.swift`, `KeyMoves.swift`, `Bend.swift` a `Slip.swift`, myš v `TimelineView.swift`.
 
 ## Stopy pod kapotou (2026-12-24)
 Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, liší se jen typem média.

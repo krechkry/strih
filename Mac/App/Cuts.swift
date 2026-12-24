@@ -1,5 +1,4 @@
 import Foundation
-@testable import Bombocut
 
 // What the hand does to the timeline, as plain arithmetic: no player, no window (see CutsTests).
 //

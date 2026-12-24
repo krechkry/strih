@@ -76,7 +76,8 @@ final class Desk {
         let s = Say(text: text, bad: bad)
         withAnimation(.easeOut(duration: 0.2)) { says = s }
         Task {
-            try? await Task.sleep(for: .seconds(bad ? 9 : 5))
+            // (a longer text needs longer to be read)
+            try? await Task.sleep(for: .seconds(bad ? 9 : max(5, Double(text.count) / 14)))
             if says == s { withAnimation(.easeOut(duration: 0.3)) { says = nil } }
         }
     }
@@ -84,6 +85,7 @@ final class Desk {
     func refresh() {
         projects = store.projects()
         Files.reach(projects.reduce(into: []) { $0.formUnion($1.mediaFiles) })
+        Grants.shared.look()
     }
 
     // MARK: Starting

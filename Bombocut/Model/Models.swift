@@ -777,6 +777,8 @@ struct Project: Identifiable, Codable, Hashable {
     var tracks: TrackSwitches?
     /// A podcast or a vlog of the Mac: what it was filmed with (see Rig); nil for every other project.
     var rig: Rig?
+    /// The parts of the video, in the order of time (Mac 2.0, see VideoPart); nil when nobody made any.
+    var parts: [VideoPart]?
 
     /// The caption track being edited (setting nil removes it).
     var captions: Captions? {
@@ -849,7 +851,7 @@ struct Project: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case extra, id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
-        case layerRows, stacks, background, cloudPhotos, autoMix, tempo, exportRange, tracks, rig
+        case layerRows, stacks, background, cloudPhotos, autoMix, tempo, exportRange, tracks, rig, parts
         case format, needs
     }
 
@@ -891,6 +893,7 @@ struct Project: Identifiable, Codable, Hashable {
         if let exportRange { try c.encode(exportRange, forKey: .exportRange) }
         if let tracks { try c.encode(tracks, forKey: .tracks) }
         if let rig { try c.encode(rig, forKey: .rig) }
+        if let parts, !parts.isEmpty { try c.encode(parts, forKey: .parts) }
     }
 
     init(from d: Decoder) throws {
@@ -930,6 +933,7 @@ struct Project: Identifiable, Codable, Hashable {
         exportRange = try? c.decodeIfPresent(ExportRange.self, forKey: .exportRange)
         tracks = try? c.decodeIfPresent(TrackSwitches.self, forKey: .tracks)
         rig = try? c.decodeIfPresent(Rig.self, forKey: .rig)
+        parts = try? c.decodeIfPresent([VideoPart].self, forKey: .parts)
         extra = try c.decode(Extra.self, forKey: .extra)
         // something this version can't do: only to look at, and saved back exactly as it was
         let format = c.contains(.format) ? ((try? c.decode(Int.self, forKey: .format)) ?? ProjectFormat.current + 1) : 1

@@ -29,9 +29,9 @@ final class KeymapTests: XCTestCase {
 
     func testAKeyMovesToTheCommandItIsGivenTo() throws {
         var m = Keymap()
-        XCTAssertEqual(m.set(Stroke("t"), for: "tool.speed"), "text")
+        XCTAssertEqual(m.set(Stroke("t"), for: "tool.speed"), "slip")
         XCTAssertEqual(m.table["tool.speed"], [Stroke("t")])
-        XCTAssertNil(m.table["text"])
+        XCTAssertNil(m.table["slip"])
         // one of two keys goes, the other one stays
         XCTAssertEqual(m.set(Stroke("b"), for: "tool.crop"), "split")
         XCTAssertEqual(m.table["split"], [Stroke("cmd+b")])

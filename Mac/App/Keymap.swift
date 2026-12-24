@@ -1,4 +1,5 @@
 import Foundation
+@testable import Bombocut
 
 /// A key with what is held: "cmd+shift+b", "space", "f9", "alt+up".
 struct Stroke: Hashable, Codable {
@@ -70,7 +71,7 @@ struct Keymap: Codable, Equatable {
         "new": "cmd+n", "open": "cmd+o", "add": "cmd+i", "newFolder": "shift+cmd+n", "export": "cmd+e", "projects": "cmd+w",
         "undo": "cmd+z", "redo": "shift+cmd+z", "cut": "cmd+x", "copy": "cmd+c", "paste": "cmd+v", "selectAll": "cmd+a", "copyStyle": "alt+cmd+c", "pasteStyle": "alt+cmd+v",
         "split": "cmd+b b", "delete": "back", "deleteClose": "shift+back del", "trimStart": "shift+[ q", "trimEnd": "shift+] w", "nudgeBack": ",", "nudgeOn": ".", "trackUp": "alt+up", "trackDown": "alt+down",
-        "duplicate": "cmd+d", "keyframe": "alt+k", "insert": "f9", "overwrite": "f10", "over": "f12", "off": "d", "text": "t",
+        "duplicate": "cmd+d", "keyframe": "alt+k", "insert": "f9", "overwrite": "f10", "over": "f12", "off": "d", "slip": "t", "text": "shift+t",
         "play": "space", "back": "j", "stop": "k", "forth": "l", "stepBack": "left", "stepOn": "right", "cutBack": "up", "cutOn": "down", "toStart": "home", "toEnd": "end", "markIn": "i", "markOut": "o", "markNone": "alt+x",
         "fit": "shift+z", "bigger": "cmd++ cmd+=", "smaller": "cmd+-", "snap": "n", "full": "f", "wholePicture": "cmd+0", "tabShots": "cmd+1", "tabCaptions": "cmd+2", "tabEffects": "cmd+3", "tabMusic": "cmd+4",
         "keys": "cmd+/", "settings": "cmd+,", "find": "shift+space",
@@ -84,7 +85,7 @@ struct Keymap: Codable, Equatable {
     static let premiere: [String: String] = [
         "split": "cmd+k", "newFolder": "cmd+b", "delete": "back", "deleteClose": "shift+del alt+back", "trimStart": "q", "trimEnd": "w", "nudgeBack": "cmd+left", "nudgeOn": "cmd+right", "insert": ",", "overwrite": ".",
         "off": "shift+cmd+e", "export": "cmd+m", "pasteStyle": "alt+cmd+v", "snap": "s", "fit": "\\", "bigger": "=", "smaller": "-", "tool.speed": "cmd+r", "tool.transition": "cmd+d", "tool.freeze": "shift+k",
-        "duplicate": "shift+cmd+d", "text": "cmd+t", "selectAll": "cmd+a", "keys": "alt+cmd+k", "full": "ctrl+`",
+        "duplicate": "shift+cmd+d", "text": "cmd+t", "slip": "y", "selectAll": "cmd+a", "keys": "alt+cmd+k", "full": "ctrl+`",
     ]
 
     // MARK: A preset of DaVinci Resolve
