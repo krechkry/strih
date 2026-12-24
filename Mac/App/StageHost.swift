@@ -9,7 +9,7 @@ struct StageHost: NSViewRepresentable {
     var lens: Lens?
     func makeNSView(context: Context) -> StageView { StageView(s, lens) }
     func updateNSView(_ v: StageView, context: Context) {
-        _ = (s.picked, s.p, s.guides, s.track, s.tab, s.page, lens?.zoom, lens?.x, lens?.y)
+        _ = (s.picked, s.p, s.guides, s.track, s.tab, s.page, s.gridsSeen, lens?.zoom, lens?.x, lens?.y)
         _ = (s.follow?.phase, s.follow?.box, s.follow?.live)
         v.mode = s.inPicture
         v.whole = picture
@@ -119,6 +119,8 @@ final class StageView: NSView {
     private let drop = CAShapeLayer()
     /// A line that is only a help (where a shape will close).
     private let soft = CAShapeLayer()
+    /// Lines to compose by, their dark edge, and what is out of another shape of the video.
+    private let grid = CAShapeLayer(), gridEdge = CAShapeLayer(), outside = CAShapeLayer()
 
     init(_ s: Session, _ lens: Lens?) {
         self.s = s
@@ -146,12 +148,16 @@ final class StageView: NSView {
             fine.actions = ["contents": NSNull(), "hidden": NSNull(), "position": NSNull(), "bounds": NSNull()]
             fine.isHidden = true
             layer!.insertSublayer(fine, below: marks)
-            for l in [zone, soft, frameLine, snapLine, dots, drop] { l.fillColor = nil; l.actions = ["path": NSNull(), "position": NSNull(), "bounds": NSNull()]; marks.addSublayer(l) }
+            for l in [outside, gridEdge, grid, zone, soft, frameLine, snapLine, dots, drop] { l.fillColor = nil; l.actions = ["path": NSNull(), "position": NSNull(), "bounds": NSNull()]; marks.addSublayer(l) }
             zone.fillRule = .evenOdd
             frameLine.lineWidth = 1.5
             snapLine.lineWidth = 1
             drop.lineWidth = 3
             soft.lineWidth = 1.2
+            outside.fillRule = .evenOdd
+            outside.fillColor = CGColor(gray: 0, alpha: 0.55)
+            (grid.lineWidth, gridEdge.lineWidth) = (1, 2.5)
+            (grid.strokeColor, gridEdge.strokeColor) = (CGColor(gray: 1, alpha: 0.75), CGColor(gray: 0, alpha: 0.35))
             soft.lineDashPattern = [5, 4]
         }
         listen()
@@ -378,6 +384,10 @@ final class StageView: NSView {
         if let x = snapX { let v = picture.minX + x * picture.width; l.move(to: CGPoint(x: v, y: picture.minY)); l.addLine(to: CGPoint(x: v, y: picture.maxY)) }
         if let y = snapY { let v = picture.minY + y * picture.height; l.move(to: CGPoint(x: picture.minX, y: v)); l.addLine(to: CGPoint(x: picture.maxX, y: v)) }
         snapLine.path = l
+        let g = Session.grids, inside = g.frame.rect(in: picture.size)?.offsetBy(dx: picture.minX, dy: picture.minY), lines = CGMutablePath(), dark = CGMutablePath()
+        if let inside { dark.addRect(picture); dark.addRect(inside); lines.addRect(inside) }
+        for x in g.lines { lines.addPath(x.path(in: inside ?? picture).cgPath) }
+        (outside.path, grid.path, gridEdge.path) = (dark, lines, lines)
         if s.guides, let r = free {
             let p = CGMutablePath()
             p.addRect(picture)

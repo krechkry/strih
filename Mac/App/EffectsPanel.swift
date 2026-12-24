@@ -106,6 +106,7 @@ struct EffectsPanel: View {
     }
     private var looksHint: String {
         let n = s.aimed.count
+        if part == 2, !s.lettered.isEmpty { return L("Applies to what is selected.", "Použije se na to, co je vybrané.") }
         if let r = s.coat { return L("Applies only over the marked part, \(r.long.length).", "Použije se jen přes označený úsek, \(r.long.length).") }
         if n < 2, s.picked.isDisjoint(with: s.aimed) { return L("Applies to the clip under the playhead.", "Použije se na klip pod playheadem.") }
         // (what is selected goes before the marked part: said, so nobody waits for it there)
@@ -251,8 +252,8 @@ struct EffectsPanel: View {
     private var effects: some View {
         let liked = Likes(key: Likes.effects).all
         return VStack(alignment: .leading, spacing: 16) {
-            if effectShelf == LibraryShelf.all { ForEach(FXKind.groups, id: \.0) { title, list in grid(title) { ForEach(list) { liking($0, liked) } } } } else {
-                let love = effectShelf == LibraryShelf.favorites, here = FXKind.library.filter { love ? liked.contains($0.favoriteID) : $0.categories.contains(effectShelf) }
+            if effectShelf == LibraryShelf.all { ForEach(FXKind.groups.map { ($0.0, $0.1.filter(s.fits)) }.filter { !$0.1.isEmpty }, id: \.0) { title, list in grid(title) { ForEach(list) { liking($0, liked) } } } } else {
+                let love = effectShelf == LibraryShelf.favorites, here = FXKind.library.filter(s.fits).filter { love ? liked.contains($0.favoriteID) : $0.categories.contains(effectShelf) }
                 if love, !saved.all.isEmpty { grid(L("Sets", "Sady")) { ForEach(saved.all) { set($0) } } }
                 if love, here.isEmpty, saved.all.isEmpty { nothing(L("Nothing yet. The heart on an effect puts it here. More effects on one clip can be saved as a set, on the right in Order.", "Zatím nic. Srdíčko na efektu ho sem dá. Víc efektů na jednom klipu jde uložit jako sadu, vpravo v části Pořadí.")) }
                 if !here.isEmpty { grid(love && !saved.all.isEmpty ? Tool.effects.name : nil) { ForEach(here) { liking($0, liked) } } }
@@ -261,7 +262,7 @@ struct EffectsPanel: View {
     }
     private func liking(_ k: FXKind, _ liked: Set<String>) -> some View { effect(k).modifier(Liked(on: liked.contains(k.favoriteID), name: loc(k.name)) { Likes.flip(k.favoriteID, Likes.effects) }) }
     private func set(_ x: SavedFXStack) -> some View {
-        let base = bases.first, on = s.worn.first.map { x.matches($0.fxs) } == true
+        let base = bases.first, on = x.matches(s.wornFX)
         return LookTile(name: x.name, key: "\(x.id)\(base.map { ObjectIdentifier($0).hashValue } ?? 0)", picked: on, moves: 4, still: 0.6) { t in base.map { LookShot.effects($0, x.effects, at: t) } }
             .onTapGesture { s.effects(x) }.help(x.name)
             .contextMenu {
@@ -270,7 +271,7 @@ struct EffectsPanel: View {
             }
     }
     private func effect(_ k: FXKind) -> some View {
-        let base = bases.first, on = s.worn.first?.fxs.contains { $0.kind == k } == true
+        let base = bases.first, on = s.wornFX.contains { $0.kind == k }
         return LookTile(name: loc(k.name), key: "\(k)\(base.map { ObjectIdentifier($0).hashValue } ?? 0)", picked: on, moves: 4, still: 0.6) { t in base.map { LookShot.effect($0, k, at: t) } }
             .onTapGesture { s.effect(k) }
             .onDrag { NSItemProvider(object: PanelDrag.text(.effect, k.rawValue) as NSString) }

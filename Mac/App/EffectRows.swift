@@ -3,6 +3,32 @@ import SwiftUI
 
 // What of an effect isn't a slider, the order of more effects on one thing, and what a filter can change.
 
+/// A section for every effect that is on what is selected.
+struct EffectsPart: View {
+    let s: Session, all: [Looks]
+    let live: (@escaping (inout Looks) -> Void) -> Void, set: (String, @escaping (inout Looks) -> Void) -> Void
+    /// Every kind once, as it is on the first that has it.
+    private var effects: [ClipFX] { var seen: Set<FXKind> = []; return all.flatMap(\.fxs).filter { seen.insert($0.kind).inserted } }
+    var body: some View {
+        if all.count == 1, all[0].fxs.count > 1 { EffectOrder(s: s, all: all[0].fxs, set: set) }
+        ForEach(effects, id: \.kind) { effect($0) }
+    }
+    private func effect(_ f: ClipFX) -> some View {
+        let kind = f.kind, name = loc(kind.name), ids = Set(all.map(\.id))
+        func live(_ body: @escaping (inout ClipFX) -> Void) { self.live { l in for k in l.fxs.indices where l.fxs[k].kind == kind { body(&l.fxs[k]) } } }
+        func set(_ body: @escaping (inout ClipFX) -> Void) { self.set(name) { l in for k in l.fxs.indices where l.fxs[k].kind == kind { body(&l.fxs[k]) } }; s.remember(kind) }
+        let same = all.flatMap(\.fxs).filter { $0.kind == kind }, usual = ClipFX.factory(kind)
+        // (what was found in this clip isn't a setting)
+        let plain = f.isCensor ? f.censorSettings.remembered == usual.censorSettings.remembered && !f.censorSettings.isAimed : f == usual
+        func mixed(_ d: FXDial) -> Bool { same.contains { abs(d.get($0) - d.get(f)) > 0.004 } }
+        return Fold(title: name, changed: !plain, reset: { set { $0 = usual } }, remove: { self.set(L("Effect off", "Efekt pryč")) { $0.fxs.removeAll { $0.kind == kind } } }, some: onSome(all.filter { $0.fxs.contains { $0.kind == kind } }.count, of: all.count)) {
+            if kind == .censor || kind == .censorBar { CensorRows(s: s, f: f, ids: ids, set: set) }
+            ForEach(f.dials) { d in Dial(title: d.title, value: d.get(f), range: d.range, times: d.times, unit: d.unit, mixed: mixed(d), live: { v in live { d.put(&$0, v) } }, done: { s.keepPreview(name, still: true); s.remember(kind) }) }
+            EffectRows(f: f, set: set, layer: s.picksLayer)
+        }
+    }
+}
+
 struct EffectRows: View {
     let f: ClipFX
     let set: (@escaping (inout ClipFX) -> Void) -> Void
