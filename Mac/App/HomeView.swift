@@ -312,14 +312,14 @@ struct AskCard: View {
             return sound && urls.count < 12 ? [.podcast, .reel, .vlog, .blank] : [.reel, .vlog, .podcast, .blank]
         }
         // a long one is a talk: a reel of half a minute from its middle would be nonsense
-        if length >= 480 { return [.podcast, .talk, .captions, .blank] }
-        return length >= 150 ? [.captions, .podcast, .talk, .blank] : [.captions, .reel, .blank]
+        if length >= 480 { return [.podcast, .talk, .vlog, .captions, .blank] }
+        return length >= 150 ? [.captions, .vlog, .talk, .blank] : [.captions, .reel, .blank]
     }
     private func words(_ s: Start) -> (String, String) {
         switch s {
         case .captions: (L("Add captions", "Přidat titulky"), L("They write themselves, you just check them", "Napíšou se samy, ty je jen projdeš"))
         case .reel: (L("Make a reel", "Udělat reelsko"), L("A short vertical video", "Krátké video na výšku"))
-        case .vlog: (L("Make a vlog", "Udělat vlog"), L("The talk holds it together, other shots go over it", "Drží ho řeč, ostatní záběry jdou přes ni"))
+        case .vlog: (L("Make a vlog", "Udělat vlog"), urls.count == 1 ? L("The talk without pauses and slips, you add shots over it", "Řeč bez pauz a přeřeků, záběry přes ni přidáš") : L("The talk holds it together, other shots go over it", "Drží ho řeč, ostatní záběry jdou přes ni"))
         case .podcast: (L("Cut a podcast", "Sestříhat podcast"), L("The whole episode, by crossing out text", "Celý díl, škrtáním v textu"))
         case .talk: (L("Pick clips", "Vybrat klipy"), L("Short videos out of a long talk", "Krátká videa z dlouhého povídání"))
         case .blank: (L("Just edit", "Jen stříhat"), L("Your footage is ready, the cut is up to you", "Záběry se připraví, střih je na tobě"))
@@ -420,7 +420,7 @@ struct ReelCard: View {
     }
 }
 
-/// "What shall it start with?" for a vlog. Nothing is thrown away either way.
+/// "What goes on the timeline?" for a vlog. Nothing is thrown away either way.
 struct VlogCard: View {
     let desk: Desk, shots: [Shot]
     @State private var talk = true
@@ -428,7 +428,7 @@ struct VlogCard: View {
     var body: some View {
         Card(width: 640) { desk.vlog = nil } content: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(L("What shall it start with?", "Čím má začít?")).font(.system(size: 22, weight: .bold)).foregroundStyle(Ink.text)
+                Text(L("What goes on the timeline?", "Co půjde na timeline?")).font(.system(size: 22, weight: .bold)).foregroundStyle(Ink.text)
                 Text(Tongue.count(film.count, ("shot", "shots"), ("záběr", "záběry", "záběrů")) + L(", together \(film.reduce(0) { $0 + $1.made().duration }.clock). In the order they were filmed.", ", dohromady \(film.reduce(0) { $0 + $1.made().duration }.clock). Seřadím je podle toho, kdy byly natočené."))
                     .font(.body13).foregroundStyle(Ink.soft).padding(.top, 4).padding(.bottom, 18)
                 HStack(spacing: 6) {
@@ -436,8 +436,8 @@ struct VlogCard: View {
                     if film.count > 10 { Text("+\(film.count - 10)").font(.body13).foregroundStyle(Ink.soft) }
                 }.padding(.bottom, 20)
                 HStack(alignment: .top, spacing: 10) {
-                    pick(true, L("With what I say", "Tím, co říkám"), L("Only the talk goes on the timeline. I offer the shots without speech over it.", "Na timeline půjde jen řeč. Záběry beze slov ti nabídnu přes ni."))
-                    pick(false, L("With everything in a row", "Vším, jak to šlo po sobě"), L("All the shots whole, you cut them yourself.", "Všechny záběry celé, zkrátíš si je podle sebe."))
+                    pick(true, L("Only what I say", "Jen to, co říkám"), L("Shots without speech wait, I offer them over the talk later.", "Záběry beze slov počkají, pak ti je nabídnu přes řeč."))
+                    pick(false, L("Everything in a row", "Všechno, jak to šlo po sobě"), L("All the shots whole, you cut them yourself.", "Záběry celé, zkrátíš si je podle sebe."))
                 }.fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
                     Spacer()

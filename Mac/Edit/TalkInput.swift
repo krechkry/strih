@@ -113,12 +113,15 @@ extension EditInput {
         guard !w.isEmpty else { throw EditError("nothing is said on the timeline, so there is nothing to clean") }
         let end = now.duration, p = pause ?? 1
         guard p >= 0.3, p <= 30 else { throw EditError("\"pauses\" is how long a silence has to be to go, 0.3 to 30 s, or false") }
-        let all = await Task.detached(priority: .userInitiated) { Cleaning.find(w, end: end, cuts: cuts, pause: p, repeats: again) }.value
+        let known = Dictionary(films(Assistant.offered(doc)).map { ($0.media, $0) }, uniquingKeysWith: { a, _ in a }), apart = now.wordless(w) { known[$0] }, shots = apart.map(\.at)
+        let all = await Task.detached(priority: .userInitiated) { Cleaning.find(w, end: end, cuts: cuts, shots: shots, pause: p, repeats: again) }.value
         let found = r.map { all.only(in: [$0]) } ?? all
         let goes = found.all(pauses: pause != nil, fillers: fillers, again: again)
         guard !goes.isEmpty else { return (nil, "the talk is clean already, nothing was taken out") }
         var note = ["\(pause != nil ? found.pauses.count : 0) pauses, \(fillers ? found.fillers.count : 0) hesitations"]
         if again { note += found.again.map { "said \($0.goes.count + 1) times, the last whole one stays: \"\($0.text.prefix(90))\"" } }
+        let untold = apart.filter(\.untold).count
+        if untold > 0 { note.append("\(untold) clips where somebody talks have no text yet, they were left as they are. Write them down with captions and \"clip\"") }
         return (.clean(now.stretches(goes)), "\(Cleaning.length(goes).short) s went: " + note.joined(separator: "; "))
     }
 
@@ -171,7 +174,7 @@ extension EditInput {
         guard !now.isRigged else { throw EditError("say where in the podcast: \"of\" (a recording, A1) and \"at\" (its second)") }
         let films = films(some), talking = self.films(Assistant.offered(doc))
         let words = await talk().words, offers = Vlog.offers(talking.filter { f in Vlog.talks(f) || films.contains { $0.media == f.media } }, in: now, words: words, length: long ?? 3.5)
-        guard !offers.isEmpty else { throw EditError("there is no free place over the talk, or no shot without speech that isn't in the video yet. Say \"clip\" and \"at\" to put one somewhere by hand") }
+        guard !offers.isEmpty else { throw EditError("there is no free place over the talk filmed around the same time, or no shot without speech that isn't in the video yet. Say \"clip\" and \"at\" to put one somewhere by hand") }
         var out: [EditCommand] = [], notes: [String] = []
         for o in offers {
             guard let s = some.first(where: { $0.media == o.media }), let k = now.clips.indices.last(where: { now.clipStarts[$0] <= o.at + 0.001 }) else { continue }
@@ -180,7 +183,7 @@ extension EditInput {
             notes.append("\(s.name) at \(o.at.short) s of the timeline, over \"\(o.words)\"")
         }
         let left = films.filter { f in !Vlog.talks(f) && !offers.contains { $0.media == f.media } && !now.mediaFiles.contains(f.media) }
-        if !left.isEmpty { notes.append("no free place for \(left.compactMap { f in some.first { $0.media == f.media }?.name }.joined(separator: ", "))") }
+        if !left.isEmpty { notes.append("no free place next to the talk of their time for \(left.compactMap { f in some.first { $0.media == f.media }?.name }.joined(separator: ", "))") }
         return (out, notes)
     }
     private func whole(_ s: Spoken) async throws -> Double {

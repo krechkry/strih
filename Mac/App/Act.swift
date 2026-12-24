@@ -229,6 +229,8 @@ enum Act: String, CaseIterable {
         case .play: desk.session?.stage.toggle(); return
         default: break
         }
+        // (in a name that is being written it means its letters)
+        if self == .selectAll, let t = App.delegate.window?.firstResponder as? NSText { t.selectAll(nil); return }
         guard let s else { return }
         switch self {
         case .add: s.chooseFiles()

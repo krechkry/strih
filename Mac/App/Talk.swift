@@ -56,7 +56,7 @@ struct TalkView: View {
                 Text(s.p.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 Spacer().allowsHitTesting(false)
                 ClaudeButton(s: s)
-                Button(L("Cut it on the timeline", "Stříhat na timeline")) { Desk.shared.editInstead() }.buttonStyle(Plain()).help(s.p.isPodcast ? L("The whole podcast in the editor", "Celý podcast ve střižně") : L("The whole interview in the editor", "Celý rozhovor ve střižně"))
+                Button(s.p.isPodcast ? L("Back to the episode", "Zpět k dílu") : L("Cut it on the timeline", "Stříhat na timeline")) { Desk.shared.editInstead() }.buttonStyle(Plain()).help(s.p.isPodcast ? L("The whole podcast in the editor", "Celý podcast ve střižně") : L("The whole interview in the editor", "Celý rozhovor ve střižně"))
             }.padding(.leading, 86).padding(.trailing, 14)
         }.frame(height: 52).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
     }

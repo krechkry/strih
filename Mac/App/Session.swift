@@ -148,6 +148,8 @@ final class Session {
     /// Marks whose words are cut out of the video.
     var aside: [Pick] = []
     var making = false
+    /// Only silence longer than this is a pause, the same everywhere it is cleaned.
+    var longPause = 1.0
     /// The page with the text is the one it opens on.
     @ObservationIgnored var talk = false { didSet { if talk != oldValue { keepShots() } } }
     var export: ExportJob?
@@ -192,7 +194,8 @@ final class Session {
             return k
         }
         // (clips somebody suggested are on the page with the text)
-        talk = l.talk == true || !ClipIdea.waiting(doc.project.id, store).isEmpty
+        // (the podcast itself is the project, the clips from it are a visit)
+        talk = l.talk == true && !doc.project.isPodcast || !ClipIdea.waiting(doc.project.id, store).isEmpty
         if let m = l.marked, m.count == 2, m[0] < m[1] { range = doc.project.marked(m[0]...m[1]) }
         (heights, line) = (l.heights ?? [:], l.line)
         // (the video may have changed without the window, and marks cut out of it are kept too)
@@ -513,8 +516,17 @@ final class Session {
             let come = new.filter { n in into != nil || doc.shelf.place[n.file] == nil && !doc.shelf.mine.contains(n.file) }
             add(new)
             lay(come, into: into)
-            if let at { put(new, at: at, how: how, sound: sound) }
+            if let at { put(new, at: at, how: how, sound: sound) } else if into == nil { sayWhere(new) }
         }
+    }
+
+    /// Files let go on the window wait in Footage. Said when that isn't seen: another panel is open, or it is a sound.
+    private func sayWhere(_ new: [Shot]) {
+        let sounds = new.allSatisfy { $0.kind == .sound }
+        guard tab != .shots || sounds else { return }
+        let what = new.count == 1 ? L("“\(new[0].name)” is", "„\(new[0].name)“ je") : L("\(new.count) files are", "Souborů: \(new.count), jsou")
+        let how = p.isVlog && sounds && new[0].length > AudioItem.songLength ? L("Put it under the video in the step Music and loudness.", "Pod video ji dáš v kroku Hudba a hlasitost.") : L("Drag it onto the timeline.", "Na timeline to přetáhneš myší.")
+        Desk.shared.say(what + L(" in Footage. ", " v Záběrech. ") + how)
     }
 
     func chooseFiles() {

@@ -11,7 +11,6 @@ struct CaptionsPanel: View {
     @State private var finding = false
     @State private var again = false
     @State private var selected: ClosedRange<Int>?
-    @State private var pause = 0.8
 
     var body: some View {
         VStack(spacing: 0) {
@@ -112,23 +111,23 @@ struct CaptionsPanel: View {
     // MARK: Cutting by the text
 
     private var cut: some View {
-        let words = s.spokenWords, x = s.talkScope, loose = s.loose(pause), gaps = loose.pauses, long = Cleaning.length(gaps).secs
+        let words = s.spokenWords, x = s.talkScope, loose = s.loose(s.longPause), gaps = loose.pauses, long = Cleaning.length(gaps).secs
         return VStack(spacing: 0) {
-            SpokenText(s: s, text: Transcript(words: words, stage: s.stage, size: 14, find: "", only: x == .all ? nil : s.p.stretches(x), onSelect: { selected = $0 }, onDelete: { s.cutWords($0); selected = nil }))
+            SpokenText(s: s, text: Transcript(words: words, stage: s.stage, size: 14, find: "", only: x == .all ? nil : s.p.stretches(x), breaks: s.p.isVlog ? s.p.shotStarts : [], onSelect: { selected = $0 }, onDelete: { s.cutWords($0); selected = nil }))
             VStack(alignment: .leading, spacing: 8) {
                 if let r = selected, r.upperBound < words.count {
                     Button(L("Cut \(Tongue.count(r.count, ("word", "words"), ("slovo", "slova", "slov"))) out of the video", "Vystřihnout \(Tongue.count(r.count, ("word", "words"), ("slovo", "slova", "slov"))) z videa")) { s.cutWords(r); selected = nil }.buttonStyle(Main(wide: true))
                 } else {
                     let um = loose.fillers
                     if let told = x.told { Text(told).font(.small).foregroundStyle(Ink.pick) }
-                    Dial(title: L("Pauses over", "Pauzy nad"), value: pause, range: 0.4...3, times: 1, unit: "s", digits: 1, live: { pause = $0 }, done: {})
-                    // (a longer name with the place in it needs a row of its own)
-                    let row = x == .all ? AnyLayout(HStackLayout()) : AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                    row {
+                    Dial(title: L("Pauses over", "Pauzy nad"), value: s.longPause, range: 0.4...3, zero: 1, times: 1, unit: "s", digits: 1, live: { s.longPause = ($0 * 10).rounded() / 10 }, done: {})
+                    // (long names need a row of their own)
+                    let both = Group {
                         Button(gaps.isEmpty ? L("No pauses", "Žádné pauzy") + x.ending : L("Cut \(gaps.count) pauses\(x.ending), \(long)", "Vystřihnout pauzy\(x.ending) (\(gaps.count)), \(long)")) { s.cutOut(gaps, L("Cut pauses", "Vystřihnout pauzy")) }
                             .buttonStyle(Plain()).disabled(gaps.isEmpty)
                         if !um.isEmpty { Button(L("Cut \"um\"\(x.ending) (\(um.count))", "Vystřihnout ehm\(x.ending) (\(um.count))")) { s.cutOut(um, L("Cut \"um\"", "Vystřihnout ehm")) }.buttonStyle(Plain()) }
-                    }
+                    }.fixedSize()
+                    ViewThatFits(in: .horizontal) { HStack { both }; VStack(alignment: .leading, spacing: 6) { both } }
                 }
             }.padding(12).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
         }
