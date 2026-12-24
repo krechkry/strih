@@ -76,17 +76,22 @@ enum Papers {
         guard !s.words.isEmpty else { return "\(s.name) has no transcript yet" }
         guard a <= b else { throw EditError("\(s.name) has words 1 to \(s.words.count)") }
         var sounds = (Footage.known(s)?.sounds ?? []).filter { $0.sure > 0.6 && $0.to >= s.words[a - 1].from && $0.from <= s.words[b - 1].to }[...]
-        var out: [String] = [], start = a
+        let cast = Assistant.cast(doc), runs = cast.isMore ? cast.runs(Footage.key(s) ?? "", s.words) : []
+        // (another voice starts a line of its own)
+        let turns = Set(runs.map(\.words.upperBound))
+        var out: [String] = [], start = a, voice = 0
         for k in a...b {
             let w = s.words[k - 1], next = k < b ? s.words[k].from : .infinity
             let ended = w.text.last.map { ".?!".contains($0) } ?? false
-            guard ended || next - w.to > 0.8 || k - start >= 39 else { continue }
+            guard ended || next - w.to > 0.8 || k - start >= 39 || turns.contains(k) else { continue }
             let first = s.words[start - 1]
             while let x = sounds.first, x.from < first.from { out.append("   (\(x.name) \(x.from.short))"); sounds.removeFirst() }
-            out.append("\(start)-\(k) \(clock(first.from)) \(s.words[(start - 1)...(k - 1)].map(\.text).joined(separator: " "))" + (next - w.to > 1.5 && next < .infinity ? " (\((next - w.to).short) s)" : ""))
+            while voice < runs.count, runs[voice].words.upperBound < start { voice += 1 }
+            let who = voice < runs.count ? cast.tag(runs[voice].who) + ": " : ""
+            out.append("\(start)-\(k) \(clock(first.from)) \(who)\(s.words[(start - 1)...(k - 1)].map(\.text).joined(separator: " "))" + (next - w.to > 1.5 && next < .infinity ? " (\((next - w.to).short) s)" : ""))
             start = k + 1
         }
         for x in sounds { out.append("   (\(x.name) \(x.from.short))") }
-        return "\(s.name), words \(a) to \(b) of \(s.words.count)\n" + out.joined(separator: "\n") + (b < s.words.count ? "\n(go on from word \(b + 1))" : "")
+        return "\(s.name), words \(a) to \(b) of \(s.words.count)\n" + Assistant.voices(s, cast) + out.joined(separator: "\n") + (b < s.words.count ? "\n(go on from word \(b + 1))" : "")
     }
 }

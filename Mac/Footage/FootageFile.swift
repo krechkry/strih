@@ -124,6 +124,20 @@ extension FootageFile {
         return out
     }
 
+    /// The same, and another voice is another group.
+    private func parts(_ cast: Cast) -> [(from: Int, to: Int, who: String?)] {
+        let runs = cast.isMore ? cast.runs(key, words) : []
+        guard !runs.isEmpty else { return sentences.map { ($0.from, $0.to, nil) } }
+        var out: [(from: Int, to: Int, who: String?)] = []
+        for s in sentences {
+            for r in runs {
+                let c = r.words.clamped(to: (s.from - 1)..<s.to)
+                if !c.isEmpty { out.append((c.lowerBound + 1, c.upperBound, cast.tag(r.who))) }
+            }
+        }
+        return out
+    }
+
     /// The camera's work in a word.
     var camera: String {
         guard moments.count > 3 else { return "" }
@@ -163,8 +177,8 @@ extension FootageFile {
     private func median(_ v: [Double]) -> Double { v.isEmpty ? 0 : v.sorted()[v.count / 2] }
 
     /// For a model, and readable for a person: what the file is, then the picture, then the sound.
-    /// `src`: the short name in a project.
-    func text(_ src: String? = nil, words most: Int = 40) -> String {
+    /// `src`: the short name in a project, `cast`: whose words they are.
+    func text(_ src: String? = nil, words most: Int = 40, cast: Cast = Cast()) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd HH:mm:ss"
@@ -198,10 +212,11 @@ extension FootageFile {
         }
         if unheard == true { out.append("  someone speaks here, but it isn't written down yet") }
         if !talk.isEmpty { out.append("  talks to the camera: " + talk.map { "\($0.from.short)-\($0.to.short)" }.joined(separator: ", ")) }
+        if most > 0, let v = cast.about(key) { out.append("  voices: \(v)") }
         var left = most
-        for (a, b) in sentences where left > 0 {
+        for (a, b, who) in parts(cast) where left > 0 {
             let w = words[(a - 1)...(b - 1)]
-            out.append("  w\(a)-\(b) \(w.first!.from.short)-\(w.last!.to.short) \"" + w.prefix(left).map(\.text).joined(separator: " ") + (w.count > left ? " ..." : "") + "\"")
+            out.append("  w\(a)-\(b) \(w.first!.from.short)-\(w.last!.to.short) \(who.map { $0 + " " } ?? "")\"" + w.prefix(left).map(\.text).joined(separator: " ") + (w.count > left ? " ..." : "") + "\"")
             left -= w.count
         }
         if left <= 0, let l = sentences.last, l.to > most { out.append("  (\(words.count) words in all)") }
