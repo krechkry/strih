@@ -10,18 +10,22 @@ struct EditorView: View {
     @AppStorage("macRight") private var right = 312.0
     /// 0: a part of the window, until the line is dragged
     @AppStorage("macTimeline") private var down = 0.0
+    /// The narrowest the player gets.
+    private static let player = 506.0
 
     var body: some View {
         GeometryReader { g in
             let tall = Double(g.size.height), wide = Double(g.size.width), auto: Double = min(346, max(284, tall * 0.37)), wish: Double = down == 0 ? auto : down
             let low: Double = min(max(206, wish), tall - 312)
-            // (as wide as they are from the start they give way to the picture in a small window)
-            let l: Double = left == 350 ? max(300, min(left, wide * 0.27)) : left, r: Double = right == 312 ? max(270, min(right, wide * 0.24)) : right
+            // (as wide as they are from the start they give way to the picture in a small window),
+            // and it always keeps the room Play and what is around it need.
+            let l0: Double = left == 350 ? min(left, wide * 0.27) : left, r0: Double = right == 312 ? min(right, wide * 0.24) : right
+            let l: Double = max(300, min(l0, wide * 0.4, wide - 272 - Self.player)), r: Double = max(270, min(r0, wide * 0.34, wide - l - 2 - Self.player))
             VStack(spacing: 0) {
                 TopBar(s: s)
                 TroubleBar(s: s)
                 HStack(spacing: 0) {
-                    LeftPanel(s: s).frame(width: min(max(300, l), wide * 0.4))
+                    LeftPanel(s: s).frame(width: l)
                     Divide(value: $left, across: true, sign: 1, range: 300...560)
                     VStack(spacing: 0) {
                         Picture(s: s)
@@ -29,7 +33,7 @@ struct EditorView: View {
                         PlayBar(s: s).overlay { if let m = s.inPicture { InPictureLine(s: s, m: m) } }
                     }.background(Ink.back, ignoresSafeAreaEdges: [])
                     Divide(value: $right, across: true, sign: -1, range: 270...460)
-                    Inspector(s: s).frame(width: min(max(270, r), wide * 0.34))
+                    Inspector(s: s).frame(width: r)
                 }.frame(maxHeight: .infinity)
                 Divide(value: Binding { low } set: { down = $0 }, across: false, sign: -1, range: 206...700)
                 ToolBar(s: s)
@@ -98,9 +102,6 @@ struct TopBar: View {
                     Text(s.saved ? L("Saved", "Uloženo") : L("Saving…", "Ukládám…")).font(.system(size: 10.5)).foregroundStyle(Ink.faint)
                 }.padding(.trailing, 4)
                 ShapeMenu(s: s)
-                Button { s.undo() } label: { Image(systemName: "arrow.uturn.backward") }.buttonStyle(Plain(bare: true)).disabled(!s.canUndo)
-                    .help([Act.undo.title, s.undoName].compactMap { $0 }.joined(separator: ": ")).accessibilityLabel(Act.undo.title)
-                Button { s.redo() } label: { Image(systemName: "arrow.uturn.forward") }.buttonStyle(Plain(bare: true)).disabled(!s.canRedo).help([Act.redo.title, s.redoName].compactMap { $0 }.joined(separator: ": ")).accessibilityLabel(Act.redo.title)
                 Spacer(minLength: 20).allowsHitTesting(false)
                 if !s.picks.isEmpty || !s.aside.isEmpty {
                     Button(L("Clips from the interview", "Klipy z rozhovoru")) { Desk.shared.talkInstead() }.buttonStyle(Plain()).help(L("Back to the text with what is marked", "Zpátky k textu s označenými místy"))
@@ -232,57 +233,141 @@ struct PeekPicture: View {
 
 struct PlayBar: View {
     let s: Session
+    private enum Size { static let play = 34.0, key = 26.0, pair = 57.0, diamonds = 74.0 }
+
     var body: some View {
         GeometryReader { g in
-            // Play belongs in the middle. In a narrow player everything stands next to each other.
-            if g.size.width > 520 {
-                ZStack {
-                    HStack { left; Spacer(); right(LensButton(lens: s.lens)) }
-                    HStack(spacing: 6) { Color.clear.frame(width: 84, height: 1); middle; keys.frame(width: 84, alignment: .leading) }
-                }.frame(maxHeight: .infinity)
-            } else {
-                HStack(spacing: 0) {
-                    left
-                    Spacer(minLength: 4)
-                    HStack(spacing: 2) { middle; keys.frame(minWidth: 27, alignment: .leading) }
-                    Spacer(minLength: 4)
-                    right(Group { if !s.lens.isWhole { LensButton(lens: s.lens) } })
-                }.frame(maxHeight: .infinity)
-            }
+            // Play has one place that nothing moves: not what is selected or marked, not how long the video is. In the
+            // middle, unless what stands beside it needs the room.
+            let w = Double(g.size.width), gap: Double = w > 640 ? 14 : 8
+            let before: Double = Size.play / 2 + 2 * Size.key + gap + Size.pair + gap, after: Double = Size.play / 2 + 2 * Size.key + gap + Size.diamonds + 6
+            let guide: Double = s.p.canvas.aspect < 0.8 ? 32 : 0, most: Double = w - after - 124 - guide
+            let middle: Double = max(before + 76, min(w / 2, most))
+            HStack(spacing: 0) {
+                left.frame(width: middle - before, alignment: .leading)
+                Color.clear.frame(width: gap, height: 1)
+                UndoPair(s: s).frame(width: Size.pair)
+                Color.clear.frame(width: gap, height: 1)
+                mark(.markIn, start: true)
+                key("backward.frame.fill", Act.stepBack)
+                Button { s.stage.toggle() } label: { Image(systemName: s.stage.playing ? "pause.fill" : "play.fill").font(.system(size: 19)).frame(width: Size.play, height: 30).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).help(Act.play.hint()).accessibilityLabel(s.stage.playing ? L("Pause", "Zastavit") : L("Play", "Přehrát"))
+                key("forward.frame.fill", Act.stepOn)
+                mark(.markOut, start: false)
+                Color.clear.frame(width: gap, height: 1)
+                KeyButtons(s: s).frame(width: Size.diamonds, alignment: .leading)
+                right.frame(maxWidth: .infinity, alignment: .trailing)
+            }.frame(maxHeight: .infinity)
         }.padding(.horizontal, 16).frame(height: 44)
     }
-    @ViewBuilder private var left: some View {
-        (Text(s.stage.time.clock).foregroundStyle(Ink.text) + Text(s.stage.playing ? "" : s.stage.inSecond).foregroundStyle(Ink.soft) + Text(" / " + s.stage.length.clock).foregroundStyle(Ink.faint))
-            .font(.system(size: 12.5, weight: .medium).monospacedDigit()).lineLimit(1).fixedSize()
-        if s.stage.building { ProgressView().controlSize(.mini).padding(.leading, 6) }
-        if let r = s.range {
-            HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 1.5).fill(Ink.pick).frame(width: 3, height: 12)
-                Text(L("Marked", "Označeno") + " " + r.long.length).font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(Ink.text).lineLimit(1)
-                Button { s.range = nil } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.soft).padding(3).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(Act.markNone.title)
-            }.padding(.leading, 8).padding(.trailing, 4).frame(height: 22).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control)).padding(.leading, 8)
-                .help(L("The marked part. With nothing selected, the tools work only in it. Delete takes it out of the video.", "Označený úsek. Když není nic vybrané, nástroje pracují jen v něm. Delete ho z videa vystřihne."))
+
+    // MARK: Where it is and what is marked
+
+    private var left: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                time + Text(" ") + total
+                if s.stage.building { ProgressView().controlSize(.mini).padding(.leading, 6) }
+                if let r = s.range { marked(r, L("Marked", "Označeno") + " " + r.long.length).padding(.leading, 8) }
+            }.lineLimit(1).fixedSize()
+            ForEach(s.range == nil ? [false] : [true, false], id: \.self) { word in
+                VStack(alignment: .leading, spacing: 1) {
+                    time
+                    if let r = s.range { marked(r, (word ? L("Marked", "Označeno") + " " : "") + r.long.length) } else { total }
+                }.lineLimit(1).fixedSize()
+            }
         }
     }
-    /// (its place is kept when nothing is selected, so Play stays where it is)
-    private var keys: some View { ZStack(alignment: .leading) { Color.clear.frame(width: 1, height: 1); KeyButtons(s: s) } }
-    @ViewBuilder private var middle: some View {
-        key("backward.frame.fill", Act.stepBack)
-        Button { s.stage.toggle() } label: { Image(systemName: s.stage.playing ? "pause.fill" : "play.fill").font(.system(size: 19)).frame(width: 34, height: 30).contentShape(Rectangle()) }
-            .buttonStyle(.plain).help(Act.play.hint()).accessibilityLabel(s.stage.playing ? L("Pause", "Zastavit") : L("Play", "Přehrát"))
-        key("forward.frame.fill", Act.stepOn)
+    private static let digits = Font.system(size: 12.5, weight: .medium).monospacedDigit()
+    private var time: Text { (Text(s.stage.time.clock).foregroundStyle(Ink.text) + Text(s.stage.playing ? "" : s.stage.inSecond).foregroundStyle(Ink.soft)).font(Self.digits) }
+    private var total: Text { Text("/ " + s.stage.length.clock).foregroundStyle(Ink.faint).font(Self.digits) }
+    private func marked(_ r: ClosedRange<Double>, _ words: String) -> some View {
+        HStack(spacing: 5) {
+            RoundedRectangle(cornerRadius: 1.5).fill(Ink.pick).frame(width: 3, height: 12)
+            Text(words).font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(Ink.text).lineLimit(1).fixedSize()
+            Button { s.range = nil } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.soft).padding(3).contentShape(Rectangle()) }
+                .buttonStyle(.plain).help(Act.markNone.hint()).accessibilityLabel(Act.markNone.title)
+        }.padding(.leading, 6).padding(.trailing, 3).frame(height: 21).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control))
+            .help(L("The marked part. With nothing selected, the tools work only in it. Delete takes it out of the video.", "Označený úsek. Když není nic vybrané, nástroje pracují jen v něm. Delete ho z videa vystřihne."))
     }
-    private func right(_ lens: some View) -> some View {
-        HStack(spacing: 8) {
-            lens
-            LoudMenu(s: s)
-            GuideButton(s: s)
-            Button { s.fullPicture = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.buttonStyle(Plain(bare: true))
-                .help(Act.full.hint()).accessibilityLabel(Act.full.title)
-        }
+
+    // MARK: Around Play
+
+    /// Whether this end was set by hand, or is the end of the video.
+    private func isSet(start: Bool) -> Bool {
+        guard let r = s.range else { return false }
+        let e = s.stage.frame / 2, from = r.lowerBound > e, to = r.upperBound < s.p.duration - e
+        return from || to ? (start ? from : to) : true
+    }
+    private func mark(_ a: Act, start: Bool) -> some View {
+        let on = isSet(start: start)
+        return Button { a.run() } label: {
+            Bracket(start: start).stroke(on ? Ink.pick : Ink.soft, style: StrokeStyle(lineWidth: on ? 2.2 : 1.7, lineCap: .round, lineJoin: .round)).frame(width: 5, height: 13).frame(width: Size.key, height: 28)
+        }.buttonStyle(Square(on: on)).help(a.hint()).accessibilityLabel(a.title).accessibilityAddTraits(on ? .isSelected : [])
     }
     private func key(_ icon: String, _ a: Act) -> some View {
-        Button { a.run() } label: { Image(systemName: icon).font(.system(size: 13)) }.buttonStyle(Plain(bare: true)).help(a.hint()).accessibilityLabel(a.title)
+        Button { a.run() } label: { Image(systemName: icon).font(.system(size: 13)).frame(width: Size.key, height: 28) }.buttonStyle(Square()).help(a.hint()).accessibilityLabel(a.title)
+    }
+
+    // MARK: How it is seen and heard here
+
+    private var right: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) { LensButton(lens: s.lens); LoudMenu(s: s); GuideButton(s: s); full }
+            HStack(spacing: 2) { More(s: s); LoudMenu(s: s); full }
+        }
+    }
+    private var full: some View {
+        Button { s.fullPicture = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }.buttonStyle(Plain(bare: true)).help(Act.full.hint()).accessibilityLabel(Act.full.title)
+    }
+}
+
+/// "[" and "]", what I and O do.
+private struct Bracket: Shape {
+    let start: Bool
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let back = start ? r.minX : r.maxX, tip = start ? r.maxX : r.minX
+        p.move(to: CGPoint(x: tip, y: r.minY)); p.addLine(to: CGPoint(x: back, y: r.minY)); p.addLine(to: CGPoint(x: back, y: r.maxY)); p.addLine(to: CGPoint(x: tip, y: r.maxY))
+        return p
+    }
+}
+
+/// A bare button that is exactly as big as what is in it.
+private struct Square: ButtonStyle {
+    var on = false
+    @Environment(\.isEnabled) private var enabled
+    @State private var over = false
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.foregroundStyle(over && enabled ? Ink.text : Ink.soft).background(RoundedRectangle(cornerRadius: 7).fill(c.isPressed ? Ink.raised : over && enabled ? Ink.control : on ? Ink.pick.opacity(0.13) : .clear))
+            .opacity(enabled ? 1 : 0.4).contentShape(Rectangle()).onHover { over = $0 }
+    }
+}
+
+/// One step back and one forward, in a frame of their own next to Play, as on the iPhone.
+struct UndoPair: View {
+    let s: Session
+    var body: some View {
+        HStack(spacing: 0) {
+            step(.undo, "arrow.uturn.backward", s.undoName, s.canUndo)
+            Rectangle().fill(Ink.line).frame(width: 1, height: 14)
+            step(.redo, "arrow.uturn.forward", s.redoName, s.canRedo)
+        }.background(RoundedRectangle(cornerRadius: 7).fill(Ink.control.opacity(0.6))).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line))
+    }
+    private func step(_ a: Act, _ icon: String, _ what: String?, _ can: Bool) -> some View {
+        Button { a.run() } label: { Image(systemName: icon).font(.system(size: 12.5, weight: .medium)).frame(width: 28, height: 26) }
+            .buttonStyle(Square()).disabled(!can).help(a.hint([a.title, what].compactMap { $0 }.joined(separator: ": "))).accessibilityLabel(a.title)
+    }
+}
+
+/// What has no room beside Play in a narrow player.
+private struct More: View {
+    let s: Session
+    @State private var open = false
+    var body: some View {
+        Button { open.toggle() } label: { Image(systemName: "ellipsis").foregroundStyle(s.lens.isWhole && !s.guides ? Ink.soft : Ink.pick).frame(height: 14) }.buttonStyle(Plain(bare: true))
+            .help(LensButton.help).accessibilityLabel(L("Zoom of the picture", "Přiblížení obrazu"))
+            .popover(isPresented: $open, arrowEdge: .top) { HStack(spacing: 4) { LensButton(lens: s.lens); GuideButton(s: s) }.padding(8) }
     }
 }
 
