@@ -328,6 +328,12 @@ extension Project {
         }
         return out
     }
+    /// Somebody (or the app) has changed the cameras: another one than the first is seen where the first one ran.
+    var isSwitched: Bool {
+        guard let rig, let first = rig.cameras.first else { return false }
+        let ran = rigRuns[first] ?? []
+        return rigShots.contains { s in s.camera != first && ran.contains { min($0.upperBound, s.to) - max($0.lowerBound, s.from) > 0.1 } }
+    }
     /// The cameras by who speaks: `said` on the common clock.
     mutating func switchCameras(_ said: [Speaking], pace: Switching.Pace) -> Bool {
         guard let rig else { return false }

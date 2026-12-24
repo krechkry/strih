@@ -380,11 +380,12 @@ struct SwitchStep: View {
     let s: Session, n: Int
     @State private var shots: [Project.RigShot] = []
     @State private var spans: [Project.RigSpan] = []
+    @State private var switched = false
     var body: some View {
         let cams = s.p.rig?.cameras ?? []
-        GuideStep(n: n, title: L("Change the cameras", "Přepínej kamery"), done: shots.count > 1,
+        GuideStep(n: n, title: L("Change the cameras", "Přepínej kamery"), done: switched,
                   note: L("The app shows whoever speaks, now and then everybody. A short yes doesn't change anything.", "Appka ukáže toho, kdo mluví, a občas všechny. Krátké jo obraz nepřepne.")) {
-            BySpeaker(s: s, cams: cams, again: shots.count > 1)
+            BySpeaker(s: s, cams: cams, again: switched)
             Text(L("Or by hand: click the camera that should be seen from the playhead on, also while it plays. Keys \(keys(cams.count)) do the same.", "Nebo ručně: klikni na kameru, která má být vidět od playheadu dál, jde to i při přehrávání. Stejně fungují klávesy \(keys(cams.count))."))
                 .font(.system(size: 12)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             SwiftUI.TimelineView(.periodic(from: .now, by: 0.4)) { _ in
@@ -393,14 +394,14 @@ struct SwitchStep: View {
                     ForEach(cams, id: \.self) { c in CameraTile(s: s, camera: c, at: picture(c, t), on: on == c) }
                 }
             }
-            if shots.count > 1 {
+            if switched {
                 Text(L("Changes: \(shots.count - 1). Drag the edge of a piece on the timeline to move one.", "Střihů mezi kamerami: \(shots.count - 1). Posuneš je na timeline tažením za hranu.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             }
         }
         .task(id: s.doc.rev) {
             let p = s.p
-            let (a, b) = await Task.detached(priority: .userInitiated) { (p.rigShots, p.rigSpans) }.value
-            if !Task.isCancelled { (shots, spans) = (a, b) }
+            let x = await Task.detached(priority: .userInitiated) { (p.rigShots, p.rigSpans, p.isSwitched) }.value
+            if !Task.isCancelled { (shots, spans, switched) = x }
         }
     }
     private func keys(_ n: Int) -> String { (1...max(1, min(9, n))).map(String.init).joined(separator: ", ") }
@@ -440,22 +441,33 @@ private struct BySpeaker: View {
                     if !job.unsure.isEmpty {
                         Text(L("I don't know who is on camera \(list(job.unsure)). Pick it, then switch.", "Nevím, kdo je na kameře \(list(job.unsure)). Vyber to a pak přepni.")).font(.system(size: 12.5)).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true)
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(cams, id: \.self) { c in
-                            PickRow(title: L("Camera \(c)", "Kamera \(c)"), value: on(c), all: voices.map { (.voice($0.id), $0.name) } + [(.all, L("Everybody", "Všichni")), (.none, L("Don't use", "Nepoužívat"))]) { x in
-                                switch x {
-                                case .voice(let v): s.put(v, wide: false, on: c)
-                                case .all: s.put(nil, wide: true, on: c)
-                                case .none: s.put(nil, wide: false, on: c)
-                                }
-                            }
-                        }
-                    }
+                    VStack(alignment: .leading, spacing: 5) { ForEach(cams, id: \.self) { c in row(c, voices, job.unsure.contains(c)) } }
                 }
                 Choice(pick: Binding { job.pace } set: { job.pace = $0 }, all: [(.calm, L("Calm", "Klidně")), (.normal, L("Normal", "Normálně")), (.lively, L("Lively", "Svižně"))])
                 go(again ? L("Change them again by who speaks", "Přepnout znovu podle mluvčích") : L("Change by who speaks", "Přepnout podle toho, kdo mluví"))
                 if again { Text(L("It replaces the changes made by hand. One step back returns them.", "Nahradí i ruční střihy. Krok zpět je vrátí.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
             }
+        }
+    }
+    /// A camera with its picture from the middle of the talk, and who is on it.
+    private func row(_ c: Int, _ voices: [RigTalk.Voice], _ open: Bool) -> some View {
+        let all: [(On, String)] = voices.map { (.voice($0.id), $0.name) } + [(.all, L("Everybody", "Všichni")), (.none, L("Don't use", "Nepoužívat"))]
+        let now = on(c), name = open ? L("Who is it?", "Kdo to je?") : all.first { $0.0 == now }?.1 ?? L("Who is it?", "Kdo to je?")
+        return HStack(spacing: 9) {
+            if let x = s.p.rig?.camera(c).max(by: { $0.length < $1.length }), let shot = s.shots.first(where: { $0.file == x.file }) {
+                ShotPicture(shot: shot, at: x.length / 2).frame(width: 58, height: 33).clipShape(RoundedRectangle(cornerRadius: 5))
+                    .overlay(alignment: .topLeading) { Text("\(c)").font(.system(size: 10, weight: .bold)).foregroundStyle(.white).frame(width: 15, height: 15).background(RoundedRectangle(cornerRadius: 4).fill(.black.opacity(0.6))).padding(2) }
+            }
+            Menu { ForEach(all, id: \.0) { v, n in Button(n) { pick(v, c) } } } label: { Pull(text: name).foregroundStyle(open ? Ink.warn : Ink.text) }
+                .menuStyle(.button).buttonStyle(Plain()).fixedSize().accessibilityLabel(L("Camera \(c): \(name)", "Kamera \(c): \(name)"))
+            Spacer(minLength: 0)
+        }
+    }
+    private func pick(_ x: On, _ c: Int) {
+        switch x {
+        case .voice(let v): s.put(v, wide: false, on: c)
+        case .all: s.put(nil, wide: true, on: c)
+        case .none: s.put(nil, wide: false, on: c)
         }
     }
     @ViewBuilder private func go(_ name: String) -> some View {

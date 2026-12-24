@@ -125,6 +125,34 @@ final class SwitchingTests: XCTestCase {
         XCTAssertEqual(once, p.rigShots)
     }
 
+    /// Who is on which camera, from how the mouths move and what the files are called.
+    func testWhoIsOnWhichCamera() {
+        let two = [RigTalk.Voice(id: "a", name: "Mikrofon Eva", seconds: 400), .init(id: "b", name: "Mikrofon Jan", seconds: 300)]
+        func look(_ a: Double, _ b: Double, more: Double = 0) -> RigEyes.Look { .init(some: 1, more: more, mouth: ["a": a, "b": b]) }
+        var g = RigEyes.guess([1: look(0.05, 0.01), 2: look(0.01, 0.06), 3: look(0.03, 0.03, more: 0.9)], two)
+        XCTAssertEqual(g, .init(who: [1: "a", 2: "b"], wide: [3]))
+        // one of them has a beard: the other one is known, so this one is too
+        g = RigEyes.guess([1: look(0.02, 0.019), 2: look(0.01, 0.06)], two)
+        XCTAssertEqual(g, .init(who: [1: "a", 2: "b"]))
+        // nobody can tell
+        g = RigEyes.guess([1: .init(), 2: .init()], two)
+        XCTAssertEqual(g.unsure, [1, 2])
+        XCTAssertTrue(g.who.isEmpty)
+        // by name
+        g = RigEyes.guess([1: .init(), 2: .init(), 3: .init()], two, names: [1: "Kamera Jan.mov", 2: "kamera eva 0001.mp4", 3: "Celek.mov"])
+        XCTAssertEqual(g, .init(who: [1: "b", 2: "a"], wide: [3]))
+        XCTAssertEqual(["Mikrofon Zuzana.wav", "MIC_Jan_01.wav", "ZOOM0012_Tr1.wav", "Jana Nová.wav"].map(RigEyes.person), ["Zuzana", "Jan", "ZOOM0012_Tr1", "Jana Nová"])
+        // one person before two cameras
+        g = RigEyes.guess([1: .init(some: 1, mouth: ["a": 0.05]), 2: .init(some: 1, mouth: ["a": 0.05])], [two[0]])
+        XCTAssertEqual(g, .init(who: [1: "a"], wide: [2]))
+        // the looks are spread over the whole talk, where only this one speaks
+        let said = Self.talk(3600, 4).map { Speaking(who: $0.who == "m0" ? "m1" : "m2", from: $0.from, to: $0.to) }, parts = RigTests.parts().filter { $0.number == 1 && !$0.isMic }
+        let m = RigEyes.moments(said, "m1", in: [Rig.Part(file: "x", name: "x", length: 3600)].map { p in var p = p; p.at = 0; return p })
+        XCTAssertEqual(m.count, 6)
+        XCTAssertGreaterThan(m.last!.from - m.first!.from, 1800)
+        XCTAssertTrue(RigEyes.moments(said, "m1", in: parts).allSatisfy { $0.from >= 0 && $0.from < 620 })
+    }
+
     func testLongTalkIsQuick() {
         let said = Self.talk(3 * 3600, 9, people: 3), from = Date()
         let s = Switching.shots(.init(said: said, cameras: ["m0": 1, "m1": 2, "m2": 3], wide: [4], length: 3 * 3600))

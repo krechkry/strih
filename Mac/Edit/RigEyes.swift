@@ -39,7 +39,7 @@ struct RigTalk: Equatable, Sendable {
             return Switching.Mic(id: own[0].file, bits: own.map { .init(levels: bits[$0.file] ?? [], at: $0.at!, rate: $0.rate) })
         }
         guard let said = Switching.speaking(mics) else { return nil }
-        let names = Dictionary(parts.map { ($0.file, ($0.name as NSString).deletingPathExtension) }, uniquingKeysWith: { a, _ in a })
+        let names = Dictionary(parts.map { ($0.file, RigEyes.person($0.name)) }, uniquingKeysWith: { a, _ in a })
         return RigTalk(said: said, voices: voices(said) { names[$0] ?? $0 }, byMics: true)
     }
     private final class Far: @unchecked Sendable {
@@ -144,6 +144,9 @@ enum RigEyes {
     static func guess(_ looks: [Int: Look], _ voices: [RigTalk.Voice], names: [Int: String] = [:]) -> Guess {
         var g = Guess()
         for (c, l) in looks where voices.count > 1 && l.more > 0.5 { g.wide.insert(c) }
+        // (or it is called so)
+        let whole: Set<String> = ["celek", "wide", "total", "master", "vsichni", "oba", "both", "everyone", "everybody"]
+        for (c, n) in names where looks[c] != nil && !words(n).isDisjoint(with: whole) { g.wide.insert(c) }
         let ids = voices.map(\.id), cams = looks.keys.filter { !g.wide.contains($0) }.sorted()
         guard ids.count > 1 else {
             // one person: the first camera is theirs, the others are there for a change
@@ -170,6 +173,12 @@ enum RigEyes {
         let open = cams.filter { g.who[$0] == nil }, left = ids.filter { !g.who.values.contains($0) }
         if open.count == 1, left.count == 1, looks[open[0]]!.some > 0.3 { g.who[open[0]] = left[0] } else { g.unsure = Set(open) }
         return g
+    }
+    /// Who a microphone belongs to, when its file says so: "Mikrofon Zuzana.wav" is Zuzana.
+    static func person(_ file: String) -> String {
+        let name = (file as NSString).deletingPathExtension, some = words(name)
+        let own = name.components(separatedBy: CharacterSet(charactersIn: " _-.")).filter { !words($0).isDisjoint(with: some) }
+        return own.isEmpty ? name : own.joined(separator: " ")
     }
     /// Words of a name that say something: not "camera", not a number.
     private static func words(_ s: String) -> Set<String> {
