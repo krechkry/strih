@@ -23,40 +23,76 @@ struct OwnThing: Codable, Hashable, Identifiable {
     /// What it was made from, so the same thing isn't there twice.
     var origin: String?
     var added = Date()
+    /// Deleted by the person. It is kept until the app starts again, so a step back can return it.
+    var gone: Date?
     var id: String { file }
 
     static var store: URL { Folders.support.appendingPathComponent("things.json") }
 
-    /// (one that can't be read, from a newer version, doesn't take the others with it)
-    private struct Maybe: Codable {
-        var one: OwnThing?
-        init(from d: Decoder) throws { one = try? OwnThing(from: d) }
+    /// One by one: a record that can't be read, from a newer version, doesn't take the others with it. nil: this isn't
+    /// the list at all.
+    private static func records(_ d: Data) -> [(raw: Any, thing: OwnThing?)]? {
+        guard let all = try? JSONSerialization.jsonObject(with: d) as? [Any] else { return nil }
+        return all.map { raw in
+            let one = JSONSerialization.isValidJSONObject(raw) ? try? JSONSerialization.data(withJSONObject: raw) : nil
+            return (raw, one.flatMap { try? JSONDecoder().decode(OwnThing.self, from: $0) })
+        }
     }
-    static func load(_ at: URL? = nil) -> [OwnThing] {
+    /// `gone`: with those deleted just now too.
+    static func load(_ at: URL? = nil, gone: Bool = false) -> [OwnThing] {
         guard let d = try? Data(contentsOf: at ?? store) else { return [] }
-        return ((try? JSONDecoder().decode([Maybe].self, from: d)) ?? []).compactMap(\.one)
+        let all = (records(d) ?? []).compactMap(\.thing)
+        return gone ? all : all.filter { $0.gone == nil }
     }
+    /// What can't be read is written back as it was, and a list that makes no sense at all stays beside the new one.
     static func save(_ all: [OwnThing], _ at: URL? = nil) throws {
-        let u = at ?? store
-        try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(all).write(to: u, options: .atomic)
+        let u = at ?? store, fm = FileManager.default
+        try fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var out = try JSONSerialization.jsonObject(with: JSONEncoder().encode(all)) as? [Any] ?? []
+        if fm.fileExists(atPath: u.path) {
+            let d = try Data(contentsOf: u)
+            if let was = records(d) { out += was.filter { $0.thing == nil }.map(\.raw) } else if !d.isEmpty {
+                try fm.moveItem(at: u, to: u.deletingPathExtension().appendingPathExtension("\(Int(Date().timeIntervalSince1970)).json"))
+            }
+        }
+        try JSONSerialization.data(withJSONObject: out).write(to: u, options: .atomic)
     }
 
     /// The name a model uses.
     var call: String { "T\(number)" }
     static func find(_ name: String, in all: [OwnThing]) -> OwnThing? { all.first { $0.call == name } }
 
-    /// Whether any project says this file's name, also in the steps back on the disk: then the file has to stay.
-    static func isUsed(_ file: String, in folders: [URL]) -> Bool {
-        let word = Data(file.utf8), fm = FileManager.default
+    /// Which of these files any project says the name of, also in the steps back on the disk: those have to stay. What
+    /// can't be read may say all of them.
+    static func used(_ files: Set<String>, in folders: [URL]) -> Set<String> {
+        func isLetter(_ b: UInt8) -> Bool { b >= 48 && b <= 57 || b >= 65 && b <= 90 || b >= 97 && b <= 122 || b == 45 || b == 46 || b == 95 }
+        // (every word of a file is looked at once, only a name with other letters in it is looked for on its own)
+        let odd = files.filter { !$0.utf8.allSatisfy(isLetter) }, plain = files.subtracting(odd), lengths = Set(plain.map(\.utf8.count))
+        let fm = FileManager.default
+        var out: Set<String> = []
         for f in folders {
             guard let all = fm.enumerator(at: f, includingPropertiesForKeys: [.isRegularFileKey]) else { continue }
             for case let u as URL in all {
-                guard (try? u.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true, let d = try? Data(contentsOf: u, options: .alwaysMapped) else { continue }
-                if d.range(of: word) != nil { return true }
+                guard (try? u.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
+                guard let d = try? Data(contentsOf: u, options: .mappedIfSafe) else {
+                    if fm.fileExists(atPath: u.path) { return files }
+                    continue
+                }
+                for o in odd where d.range(of: Data(o.utf8)) != nil { out.insert(o) }
+                d.withUnsafeBytes { (b: UnsafeRawBufferPointer) in
+                    var from = 0
+                    for k in 0...b.count where k == b.count || !isLetter(b[k]) {
+                        if lengths.contains(k - from) {
+                            let word = String(decoding: b[from..<k], as: UTF8.self)
+                            if plain.contains(word) { out.insert(word) }
+                        }
+                        from = k + 1
+                    }
+                }
+                if out.count == files.count { return out }
             }
         }
-        return false
+        return out
     }
 
     /// A new clip of it (the picked part).

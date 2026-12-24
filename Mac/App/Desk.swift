@@ -183,7 +183,8 @@ final class Desk {
         p.canvas = switch start {
         case .reel: Canvas(ratioW: 9, ratioH: 16)
         case .vlog, .podcast: Self.shape(film)
-        default: Media.canvas(for: film.first?.size)
+        // (a logo or a GIF lies in a video, it doesn't give it its shape)
+        default: Media.canvas(for: film.first { !$0.isWhole }?.size)
         }
         if start == .vlog { p.rig = Rig(Rig.vlog) }
         if start == .podcast { p.rig = Rig(Rig.podcast) }
@@ -315,7 +316,12 @@ final class Desk {
         ShotList.remove(p.id)
         Posters.shared.forget(p.id)
         // (the person's own things and the app's dances are for all projects)
-        Files.forget(mine.subtracting(others).filter { !AtHand.shared.has($0) && BomboDance.of($0) == nil })
+        let free = mine.subtracting(others).filter { !AtHand.shared.has($0) && BomboDance.of($0) == nil }, places = AtHand.places
+        Task {
+            // (another one may still have it in its steps back)
+            let used = await Task.detached(priority: .utility) { OwnThing.used(free, in: places) }.value
+            Files.forget(free.subtracting(used).filter { !AtHand.shared.has($0) })
+        }
         refresh()
     }
 }

@@ -45,14 +45,36 @@ import XCTest
         raw.insert(["file": 5], at: 1)
         try JSONSerialization.data(withJSONObject: raw).write(to: at)
         XCTAssertEqual(OwnThing.load(at).map(\.name), ["Logo", "Znělka"])
+        // and the next save writes it back as it was
+        a.gone = Date()
+        try OwnThing.save([a, b], at)
+        raw = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: at)) as? [[String: Any]])
+        XCTAssertEqual(raw.compactMap { $0["file"] as? Int }, [5])
+        // one that was deleted is only for the step back
+        XCTAssertEqual(OwnThing.load(at), [b])
+        XCTAssertEqual(OwnThing.load(at, gone: true), [a, b])
+        // a list that makes no sense isn't written over
+        try Data("{ nonsense".utf8).write(to: at)
+        XCTAssertEqual(OwnThing.load(at), [])
+        try OwnThing.save([b], at)
+        XCTAssertEqual(OwnThing.load(at), [b])
+        let beside = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil).filter { $0.lastPathComponent.hasPrefix("things.") && $0 != at }
+        XCTAssertEqual(try beside.map { try String(contentsOf: $0, encoding: .utf8) }.filter { $0 == "{ nonsense" }.count, 1)
     }
 
     func testAFileAProjectSaysStays() throws {
         let steps = root.appendingPathComponent("x/steps")
         try FileManager.default.createDirectory(at: steps, withIntermediateDirectories: true)
         try Data(#"{"clips":[{"mediaFile":"clear-a.mov"}]}"#.utf8).write(to: steps.appendingPathComponent("4.json"))
-        XCTAssertTrue(OwnThing.isUsed("clear-a.mov", in: [root]))
-        XCTAssertFalse(OwnThing.isUsed("clear-b.mov", in: [root, root.appendingPathComponent("nothing")]))
+        try Data(#"{"note":"\"b c.mov\" and xclear-d.mov"}"#.utf8).write(to: steps.appendingPathComponent("5.json"))
+        let all: Set = ["clear-a.mov", "clear-b.mov", "clear-d.mov", "b c.mov"]
+        XCTAssertEqual(OwnThing.used(all, in: [root, root.appendingPathComponent("nothing")]), ["clear-a.mov", "b c.mov"])
+        // what can't be read may say any of them
+        let shut = steps.appendingPathComponent("6.json")
+        try Data("{}".utf8).write(to: shut)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: shut.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: shut.path) }
+        XCTAssertEqual(OwnThing.used(all, in: [root]), all)
     }
 
     func testASeeThroughPicture() async throws {

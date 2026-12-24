@@ -143,7 +143,7 @@ final class TimelineView: NSView {
     private func watch() {
         withObservationTracking {
             _ = (s.p, s.picked, s.range, s.snapping, s.closeGaps)
-            _ = (s.pickedKeys, s.allKeys, s.slipping, Grants.shared.bad, TrackLook.shared.pictures)
+            _ = (s.pickedKeys, s.allKeys, s.slipping, Grants.shared.bad, TrackLook.shared.pictures, AtHand.shared.shots)
         } onChange: { [weak self] in
             DispatchQueue.main.async { MainActor.assumeIsolated { guard let self else { return }; SelfDrive.timed("drawing") { self.watch() } } }
         }
@@ -228,7 +228,7 @@ final class TimelineView: NSView {
             case .pic(let n): sorts.name(n)
             case .sound(let n): sorts.name(n, sound: true)
             }
-            rows[k].tint = if case .words = kind { Ink.kind(.titles) } else { by.map { Ink.kind($0, gif: $0 == .texts && rows[k].name.hasPrefix(L("GIFs", "GIFy"))) } }
+            rows[k].tint = if case .words = kind { Ink.kind(.titles) } else { by.map { Ink.kind($0, gif: $0 == .texts && sorts.marks.contains(kind.key)) } }
         }
     }
 
@@ -1456,11 +1456,11 @@ final class TimelineView: NSView {
         if files.contains(where: { GifItem.of($0) != nil }) { return (Defaults.layerLength, 0) }
         return (some.filter { $0.kind != .sound }.reduce(0) { $0 + $1.made().duration }, some.filter { $0.kind == .sound }.reduce(0) { $0 + ($1.to ?? $1.length) - ($1.from ?? 0) })
     }
-    /// Where what is carried lands. An arrow or a logo lies over the video: never on V1, and on a track that is free there.
+    /// Where what is carried lands. An arrow, a GIF or a logo lies over the video: never on V1, and on a track that is free there.
     private func landing(_ at: CGPoint, _ b: NSPasteboard) -> (t: Double, lane: Int, insert: Bool) {
         guard !items.isEmpty, let text = b.string(forType: .string), text.hasPrefix(ShelfDrag.mark) else { return drop(at) }
         let files = ShelfDrag.files(text)
-        guard !files.isEmpty, files.allSatisfy({ f in GifItem.of(f) != nil || s.shot(f)?.isClear == true }) else { return drop(at) }
+        guard !files.isEmpty, files.allSatisfy({ f in GifItem.of(f) != nil || s.shot(f)?.isWhole == true }) else { return drop(at) }
         flags = []
         let t = landingFree(at)
         return (t, p.freeLane(from: lane(at: at.y), t...(t + max(0.1, carried(b).0))), false)

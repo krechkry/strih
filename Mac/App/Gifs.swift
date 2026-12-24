@@ -52,7 +52,7 @@ extension Session {
     /// Over the video at the playhead, for three seconds. A dance lasts whole rounds. `at` and `lane`: where the hand let go
     /// of it, there or on the nearest free track above.
     func addGif(_ g: GifItem, at: Double? = nil, lane: Int? = nil) {
-        guard !p.placedClips.isEmpty || !p.overlays.isEmpty else { return Desk.shared.say(L("Put a shot into the video first.", "Nejdřív dej do videa nějaký záběr.")) }
+        guard !p.placedClips.isEmpty || !p.overlays.isEmpty else { return Desk.shared.say(L("Put a shot into the video first.", "Nejdřív dej do videa nějaký záběr."), bad: true) }
         // (in the marked part it is there for all of it)
         let r = at == nil ? part : nil, t = r?.lowerBound ?? stage.grid(at.map { max(0, $0) } ?? min(stage.time, max(0, p.duration - 0.5))), id = UUID(), name = L("Add a GIF", "Přidat GIF")
         let room = max(0.5, p.duration - t)

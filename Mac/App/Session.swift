@@ -80,7 +80,14 @@ final class Session {
     /// The folders of every project closed in what was found, and the one that has to come into view.
     var shutNow: Set<AtHand.Folder> = []
     var reveal: AtHand.Folder?
-    private func narrow() { closedNow = []; shutNow = []; shelfPick.formIntersection(shown.map(\.file)); folderPick = [] }
+    /// The panel is so low that only a row or two of it is seen.
+    var isLow = false
+    private func narrow() {
+        (closedNow, shutNow, folderPick) = ([], [], [])
+        guard !shelfPick.isEmpty else { return }
+        let gifs = gifsShown.flatMap(\.some).map(\.file)
+        shelfPick.formIntersection(shown.map(\.file) + ownShown.map(\.file) + gifs)
+    }
     var shut: Set<UUID> { get { isNarrow ? closedNow : closed } set { if isNarrow { closedNow = newValue } else { closed = newValue } } }
     /// Folders of the panel that are closed.
     var closed: Set<UUID> = [] { didSet { if closed != oldValue { keepShots() } } }
@@ -413,14 +420,16 @@ final class Session {
         wantCopies()
     }
 
-    var canUndo: Bool { !doc.undoStack.isEmpty || work != nil }
+    var canUndo: Bool { !doc.undoStack.isEmpty || work != nil || AtHand.shared.back(in: self) != nil }
     var canRedo: Bool { !doc.redoStack.isEmpty }
-    var undoName: String? { doc.undoWhat }
+    var undoName: String? { AtHand.shared.back(in: self)?.name ?? doc.undoWhat }
     var redoName: String? { doc.redoWhat }
 
     /// While something is being made (a clip turned backwards), the step back is not to make it.
     func undo() {
         if let w = work { w.task?.cancel(); work = nil; return }
+        // (what was done last with things of every project isn't a part of this one)
+        if AtHand.shared.goBack(in: self) { return }
         step { _ = try $0.undo() }
     }
     func redo() { step { _ = try $0.redo() } }
@@ -538,7 +547,7 @@ final class Session {
         guard let k = every.firstIndex(where: { $0.file == file }) else {
             guard var x = AtHand.shared.shots.first(where: { $0.file == file }) else { return }
             change(&x)
-            return AtHand.shared.change(file) { ($0.from, $0.to) = (x.from, x.to) }
+            return AtHand.shared.change(file, L("Pick a part", "Vybrat část")) { ($0.from, $0.to) = (x.from, x.to) }
         }
         change(&every[k])
         showShots()

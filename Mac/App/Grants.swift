@@ -102,7 +102,7 @@ final class Grants {
 
     /// Everything that is on the screen: the open project with its footage, or the videos of all projects.
     private var files: Set<String> {
-        if let s = Desk.shared.session { return s.p.neededFiles.union(s.shots.map(\.file)) }
+        if let s = Desk.shared.session { return s.p.neededFiles.union(s.shots.map(\.file)).union(AtHand.shared.things.map(\.file)) }
         return Desk.shared.projects.reduce(into: []) { $0.formUnion($1.neededFiles) }
     }
 

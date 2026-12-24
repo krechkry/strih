@@ -84,7 +84,7 @@ struct LookTile: View {
             if small { Text(name).font(.system(size: 11)).foregroundStyle(Ink.text).lineLimit(1) }
             else { Text(name).font(.system(size: 12, weight: picked ? .semibold : .regular)).foregroundStyle(picked ? Ink.text : Ink.soft).lineLimit(1) }
         }
-        .contentShape(Rectangle()).onHover { from = $0 ? Date() : nil }
+        .contentShape(Rectangle()).mouseOver { from = $0 ? Date() : nil }
         .task(id: key) {
             let d = draw, t = still
             image = await Task.detached(priority: .userInitiated) { d(t).flatMap(LookShot.make) }.value

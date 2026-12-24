@@ -48,11 +48,14 @@ struct ShotsPanel: View {
     private var used: Set<String> { s.p.mediaFiles }
 
     var body: some View {
+        let more = AtHand.Folder.allCases.reduce(0) { $0 + (s.count($1) ?? 0) }
         let used = used, shown = s.shown, some = s.filter.isOn || !s.looked.isEmpty, n = s.shots.filter { used.contains($0.file) }.count, all = Tongue.count(s.shots.count, ("shot", "shots"), ("záběr", "záběry", "záběrů"))
         VStack(spacing: 0) {
             HStack(spacing: 2) {
                 ViewThatFits(in: .horizontal) {
-                    Text(s.shots.isEmpty ? L("No footage yet", "Zatím žádné záběry") : some ? L("\(shown.count) of \(all)", "\(shown.count) z \(all)") : all + L(", \(n) in the video", ", ve videu \(n)"))
+                    // (a search that found something only among the things of every project)
+                    if some, shown.isEmpty, more > 0 { Text(L("Found: \(more)", "Nalezeno: \(more)")) }
+                    else { Text(s.shots.isEmpty ? L("No footage yet", "Zatím žádné záběry") : some ? L("\(shown.count) of \(all)", "\(shown.count) z \(all)") : all + L(", \(n) in the video", ", ve videu \(n)")) }
                     Text(s.shots.isEmpty ? L("No footage yet", "Zatím žádné záběry") : some ? L("\(shown.count) of \(s.shots.count)", "\(shown.count) z \(s.shots.count)") : all)
                 }.font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.soft).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 if s.shots.count > 1 { OrderMenu(s: s) }
@@ -62,7 +65,7 @@ struct ShotsPanel: View {
                 }
                 Button { s.chooseFiles() } label: { Label(L("Add", "Přidat"), systemImage: "plus") }.buttonStyle(Plain()).help(Act.add.hint()).padding(.leading, 4)
             }.padding(.horizontal, 12).padding(.bottom, 8)
-            if s.shots.count > 1 || !s.doc.shelf.folders.isEmpty || !s.looked.isEmpty || !AtHand.shared.open.isEmpty { ShelfTools(s: s) }
+            if !s.shots.isEmpty || !s.doc.shelf.folders.isEmpty || !s.looked.isEmpty { ShelfTools(s: s) }
             FilterRow(s: s, used: used)
             PreparingRow(s: s)
             if shown.isEmpty, s.isNarrow, AtHand.Folder.allCases.allSatisfy({ s.count($0) == nil }) {
@@ -216,18 +219,21 @@ private struct ShotMenu: View {
 struct ShotCell: View {
     let s: Session, shot: Shot, used: Bool
     @State private var at: Double?
+    /// Since when the mouse is over it.
+    @State private var from: Date?
     @State private var width: CGFloat = 100
     var body: some View {
-        let bad = Grants.shared.bad[shot.file], picked = s.shelfPick.contains(shot.file)
+        let bad = Grants.shared.bad[shot.file], picked = s.shelfPick.contains(shot.file), isGif = shot.clip?.loop != nil
         VStack(alignment: .leading, spacing: 4) {
             ShotPicture(shot: shot, at: at ?? shot.from ?? min(1, shot.length / 2))
+                .overlay { if isGif, let from { MovingGif(shot: shot, from: from) } }
                 .frame(maxWidth: .infinity).frame(height: 62).clipped()
                 .overlay(alignment: .bottomLeading) { marks }
                 .overlay(alignment: .topTrailing) {
                     if used { Image(systemName: "checkmark").font(.system(size: 8, weight: .heavy)).foregroundStyle(Ink.onLime).frame(width: 16, height: 16).background(Circle().fill(Ink.lime)).padding(5) }
                 }
                 .overlay(alignment: .topLeading) {
-                    if at != nil {
+                    if from != nil {
                         Button { s.put([shot], at: s.stage.time, how: .insert) } label: { Image(systemName: "plus").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(width: 20, height: 20).background(Circle().fill(.black.opacity(0.65))) }
                             .buttonStyle(.plain).padding(4).help(Act.insert.hint(L("Into the video at the playhead", "Do videa na playhead"))).accessibilityLabel(L("Insert", "Vložit"))
                     }
@@ -236,11 +242,12 @@ struct ShotCell: View {
                 .clipShape(RoundedRectangle(cornerRadius: 7))
                 .overlay(RoundedRectangle(cornerRadius: 7).stroke(picked ? Ink.pick : Ink.line, lineWidth: picked ? 2 : 1))
                 .background(GeometryReader { g in Color.clear.onAppear { width = g.size.width }.onChange(of: g.size.width) { _, w in width = w } })
+                .mouseOver { from = $0 ? Date() : nil }
                 .onContinuousHover { h in if case .active(let p) = h, shot.kind != .photo { at = shot.length * Double(min(max(0, p.x / width), 1)); Hovered.shot = (shot.file, at!) } else { at = nil; Hovered.shot = nil } }
             if s.naming == shot.file { NameField(name: shot.name) { s.rename(shot.file, $0) } stop: { s.naming = nil }.padding(.top, -4) } else { HStack(spacing: 4) {
                 Text(shot.name).lineLimit(1).truncationMode(.middle).foregroundStyle(Ink.text)
                 Spacer(minLength: 0)
-                if shot.kind == .photo { Image(systemName: "photo").foregroundStyle(Ink.faint) } else { Text((at ?? ((shot.to ?? shot.length) - (shot.from ?? 0))).clock).foregroundStyle(Ink.faint).monospacedDigit() }
+                if isGif { Text("GIF").foregroundStyle(Ink.faint) } else if shot.kind == .photo { Image(systemName: "photo").foregroundStyle(Ink.faint) } else { Text((at ?? ((shot.to ?? shot.length) - (shot.from ?? 0))).clock).foregroundStyle(Ink.faint).monospacedDigit() }
             }.font(.system(size: 11)) }
         }
         .contentShape(Rectangle())
@@ -295,7 +302,7 @@ struct ShotRow: View {
             if let r = Grants.shared.bad[shot.file] { Image(systemName: r.icon).foregroundStyle(Ink.warn) }
             if s.order == .taken, let d = shot.taken { Text(d.short).font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.faint).lineLimit(1) }
             if used { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.pick) }
-            if shot.kind == .photo { Image(systemName: "photo").font(.system(size: 11)).foregroundStyle(Ink.faint) } else { Text(shot.long).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.faint) }
+            if shot.clip?.loop != nil { Text("GIF").font(.system(size: 11)).foregroundStyle(Ink.faint) } else if shot.kind == .photo { Image(systemName: "photo").font(.system(size: 11)).foregroundStyle(Ink.faint) } else { Text(shot.long).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.faint) }
         }
         .padding(.horizontal, 7).frame(height: 36).onHover { over = $0 }
         .background(RoundedRectangle(cornerRadius: 6).fill(picked ? Ink.raised : .clear)).contentShape(Rectangle())

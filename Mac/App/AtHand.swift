@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import SwiftUI
 @testable import Bombocut
 
@@ -22,42 +23,98 @@ final class AtHand {
         }
     }
 
-    private(set) var things: [OwnThing] = [] { didSet { shots = things.map(Shot.init); names = Set(things.map(\.file)) } }
+    /// Also what was deleted since the app started: a step back returns it.
+    private var all: [OwnThing] = [] { didSet { tell() } }
+    private(set) var things: [OwnThing] = []
     /// The same, as the panel and the timeline take them.
     private(set) var shots: [Shot] = []
     @ObservationIgnored private var names: Set<String> = []
     func has(_ file: String) -> Bool { names.contains(file) }
+    private func tell() {
+        things = all.filter { $0.gone == nil }
+        shots = things.map(Shot.init)
+        names = Set(things.map(\.file))
+    }
 
-    private static let openKey = "macAtHand"
+    /// Where projects, their steps back and their lists of footage are.
+    static var places: [URL] { [Paths.projects, Desk.shared.store.root, ShotList.folder] }
+
+    private static let openKey = "macAtHand", lastKey = "macAtHandLast"
     var open: Set<Folder> { didSet { UserDefaults.standard.set(open.map(\.rawValue), forKey: Self.openKey) } }
 
     private init() {
         open = Set((UserDefaults.standard.stringArray(forKey: Self.openKey) ?? []).compactMap(Folder.init))
-        things = OwnThing.load()
-        shots = things.map(Shot.init)   // (nothing tells about a change made in here)
-        names = Set(things.map(\.file))
+        all = OwnThing.load(gone: true)
+        tell()   // (nothing tells about a change made in here)
+        let old = Set(all.filter { $0.gone != nil }.map(\.file))
+        if !old.isEmpty { Task { await clean(old) } }
     }
 
-    private func keep(_ all: [OwnThing]) throws {
-        try OwnThing.save(all)
-        things = all
+    /// What was deleted the last time goes for good. The file stays as long as any project says its name, in a step back too.
+    private func clean(_ old: Set<String>) async {
+        let places = Self.places, used = await Task.detached(priority: .utility) { OwnThing.used(old, in: places) }.value
+        guard (try? keep(all.filter { !old.contains($0.file) })) != nil else { return }
+        Files.forget(old.subtracting(used))
+    }
+
+    private func keep(_ new: [OwnThing]) throws {
+        try OwnThing.save(new)
+        all = new
+    }
+
+    // MARK: A step back
+
+    /// What was done with the things last, while nothing else was done in the project: a step back takes this first.
+    struct Back { let project: UUID, rev: Int, name: String, was: [OwnThing] }
+    private var backs: [Back] = []
+    func back(in s: Session) -> Back? { backs.last.flatMap { $0.project == s.id && $0.rev == s.doc.rev ? $0 : nil } }
+    private func note(_ name: String, _ was: [OwnThing]) {
+        guard let s = Desk.shared.session else { return }
+        if back(in: s) == nil { backs = [] }
+        backs.append(Back(project: s.id, rev: s.doc.rev, name: name, was: was))
+    }
+    func goBack(in s: Session) -> Bool {
+        guard let b = back(in: s) else { return false }
+        backs.removeLast()
+        let old = Dictionary(uniqueKeysWithValues: b.was.map { ($0.file, $0) }), here = names
+        do { try keep(all.map { old[$0.file] ?? $0 }) } catch { Desk.shared.say(inWords(error), bad: true); return true }
+        for t in b.was where Files.came(t.file) != t.name { Files.rename(t.file, t.name, made: true) }
+        s.shelfPick = s.shelfPick.filter { s.shot($0) != nil || GifItem.of($0) != nil }
+        let more = things.filter { !here.contains($0.file) }, less = b.was.filter { here.contains($0.file) && !names.contains($0.file) }
+        func what(_ l: [OwnThing]) -> String { l.count == 1 ? l[0].name : Tongue.count(l.count, ("thing", "things"), ("věc", "věci", "věcí")) }
+        if !more.isEmpty { Desk.shared.say(L("Back in My things: \(what(more)).", "Zpátky v Mých věcech: \(what(more)).")) }
+        else if !less.isEmpty { Desk.shared.say(L("Out of My things again: \(what(less)).", "Z Mých věcí zase pryč: \(what(less)).")) }
+        return true
     }
 
     // MARK: Adding
 
     /// Footage of a project becomes one of the things: a copy of its own, so nothing happens to it with the project.
-    func add(_ some: [Shot]) async throws -> [OwnThing] {
-        var new: [OwnThing] = []
-        for s in some where !things.contains(where: { $0.origin == s.file }) {
+    /// `missed`: what can't be copied, with the reason.
+    func add(_ some: [Shot], _ how: (Double) -> Void = { _ in }) async throws -> (new: [OwnThing], missed: [(name: String, why: String)]) {
+        var new: [OwnThing] = [], missed: [(name: String, why: String)] = []
+        for (k, s) in some.enumerated() where !things.contains(where: { $0.origin == s.file }) {
+            how(Double(k) / Double(some.count))
             let from = Paths.mediaURL(s.file).resolvingSymlinksInPath()
             let file = (s.isClear ? Clip.clearName : s.clip?.loop != nil ? "gif-" : "") + UUID().uuidString + "." + (from.pathExtension.isEmpty ? "mov" : from.pathExtension), to = Paths.mediaURL(file)
-            try await Task.detached(priority: .userInitiated) { try FileManager.default.copyItem(at: from, to: to) }.value
+            do {
+                let r = Reading.of(s.file)
+                guard r == .fine else { missed.append((s.name, r.why)); continue }
+                try await Task.detached(priority: .userInitiated) { try FileManager.default.copyItem(at: from, to: to) }.value
+                try Task.checkCancellation()
+            } catch {
+                // (no half of a file stays)
+                Files.forget([file])
+                if error is CancellationError { Files.forget(Set(new.map(\.file))); throw error }
+                missed.append((s.name, inWords(error)))
+                continue
+            }
             var t = OwnThing(s)
             (t.file, t.origin) = (file, s.file)
             t.clip?.mediaFile = file
             new.append(t)
         }
-        return try take(new)
+        return (try take(new), missed)
     }
 
     /// Files from the Finder. `print`: what says it is the same file.
@@ -76,39 +133,41 @@ final class AtHand {
         return "\(u.path) \(v?.fileSize ?? 0) \(v?.contentModificationDate?.timeIntervalSince1970 ?? 0)"
     }
 
-    private func take(_ new: [OwnThing]) throws -> [OwnThing] {
+    private func take(_ some: [OwnThing]) throws -> [OwnThing] {
+        // (somebody was quicker while it was copied)
+        let twice = some.filter { t in t.origin != nil && things.contains { $0.origin == t.origin } }, new = some.filter { !twice.contains($0) }
+        if !twice.isEmpty { Files.forget(Set(twice.map(\.file))) }
         guard !new.isEmpty else { return [] }
-        var n = things.map(\.number).max() ?? 0
-        let all = new.map { t in var t = t; n += 1; t.number = n; return t }
-        do { try keep(things + all) } catch { Files.forget(Set(all.map(\.file))); throw error }
+        // (a number isn't given twice, a model may still remember the one that had it)
+        var n = max(UserDefaults.standard.integer(forKey: Self.lastKey), all.map(\.number).max() ?? 0)
+        let some = new.map { t in var t = t; n += 1; t.number = n; return t }
+        do { try keep(all + some) } catch { Files.forget(Set(some.map(\.file))); throw error }
+        UserDefaults.standard.set(n, forKey: Self.lastKey)
         // (they are the app's copies: a project that uses one doesn't get it into its own list)
-        for t in all { Files.rename(t.file, t.name, made: true) }
-        return all
+        for t in some { Files.rename(t.file, t.name, made: true) }
+        note(L("Add to My things", "Přidat do Mých věcí"), some.map { t in var t = t; t.gone = Date(); return t })
+        return some
     }
 
     // MARK: Changing
 
-    func change(_ file: String, _ how: (inout OwnThing) -> Void) {
-        guard let k = things.firstIndex(where: { $0.file == file }) else { return }
-        var all = things
-        how(&all[k])
-        guard all != things else { return }
-        do { try keep(all) } catch { return Desk.shared.say(inWords(error), bad: true) }
-        if Files.came(file) != all[k].name { Files.rename(file, all[k].name, made: true) }
+    func change(_ file: String, _ what: String, _ how: (inout OwnThing) -> Void) {
+        guard let k = all.firstIndex(where: { $0.file == file }) else { return }
+        var new = all
+        how(&new[k])
+        guard new != all else { return }
+        let was = all[k]
+        do { try keep(new) } catch { return Desk.shared.say(inWords(error), bad: true) }
+        if Files.came(file) != new[k].name { Files.rename(file, new[k].name, made: true) }
+        note(what, [was])
     }
 
-    /// Out of the folder. The file stays as long as any project says its name, in a step back too.
-    @discardableResult
-    func remove(_ files: Set<String>) -> Task<Void, Never>? {
-        let gone = files.intersection(names)
-        guard !gone.isEmpty else { return nil }
-        do { try keep(things.filter { !gone.contains($0.file) }) } catch { Desk.shared.say(inWords(error), bad: true); return nil }
-        return Task {
-            await Desk.shared.session?.written()
-            let places = [Paths.projects, Desk.shared.store.root, ShotList.folder]
-            let free = await Task.detached(priority: .utility) { gone.filter { !OwnThing.isUsed($0, in: places) } }.value
-            Files.forget(free.filter { !has($0) })
-        }
+    /// Out of the folder. The files go when the app starts again (`clean`).
+    func remove(_ files: Set<String>) {
+        let was = things.filter { files.contains($0.file) }
+        guard !was.isEmpty else { return }
+        do { try keep(all.map { t in var t = t; if files.contains(t.file) { t.gone = t.gone ?? Date() }; return t }) } catch { return Desk.shared.say(inWords(error), bad: true) }
+        note(L("Delete from My things", "Smazat z Mých věcí"), was)
     }
 }
 
@@ -126,9 +185,17 @@ extension Shot {
     var isClear: Bool { Clip.isClear(file) }
     /// In a small picture all of it is shown, not only its middle: a logo and a GIF.
     var isWhole: Bool { isClear || clip?.loop != nil }
-    /// It goes over the video, not into it: a see-through picture (after the end there is nothing it could lie over), and
-    /// a GIF unless the hand puts it somewhere else.
-    func isMark(_ how: Session.Put) -> Bool { isClear && how != .end || clip?.loop != nil && how == .insert }
+    /// It goes over the video, not into it. (After the end there is nothing it could lie over.)
+    func isMark(_ how: Session.Put) -> Bool { isWhole && how != .end }
+    /// What one of the person's own things is looked for by, in both languages.
+    var words: String {
+        let what = switch kind {
+        case .sound: "zvuk sound"
+        case .video: "video"
+        case .photo: isClear ? "logo obrázek picture" : clip?.loop != nil ? "gif" : "fotka photo obrázek picture"
+        }
+        return name + " " + what
+    }
 }
 
 extension GifItem {
@@ -160,7 +227,7 @@ extension Session {
     var ownShown: [Shot] {
         guard !filter.unused else { return [] }
         let all = order.sorted(AtHand.shared.shots, back: orderBack).filter { filter.kind == nil || $0.kind == filter.kind }
-        return Self.found(all, looked, in: .mine) { $0.name }
+        return Self.found(all, looked, in: .mine, \.words)
     }
     var gifsShown: [(title: String, some: [GifItem])] {
         guard !filter.unused, filter.kind == nil || filter.kind == .photo else { return [] }
@@ -215,30 +282,47 @@ extension Session {
     func toMine(_ some: [Shot]) {
         let some = some.filter { area($0.file) == .project }
         guard !some.isEmpty else { return }
-        // (a file on another disk is really copied then, that one has to be meant)
-        let far = some.reduce(0) { n, s in
-            let u = Paths.mediaURL(s.file)
-            guard (try? FileManager.default.destinationOfSymbolicLink(atPath: u.path)) != nil else { return n }
-            return n + ((try? u.resolvingSymlinksInPath().resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+        let far = Self.far(some.map { Paths.mediaURL($0.file).resolvingSymlinksInPath() })
+        guard Self.meant(far) else { return }
+        func go(_ w: Work?) async throws {
+            let (new, missed) = try await AtHand.shared.add(some) { w?.part = $0 }
+            took(new, of: some.count, missed)
         }
-        if far > 1_000_000_000 {
-            let size = ByteCountFormatter.string(fromByteCount: Int64(far), countStyle: .file)
-            guard Self.sure(L("Copy \(size) to this Mac?", "Zkopírovat na Mac \(size)?"), L("My things are copies of their own, so they work even without the disk they came from.", "Moje věci jsou vlastní kopie, takže fungují i bez disku, ze kterého jsou."), L("Copy", "Zkopírovat")) else { return }
-        }
-        Task { do { took(try await AtHand.shared.add(some), of: some.count) } catch { Desk.shared.say(inWords(error), bad: true) } }
+        // (on the same disk it is done at once)
+        if far > 50_000_000 { return work(L("Copying to My things", "Kopíruju do Mých věcí")) { try await go($0) } }
+        Task { do { try await go(nil) } catch { Desk.shared.say(inWords(error), bad: true) } }
     }
     /// Files from the Finder dropped on the folder.
     func toMine(_ urls: [URL]) {
         let files = Bringing.take(urls)
         guard !files.isEmpty else { return Desk.shared.say(L("There is nothing in it I can put into a video.", "Nic z toho do videa dát nejde."), bad: true) }
-        Task { do { took(try await AtHand.shared.add(files), of: files.count) } catch { Desk.shared.say(inWords(error), bad: true) } }
+        guard Self.meant(Self.far(files)) else { return }
+        Task { do { took(try await AtHand.shared.add(files), of: files.count, []) } catch { Desk.shared.say(inWords(error), bad: true) } }
     }
-    private func took(_ new: [OwnThing], of n: Int) {
+    /// How much of it is on another disk: that is really copied and takes room.
+    private static func far(_ files: [URL]) -> Int {
+        let here = try? Paths.media.resourceValues(forKeys: [.volumeURLKey]).volume
+        return files.reduce(0) { n, u in
+            let v = try? u.resourceValues(forKeys: [.volumeURLKey, .fileSizeKey])
+            return v?.volume == here ? n : n + (v?.fileSize ?? 0)
+        }
+    }
+    private static func meant(_ far: Int) -> Bool {
+        guard far > 1_000_000_000 else { return true }
+        let size = ByteCountFormatter.string(fromByteCount: Int64(far), countStyle: .file)
+        return sure(L("Copy \(size) to this Mac?", "Zkopírovat na Mac \(size)?"), L("My things are copies of their own, so they work even without the disk they came from.", "Moje věci jsou vlastní kopie, takže fungují i bez disku, ze kterého jsou."), L("Copy", "Zkopírovat"))
+    }
+    private func took(_ new: [OwnThing], of n: Int, _ missed: [(name: String, why: String)]) {
+        if !new.isEmpty { AtHand.shared.open.insert(.mine) }
+        if let (name, why) = missed.first {
+            let rest = new.isEmpty ? "" : L(" The others are in My things.", " Ostatní jsou v Mých věcech.")
+            let who = missed.count == 1 ? name : L("\(name) and \(missed.count - 1) more", "\(name) a další (\(missed.count - 1))")
+            return Desk.shared.say(L("Not copied: \(who). \(why).", "Nezkopírováno: \(who). \(why).") + rest, bad: true)
+        }
         guard !new.isEmpty else {
             if Desk.shared.says?.bad != true { Desk.shared.say(n == 1 ? L("It is in My things already.", "V Mých věcech už to je.") : L("They are in My things already.", "V Mých věcech už jsou.")) }
             return
         }
-        AtHand.shared.open.insert(.mine)
         let what = new.count == 1 ? new[0].name : Tongue.count(new.count, ("thing", "things"), ("věc", "věci", "věcí"))
         Desk.shared.say(L("In My things: \(what). You have it in every project now.", "V Mých věcech: \(what). Teď to máš v každém projektu."))
     }
@@ -308,16 +392,44 @@ struct AtHandRow: View {
     }
 }
 
-/// Folders that are below what can be seen: they are still at hand.
+/// One of the two in a low window, where the strip has no room.
+struct AtHandButton: View {
+    let s: Session, f: AtHand.Folder
+    var body: some View {
+        let aimed = s.landing == .folder(f.id)
+        Button { s.open(f) } label: { Image(systemName: f.icon).foregroundStyle(aimed ? Ink.pick : Ink.soft) }.buttonStyle(Plain(bare: true))
+            .background(RoundedRectangle(cornerRadius: 6).fill(aimed ? Ink.pick.opacity(0.18) : .clear))
+            .onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s, into: AtHand.Folder.mine.id, still: true))
+            .help(f.name + "\n" + f.about).accessibilityLabel(f.name)
+    }
+}
+
+/// Folders that are below what can be seen: they are still at hand. `past`: the footage of the project is all above.
 struct AtHandStrip: View {
-    let s: Session, some: [AtHand.Folder]
+    let s: Session, some: [AtHand.Folder], past: Bool
     var body: some View {
         HStack(spacing: 6) {
+            if past { Back(count: s.shown.count) }
             ForEach(some, id: \.self) { f in if let n = s.count(f) { Chip(s: s, f: f, count: n) } }
         }
         .padding(.horizontal, 10).frame(maxWidth: .infinity).frame(height: 38).background(Ink.panel).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
         .contentShape(Rectangle())
         .onDrop(of: ShelfDrop.types, delegate: ShelfDrop(s: s, into: AtHand.Folder.mine.id, still: true))
+    }
+    private struct Back: View {
+        let count: Int
+        @State private var over = false
+        var body: some View {
+            Button { ShelfScroll.shared.go(0, slowly: true) } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "arrow.up").font(.system(size: 10, weight: .bold)).foregroundStyle(Ink.soft)
+                    Text(L("Footage", "Záběry")).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text("\(count)").font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.faint)
+                }
+                .padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 26)
+                .background(RoundedRectangle(cornerRadius: 6).fill(over ? Ink.raised : Ink.control)).contentShape(Rectangle())
+            }.buttonStyle(.plain).onHover { over = $0 }.help(L("Back to the footage of this project", "Zpátky na záběry projektu")).accessibilityLabel(L("Back to the footage of this project", "Zpátky na záběry projektu"))
+        }
     }
     private struct Chip: View {
         let s: Session, f: AtHand.Folder, count: Int
@@ -350,7 +462,7 @@ struct GifCell: View {
                         .buttonStyle(.plain).padding(4).help(L("Over the video at the playhead", "Do obrazu na playhead")).accessibilityLabel(L("Insert", "Vložit"))
                 }
             }
-            .contentShape(Rectangle()).onHover { over = $0 }
+            .contentShape(Rectangle()).mouseOver { over = $0 }
             .onTapGesture(count: 2) { s.addGif(g) }
             .simultaneousGesture(TapGesture().onEnded { Keys.leaveText(); s.picked = []; s.shelfPick = [g.file] })
             .onDrag { Held.take(.always, [g.file]) } preview: {
@@ -360,6 +472,46 @@ struct GifCell: View {
                 }.padding(6).background(RoundedRectangle(cornerRadius: 8).fill(Ink.raised))
             }
             .contextMenu { Button(L("Insert at the playhead", "Vložit na playhead")) { s.addGif(g) } }
+    }
+}
+
+/// A GIF of the person's own moves under the mouse too: its frames are made then and forgotten later.
+@MainActor @Observable
+final class GifFrames {
+    static let shared = GifFrames()
+    private var all: [String: [CGImage]] = [:]
+    @ObservationIgnored private var asked: Set<String> = []
+    func frames(_ s: Shot) -> [CGImage] {
+        if let f = all[s.file] { return f }
+        guard asked.insert(s.file).inserted, let loop = s.clip?.loop, loop > 0 else { return [] }
+        Task {
+            let made = await Self.made(s.file, loop)
+            if all.count > 12 { all = [:]; asked = [s.file] }
+            if made.isEmpty { asked.remove(s.file) } else { all[s.file] = made }
+        }
+        return []
+    }
+    private nonisolated static func made(_ file: String, _ loop: Double) async -> [CGImage] {
+        let g = AVAssetImageGenerator(asset: AVURLAsset(url: Paths.mediaURL(file))), n = max(2, min(48, Int(loop * 15)))
+        g.maximumSize = CGSize(width: 320, height: 320)
+        (g.requestedTimeToleranceBefore, g.requestedTimeToleranceAfter) = (.zero, .zero)
+        var out: [(Double, CGImage)] = []
+        for await r in g.images(for: (0..<n).map { CMTime(seconds: loop * (Double($0) + 0.5) / Double(n), preferredTimescale: 600) }) {
+            if let i = try? r.image { out.append((r.requestedTime.seconds, i)) }
+        }
+        return out.sorted { $0.0 < $1.0 }.map(\.1)
+    }
+}
+struct MovingGif: View {
+    let shot: Shot, from: Date
+    var body: some View {
+        let some = GifFrames.shared.frames(shot), loop = max(0.1, shot.clip?.loop ?? 1)
+        if !some.isEmpty {
+            SwiftUI.TimelineView(.animation(minimumInterval: 1.0 / 15)) { t in
+                let at = max(0, t.date.timeIntervalSince(from)).truncatingRemainder(dividingBy: loop) / loop
+                Ink.control.overlay { Image(decorative: some[min(some.count - 1, Int(at * Double(some.count)))], scale: 2).resizable().aspectRatio(contentMode: .fit).padding(4) }
+            }
+        }
     }
 }
 

@@ -100,7 +100,8 @@ struct ShotPicture: View {
     var at: Double
     var body: some View {
         // (an overlay: a picture that fills would push its neighbours away)
-        Ink.control.overlay {
+        // (black and white both are seen on the grey behind a logo, in the light and the dark look)
+        (shot.isClear ? Color(white: 0.5) : Ink.control).overlay {
             if shot.kind == .sound { Image(systemName: "waveform").font(.system(size: 20)).foregroundStyle(Ink.soft) }
             else if let i = ShotFrames.shared.image(shot.file, at) { Image(nsImage: i).resizable().aspectRatio(contentMode: shot.isWhole ? .fit : .fill).padding(shot.isWhole ? 4 : 0) }
         }.clipped()

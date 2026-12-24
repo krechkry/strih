@@ -55,6 +55,8 @@ struct Sorts: Equatable {
     var of: [UUID: TrackKind] = [:]
     /// GIFs, arrows and logos among the texts, photos among the illustrations.
     var gifs: Set<UUID> = [], photos: Set<UUID> = []
+    /// Tracks with only GIFs and logos on them ("V2").
+    var marks: Set<String> = []
     /// Tracks with only one kind of things on them, by their number.
     var pictures: [Int: TrackKind] = [1: .video]
     var sounds: [Int: TrackKind] = [:]
@@ -109,7 +111,10 @@ extension Project {
         for o in overlays { on[Self.name(lane[o.id] ?? 2), default: []].append((o.id, o.duration)) }
         for a in audio { on[Self.name(ear[a.id] ?? 1, sound: true), default: []].append((a.id, a.duration)) }
         order += Set(lane.values).subtracting([1]).sorted().map { Self.name($0) } + Set(ear.values).sorted().map { Self.name($0, sound: true) }
-        let own = tracks?.names ?? [:]
+        let own = tracks?.names ?? [:], logos = Set(overlays.filter { o in
+            if case .image = o.kind { return true }
+            return o.kind.mediaFile.map(Clip.isClear) ?? false
+        }.map(\.id))
         var used: [String: Int] = [:]
         for n in own.values { used[n, default: 0] += 1 }
         for t in order {
@@ -118,10 +123,17 @@ extension Project {
             for x in some { sum[s.of[x.id] ?? .video, default: 0] += x.long }
             let k = t == "V1" ? TrackKind.video : sum.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }?.key ?? .video
             s.most[t] = k
-            if let n = own[t] { s.names[t] = n; continue }
+            if let n = own[t] {
+                if k == .texts, Set(some.filter { s.of[$0.id] == k }.map(\.id)).isSubset(of: s.gifs) { s.marks.insert(t) }
+                s.names[t] = n
+                continue
+            }
             let mine = some.filter { s.of[$0.id] == k }.map(\.id), few = Set(mine)
             var n = k.name
-            if k == .texts, few.isSubset(of: s.gifs) { n = L("GIFs", "GIFy") } else if k == .texts, few.isDisjoint(with: s.gifs) { n = L("Texts", "Texty") }
+            if k == .texts, few.isSubset(of: s.gifs) {
+                s.marks.insert(t)
+                n = few.isSubset(of: logos) ? L("Logos", "Loga") : few.isDisjoint(with: logos) ? L("GIFs", "GIFy") : L("GIFs and logos", "GIFy a loga")
+            } else if k == .texts, few.isDisjoint(with: s.gifs) { n = L("Texts", "Texty") }
             if k == .pictures, few.isSubset(of: s.photos) { n = L("Photos", "Fotky") }
             used[n, default: 0] += 1
             s.names[t] = used[n]! > 1 ? n + " \(used[n]!)" : n

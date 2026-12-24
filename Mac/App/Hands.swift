@@ -114,7 +114,7 @@ extension Session {
         let lane: Int = if case .track(let n, _) = how { n } else if onTop { p.freeLane(at...(at + max(0.1, length))) } else { 1 }
         if !clips.isEmpty, p.lockedLane(lane) { return sayLocked(p.trackName(lane)) }
         if !sounds.isEmpty, let sound, p.lockedLane(sound, sound: true) { return sayLocked(p.trackName(sound, sound: true)) }
-        let shape = first ? new.first { $0.kind != .sound }?.size : nil
+        let shape = first ? new.first { $0.kind != .sound && !$0.isWhole }?.size : nil
         let ok = arrange(L("Add footage", "Přidat záběr")) { q in
             if let shape { q.canvas = Media.canvas(for: shape) }
             switch how {
