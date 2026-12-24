@@ -186,6 +186,7 @@ struct Root: View {
             if over { DropGlow().allowsHitTesting(false) }
             if let u = desk.asked { AskCard(desk: desk, urls: u) }
             if let r = desk.reel { ReelCard(desk: desk, shots: r) }
+            if let v = desk.vlog { VlogCard(desk: desk, shots: v) }
             if let b = desk.bringing { BringCard(b: b) }
             FolderQuestion()
             if let f = desk.finder { FinderView(f: f) }

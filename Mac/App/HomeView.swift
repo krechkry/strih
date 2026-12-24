@@ -1,10 +1,13 @@
 import AVFoundation
 import SwiftUI
+import UniformTypeIdentifiers
 @testable import Bombocut
 
 struct HomeView: View {
     let desk: Desk
     private var first: Bool { desk.projects.isEmpty && desk.tab == .projects }
+    /// How much room the row of starts has: all six in it, or in two rows.
+    @State private var wide: CGFloat = 1216
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,25 +31,25 @@ struct HomeView: View {
     private var welcome: some View {
         GeometryReader { g in
             let w = min(1216, g.size.width - 120), card = (w - 40) / 3
+            // six of them fit without scrolling also in the smallest window
+            let art = min(164, max(76, (g.size.height - 480) / 2))
             VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 20).frame(maxHeight: g.size.height * 0.1)
+                Spacer(minLength: 12).frame(maxHeight: g.size.height * 0.07)
                 Text(L("What are we making today?", "Co dneska stříháme?")).font(.big).foregroundStyle(Ink.text)
                 Text(L("Drop a video anywhere here, or pick one.", "Přetáhni video kamkoliv sem, nebo si vyber."))
-                    .font(.system(size: 15)).foregroundStyle(Ink.soft).padding(.top, 8).padding(.bottom, 34)
-                HStack(spacing: 20) {
-                    ForEach([Start.captions, .reel, .talk]) { StartCard(start: $0, width: card) { desk.choose(for: $0) } }
-                }.fixedSize(horizontal: false, vertical: true)   // all as high as the one with the longest words
-                HStack(spacing: 18) {
-                    Button(L("Choose files…", "Vybrat soubory…")) { desk.chooseAny() }.buttonStyle(Plain(big: true))
-                    Button(L("or start with an empty project", "nebo začít s prázdným projektem")) { desk.begin(.blank, []) }
-                        .buttonStyle(.plain).font(.system(size: 14)).underline().foregroundStyle(Ink.soft)
-                }.padding(.top, 32)
-                Spacer(minLength: 20)
+                    .font(.system(size: 15)).foregroundStyle(Ink.soft).padding(.top, 8).padding(.bottom, 24)
+                Grid(horizontalSpacing: 20, verticalSpacing: 20) {
+                    ForEach([Array(Start.allCases.prefix(3)), Array(Start.allCases.dropFirst(3))], id: \.self) { row in
+                        GridRow { ForEach(row) { StartCard(start: $0, width: card, art: art) { desk.choose(for: $0) } } }
+                    }
+                }.fixedSize(horizontal: false, vertical: true)   // all in a row as high as the one with the longest words
+                Button(L("Choose files…", "Vybrat soubory…")) { desk.chooseAny() }.buttonStyle(Plain(big: true)).padding(.top, 24)
+                Spacer(minLength: 12)
                 HStack {
                     Text(L("Your files stay on this Mac and are never changed.", "Tvoje soubory zůstávají na tomhle Macu a nikdy se nepřepíšou."))
                     Spacer()
                     ClaudeLine(desk: desk)
-                }.font(.body13).foregroundStyle(Ink.faint).padding(.bottom, 26)
+                }.font(.body13).foregroundStyle(Ink.faint).padding(.bottom, 22)
             }
             .frame(width: w, alignment: .leading).frame(maxWidth: .infinity)
         }
@@ -62,9 +65,9 @@ struct HomeView: View {
                     Spacer()
                     ClaudeLine(desk: desk).font(.body13)
                 }.padding(.bottom, 12)
-                HStack(spacing: 20) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: wide > 1120 ? 6 : 3), spacing: 12) {
                     ForEach(Start.allCases) { s in SmallStart(start: s) { desk.choose(for: s) } }
-                }
+                }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
                 Text(L("Yours", "Rozdělané")).font(.head).foregroundStyle(Ink.text).padding(.top, 34).padding(.bottom, 14)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 230, maximum: 330), spacing: 20)], alignment: .leading, spacing: 26) {
                     ForEach(desk.projects) { ProjectCard(desk: desk, p: $0) }
@@ -91,17 +94,17 @@ private struct ClaudeLine: View {
 }
 
 private struct StartCard: View {
-    let start: Start, width: CGFloat
+    let start: Start, width: CGFloat, art: CGFloat
     let go: (Start) -> Void
     @State private var over = false
     var body: some View {
         Button { go(start) } label: {
             VStack(alignment: .leading, spacing: 0) {
-                StartArt(start: start).frame(width: width, height: 188).clipped().background(Ink.control)
+                StartArt(start: start).scaleEffect(min(1, art / 164 + 0.08)).frame(width: width, height: art).clipped().background(Ink.control)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(start.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Ink.text)
                     Text(start.note).font(.body13).foregroundStyle(Ink.soft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                }.padding(.horizontal, 18).padding(.vertical, 15)
+                }.padding(.horizontal, 18).padding(.vertical, 13)
             }
             .frame(width: width, alignment: .leading).frame(maxHeight: .infinity, alignment: .top)
             .background(Ink.panel).clipShape(RoundedRectangle(cornerRadius: 16))
@@ -120,7 +123,23 @@ private struct StartArt: View {
         RoundedRectangle(cornerRadius: 9)
             .fill(LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom))
             .overlay(Image(systemName: icon).font(.system(size: 26, weight: .medium)).foregroundStyle(.white.opacity(0.85)))
-            .frame(width: 80, height: 142).shadow(color: .black.opacity(0.25), radius: 8, y: 5)
+            .frame(width: 74, height: 130).shadow(color: .black.opacity(0.25), radius: 8, y: 5)
+    }
+    /// A lying picture with somebody in it.
+    private func person(_ a: Color, _ b: Color, wide: CGFloat, size: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: 9)
+            .fill(LinearGradient(colors: [a, b], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay(alignment: .bottom) { Image(systemName: "person.fill").font(.system(size: size)).foregroundStyle(.black.opacity(0.3)).offset(y: size * 0.16) }
+            .clipShape(RoundedRectangle(cornerRadius: 9)).frame(width: wide, height: wide * 9 / 16)
+    }
+    /// How loud a voice is along a line.
+    private func voice(_ seed: Int, on: ClosedRange<Double>) -> some View {
+        HStack(spacing: 2.5) {
+            ForEach(0..<46, id: \.self) { k in
+                let x = Double(k) / 46, high = 4 + 13 * abs(sin(Double(k * 7 + seed)) * cos(Double(k) * 0.9 + Double(seed)))
+                Capsule().fill(on.contains(x) ? Ink.pick : Ink.faint.opacity(0.5)).frame(width: 2.5, height: on.contains(x) ? high : 3)
+            }
+        }.frame(height: 18)
     }
     var body: some View {
         switch start {
@@ -131,9 +150,9 @@ private struct StartArt: View {
                 HStack(spacing: 5) {
                     Text(L("this", "tohle")).foregroundStyle(.white)
                     Text(L("talks", "mluví")).foregroundStyle(.black).padding(.horizontal, 5).background(RoundedRectangle(cornerRadius: 4).fill(Color(red: 0.894, green: 1, blue: 0.353)))
-                }.font(.system(size: 17, weight: .heavy)).padding(.bottom, 30)
+                }.font(.system(size: 17, weight: .heavy)).padding(.bottom, 36)
             }
-            .frame(width: 132, height: 200).clipShape(RoundedRectangle(cornerRadius: 12)).offset(y: 16)
+            .frame(width: 132, height: 172).clipShape(RoundedRectangle(cornerRadius: 12)).offset(y: 18)
         case .reel:
             HStack(spacing: 10) {
                 scene(Color(red: 0.23, green: 0.29, blue: 0.5), Color(red: 0.93, green: 0.6, blue: 0.4), "mountain.2.fill")
@@ -149,7 +168,27 @@ private struct StartArt: View {
                 a.append(AttributedString(L(" was just too long and nobody finished it", " byla prostě moc dlouhá a nikdo ji nedokoukal")))
                 return a
             }()).font(.system(size: 15)).lineSpacing(6).foregroundStyle(Ink.faint).padding(.horizontal, 24)
-        case .blank: EmptyView()
+        case .vlog:
+            ZStack {
+                person(Color(red: 0.98, green: 0.75, blue: 0.45), Color(red: 0.36, green: 0.42, blue: 0.62), wide: 206, size: 88)
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(LinearGradient(colors: [Color(red: 0.2, green: 0.45, blue: 0.5), Color(red: 0.86, green: 0.8, blue: 0.55)], startPoint: .top, endPoint: .bottom))
+                    .overlay(Image(systemName: "bicycle").font(.system(size: 21, weight: .medium)).foregroundStyle(.white.opacity(0.9)))
+                    .frame(width: 90, height: 51).overlay(RoundedRectangle(cornerRadius: 7).stroke(.white.opacity(0.7), lineWidth: 1.5)).shadow(color: .black.opacity(0.3), radius: 6, y: 3).offset(x: 84, y: -30)
+            }
+        case .podcast:
+            VStack(spacing: 9) {
+                HStack(spacing: 8) {
+                    person(Color(red: 0.5, green: 0.36, blue: 0.62), Color(red: 0.24, green: 0.2, blue: 0.36), wide: 116, size: 50)
+                    person(Color(red: 0.24, green: 0.47, blue: 0.5), Color(red: 0.13, green: 0.23, blue: 0.3), wide: 116, size: 50)
+                }
+                voice(3, on: 0...0.52)
+                voice(8, on: 0.55...1)
+            }
+        case .blank:
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach([(0.0, 1.0), (0.18, 0.4), (0.0, 1.0)], id: \.1) { _ in RoundedRectangle(cornerRadius: 5).stroke(Ink.faint.opacity(0.55), style: StrokeStyle(lineWidth: 1.3, dash: [5, 4])).frame(width: 220, height: 24) }
+            }.overlay { Rectangle().fill(Ink.pick).frame(width: 2, height: 100).offset(x: -52) }
         }
     }
 }
@@ -160,12 +199,12 @@ private struct SmallStart: View {
     @State private var over = false
     var body: some View {
         Button(action: go) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Image(systemName: start.icon).font(.system(size: 17, weight: .medium)).foregroundStyle(Ink.pick).frame(width: 24)
                 Text(start.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Ink.text).lineLimit(2).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16).frame(maxWidth: .infinity).frame(height: 62)
+            .padding(.horizontal, 13).frame(maxWidth: .infinity).frame(height: 62)
             .background(RoundedRectangle(cornerRadius: 14).fill(Ink.panel))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(over ? Ink.pick : Ink.line, lineWidth: over ? 1.5 : 1))
             .contentShape(Rectangle())
@@ -256,15 +295,28 @@ struct AskCard: View {
     let desk: Desk, urls: [URL]
     @State private var picture: NSImage?
     @State private var length: Double = 0
-    private var options: [(Start, String, String)] {
-        [(.captions, L("Add captions", "Přidat titulky"), L("They write themselves, you just check them", "Napíšou se samy, ty je jen projdeš")),
-         (.reel, L("Make a reel", "Udělat reelsko"), L("A short vertical video", "Krátké video na výšku")),
-         (.talk, L("Pick clips", "Vybrat klipy"), L("From a long interview", "Když je to dlouhý rozhovor")),
-         (.blank, L("Just edit", "Jen stříhat"), L("Your footage is ready, the cut is up to you", "Záběry se připraví, střih je na tobě"))]
-            .filter { o in urls.count == 1 || o.0 == .reel || o.0 == .blank }
+    /// How long it is decides what is offered.
+    @State private var known = false
+    static func offered(_ urls: [URL], length: Double) -> [Start] {
+        let film = urls.contains { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .audio) != true }
+        guard film else { return [.blank] }
+        if urls.count > 1 { return [.reel, .vlog, .blank] }
+        // a long one is a talk: a reel of half a minute from its middle would be nonsense
+        if length >= 480 { return [.podcast, .talk, .captions, .blank] }
+        return length >= 150 ? [.captions, .podcast, .talk, .blank] : [.captions, .reel, .blank]
+    }
+    private func words(_ s: Start) -> (String, String) {
+        switch s {
+        case .captions: (L("Add captions", "Přidat titulky"), L("They write themselves, you just check them", "Napíšou se samy, ty je jen projdeš"))
+        case .reel: (L("Make a reel", "Udělat reelsko"), L("A short vertical video", "Krátké video na výšku"))
+        case .vlog: (L("Make a vlog", "Udělat vlog"), L("The talk holds it together, other shots go over it", "Drží ho řeč, ostatní záběry jdou přes ni"))
+        case .podcast: (L("Cut a podcast", "Sestříhat podcast"), L("The whole episode, by crossing out text", "Celý díl, škrtáním v textu"))
+        case .talk: (L("Pick clips", "Vybrat klipy"), L("Short videos out of a long talk", "Krátká videa z dlouhého povídání"))
+        case .blank: (L("Just edit", "Jen stříhat"), L("Your footage is ready, the cut is up to you", "Záběry se připraví, střih je na tobě"))
+        }
     }
     var body: some View {
-        Card(width: urls.count == 1 ? 900 : 600) { desk.asked = nil } content: {
+        Card(width: urls.count == 1 ? 900 : 760) { desk.asked = nil } content: {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(spacing: 16) {
                     if let picture { Image(nsImage: picture).resizable().aspectRatio(contentMode: .fill).frame(width: 108, height: 62).clipShape(RoundedRectangle(cornerRadius: 8)) }
@@ -279,14 +331,15 @@ struct AskCard: View {
                         .accessibilityLabel(L("Cancel", "Zrušit"))
                 }
                 HStack(alignment: .top, spacing: 12) {
-                    ForEach(options, id: \.0) { o in Answer(icon: o.0 == .blank ? "scissors" : o.0.icon, title: o.1, note: o.2) { desk.begin(o.0, urls) } }
-                }
+                    if known { ForEach(Self.offered(urls, length: length)) { o in Answer(icon: o == .blank ? "scissors" : o.icon, title: words(o).0, note: words(o).1) { desk.begin(o, urls) } } }
+                }.frame(minHeight: 140)
             }.padding(28)
         }
         .task {
-            guard urls.count == 1 else { return }
+            guard urls.count == 1 else { known = true; return }
             let a = AVURLAsset(url: urls[0])
             length = (try? await a.load(.duration).seconds) ?? 0
+            known = true
             let g = AVAssetImageGenerator(asset: a)
             g.appliesPreferredTrackTransform = true
             g.maximumSize = CGSize(width: 400, height: 400)
@@ -354,6 +407,46 @@ struct ReelCard: View {
             .background(RoundedRectangle(cornerRadius: 11).fill(Ink.control))
             .overlay(RoundedRectangle(cornerRadius: 11).stroke(length == t ? Ink.pick : Ink.line, lineWidth: 1.5)).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityLabel(title).accessibilityAddTraits(length == t ? .isSelected : [])
+    }
+}
+
+/// "What shall it start with?" for a vlog. Nothing is thrown away either way.
+struct VlogCard: View {
+    let desk: Desk, shots: [Shot]
+    @State private var talk = true
+    private var film: [Shot] { shots.filter { $0.kind != .sound } }
+    var body: some View {
+        Card(width: 640) { desk.vlog = nil } content: {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L("What shall it start with?", "Čím má začít?")).font(.system(size: 22, weight: .bold)).foregroundStyle(Ink.text)
+                Text(Tongue.count(film.count, ("shot", "shots"), ("záběr", "záběry", "záběrů")) + L(", together \(film.reduce(0) { $0 + $1.made().duration }.clock). In the order they were filmed.", ", dohromady \(film.reduce(0) { $0 + $1.made().duration }.clock). Seřadím je podle toho, kdy byly natočené."))
+                    .font(.body13).foregroundStyle(Ink.soft).padding(.top, 4).padding(.bottom, 18)
+                HStack(spacing: 6) {
+                    ForEach(film.prefix(10)) { ShotPicture(shot: $0, at: $0.length / 2).frame(width: 52, height: 34).clipShape(RoundedRectangle(cornerRadius: 6)) }
+                    if film.count > 10 { Text("+\(film.count - 10)").font(.body13).foregroundStyle(Ink.soft) }
+                }.padding(.bottom, 20)
+                HStack(alignment: .top, spacing: 10) {
+                    pick(true, L("With what I say", "Tím, co říkám"), L("Only the talk goes on the timeline. I offer the shots without speech over it.", "Na timeline půjde jen řeč. Záběry beze slov ti nabídnu přes ni."))
+                    pick(false, L("With everything in a row", "Vším, jak to šlo po sobě"), L("All the shots whole, you cut them yourself.", "Všechny záběry celé, zkrátíš si je podle sebe."))
+                }.fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Spacer()
+                    Button(L("Cancel", "Zrušit")) { desk.vlog = nil }.buttonStyle(Plain(big: true)).keyboardShortcut(.cancelAction)
+                    Button(L("Make it", "Vytvořit")) { desk.make(.vlog, shots, name: nil, talk: talk) }.buttonStyle(Main(big: true)).keyboardShortcut(.defaultAction)
+                }.padding(.top, 24)
+            }.padding(28)
+        }
+    }
+    private func pick(_ v: Bool, _ title: String, _ note: String) -> some View {
+        Button { talk = v } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Ink.text)
+                Text(note).font(.system(size: 12.5)).foregroundStyle(Ink.soft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(15).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 11).fill(Ink.control))
+            .overlay(RoundedRectangle(cornerRadius: 11).stroke(talk == v ? Ink.pick : Ink.line, lineWidth: 1.5)).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel(title).accessibilityAddTraits(talk == v ? .isSelected : [])
     }
 }
 

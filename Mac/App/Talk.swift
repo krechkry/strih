@@ -104,7 +104,7 @@ struct TalkView: View {
                         }.font(.body13).padding(.horizontal, 10).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line))
                     } else { Button { finding = true; typing = true } label: { Label(L("Find in the text", "Hledat v přepisu"), systemImage: "magnifyingglass") }.buttonStyle(Plain()) }
                 }.padding(.horizontal, 40).padding(.top, 28).padding(.bottom, 14)
-                Transcript(words: words, stage: s.stage, size: 17, marks: marks(words), find: find, marksOnSelect: true, onSelect: { if let r = $0 { s.pick(words, r) } })
+                SpokenText(s: s, text: Transcript(words: words, stage: s.stage, size: 17, marks: marks(words), find: find, marksOnSelect: true, onSelect: { if let r = $0 { s.pick(words, r) } }))
                     .frame(maxWidth: 860, alignment: .leading).padding(.leading, 26)
             }
         }
@@ -375,6 +375,7 @@ extension Session {
                 var q = was
                 q.id = UUID()
                 q.name = k.name
+                q.rig = nil   // a short clip is no podcast any more
                 q.created = Date()
                 q.modified = Date()
                 do {

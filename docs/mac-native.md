@@ -79,6 +79,36 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 - Soubor > Uložit přehled záběrů pro AI udělá PDF pro model, který s appkou propojený není.
 - Stejná věta řečená víckrát: nástroj `takes` dá všechny pokusy k sobě, i nedokončené, a řekne, čím se liší. Vybírá člověk nebo Claude.
 
+## Kdo mluví
+- Appka rozliší hlasy v záběru: hlas 1, hlas 2. Lidi nezná, porovnává jen zvuk hlasu. Stejný hlas má v celém projektu stejné číslo, i na jiném záběru, z jiného dne nebo z jiného mikrofonu.
+- Potřebuje jedno stažení, 22 MB. Appka se zeptá nad přepisem rozhovoru ("Mluví tu víc lidí?"), Teď ne si pamatuje a později je to v Nastavení, Obecné, Kdo mluví. Bez stažení a bez internetu funguje všechno ostatní jako dřív. Po stažení se hlasy doplní i ke starším záběrům, slova se znovu nepřepisují.
+- V přepisu (Stříhat podle textu a výběr klipů z rozhovoru) stojí u každé změny hlasu, kdo mluví. Kliknutím na hlas ho člověk pojmenuje, třeba Host. Titulky se nemění a barvy podle mluvčích nejsou.
+- Claude dostane hlasy v přehledu záběrů, v přepisu i v PDF pro jinou AI. Nástroj `voices` řekne, kdo jak dlouho mluví, a umí hlasy pojmenovat. Jméno od člověka Claude nepřepíše. "Nech jen odpovědi, otázky vystřihni" udělá tak, že vystřihne slova hlasu, který se ptá.
+- Když si appka není jistá, napíše otazník (Hlas 1?). Když slyší dva naráz, napíše oba (Hlas 1 + Hlas 2).
+- Otisk hlasu (256 čísel) zůstává jen v téhle appce na tomhle Macu, v `Footage/voices`. Nikam se neposílá, ani Claudovi.
+
+Změřeno 2026-12-24 přes celou cestu appky, tedy i s jejím přepisem. Slovo je špatně, když ho appka s jistotou dala jinému hlasu, než kdo ho řekl:
+
+| Nahrávky | Slov | Špatně | Nejistých | Správný počet hlasů |
+|---|---|---|---|---|
+| čeština, 1 hlas (10) | 4 406 | 0 % | 0 % | 10 z 10 |
+| čeština, 2 hlasy, otázky a odpovědi (18) | 11 503 | 0,1 % | 0,2 % | 17 z 18 |
+| čeština, 2 hlasy, záběr do minuty (14) | 1 304 | 0,3 % | 0,4 % | 13 z 14 |
+| čeština, 2 hlasy, skáčou si do řeči (4) | 2 552 | 1,3 % | 0,4 % | 4 ze 4 |
+| čeština, 3 až 5 hlasů (9) | 9 538 | 0,3 % | 0,7 % | 6 z 9 |
+| angličtina, 1 hlas (5) | 1 968 | 0 % | 0,1 % | 5 z 5 |
+| angličtina, 2 hlasy (5) | 1 994 | 0,4 % | 0,7 % | 5 z 5 |
+| angličtina, porada 4 lidí (6) | 19 727 | 1,2 % | 4,2 % | 4 z 6 |
+| angličtina, porada 4 lidí, mikrofon daleko na stole (2) | 10 044 | 1,7 % | 2,8 % | 1 ze 2 |
+
+- Když je počet hlasů špatně, je to skoro vždycky jeden malý hlas navíc na pár vteřin.
+- **Dva naráz pozná slabě:** řekne to jen u 21 až 27 % slov, přes která mluví někdo další. Ostatní taková slova dá jednomu z těch dvou.
+- Hodina zvuku trvá asi 19 vteřin (M2 Ultra) a do 500 MB paměti i s přepisem, dlouhý zvuk jde po deseti minutách.
+- Stejný hlas jinde: podobnost otisků stejného člověka v jiný den nebo na jiném mikrofonu je 0,74 a víc, u různých lidí nejvýš 0,60 (asi 5 000 dvojic). Hranice je 0,65, nespletla se ani jednou. Neplatí to pro hlasy, které v záběru mluví jen pár vteřin.
+- Nahrávky: čeština z VoxPopuli (Evropský parlament, CC0, 14 lidí, rozhovory z nich složené), angličtina z AMI Meeting Corpus (CC BY 4.0, skutečné porady). V gitu nejsou. Skutečný český rozhovor s kamerou změřený není.
+
+Modely: pyannote speaker-diarization-community-1 (kdo kdy mluví), WeSpeaker voxceleb-resnet34-LM (jak hlas zní) a parametry PLDA z VUT v Brně (BUT Speech@FIT), všechno CC BY 4.0, převedené pro Core ML ve Fluid Inference (`FluidInference/speaker-diarization-coreml`, pevná verze, kontrola otiskem). Stahují se bez přihlášení a smí být v placené appce. Uvedení autorů je v appce v O aplikaci Bombocut (i přes Nastavení, Autoři a licence) a v `TRADEMARK.md`.
+
 ## Jmenovky
 - Jméno a pod ním titul, společný nástup i odchod. Tři vzhledy: čistý, s podkladem, barevný. Vzhled platí pro celý projekt najednou.
 - Místo si appka vybere sama a pro všechny jmenovky stejné: ne přes titulky, ne přes obličej, na výšku ne pod tlačítka Reels, TikToku a Shorts. Kam je dá člověk nebo Claude ručně, tam zůstanou.
@@ -112,4 +142,4 @@ Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, li
 Soupeření s Resolve a Premiere, předávání do Resolve jako hlavní cesta, desítky stop, scopes, mixážní pult, schvalování každé úpravy od Clauda, třídění stovek záběrů. Nic z toho se teď nestaví.
 
 ## Co chybí a ví se o tom
-Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Jmenovky přidává zatím jen Claude, tlačítko v okně chybí (příkaz je hotový, `EditCommand.lowerThird`). Kdo zrovna mluví (hlas 1, hlas 2), appka nepozná, chtělo by to stáhnout další model. Z nástrojů iPhonu v okně zatím není: skupiny (Stack), vlastní GIF vystřižený z videa, sledování, oblast, mřížka BPM, voiceover, autotune, překlad titulků, stabilizace (až 1.6). Ořez křivkou z iPhonu se ukáže, ale nakreslit ho tady nejde. Klíčové snímky se na timeline ještě netahají myší. Zkratky z Premiere se nenačtou ze souboru, je jen hotová sada. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
+Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Jmenovky přidává zatím jen Claude, tlačítko v okně chybí (příkaz je hotový, `EditCommand.lowerThird`). Dva lidi naráz pozná appka jen někdy, viz Kdo mluví. Z nástrojů iPhonu v okně zatím není: skupiny (Stack), vlastní GIF vystřižený z videa, sledování, oblast, mřížka BPM, voiceover, autotune, překlad titulků, stabilizace (až 1.6). Ořez křivkou z iPhonu se ukáže, ale nakreslit ho tady nejde. Klíčové snímky se na timeline ještě netahají myší. Zkratky z Premiere se nenačtou ze souboru, je jen hotová sada. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
