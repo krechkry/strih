@@ -62,7 +62,7 @@ final class ToolBarOrderTests: XCTestCase {
         XCTAssertEqual(ToolGroup.of("Area"), .frame)       // next to Track, which moves it
         XCTAssertEqual(ToolGroup.of("Export"), .text)
         XCTAssertEqual(ToolGroup.of("Add sound"), .sound)
-        XCTAssertEqual(ToolGroup.of("Autotune"), .sound)   // session 29 adds it: it lands with the sounds
+        XCTAssertEqual(ToolGroup.of("Audio FX"), .sound)
         XCTAssertEqual(ToolGroup.of("Disable"), .other)    // always last
         XCTAssertEqual(ToolGroup.of("Enable"), .other)
         XCTAssertEqual(ToolGroup.of("Chroma Key"), .look)   // its own tool since 1.5, next to Mask

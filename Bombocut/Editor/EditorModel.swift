@@ -653,22 +653,40 @@ final class EditorModel: ObservableObject {
 
     private func buildKey(_ p: Project, size: CGSize) -> BuildKey {
         var q = p
-        var sounds: [String?] = []
-        for i in q.clips.indices {
-            sounds.append(SpeechCleanup.readyURL(q.clips[i])?.lastPathComponent)
-            q.clips[i].speech = nil
-        }
-        for i in q.audio.indices {
-            sounds.append(SpeechCleanup.readyURL(q.audio[i])?.lastPathComponent)
-            q.audio[i].speech = nil
-        }
+        let sounds = p.soundSources.map { SpeechCleanup.sound($0)?.url.lastPathComponent }
+        for i in q.clips.indices { q.clips[i].speech = nil; q.clips[i].audioFX = nil }
+        for i in q.audio.indices { q.audio[i].speech = nil; q.audio[i].audioFX = nil }
+        for i in q.overlays.indices { q.overlays[i].speech = nil; q.overlays[i].audioFX = nil }
         return BuildKey(project: q, sounds: sounds, size: size)
+    }
+
+    /// `new` with the sounds of `built` where new ones are still being made: the sound from before the change goes on
+    /// playing until the new one is there, instead of the bare one in between.
+    private func waiting(_ new: BuildKey, _ p: Project, built: BuildKey?) -> BuildKey {
+        guard let built, built.sounds.count == new.sounds.count else { return new }
+        var k = new
+        for (i, src) in p.soundSources.enumerated() where SpeechCleanup.shared.needsWork(src) {
+            k.sounds[i] = built.sounds[i]
+        }
+        return k
     }
 
     /// Something made in the background is ready (a heavy clip's playback copy, cleaned speech): the preview
     /// takes it now, or once playback / scrubbing stops.
     private func backgroundReady() {
-        if isPlaying || isScrubbing { deferredRebuild = true } else { rebuild() }
+        // Audio FX: what was tapped last plays now, also over what still plays
+        if soundPlays != nil, isPlaying { pause(); soundRest = currentTime }
+        // played right after a cut, before the effects of the new stretch were there: they come in while it plays,
+        // not only after the next pause
+        let effectsCame = builtDry && !effectsMissing(project)
+        if isScrubbing || (isPlaying && !effectsCame) { deferredRebuild = true } else { rebuild() }
+        playEditedSound()
+    }
+
+    /// The preview was built without the effects of some sound: they weren't made yet.
+    private var builtDry = false
+    private func effectsMissing(_ p: Project) -> Bool {
+        p.soundSources.contains { $0?.effects != nil && SpeechCleanup.shared.needsWork($0) }
     }
 
     private func applyDeferredRebuild() {
@@ -695,7 +713,7 @@ final class EditorModel: ObservableObject {
         // only Speech settings changed and none of them plays anything new yet (Enhance voice switched on while
         // its sound is still being made): keep the player as it is, no swap, no jump. The build comes when the
         // cleaned sound is ready.
-        if !building, buildError == nil, player.currentItem != nil, p != builtProject, key == builtKey {
+        if !building, buildError == nil, player.currentItem != nil, p != builtProject, waiting(key, p, built: builtKey) == builtKey {
             builtProject = p
             return
         }
@@ -703,6 +721,7 @@ final class EditorModel: ObservableObject {
         builtNeighbours = neighbourSet
         let keep = currentTime
         let scrubs = scrubCount
+        let dry = effectsMissing(p)
         building = true
         buildTask = Task {
             defer { if !Task.isCancelled { building = false } }
@@ -736,6 +755,7 @@ final class EditorModel: ObservableObject {
                 buildError = nil
                 builtKey = key
                 builtProject = p
+                builtDry = dry
                 while item.status == .unknown && !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(15))
                 }
@@ -3350,11 +3370,137 @@ final class EditorModel: ObservableObject {
         speechChange { mutate { $0.clips[i].speech = v } }
     }
 
+    // MARK: Audio FX
+
+    /// What the Audio FX panel works on: the selected sound, video layer, Stack (every clip in it) or clip.
+    enum SoundTarget: Equatable {
+        case clip(Int), stack(Int), sound(Int), layer(Int)
+    }
+
+    var soundTarget: SoundTarget? {
+        if let i = selectedAudioIndex { return .sound(i) }
+        if let i = selectedOverlayIndex { return project.overlays[i].hasSound ? .layer(i) : nil }
+        if let k = selectedStackIndex { return stackFirstIndex == nil ? nil : .stack(k) }
+        guard let i = selectedIndex, !project.clips[i].still else { return nil }
+        return .clip(i)
+    }
+
+    /// The clips of a Stack that have a sound.
+    private func soundClips(_ k: Int) -> [Int] {
+        let ids = Set(project.stacks[k].clipIDs)
+        return project.clips.indices.filter { ids.contains(project.clips[$0].id) && !project.clips[$0].still }
+    }
+
+    /// The effects and the voice settings there now (a Stack: its first clip's).
+    var editedSound: (speech: SpeechFX?, chain: [AudioFXItem]) {
+        switch soundTarget {
+        case .clip(let i)?: return (project.clips[i].speech, project.clips[i].audioFX ?? [])
+        case .stack(let k)?:
+            guard let i = soundClips(k).first ?? stackFirstIndex else { return (nil, []) }
+            return (project.clips[i].speech, project.clips[i].audioFX ?? [])
+        case .sound(let i)?: return (project.audio[i].speech, project.audio[i].audioFX ?? [])
+        case .layer(let i)?: return (project.overlays[i].speech, project.overlays[i].audioFX ?? [])
+        case nil: return (nil, [])
+        }
+    }
+
+    /// What has to be made for it.
+    var editedSoundSources: [SpeechSource] {
+        let all: [SpeechSource?]
+        switch soundTarget {
+        case .clip(let i)?: all = [project.soundSource(clip: i)]
+        case .stack(let k)?: all = soundClips(k).map { project.soundSource(clip: $0) }
+        case .sound(let i)?: all = [project.soundSource(project.audio[i], end: duration)]
+        case .layer(let i)?: all = [project.soundSource(project.overlays[i], end: duration)]
+        case nil: all = []
+        }
+        return all.compactMap { $0 }
+    }
+
+    /// Where it is on the timeline, with the seconds its last effect rings on.
+    var editedSoundSpan: (Double, Double)? {
+        let a: Double, b: Double
+        switch soundTarget {
+        case .clip?, .stack?:
+            guard let s = selectedSpan else { return nil }
+            (a, b) = s
+        case .sound(let i)?: (a, b) = (project.audio[i].start, project.audio[i].end)
+        case .layer(let i)?: (a, b) = (project.overlays[i].start, project.overlays[i].end)
+        case nil: return nil
+        }
+        let end = min(b + min(AudioFX.tail(editedSound.chain), 2), duration)
+        return end - a > 0.1 ? (a, end) : nil
+    }
+
+    /// One change of the effects or of Autotune: one undo step. The sound is made in the background, nothing waits for
+    /// it, and `play` starts it as soon as it is there.
+    func changeSound(play: Bool, _ change: (inout SpeechFX?, inout [AudioFXItem]) -> Void) {
+        guard let t = soundTarget else { return }
+        var p = project
+        func changed(_ speech: SpeechFX?, _ chain: [AudioFXItem]?) -> (SpeechFX?, [AudioFXItem]?) {
+            var s = speech, c = chain ?? []
+            change(&s, &c)
+            return (s?.isActive == true ? s : nil, c.isEmpty ? nil : c)
+        }
+        switch t {
+        case .clip(let i): (p.clips[i].speech, p.clips[i].audioFX) = changed(p.clips[i].speech, p.clips[i].audioFX)
+        case .stack(let k):
+            // every clip in it gets the same effects, and keeps its own other voice settings
+            let first = editedSound
+            let (speech, chain) = changed(first.speech, first.chain)
+            for i in soundClips(k) {
+                var s = p.clips[i].speech ?? SpeechFX()
+                s.autotune = speech?.autotune
+                p.clips[i].speech = s.isActive ? s : nil
+                p.clips[i].audioFX = chain
+            }
+        case .sound(let i): (p.audio[i].speech, p.audio[i].audioFX) = changed(p.audio[i].speech, p.audio[i].audioFX)
+        case .layer(let i): (p.overlays[i].speech, p.overlays[i].audioFX) = changed(p.overlays[i].speech, p.overlays[i].audioFX)
+        }
+        guard p != project else { return }
+        let was = isPlaying || playAfterBuild
+        if isPlaying { pause(); soundRest = currentTime }
+        playAfterBuild = false   // what was to play is older than this change
+        mutate { $0 = p }
+        soundPlays = play || was ? t : nil
+        playEditedSound()
+    }
+
+    /// The Audio FX panel is open: playing goes round and round in the sound it is on.
+    @Published var audioFXPanelOpen = false { didSet { if !audioFXPanelOpen { soundPlays = nil; soundRest = nil } } }
+    /// Play this one once its sound being made is there.
+    private var soundPlays: SoundTarget?
+    /// Where the playhead stayed after the last time it was played like this (somewhere else now: the user moved it).
+    private var soundRest: Double?
+    /// Where it was played from the last time.
+    private var soundFrom: Double?
+
+    /// Plays what the panel is on when nothing of it is being made any more: a short one from its start, a long one
+    /// from the playhead.
+    private func playEditedSound() {
+        guard let want = soundPlays, audioFXPanelOpen else { return }
+        guard want == soundTarget, let (a, b) = editedSoundSpan else { soundPlays = nil; return }
+        let cleanup = SpeechCleanup.shared
+        let sources = editedSoundSources
+        guard !sources.contains(where: { $0.steps.contains { cleanup.needsWork($0) } }) else { return }
+        soundPlays = nil
+        // it could not be made: nothing new to hear
+        if !sources.isEmpty, sources.allSatisfy({ SpeechCleanup.sound($0) == nil }) { return }
+        if isPlaying { pause() }
+        let moved = soundRest.map { abs($0 - currentTime) > 0.05 } ?? true
+        let from = b - a <= 20 || currentTime < a || currentTime > b - 0.5 ? a : moved ? currentTime : soundFrom ?? currentTime
+        soundFrom = from
+        scrub(to: from)
+        loopSelected = true
+        // the new sound comes with the item being built
+        if building || swappingItem { playAfterBuild = true } else { startPlayer(); isPlaying = true }
+    }
+
     // MARK: Waiting for the voice
 
     /// Cleaned sounds every clip and sound in the project plays now (by cache key).
     var speechKeys: Set<String> {
-        Set((project.clips.map(\.speechSource) + project.audio.map(\.speechSource)).compactMap { SpeechCleanup.key($0) })
+        Set(project.soundSources.compactMap { $0 }.flatMap(\.steps).compactMap { SpeechCleanup.key($0) })
     }
 
     /// A voice change (Remove noise, Enhance voice, Audio Mix) that needs sound made: the editor waits for it with a
@@ -3369,7 +3515,8 @@ final class EditorModel: ObservableObject {
     private func speechChange(_ on: Bool = true, _ change: () -> Void) {
         guard on else { change(); return }
         pause()
-        let keysOf = { Set(SpeechCleanup.shared.missing(in: self.project).compactMap { SpeechCleanup.key($0) }) }
+        // (Audio FX on the voice are made after it, in the background: nobody waits for them)
+        let keysOf = { Set(SpeechCleanup.shared.missing(in: self.project).filter { $0.effects == nil }.compactMap { SpeechCleanup.key($0) }) }
         let before = keysOf()
         change()
         let new = keysOf().subtracting(before)
@@ -3878,6 +4025,7 @@ final class EditorModel: ObservableObject {
             let (file, d, speech) = try await AudioExtract.clipSound(c)
             var a = AudioItem(file: file, name: loc("Clip sound"), sourceDuration: d, start: start, duration: c.duration)
             a.speech = speech
+            a.audioFX = c.audioFX
             a.speed = c.hasCurve ? 1 : c.rate
             a.duration = c.hasCurve ? min(d, c.duration) : c.duration
             a.volume = c.volume
@@ -4146,6 +4294,8 @@ final class EditorModel: ObservableObject {
         case overlayCrop
         /// A clip's or a Stack's placement (move, scale, rotation, 3D), from the Transform panel (iOS 1.5 24).
         case transform
+        /// Audio FX with Autotune: clips, Stacks and video layers; sounds (iOS 1.6).
+        case audioFX, soundAudioFX
 
         var title: String {
             switch self {
@@ -4174,6 +4324,7 @@ final class EditorModel: ObservableObject {
             case .cut: return "Transition"
             case .fx, .overlayFX: return "Effects"
             case .transform: return "Transform"
+            case .audioFX, .soundAudioFX: return "Audio FX"
             }
         }
         /// Copies between overlays instead of clips.
@@ -4182,7 +4333,7 @@ final class EditorModel: ObservableObject {
              .overlayFX, .overlayCrop].contains(self)
         }
         /// Copies between sounds instead of clips.
-        var forSounds: Bool { self == .soundSpeech || self == .soundFade }
+        var forSounds: Bool { self == .soundSpeech || self == .soundFade || self == .soundAudioFX }
         /// Clips can be picked (tapped or painted across).
         var picksClips: Bool { (!forOverlays && !forSounds) || copyProp != nil }
         /// Texts, pictures and videos can be picked.
@@ -4200,7 +4351,7 @@ final class EditorModel: ObservableObject {
         /// built: those build again too (1.4.1: a volume, a full mute above all, given to other clips was saved but
         /// the preview still played the old one).
         var rebuilds: Bool {
-            retimes || self == .crop || self == .overlayCrop || self == .volume || self == .overlaySpeed || forSounds
+            retimes || self == .crop || self == .overlayCrop || self == .volume || self == .overlaySpeed || self == .audioFX || forSounds
         }
     }
 
@@ -4254,8 +4405,11 @@ final class EditorModel: ObservableObject {
             // the placement as it is at the playhead, on the fixed look and every keyframe
             c.transform = look.transform
             for k in c.keyframes.indices { c.keyframes[k].look.transform = look.transform }
+        case .audioFX:
+            c.audioFX = s.audioFX
+            c.speech = SpeechFX.tuneCopy(s.speech, onto: c.speech)
         case .overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .captions, .stack, .stackLayers,
-             .overlayTransform, .textFont, .textStyle, .soundSpeech, .soundFade, .overlayFX, .overlayCrop:
+             .overlayTransform, .textFont, .textStyle, .soundSpeech, .soundFade, .overlayFX, .overlayCrop, .soundAudioFX:
             break
         }
     }
@@ -4454,6 +4608,7 @@ final class EditorModel: ObservableObject {
                 }
             }.map(\.id)
         }
+        if kind == .audioFX { return project.clips.filter { !$0.still }.map(\.id) }
         if kind == .mask, let s = project.clips.first(where: { $0.id == source }),
            let m = s.mask, m.kind.painted, m.picks != nil {
             // a painted cut-out only fits the same footage
@@ -4495,7 +4650,10 @@ final class EditorModel: ObservableObject {
                     case .overlay(let id):
                         if let a = p.overlays.firstIndex(where: { $0.id == id }), let b = probe.overlays.first(where: { $0.id == id }) { p.overlays[a] = b }
                     case .stack(let id):
-                        if let a = p.stacks.firstIndex(where: { $0.id == id }), let b = probe.stacks.first(where: { $0.id == id }) { p.stacks[a] = b }
+                        guard let a = p.stacks.firstIndex(where: { $0.id == id }), let b = probe.stacks.first(where: { $0.id == id }) else { continue }
+                        p.stacks[a] = b
+                        // a Stack's sound is its clips'
+                        if prop == .audioFX { for i in p.clips.indices where b.clipIDs.contains(p.clips[i].id) { p.clips[i] = probe.clips[i] } }
                     }
                 }
                 if skipped > 0 { self.applySkipped = skipped }
@@ -4519,6 +4677,9 @@ final class EditorModel: ObservableObject {
                         // the same seconds (a short sound gets at most half its length each, as always)
                         p.audio[j].fadeIn = s.fadeIn
                         p.audio[j].fadeOut = s.fadeOut
+                    case .soundAudioFX:
+                        p.audio[j].audioFX = s.audioFX
+                        p.audio[j].speech = SpeechFX.tuneCopy(s.speech, onto: p.audio[j].speech)
                     default:
                         p.audio[j].speech = SpeechFX.voiceCopy(s.speech, onto: p.audio[j].speech)
                     }
@@ -4562,6 +4723,13 @@ final class EditorModel: ObservableObject {
             return b.filter { ids.contains($0.id) && old[$0.id] != $0 }.count
         }
         if kind.forSounds { return count(before.audio, after.audio) }
+        if kind == .audioFX {
+            // a Stack counts when one of its clips changed
+            let clips = Dictionary(before.clips.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            let changed = Set(after.clips.filter { clips[$0.id] != $0 }.map(\.id))
+            return count(before.clips, after.clips) + count(before.overlays, after.overlays)
+                + after.stacks.filter { ids.contains($0.id) && !changed.isDisjoint(with: $0.clipIDs) }.count
+        }
         // between item types: clips, layers and Stacks all count
         if kind.copyProp != nil {
             return count(before.clips, after.clips) + count(before.overlays, after.overlays) + count(before.stacks, after.stacks)
@@ -6713,6 +6881,12 @@ extension EditorModel {
         o.opacity = first.opacity
         o.effects = first.effects
         o.fxs = c.fxs   // its effects come along (layers take every effect a clip has, iOS 1.4.1)
+        // and what Audio FX does to its sound, for when it is turned up (the Speech settings stay with the clip)
+        o.audioFX = c.audioFX
+        if let tune = c.speech?.autotune {
+            o.speech = SpeechFX()
+            o.speech?.autotune = tune
+        }
         if !c.keyframes.isEmpty {
             let rt = c.retime
             o.keys = c.keyframes.map { kf in
@@ -6750,6 +6924,7 @@ extension EditorModel {
         // (set only while the Transition panel is open on a cut; closing the panel ends the loop, `previewScrubs`)
         if let k = transitionCut, k + 1 < project.clips.count { return cutSpan(k) }
         if autoZoomPanelOpen, autoZoomLayerIndex != nil { return autoZoomSpan }
+        if audioFXPanelOpen, let s = editedSoundSpan { return s }
         return selectedSpan
     }
 

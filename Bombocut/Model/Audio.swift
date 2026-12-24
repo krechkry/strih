@@ -22,6 +22,8 @@ struct AudioItem: Codable, Hashable, Identifiable {
     /// Remove noise / Enhance voice on this sound (carried over from the clip it came from, or set on it).
     /// Apple's Audio Mix needs the video's spatial track, so it is already in the file when a clip had it.
     var speech: SpeechFX?
+    /// Effects on it, in order (Audio FX, 1.6; Autotune is in `speech`, before them).
+    var audioFX: [AudioFXItem]?
     /// Playing backwards: `file` is a reversed copy, this is the original it was made from.
     var reverse: AudioReverse?
     /// Beats: markers on the song's beats (found once, see BeatCache); clip edges, texts and sounds snap to them.
