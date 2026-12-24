@@ -1039,7 +1039,7 @@ final class Box: CALayer {
             tile(c.mediaFile, CGRect(x: 0, y: 0, width: f.width, height: film), c.aspect ?? 1.78, from...max(from, to)) { x in rt.source(atLocal: max(0, Double(x) / px + head)) }
             if c.still { wave.isHidden = true; waveKey = "" }
             else { draw(c.mediaFile, CGRect(x: 0, y: film, width: f.width, height: high), from, to, "\(c.id)\(c.inPoint)\(c.speed)\(head)", gain: c.volume, color: Ink.nsWave.cgColor, px) { rt.source(atLocal: $0 + head) } }
-            text = name + (c.speedLabel.map { "  \($0)" } ?? "") + (c.fxs.isEmpty && c.filter == nil ? "" : "  fx")
+            text = name + ((c.hasCurve ? L("curve", "křivka") : c.speedLabel).map { "  \($0)" } ?? "") + (c.fxs.isEmpty && c.filter == nil ? "" : "  fx")
         case .layer(let o, let cut):
             opacity = o.isOff ? 0.35 : 1
             if let file = o.kind.mediaFile {
@@ -1098,6 +1098,8 @@ final class Box: CALayer {
         let lx = max(7, 7 - f.minX), lw = f.width - lx - 6
         label.isHidden = lw < 18
         label.frame = CGRect(x: lx, y: line == 0 ? 4 : line, width: max(0, lw), height: 16)
+        // (words of captions are cut by the edge of the block: dots would take the place of what can be read)
+        if case .words = w { label.truncationMode = .none } else { label.truncationMode = .end }
         let k = "\(text)\(dark)\(scale)"
         if k != textKey {
             textKey = k
@@ -1268,12 +1270,12 @@ final class TrackHeads: NSView {
         }
         for b in spots {
             let (icon, tint): (String, NSColor) = switch b.button {
-            case .words, .track(.hidden): (b.on ? "eye.slash.fill" : "eye", b.on ? Ink.nsWarn : Ink.nsFaint)
-            case .track(.silent): (b.on ? "speaker.slash.fill" : "speaker.wave.2", b.on ? Ink.nsWarn : Ink.nsFaint)
-            case .track(.alone): ("headphones", b.on ? Ink.nsPick : Ink.nsFaint)
-            case .track(.locked): (b.on ? "lock.fill" : "lock.open", b.on ? Ink.nsPick : Ink.nsFaint)
+            case .words, .track(.hidden): (b.on ? "eye.slash.fill" : "eye", b.on ? Ink.nsWarn : Ink.nsSoft)
+            case .track(.silent): (b.on ? "speaker.slash.fill" : "speaker.wave.2.fill", b.on ? Ink.nsWarn : Ink.nsSoft)
+            case .track(.alone): ("headphones", b.on ? Ink.nsPick : Ink.nsSoft)
+            case .track(.locked): (b.on ? "lock.fill" : "lock.open", b.on ? Ink.nsPick : Ink.nsSoft)
             }
-            let c = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .medium).applying(.init(paletteColors: [tint]))
+            let c = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .medium).applying(.init(paletteColors: [tint, tint, tint]))
             guard let i = NSImage(systemSymbolName: icon, accessibilityDescription: nil)?.withSymbolConfiguration(c) else { continue }
             i.draw(in: CGRect(x: b.frame.midX - i.size.width / 2, y: b.frame.midY - i.size.height / 2, width: i.size.width, height: i.size.height), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         }

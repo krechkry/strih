@@ -27,6 +27,8 @@ enum Ink {
     /// Lime as a line or a small sign: on white it needs to be darker to be seen.
     static let nsPick = color(0xE4FF5A, 0x7A8F00)
     static let nsWarn = color(0xFF9F45, 0xC2660A)
+    /// Only for what deletes.
+    static let red = Color(nsColor: color(0xFF6B62, 0xC9302C))
     static let nsClip = color(0x3B4A5E, 0xBAC9DB)
     static let nsWave = color(0x7E95B2, 0x5E7896)
     static let nsWords = color(0x5A4B7C, 0xCDC1E8)

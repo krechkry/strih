@@ -190,7 +190,7 @@ struct ExportCard: View {
             }.padding(.top, 18)
             VStack(spacing: 8) {
                 line(L("Name", "Jméno")) { TextField("", text: $e.name).textFieldStyle(.plain).font(.body13).padding(.horizontal, 9).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line)).accessibilityLabel(L("Name", "Jméno")) }
-                line(L("Where", "Kam")) { Button { if let u = Where.choose() { e.folder = u } } label: { HStack { Image(systemName: "folder"); Text(FileManager.default.displayName(atPath: e.folder.path)); Spacer(minLength: 0) } }.buttonStyle(Plain()) }
+                line(L("Where", "Kam")) { Button { if let u = Where.choose() { e.folder = u } } label: { HStack { Image(systemName: "folder"); Text(FileManager.default.displayName(atPath: e.folder.path)).lineLimit(1).truncationMode(.middle); Spacer(minLength: 0); Text(L("Change…", "Změnit…")).foregroundStyle(Ink.soft) } }.buttonStyle(Plain()) }
             }.padding(.top, 18)
             if let p = e.problem { Label(p, systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).padding(.top, 12).fixedSize(horizontal: false, vertical: true) }
             else if let free = Exporter.freeSpace(), Double(free) < e.bytes(s) * 1.3 + 300_000_000 { Label(L("There is little free space on the disk for this.", "Na disku je na to málo místa."), systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).padding(.top, 12) }

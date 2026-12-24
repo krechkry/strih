@@ -13,12 +13,14 @@ struct EditorView: View {
 
     var body: some View {
         GeometryReader { g in
-            let tall = Double(g.size.height), wide = Double(g.size.width), auto: Double = min(346, max(252, tall * 0.37)), wish: Double = down == 0 ? auto : down
+            let tall = Double(g.size.height), wide = Double(g.size.width), auto: Double = min(346, max(284, tall * 0.37)), wish: Double = down == 0 ? auto : down
             let low: Double = min(max(206, wish), tall - 312)
+            // (as wide as they are from the start they give way to the picture in a small window)
+            let l: Double = left == 350 ? max(300, min(left, wide * 0.27)) : left, r: Double = right == 312 ? max(270, min(right, wide * 0.24)) : right
             VStack(spacing: 0) {
                 TopBar(s: s)
                 HStack(spacing: 0) {
-                    LeftPanel(s: s).frame(width: min(max(300, left), wide * 0.4))
+                    LeftPanel(s: s).frame(width: min(max(300, l), wide * 0.4))
                     Divide(value: $left, across: true, sign: 1, range: 300...560)
                     VStack(spacing: 0) {
                         Picture(s: s)
@@ -26,7 +28,7 @@ struct EditorView: View {
                         PlayBar(s: s).overlay { if let m = s.inPicture { InPictureLine(s: s, m: m) } }
                     }.background(Ink.back, ignoresSafeAreaEdges: [])
                     Divide(value: $right, across: true, sign: -1, range: 270...460)
-                    Inspector(s: s).frame(width: min(max(270, right), wide * 0.34))
+                    Inspector(s: s).frame(width: min(max(270, r), wide * 0.34))
                 }.frame(maxHeight: .infinity)
                 Divide(value: Binding { low } set: { down = $0 }, across: false, sign: -1, range: 206...700)
                 ToolBar(s: s)
@@ -121,7 +123,7 @@ struct TopBar: View {
 
 struct ShapeMenu: View {
     let s: Session
-    private struct Shape: Identifiable { var w: Double; var h: Double; var name: String; var id: String { name } }
+    struct Shape: Identifiable { var w: Double; var h: Double; var name: String; var id: String { name } }
     private var all: [Shape] {
         [Shape(w: 9, h: 16, name: L("Vertical 9:16", "Na výšku 9:16")), Shape(w: 4, h: 5, name: L("Vertical 4:5", "Na výšku 4:5")), Shape(w: 1, h: 1, name: L("Square 1:1", "Čtverec 1:1")),
          Shape(w: 16, h: 9, name: L("Horizontal 16:9", "Na šířku 16:9")), Shape(w: 21, h: 9, name: L("Cinema 21:9", "Kino 21:9"))]
@@ -131,11 +133,30 @@ struct ShapeMenu: View {
         return all.first { abs($0.w / $0.h - c.aspect) < 0.005 }?.name ?? TopBar.shape(c)
     }
     var body: some View {
-        Menu {
-            ForEach(all) { o in
-                Button(o.name) { s.shape(o.w, o.h) }
+        // (not a system menu: the tool in the bar opens it too)
+        Button { s.shaping.toggle() } label: { Pull(text: now) }.buttonStyle(Plain()).fixedSize().help(Tool.shape.name).accessibilityLabel(Tool.shape.name + ", " + now)
+            .popover(isPresented: Binding { s.shaping } set: { s.shaping = $0 }, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(Tool.shape.name).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 5)
+                    ForEach(all) { o in ShapeRow(shape: o, on: o.name == now) { s.shaping = false; s.shape(o.w, o.h) } }
+                }.padding(6).frame(width: 190)
             }
-        } label: { Pull(text: now) }.menuStyle(.button).buttonStyle(Plain()).fixedSize()
+    }
+}
+
+private struct ShapeRow: View {
+    let shape: ShapeMenu.Shape, on: Bool, go: () -> Void
+    @State private var over = false
+    var body: some View {
+        Button(action: go) {
+            HStack(spacing: 9) {
+                let k = 15 / max(shape.w, shape.h)
+                RoundedRectangle(cornerRadius: 2).stroke(on ? Ink.pick : Ink.soft, lineWidth: 1.4).frame(width: shape.w * k, height: shape.h * k).frame(width: 18, height: 18)
+                Text(shape.name).font(.system(size: 13)).foregroundStyle(Ink.text)
+                Spacer(minLength: 0)
+                if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.pick) }
+            }.padding(.horizontal, 8).frame(height: 28).background(RoundedRectangle(cornerRadius: 6).fill(over ? Ink.control : .clear)).contentShape(Rectangle())
+        }.buttonStyle(.plain).onHover { over = $0 }.accessibilityLabel(shape.name).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -202,13 +223,13 @@ struct PlayBar: View {
             if g.size.width > 520 {
                 ZStack {
                     HStack { left; Spacer(); right(LensButton(lens: s.lens)) }
-                    HStack(spacing: 6) { Color.clear.frame(width: 84, height: 1); middle; KeyButtons(s: s).frame(width: 84, alignment: .leading) }
+                    HStack(spacing: 6) { Color.clear.frame(width: 84, height: 1); middle; keys.frame(width: 84, alignment: .leading) }
                 }.frame(maxHeight: .infinity)
             } else {
                 HStack(spacing: 0) {
                     left
                     Spacer(minLength: 4)
-                    HStack(spacing: 2) { middle; KeyButtons(s: s) }
+                    HStack(spacing: 2) { middle; keys.frame(minWidth: 27, alignment: .leading) }
                     Spacer(minLength: 4)
                     right(Group { if !s.lens.isWhole { LensButton(lens: s.lens) } })
                 }.frame(maxHeight: .infinity)
@@ -227,6 +248,8 @@ struct PlayBar: View {
                 .help(L("The marked part. Delete takes it out of the video.", "Označený úsek. Delete ho z videa vystřihne."))
         }
     }
+    /// (its place is kept when nothing is selected, so Play stays where it is)
+    private var keys: some View { ZStack(alignment: .leading) { Color.clear.frame(width: 1, height: 1); KeyButtons(s: s) } }
     @ViewBuilder private var middle: some View {
         key("backward.frame.fill", Act.stepBack)
         Button { s.stage.toggle() } label: { Image(systemName: s.stage.playing ? "pause.fill" : "play.fill").font(.system(size: 19)).frame(width: 34, height: 30).contentShape(Rectangle()) }

@@ -8,10 +8,10 @@ struct SpeedPart: View {
         let c = some[0], ids = Set(some.map(\.id)), name = Tool.speed.name
         func set(_ v: Double) { s.arrange(name) { [close = s.closeGaps] q in try q.setSpeed(Array(ids), v, close: close) } }
         let slow = c.retime.segs.contains { $0.outLen > $0.srcLen * 1.05 }
-        return Fold(tool: .speed, changed: c.hasCurve || abs(c.speed - 1) > 0.001, reset: { set(1) }) {
+        return Fold(tool: .speed, changed: c.isSpeedChanged, reset: { set(1) }) {
             Choice(pick: Binding { c.hasCurve } set: { v in
                 if v != c.hasCurve { if v { s.change(name, still: true) { $0.editClips(ids) { $0.speedCurve = SpeedCurve.flat($0.speed) } } } else { set(1) } }
-            }, all: [(false, L("One speed", "Stejná")), (true, L("Curve", "Křivka"))], wide: true)
+            }, all: [(false, loc("Constant")), (true, L("Curve", "Křivka"))], wide: true)
             if c.hasCurve {
                 CurveGraph(s: s, c: c, ids: ids)
                 Text(L("Drag the points: up is faster, down is slower. A click on the line adds a point, a double click takes it away.", "Táhni za body: nahoru zrychlí, dolů zpomalí. Klik na čáru přidá bod, dvojklik ho smaže."))
@@ -66,13 +66,13 @@ struct CurveGraph: View {
         let head = t >= 0 && t <= c.duration ? (c.retime.source(atLocal: t) - c.inPoint) / len : nil
         GeometryReader { g in
             // (the first and the last point are whole too)
-            let e = 9.0, w = Double(g.size.width) - 2 * e, h = Double(g.size.height)
+            let e = 30.0, w = Double(g.size.width) - e - 9, h = Double(g.size.height)
             let x0 = { (u: Double) -> Double in e + u * w }
             SwiftUI.Canvas { x, _ in
                 for (v, name) in [(4.0, "4×"), (1, "1×"), (0.25, "¼")] {
                     let y = min(max(Self.y(v) * h, 0.5), h - 0.5)
-                    x.stroke(Path { $0.move(to: CGPoint(x: 0, y: y)); $0.addLine(to: CGPoint(x: w + 2 * e, y: y)) }, with: .color(Ink.text.opacity(v == 1 ? 0.28 : 0.10)), lineWidth: 1)
-                    x.draw(Text(name).font(.system(size: 9.5)).foregroundStyle(Ink.faint), at: CGPoint(x: 5, y: min(max(y - 7, 7), h - 7)), anchor: .leading)
+                    x.stroke(Path { $0.move(to: CGPoint(x: e, y: y)); $0.addLine(to: CGPoint(x: e + w, y: y)) }, with: .color(Ink.text.opacity(v == 1 ? 0.28 : 0.10)), lineWidth: 1)
+                    x.draw(Text(name).font(.system(size: 9.5)).foregroundStyle(Ink.faint), at: CGPoint(x: e - 7, y: min(max(y, 8), h - 8)), anchor: .trailing)
                 }
                 if let head { x.stroke(Path { $0.move(to: CGPoint(x: x0(head), y: 0)); $0.addLine(to: CGPoint(x: x0(head), y: h)) }, with: .color(Ink.pick.opacity(0.5)), lineWidth: 1) }
                 x.stroke(Path { q in
@@ -84,7 +84,7 @@ struct CurveGraph: View {
                 }
                 if let n = held?.n, p.indices.contains(n) {
                     let name = String(format: p[n].v < 1 ? "%.2f×" : "%.1f×", locale: Locale(identifier: Tongue.czech ? "cs" : "en"), p[n].v)
-                    x.draw(Text(name).font(.system(size: 11, weight: .semibold).monospacedDigit()).foregroundStyle(Ink.text), at: CGPoint(x: min(max(x0(p[n].t), 24), w), y: Self.y(p[n].v) * h + (Self.y(p[n].v) < 0.2 ? 16 : -16)))
+                    x.draw(Text(name).font(.system(size: 11, weight: .semibold).monospacedDigit()).foregroundStyle(Ink.text), at: CGPoint(x: min(max(x0(p[n].t), e + 14), e + w - 14), y: Self.y(p[n].v) * h + (Self.y(p[n].v) < 0.2 ? 16 : -16)))
                 }
             }
             .contentShape(Rectangle())
@@ -113,4 +113,9 @@ struct CurveGraph: View {
         .frame(height: 132).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control)).clipShape(RoundedRectangle(cornerRadius: 6))
         .accessibilityElement().accessibilityLabel(L("Speed curve", "Rychlostní křivka"))
     }
+}
+
+extension Clip {
+    /// It plays at another speed than it was filmed. (A curve that is still flat changes nothing.)
+    var isSpeedChanged: Bool { if let c = speedCurve, hasCurve { c.contains { abs($0.v - 1) > 0.01 } } else { abs(speed - 1) > 0.001 } }
 }

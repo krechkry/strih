@@ -74,7 +74,7 @@ final class Finder {
         var out: [Found] = []
         if let s {
             for t in Tool.allCases where t != .merge || s.kind == .words {
-                out.append(Found(id: "tool.\(t.rawValue)", title: t == .off && s.isPickedOff ? loc("Enable") : t.name, note: t.note, place: t.group == .other ? "" : t.group.name, icon: AnyView(ToolIcon(tool: t, size: 14)), tint: t.group.tint,
+                out.append(Found(id: "tool.\(t.rawValue)", title: t == .off && s.isPickedOff ? loc("Enable") : t.name, note: t.note, place: t.group == .other ? "" : t.group == .rare ? ToolGroup.cut.name : t.group.name, icon: AnyView(ToolIcon(tool: t, size: 14)), tint: t.group.tint,
                                  words: t.english + " " + t.words, key: (t.act.map { Command.act($0) } ?? .tool(t)).strokes.first?.name ?? "", isOn: s.isOn(t), why: s.why(t)) { s.useAnywhere(t) })
             }
             let aimed = s.aimed, looks = s.p.looks(aimed), none = aimed.isEmpty ? L("Select a clip", "Vyber klip") : nil
@@ -166,9 +166,9 @@ struct FinderView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .medium)).foregroundStyle(Ink.soft)
-                    TextField(L("What do you want to do?", "Co chceš udělat?"), text: $f.text).textFieldStyle(.plain).font(.system(size: 17)).focused($typing)
+                    TextField("", text: $f.text, prompt: Text(L("What do you want to do?", "Co chceš udělat?")).foregroundStyle(Ink.soft)).textFieldStyle(.plain).font(.system(size: 17)).focused($typing)
                     if let a = f.aim {
-                        Text(a).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).lineLimit(1).truncationMode(.middle).padding(.horizontal, 8).frame(height: 22).frame(maxWidth: 190).fixedSize(horizontal: true, vertical: false)
+                        Text(L("For", "Pro") + " " + a).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).lineLimit(1).truncationMode(.middle).padding(.horizontal, 8).frame(height: 22).frame(maxWidth: 220).fixedSize(horizontal: true, vertical: false)
                             .background(Capsule().fill(Ink.control)).help(L("What it will be used on", "Na co se to použije"))
                     }
                 }.padding(.horizontal, 16).frame(height: 52)

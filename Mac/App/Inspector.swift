@@ -324,17 +324,19 @@ private struct TextPart: View {
                             wait?.cancel()
                             wait = Task { try? await Task.sleep(for: .milliseconds(900)); if !Task.isCancelled { write() } }
                         }
-                        .onChange(of: typing) { _, on in if !on { write() } }
+                        .onChange(of: typing) { _, on in if !on { write() } else if s.newText != o.id { s.show([o.id]) } }
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible())], spacing: 6) {
                         ForEach(TextLook.all) { l in
+                            let on = l.fits(o.style)
                             Button { dress(l) } label: {
-                                Text(l.name).font(.system(size: 12)).frame(maxWidth: .infinity).frame(height: 28).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control)).contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+                                Text(l.name).font(.system(size: 12, weight: on ? .semibold : .regular)).frame(maxWidth: .infinity).frame(height: 28).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control))
+                                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(on ? Ink.pick : Ink.line, lineWidth: on ? 1.5 : 1)).contentShape(Rectangle())
+                            }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
                 }.padding(14).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }.place(.style, round: 0)
                 KeysPart(s: s, id: o.id)
-                StyleEditor(style: o.style, text: true, live: { n in s.preview(still: true) { q in edit(&q) { $0.style = n } } }, done: { s.keepPreview(L("Style of the text", "Vzhled textu"), still: true) })
+                StyleEditor(style: o.style, text: true, live: { n in s.show([o.id]); s.preview(still: true) { q in edit(&q) { $0.style = n } } }, done: { s.keepPreview(L("Style of the text", "Vzhled textu"), still: true) })
                 Fold(title: L("In and out", "Příchod a odchod")) {
                     PickRow(title: L("Comes in", "Přijde"), value: o.anim.inAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.inAnim = v } } }
                     PickRow(title: L("Goes out", "Odejde"), value: o.anim.outAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.outAnim = v } } }
@@ -360,6 +362,7 @@ private struct TextPart: View {
         .onChange(of: o.kind) { _, k in if !typing, case .text(let t) = k { text = t } }
     }
     private func dress(_ l: TextLook) {
+        s.show([o.id])
         s.change(L("Style of the text", "Vzhled textu"), still: true) { q in edit(&q) { o in var n = l.style; n.size = o.style.size; o.style = n } }
     }
 }
@@ -368,6 +371,8 @@ private struct TextPart: View {
 struct TextLook: Identifiable {
     let name: String, style: CaptionStyle
     var id: String { name }
+    /// The text wears it now (its size is its own).
+    func fits(_ s: CaptionStyle) -> Bool { var n = style; n.size = s.size; return n == s }
     @MainActor static var all: [TextLook] {
         func made(_ name: String, _ from: String?, _ change: (inout CaptionStyle) -> Void = { _ in }) -> TextLook {
             var st = Overlay.defaultTextStyle
@@ -446,9 +451,6 @@ private struct VideoPart: View {
         Head(title: L("The video", "Video"), note: n == 0 ? nil : [p.duration.clock, Tongue.count(n, ("clip", "clips"), ("klip", "klipy", "klipů"))].joined(separator: ", "))
         Rows {
             Group {
-                Fold(tool: .shape) {
-                    HStack(spacing: 8) { Text(L("Shape", "Tvar")).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading); ShapeMenu(s: s); Spacer(minLength: 0) }.frame(height: 30)
-                }
                 Fold(tool: .back, changed: p.background != nil) {
                     ColorRow(title: L("Color", "Barva"), color: p.background.map { RGBA(r: $0[0], g: $0[1], b: $0[2]) } ?? .black,
                              live: { c in s.preview(still: true) { $0.background = c.near(.black) ? nil : [c.r, c.g, c.b] } }, done: { s.keepPreview(L("Background", "Pozadí"), still: true) })
@@ -463,7 +465,7 @@ private struct VideoPart: View {
                 if n > 0 {
                     VStack(alignment: .leading, spacing: 10) {
                         tip("hand.tap", L("Click a clip to change its size, colors, sound and speed here.", "Klikni na klip a tady mu změníš velikost, barvy, zvuk a rychlost."))
-                        if let cut = Act.split.strokes.last?.name { tip("scissors", L("\(cut) cuts at the playhead, \(Act.delete.keyName) deletes.", "\(cut) střihne na playheadu, \(Act.delete.keyName) smaže.")) }
+                        if let cut = Act.split.strokes.last?.name { tip("scissors", L("The \(cut) key cuts at the playhead, \(Act.delete.keyName) deletes the selected clip.", "Klávesa \(cut) střihne tam, kde je playhead, \(Act.delete.keyName) smaže vybraný klip.")) }
                         tip("magnifyingglass", L("Looking for something? \(Act.find.keyName) finds it.", "Něco hledáš? \(Act.find.keyName) to najde."))
                     }.padding(14)
                 }

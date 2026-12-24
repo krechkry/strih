@@ -150,7 +150,12 @@ struct StylesPanel: View {
                     }
                 }.padding(14)
             }
-            .task(id: s.stage.building) { if !s.stage.building, let i = await s.stage.picture(side: 420) { picture = i } }
+            .task(id: s.stage.building) { // (the shot itself: the picture of the video has the captions of today in it)
+                let t = s.captions?.cues.first.map { ($0.start + $0.end) / 2 } ?? s.stage.time
+                guard !s.stage.building, let x = s.p.clip(seenAt: t) ?? s.p.footage.first else { return }
+                let c = x.clip, at = min(max(c.inPoint, c.retime.source(atLocal: t - (s.p.clipStart(c.id) ?? 0))), c.outPoint)
+                if let i = await LookShot.raw(c.mediaFile, at) { picture = LookShot.make(i) }
+            }
             .onHover { if !$0 { s.dropPreview() } }
         }
     }

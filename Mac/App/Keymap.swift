@@ -19,7 +19,7 @@ struct Stroke: Hashable, Codable {
     /// As a person reads it.
     var name: String {
         let names = ["space": L("space", "mezerník"), "back": "⌫", "del": "⌦", "left": "←", "right": "→", "up": "↑", "down": "↓", "home": "Home", "end": "End", "pageup": "Page Up", "pagedown": "Page Down", "tab": "⇥", "return": "↩"]
-        return (mods.contains(.ctrl) ? "⌃" : "") + (mods.contains(.alt) ? "⌥" : "") + (mods.contains(.shift) ? "⇧" : "") + (mods.contains(.cmd) ? "⌘" : "") + (names[key] ?? key.uppercased())
+        return (mods.contains(.ctrl) ? "⌃" : "") + (mods.contains(.alt) ? "⌥" : "") + (mods.contains(.shift) ? "⇧" : "") + (mods.contains(.cmd) ? "⌘" : "") + (key == "space" && !mods.isEmpty ? " " : "") + (names[key] ?? key.uppercased())
     }
     /// The system or the window itself needs these.
     var isTaken: Bool { ["cmd+q", "cmd+h", "alt+cmd+h", "cmd+tab", "esc", "return", "tab"].contains { Stroke($0) == self } }
@@ -66,7 +66,7 @@ struct Keymap: Codable, Equatable {
         "split": "cmd+b b", "delete": "back", "deleteClose": "shift+back del", "trimStart": "shift+[ q", "trimEnd": "shift+] w", "nudgeBack": ",", "nudgeOn": ".", "trackUp": "alt+up", "trackDown": "alt+down",
         "duplicate": "cmd+d", "keyframe": "alt+k", "insert": "f9", "overwrite": "f10", "over": "f12", "off": "d", "text": "t",
         "play": "space", "back": "j", "stop": "k", "forth": "l", "stepBack": "left", "stepOn": "right", "cutBack": "up", "cutOn": "down", "toStart": "home", "toEnd": "end", "markIn": "i", "markOut": "o", "markNone": "alt+x",
-        "fit": "shift+z", "bigger": "cmd++ cmd+=", "smaller": "cmd+-", "snap": "n", "full": "f", "wholePicture": "cmd+0", "tabShots": "cmd+1", "tabCaptions": "cmd+2", "tabMusic": "cmd+3", "tabEffects": "cmd+4",
+        "fit": "shift+z", "bigger": "cmd++ cmd+=", "smaller": "cmd+-", "snap": "n", "full": "f", "wholePicture": "cmd+0", "tabShots": "cmd+1", "tabCaptions": "cmd+2", "tabEffects": "cmd+3", "tabMusic": "cmd+4",
         "keys": "cmd+/", "settings": "cmd+,", "find": "shift+space",
     ]
     /// What DaVinci Resolve has from the start and differs from ours.

@@ -153,7 +153,7 @@ struct EffectsPanel: View {
 
     private var colors: some View {
         VStack(alignment: .leading, spacing: 16) {
-            grid(nil) { look(nil, L("None", "Bez úprav")) }
+            grid(nil) { look(nil, L("No filter", "Bez filtru")) }
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(L("My LUTs and looks", "Moje LUTy a looky")).font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.faint)
@@ -239,7 +239,7 @@ extension CutTransition {
     var key: String { style.map { "style." + $0.kind.rawValue } ?? kind.rawValue }
     var name: String { style.map { loc($0.kind.title) } ?? Self.names[kind].map { $0() } ?? loc(kind.title) }
     private static var names: [MotionAnim: () -> String] {
-        [.fade: { L("Dissolve", "Prolnutí") }, .smooth: { L("Smooth cut", "Plynulý střih") }, .zoomIn: { L("Zoom in", "Přiblížení") }, .zoomOut: { L("Zoom out", "Oddálení") },
+        [.fade: { loc("Crossfade") }, .smooth: { L("Smooth cut", "Plynulý střih") }, .zoomIn: { L("Zoom in", "Přiblížení") }, .zoomOut: { L("Zoom out", "Oddálení") },
          .slideLeft: { L("Push left", "Posun doleva") }, .slideRight: { L("Push right", "Posun doprava") }, .slideUp: { L("Push up", "Posun nahoru") }, .slideDown: { L("Push down", "Posun dolů") }]
     }
     init(key: String) {

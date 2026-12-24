@@ -123,8 +123,8 @@ enum Act: String, CaseIterable {
         case .wholePicture: L("Whole picture in the player", "Celý obraz v přehrávači")
         case .tabShots: L("Footage", "Záběry")
         case .tabCaptions: L("Captions", "Titulky")
-        case .tabMusic: L("Music", "Hudba")
-        case .tabEffects: L("Effects", "Efekty")
+        case .tabMusic: ToolGroup.sound.name
+        case .tabEffects: ToolGroup.look.name
         case .keys: L("Keyboard shortcuts", "Klávesové zkratky")
         case .settings: L("Settings…", "Nastavení…")
         case .find: L("Find a function…", "Najít funkci…")
@@ -327,7 +327,7 @@ enum Command: Hashable {
     static var groups: [(String, [Command])] {
         func acts(_ p: Act.Part) -> [Command] { Act.allCases.filter { $0.part == p }.map { .act($0) } }
         func tools(_ g: ToolGroup) -> [Command] { Tool.allCases.filter { $0.group == g && $0.act == nil && ![.keyframes, .merge].contains($0) }.map { .tool($0) } }
-        return [(ToolGroup.cut.name, acts(.clip) + tools(.cut)), (Act.Part.play.name, acts(.play)), (Act.Part.view.name, acts(.view)), (Act.Part.edit.name, acts(.edit)), (Act.Part.project.name, acts(.project))]
+        return [(ToolGroup.cut.name, acts(.clip) + tools(.cut) + tools(.rare)), (Act.Part.play.name, acts(.play)), (Act.Part.view.name, acts(.view)), (Act.Part.edit.name, acts(.edit)), (Act.Part.project.name, acts(.project))]
             + [ToolGroup.text, .frame, .look, .sound].map { ($0.name, tools($0)) }
     }
 }
