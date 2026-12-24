@@ -198,7 +198,7 @@ Krystof: "přidej podcast, nejenom klipy z podcastu, ale aby si v tom člověk m
 
 **Podcast**
 1. *Kamery a zvuk.* Appka srovná kamery a mikrofony podle zvuku a u každého souboru napíše, co to je a jak je srovnaný. Co srovnat nejde, řekne a nabídne: srovnat ručně (tahem proti zvuku ostatních, s poslechem obou), nebo nepoužít. Kameru i zvuk jde přidat později.
-2. *Stříhej čtením.* Smazaná věta zmizí ze všech kamer a mikrofonů naráz.
+2. *Stříhej čtením.* Smazaná věta zmizí ze všech kamer a mikrofonů naráz. Kdo mluví, píše se do textu podle mikrofonů. Stejně se maže i označený úsek, čas se po něm vždycky zavře.
 3. *Vyčisti řeč.* Pauzy, váhání, opakované pokusy, každé zvlášť zaškrtnout.
 4. *Střídej kamery.* Podle toho, kdo mluví, ve třech rychlostech, se začátkem v celku. Kamery jde přepnout i rukou, klikem na malý obraz nebo klávesou s číslem.
 5. *Srovnej hlasitost*, cíl Podcast. 6. *Kapitoly.* 7. *Krátké klipy z dílu* vedou do Klipů z rozhovoru bez dalšího vkládání.
@@ -210,14 +210,16 @@ Jak to leží na timeline: kamera 1 je na V1 celá a pořád zapnutá, vyšší 
 *Přepínání* (`Switching.swift`). Mluví ten, jehož mikrofon je proti jeho vlastnímu normálu nejhlasitější (přeslech z druhého mikrofonu se odečte). S jedním zvukem rozhodují hlasy z kapitoly Kdo mluví. Která kamera je čí, pozná appka podle jména souboru a podle pohybu úst na tvářích, a dá to na výběr. Krátké "jo" nepřepne, střih padne do nádechu, dlouhý monolog občas ukáže celek nebo posluchače, a kde kamera neběžela, nikdy není černo.
 
 **Vlog**
-1. *Co říkáš.* Záběry se seřadí podle času natočení a na timeline půjde jen řeč do kamery. 2. *Vyčisti řeč.* 3. *Záběry přes řeč.* Appka nabídne záběry bez řeči k větám, u kterých byly natočené, po jednom nebo všechny. Zvuk řeči hraje dál. 4. *Hudba a hlasitost*, hudba se pod řečí ztiší. 5. *Titulky.*
+1. *Co říkáš.* Záběry se seřadí podle času natočení a na timeline půjde jen řeč do kamery. 2. *Vyčisti řeč.* 3. *Záběry přes řeč.* Appka nabídne záběry bez řeči k větám, u kterých byly natočené, po jednom nebo všechny. Na který u té řeči není místo, ten čeká a krok to řekne. Zvuk řeči hraje dál, záběr položený přes ni rukou se ztlumí. 4. *Hudba a hlasitost*, hudba se pod řečí ztiší. 5. *Titulky.*
 Pravidla výběru jsou ve `Vlog.swift`: záběr trvá 2 až 5 s, začíná s větou, první věta zůstává na tváři a mezi dvěma ilustracemi je tvář zase vidět.
+
+*Čištění* (`Cleaning.swift`) bere jako pauzu jen ticho v řeči. Záběr, ve kterém nikdo nemluví, nechá být, a mluvený klip přidaný později nabídne nejdřív dopsat do textu. Po střihu nikdy nezůstane kousek kratší než 0,6 s. Délka pauzy je jedna pro kroky, titulky i Clauda v okně.
 
 **Claude** má na totéž příkazy `line_up`, `cameras`, `clean`, `vlog`, `over`, `mix` a `parts` a v popisu nástrojů krátká pravidla řemesla. Projekt založí `start` jako jindy, podcast nebo vlog z něj udělá první z těch příkazů.
 
 **Změřeno** (umělé hlasy, šum, různé začátky a hodiny rozjeté o 21 až 80 miliontin): podcast 3 h, tři kamery a dva mikrofony, srovnání 30 s, chyba na začátku i na konci do 1 ms. Skutečné nahrávky schůzek (39 a 34 min, mikrofon na hlavě proti mikrofonu na stole): 2,5 ms na začátku i na konci, což je cesta zvuku ke stolu. Dvě různé schůzky srovnat odmítne. Přepnutí kamer na třech hodinách (501 záběrů) 0,07 s, jeden střih přes všechny kamery 0,03 s, paměť do 620 MB, na disku žádná kopie navíc.
 
-**Nevyzkoušené:** skutečný podcast z několika kamer, poznání čí je která kamera podle skutečných tváří, dva mikrofony ve skutečné místnosti se silným přeslechem.
+**Nevyzkoušené:** skutečný podcast z několika kamer, poznání čí je která kamera podle skutečných tváří, dva mikrofony ve skutečné místnosti se silným přeslechem, hlasy podle modelu v podcastu s jedním zvukem, plynulé přehrávání a export tříhodinového dílu.
 
 ## Jmenovky
 - Jméno a pod ním titul, společný nástup i odchod. Tři vzhledy: čistý, s podkladem, barevný. Vzhled platí pro celý projekt najednou.
