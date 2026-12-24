@@ -29,8 +29,8 @@ enum ToolGroup: Int, CaseIterable, Comparable {
 enum Tool: String, CaseIterable {
     case split, merge, speed, duplicate, freeze, reverse, copyOver
     case text, words, style, captions
-    case transform, fill, zoom, shape
-    case adjust, filters, effects, transition, opacity, back
+    case transform, crop, fill, zoom, shape
+    case adjust, filters, effects, transition, key, mask, opacity, blend, back
     case volume, speech, fades, beats, soundOut, addSound, library, mix
     case off
 
@@ -49,6 +49,7 @@ enum Tool: String, CaseIterable {
         case .style: "Style"
         case .captions: "Captions"
         case .transform: "Transform"
+        case .crop: "Crop"
         case .fill: "Fill"
         case .zoom: "AutoZoom"
         case .shape: "Aspect"
@@ -56,7 +57,10 @@ enum Tool: String, CaseIterable {
         case .filters: "Filters"
         case .effects: "Effects"
         case .transition: "Transition"
+        case .key: "Chroma Key"
+        case .mask: "Mask"
         case .opacity: "Opacity"
+        case .blend: "Composite"
         case .back: "Background"
         case .volume: "Volume"
         case .speech: "Speech"
@@ -85,6 +89,7 @@ enum Tool: String, CaseIterable {
         case .style: "paintbrush"
         case .captions: "captions.bubble"
         case .transform: "arrow.up.and.down.and.arrow.left.and.right"
+        case .crop: "crop"
         case .fill: "arrow.up.left.and.arrow.down.right"
         case .zoom: "plus.magnifyingglass"
         case .shape: "aspectratio"
@@ -92,7 +97,10 @@ enum Tool: String, CaseIterable {
         case .filters: "camera.filters"
         case .effects: "wand.and.rays"
         case .transition: "arrow.left.and.right.square"
+        case .key: "person.and.background.dotted"
+        case .mask: "person.crop.rectangle"
         case .opacity: "circle.lefthalf.filled"
+        case .blend: "square.on.square.intersection.dashed"
         case .back: "square.fill.on.square"
         case .volume: "speaker.wave.2"
         case .speech: "person.wave.2"
@@ -109,8 +117,8 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split, .merge, .speed, .duplicate, .freeze, .reverse, .copyOver: .cut
         case .text, .words, .style, .captions: .text
-        case .transform, .fill, .zoom, .shape: .frame
-        case .adjust, .filters, .effects, .transition, .opacity, .back: .look
+        case .transform, .crop, .fill, .zoom, .shape: .frame
+        case .adjust, .filters, .effects, .transition, .key, .mask, .opacity, .blend, .back: .look
         case .volume, .speech, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
         case .off: .other
         }
@@ -131,6 +139,7 @@ enum Tool: String, CaseIterable {
         case .style: L("Font, colors, outline, movement", "Písmo, barvy, obrys, pohyb")
         case .captions: L("Captions from what is said (⌘2)", "Titulky z toho, co kdo říká (⌘2)")
         case .transform: L("Size, place and rotation", "Velikost, místo a natočení")
+        case .crop: L("Only a part of the picture", "Jen část obrazu")
         case .fill: L("Fill the frame, or show the whole shot", "Vyplnit celý obraz, nebo ukázat celý záběr")
         case .zoom: L("A slow move closer", "Pomalé přiblížení")
         case .shape: L("Vertical, horizontal or square", "Na výšku, na šířku nebo čtverec")
@@ -138,7 +147,10 @@ enum Tool: String, CaseIterable {
         case .filters: L("Ready looks and LUTs (⌘4)", "Hotové looky a LUTy (⌘4)")
         case .effects: L("Effects over the shot (⌘4)", "Efekty na záběr (⌘4)")
         case .transition: L("Between two clips (⌘4)", "Mezi dvěma klipy (⌘4)")
+        case .key: L("A green or blue screen goes away", "Zelené nebo modré pozadí zmizí")
+        case .mask: L("A person apart from the background", "Člověk zvlášť, pozadí zvlášť")
         case .opacity: L("How much shows through", "Jak moc je vidět skrz")
+        case .blend: L("How it mixes with what is under it", "Jak se smíchá s tím, co je pod ním")
         case .back: L("The color where no picture is", "Barva tam, kde není obraz")
         case .volume: L("How loud", "Jak nahlas")
         case .speech: L("Clean the voice of noise", "Vyčistit hlas od šumu")
@@ -169,22 +181,22 @@ extension Session {
         if p.captionTracks.contains(where: { $0.cues.contains { picked.contains($0.id) } }) { return .words }
         return .none
     }
-    /// Clips on any track.
-    private var pickedClips: [Clip] { picked.isEmpty ? [] : p.footage.map(\.clip).filter { picked.contains($0.id) } }
+    /// The selected clips, on any track.
+    var pickedClips: [Clip] { picked.isEmpty ? [] : p.footage.map(\.clip).filter { picked.contains($0.id) } }
     private var pickedLayers: [Overlay] { p.overlays.filter { picked.contains($0.id) } }
 
     /// Only what really does something with what is selected.
     var tools: [Tool] {
         switch kind {
         case .clips:
-            let moves = pickedClips.contains { !$0.still }
-            return [.split] + (moves && pickedClips.contains { $0.gifLoop == nil } ? [.speed, .duplicate, .freeze, .reverse] : [.duplicate]) + [.copyOver, .text, .captions, .transform]
-                + (offFrame ? [.fill] : []) + [.zoom, .adjust, .filters, .effects, .transition]
+            let some = pickedClips, moves = some.contains { !$0.still }
+            return [.split] + (moves && some.contains { $0.gifLoop == nil } ? [.speed, .duplicate, .freeze, .reverse] : [.duplicate]) + [.copyOver, .text, .captions, .transform, .crop]
+                + (offFrame ? [.fill] : []) + [.zoom, .adjust, .filters, .effects, .transition, .key, .mask, .opacity] + (pickedLayers.isEmpty ? [] : [.blend])
                 + (moves ? [.volume, .speech, .fades, .soundOut] : []) + [.off]
         case .layers:
             let moves = pickedLayers.contains { $0.kind.isVideo }
-            return [.split, .duplicate, .text, .captions, .transform, .fill, .zoom, .adjust, .filters, .effects, .opacity] + (moves ? [.volume] : []) + [.off]
-        case .text: return [.split, .duplicate, .words, .style, .captions, .off]
+            return [.split, .duplicate, .text, .captions, .transform, .crop, .fill, .zoom, .adjust, .filters, .effects, .key, .mask, .opacity, .blend] + (moves ? [.volume] : []) + [.off]
+        case .text: return [.split, .duplicate, .words, .style, .captions, .blend, .off]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off]
         case .sounds: return [.split, .duplicate, .text, .captions, .volume, .speech, .fades, .beats, .off]
         case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .back, .addSound, .library, .mix]
@@ -219,7 +231,11 @@ extension Session {
         case .filters: looks.contains { $0.filter != nil }
         case .effects: looks.contains { !$0.fxs.isEmpty }
         case .transition: pickedClips.contains { $0.cut != nil }
+        case .crop: looks.contains { $0.crop?.keepsAll == false }
+        case .key: looks.contains { $0.key != nil }
+        case .mask: looks.contains { $0.mask != nil }
         case .opacity: looks.contains { $0.opacity < 0.999 }
+        case .blend: looks.contains { $0.blend ?? .normal != .normal }
         case .back: p.background != nil
         case .speech: looks.contains { $0.speech != nil } || sounds.contains { $0.speech != nil }
         case .beats: sounds.contains { $0.beatsOn == true }
@@ -250,6 +266,7 @@ extension Session {
         case .soundOut: for c in pickedClips where c.volume > 0.001 && !c.hasCurve && c.reversed == nil { splitSound(c.id) }
         case .addSound: chooseSound()
         case .off: toggleOff()
+        case .crop: point(t); if picked.count == 1, let id = picked.first { start(.crop(id)) }
         case .words:
             if kind == .words, let id = picked.first { tab = .captions; picked = [id]; write(id) } else { point(t) }
         case .captions: tab = .captions; point(t)

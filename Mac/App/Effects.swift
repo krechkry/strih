@@ -375,7 +375,7 @@ extension FXKind {
     }
 }
 
-/// What clips and pictures over the video have in common.
+/// What clips on any track and pictures over the video have in common.
 struct Looks {
     var id: UUID
     var filter: LookFilter?
@@ -383,56 +383,79 @@ struct Looks {
     var effects: Effects
     var transform: ClipTransform
     var opacity: Double
-    var volume: Double
+    var volume = 1.0
     var speech: SpeechFX?
+    /// Only clips fill the frame or fit into it, a picture has its own size.
     var fill: Bool?
     var anim: AnimPair
     var autoZoom: AutoZoom?
-}
-extension Looks {
+    var crop: CropRect?
+    var key: ChromaKey?
+    var mask: SubjectMask?
+    /// Nothing lies under the first track, so there it is nil.
+    var blend: Blend?
+
     init(_ c: Clip) {
-        let l = c.staticLook
-        self.init(id: c.id, filter: c.filter, fxs: c.fxs, effects: c.keyframes.first?.look.effects ?? l.effects, transform: c.keyframes.first?.look.transform ?? l.transform, opacity: c.opacity,
-                  volume: c.volume, speech: c.speech, fill: c.fill, anim: c.anim, autoZoom: c.autoZoom)
+        let first = c.keyframes.first?.look ?? c.staticLook
+        (id, filter, fxs, effects, transform, opacity) = (c.id, c.filter, c.fxs, first.effects, first.transform, c.opacity)
+        (volume, speech, fill, anim, autoZoom) = (c.volume, c.speech, c.fill, c.anim, c.autoZoom)
+        (crop, key, mask) = (c.keyframes.lazy.compactMap(\.crop).first ?? c.crop, c.key, c.mask)
     }
-    /// Onto a clip that looked like `was`. One that moves by keyframes keeps its movement, all its keys change by the same.
-    func put(on c: inout Clip, was: Looks) {
-        (c.filter, c.fxs, c.volume, c.speech, c.anim, c.autoZoom) = (filter, fxs, volume, speech, anim, autoZoom)
-        if let fill { c.fill = fill }
-        if effects != was.effects { c.effects = effects; for k in c.keyframes.indices { c.keyframes[k].look.effects = effects } }
-        if opacity != was.opacity { c.opacity = opacity; for k in c.keyframes.indices { c.keyframes[k].look.opacity = opacity } }
-        if transform != was.transform {
-            c.transform = c.transform.moved(from: was.transform, to: transform)
-            for k in c.keyframes.indices { c.keyframes[k].look.transform = c.keyframes[k].look.transform.moved(from: was.transform, to: transform) }
-        }
+    init(_ o: Overlay) {
+        (id, filter, fxs, effects, transform, opacity) = (o.id, o.filter, o.fxs, o.effects, o.transform, o.opacity)
+        (volume, anim, autoZoom, blend) = (o.volume, o.anim, o.autoZoom, o.blend)
+        (crop, key, mask) = (o.keys.lazy.compactMap(\.crop).first ?? o.crop, o.key, o.mask)
     }
 }
 extension Project {
-    /// Clips on any track, then pictures and texts.
     func looks(_ ids: Set<UUID>) -> [Looks] {
         guard !ids.isEmpty else { return [] }
         let A = canvas.aspect
         return clips.filter { ids.contains($0.id) && !$0.isGap }.map { Looks($0) } + overlays.filter { ids.contains($0.id) }.map { o in
-            o.asClip(canvas: A).map { Looks($0) }
-                ?? Looks(id: o.id, filter: o.filter, fxs: o.fxs, effects: o.effects, transform: o.transform, opacity: o.opacity, volume: o.volume, speech: nil, fill: nil, anim: o.anim, autoZoom: o.autoZoom)
+            guard let c = o.asClip(canvas: A) else { return Looks(o) }
+            var l = Looks(c)
+            (l.id, l.blend) = (o.id, o.blend)
+            return l
         }
     }
-    /// Changes them, on whatever track they are.
+    /// Changes them. What moves by keyframes keeps its movement, all its keys change by the same.
     mutating func eachLook(_ ids: Set<UUID>, _ body: (inout Looks) -> Void) {
-        editClips(ids) { c in
-            let was = Looks(c)
-            var n = was
-            body(&n)
-            n.put(on: &c, was: was)
-        }
         let A = canvas.aspect
-        for i in overlays.indices where ids.contains(overlays[i].id) && overlays[i].asClip(canvas: A) == nil {
-            guard let was = looks([overlays[i].id]).first else { continue }
+        func change(_ c: inout Clip, blend: inout Blend?) {
+            var was = Looks(c)
+            was.blend = blend
             var n = was
             body(&n)
+            blend = n.blend
+            (c.filter, c.fxs, c.volume, c.speech, c.anim, c.autoZoom, c.key, c.mask) = (n.filter, n.fxs, n.volume, n.speech, n.anim, n.autoZoom, n.key, n.mask)
+            if let f = n.fill { c.fill = f }
+            if n.effects != was.effects { c.effects = n.effects; for k in c.keyframes.indices { c.keyframes[k].look.effects = n.effects } }
+            if n.opacity != was.opacity { c.opacity = n.opacity; for k in c.keyframes.indices { c.keyframes[k].look.opacity = n.opacity } }
+            if n.crop != was.crop { c.crop = n.crop; for k in c.keyframes.indices where c.keyframes[k].crop != nil { c.keyframes[k].crop = n.crop } }
+            if n.transform != was.transform {
+                c.transform = c.transform.moved(from: was.transform, to: n.transform)
+                for k in c.keyframes.indices { c.keyframes[k].look.transform = c.keyframes[k].look.transform.moved(from: was.transform, to: n.transform) }
+            }
+        }
+        for i in clips.indices where ids.contains(clips[i].id) && !clips[i].isGap { var none: Blend?; change(&clips[i], blend: &none) }
+        for i in overlays.indices where ids.contains(overlays[i].id) {
             var o = overlays[i]
-            (o.filter, o.fxs, o.volume, o.effects, o.anim, o.autoZoom) = (n.filter, n.fxs, n.volume, n.effects, n.anim, n.autoZoom)
+            if var c = o.asClip(canvas: A) {
+                let was = c
+                var b: Blend? = o.blend
+                change(&c, blend: &b)
+                if c != was { o = .of(c, at: o.start, canvas: A, was: o) }
+                o.blend = b ?? .normal
+                overlays[i] = o
+                continue
+            }
+            let was = Looks(o)
+            var n = was
+            body(&n)
+            (o.filter, o.fxs, o.volume, o.effects, o.anim, o.autoZoom, o.key, o.mask) = (n.filter, n.fxs, n.volume, n.effects, n.anim, n.autoZoom, n.key, n.mask)
+            o.blend = n.blend ?? .normal
             if n.opacity != was.opacity { o.opacity = n.opacity; for k in o.keys.indices { o.keys[k].opacity = n.opacity } }
+            if n.crop != was.crop { o.crop = n.crop; for k in o.keys.indices where o.keys[k].crop != nil { o.keys[k].crop = n.crop } }
             if n.transform != was.transform {
                 o.transform = o.transform.moved(from: was.transform, to: n.transform)
                 for k in o.keys.indices { o.keys[k].transform = o.keys[k].transform.moved(from: was.transform, to: n.transform) }

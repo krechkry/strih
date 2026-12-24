@@ -216,7 +216,7 @@ struct DragStrip: NSViewRepresentable {
 extension Double {
     /// 0:09, 1:02:03
     var clock: String {
-        let t = Int(self.rounded(.down))
+        let t = Int((self + 0.001).rounded(.down))   // 10.9999 is eleven
         return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) : String(format: "%d:%02d", t / 60, t % 60)
     }
     /// 4.4 s, in Czech 4,4 s

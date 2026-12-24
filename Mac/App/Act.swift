@@ -276,11 +276,14 @@ enum Keys {
             if let s = desk.session {
                 if s.fullPicture { s.fullPicture = false; return true }
                 if s.export != nil { if s.export?.running != true { s.export = nil }; return true }
+                if s.inPicture != nil { s.inPicture = nil; return true }
                 if !s.picked.isEmpty { s.picked = []; return true }
                 if s.range != nil { s.range = nil; return true }
             }
             return false
         }
+        // Enter: the crop is done
+        if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.inPicture != nil, s.export == nil { s.inPicture = nil; return true }
         // with Cmd it comes through the menu
         guard !typing, !mods.contains(.command), !mods.contains(.control), desk.session?.export == nil, !desk.showsKeys, desk.settings == nil else { return false }
         guard var c = e.charactersIgnoringModifiers?.lowercased() else { return false }

@@ -230,4 +230,67 @@ final class CutsTests: XCTestCase {
         XCTAssertEqual(d.project.clips[1].mediaFile, was.clips[1].mediaFile)
         XCTAssertEqual(d.project.captionTracks[0].cues.map(\.start), was.captionTracks[0].cues.map(\.start))
     }
+
+    /// The tools work the same for a clip on a higher track: its own copy, a held picture, backwards, another speed.
+    func testToolsOnAHigherTrack() throws {
+        var (d, _) = start()
+        let up = Clip(mediaFile: "up.mov", sourceDuration: 8), next = Clip(mediaFile: "next.mov", sourceDuration: 4)
+        try d.change("x") { q in
+            q.overlays = []
+            q.lay({ var b = q.picture; b.lanes[2] = [.clip(up, at: 2), .clip(next, at: 12)]; return b }())
+        }
+        func over() -> [String] {
+            d.project.picture.lanes[2, default: []].sorted { $0.start < $1.start }.map { String(format: "%.2f+%.2f", $0.start, $0.length) }
+        }
+        XCTAssertEqual(over(), ["2.00+8.00", "12.00+4.00"])
+        let base = shape(d.project)
+
+        let stamp = UUID(), copy = UUID.made(from: up.id.uuidString, "copy", stamp.uuidString)
+        try d.change("copy") { q in q.paste([(lane: 2, piece: q.picture.find(up.id)!.piece)], at: 10, insert: true, copy: stamp) }
+        XCTAssertEqual(over(), ["2.00+8.00", "10.00+8.00", "20.00+4.00"], "right after it, what follows on the track moves on")
+        XCTAssertEqual(d.project.picture.find(copy)?.lane, 2)
+        _ = try d.undo()
+
+        var still = StillVideo.clip(URL(fileURLWithPath: "/still.mov"), size: CGSize(width: 1920, height: 1080), duration: 2)
+        still.id = UUID()
+        try d.change("hold") { $0.bring([still], at: 5, lane: 2, insert: true) }
+        XCTAssertEqual(over(), ["2.00+3.00", "5.00+2.00", "7.00+5.00", "14.00+4.00"])
+        _ = try d.undo()
+
+        try d.change("speed") { try $0.setSpeed([up.id], 2) }
+        XCTAssertEqual(over(), ["2.00+4.00", "8.00+4.00"], "the hole after it stays as long, as on the first track")
+        try d.change("back") { $0.editClips([up.id]) { $0 = $0.reversing(to: "turned.mov", length: 8) } }
+        XCTAssertEqual(d.project.clipAnywhere(up.id)?.mediaFile, "turned.mov")
+        XCTAssertEqual(over().first, "2.00+4.00", "still as fast as it was")
+        XCTAssertEqual(shape(d.project), base, "nothing on the first track moved")
+    }
+
+    /// A text behind the person: the clips under it learn to find the person, and forget it again.
+    func testTextBehindThePerson() throws {
+        var (d, c) = start()
+        let o = Overlay(kind: .text("x"), start: 11, duration: 3)
+        try d.change("x") { $0.overlays.append(o); $0.behind(o.id, true) }
+        XCTAssertEqual(d.project.clips.map { $0.mask != nil }, [false, true, false])
+        XCTAssertEqual(d.project.clips[1].id, c[1])
+        try d.change("x") { $0.behind(o.id, false) }
+        XCTAssertTrue(d.project.clips.allSatisfy { $0.mask == nil })
+        // a mask that does something stays
+        var m = SubjectMask(); m.blur = 0.5
+        try d.change("x") { $0.clips[1].mask = m; $0.behind(o.id, true) }
+        try d.change("x") { $0.behind(o.id, false) }
+        XCTAssertEqual(d.project.clips[1].mask, m)
+    }
+
+    /// Only the person of a clip on a higher track: saved with the project, a project without it opens as before.
+    func testOnlyThePersonIsSaved() throws {
+        var m = SubjectMask()
+        XCTAssertNil(m.cutOut)
+        let old = try JSONEncoder().encode(m)
+        XCTAssertFalse(String(decoding: old, as: UTF8.self).contains("cutOut"))
+        m.cutOut = true
+        XCTAssertEqual(try JSONDecoder().decode(SubjectMask.self, from: JSONEncoder().encode(m)), m)
+        var c = Clip(mediaFile: "up.mov", sourceDuration: 8)
+        c.mask = m
+        XCTAssertEqual(Overlay.of(c, at: 0, canvas: 16.0 / 9).asClip(canvas: 16.0 / 9)?.mask, m)
+    }
 }

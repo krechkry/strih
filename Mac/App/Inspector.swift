@@ -64,8 +64,7 @@ private struct LooksPart: View {
     let s: Session, all: [Looks]
     private var ids: Set<UUID> { Set(all.map(\.id)) }
     private var one: Looks { all[0] }
-    /// Clips on any track. What isn't one is a picture or another layer.
-    private var clips: [Clip] { s.p.footage.map(\.clip).filter { ids.contains($0.id) } }
+    private var clips: [Clip] { s.pickedClips }
 
     private func live(_ body: @escaping (inout Looks) -> Void) { let i = ids; s.preview(still: true) { $0.eachLook(i, body) } }
     private func set(_ what: String, _ body: @escaping (inout Looks) -> Void) { let i = ids; s.change(what, still: true) { $0.eachLook(i, body) } }
@@ -82,9 +81,13 @@ private struct LooksPart: View {
             ForEach(one.fxs.indices, id: \.self) { k in effect(one.fxs[k], k) }
             if clips.contains(where: { !$0.still && $0.gifLoop == nil }) { speed }
             picture(layer != nil)
+            CropPart(s: s, one: one, ids: ids, live: live, set: set)
             zoom
             colors
-            if layer != nil || (s.p.overlayLanes[one.id] ?? 1) > 1 || one.opacity < 0.999 { opacity }
+            KeyPart(s: s, one: one, ids: ids, live: live, set: set)
+            MaskPart(s: s, one: one, ids: ids, live: live, set: set, clip: c != nil, over: one.blend != nil)
+            opacity
+            if one.blend != nil { blend }
             if sounds { sound }
         }
     }
@@ -115,13 +118,32 @@ private struct LooksPart: View {
             Dial(title: L("Sideways", "Do strany"), value: t.x, range: -1...1, zero: 0, unit: "%", live: { v in live { $0.transform.x = v } }, done: keep(L("Move", "Posunout")))
             Dial(title: L("Up and down", "Nahoru a dolů"), value: t.y, range: -1...1, zero: 0, unit: "%", live: { v in live { $0.transform.y = v } }, done: keep(L("Move", "Posunout")))
             Dial(title: L("Rotate", "Natočení"), value: t.rotation, range: -Double.pi...Double.pi, zero: 0, times: 180 / .pi, unit: "°", live: { v in live { $0.transform.rotation = v } }, done: keep(L("Rotate", "Natočit")))
+            HStack(spacing: 6) {
+                Text(loc("Mirror")).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading)
+                flip("arrow.left.and.right", L("Left to right", "Zleva doprava"), \.flipX)
+                flip("arrow.up.and.down", L("Upside down", "Vzhůru nohama"), \.flipY)
+                Spacer(minLength: 0)
+            }.frame(height: 28)
         }
+    }
+    /// (kept with the crop, as on the iPhone)
+    private func flip(_ icon: String, _ name: String, _ k: WritableKeyPath<CropRect, Bool>) -> some View {
+        let on = one.crop?[keyPath: k] == true
+        return Button { set(loc("Mirror")) { l in var c = l.crop ?? CropRect(); c[keyPath: k] = !on; l.crop = c.isEmpty ? nil : c } } label: { Image(systemName: icon).foregroundStyle(on ? Ink.pick : Ink.text).frame(width: 22) }
+            .buttonStyle(Plain()).help(name).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private var opacity: some View {
         let name = Tool.opacity.name
         return Fold(tool: .opacity, changed: one.opacity < 0.999, reset: { set(name) { $0.opacity = 1 } }) {
             Dial(title: L("How much", "Jak moc"), value: one.opacity, range: 0...1, zero: 1, unit: "%", live: { v in live { $0.opacity = v } }, done: keep(name))
+        }
+    }
+
+    private var blend: some View {
+        let name = Tool.blend.name, now = one.blend ?? .normal
+        return Fold(tool: .blend, changed: now != .normal, open: false, reset: { set(name) { $0.blend = .normal } }) {
+            PickRow(title: L("How", "Jak"), value: now, all: Blend.words) { v in set(name) { $0.blend = v } }
         }
     }
 
@@ -166,7 +188,7 @@ private struct LooksPart: View {
         Fold(tool: .volume, changed: abs(one.volume - 1) > 0.001, reset: { set(Tool.volume.name) { $0.volume = 1 } }) {
             LoudDial(value: one.volume, live: { v in live { $0.volume = v } }, done: keep(Tool.volume.name))
         }
-        if let c = clips.first {
+        if let c = clips.first(where: { !$0.still }) {
             Fold(tool: .speech, changed: one.speech != nil, open: false) {
                 CleanRows(speech: one.speech, set: { v in set(L("Clean the voice", "Vyčistit hlas")) { l in l.speech = v.map { d in var f = l.speech ?? SpeechFX(); f.denoise = d; return f } } },
                           live: { v in live { $0.speech?.denoise = v } }, done: keep(L("Clean the voice", "Vyčistit hlas")))
@@ -308,6 +330,11 @@ private struct TextPart: View {
                 Fold(title: L("In and out", "Příchod a odchod")) {
                     PickRow(title: L("Comes in", "Přijde"), value: o.anim.inAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.inAnim = v } } }
                     PickRow(title: L("Goes out", "Odejde"), value: o.anim.outAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.outAnim = v } } }
+                }
+                Fold(tool: .blend, changed: o.opacity < 0.999 || o.blend != .normal || o.behindSubject) {
+                    Dial(title: Tool.opacity.name, value: o.opacity, range: 0...1, zero: 1, unit: "%", live: { v in s.preview(still: true) { q in q.eachLook([o.id]) { $0.opacity = v } } }, done: { s.keepPreview(Tool.opacity.name, still: true) })
+                    PickRow(title: Tool.blend.name, value: o.blend, all: Blend.words) { v in s.change(Tool.blend.name, still: true) { q in edit(&q) { $0.blend = v } } }
+                    SwitchRow(title: L("Behind the person", "Za postavou"), on: o.behindSubject, note: L("The person in the shot covers the text.", "Člověk v záběru text zakryje.")) { v in s.change(L("Text behind the person", "Text za postavou"), still: true) { q in q.behind(o.id, v) } }
                 }
                 StyleEditor(style: o.style, text: true, live: { n in s.preview(still: true) { q in edit(&q) { $0.style = n } } }, done: { s.keepPreview(L("Style of the text", "Vzhled textu"), still: true) })
             }

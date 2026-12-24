@@ -439,3 +439,17 @@ extension Project {
         if let held, let n = stacks.firstIndex(where: { $0.id == held.0 }) { stacks[n].insertTime(at: held.1, still.duration) }
     }
 }
+
+extension Project {
+    /// A text or a picture behind the person in the clips it lies over (they get a mask that finds the person), or in
+    /// front of them again (a mask that did nothing else goes).
+    mutating func behind(_ id: UUID, _ on: Bool) {
+        guard let k = overlays.firstIndex(where: { $0.id == id }) else { return }
+        overlays[k].behindSubject = on
+        let back = overlays.filter(\.behindSubject), words = captionTracks.contains { $0.style.behindSubject }
+        for p in placedClips where !p.clip.isGap && p.start < overlays[k].end - 0.02 && p.end > overlays[k].start + 0.02 {
+            guard let i = index(p.clip.id) else { continue }
+            if on { if clips[i].mask == nil { clips[i].mask = SubjectMask() } } else if clips[i].mask == SubjectMask(), !words, !back.contains(where: { $0.start < p.end && $0.end > p.start }) { clips[i].mask = nil }
+        }
+    }
+}
