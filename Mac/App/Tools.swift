@@ -27,7 +27,7 @@ enum ToolGroup: Int, CaseIterable, Comparable {
 /// One tool of the bar. Its name and icon are the iPhone's; what it sets has one place in the window, and that place
 /// carries the same name and icon.
 enum Tool: String, CaseIterable {
-    case split, merge, speed, copyOver
+    case split, merge, speed, duplicate, freeze, reverse, copyOver
     case text, words, style, captions
     case transform, fill, zoom, shape
     case adjust, filters, effects, transition, opacity, back
@@ -40,6 +40,9 @@ enum Tool: String, CaseIterable {
         case .split: "Split"
         case .merge: "Merge"
         case .speed: "Speed"
+        case .duplicate: "Duplicate"
+        case .freeze: "Freeze"
+        case .reverse: "Reverse"
         case .copyOver: "Copy as overlay"
         case .text: "Text"
         case .words: "Edit text"
@@ -73,6 +76,9 @@ enum Tool: String, CaseIterable {
         case .split: "scissors"
         case .merge: "arrow.triangle.merge"
         case .speed: "speedometer"
+        case .duplicate: "plus.square.on.square"
+        case .freeze: "snowflake"
+        case .reverse: "backward"
         case .copyOver: "square.on.square.dashed"
         case .text: "textformat"
         case .words: "text.cursor"
@@ -101,7 +107,7 @@ enum Tool: String, CaseIterable {
 
     var group: ToolGroup {
         switch self {
-        case .split, .merge, .speed, .copyOver: .cut
+        case .split, .merge, .speed, .duplicate, .freeze, .reverse, .copyOver: .cut
         case .text, .words, .style, .captions: .text
         case .transform, .fill, .zoom, .shape: .frame
         case .adjust, .filters, .effects, .transition, .opacity, .back: .look
@@ -116,6 +122,9 @@ enum Tool: String, CaseIterable {
         case .split: "\(Act.split.title) (B, \(Act.split.keyName))"
         case .merge: L("With the line before it", "S titulkem před ním")
         case .speed: L("Slower or faster", "Zpomalit nebo zrychlit")
+        case .duplicate: L("The same once more, right after it", "To samé ještě jednou, hned za tím") + " (\(Act.duplicate.keyName))"
+        case .freeze: L("The picture at the playhead stops for two seconds", "Obraz na playheadu se na dvě vteřiny zastaví")
+        case .reverse: L("The clip plays from its end to its start, without sound", "Klip hraje od konce k začátku, bez zvuku")
         case .copyOver: L("The same shot once more, over the video", "Ten samý záběr ještě jednou, přes video")
         case .text: L("A text over the video, at the playhead (T)", "Text přes video, na playhead (T)")
         case .words: L("Rewrite what it says", "Přepsat, co v něm stojí")
@@ -168,15 +177,15 @@ extension Session {
         switch kind {
         case .clips:
             let moves = pickedClips.contains { !$0.still }
-            return [.split] + (moves && pickedClips.contains { $0.gifLoop == nil } ? [.speed] : []) + [.copyOver, .text, .captions, .transform]
+            return [.split] + (moves && pickedClips.contains { $0.gifLoop == nil } ? [.speed, .duplicate, .freeze, .reverse] : [.duplicate]) + [.copyOver, .text, .captions, .transform]
                 + (offFrame ? [.fill] : []) + [.zoom, .adjust, .filters, .effects, .transition]
                 + (moves ? [.volume, .speech, .fades, .soundOut] : []) + [.off]
         case .layers:
             let moves = pickedLayers.contains { $0.kind.isVideo }
-            return [.split, .text, .captions, .transform, .fill, .zoom, .adjust, .filters, .effects, .opacity] + (moves ? [.volume] : []) + [.off]
-        case .text: return [.split, .words, .style, .captions, .off]
+            return [.split, .duplicate, .text, .captions, .transform, .fill, .zoom, .adjust, .filters, .effects, .opacity] + (moves ? [.volume] : []) + [.off]
+        case .text: return [.split, .duplicate, .words, .style, .captions, .off]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off]
-        case .sounds: return [.split, .text, .captions, .volume, .speech, .fades, .beats, .off]
+        case .sounds: return [.split, .duplicate, .text, .captions, .volume, .speech, .fades, .beats, .off]
         case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .back, .addSound, .library, .mix]
         }
     }
@@ -189,7 +198,8 @@ extension Session {
         case .addSound, .library, .shape, .back: true
         case .captions, .text: n > 0 || !p.audio.isEmpty || !p.overlays.isEmpty
         case .transition: zip(p.clips, p.clips.dropFirst()).contains { !$0.isGap && !$1.isGap }
-        case .soundOut: pickedClips.contains { $0.volume > 0.001 && !$0.hasCurve }
+        case .soundOut: pickedClips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
+        case .reverse: pickedClips.contains(where: \.canTurn)
         case .merge: picked.count == 1 && captions?.previous(before: picked.first!) != nil
         case .mix: n > 1 || !p.audio.isEmpty
         default: n > 0 || !p.overlays.isEmpty || !p.audio.isEmpty
@@ -201,6 +211,7 @@ extension Session {
         let looks = p.looks(picked), sounds = p.audio.filter { picked.contains($0.id) }
         return switch t {
         case .speed: pickedClips.contains { $0.hasCurve || abs($0.speed - 1) > 0.001 }
+        case .reverse: pickedClips.contains { $0.reversed != nil }
         case .captions: p.captions?.cues.isEmpty == false && p.captions?.disabled != true
         case .zoom: looks.contains { $0.autoZoom != nil }
         case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } }
@@ -230,9 +241,12 @@ extension Session {
         switch t {
         case .split: split()
         case .merge: if let id = picked.first, let to = joinLine(id) { picked = [to] }
+        case .duplicate: duplicate()
+        case .freeze: freeze()
+        case .reverse: reverse()
         case .copyOver: copyOver()
         case .text: addText()
-        case .soundOut: for c in pickedClips where c.volume > 0.001 && !c.hasCurve { splitSound(c.id) }
+        case .soundOut: for c in pickedClips where c.volume > 0.001 && !c.hasCurve && c.reversed == nil { splitSound(c.id) }
         case .addSound: chooseSound()
         case .off: toggleOff()
         case .words:

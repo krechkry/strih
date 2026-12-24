@@ -100,7 +100,7 @@ struct ShotList: Codable {
     @MainActor
     mutating func add(missing p: Project) {
         let have = Set(shots.map(\.file))
-        for c in p.clips where !have.contains(c.mediaFile) && !shots.contains(where: { $0.file == c.mediaFile }) && c.stack == nil && c.reversed == nil {
+        for c in p.clips where !have.contains(c.mediaFile) && !shots.contains(where: { $0.file == c.mediaFile }) && c.stack == nil && c.reversed == nil && !Files.isMade(c.mediaFile) {
             shots.append(Shot(file: c.mediaFile, name: Files.name(c.mediaFile), kind: c.still ? .photo : .video, length: c.sourceDuration, aspect: c.aspect, clip: c.still ? c : nil))
         }
     }
@@ -115,6 +115,8 @@ enum Files {
         var bookmark: Data?
         var path: String?
         var volume: String?
+        /// The app made it out of a shot (a held picture, a clip turned backwards): it isn't footage of its own.
+        var made: Bool?
     }
     static let store = Folders.support.appendingPathComponent("files.json")
     /// Another program over the same projects (the line to Claude): it reads this list and leaves it as it is.
@@ -136,7 +138,8 @@ enum Files {
 
     /// The name the file came with.
     static func name(_ file: String) -> String { known[file]?.name ?? (file.hasPrefix(Footage.cardName) ? L("Card", "Karta") : nil) ?? titles[file] ?? (file as NSString).deletingPathExtension }
-    static func rename(_ file: String, _ name: String) { known[file, default: Known(name: name)].name = name; keep() }
+    static func rename(_ file: String, _ name: String, made: Bool = false) { known[file, default: Known(name: name)].name = name; if made { known[file]?.made = true }; keep() }
+    static func isMade(_ file: String) -> Bool { known[file]?.made == true }
 
     static func isHere(_ file: String) -> Bool { FileManager.default.fileExists(atPath: Paths.mediaURL(file).path) }
 

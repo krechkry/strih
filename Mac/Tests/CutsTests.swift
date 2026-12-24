@@ -199,4 +199,35 @@ final class CutsTests: XCTestCase {
         d.know([street])
         XCTAssertEqual(d.unused.map(\.media), ["c.mov"])
     }
+
+    /// A held picture goes between the halves of its clip, everything after it waits two seconds longer.
+    func testHoldingAPicture() throws {
+        var (d, c) = start()
+        let one = d.project.clips[1], src = one.retime.source(atLocal: 4), last = d.project.captionTracks[0].cues.last!.start
+        var still = StillVideo.clip(URL(fileURLWithPath: "/still.mov"), size: CGSize(width: 1920, height: 1080), duration: 2)
+        try d.change("x") { try $0.hold(still, in: c[1], at: src) }
+        XCTAssertEqual(shape(d.project), ["a0.00+10.00", "b10.00+4.00", "s14.00+2.00", "b16.00+6.00", "a22.00+10.00"])
+        XCTAssertEqual(d.project.captionTracks[0].cues.last!.start, last + 2, accuracy: 0.02)
+        XCTAssertEqual(Set(d.project.clips.map(\.id)).count, 5)
+        // at the very start of a clip nothing is cut
+        still.id = UUID()
+        try d.change("x") { try $0.hold(still, in: c[0], at: $0.clips[0].inPoint) }
+        XCTAssertEqual(shape(d.project).prefix(2), ["s0.00+2.00", "a2.00+10.00"])
+        _ = try d.undo(); _ = try d.undo()
+        XCTAssertEqual(shape(d.project).count, 3)
+    }
+
+    /// A clip turned backwards keeps what lies over it, and comes back the same.
+    func testBackwardsKeepsWhatLiesOverIt() throws {
+        var (d, c) = start()
+        let was = d.project
+        try d.change("x") { q in let k = q.index(c[1])!; q.clips[k] = q.clips[k].reversing(to: "turned.mov", length: 10) }
+        XCTAssertEqual(shape(d.project)[1], "t10.00+10.00")
+        XCTAssertEqual(d.project.captionTracks[0].cues.map(\.start), was.captionTracks[0].cues.map(\.start))
+        XCTAssertEqual(d.project.overlays.map(\.start), was.overlays.map(\.start))
+        try d.change("x") { q in let k = q.index(c[1])!; q.clips[k] = q.clips[k].unreversed() }
+        XCTAssertEqual(d.project.clips[1].inPoint, was.clips[1].inPoint, accuracy: 1e-6)
+        XCTAssertEqual(d.project.clips[1].mediaFile, was.clips[1].mediaFile)
+        XCTAssertEqual(d.project.captionTracks[0].cues.map(\.start), was.captionTracks[0].cues.map(\.start))
+    }
 }

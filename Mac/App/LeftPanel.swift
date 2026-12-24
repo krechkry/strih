@@ -121,9 +121,10 @@ private struct FilterRow: View {
                 if kinds.count > 1 || s.filter.kind != nil {
                     chip(L("All", "Vše"), s.filter.kind == nil) { s.filter.kind = nil }
                     ForEach(kinds, id: \.self) { k in chip(name(k), s.filter.kind == k) { s.filter.kind = s.filter.kind == k ? nil : k } }
-                }
-                Spacer(minLength: 0)
+                    Spacer(minLength: 0)
+                } else { chip(L("All", "Vše"), !s.filter.unused) { s.filter.unused = false } }
                 if n > 0 || s.filter.unused { chip(L("Unused", "Nepoužité"), s.filter.unused) { s.filter.unused.toggle() }.help(L("Only what isn't in the video yet", "Jen to, co ještě není ve videu")) }
+                Spacer(minLength: 0).layoutPriority(-1)
             }.padding(.horizontal, 12).padding(.bottom, 10)
         }
     }
