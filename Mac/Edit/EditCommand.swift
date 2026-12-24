@@ -194,6 +194,7 @@ extension Project {
         follow(from: old, trimmed: trimmed, held: Set(clips.filter { c in was[c.id].map { ($0.reversed == nil) != (c.reversed == nil) } ?? false }.map(\.id)))
         normalizeOverlays()
         cleanStacks()
+        keepStackTime(since: old)
     }
 
     /// An edit of the hand in the window, which has no command of its own (a drag, a slider, typing). Captions and
@@ -205,9 +206,11 @@ extension Project {
         let hand = HeldThings()
         try Self.$hand.withValue(hand) { try body(&p) }
         if settled {
+            p.keepStacksApart()
             p.settleStacks()
             p.normalizeOverlays()
             p.cleanStacks()
+            p.keepStackTime(since: self)
             if !hand.held { p.holdParts(since: self, carried: hand.ids) }
             self = p
             return

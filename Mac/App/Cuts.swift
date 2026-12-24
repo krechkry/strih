@@ -85,6 +85,8 @@ extension Project {
                 if length > Self.gapMin {
                     var g = Clip.gap(length)
                     g.id = .made(from: "gap", c.id.uuidString, String(length))
+                    // (between two clips of a fast Stack it plays fast with them)
+                    if let v = out.last?.outerSpeed, abs(v - 1) > 1e-9, v == c.outerSpeed, let s = stack(of: c.id), out.last.map({ s.clipIDs.contains($0.id) }) == true { (g.outerSpeed, g.outPoint) = (v, length * v) }
                     if let same = old.first(where: { !used.contains($0.id) && abs($0.duration - length) < Self.gapMin }) { g.id = same.id }
                     used.insert(g.id)
                     out.append(g)
@@ -464,7 +466,8 @@ extension Project {
         if !inside, local <= 0.05 { clips[k].cut = clips[k + 1].cut; clips[k + 1].cut = nil }
         joinStack(still.id, with: id)
         // a Stack's keyframes after the held picture stay with their footage
-        if let held, let n = stacks.firstIndex(where: { $0.id == held.0 }) { stacks[n].insertTime(at: held.1, still.duration) }
+        // (before its first one: the whole Stack starts sooner, see `keepStackTime`)
+        if let held, held.1 > 0.05, let n = stacks.firstIndex(where: { $0.id == held.0 }) { stacks[n].insertTime(at: held.1, still.duration) }
     }
 }
 
