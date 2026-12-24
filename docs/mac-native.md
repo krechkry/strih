@@ -238,7 +238,22 @@ Pravidla výběru jsou ve `Vlog.swift`: záběr trvá 2 až 5 s, začíná s vě
 
 **Nevyzkoušené:** skutečný podcast z několika kamer, poznání čí je která kamera podle skutečných tváří, dva mikrofony ve skutečné místnosti se silným přeslechem, hlasy podle modelu v podcastu s jedním zvukem, plynulé přehrávání tříhodinového dílu.
 
+## Titulky ve dvou jazycích, texty a vlastní GIFy (2026-12-25)
+Vzor je iPhone 1.5.2 a 1.6, stejné volby, rozsahy i výsledek v exportu.
+
+- **Překlad** (`Mac/App/Translate.swift`, `Mac/Edit/Translating.swift`): tlačítko Přeložit nad řádky. Překládá se na Macu stejným motorem jako na iPhonu, po celých větách, a překlad leží na stejných řádcích. Jazyk se jednou stáhne (asi 37 MB, po kliknutí na tlačítko s velikostí), potom to jde bez internetu. Oba jazyky naráz (vlastní stopa o řádek výš) nebo místo původních. Když jazyk v nabídce není nebo ho člověk nechce stahovat, umí to překladač v systému. Jména z políčka "Jména, která má znát" zůstanou, jak jsou.
+- **Víc stop titulků** (`CaptionTracks.swift`): jméno stopy nad řádky je nabídka se všemi stopami, novou stopou ze zvuku nebo ze souboru SRT a smazáním. Nová stopa dostane jiný styl než ta první a stojí o řádek výš. SRT jde nahrát místo titulků, k nim, nebo na vlastní stopu. Uložené SRT má při víc stopách v názvu jazyk.
+- **Nic nevynechat** (`TwoListens.swift`): titulky pro označený úsek se poslouchají dvakrát z různých míst se 4 a 9 vteřinami kolem a co jedno vynechá, doplní druhé. U celého videa se místa, kde nebylo slyšet nic, poslechnou znovu. Změřeno na umělé řeči, kde se střídá čeština a angličtina (30 náhodných úseků): dřív chybělo 38 slov z 562, teď žádné, a celé video získalo zpátky obě vynechané anglické věty. Na skutečné nahrávce lidí to změřené není.
+- **Jeden titulek znovu:** pravé tlačítko, Poslechnout znovu.
+- **Styl titulků** má všechno co iPhone: dvě písma, barevná slova, řečená slova různými barvami, posuvný rámeček, linky, VHS, velká a malá slova (kliknutím na slovo pod vybraným řádkem), přirozené konce řádků, obrys jen ven, směr stínu, za postavou. Pohyb je nakreslený v dlaždicích a po kliknutí ho video jednou přehraje.
+- **Text:** Moje vzhledy jsou stejný seznam jako na iPhonu (`TextPresetStore`), jeden vzhled jde dát na všechny texty.
+- **Příchod a odchod** (`Moves.swift`): text, klip, fotka, GIF, vrstva i vrstva úprav (ta jen prolnutím), s délkou. V menu Úpravy je Začátek z černé a Konec do černé.
+- **GIFy:** nad nimi jsou Oblíbené, Vše, Na ukázání a Bombo, srdíčko je na dlaždici. Srdíčka u písem a Moje barvy (srdíčko u každé barvy) jsou stejné seznamy jako na iPhonu.
+- **Vlastní GIF** (`GifCard.swift`, `Mac/Edit/OwnGif.swift`): z videa v počítači, ze záběru (pravé tlačítko), z klipu (menu Text a titulky) nebo z obrázků, které se střídají. Zůstane člověk, hlavní věc, nebo celý obraz, nejvýš 5 vteřin. Uloží se do Mých věcí a na přání rovnou do videa.
+- **Claude:** úpravy `translate`, `delete_captions`, `in_out` a `gif` s `src`. Jazyk na překlad stahuje jen člověk.
+
 ## Jmenovky
+- **V okně** (`NamePart.swift`): tlačítko Jmenovka vedle Textu dá na playhead jméno a pod něj, kdo to je. Píše se vpravo, Enter jde na druhé políčko, prázdné druhé políčko řádek odebere. Vzhled, barva, výška i písmo platí pro všechny jmenovky naráz, strana jen pro tuhle.
 - Jméno a pod ním titul, společný nástup i odchod. Tři vzhledy: čistý, s podkladem, barevný. Vzhled platí pro celý projekt najednou.
 - Místo si appka vybere sama a pro všechny jmenovky stejné: ne přes titulky, ne přes obličej, na výšku ne pod tlačítka Reels, TikToku a Shorts. Kam je dá člověk nebo Claude ručně, tam zůstanou.
 - Jméno se nikdy nehádá podle tváře. Bere se z řeči ("jmenuju se..."), ze zadání nebo z cedulky v obraze. Jinak se Claude zeptá.
@@ -339,4 +354,4 @@ Hardwarový kodér od Applu (`VTEncoderXPCService`) občas přestane odpovídat.
 Soupeření s Resolve a Premiere, předávání do Resolve jako hlavní cesta, desítky stop, scopes, mixážní pult, schvalování každé úpravy od Clauda, třídění stovek záběrů. Nic z toho se teď nestaví.
 
 ## Co chybí a ví se o tom
-Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Jmenovky přidává zatím jen Claude, tlačítko v okně chybí (příkaz je hotový, `EditCommand.lowerThird`). Dva lidi naráz pozná appka jen někdy, viz Kdo mluví. Z nástrojů iPhonu v okně zatím není: skupiny (Stack), vlastní GIF vystřižený z videa, sledování, oblast, mřížka BPM, voiceover, autotune, překlad titulků, stabilizace (až 1.6). Ořez křivkou z iPhonu se ukáže, ale nakreslit ho tady nejde. Klíčové snímky se na timeline ještě netahají myší. Zkratky z Premiere se nenačtou ze souboru, je jen hotová sada. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
+Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Dva lidi naráz pozná appka jen někdy, viz Kdo mluví. Z nástrojů iPhonu v okně zatím není: skupiny (Stack), sledování, oblast, mřížka BPM, voiceover, autotune, stabilizace (až 1.6). Ořez křivkou z iPhonu se ukáže, ale nakreslit ho tady nejde. Klíčové snímky se na timeline ještě netahají myší. Zkratky z Premiere se nenačtou ze souboru, je jen hotová sada. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.

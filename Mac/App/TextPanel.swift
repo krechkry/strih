@@ -204,9 +204,13 @@ private struct TextLooks: View {
 struct TextMoves: View {
     let s: Session, o: Overlay
     private func edit(_ q: inout Project, _ body: (inout AnimPair) -> Void) {
-        // (a name and the title under it move together)
-        let group = o.tag?.group
-        for k in q.overlays.indices where q.overlays[k].id == o.id || group != nil && q.overlays[k].tag?.group == group { body(&q.overlays[k].anim) }
+        guard let k = q.overlays.firstIndex(where: { $0.id == o.id }) else { return }
+        guard let side = o.tag?.side, var d = q.nameDress else { return body(&q.overlays[k].anim) }
+        // (all names in a video move the same way, those on the right from the other side)
+        var a = q.overlays[k].anim
+        body(&a)
+        d.anim = LowerThird.anim(a, side)
+        q.dressNames(d)
     }
     var body: some View {
         let name = L("Movement of the text", "Pohyb textu")

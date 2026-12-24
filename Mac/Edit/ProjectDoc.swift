@@ -920,6 +920,7 @@ struct ProjectDoc: Codable {
             for q in p.captionTracks.flatMap(\.cues) { give(q.id, "t") }
             for o in p.overlays { give(o.id, "l") }
             for a in p.audio { give(a.id, "s") }
+            for x in p.stacks { give(x.id, "g") }
         }
         for m in p.videos.flatMap(\.clips).map(\.mediaFile) where m != Clip.gapFile && !spoken.contains(where: { $0.media == m }) {
             spoken.append(Spoken(name: "A\((spoken.compactMap { $0.name.hasPrefix("A") ? Int($0.name.dropFirst()) : nil }.max() ?? 0) + 1)", media: m, words: []))
@@ -929,7 +930,7 @@ struct ProjectDoc: Codable {
     /// The thing with this short name.
     func id(_ name: String) throws -> UUID {
         guard let id = names.first(where: { $0.value == name })?.key else { throw EditError("there is no \(name)") }
-        func has(_ p: Project) -> Bool { p.clips.contains { $0.id == id } || p.overlays.contains { $0.id == id } || p.audio.contains { $0.id == id } || p.captionTracks.contains { $0.cues.contains { $0.id == id } } }
+        func has(_ p: Project) -> Bool { p.stacks.contains { $0.id == id } || p.clips.contains { $0.id == id } || p.overlays.contains { $0.id == id } || p.audio.contains { $0.id == id } || p.captionTracks.contains { $0.cues.contains { $0.id == id } } }
         if project.hasMoreTimelines, !has(project), let other = project.timelines?.others.first(where: { has($0.video) }) { throw EditError("\(name) is on another timeline, \"\(other.tab.name)\"") }
         return id
     }

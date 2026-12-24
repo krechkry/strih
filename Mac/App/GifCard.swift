@@ -88,7 +88,7 @@ final class GifMaking {
             try? await Task.sleep(for: .milliseconds(180))
             guard !Task.isCancelled else { return }
             let step = 0.125
-            let made: [CGImage] = await Task.detached(priority: .userInitiated) {
+            let job = Task.detached(priority: .userInitiated) { () -> [CGImage] in
                 var out: [CGImage] = []
                 switch from {
                 case .film(let u):
@@ -106,17 +106,20 @@ final class GifMaking {
                 // cut as the finished one will be: only where something is
                 if cut != nil { guard let box = GifMaker.subjectBox(out) else { return [] }; out = out.compactMap { $0.cropping(to: box) } }
                 return out
-            }.value
+            }
+            // (a detached one doesn't hear by itself that nobody waits for it)
+            let made = await withTaskCancellationHandler { await job.value } onCancel: { job.cancel() }
             guard !Task.isCancelled else { return }
             looking = false
             frames = made
             if case .pictures = from { round = each * Double(max(1, made.count)) } else { round = step * Double(max(1, made.count)) }
-            if made.isEmpty { failed = Self.nothing(what) }
+            if made.isEmpty { failed = nothing(what) }
         }
     }
 
-    private static func nothing(_ w: What) -> String {
-        w == .person ? L("I can't see a person there. Try another part, or The main thing.", "Člověka tam nevidím. Zkus jiný kus, nebo Hlavní věc.") : L("I can't find anything to cut out there. Try another part, or All of it.", "Nic k vystřižení tam nevidím. Zkus jiný kus, nebo Celý obraz.")
+    private func nothing(_ w: What) -> String {
+        if !isFilm { return L("I can't find anything to cut out there. Try another picture, or All of it.", "Nic k vystřižení tam nevidím. Zkus jiný obrázek, nebo Celý obraz.") }
+        return w == .person ? L("I can't see a person there. Try another part, or The main thing.", "Člověka tam nevidím. Zkus jiný kus, nebo Hlavní věc.") : L("I can't find anything to cut out there. Try another part, or All of it.", "Nic k vystřižení tam nevidím. Zkus jiný kus, nebo Celý obraz.")
     }
 
     func close() {
@@ -134,15 +137,17 @@ final class GifMaking {
         let tell: @Sendable (Double) -> Void = { f in Task { @MainActor [weak self] in if self?.part != nil { self?.part = f } } }
         making = Task {
             do {
-                let url = try await Task.detached(priority: .userInitiated) {
+                let job = Task.detached(priority: .userInitiated) { () -> URL in
                     let d: Data = switch from {
                     case .film(let u): try await OwnGif.film(u, from: start, length: length, cut: cut, how: tell)
                     case .pictures(let l): try await OwnGif.pictures(l, each: each, cut: cut, how: tell)
                     }
+                    try Task.checkCancellation()
                     return try OwnGif.file(d, name: name)
-                }.value
-                try Task.checkCancellation()
+                }
+                let url = try await withTaskCancellationHandler { try await job.value } onCancel: { job.cancel() }
                 defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+                try Task.checkCancellation()
                 let new = try await AtHand.shared.add([url])
                 part = nil
                 guard let t = new.first else { failed = GifMaker.Failure.cantWrite.errorDescription; return }
@@ -150,7 +155,7 @@ final class GifMaking {
                 close()
                 Desk.shared.say(L("\(t.name) is in My things, in every project.", "\(t.name) je v Mých věcech, v každém projektu."))
                 if put, let x = AtHand.shared.shots.first(where: { $0.file == t.file }) { s.put([x], at: s.stage.time, how: .over) }
-            } catch is CancellationError { part = nil } catch { part = nil; failed = if case GifMaker.Failure.nothingFound = error { Self.nothing(what) } else { inWords(error) } }
+            } catch is CancellationError { part = nil } catch { part = nil; failed = if case GifMaker.Failure.nothingFound = error { nothing(what) } else { inWords(error) } }
         }
     }
 }

@@ -243,7 +243,7 @@ struct EffectsPanel: View {
         return LookTile(name: c.name, key: "\(c.key)\(b.map { ObjectIdentifier($0).hashValue })", picked: on, moves: c.duration + 0.7, still: c.duration * 0.42) { t in
             b.count < 2 ? b.first : t > c.duration ? b[1] : LookShot.cut(b[0], b[1], c, t / c.duration)
         }
-        .onTapGesture { s.transition(on ? nil : c) }
+        .onTapGesture { s.transition(on ? nil : c.remembered) }
         .onDrag { NSItemProvider(object: PanelDrag.text(.cut, c.key) as NSString) }
     }
 

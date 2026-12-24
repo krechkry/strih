@@ -7,7 +7,7 @@ extension CutTransition {
     var name: String { style.map { loc($0.kind.title) } ?? Self.names[kind].map { $0() } ?? loc(kind.title) }
     private static var names: [MotionAnim: () -> String] {
         [.fade: { loc("Crossfade") }, .smooth: { L("Smooth cut", "Plynulý střih") }, .zoomIn: { L("Zoom in", "Přiblížení") }, .zoomOut: { L("Zoom out", "Oddálení") },
-         .slideLeft: { L("Push left", "Posun doleva") }, .slideRight: { L("Push right", "Posun doprava") }, .slideUp: { L("Push up", "Posun nahoru") }, .slideDown: { L("Push down", "Posun dolů") }]
+         .slideLeft: { L("Push left", "Posun doleva") }, .slideRight: { L("Push right", "Posun doprava") }, .slideUp: { L("Push up", "Posun nahoru") }, .slideDown: { L("Push down", "Posun dolů") }, .pop: { L("Pop", "Vyskočí") }]
     }
     init(key: String) {
         self.init()
@@ -17,9 +17,9 @@ extension CutTransition {
         } else { kind = MotionAnim(rawValue: key) ?? .fade }
     }
     static var groups: [(String, [CutTransition])] {
-        [(L("Simple", "Jednoduché"), ["fade", "smooth", "zoomIn", "zoomOut", "slideLeft", "slideRight", "slideUp", "slideDown"].map(CutTransition.init(key:))),
+        [(L("Simple", "Jednoduché"), ["fade", "smooth", "zoomIn", "zoomOut", "slideLeft", "slideRight", "slideUp", "slideDown", "pop"].map(CutTransition.init(key:))),
          (L("Bold", "Výrazné"), [CutStyleKind.flash, .lightLeak, .shake, .glitch, .invertFrame].map { CutTransition(key: "style." + $0.rawValue) }),
-         (L("Around a person", "Kolem člověka"), [CutStyleKind.flashMask, .subjectSlideUp, .subjectSlideLeft, .subjectSlideRight].map { CutTransition(key: "style." + $0.rawValue) })]
+         (L("Around a person", "Kolem člověka"), [CutStyleKind.flashMask, .subjectSlideUp, .subjectSlideDown, .subjectSlideLeft, .subjectSlideRight].map { CutTransition(key: "style." + $0.rawValue) })]
     }
 }
 

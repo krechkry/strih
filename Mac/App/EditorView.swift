@@ -54,6 +54,7 @@ struct EditorView: View {
         .overlay { if s.fullPicture { FullPicture(s: s) } }
         .overlay { if let e = s.export { ExportCard(s: s, e: e) } }
         .overlay { if let x = s.sorter { SortCard(s: s, x: x) } }
+        .modifier(TranslateHost(s: s))
         .overlay { if let g = s.gif { GifCard(s: s, g: g) } }
     }
 }

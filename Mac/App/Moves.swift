@@ -76,7 +76,7 @@ extension Session {
         let some = p.clips.filter { !$0.isGap }
         return some.first.flatMap { a in some.last.map { (a, $0) } }
     }
-    func isBlack(atEnd: Bool) -> Bool { ends.map { (atEnd ? $0.last.anim.outAnim : $0.first.anim.inAnim) != .none } ?? false }
+    func isBlack(atEnd: Bool) -> Bool { ends.map { (atEnd ? $0.last.anim.outAnim : $0.first.anim.inAnim) == .fade } ?? false }
     /// The first clip comes out of black, or the last one goes into it. Once more: it doesn't.
     func black(atEnd: Bool) {
         guard let e = ends else { return }

@@ -15,11 +15,16 @@ struct SpeedPart: View {
             }, all: [(false, loc("Constant")), (true, L("Curve", "Křivka"))], wide: true)
             if c.hasCurve {
                 CurveGraph(s: s, c: c, ids: ids)
+                SwitchRow(title: loc("Stick to frames"), on: c.sticksCurve, note: loc(c.sticksCurve ? "Trimming keeps the points on their frames" : "The curve stretches with the clip")) { v in s.change(loc("Stick to frames"), still: true) { $0.editClips(ids) { $0.curveSticks = v } } }
                 Text(L("Drag the points: up is faster, down is slower. A click on the line adds a point, a double click takes it away.", "Táhni za body: nahoru zrychlí, dolů zpomalí. Klik na čáru přidá bod, dvojklik ho smaže."))
                     .font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             } else {
                 Choice(pick: Binding { mixed ? -1 : c.speed } set: { set($0) }, all: [(0.25, "¼"), (0.5, "½"), (1, "1×"), (1.5, L("1.5×", "1,5×")), (2, "2×"), (4, "4×")], wide: true)
-                Dial(title: L("Exactly", "Přesně"), value: c.speed, range: 0.1...4, zero: 1, unit: "%", mixed: mixed, live: { v in s.trySpeed(some.map(\.id), v) }, done: { s.keepSpeed(some.map(\.id)) })
+                Dial(title: L("Exactly", "Přesně"), value: c.speed, range: 0.1...100, zero: 1, unit: "%", mixed: mixed, scale: .speed, live: { v in s.trySpeed(some.map(\.id), v) }, done: { s.keepSpeed(some.map(\.id)) })
+            }
+            // (the speed that makes it exactly this long)
+            if some.count == 1 {
+                SecondsRow(title: L("Length", "Délka"), value: c.duration, note: L("The speed changes to fit it.", "Rychlost se jí přizpůsobí.")) { v in s.arrange(name) { [close = s.closeGaps] q in q.retime([c.id], close: close) { $0.fit(v) } } }
             }
             // (always there, so everybody knows that slow motion has them)
             Group {
@@ -144,6 +149,16 @@ extension Session {
 }
 
 extension Clip {
+    /// So fast that it lasts this long: a curve goes faster or slower as a whole.
+    mutating func fit(_ length: Double) {
+        guard length > 0.01, !still else { return }
+        guard hasCurve else { speed = min(max(sourceSpan / (length * max(outerSpeed, 0.01)), 0.1), 100); return }
+        for _ in 0..<6 {
+            let d = duration
+            guard d > 0, abs(d - length) > 1e-4, let p = speedCurve else { break }
+            speedCurve = p.map { SpeedPoint(t: $0.t, v: min(max($0.v * d / length, SpeedCurve.minV), SpeedCurve.maxV)) }
+        }
+    }
     /// How long what is used of its footage plays at its own speed.
     var sourceSpan: Double { outPoint - inPoint }
     /// One speed instead of a curve, as long as the curve made it.

@@ -13,6 +13,8 @@ struct Dial: View {
     var mixed = false
     /// The slider changes each by the same (0 is as they are). What is written is for all of them, it goes here.
     var written: ((Double) -> Void)?
+    /// Where the values lie along the slider, 0 to 1, when they aren't spread evenly.
+    var scale: DialScale?
     let live: (Double) -> Void
     let done: () -> Void
     @State private var text = ""
@@ -22,6 +24,7 @@ struct Dial: View {
     @State private var id = UUID()
     @FocusState private var typing: Bool
 
+    private func place(_ v: Double) -> Double { scale.map { $0.place(v) } ?? v }
     private func shown(_ v: Double) -> String {
         let r = pow(10, Double(digits)), x = (v * times * r).rounded() / r
         return String(format: "%.\(digits)f", locale: Locale(identifier: Tongue.czech ? "cs" : "en"), x == 0 ? 0 : x)
@@ -29,7 +32,7 @@ struct Dial: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.85).frame(width: 84, alignment: .leading)
-            Slide(value: Binding { now ?? value } set: { v in now = v; live(v) }, range: range, zero: zero) { now = nil; done() }.accessibilityLabel(title)
+            Slide(value: Binding { place(now ?? value) } set: { v in let v = scale.map { $0.value(v) } ?? v; now = v; live(v) }, range: scale == nil ? range : 0...1, zero: zero.map(place)) { now = nil; done() }.accessibilityLabel(title)
             let differs = mixed && now == nil && !typing
             HStack(spacing: 1) {
                 TextField("", text: $text).textFieldStyle(.plain).multilineTextAlignment(.trailing).font(.system(size: 12).monospacedDigit()).focused($typing)
@@ -69,6 +72,60 @@ struct Dial: View {
         guard let v = Double(text.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: CharacterSet(charactersIn: " %"))) else { return text = shown(value) }
         if let written { written(v / times) } else { live(range.clamp(v / times)) }
         done()
+    }
+}
+
+struct DialScale {
+    let place: (Double) -> Double, value: (Double) -> Double
+    /// How fast: a third of the way is slower than filmed, the rest up to a hundred times faster. It stops at the speeds
+    /// people say (the iPhone's slider is the same).
+    private static func fast(_ v: Double) -> Double {
+        let v = min(max(v, 0.1), 100)
+        if v >= 1 { return 1 / 3 + log10(v) / 3 }
+        return (1 - pow(-log10(v), 0.5)) / 3
+    }
+    static let speed = DialScale(place: { fast($0) }, value: { p in
+        let p = min(max(p, 0), 1), l = p >= 1 / 3 ? p * 3 - 1 : -pow(1 - p * 3, 2), v = pow(10, l)
+        if let t = [0.1, 0.25, 0.5, 1, 2, 4, 10, 25, 100].first(where: { abs(fast($0) - p) < 0.0125 }) { return t }
+        return v >= 10 ? v.rounded() : (v * 100).rounded() / 100
+    })
+    static let stack = DialScale(place: { v in (log10(min(max(v, 0.05), 15)) - log10(0.05)) / (log10(15) - log10(0.05)) }, value: { p in
+        let l = log10(0.05) + min(max(p, 0), 1) * (log10(15) - log10(0.05)), v = pow(10, l)
+        if let t = [0.1, 0.25, 0.5, 1, 1.5, 2, 4, 10].first(where: { abs(log10($0) - l) < 0.025 }) { return t }
+        return v >= 10 ? v.rounded() : (v * 100).rounded() / 100
+    })
+}
+
+/// A length in seconds to write, without a slider.
+struct SecondsRow: View {
+    let title: String, value: Double
+    var note: String?
+    let set: (Double) -> Void
+    @State private var text = ""
+    @State private var was: String?
+    @State private var id = UUID()
+    @FocusState private var typing: Bool
+    private func shown(_ v: Double) -> String { String(format: "%.2f", locale: Locale(identifier: Tongue.czech ? "cs" : "en"), v) }
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading)
+            HStack(spacing: 1) {
+                TextField("", text: $text).textFieldStyle(.plain).multilineTextAlignment(.trailing).font(.system(size: 12).monospacedDigit()).focused($typing).accessibilityLabel(title)
+                    .onSubmit { keep(); typing = false }.onExitCommand { was = nil; typing = false }.onChange(of: typing) { _, on in on ? begin() : end() }
+                Text("s").font(.system(size: 11)).foregroundStyle(Ink.faint)
+            }.padding(.horizontal, 6).frame(width: 66, height: 22).background(RoundedRectangle(cornerRadius: 5).fill(typing ? Ink.control : .clear)).overlay(RoundedRectangle(cornerRadius: 5).stroke(typing ? Ink.pick : Ink.line))
+                .contentShape(Rectangle()).onTapGesture { typing = true }
+            if let note { Text(note).font(.small).foregroundStyle(Ink.soft).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
+            Spacer(minLength: 0)
+        }.frame(minHeight: 26)
+        .onAppear { text = shown(value) }.onChange(of: value) { _, v in if !typing { text = shown(v) } }
+    }
+    private func begin() { text = shown(value); was = text; Keys.writing = .init(id: id, leaves: true) { keep() }; Keys.pickNumber() }
+    private func end() { keep(); Keys.wrote(id); was = nil; text = shown(value) }
+    private func keep() {
+        guard let before = was, before != text else { return }
+        was = text
+        if let v = TypedLength.read(text, now: value, frame: 1.0 / 30), v > 0.01 { set(v) } else { text = shown(value) }
     }
 }
 
