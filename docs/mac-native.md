@@ -14,7 +14,7 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 3. **Titulky k videu.** Tvar projektu podle videa, přepis se spustí sám. První přepis se zeptá na jedno stažení (650 MB), potom jde všechno bez internetu.
 4. **Reelsko.** Záběry podle času natočení, na výšku. Appka se zeptá na délku (15 s, 30 s, 60 s, nechat celé) a záběry rovnoměrně zkrátí.
 5. **Klipy z rozhovoru.** Přepis přes celé okno, věty se označují myší, u každého klipu jde doladit začátek a konec ve zvukové vlně. Z každého označení je vlastní projekt na výšku s titulky, rozhovor zůstane celý. Když je připojený Claude, umí místa navrhnout sám, i s důvodem.
-6. **Střih.** Vlevo záběry, titulky, hudba, efekty. Uprostřed video. Vpravo nastavení toho, co je označené. Dole timeline.
+6. **Střih.** Vlevo záběry, titulky, vzhled, zvuk. Uprostřed video. Vpravo nastavení toho, co je označené. Mezi obrazem a timeline lišta s ikonami z iPhonu.
 7. **Export.** Skutečný náhled, tři volby podle účelu (Na sítě, Nejvyšší kvalita, Malý náhled) s odhadem velikosti, zvlášť "Titulky v obraze" a "Titulky jako soubor". Na konci AirDrop do iPhonu nebo Finder.
 
 ## Jak se chová střih
@@ -25,8 +25,25 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 - Hlava stopy: skrýt, ztlumit, sólo, zamknout. Zamčená věc se nedá chytit na timeline ani v obraze. Všechno jde vzít zpět.
 - Na střihu jsou tři místa k chycení: konec levého, začátek pravého a uprostřed posun střihu beze změny délky. Při tažení ukazuje náhled dva snímky vedle sebe, nic jiného v okně se nehne.
 - Přichytávání je zapnuté, klávesa N ho vypíná.
-- Klávesy podle Resolve: mezerník, J K L, šipky (nahoru a dolů po střizích), I O, Cmd B rozdělit, Shift [ a Shift ] zkrátit k hlavě, čárka a tečka posun o snímek, F9 vložit, F10 přepsat, F12 nad, Shift Z celé video. K tomu Q a W zkrátit k hlavě.
+- Klávesy podle Resolve: mezerník, J K L, šipky (nahoru a dolů po střizích), I O, Cmd B rozdělit, Shift [ a Shift ] zkrátit k hlavě, čárka a tečka posun o snímek, F9 vložit, F10 přepsat, F12 nad, Shift Z celé video. K tomu Q a W zkrátit k hlavě. Každou klávesu jde změnit, viz Okno.
 - Titulky: přepínač Opravit text (mění jen slova) a Stříhat podle textu (smazaná slova zmizí z videa). Styl platí pro celou stopu, i po rozdělení věty nebo po načtení SRT. Tažení v obraze hne označenou větou a nabídne použít na všechny.
+
+## Okno (2026-12-24)
+Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta ke všemu.** Každý nástroj má jedno místo. Lišta, menu i hledání otevřou vždycky to samé místo a to se na chvilku rozsvítí.
+
+- **Lišta** (`Mac/App/Tools.swift`) má ikony, jména, barvy a pořadí z iPhonu (`ToolGroups.swift`). Střih je rozbalený, Text a titulky, Rámeček, Vzhled a Zvuk jsou skupiny. Rozbalí se chvilku po najetí myší, nebo hned po kliknutí, dolů přes timeline, takže nezakryjí Play ani nastavení. Na konci zmrazit, pozpátku, kopírovat jako překrytí, vypnout a červené Smazat. Ukazuje jen to, co s označenou věcí opravdu něco udělá. V úzkém okně se skládá do skupin, nic nezmizí.
+- Když je na klipu něco zapnuté, jeho ikona i skupina svítí limetkově, vpravo má sekce tečku a šipku zpět na výchozí.
+- Nástroj, který mění obraz, přesune hlavu na věc, kterou mění. Jinak by člověk hýbal posuvníkem a nic neviděl.
+- **Záložky vlevo** mají jména a barvy skupin z lišty: Titulky, Vzhled (filtry, přechody, efekty), Zvuk (hudba, zvuky, oblíbené, Auto mix).
+- **Záběry** jdou seřadit podle času natočení, jména, délky a přidání, i obráceně, a filtrovat na videa, fotky, zvuk a to, co ve videu ještě není. Volba se pamatuje.
+- **Menu nahoře** kopíruje skupiny lišty: Klip, Text a titulky, Rámeček, Vzhled, Zvuk. Přehrávání a krokování v menu není, má klávesy a je v hledání.
+- **Najít funkci** (Shift a mezerník, `Finder.swift`, `Search.swift`): každý nástroj, posuvník, filtr, efekt, přechod a příkaz, česky, anglicky, bez háčků, i podle toho, jak se tomu říká jinde. Když něco použít nejde, řekne proč.
+- **Klávesy** (`Keymap.swift`, `KeysPage.swift`): hotové sady Bombocut, DaVinci Resolve a Premiere Pro, každý příkaz jde přenastavit kliknutím a zmáčknutím. Načíst z DaVinci vezme vlastní sadu z Resolve na tomhle Macu nebo ze souboru, jen čte. Klávesa patří vždycky jen jednomu příkazu.
+- **Klíčové snímky:** kosočtverec vedle Play a šipky na předchozí a další. Velikost, místo, natočení, barvy, krytí a ořez se mění v čase. Pohyb mezi nimi se nastaví vpravo. Snímky z iPhonu fungují stejně.
+- **Slip:** posuvník Začíná v vybere jinou část záběru nebo hudby, klip zůstane na místě a stejně dlouhý. Dokud ho člověk drží, je v přehrávači vidět, čím bude klip začínat a čím končit. Titulky jdou se svými slovy.
+- **Vrstva úprav** je ve Vzhledu, když není nic označené. Barvy, filtry, efekty a krytí platí pro všechno, co leží pod ní.
+- **Zvětšit okno** (dvojklik nahoře, zelené tlačítko s Option, menu Okno) ho roztáhne přes celou volnou plochu a podruhé vrátí. Bere v potaz, co má člověk pro dvojklik nastavené v systému. V okně jiné velikosti se timeline zase vejde celá.
+- Číslo verze a buildu je dole v Nastavení.
 
 ## Claude v okně
 - Dokud není připojený, tlačítko v okně není, jen klidný řádek na startu a v nastavení. Panel říká pravdu o tom, co z Macu odchází.
@@ -86,4 +103,4 @@ Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, li
 Soupeření s Resolve a Premiere, předávání do Resolve jako hlavní cesta, desítky stop, scopes, mixážní pult, schvalování každé úpravy od Clauda, třídění stovek záběrů. Nic z toho se teď nestaví.
 
 ## Co chybí a ví se o tom
-Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Jmenovky přidává zatím jen Claude, tlačítko v okně chybí (příkaz je hotový, `EditCommand.lowerThird`). Kdo zrovna mluví (hlas 1, hlas 2), appka nepozná, chtělo by to stáhnout další model. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
+Zkušební doba a koupě v Mac verzi, iCloud mezi iPhonem a Macem v okně, dva výřezy pro dva mluvčí, posun zvuku proti obrazu na střihu (J a L střih), HDR export. Záběry ze složky, které Claude ve videu nepoužil, se v okně neukážou, přidají se tlačítkem Přidat. Jmenovky přidává zatím jen Claude, tlačítko v okně chybí (příkaz je hotový, `EditCommand.lowerThird`). Kdo zrovna mluví (hlas 1, hlas 2), appka nepozná, chtělo by to stáhnout další model. Z nástrojů iPhonu v okně zatím není: skupiny (Stack), GIFy a samolepky, sledování, oblast, mřížka BPM, voiceover, autotune, překlad titulků, stabilizace (až 1.6). Ořez křivkou z iPhonu se ukáže, ale nakreslit ho tady nejde. Klíčové snímky se na timeline ještě netahají myší. Zkratky z Premiere se nenačtou ze souboru, je jen hotová sada. Prázdné místo na timeline je v projektu vypnutý klip bez souboru: dokud nejde projekt do iPhonu, nevadí to, před iCloudem se to musí naučit i iPhone.
