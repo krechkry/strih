@@ -18,11 +18,15 @@ struct Shot: Codable, Hashable, Identifiable {
     var to: Double?
     /// Turned from a file the Mac can't play, or a held picture: the clip made for it.
     var clip: Clip?
+    /// The name it came with, when it was given another one.
+    var original: String?
+    /// The folders it lay in when a folder was dropped, the outer one first.
+    var way: [String]?
     var id: String { file }
     var size: CGSize? { aspect.map { CGSize(width: $0 * 1000, height: 1000) } }
 
     /// What a model is told about it.
-    var listed: Listed { Listed(media: file, title: name, length: length, sound: kind == .sound, still: clip?.still == true, taken: taken) }
+    var listed: Listed { Listed(media: file, title: original ?? name, length: length, sound: kind == .sound, still: clip?.still == true, taken: taken) }
 
     /// A new clip of it (the picked part).
     func made() -> Clip {
@@ -83,6 +87,8 @@ struct ShotList: Codable {
     var talk: Bool?
     /// What of it the panel shows.
     var filter: ShotFilter?
+    /// Its folders that are closed.
+    var closed: Set<UUID>?
 
     static let folder = Folders.support.appendingPathComponent("Shots", isDirectory: true)
     private static func url(_ id: UUID) -> URL { folder.appendingPathComponent(id.uuidString + ".json") }
@@ -104,7 +110,7 @@ struct ShotList: Codable {
         let have = Set(shots.map(\.file))
         // (an empty place isn't a shot; clips on the higher tracks are)
         for c in p.footage.map(\.clip) where !have.contains(c.mediaFile) && !shots.contains(where: { $0.file == c.mediaFile }) && c.stack == nil && c.reversed == nil && !Files.isMade(c.mediaFile) {
-            shots.append(Shot(file: c.mediaFile, name: Files.name(c.mediaFile), kind: c.still ? .photo : .video, length: c.sourceDuration, aspect: c.aspect, clip: c.still ? c : nil))
+            shots.append(Shot(file: c.mediaFile, name: Files.came(c.mediaFile), kind: c.still ? .photo : .video, length: c.sourceDuration, aspect: c.aspect, clip: c.still ? c : nil))
         }
     }
 }
@@ -139,8 +145,11 @@ enum Files {
     private static var titles: [String: String] = [:]
     static func learn(_ d: ProjectDoc) { for s in d.spoken { if let t = s.title { titles[s.media] = t } } }
 
+    /// Names given in the open project (see `Shelf`).
+    static var given: [String: String] = [:]
+    static func name(_ file: String) -> String { given[file] ?? came(file) }
     /// The name the file came with.
-    static func name(_ file: String) -> String { known[file]?.name ?? (file.hasPrefix(Footage.cardName) ? L("Card", "Karta") : nil) ?? titles[file] ?? (file as NSString).deletingPathExtension }
+    static func came(_ file: String) -> String { known[file]?.name ?? (file.hasPrefix(Footage.cardName) ? L("Card", "Karta") : nil) ?? titles[file] ?? (file as NSString).deletingPathExtension }
     static func rename(_ file: String, _ name: String, made: Bool = false) { known[file, default: Known(name: name)].name = name; if made { known[file]?.made = true }; keep() }
     static func isMade(_ file: String) -> Bool { known[file]?.made == true }
 
@@ -233,16 +242,37 @@ final class Bringing {
 
     static let types: [UTType] = [.movie, .video, .image, .audio, .folder]
 
+    /// In which folders the files that were dropped last lay.
+    private static var ways: [URL: [String]] = [:]
+    /// The files in what was dropped, their folders remembered for `bring`.
+    static func take(_ picked: [URL]) -> [URL] {
+        let all = found(picked)
+        ways = Dictionary(all.filter { !$0.way.isEmpty }) { a, _ in a }
+        return all.map(\.file)
+    }
+
+    /// Folders cameras make for themselves say nothing.
+    private nonisolated static func says(_ folder: String) -> Bool {
+        let n = folder.uppercased(), card: Set<String> = ["DCIM", "PRIVATE", "M4ROOT", "CLIP", "XDROOT", "AVCHD", "BDMV", "STREAM", "CONTENTS", "VIDEO", "MP_ROOT", "SUB", "/", ""]
+        return !card.contains(n) && n.range(of: "^[0-9]{3}[A-Z0-9_]{5}$", options: .regularExpression) == nil
+    }
+
     /// The files in what was dropped: folders opened, the rest that makes no sense in a video left out.
-    nonisolated static func files(_ picked: [URL]) -> [URL] {
-        var out: [URL] = []
+    nonisolated static func files(_ picked: [URL]) -> [URL] { found(picked).map(\.file) }
+
+    nonisolated static func found(_ picked: [URL]) -> [(file: URL, way: [String])] {
+        var out: [(file: URL, way: [String])] = []
         for u in picked {
             var dir: ObjCBool = false
             guard FileManager.default.fileExists(atPath: u.path, isDirectory: &dir) else { continue }
             if dir.boolValue {
                 let all = FileManager.default.enumerator(at: u, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles, .skipsPackageDescendants])
-                while let f = all?.nextObject() as? URL { if kind(f) != nil { out.append(f) } }
-            } else if kind(u) != nil { out.append(u) }
+                while let f = all?.nextObject() as? URL {
+                    guard kind(f) != nil else { continue }
+                    let inner = f.deletingLastPathComponent().pathComponents.suffix(max(0, (all?.level ?? 1) - 1))
+                    out.append((f, ([u.lastPathComponent] + inner).filter(says)))
+                }
+            } else if kind(u) != nil { out.append((u, [])) }
         }
         return out
     }
@@ -265,7 +295,11 @@ final class Bringing {
             note = u.lastPathComponent
             part = nil
             let open = u.startAccessingSecurityScopedResource()
-            do { out.append(try await one(u, name)) } catch {
+            do {
+                var s = try await one(u, name)
+                s.way = Self.ways[u]
+                out.append(s)
+            } catch {
                 problems.append("\(u.lastPathComponent): \(inWords(error))")
             }
             _ = open   // stays open while the app runs: the file may be a link

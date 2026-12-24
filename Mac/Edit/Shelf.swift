@@ -131,9 +131,19 @@ struct Shelf: Codable, Equatable {
     }
 
     /// The folder with this name right there, made when there is none.
-    mutating func have(_ name: String, in id: UUID? = nil) -> UUID {
+    mutating func have(_ name: String, in id: UUID? = nil, id new: @autoclosure () -> UUID = UUID()) -> UUID {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return folders.first { $0.inside == id && $0.name.lowercased() == n }?.id ?? make(name, in: id)
+        return folders.first { $0.inside == id && $0.name.lowercased() == n }?.id ?? make(name, in: id, id: new())
+    }
+
+    /// Files that came in folders keep them, one that is there already is used. `id`: where the ids of new ones come from.
+    mutating func lay(_ files: [(file: String, way: [String])], into: UUID?, id: (Int) -> UUID) {
+        var n = 0
+        for (file, way) in files {
+            var at = into
+            for name in way { let new = id(n); at = have(name, in: at, id: new); if at == new { n += 1 } }
+            put([file], in: at, hand: at != nil)
+        }
     }
 
     mutating func rename(_ id: UUID, _ name: String) {

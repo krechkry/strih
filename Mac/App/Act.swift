@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 enum Act: String, CaseIterable {
     // the project
-    case new, open, add, export, projects
+    case new, open, add, newFolder, export, projects
     // editing
     case undo, redo, cut, copy, paste, split, delete, deleteClose, selectAll, copyStyle, pasteStyle
     case trimStart, trimEnd, nudgeBack, nudgeOn, trackUp, trackDown, duplicate, keyframe, insert, overwrite, over, off, text
@@ -25,7 +25,7 @@ enum Act: String, CaseIterable {
 
     var part: Part {
         switch self {
-        case .new, .open, .add, .export, .projects: .project
+        case .new, .open, .add, .newFolder, .export, .projects: .project
         case .undo, .redo, .cut, .copy, .paste, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle: .edit
         case .split, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .duplicate, .keyframe, .insert, .overwrite, .over, .off, .text: .clip
         case .play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn, .toStart, .toEnd, .markIn, .markOut, .markNone: .play
@@ -35,7 +35,7 @@ enum Act: String, CaseIterable {
     /// A sign beside it in Find.
     var icon: String {
         switch self {
-        case .new: "plus"; case .open, .add: "folder.badge.plus"; case .export: "square.and.arrow.up"; case .projects: "chevron.left"
+        case .new: "plus"; case .open, .add, .newFolder: "folder.badge.plus"; case .export: "square.and.arrow.up"; case .projects: "chevron.left"
         case .undo: "arrow.uturn.backward"; case .redo: "arrow.uturn.forward"; case .delete, .deleteClose: "trash"; case .cut: "scissors"; case .copy, .copyStyle: "doc.on.doc"; case .paste, .pasteStyle: "doc.on.clipboard"
         case .keyframe: "diamond"; case .trackUp: "arrow.up"; case .trackDown: "arrow.down"; case .settings: "gearshape"; case .keys: "keyboard"
         case .fit, .bigger, .smaller: "arrow.left.and.right"; case .full, .wholePicture: "arrow.up.left.and.arrow.down.right"
@@ -47,6 +47,7 @@ enum Act: String, CaseIterable {
         switch self {
         case .export: "render save share video ulozit hotove sdilet mp4"
         case .add, .open: "import media footage video nahrat vlozit"
+        case .newFolder: "bin media pool kos slozky footage zabery usporadat"
         case .keyframe: "animate animation animace pohyb klicovy snimek"
         case .copyStyle, .pasteStyle: "style attributes effects barvy styl"
         case .snap: "magnet snap pritahovat"
@@ -75,6 +76,7 @@ enum Act: String, CaseIterable {
         case .new: L("New project", "Nový projekt")
         case .open: L("Open footage…", "Otevřít záběry…")
         case .add: L("Add footage…", "Přidat záběry…")
+        case .newFolder: L("New folder in Footage", "Nová složka v Záběrech")
         case .export: L("Export…", "Export…")
         case .projects: L("Back to projects", "Zpátky na projekty")
         case .undo: L("Undo", "Krok zpět")
@@ -183,6 +185,7 @@ enum Act: String, CaseIterable {
         guard let s else { return }
         switch self {
         case .add: s.chooseFiles()
+        case .newFolder: s.newFolder(with: s.shelfPick)
         case .export: s.openExport()
         case .split: s.split()
         case .delete: s.shelfPick.isEmpty || !s.picked.isEmpty ? s.removePicked() : s.forget(s.shelfPick)
@@ -278,6 +281,11 @@ enum Keys {
         }
         // Enter: the crop is done
         if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.inPicture != nil, s.export == nil { s.inPicture = nil; return true }
+        // Enter on one selected piece of footage: its name, as in the Finder
+        if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.tab == .shots, s.picked.isEmpty, s.shelfPick.count == 1, s.export == nil, desk.settings == nil, let f = s.shelfPick.first {
+            s.naming = f
+            return true
+        }
         // (with Cmd the menu takes it first, what isn't in the menu comes here)
         guard !typing, desk.session?.export == nil, desk.settings == nil else { return false }
         for s in Stroke.of(e) {
@@ -426,7 +434,7 @@ enum Menus {
             plain(L("Hide others", "Skrýt ostatní"), #selector(NSApplication.hideOtherApplications), "h", [.command, .option]), line(),
             plain(L("Quit Bombocut", "Ukončit Bombocut"), #selector(NSApplication.terminate), "q"),
         ])
-        menu(L("File", "Soubor"), [act(.new), act(.open), line(), act(.add), act(.export), Glance.item(), line(), act(.projects)])
+        menu(L("File", "Soubor"), [act(.new), act(.open), line(), act(.add), act(.newFolder), act(.export), Glance.item(), line(), act(.projects)])
         menu(L("Edit", "Úpravy"), [
             act(.undo), act(.redo), line(),
             // (a text that is being written takes these for itself, otherwise they come to AppDelegate, see below)

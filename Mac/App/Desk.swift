@@ -75,7 +75,7 @@ final class Desk {
 
     /// Files came into the window on the home screen.
     func drop(_ urls: [URL]) {
-        let files = Bringing.files(urls)
+        let files = Bringing.take(urls)
         guard !files.isEmpty else { return say(L("There is nothing in it I can put into a video.", "Nic z toho do videa dát nejde."), bad: true) }
         withAnimation(.easeOut(duration: 0.18)) { asked = files }
     }
@@ -89,7 +89,7 @@ final class Desk {
         p.message = start.note
         p.prompt = L("Choose", "Vybrat")
         guard p.runModal() == .OK else { return }
-        begin(start, Bringing.files(p.urls))
+        begin(start, Bringing.take(p.urls))
     }
 
     func chooseAny() {
@@ -169,7 +169,10 @@ final class Desk {
             p.audio = [a]
         }
         do {
-            try store.add(ProjectDoc(p))
+            var d = ProjectDoc(p), shelf = Shelf()
+            shelf.lay(shots.map { ($0.file, $0.way ?? []) }, into: nil) { _ in UUID() }
+            d.take(shelf: shelf)
+            try store.add(d)
             var l = ShotList()
             l.shots = shots
             l.save(p.id)
@@ -241,8 +244,14 @@ final class Desk {
         q.modified = Date()
         q.name = p.name + L(" copy", " kopie")
         ShotList.load(p.id).save(q.id)
-        do { try store.add(ProjectDoc(q)) } catch { say(inWords(error), bad: true) }
-        refresh()
+        Task {
+            do {
+                var d = ProjectDoc(q)
+                d.take(shelf: try await store.copy(p.id).shelf)
+                try store.add(d)
+            } catch { say(inWords(error), bad: true) }
+            refresh()
+        }
     }
 
     func delete(_ p: Project) {

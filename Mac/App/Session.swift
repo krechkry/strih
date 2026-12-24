@@ -12,7 +12,12 @@ final class Session {
     let id: UUID
     @ObservationIgnored let store: DocStore
     let stage = Stage()
-    private(set) var doc: ProjectDoc { didSet { if oldValue.project.timingKey != doc.project.timingKey { movePicks() } } }
+    private(set) var doc: ProjectDoc {
+        didSet {
+            if oldValue.project.timingKey != doc.project.timingKey { movePicks() }
+            if oldValue.shelf.names != doc.shelf.names { nameShots() }
+        }
+    }
     /// What the hand is just doing (a drag, a slider): shown, not written yet.
     private(set) var draft: Project?
     private(set) var shots: [Shot]
@@ -49,12 +54,26 @@ final class Session {
     var order = UserDefaults.standard.string(forKey: "macShotsOrder").flatMap(ShotOrder.init) ?? .added { didSet { UserDefaults.standard.set(order.rawValue, forKey: "macShotsOrder") } }
     var orderBack = UserDefaults.standard.bool(forKey: "macShotsBack") { didSet { UserDefaults.standard.set(orderBack, forKey: "macShotsBack") } }
     var filter = ShotFilter() { didSet { if filter != oldValue { shelfPick.formIntersection(shown.map(\.file)); keepShots() } } }
+    /// What is written in the search field of the panel.
+    var looked = "" { didSet { if looked != oldValue { shelfPick.formIntersection(shown.map(\.file)) } } }
+    /// Folders of the panel that are closed.
+    var closed: Set<UUID> = [] { didSet { if closed != oldValue { keepShots() } } }
+    /// The folder (its id) or the file whose name is just being written.
+    var naming: String?
+    /// Where in the panel something carried would land.
+    var landing: Landing?
     var sorted: [Shot] { order.sorted(shots, back: orderBack) }
     /// What the panel shows, in its order.
     var shown: [Shot] {
-        guard filter.isOn else { return sorted }
-        let used = p.mediaFiles
-        return sorted.filter { (filter.kind == nil || $0.kind == filter.kind) && !(filter.unused && used.contains($0.file)) }
+        guard filter.isOn || !looked.isEmpty else { return sorted }
+        let used = p.mediaFiles, words = Search.asked(looked), shelf = doc.shelf
+        return sorted.filter { x in
+            guard filter.kind == nil || x.kind == filter.kind, !(filter.unused && used.contains(x.file)) else { return false }
+            if words.isEmpty { return true }
+            // (by the name it came with and by its folder too)
+            let all = Search.plain([x.name, x.original ?? "", shelf.path(shelf.place[x.file])].joined(separator: " "))
+            return words.allSatisfy { all.contains($0) }
+        }
     }
     /// The in and out points on the timeline (I and O).
     var range: ClosedRange<Double>?
@@ -114,6 +133,7 @@ final class Session {
         l.add(missing: doc.project)
         shots = l.shots
         filter = l.filter ?? ShotFilter()
+        closed = l.closed ?? []
         picks = (l.picks ?? []).map { k in
             var k = k
             if k.at == nil { k.at = Heard.under(min(k.from, k.to)...max(k.from, k.to), doc.project) }
@@ -123,6 +143,21 @@ final class Session {
         talk = l.talk == true || !ClipIdea.waiting(doc.project.id, store).isEmpty
         // (the video may have changed without the window, and marks cut out of it are kept too)
         placePicks()
+        nameShots()
+    }
+
+    /// Every file is called what the person (or Claude, or the sorting) called it. The name it came with stays known.
+    private func nameShots() {
+        let given = doc.shelf.names
+        Files.given = given
+        var n = shots
+        for k in n.indices {
+            let came = n[k].original ?? n[k].name, now = given[n[k].file]
+            (n[k].name, n[k].original) = (now ?? came, now == nil ? nil : came)
+        }
+        guard n != shots else { return }
+        shots = n
+        keepShots()
     }
 
     static func open(_ id: UUID, store: DocStore) async throws -> Session {
@@ -222,6 +257,18 @@ final class Session {
         return true
     }
 
+    /// A change of the folders and names only: nothing in the video moves, so the player isn't touched.
+    @discardableResult
+    func tidy(_ go: @escaping Change) -> Bool {
+        guard export?.running != true else { return false }
+        let was = doc.rev
+        do { try go(&doc) } catch { Desk.shared.say(inWords(error), bad: true); return false }
+        guard doc.rev != was else { return false }
+        waiting.append(go)
+        save()
+        return true
+    }
+
     private func after(_ at: Double? = nil, _ again: @escaping Change) {
         picked = p.still(picked, cut: cutAt)
         stage.show(played(p), at: at)
@@ -270,6 +317,7 @@ final class Session {
         var l = ShotList(shots: shots)
         l.add(missing: d.project)
         shots = l.shots
+        nameShots()
         Files.reach(d.project.mediaFiles)
         if draft == nil { stage.show(played(p)) }
         wantCopies()
@@ -329,7 +377,7 @@ final class Session {
         Preparing.take(shots)
     }
 
-    func keepShots() { ShotList(shots: shots, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil, filter: filter.isOn ? filter : nil).save(id) }
+    func keepShots() { ShotList(shots: shots, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil, filter: filter.isOn ? filter : nil, closed: closed.isEmpty ? nil : closed).save(id) }
 
     func add(_ new: [Shot]) {
         for s in new where !shots.contains(where: { $0.file == s.file }) { shots.append(s) }
@@ -337,20 +385,23 @@ final class Session {
         tellShots()
     }
 
-    /// Files dropped on the panel (`at` nil) or straight on the timeline.
-    func bring(_ urls: [URL], at: Double? = nil, how: Put = .insert, sound: Int? = nil) {
+    /// Files dropped on the panel (`at` nil, `into`: a folder there) or straight on the timeline.
+    func bring(_ urls: [URL], at: Double? = nil, how: Put = .insert, sound: Int? = nil, into: UUID? = nil) {
         // captions and LUTs go where they belong
         let ends = { (u: URL, list: [String]) in list.contains(u.pathExtension.lowercased()) }
         let words = urls.filter { ends($0, ["srt", "vtt"]) }, luts = urls.filter { ends($0, ["cube"]) }, urls = urls.filter { !ends($0, ["srt", "vtt", "cube"]) }
         if let u = words.first { loadSRT(u) }
         if !luts.isEmpty { addLUTs(luts); tab = .effects }
         guard !urls.isEmpty || words.isEmpty && luts.isEmpty else { return }
-        let files = Bringing.files(urls)
+        let files = Bringing.take(urls)
         guard !files.isEmpty else { return Desk.shared.say(L("There is nothing in it I can put into a video.", "Nic z toho do videa dát nejde."), bad: true) }
         Task {
             let new = Desk.byTime(await Desk.shared.bring(files))
             guard !new.isEmpty else { return }
+            // (one that has its place already stays there)
+            let come = new.filter { n in into != nil || doc.shelf.place[n.file] == nil && !doc.shelf.mine.contains(n.file) }
             add(new)
+            lay(come, into: into)
             if let at { put(new, at: at, how: how, sound: sound) }
         }
     }
