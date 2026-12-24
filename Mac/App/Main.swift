@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         UserDefaults.standard.register(defaults: ["NSDisabledDictationMenuItem": true, "NSDisabledCharacterPaletteMenuItem": true, "NSFullScreenMenuItemEverywhere": false])
         Look.current.apply()
         FontCatalog.register()
+        Grants.shared.begin()
         Desk.shared.refresh()
         Menus.build()
         ClaudeLink.shared.begin()
@@ -66,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     /// A video opened from the Finder, or dropped on the icon in the Dock.
     func application(_ a: NSApplication, open urls: [URL]) {
+        if SelfDrive.takes(urls) { return }
         window?.makeKeyAndOrderFront(nil)
         if let s = Desk.shared.session { s.bring(urls) } else { Desk.shared.drop(urls) }
     }
@@ -83,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         s.stage.pause()
         Task {
             await s.written()
-            if let i = await s.stage.picture() { Posters.shared.put(s.id, i) }
+            if Grants.shared.isWhole(s), let i = await s.stage.picture() { Posters.shared.put(s.id, i) }
             NSApp.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater

@@ -58,6 +58,10 @@ enum SelfDrive {
         }
     }
 
+    /// Files the system hands over while a script waits for them.
+    private static var handed: [URL]?
+    static func takes(_ urls: [URL]) -> Bool { guard on, handed != nil else { return false }; handed = urls; return true }
+
     static func log(_ s: String) { FileHandle.standardError.write(Data((s + "\n").utf8)) }
     static func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
 
@@ -130,6 +134,16 @@ enum SelfDrive {
                 log("  shot \(x.name): \(n == 16 ? "can be read" : "CAN'T be read") at \(u.resolvingSymlinksInPath().path)")
             }
         case "folder": ClaudeLink.shared.letIn(URL(fileURLWithPath: rest))
+        case "reach":   // what the window knows about the footage, without opening anything
+            log("  can't read \(Grants.shared.bad.count), folders \(ClaudeLink.shared.folders.count) + \(Grants.own().count)")
+            for g in Reading.groups(Grants.shared.bad) { log("    \(g.why.why): \(Grants.names(g.files, 20))") }
+        case "pick":   // "pick FOLDER": as if picked in the panel the button opens. "pick": the one the system hands over (open -a), nothing else lets a sandbox in
+            guard let t = Grants.troubles(Grants.shared.bad).first else { throw EditError("there is nothing to pick a folder for") }
+            log("  asks for \(t.folder)")
+            if rest.isEmpty { handed = []; for _ in 0..<300 where handed!.isEmpty { await wait(0.1) } }
+            guard let u = rest.isEmpty ? handed?.first : URL(fileURLWithPath: rest) else { throw EditError("no folder came") }
+            handed = nil
+            await Grants.shared.give(u, t)
         case "claude":   // "claude edit {...}": what Claude would do, through the same line. PROJECT is the open one. "claude quit" hangs up.
             let i = rest.firstIndex(of: " ") ?? rest.endIndex
             try await claude(String(rest[..<i]), rest[i...].trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "PROJECT", with: (desk.session?.id ?? desk.projects.first?.id)?.uuidString ?? "").replacingOccurrences(of: "REV", with: String(desk.session?.doc.rev ?? 0)))

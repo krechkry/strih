@@ -19,6 +19,7 @@ struct EditorView: View {
             let l: Double = left == 350 ? max(300, min(left, wide * 0.27)) : left, r: Double = right == 312 ? max(270, min(right, wide * 0.24)) : right
             VStack(spacing: 0) {
                 TopBar(s: s)
+                TroubleBar(s: s)
                 HStack(spacing: 0) {
                     LeftPanel(s: s).frame(width: min(max(300, l), wide * 0.4))
                     Divide(value: $left, across: true, sign: 1, range: 300...560)

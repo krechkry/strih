@@ -37,6 +37,7 @@ struct TalkView: View {
     var body: some View {
         VStack(spacing: 0) {
             top
+            TroubleBar(s: s)
             HStack(spacing: 0) {
                 left.frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.panel, ignoresSafeAreaEdges: [])
                 Rectangle().fill(Ink.line).frame(width: 1)

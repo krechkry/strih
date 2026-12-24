@@ -36,6 +36,9 @@ final class Proxies {
         return FileManager.default.fileExists(atPath: u.path) ? u : nil
     }
 
+    /// These files can be read again: a light copy of them can be made now.
+    func again(_ files: Set<String>) { failed.subtract(files) }
+
     /// These media files are in the project: heavy ones without a copy get one, in this order.
     func want(_ files: [String]) {
         guard Self.enabled else { return }
