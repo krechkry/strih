@@ -190,8 +190,8 @@ enum Tool: String, CaseIterable {
         case .merge: L("With the line before it", "S titulkem před ním")
         case .slip: L("Drag inside a clip: it stays where it is and what plays in it moves", "Táhni uvnitř klipu, klip zůstane a posune se, co v něm hraje")
         case .stack: L("Selected things hold together and act as one clip", "Vybrané věci drží pohromadě a chovají se jako jeden klip")
-        case .openStack: L("Change what is in it one by one, Esc closes it", "Upravovat po jednom, co je v něm, Esc ho zavře")
-        case .unstack: L("What is in it stands by itself again", "Co je v něm, bude zase samo za sebe")
+        case .openStack: L("Change what is in it one by one, Esc closes it", "Upravovat po jednom, co je uvnitř. Esc ji zavře")
+        case .unstack: L("What is in it stands by itself again", "Co je uvnitř, bude zase samo za sebe")
         case .layer: L("Colors, filters and effects over more clips at once", "Barvy, filtry a efekty přes víc klipů najednou")
         case .gifs: L("Arrows, circles and the green guy in the picture", "Šipky, kroužky a zelenej týpek do obrazu")
         case .steady: L("Takes the shake of the camera out", "Odstraní třes kamery")
@@ -344,9 +344,11 @@ extension Session {
     /// A whole Stack: what goes over all of it, as on the iPhone.
     func stackTools(_ some: [ClipStack]) -> [Tool] {
         let own = Set(some.flatMap(\.clipIDs)), clips = p.clips.filter { own.contains($0.id) && !$0.isGap }, moves = clips.contains { !$0.still }
-        guard !clips.isEmpty else { return [.split, .duplicate, .openStack, .unstack, .text, .captions, .crop, .transform, .zoom, .blend, .adjust, .filters, .effects, .mask, .key, .off, .trash] }
-        return [.split, .speed, .duplicate, .openStack, .unstack, .text, .captions, .crop, .transform, .zoom] + (moves && some.count == 1 ? [.track] : []) + [.blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.steady] : []) + [.blur, .transition]
-            + (moves ? [.soundOut, .speech, .audioFX, .volume, .fades, .freeze] : []) + [.off, .trash]
+        let off = clips.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 }, opens: [Tool] = some.count == 1 ? [.openStack, .unstack] : [.unstack]
+        guard !clips.isEmpty else { return [.split, .duplicate] + opens + [.text, .captions, .crop, .transform, .zoom, .blend, .adjust, .filters, .effects, .mask, .key, .off, .trash] }
+        let look: [Tool] = [.text, .captions, .crop, .transform, .zoom] + (off ? [.fill] : []) + (moves && some.count == 1 ? [.track] : [])
+        let light: [Tool] = [.blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.steady] : []) + [.blur, .transition]
+        return [.split, .speed, .duplicate] + opens + look + light + (moves ? [.soundOut, .speech, .audioFX, .volume, .fades, .freeze] : []) + [.off, .trash]
     }
     private var ownTools: [Tool] {
         switch kind {

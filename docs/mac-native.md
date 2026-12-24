@@ -50,6 +50,23 @@ Nativní appka pro macOS. Žádná zvětšená verze pro iPad. Plán podle směr
 - **Přepínače** jdou zapnout i na prázdné stopě a platí pro to, co na ni přijde. Sólo prázdné stopy ostatní neztlumí, dokud na ní nic není.
 - **Nastavení timeline** je ikona úplně vlevo v liště (`Mac/App/TrackLook.swift`): náhledy, výška obrazu a zvuku, vrátit výšky, Uklidit. Nová volba je jeden řádek navíc. Totéž je v menu Zobrazení.
 
+## Skupiny a vlastnosti (2026-12-24)
+Skupina (v kódu a v souboru `ClipStack`, stejná jako na iPhonu) drží víc klipů a vrstev pohromadě jako jeden klip. Pravidla jsou v `Mac/Edit/Stacks.swift`, okno v `Mac/App/Stacking.swift`, kreslení v `Mac/App/StackBoxes.swift`.
+- **Seskupit** (Cmd G): cokoliv vybraného, klipy, klip a text, nebo jen vrstvy. Klipy mezi vybranými jdou do skupiny taky. Když je mezi vybranými jedna skupina, ostatní do ní přibudou a její vzhled zůstane. Skupina ve skupině není, stejně jako na iPhonu.
+- **Zavřená** je na timeline jeden blok, její vrstvy leží na svých stopách a patří k ní (klik na ně vybere celou). Táhne se, zkracuje, dělí, kopíruje a maže jako jeden klip. Zkrácení projde i přes celé klipy uvnitř, vrstvy se zkrátí se záběrem pod nimi.
+- **Otevřít** dvojklikem, značkou v rohu nebo z pravého panelu, pak jdou klipy upravovat po jednom. Esc nebo značka ji zavře. Která je otevřená, si pamatuje okno (`ShotList.stacks`), krok zpět to není.
+- **Pravý panel** nastavuje celou skupinu: transformace, ořez, AutoZoom, rychlost, barvy, filtr, efekty, maska, Chroma Key, Motion blur, hlasitost, náběh a doběh, klíčové snímky. Nahoře je seznam, co v ní je, křížek věc vyndá (z klipů jen krajní). Vybraná skupina je v `Session.picked` svým vlastním číslem, `inside` z něj udělá věci uvnitř, `folded` naopak. `looks` a `eachLook` s ní umí pracovat jako s klipem.
+- **Co se do skupiny pustí** (`keepStacks` v `Stacks.swift`, volá se po každé úpravě, `HeldThings.open` říká, které skupiny jsou otevřené): do otevřené se přidá, zavřená se tam rozdělí a nová věc zůstane sama. Klip odtažený z otevřené skupiny od ostatních odejde.
+- **Rychlost skupiny** se násobí s rychlostí klipů. Titulky, texty a hudba za ní zůstanou u svých záběrů, platí stejné pravidlo mezer jako u klipu. Texty a obrázky ve skupině se zkrátí nebo prodlouží s ní.
+- Skupina s klipy drží na první stopě, soubor ji jinam uložit neumí. Skupina jen z vrstev může na kteroukoliv.
+- **Vystřihnout pauzy** má volbu Sloučit do skupiny, kousky každého klipu pak zůstanou pohromadě (na iPhonu Sloučit do Stacku, taky zapnuté od začátku).
+- **Kopírovat vlastnosti:** Cmd C vezme s klipem i jeho vlastnosti (Option Cmd C jen je). Option Cmd V otevře vpravo výběr, co vložit, a obraz to hned ukazuje. Enter vloží, Esc vrátí. Jde to z čehokoliv na cokoliv (klip, fotka, text, vrstva úprav, skupina, zvuk, i Audio FX) a na víc věcí najednou, každá vezme, co umí. Předem je zaškrtnuté to, co má zdroj jinak než nový klip. Pohyb jde i s keyframy, svým tempem od začátku, nebo přes celou délku. Pravidla: `Mac/App/Attributes.swift`, panel `PastePanel.swift`.
+- **Cmd V** vloží i to, co je zkopírované v jiné appce: soubory z Finderu, obrázek, text. Platí, co se kopírovalo naposled.
+- **Přesná délka:** dvojklik na okraj klipu, vrstvy, zvuku nebo titulku otevře políčko. `8,5` je nová délka, `+10` deset snímků navíc. V záložce Rychlost je Délka, podle které se dopočítá rychlost (do 100x).
+- **Přichytávání** (`Mac/Edit/Catching.swift`) je podle `TimelineSnap` z iPhonu: okraje klipů táhnou z větší dálky a věc na nich leží přesně, i když střih padne mezi snímky. Playhead na prvním snímku za střihem znamená ten střih.
+- **Přechody** mají stejná nastavení jako na iPhonu (`CutRows.swift`), nový začíná s tím, co bylo použité naposled.
+- Claude: `stack`, `unstack`, `stack_look`, skupiny vidí v `look` jako g1, g2.
+
 ## Označený úsek In a Out (2026-12-24)
 Jedno pravidlo pro celou appku i pro Clauda, napsané v `Mac/Edit/Scope.swift`: **co je vybrané, má přednost, potom označený úsek, jinak celé video.** Okno se ptá přes `Mac/App/Reach.swift` (`Session.part`, `aimed`, `coat`, `talkScope`).
 

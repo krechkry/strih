@@ -19,7 +19,7 @@ extension Project {
         case let .stack(new, of):
             guard stack(named: new) == nil else { throw EditError("this Stack is already there") }
             for id in of where !clips.contains(where: { $0.id == id && !$0.isGap }) && !overlays.contains(where: { $0.id == id }) { throw EditError("a Stack is made of clips and layers that are on the timeline, sounds and captions don't go into it") }
-            guard gathered(Set(of)) != nil else { throw EditError("a Stack needs two things or more: clips, or layers that lie over them") }
+            guard stackOf(Set(of)) != nil else { throw EditError("a Stack needs two things or more: clips, or layers that lie over them") }
             try stackUp(Set(of), id: new)
         case let .unstack(id):
             guard stack(named: id) != nil else { throw EditError("this Stack is not there any more") }

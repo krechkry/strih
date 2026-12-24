@@ -9,6 +9,15 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Engine Applu dává náhodně pár snímků pokaždé trochu jinak, i ve stejné verzi. Export se proto porovnává s tím, jak se liší dva běhy staré verze.
 - iPhone zůstal beze změny (`SmoothFrames.hasQuick`). Přenést ho dává smysl, až se změří na telefonu.
 
+## 2026-12-24: Mac 2.0, skupiny a kopírování vlastností (Mac / 2.0 / 13, build 6)
+- Pravidla skupiny jsou z iPhonu: skupina ve skupině není, s klipy drží na první stopě, zvuky a titulky do ní nejdou. Soubor je stejný, projekt chodí oběma směry.
+- Zavřená skupina je jedna věc. Co do ní člověk pustí, zůstane samo a skupina se tam rozdělí, jinak by klip zmizel uvnitř a nebylo by vidět proč. V otevřené se přidá. Appka to řekne.
+- Klip odtažený od ostatních z otevřené skupiny odejde a je dlouhý jako předtím. Klipy, které leží mezi, se do skupiny samy nepřidají.
+- Která skupina je otevřená, není krok zpět a neukládá se do projektu.
+- Vložit vlastnosti napřed ukáže výsledek v obraze a zaškrtne jen to, co má zdroj jinak než nový klip. Vzhled i pohyb jdou z čehokoliv na cokoliv.
+- Audio FX se kopírují zvlášť od vyčištěného hlasu, stejně jako na iPhonu.
+- Rozvržení (Layouts) z iPhonu jsou vodítka pro sociální sítě, ne víc obrazů naráz. Závěrečná karta patří k exportu, na timeline nic nepřibylo.
+
 ## 2026-12-24: Mac 2.0, zvuk jako na iPhonu (Mac / 2.0 / 15, build 6)
 Krystof chce na Macu stejné možnosti, rozsahy a výchozí hodnoty jako v 1.5.2 a 1.6.
 - Mikrofon poslouchá, jen když je Nahrát hlas otevřené a vidět. Export, roztřídění, zavření okna i konec appky ho vypnou, rozdělaná nahrávka zůstane.

@@ -92,10 +92,10 @@ extension Session {
     /// On all cuts, or on all of them in the marked part.
     func transitionEverywhere(_ c: CutTransition) {
         if let r = part { return transitions(c, on: cuts(in: r)) }
-        let long = trackEnds
+        let long = trackEnds, ids = Set(openJoints.map(\.id))
         defer { sayShorter(long) }
         arrange(L("Transition on all cuts", "Přechod na všechny střihy")) { q in
-            for j in q.joints where !q.lockedLane(j.lane) { try q.setCut(j.id, c) }
+            for j in q.joints where ids.contains(j.id) && !q.lockedLane(j.lane) { try q.setCut(j.id, c) }
         }
     }
     /// On these cuts of the marked part at once. nil takes them off.

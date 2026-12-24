@@ -18,6 +18,8 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [x] Každá timeline má vlastní slot s menu, vlastní rozlišení a snímky za sekundu (Mac 2.0 11, 2026-12-24), pro build 6
 - [ ] Víc timelin přenést na iPhone: společný kód je v samostatných commitech (seznam v předání `mac-2.0-11-timeliny.md`), aby `v1.6` znala pole `timelines` a ukázala v seznamu projektů, že na Macu jsou další. Bez toho nic nechybí, starší iPhone je jen neukáže
 - [ ] Víc timelin vyzkoušet na MacBooku: short ze skutečného rozhovoru na šířku, záložky myší (tažení, dvojklik), export všech
+- [x] Skupiny (Stack), kopírování vlastností, přichytávání podle iPhonu, přesné délky, rychlost do 100x, nastavení přechodů, vkládání z jiných appek (Mac 2.0 13, 2026-12-24), pro build 6. Popis: [docs/mac-native.md](mac-native.md), část Skupiny a vlastnosti
+- [ ] Skupiny vyzkoušet na MacBooku skutečnou myší: dvojklik a Esc, tažení klipu ven z otevřené skupiny, projekt se skupinou z iPhonu, export
 - [x] Timeline jako ve střižně (Mac 2.0 06, 2026-12-24): obrazové a zvukové stopy, každý klip na kteroukoliv stopu a zpátky, stejné ovládání všude, mezery normální, stopy jde skrýt, ztlumit, pustit samotné a zamknout. Lupa v přehrávači.
 - [x] Přechody, klíčové snímky, rychlostní křivka a Slip rukou přímo na timeline (Mac 2.0 06, 2026-12-24), pro build 4
 - [x] Podcast z víc kamer a mikrofonů a Vlog, šest začátků na úvodu, totéž umí Claude (Mac 2.0 08, 2026-12-24), pro build 4. Popis a čísla: [docs/mac-native.md](mac-native.md), část Podcast a Vlog
