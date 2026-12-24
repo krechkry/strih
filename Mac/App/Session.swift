@@ -44,7 +44,8 @@ final class Session {
     }
     /// The in and out points on the timeline (I and O).
     var range: ClosedRange<Double>?
-    var closeGaps: Bool = UserDefaults.standard.object(forKey: "macCloseGaps") as? Bool ?? true { didSet { UserDefaults.standard.set(closeGaps, forKey: "macCloseGaps") } }
+    /// Off to begin with: a gap stays where something was taken away, as on any timeline.
+    var closeGaps: Bool = UserDefaults.standard.bool(forKey: "macGapsClose") { didSet { UserDefaults.standard.set(closeGaps, forKey: "macGapsClose") } }
     var snapping: Bool = UserDefaults.standard.object(forKey: "macSnapping") as? Bool ?? true { didSet { UserDefaults.standard.set(snapping, forKey: "macSnapping") } }
     let words = WordsJob()
     let zoom = Zoom()
@@ -119,7 +120,7 @@ final class Session {
     func began(_ start: Start?) {
         self.start = start
         Proxies.shared.changed = { [weak self] in self?.stage.refresh() }
-        SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in s.p.clips.compactMap { SpeechCleanup.key($0) } + s.p.audio.compactMap { SpeechCleanup.key($0) } } ?? []) }
+        SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in s.p.footage.map(\.clip).compactMap { SpeechCleanup.key($0) } + s.p.audio.compactMap { SpeechCleanup.key($0) } } ?? []) }
         stage.show(played(p))
         wantCopies()
         watch()
@@ -155,19 +156,20 @@ final class Session {
     private(set) var saved = true
 
     /// Shows a change without writing it.
-    func preview(still: Bool = false, _ body: (inout Project) throws -> Void) {
+    func preview(still: Bool = false, settled: Bool = false, _ body: (inout Project) throws -> Void) {
         guard export?.running != true else { return }
         var q = doc.project
-        guard (try? q.edit(still: still, body)) != nil else { return }
+        guard (try? q.edit(still: still, settled: settled, body)) != nil else { return }
         q.musicToEnd(from: doc.project)
+        if q.tracks != nil { q.applySwitches() }
         draft = q
         stage.show(played(q))
     }
     /// The preview becomes a change.
     @discardableResult
-    func keepPreview(_ what: String, still: Bool = false) -> Bool {
+    func keepPreview(_ what: String, still: Bool = false, settled: Bool = false) -> Bool {
         guard let d = draft else { return false }
-        return change(what, still: still) { q in
+        return change(what, still: still, settled: settled) { q in
             let id = q.id
             q = d
             q.id = id
@@ -178,23 +180,27 @@ final class Session {
     /// Writes a change. `body` runs again on what is saved (Claude may have changed something meanwhile), so it names
     /// things by their id and makes the same ones every time.
     @discardableResult
-    func change(_ what: String, at: Double? = nil, still: Bool = false, _ body: @escaping (inout Project) throws -> Void) -> Bool {
+    func change(_ what: String, at: Double? = nil, still: Bool = false, settled: Bool = false, _ body: @escaping (inout Project) throws -> Void) -> Bool {
         guard export?.running != true else { return false }
         draft = nil
-        let body: (inout Project) throws -> Void = { q in let was = q; try body(&q); q.musicToEnd(from: was) }
-        do { try doc.change(what, still: still, body) } catch {
+        let body: (inout Project) throws -> Void = { q in
+            let was = q
+            try body(&q)
+            q.musicToEnd(from: was)
+            if q.tracks != nil { q.applySwitches() }
+        }
+        do { try doc.change(what, still: still, settled: settled, body) } catch {
             stage.show(played(p))
             Desk.shared.say(inWords(error), bad: true)
             return false
         }
         if Desk.shared.says?.bad == true { Desk.shared.says = nil }   // it worked now, the old complaint is over
-        after(at) { try $0.change(what, still: still, body) }
+        after(at) { try $0.change(what, still: still, settled: settled, body) }
         return true
     }
 
     private func after(_ at: Double? = nil, _ again: @escaping Change) {
-        let have = p.ids.union(p.audio.map(\.id))
-        picked.formIntersection(have)
+        picked.formIntersection(p.things)
         stage.show(played(p), at: at)
         wantCopies()
         waiting.append(again)
@@ -237,7 +243,7 @@ final class Session {
         if other, SelfDrive.on { SelfDrive.differ(theirs, doc0) }
         Files.learn(d)
         guard other else { return }
-        picked.formIntersection(p.ids.union(p.audio.map(\.id)))
+        picked.formIntersection(p.things)
         var l = ShotList(shots: shots)
         l.add(missing: d.project)
         shots = l.shots
@@ -305,7 +311,7 @@ final class Session {
     }
 
     /// Files dropped on the panel (`at` nil) or straight on the timeline.
-    func bring(_ urls: [URL], at: Double? = nil, how: Put = .insert) {
+    func bring(_ urls: [URL], at: Double? = nil, how: Put = .insert, sound: Int? = nil) {
         // captions and LUTs go where they belong
         let ends = { (u: URL, list: [String]) in list.contains(u.pathExtension.lowercased()) }
         let words = urls.filter { ends($0, ["srt", "vtt"]) }, luts = urls.filter { ends($0, ["cube"]) }, urls = urls.filter { !ends($0, ["srt", "vtt", "cube"]) }
@@ -318,7 +324,7 @@ final class Session {
             let new = Desk.byTime(await Desk.shared.bring(files))
             guard !new.isEmpty else { return }
             add(new)
-            if let at { put(new, at: at, how: how) }
+            if let at { put(new, at: at, how: how, sound: sound) }
         }
     }
 
@@ -356,117 +362,4 @@ final class Session {
         shelfPick = []
         keepShots()
     }
-
-    enum Put { case end, insert, overwrite, over }
-    /// Footage onto the timeline: at the end, between (F9), over what is there (F10), on the track above (F12).
-    func put(_ new: [Shot], at t: Double, how: Put) {
-        let clips = new.filter { $0.kind != .sound }.map { $0.made() }
-        let at = stage.grid(max(0, t))
-        let sounds = new.filter { $0.kind == .sound }.map { s in
-            var a = AudioItem(file: s.file, name: s.name, sourceDuration: s.length, start: at, duration: (s.to ?? s.length) - (s.from ?? 0))
-            a.inPoint = s.from ?? 0
-            return a
-        }
-        let shape = p.clips.isEmpty && p.overlays.isEmpty ? new.first { $0.kind != .sound }?.size : nil
-        var ids = Set<UUID>()
-        let ok = change(L("Add footage", "Přidat záběr"), still: how == .overwrite || how == .over) { q in
-            if let shape { q.canvas = Media.canvas(for: shape) }
-            switch how {
-            case .end: q.clips += clips
-            case .insert: q.insert(clips, at: min(at, q.duration))
-            case .overwrite: q.overwrite(clips, at: min(at, q.duration))
-            case .over:
-                var s = at
-                for c in clips {
-                    var o = q.overlay(from: c, at: s)
-                    o.volume = 0
-                    if q.duration - s > 0.3 { o.duration = min(o.duration, q.duration - s) }   // not past the end of the video
-                    q.placeNewOverlay(&o)
-                    q.overlays.append(o)
-                    s += c.duration
-                }
-            }
-            // music as long as the video, not the other way round
-            let end = q.duration
-            for var a in sounds { if end > a.start + 1 { a.duration = min(a.duration, end - a.start) }; q.audio.append(a) }
-        }
-        if ok { ids = Set(clips.map(\.id) + sounds.map(\.id)); picked = ids }
-    }
-
-    // MARK: What the keys and the menus do
-
-    func split() {
-        let t = stage.time, who = picked
-        // a line of the captions that is selected breaks there, the video doesn't
-        if kind == .words, let q = captions?.cues.first(where: { who.contains($0.id) }) {
-            guard t > q.start + 0.05, t < q.end - 0.05 else { return Desk.shared.say(L("Put the playhead inside the caption.", "Posuň playhead do titulku."), bad: true) }
-            words(L("Break a line", "Rozdělit titulek")) { $0.splitCue(q.id, at: t) }
-            return
-        }
-        change(L("Cut", "Rozdělit")) { try $0.split(who, at: t) }
-    }
-
-    /// `close` nil: by the switch.
-    func removePicked(close: Bool? = nil) {
-        if let range, picked.isEmpty { return removeRange(range) }
-        let ids = picked
-        guard !ids.isEmpty else { return }
-        let first = p.starts.first { ids.contains($0.clip.id) }?.start
-        let c = close ?? closeGaps
-        change(L("Delete", "Smazat"), at: first.map { min($0, stage.time) }, still: !c) { $0.remove(ids, close: c) }
-        picked = []
-    }
-
-    func removeRange(_ r: ClosedRange<Double>) {
-        let c = closeGaps
-        change(L("Delete a part", "Smazat úsek"), at: r.lowerBound, still: !c) { q in
-            let end = q.duration
-            q.setPlaced(Project.carved(q.placedClips, r))
-            if c { let gap = q.starts.first { $0.clip.isGap && $0.start < r.upperBound && $0.start + $0.clip.duration > r.lowerBound }; if let gap { q.clips.removeAll { $0.id == gap.clip.id } } } else { q.holdEnd(end) }
-        }
-        range = nil
-    }
-
-    /// The edge of the picked clip (or the one under the playhead) comes to the playhead.
-    func trimHere(leading: Bool) {
-        let t = stage.time
-        if let o = p.overlays.first(where: { picked.contains($0.id) }), t > o.start + 0.05, t < o.end - 0.05 {
-            let id = o.id
-            change(L("Trim", "Zkrátit")) { q in
-                guard let k = q.overlays.firstIndex(where: { $0.id == id }), let n = q.overlays[k].trimmed(head: leading ? t - q.overlays[k].start : 0, tail: leading ? 0 : q.overlays[k].end - t) else { return }
-                q.overlays[k] = n
-            }
-            return
-        }
-        guard let (c, start) = p.clip(at: t), t > start + 0.05, t < start + c.duration - 0.05, !c.isGap else { return }
-        let id = c.id, l = leading ? start + c.duration - t : t - start, close = closeGaps
-        change(L("Trim", "Zkrátit"), at: leading && close ? start : t, still: !close) { $0.trim(id, leading: leading, toLength: l, close: close) }
-    }
-
-    func nudge(_ frames: Int) {
-        let d = Double(frames) * stage.frame, ids = picked
-        guard !ids.isEmpty else { return stage.step(frames) }
-        change(L("Move", "Posunout"), still: true) { q in
-            for k in q.overlays.indices where ids.contains(q.overlays[k].id) { q.overlays[k].start = max(0, q.overlays[k].start + d) }
-            for k in q.audio.indices where ids.contains(q.audio[k].id) { q.audio[k].start = max(0, q.audio[k].start + d) }
-            let clips = Set(q.clips.map(\.id)).intersection(ids)
-            if !clips.isEmpty { q.moveOver(clips, by: d) }
-        }
-    }
-
-    func jump(_ d: Int) {
-        let e = stage.frame / 2, t = stage.time
-        var cuts = p.cutTimes + p.overlays.flatMap { [$0.start, $0.end] }
-        cuts.sort()
-        stage.pause()
-        if let to = d > 0 ? cuts.first(where: { $0 > t + e }) : cuts.last(where: { $0 < t - e }) { stage.seek(to) }
-    }
-
-    func mark(start: Bool) {
-        let t = stage.time, end = p.duration
-        let a = start ? t : min(range?.lowerBound ?? 0, t), b = start ? max(range?.upperBound ?? end, t) : t
-        range = b - a > 0.05 ? a...b : nil
-    }
-
-    func pickAll() { picked = Set(p.clips.filter { !$0.isGap }.map(\.id)) }
 }

@@ -21,7 +21,7 @@ final class WordsJob {
 
     func begin(_ s: Session) {
         guard !runs else { return }
-        guard s.p.clips.contains(where: { !$0.isOff }) || !s.p.audio.isEmpty else { state = .none; return }
+        guard s.p.footage.contains(where: { !$0.clip.isOff }) || !s.p.audio.isEmpty else { state = .none; return }
         guard Self.isReady else { state = .asks; return }
         listen(s)
     }

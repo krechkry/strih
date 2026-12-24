@@ -64,26 +64,27 @@ private struct LooksPart: View {
     let s: Session, all: [Looks]
     private var ids: Set<UUID> { Set(all.map(\.id)) }
     private var one: Looks { all[0] }
-    private var clips: [Clip] { s.p.clips.filter { ids.contains($0.id) } }
+    /// Clips on any track. What isn't one is a picture or another layer.
+    private var clips: [Clip] { s.p.footage.map(\.clip).filter { ids.contains($0.id) } }
 
     private func live(_ body: @escaping (inout Looks) -> Void) { let i = ids; s.preview(still: true) { $0.eachLook(i, body) } }
     private func set(_ what: String, _ body: @escaping (inout Looks) -> Void) { let i = ids; s.change(what, still: true) { $0.eachLook(i, body) } }
     private func keep(_ what: String) -> () -> Void { { s.keepPreview(what, still: true) } }
 
     var body: some View {
-        let c = clips.first, layer = s.p.overlays.first { $0.id == one.id }
+        let c = clips.first { $0.id == one.id }, layer = c == nil ? s.p.overlays.first { $0.id == one.id } : nil
         Head(title: all.count > 1 ? Tongue.count(all.count, ("clip", "clips"), ("klip", "klipy", "klipů")) : Files.name(c?.mediaFile ?? layer?.kind.mediaFile ?? ""),
-             note: all.count > 1 ? L("What you change here changes on all of them.", "Co tady změníš, změní se u všech.") : (c?.duration ?? layer?.duration ?? 0).secs + (layer != nil ? L(", over the video", ", přes video") : ""))
-        let sounds = all.contains(where: { l in s.p.clips.contains { $0.id == l.id && !$0.still } || s.p.overlays.contains { $0.id == l.id && $0.kind.isVideo } })
+             note: all.count > 1 ? L("What you change here changes on all of them.", "Co tady změníš, změní se u všech.") : (c?.duration ?? layer?.duration ?? 0).secs + ", " + Project.name(s.p.overlayLanes[one.id] ?? 1))
+        let sounds = clips.contains { !$0.still } || s.p.overlays.contains { ids.contains($0.id) && $0.kind.isVideo && $0.clip?.clip.still != true }
         Rows {
             if all.count == 1, let c, let cut = c.cut { transition(c, cut) }
             if one.filter != nil { filter }
             ForEach(one.fxs.indices, id: \.self) { k in effect(one.fxs[k], k) }
-            if clips.contains(where: { !$0.still && $0.gifLoop == nil }), layer == nil { speed }
+            if clips.contains(where: { !$0.still && $0.gifLoop == nil }) { speed }
             picture(layer != nil)
             zoom
             colors
-            if layer != nil { opacity }
+            if layer != nil || (s.p.overlayLanes[one.id] ?? 1) > 1 || one.opacity < 0.999 { opacity }
             if sounds { sound }
         }
     }
@@ -178,16 +179,16 @@ private struct LooksPart: View {
     }
     private func fade(_ t: String, _ v: Double, _ k: WritableKeyPath<Clip, Double>) -> some View {
         let i = ids
-        return Dial(title: t, value: v, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { n in s.preview(still: true) { q in for j in q.clips.indices where i.contains(q.clips[j].id) { q.clips[j][keyPath: k] = n } } }, done: keep(t))
+        return Dial(title: t, value: v, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { n in s.preview(still: true) { q in q.editClips(i) { $0[keyPath: k] = n } } }, done: keep(t))
     }
 
     private var speed: some View {
-        let c = clips.first!, i = clips.filter { !$0.still && $0.gifLoop == nil }.map(\.id), name = Tool.speed.name
-        func set(_ v: Double) { s.change(name) { q in for j in i { try q.apply(.speed(clip: j, to: v)) } } }
+        let some = clips.filter { !$0.still && $0.gifLoop == nil }, c = some[0], i = some.map(\.id), name = Tool.speed.name
+        func set(_ v: Double) { s.change(name) { try $0.setSpeed(i, v) } }
         return Fold(tool: .speed, changed: c.hasCurve || abs(c.speed - 1) > 0.001, reset: { set(1) }) {
             if c.hasCurve { Text(L("The clip has a speed curve from the iPhone. Picking a speed takes it away.", "Klip má rychlostní křivku z iPhonu. Když vybereš rychlost, zmizí.")).font(.small).foregroundStyle(Ink.soft) }
             Choice(pick: Binding { c.hasCurve ? -1 : c.speed } set: { set($0) }, all: [(0.25, "¼"), (0.5, "½"), (1, "1×"), (1.5, L("1.5×", "1,5×")), (2, "2×"), (4, "4×")], wide: true)
-            Dial(title: L("Exactly", "Přesně"), value: c.speed, range: 0.1...4, zero: 1, unit: "%", live: { v in s.preview { q in for j in i { try q.apply(.speed(clip: j, to: v)) } } }, done: { s.keepPreview(name) })
+            Dial(title: L("Exactly", "Přesně"), value: c.speed, range: 0.1...4, zero: 1, unit: "%", live: { v in s.preview { try $0.setSpeed(i, v) } }, done: { s.keepPreview(name) })
         }
     }
 
@@ -195,7 +196,7 @@ private struct LooksPart: View {
         Fold(tool: .transition, remove: { s.transition(nil, at: c.id) }) {
             HStack { Button(cut.name) { s.use(.transition) }.buttonStyle(Plain()).help(L("Pick another one", "Vybrat jiný")); Text(L("at its start", "na začátku klipu")).font(.small).foregroundStyle(Ink.soft) }
             Dial(title: L("Length", "Délka"), value: cut.duration, range: 0.1...2.5, zero: 0.5, times: 1, unit: "s", digits: 1,
-                 live: { v in s.preview { q in if let k = q.index(c.id) { q.clips[k].cut?.duration = v } } }, done: { s.keepPreview(L("Length of the transition", "Délka přechodu")) })
+                 live: { v in var n = cut; n.duration = v; let new = n; s.preview { try $0.setCut(c.id, new) } }, done: { s.keepPreview(L("Length of the transition", "Délka přechodu")) })
         }
     }
 
@@ -406,7 +407,7 @@ private struct SoundPart: View {
 private struct VideoPart: View {
     let s: Session
     var body: some View {
-        let p = s.p, n = p.clips.filter { !$0.isGap }.count
+        let p = s.p, n = p.footage.count
         Head(title: L("The video", "Video"), note: n == 0 ? nil : [p.duration.clock, Tongue.count(n, ("clip", "clips"), ("klip", "klipy", "klipů"))].joined(separator: ", "))
         Rows {
             Group {

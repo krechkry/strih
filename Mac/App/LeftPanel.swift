@@ -86,7 +86,7 @@ struct ShotsPanel: View {
                 if !s.shelfPick.isEmpty {
                     HStack(spacing: 6) {
                         Button(L("Insert", "Vložit")) { s.putPicked(.insert) }.buttonStyle(Main()).help("\(Act.insert.title) (F9)")
-                        Button(L("Over the video", "Přes video")) { s.putPicked(.over) }.buttonStyle(Plain()).help("F12")
+                        Button(L("On top", "Navrch")) { s.putPicked(.over) }.buttonStyle(Plain()).help("\(Act.over.title) (F12)")
                         Button(L("At the end", "Na konec")) { s.putPicked(.end) }.buttonStyle(Plain())
                         Spacer(minLength: 0)
                     }.padding(10).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
@@ -157,7 +157,7 @@ private struct ShotMenu: View {
     let s: Session, shot: Shot
     var body: some View {
         Button(L("Insert at the playhead", "Vložit na playhead")) { s.put([shot], at: s.stage.time, how: .insert) }
-        if shot.kind != .sound { Button(L("Place over the video", "Dát přes video")) { s.put([shot], at: s.stage.time, how: .over) } }
+        if shot.kind != .sound { Button(Act.over.title) { s.put([shot], at: s.stage.time, how: .over) } }
         if shot.from != nil || shot.to != nil { Button(L("Use all of it", "Použít celý")) { s.update(shot.file) { $0.from = nil; $0.to = nil } } }
         Divider()
         if !Files.isHere(shot.file) { Button(L("Find the file…", "Najít soubor…")) { s.find(shot.file) } }

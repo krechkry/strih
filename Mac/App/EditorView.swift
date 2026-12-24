@@ -31,7 +31,7 @@ struct EditorView: View {
                 ToolBar(s: s)
                 ZStack {
                     TimelineHost(s: s)
-                    if s.p.clips.isEmpty {
+                    if s.p.clips.isEmpty && s.p.overlays.isEmpty {
                         Text(L("Drop footage here, or press \"+\" on a shot", "Přetáhni sem záběry, nebo na záběru klikni na plus"))
                             .font(.system(size: 14)).foregroundStyle(Ink.faint).allowsHitTesting(false)
                     }
@@ -102,7 +102,7 @@ struct TopBar: View {
                     Button(L("Clips from the interview", "Klipy z rozhovoru")) { Desk.shared.talkInstead() }.buttonStyle(Plain()).help(L("Back to the text with what is marked", "Zpátky k textu s označenými místy"))
                 }
                 ClaudeButton(s: s)
-                Button { s.openExport() } label: { Label("Export", systemImage: "square.and.arrow.up") }.buttonStyle(Main()).disabled(s.p.clips.isEmpty).help("⌘E")
+                Button { s.openExport() } label: { Label("Export", systemImage: "square.and.arrow.up") }.buttonStyle(Main()).disabled(s.p.duration < 0.1).help("⌘E")
             }
             .padding(.leading, 86).padding(.trailing, 14)
         }
