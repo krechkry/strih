@@ -1,5 +1,4 @@
 import Foundation
-@testable import Bombocut
 
 // The timeline's tracks as the person sees them (Krystof 2026-12-24: "všechny clips jsou main clips"): V1, V2, V3 from
 // the bottom up, everything on them moves, trims and cuts the same way. Plain arithmetic like Cuts.swift, see TracksTests.

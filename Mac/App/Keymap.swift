@@ -1,4 +1,5 @@
 import Foundation
+@testable import Bombocut
 
 /// A key with what is held: "cmd+shift+b", "space", "f9", "alt+up".
 struct Stroke: Hashable, Codable {

@@ -123,6 +123,10 @@ targets:
       - path: Mac/Core
       - path: Mac/Edit
       - path: Mac/Footage
+      # the timeline's arithmetic: the window and a model work with the same tracks
+      - path: Mac/App/Cuts.swift
+      - path: Mac/App/Tracks.swift
+      - path: Mac/App/Tongue.swift
       # what they read at run time
       - path: Bombocut/Fonts
       - path: Bombocut/Resources
@@ -162,6 +166,7 @@ targets:
     platform: macOS
     sources:
       - path: Mac/App
+        excludes: [Cuts.swift, Tracks.swift, Tongue.swift]
       - path: Mac/AppIcon
     dependencies:
       - target: BomboCore
@@ -231,12 +236,9 @@ targets:
     sources:
       - path: Mac/Tests
       # the window's arithmetic
-      - path: Mac/App/Cuts.swift
-      - path: Mac/App/Tracks.swift
       - path: Mac/App/Looks.swift
       - path: Mac/App/Search.swift
       - path: Mac/App/Keymap.swift
-      - path: Mac/App/Tongue.swift
       - path: Tests
         includes:
           - AdjustTests.swift
