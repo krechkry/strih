@@ -1142,7 +1142,10 @@ final class TimelineView: NSView {
             let a = start ? min(t, r.upperBound - 0.1) : r.lowerBound, b = start ? r.upperBound : max(t, r.lowerBound + 0.1)
             s.range = max(0, a)...b
         case .press(let id, let from, _):
-            guard hypot(at.x - from.x, at.y - from.y) > 4, let grab = item(id), !grab.isGap else { return }
+            guard hypot(at.x - from.x, at.y - from.y) > 4, let one = item(id), !one.isGap else { return }
+            // (of a Stack what the mouse really holds: its track is counted from there)
+            let under = row(at: from.y), tx = time(from.x - Self.head)
+            let grab = p.stack(named: id) == nil ? one : items.first { $0.whole == id && $0.row == under && tx >= $0.start - 0.001 && tx <= $0.end + 0.001 } ?? one
             if p.stack(named: id) != nil, p.locked.contains(id) { return s.sayLocked() }
             if !s.picked.contains(id) { s.picked.insert(id) }
             // everything selected goes along, an empty place and a locked track don't

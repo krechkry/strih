@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, skupiny a kopírování vlastností (Mac / 2.0 / 13, build 6)
+- Pravidla skupiny jsou z iPhonu: skupina ve skupině není, s klipy drží na první stopě, zvuky a titulky do ní nejdou. Soubor je stejný, projekt chodí oběma směry.
+- Zavřená skupina je jedna věc. Co do ní člověk pustí, zůstane samo a skupina se tam rozdělí, jinak by klip zmizel uvnitř a nebylo by vidět proč. V otevřené se přidá. Appka to řekne.
+- Klip odtažený od ostatních z otevřené skupiny odejde a je dlouhý jako předtím. Klipy, které leží mezi, se do skupiny samy nepřidají.
+- Která skupina je otevřená, není krok zpět a neukládá se do projektu.
+- Vložit vlastnosti napřed ukáže výsledek v obraze a zaškrtne jen to, co má zdroj jinak než nový klip. Vzhled i pohyb jdou z čehokoliv na cokoliv.
+- Audio FX se kopírují zvlášť od vyčištěného hlasu, stejně jako na iPhonu.
+- Rozvržení (Layouts) z iPhonu jsou vodítka pro sociální sítě, ne víc obrazů naráz. Závěrečná karta patří k exportu, na timeline nic nepřibylo.
+
 ## 2026-12-24: Mac 2.0, každá timeline má vlastní slot (Mac / 2.0 / 11, build 6)
 Krystof: "nechci aby zůstávala modrá bublina vlevo a od ní vpravo se vytvářely timeline slots. chci aby každá timeline měla tenhle "modrý" slot a při zakliknutí se zobrazil Název a pod ním specifika (1080p 16:9 60fps) s dropdown menu v každém slotu."
 - Rozlišení a snímky za sekundu patří timeline, ne exportu. Export je bere jako výchozí. Bez volby slot říká, co opravdu vyjde, nic si nevymýšlí: prázdná timeline snímky za sekundu neukáže.

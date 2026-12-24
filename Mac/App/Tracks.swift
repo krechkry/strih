@@ -304,7 +304,7 @@ extension Project {
 
     /// What an edit did besides what was asked for, the window says it in a sentence: things that gave way to another
     /// track, and tracks where something stayed. Not a part of the project.
-    struct Aside: Equatable { var gone = Set<UUID>(), stayed = Set<Int>(), parted = false }
+    struct Aside: Equatable { var gone = Set<UUID>(), stayed = Set<Int>(), parted = false, fell = false }
     nonisolated(unsafe) static var aside = Aside()
 
     /// Which of the things on one track go along with a step (`go`), and which lie in the way of what comes (`off`).

@@ -401,6 +401,8 @@ extension Project {
             nameParts(of: id, since: was)
             syncStackSpeeds()
             Self.aside.parted = true
+            // (single clips with nothing on them are no Stack any more)
+            if !stacks.contains(where: { s in s.clipIDs.contains { own.contains($0) } }) { Self.aside.fell = true }
         }
         keepStacksApart()
         for s in was.stacks { nameParts(of: s.id, since: was) }

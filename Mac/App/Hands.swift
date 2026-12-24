@@ -62,6 +62,8 @@ extension Session {
         if let (name, track) = gone.first {
             let more = gone.count - 1
             Desk.shared.say(more == 0 ? L("\(name) moved to \(track), its own track is taken there.", "\(name): přesunuto na stopu \(track), na původní je obsazeno.") : L("\(name) and \(more) more moved to free tracks, their own are taken there.", "\(name) a další (\(more)): přesunuto na volné stopy, původní jsou tam obsazené."))
+        } else if a.fell {
+            Desk.shared.say(L("The Stack came apart, a single clip was left on each side. Open it first and what you put in it joins it.", "Skupina se tím rozpadla, na každé straně zbyl jen jeden klip. Když ji napřed otevřeš, vložená věc se do ní přidá."))
         } else if a.parted {
             Desk.shared.say(L("The Stack parted there, so what you put in it stays by itself. In an open Stack it joins it.", "Skupina se tam rozdělila a co jsi dovnitř vložil, zůstalo samo. V otevřené skupině by se přidalo do ní."))
         } else if !a.stayed.isEmpty {
@@ -271,7 +273,7 @@ extension Session {
     private func moved(_ ids: Set<UUID>, _ stamp: UUID?, _ was: Project) {
         if let stamp { picked = Set(ids.map { .made(from: $0.uuidString, "copy", stamp.uuidString) }).intersection(p.things) }
         // the one thing that can't go along
-        let out = was.stacks.contains { k in k.clipIDs.contains { ids.contains($0) } && k.clipIDs.contains { id in ids.contains(id) && !p.stacks.contains { $0.clipIDs.contains(id) } } }
+        let out = was.stacks.contains { k in (k.hasLayer || abs(k.speed - 1) > 0.001 || abs(k.volume - 1) > 0.001) && k.clipIDs.contains { ids.contains($0) } && k.clipIDs.contains { id in ids.contains(id) && !p.stacks.contains { $0.clipIDs.contains(id) } } }
         if out, stamp == nil { Desk.shared.say(L("The clip is out of its Stack: what the Stack did to it stays with the rest of the Stack.", "Klip je venku ze skupiny: co s ním dělala celá skupina, zůstalo na jejím zbytku.")) }
     }
 
