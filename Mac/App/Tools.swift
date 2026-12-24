@@ -158,13 +158,15 @@ enum Tool: String, CaseIterable {
     @MainActor var help: String { [note, keyAct?.keyName ?? Command.tool(self).strokes.first?.name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ") }
     /// The command of the window that does the same, or brings its panel.
     var act: Act? { switch self { case .split: .split; case .slip: .slip; case .duplicate: .duplicate; case .text: .text; case .off: .off; case .trash: .delete; default: nil } }
+    /// One of the filters, in the name of a step.
+    static var oneFilter: String { L("Filter", "Filtr") }
     private var keyAct: Act? { switch self { case .captions: .tabCaptions; case .filters, .effects, .transition: .tabEffects; case .library: .tabMusic; default: act } }
     var note: String {
         switch self {
         case .split: L("Cuts at the playhead", "Rozdělí na playheadu")
         case .merge: L("With the line before it", "S titulkem před ním")
         case .slip: L("Drag inside a clip: it stays where it is and what plays in it moves", "Táhni uvnitř klipu, klip zůstane a posune se, co v něm hraje")
-        case .layer: L("Colors, looks and effects over more clips at once", "Barvy, looky a efekty přes víc klipů najednou")
+        case .layer: L("Colors, filters and effects over more clips at once", "Barvy, filtry a efekty přes víc klipů najednou")
         case .gifs: L("Arrows, circles and the green guy in the picture", "Šipky, kroužky a zelenej týpek do obrazu")
         case .blur: L("A soft trail behind what moves", "Měkká stopa za tím, co se hýbe")
         case .silence: L("Finds the pauses and cuts them out at once", "Najde pauzy a vystřihne je najednou")
@@ -184,7 +186,7 @@ enum Tool: String, CaseIterable {
         case .zoom: L("A slow move closer", "Pomalé přiblížení")
         case .shape: L("Vertical, horizontal or square", "Na výšku, na šířku nebo čtverec")
         case .adjust: L("Light and colors", "Světlo a barvy")
-        case .filters: L("Ready looks and LUTs", "Hotové looky a LUTy")
+        case .filters: L("Ready filters and LUTs", "Hotové filtry a LUTy")
         case .effects: L("Effects over the shot", "Efekty na záběr")
         case .transition: L("Between two clips", "Mezi dvěma klipy")
         case .key: L("A green or blue screen goes away", "Zelené nebo modré pozadí zmizí")

@@ -7,12 +7,16 @@ Poslední aktualizace: 2026-12-23 (1.5.2: fotky, GIFy a zmrazený snímek mají 
 **Appka** (Mac 2.0 03, 2026-12-23): start, projekty, střih, titulky, hudba, barvy, efekty, export, Claude v okně. Popis a co chybí: [docs/mac-native.md](mac-native.md).
 - [x] Timeline jako ve střižně (Mac 2.0 06, 2026-12-24): V1, V2, V3 a A1, A2, každý klip na kteroukoliv stopu a zpátky, stejné ovládání všude, mezery normální, stopy jde skrýt, ztlumit, pustit samotné a zamknout. Lupa v přehrávači.
 - [x] Přechody, klíčové snímky, rychlostní křivka a Slip rukou přímo na timeline (Mac 2.0 06, 2026-12-24), pro build 4
+- [x] Složky v panelu Záběry a tlačítko Roztřídit, které zvukům dá lidská jména, totéž umí Claude (Mac 2.0 07, 2026-12-24), pro build 4. Čísla: [docs/mac-native.md](mac-native.md), část Složky a roztřídění
+- [ ] Složky vyzkoušet na MacBooku se skutečným projektem: tažení myší, jak sedí jména u Krystofových stažených zvuků
+- [x] Uklidit stopy a Části videa (Mac 2.0 09, 2026-12-24), pro build 4: úklid podle druhu beze změny obrazu a zvuku, proužek s částmi, kapitoly pro YouTube, oboje umí i Claude
 - [x] Označený úsek In a Out platí pro všechny nástroje i pro Clauda, titulky s volbou rozsahu (Mac 2.0 10, 2026-12-24), pro build 4. Tabulka: [docs/mac-native.md](mac-native.md), Označený úsek
 - [ ] iPhone: po Odstranit ticho můžou z titulků zmizet slova, která mají v přepisu začátek ještě v tichu (podle kódu, na zařízení nezkoušeno; na Macu opraveno, `Captions.startAfter`, našel Mac 2.0 10)
-- [ ] Editor klíčových snímků s grafem (jako v Blenderu): Krystof ho zatím nechce
+- [ ] Editor klíčových snímků s grafem (jako v Blenderu) a předělání vyhlazení pohybu: Krystof řekl "zatím to nech být", nestavět, dokud o to nepožádá
 - [x] Ucelenější okno (Mac 2.0 03, 2026-12-24): lišta ikon jako na iPhonu, menu podle skupin, Najít funkci, vlastní klávesy a načtení z DaVinci, řazení a filtr záběrů, okno přes celou plochu, nástroje z iPhonu (zmrazit, duplikovat, pozpátku, ořez, Chroma Key, maska, klíčové snímky, křivka rychlosti, motion blur, odstranit ticho, Slip, vrstva úprav, GIFy). Pravidla jsou v [docs/mac-native.md](mac-native.md), část Okno.
 - [x] Záběry, které nejdou přečíst (Mac 2.0 03, 2026-12-24, build 3): po novém spuštění appka zase čte záběry, které Claude jen propojil. Nečitelný záběr neshodí video, appka řekne proč a jedním výběrem složky se to spraví. Pravidla v [docs/mac-native.md](mac-native.md), část Záběry mimo appku.
 - [x] Pád na nápovědě u ikon v hlavičce stopy (Mac 2.0 03, 2026-12-24, build 3)
+- [x] Okno po buildu 2 (Mac 2.0 03, 2026-12-24), pro build 4: pravý panel se záložkami a jen s tím, co na klipu je, Prolnutí pro každý klip, zpět a znovu u Play, In a Out jako závorky, přepínače v liště se jménem. Popis: [docs/mac-native.md](mac-native.md), Okno
 - [ ] Build 3 vyzkoušet na MacBooku: otevřít projekt, který byl v buildu 2 černý. Kdyby povolení chybělo, stačí tlačítko Povolit složku v proužku nahoře.
 - [ ] Vyzkoušet se skutečným externím diskem: vytáhnout za přehrávání, připojit zpátky (zatím jen s obrazem disku)
 - [ ] Další nástroje z iPhonu do okna, podle užitku: voiceover, BPM, překlad titulků, skupiny, vlastní GIF z videa, sledování

@@ -213,10 +213,10 @@ private struct LooksPart: View {
     }
 
     private func filter(_ l: Looks) -> some View {
-        Fold(tool: .filters, remove: { set(L("Look off", "Look pryč")) { $0.filter = nil } }) {
+        Fold(tool: .filters, remove: { set(L("Filter off", "Filtr pryč")) { $0.filter = nil } }) {
             if let f = l.filter {
-                Button(FilterLibrary.def(f.id).map { loc($0.name) } ?? "Look") { s.use(.filters) }.buttonStyle(Plain()).help(L("Pick another one", "Vybrat jiný"))
-                Dial(title: L("Strength", "Síla"), value: f.strength, range: 0...1, zero: 1, unit: "%", live: { v in live { $0.filter?.strength = v } }, done: keep(L("Strength of the look", "Síla looku")))
+                Button(FilterLibrary.def(f.id).map { loc($0.name) } ?? Tool.oneFilter) { s.use(.filters) }.buttonStyle(Plain()).help(L("Pick another one", "Vybrat jiný"))
+                Dial(title: L("Strength", "Síla"), value: f.strength, range: 0...1, zero: 1, unit: "%", live: { v in live { $0.filter?.strength = v } }, done: keep(L("Strength of the filter", "Síla filtru")))
             }
         }
     }

@@ -9,7 +9,7 @@ final class Assistant {
     let store: DocStore
     private(set) var client: String
     /// The revision of each project this connection saw last: what someone changed after it stays theirs.
-    private var seen: [UUID: Int] = [:]
+    var seen: [UUID: Int] = [:]
 
     /// The folders with footage a model may look into: where briefs from the phone wait, and what the person gave it.
     /// (Set by who runs it: just looking at iCloud Drive can bring up the system's question, and nobody may be there.)
@@ -63,7 +63,7 @@ final class Assistant {
     /// The same tool, and the window sees it at work. An answer never takes longer than the other side waits.
     private func shown(_ t: BomboTool) -> BomboTool {
         BomboTool(name: t.name, title: t.title, description: t.description, schema: t.schema, readOnly: t.readOnly) { [self] args in
-            let changes = ["edit", "propose", "undo", "versions", "clips"].contains(t.name), makes = t.name == "export" || t.name == "start" || args["save"] as? Bool == true
+            let changes = ["edit", "propose", "undo", "versions", "clips"].contains(t.name) || t.name == "organize" && args["edits"] != nil, makes = t.name == "export" || t.name == "start" || args["save"] as? Bool == true
             return try await patience.run(t.name, args, changes: changes, makes: makes, stamp: { [store] in (args["project"] as? String).flatMap { try? store.find($0) }.flatMap { store.changed($0.id) } }) { [self] in
                 try await working(t.name, on: (args["project"] as? String).flatMap { try? store.find($0).id }, (args["job"] ?? args["title"]) as? String) { try await t.run(args) }
             }
@@ -83,6 +83,7 @@ final class Assistant {
     You don't hear the sound: you read a transcript with numbered words, sounds the app heard, measured silence and \
     pictures of frames. With a project start with projects, then look, then storyboard: it shows and tells \
     everything the person put into the window, on the timeline or not, and needs no folder and no permission. \
+    organize keeps that footage in folders and under names a person understands. \
     With a folder of new footage start with storyboard or footage, then start. New footage is measured in the \
     background: when an answer says the app is still at it, call the same thing again in a moment. Change things with \
     edit: it is done at once. Give all calls of one task the same job name: a version of the project is kept before it \
@@ -95,7 +96,7 @@ final class Assistant {
 
     var me: Who { .model(client) }
 
-    private func find(_ args: [String: Any], see: Access.See) throws -> (Project, Access) {
+    func find(_ args: [String: Any], see: Access.See) throws -> (Project, Access) {
         guard let name = args["project"] as? String else { throw EditError("\"project\" is missing, see projects") }
         let p = try store.find(name), a = access(p)
         guard a.see >= see else {
@@ -105,7 +106,7 @@ final class Assistant {
     }
 
     /// The project as it is now. Whatever takes long is done on this copy, so the person can go on editing.
-    private func copy(_ args: [String: Any], see: Access.See = .text) async throws -> ProjectDoc {
+    func copy(_ args: [String: Any], see: Access.See = .text) async throws -> ProjectDoc {
         try await store.copy(try find(args, see: see).0.id)
     }
 
@@ -113,7 +114,7 @@ final class Assistant {
 
     /// A change to a project. What the person allows is looked at once more right before it is written: reading and
     /// measuring takes time, and they may have stopped the model meanwhile. Then nothing is written.
-    private func change<T>(_ id: UUID, _ a: Access, _ body: (inout ProjectDoc) async throws -> T) async throws -> T {
+    func change<T>(_ id: UUID, _ a: Access, _ body: (inout ProjectDoc) async throws -> T) async throws -> T {
         let was = seen[id]
         do {
             return try await store.session(id) { doc in
@@ -198,7 +199,8 @@ final class Assistant {
                 }
                 var out = (InHand.now(doc.project.id, store).map { $0.text(doc) + "\n" } ?? "") + "\"\(doc.project.name)\" revision \(doc.rev), " + t.timeline(doc.project, captions: args["captions"] as? Bool == true)
                 let rest = doc.unused
-                if !rest.isEmpty { out += "\nfootage not in the video (footage with this project says what is in it): " + rest.map { "\($0.name)\($0.title.map { " \"\($0)\"" } ?? "")\($0.still == true ? " photo" : $0.length.map { " \($0.short) s" } ?? "")" }.joined(separator: ", ") }
+                if !rest.isEmpty { out += "\nfootage not in the video (footage with this project says what is in it): " + rest.map { "\($0.name)\((doc.shelf.names[$0.media] ?? $0.title).map { " \"\($0)\"" } ?? "")\($0.still == true ? " photo" : $0.length.map { " \($0.short) s" } ?? "")" }.joined(separator: ", ") }
+                if !doc.shelf.folders.isEmpty { out += "\nthe footage lies in \(doc.shelf.folders.count) folders, organize shows them" }
                 for l in doc.locks { out += "\nLOCKED \(doc.spoken.first { $0.media == l.media }?.name ?? l.media) \(l.from.short)-\(l.to.short): \(l.why)" }
                 for p in doc.proposals where p.open { out += "\nproposal " + t.proposal(p) }
                 for n in [Reading.note(Reading.bad(doc.project.neededFiles), doc), left, Ready.shared.unseen(Self.offered(doc)), Ready.shared.missing(Self.offered(doc))].compactMap({ $0 }) { out += "\nNOTE: " + n }
@@ -293,6 +295,15 @@ final class Assistant {
                       schema: Self.object(["project": project, "src": Self.prop("string", "Footage name from look (A1)."),
                                            "clips": ["type": "array", "items": ["type": "object", "properties": passage, "required": ["from", "to", "name"]], "description": "The passages."]], required: ["project", "src", "clips"]), readOnly: false) { [self] args in
                 .text(try await clips(args))
+        })
+        all.append(BomboTool(name: "organize", title: "Footage in folders",
+                      description: Self.organizeHelp,
+                      schema: Self.object(["project": project, "src": ["type": "array", "items": ["type": "string"], "description": "Without edits: only these (A1, M5)."],
+                                           "job": Self.prop("string", "With edits: the task this is a part of, a few words in the person's language, the same in every call of the task."),
+                                           "title": Self.prop("string", "What this call does, a few words in the person's language."),
+                                           "base": Self.prop("integer", "The revision you looked at (default: the last one you saw)."),
+                                           "edits": ["type": "array", "items": ["type": "object"], "description": "The edits, in order."]], required: ["project"]), readOnly: false) { [self] args in
+                .text(try await organize(args))
         })
         all.append(BomboTool(name: "undo", title: "Take your own edit back",
                       description: "Takes back your last edit, if nobody changed anything after it (whole: your whole job). With proposal: withdraws what is still open in your proposal.",
@@ -447,7 +458,13 @@ final class Assistant {
         doc = try await copy(args)
         let now = files.map { f in doc.spoken.first { $0.media == f.media } ?? f }, cast = Self.cast(doc)
         return ([left, Ready.shared.unseen(now), Ready.shared.missing(now)].compactMap { $0.map { "NOTE: \($0)" } }
-            + now.map { s in Footage.known(s).map { $0.text(s.name, words: now.count > 30 ? 12 : 40, cast: cast) } ?? "\(s.name) \(s.title ?? "")  not measured yet" }).joined(separator: "\n")
+            + now.map { s in (Footage.known(s).map { $0.text(s.name, words: now.count > 30 ? 12 : 40, cast: cast) } ?? "\(s.name) \(s.title ?? "")  not measured yet") + Self.kept(s, doc.shelf) }).joined(separator: "\n")
+    }
+
+    /// What the person calls it and where they keep it.
+    private static func kept(_ s: Spoken, _ shelf: Shelf) -> String {
+        let t = [shelf.names[s.media].map { "called \"\($0)\"" }, shelf.place[s.media].map { "in the folder \(shelf.path($0))" }].compactMap { $0 }
+        return t.isEmpty ? "" : "\n  " + t.joined(separator: ", ")
     }
 
     /// The voices of a project, and what they are called.

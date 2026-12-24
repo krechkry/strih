@@ -111,9 +111,11 @@ final class DocStore {
         var doc: ProjectDoc
         do { doc = try ProjectCoder.decode(ProjectDoc.self, from: saved) } catch { throw EditError("the project's edit history can't be read (\(state.path))") }
         // a step whose file is gone ends the way back (and the way forward): jumping over it would undo two things at once
+        let tidied = Set(doc.shelfRevs)
         func step(_ rev: Int, _ url: URL) -> ProjectDoc.Snapshot? {
             guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-            return ProjectDoc.Snapshot(rev: rev) { (try? Data(contentsOf: url)).flatMap { try? ProjectCoder.decode(Project.self, from: $0) } }
+            func read<T: Codable>(_ u: URL) -> T? { (try? Data(contentsOf: u)).flatMap { try? ProjectCoder.decode(T.self, from: $0) } }
+            return ProjectDoc.Snapshot(rev: rev, read: { read(url) }, shelf: tidied.contains(rev) ? { read(Self.shelfURL(url)) } : nil)
         }
         var undo: [ProjectDoc.Snapshot] = [], redo: [ProjectDoc.Undone] = []
         for rev in doc.undoRevs.reversed() { if let s = step(rev, undoURL(id, rev)) { undo.insert(s, at: 0) } else { break } }
@@ -131,6 +133,9 @@ final class DocStore {
 
     private func redoURL(_ id: UUID, _ rev: Int) -> URL { dir(id).appendingPathComponent("redo", isDirectory: true).appendingPathComponent("\(rev).json") }
 
+    /// The folders of the footage before a step that changed them, next to the project before it.
+    private static func shelfURL(_ step: URL) -> URL { step.deletingPathExtension().appendingPathExtension("shelf.json") }
+
     private func save(_ doc: ProjectDoc, old: ProjectDoc?, stale: Bool = false) throws {
         let id = doc.project.id
         for u in [undoURL(id, 0), redoURL(id, 0)] { try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true) }
@@ -139,6 +144,9 @@ final class DocStore {
         for s in doc.undoStack where !had.contains(s.rev) { if let p = s.project { try ProjectCoder.encode(p).write(to: undoURL(id, s.rev), options: .atomic) } }
         let hadRedo = Set(old?.redoNotes.map(\.rev) ?? []), hasRedo = Set(doc.redoStack.map(\.note.rev))
         for u in doc.redoStack where !hadRedo.contains(u.note.rev) { if let p = u.before.project { try ProjectCoder.encode(p).write(to: redoURL(id, u.note.rev), options: .atomic) } }
+        let hadShelf = Set(old?.shelfRevs ?? [])
+        let steps = doc.undoStack.map { ($0, undoURL(id, $0.rev)) } + doc.redoStack.map { ($0.before, redoURL(id, $0.note.rev)) }
+        for (s, url) in steps where s.tidied && !hadShelf.contains(s.rev) { if let x = s.shelf { try ProjectCoder.encode(x).write(to: Self.shelfURL(url), options: .atomic) } }
         for (v, p) in doc.unsaved where doc.versions.contains(where: { $0.id == v }) {
             try FileManager.default.createDirectory(at: versionURL(id, v).deletingLastPathComponent(), withIntermediateDirectories: true)
             try ProjectCoder.encode(p).write(to: versionURL(id, v), options: .atomic)
@@ -146,13 +154,16 @@ final class DocStore {
         var d = doc
         d.undoRevs = doc.undoStack.map(\.rev)
         d.redoNotes = doc.redoStack.map(\.note)
+        d.shelfRevs = steps.filter(\.0.tidied).map(\.0.rev)
         // an untouched project's file stays as it is, to the byte
         let write = old == nil || doc.rev != old!.rev || stale
         if write { d.fileWas = Self.print(of: try? Data(contentsOf: projectURL(id))) }
         try ProjectCoder.encode(d).write(to: dir(id).appendingPathComponent("state.json"), options: .atomic)
         if write { try ProjectCoder.encode(doc.project).write(to: projectURL(id), options: .atomic) }
-        for rev in had.subtracting(has) { try? FileManager.default.removeItem(at: undoURL(id, rev)) }
-        for rev in hadRedo.subtracting(hasRedo) { try? FileManager.default.removeItem(at: redoURL(id, rev)) }
+        for u in had.subtracting(has).map({ undoURL(id, $0) }) + hadRedo.subtracting(hasRedo).map({ redoURL(id, $0) }) {
+            try? FileManager.default.removeItem(at: u)
+            try? FileManager.default.removeItem(at: Self.shelfURL(u))
+        }
         let gone = Set(old?.versions.map(\.id) ?? []).subtracting(doc.versions.map(\.id))
         for v in gone { try? FileManager.default.removeItem(at: versionURL(id, v)) }
     }

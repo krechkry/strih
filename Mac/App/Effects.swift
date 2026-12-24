@@ -181,7 +181,7 @@ struct EffectsPanel: View {
             grid(nil) { look(nil, L("No filter", "Bez filtru")) }
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text(L("My LUTs and looks", "Moje LUTy a looky")).font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.faint)
+                    Text(L("My LUTs and filters", "Moje LUTy a filtry")).font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.faint)
                     Spacer()
                     Button { chooseLUT() } label: { Label(L("LUT…", "Nahrát LUT…"), systemImage: "plus") }.buttonStyle(Plain()).help(L("A .cube file", "Soubor .cube"))
                 }
@@ -330,7 +330,7 @@ extension Session {
     }
     func look(_ id: String?, on: Set<UUID>? = nil) {
         let r = on == nil ? coat : nil, layer = r == nil ? nil : coatLayer
-        let ids = on ?? layer.map { [$0.id] } ?? aimed, f = with(id), what = id == nil ? L("Look off", "Look pryč") : "Look \(FilterLibrary.def(id!).map { loc($0.name) } ?? "")"
+        let ids = on ?? layer.map { [$0.id] } ?? aimed, f = with(id), what = id == nil ? L("Filter off", "Filtr pryč") : "\(Tool.oneFilter) \(FilterLibrary.def(id!).map { loc($0.name) } ?? "")"
         guard id != nil else {
             if r != nil, layer == nil { return sayNoLayer() }
             undress(ids, what) { $0.filter = nil }
@@ -346,7 +346,7 @@ extension Session {
     }
     func lookEverywhere(_ f: LookFilter) {
         let r = part, ids = r.map { Set(pictures(in: $0).map(\.id)) } ?? Set(p.footage.map(\.clip.id))
-        change(r == nil ? L("Look on the whole video", "Look na celé video") : L("Look on the marked part", "Look na označený úsek"), still: true) { q in q.eachLook(ids) { $0.filter = f } }
+        change(r == nil ? L("Filter on the whole video", "Filtr na celé video") : L("Filter on the marked part", "Filtr na označený úsek"), still: true) { q in q.eachLook(ids) { $0.filter = f } }
         sayWhole(ids, r)
     }
 

@@ -35,6 +35,8 @@ struct ProjectDoc: Codable {
     /// Its footage stays where it is (a disk full of it), the Media folder has only links to it. The project plays only
     /// with that disk connected.
     var linked = false
+    /// Its footage in folders and under names people understand.
+    private(set) var shelf = Shelf()
     /// Where its finished videos go, when it isn't next to the footage.
     var results: String?
     /// The whole tasks models worked on ("cut the video from the brief"), the newest last.
@@ -52,6 +54,8 @@ struct ProjectDoc: Codable {
     static let undoLimit = 100
     /// The revisions `undoStack` has steps for, as saved.
     var undoRevs: [Int] = []
+    /// Those of them (and of the ones that can be done again) that moved footage between folders too.
+    var shelfRevs: [Int] = []
     /// A fingerprint of the project's file before the last save, see `DocStore`.
     var fileWas: String?
 
@@ -63,17 +67,24 @@ struct ProjectDoc: Codable {
     struct Snapshot {
         var rev: Int
         private let made: Project?
-        private let later: Later?
+        private let later: Later<Project>?
+        private var shelfMade: Shelf?
+        private var shelfLater: Later<Shelf>?
         /// nil: its file can't be read any more.
-        var project: Project? { made ?? later?.project }
+        var project: Project? { made ?? later?.value }
+        /// This step moved footage between folders or renamed it. Without that the folders stay as they are now.
+        var tidied: Bool { shelfMade != nil || shelfLater != nil }
+        var shelf: Shelf? { shelfMade ?? shelfLater?.value }
 
-        init(rev: Int, project: Project) { (self.rev, made, later) = (rev, project, nil) }
-        init(rev: Int, read: @escaping () -> Project?) { (self.rev, made, later) = (rev, nil, Later(read)) }
+        init(rev: Int, project: Project, shelf: Shelf? = nil) { (self.rev, made, later, shelfMade) = (rev, project, nil, shelf) }
+        init(rev: Int, read: @escaping () -> Project?, shelf: (() -> Shelf?)? = nil) { (self.rev, made, later, shelfLater) = (rev, nil, Later(read), shelf.map(Later.init)) }
+        /// The folders of a step that came right after and was dropped: they were the same before this one.
+        mutating func takeShelf(of o: Snapshot) { if !tidied { (shelfMade, shelfLater) = (o.shelfMade, o.shelfLater) } }
 
-        private final class Later {
-            private(set) lazy var project: Project? = read()
-            private let read: () -> Project?
-            init(_ read: @escaping () -> Project?) { self.read = read }
+        private final class Later<T> {
+            private(set) lazy var value: T? = read()
+            private let read: () -> T?
+            init(_ read: @escaping () -> T?) { self.read = read }
         }
     }
 
@@ -105,6 +116,8 @@ struct ProjectDoc: Codable {
         var undoes: Int?
         /// The job it was a part of.
         var job: String?
+        /// Files and folders it moved or renamed in the list of footage (nothing in the video).
+        var tidied: Set<String>?
     }
 
     /// One task of a model, in as many calls as it needs. The person takes it back in one step.
@@ -155,7 +168,7 @@ struct ProjectDoc: Codable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, folder, linked, results, jobs, versions, undoRevs, redoNotes, fileWas
+        case project, rev, log, proposals, locks, names, named, spoken, returned, versionOf, versionBy, folder, linked, results, jobs, versions, undoRevs, redoNotes, fileWas, shelf, shelfRevs
     }
 
     /// (a state saved by an older version misses what was added since, and still opens)
@@ -181,13 +194,15 @@ struct ProjectDoc: Codable {
         undoRevs = try get(.undoRevs, [])
         redoNotes = try get(.redoNotes, [])
         fileWas = try c.decodeIfPresent(String.self, forKey: .fileWas)
+        shelf = try get(.shelf, Shelf())
+        shelfRevs = try get(.shelfRevs, [])
     }
 
     /// Nothing that is kept differs, so it needn't be written again.
     func isSame(as o: ProjectDoc) -> Bool {
         rev == o.rev && log == o.log && proposals == o.proposals && locks == o.locks && names == o.names && named == o.named && returned == o.returned
             && versionOf == o.versionOf && versionBy == o.versionBy && folder == o.folder && linked == o.linked && results == o.results && jobs == o.jobs && versions == o.versions
-            && unsaved.isEmpty && undoStack.map(\.rev) == o.undoStack.map(\.rev) && redoStack.map(\.note) == o.redoStack.map(\.note) && spoken == o.spoken && project == o.project
+            && unsaved.isEmpty && undoStack.map(\.rev) == o.undoStack.map(\.rev) && redoStack.map(\.note) == o.redoStack.map(\.note) && spoken == o.spoken && shelf == o.shelf && project == o.project
     }
 
     init(_ p: Project) {
@@ -277,9 +292,32 @@ struct ProjectDoc: Codable {
         return n
     }
 
-    private mutating func commit(_ p: Project, _ line: LogLine) {
+    /// Folders and names of the footage, one step back like anything else. The video itself stays as it is, only its sounds
+    /// are called what the footage is called now. Gives back whether anything changed.
+    @discardableResult
+    mutating func arrange(_ what: String, who: Who = .person, job: String? = nil, _ body: (inout Shelf) throws -> Void) rethrows -> Bool {
+        var n = shelf
+        try body(&n)
+        guard n != shelf else { return false }
+        var p = project
+        for f in Set(n.names.keys).union(shelf.names.keys) where n.names[f] != shelf.names[f] {
+            let came = spoken.first { $0.media == f }?.title, was = shelf.names[f] ?? came
+            // (one the person called something else on the timeline keeps that)
+            for k in p.audio.indices where p.audio[k].file == f && p.audio[k].name == was { p.audio[k].name = n.names[f] ?? came ?? p.audio[k].name }
+        }
+        commit(p, LogLine(rev: 0, who: who, what: what, job: job, tidied: n.changes(since: shelf)), shelf: n)
+        return true
+    }
+
+    /// What the person did to these files and folders in the list since a revision.
+    func tidied(_ ids: Set<String>, since base: Int, but who: Who) -> LogLine? {
+        log.last { l in l.rev > base && l.who != who && !l.undone && (l.undoes ?? 0) <= base && l.tidied?.isDisjoint(with: ids) == false }
+    }
+
+    private mutating func commit(_ p: Project, _ line: LogLine, shelf new: Shelf? = nil) {
         var line = line
-        remember()
+        remember(tidying: new != nil)
+        if let new { shelf = new }
         redoStack = []
         if line.touches.isEmpty { line.touches = p.touches(since: project) }
         // the person's own hands (or the phone) at footage a model took out: that decision is theirs from now on
@@ -296,12 +334,13 @@ struct ProjectDoc: Codable {
     }
 
     /// The project as it is now is a step to come back to.
-    private mutating func remember() {
-        undoStack.append(Snapshot(rev: rev + 1, project: project))
+    private mutating func remember(tidying: Bool = false) {
+        undoStack.append(Snapshot(rev: rev + 1, project: project, shelf: tidying ? shelf : nil))
         while undoStack.count > Self.undoLimit {
             // the way back before a long job stays: its steps in the middle go first
-            let first = job(at: undoStack[0].rev)
-            undoStack.remove(at: first != nil && first == job(at: undoStack[1].rev) ? 1 : 0)
+            let first = job(at: undoStack[0].rev), middle = first != nil && first == job(at: undoStack[1].rev)
+            if middle { undoStack[0].takeShelf(of: undoStack[1]) }
+            undoStack.remove(at: middle ? 1 : 0)
         }
     }
 
@@ -318,7 +357,8 @@ struct ProjectDoc: Codable {
             while steps < undoStack.count, job(at: undoStack[undoStack.count - steps - 1].rev) == j { steps += 1 }
             last = undoStack[undoStack.count - steps]
         }
-        guard let old = last.project else { throw EditError("this step can't be read any more, so it can't be taken back") }
+        let before = undoStack.suffix(steps).first(where: \.tidied)
+        guard let old = last.project, before == nil || before?.shelf != nil else { throw EditError("this step can't be read any more, so it can't be taken back") }
         let touched = old.touches(since: project)
         if let l = lock(brokenBy: nil, from: project, to: old) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
         undoStack.removeLast(steps)
@@ -326,9 +366,11 @@ struct ProjectDoc: Codable {
         let lines = log.indices.filter { log[$0].rev >= last.rev && !log[$0].undone && log[$0].undoes == nil }
         let what = lines.count > 1 ? jobs.first { $0.id == log[k].job }?.title ?? log[k].what : log[k].what
         rev += 1
-        redoStack.append(Undone(before: Snapshot(rev: rev, project: project), note: .init(rev: rev, what: what, lines: lines.map { log[$0].rev })))
+        redoStack.append(Undone(before: Snapshot(rev: rev, project: project, shelf: before == nil ? nil : shelf), note: .init(rev: rev, what: what, lines: lines.map { log[$0].rev })))
         for i in lines { log[i].undone = true }
-        log.append(LogLine(rev: rev, who: who, what: "undo: " + what, touches: touched, undoes: last.rev))
+        let was = shelf
+        if let s = before?.shelf { shelf = s }
+        log.append(LogLine(rev: rev, who: who, what: "undo: " + what, touches: touched, undoes: last.rev, tidied: before == nil ? nil : shelf.changes(since: was)))
         project = old
         project.modified = Date()
         nameThings(project)
@@ -347,7 +389,7 @@ struct ProjectDoc: Codable {
     @discardableResult
     mutating func redo() throws -> String {
         guard let u = redoStack.last else { throw EditError("nothing to do again") }
-        guard let p = u.before.project else { throw EditError("this step can't be read any more, so it can't be done again") }
+        guard let p = u.before.project, !u.before.tidied || u.before.shelf != nil else { throw EditError("this step can't be read any more, so it can't be done again") }
         if let l = lock(brokenBy: nil, from: project, to: p) { throw EditError("locked (\(l.id): \(l.why)), unlock it first") }
         var line = LogLine(rev: rev + 1, who: .person, what: u.note.what, touches: p.touches(since: project))
         // edits of a proposal are accepted again, and wait again when this is taken back
@@ -355,7 +397,8 @@ struct ProjectDoc: Codable {
             (line.proposal, line.edits, line.parts) = (was.proposal, was.edits, was.parts)
             for e in proposals[i].edits.indices where was.edits?.contains(proposals[i].edits[e].id) == true && proposals[i].edits[e].state == .returned { proposals[i].edits[e].state = .accepted }
         }
-        remember()
+        remember(tidying: u.before.tidied)
+        if let s = u.before.shelf { line.tidied = s.changes(since: shelf); shelf = s }
         redoStack.removeLast()
         rev += 1
         log.append(line)
@@ -483,7 +526,7 @@ struct ProjectDoc: Codable {
     /// Edits the app itself measured as clear (see `ClearCuts`), under the person's standing permission.
     mutating func takeClear(_ id: String, _ edits: Set<String>) throws -> [String] {
         let pr = try proposal(id)
-        guard !log.contains(where: { $0.rev > pr.base && $0.who != pr.by }) else { return [] }
+        guard !log.contains(where: { $0.rev > pr.base && $0.who != pr.by && !($0.tidied != nil && $0.touches.isEmpty) }) else { return [] }
         var fine = edits.filter { e in
             guard let x = pr.edits.first(where: { $0.id == e }), case .cut = x.command, x.state == .waiting else { return false }
             return !x.command.needs.contains { need in returned.contains { $0.meets(need) } }
@@ -654,7 +697,7 @@ struct ProjectDoc: Codable {
     /// Footage that isn't in the video (yet).
     var unused: [Spoken] {
         let used = project.mediaFiles
-        return spoken.filter { s in !used.contains(s.media) && (s.path != nil || listed?.contains(s.media) ?? true) }
+        return spoken.filter { s in !used.contains(s.media) && !shelf.gone.contains(s.media) && (s.path != nil || listed?.contains(s.media) ?? true) }
     }
 
     /// The words of a file from a speech model.
@@ -662,6 +705,9 @@ struct ProjectDoc: Codable {
         guard let k = spoken.firstIndex(where: { $0.media == media }) else { throw EditError("the project doesn't use this file") }
         spoken[k].words = words.sorted { $0.from < $1.from }
     }
+
+    /// A copy of a project comes with its folders.
+    mutating func take(shelf s: Shelf) { shelf = s }
 
     /// A separate project for a model to work in by itself: the same clips, names, words and locks under a new id.
     func version(by model: String, name: String) -> ProjectDoc {

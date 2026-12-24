@@ -72,6 +72,7 @@ public enum BombocutTool {
       proposal PROJECT p1                   a proposal and the timeline with it
       accept PROJECT p1 [e1 e3...]          take a proposal, or only some edits of it
       reject PROJECT p1 [e1 e3...]
+      organize PROJECT [A1...|@EDITS.json]  the footage in its folders and what is known about it, or changes of that list [--job "..."]
       undo PROJECT                          one step back (a whole job of a model is one step) [--whole]
       redo PROJECT                          does again what was taken back last
       versions PROJECT                      the versions kept, one before every job of a model
@@ -307,6 +308,13 @@ public enum BombocutTool {
         case "clips":
             try need(2)
             return try await model.clips(["project": p.id.uuidString, "src": rest[0], "clips": try objects(rest[1], "clips")])
+        case "organize":
+            // footage in folders and under names: the list, or edits of it from a file
+            let job = option("job") ?? "Footage in folders"
+            if let f = rest.first, f.hasSuffix(".json") || "[{".contains(f.prefix(1)) {
+                return try await model.organize(["project": p.id.uuidString, "job": job, "edits": try objects("[{@".contains(f.prefix(1)) ? f : "@" + f, "edits")])
+            }
+            return try await model.organize(rest.isEmpty ? ["project": p.id.uuidString] : ["project": p.id.uuidString, "src": rest])
         case "proposal":
             try need(1)
             return try await store.session(p.id) { doc in

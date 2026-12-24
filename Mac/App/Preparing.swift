@@ -62,8 +62,8 @@ struct PreparingRow: View {
                 SwiftUI.TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                     if let x = ready.part(files) {
                         HStack(spacing: 8) {
-                            Text(x.hears ? L("Listening to footage, \(x.done) of \(x.all)", "Poslouchám záběry, \(x.done) z \(x.all)") : L("Looking at footage, \(x.done) of \(x.all)", "Prohlížím záběry, \(x.done) z \(x.all)")).font(.system(size: 11.5)).foregroundStyle(Ink.soft).lineLimit(1).monospacedDigit()
-                            Bar(part: x.part).frame(maxWidth: .infinity)
+                            Text(x.hears ? L("Listening to footage, \(x.done) of \(x.all)", "Poslouchám záběry, \(x.done) z \(x.all)") : L("Looking at footage, \(x.done) of \(x.all)", "Prohlížím záběry, \(x.done) z \(x.all)")).font(.system(size: 11.5)).foregroundStyle(Ink.soft).lineLimit(1).monospacedDigit().layoutPriority(1)
+                            Bar(part: x.part).frame(minWidth: 40, maxWidth: .infinity)
                         }.padding(.horizontal, 12).padding(.bottom, 10)
                             .help(L("The app first writes down what is said, then finds calm places and faces in the picture, so Claude knows what is in the footage. You can go on cutting.",
                                     "Appka si nejdřív přepíše, co se říká, pak v obraze hledá klidná místa a obličeje, aby Claude věděl, co v záběrech je. Stříhat můžeš dál."))

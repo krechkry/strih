@@ -142,7 +142,7 @@ extension Project {
         var p = self
         try p.change(command)
         p.settle(from: self, trimmed: { if case .trim = command { return true } else { return false } }())
-        p.holdParts(since: self)
+        p.holdParts(since: self, carried: { if case let .move(id, _) = command { return [id] } else { return [] } }(), opens: false)
         self = p
     }
 
@@ -161,12 +161,13 @@ extension Project {
     /// `body` put everything on every track where it belongs.
     mutating func edit(still: Bool = false, settled: Bool = false, _ body: (inout Project) throws -> Void) throws {
         var p = self
-        try body(&p)
+        let hand = HeldThings()
+        try Self.$hand.withValue(hand) { try body(&p) }
         if settled {
             p.settleStacks()
             p.normalizeOverlays()
             p.cleanStacks()
-            p.holdParts(since: self)
+            if !hand.held { p.holdParts(since: self, carried: hand.ids) }
             self = p
             return
         }
@@ -183,7 +184,7 @@ extension Project {
             }
             p.normalizeOverlays()
         }
-        p.holdParts(since: self)
+        if !hand.held { p.holdParts(since: self, carried: hand.ids) }
         self = p
     }
 

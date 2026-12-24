@@ -40,7 +40,7 @@ Jedno pravidlo pro celou appku i pro Clauda, napsané v `Mac/Edit/Scope.swift`: 
 - Že se pracuje jen s úsekem, říká vždycky tlačítko nebo hláška ("Vystřihnout pauzy v označeném úseku"), pravý panel (Označený úsek, délka, "Zrušit označení") a značka "Označeno 18,0 s" u přehrávače. Projekt si úsek pamatuje i po zavření.
 - Když se v úseku něco vystřihne, zrychlí nebo přidá, úsek jde se záběry, které v něm byly. Stejně jdou i vrstvy úprav nad nimi, takže filtr nepřeteče za úsek (`Project.keepLooks`).
 - I za starým Out (nebo O před starým In) začne nový úsek, starší značka zmizí.
-- Co je vybrané, má přednost i před úsekem. Panel Vzhled to v tu chvíli napíše. Hudba se do titulků nepočítá, i když je vybraná.
+- Co je vybrané, má přednost i před úsekem. Panel Efekty to v tu chvíli napíše. Hudba se do titulků nepočítá, i když je vybraná.
 - **Titulky:** u vytvoření i nového vytvoření je volba Celé video, Označený úsek, Vybrané klipy. Předvybraná je podle pravidla, nedostupná je šedá a řekne proč. Nahradí se jen řádky v rozsahu, ostatní zůstanou do písmene. Řádek na okraji úseku jde celý tam, kde ho je víc, takže se věta nepůlí. Vybraný smí být i klip na vyšší stopě a zvuk na zvukové stopě. Poslouchá se jen potřebný kus.
 
 | Věc | S označeným úsekem |
@@ -51,8 +51,8 @@ Jedno pravidlo pro celou appku i pro Clauda, napsané v `Mac/Edit/Scope.swift`: 
 | Stříhání podle textu, Nahradit | slova mimo úsek jsou bledá, Cmd A vybere jen úsek, Nahradit mění jen úsek. Slova označená rukou jdou smazat kdekoliv, vybrané má přednost |
 | Uložit SRT nebo text, kopírovat text, smazat titulky | jen řádky úseku, čas v SRT od nuly |
 | Auto mix | hlasitost jen klipů a zvuků, které v něm leží, zbytek zůstane. Vypnout ho vypne taky jen v úseku |
-| Rychlost, ztlumení, vypnout a zapnout klip, zrcadlení, vrátit vzhled, vzhled na všechny | celé klipy, které v něm leží, appka to řekne |
-| Vložit vzhled | vrstva úprav přes úsek |
+| Rychlost, ztlumení, vypnout a zapnout klip, zrcadlení, vrátit úpravy, úpravy na všechny | celé klipy, které v něm leží, appka to řekne |
+| Vložit úpravy | vrstva úprav přes úsek |
 | Text, GIF, vrstva úprav, hudba | začne na In a trvá do Out |
 | Export | jen úsek, délka je na tlačítku i v závěru, jde to odškrtnout |
 | Delete | vystřihne úsek, tlačítko se jmenuje Smazat úsek |
@@ -63,22 +63,56 @@ Pro celé video zůstává: tvar videa, pozadí, styl titulků, zapnout a vypnou
 ## Okno (2026-12-24)
 Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta ke všemu.** Každý nástroj má jedno místo. Lišta, menu i hledání otevřou vždycky to samé místo a to se na chvilku rozsvítí.
 
-- **Lišta** (`Mac/App/Tools.swift`) má ikony, jména, barvy a pořadí z iPhonu (`ToolGroups.swift`). Střih je rozbalený, Text a titulky, Rámeček, Vzhled a Zvuk jsou skupiny. Rozbalí se chvilku po najetí myší, nebo hned po kliknutí, dolů přes timeline, takže nezakryjí Play ani nastavení. Na konci zmrazit, pozpátku, Kopie nad klip (na iPhonu Kopírovat jako překrytí), vypnout a červené Smazat. Ukazuje jen to, co s označenou věcí opravdu něco udělá. V úzkém okně se skládá do skupin, nic nezmizí.
-- Když je na klipu něco zapnuté, jeho ikona i skupina svítí limetkově, vpravo má sekce tečku a šipku zpět na výchozí.
+- **Pravý panel** (`Inspector.swift`, `Pages.swift`) je prázdný, dokud není nic vybrané. Šířku drží, ať obraz neskáče. Klip má záložky v barvách skupin z lišty: Transformace, Rychlost, Úpravy, Zvuk. Text má Text, Transformace, Úpravy. Záložka, ve které by nic nebylo, se neukáže, vybraná se pamatuje při přechodu na jiný klip a nástroj z lišty, menu nebo hledání otevře tu svoji. Tečka na záložce znamená, že je v ní něco změněné.
+- **Vždycky vidět** je Transformace, Oříznout, Prolnutí, Rychlost, posuvníky barev a hlasitost. Všechno ostatní (Chroma Key, maska, Motion blur, filtr, efekty, AutoZoom, přechod, řeč, nástup a doznění, ticho, beaty) se ukáže, až když to člověk přidá. Klik v liště věc rovnou zapne s rozumnou hodnotou a otevře ji. Křížek ji odebere. Přidané zůstane vidět i na nule. Je-li vybráno víc klipů, ukazuje se, co má aspoň jeden, a posuvník mění jen ty, které to mají.
+- **Prolnutí** (Composite) je jeden oddíl: režim a krytí. Má ho každý klip, text, obrázek i vrstva úprav (ta jen krytí). Klip na hlavní stopě se míchá s pozadím videa. Režim je nepovinné pole `Clip.blend`: bez něj se do souboru nic nepíše a starší projekt vypadá stejně, starší appka ho nechá být a neukáže ho. Na vyšší stopě drží režim vrstva (`Overlay.blend`), při přetažení se předá tam i zpátky (`LayerClip.swift`). Claude ho nastaví úpravou `composite` a přečte v `look`.
+- **Pozadí a Auto mix** se nastavují v liště (Úpravy, Zvuk), v menu nebo přes hledání, vpravo se ukážou, teprve když si je člověk otevře, a křížek nebo Esc je zavře.
+- **Přehrávač** (`PlayBar` v `EditorView.swift`): Play má pevné místo, výběr ani šířka okna s ním nehnou. Vlevo od něj orámovaný pár zpět a znovu, In a Out jsou závorky kolem kroků po snímku a svítí, když jsou nastavené. Značka "Označeno 6,0 s" má křížek na zrušení. V úzkém okně jsou objektivy a vodítka pod třemi tečkami.
+- **Formát videa** je jen nahoře vedle jména projektu, modře a s popiskem Poměr stran. V liště není, v menu Rámeček a v hledání ano.
+- **Přichytávání a Zavírat mezery** mají v liště jméno a vypínač, zapnuté svítí. Úplně vlevo před nimi je místo pro nastavení timeline (dělá Mac 2.0 06).
+
+- **Lišta** (`Mac/App/Tools.swift`) má ikony, jména, barvy a pořadí z iPhonu (`ToolGroups.swift`). Střih je rozbalený, Text, GIFy a Titulky jsou tlačítka, Rámeček, Úpravy a Zvuk skupiny. Rozbalí se chvilku po najetí myší, nebo hned po kliknutí, dolů přes timeline, takže nezakryjí Play ani nastavení. Na konci zmrazit, pozpátku, Kopie nad klip (na iPhonu Kopírovat jako překrytí), vypnout a červené Smazat. Ukazuje jen to, co s označenou věcí opravdu něco udělá. V úzkém okně se skládá do skupin, nic nezmizí.
+- Když je na klipu něco zapnuté, jeho ikona i skupina svítí limetkově. Co je vpravo vždycky a je to změněné, má tečku a šipku zpět na výchozí, co se přidává, má křížek.
 - Nástroj, který mění obraz, přesune hlavu na věc, kterou mění. Jinak by člověk hýbal posuvníkem a nic neviděl.
-- **Záložky vlevo** mají jména a barvy skupin z lišty: Titulky, Vzhled (filtry, efekty, přechody, GIFy), Zvuk (hudba, zvuky, oblíbené, Auto mix).
+- **Záložky vlevo** mají jména podle toho, co v nich je: Titulky, Efekty (filtry, efekty, přechody), Zvuk (hudba, zvuky, oblíbené, Auto mix).
 - **Záběry** jdou seřadit podle času natočení, jména, délky a přidání, i obráceně, a filtrovat na videa, fotky, zvuk a to, co ve videu ještě není. Volba se pamatuje.
-- **Menu nahoře** kopíruje skupiny lišty: Klip, Text a titulky, Rámeček, Vzhled, Zvuk. Pod nástroji jsou menší věci, na které v liště není místo (`Mac/App/Extras.swift`): hotové rychlosti, zrcadlit, formát videa, vzhled nebo přechod na všechny, vrátit na původní, uložit a nahrát SRT, ztlumit klip. Co zrovna nejde, je šedé. Přehrávání a krokování v menu není, má klávesy a je v hledání. Hledání v nabídce Nápověda najde nástroje česky i anglicky.
+- **Menu nahoře** kopíruje skupiny lišty: Klip, Text a titulky, Rámeček, Úpravy, Zvuk. Aby se nepletlo, druhé menu zleva se česky jmenuje Upravit (jako ve Finderu). Pod nástroji jsou menší věci, na které v liště není místo (`Mac/App/Extras.swift`): hotové rychlosti, zrcadlit, formát videa, úpravy nebo přechod na všechny, vrátit na původní, uložit a nahrát SRT, ztlumit klip. Co zrovna nejde, je šedé. Přehrávání a krokování v menu není, má klávesy a je v hledání. Hledání v nabídce Nápověda najde nástroje česky i anglicky.
 - **Najít funkci** (Shift a mezerník, `Finder.swift`, `Search.swift`): každý nástroj, posuvník, filtr, efekt, přechod a příkaz, česky, anglicky, bez háčků, i podle toho, jak se tomu říká jinde. Rozumí oběma jazykům bez ohledu na jazyk appky. Když přesně nic nesedí, odpustí překlep. Když něco použít nejde, řekne proč.
 - **Klávesy** (`Keymap.swift`, `KeysPage.swift`): hotové sady Bombocut, DaVinci Resolve a Premiere Pro, každý příkaz jde přenastavit kliknutím a zmáčknutím. Načíst z DaVinci vezme vlastní sadu z Resolve na tomhle Macu nebo ze souboru, jen čte. Nejdřív ukáže, které příkazy dostanou jinou klávesu a kolik jich Bombocut nemá, a změní je až po potvrzení. Klávesa patří vždycky jen jednomu příkazu.
 - **Klíčové snímky:** kosočtverec vedle Play a šipky na předchozí a další. Na označeném klipu jsou vidět i na timeline u spodního okraje, ten pod playheadem limetkově. Velikost, místo, natočení, barvy, krytí a ořez se mění v čase. Pohyb mezi nimi se nastaví vpravo. Snímky z iPhonu fungují stejně.
 - **Slip** je režim myši na timeline: klávesa T, menu Klip nebo Slip v liště. Tažením uvnitř klipu se posouvá, co v něm hraje, klip zůstane na místě a stejně dlouhý. V přehrávači je vedle sebe první a poslední snímek, kolem klipu rámeček celého záběru, takže je vidět, kolik ho ještě zbývá. Platí i pro zvuk a pro víc klipů najednou. Že je zapnutý, říká limetkový proužek a značka nahoře na timeline. Končí ho Esc, znovu T, šipka (A) nebo klik na značku. Čárka a tečka posouvají po snímku.
-- **Vrstva úprav** je ve Vzhledu, když není nic označené. Barvy, filtry, efekty a krytí platí pro všechno, co leží pod ní.
-- **GIFy** jsou čtvrtá část Vzhledu: kreslené šipky, kroužky a podtržení, zelenej týpek a jeho tance. Klik je dá do obrazu, barva se mění vpravo. Vlastní GIF se přetáhne do okna jako záběr.
+- **Vrstva úprav** (Adjustment layer) je ve skupině Úpravy, když není nic označené. Barvy, filtry, efekty a krytí platí pro všechno, co leží pod ní.
+- **GIFy** mají v liště tlačítko vedle Textu: kreslené šipky, kroužky a podtržení, zelenej týpek a jeho tance. Klik je dá do obrazu, barva se mění vpravo. Vlastní GIF se přetáhne do okna jako záběr.
 - Na timeline je text fialový, GIF modrý jako obrázky a vrstva úprav šedá s proužky, stejně jako na iPhonu.
 - Když označená věc není zrovna v obraze, vpravo nahoře je "Teď není v obraze. Ukázat".
 - **Zvětšit okno** (dvojklik nahoře, zelené tlačítko s Option, menu Okno) ho roztáhne přes celou volnou plochu a podruhé vrátí. Bere v potaz, co má člověk pro dvojklik nastavené v systému. V okně jiné velikosti se timeline zase vejde celá.
 - Číslo verze a buildu je dole v Nastavení.
+
+## Složky a roztřídění (2026-12-24)
+- **Složky** (`Mac/App/Folders.swift`, pravidla `Mac/Edit/Shelf.swift`) jsou pod sebou, rozbalovací a i v sobě, v seznamu i v náhledech. Při posouvání zůstává nahoře jméno složky, ve které člověk zrovna je. S Option se otevře nebo zavře i všechno uvnitř.
+- Přetáhnout jde jeden i víc označených záběrů, celá složka i soubory z Finderu rovnou do složky. Zavřená složka se nad ní za chvilku otevře, seznam se u kraje sám posouvá. Složka z Finderu si nechá svoje členění.
+- Řazení platí uvnitř složek. Složky zvuků, které založilo Roztřídit, jdou podle jména, dokud si člověk nevybere jiné řazení. Filtr, "Nepoužité" a hledání otevřou složky, ve kterých něco našly, a počítají jen to nalezené.
+- Klik na jméno složku označí a otevře, klik na šipku ji jen otevře a označené záběry nechá označené. S Cmd jde označit víc složek a přetáhnout je najednou. Enter přejmenuje, Backspace smaže složku a záběry z ní jdou o úroveň výš. Cmd+A platí tam, kde je něco označené: v panelu, nebo na timeline.
+- Vyřazení záběru z projektu (Backspace na záběru) je krok zpět jako všechno ostatní. Záběr zůstane zapsaný ve stavu projektu (`Shelf.gone`), jen není vidět, soubor na disku zůstává.
+- **Roztřídit** (`Mac/App/SortCard.swift`) otevře přehled: co kam půjde, proč, a jak se to přejmenuje. Zvuk jde rovnou pustit, u každé věci jde vybrat jinou složku, nechat staré jméno nebo ji vynechat. Projekt se změní až po potvrzení a je to jeden krok zpět. Jde třídit celý projekt, jen označené, nebo jen vnitřek jedné složky. Do složek, které si člověk naplnil sám nebo přinesl z Finderu, sahá jen po zaškrtnutí nahoře v přehledu.
+- Krátké zvuky, u kterých appka nepozná, co to je, jdou do "Zvukové efekty / Bez jména". Mezi pojmenovanými by jen překážely.
+- Podruhé to doplní jen nové věci. Čeho se dotkl člověk, to zůstane.
+- **Claude** má nástroj `organize`: bez úprav vypíše složky a ke každé věci délku, co je slyšet, co se říká a co by udělalo tlačítko. S úpravami jich udělá hodně najednou, všechny, nebo žádnou. V panelu Claude je to jedna věc s tlačítkem Vrátit.
+
+**Změřeno na nahrávkách, podle kterých se pravidla nepsala** (340 kusů: sbírka ESC-50, archiv zvuků BBC, volné balíčky filmových efektů, hudba z netlabelů, namluvené básničky a povídky v 5 jazycích, jména skrytá):
+
+| Co | Kusů | Složka správně | Špatně | Nechá venku | Dostane jméno | Z toho sedí |
+|---|---|---|---|---|---|---|
+| Běžné zvuky (ESC-50) | 150 | 149 | 0 | 1 | 111 | 101 |
+| Archiv BBC | 100 | 81 | 0 | 19 | 57 | 49 |
+| Filmové efekty a ruchy | 44 | 33 | 0 | 11 | 17 | 8 |
+| Hudba | 22 | 21 | 0 | 1 | | |
+| Mluvené slovo | 24 | 24 | 0 | 0 | | |
+| Celkem | 340 | 308 (91 %) | 0 | 32 | 185 | 158 (85 %) |
+
+Zvukové efekty a jejich podsložka Atmosféry se počítají jako jedna složka, hranice mezi nimi není ostrá. Nejslabší jsou ruchy z ateliéru: šíp, meč a vrzání dřeva slyší systém jako dveře. Výstřel si plete s ohňostrojem a odpal rakety s bouřkou. Proto se před potvrzením dá každý zvuk pustit.
+
+Rychlost na Mac Studiu: 216 zvuků poslechne za 11 vteřin, i když vedle běží příprava záběrů. Posouvání panelu s 273 záběry: snímek je hotový za 4 ms, z 800 snímků žádný nepřekročil 16,7 ms (`glide` ve zkušebním skriptu, zrychlený překlad). Když na pozadí běží příprava záběrů, trvá déle 13 snímků z 1800.
 
 ## Claude v okně
 - Dokud není připojený, tlačítko v okně není, jen klidný řádek na startu a v nastavení. Panel říká pravdu o tom, co z Macu odchází.
@@ -158,6 +192,16 @@ Modely: pyannote speaker-diarization-community-1 (kdo kdy mluví), WeSpeaker vox
 - **Klíčové snímky** jsou kosočtverce u spodního okraje. Pod myší se zvětší, klik je označí a přesune na ně hlavu, Shift přidá další, tažení je posune společně s přichytáváním a s časem u myši. Delete smaže. Na všech klipech je ukáže menu Zobrazení, Keyframy na všech klipech.
 - **Rychlostní křivka** je nakreslená přes obraz klipu ve skutečném čase, s čarou normální rychlosti a slovy, kde je zrychleno a kde zpomaleno. Na označeném klipu jdou její body tahat: nahoru a dolů rychlost, do stran místo, se Shiftem jemně. Dvojklik na čáru bod přidá, dvojklik na bod ho smaže, obojí je i pod pravým tlačítkem. Na krátkém klipu se body ukážou až po přiblížení, aby nepřekážely, když ho člověk bere. Když se táhne vpravo, mění se na timeline naživo.
 - Kód: výpočty bez okna jsou v `Mac/App/Trims.swift` (testy `TrimsTests`, náhodné úpravy v `TracksTests`), kreslení v `Joins.swift`, `KeyMoves.swift`, `Bend.swift` a `Slip.swift`, myš v `TimelineView.swift`.
+
+## Uklidit a Části videa (2026-12-24)
+- **Uklidit stopy** (menu Úpravy, Najít funkci, Claude `tidy`) roztřídí všechno na stopy podle druhu: Titulky, Texty a GIFy, Ilustrační, Video, pod tím Komentář, Hudba, Zvuky. V čase se nehne nic. Co se překrývá, zůstane nad sebou tak, jak bylo, i za cenu stopy navíc. Je to jeden krok zpět a podruhé už neudělá nic.
+- Druh věci určuje `Mac/Edit/Kinds.swift`. U zvuku platí to, co o něm appka ví (hudba z knihovny, mikrofon z podcastu), jinak co v něm slyší a kolik je v něm slov.
+- **Části videa** jsou proužek hned pod časem, jen když video nějaké má. Kliknutí na část skočí, dvojklik ji přejmenuje, hranice mezi dvěma se táhne myší a přichytává se na střihy, zbytek je pod pravým tlačítkem. Novou část udělá menu Úpravy, Části videa od playheadu.
+- Hranice části se hne jen tehdy, když se hnul záběr za ní. Pravidlo je v `PartsHold.swift`: nejdřív klip, kterým část začíná, potom nejbližší klip za ním, který zůstal na místě, a bez klipů na V1 to, co leží výš nebo hraje. Který ze dvou prohozených klipů držela ruka, říká `Project.hand`.
+- Návrh částí stojí na přepisu: kde se mluví a kde se dlouho nemluví. Než appka záběry poslechne, řekne to. Když to není jasné, nenavrhne nic.
+- **Kapitoly pro YouTube** jdou z menu do schránky, nebo je Claude uloží vedle videa.
+- Části jsou v projektu nepovinné pole `parts`. iPhone je neukazuje, ale neztratí.
+- Kód: `Tidy.swift` a `PartsHold.swift` jsou výpočty bez okna (testy `TidyTests`, `VideoPartsTests`), `TidyPictureTests` kreslí náhodné projekty před úklidem a po něm a porovná každý snímek a to, co hraje. Proužek je `Mac/App/PartsStrip.swift`.
 
 ## Stopy pod kapotou (2026-12-24)
 Krystof: žádný hlavní klip a věci nad ním. Všechny klipy jsou stejné, liší se jen typem média.
