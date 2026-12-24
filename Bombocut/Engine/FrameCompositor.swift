@@ -220,7 +220,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                          render: request.size, preview: info.preview)
         // disabled: drawn as the background anyway, no frame engine work. A hot phone / Low Power Mode: the preview
         // shows plain frames (the export still gets smooth slow motion and motion blur)
-        if info.off || info.gone != nil || (info.preview && PowerSaver.on) { ready(CIImage(video: src)); return }
+        // (a Mac in Low Power Mode has a light way to show them, `QuickMotion`)
+        if info.off || info.gone != nil || (info.preview && PowerSaver.on && !SmoothFrames.hasQuick) { ready(CIImage(video: src)); return }
         // Slow Shutter: a long exposure, blurred from the frames at the shutter's opening and closing (both sides)
         let longShutter = (info.steps?.open ?? 0) > 0.0001
         let motionBlur = longShutter ? 1.0 : state.motionBlur
@@ -671,12 +672,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // subject cut-out: background effects and overlays that go behind the subject
         if info.over, let m = state.mask, m.cutOut == true {
             // on a higher track only the subject stays: its shape is what is cut out in the end
-            if let raw = subjectMask(m, p, canvasImage: image, frame: frame, geometry: geometry) {
+            if let raw = subjectMask(m, p, at: t, canvasImage: image, frame: frame, geometry: geometry) {
                 let mask = SubjectMasker.refine(raw, m, frame: frame)
                 shape = (shape ?? CIImage(color: .white).cropped(to: frame))
                     .applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: mask]).cropped(to: frame)
             }
-        } else if let m = state.mask, let raw = subjectMask(m, p, canvasImage: image, frame: frame, geometry: geometry) {
+        } else if let m = state.mask, let raw = subjectMask(m, p, at: t, canvasImage: image, frame: frame, geometry: geometry) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = m.cutOut == true ? CIImage(color: StackStore.shared.background).cropped(to: frame) : SubjectMasker.background(image, m, frame: frame)
             if let c = contact, !m.invert, !p.forMask,
@@ -841,7 +842,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         // subject cut-out of the Stack's picture: what goes behind the subject goes under it
         if let m = s.mask, !m.kind.painted, !transparent,
-           let raw = SubjectMasker.shared.mask(for: image, frame: frame, kind: m.kind) {
+           let raw = HeavyFX.shared.playingMask("stack \(s.id) \(m.kind)", at: t, preview: preview, find: {
+               SubjectMasker.shared.mask(for: image, frame: frame, kind: m.kind) }) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = SubjectMasker.background(image, m, frame: frame)
             if let c = contact, !m.invert,
@@ -901,9 +903,13 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// The clip's subject mask on the canvas. People and main subject are found on the finished canvas picture;
     /// custom picks and Magic Mask were painted on the upright source, so they are found there and the mask is placed
     /// like the picture.
-    private func subjectMask(_ m: SubjectMask, _ p: Prepared, canvasImage: CIImage, frame: CGRect,
+    private func subjectMask(_ m: SubjectMask, _ p: Prepared, at t: Double, canvasImage: CIImage, frame: CGRect,
                              geometry: (CIImage, Bool) -> CIImage) -> CIImage? {
-        guard m.kind.painted else { return SubjectMasker.shared.mask(for: canvasImage, frame: frame, kind: m.kind) }
+        guard m.kind.painted else {
+            return HeavyFX.shared.playingMask("clip \(p.layer.info.clipID) \(m.kind)", at: t, preview: p.layer.info.preview && !p.forMask) {
+                SubjectMasker.shared.mask(for: canvasImage, frame: frame, kind: m.kind)
+            }
+        }
         var src = p.source.oriented(Self.orientation(for: p.layer.info.transform))
         let e = src.extent
         src = src.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))
