@@ -114,7 +114,7 @@ struct CaptionsPanel: View {
     private var cut: some View {
         let words = s.spokenWords, gaps = s.pauses(pause)
         return VStack(spacing: 0) {
-            Transcript(words: words, stage: s.stage, size: 14, find: "", onSelect: { selected = $0 }, onDelete: { s.cutWords($0); selected = nil })
+            SpokenText(s: s, text: Transcript(words: words, stage: s.stage, size: 14, find: "", onSelect: { selected = $0 }, onDelete: { s.cutWords($0); selected = nil }))
             VStack(alignment: .leading, spacing: 8) {
                 if let r = selected, r.upperBound < words.count {
                     Button(L("Cut \(Tongue.count(r.count, ("word", "words"), ("slovo", "slova", "slov"))) out of the video", "Vystřihnout \(Tongue.count(r.count, ("word", "words"), ("slovo", "slova", "slov"))) z videa")) { s.cutWords(r); selected = nil }.buttonStyle(Main(wide: true))

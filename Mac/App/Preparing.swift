@@ -8,11 +8,11 @@ import SwiftUI
 @MainActor
 enum Preparing {
     private static var ticks: Task<Void, Never>?
-    private static var could = false
+    private static var could = false, told = false
 
     static func begin() {
         Footage.language = { WordsJob.language }
-        could = WordsJob.isReady
+        (could, told) = (WordsJob.isReady, VoicesModel.isHere)
         ticks = Task {
             try? await Task.sleep(for: .seconds(2))
             rest()
@@ -21,6 +21,7 @@ enum Preparing {
                 Gentle.set(busy)
                 // the speech model has just come: the words of everything that waited for it
                 if WordsJob.isReady != could { could.toggle(); if could { rest() } }
+                if VoicesModel.isHere != told { told.toggle(); if told { rest() } }
             }
         }
     }
@@ -34,14 +35,14 @@ enum Preparing {
 
     static func files(_ shots: [Shot]) -> [Spoken] { shots.map { Spoken(name: $0.name, media: $0.file, words: [], still: $0.clip?.still, taken: $0.taken) } }
 
-    static func take(_ shots: [Shot]) { Ready.shared.want(files(shots)) }
+    static func take(_ shots: [Shot], ahead: Bool = true) { Ready.shared.want(files(shots), ahead: ahead) }
 
     /// What was left from the last time, the project worked on last comes first.
     private static func rest() {
         let desk = Desk.shared
         if let s = desk.session { take(s.shots) }
         guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
-        for p in desk.store.projects() where p.modified > Date(timeIntervalSinceNow: -30 * 86_400) { take(ShotList.load(p.id).shots) }
+        for p in desk.store.projects() where p.modified > Date(timeIntervalSinceNow: -30 * 86_400) { take(ShotList.load(p.id).shots, ahead: false) }
     }
 }
 
@@ -102,9 +103,11 @@ enum Glance {
             var files = Assistant.offered(try await desk.store.copy(s.id))
             if !files.allSatisfy(Ready.isDone) { desk.say(L("Getting the footage ready first, then I save the overview.", "Nejdřív připravím záběry, pak přehled uložím.")) }
             _ = await Ready.shared.wait(files, 4 * 3600)
-            files = Assistant.offered(try await desk.store.copy(s.id))
+            let doc = try await desk.store.copy(s.id)
+            files = Assistant.offered(doc)
             var list: [Overview.Shown] = []
             for f in files { if let x = await Overview.shown(f) { list.append(x) } }
+            list = Overview.voices(list, Assistant.cast(doc))
             desk.say(L("Saving the overview…", "Ukládám přehled…"))
             let u = try await Overview.save(list, name, to: Where.folder)
             desk.say(L("The overview is saved: \(u.lastPathComponent)", "Přehled je uložený: \(u.lastPathComponent)"))

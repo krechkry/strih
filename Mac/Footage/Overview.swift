@@ -8,6 +8,17 @@ enum Overview {
     /// One file, with the words as they are in the project (the person may have corrected them).
     struct Shown {
         var name: String, url: URL, file: FootageFile, words: [Spoken.Word], signs: [Sign]
+        /// Whose words they are.
+        var cast = Cast(), runs: [FileVoices.Run] = []
+    }
+
+    /// The voices of all these files together.
+    static func voices(_ all: [Shown], _ cast: Cast) -> [Shown] {
+        all.map { s in
+            var s = s
+            (s.cast, s.runs) = (cast, cast.isMore ? cast.runs(s.file.key, s.words) : [])
+            return s
+        }
     }
 
     /// As many pictures as can still be seen well in one answer.
@@ -63,8 +74,10 @@ enum Overview {
             text.append(head(s))
             if let b = broken[n] { text.append("  its picture can't be read: \(b)") }
             if let l = names(s) { text.append(l) }
+            if s.cast.isMore, let v = s.cast.about(s.file.key) { text.append("  voices: \(v)") }
             for x in c where s.file.kind == .video { text.append(line(s, x.from, x.to, "picture \(x.at.short)" + (x.reads.map { " reads \"\($0)\"" } ?? ""), room)) }
         }
+        if here.contains(where: { !$0.runs.isEmpty }) { text.append("(\(Cast.legend))") }
         if pages > 1 { text.append(page < pages ? "(page \(page) of \(pages), go on with page \(page + 1))" : "(page \(page) of \(pages), the last one)") }
         if !unread.isEmpty { text.append("(what is written in the pictures is being read now, ask again in a minute if you look for a name or a sign)") }
         guard pictures, count > 0 else { return (nil, text.joined(separator: "\n")) }
@@ -124,7 +137,7 @@ enum Overview {
         let signs = s.signs.filter { $0.from >= a && $0.from < b }
         if !signs.isEmpty { out.append(signs.prefix(8).map { "\($0.text) \($0.from.short)-\($0.to.short)" }.joined(separator: ", ")) }
         let said = s.words.indices.filter { k in let m = (s.words[k].from + s.words[k].to) / 2; return m >= a && m < b }
-        if let i = said.first, let j = said.last { out.append((i == j ? "w\(i + 1)" : "w\(i + 1)-\(j + 1)") + " \"" + short(s.words[i...j].map(\.text).joined(separator: " "), room) + "\"") }
+        if let i = said.first, let j = said.last { out.append((i == j ? "w\(i + 1)" : "w\(i + 1)-\(j + 1)") + " \"" + short(s.cast.say(s.runs, s.words, i..<(j + 1)), room) + "\"") }
         return out.joined(separator: " | ")
     }
 

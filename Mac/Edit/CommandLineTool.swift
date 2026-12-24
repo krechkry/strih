@@ -42,6 +42,8 @@ public enum BombocutTool {
                                             [--from 3 --to 9 [--every 0.5]: a part of one file from near] [--page 2]
                                             [--timeline: the edited video] [--save: a PDF next to the finished videos]
       takes PROJECT [A1...]                 the same sentence said more times, all tries next to each other
+      voices PROJECT [v1=Host v2=...]       who speaks in the footage and how long, and what they are called
+      voices --download                     what it needs for that, once, \(VoicesModel.size)
       start FOLDER NAME [NAME...]           new projects over that footage, one for each video [--canvas 9:16] [--language cs]
                                             [--link: footage stays on its disk, isn't copied] [--to FOLDER: for the results]
       library                               caption presets, LUTs, filters, effects and transitions by name
@@ -142,7 +144,7 @@ public enum BombocutTool {
                 e.dateEncodingStrategy = .iso8601
                 return String(decoding: try e.encode(found.map(\.file)), as: UTF8.self)
             }
-            return found.isEmpty ? "no video, photo or sound in this folder" : found.map { $0.file.text() }.joined(separator: "\n")
+            return found.isEmpty ? "no video, photo or sound in this folder" : found.map { $0.file.text(cast: Footage.cast(found.map(\.file.key))) }.joined(separator: "\n")
 
         case "storyboard":
             var ask: [String: Any] = [:]
@@ -168,6 +170,26 @@ public enum BombocutTool {
             var ask: [String: Any] = ["project": try store.find(rest[0]).id.uuidString]
             if rest.count > 1 { ask["src"] = Array(rest.dropFirst()) }
             return try await model.takes(ask)
+
+        case "voices":
+            // (the app without a window has its own folder, what the window downloaded isn't in it)
+            if flag("download") {
+                try onlyPerson()
+                if !VoicesModel.isHere {
+                    tell("downloading \(VoicesModel.size), once")
+                    try await ModelDownload.voices.run()
+                }
+                return "voices can be told apart on this Mac"
+            }
+            try need(1)
+            var ask: [String: Any] = ["project": try store.find(rest[0]).id.uuidString], names: [String: String] = [:]
+            for x in rest.dropFirst() {
+                let p = x.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+                guard p.count == 2 else { throw EditError("a name is written like v1=Host") }
+                names[p[0]] = p[1]
+            }
+            if !names.isEmpty { ask["names"] = names }
+            return try await model.voices(ask, person: person)
 
         case "library": return EditInput.library()
         case "take":

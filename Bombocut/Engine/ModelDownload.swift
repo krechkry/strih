@@ -81,7 +81,7 @@ final class ModelDownload: NSObject, ObservableObject {
     /// The speech model's download hasn't finished (see `DownloadSpec.unfinished`).
     nonisolated static var unfinished: Bool { DownloadSpec.parakeet.unfinished }
 
-    private init(spec: DownloadSpec) {
+    init(spec: DownloadSpec) {
         self.spec = spec
         super.init()
         let c = URLSessionConfiguration.background(withIdentifier: spec.sessionID)

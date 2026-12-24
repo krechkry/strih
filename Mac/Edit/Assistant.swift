@@ -205,7 +205,7 @@ final class Assistant {
                 return .text(out)
         })
         all.append(BomboTool(name: "words", title: "Read what is said",
-                      description: "The transcript of one piece of footage (A1): numbered words with their times in the footage, longer pauses, and the measured silence that can be cut without hurting a word. Word times are off by a few frames, silence is exact.",
+                      description: "The transcript of one piece of footage (A1): numbered words with their times in the footage, longer pauses, and the measured silence that can be cut without hurting a word. Word times are off by a few frames, silence is exact. When more people speak in the footage, it says which voice says what (v1, v2: the app knows voices, not people, voices says more). To keep only the answers of an interview, cut the words of the voice that asks (cut_words by their numbers). Where it isn't sure (v2?) or two talk at once (v1+v2), read what is said before you cut there.",
                       schema: Self.object(["project": project, "src": Self.prop("string", "Footage name from look (A1)."),
                                            "from": Self.prop("integer", "First word (default 1)."), "to": Self.prop("integer", "Last word (default: 600 words, 3000 with sentences)."),
                                            "sentences": Self.prop("boolean", "Whole sentences with word numbers and times, laughter and applause between them. For long footage: read all of it like this first, then the words around the places you want.")], required: ["project", "src"]), readOnly: true) { [self] args in
@@ -221,6 +221,11 @@ final class Assistant {
                 numbered[doc.project.id.uuidString + src] = now.words.count
                 let note = left.map { "NOTE: only a part of the transcript, \($0). The word numbers will change then\n" } ?? ""
                 return .text(note + (args["sentences"] as? Bool == true ? try Papers.sentences(doc, src, from: a, to: b) : try await Self.words(doc, src, from: a, to: b)))
+        })
+        all.append(BomboTool(name: "voices", title: "Who speaks",
+                      description: "The voices in the footage of a project: the same number is the same voice in every file, with how long it speaks and in which files. The app compares only the sound of voices, who is who you find out from what they say (who asks, who answers, who says a name). names: calls them something the person understands (Moderátor, Host, or a name that is really said), it shows in the window beside the text and in your next answers. What the person wrote stays.",
+                      schema: Self.object(["project": project, "names": ["type": "object", "description": "{\"v1\": \"Moderátor\", \"v2\": \"Host\"}, an empty text takes a name away."]], required: ["project"]), readOnly: false) { [self] args in
+                .text(try await voices(args))
         })
         all.append(BomboTool(name: "takes", title: "Find repeated takes",
                       description: "The same sentence said more times, anywhere in the footage: all tries next to each other with word numbers and times, whether it is whole, pauses and fillers in it, how it is said against the rest. Use it before you cut somebody who talks to the camera, so every sentence is in the video once.",
@@ -305,7 +310,8 @@ final class Assistant {
         let (found, note) = try await look(u, language, progress: files), o = Footage.others(in: u)
         var out: [String] = []
         if let note { out.append("NOTE: " + note) }
-        for f in found { out.append(f.file.text()) }
+        let cast = Footage.cast(found.map(\.file.key))
+        for f in found { out.append(f.file.text(cast: cast)) }
         for n in o.notes { out.append("note \(n.name):\n\(n.text)") }
         for l in o.luts { out.append("also here: \(l.lastPathComponent)") }
         for l in o.presets { out.append("also here: \(l.lastPathComponent)") }
@@ -330,11 +336,12 @@ final class Assistant {
         }
         let docs = try Footage.start(names, from: folder, found, canvas: shape, link: link, results: results, in: store)
         for d in docs { seen[d.project.id] = d.rev }
+        let cast = Footage.cast(found.map(\.file.key))
         return docs.map { "\($0.project.id.uuidString.prefix(8)) \"\($0.project.name)\", \($0.project.canvas.label), revision \($0.rev)" }.joined(separator: "\n") + (added.isEmpty ? "" : "\nadded: " + added.joined(separator: ", "))
             + "\n" + found.map { x in
                 let name = docs[0].spoken.first { $0.key == x.file.key }?.name
                 // (the command line has just read all about them from `footage`)
-                return short && x.file.problem == nil ? [name ?? "", x.file.name].joined(separator: " ") : x.file.text(name)
+                return short && x.file.problem == nil ? [name ?? "", x.file.name].joined(separator: " ") : x.file.text(name, cast: cast)
             }.joined(separator: "\n")
     }
 
@@ -354,11 +361,15 @@ final class Assistant {
     static func words(_ doc: ProjectDoc, _ src: String, from: Int? = nil, to: Int? = nil) async throws -> String {
         let s = try doc.file(src)
         let a = max(1, from ?? 1), b = min(s.words.count, to ?? a + 599)
+        let cast = Self.cast(doc), runs = cast.isMore ? cast.runs(Footage.key(s) ?? "", s.words) : []
+        var whose = Dictionary(runs.map { ($0.words.lowerBound + 1, cast.tag($0.who)) }, uniquingKeysWith: { x, _ in x })
+        if whose[a] == nil, let r = runs.first(where: { $0.words.contains(a - 1) }) { whose[a] = cast.tag(r.who) }
         var out: [String] = [], line = ""
         if a <= b {
             for k in a...b {
                 let w = s.words[k - 1]
-                if k > a, w.from - s.words[k - 2].to > 0.5 { out.append(line); line = "(\((w.from - s.words[k - 2].to).short) s)" }
+                if let t = whose[k] { if !line.isEmpty { out.append(line) }; line = "[\(t)]" }
+                if k > a, w.from - s.words[k - 2].to > 0.5 { let gap = "(\((w.from - s.words[k - 2].to).short) s)"; if whose[k] == nil { out.append(line); line = gap } else { line += " " + gap } }
                 line += (line.isEmpty ? "" : " ") + "\(k)@\(w.from.short) \(w.text)"
                 if line.count > 220 { out.append(line); line = "" }
             }
@@ -370,7 +381,7 @@ final class Assistant {
             let q = await ClearCuts.quiet(c)
             if !q.isEmpty { quiet = q.map { "\($0.lowerBound.short)-\($0.upperBound.short)" }.joined(separator: ", ") }
         }
-        return "\(s.name), \(s.words.count) words\n" + (out.isEmpty ? "no transcript yet" : out.joined(separator: "\n")) + "\nsilence that can go: \(quiet)"
+        return "\(s.name), \(s.words.count) words\n" + voices(s, cast) + (out.isEmpty ? "no transcript yet" : out.joined(separator: "\n")) + "\nsilence that can go: \(quiet)"
     }
 
     // MARK: Footage of a project
@@ -380,6 +391,23 @@ final class Assistant {
         let used = Set(self.used(doc).map(\.media)), rest = Set(doc.unused.map(\.media))
         return doc.spoken.filter { (used.contains($0.media) || rest.contains($0.media)) && !$0.media.hasPrefix(Footage.cardName) && $0.media != Clip.gapFile }
     }
+    /// The voices of all that footage together.
+    static func cast(_ doc: ProjectDoc) -> Cast { Footage.cast(offered(doc)) }
+
+    /// Above a transcript: whose voices are in it, or why that isn't known.
+    static func voices(_ s: Spoken, _ cast: Cast) -> String {
+        guard let k = Footage.key(s), !s.words.isEmpty else { return "" }
+        if let v = cast.about(k) { return cast.isMore ? "voices: \(v) (\(Cast.legend))\n" : "one voice\n" }
+        if let t = Footage.voices(k)?.trouble { return "(who speaks can't be told here: \(t))\n" }
+        return Footage.hears() && !Footage.tells() ? "(\(noVoices))\n" : ""
+    }
+    static let noVoices = """
+    who says what isn't known: the part of the app that tells voices apart isn't on this Mac. When the task needs it (questions out, only the \
+    answers of an interview), tell the person to download it once (\(VoicesModel.size)) in the Bombocut window: Settings, General, "Telling voices apart" (in Czech: \
+    Nastavení, Obecné, "Kdo mluví", Stáhnout), it comes by itself then. For the program without a window the person types \
+    bombocut-edit voices --download in a terminal
+    """
+
     static func used(_ doc: ProjectDoc) -> [Spoken] { let m = doc.project.mediaFiles; return doc.spoken.filter { m.contains($0.media) } }
 
     /// Footage of a folder. A command in a terminal waits for all of it, a model gets the words and the picture comes later
@@ -414,9 +442,32 @@ final class Assistant {
         guard !files.isEmpty else { throw EditError("there is no footage in this project yet. The person drops it into the window") }
         let left = await ready(files, Patience.limit * 0.8)
         doc = try await copy(args)
-        let now = files.map { f in doc.spoken.first { $0.media == f.media } ?? f }
+        let now = files.map { f in doc.spoken.first { $0.media == f.media } ?? f }, cast = Self.cast(doc)
         return ([left, Ready.shared.unseen(now), Ready.shared.missing(now)].compactMap { $0.map { "NOTE: \($0)" } }
-            + now.map { s in Footage.known(s).map { $0.text(s.name, words: now.count > 30 ? 12 : 40) } ?? "\(s.name) \(s.title ?? "")  not measured yet" }).joined(separator: "\n")
+            + now.map { s in Footage.known(s).map { $0.text(s.name, words: now.count > 30 ? 12 : 40, cast: cast) } ?? "\(s.name) \(s.title ?? "")  not measured yet" }).joined(separator: "\n")
+    }
+
+    /// The voices of a project, and what they are called.
+    func voices(_ args: [String: Any], person: Bool = false) async throws -> String {
+        let doc = try await copy(args), files = Self.offered(doc)
+        let left = await Ready.shared.wait(files, Patience.limit * 0.8, words: true)
+        var cast = Self.cast(try await copy(args)), notes = [left].compactMap { $0 }
+        if let names = args["names"] as? [String: Any], !names.isEmpty {
+            for (v, name) in names.sorted(by: { $0.key < $1.key }) {
+                guard v.hasPrefix("v"), let n = Int(v.dropFirst()), let name = name as? String else { throw EditError("\"names\" is like {\"v1\": \"Host\"}") }
+                try Footage.call(n - 1, name, in: cast, by: person ? nil : client)
+            }
+            cast = Self.cast(doc)
+        }
+        let said = files.filter { f in Footage.known(f)?.words.isEmpty == false }
+        guard !cast.people.isEmpty else { return (notes + [said.isEmpty ? "nobody speaks in the footage" : Footage.tells() ? "no voice could be told apart" : Self.noVoices]).joined(separator: "\n") }
+        if let left { notes = ["NOTE: \(left). The numbers can change then"] }
+        var out: [String] = []
+        for (k, p) in cast.people.enumerated() {
+            let places = p.places.compactMap { x in files.first { Footage.key($0) == x.key }.map { f in "\(f.name) \(Int((Footage.voices(x.key)?.voices[x.voice].seconds ?? 0).rounded())) s" } }
+            out.append("v\(k + 1)\(p.name.map { " = \($0)\(p.by == nil ? " (the person calls it so)" : "")" } ?? "") speaks \(Int(p.seconds.rounded())) s: \(places.joined(separator: ", "))")
+        }
+        return (notes + out + ["words with sentences says who says what. Voices are told apart by their sound only: two people who sound alike can be one number"]).joined(separator: "\n")
     }
 
     /// Footage of a project or of a folder, all or some, ready to be shown.
@@ -431,6 +482,7 @@ final class Assistant {
             let left = await ready(files, Patience.limit * 0.5)
             doc = try await copy(args)
             for f in files { if let s = doc.spoken.first(where: { $0.media == f.media }), let x = await Overview.shown(s) { list.append(x) } }
+            list = Overview.voices(list, Self.cast(doc))
             notes = [left, Ready.shared.unseen(files), Ready.shared.missing(files)].compactMap { $0 }
             (title, to) = (doc.project.name, Delivery.folder(of: doc))
         } else {
@@ -438,6 +490,7 @@ final class Assistant {
             let (found, note) = try await look(u, nil, progress: files)
             notes = [note].compactMap { $0 }
             for x in found where src?.contains(x.file.name) ?? true { list.append(await Overview.shown(x)) }
+            list = Overview.voices(list, Footage.cast(found.map(\.file.key)))
             (title, to) = (u.lastPathComponent, u.appendingPathComponent(Delivery.folderName, isDirectory: true))
         }
         guard !list.isEmpty else { throw EditError(notes.first ?? "there is no such footage, see look or footage") }
