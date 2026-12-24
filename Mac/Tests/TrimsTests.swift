@@ -256,7 +256,10 @@ final class TrimsTests: XCTestCase {
                 let all = Bend.dots(c, rt, head: 0, px: px, size, ends: e)
                 XCTAssertEqual(all.map(\.x), all.map(\.x).sorted())
                 XCTAssertTrue(all.allSatisfy { $0.x >= 0 && $0.x <= size.width })
-                for n in [0, 3] { XCTAssertEqual(Bend.speed(c, rt, at: all[n].x / px), Bend.v(all[n].y / 48), accuracy: 0.12) }
+                for n in [0, 3] {
+                    let at = Double(all[n].x) / px, line = Double(all[n].y) / 48
+                    XCTAssertEqual(Bend.speed(c, rt, at: at), Bend.v(line), accuracy: 0.12)
+                }
             }
         }
     }
