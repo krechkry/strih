@@ -9188,6 +9188,16 @@
         }
       }
     },
+    "NEW": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOVÉ"
+          }
+        }
+      }
+    },
     "NVIDIA. Speech recognition model. License: CC BY 4.0.": {
       "localizations": {
         "cs": {
@@ -19298,6 +19308,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Barva stínu"
+          }
+        }
+      }
+    },
+    "Show what's new": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukázat novinku"
           }
         }
       }

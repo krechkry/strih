@@ -37,6 +37,9 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 - [x] Verze 1.5.2 v App Store Connect: build 2612242107, texty EN + CS, poznámka pro App Review, ruční vydání po schválení
 - [x] Náhled, který nejde přehrát (iOS 1.5.2 47, hlášení z 1.5.1): sdílené stopy, hledání poškozeného souboru, otázka před exportem, lehčí náhled, srozumitelná hláška s číslem chyby pro podporu (`SharedTracksTests`, `SharedTracksScenesTests`, `DamagedMediaTests`). Od buildu 2612242107
 - [x] Nový build 2612242107 (7f3c55a3) v TestFlightu i v App Store Connect místo 2612232116 (INBOX, 2026-12-24)
+- [x] Štítek NEW / NOVÉ u nových funkcí v editoru (iOS 1.5.2 48, `WhatsNew.swift`, `NewLabel.swift`, `WhatsNewTests`), ve `v1.5`. V buildu 2612242107 ještě není, potřebuje nový build
+- [ ] Android a Mac 2.0: stejný štítek NEW (nestavět, dokud o to Krystof nepožádá). Pravidla jsou v [decisions.md](decisions.md) 2026-12-24, seznam novinek ale musí být vlastní podle toho, co je na dané platformě opravdu nové
+- [ ] Při sloučení do `v1.6`: přidat nahoru do `WhatsNew.releases` řádek pro 1.6, jinak 1.6 neukáže žádný štítek
 - [ ] Zkouška buildu na iPhonu (Krystof), hlavně projekt s 20 a víc vrstvami s videem
 - [ ] Add for Review a Submit (Krystof), po schválení Release (Krystof) a ve stejnou chvíli nový web podpory a zásady soukromí na `main`, stačí `docs/index.html` a `docs/privacy.html` s datem vydání (Claude)
 - [ ] Po vydání: `v1.5` do `v1.6` a první TestFlight 1.6

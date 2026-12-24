@@ -414,6 +414,8 @@ struct LibraryTile<Picture: View>: View {
     var adjust: (() -> Void)? = nil
     /// Its number in the order (effects stack, iOS 1.5 13), in the picture's top left corner.
     var badge: Int? = nil
+    /// The NEW label in the same corner (`WhatsNew`). The number goes first.
+    var isNew = false
     /// In Favorites (nil: the tile can't be kept, like None).
     var liked: Bool? = nil
     var toggleLike: () -> Void = {}
@@ -456,6 +458,7 @@ struct LibraryTile<Picture: View>: View {
                         .frame(height: 52)
                         .frame(maxWidth: .infinity)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay(alignment: .topLeading) { if isNew, badge == nil { NewLabel().padding(4) } }
                     Text(loc(title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(selected ? Theme.accent : .white)
                 }

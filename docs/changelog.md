@@ -132,6 +132,18 @@ NOVĚ V 1.5.2
 - Soubory, které se nepodařilo importovat, appka po importu vyjmenuje, a dva soubory projektů otevřené po sobě přijdou oba.
 - iCloud: projekt, který do iCloudu ještě neodešel, už nejde omylem odebrat, jako by tam byl.
 
+## 1.5.2: štítek NEW u novinek (iOS 1.5.2 48, na `v1.5`)
+
+EN
+- New features in the editor carry a small NEW label, so you know what to try: on Effects and GIFs in the bottom bar, and inside them on Wiggle, Paper Texture, Gaussian Blur, Invert Color and the Basic GIFs. When the new tool is further along the bar, a small NEW arrow at its edge takes you there.
+- Tap the feature and its label is gone. After three launches all of them are gone.
+- New to BOMBOCUT? You also get the news from the update before: Sound library, Censor Blur, Censor Bar, Lens Blur and Helios.
+
+CS
+- Nové funkce v editoru mají malý štítek NOVÉ, ať víš, co vyzkoušet: v dolní liště Efekty a GIFy, uvnitř Wiggle, Textura papíru, Rozmazání, Převrátit barvy a Základní GIFy. Když je novinka v liště dál, malá šipka NOVÉ na kraji tě k ní doveze.
+- Ťukneš na funkci a štítek zmizí. Po třech spuštěních zmizí všechny.
+- Máš BOMBOCUT nově? Uvidíš i novinky z předchozího updatu: Knihovna zvuků, Cenzura 1 a 2, Rozmazání objektivu a Helios.
+
 ## 1.5.2: nový začátek (iOS 1.5.2 46, na `v1.5`)
 
 EN

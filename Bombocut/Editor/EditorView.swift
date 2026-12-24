@@ -328,9 +328,12 @@ struct EditorView: View {
 
     /// This is Bombo's practice editor, over the user's own (`HelperSandbox`).
     @Environment(\.helperPractice) private var practice
+    /// The tools with the NEW label that the bar has now (`WhatsNew`).
+    @State private var newTools: [NewToolSpot] = []
 
     var body: some View {
         keyHandlers(audioHandlers(importDialogs(touchLayers(editor))))
+            .onAppear { if !practice { WhatsNew.shared.editorOpened() } }
             // a guide needs Export, a panel or the home screen: the Helper opens it like its button does, never edits.
             // Only the editor in front takes it (the user's own waits under Bombo's practice project)
             .onReceive(HelperRouter.shared.requests) { r in
@@ -966,15 +969,25 @@ struct EditorView: View {
     }
 
     private var toolbar: some View {
-        HStack(spacing: 0) {
+        let new = NewToolSpot.arrow(newTools)
+        return HStack(spacing: 0) {
             toolScroller
+                .onPreferenceChange(NewToolSpots.self) { newTools = $0 }
                 .helperAnchor(HelperAnchor.editorTools)
+            // a new tool further along the bar: a place of its own, so it covers neither a tool nor the bin
+            if let new {
+                NewToolArrow { HelperRouter.shared.reveal(HelperAnchor.tool(new)) }
+                    .padding(.leading, 6)
+                    .padding(.trailing, 8)
+                    .background(alignment: .leading) { toolFade }
+                    .transition(.opacity)
+            }
             if model.pick == nil, model.slip == nil, model.voiceover == nil, finishSelection == nil, clipboard.hasContent {
                 PasteControl { providers in paste(providers) }
                     .frame(width: 44, height: 44)
                     .padding(.leading, 6)
                     .padding(.trailing, 14)
-                    .background(alignment: .leading) { toolFade }
+                    .background(alignment: .leading) { if new == nil { toolFade } }
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
             if let finish = finishSelection {
@@ -989,7 +1002,7 @@ struct EditorView: View {
                 }
                     .padding(.leading, 6)
                     .padding(.trailing, 14)
-                    .background(alignment: .leading) { toolFade }
+                    .background(alignment: .leading) { if new == nil { toolFade } }
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
@@ -999,6 +1012,7 @@ struct EditorView: View {
         .animation(.easeOut(duration: 0.15), value: model.selectedClipID)
         .animation(.easeOut(duration: 0.15), value: finishSelection == nil)
         .animation(.easeOut(duration: 0.15), value: clipboard.hasContent)
+        .animation(.easeOut(duration: 0.15), value: new)
     }
 
     /// The tools scroll under a soft edge left of a pinned button.
@@ -2135,10 +2149,14 @@ struct ToolButton: View {
     let icon: String
     let label: String
     var tint: Color = .white
+    var news = NewLabels()
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { ToolLabel(icon: icon, label: label, tint: tint) }
+        Button {
+            news.tapped(.tool(label))
+            action()
+        } label: { ToolLabel(icon: icon, label: label, tint: tint) }
             .buttonStyle(.plain)
             // iPad pointer: the tool lights up under it
             .hoverEffect(.highlight)
@@ -2151,6 +2169,7 @@ struct ToolLabel: View {
     let icon: String
     let label: String
     var tint: Color = .white
+    var news = NewLabels()
     @Environment(\.isEnabled) private var enabled
 
     /// Not an SF Symbol: the Adjust sliders between two clip edge handles (an adjustment layer).
@@ -2196,6 +2215,7 @@ struct ToolLabel: View {
         .padding(.top, 8)
         .foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
         .frame(width: 66, height: 60, alignment: .top)
+        .overlay { if news.shows(.tool(label)) { NewToolMark(tool: label) } }
         .contentShape(Rectangle())
         // the Helper finds every tool by its English label ("tool.Speed"), and scrolls the bar to it
         .helperAnchor(HelperAnchor.tool(label))

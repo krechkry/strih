@@ -26,6 +26,8 @@ struct LibraryShelfView<Content: View>: View {
     @AppStorage private var shelfRaw: String
     /// The chip picked while the library is open (set from `shelfRaw` when it opens).
     @State private var shelf: String?
+    /// The NEW labels on the chips (GIFs).
+    var news = NewLabels()
 
     init(library: LibraryShelf.Library, categories: [LibraryCategory], emptyHint: String,
          leading: [LibraryCategory] = [], showsAll: Bool = true, fallback: String = LibraryShelf.all,
@@ -75,6 +77,8 @@ struct LibraryShelfView<Content: View>: View {
                                        fallback: fallback)
             }
         }
+        // tapped, or the library opened right there
+        .onChange(of: current, initial: true) { _, id in if library == .gifs { news.tapped(.gifs(id)) } }
     }
 
     private var chips: some View {
@@ -94,14 +98,21 @@ struct LibraryShelfView<Content: View>: View {
                     }
                 }
                 ForEach(categories) { c in
-                    chip(c.id, name: loc(c.title)) {
-                        Text(loc(c.title)).font(.footnote.weight(.bold)).lineLimit(1)
+                    let new = isNew(c)
+                    chip(c.id, name: loc(c.title) + (new ? ", " + loc("NEW").lowercased() : "")) {
+                        HStack(spacing: 5) {
+                            Text(loc(c.title)).font(.footnote.weight(.bold)).lineLimit(1)
+                            if new { NewLabel() }
+                        }
                     }
                 }
             }
             .padding(.vertical, 2)
         }
     }
+
+    /// The category that is open needs no label.
+    private func isNew(_ c: LibraryCategory) -> Bool { library == .gifs && c.id != current && news.shows(.gifs(c.id)) }
 
     private func chip<L: View>(_ id: String, name: String, @ViewBuilder _ label: () -> L) -> some View {
         let on = current == id
