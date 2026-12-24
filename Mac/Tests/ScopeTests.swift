@@ -238,6 +238,60 @@ final class ScopeTests: XCTestCase {
         XCTAssertEqual(p.overlays.count, 3)
     }
 
+    /// Time that goes out under a look goes out of the look too, so it ends where its footage does.
+    func testALookGoesWithItsFootage() throws {
+        func look(_ r: ClosedRange<Double>, _ body: (inout Project) throws -> Void, settled: Bool = true) rethrows -> Overlay {
+            var p = EditTests.doc().project
+            p.overlays.append({ var o = Overlay(kind: .adjustment, start: r.lowerBound, duration: r.long); o.id = p.clips[0].id; return o }())
+            p.normalizeOverlays()
+            let was = p
+            try body(&p)
+            p.keepLooks(since: was, settled: settled)
+            return p.overlays.first { $0.isAdjustment }!
+        }
+        // the second clip plays twice as fast: 5 seconds are gone from the inside
+        var o = look(8...25) { $0.clips[1].speed = 2 }
+        XCTAssertEqual(o.start, 8, accuracy: 0.01)
+        XCTAssertEqual(o.end, 20, accuracy: 0.01)
+        // something before it: it moves and stays as long
+        o = look(12...18) { $0.clips[0].speed = 2 }
+        XCTAssertEqual(o.start, 7, accuracy: 0.01)
+        XCTAssertEqual(o.end, 13, accuracy: 0.01)
+        // slower: longer
+        o = look(10...20) { $0.clips[1].speed = 0.5 }
+        XCTAssertEqual(o.end, 30, accuracy: 0.01)
+        // nothing under it changed
+        o = look(2...9) { $0.clips[2].speed = 2 }
+        XCTAssertEqual([o.start, o.end], [2, 9])
+        // its footage went out whole, or it goes on past the clips: it is let be
+        o = look(12...18) { $0.clips.remove(at: 1) }
+        XCTAssertEqual(o.duration, 6)
+        o = look(25...34) { $0.clips[2].speed = 2 }
+        XCTAssertEqual([o.start, o.end], [25, 34])
+        // when what lies above is still to be moved, the start is said in the old time
+        o = look(8...25, { $0.clips[0].outPoint = 7 }, settled: false)
+        XCTAssertEqual(o.start, 10, accuracy: 0.01)
+        XCTAssertEqual(o.duration, 15, accuracy: 0.01)
+    }
+
+    // MARK: The marks
+
+    func testMarking() {
+        let p = EditTests.doc().project   // 30 seconds
+        XCTAssertEqual(p.marking(nil, start: true, at: 10), 10...30)
+        XCTAssertEqual(p.marking(10...30, start: false, at: 20), 10...20)
+        XCTAssertEqual(p.marking(10...20, start: true, at: 12), 12...20)
+        // another part further on: the old Out goes, the new In stays
+        XCTAssertEqual(p.marking(10...20, start: true, at: 24), 24...30)
+        XCTAssertEqual(p.marking(24...30, start: false, at: 28), 24...28)
+        // and one before: the old In goes
+        XCTAssertEqual(p.marking(10...20, start: false, at: 5), 0...5)
+        XCTAssertEqual(p.marking(0...5, start: true, at: 2), 2...5)
+        XCTAssertEqual(p.marking(10...20, start: true, at: 20), 20...30)
+        XCTAssertNil(p.marking(10...20, start: true, at: 30))
+        XCTAssertNil(p.marking(10...20, start: false, at: 0))
+    }
+
     /// The stretch goes with its footage when something before it changes.
     func testAPartByItsFootage() throws {
         var p = EditTests.doc().project
@@ -360,5 +414,22 @@ final class ScopeTests: XCTestCase {
         var q = p
         q.clips[0].speed = 2
         XCTAssertEqual(q.heard(c[1], m.part!)[0].lowerBound, 7, accuracy: 0.01)
+    }
+
+    /// Off in a part leaves the mix on everywhere else.
+    func testMixOffInAPart() {
+        var p = EditTests.doc().project
+        let c = p.clips.map(\.id)
+        XCTAssertNil(p.mix(without: 5...8))
+        p.autoMix = AutoMixState()
+        let m = p.mix(without: 12...18)
+        XCTAssertEqual(p.heard(c[0], m?.part ?? []), [0...10])
+        XCTAssertEqual(p.heard(c[1], m?.part ?? []), [10...12, 18...20])
+        XCTAssertEqual(p.heard(c[2], m?.part ?? []), [20...30])
+        // twice: only what is left of it
+        p.autoMix = m
+        XCTAssertEqual(p.heard(c[1], p.mix(without: 0...19)?.part ?? []), [19...20])
+        XCTAssertNil(p.mix(without: 0...30))
+        XCTAssertNotNil(p.autoMix)
     }
 }

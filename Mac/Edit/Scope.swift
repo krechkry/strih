@@ -26,6 +26,14 @@ extension Project {
         return b - a > 0.05 ? a...b : nil
     }
 
+    /// The marks after In or Out was pressed at `t`. A new In behind the old Out (or a new Out before the old In) starts
+    /// another stretch: the old mark that is on the wrong side goes, not the new one. nil: nothing could be between them.
+    func marking(_ was: ClosedRange<Double>?, start: Bool, at t: Double) -> ClosedRange<Double>? {
+        var a = was?.lowerBound ?? 0, b = was?.upperBound ?? duration
+        if start { a = t; if b - a <= 0.05 { b = duration } } else { b = t; if b - a <= 0.05 { a = 0 } }
+        return b - a > 0.05 ? a...b : nil
+    }
+
     /// Whether something that plays from `a` to `b` lies in the stretch. Two frames at an edge set by hand don't count.
     static func lies(_ a: Double, _ b: Double, in r: ClosedRange<Double>) -> Bool {
         min(b, r.upperBound) - max(a, r.lowerBound) > min(0.1, (b - a) / 2)
@@ -138,6 +146,33 @@ extension Project {
         o.track = low + 1
     }
 
+    /// Where the footage of a stretch lies after an edit, from its first piece to its last.
+    func hull(_ r: ClosedRange<Double>, in new: Project) -> ClosedRange<Double>? {
+        let now = moved([r], to: new)
+        guard let a = now.first?.lowerBound, let b = now.last?.upperBound, b - a > 0.05 else { return nil }
+        return a...b
+    }
+    /// A look over a stretch belongs to the footage under it: when time went out of it (or in, when a clip plays slower)
+    /// the layer is as long as what is there now. `settled`: nothing moves the layers after this any more.
+    mutating func keepLooks(since was: Project, settled: Bool = true, but shut: Set<UUID> = []) {
+        let end = (was.clipStarts.last ?? 0) + (was.clips.last?.duration ?? 0)
+        for k in overlays.indices where overlays[k].isAdjustment && !shut.contains(overlays[k].id) {
+            guard let o = was.overlays.first(where: { $0.id == overlays[k].id }), o.end <= end + 0.02, let r = was.hull(o.start...o.end, in: self) else { continue }
+            // (what still has to move it asks where its start was)
+            let from = settled ? r.lowerBound : was.firstKept(o.start, o.end, in: self) ?? o.start
+            // never over the next one on its track
+            let me = overlays[k], next = settled ? overlays.filter { $0.id != me.id && $0.track == me.track && $0.start > from + 0.05 }.map(\.start).min() : nil
+            overlays[k].start = from
+            // (the end is asked for a hair before the edge)
+            let long = abs(r.long - o.duration) < 0.002 ? o.duration : r.long
+            overlays[k].duration = min(long, (next ?? .infinity) - from)
+        }
+    }
+    /// Other layers with a look that lie in the stretch: looks add up there.
+    func looks(in r: ClosedRange<Double>, but id: UUID) -> [Overlay] {
+        overlays.filter { $0.isAdjustment && !$0.isOff && $0.id != id && Self.lies($0.start, $0.end, in: r) && ($0.filter != nil || !$0.fxs.isEmpty || $0.effects != Effects()) }
+    }
+
     /// The stretch by the footage at its ends.
     func named(_ r: ClosedRange<Double>) -> EditCommand.Stretch? {
         let all = zip(clips, clipStarts).filter { $0.0.duration > 0 }
@@ -165,6 +200,14 @@ extension Project {
             let a = p.source(max(0, r.lowerBound - p.start)), b = p.source(min(p.end, r.upperBound) - p.start)
             return AutoMixPart(file: p.file, start: min(a, b), end: max(a, b))
         })
+    }
+    /// The mix for everything it was for but this stretch. nil: nothing of it is left.
+    func mix(without r: ClosedRange<Double>) -> AutoMixState? {
+        guard var m = autoMix else { return nil }
+        let rest = (m.part ?? mixParts(in: 0...duration)).flatMap { $0.without(mixParts(in: r)) }
+        guard !rest.isEmpty else { return nil }
+        m.part = rest
+        return m
     }
     /// Where these pieces are heard in one clip or sound now.
     func heard(_ id: UUID, _ parts: [AutoMixPart]) -> [ClosedRange<Double>] {
@@ -254,6 +297,16 @@ extension Project {
 }
 
 extension AutoMixPart {
+    /// What stays of it. Bits shorter than a tenth of a second don't.
+    func without(_ some: [AutoMixPart]) -> [AutoMixPart] {
+        var out: [AutoMixPart] = [], at = start
+        for x in Self.merged(some.filter { $0.file == file && $0.end > start && $0.start < end }) {
+            if x.start - at > 0.1 { out.append(AutoMixPart(file: file, start: at, end: x.start)) }
+            at = max(at, x.end)
+        }
+        if end - at > 0.1 { out.append(AutoMixPart(file: file, start: at, end: end)) }
+        return out
+    }
     static func merged(_ all: [AutoMixPart]) -> [AutoMixPart] {
         Dictionary(grouping: all, by: \.file).sorted { $0.key < $1.key }.flatMap { f, some in
             CaptionFit.merged(some.map { $0.start...max($0.start, $0.end) }).map { AutoMixPart(file: f, start: $0.lowerBound, end: $0.upperBound) }

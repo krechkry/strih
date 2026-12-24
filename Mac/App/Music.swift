@@ -251,8 +251,8 @@ extension Session {
     /// `how`: other settings for the mix that is there, those hold for all it was made for. `whole`: a new mix of the whole
     /// video, whatever is marked.
     func level(_ how: AutoMixSettings? = nil, whole: Bool = false, off: Bool = false) {
-        if off { change(L("Leveling off", "Vypnout vyrovnání")) { $0.autoMix = nil }; return }
         guard !leveling else { return }
+        if off { return levelOff() }
         leveling = true
         let p = p, r = how == nil ? part : nil, spoken = doc.spoken
         Task {
@@ -268,6 +268,23 @@ extension Session {
                 let none = r == nil ? L("There is no sound to level yet.", "Zatím tu není zvuk, který by šel vyrovnat.") : L("There is no sound to level in the marked part.", "V označeném úseku není zvuk, který by šel vyrovnat.")
                 Desk.shared.say(error is EditError ? none : inWords(error), bad: true)
             }
+        }
+    }
+
+    /// The music stops going down: everywhere, or only in the marked part. Volumes stay as they are.
+    private func levelOff() {
+        guard let r = part, let old = p.autoMix, let m = p.mix(without: r) else {
+            change(L("Leveling off", "Vypnout vyrovnání")) { $0.autoMix = nil }
+            return
+        }
+        var q = p
+        q.autoMix = m
+        leveling = true
+        Task { [q] in
+            defer { leveling = false }
+            let d = await Self.ducks(q, doc.spoken)
+            guard p.autoMix == old, change(L("Leveling off in the marked part", "Vypnout vyrovnání v označeném úseku"), { $0.autoMix = m; $0.autoMix?.ducks = d ?? [] }) else { return }
+            Desk.shared.say(L("The music no longer goes down in the marked part. Elsewhere it does.", "V označeném úseku se hudba už neztišuje. Jinde ano."))
         }
     }
 

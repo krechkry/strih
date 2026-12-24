@@ -120,7 +120,7 @@ enum Act: String, CaseIterable {
         case .toEnd: L("To the end", "Na konec")
         case .markIn: L("Mark the start of a part", "Začátek úseku")
         case .markOut: L("Mark the end of a part", "Konec úseku")
-        case .markNone: L("Clear the marked part", "Zrušit úsek")
+        case .markNone: L("Clear the marks", "Zrušit označení")
         case .fit: L("See the whole video", "Vidět celé video")
         case .bigger: L("Zoom in", "Přiblížit")
         case .smaller: L("Zoom out", "Oddálit")
@@ -169,6 +169,17 @@ enum Act: String, CaseIterable {
         case .pasteStyle: s != nil && Session.copied != nil
         case .tidy: s.map { !$0.p.overlays.isEmpty || !$0.p.audio.isEmpty } ?? false
         default: s != nil
+        }
+    }
+    /// The name with what it will do now: with nothing selected some of them work on the marked part.
+    var titleNow: String {
+        guard let s, s.picked.isEmpty, s.pickedCut == nil, s.part != nil, s.shelfPick.isEmpty || self != .delete else { return title }
+        return switch self {
+        case .delete: L("Delete the marked part", "Smazat označený úsek")
+        case .deleteClose: L("Delete the marked part and close the gap", "Smazat označený úsek a zavřít mezeru")
+        case .off: L("Switch off or on the clips in the marked part", "Vypnout nebo zapnout klipy v označeném úseku")
+        case .pasteStyle: title + L(" on the marked part", " na označený úsek")
+        default: title
         }
     }
     var isOn: Bool {

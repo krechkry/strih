@@ -511,7 +511,8 @@ struct ToolButton: View {
     let go: () -> Void
     @State private var over = false
     var body: some View {
-        let on = s.isOn(tool), can = s.can(tool), back = tool == .off && on, name = back ? loc("Enable") : tool.name, tint = tool == .trash ? Ink.red : tool.group.tint
+        let on = s.isOn(tool), can = s.can(tool), back = tool == .off && on, cuts = tool == .trash && s.kind == .none && s.pickedCut == nil && s.part != nil
+        let name = back ? loc("Enable") : cuts ? L("Delete part", "Smazat úsek") : tool.name, tint = tool == .trash ? Ink.red : tool.group.tint
         Button(action: go) {
             ToolFace(icon: AnyView(ToolIcon(tool: tool, back: back)), name: name, tint: on ? Ink.pick : Ink.text)
                 .overlay { if !on, tint != Ink.text { ToolFace(icon: AnyView(ToolIcon(tool: tool).foregroundStyle(tint)), name: name, tint: .clear) } }
@@ -520,7 +521,7 @@ struct ToolButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(!can).opacity(can ? 1 : 0.35).mouseOver { over = $0 }
-        .help(tool.help).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
+        .help(cuts ? L("The marked part goes out of the video.", "Označený úsek vystřihne z videa.") + "  " + Act.delete.keyName : tool.help).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

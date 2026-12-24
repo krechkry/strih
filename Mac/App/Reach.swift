@@ -26,18 +26,12 @@ extension Session {
         return true
     }
 
-    /// The place of these parts after an edit, by the footage under them.
-    private func hull(_ r: ClosedRange<Double>, since was: Project) -> ClosedRange<Double> {
-        let now = was.moved([r], to: p)
-        guard let a = now.first?.lowerBound, let b = now.last?.upperBound, b - a > 0.05 else { return r }
-        return a...b
-    }
     /// An edit that moves footage in the marked stretch (transitions without spare footage): the stretch goes with it.
     func following(_ edit: () -> Bool) {
         guard let r = part else { _ = edit(); return }
         let was = p, key = p.spanKey
         guard edit(), p.spanKey != key else { return }
-        let new = hull(r, since: was)
+        let new = was.hull(r, in: p) ?? r
         spans.updateValue(range, forKey: key)
         spans.updateValue(new, forKey: p.spanKey)
         range = new
@@ -75,12 +69,20 @@ extension Session {
         guard change(what, still: true, { q in let id = q.coat(r, new: new, but: shut); q.eachLook([id], body) }), let o = p.layer(over: r, but: shut) else { return }
         picked = [o.id]
         come(into: r)
-        if !had { Desk.shared.say(L("Only over the marked part, \(r.long.length). It is an adjustment layer, no clip was cut.", "Jen přes označený úsek, \(r.long.length). Je to vrstva úprav, žádný klip se nerozstříhal.")) }
+        guard !had else { return }
+        Desk.shared.say(L("Only over the marked part, \(r.long.length). It is an adjustment layer, no clip was cut.", "Jen přes označený úsek, \(r.long.length). Je to vrstva úprav, žádný klip se nerozstříhal.")
+            + (p.looks(in: r, but: o.id).isEmpty ? "" : L(" Another layer with a look is there too, the two add up.", " Kousek úseku už jednu vrstvu se vzhledem má, sčítají se.")))
     }
     /// The same, only to look at.
     func tryDress(_ r: ClosedRange<Double>, _ body: @escaping (inout Looks) -> Void) {
         let new = UUID(), shut = p.locked
-        preview(still: true) { q in let id = q.coat(r, new: new, but: shut); q.eachLook([id], body) }
+        // (right after Out is marked the playhead stands on it, that is on the first frame behind the part)
+        let edge = abs(stage.time - r.upperBound) < stage.frame * 1.5 ? stage.frame * 2 : 0
+        preview(still: true) { q in
+            let id = q.coat(r, new: new, but: shut)
+            q.eachLook([id], body)
+            if edge > 0, let k = q.overlays.firstIndex(where: { $0.id == id }) { q.overlays[k].duration += edge }
+        }
     }
     /// A layer made for the marked stretch goes when nothing is left on it.
     func undress(_ ids: Set<UUID>, _ what: String, _ body: @escaping (inout Looks) -> Void) {
@@ -128,7 +130,7 @@ extension Session {
     var speakers: Set<UUID> {
         guard !picked.isEmpty else { return [] }
         let clips = p.footage.map(\.clip).filter { picked.contains($0.id) && !$0.still && $0.gifLoop == nil }.map(\.id)
-        return Set(clips + p.audio.filter { picked.contains($0.id) && !$0.isRobo }.map(\.id))
+        return Set(clips + p.audio.filter { picked.contains($0.id) && !$0.isRobo && $0.said != .music }.map(\.id))
     }
 
     enum Reach: CaseIterable { case all, part, picked }
@@ -146,6 +148,7 @@ extension Session {
             let ids = speakers
             guard !ids.isEmpty else {
                 let some = !picked.isDisjoint(with: p.things) && kind != .words
+                if p.audio.contains(where: { picked.contains($0.id) }) { return (.all, L("Nobody speaks in music.", "V hudbě nikdo nemluví.")) }
                 return (.all, some ? L("What is selected has no sound.", "Co je vybrané, nemá zvuk.") : L("Select them on the timeline.", "Vyber je na timeline."))
             }
             let q = p.hearing(only: ids), loud = q.places(of: ids).contains { q.sounds(in: $0) }
@@ -267,6 +270,7 @@ struct MakeCaptions: View {
         guard x != .all else { return L("Your corrections will be replaced. One step back returns them.", "Tvoje opravy se přepíšou. Krok zpět je vrátí.") }
         let places = s.p.stretches(s.whole(x)), n = s.captions?.cues.filter { q in places.contains { Project.lies(q.start, q.end, in: $0) } }.count ?? 0
         if n == 0 { return L("There are no captions in it yet. The others stay as they are.", "Zatím v něm žádné titulky nejsou. Ostatní zůstanou, jak jsou.") }
-        return L("Only \(n) lines there will be replaced, also with your corrections. The others stay as they are.", "Přepíše se tam jen \(Tongue.count(n, ("", ""), ("titulek", "titulky", "titulků"))), i s tvými opravami. Ostatní zůstanou, jak jsou.")
+        let verb = (2...4).contains(n) ? "Přepíšou" : "Přepíše"
+        return L("Only \(Tongue.count(n, ("line", "lines"), ("", "", ""))) there will be replaced, also with your corrections. The others stay as they are.", "\(verb) se tam jen \(Tongue.count(n, ("", ""), ("titulek", "titulky", "titulků"))), i s tvými opravami. Ostatní zůstanou, jak jsou.")
     }
 }

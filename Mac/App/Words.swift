@@ -265,10 +265,12 @@ extension Session {
     func cutOut(_ list: [ClosedRange<Double>], _ what: String) {
         guard let first = list.map(\.lowerBound).min() else { return }
         // (the marked part stays around what is left of it)
+        let shut = p.locked
         shortening(to: range.flatMap { $0.without(list) }) {
             change(what, at: first) { p in
                 let was = p
                 p.cutOut(list)
+                p.keepLooks(since: was, settled: false, but: shut)
                 p.musicToEnd(from: was, all: true)
             }
         }

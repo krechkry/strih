@@ -98,7 +98,7 @@ final class Finder {
             }
             let cut = s.joint, some = s.cutsInPart, no = some?.isEmpty == true ? L("There is no cut in the marked part", "V označeném úseku žádný střih není") : cut == nil ? L("Needs two clips", "Potřebuje dva klipy") : nil
             for c in CutTransition.groups.flatMap(\.1) {
-                out.append(Found(id: "cut.\(c.key)", title: c.name, note: some != nil ? L("On all cuts in the marked part", "Na všechny střihy v označeném úseku") : cut == nil ? "" : s.pickedCut != nil ? L("On the picked cut", "Na označený střih") : L("On the cut nearest the playhead", "Na střih nejblíž playheadu"), place: Tool.transition.name, icon: symbol(Tool.transition.icon), tint: ToolGroup.look.tint, words: "prechod transition",
+                out.append(Found(id: "cut.\(c.key)", title: c.name, note: some != nil ? L("On all cuts in the marked part", "Na všechny střihy v označeném úseku") : cut == nil ? "" : s.pickedCut != nil ? L("On the picked cut", "Na vybraný střih") : L("On the cut nearest the playhead", "Na střih nejblíž playheadu"), place: Tool.transition.name, icon: symbol(Tool.transition.icon), tint: ToolGroup.look.tint, words: "prechod transition",
                                  isOn: some.map { !$0.isEmpty && $0.allSatisfy { $0.cut?.key == c.key } } ?? (cut?.cut?.key == c.key), why: no) { s.transition(c) })
             }
             let mine = MyFilterStore.load().map { ($0.id, $0.name) } + LUTLibrary.files().map { (FilterLibrary.lutID($0), LUTLibrary.title($0)) }
@@ -108,7 +108,7 @@ final class Finder {
         }
         let shown = Set(Tool.allCases.compactMap(\.act))
         for a in Act.allCases where a != .find && (s == nil || !shown.contains(a)) && (s != nil || a.isPossible) {
-            out.append(Found(id: "act.\(a.rawValue)", title: a.title, place: a.part.name, icon: symbol(a.icon), tint: Ink.soft, words: a.words + " " + Tongue.other { a.title }, key: a.keyName, isOn: a.isOn, why: a.isPossible ? nil : a.missing) { a.run() })
+            out.append(Found(id: "act.\(a.rawValue)", title: a.titleNow, place: a.part.name, icon: symbol(a.icon), tint: Ink.soft, words: a.words + " " + Tongue.other { a.title }, key: a.keyName, isOn: a.isOn, why: a.isPossible ? nil : a.missing) { a.run() })
         }
         return out
     }

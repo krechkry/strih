@@ -123,12 +123,20 @@ struct EffectsPanel: View {
     }
 
     private var hint: String {
-        let n = s.aimed.count
-        return switch part {
+        switch part {
         case 3: s.part.map { L("Click to put it in the picture for the whole marked part, \($0.long.length).", "Kliknutí ho dá do obrazu na celý označený úsek, \($0.long.length).") } ?? L("Click to put it in the picture, at the playhead.", "Kliknutí ho dá do obrazu, na playhead.")
         case 1: cutsHint
-        default: s.coat != nil ? L("Applies only over the marked part, \(s.coat!.long.length).", "Použije se jen přes označený úsek, \(s.coat!.long.length).") : n > 1 ? L("Applies to what is selected (\(n)).", "Použije se na označené (\(n)).") : s.picked.isDisjoint(with: s.aimed) ? L("Applies to the clip under the playhead.", "Použije se na klip pod playheadem.") : s.picksLayer ? L("Applies to the adjustment layer.", "Použije se na vrstvu úprav."): L("Applies to the selected clip.", "Použije se na označený klip.")
+        default: looksHint
         }
+    }
+    private var looksHint: String {
+        let n = s.aimed.count
+        if let r = s.coat { return L("Applies only over the marked part, \(r.long.length).", "Použije se jen přes označený úsek, \(r.long.length).") }
+        if n < 2, s.picked.isDisjoint(with: s.aimed) { return L("Applies to the clip under the playhead.", "Použije se na klip pod playheadem.") }
+        // (what is selected goes before the marked part: said, so nobody waits for it there)
+        if s.picksLayer { return L("Applies to the selected adjustment layer.", "Použije se na vybranou vrstvu úprav.") }
+        let past = s.part == nil ? "" : L(" To use the marked part, click beside them.", " Pro označený úsek klikni na timeline vedle.")
+        return (n > 1 ? L("Applies to the selected clips (\(n)).", "Použije se na vybrané klipy (\(n)).") : L("Applies to the selected clip.", "Použije se na vybraný klip.")) + past
     }
 
     /// A click works on the marked part.
@@ -136,7 +144,7 @@ struct EffectsPanel: View {
     private var cutsHint: String {
         if s.p.joints.isEmpty { return L("Transitions go between two clips.", "Přechody patří mezi dva klipy.") }
         if let some = s.cutsInPart { return inPart(some) }
-        if s.pickedCut != nil { return L("Click to put it on the picked cut.", "Kliknutí ho dá na označený střih.") }
+        if s.pickedCut != nil { return L("Click to put it on the picked cut.", "Kliknutí ho dá na vybraný střih.") }
         return L("Click to put it on the cut nearest the playhead, or drag it onto a cut.", "Kliknutí ho dá na střih nejblíž playheadu, nebo ho na střih přetáhni.")
     }
     private func inPart(_ some: [Project.Joint]) -> String {
@@ -194,7 +202,7 @@ struct EffectsPanel: View {
         let base = bases.first, now = s.worn, on = now.first?.filter?.id == id && (id == nil || !now.isEmpty)
         return LookTile(name: name, key: "\(id ?? "")\(base.map { ObjectIdentifier($0).hashValue } ?? 0)", picked: on) { _ in base.map { LookShot.look($0, id) } }
             .onTapGesture { s.look(on && id != nil ? nil : id) }
-            .onHover { on in if on { s.tryLook(id) } else { s.dropPreview() } }
+            .mouseOver { on in if on { s.tryLook(id) } else { s.dropPreview() } }
             .onDrag { NSItemProvider(object: PanelDrag.text(.look, id ?? "none") as NSString) }
     }
     private func chooseLUT() {
@@ -368,11 +376,12 @@ extension Session {
     /// Where the picture tracks end.
     private var trackEnds: [Int: Double] { p.picture.lanes.compactMapValues { $0.last?.end } }
     /// A transition needs footage behind the cut. Where there is none the clips overlap and what comes after moves up.
-    private func sayShorter(_ was: [Int: Double]) {
+    private func sayShorter(_ was: [Int: Double]) { if let t = shorter(was) { Desk.shared.say(t) } }
+    private func shorter(_ was: [Int: Double]) -> String? {
         let now = trackEnds, d = was.map { $0.value - (now[$0.key] ?? $0.value) }.max() ?? 0
-        guard d > 0.02 else { return }
+        guard d > 0.02 else { return nil }
         let n = String(format: "%.1f", d).replacingOccurrences(of: ".", with: L(".", ","))
-        Desk.shared.say(L("There is no spare footage at the cut, so the clips overlap and the rest came \(n) s sooner.", "Záběry nemají za střihem nic navíc, proto se překryjí a zbytek se posunul o \(n) s dřív."))
+        return L("There is no spare footage at the cut, so the clips overlap and the rest came \(n) s sooner.", "Záběry nemají za střihem nic navíc, proto se překryjí a zbytek se posunul o \(n) s dřív.")
     }
     /// On all cuts, or on all of them in the marked part.
     func transitionEverywhere(_ c: CutTransition) {
@@ -385,17 +394,18 @@ extension Session {
     }
     /// On these cuts of the marked part at once. nil takes them off.
     private func transitions(_ c: CutTransition?, on some: [Project.Joint]) {
-        let long = trackEnds, ids = some.map(\.id), n = some.count
+        let long = trackEnds, ids = some.map(\.id), n = some.count, shut = p.locked
         following {
             arrange(c == nil ? L("Transitions off", "Přechody pryč") : L("Transition \(c!.name) in the marked part", "Přechod \(c!.name) v označeném úseku")) { q in
-                let there = Set(q.joints.map(\.id))
+                let there = Set(q.joints.map(\.id)), was = q
                 for id in ids where there.contains(id) { try q.setCut(id, c) }
+                q.keepLooks(since: was, but: shut)
             }
         }
         guard Desk.shared.says?.bad != true else { return }
-        Desk.shared.say(c == nil ? L("Transitions in the marked part are off.", "Přechody v označeném úseku jsou pryč.")
+        Desk.shared.say((c == nil ? L("Transitions in the marked part are off.", "Přechody v označeném úseku jsou pryč.")
             : L("\(c!.name) is on \(Tongue.count(n, ("cut", "cuts"), ("", "", ""))) in the marked part.", "\(c!.name): \(Tongue.count(n, ("", ""), ("střih", "střihy", "střihů"))) v označeném úseku."))
-        sayShorter(long)
+            + (shorter(long).map { " " + $0 } ?? ""))
         if let c, let t = p.joints.first(where: { $0.id == ids[0] })?.time {
             Task { await stage.settled(); stage.play(from: max(0, t - c.duration / 2 - 0.6), to: t + c.duration / 2 + 0.6) }
         }

@@ -524,7 +524,7 @@ private struct VideoPart: View {
                 if n > 0 {
                     VStack(alignment: .leading, spacing: 10) {
                         tip("hand.tap", L("Click a clip to change its size, colors, sound and speed here.", "Klikni na klip a tady mu změníš velikost, barvy, zvuk a rychlost."))
-                        if let cut = Act.split.strokes.last?.name { tip("scissors", L("The \(cut) key cuts at the playhead, \(Act.delete.keyName) deletes the selected clip.", "Klávesa \(cut) střihne tam, kde je playhead, \(Act.delete.keyName) smaže vybraný klip.")) }
+                        if let cut = Act.split.strokes.last?.name { tip("scissors", s.part == nil ? L("The \(cut) key cuts at the playhead, \(Act.delete.keyName) deletes the selected clip.", "Klávesa \(cut) střihne tam, kde je playhead, \(Act.delete.keyName) smaže vybraný klip.") : L("The \(cut) key cuts at the playhead, \(Act.delete.keyName) deletes the whole marked part.", "Klávesa \(cut) střihne tam, kde je playhead, \(Act.delete.keyName) smaže celý označený úsek.")) }
                         tip("magnifyingglass", L("Looking for something? \(Act.find.keyName) finds it.", "Něco hledáš? \(Act.find.keyName) to najde."))
                     }.padding(14)
                 }
@@ -547,8 +547,8 @@ private struct MarkedHead: View {
                 Spacer(minLength: 0)
                 Text(r.long.length).font(.system(size: 13).monospacedDigit()).foregroundStyle(Ink.soft)
             }
-            Text(L("Tools now work only between In and Out. For the whole video, take the marks off.", "Nástroje teď pracují jen mezi In a Out. Pro celé video označení zruš.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-            Button(L("Work on the whole video", "Pracovat s celým videem")) { s.range = nil }.buttonStyle(Plain()).help(Act.markNone.hint())
+            Text(L("With nothing selected, tools work only between In and Out. For the whole video, clear the marks.", "Když není nic vybrané, nástroje pracují jen mezi In a Out. Pro celé video označení zruš.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+            Button(Act.markNone.title) { s.range = nil }.buttonStyle(Plain()).help(Act.markNone.hint())
         }.padding(14).frame(maxWidth: .infinity, alignment: .leading).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
     }
 }

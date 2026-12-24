@@ -119,12 +119,13 @@ extension Session {
         }
         guard !plan.isEmpty else { return }
         Silence.Settings.saved = o
-        let left = range.flatMap { $0.without(holes) }
+        let left = range.flatMap { $0.without(holes) }, shut = p.locked
         guard shortening(to: left, {
             arrange(Tool.silence.name) { q in
                 let was = q
                 for k in q.captionTracks.indices { q.captionTracks[k].startAfter(holes) }
                 for (id, parts) in plan { try q.fall(id, into: parts) }
+                q.keepLooks(since: was, but: shut)
                 q.musicToEnd(from: was, all: true)
             }
         }) else { return }

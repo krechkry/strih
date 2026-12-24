@@ -26,6 +26,8 @@ final class ExportJob {
     private(set) var done = 0.0
     private(set) var left: Double?
     private(set) var files: [URL] = []
+    /// How long the marked part is, when only that was made.
+    private(set) var partMade: Double?
     private(set) var problem: String?
     private(set) var picture: CGImage?
     @ObservationIgnored private var exporter: Exporter?
@@ -34,7 +36,7 @@ final class ExportJob {
     init(_ name: String) { self.name = name }
 
     func ready(_ s: Session) {
-        part = s.range != nil
+        part = s.part != nil
         Task { (short, rate) = await Delivery.footage(of: s.p); picture = await s.stage.picture(side: 1200) }
     }
     /// The same picture with or without captions.
@@ -48,14 +50,15 @@ final class ExportJob {
         x.bitrateMbps = k == .own && mbps > 0 ? mbps : Exporter.autoBitrate(width: x.width, height: x.height, fps: f, hevc: x.hevc) * (k == .small ? 1 : k == .best ? 3 : 2)
         return x
     }
-    func length(_ s: Session) -> Double { part ? s.range.map { $0.upperBound - $0.lowerBound } ?? s.p.duration : s.p.duration }
+    func length(_ s: Session) -> Double { part ? s.part?.long ?? s.p.duration : s.p.duration }
     func bytes(_ s: Session, _ k: Kind? = nil) -> Double { (settings(s.p.canvas, k).bitrateMbps * 1_000_000 + 192_000) * length(s) / 8 }
 
     func start(_ s: Session) {
         guard !running else { return }
-        let set = settings(s.p.canvas), began = Date(), range = part ? s.range.map { ExportRange(start: $0.lowerBound, end: $0.upperBound) } : nil
+        let set = settings(s.p.canvas), began = Date(), range = part ? s.part.map { ExportRange(start: $0.lowerBound, end: $0.upperBound) } : nil
         let clean = name.components(separatedBy: CharacterSet(charactersIn: "/:")).joined(separator: "-").trimmingCharacters(in: .whitespacesAndNewlines), name = clean.isEmpty ? s.p.name : clean
         (running, stopped, problem, done, left, files) = (true, false, nil, 0, nil, [])
+        partMade = range?.length
         s.stage.hold()
         // the Mac stays awake until it is done
         let awake = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Export")
@@ -186,7 +189,7 @@ struct ExportCard: View {
                     Tick(title: L("Captions in the picture", "Titulky v obraze"), on: $e.captions)
                     Tick(title: L("Captions as a file too (SRT)", "Titulky i jako soubor (SRT)"), on: Binding { e.srt } set: { e.srt = $0; UserDefaults.standard.set($0, forKey: "macExportSRT") }, note: L("For YouTube and for another editor", "Pro YouTube nebo jinou střižnu"))
                 }
-                if let r = s.range { Tick(title: L("Only the marked part (\((r.upperBound - r.lowerBound).secs))", "Jen označený úsek (\((r.upperBound - r.lowerBound).secs))"), on: $e.part) }
+                if let r = s.part { Tick(title: L("Only the marked part (\(r.long.length))", "Jen označený úsek (\(r.long.length))"), on: $e.part) }
             }.padding(.top, 18)
             VStack(spacing: 8) {
                 line(L("Name", "Jméno")) { TextField("", text: $e.name).textFieldStyle(.plain).font(.body13).padding(.horizontal, 9).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line)).accessibilityLabel(L("Name", "Jméno")) }
@@ -198,7 +201,7 @@ struct ExportCard: View {
             HStack {
                 Button(L("Cancel", "Zrušit")) { s.export = nil }.buttonStyle(Plain(big: true))
                 Spacer()
-                Button(L("Export", "Exportovat")) { e.start(s) }.buttonStyle(Main(big: true)).keyboardShortcut(.defaultAction)
+                Button(e.part && s.part != nil ? L("Export the marked part, \(e.length(s).length)", "Exportovat označený úsek, \(e.length(s).length)") : L("Export", "Exportovat")) { e.start(s) }.buttonStyle(Main(big: true)).keyboardShortcut(.defaultAction)
             }
         }
     }
@@ -248,7 +251,7 @@ struct ExportCard: View {
     private var finished: some View {
         let u = e.files[0], b = Double((try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 9) { Image(systemName: "checkmark.circle.fill").foregroundStyle(Ink.pick); Text(L("Your video is ready", "Video je hotové")) }.font(.system(size: 20, weight: .bold))
+            HStack(spacing: 9) { Image(systemName: "checkmark.circle.fill").foregroundStyle(Ink.pick); Text(e.partMade.map { L("The marked part is ready, \($0.length)", "Označený úsek je hotový, \($0.length)") } ?? L("Your video is ready", "Video je hotové")) }.font(.system(size: 20, weight: .bold))
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(e.files, id: \.self) { Text($0.lastPathComponent).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle) }
                 Text(L("In \(FileManager.default.displayName(atPath: e.folder.path)), ", "Ve složce \(FileManager.default.displayName(atPath: e.folder.path)), ") + Self.size(b)).font(.small).foregroundStyle(Ink.soft)

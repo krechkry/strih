@@ -43,7 +43,7 @@ extension Session {
             let t = Tongue.czech ? n.replacingOccurrences(of: ".", with: ",") : n
             out.append(SmallTool(id: "speed.\(v)", group: .cut, title: Tool.speed.name + " " + t + within, words: "speed rychlost slow motion zpomalit zrychlit \(t) \(t.replacingOccurrences(of: "×", with: "x"))", icon: Tool.speed.icon, under: speed, short: t,
                              isOn: !moving.isEmpty && moving.allSatisfy { !$0.hasCurve && abs($0.speed - v) < 0.001 }, apart: true, why: film) { [self] in
-                following { arrange(Tool.speed.name) { [close = closeGaps] q in try q.setSpeed(Array(some), v, close: close) } }
+                following { arrange(Tool.speed.name) { [close = closeGaps, shut = p.locked] q in let was = q; try q.setSpeed(Array(some), v, close: close); q.keepLooks(since: was, but: shut) } }
                 sayWhole(some, marked)
             })
         }
