@@ -498,8 +498,17 @@ enum CompositionBuilder {
             // the preview plays a heavy clip's light copy (Proxies), when it's made; its sound stays the original's
             guard let (videoAsset, src) = try await Self.picture(asset, light: preview ? Self.lightCopy(clip.mediaFile) : nil, open: opened)
             else { return nil }
-            let (prefTransform, srcRange, nominalFps, formats) = try await src.load(.preferredTransform, .timeRange,
-                                                                                     .nominalFrameRate, .formatDescriptions)
+            let (prefTransform, wholeRange, nominalFps, formats) = try await src.load(.preferredTransform, .timeRange,
+                                                                                       .nominalFrameRate, .formatDescriptions)
+            var srcRange = wholeRange
+            #if BOMBO_NATIVE_MAC
+            // a file cut off in the middle: a Mac's reader stops when it comes near the hole, so the last whole picture stands from there on
+            var stands: Double?
+            if let end = DamagedMedia.endsAt(videoAsset.url), end - 0.4 > wholeRange.start.seconds, end < wholeRange.end.seconds {
+                stands = end - 0.35
+                srcRange = CMTimeRange(start: wholeRange.start, end: time(end - 0.25))
+            }
+            #endif
             // anamorphic footage whose file says its pixels are wider than tall: the preview's light copy has square
             // pixels already, the original doesn't, so this goes by the file that is actually read
             let pixelAspect = Self.upright(Self.pixelAspect(formats), prefTransform)
@@ -577,6 +586,15 @@ enum CompositionBuilder {
                 }
                 cursor = cursor + outDur
             }
+            #if BOMBO_NATIVE_MAC
+            let until = start + time(clip.retime.segs.last.map { $0.out0 + $0.outLen } ?? 0)
+            if let stands, steps == nil, until > cursor {
+                let one = span(stands, stands + 1 / fps).intersection(srcRange)
+                pad(vTrack, to: cursor)
+                if (try? vTrack.insertTimeRange(one, of: src, at: cursor)) != nil { vTrack.scaleTimeRange(CMTimeRange(start: cursor, duration: one.duration), toDuration: until - cursor) }
+                cursor = until
+            }
+            #endif
             guard cursor > start else { return nil }
             if let steps {
                 // one source frame per step, held for the whole step: true holds (seeking lands on them too), and

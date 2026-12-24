@@ -399,7 +399,14 @@ enum DamagedMedia {
             if ends[m] == nil { ends[m] = await cutOff(s.url, s.part) ?? .infinity }
             guard let end = ends[m], end < s.to - 0.05 else { continue }
             let f = Found(suspect: s, source: end)
-            if playsWithout(f) { handle([f]) } else { note(s.url, from: end, onward: true) }
+            if playsWithout(f) { handle([f]); continue }
+            #if BOMBO_NATIVE_MAC
+            // (a Mac reads a little ahead and stops before the last whole picture)
+            let reached = await breaks(s.url, s.part, from: 0, to: max(0.1, end - 0.25)) ?? end
+            note(s.url, from: min(end, reached), onward: true)
+            #else
+            note(s.url, from: end, onward: true)
+            #endif
         }
     }
 
@@ -511,6 +518,13 @@ enum DamagedMedia {
             say(L("the sound “\(a.name)”", "zvuk „\(a.name)“"))
         }
         return lines
+    }
+
+    /// The second of the file its picture ends at too soon (a copy cut off by a full disk), once that is known.
+    static func endsAt(_ url: URL) -> Double? {
+        lock.lock(); let k = spots[url.path]; lock.unlock()
+        guard let k, k.onward, k.version == version(url) else { return nil }
+        return k.from
     }
 
     /// Where the export stopped and what to do about it (nil: only the app's own copies, they are made again).

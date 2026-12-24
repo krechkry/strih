@@ -145,18 +145,24 @@ enum Delivery {
             do {
                 return try await withTaskCancellationHandler { try await e.export(project: p, settings: s, hdr: hdr, range: range, progress: progress) } onCancel: { e.cancel() }
             } catch let x as Exporter.Stuck {
+                // (reading a damaged file can hang, too)
+                try await named(p)
                 if tried { throw Stuck(at: String(x.at.prefix { $0 != "." && $0 != "," })) }
                 tried = true
                 stuck()
             } catch where DamagedMedia.isDamage(error) && !Task.isCancelled {
-                // (found, put out of the way and named, so the next try goes through)
-                let found = await DamagedMedia.find(in: p, near: nil, seconds: 30)
-                try Task.checkCancellation()
-                DamagedMedia.handle(found)
-                guard let why = DamagedMedia.stopped(at: found) else { throw error }
-                throw EditError(why)
+                try await named(p)
+                throw error
             }
         }
+    }
+
+    /// An export that stopped: when a damaged file did it, it is put out of the way and named, so the next try goes through.
+    private static func named(_ p: Project) async throws {
+        let found = await DamagedMedia.find(in: p, near: nil, seconds: 30)
+        try Task.checkCancellation()
+        DamagedMedia.handle(found)
+        if let why = DamagedMedia.stopped(at: found) { throw EditError(why) }
     }
 
     /// `note`: what it waits for or does again, "" when there is nothing to say.
