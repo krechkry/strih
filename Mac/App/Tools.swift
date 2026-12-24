@@ -348,7 +348,7 @@ extension Session {
         case .zoom: looks.contains { $0.autoZoom != nil }
         case .area: pickedLayers.contains { $0.isAdjustment && $0.area != nil }
         case .track: isFollowing
-        case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } }
+        case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } || l.effects.hasCurves || l.effects.hasHSL }
         case .filters: looks.contains { $0.filter != nil }
         case .effects: looks.contains { !$0.fxs.isEmpty }
         case .transition: pickedClips.contains { $0.cut != nil } || chosenCut?.cut != nil
@@ -369,7 +369,7 @@ extension Session {
     }
     /// Where a picture is when nobody has moved it. (A drawn GIF comes smaller.)
     func usual(_ id: UUID) -> ClipTransform { var t = ClipTransform(); if let o = p.overlays.first(where: { $0.id == id }) { t.scale = o.usualScale }; return t }
-    static let light: [LookParam] = [.exposure, .contrast, .saturation, .temperature, .tint, .highlights, .shadows], film: [LookParam] = [.clarity, .bloom, .halation, .vignette, .grain]
+    static let light: [LookParam] = [.exposure, .contrast, .saturation, .temperature, .tint, .highlights, .shadows], film: [LookParam] = [.clarity, .texture, .bloom, .halation, .vignette, .aberration, .grain]
 
     /// Everything selected is switched off.
     var isPickedOff: Bool {

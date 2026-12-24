@@ -9,7 +9,7 @@ struct StageHost: NSViewRepresentable {
     var lens: Lens?
     func makeNSView(context: Context) -> StageView { StageView(s, lens) }
     func updateNSView(_ v: StageView, context: Context) {
-        _ = (s.picked, s.p, s.guides, s.track, s.tab, lens?.zoom, lens?.x, lens?.y)
+        _ = (s.picked, s.p, s.guides, s.track, s.tab, s.page, lens?.zoom, lens?.x, lens?.y)
         _ = (s.follow?.phase, s.follow?.box, s.follow?.live)
         v.mode = s.inPicture
         v.whole = picture
@@ -514,7 +514,8 @@ final class StageView: NSView {
 
     private var modeHand: PictureHand?, inHand: PictureHand?
     private lazy var areaHand = AreaHand(s: s)
-    private var hand: PictureHand? { modeHand ?? inHand ?? (s.shownArea == nil ? nil : areaHand) }
+    private lazy var censorHand = CensorHand(s: s)
+    private var hand: PictureHand? { modeHand ?? inHand ?? (CensorHand.shown(s) != nil ? censorHand : s.shownArea == nil ? nil : areaHand) }
     private func press(_ e: NSEvent) -> Press { Press(clicks: e.clickCount, shift: e.modifierFlags.contains(.shift), exact: e.modifierFlags.contains(.command)) }
     private func handMoved() { window?.invalidateCursorRects(for: self); needsMarks() }
     private func drawHand(_ h: PictureHand) {
