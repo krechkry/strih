@@ -33,6 +33,7 @@ NEW IN MAC 2.0
 - Folders in the Footage panel: under each other and in each other, in the list and in pictures. Drag footage in, make a folder from what is selected, or drop a folder from the Finder and it keeps its structure. The project remembers what is open.
 - Sort in one click: talking, b-roll, photos, music, sound effects, ambience and voice go into folders, and downloaded sounds called by numbers get a name you understand, like "Whoosh" or "Music, calm, piano". You see everything first and can leave anything out. Works offline, files on the disk never change, and it is all one step back.
 - Claude can tidy the footage too: it makes folders, moves and names many things at once by what is in them. What you put somewhere or named by hand stays yours.
+- Taking footage out of a project can be undone. Select all works in the Footage panel, and Enter renames footage and folders.
 - Three quick ways to start: captions for a video, a reel from your footage, clips from an interview. Drop a video anywhere and the app asks what to do with it.
 - Captions in one click, with a wall of styles, your own styles, find and replace, and cutting the video by its text.
 - Music with beats, voice cleaning, LUTs and colors, effects and transitions from the iPhone.
@@ -74,6 +75,7 @@ NOVÉ V MACU 2.0
 - Složky v panelu Záběry: pod sebou i v sobě, v seznamu i v náhledech. Záběry do nich přetáhneš, z označených uděláš složku jedním příkazem a složka z Finderu si nechá svoje členění. Projekt si pamatuje, co je rozbalené.
 - Roztřídit jedním klikem: mluvené, ilustrační, fotky, hudba, zvukové efekty, atmosféry a hlas jdou do složek a stažené zvuky s nesmyslnými čísly dostanou jméno, kterému rozumíš, třeba "Švih" nebo "Hudba, klidná, klavír". Nejdřív všechno vidíš a cokoliv můžeš vynechat. Funguje bez internetu, soubory na disku se nemění a celé je to jeden krok zpět.
 - Záběry umí uklidit i Claude: založí složky, přesune a pojmenuje hodně věcí najednou podle toho, co v nich je. Co jsi zařadil nebo pojmenoval ručně, to nechá být.
+- Vyřazení záběru z projektu jde vrátit. Vybrat vše funguje i v panelu Záběry a Enter přejmenuje záběr i složku.
 - Tři rychlé začátky: titulky k videu, reelsko ze záběrů, klipy z rozhovoru. Video pustíš kamkoliv do okna a appka se zeptá, co s ním.
 - Titulky jedním klikem, stěna stylů, vlastní styly, najít a nahradit a stříhání videa podle textu.
 - Hudba s rytmem, čištění hlasu, LUT a barvy, efekty a přechody z iPhonu.

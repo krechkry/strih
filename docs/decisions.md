@@ -11,6 +11,9 @@ Krystof: "potřeboval bych rozhodně složky, podobně jako v DaVinci", "aby mi 
 - Přejmenuje se jen zvuk, jehož jméno nic neříká (číslice, "download (12)", "Track07"). Videa a fotky si jména nechají, čísla z kamery jsou k něčemu.
 - Co člověk zařadil nebo pojmenoval sám, na to tlačítko ani Claude nesahá. Claude smí, jen když mu o to člověk výslovně řekne.
 - Hlas a mluvené záběry se pojmenují podle toho, co se v nich říká, ne podle toho, kdo to je. Jméno člověka appka neodhaduje.
+- Složky z Finderu a vlastní složky člověka se do třídění berou, jen když je v přehledu zaškrtne. Složka, která tím zůstane prázdná, zmizí, vrátí se krokem zpět.
+- Zvuk, který appka nepozná, nedostane vymyšlené jméno. Leží ve složce Bez jména.
+- Vyřazení záběru z projektu jde vrátit. Dřív to byla jediná věc v panelu bez kroku zpět.
 - Bez vlastních pravidel a chytrých složek. Nejdřív ať je jasné, že stačí tohle.
 
 ## 2026-12-24: Mac 2.0, označený úsek In a Out (Mac / 2.0 / 10)

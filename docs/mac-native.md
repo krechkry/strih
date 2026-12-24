@@ -83,8 +83,11 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 ## Složky a roztřídění (2026-12-24)
 - **Složky** (`Mac/App/Folders.swift`, pravidla `Mac/Edit/Shelf.swift`) jsou pod sebou, rozbalovací a i v sobě, v seznamu i v náhledech. Při posouvání zůstává nahoře jméno složky, ve které člověk zrovna je. S Option se otevře nebo zavře i všechno uvnitř.
 - Přetáhnout jde jeden i víc označených záběrů, celá složka i soubory z Finderu rovnou do složky. Zavřená složka se nad ní za chvilku otevře, seznam se u kraje sám posouvá. Složka z Finderu si nechá svoje členění.
-- Řazení platí uvnitř složek. Filtr, "ve videu ještě není" a hledání ukážou složky, ve kterých něco našly, a počítají jen to nalezené.
-- **Roztřídit** (`Mac/App/SortCard.swift`) otevře přehled: co kam půjde, proč, a jak se to přejmenuje. Zvuk jde rovnou pustit, u každé věci jde vybrat jinou složku, nechat staré jméno nebo ji vynechat. Projekt se změní až po potvrzení a je to jeden krok zpět. Jde třídit celý projekt, jen označené, nebo jen vnitřek jedné složky.
+- Řazení platí uvnitř složek. Složky zvuků, které založilo Roztřídit, jdou podle jména, dokud si člověk nevybere jiné řazení. Filtr, "Nepoužité" a hledání otevřou složky, ve kterých něco našly, a počítají jen to nalezené.
+- Klik na jméno složku označí a otevře, klik na šipku ji jen otevře a označené záběry nechá označené. S Cmd jde označit víc složek a přetáhnout je najednou. Enter přejmenuje, Backspace smaže složku a záběry z ní jdou o úroveň výš. Cmd+A platí tam, kde je něco označené: v panelu, nebo na timeline.
+- Vyřazení záběru z projektu (Backspace na záběru) je krok zpět jako všechno ostatní. Záběr zůstane zapsaný ve stavu projektu (`Shelf.gone`), jen není vidět, soubor na disku zůstává.
+- **Roztřídit** (`Mac/App/SortCard.swift`) otevře přehled: co kam půjde, proč, a jak se to přejmenuje. Zvuk jde rovnou pustit, u každé věci jde vybrat jinou složku, nechat staré jméno nebo ji vynechat. Projekt se změní až po potvrzení a je to jeden krok zpět. Jde třídit celý projekt, jen označené, nebo jen vnitřek jedné složky. Do složek, které si člověk naplnil sám nebo přinesl z Finderu, sahá jen po zaškrtnutí nahoře v přehledu.
+- Krátké zvuky, u kterých appka nepozná, co to je, jdou do "Zvukové efekty / Bez jména". Mezi pojmenovanými by jen překážely.
 - Podruhé to doplní jen nové věci. Čeho se dotkl člověk, to zůstane.
 - **Claude** má nástroj `organize`: bez úprav vypíše složky a ke každé věci délku, co je slyšet, co se říká a co by udělalo tlačítko. S úpravami jich udělá hodně najednou, všechny, nebo žádnou. V panelu Claude je to jedna věc s tlačítkem Vrátit.
 
@@ -101,7 +104,7 @@ Pravidlo pro celé okno: **vlevo vybíráš, vpravo nastavuješ, lišta je cesta
 
 Zvukové efekty a jejich podsložka Atmosféry se počítají jako jedna složka, hranice mezi nimi není ostrá. Nejslabší jsou ruchy z ateliéru: šíp, meč a vrzání dřeva slyší systém jako dveře. Výstřel si plete s ohňostrojem a odpal rakety s bouřkou. Proto se před potvrzením dá každý zvuk pustit.
 
-Rychlost na Mac Studiu: 216 zvuků poslechne za pár vteřin. Posouvání panelu s 273 záběry: snímek je hotový za 4 ms, z 800 snímků žádný nepřekročil 16,7 ms (`glide` ve zkušebním skriptu, zrychlený překlad).
+Rychlost na Mac Studiu: 216 zvuků poslechne za 11 vteřin, i když vedle běží příprava záběrů. Posouvání panelu s 273 záběry: snímek je hotový za 4 ms, z 800 snímků žádný nepřekročil 16,7 ms (`glide` ve zkušebním skriptu, zrychlený překlad). Když na pozadí běží příprava záběrů, trvá déle 13 snímků z 1800.
 
 ## Claude v okně
 - Dokud není připojený, tlačítko v okně není, jen klidný řádek na startu a v nastavení. Panel říká pravdu o tom, co z Macu odchází.
