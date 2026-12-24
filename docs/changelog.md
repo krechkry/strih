@@ -28,8 +28,19 @@ NEW IN MAC 2.0
 - Captions for what you choose: the whole video, the marked part, or the selected clips. New captions replace only the lines there, your corrections elsewhere stay.
 - Transitions by hand: click a cut and press + Transition, or use the right button on it. The transition lies over the cut exactly as long as it is, pull its edge and watch the picture change.
 - Keyframes on the timeline: drag the diamonds in time, one or several at once, and show them on every clip if you want.
+- Voiceover: press R, count 3, 2, 1 and speak while the video plays. Pick your microphone, watch how loud you are, do it once more or throw it away.
+- BPM: a grid of beats and bars over the whole timeline, taken from your music, typed in or tapped. Cuts, texts and sounds catch at it.
+- Audio FX: sixteen effects and Autotune for any voice or sound, from echo to a mosquito. Wait over one with the mouse and you hear it before you put it on.
+- The sound library in tiles and kinds, with favorites, and who made each sound.
+- A voice made new as if it was recorded up close, sounds faster, slower and backwards, volume up to 32 dB, and an Auto Mix that shows what it heard and lets you correct it.
 - The speed curve is drawn right on the clip, with words where it slows down and speeds up, and you can pull its points there.
 - Slip on the timeline: press T and drag inside a clip. The clip stays, what plays in it moves, and you see its first and last frame. It works for sound too.
+- Stacks: select any two things or more and press Cmd G. Clips, texts and pictures then move, trim, split and copy as one clip, and colors, filters, effects, speed, crop, AutoZoom, masks and volume work on all of it. A double click opens a Stack, Esc closes it. Stacks from the iPhone look and work the same.
+- Copy everything you set: Cmd C on one clip, Option Cmd V on others, and choose what goes over. It works from anything to anything, clips, photos, texts, Stacks and sounds, on many at once, with keyframes too.
+- Exact lengths: double click the edge of a clip and write how long it should be. In Speed you can write the length and the speed is counted for you, now up to 100x.
+- Snapping is as strong and as exact as on the iPhone. Clips sit on each other with no gap of a single frame.
+- Paste from other apps: files from Finder, a picture or a text go right on the timeline.
+- Transitions have all their settings: direction, sound, blur and the rest, and two new ones, Pop and Subject Slide Down. New shapes 4:3 and cinema 2.39:1.
 - Zoom into the picture with a pinch or Cmd and the wheel, down to single pixels.
 - The tools you know from the iPhone, with the same icons, names and order, between the picture and the timeline. Move the mouse over a group and it opens.
 - Crop in the picture, Chroma Key, person mask, freeze, reverse, duplicate, speed curves, motion blur, Remove silence, Slip, adjustment layers and keyframes, the same as on the iPhone.
@@ -98,8 +109,19 @@ NOVÉ V MACU 2.0
 - Titulky pro to, co si vybereš: celé video, označený úsek, nebo vybrané klipy. Nové titulky nahradí jen řádky v něm, tvoje opravy jinde zůstanou.
 - Přechody rukou: klikni na střih a zmáčkni + Přechod, nebo na něj klikni pravým tlačítkem. Přechod leží přes střih přesně tak dlouhý, jak je, zatáhni za jeho okraj a dívej se, jak se obraz mění.
 - Keyframy na timeline: kosočtverce se posouvají myší v čase, jeden nebo víc najednou, a když chceš, ukážou se na všech klipech.
+- Nahrát hlas: zmáčkni R, odpočítá se 3, 2, 1 a mluvíš, zatímco video hraje. Vybereš mikrofon, vidíš, jak jsi nahlas, a nahrávku můžeš udělat znovu nebo zahodit.
+- BPM: mřížka dob a taktů přes celou timeline, podle hudby, napsaná nebo vyťukaná. Střihy, texty a zvuky se na ni chytají.
+- Audio FX: šestnáct efektů a Autotune na hlas i zvuk, od ozvěny po komára. Počkej na efektu myší a uslyšíš ho dřív, než ho zapneš.
+- Knihovna zvuků v dlaždicích a podle druhů, s oblíbenými a s autorem každého zvuku.
+- Vylepšit hlas, jako by byl nahraný zblízka, zvuk rychleji, pomaleji i pozpátku, hlasitost do 32 dB a Auto mix, který ukáže, co slyšel, a jde opravit.
 - Rychlostní křivka je nakreslená přímo na klipu, s popisky, kde zpomaluje a kde zrychluje, a její body jdou tahat rovnou tam.
 - Slip na timeline: zmáčkni T a táhni uvnitř klipu. Klip zůstane, posune se to, co v něm hraje, a vidíš první a poslední snímek. Platí to i pro zvuk.
+- Skupiny (na iPhonu Stack): vyber dvě a víc věcí a zmáčkni Cmd G. Klipy, texty a obrázky se pak posouvají, zkracují, dělí a kopírují jako jeden klip a barvy, filtry, efekty, rychlost, ořez, AutoZoom, masky i hlasitost platí pro celou. Dvojklik skupinu otevře, Esc zavře. Skupiny z iPhonu vypadají a fungují stejně.
+- Kopírování všeho, co na klipu nastavíš: Cmd C na jednom, Option Cmd V na dalších a vybereš, co se má přenést. Jde to z čehokoliv na cokoliv, klipy, fotky, texty, skupiny i zvuky, na víc věcí najednou a i s keyframy.
+- Přesné délky: dvojklik na okraj klipu a napíšeš, jak má být dlouhý. V Rychlosti jde napsat délka a rychlost se dopočítá, nově až do 100x.
+- Přichytávání je stejně silné a přesné jako na iPhonu. Klipy na sebe sednou bez mezery na jeden snímek.
+- Vkládání z jiných appek: soubory z Finderu, obrázek nebo text jdou rovnou na timeline.
+- Přechody mají všechna nastavení: směr, zvuk, rozmazání a další, a přibyly dva, Pop a Subject Slide Down. Nové tvary 4:3 a filmový 2.39:1.
 - Přiblížení obrazu prsty nebo Cmd a kolečkem, až na jednotlivé body.
 - Nástroje, které znáš z iPhonu, se stejnými ikonami, jmény a pořadím, mezi obrazem a timeline. Najeď myší na skupinu a rozbalí se.
 - Ořez přímo v obraze, Chroma Key, maska člověka, zmrazení, pozpátku, duplikování, křivky rychlosti, motion blur, Odstranit ticho, Slip, vrstva úprav a keyframy, stejně jako na iPhonu.

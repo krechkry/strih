@@ -9,6 +9,25 @@ Krystof: "několik efektů nemá všechny nastavení jako má iphone (...) porov
 - Po přidání efektu se vpravo otevře jeho nastavení. Dřív zůstala otevřená Transformace a efekt vypadal, že nastavení nemá.
 - Schválně jinak zůstává Maska: na Macu začíná s rozmazaným pozadím, protože Mac nekreslí obrys člověka a bez toho by po zapnutí nebylo nic vidět.
 
+## 2026-12-24: Mac 2.0, skupiny a kopírování vlastností (Mac / 2.0 / 13, build 6)
+- Pravidla skupiny jsou z iPhonu: skupina ve skupině není, s klipy drží na první stopě, zvuky a titulky do ní nejdou. Soubor je stejný, projekt chodí oběma směry.
+- Zavřená skupina je jedna věc. Co do ní člověk pustí, zůstane samo a skupina se tam rozdělí, jinak by klip zmizel uvnitř a nebylo by vidět proč. V otevřené se přidá. Appka to řekne.
+- Klip odtažený od ostatních z otevřené skupiny odejde a je dlouhý jako předtím. Klipy, které leží mezi, se do skupiny samy nepřidají.
+- Která skupina je otevřená, není krok zpět a neukládá se do projektu.
+- Vložit vlastnosti napřed ukáže výsledek v obraze a zaškrtne jen to, co má zdroj jinak než nový klip. Vzhled i pohyb jdou z čehokoliv na cokoliv.
+- Audio FX se kopírují zvlášť od vyčištěného hlasu, stejně jako na iPhonu.
+- Rozvržení (Layouts) z iPhonu jsou vodítka pro sociální sítě, ne víc obrazů naráz. Závěrečná karta patří k exportu, na timeline nic nepřibylo.
+
+## 2026-12-24: Mac 2.0, zvuk jako na iPhonu (Mac / 2.0 / 15, build 6)
+Krystof chce na Macu stejné možnosti, rozsahy a výchozí hodnoty jako v 1.5.2 a 1.6.
+- Mikrofon poslouchá, jen když je Nahrát hlas otevřené a vidět. Export, roztřídění, zavření okna i konec appky ho vypnou, rozdělaná nahrávka zůstane.
+- Mikrofon sluchátek přes Bluetooth se sám nevybere, když je tu jiný. Zhoršil by i zvuk videa.
+- Znovu nahradí nahrávku až ve chvíli, kdy je nová hotová, a je to jeden krok zpět. Kdo si to v odpočtu rozmyslí, o nic nepřijde.
+- Mřížka projektu má přednost před značkami hudby, stejně jako na iPhonu.
+- Vypnutí Auto mixu vrátí hlasitosti, jaké byly před prvním vyrovnáním, jako na iPhonu. Dřív na Macu zůstaly.
+- Audio FX jde na Macu slyšet už při najetí myší, bez zásahu do projektu. Na iPhonu to nejde, prst nenajíždí.
+- Průběh hlasitosti s body v čase není ani na iPhonu, takže se nestavěl.
+
 ## 2026-12-25: Mac 2.0, titulky, texty a GIFy (Mac / 2.0 / 16)
 - Titulky na jeden řádek nespojují konec věty se začátkem další, i když je řádek pak kratší. Výjimka: slovo, které by jen probliklo (pod 0,3 s), zůstane u věty za ním. Platí pro iPhone, Mac i Android, titulky na dva řádky se nemění.
 - Překlad je stejný motor jako na iPhonu (modely Mozilly na Macu), žádný server. Stahuje se jen po kliknutí na tlačítko s velikostí. Claude jazyk stáhnout nesmí, řekne si o to člověku.

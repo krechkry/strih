@@ -304,7 +304,7 @@ extension Project {
 
     /// What an edit did besides what was asked for, the window says it in a sentence: things that gave way to another
     /// track, and tracks where something stayed. Not a part of the project.
-    struct Aside: Equatable { var gone = Set<UUID>(), stayed = Set<Int>() }
+    struct Aside: Equatable { var gone = Set<UUID>(), stayed = Set<Int>(), parted = false, fell = false }
     nonisolated(unsafe) static var aside = Aside()
 
     /// Which of the things on one track go along with a step (`go`), and which lie in the way of what comes (`off`).
@@ -443,6 +443,8 @@ extension Project {
     /// itself always closes. `alone`: only on their own tracks.
     mutating func takeOut(_ ids: Set<UUID>, close: Bool, alone: Bool = false) {
         if close, !alone, let gone = rigPlaces(ids) { return cutThrough(gone) }
+        // (empty places inside a whole Stack go with it)
+        let ids = close ? ids.union(gapsInside(ids)) : ids
         let was = self, pic = picture, ear = soundLanes
         var shut: [(step: Step, from: Double)] = []
         func add(_ r: ClosedRange<Double>, _ lane: Int, _ sound: Bool = false) {
@@ -634,6 +636,9 @@ extension Project {
         }
         if copy != nil { stackCopies(of: whole, name) }
     }
+    private func gapsInside(_ ids: Set<UUID>) -> Set<UUID> {
+        stacks.isEmpty ? [] : Set(stacks.filter { s in let own = clips.filter { s.clipIDs.contains($0.id) && !$0.isGap }; return !own.isEmpty && own.allSatisfy { ids.contains($0.id) } }.compactMap(stackRange).flatMap { clips[$0].filter(\.isGap).map(\.id) })
+    }
     private func clipStart(at id: UUID) -> Double? { index(id).map { clipStarts[$0] } }
     private mutating func tuckPieces(_ ids: Set<UUID>, after prev: UUID? = nil, before next: UUID?, on lane: Int, up: Int, copy: UUID? = nil) {
         let was = picture
@@ -643,7 +648,7 @@ extension Project {
         let u = max(up, 1 - low)
         if copy == nil { Self.hand?.ids.formUnion(ids) }
         if copy == nil, u == 0, was.lanes[1]?.allSatisfy({ if case .clip = $0 { true } else { false } }) == true, mine.allSatisfy({ if case .clip = $0.piece { true } else { false } }) {
-            let rest = clips.filter { !ids.contains($0.id) }
+            let ids = ids.union(gapsInside(ids)), rest = clips.filter { !ids.contains($0.id) }
             var to: UUID? = next
             if let p = prev, let k = rest.firstIndex(where: { $0.id == p }) { to = k + 1 < rest.count ? rest[k + 1].id : nil }
             reorder(ids, before: to)

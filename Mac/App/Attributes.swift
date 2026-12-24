@@ -55,7 +55,7 @@ struct Attributes {
     var there: Set<Attribute> {
         var out: Set<Attribute>
         switch from {
-        case .sound: return [.volume, .speech, .audioFX, .fades]
+        case .sound: return [.speed, .volume, .speech, .audioFX, .fades]
         case .text: out = [.transform, .zoom, .composite, .colors, .effects, .anim, .style]
         case .layer: out = [.composite, .colors, .filter, .effects, .anim]
         case .picture: out = [.transform, .crop, .zoom, .composite, .colors, .filter, .effects, .mask, .key, .anim]
@@ -75,7 +75,7 @@ extension Project {
             var c = Clip(mediaFile: a.file, sourceDuration: 1)
             (c.volume, c.speech, c.audioFX) = (a.volume, a.speech, a.audioFX)
             var x = Attributes(from: .sound, media: a.file, looks: Looks(c))
-            (x.fades, x.speed) = (a.fades, (1, nil, true, false))
+            (x.fades, x.speed) = (a.fades, (a.speed, nil, true, false))
             return x
         }
         guard let l = looks([id], at: t).first else { return nil }
@@ -104,7 +104,7 @@ extension Project {
         some.intersection(a.there).filter { takes(a, $0, on: id) }
     }
     private func takes(_ a: Attributes, _ k: Attribute, on id: UUID) -> Bool {
-        if audio.contains(where: { $0.id == id }) { return [.volume, .speech, .audioFX, .fades].contains(k) }
+        if audio.contains(where: { $0.id == id }) { return [.volume, .speech, .audioFX, .fades].contains(k) || k == .speed && a.speed?.curve == nil }
         // (a mask painted by hand fits only the footage it was painted on)
         func painted(_ media: String?) -> Bool { a.looks.mask.map { $0.kind.painted && $0.picks != nil && media != a.media } ?? false }
         if let s = stack(named: id) {
@@ -138,7 +138,7 @@ extension Project {
         case .style: return o.isText
         case .volume: return o.kind.isVideo
         case .composite, .colors, .anim: return true
-        case .audioFX: return o.kind.isVideo
+        case .audioFX: return o.hasSound
         case .blur, .speed, .speech, .fades, .cut: return false
         }
     }
@@ -151,6 +151,7 @@ extension Project {
             guard !k.isEmpty else { continue }
             if let n = audio.firstIndex(where: { $0.id == id }) {
                 if k.contains(.volume) { audio[n].volume = a.looks.volume }
+                if k.contains(.speed), let v = a.speed { soundSpeed([id], v.constant) }
                 if k.contains(.speech) { audio[n].speech = SpeechFX.voiceCopy(a.looks.speech, onto: audio[n].speech) }
                 if k.contains(.audioFX) { (audio[n].audioFX, audio[n].speech) = (a.looks.audioFX, SpeechFX.tuneCopy(a.looks.speech, onto: audio[n].speech)) }
                 if k.contains(.fades), let f = a.fades { (audio[n].fadeIn, audio[n].fadeOut) = (f.in > 0.001 ? f.in : nil, f.out > 0.001 ? f.out : nil) }
@@ -176,7 +177,6 @@ extension Project {
                 (s.x, s.y, s.rotation) = (overlays[n].style.x, overlays[n].style.y, overlays[n].style.rotation)
                 overlays[n].style = s
             }
-            pose(id, k.filter(\.moves), a, moving: moving, stretch: stretch)
             if k.contains(.blur), let b = a.blur {
                 editClips([id]) { ($0.motionBlurOn, $0.motionBlur, $0.blurDirection) = (b.on, b.amount, b.way) }
                 editStacks([id]) { ($0.motionBlurOn, $0.motionBlur, $0.blurDirection) = (b.on, b.amount, b.way) }
@@ -191,6 +191,8 @@ extension Project {
                 }
             }
             if k.contains(.cut) { try setCut(id, a.cut) }
+            // (last: a move keeps its pace whatever the speed is now)
+            pose(id, k.filter(\.moves), a, moving: moving, stretch: stretch)
         }
     }
 

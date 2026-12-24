@@ -109,10 +109,39 @@ final class AttributesTests: XCTestCase {
         var q = try pasted(p, c[0], [c[1]], [.speed])
         XCTAssertEqual(q.clips[1].duration, 20, accuracy: 0.001)
         XCTAssertEqual(q.duration, p.duration + 10, accuracy: 0.001)
+        // a sound plays as fast too
+        q = try pasted(p, c[0], [p.audio[0].id], [.speed])
+        XCTAssertEqual(q.audio[0].speed, 0.5)
+        // a move goes at its pace whatever the speed was
+        var fast = p
+        fast.clips[0].speed = 2
+        fast.addKey(c[0], at: 0, key: UUID()); fast.addKey(c[0], at: 1, key: UUID())
+        fast.eachLook([c[0]], at: 1) { $0.transform.scale = 2 }
+        q = try pasted(fast, c[0], [c[2]], [.speed, .transform])
+        let start = q.clipStart(c[2])!
+        XCTAssertEqual(q.keyMarks(c[2]).map { $0.at - start }.last ?? 0, 1, accuracy: 0.001)
         try p.setCut(c[1], CutTransition())
         XCTAssertTrue(try XCTUnwrap(p.attributes(of: c[1], at: 0)).own.contains(.cut))
         q = try pasted(p, c[1], [c[2], c[0]], [.cut])
         XCTAssertNotNil(q.clips[2].cut)
         XCTAssertNil(q.clips[0].cut, "nothing comes before the first one")
+    }
+
+    /// Audio FX go to clips, sounds and all clips of a Stack; the cleaned voice of the target stays its own.
+    func testSoundEffects() throws {
+        var (p, c, _) = start()
+        p.clips[0].audioFX = [AudioFXItem(.echo)]
+        var clean = SpeechFX(); clean.denoise = 0.5
+        p.clips[1].speech = clean
+        XCTAssertEqual(try XCTUnwrap(p.attributes(of: c[0], at: 0)).own, [.audioFX])
+        var q = try pasted(p, c[0], [c[1], p.audio[0].id])
+        XCTAssertEqual(q.clips[1].audioFX, p.clips[0].audioFX)
+        XCTAssertEqual(q.clips[1].speech, clean)
+        XCTAssertEqual(q.audio[0].audioFX, p.clips[0].audioFX)
+        let id = UUID()
+        try p.stackUp([c[1], c[2]], id: id)
+        q = try pasted(p, c[0], [id])
+        XCTAssertEqual(q.clips.filter { $0.audioFX == p.clips[0].audioFX }.count, 3)
+        XCTAssertEqual(q.attributes(of: id, at: 0)?.own.contains(.audioFX), true)
     }
 }

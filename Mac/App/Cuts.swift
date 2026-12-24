@@ -310,6 +310,7 @@ extension Project {
             guard let k = overlays.firstIndex(where: { $0.id == o.id }) else { continue }
             overlays[k] = a
             overlays.insert(b, at: k + 1)
+            if let n = stacks.firstIndex(where: { $0.layerIDs.contains(o.id) }) { stacks[n].layerIDs.append(b.id) }
             any = true
         }
         for a in audio where ids.contains(a.id) && t > a.start + 0.05 && t < a.end - 0.05 {

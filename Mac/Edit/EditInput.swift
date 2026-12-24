@@ -174,7 +174,7 @@ struct EditInput {
     {"do":"stack","things":["c1","c2","l1"],"as":"intro"} holds clips (with all between them) and layers over them together as one clip, it is called g1; {"do":"unstack","stack":"g1"}; \
     {"do":"stack_look","stack":"g1","opacity":0.8,"zoom":1.1,"x":0,"y":0,"volume":0.5,"speed":2,"filter":"none","adjust":{"exposure":0.1},"effect":"vhs","fade_in":0.5,"fade_out":1} over the whole of it, name only what changes; \
     {"do":"transition","clip":"c4","kind":"fade","length":0.4} into c4 (none, fade, smooth, zoomIn, zoomOut, slideLeft, slideRight, slideUp, slideDown, pop, flash, shake, lightLeak, glitch); \
-    {"do":"in_out","clip":"c1","in":"fade","in_length":0.8} how a clip, a picture or a text ("layer":"l2") comes and goes ("in" and "out": \(MotionAnim.animations.map(\.rawValue).joined(separator: ", "))): fade on the first clip is a start from black, "out":"fade" on the last one an end in black; \
+    {"do":"in_out","clip":"c1","in":"fade","in_length":0.8} how a clip, a picture or a text ("layer":"l2") or a whole Stack ("stack":"g1") comes and goes ("in" and "out": \(MotionAnim.animations.map(\.rawValue).joined(separator: ", "))): fade on the first clip is a start from black, "out":"fade" on the last one an end in black; \
     {"do":"speed","clip":"c3","to":1.5}; {"do":"off","clip":"c3"}; {"do":"on","clip":"c3"}; {"do":"canvas","to":"9:16"}; \
     {"do":"size","to":"1080p","fps":25} what the finished video of this timeline is made in, only when the person asks (720p, 1080p, 1440p, 2160p or "auto", the usual one, mostly 1080p; "fps":"auto" as it was shot); \
     {"do":"tidy"} sorts the timeline into tracks by what things are, from the top: texts and GIFs, adjustments, b-roll, video, then voice, music, sounds. The picture and the sound stay the same. New things find their track by themselves; \
@@ -548,8 +548,9 @@ struct EditInput {
             }
             let a = try way("in"), b = try way("out"), (la, lb) = (try maybe("in_length"), try maybe("out_length"))
             guard a != nil || b != nil || la != nil || lb != nil else { throw EditError("say \"in\", \"out\" or both") }
-            return try (x["layer"] == nil ? await clips(x) : [thing("layer")]).map { id in
-                var n = now.overlays.first { $0.id == id }?.anim ?? now.clips.first { $0.id == id }?.anim ?? AnimPair()
+            let whole = x["stack"] != nil ? "stack" : x["layer"] != nil ? "layer" : nil
+            return try (whole == nil ? await clips(x) : [thing(whole!)]).map { id in
+                var n = now.stacks.first { $0.id == id }?.anim ?? now.overlays.first { $0.id == id }?.anim ?? now.clips.first { $0.id == id }?.anim ?? AnimPair()
                 (n.inAnim, n.outAnim, n.inDur, n.outDur) = (a ?? n.inAnim, b ?? n.outAnim, la ?? n.inDur, lb ?? n.outDur)
                 return .moves(of: id, n)
             }
