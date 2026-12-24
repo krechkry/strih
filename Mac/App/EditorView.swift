@@ -87,10 +87,6 @@ struct TopBar: View {
     @State private var name = ""
     @FocusState private var typing: Bool
 
-    static func shape(_ c: Canvas) -> String {
-        c.aspect < 0.98 ? L("Vertical", "Na výšku") : c.aspect > 1.02 ? L("Horizontal", "Na šířku") : L("Square", "Čtverec")
-    }
-
     var body: some View {
         ZStack {
             DragStrip()
@@ -106,7 +102,6 @@ struct TopBar: View {
                     }
                     Text(s.saved ? L("Saved", "Uloženo") : L("Saving…", "Ukládám…")).font(.system(size: 10.5)).foregroundStyle(Ink.faint)
                 }.padding(.trailing, 4)
-                ShapeMenu(s: s, short: narrow)
                 TimelineTabs(s: s).layoutPriority(-1)
                 if !s.picks.isEmpty || !s.aside.isEmpty {
                     Button { Desk.shared.talkInstead() } label: { if narrow { Image(systemName: "text.quote") } else { Text(L("Clips from the interview", "Klipy z rozhovoru")) } }.buttonStyle(Plain())
@@ -126,61 +121,6 @@ struct TopBar: View {
         naming = false
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !n.isEmpty, n != s.p.name { s.change(L("Rename", "Přejmenovat")) { $0.name = n } }
-    }
-}
-
-struct ShapeMenu: View {
-    let s: Session
-    /// Only the shape, without what it is.
-    var short = false
-    struct Shape: Identifiable { var w: Double; var h: Double; var name: String; var id: String { name } }
-    private var now: String {
-        let c = s.p.canvas
-        return Self.all.first { abs($0.w / $0.h - c.aspect) < 0.005 }?.name ?? TopBar.shape(c)
-    }
-    private var tint: Color { Tool.shape.group.tint }
-    var body: some View {
-        // (not a system menu: the one in the menu bar and Find open it too)
-        Button { s.shaping.toggle() } label: {
-            HStack(spacing: 6) {
-                ToolIcon(tool: .shape, size: 12)
-                if !short { Text(Tool.shape.name) }
-                Pull(text: now).foregroundStyle(Ink.text).padding(.leading, short ? 0 : 2)
-            }.foregroundStyle(tint)
-        }.buttonStyle(Tinted(tint: tint)).fixedSize().help(Tool.shape.note).accessibilityLabel(Tool.shape.name + ", " + now)
-            .popover(isPresented: Binding { s.shaping } set: { s.shaping = $0 }, arrowEdge: .bottom) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(Tool.shape.name).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 5)
-                    ForEach(Self.all) { o in ShapeRow(shape: o, on: o.name == now) { s.shaping = false; s.shape(o.w, o.h) } }
-                }.padding(6).frame(width: 190)
-            }
-    }
-}
-
-/// A button in the color of its group.
-private struct Tinted: ButtonStyle {
-    let tint: Color
-    @State private var over = false
-    func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(.system(size: 13, weight: .medium)).lineLimit(1).padding(.horizontal, 10).frame(height: 28)
-            .background(RoundedRectangle(cornerRadius: 7).fill(tint.opacity(c.isPressed ? 0.28 : over ? 0.2 : 0.11))).overlay(RoundedRectangle(cornerRadius: 7).stroke(tint.opacity(0.35)))
-            .contentShape(Rectangle()).onHover { over = $0 }
-    }
-}
-
-private struct ShapeRow: View {
-    let shape: ShapeMenu.Shape, on: Bool, go: () -> Void
-    @State private var over = false
-    var body: some View {
-        Button(action: go) {
-            HStack(spacing: 9) {
-                let k = 15 / max(shape.w, shape.h)
-                RoundedRectangle(cornerRadius: 2).stroke(on ? Ink.pick : Ink.soft, lineWidth: 1.4).frame(width: shape.w * k, height: shape.h * k).frame(width: 18, height: 18)
-                Text(shape.name).font(.system(size: 13)).foregroundStyle(Ink.text)
-                Spacer(minLength: 0)
-                if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.pick) }
-            }.padding(.horizontal, 8).frame(height: 28).background(RoundedRectangle(cornerRadius: 6).fill(over ? Ink.control : .clear)).contentShape(Rectangle())
-        }.buttonStyle(.plain).onHover { over = $0 }.accessibilityLabel(shape.name).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

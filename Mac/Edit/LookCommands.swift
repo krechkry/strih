@@ -150,6 +150,10 @@ extension Project {
             let dress = nameDress
             canvas = c
             if let dress { dressNames(dress) }
+        case let .size(side, fps):
+            guard side.map({ VideoSize.sides.contains($0) }) ?? true else { throw EditError("the size is \(VideoSize.sides.map { "\($0)p" }.joined(separator: ", ")) or auto") }
+            if let fps { try between(fps, 10, 120, "fps") }
+            pick(size: side, fps: fps)
 
         default: return false
         }

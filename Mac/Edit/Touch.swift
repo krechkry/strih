@@ -82,6 +82,7 @@ extension Project {
         for (id, v) in s0 where s1[id] != v { out.insert(.sound(id)) }
         for id in s1.keys where s0[id] == nil { out.insert(.sound(id)) }
 
+        if videoSize != old.videoSize { out.insert(.project) }
         if canvas != old.canvas || background != old.background || captionTracks.map(\.style) != old.captionTracks.map(\.style)
             || captionTracks.map(\.language) != old.captionTracks.map(\.language) || name != old.name || parts?.map({ [$0.name, String($0.color)] }) != old.parts?.map({ [$0.name, String($0.color)] }) || autoMix?.settings != old.autoMix?.settings { out.insert(.project) }
         return out
@@ -167,7 +168,7 @@ extension EditCommand {
         case let .addSound(_, c, _): [.clip(c, .gone)]
         case let .moveSound(s, c, _): [.sound(s), .clip(c, .gone)]
         case let .sound(s, _), let .deleteSound(s), let .beats(s, _): [.sound(s)]
-        case .captions, .captionStyle, .nameStyle, .canvas: [.project]
+        case .captions, .captionStyle, .nameStyle, .canvas, .size: [.project]
         case let .parts(l): Set(l.map { .clip($0.clip, .gone) })
         case let .over(x): [.clip(x.clip, .gone)]
         case let .clean(l): Set(l.map { .footage($0.media, $0.from, $0.to) })
@@ -204,7 +205,7 @@ extension EditCommand {
         case let .captions(p): Set(p.part.map { [$0.first, $0.last] } ?? [])
         case let .over(x): [x.clip]
         case let .parts(l): Set(l.map(\.clip))
-        case .captionStyle, .nameStyle, .canvas, .mix, .tempo, .tidy, .cameras, .show, .hear, .onCamera, .kind, .clean: []
+        case .captionStyle, .nameStyle, .canvas, .size, .mix, .tempo, .tidy, .cameras, .show, .hear, .onCamera, .kind, .clean: []
         }
     }
 }

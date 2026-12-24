@@ -178,6 +178,7 @@ struct DocText {
         doc.project.tabs.enumerated().map { k, t in
             let v = doc.project.holding(t.id) ?? doc.project
             var l = "\(k + 1). \"\(t.name)\" \(v.canvas.label), \(v.duration.short) s, \(v.clips.filter { !$0.isGap }.count) clips"
+            if let z = v.videoSize?.said { l += ", made in \(z)" }
             if t.id == doc.timeline { l += ", you work on this one" }
             if t.id == open { l += ", the person has it open" }
             if k == 0 { l += ", the one a phone shows" }
@@ -259,6 +260,7 @@ struct DocText {
         case let .over(x): return "\(f(x.media)) \(x.from.short)-\(x.to.short) silent over the talk at \(x.at.short) of \(n(x.clip)) as \(n(x.new))"
         case let .mix(m): return "mix for \(m.settings.target.rawValue)" + (m.only.map { " of \($0.map(n).sorted().joined(separator: ", "))" } ?? "")
         case let .canvas(c): return "canvas \(c.label)"
+        case let .size(side, fps): return "made in \(side.map { "\($0)p" } ?? "the usual size"), \(fps.map { "\(VideoSize.rate($0)) fps" } ?? "fps of the footage")"
         case let .tempo(t): return t.map { "grid of \(ProjectTempo.written($0.bpm)) BPM\($0.on ? "" : " (off)")" } ?? "no grid of beats"
         case let .beats(id, note): return note == nil ? "no beat marks on \(n(id))" : "beat marks on \(n(id))"
         }
