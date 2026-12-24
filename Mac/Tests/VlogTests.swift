@@ -105,7 +105,7 @@ final class VlogTests: XCTestCase {
     func testTheRigIsSaved() throws {
         var p = Project(name: "Podcast")
         XCTAssertNil(try ProjectCoder.encode(p).range(of: Data("\"rig\"".utf8)))
-        p.rig = Rig(Rig.podcast, [.init(file: "a.mov", name: "A"), .init(file: "z.wav", name: "Z", isMic: true)])
+        p.rig = Rig(Rig.podcast, [.init(file: "a.mov", name: "A", length: 60), .init(file: "z.wav", name: "Z", length: 70, isMic: true)])
         p.rig!.parts[1].at = 12.5
         p.rig!.parts[1].rate = 1.00002
         var q = try ProjectCoder.decode(Project.self, from: try ProjectCoder.encode(p))

@@ -38,7 +38,7 @@ enum Start: String, CaseIterable, Identifiable {
         }
     }
     /// More files at once make sense.
-    var takesMore: Bool { self == .reel || self == .vlog }
+    var takesMore: Bool { self == .reel || self == .vlog || self == .podcast }
 }
 
 /// The whole app's state: where the person is, the projects, and what is just coming in.
@@ -184,7 +184,8 @@ final class Desk {
         }
         if start == .vlog { p.rig = Rig(Rig.vlog) }
         if start == .podcast { p.rig = Rig(Rig.podcast) }
-        if start != .blank || film.count == 1 {
+        // (more cameras or a sound of its own: they come to the timeline once it is known how they lie on each other)
+        if start == .podcast, shots.filter({ $0.kind != .photo }).count > 1 {} else if start != .blank || film.count == 1 {
             p.clips = film.map { $0.made() }
             if p.rig != nil, p.canvas.aspect > 1 {
                 // a standing shot in a lying video is seen whole

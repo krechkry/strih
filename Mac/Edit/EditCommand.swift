@@ -73,7 +73,39 @@ enum EditCommand: Codable, Equatable {
     case placeText(layer: UUID, x: Double, y: Double)
     /// Volumes, ducking and the loudness of the whole, as measured.
     case mix(AutoMixState)
+    /// The cameras and microphones of a podcast as they lie on each other, with the clips they are made of. `fresh`: a
+    /// timeline made of them, otherwise the new ones come to those that are there.
+    case cameras([Rig.Part], made: [String: Clip], fresh: Bool)
+    /// Which camera is seen when, in seconds of a recording of the podcast.
+    case show(media: String, [Seen])
+    /// This recording of the podcast is heard, or not.
+    case hear(media: String, Bool)
+    /// Who is on a camera of the podcast: a voice, everybody (`wide`), nobody the app should know about.
+    case onCamera(Int, voice: String?, wide: Bool)
+    /// What kind of video this is ("podcast", "vlog"), so the window offers the steps that belong to it.
+    case kind(String)
+    /// Stretches of the talk that go all at once: pauses, hesitations, sentences said again.
+    case clean([Bit])
+    /// A silent shot over the talk, which goes on under it.
+    case over(Shot)
     case canvas(Canvas)
+
+    struct Seen: Codable, Equatable { var camera: Int, from: Double, to: Double }
+
+    /// A part of a file, in its own seconds.
+    struct Bit: Codable, Equatable { var media: String, from: Double, to: Double }
+
+    struct Shot: Codable, Equatable {
+        var new: UUID
+        var media: String
+        var from: Double, to: Double
+        /// Of the whole file.
+        var length: Double
+        /// It begins at this second of the clip's footage.
+        var clip: UUID
+        var at: Double
+        var like: NewClip?
+    }
 
     struct NewClip: Codable, Equatable {
         var aspect: Double?
@@ -137,6 +169,12 @@ extension Project {
     /// The one place where an edit changes a project. Throws without changing anything.
     mutating func apply(_ command: EditCommand) throws {
         var p = self
+        if try p.changeRig(command) {
+            p.cleanStacks()
+            p.holdParts(since: self)
+            self = p
+            return
+        }
         try p.change(command)
         p.settle(from: self, trimmed: { if case .trim = command { return true } else { return false } }())
         p.holdParts(since: self, carried: { if case let .move(id, _) = command { return [id] } else { return [] } }(), opens: false)
@@ -189,6 +227,18 @@ extension Project {
         if try changeLook(command) { return }
         func finite(_ v: Double, _ name: String) throws { if !v.isFinite { throw EditError("\(name) is not a number") } }
         switch command {
+        case .cameras, .show, .hear, .onCamera: throw EditError("only a podcast with more cameras has them, line_up makes one")   // (done by `changeRig`)
+        case let .kind(k):
+            guard [Rig.podcast, Rig.vlog].contains(k) else { throw EditError("a video is a podcast or a vlog") }
+            if rig?.kind != k { rig = Rig(k) }
+        case let .over(shot): try put(shot)
+        case let .clean(list):
+            guard !list.isEmpty else { throw EditError("there is nothing to clean") }
+            // (what somebody cut out meanwhile is clean already)
+            var did = false
+            for x in list { if x.to - x.from >= EditCommand.shortest - 1e-9, let new = try? cutting(x.media, x.from, x.to) { (clips, did) = (new, true) } }
+            guard did else { throw EditError("nothing of this is on the timeline any more") }
+            guard !clips.isEmpty else { throw EditError("nothing would be left") }
         case let .cut(media, from, to):
             try finite(from, "from"); try finite(to, "to")
             guard to - from >= EditCommand.shortest - 1e-9 else { throw EditError("a cut has to be at least 0.05 s long") }

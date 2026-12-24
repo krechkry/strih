@@ -13,6 +13,7 @@ struct DocText {
     }
 
     func timeline(_ p: Project, captions: Bool = false) -> String {
+        if p.isRigged { return podcast(p, captions: captions) }
         let starts = p.clipStarts
         var out = ["\(p.canvas.label), \(p.duration.short) s, \(p.clips.count) clips. Clip, place on the timeline, footage and the part of it used, words:"]
         for (c, s) in zip(p.clips, starts) {
@@ -31,6 +32,41 @@ struct DocText {
             if c.reversed == nil, c.stack == nil, !c.still { l += words(c.mediaFile, c.inPoint, c.outPoint) }
             out.append(l)
         }
+        return (out + rest(p, captions: captions)).joined(separator: "\n")
+    }
+
+    /// More cameras and microphones: hundreds of pieces of each say the same, so they are told once.
+    private func podcast(_ p: Project, captions: Bool) -> String {
+        let rig = p.rig!, lanes = p.rigLanes, spans = p.rigSpans
+        func f(_ m: String) -> String { doc.spoken.first { $0.media == m }?.name ?? m }
+        var out = ["\(p.canvas.label), \(p.duration.short) s, a podcast: these recordings play the same moments, each on its track. A cut goes through all of them (cut_words and cut with any of them), camera says who is seen:"]
+        for x in rig.parts {
+            guard let at = x.at else { out.append("\(f(x.file)) \"\(x.name)\" \(x.how == Rig.Part.aside ? "left out by the person" : "not found by its sound, not on the timeline")"); continue }
+            let what = x.isMic ? "microphone" : "camera \(x.number)\(x.wide ? ", everybody is in the picture" : x.voice.map { ", on it \(f($0))" } ?? "") on V\(x.number == rig.cameras.first ? 1 : lanes[x.number] ?? x.number)"
+            out.append("\(f(x.file)) \"\(x.name)\" \(what), \(x.heard ? "heard" : "silent")")
+        }
+        let ears = rig.parts.filter { $0.heard && $0.at != nil }
+        out.append("What plays, place on the timeline, footage and words:")
+        for s in spans.prefix(400) {
+            let l = ears.compactMap { e -> String? in
+                let a = max(0, e.own(s.clock)), b = min(e.length, e.own(s.clock + s.length))
+                return b - a > 0.05 ? "\(f(e.file)) \(a.short)-\(b.short)\(words(e.file, a, b))" : nil
+            }
+            out.append("\(s.from.short)-\(s.to.short) " + l.joined(separator: " | "))
+        }
+        if spans.count > 400 { out.append("and \(spans.count - 400) more pieces, words lists what is said in them") }
+        let shots = p.rigShots
+        if rig.cameras.count > 1 { out.append("cameras: " + shots.prefix(300).map { "\($0.from.short) \($0.camera)" }.joined(separator: ", ") + (shots.count > 300 ? " and \(shots.count - 300) more" : "") + " (second of the timeline, camera from there on)") }
+        var q = p
+        let mine = Set(rig.parts.filter { $0.at != nil }.map(\.file))
+        q.overlays.removeAll { p.rigCamera($0, lanes) != nil }
+        q.audio.removeAll { mine.contains($0.file) }
+        return (out + rest(q, captions: captions, whole: p)).joined(separator: "\n")
+    }
+
+    /// Everything but the main track. `whole`: the project when only a part of it is told here.
+    private func rest(_ p: Project, captions: Bool, whole: Project? = nil) -> [String] {
+        var out: [String] = []
         let lane = p.overlayLanes, ear = p.soundLanes
         if !p.overlays.isEmpty || !p.audio.isEmpty { out.append(tracks(p, lane, ear)) }
         if p.parts != nil { out.append("parts of the video: " + p.partSpans.map { "\"\($0.part.name)\" \($0.part.start.short)-\($0.end.short) \($0.part.colorName)" }.joined(separator: ", ")) }
@@ -51,13 +87,13 @@ struct DocText {
         if let m = p.autoMix {
             let behind = m.sources.filter { $0.isClip && $0.category == .effects }.map { doc.name($0.id) }
             let some = m.part == nil ? "" : ", only a part of the video: \(p.mixed(by: m).map { doc.name($0.id) }.joined(separator: ", "))"
-            out.append("mixed for \(m.settings.target.rawValue)\(some)\(m.ducks.first.map { ", music \($0.depthDB.short) dB lower under speech" } ?? "")\(behind.isEmpty ? "" : ", in the background \(behind.joined(separator: ", "))")\(p.mixIsOld ? " (the sound changed since)" : "")")
+            out.append("mixed for \(m.settings.target.rawValue)\(some)\(m.ducks.first.map { ", music \($0.depthDB.short) dB lower under speech" } ?? "")\(behind.isEmpty ? "" : ", in the background \(behind.joined(separator: ", "))")\((whole ?? p).mixIsOld ? " (the sound changed since)" : "")")
         }
         for (k, t) in p.captionTracks.enumerated() {
             out.append("caption track \(k + 1): \(t.language), \(t.cues.count) lines, size \(t.style.size.short3), y \(t.style.y.short), up to \(t.style.lines) rows of \(t.style.maxChars) letters. \" / \" is a new row")
             if captions { for q in t.cues { out.append("\(doc.name(q.id)) \(q.start.short)-\(q.end.short) \"\(q.text.replacingOccurrences(of: "\n", with: " / "))\"") } }
         }
-        return out.joined(separator: "\n")
+        return out
     }
 
     /// The tracks as the person sees them: from the top, with the names at their heads.
@@ -163,6 +199,13 @@ struct DocText {
         case let .captionStyle(t, _, _): return "style of caption track \(t + 1)"
         case let .textStyle(id, _): return "style of \(n(id))"
         case let .placeText(id, x, y): return "\(n(id)) at x \(x.short), y \(y.short)"
+        case let .cameras(p, _, _): return "line up by the sound: " + p.map { $0.at == nil ? "\(f($0.file)) not found" : "\(f($0.file)) \($0.isMic ? "microphone" : "camera") \($0.number)" }.joined(separator: ", ")
+        case let .show(m, l): return "cameras: " + l.prefix(8).map { "\($0.camera) at \(f(m)) \($0.from.short)-\($0.to.short)" }.joined(separator: ", ") + (l.count > 8 ? " and \(l.count - 8) more" : "")
+        case let .hear(m, on): return "\(f(m)) \(on ? "is heard" : "is muted")"
+        case let .onCamera(k, v, wide): return "on camera \(k): \(wide ? "everybody" : v.map { m in doc.spoken.first { $0.media == m }?.name ?? m } ?? "nobody in particular")"
+        case let .kind(k): return "this is a \(k)"
+        case let .clean(l): return "take out \(l.count) stretches of the talk, \(l.reduce(0) { $0 + $1.to - $1.from }.short) s together"
+        case let .over(x): return "\(f(x.media)) \(x.from.short)-\(x.to.short) silent over the talk at \(x.at.short) of \(n(x.clip)) as \(n(x.new))"
         case let .mix(m): return "mix for \(m.settings.target.rawValue)" + (m.only.map { " of \($0.map(n).sorted().joined(separator: ", "))" } ?? "")
         case let .canvas(c): return "canvas \(c.label)"
         }
