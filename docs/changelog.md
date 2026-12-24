@@ -16,6 +16,8 @@ NEW IN MAC 2.0
 - One job is one undo step, and there is always a version to go back to.
 - A real Mac app, made for the Mac: a calm window with footage on the left, the picture in the middle, settings on the right and a classic timeline below.
 - A timeline like in a cutting room: V1, V2, V3 and A1, A2. Any clip, photo or text goes on any track and back, copies with Option, gaps are normal, and every track can be hidden, muted, soloed or locked.
+- Tidy up the tracks: one click sorts texts, B-roll, voice, music and sounds into their own tracks. The picture and the sound stay exactly the same, and one step back returns everything.
+- Parts of the video: a colored strip over the timeline with your intro, interview or end. Click one to jump there, and paste them on YouTube as chapters.
 - Transitions by hand: click a cut and press + Transition, or use the right button on it. The transition lies over the cut exactly as long as it is, pull its edge and watch the picture change.
 - Keyframes on the timeline: drag the diamonds in time, one or several at once, and show them on every clip if you want.
 - The speed curve is drawn right on the clip, with words where it slows down and speeds up, and you can pull its points there.
@@ -50,6 +52,8 @@ NOVÉ V MACU 2.0
 - Celý úkol je jeden krok zpět a vždycky je verze, ke které se dá vrátit.
 - Opravdová appka pro Mac: klidné okno, vlevo záběry, uprostřed obraz, vpravo nastavení a dole klasická timeline.
 - Timeline jako ve střižně: V1, V2, V3 a A1, A2. Klip, fotka i text jde na kteroukoliv stopu a zpátky, s Option jako kopie, mezery jsou normální a každou stopu jde skrýt, ztlumit, pustit samotnou nebo zamknout.
+- Uklidit stopy: jedním kliknutím se texty, ilustrační záběry, komentář, hudba a zvuky srovnají na vlastní stopy. Obraz i zvuk zůstanou úplně stejné a jeden krok zpět všechno vrátí.
+- Části videa: barevný proužek nad timeline s úvodem, rozhovorem nebo závěrem. Kliknutím na část skočíš a na YouTube je vložíš jako kapitoly.
 - Přechody rukou: klikni na střih a zmáčkni + Přechod, nebo na něj klikni pravým tlačítkem. Přechod leží přes střih přesně tak dlouhý, jak je, zatáhni za jeho okraj a dívej se, jak se obraz mění.
 - Keyframy na timeline: kosočtverce se posouvají myší v čase, jeden nebo víc najednou, a když chceš, ukážou se na všech klipech.
 - Rychlostní křivka je nakreslená přímo na klipu, s popisky, kde zpomaluje a kde zrychluje, a její body jdou tahat rovnou tam.
