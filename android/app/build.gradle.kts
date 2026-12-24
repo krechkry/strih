@@ -321,6 +321,11 @@ dependencies {
     implementation(libs.media3.effect)
     implementation(libs.serialization.json)
     implementation(libs.billing)
+    constraints {
+        // Play Billing's play-services pull in Fragment 1.1.0, too old for registerForActivityResult: the release check
+        // (lintVitalRelease) stops the build on it
+        implementation(libs.fragment)
+    }
     testImplementation(libs.junit)
 }
 

@@ -11,7 +11,10 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Z telefonu se maže jen lehká kopie nebo vyčištěná řeč, které si appka vyrobila sama.** Soubory od uživatele nikdy.
 - **Klip s vadným místem uprostřed se nevynechává**, zbytek je v pořádku: appka řekne číslo klipu a čas.
 - **Lehčí náhled** (menší obraz, nejvýš 4 vrstvy s videem naráz, bez plynulého zpomalení) přijde, až když plný umírá dokola. Do zavření projektu, export je vždycky celý.
-- **Zpětná vazba:** do mailu jde typ iPhonu a jeden řádek s číslem chyby a počty stop. Žádná jména ani soubory, uživatel to v mailu vidí a může to smazat. Samo se nic neposílá. Zásady soukromí ve `v1.5` to říkají, na web musí spolu s vydáním.
+- **Zpětná vazba:** do mailu jde typ iPhonu a jeden řádek s číslem chyby a počty stop. Žádná jména ani soubory, uživatel to v mailu vidí a může to smazat. Samo se nic neposílá. Zásady soukromí ve `v1.5` to říkají, na webu ta věta zatím není: potřebuje Krystofovo schválení a spolu s vydáním 1.5.2 na `main`.
+
+## 2026-12-24: Zásady soukromí i pro Android
+- Krystof schválil text a nahrání na web. Jedna stránka pro iPhone i Android, oddíl Android popisuje systémový výběr videí, mikrofon, stahování, Google Play a zálohu do Google účtu.
 
 ## 2026-12-24: Google Play přes firemní účet
 - Směr je firemní účet (Organization). Nemá povinný test s 12 lidmi na 14 dní ani ověření na skutečném Androidu a adresa je u placené appky vidět u obou typů. Když číslo D-U-N-S nepůjde získat, záloha je osobní účet.
