@@ -37,7 +37,9 @@ extension Session {
     var extras: [SmallTool] {
         let marked = coat, within = marked == nil ? "" : Scope.part(marked!).ending, ids = aimed, looks = p.looks(ids), clip = ids.isEmpty ? L("Select a clip", "Vyber klip") : nil
         let moving = p.footage.map(\.clip).filter { ids.contains($0.id) && !$0.still && $0.gifLoop == nil }
-        let film = clip ?? (moving.isEmpty ? L("Not for a photo", "Na fotku nejde") : nil), some = Set(moving.map(\.id))
+        // (a whole Stack has a speed and a loudness of its own)
+        let whole = p.stacks.filter { ids.contains($0.id) && !$0.isLayersOnly }, stacked = whole.map(\.id)
+        let film = clip ?? (moving.isEmpty && whole.isEmpty ? L("Not for a photo", "Na fotku nejde") : nil), some = Set(moving.map(\.id))
         let words = captions, noWords = words == nil ? L("There are no captions yet", "Titulky ještě nejsou") : nil
         var out: [SmallTool] = []
 
@@ -45,13 +47,13 @@ extension Session {
         for (v, n) in Self.speeds {
             let t = Tongue.czech ? n.replacingOccurrences(of: ".", with: ",") : n
             out.append(SmallTool(id: "speed.\(v)", group: .cut, title: Tool.speed.name + " " + t + within, words: "speed rychlost slow motion zpomalit zrychlit \(t) \(t.replacingOccurrences(of: "×", with: "x"))", icon: Tool.speed.icon, under: speed, short: t,
-                             isOn: !moving.isEmpty && moving.allSatisfy { !$0.hasCurve && abs($0.speed - v) < 0.001 }, apart: true, why: film) { [self] in
-                following { arrange(Tool.speed.name) { [close = closeGaps, shut = p.locked] q in let was = q; try q.setSpeed(Array(some), v, close: close); q.keepLooks(since: was, but: shut) } }
+                             isOn: moving.count + whole.count > 0 && moving.allSatisfy { !$0.hasCurve && abs($0.speed - v) < 0.001 } && whole.allSatisfy { abs($0.speed - v) < 0.001 }, apart: true, why: film) { [self] in
+                following { arrange(Tool.speed.name) { [close = closeGaps, shut = p.locked] q in let was = q; for id in stacked { q.setStackSpeed(id, v, close: close) }; try q.setSpeed(Array(some), v, close: close); q.keepLooks(since: was, but: shut) } }
                 sayWhole(some, marked)
             })
         }
 
-        let one = picked.count == 1 ? zoom.view?.item(picked.first!) : nil, still = one.map { $0.isGap || $0.stack == nil && $0.owner != nil } ?? true
+        let one = picked.count == 1 ? zoom.view?.item(picked.first!) : nil, still = one.map(\.isGap) ?? true
         out.append(SmallTool(id: "length", group: .cut, title: L("Exact length…", "Přesná délka…"), words: "duration trim precise seconds frames number trvani delka presne vteriny snimky cislo zkratit", icon: "ruler", apart: true, why: still ? L("Select one thing on the timeline", "Vyber na timeline jednu věc") : nil) { [self] in
             if let one { zoom.view?.write(one, leading: false) }
         })
@@ -98,7 +100,7 @@ extension Session {
         out.append(SmallTool(id: "line.drop", group: .frame, title: L("Delete this timeline", "Smazat tuhle timeline"), words: "timeline sequence sekvence smazat delete odstranit", icon: "trash", under: timelines, short: L("Delete", "Smazat"), why: alone) { [self] in delete(timeline: timeline) })
 
         // (the look is taken from one clip, the picked one or the one that is seen, and goes on all or on those in the marked part)
-        let here = p.looks(atHand), every = part.map { Set(pictures(in: $0).map(\.id)) } ?? Set(p.footage.map(\.clip.id)).subtracting(p.locked)
+        let here = p.looks(atHand), every = part.map { Set(pictures(in: $0).map(\.id)) } ?? p.folded(Set(p.footage.map(\.clip.id)), open: openStacks).subtracting(p.locked)
         func dressed(_ l: Looks) -> Bool { l.effects != Effects() || l.filter != nil || !l.fxs.isEmpty }
         let few = every.subtracting(here.map(\.id)).isEmpty
         out.append(SmallTool(id: "look.all", group: .look, title: part == nil ? L("These adjustments on all clips", "Tyhle úpravy na všechny klipy") : L("These adjustments on all clips in the marked part", "Tyhle úpravy na všechny klipy v označeném úseku"), words: "apply to all look colors vsechny barvy vzhled filtr pouzit",
@@ -115,13 +117,13 @@ extension Session {
             sayWhole(ids, marked)
         })
         let cut = joint?.cut
-        let cuts = part.map { self.cuts(in: $0).count } ?? p.joints.count
+        let cuts = part.map { self.cuts(in: $0).count } ?? openJoints.count
         out.append(SmallTool(id: "cut.all", group: .look, title: part == nil ? L("This transition on all cuts", "Tenhle přechod na všechny střihy") : L("This transition on all cuts in the marked part", "Tenhle přechod na všechny střihy v označeném úseku"), words: "transition all prechod vsechny strihy", icon: Tool.transition.icon,
                          why: cut == nil ? L("There is no transition at the playhead", "U playheadu žádný přechod není") : cuts == 0 ? L("There is no cut in the marked part", "V označeném úseku žádný střih není") : cuts < 2 && part == nil ? L("There is only one cut", "Střih je jen jeden") : nil) { [self] in if let cut { transitionEverywhere(cut) } })
 
-        let quiet = !moving.isEmpty && moving.allSatisfy { $0.volume < 0.001 }
+        let quiet = moving.count + whole.count > 0 && moving.allSatisfy { $0.volume < 0.001 } && whole.allSatisfy { $0.volume < 0.001 }
         out.append(SmallTool(id: "sound.mute", group: .sound, title: marked != nil ? (quiet ? L("Sound of the clips on", "Zapnout zvuk klipů") : L("Mute the clips", "Ztlumit klipy")) + within : quiet ? L("Sound of the clip on", "Zapnout zvuk klipu") : L("Mute the clip", "Ztlumit klip"), words: "mute silent ztlumit vypnout zvuk", icon: "speaker.slash", apart: true, why: film) { [self] in
-            change(quiet ? L("Sound on", "Zapnout zvuk") : L("Mute", "Ztlumit"), settled: true) { q in q.eachLook(some) { $0.volume = quiet ? 1 : 0 } }
+            change(quiet ? L("Sound on", "Zapnout zvuk") : L("Mute", "Ztlumit"), settled: true) { q in q.eachLook(some.union(stacked)) { $0.volume = quiet ? 1 : 0 } }
             sayWhole(some, marked)
         })
         return out

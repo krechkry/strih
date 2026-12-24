@@ -784,7 +784,12 @@ final class TimelineView: NSView {
     private var hover: UUID?
     private var near: Spot = .nothing
 
-    func item(_ id: UUID) -> Item? { items.first { $0.id == id } ?? inBlock[id].flatMap { x in items.first { $0.id == x } } ?? items.first { $0.owner == id } }
+    func item(_ id: UUID) -> Item? { items.first { $0.id == id } ?? inBlock[id].flatMap { x in items.first { $0.id == x } } ?? layered(id) }
+    /// A closed Stack of layers alone, as one thing from its first layer to its last.
+    private func layered(_ id: UUID) -> Item? {
+        guard let x = p.stack(named: id), x.isLayersOnly, let t = p.stackTime(x), let i = items.first(where: { $0.owner == id }) else { return nil }
+        return Item(id: id, row: i.row, start: t.start, end: t.end, kind: i.kind, thing: .stack(StackBlock(layers: x, p)))
+    }
 
     /// `button`: also the one on a picked cut.
     func spot(_ at: CGPoint, button: Bool = true) -> Spot {
@@ -823,7 +828,14 @@ final class TimelineView: NSView {
         guard let i = here.last(where: { q.x >= x($0.start) - 3 && q.x <= x($0.end) + 3 }) else {
             return all.last { $0.isGap && q.x >= x($0.start) && q.x <= x($0.end) }.map { .item($0.id) } ?? .nothing
         }
-        if i.owner != nil { return .item(i.whole) }
+        if let own = i.owner {
+            // the ends of a Stack that has only layers, otherwise its clips have them
+            if inBlock.values.contains(own) { return .item(own) }
+            let mine = items.filter { $0.owner == own }, near = min(e, (x(i.end) - x(i.start)) / 4)
+            if q.x < x(i.start) + near, !mine.contains(where: { $0.start < i.start - 0.001 }) { return .edge(own, leading: true) }
+            if q.x > x(i.end) - near, !mine.contains(where: { $0.end > i.end + 0.001 }) { return .edge(own, leading: false) }
+            return .item(own)
+        }
         let w = x(i.end) - x(i.start), reach = min(e, w / 4)
         if case .sound(let a) = i.thing, q.y < top(rows[r]) + 12, w > 40, !Lanes.isLow(Double(rows[r].h)) {
             if abs(q.x - (x(i.start) + CGFloat(a.fades.in * px) + 6)) < 8 { return .fade(i.id, leading: true) }
@@ -1390,15 +1402,26 @@ final class TimelineView: NSView {
         return abs(t - x.end) < abs(t - y.start) ? (x.id, nil, x.end) : (nil, y.id, y.start)
     }
 
+    /// An edge in the hand at this time. (Of a Stack of layers every layer it reaches goes along.)
+    private func hold(_ i: Item, _ leading: Bool, _ t: Double) {
+        guard i.stack?.parts.isEmpty == true else { held = [i.id: leading ? Held(start: t, end: i.end) : Held(start: i.start, end: t)]; return }
+        held = [:]
+        for m in items where m.owner == i.id {
+            let atEdge = abs((leading ? m.start : m.end) - (leading ? i.start : i.end)) < 0.001
+            if leading, atEdge || m.start < t { held[m.id] = Held(start: min(t, m.end - 0.01), end: m.end) }
+            if !leading, atEdge || m.end > t { held[m.id] = Held(start: m.start, end: max(t, m.start + 0.01)) }
+        }
+    }
     /// The length of a thing written with the keyboard, its other edge stays (see LengthField).
     func write(_ i: Item, leading l: Bool) {
         let r = lengths(i, l).range, now = i.end - i.start, at = CGPoint(x: x(l ? i.start : i.end) + Self.head, y: top(rows[i.row]) - 40)
         func read(_ t: String) -> Double? { TypedLength.read(t, now: now, frame: s.stage.frame).map(r.clamp) }
-        var last = now
+        var last: Double?
         lengthField.open(now, at: at, in: bounds, note: L("+10 is ten frames", "+10 je deset snímků")) { [weak self] t in
-            guard let self, let v = read(t) else { return "" }
+            guard let self else { return "" }
+            guard let v = read(t) else { (last, self.held) = (nil, [:]); self.place(); return "" }
             last = v
-            self.held = [i.id: l ? Held(start: i.end - v, end: i.end) : Held(start: i.start, end: i.start + v)]
+            self.hold(i, l, l ? i.end - v : i.start + v)
             self.place()
             self.peek(i, leading: l, by: l ? now - v : v - now)
             let asked = TypedLength.read(t, now: now, frame: self.s.stage.frame) ?? v
@@ -1406,7 +1429,7 @@ final class TimelineView: NSView {
         } end: { [weak self] keep in
             guard let self else { return }
             self.letGo()
-            if keep, abs(last - now) > 0.0005 { self.keepLength(i, l, last) }
+            if keep, let last, abs(last - now) > 0.0005 { self.keepLength(i, l, last) }
             self.place()
         }
     }
@@ -1446,7 +1469,7 @@ final class TimelineView: NSView {
         let want = l ? len - d : len + d, now = r.clamp(want)
         d = l ? len - now : now - len
         amount = now
-        held = [i.id: l ? Held(start: i.start + d, end: i.end) : Held(start: i.start, end: i.end + d)]
+        hold(i, l, l ? i.start + d : i.end + d)
         place()
         peek(i, leading: l, by: d)
         let end = most && want > now + 0.01
@@ -1467,7 +1490,7 @@ final class TimelineView: NSView {
         switch d {
         case .press(let id, _, let add): if !add { s.picked = [id] }
         case .edge(let i, let l, _):
-            guard was[i.id] != nil, abs(amount - (i.end - i.start)) > 0.0005 else { break }
+            guard !was.isEmpty, abs(amount - (i.end - i.start)) > 0.0005 else { break }
             keepLength(i, l, amount)
         case .roll(let a, let b, _):
             guard moved, abs(amount) > 0.0005 else { break }

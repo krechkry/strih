@@ -41,6 +41,7 @@ struct LooksPart: View {
 
     @ViewBuilder private func place(_ layer: Overlay?) -> some View {
         if s.kind == .stack { StackPart(s: s, all: s.pickedStacks) }
+        if let x = s.pickedStack { StackFollowPart(s: s, x: x) }
         picture(layer != nil)
         if s.kind != .mixed { TransformMore(s: s, all: all, live: live, set: set) }
         if !s.picksDrawn, s.kind != .mixed { CropPart(s: s, one: one, ids: ids, live: live, set: set) }

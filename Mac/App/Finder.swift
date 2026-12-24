@@ -181,6 +181,7 @@ extension Session {
         if t == .adjust, kind == .none, coat != nil { return nil }
         if under.count == 1, let x = p.stack(with: under[0].id), !openStacks.contains(x.id) { return stackTools([x]).contains(t) ? nil : L("Open the Stack first", "Nejdřív otevři skupinu") }
         if !under.isEmpty, clipTools(under).contains(t) { return can(t, under) ? nil : L("Not for this one", "Na tohle nejde") }
+        if kind == .stack { return L("Open the Stack first", "Nejdřív otevři skupinu") }
         return switch t {
         case .fill where kind != .none || !under.isEmpty: L("Fills the frame already", "Obraz už vyplňuje")
         case .speed, .freeze, .reverse, .volume, .speech, .silence, .fades, .soundOut, .blur: kind == .clips || !under.isEmpty ? L("Not for a photo", "Na fotku nejde") : L("Select a clip", "Vyber klip")

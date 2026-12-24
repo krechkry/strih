@@ -174,7 +174,6 @@ extension Project {
                 (s.x, s.y, s.rotation) = (overlays[n].style.x, overlays[n].style.y, overlays[n].style.rotation)
                 overlays[n].style = s
             }
-            pose(id, k.filter(\.moves), a, moving: moving, stretch: stretch)
             if k.contains(.blur), let b = a.blur {
                 editClips([id]) { ($0.motionBlurOn, $0.motionBlur, $0.blurDirection) = (b.on, b.amount, b.way) }
                 editStacks([id]) { ($0.motionBlurOn, $0.motionBlur, $0.blurDirection) = (b.on, b.amount, b.way) }
@@ -189,6 +188,8 @@ extension Project {
                 }
             }
             if k.contains(.cut) { try setCut(id, a.cut) }
+            // (last: a move keeps its pace whatever the speed is now)
+            pose(id, k.filter(\.moves), a, moving: moving, stretch: stretch)
         }
     }
 

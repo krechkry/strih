@@ -22,20 +22,24 @@ extension Session {
     /// Why a Stack can't be made of what is selected. nil: it can.
     var whyNoStack: String? {
         if p.isRigged { return L("The cameras of a podcast hold together already", "Kamery podcastu už drží pohromadě samy") }
-        let some = p.inside(picked), whole = pickedStacks
+        let ids = p.folded(picked), some = p.inside(ids), whole = p.stacks.filter { ids.contains($0.id) }
         guard p.footage.count + p.overlays.count > 1 else { return L("It needs at least two things", "Jsou potřeba aspoň dvě věci") }
-        if whole.count == 1, picked.count == 1 { return L("Select something to add to the Stack too", "Vyber k tomu i to, co má do skupiny přijít") }
-        guard some.count > 1, let new = p.gathered(some) else { return L("Select at least two things: clips, texts or pictures", "Vyber aspoň dvě věci: klipy, texty nebo obrázky") }
-        // (of clips on higher tracks only those that lie over something on the first one can go with it)
-        return new.stack.clipIDs.isEmpty && new.stack.layerIDs.count < 2 ? L("Select at least two things: clips, texts or pictures", "Vyber aspoň dvě věci: klipy, texty nebo obrázky") : nil
+        if whole.count == 1, ids.count == 1 { return picked.count > 1 ? L("They are in one Stack already", "Už ve skupině jsou") : L("Select something to add to the Stack too", "Vyber k tomu i to, co má do skupiny přijít") }
+        let own = Set(p.footage.map(\.clip.id) + p.overlays.map(\.id)), there = some.intersection(own)
+        if there.count < 2 {
+            return some.count > 1 ? L("Sounds and captions don't go into a Stack, select another clip, text or picture", "Zvuky a titulky do skupiny nejdou, vyber ještě klip, text nebo obrázek") : L("Select at least two things: clips, texts or pictures", "Vyber aspoň dvě věci: klipy, texty nebo obrázky")
+        }
+        return p.gathered(there) == nil ? L("The text or picture has to lie over the clip", "Text nebo obrázek musí ležet nad klipem") : nil
     }
 
     func stackUp() {
         if let why = whyNoStack { return Desk.shared.say(why + ".", bad: true) }
         guard let ids = free(picked) else { return }
-        let id = UUID(), one = pickedStacks.count == 1 ? pickedStacks[0].id : id, many = pickedStacks.filter(\.hasLayer).count
+        let was = p.folded(ids), old = p.stacks.filter { was.contains($0.id) }
+        let id = UUID(), one = old.count == 1 ? old[0].id : id, many = old.filter { $0.hasLayer || abs($0.speed - 1) > 0.001 || abs($0.volume - 1) > 0.001 || $0.fadeIn + $0.fadeOut > 0.001 }.count
+        let sounds = p.audio.contains { ids.contains($0.id) }
         var made: (id: UUID, reached: Bool, dropped: Int)?
-        guard arrange(pickedStacks.count == 1 ? L("Add to the Stack", "Přidat do skupiny") : L("Make a Stack", "Seskupit"), { made = try $0.stackUp(ids, id: id) }) else { return }
+        guard arrange(old.count == 1 ? L("Add to the Stack", "Přidat do skupiny") : L("Make a Stack", "Seskupit"), { made = try $0.stackUp(ids, id: id) }) else { return }
         openStacks.remove(one)
         stage.pause()
         picked = [one]
@@ -43,6 +47,7 @@ extension Session {
         if made?.dropped ?? 0 > 0 { Desk.shared.say(L("Only what lies over the clips of the Stack can be in it, the rest stayed where it is.", "Ve skupině může být jen to, co leží nad jejími klipy. Zbytek zůstal, kde je.")) }
         else if made?.reached == true { Desk.shared.say(L("The clips between are in the Stack too.", "Klipy mezi nimi jsou ve skupině taky.")) }
         else if many > 0, one == id { Desk.shared.say(L("It is one new Stack. What the old ones did to their clips is gone, \(Act.undo.keyName) returns it.", "Je z toho jedna nová skupina. Co s klipy dělaly ty původní, je pryč, vrátí to \(Act.undo.keyName).")) }
+        else if sounds { Desk.shared.say(L("The sound stays by itself, a Stack holds only the picture and the sound in its clips.", "Zvuk zůstal zvlášť, skupina drží jen obraz a zvuk ve svých klipech.")) }
         else if UserDefaults.standard.object(forKey: "macToldStack") == nil {
             UserDefaults.standard.set(true, forKey: "macToldStack")
             Desk.shared.say(L("Now it acts as one clip. A double click opens it, Esc closes it.", "Teď se to chová jako jeden klip. Dvojklik skupinu otevře, Esc ji zavře."))
@@ -150,6 +155,7 @@ extension Session {
         let stacks = pickedStacks, loud = Dictionary(stacks.flatMap { s in s.clipIDs.map { ($0, s.volume) } }, uniquingKeysWith: { a, _ in a })
         let some = p.placedClips.filter { loud[$0.clip.id] != nil && !$0.clip.still && $0.clip.volume > 0.001 && !$0.clip.hasCurve && $0.clip.reversed == nil }
         guard !some.isEmpty, free(Set(stacks.map(\.id))) != nil else { return }
+        let left = p.clips.filter { c in loud[c.id] != nil && !some.contains { $0.clip.id == c.id } && !c.still && c.volume > 0.001 }.map(\.id)
         change(L("Sound on its own", "Oddělit zvuk"), settled: true) { q in
             for x in some {
                 let c = x.clip
@@ -160,12 +166,34 @@ extension Session {
                 q.editClips([c.id]) { $0.volume = 0 }
                 q.sortIn([a.id])
             }
+            // (what stays in its clip is as loud as it was)
+            q.editClips(Set(left)) { $0.volume = min(40, $0.volume * (loud[$0.id] ?? 1)) }
             q.editStacks(Set(stacks.map(\.id))) { $0.volume = 1 }
         }
+        if !left.isEmpty { Desk.shared.say(L("Clips with a speed curve or played backwards keep their sound.", "Klipům s rychlostní křivkou a pozpátku zůstal zvuk v nich.")) }
     }
 }
 
 // MARK: - The right panel
+
+/// Following a subject and holding still, set on the phone: they go on working here and can be switched off.
+struct StackFollowPart: View {
+    let s: Session, x: ClipStack
+    var body: some View {
+        let id: Set<UUID> = [x.id]
+        if let t = x.tracking {
+            Fold(tool: .track, remove: { s.change(L("Remove", "Odebrat") + ": " + Tool.track.name, still: true) { $0.editStacks(id) { $0.tracking = nil } } }) {
+                PickRow(title: loc("Follow"), value: t.mode, all: [(.center, loc("Keep centered")), (.inPlace, loc("Keep in place")), (.off, loc("Off"))]) { v in s.change(Tool.track.name, still: true) { $0.editStacks(id) { $0.tracking?.mode = v } } }
+                Dial(title: loc("Smoothness"), value: t.smooth, range: 0...1, zero: 0.5, unit: "%", live: { v in s.preview(still: true) { $0.editStacks(id) { $0.tracking?.smooth = v } } }, done: { s.keepPreview(Tool.track.name, still: true) })
+            }
+        }
+        if x.stabilization != nil {
+            Fold(title: loc("Stabilize"), remove: { s.change(L("Remove", "Odebrat") + ": " + loc("Stabilize"), still: true) { $0.editStacks(id) { $0.stabilization = nil } } }) {
+                Text(L("Set on the iPhone, it plays the same here.", "Nastavené na iPhonu, tady hraje stejně.")).font(.small).foregroundStyle(Ink.soft)
+            }
+        }
+    }
+}
 
 /// What the Stack holds, and the way in and out of it. The first thing on its first tab.
 struct StackPart: View {

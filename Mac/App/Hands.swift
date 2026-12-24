@@ -62,6 +62,8 @@ extension Session {
         if let (name, track) = gone.first {
             let more = gone.count - 1
             Desk.shared.say(more == 0 ? L("\(name) moved to \(track), its own track is taken there.", "\(name): přesunuto na stopu \(track), na původní je obsazeno.") : L("\(name) and \(more) more moved to free tracks, their own are taken there.", "\(name) a další (\(more)): přesunuto na volné stopy, původní jsou tam obsazené."))
+        } else if a.parted {
+            Desk.shared.say(L("The Stack parted there, so what you put in it stays by itself. In an open Stack it joins it.", "Skupina se tam rozdělila a co jsi dovnitř vložil, zůstalo samo. V otevřené skupině by se přidalo do ní."))
         } else if !a.stayed.isEmpty {
             let some = a.stayed.sorted().map { sorts.name($0, sound: true) }.joined(separator: ", ")
             Desk.shared.say(L("\(some) stayed as it was, a sound plays across that place.", "\(some) zůstává, jak byla: přes to místo tam hraje zvuk."))

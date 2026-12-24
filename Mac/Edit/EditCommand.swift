@@ -230,7 +230,7 @@ extension Project {
         let hand = HeldThings()
         try Self.$hand.withValue(hand) { try body(&p) }
         if settled {
-            p.keepStacksApart()
+            p.keepStacks(since: self, moved: hand.ids, open: hand.open)
             p.settleStacks()
             p.normalizeOverlays()
             p.cleanStacks()
