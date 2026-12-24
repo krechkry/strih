@@ -41,6 +41,8 @@ enum EditCommand: Codable, Equatable {
     case nameStyle(LowerThird.Dress, side: NameTag.Side?)
     /// Everything into tracks by what it is (Tidy.swift). The picture and the sound stay the same.
     case tidy
+    /// All parts of the video anew (VideoParts.swift), none: there are none any more.
+    case parts([NewPart])
 
     // Below: the look, the sound and the captions (LookCommands.swift). Each says the whole new state of its thing.
 
@@ -75,6 +77,15 @@ enum EditCommand: Codable, Equatable {
         var still = false
         var fill = false
         var filter: String?
+    }
+
+    /// A part of the video from this moment of the clip's footage on.
+    struct NewPart: Codable, Equatable {
+        var id: UUID
+        var name: String
+        var color: Int?
+        var clip: UUID
+        var at: Double
     }
 
     /// How a sound plays.
@@ -271,6 +282,7 @@ extension Project {
             sortIn([new])
 
         case .tidy: self = tidied().project
+        case let .parts(list): try layParts(list)
 
         case let .lowerThird(t): try add(t)
         case let .nameStyle(d, side):

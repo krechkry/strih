@@ -159,3 +159,81 @@ final class VideoPartsTests: XCTestCase {
         }
     }
 }
+
+/// Parts read off the talk, written by a model and given to YouTube.
+final class PartsGuessTests: XCTestCase {
+    override func setUp() { Tongue.czech = true }
+    override func tearDown() { Tongue.czech = AppLanguage.current == "cs" }
+
+    /// Words one after another, two in a second.
+    private func talk(_ a: Double, _ b: Double, _ who: Int? = nil) -> [PartsGuess.Said] { stride(from: a, to: b - 0.4, by: 0.5).map { .init(from: $0, to: $0 + 0.4, who: who) } }
+    private func names(_ p: [PartsGuess.Part]?) -> String? { p.map { $0.map { "\($0.kind.name) \(Int($0.start.rounded()))" }.joined(separator: ", ") } }
+
+    func testWhatIsPlain() {
+        let cuts = [0.0, 5, 10, 30, 50, 55, 70, 90, 100, 110]
+        // pictures, two people, pictures, one, pictures
+        XCTAssertEqual(names(PartsGuess.find(talk(10.5, 30, 1) + talk(30, 49.5, 2) + talk(70.3, 99, 1), cuts: cuts, duration: 120)), "Úvod 0, Rozhovor 10, Ukázka 50, Povídání 70, Závěr 100")
+        // the talk begins right away and is there to the end
+        XCTAssertEqual(names(PartsGuess.find(talk(0.5, 49, 1) + talk(70.3, 119, 1), cuts: cuts, duration: 120)), "Povídání 0, Ukázka 50, Povídání 70")
+    }
+
+    func testNothingWhenItIsntSure() {
+        let cuts = [0.0, 5, 10, 30, 50, 55, 70, 90, 100, 110]
+        XCTAssertNil(PartsGuess.find(talk(0, 119), cuts: cuts, duration: 120), "one long talk")
+        XCTAssertNil(PartsGuess.find([], cuts: cuts, duration: 120), "nobody talks")
+        XCTAssertNil(PartsGuess.find(talk(10.5, 49.5) + talk(70.3, 99), cuts: [0], duration: 120), "one shot")
+        XCTAssertNil(PartsGuess.find(talk(10.5, 49.5) + talk(75, 99), cuts: cuts, duration: 120), "it starts to talk in the middle of a shot")
+        XCTAssertNil(PartsGuess.find(talk(10.5, 49.5) + talk(70.3, 73) + talk(90.1, 119), cuts: cuts, duration: 120), "a few words between pictures")
+        XCTAssertNil(PartsGuess.find(talk(1, 5) + talk(12, 25), cuts: cuts, duration: 28), "too short")
+    }
+
+    func testFromAProject() {
+        var p = Project(name: "x")
+        func clip(_ f: String, _ d: Double) -> Clip { var c = Clip(mediaFile: f, sourceDuration: 100); (c.inPoint, c.outPoint) = (10, 10 + d); return c }
+        p.clips = [clip("river", 12), clip("host", 30), clip("street", 15), clip("host", 30), clip("river", 13)]
+        let words = stride(from: 0.0, to: 90, by: 0.5).map { Spoken.Word(text: "slovo", from: $0, to: $0 + 0.4) }
+        func know(_ f: String) -> [Spoken.Word]? { f == "host" ? words : [] }
+        guard case .parts(let g) = PartsGuess.of(p, words: know) else { return XCTFail("nothing found") }
+        p.take(g, seed: UUID())
+        XCTAssertEqual(p.parts!.map(\.name), ["Úvod", "Povídání", "Ukázka", "Povídání 2", "Závěr"])
+        XCTAssertEqual(p.parts!.map(\.start), [0, 12, 42, 57, 87])
+        XCTAssertEqual(PartsGuess.of(p, words: { $0 == "street" ? nil : know($0) }), .unheard)
+        // muted, nobody hears it
+        p.clips[1].volume = 0
+        p.clips[3].volume = 0
+        XCTAssertEqual(PartsGuess.of(p, words: know), .unsure)
+    }
+
+    @MainActor func testAModelMakesThem() async throws {
+        var p = Project(name: "x")
+        p.clips = [("a", 30.0), ("b", 40), ("c", 15)].map { f, d in var c = Clip(mediaFile: f, sourceDuration: 100); (c.inPoint, c.outPoint) = (10, 10 + d); return c }
+        var d = ProjectDoc(p)
+        let list: [[String: Any]] = [["do": "parts", "parts": [["name": "Úvod", "clip": "c1"], ["name": "Rozhovor", "clip": "c2", "at": 15, "color": "green"], ["name": "Závěr", "clip": "c3"]]]]
+        try d.perform(try await EditInput.read(list, d, why: false).steps.map(\.command), what: "x")
+        XCTAssertEqual(d.project.parts!.map(\.start), [0, 35, 70])
+        XCTAssertEqual(d.project.parts!.map(\.colorName), ["blue", "green", "yellow"])
+        XCTAssertTrue(DocText(doc: d).timeline(d.project).contains("parts of the video: \"Úvod\" 0.00-35.00 blue, \"Rozhovor\" 35.00-70.00 green, \"Závěr\" 70.00-85.00 yellow"), DocText(doc: d).timeline(d.project))
+        XCTAssertEqual(Chapters(d.project)?.text, "0:00 Úvod\n0:35 Rozhovor\n1:10 Závěr")
+        XCTAssertNil(Chapters(d.project)?.problem)
+        let made = try Papers.save(d, ["chapters"], text: nil, to: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        XCTAssertEqual(try String(contentsOf: made[0], encoding: .utf8), "0:00 Úvod\n0:35 Rozhovor\n1:10 Závěr\n")
+        do { _ = try await EditInput.read([["do": "parts", "parts": [["name": "A", "clip": "c1"], ["name": "B", "clip": "c1"]]]], d, why: false); XCTFail("two at one place") } catch {}
+        try d.perform(try await EditInput.read([["do": "parts", "parts": [[String: Any]]()]], d, why: false).steps.map(\.command), what: "x")
+        XCTAssertNil(d.project.parts)
+        XCTAssertNil(Chapters(d.project))
+    }
+
+    func testWhatYouTubeWants() {
+        var p = Project(name: "x")
+        var c = Clip(mediaFile: "a", sourceDuration: 4000)
+        c.outPoint = 4000
+        p.clips = [c]
+        p.parts = [VideoPart(name: "A", start: 12), VideoPart(name: "B", start: 100), VideoPart(name: "C", start: 3725)]
+        XCTAssertEqual(Chapters(p)?.text, "0:00 Začátek\n0:12 A\n1:40 B\n1:02:05 C")
+        p.parts = [VideoPart(name: "A", start: 3), VideoPart(name: "B", start: 100)]
+        XCTAssertEqual(Chapters(p)?.text, "0:00 A\n1:40 B")
+        XCTAssertEqual(Chapters(p)?.problem, .few)
+        p.parts = [VideoPart(name: "A", start: 0), VideoPart(name: "B", start: 100), VideoPart(name: "C", start: 105)]
+        XCTAssertEqual(Chapters(p)?.problem, .short("B"))
+    }
+}
