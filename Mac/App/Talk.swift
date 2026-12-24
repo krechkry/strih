@@ -342,6 +342,8 @@ extension Session {
 
     /// What Claude suggested since the last time. Where the person has a mark already, theirs stays.
     func takeIdeas() {
+        // (they are about the long talk: seen from a short they would seem to be cut out)
+        guard timeline == doc.project.timelineIDs.first else { return }
         let list = ClipIdea.take(id, store), w = spokenWords
         guard !list.isEmpty else { return }
         var n = 0

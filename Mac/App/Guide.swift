@@ -476,7 +476,7 @@ extension Session {
             if hidden { r.captionTracks[0].disabled = true }
             q = r
         }
-        if ok { stage.seek(0); Desk.shared.say(L("Only the talk is on the timeline. One step back returns everything.", "Na timeline zůstala jen řeč. Krok zpět vrátí všechno.")) }
+        if ok, !isAway { stage.seek(0); Desk.shared.say(L("Only the talk is on the timeline. One step back returns everything.", "Na timeline zůstala jen řeč. Krok zpět vrátí všechno.")) }
     }
 
     /// Pauses, "um" and tries that didn't work out, all at once.

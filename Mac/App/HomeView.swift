@@ -246,7 +246,8 @@ private struct ProjectCard: View {
                 ZStack {
                     Ink.panel
                     if let i = Posters.shared.images[p.id] {
-                        Color.black.aspectRatio(p.canvas.aspect, contentMode: .fit).overlay { Image(nsImage: i).resizable().aspectRatio(contentMode: .fill) }.clipped()
+                        // (the last picture can be of another timeline, in its own shape)
+                        Color.black.aspectRatio(p.hasMoreTimelines ? i.size.width / max(1, i.size.height) : p.canvas.aspect, contentMode: .fit).overlay { Image(nsImage: i).resizable().aspectRatio(contentMode: .fill) }.clipped()
                     } else {
                         Image(systemName: "film").font(.system(size: 28)).foregroundStyle(Ink.faint)
                     }
@@ -279,7 +280,7 @@ private struct ProjectCard: View {
                     Text(p.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(Ink.text).lineLimit(1)
                         .onTapGesture(count: 2) { rename() }
                 }
-                Text("\(p.duration.clock), \(when)").font(.small).foregroundStyle(Ink.soft)
+                Text("\(p.duration.clock), \(p.hasMoreTimelines ? Tongue.count(p.tabs.count, ("timeline", "timelines"), ("timeline", "timeliny", "timelin")) + ", " : "")\(when)").font(.small).foregroundStyle(Ink.soft)
             }.padding(.horizontal, 3)
         }
         .onChange(of: p.clips.isEmpty, initial: true) { Posters.shared.want(p) }

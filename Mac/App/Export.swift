@@ -187,13 +187,13 @@ struct ExportCard: View {
                 ZStack {
                     Color.black
                     if let i = e.picture { Image(decorative: i, scale: 2).resizable().aspectRatio(contentMode: .fit) }
-                    if let u = e.files.first {
+                    if !e.running, let u = e.files.first {
                         Button { NSWorkspace.shared.open(u) } label: { Image(systemName: "play.fill").font(.system(size: 26)).foregroundStyle(.white).frame(width: 68, height: 68).background(Circle().fill(.black.opacity(0.55))) }.buttonStyle(.plain).accessibilityLabel(L("Play the finished video", "Pustit hotové video"))
                     }
                 }.frame(width: box.width, height: box.height).clipShape(RoundedRectangle(cornerRadius: 10))
                     .onDrag { e.files.first.flatMap { NSItemProvider(contentsOf: $0) } ?? NSItemProvider() }
                 VStack(alignment: .leading, spacing: 0) {
-                    if !e.files.isEmpty { finished } else if e.running { going } else { choose }
+                    if e.running { going } else if !e.files.isEmpty { finished } else { choose }
                 }.frame(width: 400).frame(minHeight: min(box.height, 440), alignment: .top)
             }.padding(28).fixedSize(horizontal: false, vertical: true)
         }
@@ -229,7 +229,7 @@ struct ExportCard: View {
                 line(L("Name", "Jméno")) { TextField("", text: $e.name).textFieldStyle(.plain).font(.body13).padding(.horizontal, 9).frame(height: 28).background(RoundedRectangle(cornerRadius: 7).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 7).stroke(Ink.line)).accessibilityLabel(L("Name", "Jméno")) }
                 line(L("Where", "Kam")) { Button { if let u = Where.choose() { e.folder = u } } label: { HStack { Image(systemName: "folder"); Text(FileManager.default.displayName(atPath: e.folder.path)).lineLimit(1).truncationMode(.middle); Spacer(minLength: 0); Text(L("Change…", "Změnit…")).foregroundStyle(Ink.soft) } }.buttonStyle(Plain()) }
                 if e.all {
-                    Text(L("Files: ", "Soubory: ") + ExportJob.videos(s).map { "\(e.name) \($0.tab.name).mp4" }.joined(separator: ", ")).font(.small).foregroundStyle(Ink.soft).lineLimit(4).truncationMode(.tail)
+                    Text(L("Each file has the name of its timeline: ", "Každý soubor dostane i jméno timeliny: ") + (ExportJob.videos(s).first.map { "\(e.name) \($0.tab.name).mp4" } ?? "")).font(.small).foregroundStyle(Ink.soft)
                         .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 58)
                 }
             }.padding(.top, 18)

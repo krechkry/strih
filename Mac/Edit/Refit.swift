@@ -11,7 +11,7 @@ enum Face {
     nonisolated static func spot(_ file: URL, _ at: [Double]) async -> CGPoint? {
         let g = AVAssetImageGenerator(asset: AVURLAsset(url: file))
         g.appliesPreferredTrackTransform = true
-        g.maximumSize = CGSize(width: 960, height: 960)
+        g.maximumSize = CGSize(width: 640, height: 640)
         (g.requestedTimeToleranceBefore, g.requestedTimeToleranceAfter) = (CMTime(seconds: 0.5, preferredTimescale: 600), CMTime(seconds: 0.5, preferredTimescale: 600))
         var some: [CGPoint] = []
         for t in at {
@@ -22,11 +22,18 @@ enum Face {
         }
         return middle(some)
     }
+    /// The system takes seconds to get ready for the first look, so that begins while the person is still choosing.
+    nonisolated static func warm() {
+        Task.detached(priority: .utility) { try? VNImageRequestHandler(ciImage: CIImage(color: .gray).cropped(to: CGRect(x: 0, y: 0, width: 64, height: 64))).perform([VNDetectFaceRectanglesRequest()]) }
+    }
     nonisolated static func middle(_ p: [CGPoint]) -> CGPoint? {
         p.isEmpty ? nil : CGPoint(x: p.map(\.x).sorted()[p.count / 2], y: p.map(\.y).sorted()[p.count / 2])
     }
-    /// Five moments of a stretch.
-    nonisolated static func moments(_ from: Double, _ to: Double) -> [Double] { (0..<5).map { from + (to - from) * (Double($0) + 0.5) / 5 } }
+    /// A few moments of a stretch, one is enough for a very short one.
+    nonisolated static func moments(_ from: Double, _ to: Double) -> [Double] {
+        let n = to - from < 0.6 ? 1 : to - from < 2 ? 3 : 5
+        return (0..<n).map { from + (to - from) * (Double($0) + 0.5) / Double(n) }
+    }
 
     /// A clip nobody has moved yet, filling a narrower picture with the face in the middle.
     static func centered(_ c: Clip, canvas: Double) async -> Clip {
@@ -189,13 +196,12 @@ extension Project {
     /// Who is where in these clips, by the clip.
     @MainActor
     private static func faces(in clips: [Clip], spoken: [Spoken], how: (Double) -> Void) async throws -> [UUID: CGPoint] {
-        var out: [UUID: CGPoint] = [:]
-        let files = Dictionary(grouping: clips, by: \.mediaFile).sorted { $0.key < $1.key }
-        for (n, (media, some)) in files.enumerated() {
-            try Task.checkCancellation()
-            how(Double(n) / Double(files.count))
+        /// Clips that are looked at together: these moments of this file say where somebody is in all of them.
+        struct Look { var clips: [UUID], media: String, at: [Double] }
+        var spots: [String: [UUID: CGPoint]] = [:], looks: [Look] = []
+        for (media, some) in Dictionary(grouping: clips, by: \.mediaFile).sorted(by: { $0.key < $1.key }) {
             let s = spoken.first { $0.media == media }
-            var spots: [UUID: CGPoint] = [:], blind: [Clip] = []
+            var blind: [Clip] = []
             for c in some {
                 guard c.reversed == nil, let s, let f = Footage.known(s), f.unseen != true, f.moments.contains(where: { $0.who != nil }) else { blind.append(c); continue }
                 let here = f.moments.filter { $0.at >= c.inPoint - 0.15 && $0.at <= c.outPoint + 0.15 }
@@ -203,25 +209,33 @@ extension Project {
                 // (someone passing by isn't who the clip is about)
                 if who.count * 4 >= here.count, var p = Face.middle(who) {
                     if let x = f.speaker(c.inPoint, c.outPoint) { p.x = x }
-                    spots[c.id] = p
+                    spots[media, default: [:]][c.id] = p
                 }
             }
-            if !blind.isEmpty {
+            if blind.count > 6 {
                 // many pieces of one shot: a look at some of them is enough
-                let step = max(1, blind.count / 6)
-                if blind.count > 6 {
-                    let at = stride(from: 0, to: blind.count, by: step).map { (blind[$0].inPoint + blind[$0].outPoint) / 2 }
-                    if let p = await Face.spot(Paths.mediaURL(media), at) { for c in blind { spots[c.id] = p } }
-                } else {
-                    for c in blind { if let p = await Face.spot(Paths.mediaURL(media), Face.moments(c.inPoint, c.outPoint)) { spots[c.id] = p } }
-                }
-            }
-            // somebody who sits still: the picture must not jump a little at every cut
-            let xs = spots.values.map(\.x).sorted()
-            if let a = xs.first, let b = xs.last, b - a < 0.15, let m = Face.middle(Array(spots.values)) { for k in spots.keys { spots[k]?.x = m.x } }
-            out.merge(spots) { a, _ in a }
+                looks.append(Look(clips: blind.map(\.id), media: media, at: stride(from: 0, to: blind.count, by: max(1, blind.count / 6)).map { (blind[$0].inPoint + blind[$0].outPoint) / 2 }))
+            } else { looks += blind.map { Look(clips: [$0.id], media: media, at: Face.moments($0.inPoint, $0.outPoint)) } }
         }
-        how(1)
+        // (a few files at a time)
+        try await withThrowingTaskGroup(of: (Look, CGPoint?).self) { g in
+            var rest = looks.makeIterator(), done = 0
+            func next() { if let l = rest.next() { g.addTask { (l, await Face.spot(Paths.mediaURL(l.media), l.at)) } } }
+            for _ in 0..<6 { next() }
+            for try await (l, p) in g {
+                try Task.checkCancellation()
+                if let p { for id in l.clips { spots[l.media, default: [:]][id] = p } }
+                done += 1
+                how(Double(done) / Double(looks.count))
+                next()
+            }
+        }
+        var out: [UUID: CGPoint] = [:]
+        for (_, some) in spots {
+            // somebody who sits still: the picture must not jump a little at every cut
+            let xs = some.values.map(\.x).sorted(), still = xs.last! - xs.first! < 0.15 ? Face.middle(Array(some.values)) : nil
+            for (id, p) in some { out[id] = CGPoint(x: still?.x ?? p.x, y: p.y) }
+        }
         return out
     }
 

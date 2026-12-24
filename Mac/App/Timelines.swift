@@ -27,6 +27,9 @@ extension Session {
     var timeline: UUID { doc.timeline }
     var tabs: [TimelineTab] { doc.project.tabs }
 
+    /// A job has finished for another timeline than the one that is seen: nothing here is picked and the playhead stays.
+    var isAway: Bool { Self.home.map { $0 != timeline } ?? false }
+
     /// A task whose changes belong to the timeline that is seen now, also when the person goes to another one meanwhile.
     @discardableResult
     func job(@_implicitSelfCapture _ go: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
@@ -60,18 +63,19 @@ extension Session {
 
     // MARK: New ones
 
-    /// A copy of a timeline, or of its marked part, right after it. nil: in the same shape.
+    /// A copy of a timeline, or of its marked part, at the end of the row, where the plus is. `shape` nil: in the same one.
+    /// `again`: one more of the same, right beside it.
     func copyTimeline(_ from: UUID? = nil, part r: ClosedRange<Double>? = nil, shape: Canvas? = nil, again: Bool = false) {
         let from = from ?? timeline, here = timeline
         Keys.keepWriting()
         var d = doc
         guard export?.running != true, d.look(at: from) else { return }
-        let to = shape.flatMap { abs($0.aspect - d.project.canvas.aspect) > 0.005 ? $0 : nil }, at = d.project.timelineIDs.firstIndex(of: from) ?? 0
+        let to = shape.flatMap { abs($0.aspect - d.project.canvas.aspect) > 0.005 ? $0 : nil }, at = again ? (d.project.timelineIDs.firstIndex(of: from) ?? 0) + 1 : .max
         let name = again ? d.project.timelineName : nil, said = L("New timeline", "Nová timeline")
         func put(_ t: OtherTimeline) {
             // (somebody who went elsewhere meanwhile isn't taken away from there)
             let show = timeline == here
-            guard turn(.put(t, at: at + 1, hold: show), said) else { return }
+            guard turn(.put(t, at: at, hold: show), said) else { return }
             if !show { Desk.shared.say(L("The timeline “\(t.tab.name)” is ready, it is in the bar at the top.", "Timeline „\(t.tab.name)“ je hotová, najdeš ji nahoře v liště.")) }
         }
         guard let to else {
@@ -85,7 +89,7 @@ extension Session {
     func emptyTimeline() {
         Keys.keepWriting()
         let t = NewTimeline.empty(in: doc)
-        turn(.put(t, at: (tabs.firstIndex { $0.id == timeline } ?? 0) + 1, hold: true), L("New timeline", "Nová timeline"))
+        turn(.put(t, at: .max, hold: true), L("New timeline", "Nová timeline"))
     }
 
     func delete(timeline id: UUID) {

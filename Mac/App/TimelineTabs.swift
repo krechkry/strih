@@ -10,7 +10,7 @@ struct TimelineTabs: View {
     @State private var naming: UUID?
     @State private var listing = false
 
-    static let most = 150.0, gap = 3.0, plus = 30.0, more = 44.0
+    static let most = 150.0, gap = 3.0, plus = 30.0, more = 54.0
 
     var body: some View {
         GeometryReader { g in
@@ -197,7 +197,7 @@ private struct PlusButton: View {
                 Rectangle().fill(Ink.line).frame(height: 1).padding(.vertical, 5)
             }
             ListRow(canvas: nil, name: L("Empty timeline", "Prázdná timeline"), note: "", on: false) { s.adding = false; s.emptyTimeline() }
-        }.padding(6).frame(width: 268)
+        }.padding(6).frame(width: 268).onAppear { if some { Face.warm() } }
     }
     private func title(_ t: String) -> some View { Text(t).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.soft).padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 5) }
 }

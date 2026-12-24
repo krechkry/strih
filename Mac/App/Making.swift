@@ -98,7 +98,7 @@ extension Session {
                 let at = x.start + min(max(0, x.clip.retime.local(atSource: src)), x.clip.duration)
                 if q.index(c.id) != nil { try q.rippling(at: [at]) { try $0.hold(made, in: c.id, at: src) } } else { q.bring([made], at: at, lane: q.overlayLanes[c.id] ?? 2, insert: true) }
             }
-            guard ok else { return }
+            guard ok, !isAway else { return }
             picked = [id]
             if let at = p.footage.first(where: { $0.clip.id == id })?.start { stage.seek(at) }
         }

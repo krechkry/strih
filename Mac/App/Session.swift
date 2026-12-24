@@ -420,12 +420,15 @@ final class Session {
         doc = d
         waiting.append((there, { try $0.change(what, still: still, settled: settled, body) }))
         save()
+        if let t = doc.project.tab(there) { Desk.shared.say(L("\(what): done on the timeline “\(t.name)”.", "\(what): hotovo na timeline „\(t.name)“.")) }
         return true
     }
 
     /// A change of the row of timelines (see Timelines.swift in this folder).
     @discardableResult
     func turn(_ t: TimelineTurn, _ what: String) -> Bool {
+        // (a job that made one works for the timeline it began on, this is about what is seen)
+        guard Self.home == nil else { return Self.$home.withValue(nil) { turn(t, what) } }
         guard export?.running != true else { return false }
         draft = nil
         let here = timeline
@@ -448,7 +451,8 @@ final class Session {
         saved = false
         guard !saving else { return }
         saving = true
-        Task {
+        // (it saves what was done on any timeline, not only the one of the job that has just finished)
+        Self.$home.withValue(nil) { Task {
             while !waiting.isEmpty {
                 let now = waiting
                 waiting = []
@@ -467,7 +471,7 @@ final class Session {
             }
             saving = false
             saved = true
-        }
+        } }
     }
 
     /// Waits until everything is on the disk.
@@ -579,7 +583,7 @@ final class Session {
     /// (an edge pulled over the ruler changes it many times a second)
     private func keepRange() {
         keeping?.cancel()
-        keeping = Task { try? await Task.sleep(for: .milliseconds(300)); if !Task.isCancelled { keepShots() } }
+        keeping = Self.$home.withValue(nil) { Task { try? await Task.sleep(for: .milliseconds(300)); if !Task.isCancelled { keepShots() } } }
     }
 
     func add(_ new: [Shot]) {

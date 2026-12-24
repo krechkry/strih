@@ -99,18 +99,22 @@ final class DocStore {
     /// The project as it is now, to look at.
     func copy(_ id: UUID) async throws -> ProjectDoc { try await session(id) { $0 } }
 
+    /// What was read or written last, as it lies on the disk. A long project takes a while to read, and between two edits
+    /// of the same hand nobody changed it: then only the bytes are compared.
+    private var last: (id: UUID, file: Data, state: Data, doc: ProjectDoc)?
+
     private static func print(of file: Data?) -> String? { file.map { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() } }
 
     /// `stale`: the project's own file is older than the rest and has to be written again. `kept`: what is on the disk is
     /// exactly this.
     private func load(_ id: UUID) throws -> (doc: ProjectDoc, stale: Bool, kept: Bool) {
         guard let data = try? Data(contentsOf: projectURL(id)) else { throw EditError("the project is gone") }
-        let p = try ProjectCoder.decode(Project.self, from: data)
+        let last = last?.id == id ? last : nil, p = try last?.file == data ? last!.doc.project : ProjectCoder.decode(Project.self, from: data)
         let state = dir(id).appendingPathComponent("state.json")
         guard let saved = try? Data(contentsOf: state) else { return (ProjectDoc(p), false, false) }
         // (a broken state must not be thrown away quietly: it holds locks and what the person decided)
         var doc: ProjectDoc
-        do { doc = try ProjectCoder.decode(ProjectDoc.self, from: saved) } catch { throw EditError("the project's edit history can't be read (\(state.path))") }
+        do { doc = try last?.state == saved ? last!.doc : ProjectCoder.decode(ProjectDoc.self, from: saved) } catch { throw EditError("the project's edit history can't be read (\(state.path))") }
         // a step whose file is gone ends the way back (and the way forward): jumping over it would undo two things at once
         let tidied = Set(doc.shelfRevs), marks = Dictionary(doc.marks.map { ($0.rev, $0) }, uniquingKeysWith: { a, _ in a }), only = doc.project.id
         func step(_ rev: Int, _ url: URL) -> ProjectDoc.Snapshot? {
@@ -121,6 +125,7 @@ final class DocStore {
         var undo: [ProjectDoc.Snapshot] = [], redo: [ProjectDoc.Undone] = []
         for rev in doc.undoRevs.reversed() { if let s = step(rev, undoURL(id, rev)) { undo.insert(s, at: 0) } else { break } }
         for n in doc.redoNotes.reversed() { if let s = step(n.rev, redoURL(id, n.rev)) { redo.insert(.init(before: s, note: n), at: 0) } else { break } }
+        self.last = (id, p == doc.project ? data : Data(), saved, doc)
         doc.restore(undo: undo, redo: redo)
         guard p != doc.project else { return (doc, false, undo.count == doc.undoRevs.count && redo.count == doc.redoNotes.count) }
         // The app died between writing the two files: the project's file is still the one from before the last save.
@@ -165,8 +170,20 @@ final class DocStore {
         // an untouched project's file stays as it is, to the byte
         let changed = old == nil || doc.rev != old!.rev || stale
         if changed { d.fileWas = Self.print(of: try? Data(contentsOf: projectURL(id))) }
-        try ProjectCoder.encode(d).write(to: dir(id).appendingPathComponent("state.json"), options: .atomic)
-        if changed { try ProjectCoder.encode(d.project).write(to: projectURL(id), options: .atomic) }
+        // (versions are in files of their own by now)
+        // (both at once: a long project with more timelines takes a while to write down)
+        var made = [Result<Data, Error>](repeating: .success(Data()), count: 2)
+        made.withUnsafeMutableBufferPointer { b in
+            nonisolated(unsafe) let (b, d) = (b, d)
+            DispatchQueue.concurrentPerform(iterations: changed ? 2 : 1) { k in b[k] = Result { try k == 0 ? ProjectCoder.encode(d) : ProjectCoder.encode(d.project) } }
+        }
+        let state = try made[0].get(), file = changed ? try made[1].get() : last?.id == id ? last!.file : Data()
+        last = nil
+        try state.write(to: dir(id).appendingPathComponent("state.json"), options: .atomic)
+        if changed { try file.write(to: projectURL(id), options: .atomic) }
+        d.saved()
+        d.restore(undo: [], redo: [])
+        last = (id, file, state, d)
         for u in had.subtracting(has).map({ undoURL(id, $0) }) + hadRedo.subtracting(hasRedo).map({ redoURL(id, $0) }) {
             try? FileManager.default.removeItem(at: u)
             try? FileManager.default.removeItem(at: Self.shelfURL(u))

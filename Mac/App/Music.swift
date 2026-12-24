@@ -242,7 +242,7 @@ extension Session {
         if music, p.footage.contains(where: { !$0.clip.isOff && !$0.clip.still && $0.clip.volume > 0.01 }) { a.volume = 0.35 }
         if known != nil { a.said = music ? .music : .sounds }
         let new = a
-        if change(music ? L("Add music", "Přidat hudbu") : L("Add a sound", "Přidat zvuk"), { $0.bringSounds([new], lane: lane) }) {
+        if change(music ? L("Add music", "Přidat hudbu") : L("Add a sound", "Přidat zvuk"), { $0.bringSounds([new], lane: lane) }), !isAway {
             picked = [new.id]
             if part != nil { Desk.shared.say(L("The music plays in the marked part.", "Hudba hraje v označeném úseku.")) }
         }

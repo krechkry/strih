@@ -22,7 +22,7 @@ struct EditorView: View {
             let l0: Double = left == 350 ? min(left, wide * 0.27) : left, r0: Double = right == 312 ? min(right, wide * 0.24) : right
             let l: Double = max(300, min(l0, wide * 0.4, wide - 272 - Self.player)), r: Double = max(270, min(r0, wide * 0.34, wide - l - 2 - Self.player))
             VStack(spacing: 0) {
-                TopBar(s: s)
+                TopBar(s: s, narrow: wide < 1240 && s.tabs.count > 1)
                 TroubleBar(s: s)
                 HStack(spacing: 0) {
                     LeftPanel(s: s).frame(width: l)
@@ -79,6 +79,8 @@ struct Divide: View {
 
 struct TopBar: View {
     let s: Session
+    /// More timelines in a small window: what is beside them is shorter.
+    var narrow = false
     @State private var naming = false
     @State private var name = ""
     @FocusState private var typing: Bool
@@ -97,15 +99,16 @@ struct TopBar: View {
                         TextField("", text: $name).textFieldStyle(.plain).font(.system(size: 13, weight: .semibold)).frame(width: 220).focused($typing)
                             .onSubmit { done() }.onExitCommand { naming = false }.onChange(of: typing) { _, on in if !on { done() } }
                     } else {
-                        Text(s.p.name).font(.system(size: 13, weight: .semibold)).lineLimit(1).frame(maxWidth: 260, alignment: .leading).fixedSize(horizontal: true, vertical: false)
+                        Text(s.p.name).font(.system(size: 13, weight: .semibold)).lineLimit(1).frame(maxWidth: narrow ? 170 : 260, alignment: .leading).fixedSize(horizontal: true, vertical: false)
                             .onTapGesture { name = s.p.name; naming = true; typing = true }.help(L("Click to rename", "Kliknutím přejmenuješ"))
                     }
                     Text(s.saved ? L("Saved", "Uloženo") : L("Saving…", "Ukládám…")).font(.system(size: 10.5)).foregroundStyle(Ink.faint)
                 }.padding(.trailing, 4)
-                ShapeMenu(s: s)
+                ShapeMenu(s: s, short: narrow)
                 TimelineTabs(s: s).layoutPriority(-1)
                 if !s.picks.isEmpty || !s.aside.isEmpty {
-                    Button(L("Clips from the interview", "Klipy z rozhovoru")) { Desk.shared.talkInstead() }.buttonStyle(Plain()).help(L("Back to the text with what is marked", "Zpátky k textu s označenými místy"))
+                    Button { Desk.shared.talkInstead() } label: { if narrow { Image(systemName: "text.quote") } else { Text(L("Clips from the interview", "Klipy z rozhovoru")) } }.buttonStyle(Plain())
+                        .help((narrow ? L("Clips from the interview", "Klipy z rozhovoru") + ". " : "") + L("Back to the text with what is marked", "Zpátky k textu s označenými místy")).accessibilityLabel(L("Clips from the interview", "Klipy z rozhovoru"))
                 }
                 Button { Act.find.run() } label: { Image(systemName: "magnifyingglass") }.buttonStyle(Plain(bare: true)).help(Act.find.hint()).accessibilityLabel(Act.find.title)
                 ClaudeButton(s: s)
@@ -126,6 +129,8 @@ struct TopBar: View {
 
 struct ShapeMenu: View {
     let s: Session
+    /// Only the shape, without what it is.
+    var short = false
     struct Shape: Identifiable { var w: Double; var h: Double; var name: String; var id: String { name } }
     private var now: String {
         let c = s.p.canvas
@@ -137,8 +142,8 @@ struct ShapeMenu: View {
         Button { s.shaping.toggle() } label: {
             HStack(spacing: 6) {
                 ToolIcon(tool: .shape, size: 12)
-                Text(Tool.shape.name)
-                Pull(text: now).foregroundStyle(Ink.text).padding(.leading, 2)
+                if !short { Text(Tool.shape.name) }
+                Pull(text: now).foregroundStyle(Ink.text).padding(.leading, short ? 0 : 2)
             }.foregroundStyle(tint)
         }.buttonStyle(Tinted(tint: tint)).fixedSize().help(Tool.shape.note).accessibilityLabel(Tool.shape.name + ", " + now)
             .popover(isPresented: Binding { s.shaping } set: { s.shaping = $0 }, arrowEdge: .bottom) {

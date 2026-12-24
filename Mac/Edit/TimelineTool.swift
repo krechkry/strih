@@ -54,7 +54,7 @@ extension Assistant {
                 new = try await NewTimeline.copy(of: from, part: part, shape: shape, name: name) { meter?.tell($0, "faces in the picture") }
             default: throw EditError("\"new\" is copy, part or empty")
             }
-            turn = .put(new, at: (doc.project.timelineIDs.firstIndex(of: from.timeline) ?? 0) + 1, hold: false)
+            turn = .put(new, at: .max, hold: false)
             what = L("New timeline", "Nová timeline") + " \(new.tab.name)"
         } else if let s = args["rename"] as? String {
             guard let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { throw EditError("rename needs \"name\"") }

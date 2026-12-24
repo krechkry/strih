@@ -44,6 +44,7 @@ final class WordsJob {
         let was = s.p, language = language, names = names, scope = s.whole(scope)
         // (what is only read, for cutting by it, isn't shown in the picture)
         let hidden = s.p.rig != nil && s.captions?.disabled != false, talk = s.start == .talk || hidden
+        let row = s.track
         state = .runs(L("Getting ready…", "Připravuju…"), nil)
         task = s.job { [weak s] in
             do {
@@ -67,7 +68,7 @@ final class WordsJob {
                     state = .failed(why)
                     return
                 }
-                keep(words, s, was, language, scope, off: talk)
+                keep(words, s, was, language, scope, on: row, off: talk)
                 state = .none
                 task = nil
             } catch {
@@ -105,8 +106,8 @@ final class WordsJob {
         return words
     }
 
-    private func keep(_ words: [CaptionWord], _ s: Session, _ was: Project, _ language: String, _ scope: Scope, off: Bool) {
-        let t = Styles.last, k = s.track, seed = UUID(), whole = scope == .all
+    private func keep(_ words: [CaptionWord], _ s: Session, _ was: Project, _ language: String, _ scope: Scope, on row: Int, off: Bool) {
+        let t = Styles.last, k = s.isAway ? row : s.track, seed = UUID(), whole = scope == .all
         var made: [UUID] = [], others = false
         let ok = s.change(L("Captions", "Titulky")) { p in
             let old = p.captionTracks.indices.contains(k) ? p.captionTracks[k] : nil
@@ -133,7 +134,7 @@ final class WordsJob {
             if off { c.disabled = true }
             if old != nil { p.captionTracks[k] = c } else { p.captionTracks.append(c) }
         }
-        guard ok else { return }
+        guard ok, !s.isAway else { return }
         s.track = min(k, max(0, s.p.captionTracks.count - 1))
         // (what it was made for stays picked, so it can be made again the same way)
         if whole { s.picked = [] } else {
