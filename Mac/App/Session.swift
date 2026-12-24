@@ -142,7 +142,8 @@ final class Session {
         stage.changes.append { [weak self] in if let self, stage.playing { inPicture = nil } }
         wantCopies()
         watch()
-        if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() }
+        // (footage a new project was made from is in it already, but nobody has listened to it)
+        if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() } else { Preparing.take(shots) }
         if start == .captions || (start == nil && p.captions != nil && !p.captions!.cues.isEmpty) { tab = .captions }
         if start == .captions || start == .talk { words.begin(self) }
     }
