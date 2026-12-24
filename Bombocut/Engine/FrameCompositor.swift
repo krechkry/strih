@@ -122,14 +122,71 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     let both = [a, b].compactMap { $0 }
                     guard !both.isEmpty else { request.failed(CompositionBuilder.err("Missing frame.")); return }
                     // a transition: the second clip comes in over the first (only one there: draw that one)
-                    self.finish(request, instr, both, t, cut: both.count == 2 ? instr.cut : nil)
+                    self.finishWithUppers(request, instr, both, t, cut: both.count == 2 ? instr.cut : nil)
                 }
             } else if let a {
-                self.finish(request, instr, [a], t, cut: nil)
+                self.finishWithUppers(request, instr, [a], t, cut: nil)
             } else {
                 request.failed(CompositionBuilder.err("Missing frame."))
             }
         }
+    }
+
+    /// The clips on higher tracks get their frames too (one after another: the frame engine may work on each), then
+    /// everything is drawn.
+    private func finishWithUppers(_ request: FrameRequest, _ instr: ClipInstruction, _ clips: [Prepared], _ t: Double, cut: CutInfo?) {
+        var left = instr.uppers.filter { TimelineSnap.covers(t, start: $0.start, end: $0.end) }
+        if clips[0].layer.info.bare { left = [] }
+        var got: [UUID: Prepared] = [:]
+        func next() {
+            guard let u = left.popLast() else { finish(request, instr, clips, t, cut: cut, uppers: got); return }
+            prepare(u.layer, request, t) { p in
+                if let p { got[u.layer.info.clipID] = p }
+                next()
+            }
+        }
+        next()
+    }
+
+    /// A clip on a higher track on a see-through canvas, or both clips while one comes in over the other.
+    private func upperImage(_ id: UUID, _ instr: ClipInstruction, _ got: [UUID: Prepared], t: Double, size: CGSize) -> CIImage? {
+        let frame = CGRect(origin: .zero, size: size)
+        func one(_ p: Prepared) -> CIImage {
+            var masked = false
+            return clipImage(p, t: t, size: size, hasOverlays: false, video: { _ in nil }, masked: &masked, withStack: false)
+        }
+        guard let mine = got[id] else { return nil }
+        guard let u = instr.uppers.first(where: { u in
+            guard let c = u.cut, u.layer.info.clipID == id || u.from == id else { return false }
+            return TimelineSnap.covers(t, start: c.start, end: c.start + c.length)
+        }), let built = u.cut, let from = u.from.flatMap({ got[$0] }), let into = got[u.layer.info.clipID] else { return one(mine) }
+        let preview = into.layer.info.preview
+        let cut = CutLive.shared.live(built.cut, into: into.layer.info.clipID, preview: preview)
+        let clear = CIImage(color: .clear).cropped(to: frame)
+        let out = one(from), top = one(into)
+        let local = t - built.start, length = max(built.length, 1e-6)
+        if cut.kind == .smooth, cut.style == nil {
+            // (the frame engine's morph has no see-through picture: a blend)
+            return out.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: top, kCIInputTimeKey: min(max(local / length, 0), 1)])
+                .cropped(to: frame)
+        }
+        if let style = cut.style {
+            return CutStyleRenderer.draw(style, out: out, into: top, local: local, length: length, size: size, preview: preview,
+                                         background: clear, mask: nil, frame: built.frame).cropped(to: frame)
+        }
+        func both(_ x: Double) -> CIImage {
+            let poses = cut.poses(min(max(x, 0), length), length: length)
+            return Self.posed(top, poses.into, size).composited(over: Self.posed(out, poses.out, size)).composited(over: clear).cropped(to: frame)
+        }
+        guard cut.moves, cut.shutterAngle > 1 else { return both(local) }
+        let times = FXRenderer.shutterTimes(local, shutter: cut.shutterAngle, preview: preview) { a, b in
+            let p = cut.poses(min(max(a, 0), length), length: length), q = cut.poses(min(max(b, 0), length), length: length)
+            func px(_ x: CutTransition.Pose, _ y: CutTransition.Pose) -> Double {
+                FXRenderer.pixels(dx: y.dx - x.dx, dy: y.dy - x.dy, zoom: y.scale - x.scale, size: size)
+            }
+            return max(px(p.out, q.out), px(p.into, q.into))
+        }
+        return FXRenderer.average(times.map(both)).cropped(to: frame)
     }
 
     /// Gets a clip's source frame for time t, through the frame engine when it needs smooth slow motion or
@@ -138,7 +195,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                          _ done: @escaping (Prepared?) -> Void) {
         guard let src = sourceFrame(request, layer.trackID) else { done(nil); return }
         let info = layer.info
-        let state = LookStore.shared.state(info.clipID) ?? info.state
+        let state = (info.over ? OverlayStore.shared.clipState(info.clipID) : LookStore.shared.state(info.clipID)) ?? info.state
         // Stop Motion / Slow Shutter: keyframes and moves are read at the held moment (the track holds its frame)
         let heldT = info.steps.map { info.start + $0.held(t - info.start) }
         let srcT = info.retime.source(atLocal: (heldT ?? t) - info.start)
@@ -215,11 +272,13 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     }
 
     private func finish(_ request: FrameRequest, _ instr: ClipInstruction, _ clips: [Prepared],
-                        _ t: Double, cut: CutInfo?) {
+                        _ t: Double, cut: CutInfo?, uppers: [UUID: Prepared] = [:]) {
         autoreleasepool {
             let size = request.size
             let frame = CGRect(origin: .zero, size: size)
             let videoFrame: (UUID) -> (CIImage, CGAffineTransform)? = { id in
+                // a layer that is a whole clip comes as its finished picture on the canvas
+                if uppers[id] != nil { return self.upperImage(id, instr, uppers, t: t, size: size).map { ($0, .identity) } }
                 guard let ot = instr.overlayTracks[id], let pb = self.sourceFrame(request, ot.trackID) else { return nil }
                 // squeezed pixels of anamorphic footage stretched to the shape the file says (before turning upright)
                 let img = CIImage(video: pb)
@@ -484,6 +543,10 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         // Spin-That-Shit: a second of whole turns where the phrase was heard
         if let sp = state.spin { look.transform = sp.apply(look.transform, at: local) }
+        // (a clip on a higher track that an app put on a point of the picture under it)
+        if info.over, let pin = OverlayStore.shared.pinPath(info.clipID) {
+            look.transform = pin.apply(look.transform, at: t, aspect: OverlayStore.shared.current.canvasAspect)
+        }
         // Effects (they stack, iOS 1.5 13; each at its own step, in their order): Camera Shake moves the picture
         // like a shaken camera; off while comparing
         let fxs: [ClipFX] = (info.preview && LookStore.shared.bypassEffects) ? [] : state.fxs
@@ -573,11 +636,24 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         var opacity = look.opacity
         if let a = anim { opacity *= a.opacity }
-        if opacity < 0.999 {
-            image = image.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: max(0, opacity))])
+        func faded(_ img: CIImage) -> CIImage {
+            guard opacity < 0.999 else { return img }
+            return img.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: max(0, opacity))])
         }
-        let bg = CIImage(color: StackStore.shared.background).cropped(to: frame)
-        image = image.composited(over: bg).cropped(to: frame)
+        // on a higher track nothing is behind it: the looks of the whole frame work on its colors carried out over the
+        // canvas and are cut back to its own shape, then it fades
+        let frameFX = FilterRenderer.effects(look.effects, filter)
+        var shape: CIImage?
+        if info.over {
+            image = image.composited(over: CIImage(color: .clear).cropped(to: frame)).cropped(to: frame)
+            if !showMatte, frameFX.hasCanvasFX || state.mask != nil || fxs.contains(where: { FXKind.wholeFrame.contains($0.kind) || $0.bokeh != nil }) {
+                shape = LayerAlpha.matte(image, room: frame)
+                image = LayerAlpha.bled(image, room: frame, reach: 4)
+            }
+        } else {
+            let bg = CIImage(color: StackStore.shared.background).cropped(to: frame)
+            image = faded(image).composited(over: bg).cropped(to: frame)
+        }
 
         // subject cut-out: background effects and overlays that go behind the subject
         if let m = state.mask, let raw = subjectMask(m, p, canvasImage: image, frame: frame, geometry: geometry) {
@@ -593,7 +669,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                                    alsoUnder: StackStore.shared.layer(info.clipID)?.id, video: video)
             }
             // captions set to go behind the subject: on the background, so the subject covers them
-            for caps in CaptionStore.shared.all where !p.forMask && caps.style.behindSubject && !caps.isOff {
+            for caps in CaptionStore.shared.all where !p.forMask && !info.over && caps.style.behindSubject && !caps.isOff {
                 if let text = CaptionRenderer.shared.overlay(caps, at: t, canvas: size) {
                     back = text.composited(over: back).cropped(to: frame)
                 }
@@ -605,7 +681,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 image = SubjectMasker.outline(mask, on: image, frame: frame)
             }
         }
-        image = EffectsRenderer.canvas(image, FilterRenderer.effects(look.effects, filter), size: size, frame: Int((t * 30).rounded()))
+        image = EffectsRenderer.canvas(image, frameFX, size: size, frame: Int((t * 30).rounded()))
         // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame
         // Dadcam: on the finished picture too (the whole frame goes through the camcorder), Low Quality too (the toy
         // camera). Lens Blur and Helios: the finished picture through the lens (with Use subject: the subject stays
@@ -619,15 +695,26 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             }
             if f.kind == .dadcam { image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size) }
             if f.kind == .lowQuality { image = LowQualityRenderer.render(image, f.lowQualitySettings, at: local, size: size) }
-            if f.kind == .gaussianBlur { image = FXRenderer.gaussian(image, f.gaussianSettings, size: size) }
+            if f.kind == .gaussianBlur {
+                image = FXRenderer.gaussian(image, f.gaussianSettings, size: size)
+                shape = shape.map { FXRenderer.gaussian($0, f.gaussianSettings, size: size) }
+            }
             if f.kind == .invertColor { image = FXRenderer.invert(image, f.invertSettings) }
             if f.kind == .wiggle {
                 image = WiggleRenderer.render(image, f.wiggleSettings, at: local, size: size, key: "clip \(info.clipID)")
+                shape = shape.map { WiggleRenderer.render($0, f.wiggleSettings, at: local, size: size, key: "clip \(info.clipID)") }
             }
             if let b = f.bokeh {
                 image = BokehRenderer.render(image, b, size: size, preview: info.preview, saving: PowerSaver.on,
                                              memo: "clip \(info.clipID) \(i)", at: t)
             }
+        }
+        if info.over {
+            if let shape {
+                image = image.applyingFilter("CIBlendWithMask", parameters: [
+                    kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: frame), kCIInputMaskImageKey: shape]).cropped(to: frame)
+            }
+            return faded(image)
         }
         // the clip is in a Stack: the Stack's own layer on top (unless the caller puts it on after a transition)
         if withStack, let st = StackStore.shared.layer(info.clipID) {

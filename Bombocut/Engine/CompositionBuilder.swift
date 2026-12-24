@@ -20,6 +20,7 @@ struct ClipRenderInfo {
     var steps: FrameSteps? = nil       // held frames (Stop Motion, Slow Shutter): the track holds them already
     var pixelAspect: CGFloat = 1       // the file's own pixel shape, upright (anamorphic footage that says so itself)
     var media = ""                     // the clip's file (what its transition's mask was found in)
+    var over = false                   // on a higher track: nothing behind it, what is under it shows (LayerClip)
 }
 
 /// One clip drawn in a frame: its footage track and, for motion blur / smooth slow motion, the same
@@ -44,6 +45,16 @@ struct CutInfo {
     var frame: Double = 1.0 / 30
 }
 
+/// A clip on a higher track (a layer that is a whole clip, see LayerClip): when it is on screen (seconds, with what its
+/// transitions show of it past its own ends) and how it comes in over the one before it on its track.
+struct UpperClip {
+    let layer: ClipLayer
+    let start: Double
+    let end: Double
+    var cut: CutInfo? = nil
+    var from: UUID? = nil
+}
+
 /// One instruction per stretch of time: one clip, or two while a transition blends them.
 /// The custom compositor reads it for every frame.
 final class ClipInstruction: NSObject, AVVideoCompositionInstructionProtocol, @unchecked Sendable {
@@ -56,8 +67,10 @@ final class ClipInstruction: NSObject, AVVideoCompositionInstructionProtocol, @u
     let layers: [ClipLayer]            // bottom first
     let cut: CutInfo?
     let overlayTracks: [UUID: OverlayTrack]
+    let uppers: [UpperClip]
 
-    init(timeRange: CMTimeRange, layers: [ClipLayer], cut: CutInfo? = nil, overlayTracks: [UUID: OverlayTrack] = [:]) {
+    init(timeRange: CMTimeRange, layers: [ClipLayer], cut: CutInfo? = nil, overlayTracks: [UUID: OverlayTrack] = [:],
+         uppers: [UpperClip] = []) {
         self.timeRange = timeRange
         self.layers = layers
         self.cut = cut
@@ -67,8 +80,10 @@ final class ClipInstruction: NSObject, AVVideoCompositionInstructionProtocol, @u
         let a = timeRange.start.seconds + 0.001, b = timeRange.end.seconds - 0.001
         let overlayTracks = overlayTracks.filter { $0.value.end > a && $0.value.start < b }
         self.overlayTracks = overlayTracks
+        let uppers = uppers.filter { $0.end > a && $0.start < b }
+        self.uppers = uppers
         var ids: [NSNumber] = []
-        for l in layers {
+        for l in layers + uppers.map(\.layer) {
             ids.append(NSNumber(value: l.trackID))
             if let p = l.prevTrackID { ids.append(NSNumber(value: p)) }
             if let n = l.nextTrackID { ids.append(NSNumber(value: n)) }
@@ -124,6 +139,18 @@ final class OpenFiles: @unchecked Sendable {
         lock.lock()
         entries = [:]
         lock.unlock()
+    }
+}
+
+/// The transition between two clips that touch on a higher track. Nothing there may move, so it only plays over footage
+/// the two have past the cut (on the first track what is missing overlaps them and the video gets shorter).
+enum UpperCut {
+    static func shape(_ b: Clip, after a: Clip?, gap: Double) -> (tail: Double, head: Double) {
+        guard let a, let cut = b.cut, cut.kind != .none, abs(gap) < 0.002 else { return (0, 0) }
+        var centered = cut
+        centered.handles = true
+        let s = Project.cutShape(centered, a, b)
+        return (s.tail, s.head)
     }
 }
 
@@ -278,9 +305,9 @@ enum CompositionBuilder {
             }
         }
 
-        /// Puts one clip on the timeline at `at` on lane `l`. Returns where it ended (nil: no video in the file).
-        func place(_ clip: Clip, asset: AVURLAsset, at start: CMTime, lane l: Int, cut: CutTransition?,
-                   lead: Double = 0, trail: Double = 0) async throws -> Placed? {
+        /// Puts one clip on the timeline at `at` on lane `ln`. Returns where it ended (nil: no video in the file).
+        func place(_ clip: Clip, asset: AVURLAsset, at start: CMTime, lane ln: Lane, cut: CutTransition?,
+                   lead: Double = 0, trail: Double = 0, over: Bool = false) async throws -> Placed? {
             // the preview plays a heavy clip's light copy (Proxies), when it's made; its sound stays the original's
             let videoAsset = preview ? (Proxies.ready(clip.mediaFile).map { opened($0) } ?? asset) : asset
             guard let src = try await videoAsset.loadTracks(withMediaType: .video).first else { return nil }
@@ -291,8 +318,8 @@ enum CompositionBuilder {
             let pixelAspect = Self.upright(Self.pixelAspect(formats), prefTransform)
             look(at: formats)
             let fps = nominalFps > 1 ? Double(nominalFps) : 30
-            rateTime[Int((fps * 100).rounded()), default: 0] += clip.duration
-            let ln = lanes[l]
+            // (an empty place or a photo that is switched off says nothing about the footage)
+            if !(clip.isOff && clip.still) { rateTime[Int((fps * 100).rounded()), default: 0] += clip.duration }
             let vTrack = try ln.videoTrack()
             let aux = clip.needsNeighbours
             let neighbours: (prev: AVMutableCompositionTrack?, next: AVMutableCompositionTrack?) =
@@ -399,7 +426,7 @@ enum CompositionBuilder {
                                       smoothSlowMo: clip.smoothSlowMo && steps == nil, preview: preview,
                                       duration: (cursor - start).seconds, lead: lead, trail: trail, light: light,
                                       bare: bare, off: clip.isOff, steps: steps, pixelAspect: pixelAspect,
-                                      media: clip.mediaFile)
+                                      media: clip.mediaFile, over: over)
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)
@@ -430,7 +457,7 @@ enum CompositionBuilder {
                 lane = 1 - lane
             }
             let tail = project.cutShape(k + 1).tail
-            guard var p = try await place(clip.withHandles(head: head, tail: tail), asset: asset, at: start, lane: lane, cut: cut,
+            guard var p = try await place(clip.withHandles(head: head, tail: tail), asset: asset, at: start, lane: lanes[lane], cut: cut,
                                           lead: head, trail: tail) else {
                 if cut != nil { lane = 1 - lane }
                 continue
@@ -472,7 +499,7 @@ enum CompositionBuilder {
             let length = (try? await asset.load(.duration))?.seconds ?? EndCard.length
             var card = Clip(mediaFile: url.lastPathComponent, sourceDuration: length)
             card.id = EndCard.clipID
-            if let p = try? await place(card, asset: asset, at: contentEnd, lane: lane, cut: nil) {
+            if let p = try? await place(card, asset: asset, at: contentEnd, lane: lanes[lane], cut: nil) {
                 placed.append(p)
                 cardStart = contentEnd.seconds
             }
@@ -485,7 +512,7 @@ enum CompositionBuilder {
         var overlayTracks: [UUID: OverlayTrack] = [:]
         var overlayAudio: [AVAudioMixInputParameters] = []
         for o in project.overlays {
-            guard case .video(let file, _, let inPoint) = o.kind, !o.isOff, o.start < contentEnd.seconds else { continue }
+            guard case .video(let file, _, let inPoint) = o.kind, o.clip == nil, !o.isOff, o.start < contentEnd.seconds else { continue }
             let asset = opened(Paths.mediaURL(file))
             let videoAsset = preview ? (Proxies.ready(file).map { opened($0) } ?? asset) : asset
             guard let src = try? await videoAsset.loadTracks(withMediaType: .video).first,
@@ -625,6 +652,79 @@ enum CompositionBuilder {
             }
         }
 
+        // Clips on higher tracks (LayerClip): put in and mixed by the same code as those on the first one. The clips of
+        // one row follow each other on the same tracks, two sets of them for the transitions between them.
+        var upperLanes: [Lane] = []
+        var uppers: [UpperClip] = []
+        let upperRows = Dictionary(grouping: project.overlays.filter {
+            $0.clip != nil && $0.kind.isVideo && !$0.isOff && $0.start < contentEnd.seconds - 0.02
+        }, by: { $0.track ?? 0 })
+        for (_, row) in upperRows.sorted(by: { $0.key > $1.key }) {
+            var pair = [Lane(comp), Lane(comp)], ends = [CMTime.zero, CMTime.zero], lane = 0
+            defer { upperLanes += pair }
+            let shown = row.sorted { $0.start < $1.start }.compactMap { o in
+                o.asClip(canvas: project.canvas.aspect).map { (o: o, clip: $0) }
+            }
+            var before: (placed: Placed, clip: Clip, end: Double)?
+            for (k, item) in shown.enumerated() {
+                var clip = item.clip
+                // it ends with the video
+                let room = contentEnd.seconds - item.o.start
+                if clip.duration > room + 0.0005 { clip = clip.trimmed(toLength: room, leading: false) }
+                let length = clip.duration, own = clip
+                // its transition, over the footage past the cut that both of them have
+                var shape = UpperCut.shape(clip, after: before?.clip, gap: item.o.start - (before?.end ?? -1))
+                if before == nil { shape = (0, 0) }
+                let tail = k + 1 < shown.count
+                    ? UpperCut.shape(shown[k + 1].clip, after: own, gap: shown[k + 1].o.start - (item.o.start + length)).tail : 0
+                var url = Paths.mediaURL(clip.mediaFile)
+                if MissingClip.isMissing(clip), let stand = await MissingClip.url() {
+                    clip = MissingClip.standIn(for: clip, file: stand.lastPathComponent)
+                    url = stand
+                }
+                var at = time(item.o.start - shape.head)
+                if ends[lane] > at {
+                    // two at once on one row (a transition, or a tick from rounding): the other set, or right after it
+                    if ends[lane] - at > time(0.001) { lane = 1 - lane }
+                    if ends[lane] - at > time(0.001) { pair.append(Lane(comp)); ends.append(.zero); lane = pair.count - 1 }
+                    at = max(at, ends[lane])
+                }
+                guard var p = try await place(clip.withHandles(head: shape.head, tail: tail), asset: opened(url), at: at, lane: pair[lane],
+                                              cut: nil, lead: shape.head, trail: tail, over: true) else { continue }
+                ends[lane] = p.end
+                p.fade = own.fades
+                p.rampedUntil = p.start
+                let crossing = shape.head + shape.tail > 0.001 ? before.map { ($0.placed, min($0.placed.end, p.end)) } : nil
+                if case let (params, vol)? = p.audio {
+                    if let (_, until) = crossing, until > p.start {
+                        params.setVolumeRamp(fromStartVolume: 0, toEndVolume: vol, timeRange: CMTimeRange(start: p.start, end: until))
+                        p.rampedUntil = until
+                    } else if p.fade.in > 0.01 {
+                        let until = min(p.start + time(p.fade.in), p.end)
+                        params.setVolumeRamp(fromStartVolume: 0, toEndVolume: vol, timeRange: CMTimeRange(start: p.start, end: until))
+                        p.rampedUntil = until
+                    } else {
+                        params.setVolume(vol, at: p.start)
+                    }
+                }
+                if let b = before {
+                    if let (_, until) = crossing, case let (params, vol)? = b.placed.audio, until > p.start {
+                        params.setVolumeRamp(fromStartVolume: vol, toEndVolume: 0, timeRange: CMTimeRange(start: p.start, end: until))
+                    } else {
+                        fadeOut(b.placed)
+                    }
+                }
+                var up = UpperClip(layer: p.layer, start: p.start.seconds, end: p.end.seconds)
+                if let c = own.cut, let (b, until) = crossing, until > p.start {
+                    up = UpperClip(layer: p.layer, start: p.start.seconds, end: p.end.seconds,
+                                   cut: CutInfo(cut: c, start: p.start.seconds, length: (until - p.start).seconds), from: b.layer.info.clipID)
+                }
+                uppers.append(up)
+                before = (p, own, item.o.start + length)
+            }
+            if let b = before { fadeOut(b.placed) }
+        }
+
         // Sound on the audio lane: one track each (own volume), cut at the end of the video.
         for a in project.audio where !a.isOff && a.start < contentEnd.seconds - 0.02 && a.volume > 0.001 {
             // cleaned speech (same timing as the file) when the sound has it and it's made
@@ -675,7 +775,7 @@ enum CompositionBuilder {
         }
 
         var mixParams: [AVAudioMixInputParameters] = []
-        for l in lanes {
+        for l in lanes + upperLanes {
             for pair in l.audioTracks.values.flatMap({ $0 }).sorted(by: { $0.0.trackID < $1.0.trackID }) {
                 let (track, p) = pair
                 if track.segments.contains(where: { !$0.isEmpty }) { mixParams.append(p) } else { comp.removeTrack(track) }
@@ -711,6 +811,16 @@ enum CompositionBuilder {
             return (track.trackID, at)
         }
         var instructions: [ClipInstruction] = []
+        // a clip on a higher track begins and ends with an instruction: it only waits for frames that are there
+        let edges = Set(uppers.flatMap { [time($0.start), time($0.end)] }).sorted()
+        func add(_ r: CMTimeRange, _ layers: [ClipLayer], cut: CutInfo? = nil) {
+            var from = r.start
+            for e in edges.filter({ $0 > r.start && $0 < r.end }) + [r.end] {
+                instructions.append(ClipInstruction(timeRange: CMTimeRange(start: from, end: e), layers: layers, cut: cut,
+                                                    overlayTracks: overlayTracks, uppers: uppers))
+                from = e
+            }
+        }
         var t = CMTime.zero
         for (i, p) in placed.enumerated() {
             if i > 0, let cut = p.cut, p.start < placed[i - 1].end {
@@ -718,19 +828,16 @@ enum CompositionBuilder {
                 let r = CMTimeRange(start: t, end: min(a.end, p.end))
                 if r.duration > .zero {
                     let still = holdStill(p, until: r.end)
-                    instructions.append(ClipInstruction(timeRange: r, layers: [a.layer, p.layer],
-                                                        cut: CutInfo(cut: cut, start: p.start.seconds,
-                                                                     length: (min(a.end, p.end) - p.start).seconds,
-                                                                     stillTrackID: still?.id, stillAt: still?.at ?? 0,
-                                                                     frame: frameTime.seconds),
-                                                        overlayTracks: overlayTracks))
+                    add(r, [a.layer, p.layer], cut: CutInfo(cut: cut, start: p.start.seconds,
+                                                            length: (min(a.end, p.end) - p.start).seconds,
+                                                            stillTrackID: still?.id, stillAt: still?.at ?? 0,
+                                                            frame: frameTime.seconds))
                     t = r.end
                 }
             }
             let soloEnd = i == placed.count - 1 ? total : min(placed[i + 1].start, p.end)
             if soloEnd > t {
-                instructions.append(ClipInstruction(timeRange: CMTimeRange(start: t, end: soloEnd), layers: [p.layer],
-                                                    overlayTracks: overlayTracks))
+                add(CMTimeRange(start: t, end: soloEnd), [p.layer])
                 t = soloEnd
             }
         }
