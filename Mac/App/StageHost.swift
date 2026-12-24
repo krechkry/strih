@@ -10,6 +10,7 @@ struct StageHost: NSViewRepresentable {
     func makeNSView(context: Context) -> StageView { StageView(s, lens) }
     func updateNSView(_ v: StageView, context: Context) {
         _ = (s.picked, s.p, s.guides, s.track, s.tab, lens?.zoom, lens?.x, lens?.y)
+        v.mode = s.inPicture
         v.whole = picture
         v.needsMarks()
     }
@@ -113,6 +114,8 @@ final class StageView: NSView {
     /// What is drawn over the picture: the frame of the selected thing, lines it snaps to, safe zones.
     let marks = CALayer()
     private let zone = CAShapeLayer(), frameLine = CAShapeLayer(), snapLine = CAShapeLayer(), dots = CAShapeLayer()
+    /// The color under the mouse while one is being picked.
+    private let drop = CAShapeLayer()
 
     init(_ s: Session, _ lens: Lens?) {
         self.s = s
@@ -140,10 +143,11 @@ final class StageView: NSView {
             fine.actions = ["contents": NSNull(), "hidden": NSNull(), "position": NSNull(), "bounds": NSNull()]
             fine.isHidden = true
             layer!.insertSublayer(fine, below: marks)
-            for l in [zone, frameLine, snapLine, dots] { l.fillColor = nil; l.actions = ["path": NSNull(), "position": NSNull(), "bounds": NSNull()]; marks.addSublayer(l) }
+            for l in [zone, frameLine, snapLine, dots, drop] { l.fillColor = nil; l.actions = ["path": NSNull(), "position": NSNull(), "bounds": NSNull()]; marks.addSublayer(l) }
             zone.fillRule = .evenOdd
             frameLine.lineWidth = 1.5
             snapLine.lineWidth = 1
+            drop.lineWidth = 3
         }
         listen()
         needsLayout = true
@@ -280,6 +284,20 @@ final class StageView: NSView {
             return Place(x: tr.x, y: tr.y, w: Double(b.width) * tr.scale * tr.stretchX, h: Double(b.height) * tr.scale * tr.stretchY, turn: tr.rotation)
         }
     }
+    /// Only the part that a crop leaves.
+    private func seen(_ t: Thing) -> Place? {
+        guard var q = place(t) else { return nil }
+        let id: UUID? = switch t { case .captions: nil; case .layer(let i), .clip(let i): i }
+        guard let id, let c = s.p.looks([id], at: s.stage.time).first?.crop, !c.keepsAll, c.kind != .curve, !(c.kind == .ellipse && c.invert) else { return q }
+        let b = CropBox(c, aspect: aspect(q)), A = Double(picture.width / picture.height)
+        let x = ((b.x0 + b.x1) / 2 - 0.5) * q.w * A, y = ((b.y0 + b.y1) / 2 - 0.5) * q.h
+        q.x += (x * cos(q.turn) - y * sin(q.turn)) / A
+        q.y += x * sin(q.turn) + y * cos(q.turn)
+        q.w *= b.x1 - b.x0
+        q.h *= b.y1 - b.y0
+        return q
+    }
+    private func aspect(_ q: Place) -> Double { q.w * Double(picture.width) / max(1, q.h * Double(picture.height)) }
     private func corners(_ q: Place) -> [CGPoint] {
         let w = picture.width, h = picture.height, c = CGPoint(x: picture.minX + (0.5 + q.x) * w, y: picture.minY + (0.5 + q.y) * h)
         return [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { a, b in
@@ -295,7 +313,7 @@ final class StageView: NSView {
         return r.isNull || bounds.insetBy(dx: 9, dy: 9).contains(all) ? k : [CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]
     }
     private func covers(_ t: Thing, _ m: CGPoint, margin: CGFloat = 0) -> Bool {
-        guard let q = place(t) else { return false }
+        guard let q = seen(t) else { return false }
         let w = picture.width, h = picture.height, dx = m.x - picture.minX - (0.5 + q.x) * w, dy = m.y - picture.minY - (0.5 + q.y) * h
         let x = dx * cos(-q.turn) - dy * sin(-q.turn), y = dx * sin(-q.turn) + dy * cos(-q.turn)
         return abs(x) <= q.w * w / 2 + margin && abs(y) <= q.h * h / 2 + margin
@@ -338,7 +356,8 @@ final class StageView: NSView {
             snapLine.strokeColor = Ink.nsWarn.cgColor
             zone.fillColor = NSColor(srgbRed: 1, green: 0.35, blue: 0.2, alpha: 0.28).cgColor
         }
-        if let t = chosen, let q = place(t) {
+        drop.path = nil
+        if mode != nil { drawMode() } else if let t = chosen, let q = seen(t) {
             let k = grips(q), p = CGMutablePath(), d = CGMutablePath()
             p.addLines(between: k)
             p.closeSubpath()
@@ -346,6 +365,7 @@ final class StageView: NSView {
             frameLine.path = p
             dots.path = t == .captions && s.captions?.style.stacked == true ? nil : d
         } else { frameLine.path = nil; dots.path = nil }
+        drop.isHidden = drop.path == nil
         let l = CGMutablePath()
         if let x = snapX { let v = picture.minX + x * picture.width; l.move(to: CGPoint(x: v, y: picture.minY)); l.addLine(to: CGPoint(x: v, y: picture.maxY)) }
         if let y = snapY { let v = picture.minY + y * picture.height; l.move(to: CGPoint(x: picture.minX, y: v)); l.addLine(to: CGPoint(x: picture.maxX, y: v)) }
@@ -365,36 +385,50 @@ final class StageView: NSView {
 
     // MARK: The mouse
 
-    private struct Held { var thing: Thing; var scales: Bool; var from: CGPoint; var was: Place; var project: Project; var moved = false }
+    private struct Held { var thing: Thing; var scales: Bool; var from: CGPoint; var was: Place; var mid: Place; var project: Project; var moved = false }
     private var held: Held?
+    /// What lies in front of the picked thing where the mouse went down.
+    private var inFront: Thing?
     private var snapX: Double?, snapY: Double?
 
     override func mouseDown(with e: NSEvent) {
         (window as? MainWindow)?.endTyping()
         let m = convert(e.locationInWindow, from: nil)
         if space { panning = m; NSCursor.closedHand.set(); return }
+        if mode != nil { return modeDown(m) }
         if e.clickCount == 2, zooms, !lens.isWhole { change { lens.reset() }; return }
         s.stage.pause()
         s.dropPreview()
-        if let t = chosen, let q = place(t), grips(q).contains(where: { hypot($0.x - m.x, $0.y - m.y) < 9 }) {
-            held = Held(thing: t, scales: true, from: m, was: q, project: s.p)
+        inFront = nil
+        if let t = chosen, let q = seen(t), let mid = place(t), grips(q).contains(where: { hypot($0.x - m.x, $0.y - m.y) < 9 }) {
+            held = Held(thing: t, scales: true, from: m, was: q, mid: mid, project: s.p)
             return
         }
         guard picture.contains(m) || chosen.map({ covers($0, m) }) == true else { s.picked = []; return }
-        let before = chosen
-        // the picked layer or clip keeps the mouse even where something lies over it
-        guard let t = before.flatMap({ if case .layer = $0, covers($0, m) { $0 } else { nil } }) ?? thing(at: m) else { s.picked = []; return }
+        let before = chosen, front = thing(at: m)
+        // what is picked keeps the mouse even where another picture lies over it. A click alone takes the one in front.
+        var keeps = false
+        if let b = before, b != .captions, covers(b, m) {
+            switch front {
+            case .captions: break
+            case .layer(let id): keeps = b == front || !(s.p.overlays.first { $0.id == id }?.isText ?? false) || s.p.overlays.contains { b == .layer($0.id) && $0.isText }
+            default: keeps = true
+            }
+        }
+        inFront = keeps && front != before ? front : nil
+        guard let t = keeps ? before : front else { s.picked = []; return }
         switch t {
         case .captions: if let q = s.captions?.cue(at: s.stage.time) { s.tab = .captions; s.picked = [q.id] }
         case .layer(let id), .clip(let id): s.picked = [id]
         }
         // the video itself only moves when it was picked before, so a click never shifts it
         if case .clip = t, before != t { return }
-        if let q = place(t) { held = Held(thing: t, scales: false, from: m, was: q, project: s.p) }
+        if let q = seen(t), let mid = place(t) { held = Held(thing: t, scales: false, from: m, was: q, mid: mid, project: s.p) }
     }
 
     override func mouseDragged(with e: NSEvent) {
         if pan(e) { return }
+        if mode != nil { return modeDragged(convert(e.locationInWindow, from: nil), exact: e.modifierFlags.contains(.command)) }
         guard var h = held else { return }
         let m = convert(e.locationInWindow, from: nil)
         if !h.moved, hypot(m.x - h.from.x, m.y - h.from.y) < 3 { return }
@@ -402,7 +436,7 @@ final class StageView: NSView {
         held = h
         (snapX, snapY) = (nil, nil)
         if h.scales {
-            let c = CGPoint(x: picture.minX + (0.5 + h.was.x) * picture.width, y: picture.minY + (0.5 + h.was.y) * picture.height)
+            let c = CGPoint(x: picture.minX + (0.5 + h.mid.x) * picture.width, y: picture.minY + (0.5 + h.mid.y) * picture.height)
             let k = max(0.05, hypot(m.x - c.x, m.y - c.y) / max(1, hypot(h.from.x - c.x, h.from.y - c.y)))
             apply(h.thing, 0, 0, Double(k))
         } else {
@@ -415,7 +449,11 @@ final class StageView: NSView {
     }
     override func mouseUp(with e: NSEvent) {
         if panning != nil { panning = nil; if space { NSCursor.openHand.set() }; return }
-        defer { held = nil; snapX = nil; snapY = nil; needsMarks(); finer() }
+        if mode != nil { return modeUp() }
+        defer { held = nil; inFront = nil; snapX = nil; snapY = nil; needsMarks(); finer() }
+        if held?.moved == false, let u = inFront {
+            switch u { case .captions: break; case .layer(let id), .clip(let id): s.picked = [id] }
+        }
         guard let h = held, h.moved else { return }
         s.keepPreview(h.scales ? L("Size", "Velikost") : L("Move in the picture", "Posunout v obraze"), still: true)
     }
@@ -440,7 +478,7 @@ final class StageView: NSView {
     }
 
     private func apply(_ t: Thing, _ dx: Double, _ dy: Double, _ k: Double) {
-        let track = min(s.track, max(0, s.p.captionTracks.count - 1))
+        let track = min(s.track, max(0, s.p.captionTracks.count - 1)), now = s.stage.time
         func moved(_ tr: ClipTransform) -> ClipTransform { var n = tr; n.x += dx; n.y += dy; n.scale = min(20, max(0.02, tr.scale * k)); return n }
         s.preview(still: true) { p in
             switch t {
@@ -450,16 +488,154 @@ final class StageView: NSView {
                 p.captionTracks[track].style.y = min(0.97, max(0.03, p.captionTracks[track].style.y + dy))
                 p.captionTracks[track].style.size = min(0.3, max(0.015, p.captionTracks[track].style.size * k))
             case .layer(let id):
-                guard let i = p.overlays.firstIndex(where: { $0.id == id }) else { return }
-                p.overlays[i].transform = moved(p.overlays[i].transform)
-                for n in p.overlays[i].keys.indices { p.overlays[i].keys[n].transform = moved(p.overlays[i].keys[n].transform) }
+                p.eachLook([id], at: now) { $0.transform = moved($0.transform) }
             case .clip(let id):
-                guard let i = p.index(id) else { return }
-                p.clips[i].transform = moved(p.clips[i].transform)
-                for n in p.clips[i].keyframes.indices { p.clips[i].keyframes[n].look.transform = moved(p.clips[i].keyframes[n].look.transform) }
+                p.eachLook([id], at: now) { $0.transform = moved($0.transform) }
             }
         }
     }
 
-    override func resetCursorRects() { addCursorRect(picture, cursor: .arrow) }
+    override func resetCursorRects() {
+        guard case .crop = mode, let b = box else { return addCursorRect(picture, cursor: picksColor ? .crosshair : .arrow) }
+        addCursorRect(bounds, cursor: .arrow)
+        guard abs(b.place.turn) < 0.01 else { return }
+        let r = frame(b).insetBy(dx: 8, dy: 8)
+        if !r.isEmpty { addCursorRect(r.intersection(bounds), cursor: .openHand) }
+        for (n, g) in cropGrips(b).enumerated() {
+            let (ex, ey) = Self.edges[n]
+            addCursorRect(CGRect(x: g.x - 9, y: g.y - 9, width: 18, height: 18).intersection(bounds), cursor: ey == 0 ? .resizeLeftRight : ex == 0 ? .resizeUpDown : .crosshair)
+        }
+    }
+
+    // MARK: A crop and a color, straight in the picture
+
+    /// The mouse crops or picks a color instead of moving things.
+    var mode: Session.InPicture? {
+        didSet {
+            guard mode != oldValue else { return }
+            (held, pull, pixels) = (nil, nil, nil)
+            window?.invalidateCursorRects(for: self)
+            needsMarks()
+            finer()
+            guard picksColor else { return }
+            Task {
+                await s.stage.settled()
+                if let i = await s.stage.picture(side: 1080), picksColor { pixels = Pixels(i) }
+            }
+        }
+    }
+    private var picksColor: Bool { if case .color = mode { true } else { false } }
+    private var pixels: Pixels?, under: CGPoint?
+    private var pull: (ex: Int, ey: Int, was: CropBox, from: CGPoint, off: CGPoint, moved: Bool)?
+    private static let edges = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)]
+
+    private struct Box { var place: Place; var crop: CropRect; var box: CropBox }
+    private var box: Box? {
+        guard case .crop(let id) = mode, let l = s.p.looks([id], at: s.stage.time).first, let q = place(s.p.clips.contains { $0.id == id } ? .clip(id) : .layer(id)) else { return nil }
+        let c = l.crop ?? CropRect()
+        return Box(place: q, crop: c, box: CropBox(c, aspect: aspect(q)))
+    }
+    /// Between a point of the player and a place in the whole picture of the clip (0 to 1).
+    private func point(_ q: Place, _ u: Double, _ v: Double) -> CGPoint {
+        let x = (u - 0.5) * q.w * picture.width, y = (v - 0.5) * q.h * picture.height
+        return CGPoint(x: picture.midX + q.x * picture.width + x * cos(q.turn) - y * sin(q.turn), y: picture.midY + q.y * picture.height + x * sin(q.turn) + y * cos(q.turn))
+    }
+    private func local(_ q: Place, _ m: CGPoint) -> CGPoint {
+        let dx = m.x - picture.midX - q.x * picture.width, dy = m.y - picture.midY - q.y * picture.height
+        return CGPoint(x: (dx * cos(q.turn) + dy * sin(q.turn)) / max(1, q.w * picture.width) + 0.5, y: (dy * cos(q.turn) - dx * sin(q.turn)) / max(1, q.h * picture.height) + 0.5)
+    }
+    private func frame(_ b: Box) -> CGRect {
+        let a = point(b.place, b.box.x0, b.box.y0), z = point(b.place, b.box.x1, b.box.y1)
+        return CGRect(x: a.x, y: a.y, width: z.x - a.x, height: z.y - a.y)
+    }
+    /// The eight places to take it by. Where an edge is outside of what is seen they wait at the border.
+    private func cropGrips(_ b: Box) -> [CGPoint] {
+        guard abs(b.place.turn) < 0.01 else {
+            return Self.edges.map { ex, ey in point(b.place, ex < 0 ? b.box.x0 : ex > 0 ? b.box.x1 : (b.box.x0 + b.box.x1) / 2, ey < 0 ? b.box.y0 : ey > 0 ? b.box.y1 : (b.box.y0 + b.box.y1) / 2) }
+        }
+        let r = frame(b).intersection(picture.intersection(bounds.insetBy(dx: 6, dy: 6)))
+        guard !r.isNull else { return [] }
+        return Self.edges.map { ex, ey in CGPoint(x: ex < 0 ? r.minX : ex > 0 ? r.maxX : r.midX, y: ey < 0 ? r.minY : ey > 0 ? r.maxY : r.midY) }
+    }
+
+    private func drawMode() {
+        (frameLine.path, dots.path) = (nil, nil)
+        if picksColor {
+            guard let m = under, picture.contains(m), let c = pixels?.color(Double((m.x - picture.minX) / picture.width), Double((m.y - picture.minY) / picture.height)) else { return }
+            // beside the mouse, not under it
+            let r = CGRect(x: m.x + 14, y: m.y - 46, width: 32, height: 32)
+            drop.path = CGPath(ellipseIn: r, transform: nil)
+            drop.fillColor = CGColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 1)
+            drop.strokeColor = .white
+            return
+        }
+        guard let b = box else { return }
+        let line = CGMutablePath(), d = CGMutablePath(), g = cropGrips(b)
+        let k = [(b.box.x0, b.box.y0), (b.box.x1, b.box.y0), (b.box.x1, b.box.y1), (b.box.x0, b.box.y1)].map { point(b.place, $0.0, $0.1) }
+        line.addLines(between: k)
+        line.closeSubpath()
+        if b.crop.kind == .ellipse {
+            let n = 72, cx = (b.box.x0 + b.box.x1) / 2, cy = (b.box.y0 + b.box.y1) / 2, rx = (b.box.x1 - b.box.x0) / 2, ry = (b.box.y1 - b.box.y0) / 2
+            line.addLines(between: (0..<n).map { i in let a = Double(i) / Double(n) * 2 * .pi; return point(b.place, cx + rx * cos(a), cy + ry * sin(a)) })
+            line.closeSubpath()
+        }
+        frameLine.path = line
+        for (n, c) in g.enumerated() {
+            // a dot at a corner, a bar at an edge
+            let (ex, ey) = Self.edges[n], w = ex == 0 ? 22.0 : 9.0, h = ey == 0 ? 22.0 : 9.0
+            let bar = CGPath(roundedRect: CGRect(x: -w / 2, y: -h / 2, width: w, height: h), cornerWidth: 4.5, cornerHeight: 4.5, transform: nil)
+            d.addPath(bar, transform: CGAffineTransform(translationX: c.x, y: c.y).rotated(by: b.place.turn))
+        }
+        dots.path = d
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for a in trackingAreas { removeTrackingArea(a) }
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
+    }
+    override func mouseMoved(with e: NSEvent) { guard picksColor else { return }; under = convert(e.locationInWindow, from: nil); needsMarks() }
+    override func mouseExited(with e: NSEvent) { if under != nil { under = nil; needsMarks() } }
+
+    private func modeDown(_ m: CGPoint) {
+        if picksColor {
+            guard let id = mode?.id, picture.contains(m), let c = pixels?.color(Double((m.x - picture.minX) / picture.width), Double((m.y - picture.minY) / picture.height)) else { return }
+            s.inPicture = nil
+            s.key(c, on: [id])
+            return
+        }
+        guard let b = box else { s.inPicture = nil; return }
+        let g = cropGrips(b)
+        if let n = g.indices.min(by: { hypot(g[$0].x - m.x, g[$0].y - m.y) < hypot(g[$1].x - m.x, g[$1].y - m.y) }), hypot(g[n].x - m.x, g[n].y - m.y) < 13 {
+            let (ex, ey) = Self.edges[n]
+            pull = (ex, ey, b.box, m, CGPoint(x: g[n].x - m.x, y: g[n].y - m.y), false)
+            return
+        }
+        let q = local(b.place, m)
+        if q.x > b.box.x0, q.x < b.box.x1, q.y > b.box.y0, q.y < b.box.y1 { pull = (0, 0, b.box, m, .zero, false) } else { s.inPicture = nil }
+    }
+    private func modeDragged(_ m: CGPoint, exact: Bool) {
+        if picksColor { under = m; return needsMarks() }
+        guard var h = pull, let b = box, case .crop(let id) = mode else { return }
+        if !h.moved, hypot(m.x - h.from.x, m.y - h.from.y) < 2 { return }
+        h.moved = true
+        pull = h
+        let free = b.crop.kind == .ellipse, a = local(b.place, h.from), z = local(b.place, m)
+        var new: CropBox
+        if h.ex == 0, h.ey == 0 { new = h.was.moved(z.x - a.x, z.y - a.y, free: free) } else {
+            var t = local(b.place, CGPoint(x: m.x + h.off.x, y: m.y + h.off.y))
+            if !exact {
+                // the edges of the footage hold it
+                let nx = 6 / max(1, b.place.w * picture.width), ny = 6 / max(1, b.place.h * picture.height)
+                for e in [0.0, 1] { if abs(t.x - e) < nx { t.x = e }; if abs(t.y - e) < ny { t.y = e } }
+            }
+            new = h.was.pulled(h.ex, h.ey, to: t.x, t.y, free: free)
+        }
+        s.preview(still: true) { [now = s.stage.time] q in q.eachLook([id], at: now) { l in var c = l.crop ?? CropRect(); new.put(&c); l.crop = c.isEmpty ? nil : c } }
+        needsMarks()
+    }
+    private func modeUp() {
+        defer { pull = nil; window?.invalidateCursorRects(for: self); needsMarks() }
+        if pull?.moved == true { s.keepPreview(Tool.crop.name, still: true) }
+    }
 }

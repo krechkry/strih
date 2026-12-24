@@ -39,6 +39,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func applicationDidFinishLaunching(_ n: Notification) {
         if SelfDrive.on { SelfDrive.forget() }
+        // the system's own items in the menus: dictation and emoji aren't editing, the full screen is there already
+        UserDefaults.standard.register(defaults: ["NSDisabledDictationMenuItem": true, "NSDisabledCharacterPaletteMenuItem": true, "NSFullScreenMenuItemEverywhere": false])
         Look.current.apply()
         FontCatalog.register()
         Desk.shared.refresh()
@@ -99,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         i.state = a.isOn ? .on : .off
         if a == .undo { i.title = [a.title, Desk.shared.session?.undoName].compactMap { $0 }.joined(separator: ": ") }
         // plain keys belong to the text that is being written
-        if Keys.typing, !a.mods.contains(.command) { return false }
+        if Keys.typing, a.strokes.first?.mods.contains(.cmd) != true { return false }
         return a.isPossible
     }
 }
@@ -154,7 +156,7 @@ final class MainWindow: NSWindow {
     }
 
     func fill() {
-        let v = NSHostingView(rootView: Root())
+        let v = NSHostingView(rootView: Root().allowsWindowActivationEvents(SelfDrive.on ? true : nil))   // a walk also drags in a window that isn't active
         v.sizingOptions = []
         v.safeAreaRegions = []   // the title bar is ours: a list must not reach under it and take its clicks
         contentView = v
@@ -186,7 +188,7 @@ struct Root: View {
             if let r = desk.reel { ReelCard(desk: desk, shots: r) }
             if let b = desk.bringing { BringCard(b: b) }
             FolderQuestion()
-            if desk.showsKeys { KeysCard(desk: desk) }
+            if let f = desk.finder { FinderView(f: f) }
             if desk.settings != nil { SettingsCard(desk: desk) }
             if let s = desk.says { SayLine(say: s).padding(.bottom, 26).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }

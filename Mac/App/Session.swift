@@ -28,7 +28,17 @@ final class Session {
         }
     }
     /// Clips, layers, sounds and caption lines that are selected on the timeline.
-    var picked: Set<UUID> = []
+    var picked: Set<UUID> = [] {
+        didSet {
+            guard picked != oldValue else { return }
+            if let m = inPicture, picked != [m.id] { inPicture = nil }
+            if let m = matte, picked != [m] { matte = nil }
+        }
+    }
+    /// The crop is dragged or a color is clicked in the picture.
+    var inPicture: InPicture? { didSet { if inPicture != oldValue { tellPicture() } } }
+    /// The clip whose chroma key shows in black and white.
+    var matte: UUID? { didSet { if matte != oldValue { tellPicture() } } }
     /// Files selected in the panel.
     var shelfPick: Set<String> = []
     /// How the panel shows them.
@@ -121,7 +131,9 @@ final class Session {
         self.start = start
         Proxies.shared.changed = { [weak self] in self?.stage.refresh() }
         SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in s.p.footage.map(\.clip).compactMap { SpeechCleanup.key($0) } + s.p.audio.compactMap { SpeechCleanup.key($0) } } ?? []) }
-        stage.show(played(p))
+        tellPicture()
+        // who wants to see it play has finished with the crop
+        stage.changes.append { [weak self] in if let self, stage.playing { inPicture = nil } }
         wantCopies()
         watch()
         if shots.contains(where: { x in !doc.spoken.contains { $0.media == x.file } }) { tellShots() }
@@ -131,6 +143,7 @@ final class Session {
 
     func close() {
         words.cancel()
+        (inPicture, matte) = (nil, nil)
         work?.task?.cancel()
         eyes?.cancel()
         eyes = nil

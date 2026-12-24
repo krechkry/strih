@@ -117,6 +117,13 @@ extension AudioItem {
         n.duration = b - a
         return n
     }
+    /// What is left of it with `range` cleared.
+    func carved(_ range: ClosedRange<Double>) -> [AudioItem] {
+        guard start < range.upperBound - 0.001, end > range.lowerBound + 0.001 else { return [self] }
+        var tail = part(from: range.upperBound - start, to: duration)
+        if start < range.lowerBound - 0.001 { tail?.id = .made(from: id.uuidString, "after", String(range.upperBound - start)) }
+        return [start < range.lowerBound ? part(from: 0, to: range.lowerBound - start) : nil, end > range.upperBound ? tail : nil].compactMap { $0 }
+    }
 }
 
 /// What lies on the picture tracks, 1 is V1. Empty places are just empty.
@@ -261,55 +268,158 @@ extension Project {
         normalizeOverlays()
     }
 
-    /// A change of V1 that moves what comes after it: what lies over the footage goes with it. (Sounds stay, captions
-    /// find their words at the end of the whole edit, see `captions(_:since:)`.)
-    mutating func rippling(_ body: (inout Project) throws -> Void) rethrows {
-        let was = self, lines = captionTracks, sounds = audio
-        try body(&self)
-        let lane = was.overlayLanes, before = overlays, held = Set(before.filter { lockedLane(lane[$0.id] ?? 2) }.map(\.id))
-        follow(from: was)
-        (captionTracks, audio) = (lines, sounds)
-        // nothing gets lost: what lay over footage that is gone stays where it was
-        let have = Set(overlays.map(\.id))
-        for o in before where !have.contains(o.id) { overlays.append(o) }
-        for k in overlays.indices where held.contains(overlays[k].id) { if let o = before.first(where: { $0.id == overlays[k].id }) { overlays[k].start = o.start } }
-        reach(overlays.filter { o in o.start < was.duration }.map { min($0.end, max(duration, was.duration)) }.max() ?? 0)
+    // MARK: Everything after a place
+
+    /// The time closed or opened at a place: what starts at `t` or later goes `d` seconds on (back when negative).
+    /// `lane`: the track the hand works on, `sound`: it is a track for sounds. `alone`: the other tracks stay.
+    struct Step {
+        var t: Double, d: Double, lane = 1, sound = false, alone = false
+    }
+
+    /// One rule for every track the hand can work on, so what belongs together stays together. The track itself always
+    /// goes. What lies on the tracks above it goes along; a thing left behind that would be in the way there moves to a
+    /// free track higher up, so nothing is lost. What lies below, and the sounds, close up only where there is nothing
+    /// either, and never open. Sounds of V1 go with it one track after the other: where one goes on over that place
+    /// (music), its track stays. Locked tracks never move.
+    /// `moved`: the clips of V1 are already where they belong. `keep`: things that stay whatever their time is.
+    mutating func along(_ steps: [Step], since was: Project, moved: Bool = false, keep: Set<UUID> = []) {
+        guard steps.contains(where: { abs($0.d) > 1e-6 }) else { return }
+        let lane = was.overlayLanes, e = Self.gapMin, before = duration
+        var pic = Board(), up: [(from: Int, piece: Piece)] = [], end = before
+        pic.lanes[1] = placedClips.map { .clip($0.clip, at: $0.start) }
+        for o in overlays { pic.lanes[lane[o.id] ?? o.lane ?? 2, default: []].append(.layer(o)) }
+        let now = pic
+        var sounds = audio
+        let ear = soundLanes
+        func after(_ start: Double, _ s: Step) -> Bool { start >= s.t - e / 2 }
+        /// Nothing that stays is in the way of what comes.
+        func fits(_ some: [(id: UUID, start: Double, end: Double)], _ s: Step) -> Bool {
+            let stay = some.filter { keep.contains($0.id) || !after($0.start, s) }
+            guard let first = some.filter({ !keep.contains($0.id) && after($0.start, s) }).map(\.start).min() else { return true }
+            return s.d < 0 ? !stay.contains { $0.end > first + s.d + e } : !stay.contains { $0.end > s.t + e && first <= $0.end + e }
+        }
+        for s in steps.sorted(by: { $0.t > $1.t }) where abs(s.d) > 1e-6 {
+            let own = s.sound ? Int.max : s.lane
+            func shift(_ l: Int) {
+                pic.lanes[l] = pic.lanes[l]?.map { p in
+                    if moved, l == 1, case .clip = p { return p }
+                    return !keep.contains(p.id) && after(p.start, s) ? p.at(p.start + s.d) : p
+                }
+            }
+            if !s.sound { shift(s.lane) }
+            if !s.sound, s.lane == 1, !moved { end += s.d }
+            if s.sound { for k in sounds.indices where ear[sounds[k].id] == s.lane && after(sounds[k].start, s) { sounds[k].start += s.d } }
+            if s.alone { continue }
+            for l in pic.lanes.keys.sorted() where l > own && !lockedLane(l) {
+                if s.d < 0 {
+                    // what lay over the time that is gone gives way
+                    let some = pic.lanes[l]!, first = some.filter { after($0.start, s) }.map(\.start).min() ?? .infinity
+                    let left = some.filter { !after($0.start, s) && $0.end > first + s.d + e }
+                    up += left.map { (l, $0) }
+                    pic.lanes[l]!.removeAll { p in left.contains { $0.id == p.id } }
+                }
+                shift(l)
+            }
+            let low = pic.lanes.keys.filter { $0 < own }
+            var free = true
+            if own > 1 {
+                free = s.d < 0 && low.allSatisfy { l in lockedLane(l) || fits(pic.lanes[l]!.map { ($0.id, $0.start, $0.end) }, s) }
+                if free {
+                    for l in low where !lockedLane(l) { shift(l) }
+                    if low.contains(1), !lockedLane(1) { end += s.d }
+                }
+            }
+            guard free else { continue }
+            for l in Set(ear.values) where !(s.sound && l == s.lane) && !lockedLane(l, sound: true) {
+                let mine = sounds.indices.filter { ear[sounds[$0].id] == l }
+                if fits(mine.map { (sounds[$0].id, sounds[$0].start, sounds[$0].end) }, s) { for k in mine where after(sounds[k].start, s) { sounds[k].start += s.d } }
+            }
+        }
+        for (from, p) in up.sorted(by: { ($0.from, $0.piece.start) < ($1.from, $1.piece.start) }) {
+            var l = from + 1
+            while lockedLane(l) || pic.lanes[l]?.contains(where: { $0.start < p.end - e && $0.end > p.start + e }) == true { l += 1 }
+            pic.lanes[l, default: []].append(p)
+        }
+        if sounds != audio { for k in sounds.indices { sounds[k].lane = ear[sounds[k].id] }; audio = sounds }
+        lay(pic, was: now, end: max(0, end))
+        // what was seen is still seen
+        reach(overlays.filter { $0.start < was.duration }.map { min($0.end, max(duration, was.duration)) }.max() ?? 0)
         normalizeOverlays()
+    }
+
+    /// A change of the clips of V1 that moves what comes after the `places`; the other tracks go along as far as V1 did.
+    /// (`but`: the clip whose own start says nothing about them.)
+    mutating func rippling(at places: [Double], but: UUID? = nil, _ body: (inout Project) throws -> Void) rethrows {
+        let was = self, (lines, sounds, layers) = (captionTracks, audio, overlays)
+        try body(&self)
+        (captionTracks, audio, overlays) = (lines, sounds, layers)
+        let old = was.placedClips, new = Dictionary(placedClips.map { ($0.clip.id, $0.start) }, uniquingKeysWith: { a, _ in a })
+        var steps: [Step] = [], so = 0.0
+        let places = places.sorted()
+        for (k, t) in places.enumerated() {
+            let next = k + 1 < places.count ? places[k + 1] : .infinity
+            let here = old.first { $0.start >= t - Self.gapMin / 2 && $0.start < next - Self.gapMin / 2 && $0.clip.id != but && new[$0.clip.id] != nil }
+            let far = here.map { new[$0.clip.id]! - $0.start } ?? (next == .infinity ? duration - was.duration : so)
+            steps.append(Step(t: t, d: far - so))
+            so = far
+        }
+        along(steps, since: was, moved: true)
+        tidyGaps()
     }
 
     // MARK: Taking out
 
-    /// Things out of any track. `close`: what comes after on the same track moves up (on V1 with everything that lies
-    /// over the footage), otherwise their places stay empty. An empty place itself always closes.
-    mutating func takeOut(_ ids: Set<UUID>, close: Bool) {
-        let empty = holes.filter { ids.contains($0.id) }
-        audio.removeAll { ids.contains($0.id) }
-        for k in captionTracks.indices { captionTracks[k].cues.removeAll { ids.contains($0.id) } }
-        let pic = picture, mine = clips.filter { ids.contains($0.id) }
-        let low = (pic.lanes[1] ?? []).filter { if case .layer = $0 { ids.contains($0.id) } else { false } }
-        let first = mine.contains { !$0.isGap } || !low.isEmpty
-        if !empty.isEmpty || pic.lanes.contains(where: { $0.key > 1 && $0.value.contains { ids.contains($0.id) } }) || !low.isEmpty {
-            var new = pic
-            for l in pic.lanes.keys {
-                let gone = pic.lanes[l]!.filter { p in ids.contains(p.id) && !(l == 1 && low.allSatisfy { $0.id != p.id }) }.map { $0.start...$0.end }
-                var rest = pic.lanes[l]!.filter { p in l == 1 ? low.allSatisfy { $0.id != p.id } : !ids.contains(p.id) }
-                if l > 1 { rest = Board.closed(rest, empty.filter { $0.lane == l }.map(\.range) + (close && !first ? gone : [])) }
-                new.lanes[l] = rest
+    /// The places things take on their track, those next to each other as one.
+    static func places(_ some: [(id: UUID, start: Double, end: Double)], _ ids: Set<UUID>) -> [ClosedRange<Double>] {
+        var out: [ClosedRange<Double>] = [], held = 0.0, run: (Double, Double)?
+        for p in some.sorted(by: { $0.start < $1.start }) {
+            if ids.contains(p.id) {
+                if let r = run, p.start <= r.1 + gapMin { run = (r.0, max(r.1, p.end)); continue }
+                if let r = run, r.1 > r.0 { out.append(r.0...r.1) }
+                run = (max(p.start, held), max(p.end, held))
+            } else {
+                if let r = run, min(r.1, p.start) > r.0 { out.append(r.0...min(r.1, p.start)) }
+                run = nil
+                held = max(held, p.end)
             }
-            lay(new)
         }
-        guard first || !mine.isEmpty else { return }
-        if close || !first {
-            rippling { q in
-                q.remove(Set(mine.map(\.id)), close: true)
-                if !low.isEmpty { q.cutOut(low.map { $0.start...$0.end }) }
-            }
-        } else if !mine.isEmpty { lift(Set(mine.map(\.id))) }
+        if let r = run, r.1 > r.0 { out.append(r.0...r.1) }
+        return out
     }
 
-    /// A stretch of the timeline out of every picture track that isn't locked.
+    /// Things out of any track. `close`: what comes after moves up, otherwise their places stay empty. An empty place
+    /// itself always closes. `alone`: only on their own tracks.
+    mutating func takeOut(_ ids: Set<UUID>, close: Bool, alone: Bool = false) {
+        let was = self, pic = picture, ear = soundLanes
+        var shut: [(step: Step, from: Double)] = []
+        func add(_ r: ClosedRange<Double>, _ lane: Int, _ sound: Bool = false) {
+            guard alone || !shut.contains(where: { $0.from < r.upperBound - Self.gapMin && $0.step.t > r.lowerBound + Self.gapMin }) else { return }
+            shut.append((Step(t: r.upperBound, d: r.lowerBound - r.upperBound, lane: lane, sound: sound, alone: alone), r.lowerBound))
+        }
+        for (c, start) in starts where c.isGap && ids.contains(c.id) { add(start...(start + c.duration), 1) }
+        for h in holes where ids.contains(h.id) { add(h.range, h.lane) }
+        if close {
+            for l in pic.lanes.keys.sorted() { for r in Self.places(pic.lanes[l]!.map { ($0.id, $0.start, $0.end) }, ids) { add(r, l) } }
+            if pic.all.allSatisfy({ !ids.contains($0.id) }), !alone {
+                for l in Set(ear.values).sorted() { for r in Self.places(audio.filter { ear[$0.id] == l }.map { ($0.id, $0.start, $0.end) }, ids) { add(r, l, true) } }
+            }
+        }
+        if audio.contains(where: { ids.contains($0.id) }) {
+            for k in audio.indices { audio[k].lane = ear[audio[k].id] }
+            audio.removeAll { ids.contains($0.id) }
+        }
+        for k in captionTracks.indices { captionTracks[k].cues.removeAll { ids.contains($0.id) } }
+        if pic.all.contains(where: { ids.contains($0.id) }) {
+            var new = pic
+            for l in new.lanes.keys { new.lanes[l]!.removeAll { ids.contains($0.id) } }
+            lay(new)
+        }
+        along(shut.map(\.step), since: was)
+    }
+
+    /// A stretch of the timeline out of every track that isn't locked, pictures and sounds.
     mutating func takeOut(_ r: ClosedRange<Double>, close: Bool) {
-        let was = picture, A = canvas.aspect, length = r.upperBound - r.lowerBound, close = close && !lockedLane(1)
+        let was = picture, A = canvas.aspect, length = r.upperBound - r.lowerBound, close = close && !lockedLane(1), ear = soundLanes
         var pic = was
         for l in was.lanes.keys where !lockedLane(l) {
             pic.lanes[l] = was.lanes[l]!.flatMap { p -> [Piece] in
@@ -317,6 +427,12 @@ extension Project {
                 if close, case .layer(let o) = p, !o.kind.isVideo, p.start < r.lowerBound - Self.gapMin, p.end > r.upperBound + Self.gapMin { return [p.sized(p.length - length, leading: false, A)] }
                 let some = Board.carved([p], r, A)
                 return close ? some.map { $0.start >= r.upperBound - Self.gapMin ? $0.at($0.start - length) : $0 } : some
+            }
+        }
+        if audio.contains(where: { !lockedLane(ear[$0.id] ?? 1, sound: true) && $0.end > r.lowerBound }) {
+            for k in audio.indices { audio[k].lane = ear[audio[k].id] }
+            audio = audio.flatMap { a -> [AudioItem] in
+                lockedLane(a.lane ?? 1, sound: true) ? [a] : a.carved(r).map { var n = $0; if close, n.start >= r.upperBound - 0.001 { n.start -= length }; return n }
             }
         }
         lay(pic, was: was, end: close ? max(0, duration - length) : nil)
@@ -328,7 +444,12 @@ extension Project {
     /// empty place or goes over the neighbour.
     mutating func pull(_ id: UUID, leading: Bool, toLength length: Double, close: Bool) {
         if let k = index(id) {
-            if close || clips[k].isGap { return rippling { $0.trim(id, leading: leading, toLength: length, close: true) } }
+            if close || clips[k].isGap {
+                let start = clipStarts[k], long = clips[k].duration, d = clips[k].trimmed(toLength: clips[k].trimLengthRange(leading: leading).clamp(length), leading: leading).duration - long
+                // the time that is gone lies at the edge the hand has
+                let t = clips[k].isGap || !leading ? (k + 1 < clips.count ? min(clipStarts[k + 1], start + long) : start + long) : start + max(0, -d)
+                return rippling(at: [t], but: id) { $0.trim(id, leading: leading, toLength: length, close: true) }
+            }
             trim(id, leading: leading, toLength: length, close: false)
             // a title lying on V1 gives way like a clip would
             let pic = picture, some = pic.lanes[1] ?? []
@@ -339,16 +460,16 @@ extension Project {
         }
         var pic = picture
         guard let (lane, p) = pic.find(id) else { return }
-        var n = p.sized(length, leading: leading, canvas.aspect), rest = pic.lanes[lane]!.filter { $0.id != id }
+        var n = p.sized(length, leading: leading, canvas.aspect)
         let d = n.length - p.length
         guard abs(d) > 1e-6 else { return }
-        if close, lane > 1 {
-            if leading { n.start = p.start }
-            rest = rest.map { $0.start >= p.end - Self.gapMin ? $0.at($0.start + d) : $0 }
-        } else {
-            rest = Board.carved(rest, n.start...n.end, canvas.aspect)
+        if close, let k = overlays.firstIndex(where: { $0.id == id }) {
+            let was = self
+            n.start = p.start
+            overlays[k] = n.layer(canvas.aspect)
+            return along([Step(t: leading ? p.start + max(0, -d) : p.end, d: d, lane: lane)], since: was, keep: [id])
         }
-        pic.lanes[lane] = rest + [n]
+        pic.lanes[lane] = Board.carved(pic.lanes[lane]!.filter { $0.id != id }, n.start...n.end, canvas.aspect) + [n]
         lay(pic)
     }
 
@@ -381,7 +502,7 @@ extension Project {
         guard let first = mine.map(\.piece.start).min(), let low = mine.map(\.lane).min() else { return }
         let d = max(dt, -first), u = max(up, 1 - low)
         guard abs(d) > 1e-6 || u != 0 || copy != nil else { return }
-        if close, copy == nil { takeOut(ids, close: true) }
+        if close, copy == nil { takeOut(ids, close: true, alone: true) }
         var pic = copy == nil ? (close ? picture : was) : was
         if copy == nil { for l in pic.lanes.keys { pic.lanes[l]!.removeAll { ids.contains($0.id) } } }
         put(mine.map { ($0.lane + u, ($0.piece.at($0.piece.start + d))) }, copy, into: &pic)
@@ -393,12 +514,25 @@ extension Project {
         for (l, p) in some { pic.lanes[l, default: []].append(copy.map { p.alone.named(.made(from: p.id.uuidString, "copy", $0.uuidString)) } ?? p) }
     }
 
-    /// Room for `length` seconds on these tracks from `t` on. On V1 what lies over the footage goes with it.
-    private mutating func room(at t: Double, _ length: Double, on lanes: Set<Int>) -> Board {
-        if lanes.contains(1) { rippling { $0.setPlaced($0.opened(at: t, length)) }; return picture }
+    /// Room for `length` seconds on these tracks from `t` on, what plays there is cut. The tracks above go along (not
+    /// with `alone`). `fill`: an empty place that is there already is used first.
+    private mutating func room(at t: Double, _ length: Double, on lanes: Set<Int>, alone: Bool = false, fill: Bool = false) -> Board {
+        guard let low = lanes.min() else { return picture }
+        let e = Self.gapMin / 2
         var pic = picture
-        for l in lanes { pic.lanes[l] = Board.opened(pic.lanes[l] ?? [], at: t, length, canvas.aspect) }
-        return pic
+        for l in lanes { pic.lanes[l] = (pic.lanes[l] ?? []).flatMap { p -> [Piece] in p.start < t - e && p.end > t + e ? Board.opened([p], at: t, 0, canvas.aspect) : [p] } }
+        let next = lanes.compactMap { pic.lanes[$0]?.filter { $0.start >= t - e }.map(\.start).min() }.min()
+        let d = fill ? next.map { max(0, t + length - $0) } ?? 0 : length
+        guard d > Self.gapMin else { return pic }
+        let from = fill ? next ?? t : t
+        if alone {
+            for l in lanes { pic.lanes[l] = pic.lanes[l]!.map { $0.start >= t - e ? $0.at($0.start + d) : $0 } }
+            return pic
+        }
+        lay(pic)
+        let now = self
+        along([Step(t: from, d: d, lane: low)], since: now)
+        return picture
     }
 
     /// With gaps closed: things go between the others on their new track, after `prev` or before `next` (nil both: to
@@ -409,23 +543,25 @@ extension Project {
         guard let from = mine.map(\.piece.start).min(), let to = mine.map(\.piece.end).max(), let low = mine.map(\.lane).min(),
               copy != nil || ![prev, next].contains(where: { $0.map(ids.contains) ?? false }) else { return }
         let u = max(up, 1 - low)
-        if copy == nil, u == 0, mine.allSatisfy({ if case .clip = $0.piece { true } else { false } }) {
+        if copy == nil, u == 0, was.lanes[1]?.allSatisfy({ if case .clip = $0 { true } else { false } }) == true, mine.allSatisfy({ if case .clip = $0.piece { true } else { false } }) {
             let rest = clips.filter { !ids.contains($0.id) }
             let to = prev.flatMap { p in rest.firstIndex { $0.id == p } }.map { $0 + 1 < rest.count ? rest[$0 + 1].id : nil } ?? next
-            return rippling { $0.reorder(ids, before: to) }
+            reorder(ids, before: to)
+            return tidyGaps()
         }
-        if copy == nil { takeOut(ids, close: true) }
+        if copy == nil { takeOut(ids, close: true, alone: true) }
         let some = picture.lanes[lane] ?? []
         let t = prev.flatMap { n in some.first { $0.id == n }?.end } ?? next.flatMap { n in some.first { $0.id == n }?.start } ?? some.map(\.end).max() ?? 0
-        var pic = room(at: t, to - from, on: Set(mine.map { $0.lane + u }))
+        var pic = room(at: t, to - from, on: Set(mine.map { $0.lane + u }), alone: true)
         put(mine.map { ($0.lane + u, $0.piece.at(t + $0.piece.start - from)) }, copy, into: &pic)
         lay(pic, was: was)
     }
 
-    /// Copied things put down at `t`, every one on the track it came from. `insert`: the rest makes room.
-    mutating func paste(_ some: [(lane: Int, piece: Piece)], at t: Double, insert: Bool, copy: UUID) {
+    /// Copied things put down at `t`, every one on the track it came from. `insert`: the rest makes room (`fill`: only
+    /// as much as is missing).
+    mutating func paste(_ some: [(lane: Int, piece: Piece)], at t: Double, insert: Bool, fill: Bool = false, copy: UUID) {
         guard let from = some.map(\.piece.start).min(), let to = some.map(\.piece.end).max() else { return }
-        var pic = insert ? room(at: t, to - from, on: Set(some.map(\.lane))) : picture
+        var pic = insert ? room(at: t, to - from, on: Set(some.map(\.lane)), fill: fill) : picture
         put(some.map { ($0.lane, $0.piece.at(t + $0.piece.start - from)) }, copy, into: &pic)
         lay(pic)
     }
@@ -495,6 +631,7 @@ extension Project {
     /// The same change to clips on any track. A clip that got longer or shorter moves what comes after it on its track.
     mutating func editClips(_ ids: Set<UUID>, _ body: (inout Clip) throws -> Void) rethrows {
         let A = canvas.aspect, lane = overlayLanes
+        var shorter = false
         for k in clips.indices where ids.contains(clips[k].id) && !clips[k].isGap { try body(&clips[k]) }
         for id in overlays.map(\.id) where ids.contains(id) {
             guard let k = overlays.firstIndex(where: { $0.id == id }), var c = overlays[k].asClip(canvas: A) else { continue }
@@ -504,7 +641,9 @@ extension Project {
             overlays[k] = Overlay.of(c, at: o.start, canvas: A, was: o)
             let d = overlays[k].duration - o.duration
             if abs(d) > 1e-6 { for j in overlays.indices where j != k && lane[overlays[j].id] == lane[id] && overlays[j].start >= o.end - Self.gapMin { overlays[j].start += d } }
+            shorter = shorter || d < -1e-6
         }
+        if shorter { tidyGaps() }   // no black at the end where it used to reach
     }
 
     /// The clip that is seen at a time: the highest one there. `off`: also one that is switched off.
@@ -525,24 +664,111 @@ extension Project {
         }
     }
 
-    /// Slower or faster on any track, what comes after on the same track follows.
-    mutating func setSpeed(_ ids: [UUID], _ v: Double) throws {
-        for id in ids {
-            if index(id) != nil { try apply(.speed(clip: id, to: v)) } else { editClips([id]) { $0.speed = min(max(v, 0.1), 100); $0.speedCurve = nil } }
+    /// Slower or faster on any track. Slower: an empty place behind it is used first, then what comes after makes room.
+    /// Faster: an empty place stays, or everything moves up (`close`).
+    mutating func setSpeed(_ ids: [UUID], _ v: Double, close: Bool = false) throws {
+        retime(ids, close: close) { c in
+            c.speed = min(max(v, 0.1), 100)
+            c.speedCurve = nil
         }
     }
+    /// The same for any change of how fast a clip goes (a curve).
+    mutating func retime(_ ids: [UUID], close: Bool, _ body: (inout Clip) -> Void) {
+        for id in ids {
+            if let k = index(id) {
+                let start = clipStarts[k], long = clips[k].duration, t = k + 1 < clips.count ? min(clipStarts[k + 1], start + long) : start + long
+                rippling(at: [t]) { q in
+                    body(&q.clips[k])
+                    let d = q.clips[k].duration - long, next = k + 1 < q.clips.count ? k + 1 : nil
+                    if let next, q.clips[next].isGap {
+                        if d > 0 || !close { q.clips[next].outPoint = max(0, q.clips[next].outPoint - d) }
+                        if q.clips[next].outPoint < Self.gapMin { q.clips.remove(at: next) }
+                    } else if let next, d < -Self.gapMin, !close {
+                        var g = Clip.gap(-d)
+                        g.id = .made(from: "gap", id.uuidString, String(d))
+                        q.clips[next].cut = nil
+                        q.clips.insert(g, at: next)
+                    }
+                }
+            } else if let (lane, p) = picture.find(id) {
+                let was = self, next = picture.lanes[lane]!.map(\.start).filter { $0 >= p.end - Self.gapMin }.min()
+                guard let i = overlays.firstIndex(where: { $0.id == id }), var c = overlays[i].asClip(canvas: canvas.aspect) else { continue }
+                body(&c)
+                overlays[i] = Overlay.of(c, at: p.start, canvas: canvas.aspect, was: overlays[i])
+                let d = overlays[i].duration - p.length, push = close && d < 0 ? d : next.map { max(0, overlays[i].end - $0) } ?? 0
+                if abs(push) > 1e-6 { along([Step(t: next ?? p.end, d: push, lane: lane)], since: was, keep: [id]) } else { lay(picture, was: was.picture) }
+            }
+        }
+    }
+
+    /// The transition into a clip. It plays over the footage past the cut; as much of it as the two clips don't have
+    /// they give from what is seen, and the rest of the timeline moves up by that. The same on every track.
     mutating func setCut(_ id: UUID, _ c: CutTransition?) throws {
-        if index(id) != nil { try apply(.transition(clip: id, c)) } else { editClips([id]) { $0.cut = c } }
+        if let k = index(id) { return try rippling(at: [clipStarts[k]]) { try $0.apply(.transition(clip: id, c)) } }
+        let A = canvas.aspect, pic = picture
+        guard let (lane, b) = pic.find(id), let i = overlays.firstIndex(where: { $0.id == id }) else { return }
+        let some = pic.lanes[lane]!, a = some.last { $0.start < b.start && $0.end >= b.start - Self.gapMin }
+        var missing = 0.0
+        if let c, let a, let x = a.clip(A), let y = b.clip(A) { missing = Self.cutShape(c, x, y).shrink }
+        guard missing > 0.01, let a, let j = overlays.firstIndex(where: { $0.id == a.id }),
+              let head = a.part(from: 0, to: a.length - missing / 2, A), var tail = b.part(from: missing / 2, to: b.length, A) else {
+            return editClips([id]) { $0.cut = c }
+        }
+        let was = self
+        tail.start = b.start - missing / 2
+        overlays[j] = head.layer(A)
+        overlays[i] = tail.layer(A)
+        editClips([id]) { $0.cut = c }
+        along([Step(t: b.start, d: -missing, lane: lane)], since: was, keep: [id])
     }
 
     // MARK: Sounds
 
     /// New sounds. `lane` nil: the first track that is free there.
     mutating func bringSounds(_ new: [AudioItem], lane: Int? = nil) {
-        guard let lane else { audio += new; return }
+        guard let lane else {
+            for var n in new {
+                let l = freeSoundLane(n.start...max(n.start, n.end))
+                // (a locked track in the way: the others keep their places, too)
+                if (1..<max(2, l)).contains(where: { lockedLane($0, sound: true) }) { keepSoundLanes(); n.lane = l }
+                audio.append(n)
+            }
+            return
+        }
+        keepSoundLanes()
+        putSounds(new.map { var a = $0; a.lane = lane; return a })
+    }
+
+    private mutating func keepSoundLanes() {
         let now = soundLanes
         for k in audio.indices { audio[k].lane = now[audio[k].id] }
-        putSounds(new.map { var a = $0; a.lane = lane; return a })
+    }
+    /// The first sound track with nothing on it there.
+    func freeSoundLane(_ r: ClosedRange<Double>) -> Int {
+        let ear = soundLanes
+        var l = 1
+        while lockedLane(l, sound: true) || audio.contains(where: { ear[$0.id] == l && $0.start < r.upperBound - 0.001 && $0.end > r.lowerBound + 0.001 }) { l += 1 }
+        return l
+    }
+
+    /// How far these can go a track up or down (`way` 1 or -1) at the same moment, over nothing and past locked
+    /// tracks. nil: there is no free track that way.
+    func nearest(_ ids: Set<UUID>, way: Int) -> Int? {
+        let pic = picture, ear = soundLanes, e = Self.gapMin / 2
+        let pics = pic.lanes.flatMap { l, some in some.filter { ids.contains($0.id) }.map { (l, $0.start, $0.end) } }
+        let some = pics.isEmpty ? audio.filter { ids.contains($0.id) }.map { (ear[$0.id] ?? 1, $0.start, $0.end) } : pics
+        // sounds are numbered from the top down
+        let sound = pics.isEmpty, step = sound ? -way : way, top = sound ? ear.values.max() ?? 1 : pic.top
+        guard let low = some.map(\.0).min(), let high = some.map(\.0).max() else { return nil }
+        func free(_ l: Int, _ a: Double, _ b: Double) -> Bool {
+            if l < 1 || lockedLane(l, sound: sound) { return false }
+            if sound { return !audio.contains { ear[$0.id] == l && !ids.contains($0.id) && $0.start < b - e && $0.end > a + e } }
+            return !(pic.lanes[l] ?? []).contains { !ids.contains($0.id) && $0.start < b - e && $0.end > a + e }
+        }
+        // alone on the last track: a new one behind it would be the same again
+        let rest = sound ? audio.contains { ear[$0.id] == high && !ids.contains($0.id) } : (pic.lanes[high] ?? []).contains { !ids.contains($0.id) }
+        let far = step < 0 ? low - 1 : low == top && !rest ? 0 : top + 1 - high
+        return (1..<(far + 1)).first { k in some.allSatisfy { free($0.0 + step * k, $0.1, $0.2) } }.map { $0 * step }
     }
 
     /// Which sound track every sound lies on, from A1 down: its own when it is free there, the others the first free.
@@ -579,12 +805,7 @@ extension Project {
     }
     mutating func putSounds(_ new: [AudioItem]) {
         for n in new {
-            audio = audio.flatMap { a -> [AudioItem] in
-                guard a.lane == n.lane, a.start < n.end - 0.001, a.end > n.start + 0.001 else { return [a] }
-                var tail = a.part(from: n.end - a.start, to: a.duration)
-                if a.start < n.start - 0.001 { tail?.id = .made(from: a.id.uuidString, "after", String(n.end - a.start)) }
-                return [n.start > a.start ? a.part(from: 0, to: n.start - a.start) : nil, n.end < a.end ? tail : nil].compactMap { $0 }
-            }
+            audio = audio.flatMap { a in a.lane == n.lane ? a.carved(n.start...max(n.start, n.end)) : [a] }
         }
         audio += new
     }

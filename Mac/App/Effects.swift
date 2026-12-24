@@ -307,7 +307,9 @@ extension Session {
 
     func transition(_ c: CutTransition?, at id: UUID? = nil) {
         guard let id = id ?? joint?.id else { return Desk.shared.say(L("A transition needs two clips next to each other.", "Přechod potřebuje dva klipy vedle sebe."), bad: true) }
-        change(c == nil ? L("Transition off", "Přechod pryč") : L("Transition \(c!.name)", "Přechod \(c!.name)")) { try $0.setCut(id, c) }
+        let long = trackEnds
+        arrange(c == nil ? L("Transition off", "Přechod pryč") : L("Transition \(c!.name)", "Přechod \(c!.name)")) { try $0.setCut(id, c) }
+        sayShorter(long)
         if let start = p.joints.first(where: { $0.id == id })?.time, c != nil {
             picked = [id]
             // a look at it right away
@@ -315,9 +317,20 @@ extension Session {
             Task { await stage.settled(); stage.play(from: a, to: start + c!.duration / 2 + 0.6) }
         }
     }
+    /// Where the picture tracks end.
+    private var trackEnds: [Int: Double] { p.picture.lanes.compactMapValues { $0.last?.end } }
+    /// A transition needs footage behind the cut. Where there is none the clips overlap and what comes after moves up.
+    private func sayShorter(_ was: [Int: Double]) {
+        let now = trackEnds, d = was.map { $0.value - (now[$0.key] ?? $0.value) }.max() ?? 0
+        guard d > 0.02 else { return }
+        let n = String(format: "%.1f", d).replacingOccurrences(of: ".", with: L(".", ","))
+        Desk.shared.say(L("There is no spare footage at the cut, so the clips overlap and the rest came \(n) s sooner.", "Záběry nemají za střihem nic navíc, proto se překryjí a zbytek se posunul o \(n) s dřív."))
+    }
     func transitionEverywhere(_ c: CutTransition) {
-        change(L("Transition on all cuts", "Přechod na všechny střihy")) { q in
-            for j in q.joints { try q.setCut(j.id, c) }
+        let long = trackEnds
+        defer { sayShorter(long) }
+        arrange(L("Transition on all cuts", "Přechod na všechny střihy")) { q in
+            for j in q.joints where !q.lockedLane(j.lane) { try q.setCut(j.id, c) }
         }
     }
 
@@ -371,81 +384,6 @@ extension FXKind {
         var n = f, c = f.censorSettings
         (c.area, c.faces) = (.none, true)
         n.censor = c
-        return n
-    }
-}
-
-/// What clips and pictures over the video have in common.
-struct Looks {
-    var id: UUID
-    var filter: LookFilter?
-    var fxs: [ClipFX]
-    var effects: Effects
-    var transform: ClipTransform
-    var opacity: Double
-    var volume: Double
-    var speech: SpeechFX?
-    var fill: Bool?
-    var anim: AnimPair
-    var autoZoom: AutoZoom?
-}
-extension Looks {
-    init(_ c: Clip) {
-        let l = c.staticLook
-        self.init(id: c.id, filter: c.filter, fxs: c.fxs, effects: c.keyframes.first?.look.effects ?? l.effects, transform: c.keyframes.first?.look.transform ?? l.transform, opacity: c.opacity,
-                  volume: c.volume, speech: c.speech, fill: c.fill, anim: c.anim, autoZoom: c.autoZoom)
-    }
-    /// Onto a clip that looked like `was`. One that moves by keyframes keeps its movement, all its keys change by the same.
-    func put(on c: inout Clip, was: Looks) {
-        (c.filter, c.fxs, c.volume, c.speech, c.anim, c.autoZoom) = (filter, fxs, volume, speech, anim, autoZoom)
-        if let fill { c.fill = fill }
-        if effects != was.effects { c.effects = effects; for k in c.keyframes.indices { c.keyframes[k].look.effects = effects } }
-        if opacity != was.opacity { c.opacity = opacity; for k in c.keyframes.indices { c.keyframes[k].look.opacity = opacity } }
-        if transform != was.transform {
-            c.transform = c.transform.moved(from: was.transform, to: transform)
-            for k in c.keyframes.indices { c.keyframes[k].look.transform = c.keyframes[k].look.transform.moved(from: was.transform, to: transform) }
-        }
-    }
-}
-extension Project {
-    /// Clips on any track, then pictures and texts.
-    func looks(_ ids: Set<UUID>) -> [Looks] {
-        guard !ids.isEmpty else { return [] }
-        let A = canvas.aspect
-        return clips.filter { ids.contains($0.id) && !$0.isGap }.map { Looks($0) } + overlays.filter { ids.contains($0.id) }.map { o in
-            o.asClip(canvas: A).map { Looks($0) }
-                ?? Looks(id: o.id, filter: o.filter, fxs: o.fxs, effects: o.effects, transform: o.transform, opacity: o.opacity, volume: o.volume, speech: nil, fill: nil, anim: o.anim, autoZoom: o.autoZoom)
-        }
-    }
-    /// Changes them, on whatever track they are.
-    mutating func eachLook(_ ids: Set<UUID>, _ body: (inout Looks) -> Void) {
-        editClips(ids) { c in
-            let was = Looks(c)
-            var n = was
-            body(&n)
-            n.put(on: &c, was: was)
-        }
-        let A = canvas.aspect
-        for i in overlays.indices where ids.contains(overlays[i].id) && overlays[i].asClip(canvas: A) == nil {
-            guard let was = looks([overlays[i].id]).first else { continue }
-            var n = was
-            body(&n)
-            var o = overlays[i]
-            (o.filter, o.fxs, o.volume, o.effects, o.anim, o.autoZoom) = (n.filter, n.fxs, n.volume, n.effects, n.anim, n.autoZoom)
-            if n.opacity != was.opacity { o.opacity = n.opacity; for k in o.keys.indices { o.keys[k].opacity = n.opacity } }
-            if n.transform != was.transform {
-                o.transform = o.transform.moved(from: was.transform, to: n.transform)
-                for k in o.keys.indices { o.keys[k].transform = o.keys[k].transform.moved(from: was.transform, to: n.transform) }
-            }
-            overlays[i] = o
-        }
-    }
-}
-extension ClipTransform {
-    func moved(from a: ClipTransform, to b: ClipTransform) -> ClipTransform {
-        var n = self
-        (n.x, n.y, n.rotation) = (x + b.x - a.x, y + b.y - a.y, rotation + b.rotation - a.rotation)
-        n.scale = scale * b.scale / max(0.001, a.scale)
         return n
     }
 }

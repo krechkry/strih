@@ -4,7 +4,7 @@ import SwiftUI
 /// The few things worth setting. Everything else the app decides by itself.
 struct SettingsCard: View {
     let desk: Desk
-    enum Page: Hashable { case app, claude }
+    enum Page: Hashable { case app, keys, claude }
     @ObservedObject private var speech = SpeechModels.shared
     @State private var look = Look.current
     private let link = ClaudeLink.shared
@@ -15,10 +15,10 @@ struct SettingsCard: View {
                 HStack {
                     Text(L("Settings", "Nastavení")).font(.system(size: 20, weight: .bold)).foregroundStyle(Ink.text)
                     Spacer()
-                    Choice(pick: Binding { desk.settings ?? .app } set: { desk.settings = $0 }, all: [(.app, L("General", "Obecné")), (.claude, "Claude")])
+                    Choice(pick: Binding { desk.settings ?? .app } set: { desk.settings = $0 }, all: [(.app, L("General", "Obecné")), (.keys, L("Keys", "Klávesy")), (.claude, "Claude")])
                     Button { desk.settings = nil } label: { Image(systemName: "xmark") }.buttonStyle(Plain(bare: true)).accessibilityLabel(L("Close", "Zavřít"))
                 }
-                if desk.settings == .claude { claude } else { app }
+                switch desk.settings { case .claude: claude; case .keys: KeysPage(); default: app }
             }.padding(28)
         }
     }
@@ -54,7 +54,7 @@ struct SettingsCard: View {
                     Button(L("Download (650 MB)", "Stáhnout (650 MB)")) { speech.startDownload(.parakeet) }.buttonStyle(Plain())
                 }
             }
-            row(L("Keyboard shortcuts", "Klávesové zkratky")) { Button(L("Show", "Ukázat")) { desk.settings = nil; desk.showsKeys = true }.buttonStyle(Plain()) }
+            row(L("Keyboard shortcuts", "Klávesové zkratky")) { Button(L("Show", "Ukázat")) { desk.settings = .keys }.buttonStyle(Plain()) }
             HStack(alignment: .top) {
                 Text(L("Your footage is never changed. Projects are only on this Mac.", "Tvoje záběry se nikdy nepřepíšou. Projekty jsou jen na tomhle Macu."))
                 Spacer()

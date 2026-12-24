@@ -51,7 +51,7 @@ struct TalkView: View {
         ZStack {
             DragStrip()
             HStack(spacing: 10) {
-                Button { Desk.shared.goHome() } label: { Label(L("Projects", "Projekty"), systemImage: "chevron.left") }.buttonStyle(Plain(bare: true)).help("⌘W")
+                Button { Desk.shared.goHome() } label: { Label(L("Projects", "Projekty"), systemImage: "chevron.left") }.buttonStyle(Plain(bare: true)).help(Act.projects.hint())
                 Text(s.p.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 Spacer().allowsHitTesting(false)
                 ClaudeButton(s: s)

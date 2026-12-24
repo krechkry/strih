@@ -29,16 +29,20 @@ enum ToolGroup: Int, CaseIterable, Comparable {
 enum Tool: String, CaseIterable {
     case split, merge, speed, duplicate, freeze, reverse, copyOver
     case text, words, style, captions
-    case transform, fill, zoom, shape
-    case adjust, filters, effects, transition, opacity, back
-    case volume, speech, fades, beats, soundOut, addSound, library, mix
+    /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
+    case transform, crop, fill, zoom, shape, keyframes
+    case adjust, filters, effects, transition, key, mask, blur, opacity, blend, back
+    case volume, speech, silence, fades, beats, soundOut, addSound, library, mix
     case off
 
     /// The iPhone's English name: the catalog of the app has the Czech one.
-    private var key: String {
+    var english: String {
         switch self {
         case .split: "Split"
         case .merge: "Merge"
+        case .blur: "Motion blur"
+        case .silence: "Remove silence"
+        case .keyframes: "Keyframes"
         case .speed: "Speed"
         case .duplicate: "Duplicate"
         case .freeze: "Freeze"
@@ -49,6 +53,7 @@ enum Tool: String, CaseIterable {
         case .style: "Style"
         case .captions: "Captions"
         case .transform: "Transform"
+        case .crop: "Crop"
         case .fill: "Fill"
         case .zoom: "AutoZoom"
         case .shape: "Aspect"
@@ -56,7 +61,10 @@ enum Tool: String, CaseIterable {
         case .filters: "Filters"
         case .effects: "Effects"
         case .transition: "Transition"
+        case .key: "Chroma Key"
+        case .mask: "Mask"
         case .opacity: "Opacity"
+        case .blend: "Composite"
         case .back: "Background"
         case .volume: "Volume"
         case .speech: "Speech"
@@ -69,12 +77,15 @@ enum Tool: String, CaseIterable {
         case .off: "Disable"
         }
     }
-    var name: String { self == .copyOver ? L("Copy above", "Kopie nad klip") : loc(key) }
+    var name: String { self == .copyOver ? L("Copy above", "Kopie nad klip") : loc(english) }
 
     var icon: String {
         switch self {
         case .split: "scissors"
         case .merge: "arrow.triangle.merge"
+        case .blur: "wind"
+        case .silence: "waveform.path.badge.minus"
+        case .keyframes: "diamond"
         case .speed: "speedometer"
         case .duplicate: "plus.square.on.square"
         case .freeze: "snowflake"
@@ -85,6 +96,7 @@ enum Tool: String, CaseIterable {
         case .style: "paintbrush"
         case .captions: "captions.bubble"
         case .transform: "arrow.up.and.down.and.arrow.left.and.right"
+        case .crop: "crop"
         case .fill: "arrow.up.left.and.arrow.down.right"
         case .zoom: "plus.magnifyingglass"
         case .shape: "aspectratio"
@@ -92,7 +104,10 @@ enum Tool: String, CaseIterable {
         case .filters: "camera.filters"
         case .effects: "wand.and.rays"
         case .transition: "arrow.left.and.right.square"
+        case .key: "person.and.background.dotted"
+        case .mask: "person.crop.rectangle"
         case .opacity: "circle.lefthalf.filled"
+        case .blend: "square.on.square.intersection.dashed"
         case .back: "square.fill.on.square"
         case .volume: "speaker.wave.2"
         case .speech: "person.wave.2"
@@ -109,36 +124,47 @@ enum Tool: String, CaseIterable {
         switch self {
         case .split, .merge, .speed, .duplicate, .freeze, .reverse, .copyOver: .cut
         case .text, .words, .style, .captions: .text
-        case .transform, .fill, .zoom, .shape: .frame
-        case .adjust, .filters, .effects, .transition, .opacity, .back: .look
-        case .volume, .speech, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
+        case .transform, .crop, .fill, .zoom, .shape, .keyframes: .frame
+        case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .opacity, .blend, .back: .look
+        case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
         case .off: .other
         }
     }
 
     /// What it does, for the mouse that waits over it.
-    @MainActor var help: String {
+    @MainActor var help: String { [note, keyAct?.keyName ?? Command.tool(self).strokes.first?.name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ") }
+    /// The command of the window that does the same, or brings its panel.
+    var act: Act? { switch self { case .split: .split; case .duplicate: .duplicate; case .text: .text; case .off: .off; default: nil } }
+    private var keyAct: Act? { switch self { case .captions: .tabCaptions; case .filters, .effects, .transition: .tabEffects; case .library: .tabMusic; default: act } }
+    var note: String {
         switch self {
-        case .split: "\(Act.split.title) (B, \(Act.split.keyName))"
+        case .split: L("Cuts at the playhead", "Rozdělí na playheadu")
         case .merge: L("With the line before it", "S titulkem před ním")
+        case .blur: L("A soft trail behind what moves", "Měkká stopa za tím, co se hýbe")
+        case .silence: L("Finds the pauses and cuts them out at once", "Najde pauzy a vystřihne je najednou")
+        case .keyframes: L("Size, place, colors and crop that change over time", "Velikost, místo, barvy a ořez, které se v čase mění")
         case .speed: L("Slower or faster", "Zpomalit nebo zrychlit")
-        case .duplicate: L("The same once more, right after it", "To samé ještě jednou, hned za tím") + " (\(Act.duplicate.keyName))"
+        case .duplicate: L("The same once more, right after it", "To samé ještě jednou, hned za tím")
         case .freeze: L("The picture at the playhead stops for two seconds", "Obraz na playheadu se na dvě vteřiny zastaví")
         case .reverse: L("The clip plays from its end to its start, without sound", "Klip hraje od konce k začátku, bez zvuku")
         case .copyOver: L("The same shot once more on a track above, without sound", "Ten samý záběr ještě jednou o stopu výš, bez zvuku")
-        case .text: L("A text over the video, at the playhead (T)", "Text přes video, na playhead (T)")
+        case .text: L("A text over the video, at the playhead", "Text přes video, na playhead")
         case .words: L("Rewrite what it says", "Přepsat, co v něm stojí")
         case .style: L("Font, colors, outline, movement", "Písmo, barvy, obrys, pohyb")
-        case .captions: L("Captions from what is said (⌘2)", "Titulky z toho, co kdo říká (⌘2)")
+        case .captions: L("Captions from what is said", "Titulky z toho, co kdo říká")
         case .transform: L("Size, place and rotation", "Velikost, místo a natočení")
+        case .crop: L("Only a part of the picture", "Jen část obrazu")
         case .fill: L("Fill the frame, or show the whole shot", "Vyplnit celý obraz, nebo ukázat celý záběr")
         case .zoom: L("A slow move closer", "Pomalé přiblížení")
         case .shape: L("Vertical, horizontal or square", "Na výšku, na šířku nebo čtverec")
         case .adjust: L("Light and colors", "Světlo a barvy")
-        case .filters: L("Ready looks and LUTs (⌘4)", "Hotové looky a LUTy (⌘4)")
-        case .effects: L("Effects over the shot (⌘4)", "Efekty na záběr (⌘4)")
-        case .transition: L("Between two clips (⌘4)", "Mezi dvěma klipy (⌘4)")
+        case .filters: L("Ready looks and LUTs", "Hotové looky a LUTy")
+        case .effects: L("Effects over the shot", "Efekty na záběr")
+        case .transition: L("Between two clips", "Mezi dvěma klipy")
+        case .key: L("A green or blue screen goes away", "Zelené nebo modré pozadí zmizí")
+        case .mask: L("A person apart from the background", "Člověk zvlášť, pozadí zvlášť")
         case .opacity: L("How much shows through", "Jak moc je vidět skrz")
+        case .blend: L("How it mixes with what is under it", "Jak se smíchá s tím, co je pod ním")
         case .back: L("The color where no picture is", "Barva tam, kde není obraz")
         case .volume: L("How loud", "Jak nahlas")
         case .speech: L("Clean the voice of noise", "Vyčistit hlas od šumu")
@@ -146,9 +172,49 @@ enum Tool: String, CaseIterable {
         case .beats: L("Marks on the beat that cuts snap to", "Značky v rytmu, na které se chytají střihy")
         case .soundOut: L("The sound as a thing of its own on a sound track", "Zvuk zvlášť na zvukové stopě")
         case .addSound: L("Music or a sound from this Mac", "Hudba nebo zvuk z tohohle Macu")
-        case .library: L("Free music and sounds (⌘3)", "Hudba a zvuky zadarmo (⌘3)")
+        case .library: L("Free music and sounds", "Hudba a zvuky zadarmo")
         case .mix: L("Voices equally loud, music quieter under them", "Hlasy stejně nahlas, hudba pod nimi tišeji")
-        case .off: L("Stays on the timeline, but isn't seen or heard (D)", "Zůstane na timeline, ale není vidět ani slyšet (D)")
+        case .off: L("Stays on the timeline, but isn't seen or heard", "Zůstane na timeline, ale není vidět ani slyšet")
+        }
+    }
+    /// Other words people look for it by.
+    var words: String {
+        switch self {
+        case .split: "cut blade razor strih strihnout rozstrihnout nuz"
+        case .speed: "slow motion slowmo fast timelapse curve ramp zpomalit zrychlit zpomaleni krivka"
+        case .duplicate: "copy repeat kopie zkopirovat znovu"
+        case .freeze: "hold still stop frame stopka zastavit obraz fotka"
+        case .reverse: "backwards rewind zpet obratit"
+        case .copyOver: "overlay layer prekryti vrstva"
+        case .text: "title caption napis nadpis popisek pismo"
+        case .words: "napis prepsat"
+        case .style: "font color outline pismo barva obrys animace"
+        case .captions: "subtitles transcribe srt prepis rec"
+        case .transform: "size position scale rotate mirror flip zoom velikost zvetsit zmensit pozice posunout natocit otocit zrcadlit"
+        case .crop: "trim cut orez oriznuti vyrez"
+        case .fill: "fit cover cele okraje"
+        case .zoom: "ken burns zoom priblizeni priblizit pohyb"
+        case .shape: "aspect ratio format vertical square canvas platno na vysku na sirku reels 9:16 16:9 4:5 1:1"
+        case .adjust: "color grading correction light barvy barva svetlo expozice jas korekce"
+        case .filters: "lut look preset"
+        case .effects: "fx vhs"
+        case .transition: "dissolve fade prolnuti prolinacka"
+        case .key: "green screen greenscreen zelene platno pozadi klic klicovani"
+        case .mask: "background remove person cutout pozadi clovek vyriznout osoba"
+        case .blur: "shutter rozmazani rozmazat pohyb zaverka"
+        case .opacity: "transparent alpha pruhlednost pruhledny"
+        case .blend: "blend mode screen multiply rezim prolnuti"
+        case .back: "color canvas platno barva"
+        case .volume: "loud quiet mute gain level zvuk nahlas tise ztlumit"
+        case .speech: "noise denoise voice clean sum hlas vycistit"
+        case .silence: "pauses jump cut pauzy mezery ticho"
+        case .fades: "fade in out nabeh ztrata doznit"
+        case .beats: "rhythm tempo rytmus doby"
+        case .soundOut: "detach separate audio odpojit oddelit"
+        case .addSound: "music audio import hudba pisnicka mp3"
+        case .library: "free music songs hudba pisnicky zdarma"
+        case .mix: "ducking loudness hlasitost vyrovnat"
+        default: ""
         }
     }
 }
@@ -169,38 +235,42 @@ extension Session {
         if p.captionTracks.contains(where: { $0.cues.contains { picked.contains($0.id) } }) { return .words }
         return .none
     }
-    /// Clips on any track.
-    private var pickedClips: [Clip] { picked.isEmpty ? [] : p.footage.map(\.clip).filter { picked.contains($0.id) } }
+    /// The selected clips, on any track.
+    var pickedClips: [Clip] { picked.isEmpty ? [] : p.footage.map(\.clip).filter { picked.contains($0.id) } }
     private var pickedLayers: [Overlay] { p.overlays.filter { picked.contains($0.id) } }
 
     /// Only what really does something with what is selected.
     var tools: [Tool] {
         switch kind {
-        case .clips:
-            let moves = pickedClips.contains { !$0.still }
-            return [.split] + (moves && pickedClips.contains { $0.gifLoop == nil } ? [.speed, .duplicate, .freeze, .reverse] : [.duplicate]) + [.copyOver, .text, .captions, .transform]
-                + (offFrame ? [.fill] : []) + [.zoom, .adjust, .filters, .effects, .transition]
-                + (moves ? [.volume, .speech, .fades, .soundOut] : []) + [.off]
+        case .clips: return clipTools(pickedClips, over: !pickedLayers.isEmpty)
         case .layers:
             let moves = pickedLayers.contains { $0.kind.isVideo }
-            return [.split, .duplicate, .text, .captions, .transform, .fill, .zoom, .adjust, .filters, .effects, .opacity] + (moves ? [.volume] : []) + [.off]
-        case .text: return [.split, .duplicate, .words, .style, .captions, .off]
+            return [.split, .duplicate, .text, .captions, .transform, .crop, .fill, .zoom, .adjust, .filters, .effects, .key, .mask, .opacity, .blend] + (moves ? [.volume] : []) + [.off]
+        case .text: return [.split, .duplicate, .words, .style, .captions, .blend, .off]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off]
         case .sounds: return [.split, .duplicate, .text, .captions, .volume, .speech, .fades, .beats, .off]
         case .none: return [.split, .text, .captions, .shape, .filters, .effects, .transition, .back, .addSound, .library, .mix]
         }
     }
-    /// The shot has another shape than the video.
-    private var offFrame: Bool { pickedClips.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 } }
+    /// `over`: one of them lies on a higher track.
+    func clipTools(_ some: [Clip], over: Bool) -> [Tool] {
+        let moves = some.contains { !$0.still }
+        // (the shot has another shape than the video)
+        let off = some.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 }
+        return [.split] + (moves && some.contains { $0.gifLoop == nil } ? [.speed, .duplicate, .freeze, .reverse] : [.duplicate]) + [.copyOver, .text, .captions, .transform, .crop]
+            + (off ? [.fill] : []) + [.zoom, .adjust, .filters, .effects, .transition, .key, .mask] + (moves ? [.blur] : []) + [.opacity] + (over ? [.blend] : [])
+            + (moves ? [.volume, .speech, .silence, .fades, .soundOut] : []) + [.off]
+    }
 
-    func can(_ t: Tool) -> Bool {
-        let n = p.footage.count
+    /// `some`: the clips it would be used on.
+    func can(_ t: Tool, _ some: [Clip]? = nil) -> Bool {
+        let n = p.footage.count, clips = some ?? pickedClips
         return switch t {
         case .addSound, .library, .shape, .back: true
         case .captions, .text: n > 0 || !p.audio.isEmpty || !p.overlays.isEmpty
         case .transition: !p.joints.isEmpty
-        case .soundOut: pickedClips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
-        case .reverse: pickedClips.contains(where: \.canTurn)
+        case .soundOut: clips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
+        case .reverse: clips.contains(where: \.canTurn)
         case .merge: picked.count == 1 && captions?.previous(before: picked.first!) != nil
         case .mix: n > 1 || !p.audio.isEmpty
         default: n > 0 || !p.overlays.isEmpty || !p.audio.isEmpty
@@ -209,7 +279,7 @@ extension Session {
 
     /// It changes something on what is selected right now.
     func isOn(_ t: Tool) -> Bool {
-        let looks = p.looks(picked), sounds = p.audio.filter { picked.contains($0.id) }
+        let looks = p.looks(picked, at: keyTime), sounds = p.audio.filter { picked.contains($0.id) }
         return switch t {
         case .speed: pickedClips.contains { $0.hasCurve || abs($0.speed - 1) > 0.001 }
         case .reverse: pickedClips.contains { $0.reversed != nil }
@@ -219,7 +289,12 @@ extension Session {
         case .filters: looks.contains { $0.filter != nil }
         case .effects: looks.contains { !$0.fxs.isEmpty }
         case .transition: pickedClips.contains { $0.cut != nil }
+        case .crop: looks.contains { $0.crop?.keepsAll == false }
+        case .key: looks.contains { $0.key != nil }
+        case .mask: looks.contains { $0.mask != nil }
+        case .blur: pickedClips.contains { $0.motionBlurOn }
         case .opacity: looks.contains { $0.opacity < 0.999 }
+        case .blend: looks.contains { $0.blend ?? .normal != .normal }
         case .back: p.background != nil
         case .speech: looks.contains { $0.speech != nil } || sounds.contains { $0.speech != nil }
         case .beats: sounds.contains { $0.beatsOn == true }
@@ -250,6 +325,7 @@ extension Session {
         case .soundOut: for c in pickedClips where c.volume > 0.001 && !c.hasCurve && c.reversed == nil { splitSound(c.id) }
         case .addSound: chooseSound()
         case .off: toggleOff()
+        case .crop: point(t); if picked.count == 1, let id = picked.first { start(.crop(id)) }
         case .words:
             if kind == .words, let id = picked.first { tab = .captions; picked = [id]; write(id) } else { point(t) }
         case .captions: tab = .captions; point(t)
@@ -289,11 +365,11 @@ struct ToolBar: View {
         let tools = s.tools
         ZStack {
             HStack(spacing: 2) {
-                quiet(L("Snapping", "Přichytávání"), on: s.snapping, help: L("Things snap to cuts and to the playhead (N)", "Věci se přichytávají ke střihům a k playheadu (N)"), Magnet().stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .butt)).frame(width: 12, height: 12)) { s.snapping.toggle() }
-                quiet(Act.close.title, on: s.closeGaps, help: L("Close gaps: what you delete or shorten leaves no gap, the rest of its track moves up. Music stays. Off: gaps stay, ⇧⌫ closes one.", "Zavírat mezery: co smažeš nebo zkrátíš, po tom nezůstane mezera, zbytek stopy se dosune. Hudba stojí. Vypnuté: mezery zůstávají, zavře je ⇧⌫."), Image(systemName: "arrow.right.and.line.vertical.and.arrow.left").font(.system(size: 13))) { s.closeGaps.toggle() }
+                quiet(L("Snapping", "Přichytávání"), on: s.snapping, help: L("Things snap to cuts and to the playhead", "Věci se přichytávají ke střihům a k playheadu") + "  " + Act.snap.keyName, Magnet().stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .butt)).frame(width: 12, height: 12)) { s.snapping.toggle() }
+                quiet(Act.close.title, on: s.closeGaps, help: L("Close gaps: what you delete or shorten leaves no gap, the rest of its track moves up. Music stays. Off: gaps stay, \(Act.deleteClose.keyName) closes one.", "Zavírat mezery: co smažeš nebo zkrátíš, po tom nezůstane mezera, zbytek stopy se dosune. Hudba stojí. Vypnuté: mezery zůstávají, zavře je ⇧⌫."), Image(systemName: "arrow.right.and.line.vertical.and.arrow.left").font(.system(size: 13))) { s.closeGaps.toggle() }
                 Spacer()
                 Slide(value: Binding { s.zoom.level } set: { s.zoom.level = $0 }, range: 0...1).frame(width: 84).accessibilityLabel(L("Zoom", "Přiblížení"))
-                Button(L("Fit", "Celé")) { s.zoom.fit() }.buttonStyle(Plain(bare: true)).help("\(Act.fit.title) (\(Act.fit.keyName))")
+                Button(L("Fit", "Celé")) { s.zoom.fit() }.buttonStyle(Plain(bare: true)).help(Act.fit.hint())
             }.padding(.horizontal, 12)
             ViewThatFits(in: .horizontal) {
                 row(tools, ToolButton.wide)
@@ -497,31 +573,39 @@ extension View {
     func lit(_ t: Set<Tool>) -> some View { modifier(Lit(tools: t, round: 0)) }
 }
 
-/// A group of the bar in the menu Clip: the same tools for the same selection.
+/// A group of the bar as a menu of the app: all its tools in their order. What can't be used now is grey, a tool for a
+/// clip takes the one under the playhead when nothing is selected.
 @MainActor
 final class ToolMenu: NSObject, NSMenuDelegate {
     private static var all: [ToolMenu] = []
-    private let group: ToolGroup
-    private init(_ g: ToolGroup) { group = g }
+    private let group: ToolGroup, more: () -> [NSMenuItem]
+    private init(_ g: ToolGroup, _ more: @escaping () -> [NSMenuItem]) { group = g; self.more = more }
 
-    static func items() -> [NSMenuItem] {
-        all = [.cut, .text, .frame, .look, .sound].map(ToolMenu.init)
-        return all.map { d in
-            let i = NSMenuItem(title: d.group.name, action: nil, keyEquivalent: ""), m = NSMenu(title: d.group.name)
-            m.delegate = d
-            i.submenu = m
-            return i
-        }
+    /// `more`: what comes under the tools.
+    static func menu(_ g: ToolGroup, _ title: String, more: @escaping () -> [NSMenuItem] = { [] }) -> NSMenu {
+        let d = ToolMenu(g, more), m = NSMenu(title: title)
+        all.append(d)
+        m.delegate = d
+        d.menuNeedsUpdate(m)
+        return m
     }
+    static func forget() { all = [] }
+
     func menuNeedsUpdate(_ m: NSMenu) {
+        let s: Session? = if case .edit(let s) = Desk.shared.place { s } else { nil }
         m.removeAllItems()
-        guard case .edit(let s) = Desk.shared.place else { return }
-        for t in s.tools where t.group == group {
-            let i = ClosureItem(t.name) { s.use(t) }
-            i.can = { s.can(t) }
-            i.on = { s.isOn(t) }
+        for t in Tool.allCases where t.group == group && t != .keyframes && (t != .merge || s?.kind == .words) {
+            let i: NSMenuItem
+            if let a = t.act { i = Menus.act(a, title: t.name) } else {
+                let c = ClosureItem(t.name) { s?.useAnywhere(t) }
+                c.can = { s?.why(t) == nil && s != nil }
+                c.on = { s?.isOn(t) == true }
+                Menus.key(Command.tool(t).strokes.first, c)
+                i = c
+            }
             i.image = NSImage(systemSymbolName: t.icon, accessibilityDescription: nil)
             m.addItem(i)
         }
+        more().forEach(m.addItem)
     }
 }

@@ -299,13 +299,16 @@ extension Project {
 
     // MARK: The hand's edits
 
-    /// Cuts everything `ids` name at `t`. When none of it is there: whatever lies under `t` on the picture tracks (but
+    /// Cuts everything `ids` name at `t`. When none of it is there: whatever lies under `t` on any track (but
     /// not on locked ones).
     mutating func split(_ ids: Set<UUID>, at t: Double) throws {
         var any = false, ids = ids
         let under = { (a: Double, b: Double) in t > a + 0.05 && t < b - 0.05 }
-        let pieces = picture.all.filter { under($0.start, $0.end) }.map(\.id)
-        if ids.isDisjoint(with: pieces), !audio.contains(where: { ids.contains($0.id) && under($0.start, $0.end) }) { ids = Set(pieces).subtracting(locked) }
+        let pics = picture.all, hit = pics.filter { under($0.start, $0.end) }.map(\.id)
+        // (right at a cut of the picture the sounds aren't cut alone)
+        let atCut = hit.isEmpty && pics.contains { t > $0.start - 0.05 && t < $0.end + 0.05 }
+        let sounds = audio.filter { under($0.start, $0.end) }.map(\.id), pieces = hit + (atCut ? sounds.filter { ids.contains($0) } : sounds)
+        if ids.isDisjoint(with: pieces) { ids = Set(pieces).subtracting(locked) }
         if let (c, start) = clip(at: t), ids.contains(c.id), !c.isGap, let new = c.halvesNew(at: t - start) {
             try apply(.split(clip: c.id, at: c.retime.source(atLocal: t - start), new: new))
             any = true
@@ -437,5 +440,48 @@ extension Project {
         joinStack(still.id, with: id)
         // a Stack's keyframes after the held picture stay with their footage
         if let held, let n = stacks.firstIndex(where: { $0.id == held.0 }) { stacks[n].insertTime(at: held.1, still.duration) }
+    }
+}
+
+extension Project {
+    /// A text or a picture behind the person in the clips it lies over (they get a mask that finds the person), or in
+    /// front of them again (a mask that did nothing else goes).
+    mutating func behind(_ id: UUID, _ on: Bool) {
+        guard let k = overlays.firstIndex(where: { $0.id == id }) else { return }
+        overlays[k].behindSubject = on
+        let back = overlays.filter(\.behindSubject), words = captionTracks.contains { $0.style.behindSubject }
+        for p in placedClips where !p.clip.isGap && p.start < overlays[k].end - 0.02 && p.end > overlays[k].start + 0.02 {
+            guard let i = index(p.clip.id) else { continue }
+            if on { if clips[i].mask == nil { clips[i].mask = SubjectMask() } } else if clips[i].mask == SubjectMask(), !words, !back.contains(where: { $0.start < p.end && $0.end > p.start }) { clips[i].mask = nil }
+        }
+    }
+}
+
+extension Project {
+    /// A clip on any track falls apart into these pieces of it, one right after another. The time between them closes
+    /// by the same rule as anywhere (see `along`).
+    mutating func fall(_ id: UUID, into parts: [Clip]) throws {
+        guard !parts.isEmpty else { return }
+        let was = self
+        guard let x = footage.first(where: { $0.clip.id == id }) else { throw EditError(L("The clip is gone.", "Klip už tu není.")) }
+        let lane = overlayLanes[id] ?? 1, rt = x.clip.retime
+        var steps: [Step] = [], at = 0.0
+        for c in parts {
+            let a = rt.local(atSource: c.inPoint)
+            if a - at > 0.001 { steps.append(Step(t: x.start + a, d: at - a, lane: lane)) }
+            at = rt.local(atSource: c.outPoint)
+        }
+        if x.clip.duration - at > 0.001 { steps.append(Step(t: x.end, d: at - x.clip.duration, lane: lane)) }
+        if let k = index(id) {
+            clips.replaceSubrange(k...k, with: parts)
+            along(steps, since: was, moved: true)
+            return tidyGaps()
+        }
+        guard let k = overlays.firstIndex(where: { $0.id == id }) else { return }
+        var t = x.start, new: [Overlay] = []
+        for c in parts { new.append(Overlay.of(c, at: t, canvas: canvas.aspect, was: overlays[k])); t += c.duration }
+        for n in new.indices { (new[n].track, new[n].lane) = (overlays[k].track, lane) }
+        overlays.replaceSubrange(k...k, with: new)
+        along(steps, since: was, keep: Set(parts.map(\.id)))
     }
 }

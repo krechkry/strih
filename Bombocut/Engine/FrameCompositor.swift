@@ -656,9 +656,16 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
 
         // subject cut-out: background effects and overlays that go behind the subject
-        if let m = state.mask, let raw = subjectMask(m, p, canvasImage: image, frame: frame, geometry: geometry) {
+        if info.over, let m = state.mask, m.cutOut == true {
+            // on a higher track only the subject stays: its shape is what is cut out in the end
+            if let raw = subjectMask(m, p, canvasImage: image, frame: frame, geometry: geometry) {
+                let mask = SubjectMasker.refine(raw, m, frame: frame)
+                shape = (shape ?? CIImage(color: .white).cropped(to: frame))
+                    .applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: mask]).cropped(to: frame)
+            }
+        } else if let m = state.mask, let raw = subjectMask(m, p, canvasImage: image, frame: frame, geometry: geometry) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
-            var back = SubjectMasker.background(image, m, frame: frame)
+            var back = m.cutOut == true ? CIImage(color: StackStore.shared.background).cropped(to: frame) : SubjectMasker.background(image, m, frame: frame)
             if let c = contact, !m.invert, !p.forMask,
                let shadow = FXRenderer.contactShadowOnly(of: mask.applyingFilter("CIMaskToAlpha"), c, size: size) {
                 back = shadow.composited(over: back).cropped(to: frame)

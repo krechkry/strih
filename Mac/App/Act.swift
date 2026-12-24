@@ -9,22 +9,64 @@ enum Act: String, CaseIterable {
     case new, open, add, export, projects
     // editing
     case undo, redo, cut, copy, paste, split, delete, deleteClose, selectAll, copyStyle, pasteStyle
-    case trimStart, trimEnd, trimStart2, trimEnd2, nudgeBack, nudgeOn, trackUp, trackDown, duplicate, insert, overwrite, over, off, text
+    case trimStart, trimEnd, nudgeBack, nudgeOn, trackUp, trackDown, duplicate, keyframe, insert, overwrite, over, off, text
     // playing
     case play, back, stop, forth, stepBack, stepOn, cutBack, cutOn, toStart, toEnd, markIn, markOut, markNone
     // the view
     case fit, bigger, smaller, snap, close, full, wholePicture, tabShots, tabCaptions, tabMusic, tabEffects
-    case keys, settings
+    case keys, settings, find
 
-    enum Part: CaseIterable { case project, edit, clip, play, view }
+    enum Part: CaseIterable {
+        case project, edit, clip, play, view
+        var name: String {
+            switch self { case .project: L("File", "Soubor"); case .edit: L("Edit", "Úpravy"); case .clip: ToolGroup.cut.name; case .play: L("Playing", "Přehrávání"); case .view: L("View", "Zobrazení") }
+        }
+    }
 
     var part: Part {
         switch self {
         case .new, .open, .add, .export, .projects: .project
         case .undo, .redo, .cut, .copy, .paste, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle: .edit
-        case .split, .trimStart, .trimEnd, .trimStart2, .trimEnd2, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .duplicate, .insert, .overwrite, .over, .off, .text: .clip
+        case .split, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .duplicate, .keyframe, .insert, .overwrite, .over, .off, .text: .clip
         case .play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn, .toStart, .toEnd, .markIn, .markOut, .markNone: .play
-        case .fit, .bigger, .smaller, .snap, .close, .full, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .view
+        case .fit, .bigger, .smaller, .snap, .close, .full, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings, .find: .view
+        }
+    }
+    /// A sign beside it in Find.
+    var icon: String {
+        switch self {
+        case .new: "plus"; case .open, .add: "folder.badge.plus"; case .export: "square.and.arrow.up"; case .projects: "chevron.left"
+        case .undo: "arrow.uturn.backward"; case .redo: "arrow.uturn.forward"; case .delete, .deleteClose: "trash"; case .cut: "scissors"; case .copy, .copyStyle: "doc.on.doc"; case .paste, .pasteStyle: "doc.on.clipboard"
+        case .keyframe: "diamond"; case .trackUp: "arrow.up"; case .trackDown: "arrow.down"; case .settings: "gearshape"; case .keys: "keyboard"
+        case .fit, .bigger, .smaller: "arrow.left.and.right"; case .full, .wholePicture: "arrow.up.left.and.arrow.down.right"
+        default: part == .play ? "play" : part == .clip ? "scissors" : "macwindow"
+        }
+    }
+    /// Other words people look for it by.
+    var words: String {
+        switch self {
+        case .export: "render save share video ulozit hotove sdilet mp4"
+        case .add, .open: "import media footage video nahrat vlozit"
+        case .keyframe: "animate animation animace pohyb klicovy snimek"
+        case .copyStyle, .pasteStyle: "style attributes effects barvy styl"
+        case .snap: "magnet snap pritahovat"
+        case .close: "ripple gaps diry"
+        case .markIn: "in point range"; case .markOut: "out point range"
+        case .off: "hide disable skryt"
+        case .keys: "keyboard hotkeys klavesnice"
+        case .settings: "preferences language dark light jazyk tmavy svetly"
+        case .full: "fullscreen"
+        default: ""
+        }
+    }
+    /// What it waits for when it can't be used.
+    var missing: String {
+        switch self {
+        case .undo, .redo: L("Nothing to go back to", "Není kam")
+        case .pasteStyle, .paste: L("Copy something first", "Nejdřív něco zkopíruj")
+        case .insert, .overwrite, .over: L("Select footage on the left", "Vyber záběr vlevo")
+        case .export: L("The video is empty", "Video je prázdné")
+        default: L("Select something", "Něco vyber")
         }
     }
 
@@ -46,13 +88,14 @@ enum Act: String, CaseIterable {
         case .selectAll: L("Select all", "Vybrat všechno")
         case .copyStyle: L("Copy the look", "Kopírovat vzhled")
         case .pasteStyle: L("Paste the look", "Vložit vzhled")
-        case .trimStart, .trimStart2: L("Start of the clip to the playhead", "Začátek klipu na playhead")
-        case .trimEnd, .trimEnd2: L("End of the clip to the playhead", "Konec klipu na playhead")
+        case .trimStart: L("Start of the clip to the playhead", "Začátek klipu na playhead")
+        case .trimEnd: L("End of the clip to the playhead", "Konec klipu na playhead")
         case .nudgeBack: L("Move a frame back", "Posunout o snímek zpátky")
         case .nudgeOn: L("Move a frame on", "Posunout o snímek dopředu")
         case .duplicate: Tool.duplicate.name
         case .trackUp: L("A track up", "O stopu výš")
         case .trackDown: L("A track down", "O stopu níž")
+        case .keyframe: L("Add or remove a keyframe", "Přidat nebo smazat keyframe")
         case .insert: L("Insert at the playhead", "Vložit na playhead")
         case .overwrite: L("Overwrite at the playhead", "Přepsat na playheadu")
         case .over: L("Place on top", "Dát navrch, na vyšší stopu")
@@ -84,92 +127,22 @@ enum Act: String, CaseIterable {
         case .tabEffects: L("Effects", "Efekty")
         case .keys: L("Keyboard shortcuts", "Klávesové zkratky")
         case .settings: L("Settings…", "Nastavení…")
+        case .find: L("Find a function…", "Najít funkci…")
         }
     }
 
-    /// The key as a menu wants it.
-    var key: String {
-        func f(_ n: Int) -> String { String(UnicodeScalar(n)!) }
-        return switch self {
-        case .new: "n"
-        case .open: "o"
-        case .add: "i"
-        case .export: "e"
-        case .projects: "w"
-        case .undo, .redo: "z"
-        case .split: "b"
-        case .delete, .deleteClose: "\u{8}"
-        case .selectAll: "a"
-        case .cut: "x"
-        case .copy, .copyStyle: "c"
-        case .paste, .pasteStyle: "v"
-        case .trimStart: "["
-        case .trimEnd: "]"
-        case .trimStart2: "q"
-        case .trimEnd2: "w"
-        case .nudgeBack: ","
-        case .nudgeOn: "."
-        case .insert: f(NSF9FunctionKey)
-        case .overwrite: f(NSF10FunctionKey)
-        case .over: f(NSF12FunctionKey)
-        case .off, .duplicate: "d"
-        case .text: "t"
-        case .play: " "
-        case .back: "j"
-        case .stop: "k"
-        case .forth: "l"
-        case .stepBack: f(NSLeftArrowFunctionKey)
-        case .stepOn: f(NSRightArrowFunctionKey)
-        case .cutBack, .trackUp: f(NSUpArrowFunctionKey)
-        case .cutOn, .trackDown: f(NSDownArrowFunctionKey)
-        case .toStart: f(NSHomeFunctionKey)
-        case .toEnd: f(NSEndFunctionKey)
-        case .markIn: "i"
-        case .markOut: "o"
-        case .markNone: "x"
-        case .fit: "z"
-        case .bigger: "+"
-        case .smaller: "-"
-        case .snap: "n"
-        case .full: "f"
-        case .wholePicture: "0"
-        case .tabShots: "1"
-        case .tabCaptions: "2"
-        case .tabMusic: "3"
-        case .tabEffects: "4"
-        case .keys: "/"
-        case .settings: ","
-        case .close: ""
-        }
-    }
-
-    var mods: NSEvent.ModifierFlags {
-        switch self {
-        case .new, .open, .add, .export, .projects, .undo, .cut, .copy, .paste, .split, .duplicate, .selectAll, .bigger, .smaller, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .command
-        case .copyStyle, .pasteStyle: [.command, .option]
-        case .redo: [.command, .shift]
-        case .deleteClose, .trimStart, .trimEnd, .fit: .shift
-        case .markNone, .trackUp, .trackDown: .option
-        default: []
-        }
-    }
-
+    /// Its keys, the first one is shown in the menus (see `Keymap`).
+    var strokes: [Stroke] { Keys.table[rawValue] ?? [] }
     /// The key as a person reads it.
-    var keyName: String {
-        var s = ""
-        if mods.contains(.option) { s += "⌥" }
-        if mods.contains(.shift) { s += "⇧" }
-        if mods.contains(.command) { s += "⌘" }
-        let names: [Act: String] = [.play: L("space", "mezerník"), .delete: "⌫", .deleteClose: "⌫", .insert: "F9", .overwrite: "F10", .over: "F12", .stepBack: "←", .stepOn: "→",
-                                    .cutBack: "↑", .cutOn: "↓", .trackUp: "↑", .trackDown: "↓", .toStart: "Home", .toEnd: "End"]
-        return s + (names[self] ?? key.uppercased())
-    }
+    var keyName: String { strokes.first?.name ?? "" }
+    /// What a button says when the mouse waits over it. `t`: other words than its name.
+    func hint(_ t: String? = nil) -> String { [t ?? title, keyName].filter { !$0.isEmpty }.joined(separator: "  ") }
 
     private var s: Session? { if case .edit(let s) = Desk.shared.place { s } else { nil } }
 
     var isPossible: Bool {
         switch self {
-        case .new, .open, .keys, .settings: true
+        case .new, .open, .keys, .settings, .find: true
         case .projects, .undo, .redo, .play, .export, .full:
             switch self {
             case .undo: Desk.shared.session.map { $0.canUndo && $0.export == nil } ?? false
@@ -182,7 +155,8 @@ enum Act: String, CaseIterable {
         case .cut, .copy, .trackUp, .trackDown: s.map { !$0.picked.isEmpty } ?? false
         case .paste: s != nil && Session.clipping != nil
         case .insert, .overwrite, .over: s.map { !$0.shelfPick.isEmpty } ?? false
-        case .duplicate: s.map { s in s.kind != .none && s.kind != .words } ?? false
+        case .keyframe: s.map { $0.keyed != nil || !$0.aimed.isEmpty } ?? false
+        case .duplicate: s?.why(.duplicate) == nil && s != nil
         case .pasteStyle: s != nil && Session.copied != nil
         default: s != nil
         }
@@ -196,7 +170,8 @@ enum Act: String, CaseIterable {
         switch self {
         case .new: if desk.session != nil { desk.goHome() }; desk.begin(.blank, []); return
         case .open: desk.chooseAny(); return
-        case .keys: desk.showsKeys.toggle(); return
+        case .keys: desk.settings = desk.settings == .keys ? nil : .keys; return
+        case .find: desk.finder = desk.finder == nil ? Finder(s) : nil; return
         case .settings: desk.settings = desk.settings == nil ? .app : nil; return
         case .projects: desk.goHome(); return
         case .undo: desk.session?.undo(); return
@@ -219,11 +194,12 @@ enum Act: String, CaseIterable {
         case .selectAll: s.pickAll()
         case .copyStyle: s.copyLook()
         case .pasteStyle: s.pasteLook()
-        case .trimStart, .trimStart2: s.trimHere(leading: true)
-        case .trimEnd, .trimEnd2: s.trimHere(leading: false)
+        case .trimStart: s.trimHere(leading: true)
+        case .trimEnd: s.trimHere(leading: false)
         case .nudgeBack: s.nudge(-1)
         case .nudgeOn: s.nudge(1)
-        case .duplicate: s.duplicate()
+        case .duplicate: s.useAnywhere(.duplicate)
+        case .keyframe: s.toggleKey()
         case .insert: s.putPicked(.insert)
         case .overwrite: s.putPicked(.overwrite)
         case .over: s.putPicked(.over)
@@ -263,12 +239,27 @@ enum Keys {
     /// Text is being written: plain keys are letters.
     static var typing: Bool { NSApp.keyWindow?.firstResponder is NSText || App.delegate.window?.firstResponder is NSText }
 
+    /// A key is being chosen in Settings, everything goes there.
+    static var catching: ((NSEvent) -> Bool)?
+
     /// true: the key did something here.
     static func press(_ e: NSEvent) -> Bool {
+        if let catching { return catching(e) }
         let mods = e.modifierFlags.intersection([.command, .option, .shift, .control])
         let desk = Desk.shared
+        if let f = desk.finder {
+            switch e.keyCode {
+            case 53: desk.finder = nil
+            case 125: f.move(1)
+            case 126: f.move(-1)
+            case 36, 76: f.use()
+            case 49 where mods == .shift && f.text.isEmpty: desk.finder = nil
+            default: return false
+            }
+            return true
+        }
         if e.keyCode == 53 {   // Esc: whatever is on top goes
-            if desk.showsKeys { desk.showsKeys = false; return true }
+            if desk.session?.zoom.view?.putBack() == true { return true }
             if desk.settings != nil { desk.settings = nil; return true }
             if let s = desk.session, s.showsClaude { withAnimation { s.showsClaude = false }; return true }
             if typing { return false }
@@ -276,30 +267,135 @@ enum Keys {
             if let s = desk.session {
                 if s.fullPicture { s.fullPicture = false; return true }
                 if s.export != nil { if s.export?.running != true { s.export = nil }; return true }
+                if s.inPicture != nil { s.inPicture = nil; return true }
                 if !s.picked.isEmpty { s.picked = []; return true }
                 if s.range != nil { s.range = nil; return true }
             }
             return false
         }
-        // with Cmd it comes through the menu
-        guard !typing, !mods.contains(.command), !mods.contains(.control), desk.session?.export == nil, !desk.showsKeys, desk.settings == nil else { return false }
-        guard var c = e.charactersIgnoringModifiers?.lowercased() else { return false }
-        // the same physical keys on a Czech keyboard, where they write something else
-        switch e.keyCode { case 33: c = "["; case 30: c = "]"; case 43: c = ","; case 47: c = "."; case 51: c = "\u{8}"; case 117: c = "\u{8}"; default: break }
-        if e.keyCode == 117 { Act.deleteClose.run(); return Act.deleteClose.isPossible }
-        for a in Act.allCases where !a.key.isEmpty && a.key == c && a.mods == mods {
-            guard a.isPossible else { return false }
-            a.run()
+        // Enter: the crop is done
+        if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.inPicture != nil, s.export == nil { s.inPicture = nil; return true }
+        // (with Cmd the menu takes it first, what isn't in the menu comes here)
+        guard !typing, desk.session?.export == nil, desk.settings == nil else { return false }
+        for s in Stroke.of(e) {
+            guard let c = byStroke[s] else { continue }
+            guard c.isPossible else { return false }
+            c.run()
             return true
         }
-        // a second set for hands used to Resolve
-        if mods.isEmpty, c == "b" { Act.split.run(); return true }
         return false
+    }
+
+    // MARK: Which key is which
+
+    private static let store = "macKeys"
+    static var map: Keymap = UserDefaults.standard.data(forKey: store).flatMap { try? JSONDecoder().decode(Keymap.self, from: $0) } ?? Keymap() {
+        didSet {
+            guard map != oldValue else { return }
+            UserDefaults.standard.set(try? JSONEncoder().encode(map), forKey: store)
+            read()
+            if NSApp.mainMenu != nil { Menus.build() }
+        }
+    }
+    private(set) static var table: [String: [Stroke]] = map.table
+    private static var byStroke: [Stroke: Command] = turned()
+    private static func read() { table = map.table; byStroke = turned() }
+    private static func turned() -> [Stroke: Command] {
+        var out: [Stroke: Command] = [:]
+        for (id, all) in table { if let c = Command(id) { for s in all { out[s] = c } } }
+        return out
+    }
+}
+
+/// Anything a key can be given to: a command of the window or a tool of the bar.
+@MainActor
+enum Command: Hashable {
+    case act(Act), tool(Tool)
+    init?(_ id: String) {
+        if id.hasPrefix("tool.") { guard let t = Tool(rawValue: String(id.dropFirst(5))) else { return nil }; self = .tool(t) } else { guard let a = Act(rawValue: id) else { return nil }; self = .act(a) }
+    }
+    var id: String { switch self { case .act(let a): a.rawValue; case .tool(let t): "tool." + t.rawValue } }
+    var title: String { switch self { case .act(let a): a.title; case .tool(let t): t.name } }
+    var words: String { switch self { case .act(let a): a.words; case .tool(let t): t.english + " " + t.words } }
+    var strokes: [Stroke] { Keys.table[id] ?? [] }
+    private var s: Session? { if case .edit(let s) = Desk.shared.place { s } else { nil } }
+    var isPossible: Bool { switch self { case .act(let a): a.isPossible; case .tool(let t): s.map { $0.why(t) == nil } ?? false } }
+    func run() { switch self { case .act(let a): a.run(); case .tool(let t): s?.useAnywhere(t) } }
+
+    /// All of them as the table of keys shows them.
+    static var groups: [(String, [Command])] {
+        func acts(_ p: Act.Part) -> [Command] { Act.allCases.filter { $0.part == p }.map { .act($0) } }
+        func tools(_ g: ToolGroup) -> [Command] { Tool.allCases.filter { $0.group == g && $0.act == nil && ![.keyframes, .merge].contains($0) }.map { .tool($0) } }
+        return [(ToolGroup.cut.name, acts(.clip) + tools(.cut)), (Act.Part.play.name, acts(.play)), (Act.Part.view.name, acts(.view)), (Act.Part.edit.name, acts(.edit)), (Act.Part.project.name, acts(.project))]
+            + [ToolGroup.text, .frame, .look, .sound].map { ($0.name, tools($0)) }
+    }
+}
+
+extension Stroke {
+    /// What was pressed, the likeliest first: as the key is written, then as it is on an American keyboard (on a Czech one
+    /// the signs and digits are elsewhere), then without Shift that was only needed to write the sign.
+    @MainActor static func of(_ e: NSEvent) -> [Stroke] {
+        var m: Mods = []
+        for (f, x) in [(NSEvent.ModifierFlags.command, Mods.cmd), (.shift, .shift), (.option, .alt), (.control, .ctrl)] where e.modifierFlags.contains(f) { m.insert(x) }
+        if let n = named[e.keyCode] { return [Stroke(n, m)] }
+        guard let c = e.charactersIgnoringModifiers?.lowercased(), let u = c.unicodeScalars.first else { return [] }
+        if (NSF1FunctionKey...NSF20FunctionKey).contains(Int(u.value)) { return [Stroke("f\(Int(u.value) - NSF1FunctionKey + 1)", m)] }
+        var out = [Stroke(c, m)]
+        if let k = american[e.keyCode] { out.append(Stroke(k, m)) }
+        if !c.first!.isLetter, m.contains(.shift) { out.append(Stroke(c, m.subtracting(.shift))) }
+        return out
+    }
+    /// The one to remember when a person sets a key.
+    @MainActor static func set(by e: NSEvent) -> Stroke? {
+        let all = of(e)
+        guard let first = all.first, let c = first.key.first else { return nil }
+        return first.key.count > 1 || c.isLetter && c.isASCII || !first.mods.contains(.shift) && c.isASCII ? first : all.dropFirst().first ?? first
+    }
+    private static let named: [UInt16: String] = [49: "space", 51: "back", 117: "del", 123: "left", 124: "right", 125: "down", 126: "up", 115: "home", 119: "end", 116: "pageup", 121: "pagedown", 48: "tab", 36: "return", 76: "return", 53: "esc"]
+    private static let american: [UInt16: String] = [18: "1", 19: "2", 20: "3", 21: "4", 23: "5", 22: "6", 26: "7", 28: "8", 25: "9", 29: "0", 27: "-", 24: "=", 33: "[", 30: "]", 39: "'", 41: ";", 42: "\\", 43: ",", 44: "/", 47: ".", 50: "`"]
+
+    /// The key as a menu wants it.
+    var menuKey: String {
+        func f(_ n: Int) -> String { String(UnicodeScalar(n)!) }
+        if key.count > 1, key.hasPrefix("f"), let n = Int(key.dropFirst()) { return f(NSF1FunctionKey + n - 1) }
+        return switch key {
+        case "space": " "; case "back": "\u{8}"; case "del": f(NSDeleteFunctionKey); case "return": "\r"; case "tab": "\t"
+        case "left": f(NSLeftArrowFunctionKey); case "right": f(NSRightArrowFunctionKey); case "up": f(NSUpArrowFunctionKey); case "down": f(NSDownArrowFunctionKey)
+        case "home": f(NSHomeFunctionKey); case "end": f(NSEndFunctionKey); case "pageup": f(NSPageUpFunctionKey); case "pagedown": f(NSPageDownFunctionKey)
+        default: key
+        }
+    }
+    var flags: NSEvent.ModifierFlags {
+        var m: NSEvent.ModifierFlags = []
+        if mods.contains(.cmd) { m.insert(.command) }
+        if mods.contains(.shift) { m.insert(.shift) }
+        if mods.contains(.alt) { m.insert(.option) }
+        if mods.contains(.ctrl) { m.insert(.control) }
+        return m
     }
 }
 
 @MainActor
 enum Menus {
+    static func act(_ a: Act, title: String? = nil) -> NSMenuItem {
+        let i = NSMenuItem(title: title ?? a.title, action: #selector(AppDelegate.act), keyEquivalent: "")
+        key(a.strokes.first, i)
+        i.target = App.delegate
+        i.representedObject = a.rawValue
+        return i
+    }
+    /// The key of a command written beside its item.
+    static func key(_ s: Stroke?, _ i: NSMenuItem) {
+        guard let s else { return i.keyEquivalent = "" }
+        // (a letter with Shift has to be written as a capital here)
+        let k = s.menuKey, capital = s.mods.contains(.shift) && k.first?.isLetter == true && k.count == 1
+        i.keyEquivalent = capital ? k.uppercased() : k
+        i.keyEquivalentModifierMask = capital ? s.flags.subtracting(.shift) : s.flags
+        if SelfDrive.on { i.allowsAutomaticKeyEquivalentLocalization = false }   // the walk types by letters, not by keys
+    }
+
+    /// The same groups as the bar, so what isn't found there is looked for here. Playing, single frames and trimming by
+    /// keys aren't in it (Krystof, 2026-12-24): their keys are in the table of shortcuts and in Find.
     static func build() {
         let main = NSMenu()
         func menu(_ title: String, _ items: [NSMenuItem]) {
@@ -313,16 +409,12 @@ enum Menus {
             i.keyEquivalentModifierMask = mods
             return i
         }
-        func act(_ a: Act) -> NSMenuItem {
-            // (a letter with Shift has to be written as a capital here)
-            let capital = a.mods.contains(.shift) && a.key.first?.isLetter == true
-            let i = NSMenuItem(title: a.title, action: #selector(AppDelegate.act), keyEquivalent: capital ? a.key.uppercased() : a.key)
-            i.keyEquivalentModifierMask = capital ? a.mods.subtracting(.shift) : a.mods
-            if SelfDrive.on { i.allowsAutomaticKeyEquivalentLocalization = false }   // the walk types by letters, not by keys
-            i.target = App.delegate
-            i.representedObject = a.rawValue
-            return i
+        func group(_ g: ToolGroup, _ title: String? = nil, _ more: @escaping () -> [NSMenuItem] = { [] }) {
+            let top = NSMenuItem()
+            top.submenu = ToolMenu.menu(g, title ?? g.name, more: more)
+            main.addItem(top)
         }
+        ToolMenu.forget()
         let line = { NSMenuItem.separator() }
         menu("Bombocut", [
             plain(L("About Bombocut", "O aplikaci Bombocut"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))), line(), act(.settings), line(),
@@ -335,12 +427,14 @@ enum Menus {
             act(.undo), act(.redo), line(),
             // (a text that is being written takes these for itself, otherwise they come to AppDelegate, see below)
             plain(Act.cut.title, #selector(NSText.cut(_:)), "x"), plain(Act.copy.title, #selector(NSText.copy(_:)), "c"), plain(Act.paste.title, #selector(NSText.paste(_:)), "v"), line(),
-            act(.copyStyle), act(.pasteStyle), line(), act(.delete), act(.deleteClose), act(.selectAll),
+            act(.delete), act(.deleteClose), act(.selectAll), line(), act(.find),
         ])
-        menu(L("Clip", "Klip"), [act(.split), act(.trimStart), act(.trimEnd), line(), act(.nudgeBack), act(.nudgeOn), act(.trackUp), act(.trackDown), act(.duplicate), act(.off), line(), act(.text), line()] + ToolMenu.items() + [line(), act(.insert), act(.overwrite), act(.over)])
-        menu(L("Play", "Přehrávání"), [act(.play), act(.back), act(.stop), act(.forth), line(), act(.stepBack), act(.stepOn), act(.cutBack), act(.cutOn), act(.toStart), act(.toEnd),
-                                       line(), act(.markIn), act(.markOut), act(.markNone)])
-        let looks = NSMenuItem(title: L("Appearance", "Vzhled"), action: nil, keyEquivalent: ""), lm = NSMenu()
+        group(.cut, L("Clip", "Klip")) { [line(), act(.keyframe), act(.off, title: Desk.shared.session?.isPickedOff == true ? loc("Enable") : Tool.off.name)] }
+        group(.text)
+        group(.frame)
+        group(.look) { [line(), act(.copyStyle), act(.pasteStyle)] }
+        group(.sound)
+        let looks = NSMenuItem(title: L("Light or dark", "Světlé nebo tmavé"), action: nil, keyEquivalent: ""), lm = NSMenu()
         for l in Look.allCases {
             let i = ClosureItem(l.title) { Look.current = l }
             i.on = { Look.current == l }
@@ -349,7 +443,7 @@ enum Menus {
         looks.submenu = lm
         menu(L("View", "Zobrazení"), [act(.tabShots), act(.tabCaptions), act(.tabMusic), act(.tabEffects), line(), act(.fit), act(.bigger), act(.smaller), line(), act(.snap), act(.close), line(), looks, act(.full), act(.wholePicture),
                                       plain(L("Full screen window", "Okno na celou obrazovku"), #selector(NSWindow.toggleFullScreen), "f", [.command, .control])])
-        menu(L("Window", "Okno"), [plain(L("Minimize", "Minimalizovat"), #selector(NSWindow.performMiniaturize), "m"), plain(L("Zoom", "Zvětšit"), #selector(NSWindow.performZoom)),
+        menu(L("Window", "Okno"), [plain(L("Minimize", "Minimalizovat"), #selector(NSWindow.performMiniaturize), Keys.table.values.contains { $0.contains(Stroke("cmd+m")) } ? "" : "m"), plain(L("Zoom", "Zvětšit"), #selector(NSWindow.performZoom)),
                                    plain(L("Close window", "Zavřít okno"), #selector(NSWindow.performClose), "w", [.command, .shift])])
         menu(L("Help", "Nápověda"), [act(.keys)])
         NSApp.mainMenu = main
@@ -379,38 +473,4 @@ final class ClosureItem: NSMenuItem, NSMenuItemValidation {
     required init(coder: NSCoder) { fatalError() }
     @objc private func run() { go() }
     func validateMenuItem(_ i: NSMenuItem) -> Bool { state = on?() == true ? .on : .off; return can?() ?? true }
-}
-
-struct KeysCard: View {
-    let desk: Desk
-    private let columns: [[(String, [Act])]] = [
-        [(L("Playing", "Přehrávání"), [.play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn]), (L("View", "Zobrazení"), [.fit, .bigger, .smaller, .snap, .full, .wholePicture])],
-        [(L("Editing", "Střih"), [.split, .delete, .deleteClose, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .cut, .copy, .paste, .off, .text, .markIn, .markOut]), (L("From the footage", "Ze záběrů"), [.insert, .overwrite, .over])],
-    ]
-    var body: some View {
-        Card(width: 780) { desk.showsKeys = false } content: {
-            VStack(alignment: .leading, spacing: 20) {
-                Text(Act.keys.title).font(.system(size: 20, weight: .bold))
-                HStack(alignment: .top, spacing: 36) {
-                    ForEach(columns.indices, id: \.self) { c in
-                        VStack(alignment: .leading, spacing: 20) {
-                            ForEach(columns[c].indices, id: \.self) { g in
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(columns[c][g].0).font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.soft)
-                                    ForEach(columns[c][g].1, id: \.self) { a in
-                                        HStack {
-                                            Text(a.title).font(.body13)
-                                            Spacer()
-                                            Text(a.keyName).font(.system(size: 12, weight: .medium)).padding(.horizontal, 7).frame(minWidth: 26).frame(height: 21)
-                                                .background(RoundedRectangle(cornerRadius: 5).fill(Ink.control)).overlay(RoundedRectangle(cornerRadius: 5).stroke(Ink.line))
-                                        }
-                                    }
-                                }
-                            }
-                        }.frame(maxWidth: .infinity)
-                    }
-                }
-            }.padding(30)
-        }
-    }
 }
