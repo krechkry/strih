@@ -137,7 +137,7 @@ private struct LooksPart: View {
             case .adjust: adjustments(c, layer)
             default: place(layer)
             }
-        }.id(page)
+        }.id([AnyHashable(page), ids])   // (another clip: from the top)
     }
 
     /// The first of the selected things that has it: what is added is set on all that have it.
