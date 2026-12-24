@@ -57,6 +57,9 @@ enum SelfDrive {
         switch word {
         case "wait": await wait(n.first ?? 0.5)
         case "size": w.setFrame(NSRect(x: 60, y: 60, width: n[0], height: n[1]), display: true); await wait(0.3)
+        case "order": if let s = Desk.shared.session { s.order = ShotOrder(rawValue: String(rest.split(separator: " ")[0])) ?? .added; s.orderBack = rest.hasSuffix("back"); log("  order " + s.shown.map(\.name).joined(separator: ", ")) }   // the menu can't be opened here
+        case "zoom": NSApp.sendAction(#selector(NSWindow.performZoom), to: w, from: nil); await wait(0.6)   // as the menu does
+        case "frame": print("window", w.frame, "zoomed", w.isZoomed, "screen", w.screen?.visibleFrame ?? .zero)
         case "look": Look.current = Look(rawValue: rest) ?? .system; await wait(0.3)
         case "tongue": App.delegate.speak(rest); w = App.delegate.window; await wait(0.3)
         case "shot": await shot(rest)
@@ -70,6 +73,8 @@ enum SelfDrive {
             let e = NSEvent.mouseEvent(with: .mouseMoved, location: CGPoint(x: p.x, y: w.contentView!.bounds.height - p.y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!
             func hosts(_ v: NSView) -> [NSView] { (String(describing: type(of: v)).contains("HostingView") ? [v] : []) + v.subviews.flatMap(hosts) }
             for v in hosts(w.contentView!) { v.mouseMoved(with: e) }
+            // what it comes over hears of it before what it leaves: SwiftUI promises no order either
+            for into in [true, false] { for (id, u) in under where u.0.contains(p) == into && u.1 != into { under[id]?.1 = into; u.2(into) } }
             await wait(0.25)
         case "drag":   // x y x y [steps], or a place on the timeline: see `at`
             let parts = rest.components(separatedBy: " -> ")
@@ -343,6 +348,8 @@ enum SelfDrive {
 
     /// Small panels over the picture and the timeline.
     static var above: [String: CGRect] = [:]
+    /// What listens to the mouse over it: where it is, whether the mouse is there, whom to tell.
+    static var under: [UUID: (CGRect, Bool, (Bool) -> Void)] = [:]
     private static var line: (run: Process, to: FileHandle, from: FileHandle)?
     private static func claude(_ tool: String, _ args: String) async throws {
         if tool == "quit" { try? line?.to.close(); line = nil; await wait(0.6); return }

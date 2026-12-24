@@ -179,7 +179,7 @@ private struct LevelBar: View {
     var body: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(s.p.autoMix == nil ? L("Level the sound", "Vyrovnat zvuk") : L("The sound is leveled", "Zvuk je vyrovnaný")).font(.system(size: 12.5, weight: .medium))
+                HStack(spacing: 6) { Text(Tool.mix.name); if s.p.autoMix != nil { Circle().fill(Ink.pick).frame(width: 5, height: 5) } }.font(.system(size: 12.5, weight: .medium))
                 Text(s.p.autoMix == nil ? L("Voices equally loud, music quieter under them.", "Hlasy stejně nahlas, hudba se pod nimi ztiší.") : L("Music goes down when someone talks.", "Když někdo mluví, hudba se ztiší.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -187,7 +187,7 @@ private struct LevelBar: View {
                 if s.p.autoMix != nil { Button(L("Off", "Vypnout")) { s.level(off: true) }.buttonStyle(Plain(bare: true)) }
                 Button(s.p.autoMix == nil ? L("Level", "Vyrovnat") : L("Again", "Znovu")) { s.level() }.buttonStyle(Plain())
             }
-        }.padding(12).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }
+        }.padding(12).overlay(alignment: .top) { Rectangle().fill(Ink.line).frame(height: 1) }.lit([.mix])
     }
 }
 

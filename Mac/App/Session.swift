@@ -31,6 +31,17 @@ final class Session {
     var picked: Set<UUID> = []
     /// Files selected in the panel.
     var shelfPick: Set<String> = []
+    /// How the panel shows them.
+    var order = UserDefaults.standard.string(forKey: "macShotsOrder").flatMap(ShotOrder.init) ?? .added { didSet { UserDefaults.standard.set(order.rawValue, forKey: "macShotsOrder") } }
+    var orderBack = UserDefaults.standard.bool(forKey: "macShotsBack") { didSet { UserDefaults.standard.set(orderBack, forKey: "macShotsBack") } }
+    var filter = ShotFilter() { didSet { if filter != oldValue { shelfPick.formIntersection(shown.map(\.file)); keepShots() } } }
+    var sorted: [Shot] { order.sorted(shots, back: orderBack) }
+    /// What the panel shows, in its order.
+    var shown: [Shot] {
+        guard filter.isOn else { return sorted }
+        let used = p.mediaFiles
+        return sorted.filter { (filter.kind == nil || $0.kind == filter.kind) && !(filter.unused && used.contains($0.file)) }
+    }
     /// The in and out points on the timeline (I and O).
     var range: ClosedRange<Double>?
     var closeGaps: Bool = UserDefaults.standard.object(forKey: "macCloseGaps") as? Bool ?? true { didSet { UserDefaults.standard.set(closeGaps, forKey: "macCloseGaps") } }
@@ -41,6 +52,8 @@ final class Session {
     var peek: Peek? { didSet { frames.show(peek, canvas: p.canvas) } }
     let frames = PeekFrames()
     var fullPicture = false
+    /// The tool that was just pressed in the bar: its place lights up.
+    var aim: Aim?
     /// Safe zones of the networks over the picture.
     var guides = false
     /// The caption track in the panel.
@@ -79,6 +92,7 @@ final class Session {
         var l = ShotList.load(doc.project.id)
         l.add(missing: doc.project)
         shots = l.shots
+        filter = l.filter ?? ShotFilter()
         picks = (l.picks ?? []).map { k in
             var k = k
             if k.at == nil { k.at = Heard.under(min(k.from, k.to)...max(k.from, k.to), doc.project) }
@@ -277,7 +291,7 @@ final class Session {
         Preparing.take(shots)
     }
 
-    func keepShots() { ShotList(shots: shots, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil).save(id) }
+    func keepShots() { ShotList(shots: shots, picks: picks.isEmpty && aside.isEmpty ? nil : picks + aside, talk: talk ? true : nil, filter: filter.isOn ? filter : nil).save(id) }
 
     func add(_ new: [Shot]) {
         for s in new where !shots.contains(where: { $0.file == s.file }) { shots.append(s) }
@@ -378,6 +392,12 @@ final class Session {
 
     func split() {
         let t = stage.time, who = picked
+        // a line of the captions that is selected breaks there, the video doesn't
+        if kind == .words, let q = captions?.cues.first(where: { who.contains($0.id) }) {
+            guard t > q.start + 0.05, t < q.end - 0.05 else { return Desk.shared.say(L("Put the playhead inside the caption.", "Posuň playhead do titulku."), bad: true) }
+            words(L("Break a line", "Rozdělit titulek")) { $0.splitCue(q.id, at: t) }
+            return
+        }
         change(L("Cut", "Rozdělit")) { try $0.split(who, at: t) }
     }
 

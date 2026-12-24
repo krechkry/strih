@@ -13,8 +13,8 @@ struct EditorView: View {
 
     var body: some View {
         GeometryReader { g in
-            let tall = Double(g.size.height), wide = Double(g.size.width), auto: Double = min(330, max(236, tall * 0.36)), wish: Double = down == 0 ? auto : down
-            let low: Double = min(max(190, wish), tall - 312)
+            let tall = Double(g.size.height), wide = Double(g.size.width), auto: Double = min(346, max(252, tall * 0.37)), wish: Double = down == 0 ? auto : down
+            let low: Double = min(max(206, wish), tall - 312)
             VStack(spacing: 0) {
                 TopBar(s: s)
                 HStack(spacing: 0) {
@@ -27,15 +27,15 @@ struct EditorView: View {
                     Divide(value: $right, across: true, sign: -1, range: 270...460)
                     Inspector(s: s).frame(width: min(max(270, right), wide * 0.34))
                 }.frame(maxHeight: .infinity)
-                Divide(value: Binding { low } set: { down = $0 }, across: false, sign: -1, range: 190...700)
-                TimelineBar(s: s)
+                Divide(value: Binding { low } set: { down = $0 }, across: false, sign: -1, range: 206...700)
+                ToolBar(s: s)
                 ZStack {
                     TimelineHost(s: s)
                     if s.p.clips.isEmpty {
                         Text(L("Drop footage here, or press \"+\" on a shot", "Přetáhni sem záběry, nebo na záběru klikni na plus"))
                             .font(.system(size: 14)).foregroundStyle(Ink.faint).allowsHitTesting(false)
                     }
-                }.frame(height: low - 42)
+                }.frame(height: low - ToolBar.high)
             }
         }
         .background(Ink.panel, ignoresSafeAreaEdges: [])
@@ -150,7 +150,7 @@ struct Picture: View {
                 if !s.fullPicture { StageHost(s: s, picture: r) }
                 if let k = s.peek { PeekPicture(s: s, peek: k).frame(width: g.size.width, height: g.size.height) }
                 if s.p.clips.isEmpty && s.p.overlays.isEmpty {
-                    let ready = s.shots.filter { $0.kind != .sound }
+                    let ready = s.sorted.filter { $0.kind != .sound }
                     VStack(spacing: 14) {
                         if ready.isEmpty {
                             Text(L("Nothing here yet", "Zatím tu nic není")).font(.head).foregroundStyle(.white)
@@ -199,6 +199,13 @@ struct PlayBar: View {
                 (Text(s.stage.time.clock).foregroundStyle(Ink.text) + Text(s.stage.playing ? "" : s.stage.inSecond).foregroundStyle(Ink.soft) + Text(" / " + s.stage.length.clock).foregroundStyle(Ink.faint))
                     .font(.system(size: 12.5, weight: .medium).monospacedDigit())
                 if s.stage.building { ProgressView().controlSize(.mini).padding(.leading, 6) }
+                if let r = s.range {
+                    HStack(spacing: 6) {
+                        Text(L("Marked", "Označeno") + " " + (r.upperBound - r.lowerBound).secs).font(.system(size: 12).monospacedDigit()).foregroundStyle(Ink.text).lineLimit(1)
+                        Button { s.range = nil } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.soft).padding(3).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(Act.markNone.title)
+                    }.padding(.leading, 8).padding(.trailing, 4).frame(height: 22).background(RoundedRectangle(cornerRadius: 6).fill(Ink.control)).padding(.leading, 8)
+                        .help(L("The marked part. Delete takes it out of the video.", "Označený úsek. Delete ho z videa vystřihne."))
+                }
                 Spacer()
                 LoudMenu(s: s)
                 GuideButton(s: s)
@@ -257,34 +264,7 @@ struct FullPicture: View {
     }
 }
 
-// MARK: Over the timeline
-
-struct TimelineBar: View {
-    let s: Session
-    var body: some View {
-        HStack(spacing: 8) {
-            Button { s.split() } label: { Label(L("Cut", "Rozdělit"), systemImage: "scissors") }.buttonStyle(Plain()).help("\(Act.split.title) (\(Act.split.keyName))").accessibilityLabel(Act.split.title).disabled(s.p.clips.isEmpty)
-            Button { s.addText() } label: { Label("Text", systemImage: "textformat") }.buttonStyle(Plain()).help("\(Act.text.title) (\(Act.text.keyName))").accessibilityLabel(Act.text.title)
-            Button { s.snapping.toggle() } label: {
-                HStack(spacing: 7) { Text(Act.snap.title).font(.system(size: 12.5)).foregroundStyle(Ink.soft); Knob(on: s.snapping) }.contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityAddTraits(s.snapping ? .isSelected : []).padding(.leading, 10).help(L("Things snap to cuts and to the playhead (N)", "Věci se přichytávají ke střihům a k playheadu (N)")).accessibilityLabel(Act.snap.title)
-            Button { s.closeGaps.toggle() } label: {
-                HStack(spacing: 7) { Text(Act.close.title).font(.system(size: 12.5)).foregroundStyle(Ink.soft); Knob(on: s.closeGaps) }.contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityLabel(Act.close.title).accessibilityAddTraits(s.closeGaps ? .isSelected : []).padding(.leading, 10).help(L("When you delete or shorten something, the rest moves up. Music stays.", "Když něco smažeš nebo zkrátíš, zbytek se dosune. Hudba zůstane stát."))
-            if s.range != nil {
-                HStack(spacing: 6) {
-                    Text(L("Marked \(((s.range!.upperBound - s.range!.lowerBound)).secs)", "Označeno \(((s.range!.upperBound - s.range!.lowerBound)).secs)")).font(.system(size: 12.5)).foregroundStyle(Ink.soft)
-                    Button { s.range = nil } label: { Image(systemName: "xmark") }.buttonStyle(Plain(bare: true)).accessibilityLabel(Act.markNone.title)
-                }.padding(.leading, 12)
-            }
-            Spacer()
-            Slide(value: Binding { s.zoom.level } set: { s.zoom.level = $0 }, range: 0...1).frame(width: 130).accessibilityLabel(L("Zoom", "Přiblížení"))
-            Button(L("Fit", "Celé")) { s.zoom.fit() }.buttonStyle(Plain(bare: true)).help("\(Act.fit.title) (\(Act.fit.keyName))")
-        }
-        .padding(.horizontal, 12).frame(height: 42)
-        .overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
-    }
-}
+// MARK: The timeline's zoom
 
 /// How much of the timeline is seen. The timeline itself knows the numbers.
 @MainActor @Observable

@@ -11,9 +11,9 @@ struct Inspector: View {
             if let o = p.overlays.first(where: { ids.contains($0.id) && $0.isText }) { TextPart(s: s, o: o).id(o.id) }
             else if !looks.isEmpty { LooksPart(s: s, all: looks) }
             else if p.audio.contains(where: { ids.contains($0.id) }) { SoundPart(s: s, all: p.audio.filter { ids.contains($0.id) }) }
-            else if s.tab == .captions { StylesPanel(s: s) }
+            else if s.tab == .captions { StylesPanel(s: s).lit([.style]) }
             else { VideoPart(s: s) }
-        }.frame(maxHeight: .infinity, alignment: .top)
+        }.frame(maxHeight: .infinity, alignment: .top).environment(\.aim, s.aim)
     }
 }
 
@@ -74,31 +74,29 @@ private struct LooksPart: View {
         let c = clips.first, layer = s.p.overlays.first { $0.id == one.id }
         Head(title: all.count > 1 ? Tongue.count(all.count, ("clip", "clips"), ("klip", "klipy", "klipů")) : Files.name(c?.mediaFile ?? layer?.kind.mediaFile ?? ""),
              note: all.count > 1 ? L("What you change here changes on all of them.", "Co tady změníš, změní se u všech.") : (c?.duration ?? layer?.duration ?? 0).secs + (layer != nil ? L(", over the video", ", přes video") : ""))
-        ScrollView {
-            VStack(spacing: 0) {
-                if all.count == 1, let c, let cut = c.cut { transition(c, cut) }
-                ForEach(one.fxs.indices, id: \.self) { k in effect(one.fxs[k], k) }
-                picture(layer != nil)
-                colors
-                if all.contains(where: { l in s.p.clips.contains { $0.id == l.id && !$0.still } || s.p.overlays.contains { $0.id == l.id && $0.kind.isVideo } }) { sound }
-                if clips.contains(where: { !$0.still && $0.gifLoop == nil }), layer == nil { speed }
-                HStack {
-                    Button { s.tab = .effects } label: { Label(L("Add an effect", "Přidat efekt"), systemImage: "sparkles") }.buttonStyle(Plain())
-                    Spacer()
-                }.padding(14)
-            }
+        let sounds = all.contains(where: { l in s.p.clips.contains { $0.id == l.id && !$0.still } || s.p.overlays.contains { $0.id == l.id && $0.kind.isVideo } })
+        Rows {
+            if all.count == 1, let c, let cut = c.cut { transition(c, cut) }
+            if one.filter != nil { filter }
+            ForEach(one.fxs.indices, id: \.self) { k in effect(one.fxs[k], k) }
+            if clips.contains(where: { !$0.still && $0.gifLoop == nil }), layer == nil { speed }
+            picture(layer != nil)
+            zoom
+            colors
+            if layer != nil { opacity }
+            if sounds { sound }
         }
     }
 
     private func picture(_ over: Bool) -> some View {
         let t = one.transform, plain = ClipTransform()
-        return Fold(title: L("Picture", "Obraz"), changed: t != plain || one.opacity < 0.999 || one.autoZoom != nil, reset: { set(L("Reset the picture", "Vrátit obraz")) { $0.transform = plain; $0.opacity = 1; $0.autoZoom = nil } }) {
+        return Fold(tool: .transform, changed: t != plain, reset: { set(L("Reset the picture", "Vrátit obraz")) { $0.transform = plain } }) {
             if let fill = one.fill, clips.contains(where: { abs(($0.aspect ?? s.p.canvas.aspect) - s.p.canvas.aspect) > 0.02 }) {
                 HStack {
                     Text(L("In the frame", "Do rámu")).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading)
                     Choice(pick: Binding { fill } set: { v in set(L("Fill the frame", "Vyplnit rám")) { $0.fill = v } }, all: [(true, L("Fill", "Vyplnit")), (false, L("Whole shot", "Celý záběr"))])
                     Spacer(minLength: 0)
-                }.frame(height: 30)
+                }.frame(height: 30).place(.fill)
             }
             // a layer is a part of the picture to begin with; 100 % is the whole of it, as with a clip
             let whole = over ? 1 / 0.7 : 1
@@ -110,45 +108,71 @@ private struct LooksPart: View {
                         set(L("Fill the frame", "Vyplnit rám")) { ($0.transform.x, $0.transform.y, $0.transform.rotation, $0.transform.scale) = (0, 0, 0, v == 1 ? full : whole) }
                     }, all: [(1, L("Fill", "Vyplnit")), (0, L("Whole shot", "Celý záběr"))])
                     Spacer(minLength: 0)
-                }.frame(height: 30)
+                }.frame(height: 30).place(.fill)
             }
             Dial(title: L("Size", "Velikost"), value: t.scale, range: 0.1...4 * whole, zero: whole, times: 100 / whole, unit: "%", live: { v in live { $0.transform.scale = v } }, done: keep(L("Size", "Velikost")))
             Dial(title: L("Sideways", "Do strany"), value: t.x, range: -1...1, zero: 0, unit: "%", live: { v in live { $0.transform.x = v } }, done: keep(L("Move", "Posunout")))
             Dial(title: L("Up and down", "Nahoru a dolů"), value: t.y, range: -1...1, zero: 0, unit: "%", live: { v in live { $0.transform.y = v } }, done: keep(L("Move", "Posunout")))
             Dial(title: L("Rotate", "Natočení"), value: t.rotation, range: -Double.pi...Double.pi, zero: 0, times: 180 / .pi, unit: "°", live: { v in live { $0.transform.rotation = v } }, done: keep(L("Rotate", "Natočit")))
-            if over { Dial(title: L("Opacity", "Krytí"), value: one.opacity, range: 0...1, zero: 1, unit: "%", live: { v in live { $0.opacity = v } }, done: keep(L("Opacity", "Krytí"))) }
-            SwitchRow(title: L("Slow zoom in", "Pomalé přiblížení"), on: one.autoZoom != nil, note: L("The photo or the shot slowly moves closer.", "Fotka nebo záběr se pomalu blíží.")) { v in set(L("Slow zoom in", "Pomalé přiblížení")) { $0.autoZoom = v ? { var z = AutoZoom(); z.end.zoom = 1.12; return z }() : nil } }
         }
     }
 
-    private static let main: [LookParam] = [.exposure, .contrast, .saturation, .temperature, .tint, .highlights, .shadows], film: [LookParam] = [.clarity, .bloom, .halation, .vignette, .grain]
-    private var colors: some View {
-        VStack(spacing: 0) {
-            Fold(title: L("Colors", "Barvy"), changed: Self.main.contains { !one.effects.isPlain($0) } || one.filter != nil, reset: { set(L("Reset the colors", "Vrátit barvy")) { l in l.filter = nil; for k in Self.main { l.effects.put(k, k.neutral) } } }) {
-                HStack(spacing: 8) {
-                    Text("Look").font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading)
-                    Button(one.filter.map { FilterLibrary.def($0.id).map { loc($0.name) } ?? "Look" } ?? L("Pick one…", "Vybrat…")) { s.tab = .effects; UserDefaults.standard.set(0, forKey: "macEffects") }.buttonStyle(Plain())
-                    Spacer(minLength: 0)
-                    if one.filter != nil { Button { set(L("Look off", "Look pryč")) { $0.filter = nil } } label: { Image(systemName: "xmark") }.buttonStyle(Plain(bare: true)).accessibilityLabel(L("Look off", "Look pryč")) }
-                }.frame(height: 30)
-                if let f = one.filter { Dial(title: L("Strength", "Síla"), value: f.strength, range: 0...1, zero: 1, unit: "%", live: { v in live { $0.filter?.strength = v } }, done: keep(L("Strength of the look", "Síla looku"))) }
-                ForEach(Self.main) { dial($0) }
+    private var opacity: some View {
+        let name = Tool.opacity.name
+        return Fold(tool: .opacity, changed: one.opacity < 0.999, reset: { set(name) { $0.opacity = 1 } }) {
+            Dial(title: L("How much", "Jak moc"), value: one.opacity, range: 0...1, zero: 1, unit: "%", live: { v in live { $0.opacity = v } }, done: keep(name))
+        }
+    }
+
+    /// A slow move closer or away over the whole length.
+    private var zoom: some View {
+        let z = one.autoZoom, name = Tool.zoom.name, how = z.map { $0.end.zoom >= $0.start.zoom ? 1 : 2 } ?? 0, much = z.map { max($0.start.zoom, $0.end.zoom) } ?? 1.12
+        func made(_ how: Int, _ much: Double, _ was: AutoZoom?) -> AutoZoom? {
+            guard how > 0 else { return nil }
+            var n = was ?? AutoZoom()
+            if was == nil { n.start.zoom = 1 }
+            if how == 1 { if n.end.zoom < n.start.zoom { swap(&n.start, &n.end) }; n.end.zoom = much } else { if n.end.zoom >= n.start.zoom { swap(&n.start, &n.end) }; n.start.zoom = much }
+            return n
+        }
+        return Fold(tool: .zoom, changed: z != nil, open: false) {
+            Choice(pick: Binding { how } set: { v in set(name) { $0.autoZoom = made(v, much, $0.autoZoom) } }, all: [(0, L("Off", "Vypnuto")), (1, L("Closer", "Přiblížit")), (2, L("Away", "Oddálit"))], wide: true)
+            if z != nil { Dial(title: L("How much", "Jak moc"), value: much - 1, range: 0.02...0.6, zero: 0.12, unit: "%", live: { v in live { $0.autoZoom = made(how, 1 + v, $0.autoZoom) } }, done: keep(name)) }
+        }
+    }
+
+    private var filter: some View {
+        Fold(tool: .filters, remove: { set(L("Look off", "Look pryč")) { $0.filter = nil } }) {
+            if let f = one.filter {
+                Button(FilterLibrary.def(f.id).map { loc($0.name) } ?? "Look") { s.use(.filters) }.buttonStyle(Plain()).help(L("Pick another one", "Vybrat jiný"))
+                Dial(title: L("Strength", "Síla"), value: f.strength, range: 0...1, zero: 1, unit: "%", live: { v in live { $0.filter?.strength = v } }, done: keep(L("Strength of the look", "Síla looku")))
             }
-            Fold(title: L("Film", "Film"), changed: Self.film.contains { !one.effects.isPlain($0) }, open: false, reset: { set(L("Reset the film look", "Vrátit film")) { l in for k in Self.film { l.effects.put(k, k.neutral) } } }) { ForEach(Self.film) { dial($0) } }
+        }
+    }
+
+    private var colors: some View {
+        let every = Session.light + Session.film
+        return Fold(tool: .adjust, changed: every.contains { !one.effects.isPlain($0) }, reset: { set(L("Reset the colors", "Vrátit barvy")) { l in for k in every { l.effects.put(k, k.neutral) } } }) {
+            ForEach(Session.light) { dial($0) }
+            Text("Film").font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.faint).padding(.top, 6)
+            ForEach(Session.film) { dial($0) }
         }
     }
     private func dial(_ k: LookParam) -> some View {
         Dial(title: loc(k.title), value: one.effects.value(k), range: k.range, zero: k.neutral, live: { v in live { $0.effects.put(k, v) } }, done: keep(loc(k.title)))
     }
 
-    private var sound: some View {
-        Fold(title: L("Sound", "Zvuk"), changed: abs(one.volume - 1) > 0.001 || one.speech != nil) {
-            LoudDial(value: one.volume, live: { v in live { $0.volume = v } }, done: keep(L("Volume", "Hlasitost")))
-            if let c = clips.first {
+    @ViewBuilder private var sound: some View {
+        Fold(tool: .volume, changed: abs(one.volume - 1) > 0.001, reset: { set(Tool.volume.name) { $0.volume = 1 } }) {
+            LoudDial(value: one.volume, live: { v in live { $0.volume = v } }, done: keep(Tool.volume.name))
+        }
+        if let c = clips.first {
+            Fold(tool: .speech, changed: one.speech != nil, open: false) {
                 CleanRows(speech: one.speech, set: { v in set(L("Clean the voice", "Vyčistit hlas")) { l in l.speech = v.map { d in var f = l.speech ?? SpeechFX(); f.denoise = d; return f } } },
                           live: { v in live { $0.speech?.denoise = v } }, done: keep(L("Clean the voice", "Vyčistit hlas")))
-                fade(L("Fade in", "Náběh"), c.fades.in, \.fadeIn)
-                fade(L("Fade out", "Dojezd"), c.fades.out, \.fadeOut)
+            }
+            Fold(tool: .fades, changed: c.fades.in + c.fades.out > 0.001, open: false) {
+                fade(L("Fade in", "Nástup"), c.fades.in, \.fadeIn)
+                fade(L("Fade out", "Doznění"), c.fades.out, \.fadeOut)
             }
         }
     }
@@ -158,9 +182,9 @@ private struct LooksPart: View {
     }
 
     private var speed: some View {
-        let c = clips.first!, i = clips.filter { !$0.still && $0.gifLoop == nil }.map(\.id), name = L("Speed", "Rychlost")
+        let c = clips.first!, i = clips.filter { !$0.still && $0.gifLoop == nil }.map(\.id), name = Tool.speed.name
         func set(_ v: Double) { s.change(name) { q in for j in i { try q.apply(.speed(clip: j, to: v)) } } }
-        return Fold(title: name, changed: c.hasCurve || abs(c.speed - 1) > 0.001, reset: { set(1) }) {
+        return Fold(tool: .speed, changed: c.hasCurve || abs(c.speed - 1) > 0.001, reset: { set(1) }) {
             if c.hasCurve { Text(L("The clip has a speed curve from the iPhone. Picking a speed takes it away.", "Klip má rychlostní křivku z iPhonu. Když vybereš rychlost, zmizí.")).font(.small).foregroundStyle(Ink.soft) }
             Choice(pick: Binding { c.hasCurve ? -1 : c.speed } set: { set($0) }, all: [(0.25, "¼"), (0.5, "½"), (1, "1×"), (1.5, L("1.5×", "1,5×")), (2, "2×"), (4, "4×")], wide: true)
             Dial(title: L("Exactly", "Přesně"), value: c.speed, range: 0.1...4, zero: 1, unit: "%", live: { v in s.preview { q in for j in i { try q.apply(.speed(clip: j, to: v)) } } }, done: { s.keepPreview(name) })
@@ -168,8 +192,8 @@ private struct LooksPart: View {
     }
 
     private func transition(_ c: Clip, _ cut: CutTransition) -> some View {
-        Fold(title: L("Transition into it", "Přechod na začátku"), remove: { s.transition(nil, at: c.id) }) {
-            Text(cut.name).font(.system(size: 12.5))
+        Fold(tool: .transition, remove: { s.transition(nil, at: c.id) }) {
+            HStack { Button(cut.name) { s.use(.transition) }.buttonStyle(Plain()).help(L("Pick another one", "Vybrat jiný")); Text(L("at its start", "na začátku klipu")).font(.small).foregroundStyle(Ink.soft) }
             Dial(title: L("Length", "Délka"), value: cut.duration, range: 0.1...2.5, zero: 0.5, times: 1, unit: "s", digits: 1,
                  live: { v in s.preview { q in if let k = q.index(c.id) { q.clips[k].cut?.duration = v } } }, done: { s.keepPreview(L("Length of the transition", "Délka přechodu")) })
         }
@@ -259,8 +283,8 @@ private struct TextPart: View {
     }
     var body: some View {
         Head(title: "Text", note: L("Drag it in the picture to where you want it.", "V obraze ho chytni a dej, kam chceš."))
-        ScrollView {
-            VStack(spacing: 0) {
+        Rows {
+            Group {
                 VStack(alignment: .leading, spacing: 8) {
                     TextField(L("Your text", "Tvůj text"), text: $text, axis: .vertical).textFieldStyle(.plain).font(.system(size: 14)).lineLimit(2...6).focused($typing)
                         .padding(9).background(RoundedRectangle(cornerRadius: 8).fill(Ink.back)).overlay(RoundedRectangle(cornerRadius: 8).stroke(typing ? Ink.pick : Ink.line))
@@ -279,7 +303,7 @@ private struct TextPart: View {
                             }.buttonStyle(.plain)
                         }
                     }
-                }.padding(14).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }
+                }.padding(14).overlay(alignment: .bottom) { Rectangle().fill(Ink.line).frame(height: 1) }.place(.style, round: 0)
                 Fold(title: L("In and out", "Příchod a odchod")) {
                     PickRow(title: L("Comes in", "Přijde"), value: o.anim.inAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.inAnim = v } } }
                     PickRow(title: L("Goes out", "Odejde"), value: o.anim.outAnim, all: MotionAnim.texts) { v in s.change(L("Movement of the text", "Pohyb textu"), still: true) { q in edit(&q) { $0.anim.outAnim = v } } }
@@ -295,6 +319,7 @@ private struct TextPart: View {
                     NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
                 }
             } }
+        .onChange(of: s.aim) { _, a in if a?.tool == .words { typing = true } }
         .onDisappear { wait?.cancel() }
         .onChange(of: o.kind) { _, k in if !typing, case .text(let t) = k { text = t } }
     }
@@ -342,20 +367,26 @@ private struct SoundPart: View {
     var body: some View {
         let end = s.p.duration
         Head(title: all.count > 1 ? Tongue.count(all.count, ("sound", "sounds"), ("zvuk", "zvuky", "zvuků")) : one.name, note: one.duration.secs)
-        ScrollView {
-            VStack(spacing: 0) {
-                Fold(title: L("Sound", "Zvuk")) {
+        Rows {
+            Group {
+                Fold(tool: .volume, changed: abs(one.volume - 1) > 0.001) {
                     LoudDial(value: one.volume, live: { v in live { $0.volume = v } }, done: { s.keepPreview(L("Volume", "Hlasitost"), still: true) })
                     if let d = s.p.autoMix?.duck(for: one.id), !d.spans.isEmpty { Text(L("Goes down by \(Int(d.depthDB.rounded())) dB when someone talks.", "Když někdo mluví, sama se ztiší o \(Int(d.depthDB.rounded())) dB.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
-                    Dial(title: L("Fade in", "Náběh"), value: one.fades.in, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { v in live { $0.fadeIn = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade in", "Náběh"), still: true) })
-                    Dial(title: L("Fade out", "Dojezd"), value: one.fades.out, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { v in live { $0.fadeOut = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade out", "Dojezd"), still: true) })
                     if all.count == 1, abs(one.end - end) > 0.05, one.start < end - 0.5, one.sourceDuration - one.inPoint >= (end - one.start) * one.speed - 0.05 || one.end > end {
                         Button(one.end > end ? L("End with the video", "Skončit s videem") : L("Play to the end of the video", "Hrát do konce videa")) {
                             set(L("Length of the sound", "Délka zvuku")) { $0.duration = min(end - $0.start, ($0.sourceDuration - $0.inPoint) / $0.speed); if $0.fadeOut == nil { $0.fadeOut = min(1.5, $0.duration / 4) } }
                         }.buttonStyle(Plain()).padding(.top, 2)
                     }
                 }
-                Fold(title: L("Beat", "Rytmus")) {
+                Fold(tool: .speech, changed: one.speech != nil, open: false) {
+                    CleanRows(speech: one.speech, set: { v in set(L("Clean the voice", "Vyčistit hlas")) { a in a.speech = v.map { d in var f = a.speech ?? SpeechFX(); f.denoise = d; return f } } },
+                              live: { v in live { $0.speech?.denoise = v } }, done: { s.keepPreview(L("Clean the voice", "Vyčistit hlas"), still: true) })
+                }
+                Fold(tool: .fades, changed: one.fades.in + one.fades.out > 0.001) {
+                    Dial(title: L("Fade in", "Nástup"), value: one.fades.in, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { v in live { $0.fadeIn = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade in", "Nástup"), still: true) })
+                    Dial(title: L("Fade out", "Doznění"), value: one.fades.out, range: 0...Fade.most, zero: 0, times: 1, unit: "s", digits: 1, live: { v in live { $0.fadeOut = v > 0.01 ? v : nil } }, done: { s.keepPreview(L("Fade out", "Doznění"), still: true) })
+                }
+                Fold(tool: .beats, changed: one.beatsOn == true) {
                     SwitchRow(title: L("Show the beats", "Ukázat rytmus"), on: one.beatsOn == true, note: L("Marks on the timeline that cuts snap to.", "Značky na timeline, střihy se na ně chytají.")) { v in set(L("Beats", "Rytmus")) { $0.beatsOn = v ? true : nil } }
                     if one.beatsOn == true {
                         if let b = beats.known(one.file) {
@@ -364,10 +395,6 @@ private struct SoundPart: View {
                             }
                         } else { HStack(spacing: 6) { ProgressView().controlSize(.mini); Text(L("Listening for the beat…", "Hledám rytmus…")).font(.small).foregroundStyle(Ink.soft) }.task { _ = beats.beats(one.file) } }
                     }
-                }
-                Fold(title: L("Voice", "Hlas"), open: one.speech != nil) {
-                    CleanRows(speech: one.speech, set: { v in set(L("Clean the voice", "Vyčistit hlas")) { a in a.speech = v.map { d in var f = a.speech ?? SpeechFX(); f.denoise = d; return f } } },
-                              live: { v in live { $0.speech?.denoise = v } }, done: { s.keepPreview(L("Clean the voice", "Vyčistit hlas"), still: true) })
                 }
             }
         }
@@ -381,15 +408,17 @@ private struct VideoPart: View {
     var body: some View {
         let p = s.p, n = p.clips.filter { !$0.isGap }.count
         Head(title: L("The video", "Video"), note: n == 0 ? nil : [p.duration.clock, Tongue.count(n, ("clip", "clips"), ("klip", "klipy", "klipů"))].joined(separator: ", "))
-        ScrollView {
-            VStack(spacing: 0) {
-                Fold(title: L("Picture", "Obraz")) {
+        Rows {
+            Group {
+                Fold(tool: .shape) {
                     HStack(spacing: 8) { Text(L("Shape", "Tvar")).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 84, alignment: .leading); ShapeMenu(s: s); Spacer(minLength: 0) }.frame(height: 30)
-                    ColorRow(title: L("Background", "Pozadí"), color: p.background.map { RGBA(r: $0[0], g: $0[1], b: $0[2]) } ?? .black,
+                }
+                Fold(tool: .back, changed: p.background != nil) {
+                    ColorRow(title: L("Color", "Barva"), color: p.background.map { RGBA(r: $0[0], g: $0[1], b: $0[2]) } ?? .black,
                              live: { c in s.preview(still: true) { $0.background = c.near(.black) ? nil : [c.r, c.g, c.b] } }, done: { s.keepPreview(L("Background", "Pozadí"), still: true) })
                 }
                 if let m = p.autoMix {
-                    Fold(title: L("Level sound", "Vyrovnaný zvuk")) {
+                    Fold(tool: .mix, changed: true, reset: { s.level(off: true) }) {
                         PickRow(title: L("Made for", "Pro"), value: m.settings.target, all: [(.instagram, "Instagram, TikTok"), (.youtube, "YouTube"), (.podcast, "Podcast"), (.tv, "TV"), (.none, L("Only leveled", "Jen vyrovnat"))]) { v in level { $0.target = v } }
                         SwitchRow(title: L("Music down under speech", "Hudba pod řečí tišeji"), on: m.settings.duckMusic) { v in level { $0.duckMusic = v } }
                         if m.settings.duckMusic { DuckDial(s: s, value: m.settings.duckDB) }

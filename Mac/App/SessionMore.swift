@@ -15,7 +15,7 @@ extension Session {
     // MARK: Footage from the panel
 
     func putPicked(_ how: Put) {
-        let some = shots.filter { shelfPick.contains($0.file) }
+        let some = sorted.filter { shelfPick.contains($0.file) }
         guard !some.isEmpty else { return }
         put(some, at: stage.time, how: how)
     }
@@ -35,11 +35,13 @@ extension Session {
     func toggleOff() {
         let ids = picked.isEmpty ? Set([p.clip(at: stage.time)?.clip.id].compactMap { $0 }) : picked
         let on = p.clips.contains { ids.contains($0.id) && !$0.isOff } || p.overlays.contains { ids.contains($0.id) && !$0.isOff } || p.audio.contains { ids.contains($0.id) && !$0.isOff }
+            || p.captionTracks.contains { $0.cues.contains { ids.contains($0.id) && $0.disabled != true } }
         let v: Bool? = on ? true : nil
         change(on ? L("Switch off", "Vypnout") : L("Switch on", "Zapnout")) { q in
             for k in q.clips.indices where ids.contains(q.clips[k].id) && !q.clips[k].isGap { q.clips[k].disabled = v }
             for k in q.overlays.indices where ids.contains(q.overlays[k].id) { q.overlays[k].disabled = v }
             for k in q.audio.indices where ids.contains(q.audio[k].id) { q.audio[k].disabled = v }
+            for id in ids { q.cue(id) { $0.disabled = v } }
         }
     }
 

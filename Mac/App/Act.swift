@@ -318,7 +318,7 @@ enum Menus {
             plain(L("Paste text", "Vložit text"), #selector(NSText.paste), "v"), line(),
             act(.copyStyle), act(.pasteStyle), line(), act(.delete), act(.deleteClose), act(.selectAll),
         ])
-        menu(L("Clip", "Klip"), [act(.split), act(.trimStart), act(.trimEnd), line(), act(.nudgeBack), act(.nudgeOn), act(.off), line(), act(.text), line(), act(.insert), act(.overwrite), act(.over)])
+        menu(L("Clip", "Klip"), [act(.split), act(.trimStart), act(.trimEnd), line(), act(.nudgeBack), act(.nudgeOn), act(.off), line(), act(.text), line()] + ToolMenu.items() + [line(), act(.insert), act(.overwrite), act(.over)])
         menu(L("Play", "Přehrávání"), [act(.play), act(.back), act(.stop), act(.forth), line(), act(.stepBack), act(.stepOn), act(.cutBack), act(.cutOn), act(.toStart), act(.toEnd),
                                        line(), act(.markIn), act(.markOut), act(.markNone)])
         let looks = NSMenuItem(title: L("Appearance", "Vzhled"), action: nil, keyEquivalent: ""), lm = NSMenu()
