@@ -11,7 +11,7 @@ Zbytek uvidí jen Apple účet, který BOMBOCUT nezkoušel (appku nemaž):
 - První export bez otázek, po OK nabídka 7 dní. Teď ne: stříháš dál, zeptá se zase před exportem.
 - Zavři okno Applu, pak ho potvrď. I v letadle.
 
-NÁHLED, KTERÝ NEŠEL PŘEHRÁT (hlavní oprava)
+NÁHLED, KTERÝ NEŠEL PŘEHRÁT
 - Projekt s 20 a víc videi jako vrstvami, za sebou i přes sebe, k tomu GIFy a zvuky. Play od začátku i zprostředka, odejdi z appky a zpět. Hraje pořád.
 - Exportuj ho: stejné jako náhled.
 - Když se zastaví, pošli screenshot i s malým písmem.
