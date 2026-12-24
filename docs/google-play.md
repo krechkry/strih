@@ -6,7 +6,7 @@ Repo je veřejné: žádné adresy, IČO, D-U-N-S, telefony, e-maily testerů an
 
 ## Stav
 - [x] Typ účtu: směr firemní (2026-12-24), záloha je osobní
-- [ ] D-U-N-S číslo (Krystof), než se cokoli platí
+- [ ] D-U-N-S číslo: žádost odeslaná 2026-12-24 přes formulář Dun & Bradstreet, odpověď do 2 pracovních dnů (po svátcích, kolem 29. 12.). Do té doby se nic neplatí
 - [ ] Účet založený, zaplacený a ověřený
 - [ ] Appka založená v Play Console
 - [ ] První podepsaný build v interním testu
@@ -51,13 +51,15 @@ Na odladění appky je skutečný telefon potřeba tak jako tak: seznam 31 bodů
 Vše dělá a potvrzuje Krystof sám. Claude nezadává údaje, nepotvrzuje podmínky a neplatí.
 
 ### Firemní účet
-1. D-U-N-S číslo, zdarma. Nikdy za něj neplatit, ani za zrychlení. Nejdřív se zeptat, jestli už přidělené není, Dun & Bradstreet si databázi staví z rejstříků. Kontakty: zákaznická linka z jejich českého webu +420 274 000 800 (všední dny 8 až 16), e-mail podpora.cz@dnb.com z jejich stránky zákaznické podpory (obojí z výsledků vyhledávání, web dnb.com automatické čtení blokuje, takže si to Krystof ověří na https://www.dnb.com/cs-cz/kontakt.html). Český vývojář psal na helpdesk.cz@dnb.com a odpověď měl za pár minut, tu adresu jsme jinde nenašli. Google počítá až s 30 dny.
+1. D-U-N-S číslo, zdarma. Nikdy za něj neplatit, ani za zrychlení. Vyhledávač na dunsnumberlookup.dnb.com může podle IČO ukázat 0 výsledků kvůli ochraně soukromí, neznamená to, že číslo není. Žádost: service.dnb.com, česká podpora, záložka Číslo D-U-N-S, Požádat o číslo D-U-N-S pro Českou republiku, Formulář (do pole Číslo organizace patří IČO). Přijde potvrzení s číslem transakce. Telefon +420 274 000 800, všední dny 8 až 16 (ověřeno na jejich webu 2026-12-24). Google počítá až s 30 dny.
 2. Zkontrolovat, jak přesně má Dun & Bradstreet zapsané jméno a adresu. V Google profilu to musí být do písmene stejně.
 3. Google účet, na kterém vývojářský účet poběží, s dvoufázovým ověřením. Vlastník účtu se nedá převést.
 4. play.google.com/console/signup, typ Organization, vytvořit nový platební profil s D-U-N-S.
 5. Jméno vývojáře pro obchod (třeba BOMBOCUT, dá se změnit), kontakty, telefon a e-mail pro veřejnost.
 6. Podmínky, 25 USD.
 7. Ověření: doklad totožnosti, výpis z rejstříku, web přes Search Console, telefon.
+
+Připravit předem: platný doklad, výpis z živnostenského nebo obchodního rejstříku, platební karta na vlastní jméno (ne předplacená), Google účet s dvoufázovým ověřením (ne ten z podpory, jeho adresa je veřejná), telefon a e-mail, které můžou být veřejné. Adresa sídla bude vidět v obchodě, případnou změnu sídla vyřešit před zaplacením.
 
 Otevřené u webu a e-mailu: Google chce web firmy ověřený v Search Console a doporučuje e-mail patřící k firmě, ne obecný. Web podpory je na github.io a e-mail na Gmailu. Ověřovací soubor na web umí přidat Claude. Jestli to Googlu stačí, nebo bude lepší vlastní doména, zatím nevíme.
 
