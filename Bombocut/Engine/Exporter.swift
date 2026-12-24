@@ -9,12 +9,14 @@ import os
 final class Exporter: @unchecked Sendable {
     private let lock = NSLock()
     private var _cancelled = false
-    private var reader: AVAssetReader?
-    private var audioReader: AVAssetReader?
-    /// Readers for a part's end card, started after the part (cancelled with the rest).
-    private var later: [AVAssetReader] = []
-    private func setLater(_ r: [AVAssetReader]) { lock.lock(); later = r; lock.unlock() }
-    private var writer: AVAssetWriter?
+    /// The readers (the ones for a part's end card too) and the writer, from their start until the file is whole.
+    /// Whoever takes them out of here lets them go: `close`.
+    private var open: (readers: [AVAssetReader], writer: AVAssetWriter)?
+    /// They are started, finished and cancelled one after another here, never by the thread that asks for it: with a
+    /// hardware encoder that hangs, `cancelWriting` came back after 11 minutes, and all that time the export's screen
+    /// and every other export waited with it (Mac, 2026-12-24).
+    private let hands = DispatchQueue(label: "bombocut.export.hands", qos: .userInitiated)
+    private let closing = DispatchGroup()
 
     private var _lowMemory = false
     private var _lowSpace = false
@@ -22,6 +24,7 @@ final class Exporter: @unchecked Sendable {
     private var _lastFrame = 0.0
     private var _stuck: String?
     private var _sound = 0.0
+    private var _finishing = false
     /// Ends the wait for the frame pumps; cancel calls it too, because a cancelled writer stops asking for
     /// frames and the pumps would never report back (the export screen stayed stuck after Cancel).
     private var finishWait: (() -> Void)?
@@ -40,11 +43,17 @@ final class Exporter: @unchecked Sendable {
 
     private var stoppedForMemory: Bool { lock.lock(); defer { lock.unlock() }; return _lowMemory }
     private var stoppedForSpace: Bool { lock.lock(); defer { lock.unlock() }; return _lowSpace }
+    private var isFinishing: Bool { lock.lock(); defer { lock.unlock() }; return _finishing }
     private var stuckAt: String? { lock.lock(); defer { lock.unlock() }; return _stuck }
 
     /// No new frame for this long: the export is stuck (a frame that never finishes drawing), not slow. The frame
     /// engine gives up on a frame after 2 s, so even the heaviest frames come out well within it.
-    static let stallLimit = 45.0
+    var stallLimit = 45.0
+
+    /// Where the hardware encoder can make an export wait. A hanging one can't be had on purpose, so tests stand in for
+    /// it here: what this does holds the export up at that place.
+    enum Encoding { case start, frame, finish, cancel }
+    var encoding: ((Encoding) -> Void)?
 
     /// The export stopped itself because no frame came out for `stallLimit` seconds (it used to hang forever).
     struct Stuck: LocalizedError {
@@ -72,7 +81,7 @@ final class Exporter: @unchecked Sendable {
         let probe = RenderProbe.shared.last
         let m = Int(probe.time) / 60, sec = probe.time - Double(m * 60)
         lock.lock()
-        _stuck = String(format: "%d:%04.1f, %@, sound %.1f", m, sec, probe.step, _sound)
+        _stuck = String(format: "%d:%04.1f, %@, sound %.1f", m, sec, _finishing ? "finishing the file" : probe.step, _sound)
         lock.unlock()
         cancel()
     }
@@ -118,12 +127,40 @@ final class Exporter: @unchecked Sendable {
         cancel()
     }
 
-    /// Videos from earlier exports (already in Photos or shared) don't need to take space any more.
-    private static func removeOldExports(except keep: URL) {
+    /// The files this app is writing now, and how many it began.
+    private static let names = NSLock()
+    nonisolated(unsafe) private static var writing: Set<String> = []
+    nonisolated(unsafe) private static var begun = 0
+
+    /// A file nobody else has. Its name says which app writes it: on a Mac more of them share the folder.
+    static func newFile() -> URL {
+        names.lock(); defer { names.unlock() }
+        begun += 1
+        let name = "Bombocut_\(Int(Date().timeIntervalSince1970))_\(getpid())_\(begun).mp4"
+        writing.insert(name)
+        return FileManager.default.temporaryDirectory.appendingPathComponent(name)
+    }
+    private static func written(_ file: URL) {
+        names.lock(); writing.remove(file.lastPathComponent); names.unlock()
+    }
+    private static func isInUse(_ name: String) -> Bool {
+        let parts = name.dropLast(4).split(separator: "_")
+        guard parts.count == 4, let app = Int32(parts[2]) else { return false }   // (from an older version)
+        if app == getpid() { names.lock(); defer { names.unlock() }; return writing.contains(name) }
+        #if os(macOS)
+        return kill(app, 0) == 0 || errno == EPERM   // that app still runs
+        #else
+        return false
+        #endif
+    }
+
+    /// Videos from earlier exports (already in Photos or shared) don't need to take space any more. One that is still
+    /// being written stays.
+    static func removeOldExports() {
         let fm = FileManager.default
         let tmp = fm.temporaryDirectory
         for name in (try? fm.contentsOfDirectory(atPath: tmp.path)) ?? []
-        where name.hasPrefix("Bombocut_") && name.hasSuffix(".mp4") && name != keep.lastPathComponent {
+        where name.hasPrefix("Bombocut_") && name.hasSuffix(".mp4") && !isInUse(name) {
             try? fm.removeItem(at: tmp.appendingPathComponent(name))
         }
     }
@@ -133,18 +170,70 @@ final class Exporter: @unchecked Sendable {
         cancel()
     }
 
+    /// Ends the export at once, whatever the encoder does. It never waits, so a button can call it.
     func cancel() {
         lock.lock()
         _cancelled = true
         let finish = finishWait
-        let others = later
         lock.unlock()
-        reader?.cancelReading()
-        audioReader?.cancelReading()
-        for r in others where r.status == .reading { r.cancelReading() }
-        // a writer that already failed or finished throws an exception on cancel (that ends the app)
-        if let writer, writer.status == .writing { writer.cancelWriting() }
+        close()
         finish?()
+    }
+
+    /// Lets the readers and the writer go and deletes the file, aside.
+    private func close() {
+        lock.lock()
+        let o = open
+        open = nil
+        if o != nil { closing.enter() }
+        lock.unlock()
+        guard let o else { return }
+        hands.async { [closing, encoding] in
+            for r in o.readers where r.status == .reading { r.cancelReading() }
+            encoding?(.cancel)
+            // a writer that already failed or finished throws an exception on cancel (that ends the app)
+            if o.writer.status == .writing { o.writer.cancelWriting() }
+            try? FileManager.default.removeItem(at: o.writer.outputURL)
+            Self.written(o.writer.outputURL)
+            closing.leave()
+        }
+    }
+
+    /// Until they are let go (the next export shouldn't meet them), but not for an encoder that hangs.
+    private func closed() async {
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global(qos: .userInitiated).async { [closing] in
+                _ = closing.wait(timeout: .now() + 2)
+                cont.resume()
+            }
+        }
+    }
+
+    /// The file is whole: nobody cancels it any more. False when somebody already did.
+    private func isWhole() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard open != nil else { return false }
+        open = nil
+        return true
+    }
+
+    /// Waits for a step that may hang in the encoder: `cancel`, and with it the stall guard, ends the wait at once.
+    private func step(_ begin: (Once) -> Void) async {
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            let once = Once { cont.resume() }
+            setFinishWait { once.fire() }
+            if cancelled { once.fire() }
+            begin(once)
+        }
+        setFinishWait(nil)
+    }
+
+    /// Why the export was stopped.
+    private func reason(_ need: Int64) -> Error {
+        if stoppedForSpace { return NoSpace(need: need) }
+        if stoppedForMemory { return LowMemory() }
+        if let at = stuckAt { return Stuck(at: at) }
+        return CancellationError()
     }
 
     private func setFinishWait(_ f: (() -> Void)?) {
@@ -209,10 +298,10 @@ final class Exporter: @unchecked Sendable {
                                    frameDuration: built.videoComposition.frameDuration)
         let duration = max(plan?.length ?? built.duration, 0.01)
 
-        let out = FileManager.default.temporaryDirectory
-            .appendingPathComponent("Bombocut_\(Int(Date().timeIntervalSince1970)).mp4")
-        try? FileManager.default.removeItem(at: out)
-        Self.removeOldExports(except: out)
+        let out = Self.newFile()
+        var begun = false
+        defer { if !begun { Self.written(out) } }   // (later it's in use until it is whole or let go)
+        Self.removeOldExports()
 
         // Reader
         let vTracks = try await built.composition.loadTracks(withMediaType: .video)
@@ -328,27 +417,16 @@ final class Exporter: @unchecked Sendable {
 
         // cancelled while the composition was being built
         if cancelled { throw stoppedForMemory ? LowMemory() as Error : CancellationError() }
-        self.reader = reader
-        self.audioReader = aReader
-        setLater((vThen + aThen).map(\.0))
-        self.writer = writer
+        let allReaders = [reader, aReader].compactMap { $0 } + (vThen + aThen).map(\.0)
         RenderProbe.shared.reset()
-        lock.lock(); _stuck = nil; _sound = 0; lock.unlock()
+        lock.lock(); _stuck = nil; _sound = 0; _finishing = false; open = (allReaders, writer); lock.unlock()
+        begun = true
         frameCame()
-        guard reader.startReading() else { throw reader.error ?? CompositionBuilder.err("Could not read.") }
-        if let aReader, !aReader.startReading() {
-            reader.cancelReading()
-            throw aReader.error ?? CompositionBuilder.err("Could not read.")
-        }
-        guard writer.startWriting() else {
-            if Self.isDiskFull(writer.error) { throw NoSpace(need: need) }
-            throw writer.error ?? CompositionBuilder.err("Could not write.")
-        }
-        writer.startSession(atSourceTime: .zero)
 
         // memory and space guard: stop cleanly instead of being closed by iOS or failing on a full disk
         let watchdog = Task.detached { [weak self] in
             var tick = 0
+            var bytes = 0
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(250))
                 let free = os_proc_available_memory()
@@ -361,13 +439,41 @@ final class Exporter: @unchecked Sendable {
                     self?.stopForSpace()
                     return
                 }
-                if let me = self, me.sinceLastFrame > Self.stallLimit {
+                // (while the file is being finished no frames come, it only grows)
+                if let me = self, me.isFinishing, let n = (try? FileManager.default.attributesOfItem(atPath: out.path))?[.size] as? Int, n != bytes {
+                    bytes = n
+                    me.frameCame()
+                }
+                if let me = self, me.sinceLastFrame > me.stallLimit {
                     me.stopForStall()
                     return
                 }
             }
         }
         defer { watchdog.cancel() }
+
+        let start = Start()
+        await step { once in
+            hands.async { [self] in
+                encoding?(.start)
+                if cancelled {
+                    // (let go before it began)
+                } else if !reader.startReading() {
+                    start.error = reader.error ?? CompositionBuilder.err("Could not read.")
+                } else if let aReader, !aReader.startReading() {
+                    start.error = aReader.error ?? CompositionBuilder.err("Could not read.")
+                } else if !writer.startWriting() {
+                    start.error = Self.isDiskFull(writer.error) ? NoSpace(need: need)
+                        : writer.error ?? CompositionBuilder.err("Could not write.")
+                } else {
+                    writer.startSession(atSourceTime: .zero)
+                }
+                once.fire()
+            }
+        }
+        if cancelled { await closed(); throw reason(need) }
+        if let e = start.error { close(); await closed(); throw e }
+        frameCame()
 
         var masterStage: ((CMSampleBuffer) -> CMSampleBuffer?)?
         if let l = master { masterStage = { AutoMixAnalyzer.master($0, l) ?? $0 } } else { masterStage = nil }
@@ -382,15 +488,13 @@ final class Exporter: @unchecked Sendable {
                 return ExportPlan.retimedSound(mastered, aCursor.segment)
             }
         }
-        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
-            let once = Once { cont.resume() }
-            setFinishWait { once.fire() }
-            if cancelled { once.fire() }
+        await step { once in
             let group = DispatchGroup()
             pump(input: vIn, output: vOut, reader: reader, then: vThen, writer: writer, group: group,
                  queue: DispatchQueue(label: "bombocut.export.video"), onTime: { [weak self] t in
                 self?.frameCame()
                 progress(min(1, t / duration))
+                self?.encoding?(.frame)
             }, transform: videoStage, cursor: vCursor)
             if let aIn, let aOut, let aReader {
                 pump(input: aIn, output: aOut, reader: aReader, then: aThen, writer: writer, group: group,
@@ -399,36 +503,45 @@ final class Exporter: @unchecked Sendable {
             }
             group.notify(queue: .global()) { once.fire() }
         }
-        setFinishWait(nil)
-        // every frame is out: finishing the file and saving it are not frames, the stall guard stops watching
-        lock.lock(); _lastFrame = .greatestFiniteMagnitude; lock.unlock()
-
-        // a writer that failed (full disk above all) can't be finished or cancelled: AVFoundation throws an
-        // Objective-C exception for that, which ends the app
-        let allReaders = [reader, aReader].compactMap { $0 } + (vThen + aThen).map(\.0)
-        if writer.status == .writing && (cancelled || allReaders.contains { $0.status == .failed }) { writer.cancelWriting() }
-        if cancelled || writer.status != .writing {
+        if cancelled { await closed(); throw reason(need) }
+        if writer.status != .writing || allReaders.contains(where: { $0.status == .failed }) {
             let failed = writer.status == .failed ? writer.error : nil
-            try? FileManager.default.removeItem(at: out)
-            if stoppedForSpace || Self.isDiskFull(failed) { throw NoSpace(need: need) }
-            if stoppedForMemory { throw LowMemory() }
-            if let at = stuckAt { throw Stuck(at: at) }
-            if cancelled { throw CancellationError() }
+            close()
+            await closed()
+            if Self.isDiskFull(failed) { throw NoSpace(need: need) }
             if let r = allReaders.first(where: { $0.status == .failed }) {
                 throw r.error ?? CompositionBuilder.err("Reading failed.")
             }
             throw failed ?? CompositionBuilder.err("Writing failed.")
         }
-        await writer.finishWriting()
+
+        // every frame is out: from now on the stall guard watches the file instead of them
+        lock.lock(); _finishing = true; _lastFrame = CACurrentMediaTime(); lock.unlock()
+        await step { once in
+            hands.async { [encoding] in
+                encoding?(.finish)
+                // a writer that failed (full disk above all) or was cancelled can't be finished: AVFoundation throws an
+                // Objective-C exception for that, which ends the app
+                guard writer.status == .writing else { return once.fire() }
+                writer.finishWriting { once.fire() }
+            }
+        }
+        if cancelled { await closed(); throw reason(need) }
         guard writer.status == .completed else {
             let e = writer.error
-            try? FileManager.default.removeItem(at: out)
+            close()
+            await closed()
             if Self.isDiskFull(e) { throw NoSpace(need: need) }
             throw e ?? CompositionBuilder.err("Writing failed.")
         }
+        guard isWhole() else { await closed(); throw reason(need) }
+        Self.written(out)
         progress(1)
         return out
     }
+
+    /// What starting ended with (read once it is over).
+    private final class Start: @unchecked Sendable { var error: Error? }
 
     /// `then`: readers for the stretches after the first (a part's end card), started one after another once the one
     /// before has nothing more; `cursor` follows along so each sample goes to its place in the file.
