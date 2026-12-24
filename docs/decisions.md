@@ -2,6 +2,11 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Google Play přes firemní účet
+- Směr je firemní účet (Organization). Nemá povinný test s 12 lidmi na 14 dní ani ověření na skutečném Androidu a adresa je u placené appky vidět u obou typů. Když číslo D-U-N-S nepůjde získat, záloha je osobní účet.
+- Neplatí se nic, dokud není číslo D-U-N-S a nesedí zapsané jméno a adresa: Google poplatek nevrací a firemní účet na osobní převést nejde.
+- Test s lidmi bude i tak, appka na skutečném telefonu ještě neběžela. Podrobně [google-play.md](google-play.md).
+
 ## 2026-12-24: 1.5.2 připravená v App Store Connect
 - Krystof: "Prep 1.5.2 na release". Verze 1.5.2 s buildem 2612232116, texty pro cs, en-US, en-GB, en-AU a poznámka pro App Review, kde nákupy najde (okno Applu už při spuštění není). Odeslání a vydání dělá Krystof. Texty v [release-1.5.2.md](release-1.5.2.md).
 - Vydání po schválení je ruční, jako u 1.5: mění se placení, takže web podpory (`main`) se má změnit ve stejnou chvíli.

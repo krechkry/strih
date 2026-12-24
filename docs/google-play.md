@@ -5,7 +5,8 @@
 Repo je veřejné: žádné adresy, IČO, D-U-N-S, telefony, e-maily testerů ani klíče. Ty patří mimo git.
 
 ## Stav
-- [ ] Typ účtu: čeká na Krystofa (viz Osobní, nebo firemní účet)
+- [x] Typ účtu: směr firemní (2026-12-24), záloha je osobní
+- [ ] D-U-N-S číslo (Krystof), než se cokoli platí
 - [ ] Účet založený, zaplacený a ověřený
 - [ ] Appka založená v Play Console
 - [ ] První podepsaný build v interním testu
@@ -50,13 +51,15 @@ Na odladění appky je skutečný telefon potřeba tak jako tak: seznam 31 bodů
 Vše dělá a potvrzuje Krystof sám. Claude nezadává údaje, nepotvrzuje podmínky a neplatí.
 
 ### Firemní účet
-1. D-U-N-S číslo, zdarma. Nikdy za něj neplatit. Hodně českých podnikatelů ho už má, Dun & Bradstreet si databázi staví z rejstříků. Zeptat se české pobočky (podle zkušenosti českého vývojáře stačí e-mail na helpdesk.cz@dnb.com s IČO, odpověď přišla za pár minut) nebo přes web dnb.com. Google počítá až s 30 dny.
+1. D-U-N-S číslo, zdarma. Nikdy za něj neplatit, ani za zrychlení. Nejdřív se zeptat, jestli už přidělené není, Dun & Bradstreet si databázi staví z rejstříků. Kontakty: zákaznická linka z jejich českého webu +420 274 000 800 (všední dny 8 až 16), e-mail podpora.cz@dnb.com z jejich stránky zákaznické podpory (obojí z výsledků vyhledávání, web dnb.com automatické čtení blokuje, takže si to Krystof ověří na https://www.dnb.com/cs-cz/kontakt.html). Český vývojář psal na helpdesk.cz@dnb.com a odpověď měl za pár minut, tu adresu jsme jinde nenašli. Google počítá až s 30 dny.
 2. Zkontrolovat, jak přesně má Dun & Bradstreet zapsané jméno a adresu. V Google profilu to musí být do písmene stejně.
 3. Google účet, na kterém vývojářský účet poběží, s dvoufázovým ověřením. Vlastník účtu se nedá převést.
 4. play.google.com/console/signup, typ Organization, vytvořit nový platební profil s D-U-N-S.
 5. Jméno vývojáře pro obchod (třeba BOMBOCUT, dá se změnit), kontakty, telefon a e-mail pro veřejnost.
 6. Podmínky, 25 USD.
 7. Ověření: doklad totožnosti, výpis z rejstříku, web přes Search Console, telefon.
+
+Otevřené u webu a e-mailu: Google chce web firmy ověřený v Search Console a doporučuje e-mail patřící k firmě, ne obecný. Web podpory je na github.io a e-mail na Gmailu. Ověřovací soubor na web umí přidat Claude. Jestli to Googlu stačí, nebo bude lepší vlastní doména, zatím nevíme.
 
 ### Osobní účet
 Totéž bez kroků 1 a 2, typ Yourself. V kroku 7 doklad totožnosti a doklad adresy (doklad s adresou, účet za energie, výpis z banky, ne starší 90 dnů). Navíc ověření na telefonu.
