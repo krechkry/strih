@@ -137,20 +137,18 @@ struct CleanStep: View {
     @State private var found: Cleaning?
     @State private var use = (pauses: true, fillers: true, again: true)
     @State private var keep: Set<Double> = []
-    @State private var did = false
-
     private struct Key: Equatable { var rev: Int, words: Int, pause: Double }
     var body: some View {
         let w = s.captions == nil ? 0 : s.p.captionTracks.reduce(0) { $0 + $1.words.count + $1.cues.count }
         let c = found ?? Cleaning(), goes = c.all(pauses: use.pauses, fillers: use.fillers, again: use.again, except: keep)
         let nothing = c.pauses.isEmpty && c.fillers.isEmpty && c.again.isEmpty
-        GuideStep(n: n, title: L("Clean up the talk", "Vyčisti řeč"), done: did && nothing && found != nil,
+        GuideStep(n: n, title: L("Clean up the talk", "Vyčisti řeč"), done: found != nil && c.pauses.isEmpty && c.fillers.isEmpty && (c.again.isEmpty || !use.again),
                   note: w == 0 ? L("Once what is said is written down, I count the pauses and the ums.", "Až bude přepis, spočítám pauzy a ehm.") : nil) {
             if w > 0 {
                 if found == nil { ProgressView().controlSize(.small) } else {
                     VStack(alignment: .leading, spacing: 8) {
                         if nothing { Text(L("There is nothing to clean.", "Není co čistit.")).font(.body13).foregroundStyle(Ink.soft) }
-                        if !c.pauses.isEmpty || !nothing {
+                        if !c.pauses.isEmpty {
                             Tick(title: count(c.pauses.count, L("Pauses", "Pauzy")), on: Binding { use.pauses } set: { use.pauses = $0 }, note: c.pauses.isEmpty ? nil : L("\(Cleaning.length(c.pauses).secs) of silence", "\(Cleaning.length(c.pauses).secs) ticha"))
                         }
                         Dial(title: L("Longer than", "Delší než"), value: pause, range: 0.4...3, zero: 1, times: 1, unit: "s", digits: 1, live: { pause = ($0 * 10).rounded() / 10 }, done: {})
@@ -159,8 +157,8 @@ struct CleanStep: View {
                             Tick(title: count(c.again.count, L("Said more than once", "Řečeno víckrát")), on: Binding { use.again } set: { use.again = $0 }, note: L("The last whole try stays", "Zůstane poslední celý pokus"))
                             if use.again { ForEach(c.again.prefix(30)) { a in Again(s: s, a: a, on: !keep.contains(a.id)) { keep.formSymmetricDifference([a.id]) } } }
                         }
-                        if !nothing {
-                            Button(goes.isEmpty ? L("Clean up", "Vyčistit") : L("Clean up, \(Cleaning.length(goes).secs) shorter", "Vyčistit, o \(Cleaning.length(goes).secs) kratší")) { did = true; s.clean(goes) }
+                        if !goes.isEmpty || !c.pauses.isEmpty || !c.fillers.isEmpty {
+                            Button(goes.isEmpty ? L("Clean up", "Vyčistit") : L("Clean up, \(Cleaning.length(goes).secs) shorter", "Vyčistit, o \(Cleaning.length(goes).secs) kratší")) { s.clean(goes) }
                                 .buttonStyle(Main()).disabled(goes.isEmpty)
                         }
                     }
