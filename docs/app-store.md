@@ -155,6 +155,8 @@ Where to share the link: your Instagram (PVP), BMX and filmmaker friends, Czech 
 
 ## Nový začátek v 1.5.2: poznámka pro App Review a texty (připravené 2026-12-23, zveřejnit až s verzí)
 
+Od 2026-12-24 platí texty v [release-1.5.2.md](release-1.5.2.md), jsou i v App Store Connect.
+
 Od 1.5.2 se okno Applu při prvním spuštění neukáže. 7 dní začíná až po prvním hotovém videu. Recenzent proto musí vědět, kde nákupy najde. Vložit do App Review Information > Notes (a do Beta App Review):
 
 > No account needed. The app opens straight into the editor, nothing is purchased at launch.

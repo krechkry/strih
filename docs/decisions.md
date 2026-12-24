@@ -2,6 +2,11 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: 1.5.2 připravená v App Store Connect
+- Krystof: "Prep 1.5.2 na release". Verze 1.5.2 s buildem 2612232116, texty pro cs, en-US, en-GB, en-AU a poznámka pro App Review, kde nákupy najde (okno Applu už při spuštění není). Odeslání a vydání dělá Krystof. Texty v [release-1.5.2.md](release-1.5.2.md).
+- Vydání po schválení je ruční, jako u 1.5: mění se placení, takže web podpory (`main`) se má změnit ve stejnou chvíli.
+- V popisu je nově i Sony S-Log3, GIFy a vrstvení efektů, zbytek zůstal. Screenshoty a klíčová slova z 1.5.1.
+
 ## 2026-12-23: Nové první spuštění (iOS 1.5.2 46, schválené, ve `v1.5`)
 - **Krystof schválil celý úvod do 1.5.2** po videu s novým tělem Bomba ("tak to je strop bracho"). Android a Mac ho převezmou později.
 - Krystof: první krok má být pozitivní ("ahoj, vítá tě Bombocut"). Lidé četli jen "7-day free trial" a báli se, že se jim něco strhne.
