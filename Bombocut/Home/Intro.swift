@@ -369,8 +369,7 @@ extension Purchases {
     /// The prices, if they aren't here yet. Quietly: offline there are words instead of them.
     func fetchPrices() async {
         guard Demo.mode == nil, !hasPrices else { return }
-        await load()
-        error = nil
+        await load(quiet: true)
     }
 
     /// Prices for the path. A round one without the ",00", so it reads at a glance.

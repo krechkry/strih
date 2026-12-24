@@ -1,5 +1,6 @@
 import XCTest
 import SwiftUI
+import StoreKit
 @testable import Bombocut
 
 /// The first minutes after downloading (iOS 1.5.2 46): who sees what and when, what the pages say, and that they fit.
@@ -131,6 +132,28 @@ final class FirstRunTests: XCTestCase {
         for note in [TrialNote.closed, .offline, .problem("x"), .running(until: Date()), .usedUp] {
             XCTAssertNil(note.page(full: "249 Kč").small)
         }
+    }
+
+    // MARK: the App Store out of reach
+
+    /// The app opened offline: nobody asked for the prices, so nothing is said. It used to wait and come up as an alert
+    /// over the export page.
+    func testOpeningTheAppOfflineSaysNothing() async {
+        let store = Purchases()
+        store.error = nil
+        await store.load(quiet: true) { _ in throw URLError(.notConnectedToInternet) }
+        XCTAssertNil(store.error)
+        // the page for buying does say it
+        await store.load { _ in throw URLError(.notConnectedToInternet) }
+        XCTAssertEqual(store.error, loc("Can't reach the App Store. Check your connection."))
+    }
+
+    /// Words, not "NSURLErrorDomain error -1009".
+    func testNoConnectionIsSaidInWords() {
+        let offline = URLError(.notConnectedToInternet), words = loc("Can't reach the App Store. Check your connection.")
+        XCTAssertEqual(Purchases.why(StoreKitError.networkError(offline)), words)
+        XCTAssertEqual(Purchases.why(offline), words)
+        XCTAssertNotEqual(Purchases.why(StoreKitError.notEntitled), words)
     }
 
     // MARK: Basic or Advanced
@@ -579,6 +602,22 @@ final class FirstRunTests: XCTestCase {
             let offer = VStack(spacing: 0) { AskContent(page: page, moving: false); AskBar(page: page) }.dynamicTypeSize(.large)
             XCTAssertLessThanOrEqual(height(offer, width: 393), 750, language)
         }
+    }
+
+    /// Home during the week: the days go on two lines sooner than the price loses its end ("Buy for 24...").
+    func testThePriceOnHomeIsWhole() {
+        let was = AppLanguage.bundle
+        defer { AppLanguage.bundle = was }
+        use("cs")
+        let buy = String(format: loc("Buy for %@"), "249,00\u{a0}Kč")
+        for days in [7, 4] {
+            let row = TrialPillRow(left: TrialDays.left(days), buy: buy).dynamicTypeSize(.large)
+            let one = height(row, width: 700)
+            XCTAssertGreaterThan(height(row, width: 343), one + 3, "\(days)")
+        }
+        // and where there is room for both, it's one line
+        let dollars = TrialPillRow(left: TrialDays.left(7), buy: "Koupit za $9.99").dynamicTypeSize(.large)
+        XCTAssertEqual(height(dollars, width: 370), height(dollars, width: 700), accuracy: 1)
     }
 
     /// Every page lays itself out on the smallest iPhone, a usual one and an iPad, at the standard and the biggest text.

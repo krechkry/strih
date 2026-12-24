@@ -292,19 +292,7 @@ struct TrialPill: View {
             BetaCard()
         } else if case .trial = purchases.access, Demo.mode == nil || Demo.mode == "home" {
             Button { show = true } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "hourglass").foregroundStyle(Theme.accent)
-                    Text(verbatim: TrialDays.left(purchases.daysLeft))
-                        .font(.subheadline.weight(.bold))
-                    Spacer()
-                    Text(String(format: loc("Buy for %@"), purchases.price))
-                        .font(.subheadline.weight(.heavy))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 12).frame(height: 32)
-                        .background(Theme.accent, in: Capsule())
-                }
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
+                TrialPillRow(left: TrialDays.left(purchases.daysLeft), buy: String(format: loc("Buy for %@"), purchases.price))
             }
             .buttonStyle(.plain)
             .sheet(isPresented: $show) { PaywallView(mode: .buy) }
@@ -337,6 +325,32 @@ struct TrialPill: View {
                 Button("OK", role: .cancel) {}
             } message: { Text(purchases.error ?? "") }
         }
+    }
+}
+
+/// The whole price always, the days go on two lines when there isn't room for both ("Buy for 24..." was a lie).
+struct TrialPillRow: View {
+    let left: String
+    let buy: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "hourglass").foregroundStyle(Theme.accent)
+            Text(verbatim: left)
+                .font(.subheadline.weight(.bold))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Text(verbatim: buy)
+                .font(.subheadline.weight(.heavy))
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .foregroundStyle(.black)
+                .padding(.horizontal, 12).frame(minHeight: 32)
+                .background(Theme.accent, in: Capsule())
+                .layoutPriority(1)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
     }
 }
 

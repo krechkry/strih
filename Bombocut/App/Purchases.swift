@@ -56,7 +56,7 @@ final class Purchases: ObservableObject {
                 await self?.refresh()
             }
         }
-        Task { await load() }
+        Task { await load(quiet: true) }
     }
 
     /// Everything works (trial running or bought).
@@ -82,15 +82,26 @@ final class Purchases: ObservableObject {
     /// 9.99 (from the App Store, in the buyer's currency). The fallback shows only when the App Store did not answer.
     var price: String { full?.displayPrice ?? "$9.99" }
 
-    func load() async {
+    /// `quiet`: nobody asked for the prices (the start of the app), so being offline is no news. Said out loud it
+    /// waited and came up as an alert over the export page, with nothing being bought (iOS 1.5.2 46).
+    func load(quiet: Bool = false, from store: ([String]) async throws -> [Product] = { try await Product.products(for: $0) }) async {
         do {
-            let products = try await Product.products(for: [Self.trialID, Self.fullID])
+            let products = try await store([Self.trialID, Self.fullID])
             trial = products.first { $0.id == Self.trialID }
             full = products.first { $0.id == Self.fullID }
         } catch {
-            self.error = loc("Can't reach the App Store. Check your connection.")
+            if !quiet { self.error = Self.noStore }
         }
         await refresh()
+    }
+
+    private static var noStore: String { loc("Can't reach the App Store. Check your connection.") }
+
+    /// Why it didn't work. No connection has words of our own: the system's can be just a code
+    /// ("NSURLErrorDomain error -1009").
+    static func why(_ error: Error) -> String {
+        if case StoreKitError.networkError = error { return noStore }
+        return error is URLError ? noStore : error.localizedDescription
     }
 
     func refresh() async {
@@ -133,9 +144,9 @@ final class Purchases: ObservableObject {
         defer { busy = false }
         // the products didn't come at the start (offline): fetched now and the same tap goes on (it used to do
         // nothing the first time, audit 1.5.2)
-        if wanted(self) == nil { await load() }
+        if wanted(self) == nil { await load(quiet: true) }
         guard let product = wanted(self) else {
-            error = loc("Can't reach the App Store. Check your connection.")
+            error = Self.noStore
             return
         }
         do {
@@ -151,7 +162,7 @@ final class Purchases: ObservableObject {
                 break
             }
         } catch {
-            self.error = error.localizedDescription
+            self.error = Self.why(error)
         }
     }
 
@@ -165,7 +176,7 @@ final class Purchases: ObservableObject {
             answer = nil
         } catch {
             // no connection and the like: "no purchase found" sent people who had paid to pay again
-            answer = error.localizedDescription
+            answer = Self.why(error)
         }
         await refresh()
         error = access == .owned ? nil : answer

@@ -586,32 +586,35 @@ struct ExportSheet: View {
               ? loc("You can turn it off for this export. The full version remembers your choice.")
               : nil) {
             card {
-                OnOffRow(title: "BOMBOCUT end card",
-                         subtitle: "A short Made with BOMBOCUT card after your last clip. Thanks for spreading the word!",
-                         isOn: withEndCard) { on in
-                    if cardForgotten { cardOffOnce = !on } else { endCard = on }
-                }
-                if cardForgotten && !purchases.isBeta {
-                    Divider().overlay(Color.white.opacity(0.08))
-                    Button {
-                        Task {
-                            await purchases.buyFull()
-                            // bought from here to lose the card: it goes off right away, and stays off
-                            if purchases.fullVersion { endCard = false }
-                        }
-                    } label: {
-                        HStack(spacing: 8) {
-                            if purchases.busy { ProgressView().tint(.black) }
-                            Text(String(format: loc("Buy for %@ to keep it off"), purchases.price))
-                                .font(.subheadline.weight(.heavy))
-                        }
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity).frame(height: 40)
-                        .background(Theme.accent, in: Capsule())
+                // one card: without the stack every row (even the line between them) got a card of its own
+                VStack(spacing: 8) {
+                    OnOffRow(title: "BOMBOCUT end card",
+                             subtitle: "A short Made with BOMBOCUT card after your last clip. Thanks for spreading the word!",
+                             isOn: withEndCard) { on in
+                        if cardForgotten { cardOffOnce = !on } else { endCard = on }
                     }
-                    .buttonStyle(.plain)
-                    .disabled(purchases.busy)
-                    .padding(.vertical, 6)
+                    if cardForgotten && !purchases.isBeta {
+                        Divider().overlay(Color.white.opacity(0.08))
+                        Button {
+                            Task {
+                                await purchases.buyFull()
+                                // bought from here to lose the card: it goes off right away, and stays off
+                                if purchases.fullVersion { endCard = false }
+                            }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if purchases.busy { ProgressView().tint(.black) }
+                                Text(String(format: loc("Buy for %@ to keep it off"), purchases.price))
+                                    .font(.subheadline.weight(.heavy))
+                            }
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity).frame(height: 40)
+                            .background(Theme.accent, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(purchases.busy)
+                        .padding(.vertical, 6)
+                    }
                 }
             }
         }
