@@ -2,6 +2,11 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Mac 2.0, build 5 (Mac / 2.0 / 02)
+- Staví se až po zelené kontrole všeho na GitHubu. U buildu 4 přišla červená až po něm.
+- Každý další build má v `backups/mac-test/` vlastní jméno s číslem, starší se nepřepisuje.
+- Projekt z buildu 4 se otevře stejný a videa z něj vyjdou stejná. Ověřeno i zpátky: build 4 projekt s víc timelinami otevře a upraví, ukáže jen první a ostatní neztratí.
+
 ## 2026-12-24: Mac 2.0, víc timelin v projektu (Mac / 2.0 / 11, build 5)
 Krystof návrh schválil ("Ano, postav").
 - Hlavní pro mobil je první timeline v řadě. Nepřibylo žádné nastavení: kdo chce v telefonu jinou, přetáhne ji na začátek a okno řekne, co se stalo.
