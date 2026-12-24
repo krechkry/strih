@@ -7,8 +7,10 @@ import AppKit
 final class BendLayer: CALayer {
     private let level = CALayer(), fast = CAShapeLayer(), slow = CAShapeLayer(), under = CAShapeLayer(), line = CAShapeLayer(), dots = CAShapeLayer(), lit = CAShapeLayer()
     private var says: [CATextLayer] = []
-    private struct Look: Equatable { var c: Clip, head: Double, px: Double, size: CGSize, a: CGFloat, b: CGFloat, name: CGFloat, picked: Bool, over: Int?, scale: CGFloat, czech: Bool }
+    private struct Look: Equatable { var c: Clip, head: Double, px: Double, size: CGSize, a: CGFloat, b: CGFloat, name: CGFloat, picked: Bool, over: Int?, ends: Bend.Ends, scale: CGFloat, czech: Bool }
     private var look: Look?
+    /// Where its points are seen.
+    private(set) var spots: [CGPoint] = []
     static let faster = NSColor(srgbRed: 1, green: 0.62, blue: 0.24, alpha: 1), slower = NSColor(srgbRed: 0.36, green: 0.74, blue: 1, alpha: 1)
 
     override init() {
@@ -26,20 +28,19 @@ final class BendLayer: CALayer {
     required init?(coder: NSCoder) { fatalError() }
 
     /// `seen`: the part in sight. `name`: up to where the name of the clip goes. `over`: the point under the mouse.
-    @MainActor func show(_ c: Clip, _ rt: Retime, head: Double, px: Double, _ f: CGRect, seen: ClosedRange<CGFloat>, name: CGFloat, picked: Bool, over: Int?, scale: CGFloat) {
+    @MainActor func show(_ c: Clip, _ rt: Retime, head: Double, px: Double, _ f: CGRect, seen: ClosedRange<CGFloat>, name: CGFloat, picked: Bool, over: Int?, ends: Bend.Ends, scale: CGFloat) {
         frame = f
         let a = max(0, seen.lowerBound), b = min(f.width, max(a, seen.upperBound))
-        let new = Look(c: c, head: head, px: px, size: f.size, a: a, b: b, name: name, picked: picked, over: over, scale: scale, czech: Tongue.czech)
-        guard new != look, let p = c.speedCurve else { return }
+        let new = Look(c: c, head: head, px: px, size: f.size, a: a, b: b, name: name, picked: picked, over: over, ends: ends, scale: scale, czech: Tongue.czech)
+        guard new != look, c.speedCurve != nil else { return }
         look = new
         backgroundColor = NSColor.black.withAlphaComponent(picked ? 0.42 : 0.3).cgColor
-        let h = f.height, mid = h / 2, len = max(0.001, c.outPoint - c.inPoint)
+        let h = f.height, mid = h / 2
         level.frame = CGRect(x: 0, y: mid - 0.5, width: f.width, height: 1)
         // the curve as it is seen, every two points of the screen
         var all: [(x: CGFloat, v: Double)] = [], x = a
         while true {
-            let local = Double(x) / px + head
-            all.append((x, SpeedCurve.value(p, at: (rt.source(atLocal: min(max(0, local), rt.outDuration)) - c.inPoint) / len)))
+            all.append((x, Bend.speed(c, rt, at: Double(x) / px + head)))
             if x >= b { break }
             x = min(b, x + 2)
         }
@@ -54,7 +55,7 @@ final class BendLayer: CALayer {
             l.path = q
         }
         words(all, mid, h, name, max(a, seen.lowerBound + 40), min(b, seen.upperBound - 40))
-        let spots = picked && f.width > 60 ? Bend.dots(c, rt, head: head, px: px, f.size) : []
+        spots = picked && (over != nil || Bend.takes(c, f.width)) ? Bend.dots(c, rt, head: head, px: px, f.size, ends: ends) : []
         for (l, some, r) in [(dots, spots.indices.filter { $0 != over }, 3.6), (lit, spots.indices.filter { $0 == over }, 5.5)] {
             let q = CGMutablePath()
             for n in some { q.addEllipse(in: CGRect(x: spots[n].x - r, y: spots[n].y - r, width: 2 * r, height: 2 * r)) }

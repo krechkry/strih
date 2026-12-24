@@ -189,6 +189,8 @@ enum Act: String, CaseIterable {
         case .add: s.chooseFiles()
         case .export: s.openExport()
         case .split: s.split()
+        // (held down it deletes once: after a keyframe the clip would go)
+        case .delete where NSApp.currentEvent.map { $0.type == .keyDown && $0.isARepeat } ?? false: break
         case .delete: s.shelfPick.isEmpty || !s.picked.isEmpty ? s.removePicked() : s.forget(s.shelfPick)
         case .deleteClose: s.removePicked(close: true)
         case .cut: s.cutPicked()

@@ -38,6 +38,19 @@ Krystof po první zkoušce: "UI trošku logičtější a ucelenější", ikony j
 - Lišta zůstala na střed (přání z iPadu), i když se s jiným výběrem posune. Jméno skupiny Rámeček zůstalo taky.
 - Nezávislý kritik ve dvou kolech (67 snímků česky, anglicky, tmavě, světle, tři velikosti okna), opravené je všechno, co dávalo smysl.
 
+## 2026-12-24: Mac 2.0, přechody, klíčové snímky, křivka a Slip na timeline (Mac / 2.0 / 06)
+- Podle Krystofových poznámek k buildu 2: co se děje v čase, má být vidět a jít chytit přímo na timeline, ne jen v pravém panelu.
+- T je Slip, protože v DaVinci je na T režim Trim. Text se proto přesunul na Shift a T. Sada kláves z Premiere má Slip na Y, tak jak je tam zvyk.
+- Slip je režim, ne držená klávesa: Option na timeline dělá kopii a Cmd vypíná přichytávání, obojí zůstává. Vpravo už posuvník Slip být nemusí, tlačítko v liště bude zapínat stejný režim.
+- Tažení za kraj přechodu mění jeho délku na obě strany naráz a střih zůstane stát. Přes hranu materiálu to nejde a appka řekne, kterému záběru došel.
+- Klávesa Delete maže to, co je zrovna označené nejblíž ruce: nejdřív klíčové snímky, potom přechod, potom klip.
+- Klíčový snímek nejde přetáhnout přes sousední ani mimo klip, takže se tažením nikdy žádný neztratí.
+- Body křivky jdou tahat jen na označeném klipu, aby nepřekážely, když člověk klip bere a posouvá.
+- Kliknutí na tělo klipu pustí označené klíčové snímky, aby Delete smazal to, na co se kliklo naposled. Držený Delete smaže jen jednou.
+- Když tažení dál nejde, appka vždycky řekne proč a u čeho: kterému záběru došel materiál, že vedle je další keyframe, že klip končí.
+- Nezávislý kritik (střihač z DaVinci, 21 průchodů appkou) našel deset chyb a devět je opravených: tlačítko přechodu bralo tažení střihu, na krátkém klipu ho celý zakrylo, pruh přechodu při posunu střihu ukazoval jiné místo než po puštění, krajní body křivky ležely pod přechodem, jméno klipu zakrývalo body a krátký klip s křivkou nešel posunout. Desátá (posuvník Délka vpravo dovolí víc než tažení na timeline) patří do pravého panelu, má ji Mac 2.0 03.
+- Editor klíčových snímků s grafem se nestaví. Krystof: "zatím to nech být".
+
 ## 2026-12-24: Mac 2.0, timeline jako ve střižně (Mac / 2.0 / 06)
 - Krystof: "Všechny clips jsou main clips. Jediný rozdíl je v typech médií." Stopy se proto jmenují V1, V2, V3 a A1, A2 a všechny obrazové se chovají stejně. Ruší to rozhodnutí z 2026-12-23, že stopy mají jména Video a Přes video.
 - V souboru zůstávají dva typy (klipy a vrstvy), aby projekt otevřel iPhone i starší appka. Klip na vyšší stopě si s sebou nese celý původní klip, takže se cestou tam a zpátky nic neztratí. V okně ten rozdíl vidět není.

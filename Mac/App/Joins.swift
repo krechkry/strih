@@ -164,14 +164,17 @@ final class JoinButton: CALayer {
     override init(layer: Any) { super.init(layer: layer) }
     required init?(coder: NSCoder) { fatalError() }
 
-    func show(_ f: CGRect, over: Bool, scale: CGFloat) {
+    /// `small`: only a plus, all of them are under the right button then.
+    func show(_ f: CGRect, small: Bool, over: Bool, scale: CGFloat) {
         frame = f
         let ink = Ink.nsOnLime
         backgroundColor = (over ? Ink.nsLime.blended(withFraction: 0.25, of: .white) ?? Ink.nsLime : Ink.nsLime).cgColor
         label.contentsScale = scale
-        label.string = Self.title
+        label.string = small ? "+" : Self.title
+        line.isHidden = small
+        arrow.isHidden = small
         label.foregroundColor = ink.cgColor
-        label.frame = CGRect(x: 0, y: (f.height - 15) / 2, width: f.width - Self.arrowWidth, height: 16)
+        label.frame = CGRect(x: 0, y: (f.height - 15) / 2, width: small ? f.width : f.width - Self.arrowWidth, height: 16)
         line.frame = CGRect(x: f.width - Self.arrowWidth, y: 4, width: 1, height: f.height - 8)
         line.backgroundColor = ink.withAlphaComponent(0.25).cgColor
         let m = CGPoint(x: f.width - Self.arrowWidth / 2, y: f.height / 2), p = CGMutablePath()

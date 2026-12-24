@@ -61,7 +61,7 @@ final class TimelineView: NSView {
     private var joinBands: [JoinBand] = []
     /// Transitions as they lie on the cuts, to take hold of, and the button on a picked cut without one.
     private var joinSpots: [(id: UUID, frame: CGRect)] = []
-    private var plusSpot: (id: UUID, frame: CGRect)?
+    private var plusSpot: (id: UUID, frame: CGRect, small: Bool)?
     private var joints: [Project.Joint] = [], spans: [(joint: Project.Joint, span: ClosedRange<Double>)] = []
     /// Keyframes that are seen, to take hold of.
     private var keySpots: [KeySpot] = []
@@ -385,6 +385,7 @@ final class TimelineView: NSView {
         box.contentsScale = scale
         if lifted, box.zPosition != z { stuff.addSublayer(box) }   // over all the others
         box.zPosition = z
+        box.bendEnds = i.clip?.hasCurve == true && s.picked.contains(i.id) ? covered(i.id) : Bend.Ends()
         box.bendOver = { if case .bend(let id, let n) = near, id == i.id { n } else { nil } }()
         box.show(look, f, px: px, seen: -40...(wide + 40), picked: s.picked.contains(i.id), over: hover == i.id && !r.locked, scale: scale)
         if lifted { inHand.append(f) }
@@ -400,6 +401,16 @@ final class TimelineView: NSView {
         if lifted, copying { box.opacity *= 0.85 }
     }
 
+    /// What transitions cover at both ends of a clip.
+    private func covered(_ id: UUID) -> Bend.Ends {
+        var e = Bend.Ends()
+        for (j, span) in spans {
+            if j.id == id { e.start = CGFloat((span.upperBound - j.start) * px) }
+            if j.before.id == id { e.end = CGFloat((j.start - span.lowerBound) * px) }
+        }
+        return e
+    }
+
     /// Things in the hand, as they are drawn.
     private var inHand: [CGRect] = []
     /// Under the names of the clips and over their sound.
@@ -408,17 +419,16 @@ final class TimelineView: NSView {
     /// Transitions lie across their cuts exactly as long as they are. A picked cut without one is a line and a button.
     private func drawJoins(_ scale: CGFloat) {
         (joinSpots, plusSpot) = ([], nil)
-        // a cut in the hand takes its transition along, others wait until their clips are let go
-        func shift(_ j: Project.Joint) -> Double? {
-            if case .roll(_, let b, _) = drag, b.id == j.id { return held.isEmpty ? 0 : amount }
-            return copying || held[j.id] == nil && held[j.before.id] == nil ? 0 : nil
+        // a cut in the hand takes its transition along, as it will lie there, others wait until their clips are let go
+        func now(_ j: Project.Joint, _ span: ClosedRange<Double>) -> ClosedRange<Double>? {
+            if case .roll(let a, let b, _) = drag { return held.isEmpty ? span : j.rolled(a.id, b.id, by: amount).span }
+            return copying || held[j.id] == nil && held[j.before.id] == nil ? span : nil
         }
         var n = 0
-        for (j, span) in spans {
-            let a0 = x(span.lowerBound), b0 = x(span.upperBound)
-            guard b0 > -400, a0 < wide + 400, let by = shift(j), let r = rows.first(where: { $0.kind == .pic(j.lane) }) else { continue }
-            let w = max(4, b0 - a0), d = CGFloat(by * px)
-            let f = CGRect(x: (a0 + b0 - w) / 2 + d, y: r.y - oy + Self.under, width: w, height: min(18, r.h - 34))
+        for (j, was) in spans {
+            guard let r = rows.first(where: { $0.kind == .pic(j.lane) }), x(was.upperBound) > -400, x(was.lowerBound) < wide + 400, let span = now(j, was) else { continue }
+            let a0 = x(span.lowerBound), b0 = x(span.upperBound), w = max(4, b0 - a0)
+            let f = CGRect(x: (a0 + b0 - w) / 2, y: r.y - oy + Self.under, width: w, height: min(18, r.h - 34))
             guard f.maxX > -20, f.minX < wide + 20, !inHand.contains(where: { if case .move = drag { $0.intersects(f) } else { false } }) else { continue }
             if !r.locked { joinSpots.append((j.id, f)) }
             if joinBands.count <= n { let l = JoinBand(); joins.addSublayer(l); joinBands.append(l) }
@@ -431,7 +441,8 @@ final class TimelineView: NSView {
         }
         for k in n..<max(n, joinBands.count) { joinBands[k].isHidden = true }
         // the picked cut
-        let one = s.pickedCut.flatMap { id in joints.first { $0.id == id } }.flatMap { $0.cut == nil && drag == nil ? $0 : nil }
+        let idle = if case .button = drag { true } else { drag == nil }
+        let one = s.pickedCut.flatMap { id in joints.first { $0.id == id } }.flatMap { $0.cut == nil && idle ? $0 : nil }
         cutLine.isHidden = true
         plus.isHidden = true
         guard let j = one, let r = rows.first(where: { $0.kind == .pic(j.lane) }) else { return }
@@ -439,10 +450,12 @@ final class TimelineView: NSView {
         cutLine.isHidden = false
         cutLine.frame = CGRect(x: at - 1.5, y: r.y - oy - 2, width: 3, height: r.h + 4)
         guard !r.locked, at > -10, at < wide + 10 else { return }
-        let w = JoinButton.width, f = CGRect(x: min(max(4, at - w / 2), wide - w - 4), y: r.y - oy + Self.under, width: w, height: JoinButton.high)
+        // (between short clips only as big as leaves something of them to click on)
+        let small = CGFloat(min(j.before.duration, j.after.duration) * px) < JoinButton.width
+        let w = small ? JoinButton.high : JoinButton.width, f = CGRect(x: min(max(4, at - w / 2), wide - w - 4), y: r.y - oy + Self.under, width: w, height: JoinButton.high)
         plus.isHidden = false
-        plus.show(f, over: { if case .plus = near { true } else { false } }(), scale: scale)
-        plusSpot = (j.id, f)
+        plus.show(f, small: small, over: { if case .plus = near { true } else { false } }(), scale: scale)
+        plusSpot = (j.id, f, small)
     }
 
     /// The mode in which the mouse moves what plays inside of clips: it has to be seen that it is on.
@@ -497,7 +510,8 @@ final class TimelineView: NSView {
 
     func item(_ id: UUID) -> Item? { items.first { $0.id == id } }
 
-    func spot(_ at: CGPoint) -> Spot {
+    /// `button`: also the one on a picked cut.
+    func spot(_ at: CGPoint, button: Bool = true) -> Spot {
         let q = CGPoint(x: at.x - Self.head, y: at.y)
         if q.y < Self.ruler {
             if let r = s.range { if abs(q.x - x(r.lowerBound)) < 6 { return .mark(start: true) }; if abs(q.x - x(r.upperBound)) < 6 { return .mark(start: false) } }
@@ -507,7 +521,7 @@ final class TimelineView: NSView {
         guard let r = rows.indices.first(where: { q.y >= rows[$0].y - oy && q.y < rows[$0].y - oy + rows[$0].h }) else { return .nothing }
         let all = items.filter { $0.row == r }, here = all.filter { !$0.isGap }
         if rows[r].locked { return here.contains { q.x >= x($0.start) && q.x <= x($0.end) } ? .locked(rows[r].kind.name ?? "") : .nothing }
-        if let b = plusSpot, b.frame.contains(q) { return .plus(b.id, all: q.x > b.frame.maxX - JoinButton.arrowWidth) }
+        if button, let b = plusSpot, b.frame.contains(q) { return .plus(b.id, all: !b.small && q.x > b.frame.maxX - JoinButton.arrowWidth) }
         if let k = keySpots.filter({ abs($0.place.y - q.y) < 9 && abs($0.place.x - q.x) < 8 }).min(by: { abs($0.place.x - q.x) < abs($1.place.x - q.x) }) { return .key(k.owner, k.id) }
         for j in joinSpots where j.frame.insetBy(dx: -6, dy: -1).contains(q) {
             // (seen from far away the clips are what is clicked on, not what lies on their edges)
@@ -539,9 +553,9 @@ final class TimelineView: NSView {
         if q.x > x(i.end) - reach { return .edge(i.id, leading: false) }
         if s.slipping, i.clip != nil || i.kind.isSound { return .slip(i.id) }
         // (points of a curve only on what is selected, so nothing is in the way of moving clips)
-        if let c = i.clip, c.hasCurve, !c.still, w > 60, s.picked.contains(i.id) {
+        if let c = i.clip, Bend.takes(c, w - 1), s.picked.contains(i.id) {
             let size = CGSize(width: w - 1, height: rows[r].h - Box.wave), o = CGPoint(x: q.x - x(i.start), y: q.y - rows[r].y + oy)
-            let all = Bend.dots(c, c.retime, head: 0, px: px, size).enumerated().map { (n: $0, far: hypot($1.x - o.x, $1.y - o.y)) }
+            let all = Bend.dots(c, c.retime, head: 0, px: px, size, ends: covered(i.id)).enumerated().map { (n: $0, far: hypot($1.x - o.x, $1.y - o.y)) }
             if let d = all.min(by: { $0.far < $1.far }), d.far < 8 { return .bend(i.id, d.n) }
         }
         return .item(i.id)
@@ -556,15 +570,28 @@ final class TimelineView: NSView {
             let f = joinSpots[k].frame
             return CGPoint(x: part == "start" ? f.minX : part == "end" ? f.maxX : f.midX, y: f.midY)
         case "diamond": return keySpots.indices.contains(k) ? keySpots[k].place : nil
-        case "plus": return plusSpot.map { CGPoint(x: part == "all" ? $0.frame.maxX - 8 : $0.frame.minX + 20, y: $0.frame.midY) }
+        case "plus": return plusSpot.map { CGPoint(x: part == "all" ? $0.frame.maxX - 8 : $0.frame.minX + min(20, $0.frame.width / 2), y: $0.frame.midY) }
         case "slipoff": return s.slipping ? CGPoint(x: slipPill.frame.midX, y: slipPill.frame.midY) : nil
         case "bend":
             let some = items.filter { $0.kind == .pic(1) && !$0.isGap }.sorted { $0.start < $1.start }
             guard some.indices.contains(k), let c = some[k].clip, n.count > 1 else { return nil }
-            let r = rows[some[k].row], all = Bend.dots(c, c.retime, head: 0, px: px, CGSize(width: x(some[k].end) - x(some[k].start) - 1, height: r.h - Box.wave))
+            let r = rows[some[k].row], all = Bend.dots(c, c.retime, head: 0, px: px, CGSize(width: x(some[k].end) - x(some[k].start) - 1, height: r.h - Box.wave), ends: covered(some[k].id))
             return all.indices.contains(n[1] - 1) ? CGPoint(x: x(some[k].start) + all[n[1] - 1].x, y: r.y - oy + all[n[1] - 1].y) : nil
         default: return nil
         }
+    }
+
+    /// The curve of a selected clip with one more point where the mouse is. `near`: only right on the line.
+    private func bending(_ id: UUID, _ at: CGPoint, near: Bool) -> [SpeedPoint]? {
+        guard s.picked.contains(id), let i = item(id), let c = i.clip, let p = c.speedCurve, Bend.takes(c, x(i.end) - x(i.start) - 1) else { return nil }
+        let r = rows[i.row], high = r.h - Box.wave, y = at.y - r.y + oy, rt = c.retime, local = time(at.x - Self.head) - i.start
+        guard y < high, !near || abs(CGFloat(Bend.y(Bend.speed(c, rt, at: local))) * high - y) < 7 else { return nil }
+        return CurveGraph.adding(Bend.place(c, rt, at: local), to: p)?.points
+    }
+    private func bend(_ id: UUID, _ q: [SpeedPoint]) {
+        let closing = s.closeGaps
+        s.peek { $0.retime([id], close: closing) { $0.speedCurve = q } }
+        s.keepPreview(L("Speed curve", "Rychlostní křivka"), settled: true)
     }
 
     /// The cut the mouse is on or close to on its track.
@@ -654,7 +681,8 @@ final class TimelineView: NSView {
         case fade(UUID, leading: Bool)
         case lasso(CGPoint, Set<UUID>)
         case join(JoinPull, leading: Bool, from: CGFloat)
-        case keys(Set<UUID>, KeySpot, from: CGFloat, room: ClosedRange<Double>, add: Bool)
+        case keys(Set<UUID>, KeySpot, from: CGFloat, room: ClosedRange<Double>, clip: (before: Bool, after: Bool), add: Bool)
+        case button(UUID, all: Bool, from: CGPoint)   // pressed, it does something when it is let go
         case bend(BendPull)
         case slip(Sliding)
     }
@@ -684,9 +712,18 @@ final class TimelineView: NSView {
         let at = convert(e.locationInWindow, from: nil)
         last = at
         flags = e.modifierFlags
-        let sp = spot(at), add = flags.contains(.shift) || flags.contains(.command)
         s.shelfPick = []
+        take(spot(at), at, clicks: e.clickCount)
+    }
+    private func take(_ sp: Spot, _ at: CGPoint, clicks: Int) {
+        let add = flags.contains(.shift) || flags.contains(.command)
         begun = false
+        setNear(sp)
+        // (a clip that is clicked on is what is meant from now on, not the keyframes picked before)
+        switch sp {
+        case .item, .edge, .roll, .fade, .join, .bend, .slip: s.pickedKeys = []
+        default: break
+        }
         switch sp {
         case .ruler:
             s.stage.pause()
@@ -700,7 +737,8 @@ final class TimelineView: NSView {
             s.stage.seek(max(0, time(at.x - Self.head)))
             drag = .lasso(at, add ? s.picked : [])
         case .item(let id):
-            if e.clickCount == 2, item(id)?.isGap != true { s.openItem(id); return }
+            if clicks == 2, let q = bending(id, at, near: true) { return bend(id, q) }
+            if clicks == 2, item(id)?.isGap != true { s.openItem(id); return }
             if add { if s.picked.contains(id) { s.picked.remove(id) } else { s.picked.insert(id) } } else if !s.picked.contains(id) { s.picked = [id] }
             drag = .press(id, at, add: add)
         case .edge(let id, let l):
@@ -720,8 +758,8 @@ final class TimelineView: NSView {
         case .fade(let id, let l): s.picked = [id]; drag = .fade(id, leading: l)
         case .slipOff: s.slipping = false
         case .plus(let id, let all):
-            guard let j = joints.first(where: { $0.id == id }), let f = plusSpot?.frame else { return }
-            if all { pop(s.cutMenu(j), CGPoint(x: f.minX + Self.head, y: f.maxY + 4)) } else { s.transition(Session.lastCut, at: id) }
+            // (the first press of a double click only picked the cut and the button came under the mouse)
+            if clicks < 2 { drag = .button(id, all: all, from: at) }
         case .join(let id, let l):
             guard let j = joints.first(where: { $0.id == id }), let pull = JoinPull(j) else { return }
             s.pickCut(before: id)
@@ -735,19 +773,20 @@ final class TimelineView: NSView {
             if add { s.pickedKeys = had.symmetricDifference([key]) } else if !had.contains(key) || s.pickedKeys.isEmpty { s.pickedKeys = [key] }
             guard s.pickedKeys.contains(key), let k = keySpots.first(where: { $0.id == key }) else { return }
             s.stage.pause()
-            let ids = s.pickedKeys
+            let ids = s.pickedKeys, walls = p.keyWalls(ids)
             catching = catches(but: []) + keySpots.filter { !ids.contains($0.id) }.map(\.at)
             amount = 0
-            drag = .keys(ids, k, from: at.x + ox, room: p.keyRoom(ids), add: add)
+            drag = .keys(ids, k, from: at.x + ox, room: walls.room, clip: walls.clip, add: add)
             say(stamp(k.at), at)
         case .bend(let id, let n):
             guard let i = item(id), let c = i.clip, let q = c.speedCurve, q.indices.contains(n) else { return }
             s.stage.pause()
+            if clicks == 2, n > 0, n < q.count - 1 { var less = q; less.remove(at: n); setNear(.nothing); return bend(id, less) }
             let along = max(0.01, q[n].v) / (px * max(0.001, c.outPoint - c.inPoint))
             drag = .bend(BendPull(id: id, n: n, points: q, from: at, high: Double(rows[i.row].h - Box.wave), along: along))
             say(Bend.name(q[n].v), at)
         case .slip(let id):
-            if e.clickCount == 2 { s.openItem(id); return }
+            if clicks == 2 { s.openItem(id); return }
             if add { if s.picked.contains(id) { s.picked.remove(id) } else { s.picked.insert(id) } } else if !s.picked.contains(id) { s.picked = [id] }
             guard let i = item(id), s.picked.contains(id) else { return }
             s.stage.pause()
@@ -806,12 +845,13 @@ final class TimelineView: NSView {
         case .roll(let a, let b, let from):
             var d = Double(at.x - from) / px
             if let c = snap([b.start + d], catching) { d += c.0; showSnap(c.1) } else { showSnap(nil) }
-            d = p.cutRange(a.id, b.id).clamp(s.stage.grid(b.start + d) - b.start)
+            let want = s.stage.grid(b.start + d) - b.start, room = p.cutRange(a.id, b.id)
+            d = room.clamp(want)
             held = [a.id: Held(start: a.start, end: a.end + d), b.id: Held(start: b.start + d, end: b.end)]
             amount = d
             place()
             peek(a, b, by: d)
-            say("\(frames(d))", at)
+            say(abs(want - d) > 0.001 ? stopped(a, b, later: want > d) : frames(d), at)
         case .fade(let id, let l):
             guard let i = item(id) else { return }
             let t = time(at.x - Self.head), v = min(Fade.most, max(0, l ? t - i.start : i.end - t))
@@ -827,12 +867,18 @@ final class TimelineView: NSView {
                 !i.isGap && !rows[i.row].locked && CGRect(x: x(i.start) + Self.head, y: rows[i.row].y - oy, width: CGFloat((i.end - i.start) * px), height: rows[i.row].h).intersects(r)
             }.map(\.id))
         case .join(let pull, let l, let from): lengthen(pull, l, Double(at.x + ox - from) / px, at)
-        case .keys(let ids, let k, let from, let room, _): slide(ids, k, Double(at.x + ox - from) / px, room, at)
+        case .keys(let ids, let k, let from, let room, let clip, _): slide(ids, k, Double(at.x + ox - from) / px, room, clip, at)
+        case .button(_, _, let from):
+            // the button isn't in the way: what is under it goes with the mouse
+            guard hypot(at.x - from.x, at.y - from.y) > 4 else { return }
+            drag = nil
+            take(spot(from, button: false), from, clicks: 1)
+            go(at)
         case .bend(var b):
             guard begun || hypot(at.x - b.from.x, at.y - b.from.y) > 2 else { return }
             begun = true
             NSCursor.closedHand.set()
-            let q = b.points(at: at), id = b.id, closing = s.closeGaps
+            let q = b.points(at: at, fine: flags.contains(.shift)), id = b.id, closing = s.closeGaps
             drag = .bend(b)
             s.peek { $0.retime([id], close: closing) { $0.speedCurve = q } }
             let now = s.p.clipAnywhere(id)?.duration ?? 0
@@ -862,7 +908,7 @@ final class TimelineView: NSView {
     }
 
     /// Keyframes in the hand: the one the mouse holds catches, the others go by the same.
-    private func slide(_ ids: Set<UUID>, _ k: KeySpot, _ by: Double, _ room: ClosedRange<Double>, _ at: CGPoint) {
+    private func slide(_ ids: Set<UUID>, _ k: KeySpot, _ by: Double, _ room: ClosedRange<Double>, _ clip: (before: Bool, after: Bool), _ at: CGPoint) {
         guard begun || abs(by * px) > 2 else { return }
         begun = true
         var d = by
@@ -873,7 +919,23 @@ final class TimelineView: NSView {
             amount = now
             s.preview(still: true) { $0.moveKeys(ids, by: now) }
         }
-        say(stamp(k.at + now) + (abs(now) > 0.0005 ? "  " + frames(now) : ""), at)
+        // (less than a frame of the way isn't worth words)
+        guard abs(d - now) > s.stage.frame * 0.6 else { return say(stamp(k.at + now) + (abs(now) > 0.0005 ? "  " + frames(now) : ""), at) }
+        let why = d > now ? (clip.after ? L("the clip ends here", "tady klip končí") : L("another keyframe is next", "vedle je další keyframe"))
+            : clip.before ? L("the clip starts here", "tady klip začíná") : L("another keyframe is next", "vedle je další keyframe")
+        say(stamp(k.at + now) + ", " + why, at)
+    }
+
+    /// Why a cut in the hand doesn't go any further.
+    private func stopped(_ a: Item, _ b: Item, later: Bool) -> String {
+        // the one that gets longer has no more footage, or the other one can't be shorter
+        let grows = later ? a : b, other = later ? b : a, d = abs(amount), long = grows.end - grows.start
+        if let c = grows.clip, c.trimLengthRange(leading: !later).upperBound < long + d + 0.01 {
+            let n = Files.name(c.mediaFile)
+            return later ? L("\(n) has nothing more after the cut", "\(n) už za střihem nic nemá") : L("\(n) has nothing more before the cut", "\(n) už před střihem nic nemá")
+        }
+        guard let c = other.clip else { return L("It can't be shorter", "Kratší už být nemůže") }
+        return L("\(Files.name(c.mediaFile)) can't be shorter", "\(Files.name(c.mediaFile)) už kratší být nemůže")
     }
 
     /// Another part of the footage under the clips in the hand, they stay. The player shows how the clip will start and end.
@@ -895,7 +957,12 @@ final class TimelineView: NSView {
         default: break
         }
         let text = frames(d) + (from.map { L(", plays from ", ", hraje od ") + stamp($0) } ?? "")
-        say(abs(want - d) > fr / 2 ? L("No more footage here", "Dál už záběr nemá") : text, at)
+        guard abs(want - d) > fr / 2 else { return say(text, at) }
+        // (of several clips it can be another one that has nothing more)
+        func ends(_ r: ClosedRange<Double>) -> Bool { want > d ? r.upperBound < d + 0.01 : r.lowerBound > d - 0.01 }
+        let who = ends(m.own) ? nil : m.ids.first { ends(p.slipRoom([$0])) }
+        let name = who.flatMap { id in p.clipAnywhere(id).map { Files.name($0.mediaFile) } ?? p.audio.first { $0.id == id }.map(\.name) }
+        say(name.map { L("\($0) has no more footage", "\($0) už dál nic nemá") } ?? L("No more footage here", "Dál už záběr nemá"), at)
     }
 
     /// Near the edge of the window the timeline goes on by itself, along and to the tracks that aren't in sight.
@@ -1072,7 +1139,10 @@ final class TimelineView: NSView {
         case .fade: s.keepPreview(L("Fade", "Náběh a doběh"), settled: true)
         case .join(let pull, _, _):
             if abs(amount - pull.now) > 1e-4 { s.keepPreview(L("Length of the transition", "Délka přechodu"), settled: true) } else { s.dropPreview() }
-        case .keys(let ids, let k, _, _, let add):
+        case .button(let id, let all, _):
+            guard let j = joints.first(where: { $0.id == id }), let f = plusSpot?.frame else { break }
+            if all { pop(s.cutMenu(j), CGPoint(x: f.minX + Self.head, y: f.maxY + 4)) } else { s.transition(Session.lastCut, at: id) }
+        case .keys(let ids, let k, _, _, _, let add):
             if begun, abs(amount) > 1e-6 { s.keepPreview(ids.count == 1 ? L("Move a keyframe", "Posunout keyframe") : L("Move keyframes", "Posunout keyframy"), still: true) }
             else if begun { s.dropPreview() }
             else if !add { s.pickedKeys = [k.id]; s.stage.seek(k.at) }
@@ -1103,7 +1173,7 @@ final class TimelineView: NSView {
         switch drag {
         case .move, .edge, .roll: break
         case .fade, .join, .keys, .bend: s.dropPreview()
-        case .slip: break
+        case .slip, .button: break
         default: return false
         }
         letGo()
@@ -1147,7 +1217,17 @@ final class TimelineView: NSView {
         default: break
         }
         if let id, !s.picked.contains(id) { s.picked = [id] }
-        return s.menu(for: id, at: time(at.x - Self.head), cut: id == nil ? nil : cut(near: at))
+        if id != nil { s.pickedKeys = [] }
+        let m = s.menu(for: id, at: time(at.x - Self.head), cut: id == nil ? nil : cut(near: at))
+        // points of its speed curve
+        var point: NSMenuItem?
+        if case .bend(let id, let n) = sp, let p = item(id)?.clip?.speedCurve, n > 0, n < p.count - 1 {
+            point = ClosureItem(L("Delete the point of the curve", "Smazat bod křivky")) { [self] in var q = p; q.remove(at: n); bend(id, q) }
+        } else if let id, let q = bending(id, at, near: false) {
+            point = ClosureItem(L("Add a point to the curve here", "Přidat sem bod křivky")) { [self] in bend(id, q) }
+        }
+        if let point { m.insertItem(point, at: 0); m.insertItem(.separator(), at: 1) }
+        return m
     }
 
     // MARK: Dropping
@@ -1278,14 +1358,14 @@ final class Box: CALayer {
     static let still: [String: CAAction] = ["bounds": NSNull(), "position": NSNull(), "contents": NSNull(), "sublayers": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull(),
                                             "borderColor": NSNull(), "borderWidth": NSNull(), "opacity": NSNull(), "frame": NSNull(), "path": NSNull(), "zPosition": NSNull(), "string": NSNull(), "foregroundColor": NSNull()]
     private let tiles = CALayer(), wave = CAShapeLayer(), fade = CAShapeLayer(), beats = CAShapeLayer(), plate = CALayer(), label = CATextLayer(), ring = CALayer(), grip = CALayer(), grip2 = CALayer()
-    /// Diamonds of the keyframes at the bottom on something dark, so they are seen on any picture. Picked ones are lime,
-    /// the one under the playhead has a lime edge.
-    private let shade = CAShapeLayer(), diamonds = CAShapeLayer(), lit = CAShapeLayer(), core = CAShapeLayer()
+    /// Diamonds of the keyframes at the bottom on something dark, so they are seen on any picture. Picked ones are lime
+    /// with a white edge, the one under the playhead is white with a lime edge.
+    private let shade = CAShapeLayer(), diamonds = CAShapeLayer(), halo = CAShapeLayer(), lit = CAShapeLayer(), core = CAShapeLayer()
     private struct Mark { var id: UUID, x: CGFloat, r: CGFloat, picked: Bool }
     private var spots: [Mark] = []
     /// The curve of its speed over the pictures, and the point of it under the mouse.
     private var bend: BendLayer?
-    var bendOver: Int?
+    var bendOver: Int?, bendEnds = Bend.Ends()
     /// The sound under the pictures of a clip.
     static let wave: CGFloat = 20
     private var waveKey = "", textKey = "", textWidth: CGFloat = 0
@@ -1306,7 +1386,7 @@ final class Box: CALayer {
         label.truncationMode = .end
         for g in [grip, grip2] { g.cornerRadius = 4; g.zPosition = 6; g.bounds.size = CGSize(width: 8, height: 8) }
         let lime = NSColor(srgbRed: 0.894, green: 1, blue: 0.353, alpha: 1)
-        for (l, color) in [(shade, NSColor.black.withAlphaComponent(0.88)), (diamonds, .white), (lit, lime), (core, .white)] {
+        for (l, color) in [(shade, NSColor.black.withAlphaComponent(0.88)), (diamonds, .white), (halo, .white), (lit, lime), (core, .white)] {
             l.actions = Self.still
             l.zPosition = 7
             l.fillColor = color.cgColor
@@ -1318,7 +1398,7 @@ final class Box: CALayer {
     var hasKeys: Bool { !spots.isEmpty }
     /// `small`: they are only shown, the clip isn't selected.
     func keys(_ all: [(id: UUID, x: CGFloat)], picked: Set<UUID>, over: UUID?, small: Bool) {
-        spots = all.filter { $0.x > -1 && $0.x < bounds.width + 1 }.map { k in
+        spots = all.filter { $0.x > -3 && $0.x < bounds.width + 3 }.map { k in
             let on = picked.contains(k.id), r: CGFloat = k.id == over ? 7 : on ? 6 : small ? 4 : 5
             // (one at the very edge stays whole)
             return Mark(id: k.id, x: min(max(k.x, r + 3), max(r + 3, bounds.width - r - 3)), r: r, picked: on)
@@ -1329,11 +1409,10 @@ final class Box: CALayer {
     func spot(_ id: UUID) -> CGPoint? { spots.first { $0.id == id }.map { CGPoint(x: $0.x, y: bounds.height - 10) } }
     func light(_ x: CGFloat?, near: CGFloat) {
         let y = bounds.height - 10
-        func path(_ some: [Mark], _ more: CGFloat) -> CGPath? {
-            guard !some.isEmpty else { return nil }
+        func path(_ some: [Mark], _ more: CGFloat, _ whole: [Mark] = []) -> CGPath? {
+            guard !some.isEmpty || !whole.isEmpty else { return nil }
             let p = CGMutablePath()
-            for s in some {
-                let d = s.r + more
+            for (s, d) in some.map({ ($0, $0.r + more) }) + whole.map({ ($0, $0.r) }) {
                 p.addLines(between: [CGPoint(x: s.x, y: y - d), CGPoint(x: s.x + d, y: y), CGPoint(x: s.x, y: y + d), CGPoint(x: s.x - d, y: y)])
                 p.closeSubpath()
             }
@@ -1341,7 +1420,7 @@ final class Box: CALayer {
         }
         let here = spots.filter { s in !s.picked && (x.map { abs(s.x - $0) < max(near, 1.5) } ?? false) }, ids = Set(here.map(\.id))
         let plain = spots.filter { !$0.picked && !ids.contains($0.id) }
-        for (l, p) in [(shade, path(spots, 2.2)), (diamonds, path(plain, 0)), (lit, path(spots.filter(\.picked) + here, 0)), (core, path(here, -2.6))] {
+        for (l, p) in [(shade, path(spots, 2.2)), (diamonds, path(plain, 0)), (halo, path(spots.filter(\.picked), 0.8)), (lit, path(spots.filter(\.picked), -1.4, here)), (core, path(here, -2.6))] {
             l.isHidden = p == nil
             l.path = p
         }
@@ -1360,6 +1439,7 @@ final class Box: CALayer {
         let from = max(0, seen.lowerBound - f.minX), to = min(f.width, seen.upperBound - f.minX)
         var text = "", dark = true, line: CGFloat = 0
         opacity = 1
+        label.opacity = 1; plate.opacity = 1
         grip.isHidden = true; grip2.isHidden = true; fade.isHidden = true; beats.isHidden = true
         bend?.isHidden = true
         switch w {
@@ -1456,7 +1536,9 @@ final class Box: CALayer {
             b.isHidden = false
             // (with a point of it in the hand the name makes room)
             if bendOver != nil { label.isHidden = true; plate.isHidden = true }
-            b.show(c, c.retime, head: head, px: px, r, seen: (seen.lowerBound - f.minX)...(seen.upperBound - f.minX), name: plate.isHidden ? 0 : plate.frame.maxX, picked: picked, over: bendOver, scale: scale)
+            b.show(c, c.retime, head: head, px: px, r, seen: (seen.lowerBound - f.minX)...(seen.upperBound - f.minX), name: plate.isHidden ? 0 : plate.frame.maxX, picked: picked, over: bendOver, ends: bendEnds, scale: scale)
+            // (and it steps back when points of the curve lie where it is)
+            if !plate.isHidden, b.spots.contains(where: { plate.frame.insetBy(dx: -3, dy: -1).contains($0) }) { label.opacity = 0.5; plate.opacity = 0 }
         }
     }
 

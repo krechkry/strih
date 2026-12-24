@@ -79,6 +79,23 @@ struct JoinPull {
     }
 }
 
+extension Project.Joint {
+    /// The same cut after the one between `a` and `b` moved by `d`: the transition can lie elsewhere on it then, there is
+    /// more footage on one side and less on the other.
+    func rolled(_ a: UUID, _ b: UUID, by d: Double) -> Project.Joint {
+        var j = self
+        if before.id == a { j.before = before.trimmed(toLength: before.duration + d, leading: false) }
+        if before.id == b { j.before = before.trimmed(toLength: before.duration - d, leading: true) }
+        if after.id == a { j.after = after.trimmed(toLength: after.duration + d, leading: false) }
+        if after.id == b { j.after = after.trimmed(toLength: after.duration - d, leading: true) }
+        guard id == b else { return j }
+        j.start += d
+        // (on V1 the second one starts sooner by what the two overlap)
+        if lane == 1 { j.start += Project.cutShape(cut, before, after).shrink - Project.cutShape(cut, j.before, j.after).shrink }
+        return j
+    }
+}
+
 // MARK: Keyframes
 
 extension Project {
@@ -93,18 +110,21 @@ extension Project {
     }
 
     /// How far these can go together: each stays in its clip and between the keyframes that stay.
-    func keyRoom(_ keys: Set<UUID>) -> ClosedRange<Double> {
-        var lo = -Double.infinity, hi = Double.infinity
+    func keyRoom(_ keys: Set<UUID>) -> ClosedRange<Double> { keyWalls(keys).room }
+    /// `clip`: on that side it is the clip itself that ends, not another keyframe that is in the way.
+    func keyWalls(_ keys: Set<UUID>) -> (room: ClosedRange<Double>, clip: (before: Bool, after: Bool)) {
+        var lo = -Double.infinity, hi = Double.infinity, before = false, after = false
         for id in Set(marks(of: keys).map(\.owner)) {
             guard let start = clipStart(id), let long = clipAnywhere(id)?.duration ?? overlays.first(where: { $0.id == id })?.duration else { continue }
             let all = keyMarks(id).sorted { $0.at < $1.at }
             for (n, k) in all.enumerated() where keys.contains(k.id) {
                 let a = n > 0 && !keys.contains(all[n - 1].id) ? all[n - 1].at + Self.keysApart : n > 0 ? -.infinity : start
                 let b = n + 1 < all.count && !keys.contains(all[n + 1].id) ? all[n + 1].at - Self.keysApart : n + 1 < all.count ? .infinity : start + long
-                (lo, hi) = (max(lo, a - k.at), min(hi, b - k.at))
+                if a - k.at > lo { (lo, before) = (a - k.at, n == 0) }
+                if b - k.at < hi { (hi, after) = (b - k.at, n + 1 == all.count) }
             }
         }
-        return lo.isFinite || hi.isFinite ? min(0, lo)...max(0, hi) : 0...0
+        return (lo.isFinite || hi.isFinite ? min(0, lo)...max(0, hi) : 0...0, (before, after))
     }
 
     /// These keyframes earlier or later, with everything they hold. `by` goes as far as there is room.
@@ -180,20 +200,45 @@ enum Bend {
         let f = max(-0.741, min(0.741, (0.5 - y) / 0.52)), v = pow(10, 0.35 * f / (1 - abs(f)))
         return abs(log10(v)) < 0.03 ? 1 : (min(10, max(0.1, v)) * 100).rounded() / 100
     }
+    /// The nearest speed people say: half, twice, four times, and tenths between them.
+    static func even(_ v: Double) -> Double {
+        if let n = [0.25, 0.5, 1, 2, 3, 4, 5, 8].first(where: { abs(log10(v / $0)) < 0.025 }) { return n }
+        return v > 1 ? (v * 10).rounded() / 10 : (v * 20).rounded() / 20
+    }
     /// 2,5× and 0,4×
     @MainActor static func name(_ v: Double) -> String {
         var t = String(format: v < 0.995 ? "%.2f" : "%.1f", v)
         while t.contains("."), t.hasSuffix("0") || t.hasSuffix(".") { t.removeLast() }
         return t.replacingOccurrences(of: ".", with: L(".", ",")) + "×"
     }
-    /// The points as they lie on a clip `size` big. The first and the last one stand a little inside, the edges are for
-    /// trimming.
-    static func dots(_ c: Clip, _ rt: Retime, head: Double, px: Double, _ size: CGSize) -> [CGPoint] {
-        guard let p = c.speedCurve, c.hasCurve else { return [] }
-        let len = c.outPoint - c.inPoint
-        return p.enumerated().map { n, k in
-            let x = CGFloat((rt.local(atSource: c.inPoint + k.t * len) - head) * px), low = n == 0 ? 15 : 0, most = n == p.count - 1 ? size.width - 15 : size.width
-            return CGPoint(x: min(max(x, CGFloat(low)), most), y: CGFloat(y(k.v)) * size.height)
+    /// There is room for the hand between the points of a clip this wide. (On a short one they would be in the way of
+    /// moving it.)
+    static func takes(_ c: Clip, _ wide: CGFloat) -> Bool {
+        guard c.hasCurve, !c.still, let n = c.speedCurve?.count else { return false }
+        return wide >= 48 * CGFloat(max(1, n - 1))
+    }
+    /// A second of the clip as the points have it, 0 to 1 of the footage.
+    static func place(_ c: Clip, _ rt: Retime, at local: Double) -> Double {
+        let source = rt.source(atLocal: min(max(0, local), rt.outDuration))
+        return (source - c.inPoint) / max(0.001, c.outPoint - c.inPoint)
+    }
+    /// How fast it goes at this second of the clip.
+    static func speed(_ c: Clip, _ rt: Retime, at local: Double) -> Double { SpeedCurve.value(c.speedCurve ?? [], at: place(c, rt, at: local)) }
+    /// What transitions cover at the start and at the end of a clip, in points of the screen.
+    struct Ends: Equatable { var start: CGFloat = 0, end: CGFloat = 0 }
+    /// The points as they lie on a clip `size` big. The first and the last one stand a little inside, always on the line:
+    /// the edges are for trimming.
+    static func dots(_ c: Clip, _ rt: Retime, head: Double, px: Double, _ size: CGSize, ends: Ends = Ends()) -> [CGPoint] {
+        guard let p = c.speedCurve, c.hasCurve, p.count > 1 else { return [] }
+        let len = c.outPoint - c.inPoint, last = p.count - 1
+        var xs = p.map { CGFloat((rt.local(atSource: c.inPoint + $0.t * len) - head) * px) }
+        // (never past the point next to them)
+        let low = max(15, ends.start + 15), high = size.width - max(15, ends.end + 15)
+        xs[0] = max(xs[0], min(low, xs[1] - 14))
+        xs[last] = min(xs[last], max(high, xs[last - 1] + 14))
+        return xs.enumerated().map { n, x in
+            let v = n == 0 || n == last ? speed(c, rt, at: Double(x) / px + head) : p[n].v
+            return CGPoint(x: x, y: CGFloat(y(v)) * size.height)
         }
     }
 }
@@ -204,13 +249,26 @@ struct BendPull {
     /// The height of the picture on the clip and how much of the footage one point of the screen is there.
     var high: Double, along: Double
     var up: Bool?
-    mutating func points(at: CGPoint) -> [SpeedPoint] {
-        let d = CGPoint(x: at.x - from.x, y: at.y - from.y), inner = n > 0 && n < points.count - 1
-        if up == nil { up = !inner || abs(d.y) >= abs(d.x) }
-        let was = points[n]
+    private var last: CGPoint?, gone = CGPoint.zero
+    init(id: UUID, n: Int, points: [SpeedPoint], from: CGPoint, high: Double, along: Double) {
+        (self.id, self.n, self.points, self.from, self.high, self.along) = (id, n, points, from, high, along)
+    }
+    /// `fine`: a fifth of the way of the mouse, and it catches nowhere.
+    mutating func points(at: CGPoint, fine: Bool = false) -> [SpeedPoint] {
+        let was = last ?? from, k = fine ? 0.2 : 1
+        gone.x += (at.x - was.x) * k
+        gone.y += (at.y - was.y) * k
+        last = at
+        let inner = n > 0 && n < points.count - 1
+        if up == nil { up = !inner || abs(gone.y) >= abs(gone.x) }
+        let old = points[n]
         var q = points
-        if up! { q[n].v = Bend.v(Bend.y(was.v) + Double(d.y) / high) }
-        else if inner { q[n].t = min(max(was.t + Double(d.x) * along, points[n - 1].t + 0.02), points[n + 1].t - 0.02) }
+        if up! {
+            let v = Bend.v(Bend.y(old.v) + Double(gone.y) / high)
+            q[n].v = fine ? v : Bend.even(v)
+        } else if inner {
+            q[n].t = min(max(old.t + Double(gone.x) * along, points[n - 1].t + 0.02), points[n + 1].t - 0.02)
+        }
         return q
     }
 }

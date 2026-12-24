@@ -218,5 +218,46 @@ final class TrimsTests: XCTestCase {
         // the ends stay at the ends
         var end = BendPull(id: c.id, n: 0, points: c.speedCurve!, from: .zero, high: 40, along: 0.001)
         XCTAssertEqual(end.points(at: CGPoint(x: 100, y: 0))[0], c.speedCurve![0])
+        // with Shift the same way of the mouse is only a fifth, from where it already is
+        var fine = BendPull(id: c.id, n: 1, points: c.speedCurve!, from: .zero, high: 40, along: 0.001)
+        _ = fine.points(at: CGPoint(x: 0, y: 10))
+        let much = fine.points(at: CGPoint(x: 0, y: 20), fine: true)[1].v
+        var same = BendPull(id: c.id, n: 1, points: c.speedCurve!, from: .zero, high: 40, along: 0.001)
+        XCTAssertEqual(Bend.even(much), same.points(at: CGPoint(x: 0, y: 12))[1].v, accuracy: 1e-9)
+        XCTAssertEqual(Bend.even(2.06), 2); XCTAssertEqual(Bend.even(2.53), 2.5); XCTAssertEqual(Bend.even(0.62), 0.6, accuracy: 1e-9)
+    }
+
+    /// What a cut in the hand shows is what is there when it is let go.
+    func testRolledTransition() throws {
+        for lane in [1, 2] {
+            var (p, a, b, _, up, _, _) = start()
+            p.takeOut([up], close: false)
+            if lane == 2 { p.carry([a, b], by: 0, up: 1) }
+            try p.setCut(b, cut(1.2))
+            let j = try XCTUnwrap(p.joints.first { $0.id == b }), room = p.cutRange(a, b)
+            XCTAssertEqual(j.lane, lane)
+            for d in [room.lowerBound, room.lowerBound / 2, -0.2, 0.2, room.upperBound / 2, room.upperBound] {
+                var q = p
+                q.moveCut(a, b, by: d)
+                let real = try XCTUnwrap(q.joints.first { $0.id == b }?.span), shown = try XCTUnwrap(j.rolled(a, b, by: d).span)
+                XCTAssertEqual(real.lowerBound, shown.lowerBound, accuracy: 0.002, "track \(lane), \(d)")
+                XCTAssertEqual(real.upperBound, shown.upperBound, accuracy: 0.002, "track \(lane), \(d)")
+            }
+        }
+    }
+
+    /// The first and the last point of a curve stay on the line and never go past the ones next to them.
+    func testPointsOnTheLine() {
+        var c = start().0.clips[0]
+        for t in [0.03, 0.25, 0.5] {
+            c.speedCurve = [SpeedPoint(t: 0, v: 3), SpeedPoint(t: t, v: 0.5), SpeedPoint(t: 0.97, v: 1), SpeedPoint(t: 1, v: 4)]
+            let rt = c.retime, px = 60.0, size = CGSize(width: rt.outDuration * px, height: 48)
+            for e in [Bend.Ends(), Bend.Ends(start: 40, end: 30)] {
+                let all = Bend.dots(c, rt, head: 0, px: px, size, ends: e)
+                XCTAssertEqual(all.map(\.x), all.map(\.x).sorted())
+                XCTAssertTrue(all.allSatisfy { $0.x >= 0 && $0.x <= size.width })
+                for n in [0, 3] { XCTAssertEqual(Bend.speed(c, rt, at: all[n].x / px), Bend.v(all[n].y / 48), accuracy: 0.12) }
+            }
+        }
     }
 }
