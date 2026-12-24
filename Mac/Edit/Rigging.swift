@@ -47,20 +47,34 @@ extension Project {
         return out
     }
 
-    /// The track a layer lies on, from what it says about itself (V2 is 2).
-    private func isRigLayer(_ o: Overlay, _ files: [String: Int]) -> Int? {
-        guard let f = o.clip?.clip.mediaFile, let n = files[f], n > 1, o.lane == nil || o.lane == n else { return nil }
+    /// The camera a layer is, by its track: a piece of the same recording put somewhere else by hand is a picture like
+    /// any other.
+    private func isRigLayer(_ o: Overlay, _ files: [String: Int], _ lanes: [Int: Int]) -> Int? {
+        guard let f = o.clip?.clip.mediaFile, let n = files[f], n > 1, o.lane == lanes[n] else { return nil }
         return n
+    }
+    /// The picture track of every camera: where most of its pieces lie.
+    var rigLanes: [Int: Int] {
+        let files = cameraFiles
+        var many: [Int: [Int: Int]] = [:]
+        for o in overlays { if let f = o.clip?.clip.mediaFile, let n = files[f], n > 1, let l = o.lane { many[n, default: [:]][l, default: 0] += 1 } }
+        return many.compactMapValues { by in by.max { ($0.value, -$0.key) < ($1.value, -$1.key) }?.key }.merging([1: 1]) { a, _ in a }
+    }
+    /// The camera this thing on the timeline is a piece of.
+    func rigCamera(_ id: UUID) -> Int? {
+        let files = cameraFiles
+        if let c = clips.first(where: { $0.id == id }) { return files[c.mediaFile] == 1 ? 1 : nil }
+        return overlays.first { $0.id == id }.flatMap { isRigLayer($0, files, rigLanes) }
     }
     private var cameraFiles: [String: Int] { Dictionary((rig?.parts ?? []).filter { !$0.isMic && $0.at != nil }.map { ($0.file, $0.number) }, uniquingKeysWith: { a, _ in a }) }
 
     /// Which camera is seen when, as the timeline is now. Where camera 1 has nothing and no other is on, nothing is.
     var rigShots: [RigShot] {
-        let files = cameraFiles
+        let files = cameraFiles, lanes = rigLanes
         guard !files.isEmpty else { return [] }
         var edges: [(t: Double, n: Int, on: Bool)] = []
         for (c, start) in zip(clips, clipStarts) where files[c.mediaFile] == 1 && !c.isOff { edges += [(start, 1, true), (start + c.duration, 1, false)] }
-        for o in overlays where !o.isOff { if let n = isRigLayer(o, files) { edges += [(o.start, n, true), (o.end, n, false)] } }
+        for o in overlays where !o.isOff { if let n = isRigLayer(o, files, lanes) { edges += [(o.start, n, true), (o.end, n, false)] } }
         edges.sort { $0.t < $1.t }
         var on: [Int: Int] = [:], out: [RigShot] = [], k = 0
         while k < edges.count {
@@ -96,6 +110,25 @@ extension Project {
         for n in rig!.cameras { layCamera(n, whole, made) }
         laySounds(whole)
         rigEnd(whole)
+        coverRig()
+    }
+    /// Where camera 1 didn't run another one is seen, if any did.
+    private mutating func coverRig() {
+        guard let first = rig?.cameras.first, clips.contains(where: \.isGap), rig!.cameras.count > 1 else { return }
+        let files = cameraFiles, lanes = rigLanes, shots = rigShots
+        var wants: [RigShot] = []
+        for (c, start) in zip(clips, clipStarts) where c.isGap {
+            var holes = [start...(start + c.duration)]
+            for x in shots where x.to > start && x.from < start + c.duration { holes = holes.flatMap { Self.less($0, x.from...x.to) } }
+            for o in overlays.sorted(by: { ($0.lane ?? 0, $0.start) < ($1.lane ?? 0, $1.start) }) where !holes.isEmpty {
+                guard let n = isRigLayer(o, files, lanes), n != first else { continue }
+                for h in holes where min(h.upperBound, o.end) - max(h.lowerBound, o.start) > Self.rigMin {
+                    wants.append(RigShot(from: max(h.lowerBound, o.start), to: min(h.upperBound, o.end), camera: n))
+                }
+                holes = holes.flatMap { Self.less($0, o.start...o.end) }
+            }
+        }
+        if !wants.isEmpty { put(wants) }
     }
 
     /// One camera on its track over the stretches of the timeline, switched off (camera 1 is on).
@@ -124,12 +157,13 @@ extension Project {
             if let c = some[k].clip.rigPart(0, some[k + 1].start - some[k].start) { some[k].clip = c }
         }
         if n == 1 { return laySpine(some, long: spans.last?.to ?? 0) }
-        let top = overlays.compactMap(\.track).max() ?? -1
+        // (under pictures somebody already put over it there is no room, the camera goes above)
+        let taken = Set(overlays.compactMap(\.lane)), lane = taken.contains(n) ? taken.max()! + 1 : n
         for (c, start) in some {
             var c = c
             c.disabled = true
             var o = Overlay.of(c, at: start, canvas: canvas.aspect)
-            (o.lane, o.track) = (n, top + 1)
+            o.lane = lane
             overlays.append(o)
         }
         settleRows()
@@ -183,6 +217,78 @@ extension Project {
         }
     }
 
+    /// More cameras or microphones to a podcast that may be cut already: they play the same moments as what is there.
+    /// `parts`: all of it. A camera that has its place keeps it, the sounds are laid anew.
+    mutating func joinRig(_ parts: [Rig.Part], made: [String: Clip]) {
+        let was = Set(rig?.cameras ?? [])
+        rig?.parts = parts
+        let spans = rigSpans
+        guard !spans.isEmpty else { return layRig(parts, made: made) }
+        let files = Set(parts.map(\.file))
+        for k in clips.indices where files.contains(clips[k].mediaFile) { clips[k].volume = 0 }
+        for n in rig!.cameras where !was.contains(n) { layCamera(n, spans, made) }
+        rigSounds(spans)
+        coverRig()
+    }
+    /// The sounds of the podcast as `heard` of its parts says, as loud as each was.
+    private mutating func rigSounds(_ spans: [RigSpan]) {
+        let files = Set((rig?.parts ?? []).map(\.file)), was = Dictionary(audio.filter { files.contains($0.file) }.map { ($0.file, $0) }, uniquingKeysWith: { a, _ in a })
+        audio.removeAll { files.contains($0.file) }
+        laySounds(spans)
+        for k in audio.indices { if let w = was[audio[k].file] { (audio[k].volume, audio[k].speech) = (w.volume, w.speech) } }
+    }
+    /// This recording is heard, or not.
+    mutating func hear(_ file: String, _ on: Bool) {
+        guard let k = rig?.parts.firstIndex(where: { $0.file == file }), rig!.parts[k].heard != on else { return }
+        rig!.parts[k].heard = on
+        rigSounds(rigSpans)
+    }
+
+    // MARK: By hand
+
+    /// A recording that couldn't be laid by its sound, on a track of its own from `t` on, seen and heard: the person
+    /// moves it where it belongs.
+    mutating func tryOut(_ file: String, at t: Double, made: Clip?) {
+        guard let p = rig?.parts.first(where: { $0.file == file }), p.at == nil else { return }
+        guard !p.isMic else {
+            var a = AudioItem(file: p.file, name: p.name, sourceDuration: p.length, start: t, duration: p.length)
+            a.id = .made(from: p.file, "by hand")
+            a.lane = (audio.compactMap(\.lane).max() ?? 0) + 1
+            return audio.append(a)
+        }
+        var c = made ?? Clip(mediaFile: p.file, sourceDuration: p.length)
+        c.id = .made(from: p.file, "by hand")
+        var o = Overlay.of(c, at: t, canvas: canvas.aspect)
+        o.lane = max(1, overlays.compactMap(\.lane).max() ?? 1) + 1
+        overlays.append(o)
+        settleRows()
+    }
+    func isTriedOut(_ file: String) -> Bool { let id = UUID.made(from: file, "by hand"); return overlays.contains { $0.id == id } || audio.contains { $0.id == id } }
+    /// Where the common clock is at a time of the timeline.
+    func rigClock(_ t: Double) -> Double? { rigSpans.min { abs($0.from - t) - ($0.to > t && $0.from <= t ? 1e9 : 0) < abs($1.from - t) - ($1.to > t && $1.from <= t ? 1e9 : 0) }.map { $0.clock + t - $0.from } }
+    /// The second of the common clock a recording begins with where the person put it.
+    func triedOut(_ file: String) -> Double? {
+        let id = UUID.made(from: file, "by hand")
+        if let o = overlays.first(where: { $0.id == id }), let c = o.clip?.clip { return rigClock(o.start).map { $0 - c.inPoint } }
+        return audio.first { $0.id == id }.flatMap { a in rigClock(a.start).map { $0 - a.inPoint } }
+    }
+    /// It stays there: one of the cameras or microphones from now on.
+    mutating func settle(_ file: String, at: Double, rate: Double = 1, rests: [Double]? = nil, how: String = Rig.Part.hand, made: Clip?) {
+        let id = UUID.made(from: file, "by hand")
+        overlays.removeAll { $0.id == id }
+        audio.removeAll { $0.id == id }
+        guard var parts = rig?.parts, let k = parts.firstIndex(where: { $0.file == file }) else { return }
+        (parts[k].at, parts[k].rate, parts[k].how, parts[k].sure) = (at, rate, how, 1)
+        parts[k].rests = rests
+        parts[k].number = (parts.filter { $0.isMic == parts[k].isMic && $0.at != nil && $0.file != file }.map(\.number).max() ?? 0) + 1
+        if parts[k].isMic {
+            // (a microphone is what the podcast is recorded with: the sound of the cameras goes)
+            for j in parts.indices where !parts[j].isMic { parts[j].heard = false }
+            parts[k].heard = true
+        }
+        joinRig(parts, made: made.map { [file: $0] } ?? [:])
+    }
+
     /// The video lasts as long as the last camera or sound of it.
     private mutating func rigEnd(_ spans: [RigSpan]) {
         let end = spans.last?.to ?? 0, now = duration
@@ -204,12 +310,13 @@ extension Project {
     mutating func show(camera n: Int, _ r: ClosedRange<Double>) { show([RigShot(from: r.lowerBound, to: r.upperBound, camera: n)]) }
 
     /// The cameras as the list says; where it says nothing they stay.
-    mutating func show(_ list: [RigShot]) {
-        let files = cameraFiles, A = canvas.aspect
+    mutating func show(_ list: [RigShot]) { put(list); coverRig() }
+    private mutating func put(_ list: [RigShot]) {
+        let files = cameraFiles, lanes = rigLanes, A = canvas.aspect
         let list = list.map { RigShot(from: Self.tick($0.from), to: Self.tick($0.to), camera: $0.camera) }.filter { $0.length > Self.rigMin }.sorted { $0.from < $1.from }
         guard !list.isEmpty else { return }
         var rest: [Overlay] = [], rows: [Int: [Overlay]] = [:]
-        for o in overlays { if let n = isRigLayer(o, files) { rows[n, default: []].append(o) } else { rest.append(o) } }
+        for o in overlays { if let n = isRigLayer(o, files, lanes) { rows[n, default: []].append(o) } else { rest.append(o) } }
         for (n, row) in rows {
             var out: [Overlay] = [], k = 0
             for o in row.sorted(by: { $0.start < $1.start }) {
@@ -224,12 +331,15 @@ extension Project {
                 }
                 if o.end - cuts.last! > Self.rigMin { says.append(!o.isOff); cuts.append(o.end) } else { cuts[cuts.count - 1] = o.end }
                 guard cuts.count > 1 else { out.append(o); continue }
+                var named = false
                 for i in says.indices {
                     let off = !says[i], a = cuts[i], b = cuts[i + 1]
                     if i > 0, let l = out.last, l.isOff == off, abs(l.end - a) < Self.rigMin, let j = l.rigJoined(o, to: b, A) { out[out.count - 1] = j; continue }
                     if i == 0, let l = out.last, l.isOff == off, abs(l.end - a) < 1e-4, let j = l.rigJoined(o, to: b, A) { out[out.count - 1] = j; continue }
                     guard var x = says.count == 1 ? o : o.rigPart(a, b, A) else { continue }
-                    if i > 0 { x.id = .made(from: o.id.uuidString, "from", String(a)) }
+                    // (the first piece that stays its own keeps the name, whatever became of the start)
+                    if named { x.id = .made(from: o.id.uuidString, "from", String(a)) } else { x.id = o.id }
+                    named = true
                     x.rigOff(off)
                     out.append(x)
                 }
@@ -249,6 +359,30 @@ extension Project {
         if to > t { show(camera: before.camera, t...to) } else if to < t { show(camera: after.camera, to...t) }
     }
 
+    /// One row of clips, the camera that is seen, for a short clip out of the podcast. Its sounds stay on their tracks.
+    mutating func flattenRig() {
+        guard isRigged else { rig = nil; return }
+        let shots = rigShots, files = cameraFiles, lanes = rigLanes, starts = clipStarts, A = canvas.aspect
+        var some: [(clip: Clip, start: Double)] = []
+        for s in shots {
+            var here: [(Clip, Double)] = []
+            if s.camera == 1 { here = Array(zip(clips, starts)) } else {
+                here = overlays.filter { isRigLayer($0, files, lanes) == s.camera && $0.end > s.from && $0.start < s.to }.compactMap { o in o.asClip(canvas: A).map { ($0, o.start) } }
+            }
+            for (c, start) in here where !c.isGap && start < s.to - Self.rigMin && start + c.duration > s.from + Self.rigMin {
+                let a = max(s.from, start), b = min(s.to, start + c.duration)
+                guard var x = c.rigPart(a - start, b - start) else { continue }
+                if some.contains(where: { $0.clip.id == x.id }) { x.id = .made(from: x.id.uuidString, "seen", String(a)) }
+                x.disabled = nil
+                some.append((x, a))
+            }
+        }
+        some.sort { $0.start < $1.start }
+        overlays = overlays.filter { isRigLayer($0, files, lanes) == nil }
+        laySpine(some, long: duration)
+        rig = nil
+    }
+
     // MARK: Cutting everything at once
 
     /// Stretches of the timeline out of every track, and the rest closes up. Cameras, microphones, titles and captions
@@ -257,13 +391,17 @@ extension Project {
         let starts = clipStarts, long = duration
         // an edge a hair from a cut would leave a sliver there: it goes to the cut
         let cuts = starts + [long]
-        func near(_ t: Double) -> Double {
+        // (and what stays between two cuts for a frame or two is a flash, not a word)
+        func near(_ t: Double, _ way: Int) -> Double {
             var lo = 0, hi = cuts.count
             while lo < hi { let m = (lo + hi) / 2; if cuts[m] < t { lo = m + 1 } else { hi = m } }
-            for k in [lo - 1, lo] where cuts.indices.contains(k) && abs(cuts[k] - t) < Self.rigMin { return cuts[k] }
+            for k in [lo - 1, lo] where cuts.indices.contains(k) && abs(cuts[k] - t) < ((k < lo) == (way < 0) ? Self.sliver : Self.rigMin) { return cuts[k] }
             return Self.tick(t)
         }
-        let out = Cleaning.merged(list.map { near(max(0, $0.lowerBound))...near(max(0, min(long, $0.upperBound))) }).filter { $0.upperBound - $0.lowerBound > Self.rigMin }
+        var out: [ClosedRange<Double>] = []
+        for r in Cleaning.merged(list.map { r in let a = near(max(0, r.lowerBound), -1); return a...max(a, near(max(0, min(long, r.upperBound)), 1)) }) where r.upperBound - r.lowerBound > Self.rigMin {
+            if let l = out.last, r.lowerBound - l.upperBound < Self.sliver { out[out.count - 1] = l.lowerBound...r.upperBound } else { out.append(r) }
+        }
         guard !out.isEmpty else { return }
         let time = Closing(out), A = canvas.aspect
 
@@ -309,6 +447,36 @@ extension Project {
         }
         captionTracks = captionTracks.map { $0.without(time) }
         tidyRig()
+        noFlashes(at: out.map { time($0.lowerBound) })
+    }
+    private static let sliver = 0.07, flash = 0.4
+
+    /// A camera that is left for a blink next to a place where something was cut out gives way to the one before it.
+    private mutating func noFlashes(at places: [Double]) {
+        let shots = rigShots
+        guard shots.count > 1 else { return }
+        var wants: [RigShot] = [], k = 0, last = shots[0].camera
+        for (i, s) in shots.enumerated() {
+            while k < places.count, places[k] < s.from - 0.02 { k += 1 }
+            if s.length < Self.flash, k < places.count, places[k] < s.to + 0.02 {
+                let to = i > 0 ? last : shots[1].camera
+                if to != s.camera { wants.append(RigShot(from: s.from, to: s.to, camera: to)) }
+                last = to
+            } else { last = s.camera }
+        }
+        if !wants.isEmpty { show(wants) }
+    }
+
+    /// Where these pieces of cameras and microphones lie, when there is nothing else among them: to delete one and close
+    /// the gap is to cut that passage out of all of them.
+    func rigPlaces(_ ids: Set<UUID>) -> [ClosedRange<Double>]? {
+        guard isRigged, !ids.isEmpty else { return nil }
+        let files = Set(rig!.parts.filter { $0.at != nil }.map(\.file))
+        var out: [ClosedRange<Double>] = []
+        for (c, start) in zip(clips, clipStarts) where ids.contains(c.id) { out.append(start...(start + c.duration)) }
+        for o in overlays where ids.contains(o.id) { guard let f = o.clip?.clip.mediaFile, files.contains(f) else { return nil }; out.append(o.start...o.end) }
+        for a in audio where ids.contains(a.id) { guard files.contains(a.file) else { return nil }; out.append(a.start...a.end) }
+        return out.isEmpty ? nil : out
     }
 
     /// Only this part of the timeline stays.

@@ -227,7 +227,8 @@ extension Session {
     static func stretch(_ w: [CaptionWord], _ r: ClosedRange<Int>, end: Double) -> ClosedRange<Double> { Cleaning.stretch(w, r, end: end) }
     /// Stretches of the timeline out, the rest closes up (always: it is about the talk, not about places).
     func cutOut(_ list: [ClosedRange<Double>], _ what: String) {
-        guard let first = list.map(\.lowerBound).min() else { return }
+        guard let first = list.map(\.lowerBound).min(), !rigLocked() else { return }
+        if p.isRigged { change(what, at: first, settled: true) { $0.cutThrough(list) }; return }
         change(what, at: first) { p in
             let was = p
             p.cutOut(list)

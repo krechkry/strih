@@ -161,6 +161,7 @@ extension Project {
             if let i = clips.firstIndex(where: { $0.id == id }), clips[i].volume > 0.001 { clips[i].volume = v }
             if let i = audio.firstIndex(where: { $0.id == id }), audio[i].volume > 0.001 { audio[i].volume = v }
         }
+        level(ears: volumes)
         st.ducks = AutoMixPlan.ducks(st.sources, st.settings)
         autoMix = st
     }
@@ -168,9 +169,10 @@ extension Project {
     /// The mix was measured on other sounds than those that play now.
     var mixIsOld: Bool {
         guard let m = autoMix else { return false }
-        let now = AutoMixAnalyzer.inputs(self)
-        return now.count != m.sources.count || !now.allSatisfy { i in
-            m.sources.contains { $0.id == i.id && abs($0.span.start - i.timelineStart) < 0.01 && abs($0.span.end - i.timelineEnd) < 0.01 }
+        // (cutting doesn't change how loud a microphone is)
+        let now = mixInputs, mine = ears, was = Dictionary(m.sources.map { ($0.id, $0.span) }, uniquingKeysWith: { a, _ in a })
+        return now.count + mine.count != m.sources.count || !mine.allSatisfy { was[$0.id] != nil } || !now.allSatisfy { i in
+            was[i.id].map { abs($0.start - i.timelineStart) < 0.01 && abs($0.end - i.timelineEnd) < 0.01 } ?? false
         }
     }
 }

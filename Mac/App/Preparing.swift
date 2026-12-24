@@ -37,12 +37,19 @@ enum Preparing {
 
     static func take(_ shots: [Shot], ahead: Bool = true) { Ready.shared.want(files(shots), ahead: ahead) }
 
+    /// The cameras of a podcast saw and heard the same talk: it is enough to listen to what is heard of it.
+    static func worth(_ shots: [Shot], _ p: Project) -> [Shot] {
+        guard p.isPodcast, shots.filter({ $0.kind != .photo }).count > 1 else { return shots }
+        let heard = Set((p.rig?.parts ?? []).filter(\.heard).map(\.file))
+        return shots.filter { $0.kind == .photo || (heard.isEmpty ? $0.kind == .sound : heard.contains($0.file)) }
+    }
+
     /// What was left from the last time, the project worked on last comes first.
     private static func rest() {
         let desk = Desk.shared
-        if let s = desk.session { take(s.shots) }
+        if let s = desk.session { take(worth(s.shots, s.p)) }
         guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
-        for p in desk.store.projects() where p.modified > Date(timeIntervalSinceNow: -30 * 86_400) { take(ShotList.load(p.id).shots, ahead: false) }
+        for p in desk.store.projects() where p.modified > Date(timeIntervalSinceNow: -30 * 86_400) { take(worth(ShotList.load(p.id).shots, p), ahead: false) }
     }
 }
 
@@ -54,7 +61,7 @@ struct PreparingRow: View {
 
     var body: some View {
         _ = ready.done
-        let files = Preparing.files(s.shots)
+        let files = Preparing.files(Preparing.worth(s.shots, s.p))
         return Group {
             if ready.works, ready.part(files) != nil {
                 SwiftUI.TimelineView(.periodic(from: .now, by: 0.5)) { _ in

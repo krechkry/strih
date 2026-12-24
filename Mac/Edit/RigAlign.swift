@@ -12,7 +12,12 @@ enum RigAlign {
 
     typealias Line = Aligning.Line
 
-    static func align(_ files: [File], url: @escaping @Sendable (String) -> URL, say: @escaping @Sendable (Step) -> Void = { _ in }) async throws -> [Rig.Part] {
+    /// `known`: recordings that lie on the clock already, the others are laid to them (then all of them come back).
+    static func align(_ files: [File], known: [Rig.Part] = [], url: @escaping @Sendable (String) -> URL, say: @escaping @Sendable (Step) -> Void = { _ in }) async throws -> [Rig.Part] {
+        let old = Dictionary(known.compactMap { p in p.at.map { (p.file, Line(at: $0, slope: 1 / p.rate, sure: 1)) } }, uniquingKeysWith: { a, _ in a })
+        // (against two of the best of them, not against all: each is three hours)
+        let ground = known.filter { old[$0.file] != nil }.sorted { ($0.heard ? 1 : 0, $0.length) > ($1.heard ? 1 : 0, $1.length) }.prefix(2)
+        let files = ground.map { File(file: $0.file, name: $0.name, isSound: $0.isMic, length: $0.length) } + files.filter { old[$0.file] == nil }
         let all = max(1, files.reduce(0) { $0 + $1.length }), far = Far()
         var heard: [String: Aligning.Heard] = [:]
         // four at once: more only wait for the disk
@@ -30,8 +35,21 @@ enum RigAlign {
             while let (f, h) = try await g.next() { if let h, h.frames > 300 { heard[f] = h }; more() }
         }
         say(.laying(0, of: files.count))
-        let lines = try await lay(files, heard, url: url, say: say)
-        return parts(files, lines.lines, heard, how: lines.how)
+        let lines = try await lay(files, heard, old.filter { l in ground.contains { $0.file == l.key } }, url: url, say: say)
+        guard !old.isEmpty else { return parts(files, lines.lines, heard, how: lines.how) }
+        let new = files.filter { old[$0.file] == nil }
+        return joined(known, parts(new, lines.lines.filter { old[$0.key] == nil }, heard, how: lines.how, based: false))
+    }
+    /// The new ones after those that are there, with numbers of their own. The first microphone takes over the sound.
+    static func joined(_ known: [Rig.Part], _ new: [Rig.Part]) -> [Rig.Part] {
+        var known = known.filter { k in !new.contains { $0.file == k.file } }, new = new
+        for mic in [false, true] {
+            let most = known.filter { $0.isMic == mic && $0.at != nil }.map(\.number).max() ?? 0
+            for k in new.indices where new[k].isMic == mic { new[k].number += most }
+        }
+        for k in new.indices where !new[k].isMic { new[k].heard = false }
+        if new.contains(where: { $0.isMic && $0.heard && $0.at != nil }) { for k in known.indices where !known[k].isMic { known[k].heard = false } }
+        return known + new
     }
     /// How much of every file was heard.
     private final class Far: @unchecked Sendable {
@@ -40,41 +58,70 @@ enum RigAlign {
         func set(_ f: String, _ s: Double) -> Double { lock.lock(); defer { lock.unlock() }; by[f] = s; return by.values.reduce(0, +) }
     }
 
-    /// Every file on the clock of the longest one.
-    private static func lay(_ files: [File], _ heard: [String: Aligning.Heard], url: @escaping @Sendable (String) -> URL, say: @escaping @Sendable (Step) -> Void) async throws -> (lines: [String: Line], how: [String: String]) {
-        var lines: [String: Line] = [:], how: [String: String] = [:]
-        let some = files.filter { heard[$0.file] != nil }.sorted { rank($0) > rank($1) }
-        guard let first = some.first else { return follow(files, lines, how) }
-        lines[first.file] = Line(sure: 1)
-        how[first.file] = Rig.Part.sound
-        var left = Array(some.dropFirst()), grounds = [first], done = 1
-        // against the longest, then what is left against those that are laid already
-        while let ground = grounds.first, !left.isEmpty {
-            grounds.removeFirst()
-            let h = heard[ground.file]!, field = Aligning.Field(h), base = lines[ground.file]!
-            var found: [File] = []
-            try await withThrowingTaskGroup(of: (File, Line?).self) { g in
-                var next = left.makeIterator()
-                func more() {
-                    guard let f = next.next() else { return }
-                    let x = heard[f.file]!
-                    g.addTask(priority: .userInitiated) {
-                        guard let r = Aligning.rough(x, in: h, field: field) else { return (f, nil) }
-                        let l = try? await Aligning.fine(r, url(f.file), x, in: url(ground.file), h)
-                        try Task.checkCancellation()
-                        return (f, l)
+    /// Every file on one clock. Recordings that hear each other make a group, laid to its longest one.
+    private static func lay(_ files: [File], _ heard: [String: Aligning.Heard], _ known: [String: Line], url: @escaping @Sendable (String) -> URL, say: @escaping @Sendable (Step) -> Void) async throws -> (lines: [String: Line], how: [String: String]) {
+        var left = files.filter { heard[$0.file] != nil }.sorted { rank($0) > rank($1) }
+        var groups: [[String: Line]] = []
+        repeat {
+            var lines = known
+            if known.isEmpty {
+                guard let first = left.first else { break }
+                lines[first.file] = Line(sure: 1)
+            }
+            var grounds = left.filter { lines[$0.file] != nil }
+            left.removeAll { lines[$0.file] != nil }
+            // against the longest, then what is left against those that are laid already
+            while let ground = grounds.first, !left.isEmpty {
+                grounds.removeFirst()
+                let h = heard[ground.file]!, field = Aligning.Field(h), base = lines[ground.file]!
+                var found: [File] = []
+                try await withThrowingTaskGroup(of: (File, Line?).self) { g in
+                    var next = left.makeIterator()
+                    func more() {
+                        guard let f = next.next() else { return }
+                        let x = heard[f.file]!
+                        g.addTask(priority: .userInitiated) {
+                            guard let r = Aligning.rough(x, in: h, field: field) else { return (f, nil) }
+                            let l = try? await Aligning.fine(r, url(f.file), x, in: url(ground.file), h)
+                            try Task.checkCancellation()
+                            return (f, l)
+                        }
+                    }
+                    for _ in 0..<3 { more() }
+                    while let (f, l) = try await g.next() {
+                        if let l { lines[f.file] = l.then(base); found.append(f); say(.laying(files.count - left.count + found.count, of: files.count)) }
+                        more()
                     }
                 }
-                for _ in 0..<3 { more() }
-                while let (f, l) = try await g.next() {
-                    if let l { lines[f.file] = l.then(base); how[f.file] = Rig.Part.sound; found.append(f); done += 1; say(.laying(done, of: files.count)) }
-                    more()
-                }
+                left.removeAll { lines[$0.file] != nil }
+                grounds += found.sorted { rank($0) > rank($1) }
             }
-            left.removeAll { lines[$0.file] != nil }
-            grounds += found.sorted { rank($0) > rank($1) }
+            groups.append(lines)
+        } while known.isEmpty && !left.isEmpty
+        let lines = known.isEmpty ? inRow(groups, files) : groups.first ?? [:]
+        return follow(files, lines, lines.mapValues { _ in Rig.Part.sound })
+    }
+    /// The group most of the talk is in. Another one with a camera and somebody it agrees with is the same talk after a
+    /// break and goes on behind it. A recording that hears nobody belongs nowhere, however long it is.
+    static func inRow(_ groups: [[String: Line]], _ files: [File]) -> [String: Line] {
+        let by = Dictionary(files.map { ($0.file, $0) }, uniquingKeysWith: { a, _ in a })
+        func seen(_ g: [String: Line]) -> Bool { g.keys.contains { by[$0]?.isSound == false } }
+        func long(_ g: [String: Line]) -> Double { g.keys.reduce(0) { $0 + (by[$1]?.length ?? 0) } }
+        let some = groups.filter { $0.count > 1 && seen($0) }
+        guard some.count > 1 else { return some.first ?? groups.max { ($0.count > 1 ? 1 : 0, long($0)) < ($1.count > 1 ? 1 : 0, long($1)) } ?? [:] }
+        func when(_ g: [String: Line]) -> Date? { g.keys.compactMap { by[$0]?.taken }.min() }
+        func name(_ g: [String: Line]) -> String { g.keys.compactMap { by[$0] }.filter { !$0.isSound }.map(\.name).min { $0.localizedStandardCompare($1) == .orderedAscending } ?? "" }
+        let row = some.sorted { a, b in
+            if let x = when(a), let y = when(b), abs(x.timeIntervalSince(y)) > 1 { return x < y }
+            return name(a).localizedStandardCompare(name(b)) == .orderedAscending
         }
-        return follow(files, lines, how)
+        var out: [String: Line] = [:], end = 0.0
+        for (n, g) in row.enumerated() {
+            let from = g.values.map(\.at).min() ?? 0
+            for (f, l) in g { var l = l; if n > 0 { l.at += end - from }; out[f] = l }
+            end = out.map { f, l in l(by[f]?.length ?? 0) }.max() ?? end
+        }
+        return out
     }
     /// A recorder runs through, a camera is stopped: a sound a little shorter is still the better ground.
     private static func rank(_ f: File) -> Double { f.length * (f.isSound ? 1.25 : 1) }
@@ -128,7 +175,12 @@ enum RigAlign {
 
     // MARK: Who is who
 
-    static func parts(_ files: [File], _ lines: [String: Line], _ heard: [String: Aligning.Heard], how: [String: String]) -> [Rig.Part] {
+    static func parts(_ files: [File], _ lines: [String: Line], _ heard: [String: Aligning.Heard], how: [String: String], based: Bool = true) -> [Rig.Part] {
+        var lines = lines, how = how
+        // no camera heard what the microphones did: the podcast is what the longest one saw, the rest is for the person
+        if based, !files.contains(where: { !$0.isSound && lines[$0.file] != nil }), let c = files.filter({ !$0.isSound }).max(by: { $0.length < $1.length }) {
+            (lines, how) = ([c.file: Line(sure: 1)], [c.file: Rig.Part.sound])
+        }
         var out = files.map { f in
             var p = Rig.Part(file: f.file, name: f.name, length: f.length, isMic: f.isSound)
             if let l = lines[f.file] { (p.at, p.rate, p.sure, p.torn, p.how) = (l.at, 1 / l.slope, l.sure, l.torn, how[f.file]) } else { p.how = Rig.Part.lost }
@@ -137,7 +189,7 @@ enum RigAlign {
         // mixes a recorder made of its own tracks would be heard twice
         let tracked = Set(files.filter { $0.isSound && !isMix($0.name) && lines[$0.file] != nil }.map { stem($0.name) })
         for k in out.indices where out[k].isMic && out[k].at != nil { out[k].heard = !(isMix(out[k].name) && tracked.contains(stem(out[k].name))) }
-        if !out.contains(where: \.heard) {
+        if based, !out.contains(where: \.heard) {
             // no microphone: the camera that hears the talk best
             let cams = out.indices.filter { out[$0].at != nil && heard[out[$0].file] != nil }
             let groups = grouped(files.filter { f in cams.contains { out[$0].file == f.file } }, lines)
@@ -149,7 +201,7 @@ enum RigAlign {
             for (n, some) in by { for k in out.indices where some.contains(out[k].file) { out[k].number = n } }
         }
         // the clock runs as the sound that is heard does: it is never stretched, the pictures are
-        if let main = out.filter({ $0.heard && $0.at != nil }).max(by: { $0.length < $1.length }), let l = lines[main.file] {
+        if based, let main = out.filter({ $0.heard && $0.at != nil }).max(by: { $0.length < $1.length }), let l = lines[main.file] {
             for k in out.indices { if let x = lines[out[k].file] { let n = x.then(l.back); (out[k].at, out[k].rate) = (n.at, 1 / n.slope) } }
         }
         // a camera that cuts its recording loses nothing between the files: a hole of a frame there is a flash of another one
@@ -160,6 +212,7 @@ enum RigAlign {
                 if gap > 0, gap < 0.05 { out[b].at = out[a].end! }
             }
         }
+        for k in out.indices where out[k].at != nil { out[k].rests = heard[out[k].file].flatMap { rests($0, out[k].rate) } }
         return out.sorted { a, b in
             if a.isMic != b.isMic { return b.isMic }
             if (a.at == nil) != (b.at == nil) { return b.at == nil }
@@ -167,6 +220,20 @@ enum RigAlign {
         }
     }
     private static func isMix(_ name: String) -> Bool { name.lowercased().range(of: "([ _-](lr|mix|ms|xy|st)|mix)$", options: .regularExpression) != nil }
+
+    /// Where a clock that runs wrong can be put right: the quietest tenth of a second around every place it is needed at.
+    static func rests(_ h: Aligning.Heard, _ rate: Double) -> [Double]? {
+        let drift = abs(rate - 1), long = Double(h.levels.count) / 10
+        guard drift * long > RigSound.slip else { return nil }
+        let every = RigSound.slip / drift, reach = min(every * 0.45, 20)
+        var out: [Double] = [], t = every / 2
+        while t < long - 1 {
+            let a = max(1, Int((t - reach) * 10)), b = min(h.levels.count - 2, Int((t + reach) * 10))
+            if a <= b, let k = (a...b).min(by: { h.levels[$0] < h.levels[$1] }) { out.append((Double(k) + 0.5) / 10) }
+            t += every
+        }
+        return out
+    }
 
     /// How far the talk stands out of the noise, in dB.
     static func clear(_ h: Aligning.Heard) -> Double {
@@ -193,5 +260,18 @@ enum RigAlign {
             return a.files[0].name.localizedStandardCompare(b.files[0].name) == .orderedAscending
         }
         return Dictionary(uniqueKeysWithValues: some.enumerated().map { ($0.offset + 1, $0.element.files.map(\.file)) })
+    }
+}
+
+extension RigAlign {
+    /// A recording the person put at `at` to the exact place by its sound. nil: the sound says nothing there.
+    static func nudge(_ p: Rig.Part, at: Double, to ground: Rig.Part, url: @escaping @Sendable (String) -> URL) async -> (at: Double, rate: Double, rests: [Double]?)? {
+        guard let a = try? await Aligning.listen(url(ground.file)), let b = try? await Aligning.listen(url(p.file)) else { return nil }
+        let base = Line(at: ground.at ?? 0, slope: 1 / ground.rate)
+        // where the hand put it, as a line on the ground
+        let hand = Line(at: at, slope: 1).then(base.back)
+        guard let l = try? await Aligning.fine(hand, url(p.file), b, in: url(ground.file), a) else { return nil }
+        let n = l.then(base)
+        return abs(n.at - at) < 0.2 ? (n.at, 1 / n.slope, rests(b, 1 / n.slope)) : nil
     }
 }

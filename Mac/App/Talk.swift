@@ -375,14 +375,14 @@ extension Session {
                 var q = was
                 q.id = UUID()
                 q.name = k.name
-                q.rig = nil   // a short clip is no podcast any more
                 q.created = Date()
                 q.modified = Date()
                 do {
-                    try q.edit { p in
+                    try q.edit(settled: was.isRigged) { p in
                         p.canvas = Canvas(ratioW: 9, ratioH: 16)
-                        p.leave(only: k.from...k.to)
+                        if p.isRigged { p.leaveRig(only: k.from...k.to); p.flattenRig() } else { p.leave(only: k.from...k.to) }
                     }
+                    q.rig = nil   // a short clip is no podcast any more
                     try q.edit(still: true) { p in
                         for i in p.captionTracks.indices { p.captionTracks[i].disabled = nil; p.captionTracks[i].dress(t, tall: true) }
                     }

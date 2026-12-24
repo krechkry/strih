@@ -34,19 +34,21 @@ struct Rig: Codable, Hashable {
         var heard = false
         /// It was stopped and went on in one file: only a part of it lies right.
         var torn = false
+        /// Quiet moments of it, in its own seconds: there a clock that runs wrong is put right by a hair, so nobody hears it.
+        var rests: [Double]?
         /// Everybody is in the picture.
         var wide = false
         /// The voice this camera or microphone belongs to.
         var voice: String?
 
         /// By its sound; the same recorder as one that was found; right after another file of the same camera; by hand;
-        /// nothing was found.
-        static let sound = "sound", same = "same", next = "next", hand = "hand", lost = "lost"
+        /// nothing was found; the person doesn't want it in the podcast.
+        static let sound = "sound", same = "same", next = "next", hand = "hand", lost = "lost", aside = "aside"
 
         init(file: String, name: String, length: Double, isMic: Bool = false, number: Int = 1) {
             (self.file, self.name, self.length, self.isMic, self.number) = (file, name, length, isMic, number)
         }
-        enum CodingKeys: String, CodingKey { case extra, file, name, length, isMic, number, at, rate, how, sure, heard, torn, wide, voice }
+        enum CodingKeys: String, CodingKey { case extra, file, name, length, isMic, number, at, rate, how, sure, heard, torn, rests, wide, voice }
         init(from d: Decoder) throws {
             let c = try d.container(keyedBy: CodingKeys.self)
             file = try c.decode(String.self, forKey: .file)
@@ -60,6 +62,7 @@ struct Rig: Codable, Hashable {
             sure = try c.decodeIfPresent(Double.self, forKey: .sure) ?? 0
             heard = try c.decodeIfPresent(Bool.self, forKey: .heard) ?? false
             torn = try c.decodeIfPresent(Bool.self, forKey: .torn) ?? false
+            rests = try c.decodeIfPresent([Double].self, forKey: .rests)
             wide = try c.decodeIfPresent(Bool.self, forKey: .wide) ?? false
             voice = try c.decodeIfPresent(String.self, forKey: .voice)
             extra = try c.decode(Extra.self, forKey: .extra)

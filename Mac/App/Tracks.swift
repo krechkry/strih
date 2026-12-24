@@ -443,6 +443,7 @@ extension Project {
     /// Things out of any track. `close`: what comes after moves up, otherwise their places stay empty. An empty place
     /// itself always closes. `alone`: only on their own tracks.
     mutating func takeOut(_ ids: Set<UUID>, close: Bool, alone: Bool = false) {
+        if close, !alone, let gone = rigPlaces(ids) { return cutThrough(gone) }
         let was = self, pic = picture, ear = soundLanes
         var shut: [(step: Step, from: Double)] = []
         func add(_ r: ClosedRange<Double>, _ lane: Int, _ sound: Bool = false) {
@@ -472,6 +473,7 @@ extension Project {
 
     /// A stretch of the timeline out of every track that isn't locked, pictures and sounds.
     mutating func takeOut(_ r: ClosedRange<Double>, close: Bool) {
+        if close, isRigged { return cutThrough([r]) }
         let was = picture, A = canvas.aspect, length = r.upperBound - r.lowerBound, ear = soundLanes
         var pic = was
         for l in was.lanes.keys where !lockedLane(l) {
@@ -542,6 +544,10 @@ extension Project {
     /// The cut between two moves, nothing else does.
     mutating func moveCut(_ a: UUID, _ b: UUID, by dt: Double) {
         if index(a) != nil, index(b) != nil { return roll(a, b, by: dt) }
+        // between two cameras the edge lies on more tracks, all of it moves
+        if isRigged, rigCamera(a) != nil, rigCamera(a) == rigCamera(b), let y = overlays.first(where: { $0.id == b }), overlays.first(where: { $0.id == a })?.isOff != y.isOff {
+            return moveSwitch(at: y.start, to: y.start + cutRange(a, b).clamp(dt))
+        }
         var pic = picture
         let d = cutRange(a, b).clamp(dt), A = canvas.aspect
         guard abs(d) > 1e-6, let (lane, x) = pic.find(a), let (l, y) = pic.find(b), l == lane else { return }

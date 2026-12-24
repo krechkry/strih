@@ -769,7 +769,7 @@ enum Mixing {
     static func measure(_ p: Project, _ settings: AutoMixSettings, background: Set<UUID>, spoken: [Spoken]) async throws -> AutoMixState {
         await SpeechCleanup.shared.prepare(p)
         var sources: [AutoMixSource] = []
-        for i in AutoMixAnalyzer.inputs(p) {
+        for i in p.mixInputs {
             let key = "\(i.url.path)|\(i.sourceStart.short)|\(i.sourceEnd.short)|\((i.timelineEnd - i.timelineStart).short)"
             guard var s = heard[key] else {
                 guard let s = await AutoMixAnalyzer.measure(i) else { continue }
@@ -780,6 +780,7 @@ enum Mixing {
             s.id = i.id
             sources.append(sorted(s, i))
         }
+        for e in p.ears { if let s = await measure(e, in: p) { sources.append(s) } }
         guard !sources.isEmpty else { throw EditError("there is no sound to mix yet") }
 
         /// The measured sound at its place now.

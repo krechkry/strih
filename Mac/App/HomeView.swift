@@ -300,7 +300,11 @@ struct AskCard: View {
     static func offered(_ urls: [URL], length: Double) -> [Start] {
         let film = urls.contains { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .audio) != true }
         guard film else { return [.blank] }
-        if urls.count > 1 { return [.reel, .vlog, .blank] }
+        if urls.count > 1 {
+            // (footage with a recording of its own beside it is a talk somebody had microphones for)
+            let sound = urls.contains { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .audio) == true }
+            return sound && urls.count < 12 ? [.podcast, .reel, .vlog, .blank] : [.reel, .vlog, .podcast, .blank]
+        }
         // a long one is a talk: a reel of half a minute from its middle would be nonsense
         if length >= 480 { return [.podcast, .talk, .captions, .blank] }
         return length >= 150 ? [.captions, .podcast, .talk, .blank] : [.captions, .reel, .blank]
@@ -316,7 +320,7 @@ struct AskCard: View {
         }
     }
     var body: some View {
-        Card(width: urls.count == 1 ? 900 : 760) { desk.asked = nil } content: {
+        Card(width: 900) { desk.asked = nil } content: {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(spacing: 16) {
                     if let picture { Image(nsImage: picture).resizable().aspectRatio(contentMode: .fill).frame(width: 108, height: 62).clipShape(RoundedRectangle(cornerRadius: 8)) }

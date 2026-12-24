@@ -146,6 +146,7 @@ extension Session {
             return transition(nil, at: id)
         }
         guard let ids = free(picked), !ids.isEmpty else { return }
+        if close ?? closeGaps, rigLocked() { return }
         let c = close ?? closeGaps, first = p.picture.all.filter { ids.contains($0.id) }.map(\.start).min()
         arrange(L("Delete", "Smazat"), at: c ? first.map { min($0, stage.time) } : nil) { $0.takeOut(ids, close: c) }
         picked = []
@@ -153,6 +154,7 @@ extension Session {
 
     func removeRange(_ r: ClosedRange<Double>, close: Bool? = nil) {
         let c = close ?? closeGaps
+        if c, rigLocked() { return }
         arrange(L("Delete a part", "Smazat úsek"), at: r.lowerBound) { $0.takeOut(r, close: c) }
         range = nil
     }
@@ -292,6 +294,7 @@ extension Session {
 
     func toggleOff() {
         guard pickedCut == nil, let ids = free(picked.isEmpty ? Set([p.clip(seenAt: stage.time, off: true)?.clip.id].compactMap { $0 }) : picked), !ids.isEmpty else { return }
+        if switchCameras(ids) { return }
         let on = p.clips.contains { ids.contains($0.id) && !$0.isOff } || p.overlays.contains { ids.contains($0.id) && !$0.isOff } || p.audio.contains { ids.contains($0.id) && !$0.isOff }
             || p.captionTracks.contains { $0.cues.contains { ids.contains($0.id) && $0.disabled != true } }
         let v: Bool? = on ? true : nil

@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import Bombocut
 
@@ -152,6 +153,205 @@ final class RigTests: XCTestCase {
         XCTAssertEqual([m["C0001"]!.at, m["C0002"]!.at, m["C0003"]!.at], [0, 100, 200])
         // a film nobody knows anything about stays where it is
         XCTAssertNil(RigAlign.follow(files + [f("IMG_1", 50, 9000)], lines, [:]).lines["IMG_1"])
+    }
+
+    /// The longest recording is of something else, and the talk went on after a break: neither may lose the podcast.
+    func testStrangersAndABreak() {
+        func f(_ n: String, _ l: Double, _ t: Double, sound: Bool = false) -> RigAlign.File { .init(file: n, name: n, isSound: sound, length: l, aspect: sound ? nil : 1.78, taken: Date(timeIntervalSince1970: t)) }
+        let files = [f("other", 9000, 0), f("a1", 600, 100), f("m1", 700, 90, sound: true), f("a2", 500, 5000), f("b2", 520, 5001), f("m2", 540, 4990, sound: true), f("song", 5000, 0, sound: true)]
+        let one: [String: Aligning.Line] = ["m1": .init(sure: 1), "a1": .init(at: 20, sure: 1)], two: [String: Aligning.Line] = ["m2": .init(sure: 1), "a2": .init(at: 10, sure: 1), "b2": .init(at: 11, sure: 1)]
+        let l = RigAlign.inRow([["other": .init(sure: 1)], ["song": .init(sure: 1)], two, one], files)
+        XCTAssertEqual(Set(l.keys), ["m1", "a1", "m2", "a2", "b2"])
+        XCTAssertEqual(l["m2"]!.at, 700, accuracy: 0.001)
+        XCTAssertEqual(l["b2"]!.at - l["a2"]!.at, 1, accuracy: 0.001)
+        XCTAssertEqual(Set(RigAlign.inRow([["other": .init(sure: 1)], one], files).keys), ["m1", "a1"])
+        // nobody hears anybody: the longest is something to begin with
+        XCTAssertEqual(Set(RigAlign.inRow([["a1": .init(sure: 1)], ["other": .init(sure: 1)]], files).keys), ["other"])
+    }
+
+    /// A wrong clock is put right where it is quiet, often enough, and every stretch is right in its middle.
+    func testQuietMoments() {
+        var h = Aligning.Heard()
+        for k in 0..<36_000 { h.levels.append(k % 73 == 40 ? -60 : Float(k % 7) - 20) }
+        let r = RigAlign.rests(h, 1.00005)!
+        XCTAssertEqual(r.count, 36)
+        XCTAssertTrue(r.allSatisfy { Int($0 * 10) % 73 == 40 })
+        XCTAssertNil(RigAlign.rests(h, 1.000001), "3.6 ms in an hour is nothing")
+        var a = AudioItem(file: "m", name: "m", sourceDuration: 3600, start: 10, duration: 3000)
+        (a.inPoint, a.speed) = (100, 1.00005)
+        let bits = RigSound.bits(a, r)
+        XCTAssertGreaterThan(bits.count, 25)
+        XCTAssertEqual(bits.first!.start, 10)
+        XCTAssertEqual(bits.last!.end, 3010, accuracy: 1e-6)
+        for b in bits {
+            for t in [b.start, b.end] {
+                let plays = b.inPoint + t - b.start, should = 100 + (t - 10) * 1.00005
+                XCTAssertEqual(plays, should, accuracy: 0.005)
+            }
+        }
+        XCTAssertEqual(RigSound.bits(a, []).count, 1)
+        a.speed = 1
+        XCTAssertEqual(RigSound.bits(a, r), [.init(start: 10, end: 3010, inPoint: 100, up: true, down: true)])
+    }
+
+    /// Another camera and a microphone come when the podcast is cut already.
+    func testMoreOfThemLater() {
+        let all = Self.parts(), first = all.filter { ["c1", "m1"].contains($0.file) }
+        var p = Project(name: "")
+        p.layRig(first, made: [:])
+        p.cutThrough([10...20, 100...130])
+        let long = p.duration
+        p.joinRig(all, made: [:])
+        XCTAssertEqual(p.duration, long, accuracy: 0.001)
+        XCTAssertEqual(p.rig?.cameras, [1, 2, 3])
+        XCTAssertEqual(p.rigShots.map(\.camera), [1])
+        XCTAssertEqual(Set(p.audio.map(\.file)), ["m1", "m2"])
+        check(p)
+        // one of them is muted, the cuts stay
+        p.hear("m2", false)
+        XCTAssertEqual(Set(p.audio.map(\.file)), ["m1"])
+        XCTAssertEqual(p.audio.count, 3)
+        check(p)
+    }
+
+    func testByHand() {
+        var parts = Self.parts()
+        let k = parts.firstIndex { $0.file == "c2" }!
+        (parts[k].at, parts[k].how) = (nil, Rig.Part.lost)
+        var p = Project(name: "")
+        p.layRig(parts, made: [:])
+        p.cutThrough([10...20])
+        XCTAssertFalse(p.isTriedOut("c2"))
+        p.tryOut("c2", at: 50, made: nil)
+        XCTAssertTrue(p.isTriedOut("c2"))
+        let i = p.overlays.firstIndex { $0.clip?.clip.mediaFile == "c2" }!
+        XCTAssertFalse(p.overlays[i].isOff, "it has to be seen while it is moved")
+        p.overlays[i].start = 30
+        // thirty seconds in, ten of them cut out before it
+        XCTAssertEqual(p.triedOut("c2")!, 40, accuracy: 0.001)
+        p.settle("c2", at: 40, made: nil)
+        XCTAssertFalse(p.isTriedOut("c2"))
+        XCTAssertEqual(p.rig?.parts.first { $0.file == "c2" }?.at, 40)
+        XCTAssertEqual(p.rig?.cameras.count, 3)
+        check(p)
+    }
+
+    /// Camera 1 stopped in the middle: the other one is seen there, also after camera 1 was asked for.
+    func testNothingIsBlackWhileSomebodyFilms() {
+        var parts = Self.parts()
+        parts[0].length = 300
+        var p = Project(name: "")
+        p.layRig(parts, made: [:])
+        XCTAssertEqual(p.rigShots.map(\.camera), [1, 2, 3])
+        XCTAssertEqual(p.rigShots.last!.to, 600, accuracy: 0.01)
+        p.show(camera: 1, 200...400)
+        XCTAssertEqual(p.rigShots.map(\.camera), [1, 2, 3])
+        check(p)
+    }
+
+    /// Cutting never leaves a camera for a blink, nor two frames between two cuts.
+    func testCutsLeaveNoFlashes() {
+        var p = Self.project()
+        p.show(camera: 2, 100...110)
+        p.show(camera: 3, 110...130)
+        p.cutThrough([100.2...109.95])
+        XCTAssertEqual(p.rigShots.map(\.camera), [1, 3, 1])
+        XCTAssertEqual(p.rigShots[1].from, 100.25, accuracy: 0.001)
+        check(p)
+        let n = p.clips.count
+        p.cutThrough([200...210, 210.04...220])
+        XCTAssertEqual(p.clips.count, n + 1)
+        p.cutThrough([190...199.96])
+        XCTAssertEqual(p.clips.count, n + 1)
+        check(p)
+        // a quick change somebody made stays when something else is cut
+        p.show(camera: 2, 300...300.3)
+        p.cutThrough([400...410])
+        XCTAssertEqual(p.rigShots.filter { $0.camera == 2 }.count, 1)
+    }
+
+    /// A short clip out of the podcast: one row of pictures, the sound under it.
+    func testAClipOutOfIt() {
+        var p = Self.project()
+        p.show(camera: 2, 100...110)
+        p.show(camera: 3, 110...120)
+        p.leaveRig(only: 95...125)
+        p.flattenRig()
+        XCTAssertNil(p.rig)
+        XCTAssertTrue(p.overlays.isEmpty)
+        XCTAssertEqual(p.clips.map(\.mediaFile), ["c1", "c2", "c3a", "c1"])
+        XCTAssertEqual(p.clips.map(\.duration).reduce(0, +), 30, accuracy: 0.001)
+        XCTAssertEqual(Set(p.clips.map(\.id)).count, 4)
+        XCTAssertTrue(p.clips.allSatisfy { !$0.isOff })
+        XCTAssertEqual(p.audio.map(\.duration), [30, 30])
+    }
+
+    /// A sound file with a short click at every whole second and a half of the common clock.
+    private func clicks(_ part: Rig.Part) throws {
+        let rate = 16_000.0, n = Int(part.length * rate), url = Paths.mediaURL(part.file)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!, b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(n))!
+        b.frameLength = AVAudioFrameCount(n)
+        let x = b.floatChannelData![0]
+        for i in 0..<n { x[i] = 0 }
+        for c in Int(part.at!)...Int(part.end!) {
+            let at = Int(part.own(Double(c) + 0.5) * rate)
+            for i in 0..<24 where at + i >= 0 && at + i < n { x[at + i] = i % 2 == 0 ? 0.8 : -0.8 }
+        }
+        let f = try AVAudioFile(forWriting: url, settings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16])
+        try f.write(from: b)
+    }
+    /// When something clicks in the finished sound.
+    private func heard(_ p: Project) async throws -> (at: [Double], tracks: Int) {
+        let b = try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 320, height: 180), fps: 25)
+        let sounds = try await b.composition.loadTracks(withMediaType: .audio), r = try AVAssetReader(asset: b.composition)
+        let o = AVAssetReaderAudioMixOutput(audioTracks: sounds, audioSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 48_000, AVNumberOfChannelsKey: 1,
+                                                                                  AVLinearPCMBitDepthKey: 32, AVLinearPCMIsFloatKey: true, AVLinearPCMIsNonInterleaved: false])
+        o.audioMix = b.audioMix
+        r.add(o)
+        XCTAssertTrue(r.startReading())
+        var out: [Double] = [], n = 0
+        while let s = o.copyNextSampleBuffer() {
+            guard let d = CMSampleBufferGetDataBuffer(s) else { continue }
+            var some = [Float](repeating: 0, count: CMBlockBufferGetDataLength(d) / 4)
+            CMBlockBufferCopyDataBytes(d, atOffset: 0, dataLength: some.count * 4, destination: &some)
+            for v in some { if abs(v) > 0.25, Double(n) / 48_000 - (out.last ?? -1) > 0.02 { out.append(Double(n) / 48_000) }; n += 1 }
+        }
+        XCTAssertEqual(r.status, .completed)
+        return (out, sounds.count)
+    }
+
+    /// Hundreds of pieces of two microphones, one with a clock that runs wrong: heard where they belong, from one track each.
+    func testTheSoundOfHundredsOfPieces() async throws {
+        let id = UUID().uuidString
+        var parts: [Rig.Part] = []
+        for (k, ppm) in [0.0, 200].enumerated() {
+            var p = Rig.Part(file: "rig-\(id)-\(k).caf", name: "M\(k)", length: 300, isMic: true, number: k + 1)
+            (p.at, p.rate, p.heard) = (k == 0 ? 0 : -3.2, 1 + ppm / 1e6, true)
+            if ppm > 0 { p.rests = stride(from: 13.0, to: 290, by: 25).map { p.own($0) } }   // (between the clicks)
+            try clicks(p)
+            parts.append(p)
+        }
+        defer { for p in parts { try? FileManager.default.removeItem(at: Paths.mediaURL(p.file)) } }
+        var p = Project(name: "")
+        p.canvas = Canvas(ratioW: 16, ratioH: 9)
+        p.rig = Rig(Rig.podcast, parts)
+        p.clips = [.rigHole(290, "all")]
+        p.laySounds([.init(from: 0, to: 290, clock: 0)])
+        for cut in [false, true] {
+            if cut { p.cutThrough((0..<140).map { Double($0) * 2 + 0.7...Double($0) * 2 + 1.1 }) }   // between the clicks
+            for only in 0...1 {
+                var q = p
+                for k in q.audio.indices where q.audio[k].file != parts[only].file { q.audio[k].disabled = true }
+                let (at, tracks) = try await heard(q)
+                XCTAssertEqual(tracks, 1)
+                let want = q.rigSpans.flatMap { s in (0..<290).map { Double($0) + 0.5 }.filter { $0 > s.clock && $0 < s.clock + s.length }.map { s.from + $0 - s.clock } }
+                XCTAssertEqual(at.count, want.count)
+                let off = zip(at, want).map { abs($0 - $1) }.max() ?? 1
+                print("BENCH pieces \(q.audio.filter { !$0.isOff }.count) microphone \(only) off \(off * 1000) ms")
+                XCTAssertLessThan(off, only == 0 ? 0.0005 : 0.003)   // (a wrong clock is put right every 5 ms)
+            }
+        }
     }
 }
 
