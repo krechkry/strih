@@ -383,7 +383,7 @@ extension Activity {
         case "look", "projects", "library": L("Looking at the project", "Dívá se na projekt")
         case "words", "listen": L("Reading what is said", "Čte, co se říká")
         case "frames": L("Looking at the picture", "Prohlíží si obraz")
-        case "footage", "storyboard": L("Going through the footage", "Prochází záběry")
+        case "footage", "storyboard", "takes": L("Going through the footage", "Prochází záběry")
         case "start": L("Starting projects", "Zakládá projekty")
         case "check": L("Checking the result", "Kontroluje výsledek")
         case "export": L("Making the video file", "Dělá hotové video")

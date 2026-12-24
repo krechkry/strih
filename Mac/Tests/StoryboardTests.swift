@@ -5,6 +5,42 @@ import XCTest
 /// Footage at a glance: where the picture changes, what is measured about a voice, and what a model gets to see.
 @MainActor
 final class StoryboardTests: XCTestCase {
+    /// All tries at a sentence together, also given up ones and heard a little differently, and nothing that only sounds alike.
+    func testTheSameSentenceSaidAgain() {
+        func spoken(_ t: String, _ start: Double = 0) -> [Spoken.Word] {
+            var at = start
+            return t.components(separatedBy: " ").compactMap { w in
+                guard w != "|" else { at += 2; return nil }
+                defer { at += 0.4 }
+                return Spoken.Word(text: w, from: at, to: at + 0.3)
+            }
+        }
+        let a = spoken("Dneska vám ukážu tři nové efekty. | Ehm dneska vám ukážu | Dneska vám ukážeme tři nové efekty. Začneme tím prvním, který je nejlepší. | A pak uvidíme.")
+        let b = spoken("Dneska vám ukážu tři nové efekty. Začneme tím prvním, který je nejlepší. | To je dneska všechno, mějte se hezky.")
+        let g = Takes.find([a, b])
+        func said(_ t: Takes.Take) -> String { [a, b][t.file][t.words].map(\.text).joined(separator: " ") }
+        XCTAssertEqual(g.count, 2, "\(g.map { $0.map(said) })")
+        XCTAssertEqual(g[0].map(said), ["Dneska vám ukážu tři nové efekty.", "Ehm dneska vám ukážu", "Dneska vám ukážeme tři nové efekty.", "Dneska vám ukážu tři nové efekty."])
+        XCTAssertEqual(g[0].map(\.part), [1, 0.5, 1, 1])
+        XCTAssertEqual(g[1].map(said), ["Začneme tím prvním, který je nejlepší.", "Začneme tím prvním, který je nejlepší."])
+        // two sentences always said together are one take
+        let c = Takes.find([b, b])
+        XCTAssertEqual(c.map(\.count), [2, 2])
+        XCTAssertEqual(c[0][0].words, 0..<12)
+        XCTAssertTrue(Takes.find([spoken("Já si myslím, že to je dobře. | A já si myslím, že ne. | Co si o tom myslíš ty? | Nic není lepší než dobrá káva ráno.")]).isEmpty)
+        XCTAssertTrue(Takes.find([[], []]).isEmpty)
+
+        // two hours of talking don't take long
+        let some = ["město", "řeka", "kamera", "světlo", "práce", "škola", "večer", "hudba", "kuchyně", "zahrada", "cesta", "obraz", "přítel", "jídlo", "víno", "tráva", "strom", "okno", "dveře", "stůl"]
+        var seed: UInt64 = 7
+        func random() -> Int { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int(seed >> 33) % some.count }
+        let long = spoken((0..<1600).map { _ in (0..<9).map { _ in some[random()] }.joined(separator: " ") + "." }.joined(separator: " "))
+        let start = Date()
+        _ = Takes.find([long])
+        XCTAssertLessThan(Date().timeIntervalSince(start), 12)
+        print("takes of \(long.count) words: \(Date().timeIntervalSince(start)) s")
+    }
+
     /// Where somebody is met, and where a name is said or written. Never whose face it is.
     func testWhereANameComesFrom() throws {
         func spoken(_ t: String) -> [Spoken.Word] { t.components(separatedBy: " ").enumerated().map { Spoken.Word(text: $1, from: Double($0) * 0.4 + 2, to: Double($0) * 0.4 + 2.3) } }

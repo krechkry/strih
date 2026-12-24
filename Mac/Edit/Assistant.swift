@@ -219,6 +219,13 @@ final class Assistant {
                 let note = left.map { "NOTE: only a part of the transcript, \($0). The word numbers will change then\n" } ?? ""
                 return .text(note + (args["sentences"] as? Bool == true ? try Papers.sentences(doc, src, from: a, to: b) : try await Self.words(doc, src, from: a, to: b)))
             },
+            BomboTool(name: "takes", title: "Find repeated takes",
+                      description: "The same sentence said more times, anywhere in the footage: all tries next to each other with word numbers and times, whether it is whole, pauses and fillers in it, how it is said against the rest. Use it before you cut somebody who talks to the camera, so every sentence is in the video once.",
+                      schema: Self.object(["project": Self.prop("string", "Project id or name, from projects."),
+                                           "folder": Self.prop("string", "Instead of a project: a folder of footage, its path or name."),
+                                           "src": ["type": "array", "items": ["type": "string"], "description": "Only these files (A1; in a folder their names)."]]), readOnly: true) { [self] args in
+                .text(try await takes(args))
+            },
             BomboTool(name: "frames", title: "Look at the picture",
                       description: "One image with up to 20 frames of the video at these timeline times, as it would be exported, with captions and effects. With proposal: as it would be with it. With src: raw footage instead, up to 24 pictures, from one file at these seconds of it, or one from the best moment of each file. Look at both sides of a cut, and at footage before you use it.",
                       schema: Self.object(["project": project, "at": ["type": "array", "items": ["type": "number"], "description": "Seconds on the timeline (with src: in the footage)."],
@@ -373,14 +380,13 @@ final class Assistant {
             + now.map { s in Footage.known(s).map { $0.text(s.name, words: now.count > 30 ? 12 : 40) } ?? "\(s.name) \(s.title ?? "")  not measured yet" }).joined(separator: "\n")
     }
 
-    /// Footage as pictures with text. Somebody allowed to read only the text gets it without the pictures.
-    func storyboard(_ args: [String: Any]) async throws -> ToolOutput {
-        var list: [Overview.Shown] = [], title = "", notes: [String] = [], see = Access.See.frames, to: URL?
-        let src = args["src"] as? [String] ?? (args["src"] as? String).map { [$0] }
+    /// Footage of a project or of a folder, all or some, ready to be shown.
+    private func shown(_ args: [String: Any]) async throws -> (list: [Overview.Shown], title: String, to: URL, see: Access.See, notes: [String]) {
+        var list: [Overview.Shown] = [], title = "", notes: [String] = [], see = Access.See.frames
+        let to: URL, src = args["src"] as? [String] ?? (args["src"] as? String).map { [$0] }
         if args["project"] != nil {
             var doc = try await copy(args)
             see = try find(args, see: .text).1.see
-            if args["timeline"] as? Bool == true { return try await timeline(doc, see) }
             let files = try src?.map { try doc.file($0) } ?? Self.offered(doc)
             guard !files.isEmpty else { throw EditError("there is no footage in this project yet. The person drops it into the window") }
             let left = await Ready.shared.wait(files, Patience.limit * 0.7)
@@ -393,9 +399,22 @@ final class Assistant {
             for x in try await Footage.look(at: u, progress: files) where src?.contains(x.file.name) ?? true { list.append(await Overview.shown(x)) }
             (title, to) = (u.lastPathComponent, u.appendingPathComponent(Delivery.folderName, isDirectory: true))
         }
-        let meter = Patience.meter, tell: (Double, String) -> Void = { meter?.tell($0, $1) }
         guard !list.isEmpty else { throw EditError(notes.first ?? "there is no such footage, see look or footage") }
-        if args["save"] as? Bool == true, let to {
+        return (list, title, to, see, notes)
+    }
+
+    /// The same sentence said more times.
+    func takes(_ args: [String: Any]) async throws -> String {
+        let s = try await shown(args)
+        return (s.notes.map { "NOTE: \($0)" } + [Overview.takes(s.list)]).joined(separator: "\n")
+    }
+
+    /// Footage as pictures with text. Somebody allowed to read only the text gets it without the pictures.
+    func storyboard(_ args: [String: Any]) async throws -> ToolOutput {
+        if args["project"] != nil, args["timeline"] as? Bool == true { return try await timeline(try await copy(args), try find(args, see: .text).1.see) }
+        let (list, title, to, see, notes) = try await shown(args)
+        let meter = Patience.meter, tell: (Double, String) -> Void = { meter?.tell($0, $1) }
+        if args["save"] as? Bool == true {
             guard see == .frames else { throw EditError("the person has not let \(client) see pictures of this project. Only they can change that, in BOMBOCUT") }
             let u = try await Overview.save(list, title, to: to, tell: tell)
             return .text((notes.map { "NOTE: \($0)" } + [u.path]).joined(separator: "\n"))

@@ -41,6 +41,7 @@ public enum BombocutTool {
       storyboard PROJECT FILE.jpg [A1...]   footage at a glance: frames where the picture changes and what is said there
                                             [--from 3 --to 9 [--every 0.5]: a part of one file from near] [--page 2]
                                             [--timeline: the edited video] [--save: a PDF next to the finished videos]
+      takes PROJECT [A1...]                 the same sentence said more times, all tries next to each other
       start FOLDER NAME [NAME...]           new projects over that footage, one for each video [--canvas 9:16] [--language cs]
                                             [--link: footage stays on its disk, isn't copied] [--to FOLDER: for the results]
       library                               caption presets, LUTs, filters, effects and transitions by name
@@ -161,6 +162,12 @@ public enum BombocutTool {
             case .text(let t): return t
             case .json: return ""
             }
+
+        case "takes":
+            try need(1)
+            var ask: [String: Any] = ["project": try store.find(rest[0]).id.uuidString]
+            if rest.count > 1 { ask["src"] = Array(rest.dropFirst()) }
+            return try await model.takes(ask)
 
         case "library": return EditInput.library()
         case "take":
