@@ -48,6 +48,7 @@ extension Session {
         let ok = arrange(Tool.duplicate.name) { q in
             let some = q.clips.filter { ids.contains($0.id) && !$0.isGap }
             if let last = q.clips.lastIndex(where: { c in some.contains { $0.id == c.id } }) {
+                let end = last + 1 < q.clips.count ? q.clipStarts[last + 1] : q.clipStarts[last] + q.clips[last].duration
                 let copies = some.map { c -> Clip in
                     var n = c
                     n.id = new(c.id)
@@ -55,13 +56,19 @@ extension Session {
                     for k in n.keyframes.indices { n.keyframes[k].id = .made(from: n.id.uuidString, "key", String(k)) }
                     return n
                 }
-                q.rippling { q in
+                q.rippling(at: [end]) { q in
                     q.clips.insert(contentsOf: copies, at: last + 1)
                     for c in some { q.joinStack(new(c.id), with: c.id) }
+                    // an empty place behind it is used first
+                    let next = last + 1 + copies.count
+                    if next < q.clips.count, q.clips[next].isGap {
+                        q.clips[next].outPoint -= min(q.clips[next].outPoint, copies.reduce(0) { $0 + $1.duration })
+                        if q.clips[next].outPoint < Project.gapMin { q.clips.remove(at: next) }
+                    }
                 }
             }
             let up = q.picture.lanes.flatMap { l, some in some.filter { if case .layer = $0 { ids.contains($0.id) } else { false } }.map { (lane: l, piece: $0) } }
-            if let end = up.map(\.piece.end).max() { q.paste(up, at: end, insert: true, copy: stamp) }
+            if let end = up.map(\.piece.end).max() { q.paste(up, at: end, insert: true, fill: true, copy: stamp) }
             for a in q.audio where ids.contains(a.id) {
                 var n = a
                 n.id = new(a.id)
@@ -93,10 +100,10 @@ extension Session {
             still.staticLook = c.look(atSource: src)
             (still.filter, still.fill, still.mask, still.key, still.crop, still.volume) = (c.filter, c.fill, c.mask, c.key, c.crop(atSource: src), 0)
             let made = still, id = still.id
-            // on a higher track the rest of it makes room the same way
-            let ok = p.index(c.id) != nil ? change(Tool.freeze.name) { try $0.hold(made, in: c.id, at: src) } : arrange(Tool.freeze.name) { q in
-                guard let x = q.footage.first(where: { $0.clip.id == c.id }), let lane = q.overlayLanes[c.id] else { throw EditError(L("The clip is gone.", "Klip už tu není.")) }
-                q.bring([made], at: x.start + min(max(0, x.clip.retime.local(atSource: src)), x.clip.duration), lane: lane, insert: true)
+            let ok = arrange(Tool.freeze.name) { q in
+                guard let x = q.footage.first(where: { $0.clip.id == c.id }) else { throw EditError(L("The clip is gone.", "Klip už tu není.")) }
+                let at = x.start + min(max(0, x.clip.retime.local(atSource: src)), x.clip.duration)
+                if q.index(c.id) != nil { try q.rippling(at: [at]) { try $0.hold(made, in: c.id, at: src) } } else { q.bring([made], at: at, lane: q.overlayLanes[c.id] ?? 2, insert: true) }
             }
             guard ok else { return }
             picked = [id]

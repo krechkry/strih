@@ -259,6 +259,7 @@ enum Keys {
             return true
         }
         if e.keyCode == 53 {   // Esc: whatever is on top goes
+            if desk.session?.zoom.view?.putBack() == true { return true }
             if desk.settings != nil { desk.settings = nil; return true }
             if let s = desk.session, s.showsClaude { withAnimation { s.showsClaude = false }; return true }
             if typing { return false }

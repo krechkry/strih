@@ -224,7 +224,7 @@ private struct LooksPart: View {
         Fold(tool: .transition, remove: { s.transition(nil, at: c.id) }) {
             HStack { Button(cut.name) { s.use(.transition) }.buttonStyle(Plain()).help(L("Pick another one", "Vybrat jiný")); Text(L("at its start", "na začátku klipu")).font(.small).foregroundStyle(Ink.soft) }
             Dial(title: L("Length", "Délka"), value: cut.duration, range: 0.1...2.5, zero: 0.5, times: 1, unit: "s", digits: 1,
-                 live: { v in var n = cut; n.duration = v; let new = n; s.preview { try $0.setCut(c.id, new) } }, done: { s.keepPreview(L("Length of the transition", "Délka přechodu")) })
+                 live: { v in var n = cut; n.duration = v; let new = n; s.peek { try $0.setCut(c.id, new) } }, done: { s.keepPreview(L("Length of the transition", "Délka přechodu"), settled: true) })
         }
     }
 

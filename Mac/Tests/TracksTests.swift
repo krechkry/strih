@@ -315,10 +315,177 @@ final class TracksTests: XCTestCase {
             try go(&d) { try $0.setCut(c[1], CutTransition()) }
             XCTAssertNotNil(d.project.joints[0].cut, "V\(1 + up)")
             try go(&d) { try $0.setCut(c[1], nil) }
+            // faster: an empty place, or everything moves up
             try go(&d) { try $0.setSpeed([c[0]], 2) }
+            XCTAssertEqual(shape(d.project), "V\(1 + up) a0+5 b10+10 a20+10")
+            // slower again: into the empty place first, then the rest makes room
+            try go(&d) { try $0.setSpeed([c[0]], 1.25) }
+            XCTAssertEqual(shape(d.project), "V\(1 + up) a0+8 b10+10 a20+10")
+            try go(&d) { try $0.setSpeed([c[0]], 0.5) }
+            XCTAssertEqual(shape(d.project), "V\(1 + up) a0+20 b20+10 a30+10")
+            try go(&d) { try $0.setSpeed([c[0]], 2, close: true) }
             XCTAssertEqual(shape(d.project), "V\(1 + up) a0+5 b5+10 a15+10")
             XCTAssertEqual(d.project.clip(seenAt: 7)?.clip.id, c[1])
         }
+    }
+
+    /// V1 a b a, a title over each, music under all of it, the voice of the last clip on its own.
+    private func crowd() throws -> (ProjectDoc, [UUID], titles: [UUID], voice: UUID) {
+        var (d, c) = start()
+        let t = [2.0, 12, 24].map { Overlay(kind: .text("T"), start: $0, duration: 3) }
+        var v = AudioItem(file: "a.mov", name: "voice", sourceDuration: 40, start: 20, duration: 10)
+        v.lane = 2
+        let voice = v
+        try go(&d) { q in q.overlays = []; q.lay({ var p = q.picture; p.lanes[2] = t.map { .layer($0) }; return p }()); q.audio.append(voice) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 b10+10 a20+10 | V2 T2+3 T12+3 T24+3")
+        return (d, c, t.map(\.id), voice.id)
+    }
+    private func at(_ d: ProjectDoc, _ id: UUID) -> Double { d.project.overlays.first { $0.id == id }?.start ?? d.project.audio.first { $0.id == id }?.start ?? -1 }
+
+    func testEverythingAfterAPlaceGoesTogether() throws {
+        // slower: the titles, the voice and the lines go exactly as far as the picture
+        var (d, c, t, voice) = try crowd()
+        let was = d.project
+        try go(&d) { try $0.setSpeed([c[0]], 0.5) }
+        XCTAssertEqual(shape(d.project), "V1 a0+20 b20+10 a30+10 | V2 T2+3 T22+3 T34+3")
+        XCTAssertEqual(at(d, voice), 30, accuracy: 0.001)
+        XCTAssertEqual(d.project.audio[0].start, 0)
+        XCTAssertEqual(d.project.captionTracks[0].cues.count, 6)
+        XCTAssertEqual(d.project.captionTracks[0].cues.last!.start, was.captionTracks[0].cues.last!.start + 10, accuracy: 0.01)
+        _ = try d.undo()
+        // out with the middle one: what lay over it stays seen and out of the way
+        try go(&d) { $0.takeOut([c[1]], close: true) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 a10+10 | V2 T2+3 T14+3 | V3 T12+3")
+        XCTAssertEqual(at(d, voice), 10, accuracy: 0.001)
+        XCTAssertEqual(at(d, t[2]), 14, accuracy: 0.001)
+        _ = try d.undo()
+        // with its title
+        try go(&d) { $0.takeOut([c[1], t[1]], close: true) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 a10+10 | V2 T2+3 T14+3")
+        _ = try d.undo()
+        // an edge with gaps closed: the end, then the start
+        try go(&d) { $0.pull(c[0], leading: false, toLength: 7, close: true) }
+        XCTAssertEqual(shape(d.project), "V1 a0+7 b7+10 a17+10 | V2 T2+3 T9+3 T21+3")
+        XCTAssertEqual(at(d, voice), 17, accuracy: 0.001)
+        _ = try d.undo()
+        try go(&d) { $0.pull(c[1], leading: true, toLength: 9, close: true) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 b10+9 a19+10 | V2 T2+3 T11+3 T23+3")
+        _ = try d.undo()
+        try go(&d) { $0.pull(c[1], leading: true, toLength: 12, close: true) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 b10+12 a22+10 | V2 T2+3 T14+3 T26+3")
+        XCTAssertEqual(at(d, voice), 22, accuracy: 0.001)
+        _ = try d.undo()
+        // locked things don't move
+        try go(&d) { $0.flip(.locked, "V2"); $0.flip(.locked, "A2") }
+        try go(&d) { try $0.setSpeed([c[0]], 0.5) }
+        XCTAssertEqual(shape(d.project), "V1 a0+20 b20+10 a30+10 | V2 T2+3 T12+3 T24+3")
+        XCTAssertEqual(at(d, voice), 20, accuracy: 0.001)
+        _ = try d.undo()
+        try go(&d) { $0.takeOut([c[1]], close: true) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 a10+10 | V2 T2+3 T12+3 T24+3")
+    }
+
+    func testClosingOnAHigherTrack() throws {
+        var (d, c, t, voice) = try crowd()
+        // the clips under it go on: they stay, and the sounds with them
+        try go(&d) { $0.takeOut([t[1]], close: true) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 b10+10 a20+10 | V2 T2+3 T21+3")
+        XCTAssertEqual(at(d, voice), 20, accuracy: 0.001)
+        _ = try d.undo()
+        // nothing is under it either: all of it closes
+        try go(&d) { $0.takeOut([t[1]], close: false) }
+        try go(&d) { $0.carry([c[1]], by: 0, up: 1) }
+        try go(&d) { $0.takeOut([c[1]], close: true) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 a10+10 | V2 T2+3 T14+3")
+        XCTAssertEqual(at(d, voice), 10, accuracy: 0.001)
+        // slower on V2 never tears V1
+        (d, c, t, voice) = try crowd()
+        try go(&d) { $0.carry([c[1]], by: 0, up: 2) }
+        try go(&d) { try $0.setSpeed([c[1]], 0.5) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 a20+10 | V2 T2+3 T12+3 T24+3 | V3 b10+20")
+        XCTAssertEqual(at(d, voice), 20, accuracy: 0.001)
+    }
+
+    func testDraggingWithGapsClosedMovesOnlyItsTracks() throws {
+        var (d, c, _, voice) = try crowd()
+        try go(&d) { $0.carry([c[1]], by: 0, up: 2, close: true) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 a10+10 | V2 T2+3 T12+3 T24+3 | V3 b10+10")
+        XCTAssertEqual(at(d, voice), 20, accuracy: 0.001)
+        _ = try d.undo()
+        try go(&d) { $0.tuck([c[2]], before: c[0], on: 1, up: 0) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 a10+10 b20+10 | V2 T2+3 T12+3 T24+3")
+    }
+
+    func testATransitionWithoutSpareFootage() throws {
+        for up in [0, 2] {
+            var (d, c, t, voice) = try crowd()
+            // all of both files is used
+            try go(&d) { q in for id in [c[0], c[1]] { let k = q.index(id)!; q.clips[k].sourceDuration = 10; q.clips[k].inPoint = 0; q.clips[k].outPoint = 10 } }
+            if up > 0 { try go(&d) { $0.carry(Set(c), by: 0, up: up) } }
+            var cut = CutTransition(); cut.duration = 0.5
+            let lines = d.project.captionTracks[0].cues.count
+            try go(&d) { [cut] in try $0.setCut(c[1], cut) }
+            let last = d.project.footage.first { $0.clip.id == c[2] }!
+            XCTAssertEqual(last.start, 19.5, accuracy: 0.001, "V\(1 + up)")
+            XCTAssertNotNil(d.project.joints.first { $0.id == c[1] }?.cut, "V\(1 + up)")
+            if up == 0 {
+                XCTAssertEqual(at(d, t[1]), 11.5, accuracy: 0.001)
+                XCTAssertEqual(at(d, t[2]), 23.5, accuracy: 0.001)
+                XCTAssertEqual(at(d, voice), 19.5, accuracy: 0.001)
+                XCTAssertEqual(d.project.captionTracks[0].cues.count, lines)
+            }
+        }
+    }
+
+    /// Pauses out of a clip of V1: a title after a pause goes as far as the words under it.
+    @MainActor func testPausesOutUnderTitles() throws {
+        var (d, c, _, voice) = try crowd()
+        let parts = try XCTUnwrap(Silence.pieces(d.project.clipAnywhere(c[0])!, cutting: [4...6, 8...9], fade: 0))
+        try go(&d) { try $0.fall(c[0], into: parts) }
+        XCTAssertEqual(shape(d.project), "V1 a0+4 a4+2 a6+1 b7+10 a17+10 | V2 T2+3 T9+3 T21+3")
+        XCTAssertEqual(at(d, voice), 17, accuracy: 0.001)
+        // the speed as a curve: the rest makes room by the same rule
+        _ = try d.undo()
+        try go(&d) { $0.retime([c[0]], close: false) { $0.speedCurve = SpeedCurve.flat(0.5) } }
+        XCTAssertEqual(shape(d.project), "V1 a0+20 b20+10 a30+10 | V2 T2+3 T22+3 T34+3")
+    }
+
+    func testTheNearestFreeTrack() throws {
+        var (d, c, t, voice) = try crowd()
+        // over the title of the same moment, not through it
+        XCTAssertEqual(d.project.nearest([c[1]], way: 1), 2)
+        XCTAssertNil(d.project.nearest([c[1]], way: -1))
+        XCTAssertNil(d.project.nearest([t[1]], way: -1), "V1 is full there")
+        XCTAssertEqual(d.project.nearest([t[1]], way: 1), 1)
+        try go(&d) { $0.carry([c[1]], by: 0, up: 2) }
+        XCTAssertNil(d.project.nearest([c[1]], way: 1), "alone on the highest")
+        XCTAssertEqual(d.project.nearest([c[1]], way: -1), -2)
+        XCTAssertEqual(d.project.nearest([t[1]], way: -1), -1)
+        try go(&d) { $0.flip(.locked, "V1") }
+        XCTAssertNil(d.project.nearest([c[1]], way: -1))
+        // sounds: A2 to A1 where the music plays, or further down
+        XCTAssertNil(d.project.nearest([voice], way: 1))
+        XCTAssertNil(d.project.nearest([voice], way: -1), "alone on the last one")
+        XCTAssertEqual(d.project.nearest([d.project.audio[0].id], way: -1), 2, "past the voice")
+        // a new sound doesn't come to a locked track
+        try go(&d) { $0.flip(.locked, "A2") }
+        XCTAssertEqual(d.project.freeSoundLane(0...3), 3)
+        let new = AudioItem(file: "n.m4a", name: "n", sourceDuration: 3, start: 0, duration: 3)
+        try go(&d) { $0.bringSounds([new]) }
+        XCTAssertEqual(d.project.soundLanes[new.id], 3)
+        XCTAssertEqual(d.project.soundLanes[voice], 2)
+    }
+
+    func testAMarkedPartGoesFromEveryTrack() throws {
+        var (d, _, _, voice) = try crowd()
+        try go(&d) { $0.takeOut(21...25, close: false) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 b10+10 a20+1 a25+5 | V2 T2+3 T12+3 T25+2")
+        XCTAssertEqual(d.project.audio.map { [$0.start, $0.end] }.sorted { ($0[0], $0[1]) < ($1[0], $1[1]) }, [[0, 21], [20, 21], [25, 30], [25, 30]])
+        _ = try d.undo()
+        try go(&d) { $0.takeOut(5...15, close: true) }
+        XCTAssertEqual(shape(d.project), "V1 a0+5 b5+5 a10+10 | V2 T2+3 T14+3")
+        XCTAssertEqual(at(d, voice), 10, accuracy: 0.001)
+        XCTAssertEqual(d.project.duration, 20, accuracy: 0.001)
     }
 
     func testWhatIsSwitchedOffIsNotSeen() throws {

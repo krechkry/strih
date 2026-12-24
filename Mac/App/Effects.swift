@@ -307,7 +307,9 @@ extension Session {
 
     func transition(_ c: CutTransition?, at id: UUID? = nil) {
         guard let id = id ?? joint?.id else { return Desk.shared.say(L("A transition needs two clips next to each other.", "Přechod potřebuje dva klipy vedle sebe."), bad: true) }
-        change(c == nil ? L("Transition off", "Přechod pryč") : L("Transition \(c!.name)", "Přechod \(c!.name)")) { try $0.setCut(id, c) }
+        let long = trackEnds
+        arrange(c == nil ? L("Transition off", "Přechod pryč") : L("Transition \(c!.name)", "Přechod \(c!.name)")) { try $0.setCut(id, c) }
+        sayShorter(long)
         if let start = p.joints.first(where: { $0.id == id })?.time, c != nil {
             picked = [id]
             // a look at it right away
@@ -315,9 +317,20 @@ extension Session {
             Task { await stage.settled(); stage.play(from: a, to: start + c!.duration / 2 + 0.6) }
         }
     }
+    /// Where the picture tracks end.
+    private var trackEnds: [Int: Double] { p.picture.lanes.compactMapValues { $0.last?.end } }
+    /// A transition needs footage behind the cut. Where there is none the clips overlap and what comes after moves up.
+    private func sayShorter(_ was: [Int: Double]) {
+        let now = trackEnds, d = was.map { $0.value - (now[$0.key] ?? $0.value) }.max() ?? 0
+        guard d > 0.02 else { return }
+        let n = String(format: "%.1f", d).replacingOccurrences(of: ".", with: L(".", ","))
+        Desk.shared.say(L("There is no spare footage at the cut, so the clips overlap and the rest came \(n) s sooner.", "Záběry nemají za střihem nic navíc, proto se překryjí a zbytek se posunul o \(n) s dřív."))
+    }
     func transitionEverywhere(_ c: CutTransition) {
-        change(L("Transition on all cuts", "Přechod na všechny střihy")) { q in
-            for j in q.joints { try q.setCut(j.id, c) }
+        let long = trackEnds
+        defer { sayShorter(long) }
+        arrange(L("Transition on all cuts", "Přechod na všechny střihy")) { q in
+            for j in q.joints where !q.lockedLane(j.lane) { try q.setCut(j.id, c) }
         }
     }
 

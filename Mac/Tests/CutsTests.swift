@@ -305,12 +305,12 @@ final class CutsTests: XCTestCase {
             q.lay({ var b = q.picture; b.lanes[2] = [.clip(up, at: 2), .clip(next, at: 12)]; return b }())
         }
         let parts = try XCTUnwrap(Silence.pieces(up, cutting: [1...2, 5...7], fade: 0.03))
-        try d.change("quiet") { try $0.fall(up.id, into: parts) }
+        try d.change("quiet", settled: true) { try $0.fall(up.id, into: parts) }
         XCTAssertEqual(d.project.picture.lanes[2, default: []].sorted { $0.start < $1.start }.map { String(format: "%.2f+%.2f", $0.start, $0.length) }, ["2.00+1.00", "3.00+3.00", "6.00+1.00", "9.00+4.00"])
         XCTAssertNotNil(d.project.clipAnywhere(up.id), "the first piece is still the same clip")
         let one = d.project.clips[1], was = d.project.duration
         let some = try XCTUnwrap(Silence.pieces(one, cutting: [2...5], fade: 0.03))
-        try d.change("quiet") { try $0.fall(c[1], into: some) }
+        try d.change("quiet", settled: true) { try $0.fall(c[1], into: some) }
         XCTAssertEqual(d.project.clips.filter { !$0.isGap }.count, 4)
         XCTAssertEqual(d.project.duration, was - 3 / one.rate, accuracy: 0.05)
     }

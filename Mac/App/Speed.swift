@@ -6,11 +6,11 @@ struct SpeedPart: View {
     let s: Session, some: [Clip]
     var body: some View {
         let c = some[0], ids = Set(some.map(\.id)), name = Tool.speed.name
-        func set(_ v: Double) { s.change(name) { try $0.setSpeed(Array(ids), v) } }
+        func set(_ v: Double) { s.arrange(name) { [close = s.closeGaps] q in try q.setSpeed(Array(ids), v, close: close) } }
         let slow = c.retime.segs.contains { $0.outLen > $0.srcLen * 1.05 }
         return Fold(tool: .speed, changed: c.hasCurve || abs(c.speed - 1) > 0.001, reset: { set(1) }) {
             Choice(pick: Binding { c.hasCurve } set: { v in
-                if v != c.hasCurve { s.change(name) { if v { $0.editClips(ids) { $0.speedCurve = SpeedCurve.flat($0.speed) } } else { try $0.setSpeed(Array(ids), 1) } } }
+                if v != c.hasCurve { if v { s.change(name, still: true) { $0.editClips(ids) { $0.speedCurve = SpeedCurve.flat($0.speed) } } } else { set(1) } }
             }, all: [(false, L("One speed", "Stejná")), (true, L("Curve", "Křivka"))], wide: true)
             if c.hasCurve {
                 CurveGraph(s: s, c: c, ids: ids)
@@ -18,7 +18,7 @@ struct SpeedPart: View {
                     .font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             } else {
                 Choice(pick: Binding { c.speed } set: { set($0) }, all: [(0.25, "¼"), (0.5, "½"), (1, "1×"), (1.5, L("1.5×", "1,5×")), (2, "2×"), (4, "4×")], wide: true)
-                Dial(title: L("Exactly", "Přesně"), value: c.speed, range: 0.1...4, zero: 1, unit: "%", live: { v in s.preview { try $0.setSpeed(Array(ids), v) } }, done: { s.keepPreview(name) })
+                Dial(title: L("Exactly", "Přesně"), value: c.speed, range: 0.1...4, zero: 1, unit: "%", live: { v in s.peek { try $0.setSpeed(Array(ids), v, close: s.closeGaps) } }, done: { s.keepPreview(name, settled: true) })
             }
             if slow {
                 SwitchRow(title: loc("Smooth slow motion"), on: c.smoothSlowMo, note: L("Makes up the frames in between.", "Domyslí snímky mezi těmi natočenými.")) { v in s.change(loc("Smooth slow motion"), still: true) { $0.editClips(ids) { $0.smoothSlowMo = v } } }
@@ -58,7 +58,7 @@ struct CurveGraph: View {
         return q
     }
 
-    private func keep(_ p: [SpeedPoint]) { points = p; s.preview { [ids] in $0.editClips(ids) { $0.speedCurve = p } } }
+    private func keep(_ p: [SpeedPoint]) { points = p; s.peek { [ids] in $0.retime(Array(ids), close: s.closeGaps) { $0.speedCurve = p } } }
 
     var body: some View {
         let p = points ?? c.speedCurve ?? SpeedCurve.flat(c.speed), len = max(0.001, c.outPoint - c.inPoint)
@@ -106,7 +106,7 @@ struct CurveGraph: View {
                 held?.moved = true
                 keep(Self.moving(k.n, to: (m.location.x - e) / w, Self.v(m.location.y / h), in: points ?? p))
             }.onEnded { _ in
-                if held?.moved == true { s.keepPreview(L("Speed curve", "Rychlostní křivka")) }
+                if held?.moved == true { s.keepPreview(L("Speed curve", "Rychlostní křivka"), settled: true) }
                 (held, points) = (nil, nil)
             })
         }

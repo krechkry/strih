@@ -387,6 +387,8 @@ final class StageView: NSView {
 
     private struct Held { var thing: Thing; var scales: Bool; var from: CGPoint; var was: Place; var mid: Place; var project: Project; var moved = false }
     private var held: Held?
+    /// What lies in front of the picked thing where the mouse went down.
+    private var under: Thing?
     private var snapX: Double?, snapY: Double?
 
     override func mouseDown(with e: NSEvent) {
@@ -397,14 +399,24 @@ final class StageView: NSView {
         if e.clickCount == 2, zooms, !lens.isWhole { change { lens.reset() }; return }
         s.stage.pause()
         s.dropPreview()
+        under = nil
         if let t = chosen, let q = seen(t), let mid = place(t), grips(q).contains(where: { hypot($0.x - m.x, $0.y - m.y) < 9 }) {
             held = Held(thing: t, scales: true, from: m, was: q, mid: mid, project: s.p)
             return
         }
         guard picture.contains(m) || chosen.map({ covers($0, m) }) == true else { s.picked = []; return }
-        let before = chosen
-        // the picked layer or clip keeps the mouse even where something lies over it
-        guard let t = before.flatMap({ if case .layer = $0, covers($0, m) { $0 } else { nil } }) ?? thing(at: m) else { s.picked = []; return }
+        let before = chosen, front = thing(at: m)
+        // what is picked keeps the mouse even where another picture lies over it. A click alone takes the one in front.
+        var keeps = false
+        if let b = before, b != .captions, covers(b, m) {
+            switch front {
+            case .captions: break
+            case .layer(let id): keeps = b == front || !(s.p.overlays.first { $0.id == id }?.isText ?? false) || s.p.overlays.contains { b == .layer($0.id) && $0.isText }
+            default: keeps = true
+            }
+        }
+        under = keeps && front != before ? front : nil
+        guard let t = keeps ? before : front else { s.picked = []; return }
         switch t {
         case .captions: if let q = s.captions?.cue(at: s.stage.time) { s.tab = .captions; s.picked = [q.id] }
         case .layer(let id), .clip(let id): s.picked = [id]
@@ -438,7 +450,10 @@ final class StageView: NSView {
     override func mouseUp(with e: NSEvent) {
         if panning != nil { panning = nil; if space { NSCursor.openHand.set() }; return }
         if mode != nil { return modeUp() }
-        defer { held = nil; snapX = nil; snapY = nil; needsMarks(); finer() }
+        defer { held = nil; under = nil; snapX = nil; snapY = nil; needsMarks(); finer() }
+        if held?.moved == false, let u = under {
+            switch u { case .captions: break; case .layer(let id), .clip(let id): s.picked = [id] }
+        }
         guard let h = held, h.moved else { return }
         s.keepPreview(h.scales ? L("Size", "Velikost") : L("Move in the picture", "Posunout v obraze"), still: true)
     }

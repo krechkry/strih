@@ -26,6 +26,15 @@ extension Session {
         }
     }
 
+    /// The same, only to look at (a slider that is held). `keepPreview(…, settled: true)` writes it.
+    func peek(_ body: (inout Project) throws -> Void) {
+        preview(settled: true) { q in
+            let was = q
+            try body(&q)
+            q.captionTracks = q.captions(q.captionTracks, since: was)
+        }
+    }
+
     /// These without what lies on a locked track. nil: nothing is left, the person hears why.
     func free(_ ids: Set<UUID>) -> Set<UUID>? {
         let some = ids.subtracting(p.locked)
@@ -63,7 +72,7 @@ extension Session {
         let ok = arrange(L("Add footage", "Přidat záběr")) { q in
             if let shape { q.canvas = Media.canvas(for: shape) }
             switch how {
-            case .end: q.bring(clips, at: q.placedClips.last?.end ?? 0, lane: 1, insert: true)
+            case .end: q.bring(clips, at: q.picture.lanes[1]?.last?.end ?? 0, lane: 1, insert: false)
             case .insert: q.bring(clips, at: at, lane: 1, insert: true)
             case .overwrite: q.bring(clips, at: at, lane: 1, insert: false)
             case .over: q.bring(clips, at: at, lane: q.freeLane(at...(at + max(0.1, length))), insert: false)
@@ -137,10 +146,15 @@ extension Session {
         arrange(L("Move", "Posunout")) { $0.carry(all: ids, by: d) }
     }
 
-    /// Selected things a track up or down.
+    /// Selected things to the nearest track up or down that is free there.
     func shift(_ up: Int) {
         guard let ids = free(picked.isEmpty ? underHand : picked), !ids.isEmpty else { return }
-        carry(ids, by: 0, up: up, down: -up)
+        let pics = !p.picture.all.allSatisfy { !ids.contains($0.id) }
+        guard let k = p.nearest(ids, way: up) else {
+            let end = up > 0 ? L("It can't go higher from here.", "Výš už to odsud nejde.") : L("Nothing below is free at this place.", "Pod tím není v tomhle místě nic volného.")
+            return Desk.shared.say(end, bad: true)
+        }
+        if pics { carry(ids.intersection(p.picture.all.map(\.id)), by: 0, up: k) } else { carry(ids, by: 0, down: k) }
     }
 
     /// Things moved by the hand or the keys, with `copy` the originals stay.
