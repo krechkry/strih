@@ -264,8 +264,8 @@ extension Session {
     }
     /// Shots that lay over what was cut out.
     static func alone(_ n: Int) -> String {
-        L(n == 1 ? "The shot over the deleted words waits in Footage again." : "\(n) shots over the deleted words wait in Footage again.",
-          n == 1 ? "Záběr, který šel přes smazaná slova, čeká zase v Záběrech." : "Přes smazaná slova \(n < 5 ? "šly" : "šlo") \(Tongue.count(n, ("", ""), ("záběr", "záběry", "záběrů"))), \(n < 5 ? "čekají" : "čeká") zase v Záběrech.")
+        L(n == 1 ? "The shot over the deleted words waits in Media again." : "\(n) shots over the deleted words wait in Media again.",
+          n == 1 ? "Záběr, který šel přes smazaná slova, čeká zase v Médiích." : "Přes smazaná slova \(n < 5 ? "šly" : "šlo") \(Tongue.count(n, ("", ""), ("záběr", "záběry", "záběrů"))), \(n < 5 ? "čekají" : "čeká") zase v Médiích.")
     }
     static func stretch(_ w: [CaptionWord], _ r: ClosedRange<Int>, end: Double) -> ClosedRange<Double> { Cleaning.stretch(w, r, end: end) }
     /// Stretches of the timeline out, the rest closes up (always: it is about the talk, not about places). In a vlog a

@@ -134,8 +134,11 @@ final class Desk {
     }
 
     /// Brings files in with a card that says how far it is.
-    func bring(_ urls: [URL]) async -> [Shot] {
-        let b = Bringing()
+    func bring(_ urls: [URL]) async -> [Shot] { await bring(urls, own: false).map(\.shot) }
+    /// The same for the person's own things: always a real copy, also from another disk, and each with the file it came from.
+    func bringOwn(_ urls: [URL]) async -> [(shot: Shot, from: URL)] { await bring(urls, own: true) }
+    private func bring(_ urls: [URL], own: Bool) async -> [(shot: Shot, from: URL)] {
+        let b = Bringing(own: own)
         let show = Task { try? await Task.sleep(for: .milliseconds(350)); if !Task.isCancelled { withAnimation { bringing = b } } }
         let shots = await b.bring(urls)
         show.cancel()
@@ -180,7 +183,8 @@ final class Desk {
         p.canvas = switch start {
         case .reel: Canvas(ratioW: 9, ratioH: 16)
         case .vlog, .podcast: Self.shape(film)
-        default: Media.canvas(for: film.first?.size)
+        // (a logo or a GIF lies in a video, it doesn't give it its shape)
+        default: Media.canvas(for: film.first { !$0.isWhole }?.size)
         }
         if start == .vlog { p.rig = Rig(Rig.vlog) }
         if start == .podcast { p.rig = Rig(Rig.podcast) }
@@ -311,7 +315,13 @@ final class Desk {
         try? FileManager.default.removeItem(at: store.root.appendingPathComponent(p.id.uuidString))
         ShotList.remove(p.id)
         Posters.shared.forget(p.id)
-        Files.forget(mine.subtracting(others))
+        // (the person's own things and the app's dances are for all projects)
+        let free = mine.subtracting(others).filter { !AtHand.shared.has($0) && BomboDance.of($0) == nil }, places = AtHand.places
+        Task {
+            // (another one may still have it in its steps back)
+            let used = await Task.detached(priority: .utility) { OwnThing.used(free, in: places) }.value
+            Files.forget(free.subtracting(used).filter { !AtHand.shared.has($0) })
+        }
         refresh()
     }
 }

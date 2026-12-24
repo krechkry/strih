@@ -6,13 +6,7 @@ import SwiftUI
 /// The iPhone's GIFs: the green guy and his friends, and circles, arrows and underlines that draw themselves on.
 /// (Your own GIF is footage as any other: drop it on the window.)
 enum Gifs {
-    /// How big a drawn one comes, a part of the frame.
-    static let size = 0.5
-    /// (circles and arrows first: a person comes for them more often than for the dances)
-    static var groups: [(String, [GifItem])] {
-        [(L("To point at something", "Na ukázání"), BasicGif.allCases.map { .sticker(.basic($0)) }),
-         ("Bombo", BomboDance.allCases.map { .dance($0) } + Sticker.all.filter { $0.shelf == GifLibrary.bombo }.map { .sticker($0) })]
-    }
+    static var groups: [(String, [GifItem])] { [(L("To point at something", "Na ukázání"), GifItem.pointing), ("Bombo", GifItem.bombo)] }
 
     /// A tile: on dark, as most of them are bright.
     static func picture(_ g: GifItem, at t: Double) -> CIImage? {
@@ -36,7 +30,7 @@ enum Gifs {
         func frame(_ d: BomboDance, at t: Double) -> CGImage? {
             let f = lock.withLock { () -> [CGImage] in
                 if let f = all[d] { return f }
-                let src = Gifs.url(d).flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }
+                let src = d.film.flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }
                 let small: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 170]
                 let f = src.map { s in (0..<CGImageSourceGetCount(s)).compactMap { CGImageSourceCreateThumbnailAtIndex(s, $0, small as CFDictionary) } } ?? []
                 all[d] = f
@@ -45,8 +39,6 @@ enum Gifs {
             return f.isEmpty ? nil : f[Int(max(0, t) / d.loop * Double(f.count)) % f.count]
         }
     }
-    /// (it lies in the framework, not in the app)
-    static func url(_ d: BomboDance) -> URL? { Bundle.bombocut.url(forResource: d.rawValue, withExtension: "apng") }
 }
 
 extension GifItem {
@@ -57,50 +49,39 @@ extension GifItem {
 }
 
 extension Session {
-    /// Over the video at the playhead, for three seconds. A dance lasts whole rounds.
-    func addGif(_ g: GifItem) {
+    /// Over the video at the playhead, for three seconds. A dance lasts whole rounds. `at` and `lane`: where the hand let go
+    /// of it, there or on the nearest free track above.
+    func addGif(_ g: GifItem, at: Double? = nil, lane: Int? = nil) {
+        guard !p.placedClips.isEmpty || !p.overlays.isEmpty else { return Desk.shared.say(L("Put a shot into the video first.", "Nejdřív dej do videa nějaký záběr."), bad: true) }
         // (in the marked part it is there for all of it)
-        let r = part, t = r?.lowerBound ?? stage.grid(min(stage.time, max(0, p.duration - 0.5))), room = max(0.5, p.duration - t), id = UUID(), name = L("Add a GIF", "Přidat GIF")
+        let r = at == nil ? part : nil, t = r?.lowerBound ?? stage.grid(at.map { max(0, $0) } ?? min(stage.time, max(0, p.duration - 0.5))), id = UUID(), name = L("Add a GIF", "Přidat GIF")
+        let room = max(0.5, p.duration - t)
         func put(_ o: Overlay, still: Bool) {
             var o = o
-            o.id = id
+            (o.id, o.start) = (id, t)
             let made = o
-            guard change(name, still: still, { q in var n = made; q.placeNewOverlay(&n); q.overlays.append(n); q.sortIn([id]) }) else { return }
+            let ok = if let lane { arrange(name) { $0.bring(made, lane: lane) } } else {
+                change(name, still: still) { q in var n = made; q.placeNewOverlay(&n); q.overlays.append(n); q.sortIn([id]) }
+            }
+            guard ok else { return }
             stage.pause()
             picked = [id]
             if let r { come(into: r); sayOver(r, "GIF") }
         }
-        switch g {
-        case .sticker(let s):
-            var o = Overlay(kind: .sticker(s.id, color: .lime), start: t, duration: r?.long ?? min(Defaults.layerLength, room))
-            o.aspect = 1
-            o.transform.scale = Gifs.size
+        if case .sticker(let s) = g, let o = g.drawn(r?.long ?? min(Defaults.layerLength, room)) {
             put(o, still: true)
             // (an arrow draws itself on: the playhead goes to where it is whole)
             if picked == [id] { stage.seek(stage.grid(t + min(s.stillMoment, o.duration / 2))) }
-        case .dance(let d):
-            guard let url = Gifs.url(d) else { return }
+        } else if case .dance(let d) = g {
             work(d.title) { _ in
-                let gif = try await GifVideo.make(from: url, exactLoop: d.loop), info = try await Media.probe(gif.url)
+                let o = try await d.danced(r?.long, room: room, tempo: self.p.tempo)
                 try Task.checkCancellation()
-                Files.rename(gif.url.lastPathComponent, d.title, made: true)
-                let speed = BomboDance.speed(for: self.p.tempo)
-                var o = Overlay(kind: .video(file: gif.url.lastPathComponent, sourceDuration: info.duration, inPoint: 0), start: t,
-                                duration: r.map { min($0.long, info.duration / speed) } ?? GifLoop.startLength(loop: gif.loop / speed, atLeast: min(Defaults.layerLength, room), most: min(room, info.duration / speed)))
-                (o.loop, o.speed, o.volume) = (gif.loop, speed, 0)
-                if gif.size.height > 0 { o.aspect = gif.size.width / gif.size.height }
                 put(o, still: false)
             }
-        case .mine: break
         }
     }
     /// Only drawn things are selected: they have a color, but no picture to crop.
     var picksDrawn: Bool { let some = p.overlays.filter { picked.contains($0.id) }; return !some.isEmpty && some.count == picked.count && some.allSatisfy(\.kind.isSticker) }
-}
-
-extension Session {
-    /// The place on the left where GIFs and arrows wait.
-    func openGifs() { open(3, .gifs) }
 }
 
 /// The color of a drawn GIF.

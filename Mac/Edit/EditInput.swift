@@ -102,7 +102,7 @@ struct EditInput {
             // (of many clips the ones that can't be changed are left out, but what was asked to be put in has to be there)
             var loose = many
             switch c {
-            case .insert, .captions, .lowerThird, .layer: loose = false
+            case .insert, .captions, .lowerThird, .layer, .addPicture: loose = false
             default: break
             }
             try did(c, k, because, loose: loose)
@@ -173,6 +173,9 @@ struct EditInput {
     TEXT {"do":"captions","preset":"Cinematic","language":"cs"} captions from everything that is heard ("clip": only in these clips, the other lines stay); \
     {"do":"caption_style","preset":"Brainrot","set":{"y":0.7}}; {"do":"caption","line":"t5","text":"one row / another row"}; {"do":"delete_caption","line":"t5"}; \
     {"do":"text","clip":"c3","at":7.4,"length":2,"text":"..."} in the middle of the picture; {"do":"text_style","layer":"all","like":"l3"}, or "preset" and "set"; {"do":"delete_layer","layer":"l1"}; \
+    {"do":"gif","name":"arrow","clip":"c3","at":7.4,"length":2,"x":0.6,"y":0.4,"size":0.3,"turn":90,"color":"#e4ff5a"} an arrow, a circle or the app's green guy over the picture, or one of the person's own \
+    things (T1: a logo, a GIF, a picture), names are in library; x and y say where its middle is (0.5 the middle), arrows point to the right and "turn" is in degrees clockwise. Look at the frame before you point at something and after. To change one, delete the layer and put it in again. \
+    The person's own videos and sounds go in with insert and music, "src":"T2"; \
     {"do":"lower_third","name":"Jana Nová","title":"ředitelka","clip":"c3","at":7.4,"length":4.5,"as":"jana"} somebody's name and under it who they are, at the first moment they are well seen and speak \
     ("title", "at" and "length" may be missing, "side":"right" when somebody else's name is on the left; with "layer":"jana" instead of "clip" it changes the words of one that is there). \
     All names of a project look the same: {"do":"name_style","look":"plain|box|color","color":"#e4ff5a","scale":1.1,"side":"left|center|right","y":0.85,"in":"slideRight","out":"fade","set":{"fontName":"..."}} \
@@ -209,7 +212,7 @@ struct EditInput {
         guard let what = x["do"] as? String else { throw EditError("\"do\" is missing") }
         let own = own, doc = doc, now = now
         // (these have to be told where, the marked stretch is one way to say it)
-        let stay = ["music", "text"].contains(x["do"] as? String ?? "") && x["clip"] == nil ? try part(x) : nil, there = stay.flatMap(now.named)
+        let stay = ["music", "text", "gif"].contains(x["do"] as? String ?? "") && x["clip"] == nil ? try part(x) : nil, there = stay.flatMap(now.named)
         func text(_ k: String) throws -> String {
             guard let s = x[k] as? String else { throw EditError("\"\(k)\" is missing in \(what)") }
             return s
@@ -275,7 +278,10 @@ struct EditInput {
             let new = try newID(x), put = EditCommand.insert(media: s.media, from: r.from, to: r.to, length: length, after: try place(), new: new, like: try await like(s))
             return [put] + (await reframe(new, s, r.from, r.to, after: put))
         case "insert":
-            let s = try doc.file(try text("src")), length = try length(of: s), after = try place()
+            let s = try file(try text("src")), length = try length(of: s), after = try place()
+            if s.name.hasPrefix("T"), Clip.isClear(s.media) || OwnThing.find(s.name, in: OwnThing.load())?.clip?.loop != nil {
+                throw EditError("\(s.name) lies over the picture, it isn't a shot: {\"do\":\"gif\",\"name\":\"\(s.name)\",\"clip\":\"c1\",\"at\":1.5}")
+            }
             var from = try number("from"), to: Double
             if x["beats"] != nil {
                 let n = try number("beats"), start = after.flatMap { id in now.clips.firstIndex { $0.id == id } }.map { now.clipStarts[$0] + now.clips[$0].duration } ?? 0
@@ -316,7 +322,7 @@ struct EditInput {
             return try await clips(x).map { let c = try clip($0); return .fades(clip: $0, in: a ?? c.fadeIn, out: b ?? c.fadeOut) }
 
         case "music":
-            let s = try doc.file(try text("src")), url = Paths.mediaURL(try await bring(s)), (id, at) = try moment()
+            let s = try file(try text("src")), url = Paths.mediaURL(try await bring(s)), (id, at) = try moment()
             let known = try await Footage.measure(url, words: true)
             guard known.length > 0, known.hasSound else { throw EditError("\(s.name) has no sound") }
             var from = try maybe("from") ?? 0
@@ -524,6 +530,7 @@ struct EditInput {
         case "text":
             let (id, at) = try moment()
             return [.addText(new: try newID(x), text: Self.rows(try text("text")), clip: id, at: at, length: try maybe("length") ?? stay?.long ?? number("length"))]
+        case "gif": return [try await gif(x, at: try moment(), long: try maybe("length") ?? stay?.long, place: (try maybe("x"), try maybe("y")), size: try maybe("size"), turn: try maybe("turn"))]
         case "delete_layer":
             let id = try thing("layer"), under = now.overlays.first { $0.tag?.title == true && $0.tag?.group == id && $0.id != id }
             return [.deleteLayer(id)] + (under.map { [.deleteLayer($0.id)] } ?? [])
@@ -570,6 +577,42 @@ struct EditInput {
         let hex = s.hasPrefix("#") ? s.dropFirst() : s[...]
         guard hex.count == 6, let v = Int(hex, radix: 16) else { throw EditError("\"color\" is like #e4ff5a") }
         return RGBA(r: Double(v >> 16) / 255, g: Double(v >> 8 & 255) / 255, b: Double(v & 255) / 255)
+    }
+
+    /// Footage of the project, or one of the person's own things (T1), by its short name.
+    private func file(_ name: String) throws -> Spoken { try OwnThing.find(name, in: OwnThing.load())?.spoken ?? doc.file(name) }
+
+    /// A GIF of the app or one of the person's own things over the picture.
+    private mutating func gif(_ x: [String: Any], at m: (clip: UUID, at: Double), long: Double?, place: (x: Double?, y: Double?), size: Double?, turn: Double?) async throws -> EditCommand {
+        guard let name = x["name"] as? String else { throw EditError("\"name\" is missing: \(GifItem.app.map(\.call).joined(separator: ", ")), or one of the person's own things like T1 (see library)") }
+        for v in [place.x, place.y].compactMap({ $0 }) where !(0...1).contains(v) { throw EditError("\"x\" and \"y\" are parts of the picture from the left top, 0.5 is the middle") }
+        if let size, !(0.02...4).contains(size) { throw EditError("\"size\" is a part of the picture, 0.02 to 4") }
+        let color = try (x["color"] as? String).map { try Self.color($0) }, id = try newID(x)
+        let from = now.clips.firstIndex { $0.id == m.clip }.map { now.clipStarts[$0] + now.clips[$0].retime.local(atSource: m.at) } ?? 0
+        let room = max(0.5, now.duration - from)
+        func pose(_ t: inout ClipTransform) {
+            if let v = place.x { t.x = v - 0.5 }
+            if let v = place.y { t.y = v - 0.5 }
+            if let turn { t.rotation = turn * .pi / 180 }
+        }
+        var o: Overlay
+        if let g = GifItem.app.first(where: { $0.call.lowercased() == name.lowercased() }) {
+            if case .dance(let d) = g { o = try await d.danced(long, room: room, tempo: now.tempo) } else { o = g.drawn(long ?? Defaults.layerLength, color: color ?? .lime)! }
+            if let size { o.transform.scale = size / Overlay.fresh }
+            pose(&o.transform)
+        } else if let t = OwnThing.find(name, in: OwnThing.load()) {
+            guard t.kind != .sound else { throw EditError("\(name) is a sound, put it in with music") }
+            guard FileManager.default.fileExists(atPath: Paths.mediaURL(t.file).path) else { throw EditError("the file of \(name) is missing") }
+            var c = t.layer(on: now.canvas.aspect)
+            if let long { c.outPoint = min(c.sourceDuration, c.inPoint + long) }
+            if let size { c.transform.scale = size }
+            pose(&c.transform)
+            o = Overlay.of(c, at: 0, canvas: now.canvas.aspect)
+        } else {
+            throw EditError("there is no GIF \"\(name)\", only \(GifItem.app.map(\.call).joined(separator: ", ")), and the person's own things: \(OwnThing.said(OwnThing.load()))")
+        }
+        o.id = id
+        return .addPicture(o, clip: m.clip, at: m.at)
     }
 
     /// Somebody's name on a clip, dressed like the ones that are there already.
@@ -882,6 +925,14 @@ struct EditInput {
         log to normal colors: \((FilterLibrary.appleLog + FilterLibrary.sonyLog).map(\.id).joined(separator: ", "))
         effects: \(FXKind.allCases.map { "\($0)" }.joined(separator: ", ")) (glow, halation, grain, vignette are in adjust)
         transitions: \((MotionAnim.transitions.map(\.rawValue) + CutStyleKind.allCases.map(\.rawValue)).joined(separator: ", "))
+        \(always())
+        """
+    }
+    /// The two folders the person has in every project.
+    static func always() -> String {
+        """
+        GIFs and arrows, in every project (edit "gif"): to point at something: \(GifItem.pointing.map(\.call).joined(separator: ", ")); the app's green guy and his friends: \(GifItem.bombo.map(\.call).joined(separator: ", "))
+        the person's own things, in every project: \(OwnThing.said(OwnThing.load()))
         """
     }
 

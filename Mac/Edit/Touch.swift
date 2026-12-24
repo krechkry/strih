@@ -157,7 +157,7 @@ extension EditCommand {
         case let .speed(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .speed)]
         case let .off(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .off)]
         case let .caption(l, _), let .deleteCaption(l): [.line(l)]
-        case let .addText(_, _, c, _, _): [.clip(c, .gone)]
+        case let .addText(_, _, c, _, _), let .addPicture(_, c, _): [.clip(c, .gone)]
         case let .lowerThird(t): [.clip(t.clip, .gone)]
         case let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _): [.layer(l)]
         case let .range(c, _, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .start), .clip(c, .end)]
@@ -180,6 +180,7 @@ extension EditCommand {
         switch self {
         case let .split(_, _, new), let .insert(_, _, _, _, _, new, _), let .addText(new, _, _, _, _): new
         case let .addSound(a, _, _): a.id
+        case let .addPicture(o, _, _): o.id
         case let .lowerThird(t): t.new
         case let .over(x): x.new
         case let .layer(new, _): new
@@ -192,7 +193,7 @@ extension EditCommand {
         switch self {
         case .cut: []
         case let .split(c, _, _), let .trim(c, _, _), let .delete(c), let .volume(c, _), let .speed(c, _), let .off(c, _), let .addText(_, _, c, _, _), let .range(c, _, _), let .filter(c, _), let .adjust(c, _),
-             let .effects(c, _), let .composite(c, _, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _), let .addSound(_, c, _): [c]
+             let .effects(c, _), let .composite(c, _, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _), let .addSound(_, c, _), let .addPicture(_, c, _): [c]
         case let .moveSound(s, c, _): [s, c]
         case let .lowerThird(t): [t.clip]
         case let .layer(_, s): [s.first, s.last]

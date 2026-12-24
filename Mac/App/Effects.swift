@@ -58,17 +58,20 @@ enum LookShot {
 }
 
 /// One thing in a gallery. Under the mouse it moves, when it is something that moves.
-private struct LookTile: View {
+struct LookTile: View {
     let name: String, key: String
     var picked = false
     var moves: Double?
     /// The moment the still picture shows.
     var still = 0.0
+    /// A small one stands among the footage and looks like it.
+    var high: CGFloat = 76
     let draw: @Sendable (Double) -> CIImage?
     @State private var image: CGImage?
     @State private var from: Date?
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        let small = high < 70
+        VStack(alignment: .leading, spacing: small ? 4 : 5) {
             Ink.control.overlay { ZStack {
                 if let from, let moves {
                     SwiftUI.TimelineView(.animation(minimumInterval: 1.0 / 30)) { t in
@@ -76,11 +79,12 @@ private struct LookTile: View {
                     }
                 } else if let image { Image(decorative: image, scale: 2).resizable().aspectRatio(contentMode: .fill) }
             } }
-            .frame(maxWidth: .infinity).frame(height: 76).clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(picked ? Ink.pick : Ink.line, lineWidth: picked ? 2 : 1))
-            Text(name).font(.system(size: 12, weight: picked ? .semibold : .regular)).foregroundStyle(picked ? Ink.text : Ink.soft).lineLimit(1)
+            .frame(maxWidth: .infinity).frame(height: high).clipShape(RoundedRectangle(cornerRadius: small ? 7 : 8))
+            .overlay(RoundedRectangle(cornerRadius: small ? 7 : 8).stroke(picked ? Ink.pick : Ink.line, lineWidth: picked ? 2 : 1))
+            if small { Text(name).font(.system(size: 11)).foregroundStyle(Ink.text).lineLimit(1) }
+            else { Text(name).font(.system(size: 12, weight: picked ? .semibold : .regular)).foregroundStyle(picked ? Ink.text : Ink.soft).lineLimit(1) }
         }
-        .contentShape(Rectangle()).onHover { from = $0 ? Date() : nil }
+        .contentShape(Rectangle()).mouseOver { from = $0 ? Date() : nil }
         .task(id: key) {
             let d = draw, t = still
             image = await Task.detached(priority: .userInitiated) { d(t).flatMap(LookShot.make) }.value
@@ -103,7 +107,7 @@ struct EffectsPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Choice(pick: $part, all: [(0, Tool.filters.name), (2, Tool.effects.name), (1, L("Transitions", "Přechody")), (3, Tool.gifs.name)], wide: true).padding(.horizontal, 12).padding(.bottom, 8)
+            Choice(pick: $part, all: [(0, Tool.filters.name), (2, Tool.effects.name), (1, L("Transitions", "Přechody"))], wide: true).padding(.horizontal, 12).padding(.bottom, 8)
             if s.p.footage.isEmpty {
                 Spacer()
                 Text(L("Put a shot into the video first.", "Nejdřív dej do videa nějaký záběr.")).font(.body13).foregroundStyle(Ink.soft)
@@ -112,12 +116,13 @@ struct EffectsPanel: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         Text(hint).font(.small).foregroundStyle(onPart ? Ink.pick : Ink.soft)
-                        switch part { case 0: colors; case 1: cuts; case 2: effects; default: gifs }
+                        switch part { case 1: cuts; case 2: effects; default: colors }
                     }.padding(.horizontal, 12).padding(.bottom, 14)
                 }.id(part)   // (each starts from its top)
                 bottom
             }
         }
+        .onAppear { if part > 2 { part = 0 } }   // (GIFs were here once)
         .onChange(of: s.lutsAdded) { luts = LUTLibrary.files() }
         .task(id: "\(part)\((part == 1 ? s.joint?.id : nil)?.uuidString ?? clip?.id.uuidString ?? "")") { await load() }
     }
@@ -251,17 +256,6 @@ struct EffectsPanel: View {
         return LookTile(name: loc(k.name), key: "\(k)\(base.map { ObjectIdentifier($0).hashValue } ?? 0)", picked: on, moves: 4, still: 0.6) { t in base.map { LookShot.effect($0, k, at: t) } }
             .onTapGesture { s.effect(k) }
             .onDrag { NSItemProvider(object: PanelDrag.text(.effect, k.rawValue) as NSString) }
-    }
-
-    // MARK: GIFs
-
-    private var gifs: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ForEach(Gifs.groups, id: \.0) { title, list in
-                grid(title) { ForEach(list) { g in LookTile(name: g.name, key: g.id, moves: g.moves, still: g.still) { Gifs.picture(g, at: $0) }.onTapGesture { s.addGif(g) } } }
-            }
-            Text(L("Your own GIF? Drop it on the window like any other shot.", "Vlastní GIF? Přetáhni ho do okna jako každý jiný záběr.")).font(.small).foregroundStyle(Ink.soft)
-        }
     }
 
     // MARK: All of it
