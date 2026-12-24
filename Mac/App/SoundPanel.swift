@@ -53,7 +53,7 @@ struct SoundPart: View {
                 if s.has(.speech) {
                     Fold(tool: .speech, remove: { off(.speech) { $0.speech = .voiceCopy(nil, onto: $0.speech) } }, some: some { $0.speech?.cleans == true }) {
                         let h = having { $0.speech?.cleans == true }
-                        SpeechRows(s: s, speech: h.speech, sound: h, edit: { b in live { b(&$0.speech) } }, keep: { s.keepPreview(Tool.speech.name, still: true) })
+                        SpeechRows(s: s, speech: h.speech, all: all.map(\.speech), sound: h, edit: { b in live { b(&$0.speech) } }, keep: { s.keepPreview(Tool.speech.name, still: true) })
                     }
                 }
                 if s.has(.audioFX) { AudioFXPart(s: s, ids: s.soundingIDs, some: some { $0.speech?.autotune != nil || $0.audioFX?.known.isEmpty == false }) }

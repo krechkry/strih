@@ -140,7 +140,7 @@ struct LooksPart: View {
             if s.has(.speech) {
                 Fold(tool: .speech, remove: { s.drop(.speech) { [ids] in $0.eachLook(ids) { $0.speech = .voiceCopy(nil, onto: $0.speech) } } }, some: self.some { $0.speech?.cleans == true }) {
                     let h = having { $0.speech?.cleans == true }
-                    SpeechRows(s: s, speech: h.speech, clip: some.first { $0.id == h.id }, edit: { b in live { b(&$0.speech) } }, keep: keep(Tool.speech.name))
+                    SpeechRows(s: s, speech: h.speech, all: all.map(\.speech), clip: some.first { $0.id == h.id }, edit: { b in live { b(&$0.speech) } }, keep: keep(Tool.speech.name))
                 }
             }
             if s.has(.fades) {

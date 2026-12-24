@@ -82,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             q.addButton(withTitle: L("Quit", "Ukončit"))
             if q.runModal() == .alertFirstButtonReturn { return .terminateCancel }
         }
+        Voice.shared.close()   // (a take that was just being recorded is kept)
         s.stage.pause()
         Task {
             await s.written()
@@ -93,6 +94,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func windowShouldClose(_ w: NSWindow) -> Bool {
         // the red button closes the window, the app stays (as on any Mac)
+        // (nobody sees any more that the microphone listens)
+        if let s = Desk.shared.session, s.opened == .voice { s.opened = nil }
+        Voice.shared.close()
         Desk.shared.session?.stage.pause()
         return true
     }

@@ -15,7 +15,9 @@ struct AudioFXPart: View {
     @AppStorage(LibraryShelf.Library.audioFX.favoritesKey) private var liked = ""
     /// The tile clicked last.
     @State private var front: AudioFXTile?
-    @State private var finding = false
+    /// The key of the song is being found, for Autotune.
+    @State private var search: Task<Void, Never>?
+    private var finding: Bool { search != nil }
     @State private var ordering = false
     @ObservedObject private var work = SpeechCleanup.shared
 
@@ -46,8 +48,8 @@ struct AudioFXPart: View {
             if count > 0, s.isSilent(ids) { Label(loc("Its sound is off. Turn it up in Volume to hear the effects."), systemImage: "speaker.slash.fill").font(.small).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true) }
             small(L("Best on a voice on its own. It is made once on your Mac, so the export sounds the same.", "Nejlíp na samotném hlase. Vyrobí se jednou na tvém Macu, takže export zní stejně."))
         }
-        .onChange(of: ids) { (front, finding) = (nil, false) }
-        .onDisappear { FXPeek.shared.out(nil) }
+        .onChange(of: ids) { front = nil; search?.cancel(); search = nil }
+        .onDisappear { FXPeek.shared.out(nil); search?.cancel(); search = nil }
     }
     private func small(_ t: String) -> some View { Text(t).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
 
@@ -80,9 +82,9 @@ struct AudioFXPart: View {
                 } else { HStack(spacing: 6) { ProgressView().controlSize(.mini); small(loc("Finding the key…")) } }
             case .fx(let k)?:
                 if let f = chain.last(where: { $0.kind == k }) {
-                    FXSlide(title: ([k.title] + [k.amountTitle].compactMap { $0 }).map { loc($0) }.joined(separator: ", "), value: f.a, zero: k.defaults.amount, ends: k.amountEnds, text: k.amountText) { v in var g = f; g.amount = v; s.setSoundFX(ids, g) }.id(k.rawValue + "a")
+                    FXSlide(title: ([k.title] + [k.amountTitle].compactMap { $0 }).map { loc($0) }.joined(separator: ", "), value: f.a, zero: k.defaults.amount, mixed: differ(k, \.a), ends: k.amountEnds, text: k.amountText) { v in s.setSoundFX(ids, k) { $0.amount = v } }.id(k.rawValue + "a")
                     if let second = k.secondTitle {
-                        FXSlide(title: loc(second), value: f.b, zero: k.defaults.second, ends: k.secondEnds, text: { k.secondIsWord ? loc(k.secondText($0)) : k.secondText($0) }) { v in var g = f; g.second = v; s.setSoundFX(ids, g) }.id(k.rawValue + "b")
+                        FXSlide(title: loc(second), value: f.b, zero: k.defaults.second, mixed: differ(k, \.b), ends: k.secondEnds, text: { k.secondIsWord ? loc(k.secondText($0)) : k.secondText($0) }) { v in s.setSoundFX(ids, k) { $0.second = v } }.id(k.rawValue + "b")
                     }
                     if k == .orbit { small(loc("It circles around your head, so listen with headphones.")) }
                     if k == .brake { small(loc("The sound slows down to a stop at the very end.")) }
@@ -93,6 +95,11 @@ struct AudioFXPart: View {
         .padding(10)
         // (as high with one slider as with two: the tiles don't move away from the mouse)
         .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading).background(RoundedRectangle(cornerRadius: 8).fill(Ink.control.opacity(0.6)))
+    }
+    /// They don't all have the same value.
+    private func differ(_ k: AudioFXKind, _ get: (AudioFXItem) -> Double) -> Bool {
+        let some = s.everySoundFX(ids).compactMap { x in x.chain.first { $0.kind == k } }.map(get)
+        return (some.max() ?? 0) - (some.min() ?? 0) > 0.004
     }
     private func auto(_ at: AutotuneFX) -> String { at.found.map { String(format: loc("Auto · %@"), $0.title(czech: Tongue.czech)) } ?? "Auto" }
     private func retune(_ body: @escaping (inout AutotuneFX) -> Void) {
@@ -127,16 +134,16 @@ struct AudioFXPart: View {
             s.changeSoundFX(ids, loc(k.title), play: !on) { _, c in if on { c.removeAll { $0.kind == k } } else if !c.contains(where: { $0.kind == k }) { c.append(new) } }
         case .autotune:
             if tune != nil { return s.changeSoundFX(ids, loc("Autotune"), play: false) { f, _ in f?.autotune = nil } }
-            guard !finding else { finding = false; return }
-            finding = true
+            if finding { search?.cancel(); search = nil; return }
             s.stage.pause()
             // (the key is found first, then the voice is made once with it)
             let here = ids, src = s.p.keySource(ids)
-            Task {
+            search = Task {
                 var k: MusicKey?
                 if let x = src { k = x.music ? await KeyDetect.key(ofMusicFile: x.url, from: x.from, seconds: x.long) : await KeyDetect.key(ofVoiceFile: x.url, from: x.from, seconds: x.long) }
-                guard finding, here == ids else { return }
-                finding = false
+                // (another thing may be selected by now)
+                guard !Task.isCancelled, here == s.soundingIDs else { return }
+                search = nil
                 let found = k
                 s.changeSoundFX(here, loc("Autotune"), play: true) { f, _ in var x = f ?? SpeechFX(); if x.autotune == nil { var at = AutotuneFX(); at.found = found; x.autotune = at }; f = x }
             }
@@ -147,6 +154,7 @@ struct AudioFXPart: View {
 /// A slider of an effect. It says what it means there (0.35 s, a church) and the sound is made again when it is let go.
 private struct FXSlide: View {
     let title: String, value: Double, zero: Double
+    var mixed = false
     var ends: (String, String)?
     var text: (Double) -> String = { "\(Int(($0 * 100).rounded())) %" }
     let set: (Double) -> Void
@@ -154,7 +162,7 @@ private struct FXSlide: View {
     var body: some View {
         let v = now ?? value
         VStack(alignment: .leading, spacing: 0) {
-            HStack { Text(title).foregroundStyle(Ink.soft); Spacer(minLength: 6); Text(text(v)).foregroundStyle(Ink.text).monospacedDigit() }.font(.system(size: 12)).lineLimit(1)
+            HStack { Text(title).foregroundStyle(Ink.soft); Spacer(minLength: 6); Text(mixed && now == nil ? L("mixed", "různé") : text(v)).foregroundStyle(Ink.text).monospacedDigit() }.font(.system(size: 12)).lineLimit(1)
             Slide(value: Binding { v } set: { now = $0 }, range: 0...1, zero: zero) { if let n = now { set(n < 0.02 ? 0 : min(1, n)) }; now = nil }.accessibilityLabel(title)
             if let ends { HStack { Text(loc(ends.0)); Spacer(); Text(loc(ends.1)) }.font(.system(size: 10.5)).foregroundStyle(Ink.faint) }
         }
@@ -264,8 +272,11 @@ extension Session {
     }
     /// The effects of the first of them that has some.
     func soundFX(_ ids: Set<UUID>) -> (speech: SpeechFX?, chain: [AudioFXItem]) {
-        let all = p.looks(ids).map { ($0.speech, $0.audioFX ?? []) } + p.audio.filter { ids.contains($0.id) }.map { ($0.speech, $0.audioFX ?? []) }
-        return all.first { $0.0?.autotune != nil || !$0.1.isEmpty } ?? all.first ?? (nil, [])
+        let all = everySoundFX(ids)
+        return all.first { $0.speech?.autotune != nil || !$0.chain.isEmpty } ?? all.first ?? (nil, [])
+    }
+    func everySoundFX(_ ids: Set<UUID>) -> [(speech: SpeechFX?, chain: [AudioFXItem])] {
+        p.looks(ids).map { ($0.speech, $0.audioFX ?? []) } + p.audio.filter { ids.contains($0.id) }.map { ($0.speech, $0.audioFX ?? []) }
     }
     func hasSoundFX(_ ids: Set<UUID>) -> Bool { let x = soundFX(ids); return x.speech?.autotune != nil || !x.chain.known.isEmpty }
 
@@ -285,9 +296,10 @@ extension Session {
         if ok, play { hearSoon(ids) }
     }
     /// A slider let go: the setting is kept for the next time too.
-    func setSoundFX(_ ids: Set<UUID>, _ f: AudioFXItem) {
-        AudioFXMemory.keep(f)
-        changeSoundFX(ids, f.kind.map { loc($0.title) } ?? Tool.audioFX.name, play: true) { _, c in if let i = c.firstIndex(where: { $0.name == f.name }) { c[i] = f } }
+    /// Only what was moved changes, the other slider of each thing stays as it is.
+    func setSoundFX(_ ids: Set<UUID>, _ k: AudioFXKind, _ body: @escaping (inout AudioFXItem) -> Void) {
+        if var f = soundFX(ids).chain.first(where: { $0.kind == k }) { body(&f); AudioFXMemory.keep(f) }
+        changeSoundFX(ids, loc(k.title), play: true) { _, c in if let i = c.firstIndex(where: { $0.kind == k }) { body(&c[i]) } }
     }
     func dropSoundFX(_ ids: Set<UUID>) {
         if hasSoundFX(ids) { changeSoundFX(ids, L("Remove", "Odebrat") + ": " + Tool.audioFX.name, play: false) { f, c in f?.autotune = nil; c.removeAll { $0.kind != nil } } }

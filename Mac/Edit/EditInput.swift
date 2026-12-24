@@ -357,14 +357,16 @@ struct EditInput {
         case "audio_fx":
             let what = try text("effect"), on = try yes("on") ?? true, amount = try maybe("amount"), second = try maybe("second")
             let ids = x["sound"] != nil ? [try thing("sound")] : x["layer"] != nil ? [try thing("layer")] : try await clips(x)
-            var out: [EditCommand] = []
+            var out: [EditCommand] = [], found: MusicKey?
+            // (one key for all of them: they may be pieces of one voice)
+            if what == "autotune", on, let s = now.keySource(Set(ids)) { found = s.music ? await KeyDetect.key(ofMusicFile: s.url, from: s.from, seconds: s.long) : await KeyDetect.key(ofVoiceFile: s.url, from: s.from, seconds: s.long) }
             for id in ids {
                 let was = now.soundLook(id)
                 var chain = was?.chain ?? [], tune = was?.speech?.autotune
                 if what == "none" { chain.removeAll { $0.kind != nil }; tune = nil } else if what == "autotune" {
                     if !on { tune = nil } else {
                         var t = tune ?? AutotuneFX()
-                        if t.found == nil, let s = now.keySource([id]) { t.found = s.music ? await KeyDetect.key(ofMusicFile: s.url, from: s.from, seconds: s.long) : await KeyDetect.key(ofVoiceFile: s.url, from: s.from, seconds: s.long) }
+                        if t.found == nil { t.found = found }
                         t.vocoder = min(1, max(0, amount ?? t.vocoder))
                         t.robo = min(1, max(0, second ?? t.robo))
                         tune = t
@@ -391,10 +393,10 @@ struct EditInput {
             let bpm = try maybe("bpm")
             if x["sound"] != nil || bpm == nil && now.tempo == nil {
                 let id = x["sound"] == nil ? nil : try thing("sound")
-                guard let a = await MainActor.run(body: { now.songs(id.map { [$0] } ?? []) }).first else { throw EditError("there is no music to take the tempo from, say \"bpm\"") }
+                guard let a = await MainActor.run(body: { now.songs(id.map { [$0] } ?? []) }).first(where: { id == nil || $0.id == id }) else { throw EditError(id == nil ? "there is no music to take the tempo from, say \"bpm\"" : "this sound is switched off or plays backwards, say \"bpm\"") }
                 let b = await BeatCache.shared.found(a.file)
                 guard b.count >= 4 else { throw EditError("no steady beat was found in \(a.name), say \"bpm\"") }
-                t = .on(Project.tempo(of: a, b), like: t)
+                t = .on(Project.tempo(of: a, b, bar: Project.bar(of: a.file)), like: t)
             }
             t.on = true
             if let bpm { t.bpm = bpm }

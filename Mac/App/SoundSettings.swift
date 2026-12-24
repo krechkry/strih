@@ -7,6 +7,8 @@ import SwiftUI
 struct SpeechRows: View {
     let s: Session
     let speech: SpeechFX?
+    /// Of everything that is selected.
+    var all: [SpeechFX?] = []
     /// Whose sound it is, for what is just being done with it.
     var clip: Clip?, sound: AudioItem?
     /// `live`: only shown, `true` in the end: kept as one step.
@@ -19,13 +21,16 @@ struct SpeechRows: View {
     private func set(_ body: @escaping (inout SpeechFX) -> Void) {
         edit { o in var f = o ?? SpeechFX(); body(&f); o = f.isActive ? f : nil }
     }
+    /// Only where it is on already.
+    private func turn(_ k: WritableKeyPath<SpeechFX, Double>, _ v: Double) { edit { o in if let f = o, f[keyPath: k] > 0.001 { o?[keyPath: k] = v } } }
+    private func mixed(_ get: (SpeechFX) -> Double) -> Bool { let some = all.compactMap { $0 }.map(get).filter { $0 > 0.001 }; return (some.max() ?? 0) - (some.min() ?? 0) > 0.004 }
     var body: some View {
         let f = speech ?? SpeechFX()
         SwitchRow(title: loc("Remove noise"), on: f.denoise > 0.001, note: L("Wind, traffic, hum and echo go, the voice stays.", "Vítr, auta, hučení a ozvěna pryč, hlas zůstane.")) { v in set { $0.denoise = v ? 1 : 0 }; keep() }
-        if f.denoise > 0.001 { Dial(title: L("Strength", "Síla"), value: f.denoise, range: 0.1...1, zero: 1, unit: "%", live: { v in set { $0.denoise = v } }, done: keep) }
+        if f.denoise > 0.001 { Dial(title: L("Strength", "Síla"), value: f.denoise, range: 0.1...1, zero: 1, unit: "%", mixed: mixed(\.denoise), live: { v in turn(\.denoise, v) }, done: keep) }
         SwitchRow(title: loc("Enhance voice"), on: f.restore > 0.001, note: L("The voice is made new, as if it was recorded close to a good microphone.", "Hlas vznikne znovu, jako by byl nahraný zblízka na dobrý mikrofon.")) { v in set { $0.restore = v ? 1 : 0 }; keep() }
         if f.restore > 0.001 {
-            if voice.isReady { Dial(title: L("Strength", "Síla"), value: f.restore, range: 0.1...1, zero: 1, unit: "%", live: { v in set { $0.restore = v } }, done: keep) } else { download }
+            if voice.isReady { Dial(title: L("Strength", "Síla"), value: f.restore, range: 0.1...1, zero: 1, unit: "%", mixed: mixed(\.restore), live: { v in turn(\.restore, v) }, done: keep) } else { download }
             small(loc("It rebuilds the voice, so it can sound a little different. Music and other sounds in the clip go too."))
         }
         if spatial || f.mix != nil {

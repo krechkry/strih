@@ -190,9 +190,11 @@ final class Session {
     var longPause = 1.0
     /// The page with the text is the one it opens on.
     @ObservationIgnored var talk = false { didSet { if talk != oldValue { keepShots() } } }
-    var export: ExportJob?
+    var export: ExportJob? { didSet { if export != nil { leaveVoice() } } }
     /// The overview of what would go into which folder.
-    var sorter: Sorter?
+    var sorter: Sorter? { didSet { if sorter != nil { leaveVoice() } } }
+    /// Something covers the window: the microphone doesn't listen where nobody sees it.
+    private func leaveVoice() { if opened == .voice { opened = nil }; Voice.shared.close() }
     var showsClaude = false
     /// Goes up when the person lets a model in or stops it.
     var allowed = 0
@@ -292,7 +294,7 @@ final class Session {
         SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in ([s.p] + s.doc.project.videos).flatMap(\.soundSources).compactMap { $0 }.flatMap(\.steps).compactMap { SpeechCleanup.key($0) } } ?? []) }
         tellPicture()
         // who wants to see it play has finished with the crop
-        stage.changes.append { [weak self] in if let self { if stage.playing { inPicture = nil } else { fillPins() } } }
+        stage.changes.append { [weak self] in if let self { if stage.playing { inPicture = nil; Listen.shared.stop(); FXPeek.shared.out(nil) } else { fillPins() } } }
         wantCopies()
         watch()
         // (footage a new project was made from is in it already, but nobody has listened to it)
@@ -304,6 +306,8 @@ final class Session {
     }
 
     func close() {
+        Voice.shared.close()
+        soundTask?.cancel()
         words.cancel()
         translating.cancel()
         cameras.cancel()

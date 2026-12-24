@@ -8,12 +8,14 @@ extension Fade {
 }
 
 extension Project {
-    /// The same stretch of the sound faster or slower. (There may be less left of the file than before.)
+    /// The same stretch of the sound faster or slower. (There may be less left of the file than before.) One that ended
+    /// with the video or before it doesn't make the video longer, as on the iPhone.
     mutating func soundSpeed(_ ids: Set<UUID>, _ v: Double) {
         for k in audio.indices where ids.contains(audio[k].id) && abs(audio[k].speed - v) > 0.0001 {
-            let span = audio[k].duration * audio[k].speed
+            let span = audio[k].duration * audio[k].speed, room = audio[k].end <= duration + 0.05 ? max(0.2, duration - audio[k].start) : .infinity
             audio[k].speed = v
             audio[k].duration = min(span, max(0.05, audio[k].sourceDuration - audio[k].inPoint)) / v
+            audio[k].duration = min(audio[k].duration, room)
         }
     }
 }

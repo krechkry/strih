@@ -44,6 +44,8 @@ final class Voice {
     @ObservationIgnored private var anchor: (item: Double, clock: Double, rate: Double)?
     @ObservationIgnored private var silent = 0
     @ObservationIgnored private var loudAt = 0.0
+    /// The take that is just being replaced.
+    @ObservationIgnored private var old: UUID?
     /// What comes late from a microphone that isn't used any more is let go.
     @ObservationIgnored private var turn = 0
 
@@ -110,7 +112,10 @@ final class Voice {
         mics = Self.there()
         guard !mics.isEmpty else { (mic, phase) = (nil, .noMic); return }
         let ids = mics.map(\.id), kept = UserDefaults.standard.string(forKey: "macMicrophone")
-        let id = [kept, Microphone.usual].compactMap { $0 }.first { ids.contains($0) } ?? ids[0]
+        // (headphones over Bluetooth sound like a telephone as soon as their microphone is used, so it is never picked by
+        // itself when there is another one)
+        let good = mics.filter { !$0.wireless }.map(\.id), usual = Microphone.usual.flatMap { u in good.isEmpty || good.contains(u) ? u : nil }
+        let id = [kept, usual, good.first].compactMap { $0 }.first { ids.contains($0) } ?? ids[0]
         (mic, phase) = (id, .asking)
         let now = turn, player = { [weak self] in self?.s?.stage.player.currentItem }
         Task {
@@ -174,18 +179,22 @@ final class Voice {
     /// The red button and its key.
     func toggle() { if busy { stop(keep: true) } else { record() } }
 
-    func record() {
+    /// `again`: the take that is made once more, in its own place. It goes when the new one comes.
+    func record(again: Last? = nil) {
         guard phase == .ready, let s, s.p.duration > 0.3, s.export?.running != true else { return }
         Listen.shared.stop()
         s.stage.pause()
         line = s.timeline
-        let part = s.part, end = part?.upperBound ?? s.p.duration
+        old = again?.id
+        let part = again.map { $0.from...max($0.from + 0.3, $0.to) } ?? s.part, end = min(part?.upperBound ?? .infinity, s.p.duration)
         // from the playhead, or a marked part from its start to its end. At the very end there is nothing left: from the start.
         let begin = part?.lowerBound ?? (s.stage.time > s.stage.lastFrame - 0.3 ? 0 : s.stage.time)
         s.stage.seek(begin)
         (from, to, levels, anchor) = (begin, end, [], nil)
         lane = s.p.freeSoundLane(begin...min(end, begin + 0.5))
         phase = counts ? .counting(3) : .counting(0)
+        // (the one that is being replaced isn't heard meanwhile)
+        if let old { s.preview(still: true) { q in for k in q.audio.indices where q.audio[k].id == old { q.audio[k].disabled = true } } }
         going = Task {
             if counts {
                 for n in [3, 2, 1] {
@@ -194,6 +203,9 @@ final class Voice {
                     if Task.isCancelled { return }
                 }
             }
+            // (somebody may have moved the playhead during the countdown: it starts where they see it, a part at its start)
+            if part == nil { from = min(s.stage.time, max(0, end - 0.3)) }
+            s.stage.seek(from)
             await s.stage.settled()
             guard !Task.isCancelled, busy, let input else { return }
             // (written from a moment before the picture moves, that moment is skipped later)
@@ -243,6 +255,10 @@ final class Voice {
         } else { input?.cancel() }
         if s.stage.playing { s.stage.pause() }
         hush(false)
+        let again = old
+        old = nil
+        // (a change shows by itself, without one the replaced take is heard again)
+        defer { if again != nil { s.dropPreview() } }
         guard was == .recording, keep else { if s.timeline == line { s.stage.seek(from) }; return }
         if let why { return Desk.shared.say(why, bad: true) }
         guard let take else { return Desk.shared.say(L("Nothing came from the microphone, so there is no recording.", "Z mikrofonu nic nepřišlo, nahrávka není."), bad: true) }
@@ -258,7 +274,7 @@ final class Voice {
         x.said = .voice
         Files.note(x.file, name: x.name)
         let new = x
-        guard Session.$home.withValue(line == s.timeline ? nil : line, operation: { s.change(Tool.voice.name) { $0.bringSounds([new]) } }) else { return }
+        guard Session.$home.withValue(line == s.timeline ? nil : line, operation: { s.change(Tool.voice.name) { q in if let again { q.audio.removeAll { $0.id == again } }; q.bringSounds([new]) } }) else { return }
         made = Last(id: new.id, name: new.name, from: new.start, to: new.end, quiet: take.peak < 0.02)
     }
 
@@ -271,16 +287,17 @@ final class Voice {
     }
     /// The same place once more.
     func retry() {
-        guard phase == .ready, last != nil else { return }
-        discard()
-        record()
+        guard phase == .ready, let l = last else { return }
+        record(again: l)
     }
     func hearLast() { if let l = last, let s, !busy { s.stage.play(from: l.from, to: l.to) } }
 
-    /// Keys while it counts or records: Esc, space and Enter end it.
+    /// Keys while it counts or records: Esc, space, Enter and its own key end it. The others wait: faster playing or a jump
+    /// would put the voice elsewhere than the picture it belongs to.
     func press(_ e: NSEvent) -> Bool {
-        guard busy, [53, 49, 36, 76].contains(e.keyCode), e.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return false }
-        stop(keep: true)
+        guard busy, !e.modifierFlags.contains(.command) else { return false }
+        let mine = Command.tool(.voice).strokes
+        if [53, 49, 36, 76].contains(e.keyCode) || Stroke.of(e).contains(where: { mine.contains($0) }) { if !e.isARepeat { stop(keep: true) } }
         return true
     }
 }
@@ -332,6 +349,7 @@ struct VoicePart: View {
 
     @ViewBuilder private var ready: some View {
         mics
+        if v.mics.first(where: { $0.id == v.mic })?.wireless == true { Text(L("Over Bluetooth the voice and the video sound worse. A microphone with a cable is better.", "Přes Bluetooth zní hlas i video hůř. Lepší je mikrofon s kabelem.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
         Meter()
         RecordButton(s: s).padding(.vertical, 6)
         SwitchRow(title: loc("Countdown"), on: v.counts) { v.counts = $0 }
@@ -399,7 +417,7 @@ private struct LastTake: View {
             if l.quiet { Text(L("Almost nothing is heard in it. Check the microphone.", "Skoro nic v ní není slyšet. Zkontroluj mikrofon.")).font(.small).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true) }
             HStack(spacing: 6) {
                 Button { v.hearLast() } label: { Image(systemName: "play.fill") }.buttonStyle(Plain()).help(L("Play it with the video", "Pustit s videem")).accessibilityLabel(L("Play the recording", "Pustit nahrávku"))
-                Button(L("Once more", "Znovu")) { v.retry() }.buttonStyle(Plain()).help(L("This one goes and the same place is recorded again", "Tahle zmizí a nahraje se to samé místo"))
+                Button(L("Once more", "Znovu")) { v.retry() }.buttonStyle(Plain()).help(L("Records the same place again, the new one replaces this one", "Nahraje znovu to samé místo, nová nahrávka tuhle nahradí"))
                 Button(L("Discard", "Zahodit")) { v.discard() }.buttonStyle(Plain()).help(L("One step back returns it", "Krok zpět ji vrátí"))
             }
         }
