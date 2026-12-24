@@ -83,17 +83,32 @@ object TimelineSnap {
     /**
      * Where a layer moved or trimmed to `start` really starts. On a clip edge: exactly there. Moved (`length` given)
      * with its end on a clip edge: exactly that edge minus the length. Left where it was (`kept`): as it was.
-     * Anywhere else: the start of the frame on screen there.
+     * Anywhere else: the start of the frame on screen there. `lowest`: a layer can go in front of the video's start
+     * (iOS 1.6 05).
      */
-    fun place(start: Double, length: Double?, clipEdges: List<Double>, kept: Double? = null, fps: Double = TimelineSnap.fps): Double {
+    fun place(start: Double, length: Double?, clipEdges: List<Double>, kept: Double? = null, fps: Double = TimelineSnap.fps, lowest: Double = 0.0): Double {
         clipEdges.minByOrNull { abs(it - start) }?.let { if (abs(it - start) < onEdge) return it }
         if (kept != null && abs(kept - start) < 1e-9) return kept
         if (length != null) {
             val end = start + length
-            clipEdges.minByOrNull { abs(it - end) }?.let { if (abs(it - end) < onEdge) return maxOf(0.0, it - length) }
+            clipEdges.minByOrNull { abs(it - end) }?.let { if (abs(it - end) < onEdge) return maxOf(lowest, it - length) }
         }
-        return frameFloor(start, fps)
+        return maxOf(lowest, floor(start * fps + 1e-6) / fps)
     }
+
+    /** Pushing a layer out over the video's start or end (iOS 1.6 05): the first this many dp only hold it there, so a
+     *  layer slid to the start or the end lands on it and the video gets longer only when it is meant to. */
+    const val holdPoints = 44.0
+
+    /** An edge dragged to `t` over the video's ends (0 and `end`): held on them first (`hold` seconds), then further. */
+    fun past(t: Double, end: Double, hold: Double): Double =
+        if (t < 0) minOf(0.0, t + hold) else if (t > end) maxOf(end, t - hold) else t
+
+    /** The same for a whole layer `length` long moved to start at `start`. */
+    fun past(start: Double, length: Double, end: Double, hold: Double): Double =
+        if (start < 0) minOf(0.0, start + hold)
+        else if (start + length > end) minOf(start, maxOf(0.0, end - length, start - hold))
+        else start
 
     /** The start of the frame on screen at `t`. */
     fun frameFloor(t: Double, fps: Double = TimelineSnap.fps): Double = maxOf(0.0, floor(t * fps + 1e-6) / fps)
@@ -116,7 +131,11 @@ fun Overlay.timed(start: Double, duration: Double, timeline: Double, clipEdges: 
     var d = maxOf(0.2, duration)
     o.maxDuration?.let { d = minOf(d, it) }
     val moving = abs(o.duration - duration) < 1e-6
-    var s0 = TimelineSnap.place(start.coerceIn(0.0, maxOf(0.0, timeline - 0.2)), if (moving) duration else null, clipEdges, kept = o.start)
+    // a text, picture, video or GIF may go in front of the first clip and past the last one, the video begins and ends with
+    // it then (iOS 1.6 05, `settleGaps` when the finger lets go); an adjustment layer stays inside
+    val free = o.holdsVideo
+    var s0 = TimelineSnap.place(if (free) start else start.coerceIn(0.0, maxOf(0.0, timeline - 0.2)), if (moving) duration else null, clipEdges,
+                                kept = o.start, lowest = if (free) -GAP_LENGTH else 0.0)
     var n = o
     val head = abs(start + duration - end0) < 0.02 && abs(start - o.start) > 1e-6
     if (head) {
@@ -136,7 +155,7 @@ fun Overlay.timed(start: Double, duration: Double, timeline: Double, clipEdges: 
         d = maxOf(0.2, end0 - s0)
         n.maxDuration?.let { d = minOf(d, it) }
     }
-    n = n.copy(start = s0, duration = minOf(d, maxOf(0.2, timeline - s0)))
+    n = n.copy(start = s0, duration = if (free) d else minOf(d, maxOf(0.2, timeline - s0)))
     if (o.keys.isNotEmpty() && abs(n.start - o.start) > 1e-6 && abs(n.end - end0) < 0.02)
         n = n.copy(keys = o.keys.map { it.copy(t = it.t + o.start - n.start) })
     return n

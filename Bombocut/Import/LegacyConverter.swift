@@ -47,7 +47,9 @@ final class LegacyConverter {
         defer { if cleanup { try? FileManager.default.removeItem(at: copy) } }
 
         do {
-            try await rewrap(video: video, decoder: decoder, to: copy) { progress($0 * share) }
+            let read = try await rewrap(video: video, decoder: decoder, to: copy) { progress($0 * share) }
+            // reading stopped long before the end of the file: a damaged place, the rest is missing (said since 1.5.2)
+            if read < 0.97 { notes.append(String(format: loc("%@: the file is damaged, only the beginning could be read."), name)) }
             if cleanup {
                 try await Self.normalize(copy, to: target, deinterlace: video.interlaced, pixelAspect: video.pixelAspect) {
                     progress(share + $0 * (1 - share))
@@ -65,10 +67,10 @@ final class LegacyConverter {
         return Result(url: target, notes: notes)
     }
 
-    // MARK: Pass 1: copy the pictures into a .mov, decode the sound
+    // MARK: Pass 1: copy the pictures into a .mov, decode the sound (gives back how far the file could be read, 0...1)
 
     private func rewrap(video: LegacyVideoTrack, decoder: LegacyAudioDecoder?, to out: URL,
-                        progress: @escaping (Double) -> Void) async throws {
+                        progress: @escaping (Double) -> Void) async throws -> Double {
         let format = try Self.formatDescription(video)
         let vfeed = VideoFeed(source: try demuxer.videoPackets(), track: video, format: format)
         guard vfeed.prime() else { throw LegacyImportError(String(format: loc("%@: no video inside."), name)) }
@@ -128,6 +130,7 @@ final class LegacyConverter {
         guard writer.status == .completed else {
             throw writer.error ?? LegacyImportError(loc("Couldn't write the converted video."))
         }
+        return vfeed.progress
     }
 
     // MARK: Pass 2: square progressive frames
@@ -307,7 +310,7 @@ final class LegacyConverter {
             }
         case .mjpeg:
             status = CMVideoFormatDescriptionCreate(allocator: kCFAllocatorDefault, codecType: kCMVideoCodecType_JPEG,
-                                                    width: Int32(v.width), height: Int32(v.height), extensions: nil,
+                                                    width: Int32(clamping: v.width), height: Int32(clamping: v.height), extensions: nil,
                                                     formatDescriptionOut: &fd)
         case .mpeg4Part2, .av1:
             let atoms: [String: Any] = v.codec == .av1
@@ -316,7 +319,7 @@ final class LegacyConverter {
             let ext = [kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms as String: atoms] as CFDictionary
             status = CMVideoFormatDescriptionCreate(allocator: kCFAllocatorDefault,
                                                     codecType: v.codec == .av1 ? CMVideoCodecType(0x6176_3031) : kCMVideoCodecType_MPEG4Video,
-                                                    width: Int32(v.width), height: Int32(v.height), extensions: ext,
+                                                    width: Int32(clamping: v.width), height: Int32(clamping: v.height), extensions: ext,
                                                     formatDescriptionOut: &fd)
         case .unsupported(let n):
             throw LegacyImportError(String(format: loc("Its video (%@) can't be played on iPhone."), n))
@@ -417,7 +420,7 @@ private final class VideoFeed {
     }
 
     private func make(_ f: (data: [UInt8], pts: Int64, dts: Int64, key: Bool), duration: Int64) -> CMSampleBuffer? {
-        let scale = Int32(track.timescale)
+        let scale = Int32(clamping: track.timescale)
         var timing = CMSampleTimingInfo(duration: CMTime(value: duration, timescale: scale),
                                         presentationTimeStamp: CMTime(value: f.pts, timescale: scale),
                                         decodeTimeStamp: CMTime(value: f.dts, timescale: scale))
@@ -545,7 +548,10 @@ class LegacyAudioDecoder {
     func decode(_ packet: [UInt8]) -> [[Float]] { [] }
     func flush() -> [[Float]] { [] }
 
+    /// nil when it can't be decoded (the video comes in without sound, with a note). Outside these numbers the system
+    /// writer doesn't return an error, it stops the whole app (an old file with sound below 8 kHz, a damaged header).
     static func make(for a: LegacyAudioTrack) -> LegacyAudioDecoder? {
+        guard (8_000...192_000).contains(a.sampleRate), (1...8).contains(a.channels) else { return nil }
         switch a.codec {
         case .pcm, .bluRayLPCM, .imaADPCM, .msADPCM: return PlainAudioDecoder(a)
         case .unsupported: return nil

@@ -133,8 +133,8 @@ final class MaskExporter: @unchecked Sendable {
                 var matte = geometry(raw, crop: nil).composited(over: black).cropped(to: frame)
                 matte = SubjectMasker.refine(matte, mask, frame: frame)
                 // the crop and the opacity take away from the subject too
-                var picture = geometry(FilterRenderer.apply(EffectsRenderer.color(KeyRenderer.apply(src, state.key), look.effects),
-                                                            state.filter), crop: cropNow)
+                var picture = geometry(LogGrade.apply(KeyRenderer.apply(src, state.key), look.effects, state.filter, log: state.log),
+                                       crop: cropNow)
                 var opacity = look.opacity
                 if let a = anim { opacity *= a.opacity }
                 if opacity < 0.999 {
@@ -169,6 +169,13 @@ final class MaskExporter: @unchecked Sendable {
             }
             if !ok && current == nil { break }
             progress(min(1, Double(n + 1) / Double(max(total, 1))))
+        }
+        // the clip can't be read on: its last frame would stand there to the end
+        if reader.status == .failed {
+            let why = reader.error
+            writer.cancelSafely()
+            try? FileManager.default.removeItem(at: url)
+            throw why ?? err("Could not read the clip.")
         }
         reader.cancelReading()
         input.finish(in: writer)

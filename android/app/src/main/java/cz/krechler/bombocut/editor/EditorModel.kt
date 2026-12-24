@@ -4,6 +4,11 @@ package cz.krechler.bombocut.editor
 
 import kotlinx.coroutines.launch
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.model.GAP_LENGTH
+import cz.krechler.bombocut.model.hasFootage
+import cz.krechler.bombocut.model.isGap
+import cz.krechler.bombocut.model.settleGaps
+import cz.krechler.bombocut.model.closeGap
 import cz.krechler.bombocut.model.remapped
 import cz.krechler.bombocut.model.replacingWords
 import cz.krechler.bombocut.model.timingKey
@@ -104,6 +109,11 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
 
     val duration: Double get() = project.duration
     val selectedIndex: Int? get() = selectedClipID?.let { id -> project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
+    /** The empty place on the main track that was tapped (iOS 1.6 05). Never in `selectedClipID`: no clip tool works on it. */
+    internal var gapID by mutableStateOf<UUID?>(null)
+    /** The picked empty place: nothing else is picked meanwhile. */
+    val selectedGap: Clip? get() = gapID?.takeIf { selectedClipID == null && selectedOverlayID == null && selectedAudioID == null && selectedCue == null && selectedStackID == null }
+        ?.let { id -> project.clips.firstOrNull { it.id == id && it.isGap } }
 
     // MARK: Captions (iOS EditorModel.startCaptions)
 
@@ -369,6 +379,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         val p = undoStack.removeLastOrNull() ?: return
         redoStack.addLast(project)
         project = p
+        settled = p   // as it was: nothing to settle
         commit()
     }
 
@@ -376,6 +387,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         val p = redoStack.removeLastOrNull() ?: return
         undoStack.addLast(project)
         project = p
+        settled = p
         commit()
     }
 
@@ -404,8 +416,17 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         panelCanRedo = b != null && redoStack.size > panelRedoBase
     }
 
+    /** The project as it was last saved: what an edit changed is worked out against it (`Project.settleGaps`). */
+    private var settled: Project = project
+
     internal fun commit() {
+        // the empty places at the ends (and under titles between clips) follow the layers over them (iOS 1.6 05); the
+        // playhead stays on the same moment
+        val s = project.settleGaps(settled)
+        project = s.project
+        if (kotlin.math.abs(s.shift) > 1e-9) currentTime = maxOf(0.0, currentTime + s.shift)
         project = project.normalizeOverlays().cleanStacks().pruneStackLayers().copy(modified = AppleDate.now())
+        settled = project
         store?.save(project)
         canUndo = undoStack.isNotEmpty()
         canRedo = redoStack.isNotEmpty()
@@ -418,7 +439,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
 
     fun split() {
         val t = currentTime
-        val hit = project.clipIndex(t) ?: return
+        val hit = project.clipIndex(t)?.takeIf { !project.clips[it.first].isGap } ?: return
         val i = hit.first
         val c = project.clips[i]
         val src = c.retime.source(t - hit.second)
@@ -433,7 +454,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
      *  the text, overlays, sound and captions that belong to it (iOS addClips). */
     fun addClips(clips: List<Clip>) {
         if (clips.isEmpty()) return
-        val k = nearestCut(currentTime)
+        // the first clip of a video that began with a text or a GIF: after it (iOS 1.6 05)
+        val k = if (project.hasFootage) nearestCut(currentTime) else project.clips.size
         mutate { p -> p.copy(clips = p.clips.toMutableList().also { it.addAll(k, clips) }) }
         selectedClipID = clips[0].id
         currentTime = project.clipStarts[k]
@@ -520,6 +542,13 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             } else { selectedStackID = st.id; selectedClipID = null; selectedOverlayID = null; selectedAudioID = null; selectedCue = null; quickMenu = null }
             return
         }
+        // an empty place: picked, a second tap lets it go
+        if (project.clips.any { it.id == id && it.isGap }) {
+            val on = selectedGap?.id == id
+            selectNothing()
+            if (!on) gapID = id
+            return
+        }
         // tap 1 selects, tap 2 opens its quick tools, tap 3 lets go
         if (selectedClipID == id) {
             if (quickMenu == id || locked) { selectedClipID = null; quickMenu = null } else quickMenu = id
@@ -536,6 +565,22 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         selectedClipID = null
         val cut = if (i < project.clips.size) project.clipStarts[i] else duration
         currentTime = cut.coerceIn(0.0, duration)
+    }
+
+    /** An empty place can close while there is a clip in the video (a video of layers only is as long as they are). */
+    val canCloseGap: Boolean get() = selectedGap != null && project.hasFootage && !locked
+
+    /** The picked empty place goes: what comes after it moves up, the layers over it stay (iOS closeSelectedGap). */
+    fun closeSelectedGap() {
+        val g = selectedGap?.takeIf { canCloseGap } ?: return
+        val from = project.clipStarts[project.clips.indexOfFirst { it.id == g.id }]
+        val now = currentTime
+        pushUndo(project)
+        project = project.closeGap(g.id)
+        gapID = null
+        if (now > from) currentTime = maxOf(from, now - g.duration)
+        commit()
+        currentTime = frameTime(currentTime)
     }
 
     fun duplicateSelected() {
@@ -723,7 +768,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     /** The finger moved `dt` seconds sideways since the swipe began: the copy's start, snapped. */
     fun liftMove(dt: Double, reach: Double = 0.0) {
         val l = clipLift ?: return
-        placeLift(snapMove(l.overlay.start + dt, l.overlay.duration, l.overlay.id, l.base, reach))
+        val to = TimelineSnap.past(l.overlay.start + dt, l.overlay.duration, l.base.duration, endHold(reach))
+        placeLift(snapMove(to, l.overlay.duration, l.overlay.id, l.base, reach))
     }
 
     /** Let go (`keep`: the copy stays, one undo step) or back down (nothing happened). */
@@ -742,7 +788,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     private fun placeLift(start: Double) {
         val l = clipLift ?: return
         // exactly on a clip edge it landed on, else on a whole frame (iOS 1.5.2 36)
-        val at = TimelineSnap.place(start.coerceIn(0.0, maxOf(0.0, l.base.duration - 0.2)), l.overlay.duration, l.base.clipEdgeTimes)
+        val at = TimelineSnap.place(start, l.overlay.duration, l.base.clipEdgeTimes, lowest = -GAP_LENGTH)
         project = l.base.withNewOverlay(l.overlay.copy(start = at)).normalizeOverlays()
     }
 

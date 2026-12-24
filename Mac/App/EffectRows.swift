@@ -104,6 +104,13 @@ struct EffectRows: View {
                 SwitchRow(title: loc("Green"), on: x.green) { v in put { $0.green = v } }
                 SwitchRow(title: loc("Blue"), on: x.blue) { v in put { $0.blue = v } }
             })
+        case .paper:
+            let x = f.paperSettings
+            return AnyView(Group {
+                PickRow(title: loc("Paper"), value: x.kind, all: PaperKind.allCases.map { ($0, loc($0.title)) }) { v in set { var n = $0.paperSettings; n.kind = v; $0.paper = n } }
+                note(L("Folds, stains and grain of a real sheet. Hold frames says how long one sheet stays, at 0 it is always the same one. It only darkens, so nothing shows on black.", "Přehyby, skvrny a zrno skutečného papíru. Držet snímky říká, jak dlouho leží jeden list, na 0 je pořád stejný. Jen ztmavuje, takže na černé není vidět."))
+            })
+        case .wiggle: return AnyView(note(L("Hold frames: how long one drawing stays before it jumps to the next one, at 0 it flows smoothly.", "Držet snímky: jak dlouho stojí jedna kresba, než skočí na další. Na 0 se vlní plynule.")))
         default: return AnyView(EmptyView())
         }
     }

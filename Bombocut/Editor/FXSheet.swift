@@ -113,10 +113,20 @@ extension EditorModel {
         }
         fxFocus = nil
         if fitting != fxValue(in: project, t) { mutateLook { self.storeFX(in: &$0, t, fitting) } }
+        findStackEyes()
         if fitting.count < s.effects.count {
             showToast(loc("Some effects of this stack don't work here and were left out."))
         }
         UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    /// A Censor Bar from a saved stack: the eyes of this footage are looked for right away. Until its
+    /// settings were opened it covered nobody, without a word (audit 1.5.2).
+    private func findStackEyes() {
+        guard selectedFXs.contains(where: { $0.kind == .censorBar }) else { return }
+        fxFocus = .censorBar
+        if censorFootage != nil, censorEyeState != .ready { analyzeCensorEyes() }
+        fxFocus = nil
     }
 
     /// The one being adjusted, changed in the stack.
@@ -194,6 +204,7 @@ struct FXSheet: View {
                         case .gaussianBlur: GaussianBlurControls(model: model, g: fx.gaussianSettings)
                         case .invertColor: InvertColorControls(model: model, v: fx.invertSettings)
                         case .wiggle: WiggleControls(model: model, w: fx.wiggleSettings)
+                        case .paper: PaperControls(model: model, p: fx.paperSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.subheadline.weight(.semibold))
@@ -682,7 +693,7 @@ struct FXOrderList: View {
             HStack {
                 Text("Order").font(.title3.weight(.heavy))
                 Spacer()
-                DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { if let closeMenu { closeMenu() } else { dismiss() } }
+                EndButton(end: .done) { if let closeMenu { closeMenu() } else { dismiss() } }
             }
             Text(loc("Drag to change the order. The top one goes on last, on top of the others."))
                 .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)

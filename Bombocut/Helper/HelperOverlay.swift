@@ -370,10 +370,10 @@ struct HelperStepCard: View {
                     Text(paused ? loc(way == nil ? "This step is on another screen. Go back there and we'll carry on."
                                                  : "This step is on another screen. Tap Take me back and we'll carry on.")
                                 : helper.played ? loc("Play it again as often as you like. Ready? Tap Next and we'll carry on.")
-                                : step.display)
+                                : helper.text(for: step))
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
-                    Image(systemName: paused ? "pause.circle" : step.icon).foregroundStyle(Theme.accent)
+                    Image(systemName: paused ? "pause.circle" : helper.icon(for: step)).foregroundStyle(Theme.accent)
                 }
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.white)

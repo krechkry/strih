@@ -55,7 +55,7 @@ Then press ▶ in Xcode.
 - Keyframes for all of that plus move/scale/rotate, smooth or linear easing; diamonds on the timeline
 
 **Captions (on device)**
-- Czech, Slovak, English with WhisperKit; first launch asks which languages and downloads only the needed model
+- Czech, Slovak, English with WhisperKit; the first time you open captions it asks which languages and downloads the model
 - Model warms up in the background when the app opens
 - Word timings (checked against Whisper's segment times, repaired when they drift), Titulky line cutting (no dangling Czech prepositions), editable text
 - Templates: Clean, Punch, Box + your own; animations: fade, pop, slide up, word highlight, word by word, typewriter

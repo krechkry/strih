@@ -1,0 +1,1 @@
+../../../../Bombocut/Model/SLog3.swift

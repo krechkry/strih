@@ -31,6 +31,9 @@ final class Follow {
     /// Where the playhead was when it began.
     @ObservationIgnored fileprivate var from = 0.0
 
+    /// For stabilizing: what is followed stays in its place and the picture fills the frame.
+    @ObservationIgnored fileprivate var steady = false
+
     init(_ id: UUID, _ goals: [Goal], _ first: Goal) { (self.id, self.goals, goal) = (id, goals, first) }
 
     /// Something was marked roughly: a click, or a box around it.
@@ -89,7 +92,7 @@ extension Session {
     }
 
     /// Marking begins. `again`: only this kind, something else is followed instead of what was.
-    func startFollow(_ again: Follow.Goal? = nil) {
+    func startFollow(_ again: Follow.Goal? = nil, steady: Bool = false) {
         guard canFollow, let id = picked.first else { return }
         let o = p.overlays.first { $0.id == id }, c = p.clipAnywhere(id).flatMap { $0.still || $0.gifLoop != nil ? nil : $0 }
         stage.pause()
@@ -104,6 +107,7 @@ extension Session {
         // a clip over the whole picture follows what is in it, a small one or a logo sticks to what is under it
         let whole = c != nil && (sight(id).map { q in [0.03, 0.97].allSatisfy { x in [0.03, 0.97].allSatisfy { y in let z = q.own(CGPoint(x: x, y: y)); return z.x >= 0 && z.x <= 1 && z.y >= 0 && z.y <= 1 } } } ?? false)
         follow = Follow(id, goals, goals.count == 1 ? goals[0] : whole ? .subject : .place)
+        follow?.steady = steady
         inPicture = .track(id)
         hideFollowed()
     }
@@ -169,8 +173,9 @@ extension Session {
                 var t = fresh ? Tracking(samples: [], mode: now.tracking.map { $0.mode == .off ? .center : $0.mode } ?? .center, smooth: now.tracking?.smooth ?? 0.5, anchor: at, noBorders: now.tracking?.noBorders) : now.tracking ?? Tracking(samples: [], anchor: at)
                 t.samples = Tracking.row(t.samples + f.byHand)
                 f.byHand = []
+                if f.steady { (t.mode, t.noBorders, t.retain) = (.inPlace, true, nil) }
                 t = t.joined(runs.flatMap(\.run.samples), over: over)
-                if t.samples.count > 1 { change(Tool.track.name, still: true) { q in q.editClips([id]) { $0.tracking = t } } }
+                if t.samples.count > 1 { change(Tool.track.name, still: true) { q in q.editClips([id]) { $0.tracking = t; if f.steady { $0.stabilization?.use(.subject) } } } }
                 let lost = runs.compactMap { r in r.run.lostAt.map { TrackFix.Lost(t: $0, forward: r.way) } } + left + rest
                 guard follow === f else { return }
                 guard let first = lost.first else { return followed(f) }
@@ -196,7 +201,7 @@ extension Session {
     private func followed(_ f: Follow) {
         inPicture = nil
         stage.seek(f.from)
-        point(.track)
+        point(f.steady ? .steady : .track)
     }
     /// After it was lost: the box counts for this frame, then the next one shows.
     func stepFollow(_ d: Int) {
@@ -330,7 +335,8 @@ struct FollowPart: View {
     let s: Session, id: UUID
     var body: some View {
         let c = s.p.clipAnywhere(id), o = s.p.overlays.first { $0.id == id }
-        if let t = c?.tracking { subject(t, c!) }
+        // (what holds a subject for Stabilize is set there)
+        if let c, let t = c.tracking, !Session.holds(c) || c.stabilization == nil && s.added[id]?.contains(.steady) != true { subject(t, c) }
         if let pin = o?.pin { place(pin, o!, alone: c?.tracking == nil) }
     }
 

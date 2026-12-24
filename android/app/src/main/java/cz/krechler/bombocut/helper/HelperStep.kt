@@ -140,6 +140,8 @@ data class HelperStep(
             "sound" -> HelperStep(HelperAnchor.editorSounds, "Tap a sound or song on the timeline to select it.", icon = "hand.tap",
                 until = until, missing = "No sound or song yet. Add one with the + left of your clips.")
             "stack" -> HelperStep(HelperAnchor.editorClips, "Tap a Stack on the timeline to select it.", icon = "hand.tap", until = until)
+            "gap" -> HelperStep(HelperAnchor.editorClips, "Tap an empty place on the timeline to select it.", icon = "hand.tap",
+                until = until, missing = "No empty place on the timeline now. One is there when a text or GIF starts the video or ends it.")
             "adjustment" -> HelperStep(HelperAnchor.editorLayers, "Tap an adjustment layer on the timeline to select it.", icon = "hand.tap",
                 until = until, missing = "No adjustment layer yet. Add one with Adjustment, with nothing selected.")
             else -> null

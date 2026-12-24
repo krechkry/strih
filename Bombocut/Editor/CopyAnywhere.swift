@@ -8,7 +8,7 @@ import Foundation
 
 /// What one Apply to carries from one item type to another.
 enum CopyProp: String, CaseIterable {
-    case fx, adjust, filter, crop, transform, anim, mask, motionBlur, volume, autoZoom
+    case fx, adjust, filter, crop, transform, anim, mask, motionBlur, volume, autoZoom, audioFX
 }
 
 /// One item on the timeline that can give or take properties.
@@ -45,6 +45,7 @@ extension EditorModel.ApplyKind {
         case .motionBlur: return .motionBlur
         case .volume: return .volume
         case .autoZoom: return .autoZoom
+        case .audioFX: return .audioFX
         default: return nil
         }
     }
@@ -66,6 +67,9 @@ struct CopyPayload: Equatable {
     var blurDirection = BlurDirection.both
     var volume = 1.0
     var autoZoom: AutoZoom?
+    /// Audio FX and Autotune (iOS 1.6).
+    var audioFX: [AudioFXItem]?
+    var speech: SpeechFX?
     /// The media the mask was painted on (a painted mask only fits that footage).
     var maskMedia: String?
 }
@@ -81,7 +85,7 @@ enum CrossCopy {
 
     /// Every item on the timeline (clips, layers, Stacks).
     static func all(in p: Project) -> [ItemRef] {
-        p.clips.map { .clip($0.id) } + p.overlays.map { .overlay($0.id) } + p.stacks.map { .stack($0.id) }
+        p.footage.map { .clip($0.id) } + p.overlays.map { .overlay($0.id) } + p.stacks.map { .stack($0.id) }
     }
 
     /// The property of `ref` at timeline time `time`.
@@ -108,6 +112,7 @@ enum CrossCopy {
             out.blurDirection = c.blurDirection
             out.volume = c.volume
             out.autoZoom = c.autoZoom
+            (out.audioFX, out.speech) = (c.audioFX, c.speech)
         case .overlay(let id):
             guard let o = p.overlays.first(where: { $0.id == id }) else { return nil }
             let pose = o.pose(at: min(max(time, o.start), o.end))
@@ -122,6 +127,7 @@ enum CrossCopy {
             out.maskMedia = o.kind.mediaFile
             out.volume = o.volume
             out.autoZoom = o.autoZoom
+            (out.audioFX, out.speech) = (o.audioFX, o.speech)
         case .stack(let id):
             guard let s = p.stacks.first(where: { $0.id == id }) else { return nil }
             let start = p.stackTime(s)?.start ?? 0
@@ -140,6 +146,7 @@ enum CrossCopy {
             out.blurDirection = s.blurDirection
             out.volume = s.volume
             out.autoZoom = s.autoZoom
+            if let c = p.clips.first(where: { s.clipIDs.contains($0.id) && !$0.still }) { (out.audioFX, out.speech) = (c.audioFX, c.speech) }
         }
         return out
     }
@@ -150,6 +157,7 @@ enum CrossCopy {
         case .clip(let id):
             guard let c = p.clips.first(where: { $0.id == id }) else { return false }
             if x.prop == .mask, paintedElsewhere(x, media: c.mediaFile) { return false }
+            if x.prop == .audioFX, c.still { return false }
             return true
         case .overlay(let id):
             guard let o = p.overlays.first(where: { $0.id == id }) else { return false }
@@ -163,10 +171,12 @@ enum CrossCopy {
             case .mask: return o.isMedia && !paintedElsewhere(x, media: o.kind.mediaFile)
             case .motionBlur: return false
             case .volume: return o.kind.isVideo
+            case .audioFX: return o.hasSound
             }
         case .stack(let id):
-            guard p.stacks.contains(where: { $0.id == id }) else { return false }
+            guard let s = p.stacks.first(where: { $0.id == id }) else { return false }
             switch x.prop {
+            case .audioFX: return p.clips.contains { s.clipIDs.contains($0.id) && !$0.still }
             case .fx: return x.fxs.isEmpty || x.fxs.contains { $0.kind.fitsStack }
             case .mask: return x.mask?.kind.painted != true
             default: return true
@@ -214,6 +224,9 @@ enum CrossCopy {
                 c.blurDirection = x.blurDirection
             case .volume: c.volume = x.volume
             case .autoZoom: c.autoZoom = x.autoZoom
+            case .audioFX:
+                c.audioFX = x.audioFX
+                c.speech = SpeechFX.tuneCopy(x.speech, onto: c.speech)
             }
             p.clips[i] = c
         case .overlay(let id):
@@ -241,6 +254,9 @@ enum CrossCopy {
             case .motionBlur: break
             case .volume: o.volume = x.volume
             case .autoZoom: o.autoZoom = x.autoZoom
+            case .audioFX:
+                o.audioFX = x.audioFX
+                o.speech = SpeechFX.tuneCopy(x.speech, onto: o.speech)
             }
             p.overlays[j] = o
         case .stack(let id):
@@ -274,6 +290,11 @@ enum CrossCopy {
                 s.blurDirection = x.blurDirection
             case .volume: s.volume = x.volume
             case .autoZoom: s.autoZoom = x.autoZoom
+            case .audioFX:
+                for i in p.clips.indices where s.clipIDs.contains(p.clips[i].id) && !p.clips[i].still {
+                    p.clips[i].audioFX = x.audioFX
+                    p.clips[i].speech = SpeechFX.tuneCopy(x.speech, onto: p.clips[i].speech)
+                }
             }
             p.stacks[k] = s
         }

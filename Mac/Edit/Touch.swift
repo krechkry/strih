@@ -61,7 +61,8 @@ extension Project {
         func layers(_ p: Project) -> [UUID: Overlay] {
             Dictionary(p.overlays.map { o in
                 var o = o
-                (o.start, o.track, o.lane) = (0, nil, nil)
+                (o.start, o.track, o.lane, o.log) = (0, nil, nil, nil)
+                o.clip?.clip.log = nil   // (looked up in the file, nobody's edit)
                 return (o.id, o)
             }, uniquingKeysWith: { a, _ in a })
         }
@@ -139,7 +140,7 @@ extension Clip {
         var c = self
         (c.inPoint, c.outPoint, c.speed, c.speedCurve, c.volume, c.disabled) = (0, 0, 1, nil, 1, nil)
         (c.fadeIn, c.fadeOut, c.anim, c.cut, c.stackBlur, c.outerSpeed) = (0, 0, AnimPair(), nil, 0, 1)
-        c.mediaFile = ""
+        (c.mediaFile, c.log) = ("", nil)
         return c
     }
 }
@@ -162,7 +163,7 @@ extension EditCommand {
         case let .lowerThird(t): [.clip(t.clip, .gone)]
         case let .deleteLayer(l), let .textStyle(l, _), let .placeText(l, _, _), let .stick(l, _), let .area(l, _, _): [.layer(l)]
         case let .range(c, _, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .start), .clip(c, .end)]
-        case let .filter(c, _), let .adjust(c, _), let .effects(c, _), let .composite(c, _, _), let .track(c, _), let .crop(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look), .layer(c)]
+        case let .filter(c, _), let .adjust(c, _), let .effects(c, _), let .composite(c, _, _), let .track(c, _), let .steady(c, _), let .crop(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look), .layer(c)]
         case let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _): [.clip(c, .gone), .clip(c, .split), .clip(c, .look)]
         case let .layer(_, s): [.clip(s.first, .gone), .clip(s.last, .gone)]
         case let .addSound(_, c, _): [.clip(c, .gone)]
@@ -194,7 +195,7 @@ extension EditCommand {
         switch self {
         case .cut: []
         case let .split(c, _, _), let .trim(c, _, _), let .delete(c), let .volume(c, _), let .speed(c, _), let .off(c, _), let .addText(_, _, c, _, _), let .range(c, _, _), let .filter(c, _), let .adjust(c, _),
-             let .effects(c, _), let .composite(c, _, _), let .track(c, _), let .crop(c, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _), let .addSound(_, c, _), let .addPicture(_, c, _): [c]
+             let .effects(c, _), let .composite(c, _, _), let .track(c, _), let .steady(c, _), let .crop(c, _), let .frame(c, _, _), let .transition(c, _), let .fades(c, _, _), let .voice(c, _), let .addSound(_, c, _), let .addPicture(_, c, _): [c]
         case let .moveSound(s, c, _): [s, c]
         case let .lowerThird(t): [t.clip]
         case let .layer(_, s): [s.first, s.last]

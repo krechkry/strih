@@ -15,14 +15,19 @@ import Foundation
 enum ProjectFormat {
     static let current = 1
     /// Everything a project can ask for that this version knows.
-    static let supported: Set<String> = []
+    static let supported: Set<String> = [paper]
+    /// Paper Texture (iOS 1.5.2 45)
+    static let paper = "fx.paper"
 
     static func fits(format: Int, needs: [String]) -> Bool {
         format <= current && needs.allSatisfy(supported.contains)
     }
 
     /// What this project's content asks for.
-    static func needed(by p: Project) -> (format: Int, needs: [String]) { (1, []) }
+    static func needed(by p: Project) -> (format: Int, needs: [String]) {
+        let fxs = p.clips.flatMap(\.fxs) + p.overlays.flatMap(\.fxs) + p.stacks.flatMap(\.fxs)
+        return (1, fxs.contains { $0.kind == .paper } ? [paper] : [])
+    }
 }
 
 /// What a project this version can't edit was in its file.

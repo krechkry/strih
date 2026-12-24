@@ -100,6 +100,7 @@ import cz.krechler.bombocut.model.FXFavoriteStacks
 import cz.krechler.bombocut.model.FXKind
 import cz.krechler.bombocut.model.FXStack
 import cz.krechler.bombocut.model.GaussianBlurFX
+import cz.krechler.bombocut.model.HoldFrames
 import cz.krechler.bombocut.model.LibraryShelf
 import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.RGBA
@@ -590,8 +591,9 @@ private fun FXSettings(model: EditorModel, fx: ClipFX) {
             val w = fx.wiggleSettings
             FXSlider("Amount", w.amount) { set(fx.copy(wiggle = w.copy(amount = it))) }
             FXSlider("Size", w.size) { set(fx.copy(wiggle = w.copy(size = it))) }
-            FXSlider("Speed", w.speed) { set(fx.copy(wiggle = w.copy(speed = it))) }
-            FXNote("Moves the picture a little with a living noise, like a hand drawn frame. Size goes from a fine shimmer to big slow waves, Speed 0 holds a still warp. On a GIF, a cut-out or a text the edge wobbles too.")
+            HoldFramesSlider(w.hold, "Smooth") { set(fx.copy(wiggle = w.copy(hold = it))) }
+            if (w.isSmooth) FXSlider("Speed", w.speed) { set(fx.copy(wiggle = w.copy(speed = it))) }
+            FXNote("Moves the picture a little, like a hand drawn animation. Hold frames is how long one drawing stays before it jumps to the next, all the way left it flows smoothly. On a GIF, a cut-out or a text the edge wobbles too.")
         }
     }
 }
@@ -600,6 +602,28 @@ private fun FXSettings(model: EditorModel, fx: ClipFX) {
 @Composable
 private fun RateButtons(fps: Double, set: (Double) -> Unit) =
     FXChoiceRow("Frame rate", StopMotionFX.rates, { Math.abs(fps - it) < 0.01 }, { "${it.toInt()} fps" }, set)
+
+/** Hold frames (iOS 1.5.2 45): how many frames one drawing of an effect stands, a light tick on each. All the way left
+ *  (0) it is off, called `off` there. */
+@Composable
+private fun HoldFramesSlider(current: Int, off: String, set: (Int) -> Unit) {
+    var n by remember(current) { mutableStateOf(current.coerceIn(0, HoldFrames.most)) }
+    val haptic = LocalHapticFeedback.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row {
+            Text(loc("Hold frames"), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Text(if (n <= 0) loc(off) else "$n", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        }
+        LiveSlider(n.toDouble(), 0.0..HoldFrames.most.toDouble(), { x ->
+            val k = Math.round(x).toInt()
+            if (k != n) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); n = k }
+        }) { set(Math.round(it).toInt()) }
+        Row {
+            Text(loc(off), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.weight(1f))
+            Text("${HoldFrames.most}", color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        }
+    }
+}
 
 /** Dadcam's resolution (iOS 1.5 18): one slider from 144p to 720p that snaps to the standard qualities, a light tick on
  *  each. */

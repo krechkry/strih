@@ -323,3 +323,35 @@ object StackLayers {
         return out
     }
 }
+
+/** Clips and layers there are to put together: Stack is offered from two, whatever they are (iOS 1.6 05
+ *  `stackableCount`). Sounds don't go into a Stack. */
+val Project.stackableCount: Int get() = footage.size + overlays.size
+
+/** What picked things make: the Stack, whether a layer elsewhere brought clips between along, layers over no clip. */
+class NewStack(val stack: ClipStack, val reached: Boolean, val dropped: Int)
+
+/** The new Stack the picked clips and layers make, null when they can't (iOS `Project.stackOf`): the clips and every
+ *  clip between them, or two layers or more on their own. A picked layer that sits elsewhere than over the picked
+ *  clips takes the clips between in as well, so any two things make a Stack. */
+fun Project.stackOf(ids: Set<UUID>): NewStack? {
+    val picked = overlays.filter { it.id in ids }
+    val idx = clips.indices.filter { clips[it].id in ids && !clips[it].isGap }
+    if (idx.isEmpty())
+        return if (picked.size < 2) null else NewStack(ClipStack(clipIDs = emptyList(), layerIDs = picked.map { it.id }), false, 0)
+    val starts = clipStarts
+    val a0 = idx.first(); val b0 = idx.last()
+    var a = a0; var b = b0
+    val fits = mutableListOf<UUID>()
+    for (o in picked) {
+        fun over(from: Double, to: Double) = minOf(o.end, to) - maxOf(o.start, from) >= STACK_JOIN_OVERLAP - 1e-6
+        if (over(starts[a0], starts[b0] + clips[b0].duration)) { fits += o.id; continue }
+        // the nearest clip it does sit over
+        val i = clips.indices.filter { over(starts[it], starts[it] + clips[it].duration) }.minByOrNull { maxOf(a0 - it, it - b0) } ?: continue
+        a = minOf(a, i); b = maxOf(b, i)
+        fits += o.id
+    }
+    // one clip makes a Stack only with a layer
+    if (b == a && fits.isEmpty()) return null
+    return NewStack(ClipStack(clipIDs = clips.subList(a, b + 1).map { it.id }, layerIDs = fits), a < a0 || b > b0, picked.size - fits.size)
+}

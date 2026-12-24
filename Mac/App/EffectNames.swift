@@ -26,7 +26,7 @@ extension CutTransition {
 extension FXKind {
     static var groups: [(String, [FXKind])] {
         [(L("Old cameras", "Staré kamery"), [.dadcam, .vhs, .lowQuality]), (L("Movement", "Pohyb"), [.cameraShake, .stopMotion, .slowShutter, .wiggle]),
-         (L("Lens", "Objektiv"), [.lensBlur, .helios, .gaussianBlur, .invertColor]), (L("Shadows", "Stíny"), [.dropShadow, .contactShadow]), (L("Hide a face", "Schovat tvář"), [.censor, .censorBar])]
+         (L("Lens", "Objektiv"), [.lensBlur, .helios, .gaussianBlur]), (L("Colors and paper", "Barvy a papír"), [.invertColor, .paper]), (L("Shadows", "Stíny"), [.dropShadow, .contactShadow]), (L("Hide a face", "Schovat tvář"), [.censor, .censorBar])]
     }
     /// The app's name for it, in English (the catalog has the Czech one).
     var name: String { title }

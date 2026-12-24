@@ -27,6 +27,7 @@ struct DocText {
             if let t = c.cut, t.kind != .none || t.style != nil { l += " transition \(t.style?.kind.rawValue ?? t.kind.rawValue)" }
             if let f = c.filter { l += " filter \(f.id)\(f.strength < 1 ? " \(f.strength.short)" : "")" }
             if c.effects != Effects() { l += " adjusted (\(Self.changed(c.effects)))" }
+            if let t = c.stabilization { l += " stabilized (\((t.way ?? .auto).rawValue))" }
             if let t = c.tracking { l += " follows (\(t.mode.rawValue))" }
             if let r = c.crop, !r.keepsAll { l += " cropped (\(r.kind.rawValue))" }
             if !c.fxs.isEmpty { l += " effects \(c.fxs.map { "\($0.kind)" }.joined(separator: "+"))" }
@@ -136,7 +137,7 @@ struct DocText {
     static func changed(_ e: Effects) -> String {
         func values(_ e: Effects) -> [String: NSObject] { (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(e))) as? [String: NSObject] ?? [:] }
         let was = values(Effects()), names = ["bloom": "glow", "bloomSize": "glow_size", "bloomThreshold": "glow_threshold"]
-        return values(e).filter { was[$0.key] != $0.value }.sorted { $0.key < $1.key }.map { k, v in (names[k] ?? k) + ((v as? NSNumber).map { " " + $0.doubleValue.short } ?? "") }.joined(separator: ", ")
+        return values(e).filter { was[$0.key] != $0.value && $0.key != "math" }.sorted { $0.key < $1.key }.map { k, v in (names[k] ?? k) + ((v as? NSNumber).map { " " + $0.doubleValue.short } ?? "") }.joined(separator: ", ")
     }
 
     func who(_ w: Who) -> String {
@@ -237,6 +238,7 @@ struct DocText {
         case let .frame(id, fill, t): return "\(n(id)) \(fill ? "fills" : "fits in") the picture, zoom \(t.scale.short)"
         case let .composite(id, see, mode): return "\(n(id)) mixes \(mode == .normal ? "normally" : "by \(mode.rawValue)")" + (see.map { ", opacity \($0.short)" } ?? "")
         case let .track(id, t): return t == nil ? "\(n(id)) follows nothing" : "\(n(id)) follows what was marked in it, \(t!.mode.rawValue)"
+        case let .steady(id, t): return "\(n(id)) \(t == nil ? "shakes as it was filmed" : "is stabilized, \(t!.steady.way.rawValue)")"
         case let .stick(id, t): return "\(n(id)) \(t == nil ? "lets go of the video" : "sticks to a place of the video")"
         case let .area(id, a, _): return "\(n(id)) works \(a.map { ($0.invert ? "outside of " : "only on ") + $0.shape.rawValue } ?? "on the whole picture")"
         case let .crop(id, c): return "\(n(id)) \(c == nil ? "isn't cropped" : "is cropped to a \(c!.kind.rawValue)")"
