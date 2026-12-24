@@ -6,6 +6,7 @@ import UIKit
 import AppKit
 #endif
 import UniformTypeIdentifiers
+import VideoToolbox
 
 /// Photos and freeze frames become short "still videos": the picture held for a minute, one frame a second.
 /// Everything that works on clips (trim, speed, look, masks, transitions, export) then works on them too.
@@ -42,7 +43,8 @@ enum StillVideo {
     }
 
     /// A still video holding `image` (already upright). `dest`: where it goes (a new file in Media otherwise).
-    static func make(from image: CGImage, to dest: URL? = nil) async throws -> URL {
+    /// `alpha`: its see-through parts stay see-through (HEVC with alpha, as GIFs in `GifVideo`).
+    static func make(from image: CGImage, to dest: URL? = nil, alpha: Bool = false) async throws -> URL {
         let w0 = CGFloat(image.width), h0 = CGFloat(image.height)
         let k = min(1, maxSide / max(w0, h0))
         let w = max(2, Int((w0 * k / 2).rounded()) * 2), h = max(2, Int((h0 * k / 2).rounded()) * 2)
@@ -50,16 +52,18 @@ enum StillVideo {
         let out = dest ?? Paths.mediaURL("still-" + UUID().uuidString + ".mov")
         let writer = try AVAssetWriter(outputURL: out, fileType: .mov)
         // HEVC above H.264's 4096 limit; both are hardware encoded
-        let codec: AVVideoCodecType = max(w, h) > 4096 ? .hevc : .h264
+        let codec: AVVideoCodecType = alpha ? .hevcWithAlpha : max(w, h) > 4096 ? .hevc : .h264
+        var compression: [String: Any] = [
+            AVVideoAverageBitRateKey: max(4_000_000, w * h * 6),
+            AVVideoMaxKeyFrameIntervalKey: 5,
+            AVVideoAllowFrameReorderingKey: false,
+        ]
+        if alpha { compression[kVTCompressionPropertyKey_TargetQualityForAlpha as String] = 1.0 }
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: codec,
             AVVideoWidthKey: w,
             AVVideoHeightKey: h,
-            AVVideoCompressionPropertiesKey: [
-                AVVideoAverageBitRateKey: max(4_000_000, w * h * 6),
-                AVVideoMaxKeyFrameIntervalKey: 5,
-                AVVideoAllowFrameReorderingKey: false,
-            ],
+            AVVideoCompressionPropertiesKey: compression,
             AVVideoColorPropertiesKey: colorTags,
         ])
         input.expectsMediaDataInRealTime = false

@@ -78,6 +78,7 @@ extension Assistant {
             case .file(let m, let depth): if let s = by[m] { out.append(String(repeating: "  ", count: depth) + Self.line(s, shelf, ears[m] ?? nil, heard: ears[m] != nil)) }
             }
         }
+        if src == nil { out += ["", EditInput.always(), "(these two folders stay as they are, nothing here can be put into them)"] }
         return out.joined(separator: "\n")
     }
 

@@ -12,14 +12,6 @@ extension Session {
 
     func shape(_ w: Double, _ h: Double) { change(L("Shape", "Tvar videa")) { $0.canvas = Canvas(ratioW: w, ratioH: h) } }
 
-    // MARK: Footage from the panel
-
-    func putPicked(_ how: Put) {
-        let some = laid(true).filter { shelfPick.contains($0.file) }
-        guard !some.isEmpty else { return }
-        put(some, at: stage.time, how: how)
-    }
-
     // MARK: Menus
 
     func openItem(_ id: UUID) {

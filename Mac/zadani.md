@@ -45,6 +45,7 @@ Vypiš si: kolik videí, jak dlouhá, tvar (když chybí, tak podle záběrů), 
 | záběry s lidmi nebo bez lidí | `"faces"` je jen tvář, která je vidět. Člověk zezadu nebo samotné ruce tvář nemají, proto si záběry prohlédni a vyjmenuj je |
 | větší text, menší titulky | `"scale":1.3` (1,3krát větší). Jakou velikost a místo mají teď, ukáže `look` |
 | jmenovky, kdo je kdo | `lower_third` se jménem, titulem a klipem, vzhled všech najednou `name_style`. Místo si najdou samy |
+| šipka, kroužek, zelenej týpek, moje logo nebo znělka | `gif` se jménem (`arrow`, `squat`) nebo s vlastní věcí (`T1`), místo dá `x`, `y`, `size` a `turn`. Co tam člověk má, vypíše `library`. Vlastní video jde přes `insert`, zvuk přes `music`. Po vložení se podívej na snímek |
 | představ lidi, ale jména v zadání nejsou | `storyboard` napíše, kde je kdo poprvé dobře vidět, kde zazní jméno a co je na cedulkách. Podle tváře jméno nikdy nehádej, zeptej se jednou na všechny a přilož obrázek každého člověka |
 | nech jen odpovědi, otázky vystřihni | `words` se `sentences` napíše před každou větu, který hlas ji říká (v1, v2). Podle obsahu poznej, kdo se ptá, a jeho slova vystřihni přes `cut_words`. U `v2?` a `v1+v2` si nejdřív přečti, co se tam říká. Když hlasy chybí, je potřeba je jednou stáhnout (22 MB), řekni si o to |
 | vyber nejlepší pokus, vyhoď přeřeky | `takes` dá všechny pokusy o stejnou větu k sobě |

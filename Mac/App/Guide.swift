@@ -143,7 +143,7 @@ private struct BoneStep: View {
                        "Mluví se v \(talks.count) z \(s.shots.filter { $0.kind != .sound }.count) záběrů.")).font(.body13).foregroundStyle(Ink.text)
                 if s.part != nil { AllOfIt() }
                 Button(L("Keep only the talk", "Nechat jen řeč")) { s.keepTalk(films) }.buttonStyle(Main())
-                Text(L("The other shots wait in Footage and I offer them in step 3.", "Ostatní záběry počkají v Záběrech a nabídnu je v kroku 3.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                Text(L("The other shots wait in Media and I offer them in step 3.", "Ostatní záběry počkají v Médiích a nabídnu je v kroku 3.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -265,8 +265,8 @@ private struct CoverStep: View {
         return L("Shots without speech show up here, once only the talk is on the timeline.", "Až bude na timeline jen řeč, nabídnu tu záběry beze slov.")
     }
     private func noRoom(_ n: Int) -> String {
-        if n == 1 { return L("One more found no room next to the talk of its time, it waits in Footage.", "Ještě jeden se k řeči ze své doby nevešel, čeká v Záběrech.") }
-        return L("\(n) more found no room next to the talk of their time, they wait in Footage.", n < 5 ? "Ještě \(n) se k řeči ze své doby nevešly, čekají v Záběrech." : "Ještě \(n) se k řeči ze své doby nevešlo, čeká v Záběrech.")
+        if n == 1 { return L("One more found no room next to the talk of its time, it waits in Media.", "Ještě jeden se k řeči ze své doby nevešel, čeká v Médiích.") }
+        return L("\(n) more found no room next to the talk of their time, they wait in Media.", n < 5 ? "Ještě \(n) se k řeči ze své doby nevešly, čekají v Médiích." : "Ještě \(n) se k řeči ze své doby nevešlo, čeká v Médiích.")
     }
     private struct Row: View {
         let s: Session, o: Vlog.Offer
@@ -311,7 +311,7 @@ private struct LevelStep: View {
             if s.part != nil { AllOfIt() }
             let song = vlog && !music ? s.waitingSong : nil
             if let x = song {
-                Text(L("“\(x.name)” waits in Footage.", "V Záběrech čeká „\(x.name)“.")).font(.system(size: 12.5)).foregroundStyle(Ink.text).lineLimit(2)
+                Text(L("“\(x.name)” waits in Media.", "V Záběrech čeká „\(x.name)“.")).font(.system(size: 12.5)).foregroundStyle(Ink.text).lineLimit(2)
                 Button(L("Put it under the video", "Dát pod video")) { s.playUnder(x) }.buttonStyle(Main())
             }
             HStack(spacing: 8) {
