@@ -125,19 +125,25 @@ enum Footage {
             let was = again ? nil : saved(key, language), spoken = language ?? was?.saved.language ?? Self.language()
             if let was, was.whole { return named(was.saved.file) }
             var f: FootageFile, levels: [Float]
+            try? FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)
             if let was {
                 // (only the words are missing)
                 (f, levels) = (was.saved.file, Self.levels(of: key) ?? [])
+                // (or they were written down in another language)
+                if was.saved.language != spoken, !f.words.isEmpty { f.unheard = true }
                 meter.picture = 1
-            } else { (f, levels) = try await fresh(url, key: key, meter) }
+            } else {
+                (f, levels) = try await fresh(url, key: key, meter)
+                try? Data(levels.map { UInt8(min(200, max(0, ($0 + 100) * 2))) }).write(to: at(key, "levels"), options: .atomic)
+                // (writing down speech takes long, or it fails: the rest stays known)
+                if f.unheard == true { try? JSONEncoder().encode(Saved(version: version, language: spoken, file: f)).write(to: at(key, "json"), options: .atomic) }
+            }
             meter.sound = 0.5
             if f.unheard == true, hears() {
                 f.words = Edges.settle(try await ears(url, f.length, spoken), levels)
                 f.talk = Watching.talk(f.moments, f.words)
                 f.unheard = nil
             }
-            try? FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)
-            if was == nil { try? Data(levels.map { UInt8(min(200, max(0, ($0 + 100) * 2))) }).write(to: at(key, "levels"), options: .atomic) }
             try? JSONEncoder().encode(Saved(version: version, language: spoken, file: f)).write(to: at(key, "json"), options: .atomic)
             open[key] = f
             heard = [:]
@@ -148,12 +154,22 @@ enum Footage {
     /// Measures a file of the Media folder, and remembers which one it is: the window gives files names of its own.
     @discardableResult
     static func measure(media: String, at url: URL? = nil, language: String? = nil) async throws -> FootageFile {
-        let f = try await measure(url ?? Paths.mediaURL(media), language: language)
-        try? FileManager.default.createDirectory(at: names, withIntermediateDirectories: true)
-        let n = Note(key: f.key, version: version, mute: f.unheard == true, words: f.words.count)
-        try? JSONEncoder().encode(n).write(to: names.appendingPathComponent(media), options: .atomic)
-        notes[media] = n
-        return f
+        let url = url ?? Paths.mediaURL(media)
+        func remember(_ f: FootageFile) {
+            try? FileManager.default.createDirectory(at: names, withIntermediateDirectories: true)
+            let n = Note(key: f.key, version: version, mute: f.unheard == true, words: f.words.count)
+            try? JSONEncoder().encode(n).write(to: names.appendingPathComponent(media), options: .atomic)
+            notes[media] = n
+        }
+        do {
+            let f = try await measure(url, language: language)
+            remember(f)
+            return f
+        } catch {
+            // (only its words couldn't be written down)
+            if let k = try? key(url), let f = known(k) { remember(f) }
+            throw error
+        }
     }
 
     /// The little that has to be known about many files at once, without reading all that was measured.
@@ -170,7 +186,7 @@ enum Footage {
     }
 
     /// The print of a file, once it was measured.
-    private static func key(_ s: Spoken) -> String? {
+    static func key(_ s: Spoken) -> String? {
         s.key ?? note(s.media)?.key ?? (s.media.hasPrefix("f-") ? String((s.media as NSString).deletingPathExtension.dropFirst(2)) : nil)
     }
 
@@ -186,10 +202,13 @@ enum Footage {
     /// What was measured before about a file.
     static func known(_ key: String) -> FootageFile? {
         if let f = open[key] { return f }
+        // (one that waits for its words is asked for at every edit)
+        let written = (try? FileManager.default.attributesOfItem(atPath: at(key, "json").path))?[.modificationDate] as? Date
+        if let m = mutes[key], m.at == written { return m.file }
         let f = (try? Data(contentsOf: at(key, "json"))).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
         // (its words may still come, from another program too)
         guard f?.version == version else { return nil }
-        if f?.file.unheard != true { open[key] = f?.file }
+        if f?.file.unheard != true { (open[key], mutes[key]) = (f?.file, nil) } else if let w = written, let f { mutes[key] = (w, f.file) }
         return f?.file
     }
 
@@ -215,6 +234,7 @@ enum Footage {
     }
 
     private static var open: [String: FootageFile] = [:]
+    private static var mutes: [String: (at: Date, file: FootageFile)] = [:]
 
     private static var heard: [String: [Float]] = [:]
 
@@ -223,11 +243,13 @@ enum Footage {
     /// How loud the sound of a file is every 10 ms, for the edges of words. Of footage that was measured, or of a file
     /// in the Media folder.
     static func levels(_ s: Spoken) async -> [Float] {
-        if let l = heard[s.media] { return l }
+        // (files of a folder have no name in the Media folder yet)
+        let name = key(s) ?? s.media
+        if let l = heard[name] { return l }
         var l: [Float] = []
         if let k = key(s), let d = levels(of: k) { l = d }
         else if FileManager.default.fileExists(atPath: Paths.mediaURL(s.media).path) { l = (await Listening.listen(Paths.mediaURL(s.media)))?.levels ?? [] }
-        heard[s.media] = l
+        heard[name] = l
         return l
     }
 

@@ -107,8 +107,8 @@ enum Takes {
 
 extension Overview {
     /// All tries at the same sentence next to each other, with what is measured about each.
-    static func takes(_ all: [Shown]) -> String {
-        let found = Takes.find(all.map(\.words))
+    static func takes(_ all: [Shown]) async -> String {
+        let said = all.map(\.words), found = await Task.detached { Takes.find(said) }.value
         guard !found.isEmpty else { return "nothing is said more than once" }
         var out = ["\(found.count) \(found.count == 1 ? "sentence is" : "sentences are") said more than once, in the order they were filmed. Only the words are compared. People usually say it again until they like it, so the last whole one is a good start, but look and read"]
         var size = 0

@@ -38,6 +38,27 @@ final class MCPServer {
         return Self.encode(r)
     }
 
+    private var running: [String: Task<Void, Never>] = [:]
+
+    /// A line as it comes. Calls sent together run together: one that takes long doesn't hold the others until the other
+    /// side gives up on them. (What has to be done in order is up to the tools.)
+    func take(_ line: Data, _ send: @escaping @MainActor (Data) -> Void) {
+        let m = try? JSONSerialization.jsonObject(with: line) as? [String: Any]
+        if m?["method"] as? String == "notifications/cancelled" {
+            if let id = (m?["params"] as? [String: Any])?["requestId"] { running["\(id)"]?.cancel() }
+            return
+        }
+        let id = m?["id"].map { "\($0)" } ?? UUID().uuidString
+        running[id] = Task {
+            let r = await handle(line)
+            running[id] = nil
+            if let r, !Task.isCancelled { send(r) }
+        }
+    }
+
+    /// Until everything that runs is answered.
+    func rest() async { while let t = running.values.first { await t.value } }
+
     private func reply(to message: Any) async -> [String: Any]? {
         guard let m = message as? [String: Any], let method = m["method"] as? String else {
             // a reply to something we never asked, or garbage: nothing to answer unless it carries an id

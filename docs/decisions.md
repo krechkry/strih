@@ -13,6 +13,8 @@ Krystofova první zkouška appky se skutečným Claudem: "chtěl bych, abych nah
 - Jmenovky mají jeden vzhled a jedno místo pro celý projekt. Ne přes titulky, ne přes obličej, na výšku ne pod tlačítka sítí. Pravý kraj na výšku je volný kvůli tlačítkům.
 - Jmenovka jsou dvě obyčejné textové vrstvy s poznámkou navíc (`Overlay.tag`, nepovinné pole). iPhone i starší appka je ukážou jako text.
 - **Poznávání stejného člověka v appce není.** Změřeno na vlastních záběrech (81 obličejů, 4 lidé) nástroji, které Apple dává veřejně: podle otisku obrazu se při nejlepším nastavení splete ve 28 % dvojic různých lidí, protože pozná spíš místo a světlo než tvář. Podle poměrů v obličeji se splete v 8 % různých a 12 % stejných dvojic, u stejného člověka v jiný den a na jiné kameře v 8 z 21. To je moc. Vlastní rozpoznávání Applu není pro cizí appky přístupné. Claude proto dostane obrázky a zeptá se.
+- Claude může poslat víc věcí naráz. Dlouhá práce nezdržuje krátkou, úpravy jednoho projektu jdou po sobě a co je zadané po úpravě, vidí stav po ní. Když appka Claude volání vzdá, výsledek počká na to samé volání a nic se neudělá dvakrát.
+- Jeden soubor, který nejde přečíst (odpojený disk, poškozený záběr), nesmí zastavit přehled ostatních.
 - Kdo mluví (hlas 1, hlas 2) v appce není. Apple na to veřejný nástroj nemá. Uměla by to knihovna, která v appce už je na přepis, ale potřebuje stáhnout další modely, a to musí schválit Krystof.
 
 ## 2026-12-24: Mac 2.0, timeline jako ve střižně (Mac / 2.0 / 06)

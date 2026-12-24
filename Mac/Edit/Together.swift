@@ -74,13 +74,22 @@ struct Activity: Codable, Equatable {
             if let t, t < Date(timeIntervalSinceNow: -86_400) { try? FileManager.default.removeItem(at: old) }
         }
         file.write { _ in }
-        defer { file.write { $0.ended = Date() } }
+        writers.append(file)
+        defer {
+            file.write { $0.ended = Date() }
+            writers.removeAll { $0 === file }
+            // (another call of the same model still runs here)
+            writers.last { $0.url == url }?.write { _ in }
+        }
         return try await body { done, note in file.progress(done, note) }
     }
 
+    @MainActor private static var writers: [Writer] = []
+
     /// (an export reports from its own queue, many times a second)
     private final class Writer: @unchecked Sendable {
-        private let url: URL, lock = NSLock()
+        let url: URL
+        private let lock = NSLock()
         private var a: Activity, last = Date.distantPast
 
         init(_ url: URL, _ a: Activity) { (self.url, self.a) = (url, a) }

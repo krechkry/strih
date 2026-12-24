@@ -24,6 +24,7 @@ final class ClaudeLink {
     private(set) var asks: [FolderAsk] = []
     @ObservationIgnored private var eyes: [DispatchSourceFileSystemObject] = []
     @ObservationIgnored private var again: Task<Void, Never>?
+    @ObservationIgnored private var later: Task<Void, Never>?
     @ObservationIgnored private var inHand: InHand?
 
     /// It was here at least once, so the window has a place for it.
@@ -72,7 +73,8 @@ final class ClaudeLink {
         acts = Activity.all(Desk.shared.store)
         hear()
         // between two steps it thinks: it still works, until it is quiet for a while
-        if acts.contains(where: recent) { Task { try? await Task.sleep(for: .seconds(5)); refresh() } }
+        // (and it may leave without an answer to its question)
+        if later == nil, !asks.isEmpty || acts.contains(where: recent) { later = Task { try? await Task.sleep(for: .seconds(5)); later = nil; refresh() } }
     }
 
     /// Nobody tells when Claude is closed.
@@ -134,8 +136,6 @@ final class ClaudeLink {
             if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) }
         }
         if now != asks { withAnimation(.easeOut(duration: 0.2)) { asks = now } }
-        // (Claude may leave without an answer)
-        if !now.isEmpty { Task { try? await Task.sleep(for: .seconds(5)); hear() } }
     }
 
     /// Only the person answers, here. A folder the app can already read (Movies) is let in at once, for another one the

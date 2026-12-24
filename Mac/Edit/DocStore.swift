@@ -80,28 +80,33 @@ final class DocStore {
             try await Task.sleep(for: .milliseconds(50))
         }
         defer { flock(fd, LOCK_UN) }
-        let (old, stale) = try load(id)
+        let (old, stale, kept) = try load(id)
         var doc = old
         if let l = list?(id) { doc.know(l) }
         doc.measured()
         let out = try await body(&doc)
         // (made by a newer version with something this one doesn't know: writing it would lose that)
         if old.project.isSealed, doc.rev != old.rev { throw EditError("this project was made in a newer version of BOMBOCUT and uses something this one doesn't know. Here it can only be looked at") }
-        try save(doc, old: old, stale: stale)
+        // (the window watches this folder: writing what is there already would wake it up again and again)
+        if !kept || stale || !doc.isSame(as: old) { try save(doc, old: old, stale: stale) }
         return out
     }
+
+    /// When the project's own file was written last.
+    func changed(_ id: UUID) -> Date? { (try? FileManager.default.attributesOfItem(atPath: projectURL(id).path))?[.modificationDate] as? Date }
 
     /// The project as it is now, to look at.
     func copy(_ id: UUID) async throws -> ProjectDoc { try await session(id) { $0 } }
 
     private static func print(of file: Data?) -> String? { file.map { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() } }
 
-    /// `stale`: the project's own file is older than the rest and has to be written again.
-    private func load(_ id: UUID) throws -> (doc: ProjectDoc, stale: Bool) {
+    /// `stale`: the project's own file is older than the rest and has to be written again. `kept`: what is on the disk is
+    /// exactly this.
+    private func load(_ id: UUID) throws -> (doc: ProjectDoc, stale: Bool, kept: Bool) {
         guard let data = try? Data(contentsOf: projectURL(id)) else { throw EditError("the project is gone") }
         let p = try ProjectCoder.decode(Project.self, from: data)
         let state = dir(id).appendingPathComponent("state.json")
-        guard let saved = try? Data(contentsOf: state) else { return (ProjectDoc(p), false) }
+        guard let saved = try? Data(contentsOf: state) else { return (ProjectDoc(p), false, false) }
         // (a broken state must not be thrown away quietly: it holds locks and what the person decided)
         var doc: ProjectDoc
         do { doc = try ProjectCoder.decode(ProjectDoc.self, from: saved) } catch { throw EditError("the project's edit history can't be read (\(state.path))") }
@@ -114,12 +119,12 @@ final class DocStore {
         for rev in doc.undoRevs.reversed() { if let s = step(rev, undoURL(id, rev)) { undo.insert(s, at: 0) } else { break } }
         for n in doc.redoNotes.reversed() { if let s = step(n.rev, redoURL(id, n.rev)) { redo.insert(.init(before: s, note: n), at: 0) } else { break } }
         doc.restore(undo: undo, redo: redo)
-        guard p != doc.project else { return (doc, false) }
+        guard p != doc.project else { return (doc, false, undo.count == doc.undoRevs.count && redo.count == doc.redoNotes.count) }
         // The app died between writing the two files: the project's file is still the one from before the last save.
-        if let was = doc.fileWas, was == Self.print(of: data) { return (doc, true) }
+        if let was = doc.fileWas, was == Self.print(of: data) { return (doc, true, false) }
         // Otherwise it was changed on another device.
         doc.takeChanges(from: p)
-        return (doc, false)
+        return (doc, false, false)
     }
 
     private func undoURL(_ id: UUID, _ rev: Int) -> URL { dir(id).appendingPathComponent("undo", isDirectory: true).appendingPathComponent("\(rev).json") }

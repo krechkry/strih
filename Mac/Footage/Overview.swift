@@ -35,26 +35,33 @@ enum Overview {
         let pages = max(1, (all.count + most - 1) / most)
         guard page >= 1, page <= pages else { throw EditError("there are \(pages) pages") }
         let here = Array(all[((page - 1) * most)..<min(all.count, page * most)])
-        var boards: [[PictureBoard.Cell]] = []
+        var boards: [[PictureBoard.Cell]] = [], broken: [Int: String] = [:]
         for (k, s) in here.enumerated() {
             tell(Double(k) / Double(here.count), s.name)
-            var c = try await cells(s)
-            // (a program with a model in it doesn't wait until the Mac has its reading ready, a command in a terminal does)
-            if Storyboard.canRead || Patience.limit > 100, s.file.kind == .video {
-                try await Storyboard.readSigns(s.url, s.file)
-                c = try await cells(s)
+            // (one file that can't be read doesn't take the others with it)
+            do {
+                var c = try await cells(s)
+                // (a program with a model in it doesn't wait until the Mac has its reading ready, a command in a terminal does)
+                if Storyboard.canRead || Patience.limit > 100, s.file.kind == .video {
+                    try? await Storyboard.readSigns(s.url, s.file)
+                    c = try await cells(s)
+                }
+                boards.append(c)
+            } catch {
+                broken[k] = (error as? EditError)?.text ?? error.localizedDescription
+                boards.append([])
             }
-            boards.append(c)
         }
-        let unread = here.filter { !Storyboard.isReady($0.file) }
+        let unread = here.indices.filter { broken[$0] == nil && !Storyboard.isReady(here[$0].file) }.map { here[$0] }
         if !unread.isEmpty { Task(priority: .utility) { for s in unread { try? await Storyboard.readSigns(s.url, s.file) } } }
         boards = PictureBoard.fewer(boards, most)
         let count = boards.reduce(0) { $0 + $1.count }
         // (a song or a file that can't be used has no picture, and a line of its own)
         let room = max(60, letters / max(1, count) - 90)
         var text: [String] = []
-        for (s, c) in zip(here, boards) {
+        for (n, (s, c)) in zip(here, boards).enumerated() {
             text.append(head(s))
+            if let b = broken[n] { text.append("  its picture can't be read: \(b)") }
             if let l = names(s) { text.append(l) }
             for x in c where s.file.kind == .video { text.append(line(s, x.from, x.to, "picture \(x.at.short)" + (x.reads.map { " reads \"\($0)\"" } ?? ""), room)) }
         }
@@ -63,8 +70,9 @@ enum Overview {
         guard pictures, count > 0 else { return (nil, text.joined(separator: "\n")) }
         var frames: [(image: CGImage, text: String)] = []
         for (s, c) in zip(here, boards) {
-            for x in c { frames.append((try await Storyboard.frame(s.url, s.file, x.at), s.file.kind == .photo ? s.name : "\(s.name)  \(x.at.short)")) }
+            for x in c { if let i = try? await Storyboard.frame(s.url, s.file, x.at) { frames.append((i, s.file.kind == .photo ? s.name : "\(s.name)  \(x.at.short)")) } }
         }
+        guard !frames.isEmpty else { return (nil, text.joined(separator: "\n")) }
         return (try sheet(frames), text.joined(separator: "\n"))
     }
 
@@ -76,12 +84,13 @@ enum Overview {
         let step = max(every.map { max(0.04, $0) } ?? 0.5, (b - a) / Double(most))
         let times = stride(from: a + step / 2, to: b, by: step).prefix(most).map { $0 }
         let at = times.isEmpty ? [(a + b) / 2] : times
-        var text = ["\(s.name) \(a.short)-\(b.short), a picture every \(step.short) s"], frames: [(image: CGImage, text: String)] = []
+        var text = ["\(s.name) \(a.short)-\(b.short), a picture every \(step.short) s"], frames: [(image: CGImage, text: String)] = [], bad: Error?
         for t in at {
             let (from, to) = (max(a, t - step / 2), min(b, t + step / 2))
             text.append(line(s, from, to, "picture \(t.short)", 200))
-            if pictures { frames.append((try await Storyboard.frame(s.url, s.file, t), "\(s.name)  \(t.short)")) }
+            if pictures { do { frames.append((try await Storyboard.frame(s.url, s.file, t), "\(s.name)  \(t.short)")) } catch { bad = error } }
         }
+        if let bad, frames.isEmpty { throw bad }
         return (pictures ? try sheet(frames) : nil, text.joined(separator: "\n"))
     }
 

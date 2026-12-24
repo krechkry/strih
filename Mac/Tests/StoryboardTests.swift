@@ -41,6 +41,20 @@ final class StoryboardTests: XCTestCase {
         print("takes of \(long.count) words: \(Date().timeIntervalSince(start)) s")
     }
 
+    /// A file whose disk is away, or a broken one, doesn't take the others with it.
+    func testOneBrokenFile() async throws {
+        let m = try await AssistantTests.movie(), good = try await Footage.measure(Paths.mediaURL(m))
+        var gone = good
+        (gone.key, gone.name) = ("gone-" + UUID().uuidString, "pryc.mov")
+        let list = [Overview.Shown(name: "A1", url: URL(fileURLWithPath: "/Volumes/Nikde/pryc.mov"), file: gone, words: [], signs: []), Overview.Shown(name: "A2", url: Paths.mediaURL(m), file: good, words: [], signs: [])]
+        let r = try await Overview.whole(list)
+        XCTAssertNotNil(r.image)
+        XCTAssertTrue(r.text.contains("its picture can't be read: its file isn't on this Mac now") && r.text.contains("A2"), r.text)
+        XCTAssertFalse(Storyboard.isReady(gone))
+        let made = try await Overview.paper(list, title: "x"), paper = try XCTUnwrap(PDFDocument(data: made))
+        XCTAssertTrue(paper.string?.contains("A2") == true)
+    }
+
     /// Where somebody is met, and where a name is said or written. Never whose face it is.
     func testWhereANameComesFrom() throws {
         func spoken(_ t: String) -> [Spoken.Word] { t.components(separatedBy: " ").enumerated().map { Spoken.Word(text: $1, from: Double($0) * 0.4 + 2, to: Double($0) * 0.4 + 2.3) } }

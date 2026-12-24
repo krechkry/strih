@@ -94,8 +94,13 @@ extension Overview {
             if f.unheard == true { about.append(l("somebody speaks, not written down yet", "někdo mluví, ještě to není přepsané")) }
             wide(text([(s.name == f.name ? s.name : "\(s.name)  \(f.name)", font(13, .bold), 1), ("\n" + about.joined(separator: ", "), font(9), 0.6)]), after: 6, keep: 150)
             guard f.kind != .sound, f.problem == nil else { continue }
-            for x in try await Storyboard.board(s.url, f).cells {
-                let i = try await Storyboard.frame(s.url, f, x.at)
+            // (one file that can't be read doesn't take the others with it)
+            guard let cells = try? await Storyboard.board(s.url, f).cells else {
+                wide(text([(l("Its picture can't be read.", "Obraz nejde přečíst."), font(10), 0.75)]), after: 8)
+                continue
+            }
+            for x in cells {
+                guard let i = try? await Storyboard.frame(s.url, f, x.at) else { continue }
                 let k = min(150.0 / Double(i.width), 150.0 / Double(i.height)), size = CGSize(width: Double(i.width) * k, height: Double(i.height) * k)
                 if y - size.height < edge { turn() }
                 c.draw(i, in: CGRect(x: edge, y: y - size.height, width: size.width, height: size.height))

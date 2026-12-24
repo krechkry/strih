@@ -89,7 +89,7 @@ struct ProjectDoc: Codable {
         }
     }
 
-    struct LogLine: Codable {
+    struct LogLine: Codable, Equatable {
         var rev: Int
         var who: Who
         var what: String
@@ -131,7 +131,7 @@ struct ProjectDoc: Codable {
         var why: String
     }
 
-    struct Edit: Codable {
+    struct Edit: Codable, Equatable {
         enum State: String, Codable { case waiting, accepted, rejected, returned }
         var id: String
         var why: String
@@ -144,7 +144,7 @@ struct ProjectDoc: Codable {
         var open: Bool { state == .waiting || state == .returned }
     }
 
-    struct Proposal: Codable {
+    struct Proposal: Codable, Equatable {
         var id: String
         var title: String
         var by: Who
@@ -181,6 +181,13 @@ struct ProjectDoc: Codable {
         undoRevs = try get(.undoRevs, [])
         redoNotes = try get(.redoNotes, [])
         fileWas = try c.decodeIfPresent(String.self, forKey: .fileWas)
+    }
+
+    /// Nothing that is kept differs, so it needn't be written again.
+    func isSame(as o: ProjectDoc) -> Bool {
+        rev == o.rev && log == o.log && proposals == o.proposals && locks == o.locks && names == o.names && named == o.named && returned == o.returned
+            && versionOf == o.versionOf && versionBy == o.versionBy && folder == o.folder && linked == o.linked && results == o.results && jobs == o.jobs && versions == o.versions
+            && unsaved.isEmpty && undoStack.map(\.rev) == o.undoStack.map(\.rev) && redoStack.map(\.note) == o.redoStack.map(\.note) && spoken == o.spoken && project == o.project
     }
 
     init(_ p: Project) {

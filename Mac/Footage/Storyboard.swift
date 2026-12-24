@@ -62,7 +62,8 @@ enum Storyboard {
         let b = (try? Data(contentsOf: folder(key).appendingPathComponent("board.json"))).flatMap { try? JSONDecoder().decode(PictureBoard.self, from: $0) }
         return b?.version == version ? b : nil
     }
-    static func isReady(_ f: FootageFile) -> Bool { f.kind != .video || f.problem != nil || saved(f.key)?.read == true }
+    static func isReady(_ f: FootageFile) -> Bool { f.kind != .video || f.problem != nil || isReady(f.key) }
+    static func isReady(_ key: String) -> Bool { saved(key)?.read == true }
 
     /// The parts of a file, looked for now when nobody did yet, with their frames kept.
     static func board(_ url: URL, _ f: FootageFile) async throws -> PictureBoard {
@@ -70,8 +71,12 @@ enum Storyboard {
         if let b = saved(f.key) { return b }
         return try await InWork.alone("board-" + f.key, "") { _ in
             if let b = saved(f.key) { return b }
+            guard FileManager.default.fileExists(atPath: url.path) else { throw EditError("its file isn't on this Mac now (is its disk connected?)") }
             let b = PictureBoard(version: version, cells: try await parts(url, f))
-            for c in b.cells { _ = try await frame(url, f, c.at) }
+            // (one bad place in a file doesn't take the others with it)
+            var bad: Error?, good = 0
+            for c in b.cells { do { _ = try await frame(url, f, c.at); good += 1 } catch { bad = error } }
+            if let bad, good == 0 { throw bad }
             try JSONEncoder().encode(b).write(to: folder(f.key).appendingPathComponent("board.json"), options: .atomic)
             return b
         }
@@ -130,7 +135,12 @@ enum Storyboard {
             gen.appliesPreferredTrackTransform = true
             gen.maximumSize = CGSize(width: side, height: side)
             (gen.requestedTimeToleranceBefore, gen.requestedTimeToleranceAfter) = (.zero, .zero)
-            i = try await gen.image(at: CMTime(seconds: t, preferredTimescale: 600)).image
+            let time = CMTime(seconds: t, preferredTimescale: 600)
+            do { i = try await gen.image(at: time).image } catch {
+                // (the sound is longer than the picture, or a frame is damaged: the nearest one before)
+                (gen.requestedTimeToleranceBefore, gen.requestedTimeToleranceAfter) = (CMTime(seconds: 2, preferredTimescale: 600), CMTime(seconds: 0.5, preferredTimescale: 600))
+                i = try await gen.image(at: time).image
+            }
         }
         if let l = f.filter {
             let p = FilterRenderer.apply(CIImage(cgImage: i), LookFilter(id: l))

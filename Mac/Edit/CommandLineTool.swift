@@ -383,8 +383,9 @@ public enum BombocutTool {
         assistant.given = { [Footage.briefs] + folders() }
         do {
             for try await line in FileHandle.standardInput.bytes.lines where !line.isEmpty {
-                if let reply = await server.handle(Data(line.utf8)) { try out.write(contentsOf: reply + [0x0A]) }
+                server.take(Data(line.utf8)) { try? out.write(contentsOf: $0 + [0x0A]) }
             }
         } catch {}
+        await server.rest()
     }
 }

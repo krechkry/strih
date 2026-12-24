@@ -37,6 +37,13 @@ struct FolderAsk: Codable, Equatable, Identifiable {
         try JSONEncoder().encode(self).write(to: Self.url(id, store), options: .atomic)
     }
 
+    /// What the person gave lately when asked for this folder, wherever it is.
+    @MainActor
+    static func gave(_ folder: String, _ store: DocStore) -> String? {
+        let name = String(long(folder).filter { !$0.isNewline }.prefix(500))
+        return all(store).last { $0.folder == name && $0.answer == .yes && $0.at > Date(timeIntervalSinceNow: -86_400) }?.gave
+    }
+
     /// Puts the question in the window and waits a while for the click. Gives where the person let it in.
     @MainActor
     static func ask(_ folder: String, who: String, _ store: DocStore) async throws -> URL {

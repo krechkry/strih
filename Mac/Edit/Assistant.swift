@@ -29,6 +29,8 @@ final class Assistant {
         let subs = folders.flatMap { f in [f] + Folders.children(of: f).filter(\.hasDirectoryPath) }
         guard let s = args["folder"] as? String, !s.trimmingCharacters(in: .whitespaces).isEmpty else { throw EditError("\"folder\" is missing. Folders: \(subs.map(\.path).joined(separator: "; "))") }
         if let u = given(s) { return u }
+        // (the person let it into another one than it asked for, when it no longer waited)
+        if let g = FolderAsk.gave(s, store), let u = given(g) { return u }
         guard mayAsk else { throw EditError("the person has not given you this folder. Folders: \(subs.map(\.path).joined(separator: "; "))") }
         let gave = try await FolderAsk.ask(s, who: client, store)
         // (they may have let it into a folder above the one it asked for, or into another one)
@@ -61,7 +63,8 @@ final class Assistant {
     /// The same tool, and the window sees it at work. An answer never takes longer than the other side waits.
     private func shown(_ t: BomboTool) -> BomboTool {
         BomboTool(name: t.name, title: t.title, description: t.description, schema: t.schema, readOnly: t.readOnly) { [self] args in
-            try await patience.run(t.name, args) { [self] in
+            let changes = ["edit", "propose", "undo", "versions", "clips"].contains(t.name), makes = t.name == "export" || t.name == "start" || args["save"] as? Bool == true
+            return try await patience.run(t.name, args, changes: changes, makes: makes, stamp: { [store] in (args["project"] as? String).flatMap { try? store.find($0) }.flatMap { store.changed($0.id) } }) { [self] in
                 try await working(t.name, on: (args["project"] as? String).flatMap { try? store.find($0).id }, (args["job"] ?? args["title"]) as? String) { try await t.run(args) }
             }
         }
@@ -406,7 +409,7 @@ final class Assistant {
     /// The same sentence said more times.
     func takes(_ args: [String: Any]) async throws -> String {
         let s = try await shown(args)
-        return (s.notes.map { "NOTE: \($0)" } + [Overview.takes(s.list)]).joined(separator: "\n")
+        return (s.notes.map { "NOTE: \($0)" } + [await Overview.takes(s.list)]).joined(separator: "\n")
     }
 
     /// Footage as pictures with text. Somebody allowed to read only the text gets it without the pictures.

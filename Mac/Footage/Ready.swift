@@ -35,7 +35,8 @@ final class Ready {
         // (measured by an older version, or the app was closed before its frames were chosen)
         if !first { for s in files where Self.isDone(s) && !glances.contains(s.media) {
             let inside = Paths.mediaURL(s.media)
-            guard let f = Footage.known(s), !Storyboard.isReady(f), s.still != true, FileManager.default.fileExists(atPath: inside.path) else { continue }
+            // (without reading all that was measured: there may be hundreds of them when the app opens)
+            guard s.still != true, let k = Footage.key(s), !Storyboard.isReady(k), FileManager.default.fileExists(atPath: inside.path) else { continue }
             places[s.media] = inside
             glances.append(s.media)
         } }

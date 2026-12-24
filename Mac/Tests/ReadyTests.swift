@@ -162,6 +162,110 @@ final class ReadyTests: XCTestCase {
         XCTAssertEqual(runs, 1)
     }
 
+    /// Calls that come at once: a long one doesn't hold the others, what comes after a change sees the change, and a
+    /// result nobody took isn't given out once the project is different.
+    func testCallsThatComeTogether() async throws {
+        let patience = Patience()
+        var order: [String] = [], stamp = Date()
+        func ask(_ tool: String, _ args: [String: Any] = ["project": "x"], changes: Bool = false, makes: Bool = false, ms: Int = 10) async throws -> String {
+            let out = try await patience.run(tool, args, changes: changes, makes: makes, stamp: { stamp }) {
+                try await Task.sleep(for: .milliseconds(ms))
+                order.append(tool)
+                if changes { stamp = Date() }
+                return .text("\(tool) \(order.count)")
+            }
+            if case .text(let t) = out { return t } else { return "" }
+        }
+        let a = Task { try await ask("storyboard", ms: 500) }
+        try await Task.sleep(for: .milliseconds(50))
+        let b = Task { try await ask("edit", changes: true, ms: 150) }, c = Task { try await ask("edit", changes: true, ms: 10) }
+        try await Task.sleep(for: .milliseconds(50))
+        let d = Task { try await ask("look") }, e = Task { try await ask("look", ["project": "y"]) }
+        for t in [a, b, c, d, e] { _ = try await t.value }
+        XCTAssertEqual(order, ["look", "edit", "edit", "look", "storyboard"])
+
+        // given up on, then the same again: done once
+        order = []
+        let gone = Task { try await ask("edit", changes: true, ms: 200) }
+        try await Task.sleep(for: .milliseconds(50))
+        gone.cancel()
+        let left = await gone.result
+        XCTAssertThrowsError(try left.get())
+        try await Task.sleep(for: .milliseconds(250))
+        var t = try await ask("edit", changes: true)
+        XCTAssertEqual(t, "edit 1")
+        XCTAssertEqual(order, ["edit"])
+
+        // a look nobody took, and the project changed since
+        order = []
+        Patience.limit = 0.05
+        t = try await ask("look", ms: 150)
+        XCTAssertTrue(t.contains("still working"), t)
+        t = try await ask("export", makes: true, ms: 150)
+        XCTAssertTrue(t.contains("still working"), t)
+        try await Task.sleep(for: .milliseconds(300))
+        stamp = Date()
+        Patience.limit = 5
+        t = try await ask("look")
+        XCTAssertEqual(t, "look 3")
+        t = try await ask("export", makes: true)
+        XCTAssertTrue(t.hasPrefix("export 2\nnote: the project was changed after this began"), t)
+        XCTAssertEqual(order.filter { $0 == "export" }.count, 1)
+    }
+
+    /// The line itself: a question asked during long work is answered at once, a call that was given up gets no answer.
+    func testTheLineIsNeverBusy() async throws {
+        let slow = BomboTool(name: "slow", title: "", description: "", schema: [:], readOnly: true) { _ in try await Task.sleep(for: .milliseconds(400)); return .text("done") }
+        let server = MCPServer(tools: [slow])
+        var said: [String] = []
+        func send(_ m: String, _ id: Int?, _ params: [String: Any] = [:]) throws {
+            var x: [String: Any] = ["jsonrpc": "2.0", "method": m, "params": params]
+            if let id { x["id"] = id }
+            server.take(try JSONSerialization.data(withJSONObject: x)) { d in said.append("\((try? JSONSerialization.jsonObject(with: d) as? [String: Any])?["id"] ?? "?")") }
+        }
+        try send("tools/call", 1, ["name": "slow"])
+        try send("tools/call", 2, ["name": "slow"])
+        try send("ping", 3)
+        try send("notifications/cancelled", nil, ["requestId": 2])
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(said, ["3"])
+        await server.rest()
+        XCTAssertEqual(said, ["3", "1"])
+    }
+
+    /// Looking at a project writes nothing: the window watches the folder and would wake itself up for ever.
+    func testLookingWritesNothing() async throws {
+        let id = try dropped([try await AssistantTests.movie()]), at = store.root.appendingPathComponent("\(id.uuidString)/state.json")
+        _ = try await store.copy(id)
+        func written() throws -> Date { try XCTUnwrap(try FileManager.default.attributesOfItem(atPath: at.path)[.modificationDate] as? Date) }
+        let was = try written()
+        try await Task.sleep(for: .milliseconds(30))
+        for _ in 0..<3 { _ = try await store.copy(id) }
+        XCTAssertEqual(try written(), was)
+        try await store.session(id) { $0.know([Listed(media: "dalsi.mov", title: "C0002", length: 2)]) }
+        XCTAssertGreaterThan(try written(), was)
+        let names = try await store.copy(id).spoken.map(\.name)
+        XCTAssertEqual(names, ["A1", "A2"])
+    }
+
+    /// When the words can't be written down, everything else that was measured stays. Another language is heard anew.
+    func testWordsThatFailAndAnotherLanguage() async throws {
+        let m = try await Self.talk(Self.line), url = Paths.mediaURL(m)
+        Footage.ears = { _, _, _ in Self.heard += 1; throw EditError("nejde to") }
+        do { try await Footage.measure(media: m, language: "cs"); XCTFail() } catch { XCTAssertEqual((error as? EditError)?.text, "nejde to") }
+        let s = Spoken(name: "A1", media: m, words: []), half = try XCTUnwrap(Footage.known(s))
+        XCTAssertTrue(half.unheard == true && !half.moments.isEmpty && half.length > 1)
+        XCTAssertTrue(Footage.isMute(s))
+        let watched = half.moments.count
+        Footage.ears = { _, _, l in Self.heard += 1; return [Spoken.Word(text: l == "en" ? "hello" : "ahoj", from: 0.3, to: 0.8)] }
+        var f = try await Footage.measure(url, language: "cs")
+        XCTAssertEqual(f.words.map(\.text), ["ahoj"])
+        f = try await Footage.measure(url, language: "en")
+        XCTAssertEqual(f.words.map(\.text), ["hello"])
+        f = try await Footage.measure(url, language: "en")
+        XCTAssertEqual([f.moments.count, Self.heard], [watched, 3])
+    }
+
     /// Without the speech model everything else is there, the model is told what the person has to do, and when it comes,
     /// only the words are made.
     func testWithoutTheSpeechModel() async throws {
