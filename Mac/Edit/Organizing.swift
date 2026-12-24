@@ -118,7 +118,7 @@ extension Assistant {
             let top = e.top.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.prefix(4).filter { $0.value > 0.25 }
             t += top.isEmpty ? ", silence or nothing known in it" : ", sounds like " + top.map { "\($0.key.replacingOccurrences(of: "_", with: " ")) \(Int($0.value * 100)) %" }.joined(separator: ", ")
             if let b = k?.song, b.sure > 0.5 { t += ", \(Int(b.bpm.rounded())) BPM" }
-            if let x = e.title { t += ", written in the file: \"\([x, e.artist].compactMap { $0 }.joined(separator: ", "))\"" }
+            if let x = Sorting.written(e) { t += ", written in the file: \"\([x, e.artist].compactMap { $0 }.joined(separator: ", "))\"" }
         } else if kind == .sound, heard { return t + ", the file can't be read" }
         guard kind != .sound || heard else { return t }
         var item = Sorting.Item(file: s.media, name: came, kind: kind, length: s.length ?? 0, ear: ear)

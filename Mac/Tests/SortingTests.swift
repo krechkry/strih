@@ -48,6 +48,14 @@ import XCTest
         XCTAssertNil(sound("001", ear(12, ["tap": 0.3])).drawer)
         // two things heard the same: it doesn't choose
         XCTAssertNil(Sorting.sign(ear(3, ["cough": 0.85, "dog_bark": 0.82])))
+        // among many birds one croak: they are still birds, a croak as sure as they are is a frog
+        XCTAssertEqual(Sorting.sign(ear(60, ["bird": 0.95, "frog_croak": 0.78], mean: ["bird": 0.7, "frog_croak": 0.05]))?.name.cs, "Ptáci")
+        XCTAssertEqual(Sorting.sign(ear(60, ["bird": 0.78, "frog_croak": 0.95], mean: ["bird": 0.3, "frog_croak": 0.75]))?.name.cs, "Žáby")
+        // deep and loudest at once: a blow, not a whoosh
+        XCTAssertNotEqual(sound("001", ear(3, ["whoosh_swoosh_swish": 0.9]) { $0.low = 0.85; $0.peak = 0.05; $0.pitch = 180 }).name?.cs, "Švih")
+        // the number on a record and an artist nobody knows aren't a name
+        let titled = sound("audio_c0c8b1e2f4", ear(140, ["music": 0.95]) { $0.title = "07 - Ranní káva"; $0.artist = "Unknown artist" })
+        XCTAssertEqual(titled.name?.cs, "Ranní káva")
         XCTAssertNil(sound("001", nil).drawer)
         XCTAssertNil(sound("001", ear(3, [:])).drawer)
     }

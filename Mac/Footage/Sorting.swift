@@ -252,7 +252,8 @@ enum Sorting {
     /// Written in the file by who made it, or how it sounds.
     private static func title(_ e: Ear, _ i: Item) -> Both {
         if let t = written(e) {
-            let all = e.artist.map { $0.count <= 30 && !t.localizedCaseInsensitiveContains($0) ? "\(t), \($0)" : t } ?? t
+            let by = e.artist.flatMap { $0.count <= 30 && !Words($0).isNonsense && !t.localizedCaseInsensitiveContains($0) ? $0 : nil }
+            let all = by.map { "\(t), \($0)" } ?? t
             return Both(all, all)
         }
         var en = ["Music"], cs = ["Hudba"]
@@ -263,7 +264,7 @@ enum Sorting {
     }
 
     /// The title in the file without its number on the record, when it says something.
-    private static func written(_ e: Ear) -> String? {
+    static func written(_ e: Ear) -> String? {
         guard var t = e.title, !Words(t).isNonsense else { return nil }
         if let r = t.range(of: #"^(\d{1,3}\s*[-.]\s+|0\d\s+)"#, options: .regularExpression) { t.removeSubrange(r) }
         return t.isEmpty || t.count > 60 ? nil : t
