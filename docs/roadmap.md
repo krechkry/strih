@@ -26,7 +26,7 @@ Poslední aktualizace: 2026-12-24 (1.5.2 připravená v App Store Connect, neode
 **1.5.2, vydání** (2026-12-24, [release-1.5.2.md](release-1.5.2.md)):
 - [x] Verze 1.5.2 v App Store Connect: build 2612232116, texty EN + CS, poznámka pro App Review, ruční vydání po schválení
 - [ ] Zkouška buildu na iPhonu (Krystof)
-- [ ] Add for Review a Submit (Krystof), po schválení Release (Krystof) a ve stejnou chvíli `v1.5` do `main` kvůli webu podpory (Claude)
+- [ ] Add for Review a Submit (Krystof), po schválení Release (Krystof) a ve stejnou chvíli nový web podpory na `main`, stačí `docs/index.html` (Claude)
 - [ ] Po vydání: `v1.5` do `v1.6` a první TestFlight 1.6
 
 **1.6** (větev `v1.6`, stav 2026-12-24): Audio FX se staví (iOS 1.6 02), křížky a fajfky a ikony u Stacku (iOS 1.6 03), Úpravy z původních LOG dat (iOS 1.6 04, sloučí se až po schválení obrázků Krystofem).
