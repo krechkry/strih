@@ -77,9 +77,9 @@ Interní test (do 100 lidí) jde pustit hned po prvním buildu, i bez hotového 
 | Založit appku: BOMBOCUT: Video Editor, angličtina, App, Free (nákup je uvnitř) | Krystof kliká, Claude radí | čeká na účet |
 | Název balíčku `cz.krechler.bombocut` (po prvním nahrání nejde změnit) | Krystof | čeká na účet |
 | Název, krátký a dlouhý popis EN a CS | Claude | návrh níže |
-| Ikona 512 x 512 PNG | Claude | hotovo, čeká na schválení: `assets/google-play/icon-512.png` |
-| Hlavní grafika 1024 x 500 bez průhlednosti | Claude | hotovo EN i CS, čeká na schválení: `assets/google-play/en` a `cs`, bez ceny a předplatného kvůli pravidlům Googlu |
-| Screenshoty z telefonu, 2 až 8, EN a CS | Claude z emulátoru | hotovo, 6 EN a 6 CS, 1080 x 1920, čeká na schválení: `assets/google-play/`. Zdroje a skripty v `_work` |
+| Ikona 512 x 512 PNG | Claude | hotovo: `assets/google-play/icon-512.png`, stejná jako na iPhonu |
+| Hlavní grafika 1024 x 500 bez průhlednosti | Claude | hotovo EN i CS, schválené 2026-12-24: `assets/google-play/en` a `cs`, bez ceny a předplatného kvůli pravidlům Googlu |
+| Screenshoty z telefonu, 2 až 8, EN a CS | Claude z emulátoru | hotovo, 6 EN a 6 CS, 1080 x 1920, schválené 2026-12-24: `assets/google-play/`. Zdroje a skripty v `_work` |
 | Kategorie Video Players & Editors, e-mail a web podpory | Krystof | web dnes mluví jen o iPhonu |
 | Zásady soukromí (adresa) | Claude | hotovo, schválené a na webu: https://krechkry.github.io/strih/privacy.html |
 | Podmínky používání (odkaz pro obchodníka) | Claude návrh, Krystof schválí | chybí |

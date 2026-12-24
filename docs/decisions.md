@@ -13,6 +13,10 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Lehčí náhled** (menší obraz, nejvýš 4 vrstvy s videem naráz, bez plynulého zpomalení) přijde, až když plný umírá dokola. Do zavření projektu, export je vždycky celý.
 - **Zpětná vazba:** do mailu jde typ iPhonu a jeden řádek s číslem chyby a počty stop. Žádná jména ani soubory, uživatel to v mailu vidí a může to smazat. Samo se nic neposílá. Zásady soukromí ve `v1.5` to říkají, na webu ta věta zatím není: potřebuje Krystofovo schválení a spolu s vydáním 1.5.2 na `main`.
 
+## 2026-12-24: Obrázky pro Google Play
+- Krystof schválil úvodní grafiku a screenshoty. V grafice je uprostřed větší týpek z ikony, ostatní postavičky se kolem něj překrývají s lehkým stínem, vedle nápisu nikdo.
+- Zelená všude přesně `#E4FF5A`. Kresby v `art/memes/svg` jsou uložené světlejší (`#E8FD6E`), při použití v obrázcích je přebarvit.
+
 ## 2026-12-24: Zásady soukromí i pro Android
 - Krystof schválil text a nahrání na web. Jedna stránka pro iPhone i Android, oddíl Android popisuje systémový výběr videí, mikrofon, stahování, Google Play a zálohu do Google účtu.
 
