@@ -34,11 +34,11 @@ struct AudioFXPart: View {
                     Button { ordering = true } label: { Label(loc("Order"), systemImage: "square.3.layers.3d") }.buttonStyle(Plain()).help(L("In which order the sound goes through them", "V jakém pořadí jimi zvuk projde"))
                         .popover(isPresented: $ordering, arrowEdge: .leading) { FXOrder(s: s, ids: ids) }
                 }
-            }.frame(minHeight: 28)
+            }.frame(height: count > 0 ? 28 : 4)
             ShelfChips(all: Self.chips, pick: $shelf).padding(.horizontal, -12)
             let hearts = LibraryShelf.decode(liked), tiles = LibraryShelf.filter(AudioFXTile.library, shelf: shelf, favorites: hearts, id: \.id, categories: \.categories), top = shown(chain, tune)
             if tiles.isEmpty { small(L("Nothing yet. The heart on an effect puts it here.", "Zatím nic. Srdíčko na efektu ho sem dá.")) }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 6)], spacing: 6) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: 6)], spacing: 6) {
                 ForEach(tiles) { t in
                     FXTile(tile: t, number: number(t, chain, tune), front: t == top) { click(t, chain, tune) }
                         .modifier(Liked(on: hearts.contains(t.id), name: loc(t.title)) { Likes.flip(t.id, LibraryShelf.Library.audioFX.favoritesKey) })
@@ -179,7 +179,7 @@ private struct FXTile: View {
             VStack(spacing: 4) {
                 Image(systemName: plays ? "speaker.wave.2.fill" : tile.icon).font(.system(size: 17, weight: .medium)).foregroundStyle(on ? Ink.pick : Ink.groupSound).frame(height: 24)
                 Text(loc(tile.title)).font(.system(size: 11, weight: .medium)).foregroundStyle(on ? Ink.pick : Ink.text).lineLimit(1).minimumScaleFactor(0.75)
-            }.padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 58)
+            }.padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 54)
                 .background(RoundedRectangle(cornerRadius: 8).fill(over || plays ? Ink.raised : Ink.control)).overlay(RoundedRectangle(cornerRadius: 8).stroke(on ? Ink.pick : Ink.line, lineWidth: front ? 2 : 1))
                 .overlay(alignment: .topLeading) { if let number { Text("\(number)").font(.system(size: 10, weight: .bold).monospacedDigit()).foregroundStyle(Ink.onLime).frame(width: 16, height: 16).background(Circle().fill(Ink.lime)).padding(4) } }
                 .contentShape(Rectangle())

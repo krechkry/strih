@@ -126,6 +126,11 @@ extension ClipTransform {
         var n = self
         (n.x, n.y, n.rotation) = (x + b.x - a.x, y + b.y - a.y, rotation + b.rotation - a.rotation)
         n.scale = scale * b.scale / max(0.001, a.scale)
+        // (each only when it was changed, so nothing else of a movement gets lost in rounding)
+        if a.stretchX != b.stretchX { n.stretchX = stretchX * b.stretchX / max(0.001, a.stretchX) }
+        if a.stretchY != b.stretchY { n.stretchY = stretchY * b.stretchY / max(0.001, a.stretchY) }
+        for k in [\ClipTransform.anchorX, \.anchorY, \.tiltX, \.tiltY, \.roll, \.perspective, \.depth] where a[keyPath: k] != b[keyPath: k] { n[keyPath: k] = self[keyPath: k] + b[keyPath: k] - a[keyPath: k] }
+        if a.hideBack != b.hideBack { n.hideBack = b.hideBack }
         return n
     }
 }

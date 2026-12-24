@@ -119,6 +119,8 @@ enum EditCommand: Codable, Equatable {
     case stick(layer: UUID, OverlayPin?)
     /// Where an adjustment layer works (nil: everywhere) and, for a drawn one, its place.
     case area(layer: UUID, AdjustArea?, place: ClipTransform?)
+    /// What was measured of a clip's shake, and how it is taken out.
+    case steady(clip: UUID, Stabilization?)
     /// On any track. nil: the whole picture.
     case crop(of: UUID, CropRect?)
 

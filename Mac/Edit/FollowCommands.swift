@@ -20,6 +20,11 @@ extension Project {
             }
             editClips([id]) { $0.tracking = t }
 
+        case let .steady(id, st):
+            guard let c = clipAnywhere(id) else { throw EditError("the clip is not on the timeline any more") }
+            guard st == nil || !c.still else { throw EditError("a picture that doesn't move doesn't shake") }
+            editClips([id]) { $0.stabilization = st }
+
         case let .stick(id, pin):
             let k = try layer(id)
             if let pin, pin.samples.count < 2 { throw EditError("nothing was followed") }
@@ -113,9 +118,10 @@ extension EditInput {
     "size" keeps it equally big. Look at the frame first. Without x and y it changes what is tracked already, "follow":"none" takes it away; \
     {"do":"stick","layer":"l2","clip":"c3","at":4.2,"x":0.4,"y":0.5,"position":true,"rotation":true,"scale":true} a text, a GIF, a picture or the area of an adjustment layer goes with this place of the video, "to":"none" lets it go; \
     {"do":"area","layer":"l5","shape":"rect|ellipse|people|subject|all","x":0.5,"y":0.4,"w":0.3,"h":0.4,"turn":0,"soft":0.25,"invert":false} an adjustment layer works only there; \
-    {"do":"crop","clip":"c3","left":0.1,"right":0,"top":0,"bottom":0.2,"round":0.3,"soft":0}, "ellipse":[x,y,w,h] or "points":[[x,y],...] (a shape, at least three, "smooth":true rounds it) in parts of the clip's own picture, "invert":true keeps the outside, "off":true takes the crop away ("layer" for one on a higher track).
+    {"do":"crop","clip":"c3","left":0.1,"right":0,"top":0,"bottom":0.2,"round":0.3,"soft":0}, "ellipse":[x,y,w,h] or "points":[[x,y],...] (a shape, at least three, "smooth":true rounds it) in parts of the clip's own picture, "invert":true keeps the outside, "off":true takes the crop away ("layer" for one on a higher track); \
+    {"do":"steady","clip":"c3","mode":"auto|perspective|flat|shift|tripod","strength":1,"calm":0.5,"max_zoom":0.25} takes the shake of the camera out (measuring takes a while), tripod only when the camera stayed in one place, "off":true takes it away.
     """
-    static let shapes: Set<String> = ["track", "stick", "area", "crop"]
+    static let shapes: Set<String> = ["steady", "track", "stick", "area", "crop"]
 
     /// The edits above.
     mutating func shape(_ x: [String: Any], _ what: String) async throws -> [EditCommand] {
@@ -156,6 +162,25 @@ extension EditInput {
         }
 
         switch what {
+        case "steady":
+            let off = try yes("off") == true, word = x["mode"] as? String, way = word.flatMap(StabWay.init)
+            if word != nil, way == nil || way == .subject { throw EditError("\"mode\" is auto, perspective, flat, shift or tripod") }
+            var out: [EditCommand] = []
+            for c in try await clips(x) {
+                if off { out.append(.steady(clip: c, nil)); continue }
+                guard let clip = now.clipAnywhere(c), !clip.still else { throw EditError("a picture that doesn't move doesn't shake") }
+                var st: Stabilization
+                if let was = clip.stabilization, was.isNew { st = was } else {
+                    let meter = Patience.meter
+                    let m = try await Analyzer.cameraMotion(.file(clip.mediaFile), from: clip.inPoint, to: clip.outPoint, progress: { meter?.tell($0, "measuring the shake") }, isCancelled: { Task.isCancelled })
+                    st = Stabilization(m, like: clip.stabilization)
+                }
+                if let way { st.steady.way = way }
+                (st.steady.power, st.steady.calm, st.steady.maxZoom) = (try part("strength", st.steady.power), try part("calm", st.steady.calm), try part("max_zoom", st.steady.maxZoom, 0.03, 0.5))
+                out.append(.steady(clip: c, st))
+            }
+            return out
+
         case "track":
             let c = try id("clip"), word = x["follow"] as? String, modes: [String: FollowMode] = ["center": .center, "place": .inPlace, "off": .off]
             if word == "none" { return [.track(clip: c, nil)] }

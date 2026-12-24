@@ -27,9 +27,14 @@ final class Follow {
     @ObservationIgnored fileprivate var stop = Following.Stop()
     /// Boxes set by hand on single frames after it was lost.
     @ObservationIgnored fileprivate var byHand: [TrackSample] = []
+    /// What this run has found so far, when it is stopped.
+    @ObservationIgnored fileprivate var soFar: [TrackSample] = []
     @ObservationIgnored fileprivate var shown = Date.distantPast
     /// Where the playhead was when it began.
     @ObservationIgnored fileprivate var from = 0.0
+
+    /// For stabilizing: what is followed stays in its place and the picture fills the frame.
+    @ObservationIgnored fileprivate var steady = false
 
     init(_ id: UUID, _ goals: [Goal], _ first: Goal) { (self.id, self.goals, goal) = (id, goals, first) }
 
@@ -54,18 +59,26 @@ final class Follow {
         task?.cancel()
         task = Task {
             // (the system gets its eyes ready the first time, nobody waits for that for long)
-            let found = await withTaskGroup(of: CGRect?.self) { g in
-                g.addTask(priority: .userInitiated) { try? await Analyzer.detectSubject(file: c.mediaFile, at: t, rough: rough) }
-                g.addTask { try? await Task.sleep(for: .seconds(8)); return nil }
-                let first = await g.next() ?? nil
-                g.cancelAll()
-                return first
-            }
+            let found = await Self.first(within: 8) { try? await Analyzer.detectSubject(file: c.mediaFile, at: t, rough: rough) }
             guard !Task.isCancelled, phase == .finding else { return }
             // (nothing it knows: what was drawn counts, or a box around the click)
             let whole = CGRect(x: 0, y: 0, width: 1, height: 1)
             box = (found.map { q.seen($0) } ?? (tap ? Following.patch(mid, aspect: A, side: 0.3) : r)).intersection(whole)
             phase = .adjust
+        }
+    }
+    /// What comes out, or nil when it takes too long. (It ends by itself later, nobody waits for it.)
+    private static func first(within s: Double, _ go: @escaping @Sendable () async -> CGRect?) async -> CGRect? {
+        final class Once: @unchecked Sendable {
+            private let lock = NSLock()
+            private var c: CheckedContinuation<CGRect?, Never>?
+            init(_ c: CheckedContinuation<CGRect?, Never>) { self.c = c }
+            func give(_ r: CGRect?) { let x = lock.withLock { let x = c; c = nil; return x }; x?.resume(returning: r) }
+        }
+        return await withCheckedContinuation { c in
+            let once = Once(c)
+            Task.detached(priority: .userInitiated) { once.give(await go()) }
+            Task.detached { try? await Task.sleep(for: .seconds(s)); once.give(nil) }
         }
     }
     func again() { task?.cancel(); (phase, box) = (.mark, nil) }
@@ -89,8 +102,9 @@ extension Session {
     }
 
     /// Marking begins. `again`: only this kind, something else is followed instead of what was.
-    func startFollow(_ again: Follow.Goal? = nil) {
+    func startFollow(_ again: Follow.Goal? = nil, steady: Bool = false) {
         guard canFollow, let id = picked.first else { return }
+        endFollow()
         let o = p.overlays.first { $0.id == id }, c = p.clipAnywhere(id).flatMap { $0.still || $0.gifLoop != nil ? nil : $0 }
         stage.pause()
         dropPreview()
@@ -104,6 +118,7 @@ extension Session {
         // a clip over the whole picture follows what is in it, a small one or a logo sticks to what is under it
         let whole = c != nil && (sight(id).map { q in [0.03, 0.97].allSatisfy { x in [0.03, 0.97].allSatisfy { y in let z = q.own(CGPoint(x: x, y: y)); return z.x >= 0 && z.x <= 1 && z.y >= 0 && z.y <= 1 } } } ?? false)
         follow = Follow(id, goals, goals.count == 1 ? goals[0] : whole ? .subject : .place)
+        follow?.steady = steady
         inPicture = .track(id)
         hideFollowed()
     }
@@ -119,10 +134,15 @@ extension Session {
         guard let f = follow else { return }
         f.stop.set()
         f.task?.cancel()
-        let left = f.byHand
+        // (the way that was finished counts, and what was set by hand)
+        let left = f.byHand + f.soFar, fresh = f.lost == nil && !f.soFar.isEmpty
         follow = nil
         OverlayStore.shared.hidden = nil
-        if !left.isEmpty, let t = p.clipAnywhere(f.id)?.tracking { keep(Tracking.row(t.samples + left), t, f.id) }
+        guard !left.isEmpty, let c = p.clipAnywhere(f.id) else { return }
+        var t = c.tracking ?? Tracking(samples: [], anchor: left[0].t)
+        if f.steady { (t.mode, t.noBorders) = (.inPlace, true) }
+        let all = Tracking.row((fresh ? [] : t.samples) + left)
+        if all.count > 1 { keep(all, t, f.id) }
     }
     /// Enter, or the button by the picture.
     func goFollow() {
@@ -149,7 +169,7 @@ extension Session {
     }
     /// From `at` both ways (or the one that is left) until it is lost. What was found is kept each time.
     private func run(_ f: Follow, _ c: Clip, from at: Double, _ box: CGRect, _ ways: [Bool], _ rest: [TrackFix.Lost], fresh: Bool) {
-        (f.phase, f.part, f.live) = (.going, 0, sight(f.id)?.seen(box))
+        (f.phase, f.part, f.live, f.soFar) = (.going, 0, sight(f.id)?.seen(box), [])
         let stop = f.stop, id = f.id
         f.task = job { [self] in
             do {
@@ -163,14 +183,17 @@ extension Session {
                                                     progress: { x in Task { @MainActor in f.part = (Double(n) + x) * share } }, isCancelled: { stop.isSet })
                     }.value
                     runs.append((way, r))
+                    if follow === f { f.soFar += r.samples }
                 }
                 guard follow === f, let now = p.clipAnywhere(id) else { return }
+                f.soFar = []
                 let done = runs.map(\.way), over = (done.contains(false) ? c.inPoint : at)...(done.contains(true) ? c.outPoint : at)
                 var t = fresh ? Tracking(samples: [], mode: now.tracking.map { $0.mode == .off ? .center : $0.mode } ?? .center, smooth: now.tracking?.smooth ?? 0.5, anchor: at, noBorders: now.tracking?.noBorders) : now.tracking ?? Tracking(samples: [], anchor: at)
                 t.samples = Tracking.row(t.samples + f.byHand)
                 f.byHand = []
+                if f.steady { (t.mode, t.noBorders, t.retain) = (.inPlace, true, nil) }
                 t = t.joined(runs.flatMap(\.run.samples), over: over)
-                if t.samples.count > 1 { change(Tool.track.name, still: true) { q in q.editClips([id]) { $0.tracking = t } } }
+                if t.samples.count > 1 { change(Tool.track.name, still: true) { q in q.editClips([id]) { $0.tracking = t; if f.steady { $0.stabilization?.use(.subject) } } } }
                 let lost = runs.compactMap { r in r.run.lostAt.map { TrackFix.Lost(t: $0, forward: r.way) } } + left + rest
                 guard follow === f else { return }
                 guard let first = lost.first else { return followed(f) }
@@ -196,7 +219,7 @@ extension Session {
     private func followed(_ f: Follow) {
         inPicture = nil
         stage.seek(f.from)
-        point(.track)
+        point(f.steady ? .steady : .track)
     }
     /// After it was lost: the box counts for this frame, then the next one shows.
     func stepFollow(_ d: Int) {
@@ -245,7 +268,7 @@ extension Session {
         for o in p.overlays {
             guard let gap = missing[o.id], let pin = o.pin, let media = p.pinMedia(pin), let first = pin.samples.first, let last = pin.samples.last,
                   let long = p.footage.first(where: { $0.clip.mediaFile == media })?.clip.sourceDuration else { continue }
-            let key = "\(o.id)/\(Int((gap.low ?? 0) * 10))/\(Int((gap.high ?? 0) * 10))"
+            let key = "\(o.id)/\(pin.ref)/\(Int((gap.low ?? 0) * 10))/\(Int((gap.high ?? 0) * 10))"
             guard pinsTried.insert(key).inserted else { continue }
             var ways: [(from: Double, to: Double, seed: PinSample)] = []
             if let a = gap.low, a < first.t { ways.append((max(0, a - 0.5), first.t, first)) }
@@ -263,11 +286,14 @@ extension Session {
                     more += got.filter { $0.t < first.t - 1e-3 || $0.t > last.t + 1e-3 }.map { PinSample(t: $0.t, x: $0.x, y: $0.y, a: $0.a + w.seed.a, z: $0.z + w.seed.z) }
                 }
                 guard !more.isEmpty else { return }
+                await exported()
                 let all = (pin.samples + more).sorted { $0.t < $1.t }
-                change(L("Tracking goes on", "Tracking pokračuje"), still: true) { q in
+                let ok = fill(Tool.track.name) { q in
                     // (both halves of a split thing follow the same place)
                     for k in q.overlays.indices { if let x = q.overlays[k].pin, q.pinMedia(x) == media, abs(x.ref - pin.ref) < 1e-6, x.samples.count <= all.count, x.samples.first?.x == pin.samples.first?.x || q.overlays[k].id == id { q.overlays[k].pin?.samples = all } }
                 }
+                // (somebody was just doing something: once more after that)
+                if !ok { pinsTried.remove(key) }
             }
             return
         }
@@ -291,6 +317,7 @@ struct FollowLine: View {
             case .finding:
                 ProgressView().controlSize(.small)
                 say(loc("Finding it…"))
+                Button(loc("Cancel")) { s.inPicture = nil }.buttonStyle(Plain()).help("Esc")
             case .adjust:
                 say(f.lost == nil ? L("Fit the box, or mark something else.", "Dolaď rámeček, nebo označ něco jiného.") : L("Lost here. Mark it again and go on.", "Tady se to ztratilo. Označ to znovu a pokračuj."))
                 if f.lost != nil {
@@ -330,7 +357,8 @@ struct FollowPart: View {
     let s: Session, id: UUID
     var body: some View {
         let c = s.p.clipAnywhere(id), o = s.p.overlays.first { $0.id == id }
-        if let t = c?.tracking { subject(t, c!) }
+        // (what holds a subject for Stabilize is set there)
+        if let c, let t = c.tracking, !Session.holds(c) || c.stabilization == nil && s.added[id]?.contains(.steady) != true { subject(t, c) }
         if let pin = o?.pin { place(pin, o!, alone: c?.tracking == nil) }
     }
 

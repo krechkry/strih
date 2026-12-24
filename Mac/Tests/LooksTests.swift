@@ -167,4 +167,21 @@ final class LooksTests: XCTestCase {
         z.end.zoom = 1
         XCTAssertGreaterThan(z.turned(closer: true).end.zoom, 1.1)
     }
+
+    /// Everything of the placement comes through a change in the window, with keyframes and without.
+    func testWholePlacement() throws {
+        var p = Project(name: "x")
+        var c = Clip(mediaFile: "a.mov", sourceDuration: 10)
+        c.aspect = 1.5
+        p.clips = [c]
+        var o = Overlay.of(c, at: 1, canvas: p.canvas.aspect)
+        o.id = UUID()
+        p.overlays = [o]
+        for id in [c.id, o.id] {
+            p.eachLook([id]) { l in (l.transform.tiltX, l.transform.stretchX, l.transform.depth, l.transform.hideBack, l.transform.perspective) = (0.5, 1.4, -0.3, true, 0.2) }
+            let t = try XCTUnwrap(p.looks([id]).first).transform
+            XCTAssertEqual(t.tiltX, 0.5, accuracy: 1e-9); XCTAssertEqual(t.stretchX, 1.4, accuracy: 1e-9); XCTAssertEqual(t.depth, -0.3, accuracy: 1e-9)
+            XCTAssertTrue(t.hideBack); XCTAssertEqual(t.perspective, 0.2, accuracy: 1e-9)
+        }
+    }
 }

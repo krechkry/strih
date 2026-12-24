@@ -23,7 +23,7 @@ enum Page: String, CaseIterable {
         case .transform, .crop, .fill, .zoom, .keyframes, .track: .transform
         case .area: .adjust
         case .speed: .speed
-        case .adjust, .filters, .effects, .mask, .key, .blur, .transition, .blend: .adjust
+        case .adjust, .filters, .effects, .mask, .key, .steady, .blur, .transition, .blend: .adjust
         case .speech, .audioFX, .volume, .silence, .fades, .beats: .sound
         default: nil
         }
@@ -64,7 +64,7 @@ extension Session {
         case .text: false
         case .transform: [.transform, .crop, .zoom, .track].contains(where: isOn) || picked.contains { p.hasKeys($0) }
         case .speed: isOn(.speed)
-        case .adjust: [.blend, .area, .transition, .filters, .effects, .mask, .key, .blur, .adjust].contains(where: isOn)
+        case .adjust: [.blend, .area, .transition, .filters, .effects, .mask, .key, .steady, .blur, .adjust].contains(where: isOn)
         case .sound: [.volume, .speech, .audioFX, .fades, .beats].contains(where: isOn)
         }
     }

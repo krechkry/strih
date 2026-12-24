@@ -23,6 +23,15 @@ struct Sight {
         guard abs(map.a * map.d - map.b * map.c) > 1e-9 else { return nil }
     }
 
+    /// A picture, a text or a drawn thing. `base`: its size before it is scaled, in parts of the picture of the video,
+    /// `t`: where it is seen.
+    init?(base: CGSize, _ t: ClipTransform, flip: (x: CGFloat, y: CGFloat), canvas p: Canvas) {
+        let size = CGSize(width: 1000 * p.aspect, height: 1000), w = base.width * size.width, h = base.height * size.height
+        map = CGAffineTransform(translationX: -0.5, y: -0.5).concatenating(CGAffineTransform(scaleX: w * flip.x, y: h * flip.y)).concatenating(t.onCanvas(w, h, canvas: size))
+            .concatenating(CGAffineTransform(scaleX: 1 / size.width, y: 1 / size.height))
+        guard abs(map.a * map.d - map.b * map.c) > 1e-9 else { return nil }
+    }
+
     func seen(_ x: CGPoint) -> CGPoint { x.applying(map) }
     func own(_ x: CGPoint) -> CGPoint { x.applying(map.inverted()) }
     /// A box around the same box on the other side.
@@ -50,6 +59,10 @@ struct Sight {
 extension Project {
     /// `state`: how a clip looks (the window has it ready, otherwise it is made from the clip).
     func sight(_ id: UUID, at t: Double, whole: Bool = false, pin: PinPath? = nil, state: (Clip) -> LookState = { $0.lookState }) -> Sight? {
+        if let o = overlays.first(where: { $0.id == id }), !o.isAdjustment, o.asClip(canvas: canvas.aspect) == nil {
+            let A = canvas.aspect, size = CGSize(width: 1000 * A, height: 1000), b = OverlayRenderer.shared.baseSize(o, canvas: size, canvasAspect: A), own = o.pose(at: t).transform
+            return Sight(base: CGSize(width: b.width / size.width, height: b.height / size.height), pin?.apply(own, at: t, aspect: A) ?? own, flip: o.crop(at: t).flipScale, canvas: canvas)
+        }
         guard let c = clips.first(where: { $0.id == id }) ?? overlays.first(where: { $0.id == id })?.asClip(canvas: canvas.aspect),
               let start = placedClips.first(where: { $0.clip.id == id })?.start ?? overlays.first(where: { $0.id == id })?.start else { return nil }
         return Sight(c, start: start, state: state(c), at: t, canvas: canvas, pin: pin, whole: whole)

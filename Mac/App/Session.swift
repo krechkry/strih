@@ -84,6 +84,10 @@ final class Session {
     var inPicture: InPicture? { didSet { if inPicture != oldValue { tellPicture() } } }
     /// What is being marked and followed in the picture (Following.swift).
     var follow: Follow?
+    /// Clips whose shake is being measured (Steady.swift).
+    let steady = SteadyWork()
+    /// Faces, eyes and areas being looked for (Effects.swift).
+    @ObservationIgnored let searches = Searches()
     /// Places that things stick to being followed further, and stretches that were tried already.
     @ObservationIgnored var pinning = false
     @ObservationIgnored var pinsTried: Set<String> = []
@@ -302,7 +306,7 @@ final class Session {
         SpeechCleanup.shared.wanted = { [weak self] in Set(self.map { s in ([s.p] + s.doc.project.videos).flatMap(\.soundSources).compactMap { $0 }.flatMap(\.steps).compactMap { SpeechCleanup.key($0) } } ?? []) }
         tellPicture()
         // who wants to see it play has finished with the crop
-        stage.changes.append { [weak self] in if let self { if stage.playing { inPicture = nil; Listen.shared.stop(); FXPeek.shared.out(nil) } else { fillPins() } } }
+        stage.changes.append { [weak self] in if let self { if stage.playing { inPicture = nil; Listen.shared.stop(); FXPeek.shared.out(nil) } else { fillPins(); dropWork() } } }
         wantCopies()
         watch()
         // (footage a new project was made from is in it already, but nobody has listened to it)
@@ -323,6 +327,8 @@ final class Session {
         if keeping != nil { keepShots() }
         talkTask?.cancel()
         (inPicture, matte) = (nil, nil)
+        steady.stop(Set(steady.part.keys))
+        searches.stop()
         work?.task?.cancel()
         eyes?.cancel()
         eyes = nil
@@ -422,6 +428,17 @@ final class Session {
         guard doc.rev != was else { return false }
         waiting.append((timeline, go))
         save()
+        return true
+    }
+
+    /// Fills in what the last change needs. It is no step of its own: it goes back together with that change, and what
+    /// was taken back can still be done again.
+    @discardableResult
+    func fill(_ what: String, _ body: @escaping (inout Project) throws -> Void) -> Bool {
+        guard export?.running != true, draft == nil, Self.home == nil || Self.home == timeline else { return false }
+        let here = timeline
+        do { try doc.fill(what, body) } catch { return false }
+        after(on: here) { try $0.fill(what, body) }
         return true
     }
 
@@ -543,6 +560,7 @@ final class Session {
         if AtHand.shared.goBack(in: self) { return }
         let what = undoName
         step { _ = try $0.undo() }
+        pinsTried = []
         forgetAdded(what)
     }
     func redo() { step { _ = try $0.redo() } }
