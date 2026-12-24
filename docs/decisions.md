@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-24: Ikony Layers a Open stack (iOS 1.6 03)
+- Krystof: "Uprav ikonku Layers u stacku. Přidej plus at se odliší od zbytku. A open Stack by mohl mít "pootevřený" vrchní layer jakože Open."
+- **Layers:** stejné tři vrstvy a malé plus v prázdném rohu vpravo nahoře, v barvě ikony a se stejně silnou čárou.
+- **Open stack:** vrchní vrstva je pootevřená jako víko, vlevo leží a vpravo je nahoře. Ze tří variant vybraná ta, která je v malém nejčitelnější a nepřesahuje řádek ikon.
+- **Beze změny:** Close stack (plná vrchní vrstva tvoří s pootevřenou pár), Stack a Unstack. Popisky a VoiceOver taky.
+- Ikony jsou kreslené v `Bombocut/Editor/StackIcons.swift` podle měr symbolů od Applu, stejně v liště i v rychlé nabídce na timeline. Obrázky: `assets/nahledy/krizky-2026-12/` (mimo git).
+
 ## 2026-12-24: Křížek, nebo fajfka: jedno tlačítko pro zavření všude (iOS 1.6 03)
 - Krystof: šedá fajfka u Odstranit ticho "působí jakože to potvrdí tu operaci a je to matoucí", vzhled podle křížku v GIFech, "Check / cross podle toho kde to jak dává smysl".
 - **Křížek:** zavřením se nic nepotvrdí. Panel má velké tlačítko, které ještě neudělalo svou práci, nebo se z něj jen vybírá ťuknutím.

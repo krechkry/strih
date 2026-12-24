@@ -205,6 +205,7 @@ Sloupec "Android dnes" říká, jak to bylo při soupisu 22. 12. Co je hotové a
 - [ ] Jedno tlačítko pro zavření panelů a menu: tmavé skleněné kolečko, tenký okraj, limetková ikona. V panelu 36, na celé obrazovce 44, dotyk vždy aspoň 44 (na Androidu 48).
 - [ ] Křížek, když zavření nic nepotvrdí, fajfka, když změny už platí. Ikona se přepne, jakmile jsou titulky, stabilizace, tracking nebo Auto Mix hotové. Celá tabulka je v [decisions.md](decisions.md), 2026-12-24. Pravidlo v kódu: `EditorSheet.end` v `Bombocut/App/EndButton.swift`.
 - [ ] TalkBack čte Zavřít, nebo Hotovo. Bombo u panelu s křížkem říká "Ťukni na křížek", texty už jsou ve společném `Localizable.xcstrings`. Staré texty "Tap Done to close Storage." a "Tap Done to close Settings." v něm zůstaly jen kvůli Androidu, pak je smazat.
+- [ ] Ikony u Stacku: Vrstvy mají malé plus vpravo nahoře, Otevřít skupinu má vrchní vrstvu pootevřenou (vlevo leží, vpravo je nahoře). Body kresby jsou v `Bombocut/Editor/StackIcons.swift`. V liště i v rychlé nabídce, Zavřít skupinu, Stack a Odskupit beze změny.
 
 ## Převzít z iOS 1.6: Audio FX (iOS 1.6 02, 2026-12-24)
 

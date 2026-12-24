@@ -1365,8 +1365,8 @@ struct EditorView: View {
     /// tools that need clips (split, speed, freeze, captions, sound).
     @ViewBuilder
     private func layerStackTools(_ st: ClipStack) -> some View {
-        ToolButton(icon: "square.stack.3d.up", label: "Open stack") { model.toggleStackOpen(st.id) }
-        ToolButton(icon: "square.3.layers.3d", label: "Layers", tint: Theme.accent) { sheet = nil; model.startStackLayersPick() }
+        ToolButton(icon: ToolLabel.openStack, label: "Open stack") { model.toggleStackOpen(st.id) }
+        ToolButton(icon: ToolLabel.stackLayers, label: "Layers", tint: Theme.accent) { sheet = nil; model.startStackLayersPick() }
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
         ToolButton(icon: "wand.and.rays", label: "Effects", tint: st.fxs.isEmpty ? .white : Theme.accent) {
@@ -1384,10 +1384,10 @@ struct EditorView: View {
     /// A selected Stack: what goes on top of all its clips, and the Stack itself.
     @ViewBuilder
     private func stackTools(_ st: ClipStack) -> some View {
-        ToolButton(icon: "square.stack.3d.up", label: "Open stack") { model.toggleStackOpen(st.id) }
+        ToolButton(icon: ToolLabel.openStack, label: "Open stack") { model.toggleStackOpen(st.id) }
         ToolButton(icon: "scissors", label: "Split") { model.splitStack() }
         ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
-        ToolButton(icon: "square.3.layers.3d", label: "Layers",
+        ToolButton(icon: ToolLabel.stackLayers, label: "Layers",
                    tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
@@ -2172,6 +2172,10 @@ struct ToolLabel: View {
     static let addSound = "bombo.addSound"
     /// Not an SF Symbol: a note in a folder (Sound library, the Bombo Library).
     static let soundLibrary = "bombo.soundLibrary"
+    /// Not an SF Symbol: a stack with its top layer ajar (Open stack).
+    static let openStack = "bombo.openStack"
+    /// Not an SF Symbol: three layers with a plus (a Stack's Layers).
+    static let stackLayers = "bombo.stackLayers"
 
     var body: some View {
         // icons sit in one row whatever the label does: same box for every icon, labels hang below it
@@ -2194,6 +2198,10 @@ struct ToolLabel: View {
                         .overlay {
                             Image(systemName: "music.note").font(.system(size: 9, weight: .bold)).offset(y: 1.5)
                         }
+                } else if icon == Self.openStack {
+                    OpenStackIcon()
+                } else if icon == Self.stackLayers {
+                    LayersPlusIcon()
                 } else {
                     Image(systemName: icon).font(.system(size: 20, weight: .medium))
                 }
