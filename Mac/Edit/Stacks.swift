@@ -60,42 +60,6 @@ extension Project {
 
     // MARK: Together and apart
 
-    // (the iPhone's `Project.stackOf` from 1.6, under another name until the shared code here has it too)
-    /// The new Stack the picked clips and layers make, nil when they can't: the clips and every clip between them, or
-    /// two layers or more on their own. A picked layer that sits elsewhere than over the picked clips takes the clips
-    /// between in as well (`reached`), so any two things make a Stack; `dropped`: layers over no clip at all.
-    func gathered(_ ids: Set<UUID>) -> (stack: ClipStack, reached: Bool, dropped: Int)? {
-        let picked = overlays.filter { ids.contains($0.id) }
-        let idx = clips.indices.filter { ids.contains(clips[$0].id) && !clips[$0].isGap }
-        guard var a = idx.min(), var b = idx.max() else {
-            guard picked.count >= 2 else { return nil }
-            var st = ClipStack(clipIDs: [])
-            st.layerIDs = picked.map(\.id)
-            return (st, false, 0)
-        }
-        let starts = clipStarts
-        let a0 = a, b0 = b
-        var fits: [UUID] = []
-        for o in picked {
-            func under(_ i: Int) -> Bool {
-                min(o.end, starts[i] + clips[i].duration) - max(o.start, starts[i]) >= Self.stackJoinOverlap - 1e-6
-            }
-            let span = min(o.end, starts[b0] + clips[b0].duration) - max(o.start, starts[a0])
-            if span >= Self.stackJoinOverlap - 1e-6 { fits.append(o.id); continue }
-            // the nearest clip it does sit over
-            if let i = clips.indices.filter(under).min(by: { max(a0 - $0, $0 - b0) < max(a0 - $1, $1 - b0) }) {
-                a = min(a, i)
-                b = max(b, i)
-                fits.append(o.id)
-            }
-        }
-        // one clip makes a Stack only with a layer
-        guard b > a || !fits.isEmpty else { return nil }
-        var st = ClipStack(clipIDs: clips[a...b].map(\.id))
-        st.layerIDs = fits
-        return (st, a < a0 || b > b0, picked.count - fits.count)
-    }
-
     /// Anything picked becomes a Stack: clips with all that is between them, layers over them, or layers alone. With one
     /// Stack among them the others come into it and its look stays. `reached`: clips between came along, `dropped`: layers
     /// that lie over none of the clips.
@@ -105,7 +69,7 @@ extension Project {
         // (one of its clips stands for the whole Stack also while it is open)
         let ids = folded(ids), some = inside(ids), old = stacks.filter { ids.contains($0.id) }
         if old.count == 1, some == members(old[0]) { throw EditError(L("Select something to add to the Stack too.", "Vyber k tomu i to, co má do skupiny přijít.")) }
-        guard let new = gathered(some) else {
+        guard let new = stackOf(some) else {
             throw EditError(some.count < 2 ? L("Select at least two things: clips, texts or pictures.", "Vyber aspoň dvě věci: klipy, texty nebo obrázky.") : L("The text or picture has to lie over the clip.", "Text nebo obrázek musí ležet nad klipem."))
         }
         var st = new.stack

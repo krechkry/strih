@@ -375,7 +375,7 @@ extension Session {
             a.inPoint = c.inPoint
             a.speed = c.rate
             a.volume = c.volume
-            a.speech = c.speech
+            (a.speech, a.audioFX) = (c.speech, c.audioFX)
             q.audio.append(a)
             q.editClips([id]) { $0.volume = 0 }
             q.sortIn([a.id])

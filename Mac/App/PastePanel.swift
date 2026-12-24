@@ -9,7 +9,7 @@ extension Attribute {
     var tool: Tool? {
         switch self {
         case .transform: .transform; case .crop: .crop; case .zoom: .zoom; case .composite: .blend; case .colors: .adjust; case .filter: .filters; case .effects: .effects; case .mask: .mask
-        case .key: .key; case .blur: .blur; case .anim: nil; case .cut: .transition; case .style: .style; case .speed: .speed; case .volume: .volume; case .speech: .speech; case .fades: .fades
+        case .key: .key; case .blur: .blur; case .anim, .audio: nil; case .cut: .transition; case .style: .style; case .speed: .speed; case .volume: .volume; case .speech: .speech; case .fades: .fades
         }
     }
     @MainActor var name: String {
@@ -19,6 +19,7 @@ extension Attribute {
         case .style: L("Look of the letters", "Vzhled písma")
         case .fades: L("Fades of the sound", "Náběh a doběh zvuku")
         case .speech: L("Cleaned voice", "Vyčištěný hlas")
+        case .audio: "Audio FX"
         default: tool?.name ?? rawValue
         }
     }
@@ -118,7 +119,7 @@ struct PastePart: View {
                     Button { set { if on { $0.some.remove(k) } else { $0.some.insert(k) } } } label: {
                         HStack(spacing: 8) {
                             Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 14)).foregroundStyle(on ? Ink.pick : Ink.faint)
-                            Image(systemName: k.tool?.icon ?? "arrow.right.to.line").font(.system(size: 12)).foregroundStyle(k.tool?.group.tint ?? Ink.groupLook).frame(width: 18)
+                            Image(systemName: k.tool?.icon ?? (k == .audio ? "waveform.path.ecg" : "arrow.right.to.line")).font(.system(size: 12)).foregroundStyle(k.tool?.group.tint ?? (k == .audio ? Tool.volume.group.tint : Ink.groupLook)).frame(width: 18)
                             Text(k.name).font(.system(size: 13)).foregroundStyle(mine || on ? Ink.text : Ink.soft)
                             Spacer(minLength: 0)
                             if mine { Circle().fill(Ink.pick).frame(width: 5, height: 5).help(L("Changed on \(a.name)", "\(a.name) to má změněné")) }

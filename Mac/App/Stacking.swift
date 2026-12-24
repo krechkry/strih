@@ -29,7 +29,7 @@ extension Session {
         if there.count < 2 {
             return some.count > 1 ? L("Sounds and captions don't go into a Stack, select another clip, text or picture", "Zvuky a titulky do skupiny nejdou, vyber ještě klip, text nebo obrázek") : L("Select at least two things: clips, texts or pictures", "Vyber aspoň dvě věci: klipy, texty nebo obrázky")
         }
-        return p.gathered(there) == nil ? L("The text or picture has to lie over the clip", "Text nebo obrázek musí ležet nad klipem") : nil
+        return p.stackOf(there) == nil ? L("The text or picture has to lie over the clip", "Text nebo obrázek musí ležet nad klipem") : nil
     }
 
     func stackUp() {
@@ -161,7 +161,7 @@ extension Session {
                 let c = x.clip
                 var a = AudioItem(file: c.mediaFile, name: Files.name(c.mediaFile), sourceDuration: c.sourceDuration, start: x.start, duration: c.duration)
                 a.id = .made(from: c.id.uuidString, "sound")
-                (a.inPoint, a.speed, a.volume, a.speech) = (c.inPoint, c.rate, c.volume * (loud[c.id] ?? 1), c.speech)
+                (a.inPoint, a.speed, a.volume, a.speech, a.audioFX) = (c.inPoint, c.rate, c.volume * (loud[c.id] ?? 1), c.speech, c.audioFX)
                 q.audio.append(a)
                 q.editClips([c.id]) { $0.volume = 0 }
                 q.sortIn([a.id])

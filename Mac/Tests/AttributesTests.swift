@@ -126,4 +126,22 @@ final class AttributesTests: XCTestCase {
         XCTAssertNotNil(q.clips[2].cut)
         XCTAssertNil(q.clips[0].cut, "nothing comes before the first one")
     }
+
+    /// Audio FX go to clips, sounds and all clips of a Stack; the cleaned voice of the target stays its own.
+    func testSoundEffects() throws {
+        var (p, c, _) = start()
+        p.clips[0].audioFX = [AudioFXItem(.echo)]
+        var clean = SpeechFX(); clean.denoise = 0.5
+        p.clips[1].speech = clean
+        XCTAssertEqual(try XCTUnwrap(p.attributes(of: c[0], at: 0)).own, [.audio])
+        var q = try pasted(p, c[0], [c[1], p.audio[0].id])
+        XCTAssertEqual(q.clips[1].audioFX, p.clips[0].audioFX)
+        XCTAssertEqual(q.clips[1].speech, clean)
+        XCTAssertEqual(q.audio[0].audioFX, p.clips[0].audioFX)
+        let id = UUID()
+        try p.stackUp([c[1], c[2]], id: id)
+        q = try pasted(p, c[0], [id])
+        XCTAssertEqual(q.clips.filter { $0.audioFX == p.clips[0].audioFX }.count, 3)
+        XCTAssertEqual(q.attributes(of: id, at: 0)?.own.contains(.audio), true)
+    }
 }
