@@ -16,7 +16,11 @@ struct Tidied: Equatable {
     /// A kind that stayed over one it belongs under, because they cover each other there.
     var crossed: [Over] = []
     /// Locked tracks: what each was called and is called now, when tracks came or went under it.
-    struct Lock: Equatable { var was: String, now: String }
+    struct Lock: Equatable {
+        var was: String, now: String
+        /// The same as the person sees it, before and after.
+        var seen: [String] = []
+    }
     var locked: [Lock] = []
     /// Kinds on more tracks because the switches at their heads differ.
     var switched: [TrackKind] = []
@@ -185,11 +189,22 @@ extension Project {
                 return Set(out).sorted()
             }
             (t.hidden, t.silent, t.alone, t.locked) = (named(t.hidden, 1), named(t.silent, 2), named(t.alone, 4), named(t.locked, 8))
+            // (a name the person gave goes where most of what it was given to goes)
+            var names = t.names.filter { $0.key.hasPrefix("T") || $0.key == "V1" }
+            for (track, n) in t.names.sorted(by: { $0.key < $1.key }) where names[track] == nil && !track.hasPrefix("T") {
+                let sound = track.hasPrefix("A"), was = sound ? ear : lane, now = sound ? newEar : newLane
+                var count: [Int: Int] = [:]
+                for (id, l) in was where Self.name(l, sound: sound) == track { count[now[id] ?? l, default: 0] += 1 }
+                guard let to = count.max(by: { ($0.value, $1.key) < ($1.value, $0.key) })?.key else { continue }
+                if names[Self.name(to, sound: sound)] == nil { names[Self.name(to, sound: sound)] = n }
+            }
+            t.names = names
             q.tracks = t
         }
         if pics != nil { q.lieOn(newLane) }
         if heard != nil { for k in q.audio.indices { q.audio[k].lane = newEar[q.audio[k].id] } }
         q.applySwitches()
+        if !did.locked.isEmpty { let s = q.sorts(); for k in did.locked.indices { did.locked[k].seen = [sorts.names[did.locked[k].was], s.names[did.locked[k].now]].compactMap { $0 } } }
         return (q, did)
     }
 
@@ -379,7 +394,10 @@ extension Tidied {
         if let c = crossed.first {
             out.append(L("\"\(c.top.name)\" stays above \"\(c.low.name)\", because they cover each other there.", "„\(c.top.name)“ zůstává nad stopou „\(c.low.name)“, protože se tam překrývají."))
         }
-        let names = locked.map { $0.was == $0.now ? $0.was : L("\($0.was) (now \($0.now))", "\($0.was) (teď \($0.now))") }.joined(separator: ", ")
+        let names = locked.map { l in
+            let a = l.seen.first ?? l.was, b = l.seen.last ?? l.now
+            return a == b ? a : L("\(a) (now \(b))", "\(a) (teď \(b))")
+        }.joined(separator: ", ")
         if locked.count == 1 { out.append(L("\(names) is locked, nothing on it changed.", "Stopa \(names) je zamčená, nic se na ní nezměnilo.")) }
         if locked.count > 1 { out.append(L("\(names) are locked, nothing on them changed.", "Stopy \(names) jsou zamčené, nic se na nich nezměnilo.")) }
         if let k = switched.first, locked.isEmpty { out.append(L("\"\(k.name)\" has more tracks, because some of them are hidden, silent or alone.", "„\(k.name)“ má víc stop, protože některé z nich jsou skryté, ztlumené nebo sólo.")) }
@@ -491,7 +509,7 @@ extension Project {
         (tracks?.locked ?? []).contains { $0.hasPrefix(sound ? "A" : "V") && Int($0.dropFirst()) ?? 0 >= n }
     }
 
-    /// The switches of the tracks from `n` on belong to the next one.
+    /// The switches and the names of the tracks from `n` on belong to the next one.
     private mutating func openName(_ n: Int, sound: Bool) {
         guard var t = tracks else { return }
         func later(_ l: [String]) -> [String] {
@@ -501,6 +519,7 @@ extension Project {
             }
         }
         (t.hidden, t.silent, t.alone, t.locked) = (later(t.hidden), later(t.silent), later(t.alone), later(t.locked))
+        t.names = Dictionary(t.names.map { (later([$0.key])[0], $0.value) }, uniquingKeysWith: { a, _ in a })
         tracks = t
     }
 }
