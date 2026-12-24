@@ -128,7 +128,7 @@ Jen v ladicím buildu: `BOMBOCUT_DRIVE` je soubor s příkazy (klik, tažení, k
 
 ### Stopy okna
 
-`App/Tracks.swift` jsou pravidla timeline pro všechny stopy bez okna a přehrávače (testy `TracksTests`), `App/Cuts.swift` totéž pro V1 samotnou, `App/Hands.swift` klávesy a schránka, `App/TimelineView.swift` kreslení a myš. Obrazové stopy se čtou přes `Project.footage` (klipy ze všech stop), ne přes `clips`: tam je jen V1.
+`App/Tracks.swift` jsou pravidla timeline pro všechny stopy bez okna a přehrávače (testy `TracksTests`), `App/Cuts.swift` totéž pro V1 samotnou, `App/Hands.swift` klávesy a schránka, `App/TimelineView.swift` kreslení a myš. Co mění délku nebo posouvá věci, jde vždycky přes `Session.arrange` (u posuvníku `peek` a `keepPreview(settled: true)`) a uvnitř přes `rippling` (V1) nebo `along` (ostatní stopy). Obyčejné `change` po sobě posouvá věci ještě jednou podle pravidel iPhonu a nezná zámky, hodí se jen na změny, které čas nemění. Obrazové stopy se čtou přes `Project.footage` (klipy ze všech stop), ne přes `clips`: tam je jen V1.
 
 ## Změřeno (2026-12-23, Mac Studio)
 

@@ -22,8 +22,13 @@ Krystofova první zkouška appky se skutečným Claudem: "chtěl bych, abych nah
 - V souboru zůstávají dva typy (klipy a vrstvy), aby projekt otevřel iPhone i starší appka. Klip na vyšší stopě si s sebou nese celý původní klip, takže se cestou tam a zpátky nic neztratí. V okně ten rozdíl vidět není.
 - "Zavírat mezery" je nově vypnuté, i pro toho, kdo ho měl zapnuté z první zkušební appky. V normální střižně díra po smazání zůstane. Shift a Backspace ji zavře vždycky.
 - Puštění na jiný klip přepíše, co je pod ním. Vložení mezi klipy dělá F9 nebo zapnuté zavírání mezer.
-- Změna rychlosti posune věci za klipem na stejné stopě vždycky, jinak by se klipy překryly nebo by vznikla díra uprostřed věty.
-- Když se zavře mezera na V1, jede s ní i to, co nad záběrem leží. Hudba stojí, i když se maže označený úsek.
+- Zavírání a otevírání času má jedno pravidlo pro všechny stopy (nezávislý kritik našel, že se V1, V2 a A1 chovaly každá jinak). Stopa, na které se pracuje, jede vždycky. Stopy nad ní jedou s ní, aby titulek zůstal nad svým záběrem, a co by jim překáželo, přejde o volnou stopu výš. Stopy pod ní a zvuky se zavřou jen tam, kde na tom místě nic nehraje. Zamčená stopa se nehne nikdy.
+- Tažení se zapnutým zavíráním mezer mění jen stopy, odkud a kam klip jde. Ostatní stojí.
+- Zpomalený nebo zdvojený klip nejdřív zaplní prázdné místo za sebou a teprve potom posune zbytek. Zrychlený po sobě nechá mezeru, stejně jako v DaVinci bez Ripple. Vložení (F9) a zmrazení posunou zbytek vždycky.
+- Označený úsek (I a O) se maže ze všech stop, i ze zvukových a z hudby. Kdo ji chce nechat celou, stopu zamkne. B bez výběru stříhá taky všechny stopy.
+- Přechod tam, kde záběry nemají za střihem nic navíc, je překryje a zbytek přijde o tu dobu dřív, na každé stopě stejně. Appka to řekne.
+- Option a šipka nahoru nebo dolů jde na nejbližší volnou stopu a nikdy nic nepřepíše.
+- V obraze drží myš to, co je označené, i když přes to leží jiný záběr. Klik bez tažení vezme to, co je vepředu, text a titulky mají přednost vždycky.
 - Vložená kopie jde na stejné stopy, ze kterých byla, na místo playheadu. "Navrch" (F12) je první volná stopa nad vším, co tam je.
 - Skrytí, ztlumení, sólo a zámek stopy jsou normální úpravy: ukládají se do projektu a jdou vzít zpět.
 - Klip ze skupiny (Stack) ztratí na vyšší stopě efekty skupiny a appka to řekne. Skupiny přes víc stop jsou nápad pro 1.6.
