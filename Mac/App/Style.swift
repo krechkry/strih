@@ -48,6 +48,21 @@ enum Ink {
         })
     }
 
+    /// What a thing is there for, by color: the same on its block and at the head of its track. The names say it too, so
+    /// nobody has to tell the colors apart.
+    @MainActor static func kind(_ k: TrackKind, gif: Bool = false) -> NSColor { gif ? gifs : kinds[k] ?? nsClip }
+    private static let gifs = color(0x7A6A22, 0xE2D691)
+    private static let kinds: [TrackKind: NSColor] = [
+        .video: color(0x3D5E94, 0xB4CBEF), .pictures: color(0x23697A, 0xA6D7E0), .changes: color(0x4A4A50, 0xC9C9CF), .texts: color(0x8E3E66, 0xF0BFD7), .titles: nsWords,
+        .voice: color(0x8A5A22, 0xF0D0A2), .music: color(0x2F6A52, 0xB1DBC9), .sounds: color(0x9A4A2E, 0xF2BFA9),
+    ]
+    /// The same on a narrow stripe: what is light enough for words on it would be lost there.
+    @MainActor static func mark(_ c: NSColor) -> NSColor { NSAppearance.currentDrawing().bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? c : wave(on: c, dark: false).blended(withFraction: 0.45, of: c) ?? c }
+    /// The line between pictures and sounds.
+    static let nsDivide = color(0x55555C, 0xAFAFB6)
+    /// A wave on such a color.
+    static func wave(on c: NSColor, dark: Bool) -> NSColor { let c = c.usingColorSpace(.sRGB) ?? c; return c.blended(withFraction: dark ? 0.42 : 0.38, of: dark ? .white : .black) ?? c }
+
     /// The soft colors of the tool groups (see `ToolGroup`): the iPad's, on white darker so they are seen.
     static let groupLook = Color(nsColor: color(0xCCBDFF, 0x6B4FC0)), groupFrame = Color(nsColor: color(0x9ED6FF, 0x1C6FA8))
     static let groupText = Color(nsColor: color(0xFFB3CC, 0xB8386A)), groupSound = Color(nsColor: color(0xFFD18F, 0x9A6108))

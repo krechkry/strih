@@ -318,6 +318,10 @@ final class Zoom {
     fileprivate(set) var px = 80.0
     @ObservationIgnored weak var view: TimelineView?
     func set(_ p: Double) { px = p }
+    /// How high the tracks are now, also when they fit themselves to the room.
+    private var tall = (pic: Lanes.pic, sound: Lanes.sound)
+    func set(pic: Double, sound: Double) { if tall != (pic, sound) { tall = (pic, sound) } }
+    func high(sound: Bool) -> Double { sound ? tall.sound : tall.pic }
     /// 0: all of it, 1: single frames
     var level: Double {
         get { guard let v = view else { return 0 }; let r = v.pxRange; return max(0, min(1, log(px / r.lowerBound) / log(max(1.01, r.upperBound / r.lowerBound)))) }

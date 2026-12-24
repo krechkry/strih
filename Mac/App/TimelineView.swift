@@ -10,25 +10,24 @@ struct TimelineHost: NSViewRepresentable {
     func updateNSView(_ v: TimelineView, context: Context) {}
 }
 
-/// The timeline: pictures on V1, V2, V3 from the bottom up, sounds on A1, A2 under them, captions on top. Every picture
-/// track is the same. Drawn with layers for what is seen and nothing for the rest, so it stays quick with hundreds of
+/// The timeline: pictures on V1, V2, V3 from the line up, sounds on A1, A2 from it down, captions on top. Every picture
+/// track is the same. The person sees names by what is on them (`Sorts`). Drawn with layers for what is seen and nothing for the rest, so it stays quick with hundreds of
 /// clips.
 @MainActor
 final class TimelineView: NSView {
     let s: Session
-    static let head: CGFloat = 92, ruler: CGFloat = 26, edge: CGFloat = 8, pad: CGFloat = 9, between: CGFloat = 4
-    /// The least room above the highest track, to carry things to a new one.
-    static let over: CGFloat = 26
+    static let head: CGFloat = 150, ruler: CGFloat = 26, edge: CGFloat = 8, pad: CGFloat = 9, between = CGFloat(Lanes.between)
 
     enum Kind: Hashable {
         case words(Int), pic(Int), sound(Int)
         var isPic: Bool { if case .pic = self { true } else { false } }
         var isSound: Bool { if case .sound = self { true } else { false } }
         var lane: Int { switch self { case .words(let n), .pic(let n), .sound(let n): n } }
-        /// What the track is called.
-        var name: String? { switch self { case .words: nil; case .pic(let n): Project.name(n); case .sound(let n): Project.name(n, sound: true) } }
+        /// What the track is called inside: its switches, its height and a name by hand are kept by it.
+        var key: String { switch self { case .words(let n): "T\(n + 1)"; case .pic(let n): Project.name(n); case .sound(let n): Project.name(n, sound: true) } }
     }
-    struct Row { var kind: Kind; var y: CGFloat; var h: CGFloat; var locked = false }
+    /// `y`: with its side not scrolled (see `top`). `name`: as the person sees it, `tint`: the color of what is on it.
+    struct Row { var kind: Kind; var y: CGFloat; var h: CGFloat; var locked = false, name = "", tint: NSColor? }
     /// What a thing is and so how it looks.
     enum Thing { case gap, clip(Clip), layer(Overlay), words(String, off: Bool), sound(AudioItem) }
     struct Item {
@@ -47,14 +46,25 @@ final class TimelineView: NSView {
     private var copying = false
     private(set) var px = 80.0
     private(set) var ox: CGFloat = -TimelineView.pad
-    private var oy: CGFloat = 0
+    /// How far the pictures (up to 0) and the sounds (from 0) are scrolled, every side by itself.
+    private var oy: CGFloat = 0, oz: CGFloat = 0
+    /// The line between them, and the heights of the tracks that have none of their own.
+    private(set) var split: CGFloat = 100
+    private var fit0 = Lanes(top: 26, bottom: 286, pics: .init(lanes: [1], rest: Lanes.over), sounds: .init(lanes: [1], rest: Lanes.under))
+    private var kept: Double?, tallness: CGFloat = 0
+    /// What everything is, and what the tracks are called by it.
+    private var sorts = Sorts()
+    /// Clips without a sound of their own whose sound lies elsewhere on the timeline.
+    private var apart: Set<UUID> = []
     private var fitted = false
     /// How wide it was the last time.
     private var laid = 0.0
     /// The person hasn't zoomed: the whole video stays in sight as it grows or gets short.
     private var whole = true
 
-    private let board = CALayer(), bands = CALayer(), stuff = CALayer(), top = CALayer()
+    private let board = CALayer(), bands = CALayer(), upper = CALayer(), lower = CALayer(), top = CALayer(), divide = CALayer()
+    /// Where each side is scrolled, when not all of its tracks fit.
+    private let bars = [CALayer(), CALayer()]
     private let rulerLayer = RulerLayer(), playhead = CALayer(), knob = CAShapeLayer(), snapLine = CALayer(), dropLine = CALayer(), marked = CALayer(), lasso = CALayer(), fresh = CALayer(), cutLine = CALayer()
     private var boxes: [UUID: Box] = [:]
     private let joins = CALayer(), plus = JoinButton(), ghost = CALayer(), slipLine = CALayer(), slipPill = SlipPill()
@@ -72,7 +82,7 @@ final class TimelineView: NSView {
     private var roof: CGFloat { Self.ruler + (p.parts == nil ? 0 : PartsStrip.high) }
     private let bubble = Bubble()
     private var bag: Set<AnyCancellable> = []
-    private var dirty = false
+    private var dirty = false, unnamed = false
 
     init(_ s: Session) {
         self.s = s
@@ -81,17 +91,20 @@ final class TimelineView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layer!.masksToBounds = true
-        for l in [board, bands, stuff, joins, top, snapLine, dropLine, marked, playhead, lasso, fresh, cutLine] { l.actions = Box.still }
+        for l in [board, bands, upper, lower, joins, divide, top, snapLine, dropLine, marked, playhead, lasso, fresh, cutLine] { l.actions = Box.still }
         board.masksToBounds = true
         layer!.addSublayer(board)
         board.addSublayer(bands)
         board.addSublayer(marked)
         board.addSublayer(fresh)
-        board.addSublayer(stuff)
-        board.addSublayer(joins)
+        // (each side ends at the line, what is scrolled doesn't go over it)
+        for l in [upper, lower] { l.masksToBounds = true; board.addSublayer(l) }
+        for l in [joins, cutLine, plus] as [CALayer] { l.zPosition = 10; upper.addSublayer(l) }
+        board.addSublayer(divide)
+        for l in bars { l.actions = Box.still; l.cornerRadius = 1.5; l.isHidden = true; board.addSublayer(l) }
         board.addSublayer(rulerLayer)
         board.addSublayer(top)
-        for l in [slipLine, ghost, cutLine, plus, snapLine, dropLine, playhead, lasso, slipPill] as [CALayer] { top.addSublayer(l) }
+        for l in [slipLine, ghost, snapLine, dropLine, playhead, lasso, slipPill] as [CALayer] { top.addSublayer(l) }
         for l in [ghost, slipLine] { l.actions = Box.still; l.isHidden = true }
         ghost.cornerRadius = 5
         ghost.borderWidth = 1.5
@@ -103,6 +116,7 @@ final class TimelineView: NSView {
         fresh.cornerRadius = 5
         fresh.borderWidth = 1
         heads.clipsToBounds = true
+        heads.timeline = self
         addSubview(heads)
         addSubview(strip)
         strip.guide = { [weak self] in self?.showSnap($0) }
@@ -110,7 +124,7 @@ final class TimelineView: NSView {
         bubble.isHidden = true
         s.zoom.view = self
         s.stage.ticks.append { [weak self] t in self?.tick(t) }
-        ThumbnailCache.shared.objectWillChange.sink { [weak self] in self?.later() }.store(in: &bag)
+        ThumbnailCache.shared.objectWillChange.sink { [weak self] in self?.later(names: false) }.store(in: &bag)
         WaveformCache.shared.objectWillChange.sink { [weak self] in self?.later() }.store(in: &bag)
         BeatCache.shared.objectWillChange.sink { [weak self] in self?.later() }.store(in: &bag)
         registerForDraggedTypes([.fileURL, .string])
@@ -129,16 +143,18 @@ final class TimelineView: NSView {
     private func watch() {
         withObservationTracking {
             _ = (s.p, s.picked, s.range, s.snapping, s.closeGaps)
-            _ = (s.pickedKeys, s.allKeys, s.slipping, Grants.shared.bad)
+            _ = (s.pickedKeys, s.allKeys, s.slipping, Grants.shared.bad, TrackLook.shared.pictures)
         } onChange: { [weak self] in
-            DispatchQueue.main.async { MainActor.assumeIsolated { guard let self else { return }; self.watch(); SelfDrive.timed("drawing") { self.refresh() } } }
+            DispatchQueue.main.async { MainActor.assumeIsolated { guard let self else { return }; SelfDrive.timed("drawing") { self.watch() } } }
         }
         refresh()
     }
-    private func later() {
+    /// `names`: something was heard, a sound may be another kind than it seemed.
+    private func later(names: Bool = true) {
+        if names { unnamed = true }
         guard !dirty else { return }
         dirty = true
-        DispatchQueue.main.async { MainActor.assumeIsolated { self.dirty = false; self.place() } }
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.dirty = false; if self.unnamed, self.drag == nil { self.unnamed = false; self.name() }; self.place() } }
     }
 
     // MARK: What is where
@@ -150,15 +166,12 @@ final class TimelineView: NSView {
     /// The end of the last thing on it.
     private var length: Double { items.map(\.end).max() ?? 0 }
 
-    /// How high the tracks are: all of the same kind the same, lower when there are more of them than fit.
-    private var high: (words: CGFloat, pic: CGFloat, sound: CGFloat) = (24, 64, 44)
-
     func refresh() {
         let p = p, A = p.canvas.aspect, pic = p.picture, sounds = p.soundLanes
         kinds = p.captionTracks.indices.filter { !p.captionTracks[$0].cues.isEmpty }.map { .words($0) }
         kinds += (1...pic.top).reversed().map { .pic($0) }
         kinds += (1...max(1, sounds.values.max() ?? 1)).map { .sound($0) }
-        lockedRows = p.tracks.map { t in Set(kinds.filter { k in k.name.map(t.locked.contains) ?? false }) } ?? []
+        lockedRows = p.tracks.map { t in Set(kinds.filter { t.locked.contains($0.key) }) } ?? []
         for a in p.audio where a.beatsOn == true { _ = BeatCache.shared.beats(a.file) }
         let row = Dictionary(uniqueKeysWithValues: kinds.enumerated().map { ($1, $0) })
         var out: [Item] = []
@@ -182,77 +195,161 @@ final class TimelineView: NSView {
         items = out.sorted { ($0.row, $0.isGap ? 0 : 1, $0.start) < ($1.row, $1.isGap ? 0 : 1, $1.start) }
         joints = p.joints
         spans = joints.compactMap { j in j.span.map { (j, $0) } }
-        // a track more or less on top: V1 stays where it is on the screen
-        let v1 = rows.first { $0.kind == .pic(1) }?.y
+        var lanes: [UUID: Int] = [:]
+        for (l, some) in pic.lanes { for q in some { lanes[q.id] = l } }
+        where_ = (lanes, sounds)
+        // (somebody else has the sound of a clip: it was taken out of it, or microphones recorded it)
+        let mics = p.rig?.parts.contains { $0.isMic } == true
+        apart = Set(items.filter { i in
+            guard let c = i.clip, c.volume < 0.0005 else { return false }
+            return mics || p.audio.contains { $0.file == c.mediaFile && min($0.end, i.end) - max($0.start, i.start) > 0.05 }
+        }.map(\.id))
         stack()
-        if let v1, let now = rows.first(where: { $0.kind == .pic(1) })?.y { oy += now - v1 }
+        name()
         if let h = hover, item(h) == nil { hover = nil }
         if bounds.width > 200, !items.isEmpty {
             let part = length * px / Double(max(1, wide))
-            if !fitted || (whole && (part > 1 || part < 0.45)) { if !fitted { toV1() }; fitted = true; fit() }
+            if !fitted || (whole && (part > 1 || part < 0.45)) { fitted = true; fit() }
         }
         clampScroll()
         s.zoom.set(px)
         place()
     }
 
-    /// The tracks from the top. Where there is room, some of it stays above the pictures for the next track.
-    private func stack() {
-        let pics = CGFloat(kinds.count { $0.isPic }), sounds = CGFloat(kinds.count { $0.isSound }), words = CGFloat(kinds.count) - pics - sounds
-        let free = bounds.height - roof - 14 - Self.over - words * (24 + Self.between) - (pics + sounds) * Self.between, part = free / max(1, pics * 64 + sounds * 44)
-        let h = (words: CGFloat(24), pic: min(64, max(48, (64 * part).rounded(.down))), sound: min(44, max(38, (44 * part).rounded(.down))))
-        high = h
-        func height(_ k: Kind) -> CGFloat { switch k { case .words: h.words; case .pic: h.pic; case .sound: h.sound } }
-        let all = kinds.reduce(0) { $0 + height($1) + Self.between }, spare = bounds.height - roof - all - 14
-        var y = roof + min(max(Self.over, spare / 2), h.pic + Self.between), last: Kind?
-        rows = kinds.map { k in
-            if let last, last.isPic != k.isPic { y += last.isPic ? 6 : 2 }   // pictures and sounds a little apart
-            last = k
-            defer { y += height(k) + Self.between }
-            return Row(kind: k, y: y, h: height(k), locked: lockedRows.contains(k))
+    /// Which track everything lies on.
+    private var where_: (pics: [UUID: Int], ear: [UUID: Int]) = ([:], [:])
+    /// The names and the colors of the tracks. (Somebody may have listened to a sound only now: it can be music after all.)
+    private func name() {
+        sorts = p.sorts(lanes: where_.pics, ear: where_.ear)
+        for k in rows.indices {
+            let kind = rows[k].kind, by = sorts.most[kind.key]
+            rows[k].name = switch kind {
+            case .words(let n): p.tracks?.names[kind.key] ?? TrackKind.titles.name + (n == 0 ? "" : " \(n + 1)")
+            case .pic(let n): sorts.name(n)
+            case .sound(let n): sorts.name(n, sound: true)
+            }
+            rows[k].tint = if case .words = kind { Ink.kind(.titles) } else { by.map { Ink.kind($0, gif: $0 == .texts && rows[k].name.hasPrefix(L("GIFs", "GIFy"))) } }
         }
     }
-    private var topPic: Row { rows.first { $0.kind.isPic } ?? Row(kind: .pic(1), y: roof + 8, h: high.pic) }
+
+    /// The tracks from the line up and down. Without heights set by hand they fit themselves to the room.
+    private func stack() {
+        let look = TrackLook.shared, words = kinds.count { !$0.isPic && !$0.isSound }
+        func side(_ sound: Bool) -> Lanes.Side {
+            let lanes = kinds.filter { sound ? $0.isSound : $0.isPic }.map(\.lane).sorted()
+            var own: [Int: Double] = [:]
+            for l in lanes { own[l] = s.heights[Project.name(l, sound: sound)] }
+            return .init(lanes: lanes, common: sound ? look.sound : look.pic, own: own, rest: sound ? Lanes.under : Lanes.over + Double(words) * (Lanes.words + Lanes.between) + (words > 0 ? 2 : 0), spare: sound ? 0 : Lanes.over - 6)
+        }
+        let pics = side(false), sounds = side(true)
+        fit0 = Lanes(top: Double(roof), bottom: Double(bounds.height), pics: pics, sounds: sounds, part: s.line, kept: kept)
+        kept = s.line == nil && bounds.height > 100 ? fit0.line : nil
+        split = CGFloat(fit0.line)
+        s.zoom.set(pic: fit0.pic, sound: fit0.sound)
+        func made(_ k: Kind, _ y: CGFloat, _ h: Double) -> Row {
+            let old = rows.first { $0.kind == k }
+            return Row(kind: k, y: y, h: CGFloat(h), locked: lockedRows.contains(k), name: old?.name ?? "", tint: old?.tint)
+        }
+        var up: [Row] = [], down: [Row] = [], y = split - CGFloat(Lanes.gap), z = split + CGFloat(Lanes.gap)
+        for k in kinds.reversed() where !k.isSound {
+            if !k.isPic, up.last?.kind.isPic == true { y -= 2 }   // captions a little apart
+            let h = k.isPic ? pics.high(k.lane, fit0.pic) : Lanes.words
+            y -= CGFloat(h)
+            up.append(made(k, y, h))
+            y -= Self.between
+        }
+        for k in kinds where k.isSound {
+            let h = sounds.high(k.lane, fit0.sound)
+            down.append(made(k, z, h))
+            z += CGFloat(h) + Self.between
+        }
+        rows = up.reversed() + down
+    }
+    /// Where a track is on the screen.
+    func top(_ r: Row) -> CGFloat { r.y - (r.kind.isSound ? oz : oy) }
+    /// The part of the timeline where the pictures or the sounds are.
+    private func side(_ sound: Bool) -> CGRect {
+        sound ? CGRect(x: 0, y: split + 1, width: wide, height: max(0, bounds.height - split - 1)) : CGRect(x: 0, y: roof, width: wide, height: max(0, split - 1 - roof))
+    }
+    /// The track at a height, none on the line.
+    private func row(at y: CGFloat) -> Int? { rows.indices.first { let r = rows[$0], t = top(r); return r.kind.isSound == (y > split) && y >= t && y < t + r.h } }
+
+    private var topPic: Row { rows.first { $0.kind.isPic } ?? Row(kind: .pic(1), y: roof + 8, h: CGFloat(Lanes.pic)) }
     /// Where a track that isn't there yet would be.
     private func y(of lane: Int) -> CGFloat {
-        if let r = rows.first(where: { $0.kind == .pic(lane) }) { return r.y - oy }
-        return max(roof + 2, topPic.y - oy - CGFloat(lane - topPic.kind.lane) * (topPic.h + Self.between))
+        if let r = rows.first(where: { $0.kind == .pic(lane) }) { return top(r) }
+        return max(roof + 2, top(topPic) - CGFloat(lane - topPic.kind.lane) * (CGFloat(fit0.pic) + Self.between))
     }
     /// Its height: a new one only as much as there is room for, so it covers nothing.
     private func h(of lane: Int) -> CGFloat {
-        rows.contains { $0.kind == .pic(lane) } ? high.pic : min(high.pic, max(14, topPic.y - oy - Self.between - y(of: lane)))
+        rows.first { $0.kind == .pic(lane) }?.h ?? min(CGFloat(fit0.pic), max(14, top(topPic) - Self.between - y(of: lane)))
     }
     private func y(ofSound lane: Int) -> CGFloat {
-        if let r = rows.first(where: { $0.kind == .sound(lane) }) { return r.y - oy }
-        return (rows.last.map { $0.y + $0.h + Self.between } ?? roof) - oy
+        if let r = rows.first(where: { $0.kind == .sound(lane) }) { return top(r) }
+        return rows.last.map { top($0) + $0.h + Self.between } ?? roof
     }
+    private func h(ofSound lane: Int) -> CGFloat { rows.first { $0.kind == .sound(lane) }?.h ?? CGFloat(fit0.sound) }
     /// The picture track at a height: over the highest one it is a new one, under V1 it is V1.
     private func lane(at y: CGFloat) -> Int {
-        if y < topPic.y - oy - 1 { return topPic.kind.lane + 1 }
-        return rows.last { $0.kind.isPic && y >= $0.y - oy - Self.between / 2 }?.kind.lane ?? topPic.kind.lane
+        if y < top(topPic) - 1 { return topPic.kind.lane + 1 }
+        return rows.last { $0.kind.isPic && y >= top($0) - Self.between / 2 }?.kind.lane ?? topPic.kind.lane
     }
     private func soundLane(at y: CGFloat) -> Int {
         let some = rows.filter(\.kind.isSound)
-        if let l = some.last, y > l.y - oy + l.h + 2 { return l.kind.lane + 1 }
-        return some.last { y >= $0.y - oy - Self.between / 2 }?.kind.lane ?? 1
+        if let l = some.last, y > top(l) + l.h + 2 { return l.kind.lane + 1 }
+        return some.last { y >= top($0) - Self.between / 2 }?.kind.lane ?? 1
     }
-
-    /// More tracks than fit: V1 and the first sounds are in sight first.
-    private func toV1() {
-        guard tall > bounds.height, let v = rows.first(where: { $0.kind == .pic(1) }) else { return }
-        oy = v.y + v.h + high.sound + 14 - bounds.height
-    }
-
     /// Where a sound from a panel lands: over the pictures the first track that is free there.
     private func soundLane(at y: CGFloat, _ t: Double, _ long: Double) -> Int {
-        rows.contains { $0.kind.isSound && y >= $0.y - oy - Self.between / 2 } ? soundLane(at: y) : p.freeSoundLane(t...(t + max(0.1, long)))
+        y > split ? soundLane(at: y) : p.freeSoundLane(t...(t + max(0.1, long)))
     }
 
-    private var tall: CGFloat { (rows.last.map { $0.y + $0.h } ?? 0) + 14 }
+    /// How far each side can be scrolled: up to a free place over the highest track, down to one under the last sound.
+    /// (With something in the hand there has to be room for a new track, otherwise only for what is there.)
+    private var scrollable: (pics: CGFloat, sounds: CGFloat) {
+        let carried = if case .move = drag { CGFloat(Lanes.over) } else { CGFloat(6) }
+        return (min(0, (rows.first?.y ?? 0) - carried - roof), max(0, (rows.last.map { $0.y + $0.h } ?? 0) + max(CGFloat(Lanes.under), carried) - bounds.height))
+    }
     private func clampScroll() {
         ox = min(max(-Self.pad, ox), max(-Self.pad, CGFloat(length * px) - wide + 160))
-        oy = min(max(0, oy), max(0, tall - bounds.height))
+        let most = scrollable
+        oy = min(0, max(most.pics, oy))
+        oz = max(0, min(most.sounds, oz))
     }
+
+    // MARK: Heights
+
+    private func again() { stack(); clampScroll(); place() }
+    /// All tracks of one side higher or lower. What is at `y` stays there.
+    func grow(sound: Bool, by f: Double, about y: CGFloat? = nil) {
+        let look = TrackLook.shared, all = Lanes.least...Lanes.most, now = sound ? fit0.sound : fit0.pic, new = all.clamp(now * f)
+        let at = y.flatMap { y in row(at: y).map { (kind: rows[$0].kind, part: (y - top(rows[$0])) / rows[$0].h, y: y) } }
+        for (t, v) in s.heights where t.hasPrefix(sound ? "A" : "V") { s.heights[t] = all.clamp(v * f) }
+        if sound { look.sound = new } else { look.pic = new }
+        stack()
+        if let at, let r = rows.first(where: { $0.kind == at.kind }) { let o = r.y + at.part * r.h - at.y; if sound { oz = o } else { oy = o } }
+        clampScroll()
+        place()
+    }
+    func grow(sound: Bool, to h: Double) { grow(sound: sound, by: h / max(1, sound ? fit0.sound : fit0.pic)) }
+    /// One track. nil: as high as the others again.
+    func set(_ track: String, high: Double?) { s.heights[track] = high.map { (Lanes.least...Lanes.most).clamp($0) }; again() }
+    /// Everything as it was before anybody touched it.
+    func even() {
+        (TrackLook.shared.pic, TrackLook.shared.sound, s.heights, s.line, kept, oy, oz) = (nil, nil, [:], nil, nil, 0, 0)
+        again()
+    }
+    /// The line between pictures and sounds. nil: where it is by itself.
+    func put(line y: CGFloat?) {
+        s.line = y.map { y in
+            let room = bounds.height - roof, least = CGFloat(Lanes.leastSide)
+            return Double(min(room - least, max(least, y - roof)) / max(1, room))
+        }
+        if y == nil { kept = nil }
+        again()
+    }
+    /// The mouse can take the line there.
+    func isLine(_ y: CGFloat) -> Bool { abs(y - split) <= 6 }
 
     var pxRange: ClosedRange<Double> {
         let lo = max(0.05, Double(wide - 60) / max(1, length))
@@ -273,12 +370,11 @@ final class TimelineView: NSView {
     override func layout() {
         super.layout()
         if drag == nil {
+            if abs(bounds.height - tallness) > 0.5 { (kept, tallness) = (nil, bounds.height) }
             stack()
-            // a lower window: V1 doesn't go out of sight
-            if let v = rows.first(where: { $0.kind == .pic(1) }), v.y + v.h - oy > bounds.height { toV1() }
         }
         // (all of it was seen: in a window of another size it is again)
-        if bounds.width > 200, !items.isEmpty, !fitted || whole && abs(bounds.width - laid) > 0.5 { if !fitted { toV1(); fitted = true }; fit() } else { clampScroll(); place() }
+        if bounds.width > 200, !items.isEmpty, !fitted || whole && abs(bounds.width - laid) > 0.5 { fitted = true; fit() } else { clampScroll(); place() }
         laid = bounds.width
     }
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); boxes.values.forEach { $0.forget() }; place() }
@@ -328,9 +424,13 @@ final class TimelineView: NSView {
         let scale = window?.backingScaleFactor ?? 2
         layer!.backgroundColor = Ink.nsBack.cgColor
         board.frame = CGRect(x: Self.head, y: 0, width: wide, height: bounds.height)
-        for l in [bands, stuff, joins, top] { l.frame = board.bounds }
+        for l in [bands, top] { l.frame = board.bounds }
+        // (what lies in them keeps the places of the whole timeline)
+        for (l, sound) in [(upper, false), (lower, true)] { let f = side(sound); l.bounds = f; l.position = CGPoint(x: f.midX, y: f.midY) }
+        joins.frame = board.bounds
         heads.frame = CGRect(x: 0, y: 0, width: Self.head, height: bounds.height)
-        heads.show(rows, oy)
+        let held = { if case .line = drag { true } else { near == .line } }()
+        heads.show(rows, top: rows.map(top), split: split, roof: roof, held: held)
         strip.isHidden = p.parts == nil
         strip.frame = CGRect(x: 0, y: Self.ruler, width: bounds.width, height: PartsStrip.high)
         if !strip.isHidden { strip.show(ox: ox, px: px) }
@@ -339,14 +439,17 @@ final class TimelineView: NSView {
         for (k, l) in (bands.sublayers ?? []).enumerated() {
             l.isHidden = k >= rows.count
             guard k < rows.count else { continue }
-            l.frame = CGRect(x: -6, y: rows[k].y - oy, width: wide + 12, height: rows[k].h)
+            let f = CGRect(x: -6, y: top(rows[k]), width: wide + 12, height: rows[k].h).intersection(side(rows[k].kind.isSound).insetBy(dx: -6, dy: 0))
+            l.isHidden = f.isNull
+            guard !f.isNull else { continue }
+            l.frame = f
             l.backgroundColor = Ink.nsPanel.withAlphaComponent(rows[k].locked ? 0.25 : 0.6).cgColor
         }
         // what is on them
         var seen = Set<UUID>()
         (keyed, keySpots, inHand) = ([], [], [])
         for (n, i) in items.enumerated() {
-            let h = held[i.id]
+            let h = self.held[i.id]
             if h == nil || copying { box(i.id, i, i.start, i.end, nil, nil, CGFloat(n) / CGFloat(items.count + 1), false, scale, &seen) }
             if let h { box(copying ? .made(from: i.id.uuidString, "in the hand") : i.id, i, h.start, h.end, h.y, h.h, 2, true, scale, &seen) }
         }
@@ -358,6 +461,17 @@ final class TimelineView: NSView {
         if let r = s.range {
             marked.frame = CGRect(x: x(r.lowerBound), y: 0, width: CGFloat((r.upperBound - r.lowerBound) * px), height: bounds.height)
             marked.backgroundColor = Ink.nsPick.withAlphaComponent(0.13).cgColor
+        }
+        divide.frame = CGRect(x: 0, y: split - (held ? 1.5 : 0.5), width: wide, height: held ? 3 : 1)
+        divide.backgroundColor = (held ? Ink.nsPick : Ink.nsDivide).cgColor
+        let most = scrollable
+        for (l, sound) in zip(bars, [false, true]) {
+            let f = side(sound).insetBy(dx: 0, dy: 3), more = sound ? most.sounds : -most.pics, all = f.height + more
+            l.isHidden = more < 1 || f.height < 24
+            guard !l.isHidden else { continue }
+            let long = max(14, f.height * f.height / all), at = (sound ? oz : oy - most.pics) / more
+            l.frame = CGRect(x: wide - 6, y: f.minY + (f.height - long) * at, width: 3, height: long)
+            l.backgroundColor = Ink.nsText.withAlphaComponent(0.28).cgColor
         }
         rulerLayer.frame = CGRect(x: 0, y: 0, width: wide, height: Self.ruler)
         rulerLayer.contentsScale = scale
@@ -378,6 +492,8 @@ final class TimelineView: NSView {
     private func box(_ key: UUID, _ i: Item, _ a: Double, _ b: Double, _ y: CGFloat?, _ high: CGFloat?, _ z: CGFloat, _ lifted: Bool, _ scale: CGFloat, _ seen: inout Set<UUID>) {
         let x0 = x(a), x1 = x(b), r = rows[i.row]
         guard x1 > -40, x0 < wide + 40 else { return }
+        let place = side(i.kind.isSound), high = high ?? r.h, low = Lanes.isLow(Double(high)), y0 = y ?? top(r)
+        guard y0 < place.maxY, y0 + high > place.minY else { return }
         // (a box keeps its look only as long as it is the same thing)
         let look: Box.What
         switch slid?.ids.contains(i.id) == true ? i.thing.slipped(by: slid!.by) : i.thing {
@@ -389,20 +505,22 @@ final class TimelineView: NSView {
         case .sound(let o): let along = lifted && abs((b - a) - (i.end - i.start)) < 1e-9; look = .sound(o, head: along ? 0 : a - i.start, moved: along, duck: s.p.autoMix?.duck(for: o.id))
         }
         seen.insert(key)
-        let box = boxes[key] ?? { let n = Box(); boxes[key] = n; stuff.addSublayer(n); return n }()
-        let f = CGRect(x: x0 + 0.5, y: y ?? r.y - oy, width: max(2, x1 - x0 - 1), height: high ?? r.h)
+        let box = boxes[key] ?? { let n = Box(); boxes[key] = n; (i.kind.isSound ? lower : upper).addSublayer(n); return n }()
+        let f = CGRect(x: x0 + 0.5, y: y0, width: max(2, x1 - x0 - 1), height: high)
         box.contentsScale = scale
-        if lifted, box.zPosition != z { stuff.addSublayer(box) }   // over all the others
+        if lifted, box.zPosition != z { (i.kind.isSound ? lower : upper).addSublayer(box) }   // over all the others
         box.zPosition = z
         box.bendEnds = i.clip?.hasCurve == true && s.picked.contains(i.id) ? covered(i.id) : Bend.Ends()
         box.bendOver = { if case .bend(let id, let n) = near, id == i.id { n } else { nil } }()
         // (what can't be read is marked: its place in the video is black)
         let file: String? = switch i.thing { case .clip(let c): c.mediaFile; case .layer(let o): o.kind.mediaFile; case .sound(let a): a.file; default: nil }
         let bad = file.flatMap { Grants.shared.bad[$0] } != nil
-        box.show(look, f, px: px, seen: -40...(wide + 40), picked: s.picked.contains(i.id), over: hover == i.id && !r.locked, bad: bad, scale: scale)
+        let kind = sorts.of[i.id] ?? (i.kind.isPic ? .video : i.kind.isSound ? .sounds : .titles)
+        let skin = Box.Skin(pictures: TrackLook.shared.pictures && !low, fill: Ink.kind(kind, gif: sorts.gifs.contains(i.id)), voice: voice(i), sunk: max(0, place.minY - y0))
+        box.show(look, f, skin: skin, px: px, seen: -40...(wide + 40), picked: s.picked.contains(i.id), over: hover == i.id && !r.locked, bad: bad, scale: scale)
         if lifted { inHand.append(f) }
         // moved along they go with it, an edge that is pulled leaves them where they are
-        let along = lifted && abs((b - a) - (i.end - i.start)) < 1e-9, from = along ? i.start : a, own = marks(i)
+        let along = lifted && abs((b - a) - (i.end - i.start)) < 1e-9, from = along ? i.start : a, own = Lanes.hasMarks(Double(high)) ? marks(i) : []
         let over: UUID? = { if case .key(_, let k) = near { k } else { nil } }()
         box.keys(own.map { ($0.id, CGFloat(($0.at - from) * px)) }, picked: s.pickedKeys, over: over, small: !s.picked.contains(i.id))
         if box.hasKeys {
@@ -412,6 +530,17 @@ final class TimelineView: NSView {
         if r.locked { box.opacity *= 0.6 }
         if lifted, copying { box.opacity *= 0.85 }
     }
+
+    /// Whether a clip sounds: one that doesn't has no wave under its pictures.
+    private func voice(_ i: Item) -> Box.Voice {
+        guard let c = i.clip, !c.still, WaveformCache.shared.peaks(c.mediaFile)?.isEmpty != true else { return .none }
+        if c.volume > 0.0005 { return .own(c.volume) }
+        // (only its track is silent, or another one plays alone)
+        if let v = p.tracks?.volumes[c.id.uuidString], v > 0.0005 { return .hushed(v) }
+        return apart.contains(i.id) ? .none : .off
+    }
+    /// How high the pictures of a clip are, over its wave.
+    private func film(_ i: Item) -> CGFloat { let h = rows[i.row].h; return h - (voice(i).sounds ? CGFloat(Lanes.wave(Double(h), pictures: TrackLook.shared.pictures)) : 0) }
 
     /// What transitions cover at both ends of a clip.
     private func covered(_ id: UUID) -> Bend.Ends {
@@ -438,9 +567,9 @@ final class TimelineView: NSView {
         }
         var n = 0
         for (j, was) in spans {
-            guard let r = rows.first(where: { $0.kind == .pic(j.lane) }), x(was.upperBound) > -400, x(was.lowerBound) < wide + 400, let span = now(j, was) else { continue }
+            guard let r = rows.first(where: { $0.kind == .pic(j.lane) }), Lanes.hasMarks(Double(r.h)), x(was.upperBound) > -400, x(was.lowerBound) < wide + 400, let span = now(j, was) else { continue }
             let a0 = x(span.lowerBound), b0 = x(span.upperBound), w = max(4, b0 - a0)
-            let f = CGRect(x: (a0 + b0 - w) / 2, y: r.y - oy + Self.under, width: w, height: min(18, r.h - 34))
+            let f = CGRect(x: (a0 + b0 - w) / 2, y: top(r) + Self.under, width: w, height: min(18, r.h - 34))
             guard f.maxX > -20, f.minX < wide + 20, !inHand.contains(where: { if case .move = drag { $0.intersects(f) } else { false } }) else { continue }
             if !r.locked { joinSpots.append((j.id, f)) }
             if joinBands.count <= n { let l = JoinBand(); joins.addSublayer(l); joinBands.append(l) }
@@ -460,11 +589,11 @@ final class TimelineView: NSView {
         guard let j = one, let r = rows.first(where: { $0.kind == .pic(j.lane) }) else { return }
         let at = x(j.start)
         cutLine.isHidden = false
-        cutLine.frame = CGRect(x: at - 1.5, y: r.y - oy - 2, width: 3, height: r.h + 4)
-        guard !r.locked, at > -10, at < wide + 10 else { return }
+        cutLine.frame = CGRect(x: at - 1.5, y: top(r) - 2, width: 3, height: r.h + 4)
+        guard !r.locked, Lanes.hasMarks(Double(r.h)), at > -10, at < wide + 10 else { return }
         // (between short clips only as big as leaves something of them to click on)
         let small = CGFloat(min(j.before.duration, j.after.duration) * px) < JoinButton.width
-        let w = small ? JoinButton.high : JoinButton.width, f = CGRect(x: min(max(4, at - w / 2), wide - w - 4), y: r.y - oy + Self.under, width: w, height: JoinButton.high)
+        let w = small ? JoinButton.high : JoinButton.width, f = CGRect(x: min(max(4, at - w / 2), wide - w - 4), y: top(r) + Self.under, width: w, height: JoinButton.high)
         plus.isHidden = false
         plus.show(f, small: small, over: { if case .plus = near { true } else { false } }(), scale: scale)
         plusSpot = (j.id, f, small)
@@ -483,20 +612,31 @@ final class TimelineView: NSView {
         guard case .slip(let m) = drag, let i = item(m.grab.id) else { return }
         let d = slid?.by ?? 0, r = rows[i.row], a = x(i.start - m.own.upperBound + d), b = x(i.end - m.own.lowerBound + d)
         ghost.isHidden = false
-        ghost.frame = CGRect(x: a, y: r.y - oy - 3, width: max(2, b - a), height: r.h + 6)
+        ghost.frame = CGRect(x: a, y: top(r) - 3, width: max(2, b - a), height: r.h + 6).intersection(side(r.kind.isSound).insetBy(dx: -1e6, dy: 0))
         ghost.borderColor = Ink.nsPick.cgColor
         ghost.backgroundColor = Ink.nsPick.withAlphaComponent(0.12).cgColor
     }
 
     // MARK: Scrolling
 
+    /// As in DaVinci: Option zooms, Shift changes the heights of the side the mouse is on, Cmd moves in time.
     override func scrollWheel(with e: NSEvent) {
-        let at = convert(SelfDrive.wheelAt ?? e.locationInWindow, from: nil).x - Self.head
+        let q = convert(SelfDrive.wheelAt ?? e.locationInWindow, from: nil), at = q.x - Self.head, sound = q.y > split
         var dx = e.scrollingDeltaX, dy = e.scrollingDeltaY
         if !e.hasPreciseScrollingDeltas { dx *= 12; dy *= 12 }
-        if e.modifierFlags.contains(.command) || e.modifierFlags.contains(.option) { zoom(to: px * pow(1.01, Double(dy)), about: at); return }
-        // a mouse has only one wheel: when there is nothing to see below, it moves in time
-        if abs(dy) > abs(dx) { if tall > bounds.height { oy -= dy } else { ox -= dy } } else { ox -= dx }
+        // (with Shift the system turns the wheel of a mouse sideways)
+        let far = abs(dx) > abs(dy) ? dx : dy, keys = e.modifierFlags
+        if keys.contains(.option) { zoom(to: px * pow(1.01, Double(far)), about: at); return }
+        if keys.contains(.shift), !keys.contains(.command) {
+            // (what a trackpad does by itself after the fingers are gone isn't wanted here)
+            if e.momentumPhase == [], drag == nil, far != 0 { grow(sound: sound, by: pow(1.008, Double(far)), about: q.y) }
+            return
+        }
+        if keys.contains(.command) { ox -= far } else if abs(dy) > abs(dx) {
+            // a mouse has only one wheel: when there is nothing to see above or below, it moves in time
+            let most = scrollable
+            if sound ? most.sounds > 0 : most.pics < 0 { if sound { oz -= dy } else { oy -= dy } } else { ox -= dy }
+        } else { ox -= dx }
         clampScroll()
         place()
     }
@@ -505,7 +645,7 @@ final class TimelineView: NSView {
     // MARK: Under the mouse
 
     enum Spot: Equatable {
-        case nothing, ruler, locked(String)
+        case nothing, ruler, line, locked(String)
         case item(UUID)
         case edge(UUID, leading: Bool)
         case roll(UUID, UUID)
@@ -515,7 +655,7 @@ final class TimelineView: NSView {
         /// curve, what plays inside a clip, the sign that says Slip is on.
         case join(UUID, leading: Bool), plus(UUID, all: Bool), key(UUID, UUID), bend(UUID, Int), slip(UUID), slipOff
         /// It looks different under the mouse.
-        var glows: Bool { switch self { case .join, .plus, .key, .bend, .slipOff, .roll: true; default: false } }
+        var glows: Bool { switch self { case .join, .plus, .key, .bend, .slipOff, .roll, .line: true; default: false } }
     }
     private var hover: UUID?
     private var near: Spot = .nothing
@@ -531,9 +671,10 @@ final class TimelineView: NSView {
         }
         if q.y < roof { return .nothing }   // (the strip of parts lies over the tracks)
         if s.slipping, slipPill.frame.contains(q) { return .slipOff }
-        guard let r = rows.indices.first(where: { q.y >= rows[$0].y - oy && q.y < rows[$0].y - oy + rows[$0].h }) else { return .nothing }
+        if isLine(q.y) { return .line }
+        guard let r = row(at: q.y) else { return .nothing }
         let all = items.filter { $0.row == r }, here = all.filter { !$0.isGap }
-        if rows[r].locked { return here.contains { q.x >= x($0.start) && q.x <= x($0.end) } ? .locked(rows[r].kind.name ?? "") : .nothing }
+        if rows[r].locked { return here.contains { q.x >= x($0.start) && q.x <= x($0.end) } ? .locked(rows[r].name) : .nothing }
         if button, let b = plusSpot, b.frame.contains(q) { return .plus(b.id, all: !b.small && q.x > b.frame.maxX - JoinButton.arrowWidth) }
         if let k = keySpots.filter({ abs($0.place.y - q.y) < 9 && abs($0.place.x - q.x) < 8 }).min(by: { abs($0.place.x - q.x) < abs($1.place.x - q.x) }) { return .key(k.owner, k.id) }
         for j in joinSpots where j.frame.insetBy(dx: -6, dy: -1).contains(q) {
@@ -558,7 +699,7 @@ final class TimelineView: NSView {
             return all.last { $0.isGap && q.x >= x($0.start) && q.x <= x($0.end) }.map { .item($0.id) } ?? .nothing
         }
         let w = x(i.end) - x(i.start), reach = min(e, w / 4)
-        if case .sound(let a) = i.thing, q.y < rows[r].y - oy + 12, w > 40 {
+        if case .sound(let a) = i.thing, q.y < top(rows[r]) + 12, w > 40, !Lanes.isLow(Double(rows[r].h)) {
             if abs(q.x - (x(i.start) + CGFloat(a.fades.in * px) + 6)) < 8 { return .fade(i.id, leading: true) }
             if abs(q.x - (x(i.end) - CGFloat(a.fades.out * px) - 6)) < 8 { return .fade(i.id, leading: false) }
         }
@@ -566,8 +707,8 @@ final class TimelineView: NSView {
         if q.x > x(i.end) - reach { return .edge(i.id, leading: false) }
         if s.slipping, i.clip != nil || i.kind.isSound { return .slip(i.id) }
         // (points of a curve only on what is selected, so nothing is in the way of moving clips)
-        if let c = i.clip, Bend.takes(c, w - 1), s.picked.contains(i.id) {
-            let size = CGSize(width: w - 1, height: rows[r].h - Box.wave), o = CGPoint(x: q.x - x(i.start), y: q.y - rows[r].y + oy)
+        if let c = i.clip, Bend.takes(c, w - 1), s.picked.contains(i.id), Lanes.hasMarks(Double(rows[r].h)) {
+            let size = CGSize(width: w - 1, height: film(i)), o = CGPoint(x: q.x - x(i.start), y: q.y - top(rows[r]))
             let all = Bend.dots(c, c.retime, head: 0, px: px, size, ends: covered(i.id)).enumerated().map { (n: $0, far: hypot($1.x - o.x, $1.y - o.y)) }
             if let d = all.min(by: { $0.far < $1.far }), d.far < 8 { return .bend(i.id, d.n) }
         }
@@ -588,8 +729,8 @@ final class TimelineView: NSView {
         case "bend":
             let some = items.filter { $0.kind == .pic(1) && !$0.isGap }.sorted { $0.start < $1.start }
             guard some.indices.contains(k), let c = some[k].clip, n.count > 1 else { return nil }
-            let r = rows[some[k].row], all = Bend.dots(c, c.retime, head: 0, px: px, CGSize(width: x(some[k].end) - x(some[k].start) - 1, height: r.h - Box.wave), ends: covered(some[k].id))
-            return all.indices.contains(n[1] - 1) ? CGPoint(x: x(some[k].start) + all[n[1] - 1].x, y: r.y - oy + all[n[1] - 1].y) : nil
+            let r = rows[some[k].row], all = Bend.dots(c, c.retime, head: 0, px: px, CGSize(width: x(some[k].end) - x(some[k].start) - 1, height: film(some[k])), ends: covered(some[k].id))
+            return all.indices.contains(n[1] - 1) ? CGPoint(x: x(some[k].start) + all[n[1] - 1].x, y: top(r) + all[n[1] - 1].y) : nil
         default: return nil
         }
     }
@@ -597,8 +738,8 @@ final class TimelineView: NSView {
     /// The curve of a selected clip with one more point where the mouse is. `near`: only right on the line.
     private func bending(_ id: UUID, _ at: CGPoint, near: Bool) -> [SpeedPoint]? {
         guard s.picked.contains(id), let i = item(id), let c = i.clip, let p = c.speedCurve, Bend.takes(c, x(i.end) - x(i.start) - 1) else { return nil }
-        let r = rows[i.row], high = r.h - Box.wave, y = at.y - r.y + oy, rt = c.retime, local = time(at.x - Self.head) - i.start
-        guard y < high, !near || abs(CGFloat(Bend.y(Bend.speed(c, rt, at: local))) * high - y) < 7 else { return nil }
+        let r = rows[i.row], high = film(i), y = at.y - top(r), rt = c.retime, local = time(at.x - Self.head) - i.start
+        guard Lanes.hasMarks(Double(r.h)), y < high, !near || abs(CGFloat(Bend.y(Bend.speed(c, rt, at: local))) * high - y) < 7 else { return nil }
         return CurveGraph.adding(Bend.place(c, rt, at: local), to: p)?.points
     }
     private func bend(_ id: UUID, _ q: [SpeedPoint]) {
@@ -610,7 +751,7 @@ final class TimelineView: NSView {
     /// The cut the mouse is on or close to on its track.
     private func cut(near at: CGPoint) -> Project.Joint? {
         let q = CGPoint(x: at.x - Self.head, y: at.y)
-        guard let r = rows.first(where: { q.y >= $0.y - oy && q.y < $0.y - oy + $0.h }), r.kind.isPic, !r.locked else { return nil }
+        guard let r = row(at: q.y).map({ rows[$0] }), r.kind.isPic, !r.locked else { return nil }
         func far(_ j: Project.Joint) -> CGFloat {
             guard let span = j.span else { return abs(x(j.start) - q.x) }
             return max(0, x(span.lowerBound) - q.x, q.x - x(span.upperBound))
@@ -627,7 +768,7 @@ final class TimelineView: NSView {
     }
     override func cursorUpdate(with e: NSEvent) { point(e) }
     override func mouseMoved(with e: NSEvent) { point(e) }
-    override func mouseExited(with e: NSEvent) { NSCursor.arrow.set(); setNear(.nothing); setHover(nil) }
+    override func mouseExited(with e: NSEvent) { NSCursor.arrow.set(); setNear(.nothing); setHover(nil); heads.point(nil) }
     private func setNear(_ sp: Spot) {
         guard near != sp else { return }
         let again = near.glows || sp.glows
@@ -638,6 +779,12 @@ final class TimelineView: NSView {
     private func point(_ e: NSEvent) {
         guard drag == nil else { return }
         let at = convert(e.locationInWindow, from: nil), sp = spot(at)
+        if at.x < Self.head, at.y >= roof {
+            heads.point(at)
+            setNear(sp == .line ? .line : .nothing)
+            return setHover(nil)
+        }
+        heads.point(nil)
         if at.y < Self.ruler || at.y >= roof { cursor(sp).set() }   // (the strip has its own)
         setNear(sp)
         switch sp {
@@ -649,6 +796,7 @@ final class TimelineView: NSView {
         switch sp {
         case .edge(_, let l): l ? .resizeRight : .resizeLeft
         case .roll, .mark, .join: .resizeLeftRight
+        case .line: .resizeUpDown
         case .fade, .plus, .key, .slipOff: .pointingHand
         case .bend: .openHand
         case .slip(let id): p.canSlip([id]) ? SlipPill.cursor : .operationNotAllowed
@@ -698,6 +846,7 @@ final class TimelineView: NSView {
         case button(UUID, all: Bool, from: CGPoint)   // pressed, it does something when it is let go
         case bend(BendPull)
         case slip(Sliding)
+        case line(was: Double?, from: CGFloat, at: CGFloat)
     }
     /// What plays inside of these is being moved. `room`: how far all of them can go, `own`: the one the mouse holds.
     private struct Sliding { var ids: Set<UUID>, grab: Item, from: CGFloat, room: ClosedRange<Double>, own: ClosedRange<Double> }
@@ -743,8 +892,12 @@ final class TimelineView: NSView {
             drag = .scrub
             scrub(at)
         case .mark(let start): drag = .mark(start: start)
+        case .line:
+            if clicks == 2 { return put(line: nil) }
+            drag = .line(was: s.line, from: at.y, at: split)
+            place()
         case .nothing, .locked:
-            if case .locked(let n) = sp { say(L("\(n) is locked", "\(n) je zamčená"), at) }
+            if case .locked(let n) = sp { say(L("\(n) is locked", "Stopa \(n) je zamčená"), at) }
             if !add { s.picked = [] }
             s.stage.pause()
             s.stage.seek(max(0, time(at.x - Self.head)))
@@ -796,7 +949,7 @@ final class TimelineView: NSView {
             s.stage.pause()
             if clicks == 2, n > 0, n < q.count - 1 { var less = q; less.remove(at: n); setNear(.nothing); return bend(id, less) }
             let along = max(0.01, q[n].v) / (px * max(0.001, c.outPoint - c.inPoint))
-            drag = .bend(BendPull(id: id, n: n, points: q, from: at, high: Double(rows[i.row].h - Box.wave), along: along))
+            drag = .bend(BendPull(id: id, n: n, points: q, from: at, high: Double(film(i)), along: along))
             say(Bend.name(q[n].v), at)
         case .slip(let id):
             if clicks == 2 { s.openItem(id); return }
@@ -850,10 +1003,11 @@ final class TimelineView: NSView {
             let ids = Set(some.map(\.id))
             // their own places hold them too, so a clip goes straight up without slipping aside
             catching = catches(but: ids)
-            drag = .move(Moving(items: some, grab: grab, from: CGPoint(x: from.x + ox, y: from.y + oy), ids: ids, start: some.map(\.start).min()!, end: some.map(\.end).max()!, pics: some.allSatisfy(\.kind.isPic)))
+            drag = .move(Moving(items: some, grab: grab, from: CGPoint(x: from.x + ox, y: from.y), ids: ids, start: some.map(\.start).min()!, end: some.map(\.end).max()!, pics: some.allSatisfy(\.kind.isPic)))
             NSCursor.closedHand.set()
             go(at)
         case .move(let m): move(m, at)
+        case .line(_, let from, let was): if begun || abs(at.y - from) > 1 { begun = true; put(line: was + at.y - from) }
         case .edge(let i, let l, let from): trim(i, l, Double(at.x - from) / px)
         case .roll(let a, let b, let from):
             var d = Double(at.x - from) / px
@@ -877,7 +1031,7 @@ final class TimelineView: NSView {
             lasso.isHidden = false
             lasso.frame = r.offsetBy(dx: -Self.head, dy: 0)
             s.picked = had.union(items.filter { i in
-                !i.isGap && !rows[i.row].locked && CGRect(x: x(i.start) + Self.head, y: rows[i.row].y - oy, width: CGFloat((i.end - i.start) * px), height: rows[i.row].h).intersects(r)
+                !i.isGap && !rows[i.row].locked && CGRect(x: x(i.start) + Self.head, y: top(rows[i.row]), width: CGFloat((i.end - i.start) * px), height: rows[i.row].h).intersection(side(i.kind.isSound).insetBy(dx: -1e6, dy: 0)).intersects(r)
             }.map(\.id))
         case .join(let pull, let l, let from): lengthen(pull, l, Double(at.x + ox - from) / px, at)
         case .keys(let ids, let k, let from, let room, let clip, _): slide(ids, k, Double(at.x + ox - from) / px, room, clip, at)
@@ -983,8 +1137,9 @@ final class TimelineView: NSView {
     private var pulling: CGPoint {
         let x = last.x - Self.head
         var v = CGPoint(x: x > wide - 20 ? min(18, (x - wide + 20) / 4) : x < 12 && ox > -Self.pad ? max(-18, (x - 12) / 4) : 0, y: 0)
-        if case .move = drag {
-            if last.y < roof + 14, oy > 0 { v.y = -5 } else if last.y > bounds.height - 14, oy < tall - bounds.height { v.y = 5 }
+        if case .move(let m) = drag {
+            let most = scrollable, sound = m.grab.kind.isSound, f = side(sound)
+            if last.y < f.minY + 14, sound ? oz > 0 : oy > most.pics { v.y = -5 } else if last.y > f.maxY - 14, sound ? oz < most.sounds : oy < 0 { v.y = 5 }
         }
         return v
     }
@@ -997,7 +1152,8 @@ final class TimelineView: NSView {
                 guard let self, self.drag != nil else { return }
                 let v = self.pulling
                 self.ox = max(-Self.pad, self.ox + v.x)
-                self.oy = min(max(0, self.oy + v.y), max(0, self.tall - self.bounds.height))
+                let most = self.scrollable
+                if case .move(let m) = self.drag, m.grab.kind.isSound { self.oz = max(0, min(most.sounds, self.oz + v.y)) } else { self.oy = min(0, max(most.pics, self.oy + v.y)) }
                 self.place()
                 self.go(self.last)
                 self.pull()
@@ -1024,13 +1180,13 @@ final class TimelineView: NSView {
             // alone on the highest track it can't go higher: there would only be an empty track under it
             let most = !copying && from > 1 && topPic.kind == .pic(from) && !items.contains { $0.row == m.grab.row && !$0.isGap && !m.ids.contains($0.id) } ? from : topPic.kind.lane + 1
             to.up = max(min(lane(at: at.y), most) - from, 1 - low)
-            if let l = Set(m.items.compactMap { if case .pic(let l) = $0.kind { l + to.up } else { nil } }).first(where: { p.lockedLane($0) }) { note = L("\(Project.name(l)) is locked", "\(Project.name(l)) je zamčená"); to.up = 0 }
+            if let l = Set(m.items.compactMap { if case .pic(let l) = $0.kind { l + to.up } else { nil } }).first(where: { p.lockedLane($0) }) { note = L("\(sorts.name(l)) is locked", "Stopa \(sorts.name(l)) je zamčená"); to.up = 0 }
             to.lane = from + to.up
         } else if case .sound(let from) = m.grab.kind {
             let low = m.items.compactMap { if case .sound(let l) = $0.kind { l } else { nil } }.min() ?? from
             let bottom = rows.last?.kind.lane ?? 1, alone = !copying && bottom == from && !items.contains { $0.row == m.grab.row && !m.ids.contains($0.id) }
             to.down = max(min(soundLane(at: at.y), alone ? from : bottom + 1) - from, 1 - low)
-            if let l = Set(m.items.compactMap { if case .sound(let l) = $0.kind { l + to.down } else { nil } }).first(where: { p.lockedLane($0, sound: true) }) { note = L("\(Project.name(l, sound: true)) is locked", "\(Project.name(l, sound: true)) je zamčená"); to.down = 0 }
+            if let l = Set(m.items.compactMap { if case .sound(let l) = $0.kind { l + to.down } else { nil } }).first(where: { p.lockedLane($0, sound: true) }) { note = L("\(sorts.name(l, sound: true)) is locked", "Stopa \(sorts.name(l, sound: true)) je zamčená"); to.down = 0 }
         }
         // held over a locked track nothing moves
         let raw = note == nil ? max(Double(at.x + ox - m.from.x) / px, -m.start) : 0
@@ -1053,8 +1209,8 @@ final class TimelineView: NSView {
             var h = Held(start: i.start + to.by, end: i.end + to.by)
             switch i.kind {
             case .pic(let l): h.y = y(of: l + to.up); h.h = self.h(of: l + to.up)
-            case .sound(let l): h.y = y(ofSound: l + to.down); h.h = high.sound
-            case .words: if copying { h.y = rows[i.row].y - oy }
+            case .sound(let l): h.y = y(ofSound: l + to.down); h.h = self.h(ofSound: l + to.down)
+            case .words: if copying { h.y = top(rows[i.row]) }
             }
             if to.between != nil { h.y = (h.y ?? 0) - 5 }
             held[i.id] = h
@@ -1064,18 +1220,18 @@ final class TimelineView: NSView {
         dropLine.isHidden = line == nil
         dropLine.opacity = 1
         if let line {
-            dropLine.frame = CGRect(x: x(line.x) - 1.5, y: y(of: line.lane) - 4, width: 3, height: high.pic + 8)
+            dropLine.frame = CGRect(x: x(line.x) - 1.5, y: y(of: line.lane) - 4, width: 3, height: h(of: line.lane) + 8)
             dropLine.cornerRadius = 1.5
         }
         // a track that isn't there yet
         let new = to.up != 0 && !rows.contains { $0.kind == .pic(to.lane) } ? y(of: to.lane) : to.down != 0 && !rows.contains { $0.kind == .sound(m.grab.kind.lane + to.down) } ? y(ofSound: m.grab.kind.lane + to.down) : nil
         fresh.isHidden = new == nil
-        if let new { fresh.frame = CGRect(x: -6, y: new, width: wide + 12, height: m.grab.kind.isPic ? h(of: to.lane) : high.sound) }
+        if let new { fresh.frame = CGRect(x: -6, y: new, width: wide + 12, height: m.grab.kind.isPic ? h(of: to.lane) : h(ofSound: m.grab.kind.lane + to.down)) }
         CATransaction.commit()
         place()
-        let track = m.grab.kind.isPic ? Project.name(to.lane) : m.grab.kind.isSound ? Project.name(m.grab.kind.lane + to.down, sound: true) : nil
-        let where_ = [new != nil ? track.map { L("new track \($0)", "nová stopa \($0)") } : away ? track : nil, to.between == nil && abs(to.by) > 0.0005 ? frames(to.by) : nil, copying ? L("copy", "kopie") : nil].compactMap { $0 }
-        if let t = note ?? (where_.isEmpty ? nil : where_.joined(separator: ", ")) { say(t, at) } else { bubble.isHidden = true }
+        let track = m.grab.kind.isPic ? sorts.name(to.lane) : m.grab.kind.isSound ? sorts.name(m.grab.kind.lane + to.down, sound: true) : nil
+        let said = [new != nil ? L("new track", "nová stopa") : away ? track : nil, to.between == nil && abs(to.by) > 0.0005 ? frames(to.by) : nil, copying ? L("copy", "kopie") : nil].compactMap { $0 }
+        if let t = note ?? (said.isEmpty ? nil : said.joined(separator: ", ")) { say(t, at) } else { bubble.isHidden = true }
     }
 
     /// Gaps closed: the cut the things in the hand would come to, when they are over others. nil: they lie down freely.
@@ -1186,6 +1342,7 @@ final class TimelineView: NSView {
         switch drag {
         case .move, .edge, .roll: break
         case .fade, .join, .keys, .bend: s.dropPreview()
+        case .line(let was, _, _): s.line = was; stack(); clampScroll()
         case .slip, .button: break
         default: return false
         }
@@ -1261,11 +1418,11 @@ final class TimelineView: NSView {
             case .sound:
                 let l = soundLane(at: at.y, landingFree(at), 1), r = rows.last { $0.kind.isSound }
                 guard !p.lockedLane(l, sound: true) else { dropLine.isHidden = true; return [] }
-                dropLine.frame = CGRect(x: x(landingFree(at)) - 1.5, y: y(ofSound: l) - 3, width: 3, height: high.sound + 6)
-                if l > r?.kind.lane ?? 1 { show(new: y(ofSound: l), high.sound) }
+                dropLine.frame = CGRect(x: x(landingFree(at)) - 1.5, y: y(ofSound: l) - 3, width: 3, height: h(ofSound: l) + 6)
+                if l > r?.kind.lane ?? 1 { show(new: y(ofSound: l), h(ofSound: l)) }
             case .cut:
                 guard let j = s.joint(near: time(at.x - Self.head), on: lane(at: at.y)) else { dropLine.isHidden = true; return [] }
-                dropLine.frame = CGRect(x: x(j.time) - 1.5, y: y(of: j.lane) - 4, width: 3, height: high.pic + 8)
+                dropLine.frame = CGRect(x: x(j.time) - 1.5, y: y(of: j.lane) - 4, width: 3, height: h(of: j.lane) + 8)
             case .look, .effect:
                 dropLine.isHidden = true
                 guard let id = under(at) else { return [] }
@@ -1278,12 +1435,12 @@ final class TimelineView: NSView {
         if pics == 0, sounds > 0 {
             let l = soundLane(at: at.y, to.t, sounds)
             guard !p.lockedLane(l, sound: true) else { dropLine.isHidden = true; return [] }
-            dropLine.frame = CGRect(x: x(to.t), y: y(ofSound: l), width: max(6, CGFloat(sounds * px)), height: high.sound)
+            dropLine.frame = CGRect(x: x(to.t), y: y(ofSound: l), width: max(6, CGFloat(sounds * px)), height: h(ofSound: l))
             (dropLine.cornerRadius, dropLine.opacity) = (5, 0.45)
-            if !rows.contains(where: { $0.kind == .sound(l) }) { show(new: y(ofSound: l), high.sound) }
+            if !rows.contains(where: { $0.kind == .sound(l) }) { show(new: y(ofSound: l), h(ofSound: l)) }
             return .copy
         }
-        if to.insert { dropLine.frame = CGRect(x: x(to.t) - 1.5, y: y(of: to.lane) - 4, width: 3, height: high.pic + 8) } else {
+        if to.insert { dropLine.frame = CGRect(x: x(to.t) - 1.5, y: y(of: to.lane) - 4, width: 3, height: h(of: to.lane) + 8) } else {
             // as long as it will be
             dropLine.frame = CGRect(x: x(to.t), y: y(of: to.lane), width: max(6, CGFloat((pics > 0 ? pics : 90 / px) * px)), height: h(of: to.lane))
             (dropLine.cornerRadius, dropLine.opacity) = (5, 0.45)
@@ -1304,8 +1461,8 @@ final class TimelineView: NSView {
 
     /// The clip or the picture under the mouse, on any track.
     private func under(_ at: CGPoint) -> UUID? {
-        let q = CGPoint(x: at.x - Self.head, y: at.y)
-        guard let i = items.last(where: { !$0.isGap && !rows[$0.row].locked && q.x >= x($0.start) && q.x <= x($0.end) && q.y >= rows[$0.row].y - oy && q.y < rows[$0.row].y - oy + rows[$0.row].h }) else { return nil }
+        let q = CGPoint(x: at.x - Self.head, y: at.y), at = row(at: at.y)
+        guard let i = items.last(where: { !$0.isGap && !rows[$0.row].locked && q.x >= x($0.start) && q.x <= x($0.end) && $0.row == at }) else { return nil }
         switch i.thing { case .clip: return i.id; case .layer(let o): return o.isMedia ? i.id : nil; default: return nil }
     }
     private func landingFree(_ at: CGPoint) -> Double {
@@ -1330,14 +1487,14 @@ final class TimelineView: NSView {
         let at = convert(i.draggingLocation, from: nil), b = i.draggingPasteboard
         if let (kind, id) = b.string(forType: .string).flatMap(PanelDrag.read) {
             switch kind {
-            case .sound: if let m = SoundLibrary.shared.items.first(where: { $0.id == id }) { s.add(m, at: landingFree(at), lane: rows.contains { $0.kind.isSound && at.y >= $0.y - oy - Self.between / 2 } ? soundLane(at: at.y) : nil) }
+            case .sound: if let m = SoundLibrary.shared.items.first(where: { $0.id == id }) { s.add(m, at: landingFree(at), lane: at.y > split ? soundLane(at: at.y) : nil) }
             case .cut: s.transition(CutTransition(key: id), at: s.joint(near: time(at.x - Self.head), on: lane(at: at.y))?.id)
             case .look: if let u = under(at) { s.look(id == "none" ? nil : id, on: [u]) }
             case .effect: if let u = under(at), let k = FXKind(rawValue: id) { s.effect(k, on: [u]) }
             }
             return true
         }
-        let to = drop(at), sound = at.y > topPic.y - oy && rows.contains { $0.kind.isSound && at.y >= $0.y - oy } ? soundLane(at: at.y) : nil
+        let to = drop(at), sound = at.y > split ? soundLane(at: at.y) : nil
         if let text = b.string(forType: .string), text.hasPrefix(ShelfDrag.mark) {
             s.put(ShelfDrag.files(text).compactMap { f in s.shots.first { $0.file == f } }, at: to.t, how: .track(to.lane, insert: to.insert), sound: sound)
             return true
@@ -1368,6 +1525,15 @@ final class Box: CALayer {
         /// `duck`: where it goes down under someone's words.
         case sound(AudioItem, head: Double, moved: Bool, duck: AutoMixDuck?)
     }
+    /// Whether a clip is heard: its own sound, one that only its track keeps quiet, or a clip turned down to nothing whose
+    /// sound is nowhere else either.
+    enum Voice: Equatable {
+        case none, own(Double), hushed(Double), off
+        var sounds: Bool { switch self { case .own, .hushed: true; default: false } }
+    }
+    /// How it is drawn: with pictures or only as a block of color.
+    /// `sunk`: how much of its top is out of sight, the name stays under that.
+    struct Skin { var pictures: Bool, fill: NSColor, voice: Voice, sunk: CGFloat }
     static let still: [String: CAAction] = ["bounds": NSNull(), "position": NSNull(), "contents": NSNull(), "sublayers": NSNull(), "hidden": NSNull(), "backgroundColor": NSNull(),
                                             "borderColor": NSNull(), "borderWidth": NSNull(), "opacity": NSNull(), "frame": NSNull(), "path": NSNull(), "zPosition": NSNull(), "string": NSNull(), "foregroundColor": NSNull()]
     private let tiles = CALayer(), wave = CAShapeLayer(), fade = CAShapeLayer(), beats = CAShapeLayer(), plate = CALayer(), label = CATextLayer(), ring = CALayer(), grip = CALayer(), grip2 = CALayer()
@@ -1379,8 +1545,7 @@ final class Box: CALayer {
     /// The curve of its speed over the pictures, and the point of it under the mouse.
     private var bend: BendLayer?
     var bendOver: Int?, bendEnds = Bend.Ends()
-    /// The sound under the pictures of a clip.
-    static let wave: CGFloat = 20
+    private let mute = CALayer()
     private var waveKey = "", textKey = "", textWidth: CGFloat = 0
 
     override init() {
@@ -1397,6 +1562,10 @@ final class Box: CALayer {
         plate.cornerRadius = 4
         plate.backgroundColor = NSColor.black.withAlphaComponent(0.5).cgColor
         label.truncationMode = .end
+        mute.actions = Self.still
+        mute.zPosition = 4
+        mute.isHidden = true
+        addSublayer(mute)
         for g in [grip, grip2] { g.cornerRadius = 4; g.zPosition = 6; g.bounds.size = CGSize(width: 8, height: 8) }
         let lime = NSColor(srgbRed: 0.894, green: 1, blue: 0.353, alpha: 1)
         for (l, color) in [(shade, NSColor.black.withAlphaComponent(0.88)), (diamonds, .white), (halo, .white), (lit, lime), (core, .white)] {
@@ -1442,17 +1611,19 @@ final class Box: CALayer {
     override init(layer: Any) { super.init(layer: layer) }
     required init?(coder: NSCoder) { fatalError() }
 
-    func forget() { waveKey = ""; textKey = "" }
+    func forget() { waveKey = ""; textKey = ""; mute.contents = nil }
 
     @MainActor
-    func show(_ w: What, _ f: CGRect, px: Double, seen: ClosedRange<CGFloat>, picked: Bool, over: Bool, bad: Bool, scale: CGFloat) {
+    func show(_ w: What, _ f: CGRect, skin: Skin, px: Double, seen: ClosedRange<CGFloat>, picked: Bool, over: Bool, bad: Bool, scale: CGFloat) {
         frame = f
         ring.frame = bounds
         ring.borderWidth = picked ? 2 : over ? 1 : 0
         ring.borderColor = (picked ? Ink.nsPick : Ink.nsText.withAlphaComponent(0.4)).cgColor
         let from = max(0, seen.lowerBound - f.minX), to = min(f.width, seen.upperBound - f.minX)
-        var text = "", dark = true, line: CGFloat = 0
+        var text = "", dark = true, line: CGFloat = 0, film = f.height
+        let low = Lanes.isLow(Double(f.height)), thin = f.height < 26, ink = Ink.wave(on: skin.fill, dark: Self.dark).cgColor
         opacity = 1
+        mute.isHidden = true
         label.opacity = 1; plate.opacity = 1
         grip.isHidden = true; grip2.isHidden = true; fade.isHidden = true; beats.isHidden = true
         bend?.isHidden = true
@@ -1463,23 +1634,26 @@ final class Box: CALayer {
             hide()
             return
         case .clip(let c, let name, let head):
-            backgroundColor = Ink.nsClip.cgColor
+            backgroundColor = skin.fill.cgColor
             opacity = c.isOff ? 0.35 : 1
-            let high = Self.wave, film = c.still ? f.height : f.height - high, rt = c.retime
-            tile(c.mediaFile, CGRect(x: 0, y: 0, width: f.width, height: film), c.aspect ?? 1.78, from...max(from, to)) { x in rt.source(atLocal: max(0, Double(x) / px + head)) }
-            if c.still { wave.isHidden = true; waveKey = "" }
-            else { draw(c.mediaFile, CGRect(x: 0, y: film, width: f.width, height: high), from, to, "\(c.id)\(c.inPoint)\(c.speed)\(head)", gain: c.volume, color: Ink.nsWave.cgColor, px) { rt.source(atLocal: $0 + head) } }
+            let rt = c.retime, high = skin.voice.sounds ? CGFloat(Lanes.wave(Double(f.height), pictures: skin.pictures)) : 0
+            film = f.height - high
+            if skin.pictures { tile(c.mediaFile, CGRect(x: 0, y: 0, width: f.width, height: film), c.aspect ?? 1.78, from...max(from, to)) { x in rt.source(atLocal: max(0, Double(x) / px + head)) } } else { tiles.isHidden = true }
+            let (gain, faint): (Double, Bool) = switch skin.voice { case .own(let v): (v, false); case .hushed(let v): (v, true); default: (0, false) }
+            if high > 0 { draw(c.mediaFile, CGRect(x: 0, y: film, width: f.width, height: high), from, to, "\(c.id)\(c.inPoint)\(c.speed)\(head)", gain: gain, color: ink, px) { rt.source(atLocal: $0 + head) } } else { wave.isHidden = true; waveKey = "" }
+            wave.opacity = faint ? 0.35 : 1
+            dark = skin.pictures || Self.dark
             text = name + ((c.hasCurve ? c.isSpeedChanged ? L("curve", "křivka") : nil : c.speedLabel).map { "  \($0)" } ?? "") + (c.fxs.isEmpty && c.filter == nil ? "" : "  fx")
         case .layer(let o, let cut):
             opacity = o.isOff ? 0.35 : 1
             if let file = o.kind.mediaFile {
-                backgroundColor = Ink.nsClip.cgColor
-                tile(file, bounds, o.aspect ?? 1.78, from...max(from, to)) { x in o.sourceTime(at: o.start + max(0, Double(x) / px + cut)) }
+                backgroundColor = skin.fill.cgColor
+                if skin.pictures { tile(file, bounds, o.aspect ?? 1.78, from...max(from, to)) { x in o.sourceTime(at: o.start + max(0, Double(x) / px + cut)) } } else { tiles.isHidden = true }
+                dark = skin.pictures || Self.dark
                 text = Files.name(file)
             } else {
                 tiles.isHidden = true
-                // (as on the iPhone: a text violet, a drawing blue as pictures, an adjustment layer grey with stripes)
-                backgroundColor = (o.isAdjustment ? Ink.nsStripes : o.kind.isSticker ? Ink.nsClip : Ink.nsLayer).cgColor
+                backgroundColor = (o.isAdjustment ? Ink.nsStripes : skin.fill).cgColor
                 text = o.isAdjustment ? Tool.layer.name : (o.kind.isSticker ? loc(o.title) : o.title).replacingOccurrences(of: "\n", with: " ")
                 dark = Self.dark
             }
@@ -1487,21 +1661,22 @@ final class Box: CALayer {
             line = 0
         case .words(let t, let off):
             tiles.isHidden = true; wave.isHidden = true
-            backgroundColor = Ink.nsWords.cgColor
+            backgroundColor = skin.fill.cgColor
             opacity = off ? 0.35 : 1
             text = t.replacingOccurrences(of: "\n", with: " ")
             dark = Self.dark
             line = 4
         case .sound(let a, let head, let moved, let duck):
             tiles.isHidden = true
-            backgroundColor = Ink.nsSound.cgColor
+            backgroundColor = skin.fill.cgColor
+            wave.opacity = 1
             opacity = a.isOff ? 0.35 : 1
             let h = moved ? 0 : head
-            draw(a.file, bounds.insetBy(dx: 0, dy: 3), from, to, "\(a.id)\(a.inPoint)\(a.speed)\(h)\(moved ? 0 : duck?.hashValue ?? 0)", gain: a.volume, color: Ink.nsSoundWave.cgColor, px,
-                 quieter: moved ? nil : duck.map { d in let low = pow(10, -abs(d.depthDB) / 20), t0 = a.start + h; return { x in let t = t0 + x; return d.spans.contains { t > $0.start - 0.1 && t < $0.end + 0.3 } ? low : 1 } }) { a.inPoint + ($0 + h) * a.speed }
+            if thin { wave.isHidden = true; waveKey = "" } else { draw(a.file, bounds.insetBy(dx: 0, dy: 3), from, to, "\(a.id)\(a.inPoint)\(a.speed)\(h)\(moved ? 0 : duck?.hashValue ?? 0)", gain: a.volume, color: ink, px,
+                 quieter: moved ? nil : duck.map { d in let low = pow(10, -abs(d.depthDB) / 20), t0 = a.start + h; return { x in let t = t0 + x; return d.spans.contains { t > $0.start - 0.1 && t < $0.end + 0.3 } ? low : 1 } }) { a.inPoint + ($0 + h) * a.speed } }
             text = a.name
             dark = Self.dark
-            if a.beatsOn == true {
+            if a.beatsOn == true, !low {
                 let p = CGMutablePath(), by = moved ? 0 : a.start + head
                 for t in moved ? [] : a.timelineBeats { let bx = CGFloat((t - by) * px); if bx >= from - 1, bx <= to + 1 { p.addRect(CGRect(x: bx - 0.5, y: f.height - 9, width: 1.5, height: 9)) } }
                 beats.isHidden = false
@@ -1518,7 +1693,7 @@ final class Box: CALayer {
                 fade.path = p
                 fade.fillColor = NSColor.black.withAlphaComponent(0.35).cgColor
             }
-            if (picked || over) && f.width > 40 {
+            if (picked || over) && f.width > 40 && !low {
                 grip.isHidden = false; grip2.isHidden = false
                 for g in [grip, grip2] { g.backgroundColor = NSColor.white.cgColor }
                 grip.position = CGPoint(x: min(f.width - 6, i + 6), y: 6)
@@ -1532,9 +1707,20 @@ final class Box: CALayer {
         if bad { text = "⚠︎ " + text; dark = false }
         plate.backgroundColor = (bad ? Ink.nsWarn : NSColor.black.withAlphaComponent(0.5)).cgColor
         // the name stays in sight while a long clip goes past the edge
-        let lx = max(7, 7 - f.minX), lw = f.width - lx - 6
+        // (beside the grip of a fade, which comes under the mouse)
+        let aside: CGFloat = { if case .sound = w, !low, f.width > 60 { return 8 }; return 0 }()
+        var lx = max(7 + aside, 7 - f.minX), lw = f.width - lx - 6
+        let ly = low ? ((f.height - 14) / 2).rounded(.down) : min(4 + skin.sunk, max(4, f.height - 20))
+        if skin.voice == .off, lw > 12, f.height > 16 {
+            // (nothing of it is heard anywhere: a small sign instead of an empty strip)
+            mute.isHidden = false
+            mute.contentsScale = scale
+            if mute.contents == nil || muteDark != dark { mute.contents = Self.muted(dark, scale); muteDark = dark }
+            mute.frame = CGRect(x: lx - 2, y: ly, width: 14, height: 14)
+            lx += 15; lw -= 15
+        }
         label.isHidden = lw < (line == 4 ? 9 : 18)
-        label.frame = CGRect(x: lx, y: line == 0 ? 4 : line, width: max(0, lw), height: 16)
+        label.frame = CGRect(x: lx, y: ly, width: max(0, lw), height: 16)
         // (words of captions are cut by the edge of the block: dots would take the place of what can be read)
         if case .words = w { label.truncationMode = .none } else { label.truncationMode = .end }
         let k = "\(text)\(dark)\(scale)"
@@ -1548,11 +1734,17 @@ final class Box: CALayer {
             textWidth = ceil((text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .semibold)]).width)
         }
         // over pictures it needs something dark under it
-        let film = bad || { if case .clip = w { return true }; if case .layer(let o, _) = w { return o.kind.mediaFile != nil }; return false }()
-        plate.isHidden = !film || label.isHidden || text.isEmpty
-        if film { plate.frame = CGRect(x: lx - 4, y: label.frame.minY - 1, width: min(textWidth, label.frame.width) + 8, height: 16) }
-        if case .clip(let c, _, let head) = w, c.hasCurve, !c.still, f.width > 8 {
-            let b = bend ?? { let n = BendLayer(); bend = n; insertSublayer(n, above: tiles); return n }(), r = CGRect(x: 0, y: 0, width: f.width, height: f.height - Self.wave)
+        // (over a wave only as much as the words need)
+        let heard = { if case .sound = w { return !wave.isHidden }; return false }()
+        if heard, !bad { plate.backgroundColor = skin.fill.withAlphaComponent(0.78).cgColor }
+        let over = bad || heard || skin.pictures && { if case .clip = w { return true }; if case .layer(let o, _) = w { return o.kind.mediaFile != nil }; return false }()
+        plate.isHidden = !over || (label.isHidden || text.isEmpty) && mute.isHidden
+        if over {
+            let from = mute.isHidden ? lx - 4 : mute.frame.minX - 2
+            plate.frame = CGRect(x: from, y: label.frame.minY - 1, width: (label.isHidden ? mute.frame.maxX : lx + min(textWidth, label.frame.width) + 2) + 2 - from, height: 16)
+        }
+        if case .clip(let c, _, let head) = w, c.hasCurve, !c.still, f.width > 8, Lanes.hasMarks(Double(f.height)) {
+            let b = bend ?? { let n = BendLayer(); bend = n; insertSublayer(n, above: tiles); return n }(), r = CGRect(x: 0, y: 0, width: f.width, height: film)
             b.isHidden = false
             // (with a point of it in the hand the name makes room)
             if bendOver != nil { label.isHidden = true; plate.isHidden = true }
@@ -1562,8 +1754,21 @@ final class Box: CALayer {
         }
     }
 
+    private var muteDark = false
+    /// A speaker that is crossed out, light or dark.
+    private static func muted(_ light: Bool, _ scale: CGFloat) -> CGImage? {
+        let c = (light ? NSColor.white : .black).withAlphaComponent(0.85), look = NSImage.SymbolConfiguration(pointSize: 9.5, weight: .semibold).applying(.init(paletteColors: [c, c, c]))
+        guard let i = NSImage(systemSymbolName: "speaker.slash.fill", accessibilityDescription: nil)?.withSymbolConfiguration(look),
+              let q = CGContext(data: nil, width: Int(14 * scale), height: Int(14 * scale), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        q.scaleBy(x: scale, y: scale)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: q, flipped: false)
+        i.draw(in: CGRect(x: 7 - i.size.width / 2, y: 7 - i.size.height / 2, width: i.size.width, height: i.size.height))
+        NSGraphicsContext.restoreGraphicsState()
+        return q.makeImage()
+    }
     private static var dark: Bool { NSAppearance.currentDrawing().bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
-    private func hide() { tiles.isHidden = true; wave.isHidden = true; label.isHidden = true; plate.isHidden = true }
+    private func hide() { tiles.isHidden = true; mute.isHidden = true; wave.isHidden = true; label.isHidden = true; plate.isHidden = true }
 
     @MainActor
     private func tile(_ file: String, _ r: CGRect, _ aspect: Double, _ seen: ClosedRange<CGFloat>, _ time: (CGFloat) -> Double) {
@@ -1597,7 +1802,7 @@ final class Box: CALayer {
         wave.fillColor = color
         // a little more than is seen, so scrolling doesn't draw it every time
         let step: CGFloat = 3, a = (max(0, from - 300) / 600).rounded(.down) * 600, b = min(r.width, ((to + 300) / 600).rounded(.up) * 600)
-        let key = "\(id)|\(px)|\(a)|\(b)|\(r.width)|\(gain)|\(peaks.count)"
+        let key = "\(id)|\(px)|\(a)|\(b)|\(r.width)|\(r.height)|\(gain)|\(peaks.count)"
         guard key != waveKey else { return }
         waveKey = key
         let p = CGMutablePath(), mid = r.height / 2, rate = WaveformCache.rate
@@ -1655,122 +1860,6 @@ final class RulerLayer: CALayer {
             (s as NSString).draw(at: CGPoint(x: x + 5, y: 6), withAttributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .regular), .foregroundColor: ink])
         }
         NSGraphicsContext.restoreGraphicsState()
-    }
-}
-
-/// The heads of the tracks: V1, A1 and their switches. Hidden, silent, only this one, locked.
-final class TrackHeads: NSView, NSViewToolTipOwner {
-    let s: Session
-    private var rows: [TimelineView.Row] = [], oy: CGFloat = 0, over: (Int, Int)?
-    private var spots: [Spot] = [], tips: [NSView.ToolTipTag: String] = [:], heard: [Element] = []
-    init(_ s: Session) { self.s = s; super.init(frame: .zero) }
-    required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
-    override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
-
-    enum Button: Equatable { case words(Int), track(Project.Switch) }
-    struct Spot { var row: Int, frame: CGRect, button: Button, on: Bool, name: String }
-
-    func show(_ r: [TimelineView.Row], _ y: CGFloat) {
-        rows = r; oy = y
-        let new = made()
-        if new.map(\.frame) != spots.map(\.frame) || new.map(\.name) != spots.map(\.name) {
-            removeAllToolTips()
-            // (AppKit doesn't hold on to who answers for a tool tip: a text given here would be gone before it is read)
-            tips = Dictionary(new.map { (addToolTip($0.frame, owner: self, userData: nil), $0.name) }) { $1 }
-        }
-        spots = new
-        needsDisplay = true
-    }
-
-    func view(_ v: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData: UnsafeMutableRawPointer?) -> String { tips[tag] ?? "" }
-
-    private func made() -> [Spot] {
-        rows.enumerated().flatMap { n, r -> [Spot] in
-            let y = r.y - oy
-            switch r.kind {
-            case .words(let k):
-                let off = s.p.captionTracks.indices.contains(k) && s.p.captionTracks[k].isOff
-                return [Spot(row: n, frame: CGRect(x: 66, y: y + r.h / 2 - 9, width: 20, height: 18), button: .words(k), on: off, name: off ? L("Show captions", "Ukázat titulky") : L("Hide captions", "Skrýt titulky"))]
-            case .pic, .sound:
-                let t = r.kind.name!, pic = r.kind.isPic
-                let all: [Project.Switch] = pic ? [.hidden, .silent, .alone, .locked] : [.silent, .alone, .locked]
-                return all.enumerated().map { k, w in
-                    let on = s.p.isOn(w, t)
-                    let name = switch w {
-                    case .hidden: on ? L("Show \(t)", "Ukázat \(t)") : L("Hide \(t)", "Skrýt \(t)")
-                    case .silent: on ? L("Sound of \(t) on", "Zapnout zvuk \(t)") : L("Mute \(t)", "Ztlumit \(t)")
-                    case .alone: on ? L("Play everything again", "Hrát zase všechno") : L("Play only \(t)", "Hrát jen \(t)")
-                    case .locked: on ? L("Unlock \(t)", "Odemknout \(t)") : L("Lock \(t): nothing on it moves", "Zamknout \(t): nic se na ní nepohne")
-                    }
-                    return Spot(row: n, frame: CGRect(x: 7 + CGFloat(k) * 20, y: y + (r.h - 38) / 2 + 20, width: 19, height: 18), button: .track(w), on: on, name: name)
-                }
-            }
-        }
-    }
-
-    override func draw(_ dirty: NSRect) {
-        Ink.nsBack.setFill()
-        bounds.fill()
-        for (n, r) in rows.enumerated() {
-            let y = r.y - oy
-            Ink.nsPanel.withAlphaComponent(r.locked ? 0.4 : 1).setFill()
-            NSBezierPath(roundedRect: CGRect(x: 4, y: y, width: bounds.width - 5, height: r.h), xRadius: 5, yRadius: 5).fill()
-            let name = r.kind.name ?? L("Captions", "Titulky") + (r.kind.lane == 0 ? "" : " \(r.kind.lane + 1)")
-            let off = spots.contains { $0.row == n && $0.on && $0.button != .track(.alone) && $0.button != .track(.locked) }
-            let words = r.kind.name == nil, high: CGFloat = words ? y + r.h / 2 - 7 : y + (r.h - 38) / 2 + 2
-            let font = NSFont.systemFont(ofSize: words ? 11 : 12, weight: words ? .medium : .bold), plain: NSColor = words ? Ink.nsSoft : Ink.nsText
-            let color: NSColor = off ? Ink.nsFaint : plain
-            (name as NSString).draw(at: CGPoint(x: 11, y: high), withAttributes: [.font: font, .foregroundColor: color])
-        }
-        for b in spots {
-            let (icon, tint): (String, NSColor) = switch b.button {
-            case .words, .track(.hidden): (b.on ? "eye.slash.fill" : "eye", b.on ? Ink.nsWarn : Ink.nsSoft)
-            case .track(.silent): (b.on ? "speaker.slash.fill" : "speaker.wave.2.fill", b.on ? Ink.nsWarn : Ink.nsSoft)
-            case .track(.alone): ("headphones", b.on ? Ink.nsPick : Ink.nsSoft)
-            case .track(.locked): (b.on ? "lock.fill" : "lock.open", b.on ? Ink.nsPick : Ink.nsSoft)
-            }
-            let c = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .medium).applying(.init(paletteColors: [tint, tint, tint]))
-            guard let i = NSImage(systemSymbolName: icon, accessibilityDescription: nil)?.withSymbolConfiguration(c) else { continue }
-            i.draw(in: CGRect(x: b.frame.midX - i.size.width / 2, y: b.frame.midY - i.size.height / 2, width: i.size.width, height: i.size.height), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-        }
-        Ink.nsPanel.setFill()
-        CGRect(x: 0, y: 0, width: bounds.width, height: TimelineView.ruler).fill()
-        Ink.nsLine.setFill()
-        CGRect(x: 0, y: TimelineView.ruler - 1, width: bounds.width, height: 1).fill(using: .sourceOver)
-        CGRect(x: bounds.width - 1, y: 0, width: 1, height: bounds.height).fill(using: .sourceOver)
-    }
-
-    fileprivate func press(_ b: Button) {
-        switch b {
-        case .words(let k): s.change(s.p.captionTracks.indices.contains(k) && s.p.captionTracks[k].isOff ? L("Show captions", "Ukázat titulky") : L("Hide captions", "Skrýt titulky"), settled: true) { if $0.captionTracks.indices.contains(k) { $0.captionTracks[k].disabled = $0.captionTracks[k].isOff ? nil : true } }
-        case .track(let w): if let r = spots.first(where: { $0.button == b })?.row { s.flip(w, rows[r].kind.name!) }
-        }
-    }
-    override func mouseDown(with e: NSEvent) {
-        let at = convert(e.locationInWindow, from: nil)
-        guard at.y > TimelineView.ruler, let b = spots.first(where: { $0.frame.insetBy(dx: 0, dy: -4).contains(at) }) else { return }
-        go(b)
-    }
-    private func go(_ b: Spot) { if case .track(let w) = b.button { s.flip(w, rows[b.row].kind.name!) } else { press(b.button) } }
-
-    /// The switches for those who can't see them.
-    private final class Element: NSAccessibilityElement {
-        var go: () -> Void = {}
-        override func accessibilityPerformPress() -> Bool { go(); return true }
-    }
-    override func isAccessibilityElement() -> Bool { false }
-    override func accessibilityChildren() -> [Any]? {
-        // the same ones every time: nobody else holds on to them, and VoiceOver would lose the one it stands on
-        if heard.count != spots.count { heard = spots.map { _ in Element() } }
-        return zip(spots, heard).map { b, e in
-            e.setAccessibilityRole(.button)
-            e.setAccessibilityLabel(b.name)
-            e.setAccessibilityParent(self)
-            e.setAccessibilityFrame(window?.convertToScreen(convert(b.frame, to: nil)) ?? .zero)
-            e.go = { [weak self] in self?.go(b) }
-            return e
-        }
     }
 }
 

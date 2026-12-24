@@ -396,14 +396,17 @@ extension Session {
 /// Between the picture and the timeline: cutting tool by tool, every other group a button whose tools open under it (over
 /// the timeline, so Play and what is set on the right stay in sight), under the mouse or on a click. What belongs to the timeline itself (snapping, gaps, zoom) sits quietly at its sides.
 struct ToolBar: View {
-    static let high = 60.0, side = 146.0
+    static let high = 60.0, side = 164.0
     let s: Session
     @State private var way = ToolWay()
+    @State private var looks = false
 
     var body: some View {
         let tools = s.tools
         ZStack {
             HStack(spacing: 2) {
+                quiet(L("How the timeline looks", "Nastavení timeline"), on: looks, help: L("How the timeline looks: thumbnails, heights of the tracks", "Nastavení timeline: náhledy, výška stop"), Image(systemName: "slider.horizontal.3").font(.system(size: 13))) { looks.toggle() }
+                    .popover(isPresented: $looks, arrowEdge: .bottom) { TrackLookPanel(s: s) }
                 quiet(L("Snapping", "Přichytávání"), on: s.snapping, help: L("Things snap to cuts and to the playhead", "Věci se přichytávají ke střihům a k playheadu") + "  " + Act.snap.keyName, Magnet().stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .butt)).frame(width: 12, height: 12)) { s.snapping.toggle() }
                 quiet(Act.close.title, on: s.closeGaps, help: L("Close gaps: what you delete or shorten leaves no gap, the rest of its track moves up. Music stays. Off: gaps stay, \(Act.deleteClose.keyName) closes one.", "Zavírat mezery: co smažeš nebo zkrátíš, po tom nezůstane mezera, zbytek stopy se dosune. Hudba stojí. Vypnuté: mezery zůstávají, zavře je ⇧⌫."), Image(systemName: "arrow.right.and.line.vertical.and.arrow.left").font(.system(size: 13))) { s.closeGaps.toggle() }
                 Spacer()
