@@ -1,4 +1,5 @@
 import AVFoundation
+import ImageIO
 import XCTest
 @testable import Bombocut
 
@@ -51,6 +52,68 @@ enum TestMedia {
         return joined
     }
 
+    /// A disc that moves over nothing, a cut-out figure in the format the app makes them (`still`: bright, in the middle; nil: this simulator can't).
+    static func cutout(seconds: Int, still: Bool = false, w: Int = 180, h: Int = 180) async throws -> String? {
+        let name = "test-\(UUID().uuidString).mov"
+        Paths.ensure()
+        let writer = try AVAssetWriter(outputURL: Paths.mediaURL(name), fileType: .mov)
+        let settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevcWithAlpha, AVVideoWidthKey: w, AVVideoHeightKey: h]
+        guard writer.canApply(outputSettings: settings, forMediaType: .video) else { return nil }
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: w, kCVPixelBufferHeightKey as String: h])
+        writer.add(input)
+        guard writer.startWriting() else { return nil }
+        writer.startSession(atSourceTime: .zero)
+        for k in 0..<(seconds * 30) {
+            for _ in 0..<1000 where !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(3)) }
+            guard writer.status == .writing, let pool = adaptor.pixelBufferPool else { break }
+            var b: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, pool, &b)
+            let pb = try XCTUnwrap(b)
+            CVPixelBufferLockBaseAddress(pb, [])
+            let row = CVPixelBufferGetBytesPerRow(pb), base = CVPixelBufferGetBaseAddress(pb)!.assumingMemoryBound(to: UInt8.self)
+            memset(base, 0, row * h)
+            let cx = still ? w / 2 : w / 4 + (k * 3) % (w / 2), cy = h / 2, r = w / 5
+            for y in 0..<h {
+                for x in 0..<w where (x - cx) * (x - cx) + (y - cy) * (y - cy) < r * r {
+                    base[y * row + x * 4] = 40
+                    base[y * row + x * 4 + 1] = still ? 235 : UInt8(90 + k % 100)
+                    base[y * row + x * 4 + 2] = 230
+                    base[y * row + x * 4 + 3] = 255
+                }
+            }
+            CVPixelBufferUnlockBaseAddress(pb, [])
+            guard adaptor.append(pb, withPresentationTime: CMTime(value: CMTimeValue(k), timescale: 30)) else { break }
+        }
+        input.markAsFinished()
+        writer.endSession(atSourceTime: CMTime(value: CMTimeValue(seconds), timescale: 1))
+        await writer.finishWriting()
+        guard writer.status == .completed else { remove([name]); return nil }
+        return name
+    }
+
+    /// An animated GIF, through the app's own importer (a video layer that repeats it, see-through around the shape).
+    static func gif() async throws -> (file: String, loop: Double, length: Double) {
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("test-\(UUID().uuidString).gif")
+        defer { try? FileManager.default.removeItem(at: u) }
+        let side = 96, n = 7
+        let d = try XCTUnwrap(CGImageDestinationCreateWithURL(u as CFURL, "com.compuserve.gif" as CFString, n, nil))
+        for k in 0..<n {
+            let c = try XCTUnwrap(CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            c.setFillColor(red: 1, green: CGFloat(k) / 8, blue: 0.2, alpha: 1)
+            c.fillEllipse(in: CGRect(x: 8 + k * 6, y: 20, width: 40, height: 50))
+            CGImageDestinationAddImage(d, try XCTUnwrap(c.makeImage()),
+                                       [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.1]] as CFDictionary)
+        }
+        XCTAssertTrue(CGImageDestinationFinalize(d))
+        let made = try await GifVideo.make(from: u)
+        let length = try await AVURLAsset(url: made.url).load(.duration).seconds
+        return (made.url.lastPathComponent, made.loop, length)
+    }
+
     static func tone(_ seconds: Double, channels: UInt32 = 2, pitch: Float = 0.06) throws -> String {
         let name = "test-\(UUID().uuidString).m4a"
         Paths.ensure()
@@ -97,5 +160,70 @@ enum TestMedia {
 
     static func remove(_ files: [String]) {
         for f in files { try? FileManager.default.removeItem(at: Paths.mediaURL(f)) }
+    }
+}
+
+/// What a project looks and sounds like, frame by frame and sample by sample, straight from the builder.
+@MainActor
+enum TestRender {
+    /// What the frames draw from.
+    static func share(_ p: Project) {
+        LookStore.shared.update(p.clips)
+        CutLive.shared.update(p.clips)
+        StackStore.shared.update(p)
+        CaptionStore.shared.update([])
+        OverlayStore.shared.update(p)
+    }
+
+    /// Every frame's time and a number that differs when a single pixel does. `hdr`: the HDR export's 10-bit frames.
+    static func frames(_ p: Project, fps: Double = 30, preview: Bool, hdr: Bool = false, sharing: Bool) async throws -> [(t: Double, sum: Int)] {
+        share(p)
+        let b = try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 180, height: 320), fps: fps, preview: preview, hdr: hdr, sharing: sharing)
+        let r = try AVAssetReader(asset: b.composition)
+        let o = AVAssetReaderVideoCompositionOutput(videoTracks: b.composition.tracks(withMediaType: .video), videoSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_32BGRA])
+        o.videoComposition = b.videoComposition
+        r.add(o)
+        XCTAssertTrue(r.startReading())
+        var out: [(t: Double, sum: Int)] = []
+        while let s = o.copyNextSampleBuffer() {
+            guard let pb = CMSampleBufferGetImageBuffer(s) else { continue }
+            CVPixelBufferLockBaseAddress(pb, .readOnly)
+            var h = Hasher()
+            for plane in 0..<max(1, CVPixelBufferGetPlaneCount(pb)) {
+                let flat = CVPixelBufferGetPlaneCount(pb) == 0
+                guard let base = flat ? CVPixelBufferGetBaseAddress(pb) : CVPixelBufferGetBaseAddressOfPlane(pb, plane) else { continue }
+                let row = flat ? CVPixelBufferGetBytesPerRow(pb) : CVPixelBufferGetBytesPerRowOfPlane(pb, plane)
+                let wide = flat ? CVPixelBufferGetWidth(pb) : CVPixelBufferGetWidthOfPlane(pb, plane)
+                let tall = flat ? CVPixelBufferGetHeight(pb) : CVPixelBufferGetHeightOfPlane(pb, plane)
+                // 4 bytes a pixel; 10 bits: 2 bytes, and 2 times 2 where the colors are
+                let bytes = flat ? 4 : plane == 0 ? 2 : 4
+                for y in 0..<tall { h.combine(bytes: UnsafeRawBufferPointer(start: base + y * row, count: wide * bytes)) }
+            }
+            CVPixelBufferUnlockBaseAddress(pb, .readOnly)
+            out.append((t: s.presentationTimeStamp.seconds, sum: h.finalize()))
+        }
+        XCTAssertEqual(r.status, .completed, r.error?.localizedDescription ?? "")
+        return out
+    }
+
+    /// The mixed sound, left and right in turn, 48 000 a second each.
+    static func samples(_ p: Project, sharing: Bool = true, preview: Bool = false) async throws -> [Float] {
+        let b = try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 180, height: 320), fps: 30, preview: preview, sharing: sharing)
+        let r = try AVAssetReader(asset: b.composition)
+        let o = AVAssetReaderAudioMixOutput(audioTracks: b.composition.tracks(withMediaType: .audio), audioSettings: AutoMixAnalyzer.floatStereo)
+        o.audioMix = b.audioMix
+        o.audioTimePitchAlgorithm = .spectral
+        r.add(o)
+        XCTAssertTrue(r.startReading())
+        var out: [Float] = []
+        while let s = o.copyNextSampleBuffer() {
+            guard let d = CMSampleBufferGetDataBuffer(s) else { continue }
+            var part = [Float](repeating: 0, count: CMBlockBufferGetDataLength(d) / 4)
+            _ = part.withUnsafeMutableBytes { CMBlockBufferCopyDataBytes(d, atOffset: 0, dataLength: $0.count, destination: $0.baseAddress!) }
+            out += part
+        }
+        XCTAssertEqual(r.status, .completed, r.error?.localizedDescription ?? "")
+        return out
     }
 }

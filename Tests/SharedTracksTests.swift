@@ -114,7 +114,18 @@ final class SharedTracksTests: XCTestCase {
     /// Played for real: a layer is on screen from its first frame to its last, also right after another one on the
     /// same track (its decoder starts while the video runs).
     func testPlayingShowsEveryLayerFromItsFirstFrame() async throws {
-        let dark = try await video(seconds: 6, level: 20), light = try await video(seconds: 6, level: 235)
+        try await playing(try await video(seconds: 6, level: 235))
+    }
+
+    /// The same with a see-through one, like GIFs and cut-out figures.
+    func testPlayingShowsEverySeeThroughLayerFromItsFirstFrame() async throws {
+        guard let figure = try await TestMedia.cutout(seconds: 6, still: true) else { throw XCTSkip("this simulator can't write video with transparency") }
+        made.append(figure)
+        try await playing(figure)
+    }
+
+    private func playing(_ light: String) async throws {
+        let dark = try await video(seconds: 6, level: 20)
         var p = Project(name: "Blink")
         p.clips = [Clip(mediaFile: dark, sourceDuration: 6)]
         p.overlays = (0..<6).map { layer(light, 6, 0.5 + Double($0) * 0.9, 0.6) }
@@ -221,56 +232,14 @@ final class SharedTracksTests: XCTestCase {
     private func videoTracks(_ b: BuiltComposition) -> Int { b.composition.tracks(withMediaType: .video).count }
     private func soundTracks(_ b: BuiltComposition) -> Int { b.composition.tracks(withMediaType: .audio).count }
 
-    private func share(_ p: Project) {
-        LookStore.shared.update(p.clips)
-        CutLive.shared.update(p.clips)
-        StackStore.shared.update(p)
-        CaptionStore.shared.update([])
-        OverlayStore.shared.update(p)
-    }
+    private func share(_ p: Project) { TestRender.share(p) }
 
     private func frames(_ p: Project, fps: Double, preview: Bool, sharing: Bool) async throws -> [(t: Double, sum: Int)] {
-        share(p)
-        let b = try await build(p, preview: preview, fps: fps, sharing: sharing)
-        let r = try AVAssetReader(asset: b.composition)
-        let o = AVAssetReaderVideoCompositionOutput(videoTracks: b.composition.tracks(withMediaType: .video),
-                                                    videoSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
-        o.videoComposition = b.videoComposition
-        r.add(o)
-        XCTAssertTrue(r.startReading())
-        var out: [(Double, Int)] = []
-        while let s = o.copyNextSampleBuffer() {
-            guard let pb = CMSampleBufferGetImageBuffer(s) else { continue }
-            CVPixelBufferLockBaseAddress(pb, .readOnly)
-            var h = Hasher()
-            let row = CVPixelBufferGetBytesPerRow(pb), w = CVPixelBufferGetWidth(pb) * 4
-            for y in 0..<CVPixelBufferGetHeight(pb) {
-                h.combine(bytes: UnsafeRawBufferPointer(start: CVPixelBufferGetBaseAddress(pb)! + y * row, count: w))
-            }
-            CVPixelBufferUnlockBaseAddress(pb, .readOnly)
-            out.append((s.presentationTimeStamp.seconds, h.finalize()))
-        }
-        XCTAssertEqual(r.status, .completed, r.error?.localizedDescription ?? "")
-        return out.map { (t: $0.0, sum: $0.1) }
+        try await TestRender.frames(p, fps: fps, preview: preview, sharing: sharing)
     }
 
     private func samples(_ p: Project, sharing: Bool) async throws -> [Float] {
-        let b = try await build(p, sharing: sharing)
-        let r = try AVAssetReader(asset: b.composition)
-        let o = AVAssetReaderAudioMixOutput(audioTracks: b.composition.tracks(withMediaType: .audio), audioSettings: AutoMixAnalyzer.floatStereo)
-        o.audioMix = b.audioMix
-        o.audioTimePitchAlgorithm = .spectral
-        r.add(o)
-        XCTAssertTrue(r.startReading())
-        var out: [Float] = []
-        while let s = o.copyNextSampleBuffer() {
-            guard let d = CMSampleBufferGetDataBuffer(s) else { continue }
-            var part = [Float](repeating: 0, count: CMBlockBufferGetDataLength(d) / 4)
-            _ = part.withUnsafeMutableBytes { CMBlockBufferCopyDataBytes(d, atOffset: 0, dataLength: $0.count, destination: $0.baseAddress!) }
-            out += part
-        }
-        XCTAssertEqual(r.status, .completed, r.error?.localizedDescription ?? "")
-        return out
+        try await TestRender.samples(p, sharing: sharing)
     }
 
     private func middle(_ pb: CVPixelBuffer) -> Int {
