@@ -34805,7 +34805,7 @@
       "cues" : [
         {
           "end" : 1.9049999999999998,
-          "id" : "7B762720-DDA3-4297-A0FC-EF1BB4409D70",
+          "id" : "6CB29599-6C99-43BF-AEB1-AF060AD7BA8D",
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt",
           "words" : [
@@ -34837,16 +34837,24 @@
           ]
         },
         {
-          "end" : 3.21,
-          "id" : "F98654F7-CE4F-49BE-B599-C3A464373459",
+          "end" : 2.335,
+          "id" : "F348EEF5-385D-49C3-978F-23D5E6308F9C",
           "start" : 1.9449999999999998,
-          "text" : "hodně Co myslíš?",
+          "text" : "hodně",
           "words" : [
             {
               "end" : 2.335,
               "start" : 1.9449999999999998,
               "text" : "hodně"
-            },
+            }
+          ]
+        },
+        {
+          "end" : 3.21,
+          "id" : "27CE54EE-5645-4682-BC5D-DA0DD1AD0961",
+          "start" : 2.375,
+          "text" : "Co myslíš?",
+          "words" : [
             {
               "end" : 2.585,
               "start" : 2.375,
@@ -34861,7 +34869,7 @@
         },
         {
           "end" : 5.225,
-          "id" : "976E52E8-14CC-41D8-9206-BC011C920B77",
+          "id" : "441AC765-68C7-44E5-B468-6BCAC8803EEF",
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
