@@ -23,7 +23,7 @@ enum Page: String, CaseIterable {
         case .transform, .crop, .fill, .zoom, .keyframes, .track: .transform
         case .area: .adjust
         case .speed: .speed
-        case .adjust, .filters, .effects, .mask, .key, .blur, .transition, .blend: .adjust
+        case .adjust, .filters, .effects, .mask, .key, .blur, .transition, .moves, .blend: .adjust
         case .speech, .volume, .silence, .fades, .beats: .sound
         default: nil
         }
@@ -81,6 +81,7 @@ extension Session {
         func looks(_ body: @escaping (inout Looks) -> Void) -> Bool { change(name, still: true) { $0.eachLook(ids, body) } }
         let ok: Bool = switch t {
         case .zoom: looks { $0.autoZoom = .slow(closer: true, 1.12) }
+        case .moves: looks { $0.anim.inAnim = .fade }
         case .key: looks { if $0.key == nil { $0.key = ChromaKey() } }
         case .mask:
             // (over the video cutting out is what one wants first, a picture has no background to change)
@@ -110,6 +111,7 @@ extension Session {
         default: false
         }
         if ok { for id in ids { added[id, default: []].insert(t) } }
+        if ok, t == .moves, let id = ids.first { playMove(id, out: false) }
     }
     /// The cross of a section.
     func drop(_ t: Tool, _ body: ((inout Project) -> Void)? = nil) {

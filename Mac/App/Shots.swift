@@ -160,9 +160,9 @@ enum Files {
     static var given: [String: String] = [:]
     static func name(_ file: String) -> String { given[file] ?? came(file) }
     /// The name the file came with.
-    static func came(_ file: String) -> String { known[file]?.name ?? BomboDance.of(file)?.title ?? (file.hasPrefix(Footage.cardName) ? L("Card", "Karta") : nil) ?? titles[file] ?? (file as NSString).deletingPathExtension }
+    static func came(_ file: String) -> String { known[file]?.name ?? BomboDance.of(file)?.title ?? (file.hasPrefix(OwnGif.madeName) ? "GIF" : nil) ?? (file.hasPrefix(Footage.cardName) ? L("Card", "Karta") : nil) ?? titles[file] ?? (file as NSString).deletingPathExtension }
     static func rename(_ file: String, _ name: String, made: Bool = false) { known[file, default: Known(name: name)].name = name; if made { known[file]?.made = true }; keep() }
-    static func isMade(_ file: String) -> Bool { known[file]?.made == true || BomboDance.of(file) != nil }
+    static func isMade(_ file: String) -> Bool { known[file]?.made == true || file.hasPrefix(OwnGif.madeName) || BomboDance.of(file) != nil }
 
     /// It can be opened now (asks the disk, what is on the screen reads `Grants.bad`).
     static func isHere(_ file: String) -> Bool { Reading.of(file) == .fine }

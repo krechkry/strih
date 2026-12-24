@@ -193,6 +193,8 @@ final class Session {
     var export: ExportJob?
     /// The overview of what would go into which folder.
     var sorter: Sorter?
+    /// A GIF of the person's own being made.
+    var gif: GifMaking?
     var showsClaude = false
     /// Goes up when the person lets a model in or stops it.
     var allowed = 0

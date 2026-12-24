@@ -35,7 +35,7 @@ enum Tool: String, CaseIterable {
     case text, nameTag, gifs, words, style, captions
     /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
     case crop, transform, zoom, area, track, fill, shape, keyframes
-    case blend, adjust, filters, effects, mask, key, blur, transition, layer, back
+    case blend, adjust, filters, effects, mask, key, blur, transition, moves, layer, back
     case soundOut, speech, volume, silence, fades, beats, addSound, library, voice, tempo, mix
     case freeze, reverse, copyOver
     case off, trash
@@ -72,6 +72,7 @@ enum Tool: String, CaseIterable {
         case .filters: "Filters"
         case .effects: "Effects"
         case .transition: "Transition"
+        case .moves: "In and out"
         case .key: "Chroma Key"
         case .mask: "Mask"
         case .blend: "Composite"
@@ -95,6 +96,7 @@ enum Tool: String, CaseIterable {
     var name: String {
         switch self {
         case .copyOver: L("Copy above", "Kopie nad klip")
+        case .moves: L("In and out", "Příchod a odchod")
         case .nameTag: L("Name tag", "Jmenovka")
         case .adjust: L("Colors", "Barvy")
         case .layer: L("Adjustment layer", "Vrstva úprav")
@@ -135,6 +137,7 @@ enum Tool: String, CaseIterable {
         case .filters: "camera.filters"
         case .effects: "wand.and.rays"
         case .transition: "arrow.left.and.right.square"
+        case .moves: "arrow.right.to.line.compact"
         case .key: "person.and.background.dotted"
         case .mask: "person.crop.rectangle"
         case .blend: "square.on.square.intersection.dashed"
@@ -158,7 +161,7 @@ enum Tool: String, CaseIterable {
         case .freeze, .reverse, .copyOver: .rare
         case .text, .nameTag, .gifs, .words, .style, .captions: .text
         case .transform, .crop, .fill, .zoom, .area, .track, .shape, .keyframes: .frame
-        case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .blend, .layer, .back: .look
+        case .adjust, .filters, .effects, .transition, .moves, .key, .mask, .blur, .blend, .layer, .back: .look
         case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .voice, .tempo, .mix: .sound
         case .off, .trash: .other
         }
@@ -202,6 +205,7 @@ enum Tool: String, CaseIterable {
         case .filters: L("Ready filters and LUTs", "Hotové filtry a LUTy")
         case .effects: L("Effects over the shot", "Efekty na záběr")
         case .transition: L("Between two clips", "Mezi dvěma klipy")
+        case .moves: L("How it comes into the picture and how it leaves", "Jak přijde do obrazu a jak z něj odejde")
         case .key: L("A green or blue screen goes away", "Zelené nebo modré pozadí zmizí")
         case .mask: L("A person apart from the background", "Člověk zvlášť, pozadí zvlášť")
         case .blend: L("Opacity, and how it mixes with what is under it", "Krytí a jak se smíchá s tím, co je pod ním")
@@ -248,6 +252,7 @@ enum Tool: String, CaseIterable {
         case .filters: "lut look preset"
         case .effects: "fx vhs"
         case .transition: "dissolve fade prolnuti prolinacka"
+        case .moves: "animation animace fade in out slide pop nastup prichod odchod prolnuti vyjet black cerna"
         case .key: "green screen greenscreen zelene platno pozadi klic klicovani"
         case .mask: "background remove person cutout pozadi clovek vyriznout osoba"
         case .blur: "shutter rozmazani rozmazat pohyb zaverka"
@@ -311,11 +316,11 @@ extension Session {
         switch kind {
         case .clips: return clipTools(pickedClips)
         case .layers:
-            if picksLayer { return [.split, .duplicate, .text, .captions, .area] + (canFollow ? [.track] : []) + [.blend, .adjust, .filters, .effects, .off, .trash] }
-            if picksDrawn { return [.split, .duplicate, .text, .captions, .transform, .zoom] + (canFollow ? [.track] : []) + [.blend, .adjust, .effects, .off, .trash] }
+            if picksLayer { return [.split, .duplicate, .text, .captions, .area] + (canFollow ? [.track] : []) + [.blend, .adjust, .filters, .effects, .moves, .off, .trash] }
+            if picksDrawn { return [.split, .duplicate, .text, .captions, .transform, .zoom] + (canFollow ? [.track] : []) + [.blend, .adjust, .effects, .moves, .off, .trash] }
             let moves = pickedLayers.contains { $0.kind.isVideo }
-            return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom] + (canFollow ? [.track] : []) + [.fill, .blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.volume] : []) + [.off, .trash]
-        case .text: return [.split, .duplicate, .words, .style, .captions, .transform] + (canFollow ? [.track] : []) + [.blend, .adjust, .effects, .off, .trash]
+            return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom] + (canFollow ? [.track] : []) + [.fill, .blend, .adjust, .filters, .effects, .moves, .mask, .key] + (moves ? [.volume] : []) + [.off, .trash]
+        case .text: return [.split, .duplicate, .words, .style, .captions, .transform] + (canFollow ? [.track] : []) + [.blend, .adjust, .effects, .moves, .off, .trash]
         case .mixed: return [.split, .duplicate, .text, .captions, .transform, .blend] + (pages.contains(.sound) ? [.volume] : []) + [.off, .trash]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off, .trash]
         case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.speed, .duplicate, .text, .captions, .speech, .volume, .fades, .beats, .reverse, .off, .trash]
@@ -329,7 +334,7 @@ extension Session {
         // (the shot has another shape than the video)
         let off = some.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 }
         return [.split] + (slipping || some.contains(where: \.canSlip) ? [.slip] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.speed] : []) + [.duplicate, .text, .captions, .crop, .transform, .zoom] + (some.count == 1 && moves && some[0].gifLoop == nil ? [.track] : []) + (off ? [.fill] : [])
-            + [.blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.blur] : []) + [.transition]
+            + [.blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.blur] : []) + [.transition, .moves]
             + (some.contains { !$0.still && $0.gifLoop == nil } ? [.soundOut, .speech, .volume, .silence, .fades] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.freeze, .reverse] : []) + [.copyOver, .off, .trash]
     }
 
@@ -359,6 +364,7 @@ extension Session {
         case .reverse: pickedClips.contains { $0.reversed != nil } || sounds.contains { $0.reverse != nil }
         case .transform: looks.contains { l in l.transform != usual(l.id) || l.crop.map { $0.flipX || $0.flipY } == true }
         case .zoom: looks.contains { $0.autoZoom != nil }
+        case .moves: looks.contains { !$0.anim.isNone }
         case .area: pickedLayers.contains { $0.isAdjustment && $0.area != nil }
         case .track: isFollowing
         case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } || l.effects.hasCurves || l.effects.hasHSL }
@@ -429,7 +435,7 @@ extension Session {
         case .tempo: openWhole(t)
         case .voice: if opened == .voice, Voice.shared.isOpen { Voice.shared.toggle() } else { openWhole(t) }
         case .silence where kind == .none: openWhole(t)
-        case .zoom, .key, .mask, .blur, .speech, .fades, .beats, .silence: add(t); point(t)
+        case .zoom, .moves, .key, .mask, .blur, .speech, .fades, .beats, .silence: add(t); point(t)
         default: point(t)
         }
     }
@@ -441,7 +447,7 @@ extension Session {
     /// The place where the tool is set comes into view and lights up for a moment.
     func point(_ t: Tool) {
         if t != .captions, t != .style { brought = [] }
-        turn(to: .of(t))
+        turn(to: t == .moves && kind == .text ? .text : .of(t))
         let n = (aim?.n ?? 0) + 1
         aim = Aim(tool: t, n: n)
         Task { try? await Task.sleep(for: .milliseconds(1200)); if aim?.n == n { aim = nil } }

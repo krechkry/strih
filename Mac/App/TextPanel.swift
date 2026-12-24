@@ -200,7 +200,7 @@ private struct TextLooks: View {
     }
 }
 
-/// How a text comes and goes, and how long it takes. The video shows it once when it is picked.
+/// How a text comes and goes. The video shows it once when it is picked.
 struct TextMoves: View {
     let s: Session, o: Overlay
     private func edit(_ q: inout Project, _ body: (inout AnimPair) -> Void) {
@@ -209,36 +209,10 @@ struct TextMoves: View {
         for k in q.overlays.indices where q.overlays[k].id == o.id || group != nil && q.overlays[k].tag?.group == group { body(&q.overlays[k].anim) }
     }
     var body: some View {
-        let a = o.anim, name = L("Movement of the text", "Pohyb textu"), most = max(0.2, min(2, o.duration / 2))
-        Fold(title: L("In and out", "Příchod a odchod"), changed: !a.isNone) {
-            PickRow(title: L("Comes in", "Přijde"), value: a.inAnim, all: MotionAnim.texts) { v in s.change(name, still: true) { q in edit(&q) { $0.inAnim = v } }; play(out: false) }
-            if a.inAnim != .none { Dial(title: L("How long", "Jak dlouho"), value: min(a.inDur, most), range: 0.1...most, zero: 0.4, times: 1, unit: "s", digits: 1, live: { v in s.preview(still: true) { q in edit(&q) { $0.inDur = v } } }, done: { s.keepPreview(name, still: true); play(out: false) }) }
-            PickRow(title: L("Goes out", "Odejde"), value: a.outAnim, all: MotionAnim.texts) { v in s.change(name, still: true) { q in edit(&q) { $0.outAnim = v } }; play(out: true) }
-            if a.outAnim != .none { Dial(title: L("How long", "Jak dlouho"), value: min(a.outDur, most), range: 0.1...most, zero: 0.4, times: 1, unit: "s", digits: 1, live: { v in s.preview(still: true) { q in edit(&q) { $0.outDur = v } } }, done: { s.keepPreview(name, still: true); play(out: true) }) }
+        let name = L("Movement of the text", "Pohyb textu")
+        Fold(tool: .moves, changed: !o.anim.isNone, reset: { s.change(name, still: true) { q in edit(&q) { $0 = AnimPair() } } }) {
+            MoveRows(anim: o.anim, long: o.duration, set: { body in s.change(name, still: true) { q in edit(&q, body) } }, live: { body in s.preview(still: true) { q in edit(&q, body) } }, keep: { s.keepPreview(name, still: true) }) { s.playMove(o.id, out: $0) }
         }
-    }
-    private func play(out: Bool) {
-        guard let o = s.p.overlays.first(where: { $0.id == o.id }), (out ? o.anim.outAnim : o.anim.inAnim) != .none else { return }
-        let mid = (o.start + o.end) / 2
-        if out { s.playOnce(max(o.start, o.end - o.anim.outDur - 0.4), o.end, back: mid) } else { s.playOnce(o.start, min(o.end, o.start + o.anim.inDur + 0.4), back: mid) }
-    }
-}
-extension Session {
-    /// This stretch once, then the playhead stands at `back`: to see a movement that was just picked.
-    func playOnce(_ a: Double, _ b: Double, back: Double) {
-        stage.pause()
-        Task {
-            await stage.settled()
-            stage.play(from: max(0, a), to: b)
-            while stage.playing { try? await Task.sleep(for: .milliseconds(30)) }
-            // (somebody stopped it or went elsewhere: the playhead stays with them)
-            if abs(stage.time - min(b, p.duration)) < 0.12 { stage.seek(back) }
-        }
-    }
-}
-extension MotionAnim {
-    static var texts: [(MotionAnim, String)] {
-        [(.none, L("At once", "Hned")), (.fade, L("Fade", "Prolnutí")), (.pop, L("Pop", "Vyskočí")), (.slideUp, L("From below", "Zespodu")), (.slideDown, L("From above", "Shora")), (.slideLeft, L("From the right", "Zprava")), (.slideRight, L("From the left", "Zleva")), (.zoomIn, L("Zoom in", "Přiblížením")), (.zoomOut, L("Zoom out", "Oddálením"))]
     }
 }
 

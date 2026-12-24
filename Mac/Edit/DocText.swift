@@ -235,6 +235,7 @@ struct DocText {
         case let .adjust(id, _): return "adjust \(n(id))"
         case let .effects(id, l): return "effects of \(n(id)): \(l.isEmpty ? "none" : l.map { "\($0.kind)" }.joined(separator: ", "))"
         case let .frame(id, fill, t): return "\(n(id)) \(fill ? "fills" : "fits in") the picture, zoom \(t.scale.short)"
+        case let .moves(id, a): return "\(n(id)) comes \(a.inAnim.rawValue) and goes \(a.outAnim.rawValue)"
         case let .composite(id, see, mode): return "\(n(id)) mixes \(mode == .normal ? "normally" : "by \(mode.rawValue)")" + (see.map { ", opacity \($0.short)" } ?? "")
         case let .track(id, t): return t == nil ? "\(n(id)) follows nothing" : "\(n(id)) follows what was marked in it, \(t!.mode.rawValue)"
         case let .stick(id, t): return "\(n(id)) \(t == nil ? "lets go of the video" : "sticks to a place of the video")"

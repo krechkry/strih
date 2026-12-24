@@ -437,21 +437,35 @@ struct FontList: View {
     let picked: String?
     let use: (FontFamily) -> Void
     @State private var find = ""
+    @State private var love = false
+    @AppStorage(FontPicking.likedKey) private var likedRaw = ""
+    /// Families somebody likes, the same list as on the iPhone (older likes there were single files).
+    private var liked: [String] {
+        likedRaw.split(separator: ",").map(String.init).reduce(into: []) { out, k in
+            let id = FontCatalog.families.contains { $0.id == k } ? k : FontCatalog.lookup(k, weight: nil)?.family.id ?? k
+            if !out.contains(id) { out.append(id) }
+        }
+    }
+    private func flip(_ id: String) { likedRaw = LibraryShelf.toggling(id, in: liked).joined(separator: ",") }
     var body: some View {
+        let liked = liked, all = FontCatalog.families.filter { (find.isEmpty || $0.title.localizedCaseInsensitiveContains(find)) && (!love || liked.contains($0.id)) }
         VStack(spacing: 0) {
-            HStack { Image(systemName: "magnifyingglass").foregroundStyle(Ink.faint); TextField(L("Find a font", "Najít písmo"), text: $find).textFieldStyle(.plain) }.padding(10)
+            HStack { Image(systemName: "magnifyingglass").foregroundStyle(Ink.faint); TextField(L("Find a font", "Najít písmo"), text: $find).textFieldStyle(.plain)
+                Button { love.toggle() } label: { Image(systemName: love ? "heart.fill" : "heart").font(.system(size: 12)).foregroundStyle(love ? Ink.pick : Ink.soft) }.buttonStyle(Plain(bare: true)).help(L("Only the ones you like", "Jen oblíbená")).accessibilityLabel(L("Only the ones you like", "Jen oblíbená")).accessibilityAddTraits(love ? .isSelected : [])
+            }.padding(.leading, 10).padding(.vertical, 6).padding(.trailing, 4)
+            if love, all.isEmpty { Text(L("Nothing here yet. The heart on a font puts it here.", "Zatím nic. Srdíčko u písma ho sem dá.")).font(.small).foregroundStyle(Ink.soft).padding(12) }
             ScrollViewReader { r in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(FontCatalog.families.filter { find.isEmpty || $0.title.localizedCaseInsensitiveContains(find) }) { f in
+                        ForEach(all) { f in
                             let face = f.resolve(weight: f.defaultWeight, italic: false)
                             Button { use(f) } label: {
                                 HStack {
                                     Text(f.title).font(FontCatalog.font(face.face.ps, weight: face.weight, size: 19).map { Font($0 as CTFont) } ?? .system(size: 19)).lineLimit(1)
                                     Spacer()
                                     if f.id == picked { Image(systemName: "checkmark").foregroundStyle(Ink.pick) }
-                                }.padding(.horizontal, 12).frame(height: 36).contentShape(Rectangle())
-                            }.buttonStyle(.plain).id(f.id)
+                                }.padding(.leading, 12).padding(.trailing, 34).frame(height: 36).contentShape(Rectangle())
+                            }.buttonStyle(.plain).id(f.id).modifier(FontHeart(on: liked.contains(f.id), name: f.title) { flip(f.id) })
                         }
                     }
                 }.onAppear { if let picked { r.scrollTo(picked, anchor: .center) } }
@@ -464,6 +478,17 @@ struct FontList: View {
                 if o.runModal() == .OK { _ = FontLibrary.shared.add(o.urls) }
             }.buttonStyle(Plain(bare: true)).padding(8)
         }.frame(width: 270, height: 420)
+    }
+}
+
+/// A heart at the end of a font's row: always there on what is liked, otherwise under the mouse.
+private struct FontHeart: ViewModifier {
+    let on: Bool, name: String, flip: () -> Void
+    @State private var over = false
+    func body(content: Content) -> some View {
+        content.background(over ? Ink.control : .clear).overlay(alignment: .trailing) {
+            if on || over { Button(action: flip) { Image(systemName: on ? "heart.fill" : "heart").font(.system(size: 11)).foregroundStyle(on ? Ink.pick : Ink.soft).frame(width: 30, height: 34).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel((on ? L("Take out of Favorites", "Vyndat z Oblíbených") : L("Add to Favorites", "Přidat do Oblíbených")) + " " + name) }
+        }.mouseOver { over = $0 }
     }
 }
 

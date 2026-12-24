@@ -54,6 +54,12 @@ extension Project {
             if let see { clips[i].opacity = see; for k in clips[i].keyframes.indices { clips[i].keyframes[k].look.opacity = see } }
             clips[i].blend = mode == .normal ? nil : mode
 
+        case let .moves(id, a):
+            try between(a.inDur, 0.05, 10, "how long it comes"); try between(a.outDur, 0.05, 10, "how long it goes")
+            guard let k = overlays.firstIndex(where: { $0.id == id }) else { clips[try clipAt(id)].anim = a; break }
+            if overlays[k].isAdjustment { overlays[k].anim = a.fadesOnly; break }
+            if overlays[k].clip != nil { editClips([id]) { $0.anim = a } } else { overlays[k].anim = a }
+
         case let .transition(id, cut):
             let i = try clipAt(id)
             if let cut {
