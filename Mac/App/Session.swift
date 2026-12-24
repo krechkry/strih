@@ -37,8 +37,15 @@ final class Session {
             guard picked != oldValue else { return }
             if let m = inPicture, picked != [m.id] { inPicture = nil }
             if let m = matte, picked != [m] { matte = nil }
+            if !pickedKeys.isEmpty { pickedKeys = [] }
         }
     }
+    /// Keyframes that were clicked on. They are moved and deleted together, the clips stay as they are.
+    var pickedKeys: Set<UUID> = []
+    /// Keyframes are seen on every clip, not only on what is selected.
+    var allKeys = UserDefaults.standard.bool(forKey: "macAllKeys") { didSet { UserDefaults.standard.set(allKeys, forKey: "macAllKeys") } }
+    /// The mouse moves what plays inside a clip and the clip stays (Slip), until Esc.
+    var slipping = false { didSet { if slipping, !oldValue { pickedKeys = [] } } }
     /// The crop is dragged or a color is clicked in the picture.
     var inPicture: InPicture? { didSet { if inPicture != oldValue { tellPicture() } } }
     /// The clip whose chroma key shows in black and white.

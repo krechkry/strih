@@ -9,11 +9,11 @@ enum Act: String, CaseIterable {
     case new, open, add, export, projects
     // editing
     case undo, redo, cut, copy, paste, split, delete, deleteClose, selectAll, copyStyle, pasteStyle
-    case trimStart, trimEnd, nudgeBack, nudgeOn, trackUp, trackDown, duplicate, keyframe, insert, overwrite, over, off, text
+    case trimStart, trimEnd, nudgeBack, nudgeOn, trackUp, trackDown, duplicate, keyframe, slip, insert, overwrite, over, off, text
     // playing
     case play, back, stop, forth, stepBack, stepOn, cutBack, cutOn, toStart, toEnd, markIn, markOut, markNone
     // the view
-    case fit, bigger, smaller, snap, close, full, wholePicture, tabShots, tabCaptions, tabMusic, tabEffects
+    case fit, bigger, smaller, snap, close, allKeys, full, wholePicture, tabShots, tabCaptions, tabMusic, tabEffects
     case keys, settings, find
 
     enum Part: CaseIterable {
@@ -27,9 +27,9 @@ enum Act: String, CaseIterable {
         switch self {
         case .new, .open, .add, .export, .projects: .project
         case .undo, .redo, .cut, .copy, .paste, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle: .edit
-        case .split, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .duplicate, .keyframe, .insert, .overwrite, .over, .off, .text: .clip
+        case .split, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .duplicate, .keyframe, .slip, .insert, .overwrite, .over, .off, .text: .clip
         case .play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn, .toStart, .toEnd, .markIn, .markOut, .markNone: .play
-        case .fit, .bigger, .smaller, .snap, .close, .full, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings, .find: .view
+        case .fit, .bigger, .smaller, .snap, .close, .allKeys, .full, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings, .find: .view
         }
     }
     /// A sign beside it in Find.
@@ -37,7 +37,7 @@ enum Act: String, CaseIterable {
         switch self {
         case .new: "plus"; case .open, .add: "folder.badge.plus"; case .export: "square.and.arrow.up"; case .projects: "chevron.left"
         case .undo: "arrow.uturn.backward"; case .redo: "arrow.uturn.forward"; case .delete, .deleteClose: "trash"; case .cut: "scissors"; case .copy, .copyStyle: "doc.on.doc"; case .paste, .pasteStyle: "doc.on.clipboard"
-        case .keyframe: "diamond"; case .trackUp: "arrow.up"; case .trackDown: "arrow.down"; case .settings: "gearshape"; case .keys: "keyboard"
+        case .keyframe, .allKeys: "diamond"; case .slip: "arrow.left.and.line.vertical.and.arrow.right"; case .trackUp: "arrow.up"; case .trackDown: "arrow.down"; case .settings: "gearshape"; case .keys: "keyboard"
         case .fit, .bigger, .smaller: "arrow.left.and.right"; case .full, .wholePicture: "arrow.up.left.and.arrow.down.right"
         default: part == .play ? "play" : part == .clip ? "scissors" : "macwindow"
         }
@@ -48,6 +48,8 @@ enum Act: String, CaseIterable {
         case .export: "render save share video ulozit hotove sdilet mp4"
         case .add, .open: "import media footage video nahrat vlozit"
         case .keyframe: "animate animation animace pohyb klicovy snimek"
+        case .slip: "trim edit mode content inside obsah uvnitr posunout zaber"
+        case .allKeys: "keyframes show timeline klicove snimky ukazat"
         case .copyStyle, .pasteStyle: "style attributes effects barvy styl"
         case .snap: "magnet snap pritahovat"
         case .close: "ripple gaps diry"
@@ -96,6 +98,7 @@ enum Act: String, CaseIterable {
         case .trackUp: L("Move up a track", "O stopu výš")
         case .trackDown: L("Move down a track", "O stopu níž")
         case .keyframe: L("Add or remove a keyframe", "Přidat nebo smazat keyframe")
+        case .slip: L("Slip: move what plays inside a clip", "Slip: posouvat obsah uvnitř klipu")
         case .insert: L("Insert at the playhead", "Vložit na playhead")
         case .overwrite: L("Overwrite at the playhead", "Přepsat na playheadu")
         case .over: L("Place on top", "Dát navrch, na vyšší stopu")
@@ -119,6 +122,7 @@ enum Act: String, CaseIterable {
         case .smaller: L("Zoom out", "Oddálit")
         case .snap: L("Snapping", "Přichytávání")
         case .close: L("Close gaps", "Zavírat mezery")
+        case .allKeys: L("Keyframes on all clips", "Keyframy na všech klipech")
         case .full: L("Full screen picture", "Obraz na celou obrazovku")
         case .wholePicture: L("Whole picture in the player", "Celý obraz v přehrávači")
         case .tabShots: L("Footage", "Záběry")
@@ -163,7 +167,7 @@ enum Act: String, CaseIterable {
         }
     }
     var isOn: Bool {
-        switch self { case .snap: s?.snapping == true; case .close: s?.closeGaps == true; default: false }
+        switch self { case .snap: s?.snapping == true; case .close: s?.closeGaps == true; case .slip: s?.slipping == true; case .allKeys: s?.allKeys == true; default: false }
     }
 
     func run() {
@@ -201,6 +205,7 @@ enum Act: String, CaseIterable {
         case .nudgeOn: s.nudge(1)
         case .duplicate: s.useAnywhere(.duplicate)
         case .keyframe: s.toggleKey()
+        case .slip: s.slipping.toggle()
         case .insert: s.putPicked(.insert)
         case .overwrite: s.putPicked(.overwrite)
         case .over: s.putPicked(.over)
@@ -224,6 +229,7 @@ enum Act: String, CaseIterable {
         case .smaller: s.zoom.by(1 / 1.5)
         case .snap: s.snapping.toggle()
         case .close: s.closeGaps.toggle()
+        case .allKeys: s.allKeys.toggle()
         case .full: s.fullPicture.toggle()
         case .wholePicture: s.lens.reset()
         case .tabShots: s.tab = .shots
@@ -271,6 +277,8 @@ enum Keys {
             if let s = desk.session {
                 if s.fullPicture { s.fullPicture = false; return true }
                 if s.inPicture != nil { s.inPicture = nil; return true }
+                if !s.pickedKeys.isEmpty { s.pickedKeys = []; return true }
+                if s.slipping { s.slipping = false; return true }
                 if !s.picked.isEmpty { s.picked = []; return true }
                 if s.range != nil { s.range = nil; return true }
             }
@@ -281,6 +289,8 @@ enum Keys {
         // (with Cmd the menu takes it first, what isn't in the menu comes here)
         guard !typing, desk.session?.export == nil, desk.settings == nil else { return false }
         for s in Stroke.of(e) {
+            // (A goes back to the arrow in DaVinci)
+            if byStroke[s] == nil, s == Stroke("a"), let one = desk.session, one.slipping { one.slipping = false; return true }
             guard let c = byStroke[s] else { continue }
             guard c.isPossible else { return false }
             c.run()
@@ -433,7 +443,7 @@ enum Menus {
             plain(Act.cut.title, #selector(NSText.cut(_:)), "x"), plain(Act.copy.title, #selector(NSText.copy(_:)), "c"), plain(Act.paste.title, #selector(NSText.paste(_:)), "v"), line(),
             act(.delete), act(.deleteClose), act(.selectAll), line(), act(.find),
         ])
-        group(.cut, L("Clip", "Klip")) { [line(), act(.keyframe), act(.off, title: Desk.shared.session?.isPickedOff == true ? loc("Enable") : Tool.off.name)] }
+        group(.cut, L("Clip", "Klip")) { [line(), act(.slip), act(.keyframe), act(.off, title: Desk.shared.session?.isPickedOff == true ? loc("Enable") : Tool.off.name)] }
         group(.text)
         group(.frame)
         group(.look) { [line(), act(.copyStyle), act(.pasteStyle)] }
@@ -445,7 +455,7 @@ enum Menus {
             lm.addItem(i)
         }
         looks.submenu = lm
-        menu(L("View", "Zobrazení"), [act(.tabShots), act(.tabCaptions), act(.tabEffects), act(.tabMusic), line(), act(.fit), act(.bigger), act(.smaller), line(), act(.snap), act(.close), line(), looks, act(.full), act(.wholePicture),
+        menu(L("View", "Zobrazení"), [act(.tabShots), act(.tabCaptions), act(.tabEffects), act(.tabMusic), line(), act(.fit), act(.bigger), act(.smaller), line(), act(.snap), act(.close), act(.allKeys), line(), looks, act(.full), act(.wholePicture),
                                       plain(L("Full screen window", "Okno na celou obrazovku"), #selector(NSWindow.toggleFullScreen), "f", [.command, .control])])
         menu(L("Window", "Okno"), [plain(L("Minimize", "Minimalizovat"), #selector(NSWindow.performMiniaturize), Keys.table.values.contains { $0.contains(Stroke("cmd+m")) } ? "" : "m"), plain(L("Zoom", "Zvětšit"), #selector(NSWindow.performZoom)),
                                    plain(L("Close window", "Zavřít okno"), #selector(NSWindow.performClose), "w", [.command, .shift])])
