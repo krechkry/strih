@@ -40,45 +40,45 @@ extension Session {
 
     // MARK: Duplicate
 
-    /// The selected things once more: clips and sounds right after themselves, what lies over the video at the same
-    /// place in a row of its own.
+    /// The selected things once more, right after themselves on the same track, the rest of it makes room.
     func duplicate() {
-        let ids = picked, new = Dictionary(uniqueKeysWithValues: ids.map { ($0, UUID()) })
-        let ok = change(Tool.duplicate.name) { q in
+        guard let ids = free(picked), !ids.isEmpty else { return }
+        let stamp = UUID()
+        func new(_ id: UUID) -> UUID { .made(from: id.uuidString, "copy", stamp.uuidString) }
+        let ok = arrange(Tool.duplicate.name) { q in
             let some = q.clips.filter { ids.contains($0.id) && !$0.isGap }
             if let last = q.clips.lastIndex(where: { c in some.contains { $0.id == c.id } }) {
                 let copies = some.map { c -> Clip in
                     var n = c
-                    n.id = new[c.id]!
+                    n.id = new(c.id)
                     n.cut = nil
                     for k in n.keyframes.indices { n.keyframes[k].id = .made(from: n.id.uuidString, "key", String(k)) }
                     return n
                 }
-                q.clips.insert(contentsOf: copies, at: last + 1)
-                for c in some { q.joinStack(new[c.id]!, with: c.id) }
+                q.rippling { q in
+                    q.clips.insert(contentsOf: copies, at: last + 1)
+                    for c in some { q.joinStack(new(c.id), with: c.id) }
+                }
             }
-            for o in q.overlays where ids.contains(o.id) {
-                var n = o
-                n.id = new[o.id]!
-                for k in n.keys.indices { n.keys[k].id = .made(from: n.id.uuidString, "key", String(k)) }
-                q.placeNewOverlay(&n)
-                q.overlays.append(n)
-            }
+            let up = q.picture.lanes.flatMap { l, some in some.filter { if case .layer = $0 { ids.contains($0.id) } else { false } }.map { (lane: l, piece: $0) } }
+            if let end = up.map(\.piece.end).max() { q.paste(up, at: end, insert: true, copy: stamp) }
             for a in q.audio where ids.contains(a.id) {
                 var n = a
-                n.id = new[a.id]!
+                n.id = new(a.id)
+                n.lane = nil
                 n.start = a.end
                 q.audio.append(n)
             }
         }
-        if ok { picked = Set(new.values).intersection(p.ids.union(p.audio.map(\.id))) }
+        if ok { picked = Set(ids.map(new)).intersection(p.things) }
     }
 
     // MARK: Freeze
 
     /// The picture under the playhead held for two seconds, between the two halves of its clip.
     func freeze() {
-        guard let (c, start) = p.clip(at: stage.time), !c.isGap, !c.still else { return Desk.shared.say(L("Put the playhead on the moment of a clip you want to hold.", "Posuň playhead na okamžik klipu, který chceš zastavit."), bad: true) }
+        let now = stage.time, under = p.footage.first { picked.contains($0.clip.id) && now >= $0.start && now < $0.end } ?? p.clip(seenAt: now)
+        guard let c = under?.clip, let start = under?.start, !c.still else { return Desk.shared.say(L("Put the playhead on the moment of a clip you want to hold.", "Posuň playhead na okamžik klipu, který chceš zastavit."), bad: true) }
         let src = min(max(c.retime.source(atLocal: stage.time - start), c.inPoint), c.outPoint - 0.001)
         stage.pause()
         work(Tool.freeze.name) { [self] w in
@@ -93,9 +93,14 @@ extension Session {
             still.staticLook = c.look(atSource: src)
             (still.filter, still.fill, still.mask, still.key, still.crop, still.volume) = (c.filter, c.fill, c.mask, c.key, c.crop(atSource: src), 0)
             let made = still, id = still.id
-            guard change(Tool.freeze.name, { try $0.hold(made, in: c.id, at: src) }) else { return }
+            // on a higher track the rest of it makes room the same way
+            let ok = p.index(c.id) != nil ? change(Tool.freeze.name) { try $0.hold(made, in: c.id, at: src) } : arrange(Tool.freeze.name) { q in
+                guard let x = q.footage.first(where: { $0.clip.id == c.id }), let lane = q.overlayLanes[c.id] else { throw EditError(L("The clip is gone.", "Klip už tu není.")) }
+                q.bring([made], at: x.start + min(max(0, x.clip.retime.local(atSource: src)), x.clip.duration), lane: lane, insert: true)
+            }
+            guard ok else { return }
             picked = [id]
-            if let at = p.starts.first(where: { $0.clip.id == id })?.start { stage.seek(at) }
+            if let at = p.footage.first(where: { $0.clip.id == id })?.start { stage.seek(at) }
         }
     }
 
@@ -103,12 +108,12 @@ extension Session {
 
     /// The selected clips play backwards, or forwards again.
     func reverse() {
-        let some = p.clips.filter { picked.contains($0.id) && $0.canTurn }
+        let some = p.footage.map(\.clip).filter { picked.contains($0.id) && $0.canTurn }
         guard !some.isEmpty else { return }
         let back = some.filter { $0.reversed != nil }, on = some.filter { $0.reversed == nil }
         guard !on.isEmpty else {
             let ids = Set(back.map(\.id))
-            change(Tool.reverse.name) { q in for k in q.clips.indices where ids.contains(q.clips[k].id) { q.clips[k] = q.clips[k].unreversed() } }
+            change(Tool.reverse.name) { q in q.editClips(ids) { $0 = $0.unreversed() } }
             return
         }
         stage.pause()
@@ -124,13 +129,13 @@ extension Session {
                 before += own
             }
             change(Tool.reverse.name) { q in
-                for k in q.clips.indices {
-                    guard let t = turned[q.clips[k].id] else { continue }
+                try q.editClips(Set(turned.keys)) { c in
+                    guard let t = turned[c.id] else { return }
                     // (cut to another part or already turned while this was being made)
-                    guard q.clips[k].mediaFile == t.was.mediaFile, abs(q.clips[k].inPoint - t.was.inPoint) + abs(q.clips[k].outPoint - t.was.outPoint) < 0.001 else {
+                    guard c.mediaFile == t.was.mediaFile, abs(c.inPoint - t.was.inPoint) + abs(c.outPoint - t.was.outPoint) < 0.001 else {
                         throw EditError(L("The clip changed meanwhile. Try it once more.", "Klip se mezitím změnil. Zkus to ještě jednou."))
                     }
-                    q.clips[k] = q.clips[k].reversing(to: t.file, length: t.length)
+                    c = c.reversing(to: t.file, length: t.length)
                 }
             }
         }

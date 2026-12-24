@@ -95,7 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc func act(_ i: NSMenuItem) { (i.representedObject as? String).flatMap(Act.init)?.run() }
     func validateMenuItem(_ i: NSMenuItem) -> Bool {
-        guard let a = (i.representedObject as? String).flatMap(Act.init) else { return true }
+        guard let a = (i.representedObject as? String).flatMap(Act.init) else { return i.action.flatMap { Self.clippings[$0] }?.isPossible ?? true }
         i.state = a.isOn ? .on : .off
         if a == .undo { i.title = [a.title, Desk.shared.session?.undoName].compactMap { $0 }.joined(separator: ": ") }
         // plain keys belong to the text that is being written

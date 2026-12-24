@@ -88,18 +88,23 @@ final class Stage {
     private struct Key: Equatable {
         struct C: Equatable {
             var id: UUID, file: String, a: Double, b: Double, speed: Double, curve: [SpeedPoint]?, volume: Double, off: Bool, pitch: Bool
+            var at: Double, lane: Int, row: Int, still: Bool
             var cut: CutTransition?, fades: [Double], sound: String?, picture: String?, near: Bool, smooth: Bool, steps: FrameSteps?, here: Bool
         }
         struct V: Equatable { var id: UUID, kind: OverlayKind, start: Double, length: Double, speed: Double, volume: Double, off: Bool, curve: [SpeedPoint]?, picture: String?, steps: FrameSteps? }
         var clips: [C], layers: [V], sounds: [AudioItem], cleaned: [String?], stacks: [ClipStack], mix: AutoMixState?, size: CGSize
 
         init(_ p: Project, _ size: CGSize) {
-            clips = p.clips.map { c in
+            // a clip on a higher track is built from the same things
+            func made(_ c: Clip, _ at: Double = 0, _ lane: Int = 1, _ row: Int = 0) -> C {
                 C(id: c.id, file: c.mediaFile, a: c.inPoint, b: c.outPoint, speed: c.rate, curve: c.speedCurve, volume: c.volume, off: c.isOff, pitch: c.pitchCorrect,
-                  cut: c.cut, fades: [c.fadeIn, c.fadeOut], sound: SpeechCleanup.readyURL(c)?.lastPathComponent, picture: Proxies.ready(c.mediaFile)?.lastPathComponent,
+                  at: at, lane: lane, row: row, still: c.still, cut: c.cut, fades: [c.fadeIn, c.fadeOut], sound: SpeechCleanup.readyURL(c)?.lastPathComponent, picture: Proxies.ready(c.mediaFile)?.lastPathComponent,
                   near: c.needsNeighbours, smooth: c.smoothSlowMo, steps: c.fxs.steps, here: !MissingClip.isMissing(c))
             }
-            layers = p.overlays.filter { $0.kind.isVideo }.map { o in
+            clips = p.clips.map { made($0) }
+            let A = p.canvas.aspect, lanes = p.overlays.contains { $0.clip != nil } ? p.overlayLanes : [:]
+            for o in p.overlays where o.clip != nil { if let c = o.asClip(canvas: A) { clips.append(made(c, o.start, lanes[o.id] ?? 0, o.track ?? 0)) } }
+            layers = p.overlays.filter { $0.kind.isVideo && $0.clip == nil }.map { o in
                 V(id: o.id, kind: o.kind, start: o.start, length: o.duration, speed: o.speed, volume: o.volume, off: o.isOff, curve: o.speedCurve,
                   picture: o.kind.mediaFile.flatMap { Proxies.ready($0)?.lastPathComponent }, steps: o.shownFXs.steps)
             }
@@ -114,7 +119,8 @@ final class Stage {
     /// The shared drawing reads one project at a time from here.
     static func put(_ p: Project) {
         LookStore.shared.update(p.clips)
-        CutLive.shared.update(p.clips)
+        let up = p.overlays.filter { $0.clip?.clip.cut != nil }.compactMap { $0.asClip(canvas: p.canvas.aspect) }
+        CutLive.shared.update(p.clips + up)
         StackStore.shared.update(p)
         CaptionStore.shared.update(p.captionTracks)
         OverlayStore.shared.update(p)

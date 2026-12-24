@@ -1,0 +1,329 @@
+import AppKit
+import SwiftUI
+@testable import Bombocut
+
+// What the keys, the menus and the mouse do on the timeline. Every picture track works the same (see Tracks.swift).
+
+extension Project {
+    /// Everything that can be selected.
+    var things: Set<UUID> { ids.union(audio.map(\.id)).union(holes.map(\.id)) }
+    /// Empty places on any track.
+    var gaps: Set<UUID> { Set(clips.filter(\.isGap).map(\.id)).union(holes.map(\.id)) }
+
+    mutating func cue(_ id: UUID, _ change: (inout CaptionCue) -> Void) {
+        for k in captionTracks.indices { if let q = captionTracks[k].cues.firstIndex(where: { $0.id == id }) { change(&captionTracks[k].cues[q]); return } }
+    }
+}
+
+extension Session {
+    /// A change that says itself where everything lies. Captions stay on their words.
+    @discardableResult
+    func arrange(_ what: String, at: Double? = nil, _ body: @escaping (inout Project) throws -> Void) -> Bool {
+        change(what, at: at, settled: true) { q in
+            let was = q
+            try body(&q)
+            q.captionTracks = q.captions(q.captionTracks, since: was)
+        }
+    }
+
+    /// These without what lies on a locked track. nil: nothing is left, the person hears why.
+    func free(_ ids: Set<UUID>) -> Set<UUID>? {
+        let some = ids.subtracting(p.locked)
+        if some.isEmpty, !ids.isEmpty { sayLocked(); return nil }
+        return some
+    }
+    func sayLocked(_ track: String? = nil) {
+        Desk.shared.say(track.map { L("\($0) is locked. The lock is at the head of the track.", "Stopa \($0) je zamčená. Zámek je na jejím začátku.") } ?? L("The track is locked. The lock is at its head.", "Stopa je zamčená. Zámek je na jejím začátku."), bad: true)
+    }
+    /// What the hand means when nothing is selected: the clip that is seen under the playhead.
+    private var underHand: Set<UUID> { Set([p.clip(seenAt: stage.time)?.clip.id].compactMap { $0 }) }
+
+    // MARK: Footage onto the timeline
+
+    enum Put: Equatable {
+        case end, insert, overwrite, over
+        /// On this picture track (1 is V1), with room made for it or over what is there.
+        case track(Int, insert: Bool)
+    }
+    /// Footage onto the timeline: at the end, between (F9), over what is there (F10), on top of everything there (F12).
+    /// `sound`: the track for sounds, nil the first free one.
+    func put(_ new: [Shot], at t: Double, how: Put, sound: Int? = nil) {
+        let clips = new.filter { $0.kind != .sound }.map { $0.made() }, length = clips.reduce(0) { $0 + $1.duration }
+        let at = stage.grid(max(0, t))
+        let sounds = new.filter { $0.kind == .sound }.map { s in
+            var a = AudioItem(file: s.file, name: s.name, sourceDuration: s.length, start: at, duration: (s.to ?? s.length) - (s.from ?? 0))
+            a.inPoint = s.from ?? 0
+            return a
+        }
+        let onTop = how == .over
+        let lane: Int = if case .track(let n, _) = how { n } else if onTop { p.freeLane(at...(at + max(0.1, length))) } else { 1 }
+        if !clips.isEmpty, p.lockedLane(lane) { return sayLocked(Project.name(lane)) }
+        if !sounds.isEmpty, let sound, p.lockedLane(sound, sound: true) { return sayLocked(Project.name(sound, sound: true)) }
+        let shape = p.clips.isEmpty && p.overlays.isEmpty ? new.first { $0.kind != .sound }?.size : nil
+        let ok = arrange(L("Add footage", "Přidat záběr")) { q in
+            if let shape { q.canvas = Media.canvas(for: shape) }
+            switch how {
+            case .end: q.bring(clips, at: q.placedClips.last?.end ?? 0, lane: 1, insert: true)
+            case .insert: q.bring(clips, at: at, lane: 1, insert: true)
+            case .overwrite: q.bring(clips, at: at, lane: 1, insert: false)
+            case .over: q.bring(clips, at: at, lane: q.freeLane(at...(at + max(0.1, length))), insert: false)
+            case .track(let n, let insert): q.bring(clips, at: at, lane: n, insert: insert)
+            }
+            // music as long as the video, not the other way round
+            let end = q.duration
+            q.bringSounds(sounds.map { a in var a = a; if end > a.start + 1 { a.duration = min(a.duration, end - a.start) }; return a }, lane: sound)
+        }
+        // one is ready to be worked on; several aren't selected, or the first one that is dragged would take all along
+        if ok { picked = new.count == 1 ? Set(clips.map(\.id) + sounds.map(\.id)) : [] }
+    }
+
+    // MARK: Cutting
+
+    func split() {
+        let t = stage.time, who = picked
+        // a line of the captions that is selected breaks there, the video doesn't
+        if kind == .words, let q = captions?.cues.first(where: { who.contains($0.id) }) {
+            guard t > q.start + 0.05, t < q.end - 0.05 else { return Desk.shared.say(L("Put the playhead inside the caption.", "Posuň playhead do titulku."), bad: true) }
+            words(L("Break a line", "Rozdělit titulek")) { $0.splitCue(q.id, at: t) }
+            return
+        }
+        split(who, at: t)
+    }
+    func split(_ who: Set<UUID>, at t: Double) {
+        guard let who = free(who) else { return }
+        arrange(L("Cut", "Rozdělit")) { try $0.split(who, at: t) }
+    }
+
+    /// `close` nil: by the switch.
+    func removePicked(close: Bool? = nil) {
+        if let range, picked.isEmpty { return removeRange(range, close: close) }
+        guard let ids = free(picked), !ids.isEmpty else { return }
+        let c = close ?? closeGaps, first = p.picture.all.filter { ids.contains($0.id) }.map(\.start).min()
+        arrange(L("Delete", "Smazat"), at: c ? first.map { min($0, stage.time) } : nil) { $0.takeOut(ids, close: c) }
+        picked = []
+    }
+
+    func removeRange(_ r: ClosedRange<Double>, close: Bool? = nil) {
+        let c = close ?? closeGaps
+        arrange(L("Delete a part", "Smazat úsek"), at: r.lowerBound) { $0.takeOut(r, close: c) }
+        range = nil
+    }
+
+    /// The edge of the selected things (or of the clip that is seen) comes to the playhead.
+    func trimHere(leading: Bool) {
+        let t = stage.time, close = closeGaps
+        func under(_ a: Double, _ b: Double) -> Bool { t > a + 0.05 && t < b - 0.05 }
+        func pieces(_ ids: Set<UUID>) -> [(id: UUID, start: Double, length: Double)] {
+            p.picture.all.filter { ids.contains($0.id) && under($0.start, $0.end) }.map { ($0.id, $0.start, leading ? $0.end - t : t - $0.start) }
+        }
+        guard let mine = free(picked) else { return }
+        var some = pieces(mine)
+        let sounds = p.audio.filter { mine.contains($0.id) && under($0.start, $0.end) }.map { ($0.id, leading ? $0.end - t : t - $0.start) }
+        if some.isEmpty, sounds.isEmpty { guard let u = free(underHand) else { return }; some = pieces(u) }
+        guard !some.isEmpty || !sounds.isEmpty else { return }
+        let all = some, start = all.map(\.start).min()
+        arrange(L("Trim", "Zkrátit"), at: leading && close ? start ?? t : t) { q in
+            for x in all { q.pull(x.id, leading: leading, toLength: x.length, close: close) }
+            for x in sounds { q.pullSound(x.0, leading: leading, toLength: x.1) }
+        }
+    }
+
+    // MARK: Moving
+
+    func nudge(_ frames: Int) {
+        guard !picked.isEmpty else { return stage.step(frames) }
+        guard let ids = free(picked) else { return }
+        let d = Double(frames) * stage.frame
+        arrange(L("Move", "Posunout")) { $0.carry(all: ids, by: d) }
+    }
+
+    /// Selected things a track up or down.
+    func shift(_ up: Int) {
+        guard let ids = free(picked.isEmpty ? underHand : picked), !ids.isEmpty else { return }
+        carry(ids, by: 0, up: up, down: -up)
+    }
+
+    /// Things moved by the hand or the keys, with `copy` the originals stay.
+    func carry(_ ids: Set<UUID>, by d: Double, up: Int = 0, down: Int = 0, copy: Bool = false) {
+        let was = p, pics = was.picture.lanes.filter { $0.value.contains { ids.contains($0.id) } }.keys
+        if let l = pics.map({ $0 + up }).first(where: { was.lockedLane(max(1, $0)) }) { return sayLocked(Project.name(max(1, l))) }
+        let low = was.soundLanes.filter { ids.contains($0.key) }.values
+        if let l = low.map({ $0 + down }).first(where: { was.lockedLane(max(1, $0), sound: true) }) { return sayLocked(Project.name(max(1, l), sound: true)) }
+        // the highest thing alone on its track goes no higher, there would only be an empty track under it
+        let stamp = copy ? UUID() : nil, close = closeGaps
+        let what = copy ? L("Copy on the timeline", "Kopie na timeline") : up == 0 && down == 0 ? L("Move", "Posunout") : L("To another track", "Na jinou stopu")
+        guard arrange(what, { $0.carry(all: ids, by: d, up: up, down: down, copy: stamp, close: close && !copy) }) else { return }
+        moved(ids, stamp, was)
+    }
+    func tuck(_ ids: Set<UUID>, after prev: UUID?, before next: UUID?, on lane: Int, up: Int, copy: Bool) {
+        let was = p, stamp = copy ? UUID() : nil
+        if was.lockedLane(lane) { return sayLocked(Project.name(lane)) }
+        guard arrange(copy ? L("Copy on the timeline", "Kopie na timeline") : L("Move the clip", "Přesunout klip"), { $0.tuck(ids, after: prev, before: next, on: lane, up: up, copy: stamp) }) else { return }
+        moved(ids, stamp, was)
+    }
+    private func moved(_ ids: Set<UUID>, _ stamp: UUID?, _ was: Project) {
+        if let stamp { picked = Set(ids.map { .made(from: $0.uuidString, "copy", stamp.uuidString) }).intersection(p.things) }
+        // the one thing that can't go along
+        let out = was.stacks.contains { k in k.clipIDs.contains { ids.contains($0) } && k.clipIDs.contains { id in ids.contains(id) && !p.stacks.contains { $0.clipIDs.contains(id) } } }
+        if out, stamp == nil { Desk.shared.say(L("The clip is out of its Stack: what the Stack did to it stays with the rest of the Stack.", "Klip je venku ze Stacku: co s ním dělal celý Stack, zůstalo na zbytku Stacku.")) }
+    }
+
+    func jump(_ d: Int) {
+        let e = stage.frame / 2, t = stage.time
+        let cuts = (p.cutTimes + p.picture.all.flatMap { [$0.start, $0.end] }).sorted()
+        stage.pause()
+        if let to = d > 0 ? cuts.first(where: { $0 > t + e }) : cuts.last(where: { $0 < t - e }) { stage.seek(to) }
+    }
+
+    func mark(start: Bool) {
+        let t = stage.time, end = p.duration
+        let a = start ? t : min(range?.lowerBound ?? 0, t), b = start ? max(range?.upperBound ?? end, t) : t
+        range = b - a > 0.05 ? a...b : nil
+    }
+
+    func pickAll() { picked = Set(p.picture.all.map(\.id) + p.audio.map(\.id)).subtracting(p.locked) }
+
+    // MARK: Copies
+
+    /// Things taken from the timeline, for another place or another project.
+    struct Clipping {
+        var pieces: [(lane: Int, piece: Piece)], sounds: [AudioItem], start: Double
+    }
+    static var clipping: Clipping?
+
+    @discardableResult
+    func copyPicked() -> Bool {
+        let pic = p.picture, lane = p.soundLanes
+        let some = pic.lanes.flatMap { l, some in some.filter { picked.contains($0.id) }.map { (lane: l, piece: $0) } }
+        let sounds = p.audio.filter { picked.contains($0.id) }.map { a in var a = a; a.lane = lane[a.id]; return a }
+        guard let first = (some.map(\.piece.start) + sounds.map(\.start)).min() else { return false }
+        Session.clipping = Clipping(pieces: some, sounds: sounds, start: first)
+        return true
+    }
+    func cutPicked() { if copyPicked() { removePicked() } }
+
+    /// At the playhead, everything on the track it came from. The playhead goes behind it, so it can be pasted again.
+    func paste() {
+        guard let c = Session.clipping else { return }
+        let t = stage.time, stamp = UUID(), insert = closeGaps
+        if let l = c.pieces.map(\.lane).first(where: { p.lockedLane($0) }) { return sayLocked(Project.name(l)) }
+        if let l = c.sounds.compactMap(\.lane).first(where: { p.lockedLane($0, sound: true) }) { return sayLocked(Project.name(l, sound: true)) }
+        let from = c.pieces.map(\.piece.start).min() ?? c.start
+        let sounds = c.sounds.map { a in var n = a; n.id = .made(from: a.id.uuidString, "copy", stamp.uuidString); n.start = max(0, t + a.start - c.start); return n }
+        let end = t + max(c.pieces.map(\.piece.end).max() ?? 0, c.sounds.map(\.end).max() ?? 0) - c.start
+        let ok = arrange(L("Paste", "Vložit")) { q in
+            if !c.pieces.isEmpty { q.paste(c.pieces, at: t + from - c.start, insert: insert, copy: stamp) }
+            for a in sounds { q.bringSounds([a], lane: a.lane) }
+        }
+        guard ok else { return }
+        picked = Set(c.pieces.map { .made(from: $0.piece.id.uuidString, "copy", stamp.uuidString) } + sounds.map(\.id)).intersection(p.things)
+        stage.seek(end)
+    }
+
+    /// The selected clips once more, on a free track above and at the same moment.
+    func copyOver() {
+        let some = p.footage.filter { picked.contains($0.clip.id) }
+        guard !some.isEmpty else { return }
+        let new = some.map { x in var c = x.clip; c.id = UUID(); c.volume = 0; return Project.Placed(clip: c, start: x.start) }   // (the same sound twice would only be louder)
+        if arrange(Tool.copyOver.name, { q in for x in new { q.bring([x.clip], at: x.start, lane: q.freeLane(x.start...x.end), insert: false) } }) { picked = Set(new.map(\.clip.id)) }
+    }
+
+    // MARK: On and off, the sound on its own
+
+    func toggleOff() {
+        guard let ids = free(picked.isEmpty ? underHand : picked), !ids.isEmpty else { return }
+        let on = p.clips.contains { ids.contains($0.id) && !$0.isOff } || p.overlays.contains { ids.contains($0.id) && !$0.isOff } || p.audio.contains { ids.contains($0.id) && !$0.isOff }
+            || p.captionTracks.contains { $0.cues.contains { ids.contains($0.id) && $0.disabled != true } }
+        let v: Bool? = on ? true : nil
+        change(on ? L("Switch off", "Vypnout") : L("Switch on", "Zapnout"), settled: true) { q in
+            for k in q.clips.indices where ids.contains(q.clips[k].id) && !q.clips[k].isGap { q.clips[k].disabled = v }
+            for k in q.overlays.indices where ids.contains(q.overlays[k].id) { q.overlays[k].disabled = v }
+            for k in q.audio.indices where ids.contains(q.audio[k].id) { q.audio[k].disabled = v }
+            for id in ids { q.cue(id) { $0.disabled = v } }
+        }
+    }
+
+    /// The sound of a clip as a thing of its own under it.
+    func splitSound(_ id: UUID) {
+        guard let x = p.footage.first(where: { $0.clip.id == id }), free([id]) != nil else { return }
+        let c = x.clip, start = x.start
+        guard !c.hasCurve else { return Desk.shared.say(L("The clip has a speed curve, its sound stays with it.", "Klip má rychlostní křivku, zvuk zůstane v něm."), bad: true) }
+        change(L("Sound on its own", "Oddělit zvuk"), settled: true) { q in
+            guard q.clipAnywhere(id) != nil else { return }
+            var a = AudioItem(file: c.mediaFile, name: Files.name(c.mediaFile), sourceDuration: c.sourceDuration, start: start, duration: c.duration)
+            a.id = .made(from: id.uuidString, "sound")
+            a.inPoint = c.inPoint
+            a.speed = c.rate
+            a.volume = c.volume
+            a.speech = c.speech
+            q.audio.append(a)
+            q.editClips([id]) { $0.volume = 0 }
+        }
+    }
+
+    // MARK: The look from one clip to others
+
+    @MainActor static var copied: Looks?
+
+    func copyLook() {
+        guard let l = p.looks(picked).first ?? p.looks(underHand).first else { return }
+        Session.copied = l
+        Desk.shared.say(L("The look is copied. Select clips and paste it.", "Vzhled je zkopírovaný. Vyber klipy a vlož ho."))
+    }
+    func pasteLook() {
+        guard let from = Session.copied, let ids = free(picked.isEmpty ? underHand : picked) else { return }
+        change(L("Paste the look", "Vložit vzhled"), settled: true) { q in q.eachLook(ids) { ($0.effects, $0.filter, $0.fxs, $0.opacity) = (from.effects, from.filter, from.fxs, from.opacity) } }
+    }
+
+    // MARK: The heads of the tracks
+
+    func flip(_ w: Project.Switch, _ track: String) {
+        let on = p.isOn(w, track)
+        let what = switch w {
+        case .hidden: on ? L("Show track \(track)", "Ukázat stopu \(track)") : L("Hide track \(track)", "Skrýt stopu \(track)")
+        case .silent: on ? L("Sound of track \(track) on", "Zapnout zvuk stopy \(track)") : L("Sound of track \(track) off", "Ztlumit stopu \(track)")
+        case .alone: on ? L("All tracks play", "Hrají všechny stopy") : L("Only track \(track) plays", "Hraje jen stopa \(track)")
+        case .locked: on ? L("Unlock track \(track)", "Odemknout stopu \(track)") : L("Lock track \(track)", "Zamknout stopu \(track)")
+        }
+        if change(what, settled: true, { $0.flip(w, track) }) { picked.subtract(p.locked) }
+    }
+
+    // MARK: The menu of the right button
+
+    func menu(for id: UUID?, at t: Double) -> NSMenu {
+        let m = NSMenu()
+        func add(_ a: Act) { let i = ClosureItem(a.title) { a.run() }; i.can = { a.isPossible }; m.addItem(i) }
+        func add(_ title: String, _ go: @escaping () -> Void) { m.addItem(ClosureItem(title, go)) }
+        let line = { m.addItem(.separator()) }
+        guard let id else {
+            add(.paste); add(.selectAll); add(.fit); line(); add(.snap); add(.close)
+            return m
+        }
+        if p.gaps.contains(id) { add(L("Close the gap", "Zavřít mezeru")) { [self] in picked = [id]; removePicked(close: true) }; add(.paste); return m }
+        let clip = p.clipAnywhere(id), layer = p.overlays.first { $0.id == id }
+        if clip != nil || layer != nil || p.audio.contains(where: { $0.id == id }) {
+            add(L("Cut here", "Rozdělit tady")) { [self] in split([id], at: t) }
+            add(.duplicate)
+            if let clip, clip.canTurn {
+                add(Tool.freeze.name) { [self] in picked = [id]; stage.seek(t); freeze() }
+                add(clip.reversed == nil ? Tool.reverse.name : loc("Forward")) { [self] in picked = [id]; reverse() }
+            }
+            add(.off)
+            if let clip, !clip.still, clip.volume > 0, clip.reversed == nil { add(L("Sound on its own", "Oddělit zvuk")) { [self] in splitSound(id) } }
+            line()
+            add(.cut); add(.copy); add(.paste)
+            add(.trackUp); add(.trackDown)
+            line()
+        }
+        if clip != nil || layer?.isMedia == true { add(.copyStyle); add(.pasteStyle); line() }
+        add(.delete)
+        if clip != nil || layer != nil {
+            if closeGaps { add(L("Delete and leave a gap", "Smazat a nechat mezeru")) { [self] in removePicked(close: false) } } else { add(.deleteClose) }
+        }
+        if let f = clip?.mediaFile ?? layer?.kind.mediaFile {
+            line()
+            add(L("Show in Finder", "Ukázat ve Finderu")) { NSWorkspace.shared.activateFileViewerSelecting([Paths.mediaURL(f).resolvingSymlinksInPath()]) }
+        }
+        return m
+    }
+}

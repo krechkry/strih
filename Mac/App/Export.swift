@@ -266,7 +266,7 @@ struct ExportCard: View {
 
 extension Session {
     func openExport() {
-        guard export == nil, p.clips.contains(where: { !$0.isGap && !$0.isOff }) else { return }
+        guard export == nil, p.footage.contains(where: { !$0.clip.isOff }) || p.overlays.contains(where: { !$0.isOff }) else { return }
         stage.pause()
         fullPicture = false
         export = ExportJob(p.name)

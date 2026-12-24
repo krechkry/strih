@@ -23,6 +23,17 @@ enum Piece: Equatable {
     func at(_ t: Double) -> Piece { var p = self; p.start = t; return p }
     func named(_ id: UUID) -> Piece { switch self { case .clip(var c, let t): c.id = id; return .clip(c, at: t); case .layer(var o): o.id = id; return .layer(o) } }
 
+    /// Out of its Stack: a copy is a clip of its own.
+    var alone: Piece {
+        guard case .clip(var c, let t) = self else { return self }
+        if abs(c.outerSpeed - 1) > 1e-9 {
+            if c.hasCurve { c.speedCurve = c.speedCurve?.map { SpeedPoint(t: $0.t, v: $0.v * c.outerSpeed) } } else { c.speed = c.rate }
+            c.outerSpeed = 1
+        }
+        c.stackBlur = 0
+        return .clip(c, at: t)
+    }
+
     /// The clip it is, wherever it lies. nil: a title, a picture, a sticker, or a video only the layers can show.
     func clip(_ canvas: Double) -> Clip? { switch self { case .clip(let c, _): c; case .layer(let o): o.asClip(canvas: canvas) } }
     /// The transition into it.
@@ -379,25 +390,63 @@ extension Project {
 
     private func put(_ some: [(Int, Piece)], _ copy: UUID?, into pic: inout Board) {
         for (l, p) in some { pic.lanes[l] = Board.carved(pic.lanes[l] ?? [], p.start...p.end, canvas.aspect) }
-        for (l, p) in some { pic.lanes[l, default: []].append(copy.map { p.named(.made(from: p.id.uuidString, "copy", $0.uuidString)) } ?? p) }
+        for (l, p) in some { pic.lanes[l, default: []].append(copy.map { p.alone.named(.made(from: p.id.uuidString, "copy", $0.uuidString)) } ?? p) }
     }
 
-    /// With gaps closed: things go between the others on their new track, before `next` (nil: to its end).
-    mutating func tuck(_ ids: Set<UUID>, before next: UUID?, on lane: Int, up: Int, copy: UUID? = nil) {
+    /// Room for `length` seconds on these tracks from `t` on. On V1 what lies over the footage goes with it.
+    private mutating func room(at t: Double, _ length: Double, on lanes: Set<Int>) -> Board {
+        if lanes.contains(1) { rippling { $0.setPlaced($0.opened(at: t, length)) }; return picture }
+        var pic = picture
+        for l in lanes { pic.lanes[l] = Board.opened(pic.lanes[l] ?? [], at: t, length, canvas.aspect) }
+        return pic
+    }
+
+    /// With gaps closed: things go between the others on their new track, after `prev` or before `next` (nil both: to
+    /// its end).
+    mutating func tuck(_ ids: Set<UUID>, after prev: UUID? = nil, before next: UUID?, on lane: Int, up: Int, copy: UUID? = nil) {
         let was = picture
         let mine = was.lanes.flatMap { l, some in some.filter { ids.contains($0.id) }.map { (lane: l, piece: $0) } }
-        guard let from = mine.map(\.piece.start).min(), let to = mine.map(\.piece.end).max(), let low = mine.map(\.lane).min(), next.map({ !ids.contains($0) }) ?? true else { return }
+        guard let from = mine.map(\.piece.start).min(), let to = mine.map(\.piece.end).max(), let low = mine.map(\.lane).min(),
+              copy != nil || ![prev, next].contains(where: { $0.map(ids.contains) ?? false }) else { return }
         let u = max(up, 1 - low)
-        if copy == nil, u == 0, mine.allSatisfy({ if case .clip = $0.piece { true } else { false } }) { return rippling { $0.reorder(ids, before: next) } }
+        if copy == nil, u == 0, mine.allSatisfy({ if case .clip = $0.piece { true } else { false } }) {
+            let rest = clips.filter { !ids.contains($0.id) }
+            let to = prev.flatMap { p in rest.firstIndex { $0.id == p } }.map { $0 + 1 < rest.count ? rest[$0 + 1].id : nil } ?? next
+            return rippling { $0.reorder(ids, before: to) }
+        }
         if copy == nil { takeOut(ids, close: true) }
         let some = picture.lanes[lane] ?? []
-        let t = next.flatMap { n in some.first { $0.id == n }?.start } ?? some.map(\.end).max() ?? 0
-        let lanes = Set(mine.map { $0.lane + u })
-        if lanes.contains(1) { rippling { $0.setPlaced($0.opened(at: t, to - from)) } }
-        var pic = picture
-        if !lanes.contains(1) { for l in lanes { pic.lanes[l] = Board.opened(pic.lanes[l] ?? [], at: t, to - from, canvas.aspect) } }
+        let t = prev.flatMap { n in some.first { $0.id == n }?.end } ?? next.flatMap { n in some.first { $0.id == n }?.start } ?? some.map(\.end).max() ?? 0
+        var pic = room(at: t, to - from, on: Set(mine.map { $0.lane + u }))
         put(mine.map { ($0.lane + u, $0.piece.at(t + $0.piece.start - from)) }, copy, into: &pic)
         lay(pic, was: was)
+    }
+
+    /// Copied things put down at `t`, every one on the track it came from. `insert`: the rest makes room.
+    mutating func paste(_ some: [(lane: Int, piece: Piece)], at t: Double, insert: Bool, copy: UUID) {
+        guard let from = some.map(\.piece.start).min(), let to = some.map(\.piece.end).max() else { return }
+        var pic = insert ? room(at: t, to - from, on: Set(some.map(\.lane))) : picture
+        put(some.map { ($0.lane, $0.piece.at(t + $0.piece.start - from)) }, copy, into: &pic)
+        lay(pic)
+    }
+
+    /// Everything selected, of any kind: pictures `up` tracks, sounds `down`, captions only along.
+    mutating func carry(all ids: Set<UUID>, by dt: Double, up: Int = 0, down: Int = 0, copy: UUID? = nil, close: Bool = false) {
+        let pics = picture.all.filter { ids.contains($0.id) }, sounds = audio.filter { ids.contains($0.id) }, cues = captionTracks.flatMap(\.cues).filter { ids.contains($0.id) }
+        // together they go no further back than the first of them can
+        guard let first = (pics.map(\.start) + sounds.map(\.start) + cues.map(\.start)).min() else { return }
+        let d = max(dt, -first)
+        if !pics.isEmpty { carry(Set(pics.map(\.id)), by: d, up: up, copy: copy, close: close) }
+        if !sounds.isEmpty { carrySounds(Set(sounds.map(\.id)), by: d, down: down, copy: copy) }
+        guard !cues.isEmpty, abs(d) > 1e-6 else { return }
+        for k in captionTracks.indices {
+            let mine = captionTracks[k].cues.filter { ids.contains($0.id) }
+            guard !mine.isEmpty else { continue }
+            if let copy {
+                captionTracks[k].cues += mine.map { q in var n = q; n.id = .made(from: q.id.uuidString, "copy", copy.uuidString); n.shift(d); return n }
+            } else { for n in captionTracks[k].cues.indices where ids.contains(captionTracks[k].cues[n].id) { captionTracks[k].cues[n].shift(d) } }
+            captionTracks[k].cues.sort { $0.start < $1.start }
+        }
     }
 
     /// The clips put before another one (nil: to the end), the rest makes room.
@@ -419,9 +468,7 @@ extension Project {
     mutating func bring(_ new: [Clip], at t: Double, lane: Int, insert: Bool) {
         let t = max(0, t), length = new.reduce(0) { $0 + $1.duration }
         guard length > Self.gapMin else { return }
-        if insert, lane == 1 { rippling { $0.setPlaced($0.opened(at: t, length)) } }
-        var pic = picture
-        if insert, lane > 1 { pic.lanes[lane] = Board.opened(pic.lanes[lane] ?? [], at: t, length, canvas.aspect) }
+        var pic = insert ? room(at: t, length, on: [lane]) : picture
         var at = t, some: [(Int, Piece)] = []
         for var c in new { c.cut = nil; some.append((lane, .clip(c, at: at))); at += c.duration }
         put(some, nil, into: &pic)
@@ -460,7 +507,43 @@ extension Project {
         }
     }
 
+    /// The clip that is seen at a time: the highest one there.
+    func clip(seenAt t: Double) -> Placed? {
+        let lane = overlayLanes
+        return footage.filter { t >= $0.start - Self.gapMin / 2 && t < $0.end - Self.gapMin / 2 }.max { (lane[$0.clip.id] ?? 1) < (lane[$1.clip.id] ?? 1) }
+    }
+
+    /// Two clips next to each other on a track, where a transition can be. `id`: the second one.
+    struct Joint { var id: UUID; var lane: Int; var time: Double; var cut: CutTransition?; var before: Clip; var after: Clip }
+    var joints: [Joint] {
+        let A = canvas.aspect
+        return picture.lanes.sorted { $0.key < $1.key }.flatMap { l, some in
+            zip(some, some.dropFirst()).compactMap { a, b in
+                guard b.start <= a.end + Self.gapMin, let x = a.clip(A), let y = b.clip(A) else { return nil }
+                return Joint(id: b.id, lane: l, time: (max(b.start, min(a.end, b.end)) + b.start) / 2, cut: b.cut, before: x, after: y)
+            }
+        }
+    }
+
+    /// Slower or faster on any track, what comes after on the same track follows.
+    mutating func setSpeed(_ ids: [UUID], _ v: Double) throws {
+        for id in ids {
+            if index(id) != nil { try apply(.speed(clip: id, to: v)) } else { editClips([id]) { $0.speed = min(max(v, 0.1), 100); $0.speedCurve = nil } }
+        }
+    }
+    mutating func setCut(_ id: UUID, _ c: CutTransition?) throws {
+        if index(id) != nil { try apply(.transition(clip: id, c)) } else { editClips([id]) { $0.cut = c } }
+    }
+
     // MARK: Sounds
+
+    /// New sounds. `lane` nil: the first track that is free there.
+    mutating func bringSounds(_ new: [AudioItem], lane: Int? = nil) {
+        guard let lane else { audio += new; return }
+        let now = soundLanes
+        for k in audio.indices { audio[k].lane = now[audio[k].id] }
+        putSounds(new.map { var a = $0; a.lane = lane; return a })
+    }
 
     /// Which sound track every sound lies on, from A1 down: its own when it is free there, the others the first free.
     var soundLanes: [UUID: Int] {

@@ -120,7 +120,7 @@ struct MusicPanel: View {
                     }.padding(.horizontal, 8).padding(.bottom, 10)
                 }
             }
-            if s.p.audio.contains(where: { !$0.isOff }) || s.p.clips.count > 1 { LevelBar(s: s) }
+            if s.p.audio.contains(where: { !$0.isOff }) || s.p.footage.count > 1 { LevelBar(s: s) }
         }
         .task { await getList() }
         .onDisappear { Listen.shared.stop() }
@@ -204,10 +204,10 @@ enum PanelDrag: String, CaseIterable {
 }
 
 extension Session {
-    func add(_ item: LibraryItem, at: Double? = nil) {
+    func add(_ item: LibraryItem, at: Double? = nil, lane: Int? = nil) {
         Listen.shared.stop()
         Task {
-            do { try await addSound(try await SoundLibrary.shared.whole(item), name: item.displayTitle, music: item.isMusic, at: at) }
+            do { try await addSound(try await SoundLibrary.shared.whole(item), name: item.displayTitle, music: item.isMusic, at: at, lane: lane) }
             catch { Desk.shared.say(inWords(error), bad: true) }
         }
     }
@@ -221,7 +221,7 @@ extension Session {
     }
 
     /// Music goes under the whole video, a sound to the playhead. `music` nil: by its length.
-    func addSound(_ u: URL, name: String, music: Bool?, at: Double? = nil) async throws {
+    func addSound(_ u: URL, name: String, music: Bool?, at: Double? = nil, lane: Int? = nil) async throws {
         let file = try await Files.bring(u)
         Files.note(file, name: name)
         let asset = AVURLAsset(url: Paths.mediaURL(file))
@@ -235,9 +235,9 @@ extension Session {
             a.fadeOut = min(2, a.duration / 4)
         }
         // music under someone who talks starts quieter, "Level the sound" does the rest
-        if music, p.clips.contains(where: { !$0.isOff && !$0.still && $0.volume > 0.01 }) { a.volume = 0.35 }
+        if music, p.footage.contains(where: { !$0.clip.isOff && !$0.clip.still && $0.clip.volume > 0.01 }) { a.volume = 0.35 }
         let new = a
-        if change(music ? L("Add music", "Přidat hudbu") : L("Add a sound", "Přidat zvuk"), { $0.audio.append(new) }) { picked = [new.id] }
+        if change(music ? L("Add music", "Přidat hudbu") : L("Add a sound", "Přidat zvuk"), { $0.bringSounds([new], lane: lane) }) { picked = [new.id] }
     }
 
     /// Listens to everything and sets the volumes: voices level and on top, music down under them.

@@ -188,7 +188,7 @@ enum SelfDrive {
     }
 
     /// "120 300" a point from the top left, "@Text" the thing with this text, "clip 2 0.5" half way through the second
-    /// clip, "edge 2 start", "cut 2", "time 3.5" on the ruler, "track 3.5 over" above the video.
+    /// clip, "edge 2 start", "cut 2", "time 3.5" on the ruler, "V 2 3.5" on a track, "track 3.5 over" above the highest one.
     private static func at(_ t: String) throws -> CGPoint {
         if t.hasPrefix("@") {
             let name = String(t.dropFirst())
@@ -213,18 +213,22 @@ enum SelfDrive {
         guard let s = Desk.shared.session, let v = s.zoom.view else { throw EditError("no timeline") }
         let o = v.convert(CGPoint.zero, to: w.contentView), top = CGPoint(x: o.x, y: w.contentView!.isFlipped ? o.y : w.contentView!.bounds.height - o.y)
         func spot(_ time: Double, _ y: CGFloat, _ dx: CGFloat = 0) -> CGPoint { CGPoint(x: top.x + TimelineView.head + CGFloat(time * v.px) - v.ox + dx, y: top.y + y) }
-        let video = v.rows.first { $0.kind == .video }!
-        let clips = v.items.filter { $0.kind == .video }
+        let video = v.rows.first { $0.kind == .pic(1) }!, highest = v.rows.first { $0.kind.isPic }!, lowest = v.rows.last!
+        let clips = v.items.filter { $0.kind == .pic(1) }.sorted { $0.start < $1.start }
         switch first {
         case "clip": let i = clips[Int(n[0]) - 1]; return spot(i.start + (i.end - i.start) * (n.count > 1 ? n[1] : 0.5), video.y + 30)
         case "edge": let i = clips[Int(n[0]) - 1]; return w0[2] == "start" ? spot(i.start, video.y + 30, 5) : spot(i.end, video.y + 30, -5)
         case "cut": return spot(clips[Int(n[0]) - 1].end, video.y + 30)
         case "time": return spot(n[0], 12)
         case "track":
-            let y: CGFloat = switch w0.last { case "over": video.y - 20; case "under": video.y + video.h + 24; default: video.y + 30 }
+            let y: CGFloat = switch w0.last { case "over": highest.y - 20; case "under": lowest.y + lowest.h + 14; default: video.y + 30 }
             return spot(n[0], y)
+        case "V", "A":   // "V 2 3.5": the track V2 at 3.5 s
+            let kind: TimelineView.Kind = first == "V" ? .pic(Int(n[0])) : .sound(Int(n[0]))
+            guard let r = v.rows.first(where: { $0.kind == kind }) else { throw EditError("no such track: \(t)") }
+            return spot(n[1], r.y + r.h * 0.6)
         case "item":   // the n-th thing on the k-th row
-            let row = v.items.filter { $0.row == Int(n[0]) - 1 }.sorted { $0.start < $1.start }, i = row[Int(n[1]) - 1]
+            let row = v.items.filter { $0.row == Int(n[0]) - 1 && !$0.isGap }.sorted { $0.start < $1.start }, i = row[Int(n[1]) - 1]
             return spot(i.start + (i.end - i.start) * (n.count > 2 ? n[2] : 0.5), v.rows[i.row].y + v.rows[i.row].h / 2, w0.contains("start") ? 4 : w0.contains("end") ? -4 : 0)
         default: throw EditError("no such place: \(t)")
         }

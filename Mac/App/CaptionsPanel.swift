@@ -33,9 +33,9 @@ struct CaptionsPanel: View {
             Text(L("Captions from what is said", "Titulky z toho, co kdo říká")).font(.head)
             Text(L("Your Mac listens and writes them. Nothing leaves it.", "Tvůj Mac to poslechne a napíše. Nic nikam neodesílá.")).font(.body13).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
             LanguageRow(s: s)
-            Button(L("Make captions", "Udělat titulky")) { s.words.begin(s) }.buttonStyle(Main(big: true, wide: true)).disabled(s.p.clips.isEmpty && s.p.audio.isEmpty)
+            Button(L("Make captions", "Udělat titulky")) { s.words.begin(s) }.buttonStyle(Main(big: true, wide: true)).disabled(s.p.footage.isEmpty && s.p.audio.isEmpty)
             HStack(spacing: 8) {
-                Button(L("Write a line", "Napsat vlastní")) { s.writeLine() }.buttonStyle(Plain()).disabled(s.p.clips.isEmpty)
+                Button(L("Write a line", "Napsat vlastní")) { s.writeLine() }.buttonStyle(Plain()).disabled(s.p.duration < 0.1)
                 Button(L("Load SRT…", "Nahrát SRT…")) { s.loadSRT() }.buttonStyle(Plain())
             }
         }.padding(16)

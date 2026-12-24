@@ -8,8 +8,8 @@ enum Act: String, CaseIterable {
     // the project
     case new, open, add, export, projects
     // editing
-    case undo, redo, split, delete, deleteClose, selectAll, copyStyle, pasteStyle
-    case trimStart, trimEnd, trimStart2, trimEnd2, nudgeBack, nudgeOn, duplicate, insert, overwrite, over, off, text
+    case undo, redo, cut, copy, paste, split, delete, deleteClose, selectAll, copyStyle, pasteStyle
+    case trimStart, trimEnd, trimStart2, trimEnd2, nudgeBack, nudgeOn, trackUp, trackDown, duplicate, insert, overwrite, over, off, text
     // playing
     case play, back, stop, forth, stepBack, stepOn, cutBack, cutOn, toStart, toEnd, markIn, markOut, markNone
     // the view
@@ -21,8 +21,8 @@ enum Act: String, CaseIterable {
     var part: Part {
         switch self {
         case .new, .open, .add, .export, .projects: .project
-        case .undo, .redo, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle: .edit
-        case .split, .trimStart, .trimEnd, .trimStart2, .trimEnd2, .nudgeBack, .nudgeOn, .duplicate, .insert, .overwrite, .over, .off, .text: .clip
+        case .undo, .redo, .cut, .copy, .paste, .delete, .deleteClose, .selectAll, .copyStyle, .pasteStyle: .edit
+        case .split, .trimStart, .trimEnd, .trimStart2, .trimEnd2, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .duplicate, .insert, .overwrite, .over, .off, .text: .clip
         case .play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn, .toStart, .toEnd, .markIn, .markOut, .markNone: .play
         case .fit, .bigger, .smaller, .snap, .close, .full, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .view
         }
@@ -40,7 +40,10 @@ enum Act: String, CaseIterable {
         case .split: L("Cut at the playhead", "Rozdělit na playheadu")
         case .delete: L("Delete", "Smazat")
         case .deleteClose: L("Delete and close the gap", "Smazat a zavřít mezeru")
-        case .selectAll: L("Select all clips", "Vybrat všechny klipy")
+        case .cut: L("Cut out", "Vyjmout")
+        case .copy: L("Copy", "Kopírovat")
+        case .paste: L("Paste", "Vložit")
+        case .selectAll: L("Select all", "Vybrat všechno")
         case .copyStyle: L("Copy the look", "Kopírovat vzhled")
         case .pasteStyle: L("Paste the look", "Vložit vzhled")
         case .trimStart, .trimStart2: L("Start of the clip to the playhead", "Začátek klipu na playhead")
@@ -48,9 +51,11 @@ enum Act: String, CaseIterable {
         case .nudgeBack: L("Move a frame back", "Posunout o snímek zpátky")
         case .nudgeOn: L("Move a frame on", "Posunout o snímek dopředu")
         case .duplicate: Tool.duplicate.name
+        case .trackUp: L("A track up", "O stopu výš")
+        case .trackDown: L("A track down", "O stopu níž")
         case .insert: L("Insert at the playhead", "Vložit na playhead")
         case .overwrite: L("Overwrite at the playhead", "Přepsat na playheadu")
-        case .over: L("Place over the video", "Dát přes video")
+        case .over: L("Place on top", "Dát navrch, na vyšší stopu")
         case .off: L("Switch the clip off or on", "Vypnout nebo zapnout klip")
         case .text: L("Add a text", "Přidat text")
         case .play: L("Play or pause", "Přehrát nebo zastavit")
@@ -95,8 +100,9 @@ enum Act: String, CaseIterable {
         case .split: "b"
         case .delete, .deleteClose: "\u{8}"
         case .selectAll: "a"
-        case .copyStyle: "c"
-        case .pasteStyle: "v"
+        case .cut: "x"
+        case .copy, .copyStyle: "c"
+        case .paste, .pasteStyle: "v"
         case .trimStart: "["
         case .trimEnd: "]"
         case .trimStart2: "q"
@@ -114,8 +120,8 @@ enum Act: String, CaseIterable {
         case .forth: "l"
         case .stepBack: f(NSLeftArrowFunctionKey)
         case .stepOn: f(NSRightArrowFunctionKey)
-        case .cutBack: f(NSUpArrowFunctionKey)
-        case .cutOn: f(NSDownArrowFunctionKey)
+        case .cutBack, .trackUp: f(NSUpArrowFunctionKey)
+        case .cutOn, .trackDown: f(NSDownArrowFunctionKey)
         case .toStart: f(NSHomeFunctionKey)
         case .toEnd: f(NSEndFunctionKey)
         case .markIn: "i"
@@ -139,11 +145,11 @@ enum Act: String, CaseIterable {
 
     var mods: NSEvent.ModifierFlags {
         switch self {
-        case .new, .open, .add, .export, .projects, .undo, .split, .duplicate, .selectAll, .bigger, .smaller, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .command
+        case .new, .open, .add, .export, .projects, .undo, .cut, .copy, .paste, .split, .duplicate, .selectAll, .bigger, .smaller, .wholePicture, .tabShots, .tabCaptions, .tabMusic, .tabEffects, .keys, .settings: .command
         case .copyStyle, .pasteStyle: [.command, .option]
         case .redo: [.command, .shift]
         case .deleteClose, .trimStart, .trimEnd, .fit: .shift
-        case .markNone: .option
+        case .markNone, .trackUp, .trackDown: .option
         default: []
         }
     }
@@ -155,7 +161,7 @@ enum Act: String, CaseIterable {
         if mods.contains(.shift) { s += "⇧" }
         if mods.contains(.command) { s += "⌘" }
         let names: [Act: String] = [.play: L("space", "mezerník"), .delete: "⌫", .deleteClose: "⌫", .insert: "F9", .overwrite: "F10", .over: "F12", .stepBack: "←", .stepOn: "→",
-                                    .cutBack: "↑", .cutOn: "↓", .toStart: "Home", .toEnd: "End"]
+                                    .cutBack: "↑", .cutOn: "↓", .trackUp: "↑", .trackDown: "↓", .toStart: "Home", .toEnd: "End"]
         return s + (names[self] ?? key.uppercased())
     }
 
@@ -169,10 +175,12 @@ enum Act: String, CaseIterable {
             case .undo: Desk.shared.session.map { $0.canUndo && $0.export == nil } ?? false
             case .redo: Desk.shared.session.map { $0.canRedo && $0.export == nil } ?? false
             case .projects: Desk.shared.session.map { $0.export?.running != true } ?? false
-            case .export: s.map { !$0.p.clips.isEmpty } ?? false
+            case .export: s.map { !$0.p.clips.isEmpty || !$0.p.overlays.isEmpty } ?? false
             default: Desk.shared.session != nil
             }
         case .delete, .deleteClose: s.map { !$0.picked.isEmpty || $0.range != nil || !$0.shelfPick.isEmpty } ?? false
+        case .cut, .copy, .trackUp, .trackDown: s.map { !$0.picked.isEmpty } ?? false
+        case .paste: s != nil && Session.clipping != nil
         case .insert, .overwrite, .over: s.map { !$0.shelfPick.isEmpty } ?? false
         case .duplicate: s.map { s in s.kind != .none && s.kind != .words } ?? false
         case .pasteStyle: s != nil && Session.copied != nil
@@ -203,6 +211,11 @@ enum Act: String, CaseIterable {
         case .split: s.split()
         case .delete: s.shelfPick.isEmpty || !s.picked.isEmpty ? s.removePicked() : s.forget(s.shelfPick)
         case .deleteClose: s.removePicked(close: true)
+        case .cut: s.cutPicked()
+        case .copy: s.copyPicked()
+        case .paste: s.paste()
+        case .trackUp: s.shift(1)
+        case .trackDown: s.shift(-1)
         case .selectAll: s.pickAll()
         case .copyStyle: s.copyLook()
         case .pasteStyle: s.pasteLook()
@@ -320,11 +333,11 @@ enum Menus {
         menu(L("File", "Soubor"), [act(.new), act(.open), line(), act(.add), act(.export), Glance.item(), line(), act(.projects)])
         menu(L("Edit", "Úpravy"), [
             act(.undo), act(.redo), line(),
-            plain(L("Cut text", "Vyjmout text"), #selector(NSText.cut), "x"), plain(L("Copy text", "Kopírovat text"), #selector(NSText.copy), "c"),
-            plain(L("Paste text", "Vložit text"), #selector(NSText.paste), "v"), line(),
+            // (a text that is being written takes these for itself, otherwise they come to AppDelegate, see below)
+            plain(Act.cut.title, #selector(NSText.cut(_:)), "x"), plain(Act.copy.title, #selector(NSText.copy(_:)), "c"), plain(Act.paste.title, #selector(NSText.paste(_:)), "v"), line(),
             act(.copyStyle), act(.pasteStyle), line(), act(.delete), act(.deleteClose), act(.selectAll),
         ])
-        menu(L("Clip", "Klip"), [act(.split), act(.trimStart), act(.trimEnd), line(), act(.nudgeBack), act(.nudgeOn), act(.duplicate), act(.off), line(), act(.text), line()] + ToolMenu.items() + [line(), act(.insert), act(.overwrite), act(.over)])
+        menu(L("Clip", "Klip"), [act(.split), act(.trimStart), act(.trimEnd), line(), act(.nudgeBack), act(.nudgeOn), act(.trackUp), act(.trackDown), act(.duplicate), act(.off), line(), act(.text), line()] + ToolMenu.items() + [line(), act(.insert), act(.overwrite), act(.over)])
         menu(L("Play", "Přehrávání"), [act(.play), act(.back), act(.stop), act(.forth), line(), act(.stepBack), act(.stepOn), act(.cutBack), act(.cutOn), act(.toStart), act(.toEnd),
                                        line(), act(.markIn), act(.markOut), act(.markNone)])
         let looks = NSMenuItem(title: L("Appearance", "Vzhled"), action: nil, keyEquivalent: ""), lm = NSMenu()
@@ -343,6 +356,14 @@ enum Menus {
         NSApp.windowsMenu = main.items[main.items.count - 2].submenu
         NSApp.helpMenu = main.items.last?.submenu
     }
+}
+
+/// Cut, copy and paste for the timeline, when no text is being written.
+extension AppDelegate {
+    @objc func cut(_ x: Any?) { Act.cut.run() }
+    @objc func copy(_ x: Any?) { Act.copy.run() }
+    @objc func paste(_ x: Any?) { Act.paste.run() }
+    static let clippings: [Selector: Act] = [#selector(NSText.cut(_:)): .cut, #selector(NSText.copy(_:)): .copy, #selector(NSText.paste(_:)): .paste]
 }
 
 /// A menu item that does what its closure says.
@@ -364,7 +385,7 @@ struct KeysCard: View {
     let desk: Desk
     private let columns: [[(String, [Act])]] = [
         [(L("Playing", "Přehrávání"), [.play, .back, .stop, .forth, .stepBack, .stepOn, .cutBack, .cutOn]), (L("View", "Zobrazení"), [.fit, .bigger, .smaller, .snap, .full, .wholePicture])],
-        [(L("Editing", "Střih"), [.split, .delete, .deleteClose, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .off, .text, .markIn, .markOut]), (L("From the footage", "Ze záběrů"), [.insert, .overwrite, .over])],
+        [(L("Editing", "Střih"), [.split, .delete, .deleteClose, .trimStart, .trimEnd, .nudgeBack, .nudgeOn, .trackUp, .trackDown, .cut, .copy, .paste, .off, .text, .markIn, .markOut]), (L("From the footage", "Ze záběrů"), [.insert, .overwrite, .over])],
     ]
     var body: some View {
         Card(width: 780) { desk.showsKeys = false } content: {

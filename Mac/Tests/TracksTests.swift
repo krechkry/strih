@@ -279,4 +279,58 @@ final class TracksTests: XCTestCase {
         XCTAssertEqual(a.project.clips, b.project.clips)
         XCTAssertEqual(a.project.overlays, b.project.overlays)
     }
+
+    func testPastedThingsGoBackToTheirTracks() throws {
+        var (d, c) = start()
+        let t = d.project.overlays[0].id, was = d.project
+        let some = was.picture.lanes.flatMap { l, some in some.filter { [c[1], t].contains($0.id) }.map { (lane: l, piece: $0) } }
+        let a = UUID(), b = UUID()
+        // over what is there
+        try go(&d) { $0.paste(some, at: 25, insert: false, copy: a) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 b10+10 a20+5 b25+10 | V2 T12+3 T27+3")
+        XCTAssertEqual(d.project.clips.count + d.project.overlays.count, was.clips.count + was.overlays.count + 2)
+        // with room made for it, in the middle of a clip
+        try go(&d) { $0.paste(some, at: 5, insert: true, copy: b) }
+        XCTAssertEqual(shape(d.project), "V1 a0+5 b5+10 a15+5 b20+10 a30+5 b35+10 | V2 T7+3 T22+3 T37+3")
+    }
+
+    func testBetweenTheOthersWithAnEmptyPlace() throws {
+        var (d, c) = start()
+        try go(&d) { $0.takeOut([c[1]], close: false) }
+        XCTAssertEqual(shape(d.project), "V1 a0+10 a20+10 | V2 T12+3")
+        // right after the first one, not at the end of the empty place
+        let t = d.project.overlays[0].id
+        try go(&d) { $0.tuck([t], after: c[0], before: nil, on: 1, up: -1) }
+        XCTAssertEqual(shape(d.project).prefix(18), "V1 a0+10 T10+3 a23")
+    }
+
+    func testSpeedAndTransitionOnAnyTrack() throws {
+        for up in [0, 1] {
+            var (d, c) = start()
+            try go(&d) { q in q.takeOut([q.overlays[0].id], close: false); q.captionTracks[0].cues = [] }
+            if up == 1 { try go(&d) { $0.carry(Set(c), by: 0, up: 1) } }
+            XCTAssertEqual(d.project.joints.map(\.id), [c[1], c[2]])
+            XCTAssertEqual(d.project.joints.map(\.lane), [1 + up, 1 + up])
+            XCTAssertEqual(d.project.joints.map(\.time), [10, 20])
+            try go(&d) { try $0.setCut(c[1], CutTransition()) }
+            XCTAssertNotNil(d.project.joints[0].cut, "V\(1 + up)")
+            try go(&d) { try $0.setCut(c[1], nil) }
+            try go(&d) { try $0.setSpeed([c[0]], 2) }
+            XCTAssertEqual(shape(d.project), "V\(1 + up) a0+5 b5+10 a15+10")
+            XCTAssertEqual(d.project.clip(seenAt: 7)?.clip.id, c[1])
+        }
+    }
+
+    func testEverythingSelectedGoesTogether() throws {
+        var (d, c) = start()
+        let p = d.project, line = p.captionTracks[0].cues[1].id, sound = p.audio[0].id, from = p.audio[0].start
+        try go(&d) { $0.carry(all: [c[1], line, sound], by: 40, up: 1) }
+        XCTAssertEqual(d.project.clipAnywhere(c[1]).map { _ in d.project.footage.first { $0.clip.id == c[1] }!.start }!, 50, accuracy: 0.001)
+        XCTAssertEqual(d.project.audio[0].start, from + 40, accuracy: 0.001)
+        XCTAssertEqual(d.project.captionTracks[0].cues.first { $0.id == line }!.start, p.captionTracks[0].cues[1].start + 40, accuracy: 0.001)
+        // back past the start: all by the same, the first of them stops at 0
+        try go(&d) { $0.carry(all: [c[1], sound], by: -100) }
+        XCTAssertEqual(d.project.audio[0].start, 0, accuracy: 0.001)
+        XCTAssertEqual(d.project.footage.first { $0.clip.id == c[1] }!.start, 10 - from, accuracy: 0.001)
+    }
 }

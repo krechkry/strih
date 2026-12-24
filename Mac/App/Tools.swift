@@ -69,7 +69,7 @@ enum Tool: String, CaseIterable {
         case .off: "Disable"
         }
     }
-    var name: String { loc(key) }
+    var name: String { self == .copyOver ? L("Copy above", "Kopie nad klip") : loc(key) }
 
     var icon: String {
         switch self {
@@ -125,7 +125,7 @@ enum Tool: String, CaseIterable {
         case .duplicate: L("The same once more, right after it", "To samé ještě jednou, hned za tím") + " (\(Act.duplicate.keyName))"
         case .freeze: L("The picture at the playhead stops for two seconds", "Obraz na playheadu se na dvě vteřiny zastaví")
         case .reverse: L("The clip plays from its end to its start, without sound", "Klip hraje od konce k začátku, bez zvuku")
-        case .copyOver: L("The same shot once more, over the video", "Ten samý záběr ještě jednou, přes video")
+        case .copyOver: L("The same shot once more on a track above, without sound", "Ten samý záběr ještě jednou o stopu výš, bez zvuku")
         case .text: L("A text over the video, at the playhead (T)", "Text přes video, na playhead (T)")
         case .words: L("Rewrite what it says", "Přepsat, co v něm stojí")
         case .style: L("Font, colors, outline, movement", "Písmo, barvy, obrys, pohyb")
@@ -144,7 +144,7 @@ enum Tool: String, CaseIterable {
         case .speech: L("Clean the voice of noise", "Vyčistit hlas od šumu")
         case .fades: L("The sound comes in and goes out slowly", "Zvuk pomalu začne a pomalu skončí")
         case .beats: L("Marks on the beat that cuts snap to", "Značky v rytmu, na které se chytají střihy")
-        case .soundOut: L("The sound as a thing of its own under the video", "Zvuk zvlášť, pod videem")
+        case .soundOut: L("The sound as a thing of its own on a sound track", "Zvuk zvlášť na zvukové stopě")
         case .addSound: L("Music or a sound from this Mac", "Hudba nebo zvuk z tohohle Macu")
         case .library: L("Free music and sounds (⌘3)", "Hudba a zvuky zadarmo (⌘3)")
         case .mix: L("Voices equally loud, music quieter under them", "Hlasy stejně nahlas, hudba pod nimi tišeji")
@@ -163,13 +163,14 @@ extension Session {
     /// What is selected decides which tools there are.
     var kind: Kind {
         if p.overlays.contains(where: { picked.contains($0.id) && $0.isText }) { return .text }
-        if p.clips.contains(where: { picked.contains($0.id) && !$0.isGap }) { return .clips }
+        if !pickedClips.isEmpty { return .clips }
         if p.overlays.contains(where: { picked.contains($0.id) }) { return .layers }
         if p.audio.contains(where: { picked.contains($0.id) }) { return .sounds }
         if p.captionTracks.contains(where: { $0.cues.contains { picked.contains($0.id) } }) { return .words }
         return .none
     }
-    private var pickedClips: [Clip] { p.clips.filter { picked.contains($0.id) && !$0.isGap } }
+    /// Clips on any track.
+    private var pickedClips: [Clip] { picked.isEmpty ? [] : p.footage.map(\.clip).filter { picked.contains($0.id) } }
     private var pickedLayers: [Overlay] { p.overlays.filter { picked.contains($0.id) } }
 
     /// Only what really does something with what is selected.
@@ -193,11 +194,11 @@ extension Session {
     private var offFrame: Bool { pickedClips.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 } }
 
     func can(_ t: Tool) -> Bool {
-        let n = p.clips.reduce(0) { $0 + ($1.isGap ? 0 : 1) }
+        let n = p.footage.count
         return switch t {
         case .addSound, .library, .shape, .back: true
         case .captions, .text: n > 0 || !p.audio.isEmpty || !p.overlays.isEmpty
-        case .transition: zip(p.clips, p.clips.dropFirst()).contains { !$0.isGap && !$1.isGap }
+        case .transition: !p.joints.isEmpty
         case .soundOut: pickedClips.contains { $0.volume > 0.001 && !$0.hasCurve && $0.reversed == nil }
         case .reverse: pickedClips.contains(where: \.canTurn)
         case .merge: picked.count == 1 && captions?.previous(before: picked.first!) != nil
@@ -233,7 +234,7 @@ extension Session {
     var isPickedOff: Bool {
         guard !picked.isEmpty else { return false }
         let cues = p.captionTracks.flatMap(\.cues).filter { picked.contains($0.id) }
-        return pickedClips.allSatisfy(\.isOff) && pickedLayers.allSatisfy(\.isOff) && p.audio.allSatisfy { !picked.contains($0.id) || $0.isOff } && cues.allSatisfy { $0.disabled == true }
+        return p.clips.allSatisfy { !picked.contains($0.id) || $0.isOff } && pickedLayers.allSatisfy(\.isOff) && p.audio.allSatisfy { !picked.contains($0.id) || $0.isOff } && cues.allSatisfy { $0.disabled == true }
     }
 
     func use(_ t: Tool) {
@@ -273,23 +274,6 @@ extension Session {
         aim = Aim(tool: t, n: n)
         Task { try? await Task.sleep(for: .milliseconds(1200)); if aim?.n == n { aim = nil } }
     }
-
-    /// The selected clips once more over the video, at the same moment.
-    func copyOver() {
-        let some = p.starts.filter { picked.contains($0.clip.id) && !$0.clip.isGap }
-        guard !some.isEmpty else { return }
-        let new = some.map { ($0.clip, $0.start, UUID()) }
-        let ok = change(Tool.copyOver.name, still: true) { q in
-            for (c, start, id) in new {
-                var o = q.overlay(from: c, at: start)
-                o.id = id
-                o.volume = 0   // the same sound twice would only be louder
-                q.placeNewOverlay(&o)
-                q.overlays.append(o)
-            }
-        }
-        if ok { picked = Set(new.map(\.2)) }
-    }
 }
 
 // MARK: - The bar
@@ -306,7 +290,7 @@ struct ToolBar: View {
         ZStack {
             HStack(spacing: 2) {
                 quiet(L("Snapping", "Přichytávání"), on: s.snapping, help: L("Things snap to cuts and to the playhead (N)", "Věci se přichytávají ke střihům a k playheadu (N)"), Magnet().stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .butt)).frame(width: 12, height: 12)) { s.snapping.toggle() }
-                quiet(Act.close.title, on: s.closeGaps, help: L("Close gaps: when you delete or shorten something, the rest moves up. Music stays.", "Zavírat mezery: když něco smažeš nebo zkrátíš, zbytek se dosune. Hudba zůstane stát."), Image(systemName: "arrow.right.and.line.vertical.and.arrow.left").font(.system(size: 13))) { s.closeGaps.toggle() }
+                quiet(Act.close.title, on: s.closeGaps, help: L("Close gaps: what you delete or shorten leaves no gap, the rest of its track moves up. Music stays. Off: gaps stay, ⇧⌫ closes one.", "Zavírat mezery: co smažeš nebo zkrátíš, po tom nezůstane mezera, zbytek stopy se dosune. Hudba stojí. Vypnuté: mezery zůstávají, zavře je ⇧⌫."), Image(systemName: "arrow.right.and.line.vertical.and.arrow.left").font(.system(size: 13))) { s.closeGaps.toggle() }
                 Spacer()
                 Slide(value: Binding { s.zoom.level } set: { s.zoom.level = $0 }, range: 0...1).frame(width: 84).accessibilityLabel(L("Zoom", "Přiblížení"))
                 Button(L("Fit", "Celé")) { s.zoom.fit() }.buttonStyle(Plain(bare: true)).help("\(Act.fit.title) (\(Act.fit.keyName))")

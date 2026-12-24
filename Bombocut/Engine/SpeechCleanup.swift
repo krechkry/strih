@@ -179,7 +179,9 @@ final class SpeechCleanup: ObservableObject {
 
     /// Everything in the project that still has to be made: clips and sound items.
     func missing(in p: Project) -> [SpeechSource] {
-        (p.clips.map(\.speechSource) + p.audio.map(\.speechSource)).compactMap { $0 }.filter { needsWork($0) }
+        // (a clip on a higher track has its voice cleaned like any other)
+        let up = p.overlays.filter { $0.clip != nil }.compactMap { $0.asClip(canvas: p.canvas.aspect) }
+        return ((p.clips + up).map(\.speechSource) + p.audio.map(\.speechSource)).compactMap { $0 }.filter { needsWork($0) }
     }
 
     // MARK: Work
