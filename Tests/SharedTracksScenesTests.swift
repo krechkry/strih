@@ -125,11 +125,9 @@ final class SharedTracksScenesTests: XCTestCase {
     // MARK: Helpers
 
     #if os(macOS)
-    private static let hdr = false   // (until HDR looks right on the Mac)
     /// The Mac's stretching picks one of two phases for the end of a sound, just as loud.
     private static let stretch: Float = 0.12
     #else
-    private static let hdr = true
     private static let stretch: Float = 0.005
     #endif
 
@@ -137,7 +135,7 @@ final class SharedTracksScenesTests: XCTestCase {
     private func same(_ p: Project, _ what: String) async throws {
         let old = try await tracks(p, sharing: false), new = try await tracks(p, sharing: true)
         XCTAssertLessThan(new, old, "\(what): nothing shares a track, this would prove nothing")
-        for (mode, preview, hdr) in [("preview", true, false), ("export", false, false), ("HDR export", false, true)] where !hdr || Self.hdr {
+        for (mode, preview, hdr) in [("preview", true, false), ("export", false, false), ("HDR export", false, true)] {
             let a = try await TestRender.frames(p, preview: preview, hdr: hdr, sharing: false)
             let b = try await TestRender.frames(p, preview: preview, hdr: hdr, sharing: true)
             XCTAssertGreaterThan(a.count, 100)

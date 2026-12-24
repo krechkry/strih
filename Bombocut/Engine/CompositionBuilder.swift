@@ -21,6 +21,7 @@ struct ClipRenderInfo {
     var pixelAspect: CGFloat = 1       // the file's own pixel shape, upright (anamorphic footage that says so itself)
     var media = ""                     // the clip's file (what its transition's mask was found in)
     var over = false                   // on a higher track: nothing behind it, what is under it shows (LayerClip)
+    var color: SourceColor? = nil      // its frames are turned into the video's colors (nil: they are in them already)
     var gone: MissingClip.Words? = nil // its file can't be read (the Mac): black with these words instead of a picture
 }
 
@@ -69,9 +70,12 @@ final class ClipInstruction: NSObject, AVVideoCompositionInstructionProtocol, @u
     let cut: CutInfo?
     let overlayTracks: [UUID: OverlayTrack]
     let uppers: [UpperClip]
+    /// Its frames are asked for one by one, not played or read in a row (`BuiltComposition.stills`).
+    let alone: Bool
 
     init(timeRange: CMTimeRange, layers: [ClipLayer], cut: CutInfo? = nil, overlayTracks: [UUID: OverlayTrack] = [:],
-         uppers: [UpperClip] = []) {
+         uppers: [UpperClip] = [], alone: Bool = false) {
+        self.alone = alone
         self.timeRange = timeRange
         self.layers = layers
         self.cut = cut
@@ -107,6 +111,16 @@ struct BuiltComposition {
     var unopened: [UUID] = []
     /// Video layers a lighter preview leaves out.
     var layersLeftOut = 0
+
+    /// For an image generator: every picture it makes starts anew (see `FirstFrames`).
+    var stills: AVVideoComposition {
+        guard let vc = videoComposition.mutableCopy() as? AVMutableVideoComposition else { return videoComposition }
+        vc.instructions = videoComposition.instructions.map { i in
+            guard let c = i as? ClipInstruction else { return i }
+            return ClipInstruction(timeRange: c.timeRange, layers: c.layers, cut: c.cut, overlayTracks: c.overlayTracks, uppers: c.uppers, alone: true)
+        }
+        return vc
+    }
 
     var videoTracks: Int { composition.tracks(withMediaType: .video).count }
     var soundTracks: Int { composition.tracks(withMediaType: .audio).count }
@@ -468,6 +482,15 @@ enum CompositionBuilder {
             }
         }
 
+        /// The colors of a file, when they are not the video's.
+        func color(_ formats: [CMFormatDescription]) async -> SourceColor? {
+            guard let c = SourceColor(formats, hdr: hdr) else { return nil }
+            #if os(macOS)
+            await FirstFrames.look()
+            #endif
+            return c
+        }
+
         /// Puts one clip on the timeline at `at` on lane `ln`. Returns where it ended (nil: no video in the file).
         /// `source`: its sound, when that isn't just what the clip says (one on a higher track).
         func place(_ clip: Clip, asset: AVURLAsset, at start: CMTime, lane ln: Lane, cut: CutTransition?,
@@ -475,8 +498,17 @@ enum CompositionBuilder {
             // the preview plays a heavy clip's light copy (Proxies), when it's made; its sound stays the original's
             guard let (videoAsset, src) = try await Self.picture(asset, light: preview ? Self.lightCopy(clip.mediaFile) : nil, open: opened)
             else { return nil }
-            let (prefTransform, srcRange, nominalFps, formats) = try await src.load(.preferredTransform, .timeRange,
-                                                                                     .nominalFrameRate, .formatDescriptions)
+            let (prefTransform, wholeRange, nominalFps, formats) = try await src.load(.preferredTransform, .timeRange,
+                                                                                       .nominalFrameRate, .formatDescriptions)
+            var srcRange = wholeRange
+            #if BOMBO_NATIVE_MAC
+            // a file cut off in the middle: a Mac's reader stops when it comes near the hole, so the last whole picture stands from there on
+            var stands: Double?
+            if let end = DamagedMedia.endsAt(videoAsset.url), end - 0.4 > wholeRange.start.seconds, end < wholeRange.end.seconds {
+                stands = end - 0.35
+                srcRange = CMTimeRange(start: wholeRange.start, end: time(end - 0.25))
+            }
+            #endif
             // anamorphic footage whose file says its pixels are wider than tall: the preview's light copy has square
             // pixels already, the original doesn't, so this goes by the file that is actually read
             let pixelAspect = Self.upright(Self.pixelAspect(formats), prefTransform)
@@ -554,6 +586,15 @@ enum CompositionBuilder {
                 }
                 cursor = cursor + outDur
             }
+            #if BOMBO_NATIVE_MAC
+            let until = start + time(clip.retime.segs.last.map { $0.out0 + $0.outLen } ?? 0)
+            if let stands, steps == nil, until > cursor {
+                let one = span(stands, stands + 1 / fps).intersection(srcRange)
+                pad(vTrack, to: cursor)
+                if (try? vTrack.insertTimeRange(one, of: src, at: cursor)) != nil { vTrack.scaleTimeRange(CMTimeRange(start: cursor, duration: one.duration), toDuration: until - cursor) }
+                cursor = until
+            }
+            #endif
             guard cursor > start else { return nil }
             if let steps {
                 // one source frame per step, held for the whole step: true holds (seeking lands on them too), and
@@ -590,7 +631,7 @@ enum CompositionBuilder {
                                       smoothSlowMo: clip.smoothSlowMo && steps == nil, preview: preview,
                                       duration: (cursor - start).seconds, lead: lead, trail: trail, light: light,
                                       bare: bare, off: clip.isOff, steps: steps, pixelAspect: pixelAspect,
-                                      media: clip.mediaFile, over: over, gone: gone)
+                                      media: clip.mediaFile, over: over, color: await color(formats), gone: gone)
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)
@@ -736,6 +777,7 @@ enum CompositionBuilder {
             look(at: formats)
             // Stop Motion / Slow Shutter on the layer (iOS 1.4.1): its picture put in as held frames, like a clip's
             let steps = o.shownFXs.steps
+            let own = await color(formats)
             /// One source frame per step, held for the whole step, over the layer's first `len` seconds.
             func holdFrames(_ len: Double) -> Bool {
                 guard let steps else { return false }
@@ -821,7 +863,7 @@ enum CompositionBuilder {
                 }
                 if any {
                     overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track,
-                                                       from: time(o.start), pixelAspect: par)
+                                                       from: time(o.start), pixelAspect: par, color: own)
                 } else {
                     layerTracks.giveBack(track)
                 }
@@ -845,7 +887,7 @@ enum CompositionBuilder {
             if steps != nil {
                 if holdFrames(min(len, r.duration.seconds / speed)) {
                     overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track,
-                                                       from: time(o.start), pixelAspect: par)
+                                                       from: time(o.start), pixelAspect: par, color: own)
                 } else {
                     layerTracks.giveBack(track)
                     continue
@@ -853,7 +895,7 @@ enum CompositionBuilder {
             } else if (try? track.insertTimeRange(r, of: src, at: time(o.start))) != nil {
                 if abs(speed - 1) > 0.001 { track.scaleTimeRange(CMTimeRange(start: time(o.start), duration: r.duration), toDuration: outLen) }
                 overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track,
-                                                   from: time(o.start), pixelAspect: par)
+                                                   from: time(o.start), pixelAspect: par, color: own)
             } else {
                 layerTracks.giveBack(track)
                 continue
@@ -905,6 +947,8 @@ enum CompositionBuilder {
                 let room = contentEnd.seconds - item.o.start
                 if clip.duration > room + 0.0005 { clip = clip.trimmed(toLength: room, leading: false) }
                 let length = clip.duration, own = clip
+                // (its picture breaks in the middle, found by an export or the preview: the video goes without it)
+                if DamagedMedia.isLeftOut(Paths.mediaURL(clip.mediaFile), .picture), !MissingClip.isMissing(clip) { unopened.append(item.o.id); continue }
                 // its transition, over the footage past the cut that both of them have
                 var shape = UpperCut.shape(clip, after: before?.clip, gap: item.o.start - (before?.end ?? -1))
                 if before == nil { shape = (0, 0) }

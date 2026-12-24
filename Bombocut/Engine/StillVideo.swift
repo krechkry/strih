@@ -130,6 +130,9 @@ enum StillVideo {
             log = formats.contains { CameraVideo($0).appleLog }
             hdr = !log && kinds.contains(.containsHDRVideo)
         }
+        #if os(macOS)
+        if hdr, let image = try? await asEdited(url, seconds) { return image }
+        #endif
         if hdr {
             let vc = try await AVMutableVideoComposition.videoComposition(withPropertiesOf: asset)
             vc.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
@@ -145,6 +148,23 @@ enum StillVideo {
         // their colors: read as sRGB they would change on the way into the movie
         return log ? image.copy(colorSpace: space) ?? image : image
     }
+
+    #if os(macOS)
+    /// The same through the edit's own drawing: the system's leaves a single HDR frame unturned on a Mac (`FirstFrames`).
+    private static func asEdited(_ url: URL, _ seconds: Double) async throws -> CGImage {
+        let info = try await Media.probe(url)
+        var p = Project(name: ""), c = Clip(mediaFile: url.lastPathComponent, sourceDuration: info.duration)
+        (c.outPoint, c.aspect, c.fill) = (info.duration, Double(info.size.width / max(info.size.height, 1)), true)
+        c.motionBlurOn = false
+        p.canvas = Canvas(ratioW: Double(info.size.width), ratioH: Double(info.size.height))
+        p.clips = [c]
+        let b = try await CompositionBuilder.build(project: p, renderSize: info.size, fps: 60, bare: true)
+        let gen = AVAssetImageGenerator(asset: b.composition)
+        gen.videoComposition = b.stills
+        (gen.requestedTimeToleranceBefore, gen.requestedTimeToleranceAfter) = (.zero, .zero)
+        return try await gen.image(at: CMTime(seconds: min(seconds, max(0, b.duration - 0.02)), preferredTimescale: 600)).image
+    }
+    #endif
 
     /// The image as pixels the right way up (photos carry their rotation as a flag).
     static func upright(_ ui: UIImage) -> CGImage? {

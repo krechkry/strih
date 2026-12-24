@@ -233,16 +233,19 @@ struct OverlayTrack {
     var end = Double.infinity
     /// The file's own pixel shape (anamorphic footage that says so itself), before turning upright.
     var pixelAspect: CGFloat = 1
+    /// Its frames are turned into the video's colors (nil: they are in them already).
+    var color: SourceColor?
 
     /// `shown`: the composition track with the layer's picture already in it. Its time is where that picture really is,
     /// not the layer's own length: a layer may last past the last clip, or its file may end sooner. The end card
     /// asked for the frames of such a layer, which are never there.
     /// `from`: where this layer was put in (layers that never meet share a track; it is the last one on it so far).
     init(trackID: CMPersistentTrackID, prefTransform: CGAffineTransform, shown track: AVCompositionTrack, from: CMTime = .zero,
-         pixelAspect: CGFloat = 1) {
+         pixelAspect: CGFloat = 1, color: SourceColor? = nil) {
         self.trackID = trackID
         self.prefTransform = prefTransform
         self.pixelAspect = pixelAspect
+        self.color = color
         let there = track.segments.filter { !$0.isEmpty }.map(\.timeMapping.target).filter { $0.start >= from }
         start = there.first?.start.seconds ?? 0
         end = there.last?.end.seconds ?? 0

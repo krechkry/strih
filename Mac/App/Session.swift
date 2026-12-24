@@ -176,7 +176,7 @@ final class Session {
     /// How close the player looks at the picture.
     let lens = Lens()
     /// The frames at the cut whose edge is in the hand.
-    var peek: Peek? { didSet { frames.show(peek, canvas: p.canvas) } }
+    var peek: Peek? { didSet { if peek != nil { stage.stir() }; frames.show(peek, canvas: p.canvas) } }
     let frames = PeekFrames()
     var fullPicture = false
     /// The tool that was just pressed in the bar: its place lights up.

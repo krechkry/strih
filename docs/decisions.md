@@ -9,6 +9,13 @@ Krystof: "několik efektů nemá všechny nastavení jako má iphone (...) porov
 - Po přidání efektu se vpravo otevře jeho nastavení. Dřív zůstala otevřená Transformace a efekt vypadal, že nastavení nemá.
 - Schválně jinak zůstává Maska: na Macu začíná s rozmazaným pozadím, protože Mac nekreslí obrys člověka a bez toho by po zapnutí nebylo nic vidět.
 
+## 2026-12-25: Mac 2.0, přehrávání s Motion blur a Dlouhou závěrkou (Mac / 2.0 / 17, build 6)
+- Krystof (build 5): "motion blur vůbec nešlape". Potvrzeno: vidět bylo 18 až 38 snímků ze 150. Engine je stejný jako na iPhonu (Apple, `VTMotionBlur`), ale okno Macu nehlásilo, že se přehrává, a zmenšování obrazu, které má iPhone pomoct, na Macu nezrychlí nic a pokaždé engine znovu rozjíždí (0,4 až 1,4 s).
+- Náhled v pohybu má vlastní rozmazání na grafice, pauza a export engine Applu. Zvolené místo přípravy na pozadí: nic se nečeká, nic nezabírá místo na disku a změna posuvníku je hned vidět.
+- Na skutečných 4K záběrech se rychlý obraz liší od enginu Applu průměrně o 0,2 až 0,8 z 255. Mezisnímky pro zpomalení mají stejnou chybu jako ty od Applu.
+- Engine Applu dává náhodně pár snímků pokaždé trochu jinak, i ve stejné verzi. Export se proto porovnává s tím, jak se liší dva běhy staré verze.
+- iPhone zůstal beze změny (`SmoothFrames.hasQuick`). Přenést ho dává smysl, až se změří na telefonu.
+
 ## 2026-12-24: Mac 2.0, skupiny a kopírování vlastností (Mac / 2.0 / 13, build 6)
 - Pravidla skupiny jsou z iPhonu: skupina ve skupině není, s klipy drží na první stopě, zvuky a titulky do ní nejdou. Soubor je stejný, projekt chodí oběma směry.
 - Zavřená skupina je jedna věc. Co do ní člověk pustí, zůstane samo a skupina se tam rozdělí, jinak by klip zmizel uvnitř a nebylo by vidět proč. V otevřené se přidá. Appka to řekne.

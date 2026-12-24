@@ -66,6 +66,9 @@ final class HeavyFX: @unchecked Sendable {
     /// The last subject mask found per effect (its layer and place in the effects, at a picture size), playing only.
     private var masks: [String: (mask: CIImage?, t: Double, reused: Int)] = [:]
 
+    /// The preview moves: it plays, or somebody scrubs.
+    var isPlaying: Bool { lock.lock(); defer { lock.unlock() }; return playing }
+
     /// Playback started or stopped. True when it stopped right after drawing heavy effects at a lighter step:
     /// the frame on screen should be drawn again at full quality.
     @discardableResult
@@ -129,7 +132,39 @@ final class HeavyFX: @unchecked Sendable {
         return found
     }
 
+    /// How long finding the mask of `key` takes, on average (ms).
+    private var finding: [String: Double] = [:]
+
+    /// The mask of a clip, a Stack or an area in the preview. On a Mac that plays and doesn't find one in time for
+    /// every frame, the frame or two that follow keep it (the iPhone still finds it on each).
+    func playingMask(_ key: String, at t: Double, preview: Bool, find: () -> CIImage?) -> CIImage? {
+        #if os(macOS)
+        guard preview, isPlaying else { return find() }
+        lock.lock()
+        let usual = finding[key] ?? 0
+        lock.unlock()
+        func look() -> CIImage? {
+            let began = CFAbsoluteTimeGetCurrent()
+            defer {
+                let ms = (CFAbsoluteTimeGetCurrent() - began) * 1000
+                self.lock.lock()
+                if self.finding.count > 64 { self.finding = [:] }
+                self.finding[key] = self.finding[key].map { $0 * 0.8 + ms * 0.2 } ?? ms
+                self.lock.unlock()
+            }
+            return find()
+        }
+        let reuse = Self.maskReuse(ms: usual)
+        return reuse > 0 ? subjectMask(key, at: t, reuse: reuse, find: look) : look()
+        #else
+        return find()
+        #endif
+    }
+
     // MARK: The rules (no state, tested)
+
+    /// How many frames keep a mask that takes this long to find (a frame has 33 to 40 ms for everything).
+    static func maskReuse(ms: Double) -> Int { ms < 20 ? 0 : ms < 45 ? 1 : 2 }
 
     static func quality(full: Int, saving: Bool, playing: Bool, step: Int, memoryTight: Bool) -> Quality {
         guard playing || memoryTight else { return paused(full) }

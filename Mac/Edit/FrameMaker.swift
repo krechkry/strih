@@ -18,7 +18,7 @@ enum FrameMaker {
             let size = CGSize(width: Canvas.even(shape.width * k), height: Canvas.even(shape.height * k))
             let built = try await CompositionBuilder.build(project: p, renderSize: size, fps: 25)
             let gen = AVAssetImageGenerator(asset: built.composition)
-            gen.videoComposition = built.videoComposition
+            gen.videoComposition = built.stills
             gen.requestedTimeToleranceBefore = .zero
             gen.requestedTimeToleranceAfter = .zero
             var pictures: [(CGImage, Double)] = []

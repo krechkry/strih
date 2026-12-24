@@ -93,6 +93,9 @@ final class HDRLookTests: XCTestCase {
         clip.aspect = 9.0 / 16
         plain.clips = [clip]
         let want = try await frame(plain, hdr: true), got = try await frame(p, hdr: true)
+        #if os(macOS)
+        let off = off + 2   // (AVFoundation and Core Image differ a little more on their way to HLG there)
+        #endif
         for (i, r) in spots.enumerated() {
             for (a, b) in zip(mean(want, r), mean(got, r)) { XCTAssertEqual(a, b, accuracy: off, "\(name), spot \(i)") }
         }

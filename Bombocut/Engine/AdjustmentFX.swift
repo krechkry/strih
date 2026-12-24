@@ -20,7 +20,8 @@ extension OverlayRenderer {
         let m = area.subjectMask
         let black = CIImage(color: .black).cropped(to: frame)
         // nothing found in this frame: the area is empty (inverted: everything)
-        guard let raw = SubjectMasker.shared.mask(for: under, frame: frame, kind: m.kind, accurate: !preview) else {
+        guard let raw = HeavyFX.shared.playingMask("area \(o.id) \(m.kind)", at: t, preview: preview, find: {
+            SubjectMasker.shared.mask(for: under, frame: frame, kind: m.kind, accurate: !preview) }) else {
             return area.invert ? CIImage(color: .white).cropped(to: frame).maskLevel : black
         }
         return SubjectMasker.refine(raw.composited(over: black).cropped(to: frame), m, frame: frame)

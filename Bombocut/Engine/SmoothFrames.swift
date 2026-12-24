@@ -37,6 +37,9 @@ final class SmoothFrames: @unchecked Sendable {
     private static let previewSteps: [CGFloat] = [0.6, 0.45, 0.33]
     private var slowAvg = 0.0
     var previewScale: CGFloat {
+        // (on a Mac a smaller picture takes the engine just as long, and each new size half a second to a second and a
+        // half before its first frame: playback has its own way there, see `quick`)
+        if Self.hasQuick { return 1 }
         scaleLock.lock()
         defer { scaleLock.unlock() }
         return Self.previewSteps[scaleStep]
@@ -65,11 +68,76 @@ final class SmoothFrames: @unchecked Sendable {
         return CGSize(width: even(source.width), height: even(source.height))
     }
 
+    // MARK: A preview that moves (the Mac)
+
+    /// Whether the preview draws with `QuickMotion` while it plays or is scrubbed. The iPhone doesn't yet.
+    static let hasQuick: Bool = {
+        #if os(macOS)
+        return QuickMotion.shared != nil
+        #else
+        return false
+        #endif
+    }()
+
+    /// The preview was told an exact picture, which its quick one stood in for, can be drawn now (any thread). Without
+    /// anybody listening a still preview waits for the engine.
+    var ready: (() -> Void)? {
+        get { scaleLock.withLock { whenReady } }
+        set { scaleLock.withLock { whenReady = newValue } }
+    }
+    private var whenReady: (() -> Void)?
+    private var drewQuick = false
+    /// The engine runs already for these ("blur|1920x1080"), or is being started.
+    private var going: Set<String> = [], starting: Set<String> = []
+
+    /// Whether quick pictures were drawn since the last time somebody asked.
+    func tookQuick() -> Bool { scaleLock.withLock { defer { drewQuick = false }; return drewQuick } }
+
+    /// The quick picture, when it is the preview's turn for one: it moves, or the engine for the still one isn't
+    /// running yet (it is started meanwhile and `ready` told).
+    private func quick(_ kind: String, _ work: CGSize, preview: Bool, _ draw: (QuickMotion) -> CIImage?) -> CIImage? {
+        guard preview, Self.hasQuick, let q = QuickMotion.shared else { return nil }
+        let key = "\(kind)|\(Int(work.width))x\(Int(work.height))"
+        if !HeavyFX.shared.isPlaying {
+            let wait = scaleLock.withLock { () -> Bool? in
+                guard whenReady != nil, !going.contains(key) else { return nil }
+                return !starting.insert(key).inserted
+            }
+            guard let wait else { return nil }
+            if !wait { start(kind, key, work) }
+        }
+        guard let i = draw(q) else { return nil }
+        scaleLock.withLock { drewQuick = true }
+        return i
+    }
+
+    /// Starts the engine for a size away from the pictures being drawn, its first frame included (it is the slow one).
+    private func start(_ kind: String, _ key: String, _ work: CGSize) {
+        #if !targetEnvironment(simulator)
+        guard #available(iOS 26.0, macOS 26.0, *) else { return }
+        DispatchQueue.global(qos: .utility).async {
+            let w = Int(work.width), h = Int(work.height)
+            let s = (kind == "blur" ? Self.blurSetup(w, h) : Self.betweenSetup(w, h)).flatMap { Session(config: $0, width: w, height: h) }
+            if let s { autoreleasepool { self.first(kind, s) } }
+            self.queue.async {
+                if let s, self.sessions[key] == nil { self.keep(s, key, kind) }
+                let tell = self.scaleLock.withLock { () -> (() -> Void)? in
+                    self.starting.remove(key)
+                    self.going.insert(key)   // (it couldn't start: the still picture is the one without it, as always)
+                    return self.whenReady
+                }
+                tell?()
+            }
+        }
+        #endif
+    }
+
     // MARK: Smooth slow motion
 
     /// A frame `phase` (0...1) of the way from `cur` to `next`.
     func interpolate(cur: CVPixelBuffer, next: CVPixelBuffer, phase: Double, time: CMTime, work: CGSize,
                      preview: Bool = false, completion: @escaping (CIImage) -> Void) {
+        if let i = quick("frc", work, preview: preview, { $0.between(cur: cur, next: next, phase: phase, work: work) }) { completion(i); return }
         #if !targetEnvironment(simulator)
         // (macOS 15 has the class but not this question, asking it there ends the app)
         if #available(iOS 26.0, macOS 26.0, *), VTFrameRateConversionConfiguration.isSupported {
@@ -93,6 +161,7 @@ final class SmoothFrames: @unchecked Sendable {
     /// Blur along the movement; `strength` 0...1.
     func motionBlur(cur: CVPixelBuffer, prev: CVPixelBuffer?, next: CVPixelBuffer?, strength: Double, time: CMTime,
                     work: CGSize, preview: Bool = false, completion: @escaping (CIImage) -> Void) {
+        if let i = quick("blur", work, preview: preview, { $0.blur(cur: cur, prev: prev, next: next, strength: strength, work: work) }) { completion(i); return }
         #if !targetEnvironment(simulator)
         if #available(iOS 26.0, macOS 26.0, *), VTMotionBlurConfiguration.isSupported {
             let slot = acquire()
@@ -134,6 +203,7 @@ final class SmoothFrames: @unchecked Sendable {
         let inPool: CVPixelBufferPool
         let outPool: CVPixelBufferPool
         var lastTime: CMTime = .invalid
+        var used = 0.0
 
         init?(config: any VTFrameProcessorConfiguration, width: Int, height: Int) {
             func pool(_ attrs: [String: Any]) -> CVPixelBufferPool? {
@@ -163,12 +233,66 @@ final class SmoothFrames: @unchecked Sendable {
     @available(iOS 26.0, *)
     private func session(_ kind: String, width: Int, height: Int, make: () -> (any VTFrameProcessorConfiguration)?) -> Session? {
         let key = "\(kind)|\(width)x\(height)"
-        if let s = sessions[key] as? Session { return s }
-        // one size per kind at a time: drop older sessions of this kind
-        sessions = sessions.filter { !$0.key.hasPrefix(kind + "|") }
+        if let s = sessions[key] as? Session { s.used = CACurrentMediaTime(); return s }
+        guard Self.kept > 1 else {
+            // one size per kind at a time: drop older sessions of this kind
+            sessions = sessions.filter { !$0.key.hasPrefix(kind + "|") }
+            guard let cfg = make(), let s = Session(config: cfg, width: width, height: height) else { return nil }
+            sessions[key] = s
+            return s
+        }
         guard let cfg = make(), let s = Session(config: cfg, width: width, height: height) else { return nil }
-        sessions[key] = s
+        keep(s, key, kind)
         return s
+    }
+
+    /// Sizes per kind that stay ready: two clips of different sizes on screen at once would have the engine started
+    /// anew for every frame. A phone hasn't the memory for more than one.
+    #if os(macOS)
+    private static let kept = 2
+    #else
+    private static let kept = 1
+    #endif
+
+    @available(iOS 26.0, *)
+    private func keep(_ s: Session, _ key: String, _ kind: String) {
+        let old = sessions.filter { $0.key.hasPrefix(kind + "|") }.sorted { (($0.value as? Session)?.used ?? 0) < (($1.value as? Session)?.used ?? 0) }
+        let gone = old.prefix(max(0, old.count + 1 - Self.kept)).map(\.key)
+        for k in gone { sessions[k] = nil }
+        s.used = CACurrentMediaTime()
+        sessions[key] = s
+        scaleLock.withLock { going.subtract(gone); going.insert(key) }
+    }
+
+    @available(iOS 26.0, *)
+    private static func blurSetup(_ w: Int, _ h: Int) -> (any VTFrameProcessorConfiguration)? {
+        VTMotionBlurConfiguration.isSupported
+            ? VTMotionBlurConfiguration(frameWidth: w, frameHeight: h, usePrecomputedFlow: false, qualityPrioritization: .normal,
+                                        revision: VTMotionBlurConfiguration.defaultRevision) : nil
+    }
+    @available(iOS 26.0, *)
+    private static func betweenSetup(_ w: Int, _ h: Int) -> (any VTFrameProcessorConfiguration)? {
+        VTFrameRateConversionConfiguration.isSupported
+            ? VTFrameRateConversionConfiguration(frameWidth: w, frameHeight: h, usePrecomputedFlow: false, qualityPrioritization: .normal,
+                                                 revision: VTFrameRateConversionConfiguration.defaultRevision) : nil
+    }
+
+    /// An empty frame through a session that has just started.
+    @available(iOS 26.0, *)
+    private func first(_ kind: String, _ s: Session) {
+        let t = CMTime(value: 0, timescale: 600), after = CMTime(value: 1, timescale: 600)
+        guard let a = s.buffer(s.inPool).flatMap({ VTFrameProcessorFrame(buffer: $0, presentationTimeStamp: t) }),
+              let b = s.buffer(s.inPool).flatMap({ VTFrameProcessorFrame(buffer: $0, presentationTimeStamp: after) }),
+              let o = s.buffer(s.outPool).flatMap({ VTFrameProcessorFrame(buffer: $0, presentationTimeStamp: t) }) else { return }
+        if kind == "blur" {
+            guard let p = VTMotionBlurParameters(sourceFrame: a, nextFrame: b, previousFrame: nil, nextOpticalFlow: nil, previousOpticalFlow: nil,
+                                                 motionBlurStrength: 50, submissionMode: .random, destinationFrame: o) else { return }
+            _ = run(s, p, preview: false)
+        } else {
+            guard let p = VTFrameRateConversionParameters(sourceFrame: a, nextFrame: b, opticalFlow: nil, interpolationPhase: [0.5],
+                                                          submissionMode: .random, destinationFrames: [o]) else { return }
+            _ = run(s, p, preview: false)
+        }
     }
 
     /// Copies a frame into the processor's pixel format.

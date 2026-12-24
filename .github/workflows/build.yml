@@ -2,9 +2,16 @@ name: Build iPhone app
 
 on:
   push:
+    # (what a session of the Mac app pushes to its own branch goes to mac-native in a moment)
+    branches-ignore: ['claude/mac-2.0-*']
     # Android work doesn't need the Mac
     paths-ignore: ['android/**', 'shared/**', '.github/workflows/android.yml', '.github/workflows/parity.yml', 'Tests/ParityFixtures.swift']
   workflow_dispatch:
+
+# one run of a branch at a time and one waiting: a newer push takes the place of the one that waits
+concurrency:
+  group: iphone-build-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:

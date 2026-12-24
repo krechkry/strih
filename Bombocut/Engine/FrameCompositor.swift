@@ -71,6 +71,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
 
     private let context: CIContext
     private let outSpace: CGColorSpace
+    #if os(macOS)
+    private let firsts: FirstFrames
+    #endif
 
     override init() {
         let hdr = Self.hdr
@@ -83,6 +86,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             context = CIContext(options: options)
         }
         outSpace = hdr ? Self.hlgSpace : Self.videoSpace
+        #if os(macOS)
+        firsts = FirstFrames(hdr: hdr)
+        #endif
         super.init()
     }
     /// Every video frame is read and written in this space. The composition hands the compositor Rec. 709 frames
@@ -96,8 +102,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     private static let deepKey = "BombocutRec709" as CFString
 
     /// A source frame, marked when it is a half-float one in Rec. 709 (those of an HDR export are in HLG).
-    private func sourceFrame(_ request: FrameRequest, _ id: CMPersistentTrackID) -> CVPixelBuffer? {
-        guard let pb = request.source(id) else { return nil }
+    /// `color`: the file's own, when AVFoundation turns its frames into the video's (it leaves some out on a Mac).
+    private func sourceFrame(_ request: FrameRequest, _ id: CMPersistentTrackID, _ color: SourceColor?) -> CVPixelBuffer? {
+        guard var pb = request.source(id) else { return nil }
+        #if os(macOS)
+        pb = firsts.frame(pb, id, color, alone: request.instruction?.alone == true)
+        #endif
         if Self.deep { CVBufferSetAttachment(pb, Self.deepKey, kCFBooleanTrue, .shouldNotPropagate) }
         return pb
     }
@@ -211,15 +221,15 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// motion blur. nil when the frame is missing.
     private func prepare(_ layer: ClipLayer, _ request: FrameRequest, _ t: Double,
                          _ done: @escaping (Prepared?) -> Void) {
-        guard let src = sourceFrame(request, layer.trackID) else { done(nil); return }
+        guard let src = sourceFrame(request, layer.trackID, layer.info.color) else { done(nil); return }
         let info = layer.info
         let state = (info.over ? OverlayStore.shared.clipState(info.clipID) : LookStore.shared.state(info.clipID)) ?? info.state
         // Stop Motion / Slow Shutter: keyframes and moves are read at the held moment (the track holds its frame)
         let heldT = info.steps.map { info.start + $0.held(t - info.start) }
         let srcT = info.retime.source(atLocal: (heldT ?? t) - info.start)
         let look = state.look(atSource: srcT)
-        let next = layer.nextTrackID.flatMap { sourceFrame(request, $0) }
-        let prev = layer.prevTrackID.flatMap { sourceFrame(request, $0) }
+        let next = layer.nextTrackID.flatMap { sourceFrame(request, $0, info.color) }
+        let prev = layer.prevTrackID.flatMap { sourceFrame(request, $0, info.color) }
         let speed = info.retime.speed(atLocal: t - info.start)
         let srcTime = CMTime(seconds: srcT, preferredTimescale: 600)
         // editor playback works at most at the output size (1080p): a 4K source is scaled down first, so its
@@ -238,7 +248,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                          render: request.size, preview: info.preview)
         // disabled: drawn as the background anyway, no frame engine work. A hot phone / Low Power Mode: the preview
         // shows plain frames (the export still gets smooth slow motion and motion blur)
-        if info.off || info.gone != nil || (info.preview && PowerSaver.on) { ready(CIImage(video: src)); return }
+        // (a Mac in Low Power Mode has a light way to show them, `QuickMotion`)
+        if info.off || info.gone != nil || (info.preview && PowerSaver.on && !SmoothFrames.hasQuick) { ready(CIImage(video: src)); return }
         // Slow Shutter: a long exposure, blurred from the frames at the shutter's opening and closing (both sides)
         let longShutter = (info.steps?.open ?? 0) > 0.0001
         let motionBlur = longShutter ? 1.0 : state.motionBlur
@@ -297,7 +308,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let videoFrame: (UUID) -> (CIImage, CGAffineTransform)? = { id in
                 // a layer that is a whole clip comes as its finished picture on the canvas
                 if uppers[id] != nil { return self.upperImage(id, instr, uppers, t: t, size: size).map { ($0, .identity) } }
-                guard let ot = instr.overlayTracks[id], ot.shows(t), let pb = self.sourceFrame(request, ot.trackID) else { return nil }
+                guard let ot = instr.overlayTracks[id], ot.shows(t), let pb = self.sourceFrame(request, ot.trackID, ot.color) else { return nil }
                 // squeezed pixels of anamorphic footage stretched to the shape the file says (before turning upright)
                 let img = CIImage(video: pb)
                 return (abs(ot.pixelAspect - 1) > 0.001 ? img.transformed(by: CGAffineTransform(scaleX: ot.pixelAspect, y: 1)) : img,
@@ -343,7 +354,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     // a transition look (Flash, Shake, Light Leak, Glitch) on the two finished pictures
                     let source = style.kind.needsMask
                         ? maskSource(clips[1], t: t, cut: cut, size: size, withStack: shared == nil && !bare,
-                                     still: cut.stillTrackID.flatMap { sourceFrame(request, $0) }) : nil
+                                     still: cut.stillTrackID.flatMap { sourceFrame(request, $0, clips[1].layer.info.color) }) : nil
                     image = CutStyleRenderer.draw(style, out: image, into: top, local: t - cut.start, length: cut.length,
                                                   size: size, preview: preview, background: bg,
                                                   mask: source, frame: cut.frame)
@@ -689,12 +700,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // subject cut-out: background effects and overlays that go behind the subject
         if info.over, let m = state.mask, m.cutOut == true {
             // on a higher track only the subject stays: its shape is what is cut out in the end
-            if let raw = subjectMask(m, p, canvasImage: image, frame: frame, geometry: geometry) {
+            if let raw = subjectMask(m, p, at: t, canvasImage: image, frame: frame, geometry: geometry) {
                 let mask = SubjectMasker.refine(raw, m, frame: frame)
                 shape = (shape ?? CIImage(color: .white).cropped(to: frame))
                     .applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: mask]).cropped(to: frame)
             }
-        } else if let m = state.mask, let raw = subjectMask(m, p, canvasImage: image, frame: frame, geometry: geometry) {
+        } else if let m = state.mask, let raw = subjectMask(m, p, at: t, canvasImage: image, frame: frame, geometry: geometry) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = m.cutOut == true ? CIImage(color: StackStore.shared.background).cropped(to: frame) : SubjectMasker.background(image, m, frame: frame)
             if let c = contact, !m.invert, !p.forMask,
@@ -866,7 +877,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         // subject cut-out of the Stack's picture: what goes behind the subject goes under it
         if let m = s.mask, !m.kind.painted, !transparent,
-           let raw = SubjectMasker.shared.mask(for: image, frame: frame, kind: m.kind) {
+           let raw = HeavyFX.shared.playingMask("stack \(s.id) \(m.kind)", at: t, preview: preview, find: {
+               SubjectMasker.shared.mask(for: image, frame: frame, kind: m.kind) }) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = SubjectMasker.background(image, m, frame: frame)
             if let c = contact, !m.invert,
@@ -928,9 +940,13 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// The clip's subject mask on the canvas. People and main subject are found on the finished canvas picture;
     /// custom picks and Magic Mask were painted on the upright source, so they are found there and the mask is placed
     /// like the picture.
-    private func subjectMask(_ m: SubjectMask, _ p: Prepared, canvasImage: CIImage, frame: CGRect,
+    private func subjectMask(_ m: SubjectMask, _ p: Prepared, at t: Double, canvasImage: CIImage, frame: CGRect,
                              geometry: (CIImage, Bool) -> CIImage) -> CIImage? {
-        guard m.kind.painted else { return SubjectMasker.shared.mask(for: canvasImage, frame: frame, kind: m.kind) }
+        guard m.kind.painted else {
+            return HeavyFX.shared.playingMask("clip \(p.layer.info.clipID) \(m.kind)", at: t, preview: p.layer.info.preview && !p.forMask) {
+                SubjectMasker.shared.mask(for: canvasImage, frame: frame, kind: m.kind)
+            }
+        }
         var src = p.source.oriented(Self.orientation(for: p.layer.info.transform))
         let e = src.extent
         src = src.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))
