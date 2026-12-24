@@ -636,7 +636,9 @@ final class TimelineView: NSView {
     private var places: [UUID: CGRect] = [:]
     private func drawStacks(_ scale: CGFloat) {
         signs = []
+        guard !p.stacks.isEmpty || !wraps.isEmpty else { return }
         var seen = Set<UUID>()
+        let shut = p.locked
         for x in p.stacks {
             let open = s.openStacks.contains(x.id), own = Set(x.layerIDs)
             var floors: [CGRect] = []
@@ -652,8 +654,7 @@ final class TimelineView: NSView {
             let base = floors[0], size = StackFrame.sign, right = min(base.maxX, wide)
             let room = right - max(0, base.minX) > size.width + 34 && base.height >= size.height + 4
             let at = room ? CGRect(x: right - size.width - 4, y: base.minY + 4, width: size.width, height: size.height) : nil
-            let locked = p.locked.contains(x.id)
-            if let at, !locked { signs.append((x.id, at)) }
+            if let at, !shut.contains(x.id) { signs.append((x.id, at)) }
             w.show(floors, sign: at, open: open, picked: s.picked.contains(x.id), over: near == .sign(x.id), scale: scale)
         }
         for (id, w) in wraps where !seen.contains(id) { w.removeFromSuperlayer(); wraps[id] = nil }
@@ -1578,6 +1579,11 @@ final class TimelineView: NSView {
             point = ClosureItem(L("Add a point to the curve here", "Přidat sem bod křivky")) { [self] in bend(id, q) }
         }
         if let point { m.insertItem(point, at: 0); m.insertItem(.separator(), at: 1) }
+        // on an edge: its exact place
+        if case .edge(let id, let l) = sp, let i = item(id) {
+            m.insertItem(ClosureItem(L("Exact length…", "Přesná délka…")) { [self] in write(i, leading: l) }, at: 0)
+            m.insertItem(.separator(), at: 1)
+        }
         return m
     }
 

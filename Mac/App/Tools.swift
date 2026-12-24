@@ -331,8 +331,9 @@ extension Session {
     /// A whole Stack: what goes over all of it, as on the iPhone.
     func stackTools(_ some: [ClipStack]) -> [Tool] {
         let own = Set(some.flatMap(\.clipIDs)), clips = p.clips.filter { own.contains($0.id) && !$0.isGap }, moves = clips.contains { !$0.still }
-        guard !clips.isEmpty else { return [.split, .duplicate, .openStack, .unstack, .text, .captions, .crop, .transform, .zoom, .blend, .adjust, .filters, .effects, .mask, .key, .off, .trash] }
-        return [.split, .speed, .duplicate, .openStack, .unstack, .text, .captions, .crop, .transform, .zoom, .blend, .adjust, .filters, .effects, .mask, .key, .blur, .transition]
+        let opens: [Tool] = some.count == 1 ? [.openStack, .unstack] : [.unstack]
+        guard !clips.isEmpty else { return [.split, .duplicate] + opens + [ .text, .captions, .crop, .transform, .zoom, .blend, .adjust, .filters, .effects, .mask, .key, .off, .trash] }
+        return [.split, .speed, .duplicate] + opens + [.text, .captions, .crop, .transform, .zoom, .blend, .adjust, .filters, .effects, .mask, .key, .blur, .transition]
             + (moves ? [.soundOut, .speech, .volume, .fades, .freeze] : []) + [.off, .trash]
     }
     private var ownTools: [Tool] {

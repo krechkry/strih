@@ -51,6 +51,11 @@ extension Session {
             })
         }
 
+        let one = picked.count == 1 ? zoom.view?.item(picked.first!) : nil, still = one.map { $0.isGap || $0.stack == nil && $0.owner != nil } ?? true
+        out.append(SmallTool(id: "length", group: .cut, title: L("Exact length…", "Přesná délka…"), words: "duration trim precise seconds frames number trvani delka presne vteriny snimky cislo zkratit", icon: "ruler", apart: true, why: still ? L("Select one thing on the timeline", "Vyber na timeline jednu věc") : nil) { [self] in
+            if let one { zoom.view?.write(one, leading: false) }
+        })
+
         out.append(SmallTool(id: "words.line", group: .text, title: L("Add a caption at the playhead", "Přidat titulek na playhead"), words: "caption line titulek radek", icon: Tool.captions.icon, apart: true, why: noWords) { [self] in tab = .captions; writeLine() })
         let off = words?.disabled == true
         out.append(SmallTool(id: "words.off", group: .text, title: off ? L("Show the captions", "Zapnout titulky") : L("Hide the captions", "Vypnout titulky"), words: "captions hide show titulky vypnout zapnout skryt", icon: Tool.captions.icon, why: noWords) { [self] in

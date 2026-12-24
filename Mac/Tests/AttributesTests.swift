@@ -109,6 +109,9 @@ final class AttributesTests: XCTestCase {
         var q = try pasted(p, c[0], [c[1]], [.speed])
         XCTAssertEqual(q.clips[1].duration, 20, accuracy: 0.001)
         XCTAssertEqual(q.duration, p.duration + 10, accuracy: 0.001)
+        // a sound plays as fast too
+        q = try pasted(p, c[0], [p.audio[0].id], [.speed])
+        XCTAssertEqual(q.audio[0].speed, 0.5)
         try p.setCut(c[1], CutTransition())
         XCTAssertTrue(try XCTUnwrap(p.attributes(of: c[1], at: 0)).own.contains(.cut))
         q = try pasted(p, c[1], [c[2], c[0]], [.cut])
