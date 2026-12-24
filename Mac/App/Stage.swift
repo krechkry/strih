@@ -363,7 +363,7 @@ final class Stage {
         }
         guard !Task.isCancelled, let b = big?.built else { return nil }
         let g = AVAssetImageGenerator(asset: b.composition)
-        g.videoComposition = b.videoComposition
+        g.videoComposition = b.stills
         g.requestedTimeToleranceBefore = .zero
         g.requestedTimeToleranceAfter = .zero
         return try? await g.image(at: cm(min(t, max(0, b.duration - 0.02)))).image
@@ -373,7 +373,7 @@ final class Stage {
     func picture(at t: Double? = nil, side: CGFloat = 900) async -> CGImage? {
         guard let built else { return nil }
         let g = AVAssetImageGenerator(asset: built.composition)
-        g.videoComposition = built.videoComposition
+        g.videoComposition = built.stills
         g.maximumSize = CGSize(width: side, height: side)
         g.requestedTimeToleranceBefore = .zero
         g.requestedTimeToleranceAfter = .zero

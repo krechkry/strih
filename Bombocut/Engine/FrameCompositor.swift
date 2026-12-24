@@ -71,6 +71,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
 
     private let context: CIContext
     private let outSpace: CGColorSpace
+    #if os(macOS)
+    private let firsts: FirstFrames
+    #endif
 
     override init() {
         let hdr = Self.hdr
@@ -83,6 +86,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             context = CIContext(options: options)
         }
         outSpace = hdr ? Self.hlgSpace : Self.videoSpace
+        #if os(macOS)
+        firsts = FirstFrames(hdr: hdr)
+        #endif
         super.init()
     }
     /// Every video frame is read and written in this space. The composition hands the compositor Rec. 709 frames
@@ -96,8 +102,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     private static let deepKey = "BombocutRec709" as CFString
 
     /// A source frame, marked when it is a half-float one in Rec. 709 (those of an HDR export are in HLG).
-    private func sourceFrame(_ request: FrameRequest, _ id: CMPersistentTrackID) -> CVPixelBuffer? {
-        guard let pb = request.source(id) else { return nil }
+    /// `color`: the file's own, when AVFoundation turns its frames into the video's (it leaves some out on a Mac).
+    private func sourceFrame(_ request: FrameRequest, _ id: CMPersistentTrackID, _ color: SourceColor?) -> CVPixelBuffer? {
+        guard var pb = request.source(id) else { return nil }
+        #if os(macOS)
+        pb = firsts.frame(pb, id, color, alone: request.instruction?.alone == true)
+        #endif
         if Self.deep { CVBufferSetAttachment(pb, Self.deepKey, kCFBooleanTrue, .shouldNotPropagate) }
         return pb
     }
@@ -211,15 +221,15 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// motion blur. nil when the frame is missing.
     private func prepare(_ layer: ClipLayer, _ request: FrameRequest, _ t: Double,
                          _ done: @escaping (Prepared?) -> Void) {
-        guard let src = sourceFrame(request, layer.trackID) else { done(nil); return }
+        guard let src = sourceFrame(request, layer.trackID, layer.info.color) else { done(nil); return }
         let info = layer.info
         let state = (info.over ? OverlayStore.shared.clipState(info.clipID) : LookStore.shared.state(info.clipID)) ?? info.state
         // Stop Motion / Slow Shutter: keyframes and moves are read at the held moment (the track holds its frame)
         let heldT = info.steps.map { info.start + $0.held(t - info.start) }
         let srcT = info.retime.source(atLocal: (heldT ?? t) - info.start)
         let look = state.look(atSource: srcT)
-        let next = layer.nextTrackID.flatMap { sourceFrame(request, $0) }
-        let prev = layer.prevTrackID.flatMap { sourceFrame(request, $0) }
+        let next = layer.nextTrackID.flatMap { sourceFrame(request, $0, info.color) }
+        let prev = layer.prevTrackID.flatMap { sourceFrame(request, $0, info.color) }
         let speed = info.retime.speed(atLocal: t - info.start)
         let srcTime = CMTime(seconds: srcT, preferredTimescale: 600)
         // editor playback works at most at the output size (1080p): a 4K source is scaled down first, so its
@@ -297,7 +307,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let videoFrame: (UUID) -> (CIImage, CGAffineTransform)? = { id in
                 // a layer that is a whole clip comes as its finished picture on the canvas
                 if uppers[id] != nil { return self.upperImage(id, instr, uppers, t: t, size: size).map { ($0, .identity) } }
-                guard let ot = instr.overlayTracks[id], ot.shows(t), let pb = self.sourceFrame(request, ot.trackID) else { return nil }
+                guard let ot = instr.overlayTracks[id], ot.shows(t), let pb = self.sourceFrame(request, ot.trackID, ot.color) else { return nil }
                 // squeezed pixels of anamorphic footage stretched to the shape the file says (before turning upright)
                 let img = CIImage(video: pb)
                 return (abs(ot.pixelAspect - 1) > 0.001 ? img.transformed(by: CGAffineTransform(scaleX: ot.pixelAspect, y: 1)) : img,
@@ -343,7 +353,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     // a transition look (Flash, Shake, Light Leak, Glitch) on the two finished pictures
                     let source = style.kind.needsMask
                         ? maskSource(clips[1], t: t, cut: cut, size: size, withStack: shared == nil && !bare,
-                                     still: cut.stillTrackID.flatMap { sourceFrame(request, $0) }) : nil
+                                     still: cut.stillTrackID.flatMap { sourceFrame(request, $0, clips[1].layer.info.color) }) : nil
                     image = CutStyleRenderer.draw(style, out: image, into: top, local: t - cut.start, length: cut.length,
                                                   size: size, preview: preview, background: bg,
                                                   mask: source, frame: cut.frame)

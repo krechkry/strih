@@ -24,6 +24,17 @@ final class ExportJob {
     var from = Kind.social
     var hevc = false
     var mbps = 0.0
+    /// Own size to the pixel, when `side` says so (`Own.pixels`).
+    var wide = 1920
+    var high = 1080
+    /// 10-bit HEVC in HLG, like the iPhone films. Remembered, as on the iPhone.
+    var hdr = UserDefaults.standard.bool(forKey: "macExportHDR") { didSet { UserDefaults.standard.set(hdr, forKey: "macExportHDR") } }
+    /// What the video would go without (damaged files), said before it is made.
+    private(set) var missing: [String] = []
+    /// The clips and sounds are being looked through.
+    private(set) var checking = false
+    /// What went into the video another way than it should (said when it is done).
+    private(set) var remarks: [String] = []
 
     /// The footage of the timeline that is seen, and of all of them.
     private(set) var facts: Facts = (1080, 30)
@@ -78,7 +89,9 @@ final class ExportJob {
         var z = Self.size(v, k == .own ? from : k, facts ?? self.facts)
         if k == .own, side > 0 { z.short = side }
         if k == .own, fps > 0 { z.fps = fps }
-        let size = v.canvas.size(shortSide: z.short), h265: Bool = k == .own ? hevc : k == .best && z.short > 1080
+        let size = k == .own && side == Own.pixels ? CGSize(width: Canvas.even(Double(wide)), height: Canvas.even(Double(high))) : v.canvas.size(shortSide: z.short)
+        // (HDR is always HEVC, and H.264 ends at 4096 points)
+        let h265: Bool = hdr || max(size.width, size.height) > 4096 || (k == .own ? hevc : k == .best && z.short > 1080)
         var x = ExportSettings(width: Int(size.width), height: Int(size.height), fps: z.fps, hevc: h265)
         let times: Double = k == .small ? 1 : k == .best ? 3 : 2
         x.bitrateMbps = k == .own && mbps > 0 ? mbps : Exporter.autoBitrate(width: x.width, height: x.height, fps: z.fps, hevc: h265) * times
@@ -88,6 +101,7 @@ final class ExportJob {
     func takeOver(_ v: Project) {
         guard kind != .own else { return }
         let x = settings(v)
+        (wide, high) = (x.width, x.height)
         (from, side, fps, hevc) = (kind, 0, 0, x.hevc)
         kind = .own
     }
@@ -97,13 +111,30 @@ final class ExportJob {
         return all ? Self.videos(s).reduce(0) { $0 + one($1.video, each[$1.tab.id], $1.video.duration) } : one(s.p, nil, length(s))
     }
 
+
+    /// Damaged files first: what the video would go without is said before it is made, not after.
     func start(_ s: Session) {
-        guard !running else { return }
+        guard !running, !checking else { return }
+        guard missing.isEmpty else { missing = []; make(s, anyway: true); return }
+        (checking, problem) = (true, nil)
+        let list = all ? Self.videos(s).map(\.video) : [s.p]
+        work = Task {
+            var out: [String] = []
+            for v in list {
+                _ = await DamagedMedia.beforeExport(v)
+                for m in DamagedMedia.missing(in: v) where !out.contains(m) { out.append(m) }
+            }
+            (checking, work) = (false, nil)
+            guard !Task.isCancelled else { return }
+            if out.isEmpty { make(s) } else { missing = out }
+        }
+    }
+    private func make(_ s: Session, anyway: Bool = false) {
         if kind == .social || kind == .best { UserDefaults.standard.set(kind.rawValue, forKey: "macExport") }
         let range = part && !all ? s.part.map { ExportRange(start: $0.lowerBound, end: $0.upperBound) } : nil
         let clean = name.components(separatedBy: CharacterSet(charactersIn: "/:")).joined(separator: "-").trimmingCharacters(in: .whitespacesAndNewlines), name = clean.isEmpty ? s.p.name : clean
         let list: [(name: String, tab: String, video: Project)] = all ? Self.videos(s).map { ("\(name) \($0.tab.name)", $0.tab.name, $0.video) } : [(name, "", s.p)]
-        (running, problem, note, done, left, files) = (true, nil, nil, 0, nil, [])
+        (running, problem, note, done, left, files, remarks) = (true, nil, nil, 0, nil, [], [])
         partMade = range?.length
         s.stage.hold()
         // the Mac stays awake until it is done
@@ -114,7 +145,7 @@ final class ExportJob {
             var before = 0.0, wrong: [String] = []
             for (k, x) in list.enumerated() {
                 if list.count > 1 { which = L("\(k + 1) of \(list.count): \(x.tab)", "\(k + 1) z \(list.count): \(x.tab)") }
-                do { files += try await make(x.name, x.video, s, range, from: before / max(total, 0.01), share: x.video.duration / max(total, 0.01)) } catch {
+                do { files += try await make(x.name, x.video, s, range, anyway: anyway, from: before / max(total, 0.01), share: x.video.duration / max(total, 0.01)) } catch {
                     if Task.isCancelled { return }
                     // (one that can't be made doesn't stop the others)
                     wrong.append((list.count > 1 ? x.tab + ": " : "") + inWords(error))
@@ -129,9 +160,9 @@ final class ExportJob {
         }
     }
     /// One video, with its captions as a file when they are wanted. `from`, `share`: its part of all that is being made.
-    private func make(_ name: String, _ video: Project, _ s: Session, _ range: ExportRange?, from: Double, share: Double) async throws -> [URL] {
+    private func make(_ name: String, _ video: Project, _ s: Session, _ range: ExportRange?, anyway: Bool, from: Double, share: Double) async throws -> [URL] {
         var q = await Session.leveled(video, spoken: s.doc.spoken)
-        let bad = await Reading.check(q)
+        let bad = await Reading.check(q).filter { !anyway || $0.value != .broken }
         if !bad.isEmpty { Grants.shared.look(); throw EditError(Grants.words(bad)) }
         let track = all ? q.captions : s.captions
         if !captions { for k in q.captionTracks.indices { q.captionTracks[k].disabled = true } } else if !all, track?.disabled == true, let k = q.captionTracks.firstIndex(where: { $0 == track }) { q.captionTracks[k].disabled = nil }
@@ -139,7 +170,7 @@ final class ExportJob {
         (note, left, done) = (nil, nil, from)
         let url: URL = try await Drawing.alone(.init(video: name), waits: { note = $0 }) {
             began = Date()
-            return try await Delivery.film(project, set, range: range, stuck: { (done, left, note, began) = (from, nil, Delivery.again, Date()) }) { f in
+            return try await Delivery.film(project, set, hdr: hdr, range: range, stuck: { (done, left, note, began) = (from, nil, Delivery.again, Date()) }) { f in
                 Task { @MainActor in
                     self.done = max(self.done, from + share * f)
                     let t = Date().timeIntervalSince(self.began)
@@ -149,6 +180,8 @@ final class ExportJob {
         }
         // (stopped just as it was done)
         if Task.isCancelled { try? FileManager.default.removeItem(at: url); return [] }
+        for m in DamagedMedia.missing(in: project) { remark(L("Left out because the file is damaged: \(m).", "Chybí ve videu, soubor je poškozený: \(m).")) }
+        if await SpeechCleanup.shared.leftOut(in: project) { remark(L("Some of the sound couldn't be cleaned or changed by its effects, it is in the video as it was recorded.", "Některý zvuk se nepodařilo vyčistit nebo upravit efekty, ve videu je tak, jak se nahrál.")) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let out = Delivery.free(name, "mp4", in: folder)
         try FileManager.default.moveItem(at: url, to: out)
@@ -158,6 +191,7 @@ final class ExportJob {
         try Data(text.utf8).write(to: free, options: .atomic)
         return [out, free]
     }
+    private func remark(_ s: String) { if !remarks.contains(s) { remarks.append(s) } }
     /// Never waits, not even for an encoder that hangs.
     func stop() { stopping = true; work?.cancel() }
 }
@@ -251,6 +285,8 @@ struct ExportCard: View {
                     Tick(title: L("Captions in the picture", "Titulky v obraze"), on: $e.captions)
                     Tick(title: L("Captions as a file too (SRT)", "Titulky i jako soubor (SRT)"), on: Binding { e.srt } set: { e.srt = $0; UserDefaults.standard.set($0, forKey: "macExportSRT") }, note: L("For YouTube and for another editor", "Pro YouTube nebo jinou střižnu"))
                 }
+                Tick(title: "HDR", on: $e.hdr, note: L("10-bit HEVC in HLG, like the iPhone films. HDR footage keeps its bright lights on HDR screens.", "10bitové HEVC v HLG, jako natáčí iPhone. HDR záběry si na HDR displejích nechají jasná světla."))
+                if e.hdr, flattens { Text(L("Filters and LUTs are made for ordinary colors: on HDR footage they can flatten the brightest lights.", "Filtry a LUT jsou dělané pro běžné barvy: u HDR záběrů můžou srazit nejjasnější světla.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.leading, 24) }
                 if e.all { if s.part != nil { Text(L("Every timeline is made whole, the marked part doesn't count here.", "Každá timeline se uloží celá, označený úsek tady neplatí.")).font(.small).foregroundStyle(Ink.soft) } }
                 else if let r = s.part { Tick(title: L("Only the marked part (\(r.long.length))", "Jen označený úsek (\(r.long.length))"), on: $e.part) }
             }.padding(.top, 18)
@@ -262,17 +298,22 @@ struct ExportCard: View {
                         .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 58)
                 }
             }.padding(.top, 18)
-            if let p = e.problem { Label(p, systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).padding(.top, 12).fixedSize(horizontal: false, vertical: true) }
+            if !e.missing.isEmpty { MissingNote(e: e) }
+            else if let p = e.problem { Label(p, systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).padding(.top, 12).fixedSize(horizontal: false, vertical: true) }
             else if let free = Exporter.freeSpace(), Double(free) < e.bytes(s) * 1.3 + 300_000_000 { Label(L("There is little free space on the disk for this.", "Na disku je na to málo místa."), systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).padding(.top, 12) }
             Spacer(minLength: 20)
             HStack {
                 Button(L("Cancel", "Zrušit")) { s.export = nil }.buttonStyle(Plain(big: true))
                 Spacer()
-                Button(e.all ? L("Export all, \(e.length(s).length)", "Exportovat všechny, \(e.length(s).length)") : e.part && s.part != nil ? L("Export the marked part, \(e.length(s).length)", "Exportovat označený úsek, \(e.length(s).length)") : L("Export", "Exportovat")) { e.start(s) }.buttonStyle(Main(big: true)).keyboardShortcut(.defaultAction)
+                Button(!e.missing.isEmpty ? L("Export anyway", "Přesto exportovat") : e.checking ? L("Checking clips and sound…", "Kontroluju záběry a zvuk…") : e.all ? L("Export all, \(e.length(s).length)", "Exportovat všechny, \(e.length(s).length)") : e.part && s.part != nil ? L("Export the marked part, \(e.length(s).length)", "Exportovat označený úsek, \(e.length(s).length)") : L("Export", "Exportovat")) { e.start(s) }.buttonStyle(Main(big: true)).keyboardShortcut(.defaultAction).disabled(e.checking)
             }
         }
     }
     private var open: Bool { more || e.kind == .own }
+    private var flattens: Bool {
+        let all = e.all ? ExportJob.videos(s).map(\.video) : [s.p]
+        return all.contains { v in v.footage.contains { $0.clip.filter != nil && !$0.clip.isOff } || v.overlays.contains { $0.filter != nil && !$0.isOff } || v.stacks.contains { $0.filter != nil } }
+    }
     private var which: [(Bool, String)] {
         let n = ExportJob.videos(s).count
         return [(false, L("This timeline", "Tahle timeline")), (true, L("All timelines (\(n))", "Všechny timeliny (\(n))"))]
@@ -292,7 +333,7 @@ struct ExportCard: View {
                 Circle().stroke(on ? Ink.pick : Ink.faint, lineWidth: on ? 5 : 1.5).frame(width: on ? 12 : 15, height: on ? 12 : 15).frame(width: 17)
                 VStack(alignment: .leading, spacing: 1) { Text(title).font(.system(size: 13.5, weight: .semibold)); Text(note).font(.small).foregroundStyle(Ink.soft) }
                 Spacer(minLength: 6)
-                VStack(alignment: .trailing, spacing: 1) { Text(verbatim: said(k, x)); Text((x.hevc ? "HEVC" : "H.264") + ", ≈ " + Self.size(e.bytes(s, k))) }.font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.soft)
+                VStack(alignment: .trailing, spacing: 1) { Text(verbatim: said(k, x)); Text((e.hdr ? "HEVC HDR" : x.hevc ? "HEVC" : "H.264") + ", ≈ " + Self.size(e.bytes(s, k))) }.font(.system(size: 11.5).monospacedDigit()).foregroundStyle(Ink.soft)
             }.padding(.horizontal, 12).frame(height: 54).background(RoundedRectangle(cornerRadius: 10).fill(on ? Ink.raised : Ink.control)).overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Ink.pick : Ink.line, lineWidth: on ? 1.5 : 1)).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
@@ -312,18 +353,22 @@ struct ExportCard: View {
             return e.all ? "\(n)p" : "\(Int(z.width)) × \(Int(z.height))"
         }
         let its: Facts = ExportJob.size(s.p, e.from, e.facts), auto = e.all ? "" : " (\(said(its.short)))"
-        return [(0, L("As the timeline", "Jako timeline") + auto)] + VideoSize.sides.map { ($0, said($0)) }
+        return [(0, L("As the timeline", "Jako timeline") + auto)] + Own.sides.map { ($0, said($0)) } + [(Own.pixels, L("Own…", "Vlastní…"))]
     }
     private var ownRates: [(Double, String)] {
         let its: Facts = ExportJob.size(s.p, e.from, e.facts), auto = e.all ? "" : " (\(Self.rate(its.fps)))"
-        return [(0, L("As the timeline", "Jako timeline") + auto)] + VideoSize.rates.map { ($0, "\(Int($0))") }
+        return [(0, L("As the timeline", "Jako timeline") + auto)] + Own.rates(with: e.fps).map { ($0, VideoSize.rate($0, czech: Tongue.czech)) }
     }
     private var own: some View {
         VStack(spacing: 4) {
             PickRow(title: L("Size", "Velikost"), value: e.side, all: ownSides) { e.side = $0 }
-            PickRow(title: L("Frames", "Snímků za s"), value: e.fps, all: ownRates) { e.fps = $0 }
-            PickRow(title: L("Format", "Formát"), value: e.hevc, all: [(false, L("H.264, plays everywhere", "H.264, přehraje se všude")), (true, L("HEVC, half the size", "HEVC, poloviční velikost"))]) { e.hevc = $0; e.mbps = 0 }
-            Dial(title: L("Data", "Datový tok"), value: e.settings(s.p).bitrateMbps, range: 2...120, times: 1, unit: "Mb", live: { e.mbps = $0 }, done: {})
+            if e.side == Own.pixels { OwnPixels(e: e, shape: s.p.canvas) }
+            HStack(spacing: 8) {
+                PickRow(title: L("Frames", "Snímků za s"), value: e.fps, all: ownRates) { e.fps = $0 }
+                NumberBox(name: L("Own frames a second", "Vlastní počet snímků za s"), value: e.settings(s.p).fps, range: 1...240, digits: 3) { e.fps = $0 }
+            }
+            PickRow(title: L("Format", "Formát"), value: e.settings(s.p).hevc, all: e.hdr ? [(true, L("HEVC, 10 bits for HDR", "HEVC, 10 bitů pro HDR"))] : e.settings(s.p).hevc && !e.hevc ? [(true, L("HEVC, H.264 isn't for pictures this big", "HEVC, na tak velký obraz H.264 nestačí"))] : [(false, L("H.264, plays everywhere", "H.264, přehraje se všude")), (true, L("HEVC, half the size", "HEVC, poloviční velikost"))]) { e.hevc = $0; e.mbps = 0 }
+            Dial(title: L("Data", "Datový tok"), value: e.settings(s.p).bitrateMbps, range: 0.1...200, times: 1, unit: "Mb", digits: 1, scale: Own.data, live: { e.mbps = $0 }, done: {})
         }
     }
     private func line<V: View>(_ t: String, @ViewBuilder _ v: () -> V) -> some View { HStack(spacing: 8) { Text(t).font(.system(size: 12.5)).foregroundStyle(Ink.soft).frame(width: 50, alignment: .leading); v() } }
@@ -362,6 +407,7 @@ struct ExportCard: View {
                 Text(L("In \(FileManager.default.displayName(atPath: e.folder.path)), ", "Ve složce \(FileManager.default.displayName(atPath: e.folder.path)), ") + Self.size(b)).font(.small).foregroundStyle(Ink.soft)
             }
             if let p = e.problem { Label(p, systemImage: "exclamationmark.triangle.fill").font(.small).foregroundStyle(Ink.warn).fixedSize(horizontal: false, vertical: true) }
+            ForEach(e.remarks, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
             VStack(spacing: 8) {
                 Button { NSSharingService(named: .sendViaAirDrop)?.perform(withItems: e.files) } label: { Label(L("Send to an iPhone (AirDrop)", "Poslat do iPhonu (AirDrop)"), systemImage: "iphone").frame(maxWidth: .infinity) }.buttonStyle(Plain(big: true))
                 Button { NSWorkspace.shared.activateFileViewerSelecting(e.files) } label: { Label(L("Show in Finder", "Ukázat ve Finderu"), systemImage: "folder").frame(maxWidth: .infinity) }.buttonStyle(Plain(big: true))

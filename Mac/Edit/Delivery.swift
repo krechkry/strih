@@ -136,27 +136,41 @@ enum Delivery {
 
     /// The video as a temporary file. Sometimes the hardware encoder stops answering, for no reason of the project's, so
     /// one that got stuck is made once more. Cancelling the task stops it at once.
-    static func film(_ p: Project, _ s: ExportSettings, range: ExportRange? = nil, stuck: () -> Void = {}, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+    /// `hdr`: 10-bit HEVC in HLG, like the iPhone films.
+    static func film(_ p: Project, _ s: ExportSettings, hdr: Bool = false, range: ExportRange? = nil, stuck: () -> Void = {}, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         var tried = false
         while true {
             try Task.checkCancellation()
             let e = exporter()
             do {
-                return try await withTaskCancellationHandler { try await e.export(project: p, settings: s, range: range, progress: progress) } onCancel: { e.cancel() }
+                return try await withTaskCancellationHandler { try await e.export(project: p, settings: s, hdr: hdr, range: range, progress: progress) } onCancel: { e.cancel() }
             } catch let x as Exporter.Stuck {
                 if tried { throw Stuck(at: String(x.at.prefix { $0 != "." && $0 != "," })) }
                 tried = true
                 stuck()
+            } catch where DamagedMedia.isDamage(error) && !Task.isCancelled {
+                // (found, put out of the way and named, so the next try goes through)
+                let found = await DamagedMedia.find(in: p, near: nil, seconds: 30)
+                try Task.checkCancellation()
+                DamagedMedia.handle(found)
+                guard let why = DamagedMedia.stopped(at: found) else { throw error }
+                throw EditError(why)
             }
         }
     }
 
     /// `note`: what it waits for or does again, "" when there is nothing to say.
-    static func export(_ doc: ProjectDoc, _ size: Size, to folder: URL? = nil, note: (String) -> Void = { _ in }, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> (url: URL, text: String, wrong: [String]) {
+    /// `anyway`: also when damaged files will be missing in it (they are in `wrong` then).
+    static func export(_ doc: ProjectDoc, _ size: Size, hdr: Bool = false, anyway: Bool = false, to folder: URL? = nil, note: (String) -> Void = { _ in }, progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> (url: URL, text: String, wrong: [String]) {
         var p = doc.project.alone
         guard p.clips.contains(where: { !$0.isOff }) else { throw EditError("the timeline is empty") }
         // (a video with a hole in it is worse than none)
-        if let why = Reading.note(await Reading.check(p), doc) { throw EditError("the video was not made, some footage can't be read. " + why) }
+        let bad = await Reading.check(p).filter { !anyway || $0.value != .broken }
+        if let why = Reading.note(bad, doc) { throw EditError("the video was not made, some footage can't be read. " + why + (bad.values.allSatisfy { $0 == .broken } ? ". The person can add it again, or \"anyway\":true makes the video without it" : "")) }
+        // (files that open and end too soon)
+        _ = await DamagedMedia.beforeExport(p)
+        let without = Tongue.english { DamagedMedia.missing(in: p) }
+        guard anyway || without.isEmpty else { throw EditError("the video was not made, damaged files would be missing in it: " + without.joined(separator: "; ") + ". The person can add them again, or \"anyway\":true makes the video without them") }
         // the person changed something after the mix: the file gets a fresh one, the project stays as they left it
         if p.mixIsOld, let m = p.autoMix {
             try p.apply(.mix(try await Mixing.again(p, m, spoken: doc.spoken)))
@@ -164,12 +178,12 @@ enum Delivery {
         let from = await footage(of: p), fps = p.videoSize?.fps ?? from.fps, big = p.videoSize?.side ?? VideoSize.most(from.short)
         let small = size == .mobile ? try fit(p.duration, shape: p.canvas, fps: fps) : nil
         let side = small?.side ?? (size == .preview ? 720 : size == .hd ? 1080 : big), shape = p.canvas.size(shortSide: side)
-        var s = ExportSettings(width: Int(shape.width), height: Int(shape.height), fps: fps, hevc: small != nil || (size == .full && side > 1080))
+        var s = ExportSettings(width: Int(shape.width), height: Int(shape.height), fps: fps, hevc: hdr || small != nil || (size == .full && side > 1080))
         s.bitrateMbps = small?.mbps ?? Exporter.autoBitrate(width: s.width, height: s.height, fps: fps, hevc: s.hevc) * (size == .preview ? 1 : 2)
         let to = folder ?? Self.folder(of: doc)
         try FileManager.default.createDirectory(at: to, withIntermediateDirectories: true)
         let out = try await Drawing.alone(.init(video: name(of: doc), claude: true), waits: { note($0 ?? "") }) {
-            func film() async throws -> URL { try await Self.film(p, s, stuck: { note(Self.again) }, progress: progress) }
+            func film() async throws -> URL { try await Self.film(p, s, hdr: hdr, stuck: { note(Self.again) }, progress: progress) }
             var made = try await film()
             // (the rate is only a wish to the encoder: grain and trees can take more)
             for _ in 0..<2 where size == .mobile {
@@ -184,7 +198,8 @@ enum Delivery {
             return out
         }
         let mb = Double((try? out.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) / 1_000_000, seen = await Review.file(out, p)
-        return (out, "\(s.width)x\(s.height), \(Int(fps.rounded())) fps, \(p.duration.short) s, \(Int(mb.rounded())) MB\(seen.measured.isEmpty ? "" : ", " + seen.measured)", seen.wrong)
+        let missing = without.isEmpty ? [] : ["missing in the video, the files are damaged: " + without.joined(separator: "; ")]
+        return (out, "\(s.width)x\(s.height), \(Int(fps.rounded())) fps\(hdr ? ", HDR (HLG)" : ""), \(p.duration.short) s, \(Int(mb.rounded())) MB\(seen.measured.isEmpty ? "" : ", " + seen.measured)", missing + seen.wrong)
     }
 
     /// The shorter side of the biggest footage, and the frame rate most of the video was shot in.

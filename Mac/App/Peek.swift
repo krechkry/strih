@@ -76,7 +76,7 @@ final class PeekFrames {
         let s = canvas.size(shortSide: 540)
         guard let b = try? await CompositionBuilder.build(project: p, renderSize: s, fps: 60, preview: true) else { return nil }
         let g = AVAssetImageGenerator(asset: b.composition)
-        g.videoComposition = b.videoComposition
+        g.videoComposition = b.stills
         g.requestedTimeToleranceBefore = .zero
         g.requestedTimeToleranceAfter = .zero
         made[key] = g
