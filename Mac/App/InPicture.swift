@@ -12,14 +12,19 @@ extension Session {
         case crop(UUID)
         /// A color that should go is being clicked.
         case color(UUID)
-        var id: UUID { switch self { case .crop(let i), .color(let i): i } }
+        /// Something is marked that should be followed (Following.swift).
+        case track(UUID)
+        /// A crop is drawn by hand.
+        case curve(UUID)
+        var id: UUID { switch self { case .crop(let i), .color(let i), .track(let i), .curve(let i): i } }
     }
 
     /// The shared drawing shows the whole picture around a crop, and no key while its color is picked.
     func tellPicture() {
         let l = LookStore.shared
         var crop: UUID?, bare = false
-        switch inPicture { case .crop(let id): crop = id; case .color: bare = true; case nil: break }
+        switch inPicture { case .crop(let id), .curve(let id): crop = id; case .color: bare = true; case .track, nil: break }
+        if case .track = inPicture {} else { endFollow() }
         l.cropEditClip = crop
         l.framingClip = crop
         l.bypassKey = bare
@@ -56,12 +61,30 @@ extension Session {
     }
 }
 
+/// What the mouse does in the picture now, under it.
+struct PictureLine: View {
+    let s: Session
+    var body: some View {
+        switch s.inPicture {
+        case .crop, .curve: CropLine(s: s)
+        case .track: if let f = s.follow { FollowLine(s: s, f: f) }
+        default: EmptyView()
+        }
+    }
+}
+
 /// Says that the edges can be dragged now, and ends it.
 struct CropLine: View {
     let s: Session
+    private var hint: String {
+        guard case .curve(let id) = s.inPicture else { return L("Drag the edges. Grab the middle to move the crop.", "Táhni za okraje. Chytni výřez uprostřed a posuň ho.") }
+        let c = s.p.looks([id], at: s.keyTime).first?.crop, n = c?.points.count ?? 0
+        if c?.closed == true, n >= 3 { return L("Drag a point, click the line to add one, double-click to remove it.", "Táhni za bod, klik na čáru ho přidá, dvojklik smaže.") }
+        return n >= 3 ? L("Click the next point. The first one closes the shape.", "Klikni na další bod. Klik na první tvar uzavře.") : L("Draw around what should stay, or click point by point.", "Obkresli, co má zůstat, nebo klikej bod po bodu.")
+    }
     var body: some View {
         HStack(spacing: 12) {
-            Text(L("Drag the edges. Grab the middle to move the crop.", "Táhni za okraje. Chytni výřez uprostřed a posuň ho.")).font(.body13).lineLimit(1).fixedSize()
+            Text(hint).font(.body13).lineLimit(1).fixedSize()
             Button(loc("Done")) { s.inPicture = nil }.buttonStyle(Main()).help("Enter")
         }
         .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 7)
@@ -105,9 +128,11 @@ struct CropPart: View {
     let s: Session, one: Looks, ids: Set<UUID>
     let live: (@escaping (inout Looks) -> Void) -> Void, set: (String, @escaping (inout Looks) -> Void) -> Void
 
-    private static func on(_ l: inout Looks, _ body: (inout CropRect) -> Void) { var c = l.crop ?? CropRect(); body(&c); l.crop = c.isEmpty ? nil : c }
+    private static func on(_ l: inout Looks, keep: Bool = false, _ body: (inout CropRect) -> Void) { var c = l.crop ?? CropRect(); body(&c); l.crop = c.isEmpty && !keep ? nil : c }
+    /// Another shape is set in the picture right away.
+    private func reach(_ k: CropKind) { if s.inPicture != nil || k == .curve, ids.count == 1 { s.start(k == .curve ? .curve(one.id) : .crop(one.id)) } }
     var body: some View {
-        let c = one.crop ?? CropRect(), name = Tool.crop.name, here = s.inPicture == .crop(one.id)
+        let c = one.crop ?? CropRect(), name = Tool.crop.name, here = s.inPicture == .crop(one.id) || s.inPicture == .curve(one.id)
         func dial(_ t: String, _ v: Double, _ range: ClosedRange<Double> = 0...0.95, _ put: @escaping (inout CropRect, Double) -> Void) -> some View {
             Dial(title: t, value: v, range: range, zero: 0, unit: "%", live: { n in live { l in Self.on(&l) { put(&$0, n) } } }, done: { s.keepPreview(name, still: true) })
         }
@@ -118,9 +143,9 @@ struct CropPart: View {
         return Fold(tool: .crop, changed: !c.keepsAll, open: false, reset: { set(name) { l in Self.on(&l) { n in let was = n; n = CropRect(); (n.flipX, n.flipY) = (was.flipX, was.flipY) } } }) {
             if ids.count == 1 {
                 // (Done is by the picture, only there)
-                Button { s.start(.crop(one.id)) } label: { Label(L("Crop in the picture", "Oříznout v obraze"), systemImage: "crop") }.buttonStyle(Plain()).disabled(here)
+                Button { s.start(c.kind == .curve ? .curve(one.id) : .crop(one.id)) } label: { Label(c.kind == .curve ? c.points.count < 3 ? L("Draw in the picture", "Nakreslit v obraze") : L("Change it in the picture", "Upravit v obraze") : L("Crop in the picture", "Oříznout v obraze"), systemImage: c.kind == .curve ? "scribble" : "crop") }.buttonStyle(Plain()).disabled(here)
             }
-            Choice(pick: Binding { c.kind } set: { k in set(name) { l in var n = l.crop ?? CropRect(); n.kind = k; l.crop = n.isEmpty ? nil : n } }, all: [(.rect, loc("Rectangle")), (.ellipse, loc("Ellipse"))], wide: true)
+            Choice(pick: Binding { c.kind } set: { k in set(name) { l in var n = l.crop ?? CropRect(); n.kind = k; l.crop = n.isEmpty && k != .curve ? nil : n }; reach(k) }, all: [(.rect, loc("Rectangle")), (.ellipse, loc("Ellipse"))] + (ids.count == 1 || c.kind == .curve ? [(.curve, loc("Curve"))] : []), wide: true)
             switch c.kind {
             case .rect:
                 edge(L("Left", "Zleva"), \.left, \.right)
@@ -130,7 +155,10 @@ struct CropPart: View {
                 dial(loc("Softness"), c.softness, 0...1) { $0.softness = $1 }
                 dial(L("Round corners", "Kulaté rohy"), c.radius, 0...1) { $0.radius = $1 }
             case .ellipse, .curve:
-                if c.kind == .curve { Text(L("A shape drawn on the iPhone. It stays as it is until you pick another one.", "Tvar nakreslený na iPhonu. Zůstane, dokud nevybereš jiný.")).font(.small).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
+                if c.kind == .curve {
+                    Choice(pick: Binding { c.choppy } set: { v in set(name) { l in Self.on(&l, keep: true) { $0.choppy = v } } }, all: [(true, loc("Choppy")), (false, loc("Smooth"))], wide: true)
+                    if !c.points.isEmpty { Button(L("Draw it again", "Nakreslit znovu")) { set(name) { l in Self.on(&l, keep: true) { ($0.points, $0.closed) = ([], false) } }; s.start(.curve(one.id)) }.buttonStyle(Plain()) }
+                }
                 dial(loc("Feather"), c.feather, 0...1) { $0.feather = $1 }
                 SwitchRow(title: loc("Invert"), on: c.invert, note: loc("Keep the outside instead.")) { v in set(name) { l in Self.on(&l) { $0.invert = v } } }
             }

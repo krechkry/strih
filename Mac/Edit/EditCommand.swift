@@ -96,6 +96,17 @@ enum EditCommand: Codable, Equatable {
     case over(Shot)
     case canvas(Canvas)
 
+    // Parts of the picture (FollowCommands.swift).
+
+    /// The clip follows something in it. nil: it doesn't any more.
+    case track(clip: UUID, Tracking?)
+    /// A text, a picture or an area goes with a place of the video.
+    case stick(layer: UUID, OverlayPin?)
+    /// Where an adjustment layer works (nil: everywhere) and, for a drawn one, its place.
+    case area(layer: UUID, AdjustArea?, place: ClipTransform?)
+    /// On any track. nil: the whole picture.
+    case crop(of: UUID, CropRect?)
+
     struct Seen: Codable, Equatable { var camera: Int, from: Double, to: Double }
 
     /// A part of a file, in its own seconds.
@@ -233,7 +244,7 @@ extension Project {
     }
 
     private mutating func change(_ command: EditCommand) throws {
-        if try changeLook(command) { return }
+        if try changeLook(command) || changeShape(command) { return }
         func finite(_ v: Double, _ name: String) throws { if !v.isFinite { throw EditError("\(name) is not a number") } }
         switch command {
         case .cameras, .show, .hear, .onCamera: throw EditError("only a podcast with more cameras has them, line_up makes one")   // (done by `changeRig`)

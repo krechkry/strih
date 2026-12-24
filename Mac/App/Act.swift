@@ -402,7 +402,7 @@ enum Keys {
             return false
         }
         // Enter: the crop is done
-        if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.inPicture != nil, !s.isCovered { s.inPicture = nil; return true }
+        if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.inPicture != nil, !s.isCovered { if case .track = s.inPicture { s.goFollow() } else { s.inPicture = nil }; return true }
         // Enter on one selected piece of footage or a folder: its name, as in the Finder
         if [36, 76].contains(e.keyCode), !typing, let s = desk.session, s.tab == .shots, s.picked.isEmpty, !s.isCovered, desk.settings == nil {
             let some = s.shelfPick + s.folderPick.map(\.uuidString)

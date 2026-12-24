@@ -34,7 +34,7 @@ enum Tool: String, CaseIterable {
     case split, merge, slip, speed, duplicate, stack, openStack, unstack
     case text, gifs, words, style, captions
     /// (`keyframes` isn't in the bar: its diamond is next to Play, as on the iPhone)
-    case crop, transform, zoom, fill, shape, keyframes
+    case crop, transform, zoom, area, track, fill, shape, keyframes
     case blend, adjust, filters, effects, mask, key, blur, transition, layer, back
     case soundOut, speech, volume, silence, fades, beats, addSound, library, mix
     case freeze, reverse, copyOver
@@ -67,6 +67,8 @@ enum Tool: String, CaseIterable {
         case .crop: "Crop"
         case .fill: "Fill"
         case .zoom: "AutoZoom"
+        case .area: "Area"
+        case .track: "Track"
         case .shape: "Aspect"
         case .adjust: "Adjust"
         case .filters: "Filters"
@@ -127,6 +129,8 @@ enum Tool: String, CaseIterable {
         case .crop: "crop"
         case .fill: "arrow.up.left.and.arrow.down.right"
         case .zoom: "plus.magnifyingglass"
+        case .area: "rectangle.dashed"
+        case .track: "scope"
         case .shape: "aspectratio"
         case .adjust: "slider.horizontal.3"
         case .filters: "camera.filters"
@@ -153,7 +157,7 @@ enum Tool: String, CaseIterable {
         case .split, .merge, .slip, .speed, .duplicate, .stack, .openStack, .unstack: .cut
         case .freeze, .reverse, .copyOver: .rare
         case .text, .gifs, .words, .style, .captions: .text
-        case .transform, .crop, .fill, .zoom, .shape, .keyframes: .frame
+        case .transform, .crop, .fill, .zoom, .area, .track, .shape, .keyframes: .frame
         case .adjust, .filters, .effects, .transition, .key, .mask, .blur, .blend, .layer, .back: .look
         case .volume, .speech, .silence, .fades, .beats, .soundOut, .addSound, .library, .mix: .sound
         case .off, .trash: .other
@@ -193,6 +197,8 @@ enum Tool: String, CaseIterable {
         case .crop: L("Only a part of the picture", "Jen část obrazu")
         case .fill: L("Fill the frame, or show the whole shot", "Vyplnit celý obraz, nebo ukázat celý záběr")
         case .zoom: L("A slow move closer", "Pomalé přiblížení")
+        case .area: L("Only a part of the picture changes", "Mění se jen část obrazu")
+        case .track: L("Follows somebody or something, or sticks to it", "Sleduje člověka nebo věc, nebo se jí drží")
         case .shape: L("Vertical, horizontal or square", "Na výšku, na šířku nebo čtverec")
         case .adjust: L("Light and colors", "Světlo a barvy")
         case .filters: L("Ready filters and LUTs", "Hotové filtry a LUTy")
@@ -237,6 +243,8 @@ enum Tool: String, CaseIterable {
         case .crop: "trim cut orez oriznuti vyrez"
         case .fill: "fit cover cele okraje"
         case .zoom: "ken burns zoom priblizeni priblizit pohyb"
+        case .area: "power window vignette shape part oblast cast vyrez okno maska"
+        case .track: "tracking tracker follow pin stick subject object point sledovani sledovat drzet prilepit pripnout objekt bod clovek"
         case .shape: "aspect ratio format vertical square canvas platno na vysku na sirku reels"
         case .adjust: "color grading correction light barvy barva svetlo expozice jas korekce"
         case .filters: "lut look preset"
@@ -320,11 +328,11 @@ extension Session {
         case .stack: return stackTools(pickedStacks)
         case .clips: return clipTools(pickedClips)
         case .layers:
-            if picksLayer { return [.split, .duplicate, .text, .captions, .blend, .adjust, .filters, .effects, .off, .trash] }
-            if picksDrawn { return [.split, .duplicate, .text, .captions, .transform, .zoom, .blend, .adjust, .effects, .off, .trash] }
+            if picksLayer { return [.split, .duplicate, .text, .captions, .area] + (canFollow ? [.track] : []) + [.blend, .adjust, .filters, .effects, .off, .trash] }
+            if picksDrawn { return [.split, .duplicate, .text, .captions, .transform, .zoom] + (canFollow ? [.track] : []) + [.blend, .adjust, .effects, .off, .trash] }
             let moves = pickedLayers.contains { $0.kind.isVideo }
-            return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom, .fill, .blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.volume] : []) + [.off, .trash]
-        case .text: return [.split, .duplicate, .words, .style, .captions, .transform, .blend, .off, .trash]
+            return [.split, .duplicate, .text, .captions, .crop, .transform, .zoom] + (canFollow ? [.track] : []) + [.fill, .blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.volume] : []) + [.off, .trash]
+        case .text: return [.split, .duplicate, .words, .style, .captions, .transform] + (canFollow ? [.track] : []) + [.blend, .off, .trash]
         case .mixed: return [.split, .duplicate, .text, .captions, .transform, .blend] + (pages.contains(.sound) ? [.volume] : []) + [.off, .trash]
         case .words: return [.split, .merge, .text, .words, .style, .captions, .off, .trash]
         case .sounds: return [.split] + (slipping || p.audio.contains { picked.contains($0.id) && $0.canSlip } ? [.slip] : []) + [.duplicate, .text, .captions, .speech, .volume, .fades, .beats, .off, .trash]
@@ -337,7 +345,7 @@ extension Session {
         let moves = some.contains { !$0.still }
         // (the shot has another shape than the video)
         let off = some.contains { abs(($0.aspect ?? p.canvas.aspect) - p.canvas.aspect) > 0.02 }
-        return [.split] + (slipping || some.contains(where: \.canSlip) ? [.slip] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.speed] : []) + [.duplicate, .text, .captions, .crop, .transform, .zoom] + (off ? [.fill] : [])
+        return [.split] + (slipping || some.contains(where: \.canSlip) ? [.slip] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.speed] : []) + [.duplicate, .text, .captions, .crop, .transform, .zoom] + (some.count == 1 && moves && some[0].gifLoop == nil ? [.track] : []) + (off ? [.fill] : [])
             + [.blend, .adjust, .filters, .effects, .mask, .key] + (moves ? [.blur] : []) + [.transition]
             + (some.contains { !$0.still && $0.gifLoop == nil } ? [.soundOut, .speech, .volume, .silence, .fades] : []) + (moves && some.contains { $0.gifLoop == nil } ? [.freeze, .reverse] : []) + [.copyOver, .off, .trash]
     }
@@ -369,6 +377,8 @@ extension Session {
         case .reverse: pickedClips.contains { $0.reversed != nil }
         case .transform: looks.contains { l in l.transform != usual(l.id) || l.crop.map { $0.flipX || $0.flipY } == true }
         case .zoom: looks.contains { $0.autoZoom != nil }
+        case .area: pickedLayers.contains { $0.isAdjustment && $0.area != nil }
+        case .track: isFollowing
         case .adjust: looks.contains { l in (Self.light + Self.film).contains { !l.effects.isPlain($0) } }
         case .filters: looks.contains { $0.filter != nil }
         case .effects: looks.contains { !$0.fxs.isEmpty }
@@ -400,7 +410,7 @@ extension Session {
     }
 
     /// Tools that change how the selected thing looks: the playhead comes to it, so the change is seen.
-    private static let seen: Set<Tool> = [.words, .style, .crop, .transform, .zoom, .fill, .adjust, .filters, .effects, .mask, .key, .blur, .blend, .speed]
+    private static let seen: Set<Tool> = [.words, .style, .crop, .transform, .zoom, .area, .track, .fill, .adjust, .filters, .effects, .mask, .key, .blur, .blend, .speed]
     func use(_ t: Tool) {
         guard can(t) else { return }
         if Self.seen.contains(t) { show(picked) }
@@ -423,6 +433,8 @@ extension Session {
         case .off: toggleOff()
         case .trash: removePicked()
         case .crop: point(t); if picked.count == 1, let id = picked.first { start(.crop(id)) }
+        case .area: if !isOn(.area) { setArea(.rect) }; point(t)
+        case .track: if isFollowing { point(t) } else { startFollow() }
         case .words:
             if kind == .words, let id = picked.first { tab = .captions; picked = [id]; write(id) } else { point(t) }
         case .captions: tab = .captions; point(t)
